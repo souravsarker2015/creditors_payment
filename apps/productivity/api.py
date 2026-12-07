@@ -716,9 +716,10 @@ def notes_bulk(request):
         cats = exam.owned_categories(request.user, request.POST.get("categories"), NoteCategory)
         through = Note.categories.through
         through.objects.bulk_create([through(note_id=n, notecategory_id=c.pk) for n in notes.values_list("pk", flat=True) for c in cats], ignore_conflicts=True)
-    elif action == "delete":           # each one to Recently deleted, where it can come back from
-        for note in list(notes):
-            trash(request.user, note, _("Note: %(title)s") % {"title": note.display_title}, reverse("work:notes"))
+    elif action == "delete":           # each one to Recently deleted, where it can come back from (Undo: all of them)
+        undo = [reverse("trash_restore", args=[trash(request.user, note, _("Note: %(title)s") % {"title": note.display_title}, reverse("work:notes")).pk])
+                for note in list(notes)]
+        return ok(count=count, undo=undo)
     else:
         return bad("action")
     return ok(count=count)

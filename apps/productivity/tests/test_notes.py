@@ -176,6 +176,15 @@ class ManyNotesAtOnceTests(TestCase):
         self.assertFalse(Note.objects.exists())
         self.assertEqual(DeletedItem.objects.filter(user=self.me).count(), 2)
 
+    def test_picked_notes_deleted_together_come_back_with_one_undo(self):
+        """The board shows "Notes deleted: 2 · Undo": the answer carries a restore link for each one."""
+        a, b = Note.objects.create(owner=self.me, title="A"), Note.objects.create(owner=self.me, title="B")
+        r = self.bulk(a, b, action="delete").json()
+        self.assertEqual((r["ok"], r["count"], len(r["undo"])), (True, 2, 2))
+        for url in r["undo"]:
+            self.client.post(url)
+        self.assertEqual(sorted(Note.objects.values_list("title", flat=True)), ["A", "B"])
+
     def test_someone_elses_notes_are_never_touched(self):
         theirs = Note.objects.create(owner=User.objects.create_user("x", password=PW), title="Theirs")
         r = self.bulk(theirs, action="delete")

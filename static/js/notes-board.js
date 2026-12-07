@@ -20,6 +20,7 @@
     return box.firstElementChild;
   }
   function cardOf(id) { return d.querySelector('[data-note-card="' + id + '"]'); }
+  var skipPop = false;          // a Back the page made itself (closing a note), not one to act on
 
   document.addEventListener("alpine:init", function () {
     Alpine.data("noteBoard", function () {
@@ -45,7 +46,14 @@
           });
           window.addEventListener("beforeunload", function () { self.flushNote(); });
           var asked = new URLSearchParams(location.search).get("open");          // ?open=N: that note, opened
-          if (/^\d+$/.test(asked || "")) this.openNote(+asked);
+          if (/^\d+$/.test(asked || "")) this.openNote(+asked, null, true);
+          // Back (a phone's back gesture too) closes the open note, as it closes any sheet — it used to leave Notes
+          window.addEventListener("popstate", function () {
+            if (skipPop) { skipPop = false; return; }
+            var id = new URLSearchParams(location.search).get("open");
+            if (self.ed && !id) self.closeNote(true);
+            else if (/^\d+$/.test(id || "") && (!self.ed || self.ed.id !== +id)) self.openNote(+id, null, true);
+          });
         },
         keep: function () {
           Work.store(DRAFT, this.title.trim() || this.body.trim() ? { title: this.title, body: this.body, color: this.color, pinned: this.pinned } : null);
@@ -126,7 +134,7 @@
         },
 
         /* ── a note opened over the board ── */
-        openNote: function (id, mode) {
+        openNote: function (id, mode, fromUrl) {
           var self = this;
           this.flushNote();
           fetch(urls().noteBase + id + "/get/", { credentials: "same-origin", headers: { Accept: "application/json" } })
@@ -145,7 +153,8 @@
                 Work.toast(t("noteDraftBack", "Your unsaved writing is back."), "good");
               }
               var url = new URL(location.href); url.searchParams.set("open", n.id);
-              history.replaceState(history.state, "", url.pathname + url.search);
+              if (fromUrl || (history.state && history.state.ftNote)) history.replaceState(fromUrl ? history.state : { ftNote: n.id }, "", url.pathname + url.search);
+              else history.pushState({ ftNote: n.id }, "", url.pathname + url.search);      // (one step back closes it)
               self.$nextTick(function () {
                 var ta = self.$refs.edBody;
                 if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; }
@@ -223,7 +232,19 @@
           var go = function () {
             Work.api(urls().notesBulk, Object.assign({ ids: ids.join(","), action: action, on: on || "" }, extra || {})).then(function (r) {
               if (!r || !r.ok) { if (!(r && r.queued)) Work.toast((r && r.error) || t("notSaved", "Not saved."), "warn"); return; }
-              self.picked = []; location.reload();
+              self.picked = [];
+              if ((action === "archive" || action === "delete") && !r.queued) {
+                // gone from the board at once, with what happened and an Undo (a page reload said nothing)
+                Work.flip(self.$refs.grid, function () { ids.forEach(function (id) { var c = cardOf(id); if (c) c.remove(); }); self.heads(); });
+                var msg = action === "delete" ? t("notesDeleted", "Notes deleted: %(n)s") : on === "0" ? t("notesUnarchived", "Back from the archive: %(n)s") : t("notesArchived", "Notes archived: %(n)s");
+                Work.toast(msg.replace("%(n)s", r.count || ids.length), "good", { label: t("undo", "Undo"), run: function () {
+                  var back = action === "archive" ? Work.api(urls().notesBulk, { ids: ids.join(","), action: "archive", on: on === "0" ? "1" : "0" })
+                    : (r.undo || []).reduce(function (chain, url) { return chain.then(function () { return Work.api(url, {}); }); }, Promise.resolve());   // one at a time: SQLite
+                  back.then(function () { location.reload(); });
+                } });
+                return;
+              }
+              location.reload();
             });
           };
           if (action !== "delete") return go();
@@ -243,14 +264,19 @@
           var self = this, n = this.ed; if (!n) return;
           Work.api(urls().noteSave, { id: n.id, categories: n.categories.join(","), card: "1" }).then(function (r) { if (r && r.ok) self.swap(n.id, r.card); });
         },
-        closeNote: function () {
+        closeNote: function (fromBack) {
           var id = this.ed && this.ed.id;
           Work.liveDone();          // a part being changed in the preview goes in first
           this.flushNote();
           this.ed = null;
-          var url = new URL(location.href); url.searchParams.delete("open");
-          history.replaceState(history.state, "", url.pathname + url.search);
+          this.dropOpen(fromBack);
           var card = id && cardOf(id); if (card) card.scrollIntoView({ block: "nearest" });
+        },
+        /* the note's ?open=N off the address: the step it added taken back, so Back then leaves the page as before */
+        dropOpen: function (fromBack) {
+          if (!fromBack && history.state && history.state.ftNote) { skipPop = true; history.back(); return; }
+          var url = new URL(location.href); url.searchParams.delete("open");
+          history.replaceState(fromBack ? history.state : null, "", url.pathname + url.search);
         },
         /* the side list of categories (Keep's labels, OneNote's sections): folded or open, as left */
         sideRows: function () {
@@ -308,8 +334,7 @@
             }
             self.ed = null;
             if (card) card.remove();
-            var url = new URL(location.href); url.searchParams.delete("open");
-            history.replaceState(history.state, "", url.pathname + url.search);
+            self.dropOpen();
             if (what === "delete") Work.undoable(t("noteDeleted", "Note deleted"), r.undo, function () { location.reload(); });
             else Work.toast(r.archived ? t("noteArchived", "Archived") : t("noteUnarchived", "Back from the archive"), "good");
           });

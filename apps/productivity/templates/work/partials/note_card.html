@@ -5,7 +5,7 @@
     <button type="button" class="wnc-pick" @click.stop="$dispatch('note-pick', { id: id })" aria-pressed="false" aria-label="{% translate 'Pick this note' %}" data-tip="{% translate 'Pick it — then others — to do something with them all' %}">{% icon "check" %}</button>
     {% if n.project %}<span class="wkc-label"><span class="wt-dot" data-color="{{ n.project.color }}"></span> {{ n.project.name }}</span>{% endif %}
     <span class="spacer"></span>
-    <button type="button" class="wkc-btn wnc-pin" :class="pinned && 'is-on'" @click.stop="pin()" :aria-pressed="pinned.toString()" aria-label="{% translate 'Pin to top' %}" data-tip="{% translate 'Pin to top' %}">{% icon "pin" %}</button>
+    <button type="button" class="wkc-btn wnc-pin" :class="pinned && 'is-on'" @click.stop="pin()" :aria-pressed="pinned.toString()" :aria-label="pinned ? '{{ _("Unpin")|escapejs }}' : '{{ _("Pin to top")|escapejs }}'" :data-tip="pinned ? '{{ _("Unpin")|escapejs }}' : '{{ _("Pin to top")|escapejs }}'">{% icon "pin" %}</button>
   </div>
   <a href="{% url 'work:note' n.pk %}" class="wnc-title">{% if n.icon %}<span class="wn-ico" aria-hidden="true">{{ n.icon }}</span>{% endif %}{{ n.display_title }}</a>
   {% with lines=n|note_card_lines %}{% if lines %}<div class="wnc-body">{% for ln in lines %}{% if ln.todo %}<button type="button" class="wnc-todo{% if ln.done %} is-done{% endif %}" role="checkbox" aria-checked="{{ ln.done|yesno:'true,false' }}" @click.stop="tick({{ ln.i }}, $el)"><span class="wnc-box" aria-hidden="true">{% icon "check" %}</span><span class="wnc-todo-text">{{ ln.text }}</span></button>{% else %}<span class="wnc-line"{% if ln.kind %} data-kind="{{ ln.kind }}"{% endif %}>{{ ln.text }}</span>{% endif %}{% endfor %}</div>{% endif %}{% endwith %}
