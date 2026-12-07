@@ -53,7 +53,7 @@
       <span class="wfr-swipe is-left" aria-hidden="true">{% translate "Not yet" %}</span>
       <span class="wfr-swipe is-right" aria-hidden="true">{% translate "I knew it" %}</span>
     </div>
-    <div class="wfr-actions">
+    <div class="wfr-actions" data-app-focus>
       <button type="button" class="btn btn-primary btn-lg wfr-show" x-show="!flipped" @click="flip()">{% translate "Show the answer" %} <kbd>Space</kbd></button>
       <div class="wex-rate" x-show="flipped" x-cloak role="group" aria-label="{% translate 'Did you know it?' %}">
         <button type="button" class="wfr-btn" data-r="1" @click="mark(false)"><b>{% translate "Not yet" %}</b><small>{% translate "comes back at the end" %}</small><kbd>1</kbd></button>

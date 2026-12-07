@@ -453,8 +453,29 @@ class Note(models.Model):
     def display_title(self):
         if self.title:
             return self.title
-        first = next((line.strip("# ").strip() for line in self.body.splitlines() if line.strip()), "")
-        return first[:80] or str(_("Untitled note"))
+        return note_title_line(self.body)[1][:80] or str(_("Untitled note"))
+
+
+_MD_LEAD = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)")
+
+
+def plain_line(line):
+    """One line of Markdown as the words a person reads: no heading, list or quote marks, no **, `, ~~ or
+    ==highlight==, a link as its words. An untitled note's card said "`hello`" with the backticks."""
+    s = _MD_LEAD.sub("", line.strip())
+    s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
+    s = re.sub(r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]", lambda m: m.group(2) or m.group(1), s)
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"[*`]|~~|==(?:\{\w+\})?|(?<!\w)_+|_+(?!\w)", "", s)
+    return s.strip()
+
+
+def note_title_line(body):
+    """(line number, words) of the line an untitled note goes by: the first with words in it — a ``` fence has none."""
+    for n, line in enumerate((body or "").replace("\r", "").split("\n")):
+        if text := plain_line(line):
+            return n, text
+    return None, ""
 
 
 class Language(models.TextChoices):

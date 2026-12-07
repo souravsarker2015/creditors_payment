@@ -88,6 +88,7 @@ def _texts():
         "signedOut": _("You're signed out. What you wrote is kept on this device and is sent once you sign in."), "signIn": _("Sign in"),
         "linksUpdated": ngettext("Links updated in %(n)s note", "Links updated in %(n)s notes", 2), "linksUpdatedOne": ngettext("Links updated in %(n)s note", "Links updated in %(n)s notes", 1), "examMade": ngettext("%(n)s question added.", "%(n)s questions added.", 2), "examMadeOne": ngettext("%(n)s question added.", "%(n)s questions added.", 1), "seeThem": _("See them"), "noteDraftBack": _("Your unsaved writing is back."), "noteUnarchived": _("Back from the archive"),
         "repeatMade": _("Next one added"), "taskDeleted": _("Task deleted"), "noteDeleted": _("Note deleted"),
+        "notesDeleted": _("Notes deleted: %(n)s"), "notesArchived": _("Notes archived: %(n)s"), "notesUnarchived": _("Back from the archive: %(n)s"),
         "focusSession": _("Focus session"), "focusKept": _("Focus paused at %(time)s — it waits under Focus."), "backToFocus": _("Back to focus"), "focusDone": _("Focus session done"), "takeBreak": _("Time for a break."),
         "focusSavedLate": _("A focus session finished while you were away — it's in your timesheet."),
         "unblocked": _("Ready to start now:"), "deleteComment": _("Delete this comment?"),

@@ -37364,3 +37364,12 @@ msgstr "যেমন 5"
 
 msgid "e.g. 25"
 msgstr "যেমন 25"
+
+msgid "Notes deleted: %(n)s"
+msgstr "নোট মুছে ফেলা হয়েছে: %(n)s"
+
+msgid "Notes archived: %(n)s"
+msgstr "নোট আর্কাইভ করা হয়েছে: %(n)s"
+
+msgid "Back from the archive: %(n)s"
+msgstr "আর্কাইভ থেকে ফিরেছে: %(n)s"

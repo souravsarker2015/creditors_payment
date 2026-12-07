@@ -206,3 +206,28 @@ class MenusFitTheScreenTests(TestCase):
         r = self.client.get(reverse("work:note", args=[note.pk]))
         self.assertContains(r, "js/menus.js")                 # the helper (static/js/menus.js)
         self.assertContains(r, 'class="wn-tb-end"')           # saved · history · ⋯ kept together
+
+
+class NotesAndExamComfortTests(TestCase):
+    """The careful pass over Notes and Exam notes: a pinned card's button says "Unpin", and a review's buttons
+    ("Show the answer", "I knew it") are kept in reach — they sat under a phone's tab bar."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser("rina", "rina@example.com", "pw-12345!")
+        self.client.force_login(self.user)
+
+    def test_a_pinned_card_offers_to_unpin(self):
+        from apps.productivity.models import Note
+
+        Note.objects.create(owner=self.user, title="Pinned one", is_pinned=True)
+        r = self.client.get(reverse("work:notes"))
+        self.assertContains(r, "pinned ? 'Unpin' : 'Pin to top'")
+
+    def test_review_buttons_stay_in_reach(self):
+        from apps.productivity.models import ExamNote, ExamSubject
+
+        s = ExamSubject.objects.create(owner=self.user, name="Physics")
+        ExamNote.objects.create(owner=self.user, subject=s, question="What is force?", answer="m·a")
+        r = self.client.get(reverse("work:exam_review", args=[s.pk]))
+        self.assertContains(r, 'class="wfr-actions" data-app-focus')
+        self.assertContains(r, 'querySelector("[data-app-focus]")')          # base.html: the tab bar steps aside

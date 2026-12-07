@@ -80,12 +80,24 @@ def when_short(dt):
 
 @register.filter
 def note_snippet(note, length=110):
-    """A note's first words for a list, without the title again when the body starts with it."""
-    text = plain(note.body)
-    title = (note.title or "").strip()
+    """A note's first words for a list, without the title again when the body starts with it — a first line
+    that is only the title ("# 🏦 Loans" under "Loans", or an untitled note's own first line) is left out."""
+    title = (note.title or "").strip() or note.display_title
+    lines = (note.body or "").replace("\r", "").split("\n")
+    first = next((n for n, line in enumerate(lines) if line.strip()), None)
+    if first is not None and _words(plain(lines[first])) == _words(title):
+        del lines[first]
+    text = plain("\n".join(lines))
     if title and text.lower().startswith(title.lower()):
         text = text[len(title):].lstrip(" —-:")
     return text[:length - 1].rstrip() + "…" if len(text) > length else text
+
+
+def _words(text):
+    """Only the letters, marks and digits, case left out: emoji, dashes and spaces don't make two titles differ."""
+    import unicodedata
+
+    return "".join(ch for ch in (text or "").casefold() if unicodedata.category(ch)[0] in "LMN")
 
 
 @register.filter
@@ -95,6 +107,7 @@ def plain(text):
 
     text = re.sub(r"```.*?(```|$)", " ", text or "", flags=re.S)
     text = re.sub(r"^\s{0,3}(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+|>\s?)", "", text, flags=re.M)
+    text = re.sub(r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]", lambda m: m.group(2) or m.group(1), text)    # [[Note|words]] → words
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)            # [link](url) → link
     text = re.sub(r"==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)    # ==highlight== / =={green}highlight==
     text = re.sub(r"`+|~~|\*+|(?<!\w)_+|_+(?!\w)", "", text)        # marks, but not the _ in work_mem
@@ -157,13 +170,18 @@ def note_card_lines(note, length=420):
     note's to-dos), the rest as text, as note_preview cuts it. [{"text", "todo", "done", "i"}]"""
     import re
 
+    from ..models import note_title_line, plain_line
     from ..services import CHECK_LINE, FENCE, todo_lines
 
     lines = (note.body or "").replace("\r", "").split("\n")
     todos = {n: i for i, n in enumerate(todo_lines(note.body))}
-    skip = None
-    if not (note.title or "").strip():        # the first line is the card's title
-        skip = next((n for n, line in enumerate(lines) if line.strip()), None)
+    title = (note.title or "").strip()
+    if not title:                             # the first line with words is the card's title
+        skip = note_title_line(note.body)[0]
+    else:                                     # a first heading that only says the title again ("# 🏦 Loans" under "Loans")
+        first = next((n for n, line in enumerate(lines) if line.strip()), None)
+        skip = first if (first is not None and re.match(r"^\s{0,3}#{1,6}\s", lines[first])
+                         and _words(plain_line(lines[first])) == _words(title)) else None
     out, used, code = [], 0, False
     for n, line in enumerate(lines):
         if FENCE.match(line):

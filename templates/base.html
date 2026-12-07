@@ -519,6 +519,15 @@
             target: "[data-tip]",
             content: function (el) { return el.getAttribute("data-tip"); },
             touch: ["hold", 450],
+            // read again each time: a label that changes with the state ("Pin to top" → "Unpin") never goes stale
+            onShow: function (i) {
+                var t = i.reference.getAttribute("data-tip"); if (!t) return false;
+                // focus put on a button by the page (a panel opening on its ✕) after a tap or a click: no tip — only a
+                // keyboard user's focus shows one (it covered the panel's first line on a phone)
+                var el = i.reference;
+                if (el === document.activeElement && !el.matches(":focus-visible") && !el.matches(":hover")) return false;
+                i.setContent(t);
+            },
         }));
         tippy.delegate("body", Object.assign({}, base, {
             target: ".info-tip",
@@ -776,6 +785,9 @@
             actions[0].classList.add("is-app-sticky");
             root.setAttribute("data-app-form", "");
         }
+        // A review of questions or flashcards: its buttons ("Show the answer", "I knew it") stay at the bottom and the
+        // tab bar steps aside too — they sat right under it, and a tap opened the tab bar's "+" instead.
+        if (main && main.querySelector("[data-app-focus]")) root.setAttribute("data-app-form", "");
 
         // Typing: hide the tab bar while the keyboard is up.
         var typing = function (el) { return el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|reset|range|color|file)$/.test(el.type))); };

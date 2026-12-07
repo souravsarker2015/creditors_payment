@@ -493,6 +493,9 @@ kbd { display: inline-block; min-width: 1.5rem; padding: 0.0625rem 0.375rem; bor
 /* A link copied from elsewhere that has nothing to open here (see deadLinks in work.js): plain words, the path on hover. */
 .md-deadlink { border-bottom: 1px dotted var(--border-strong, var(--border)); cursor: help; }
 .wn-md li:has(> input.md-tick:checked) { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+/* a to-do is its checkbox — no bullet in front of it as well ("• ☐ Tickets"); the box sits where the bullet was */
+.wn-md li:has(> input.md-tick) { list-style: none; }
+.wn-md li:has(> input.md-tick) > input.md-tick { margin-left: -1.375rem; margin-right: 0.375rem; }
 .wn-md a { color: var(--accent); text-decoration: underline; }
 .wn-md code { padding: 0.0625rem 0.3125rem; border-radius: 0.375rem; background: var(--surface-sunken); font: 0.85em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .wn-md pre { padding: 0.875rem 1rem; border-radius: 0.875rem; background: #0d1117; color: #e6edf3; overflow-x: auto; max-width: 100%; }
@@ -5303,3 +5306,68 @@ button.wnh-item:hover { background: var(--surface-hover); }
 .is-del:hover .wnh-copy, .wnh-copy:focus-visible { opacity: 1; } .wnh-copy:hover { background: var(--surface-raised); color: var(--text-primary); }
 @media (hover: none) { .wnh-copy { opacity: .7; } }
 .wnh-acts { position: sticky; bottom: -1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0 -0.25rem; padding: 0.625rem 0.25rem; background: var(--surface-raised); border-top: 1px solid var(--border-soft); }
+
+/* Find / replace on a phone: the search box gets a row of its own. Squeezed beside the count and five buttons it
+   was ~80px wide — "Charger" showed as "arger". */
+@media (max-width: 639.98px) {
+  .md-find-row:first-child { flex-wrap: wrap; }
+  .md-find-row:first-child > .md-find-q { flex: 1 0 100%; }
+  .md-find-row:first-child > .md-find-n { margin-right: auto; min-width: 0; text-align: left; padding-left: 0.25rem; }
+}
+
+/* A note's colours on a phone: one row. Eleven 24px swatches needed 304px of a 302px row, so the last one (purple)
+   wrapped onto a line of its own; now they share the row and give a little on very narrow screens. */
+@media (max-width: 639.98px) {      /* (every colour row set in a page — a note, a question being added or changed; not the pop-up ones) */
+  .wkc-colors:not(.is-pop) { flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; gap: 2px; }
+  .wkc-colors:not(.is-pop) > button { flex: 0 1 1.5rem; min-width: 1.25rem; width: auto; height: auto; aspect-ratio: 1; }
+}
+
+/* a phone has no hover to bring the card's pin up: shown a little clearer there, so it can be found */
+@media (hover: none) { .wnc-pin { opacity: 0.6; } }
+
+/* Picked notes on a phone: the bar with what to do with them sat at the top, under the app bar and the timer —
+   out of sight once you had scrolled down to pick. There it sits at the bottom, over the tab bar, in thumb's
+   reach, each icon with its name under it. */
+@media (max-width: 639.98px) {
+  .wnb-bulk { position: fixed; top: auto; left: 0.75rem; right: 0.75rem; bottom: calc(env(safe-area-inset-bottom) + 0.75rem); z-index: 46; margin: 0; }
+  .wnb-bulk { gap: 0.125rem; padding: 0.25rem; }
+  .wnb-bulk > .spacer { display: none; }
+  .wnb-bulk > b.num { margin-left: 0.125rem; }
+  .wnb-bulk > b.num + span { margin-right: auto; font-size: 0.8125rem; }
+  .wnb-bulk .btn { flex: 0 1 auto; min-width: 0; flex-direction: column; gap: 0.125rem; height: auto; min-height: 2.75rem; padding: 0.25rem 0.375rem; font-size: 0.6875rem; line-height: 1.1; white-space: nowrap; }
+  .wnb-bulk .btn .wn-hide-xs { display: inline; }
+  .wnb.is-picking .wnb-main { padding-bottom: 4.5rem; }
+}
+:root[data-view="app"] .wnb-bulk { position: fixed; top: auto; left: 0.75rem; right: 0.75rem; z-index: 46; margin: 0;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1.75rem); }   /* (+ the raised "+" of the tab bar) */
+
+/* A subject on a phone: Read · Overview · Review · ⋯ share one row — the ⋯ (practice test, labels, print…) wrapped
+   onto a row of its own under them, easy to miss. */
+@media (max-width: 479.98px) {
+  .wex > .wp-head .wp-actions { flex-wrap: nowrap; width: 100%; gap: 0.375rem; }
+  .wex > .wp-head .wp-actions > .btn { flex: 1 1 auto; min-width: 0; justify-content: center; padding-inline: 0.5rem; gap: 0.25rem; }
+  .wex > .wp-head .wp-actions > .menu-wrap { flex: none; }
+}
+
+/* A review in the app: "Show the answer" / "Not yet · I knew it" kept at the bottom of the screen, in thumb's reach
+   (the tab bar steps aside on these pages: base.html, data-app-focus). */
+:root[data-view="app"] .wfr-actions[data-app-focus] {
+  position: sticky; bottom: 0; z-index: 20; margin-inline: -1rem; padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+
+/* The overview's tools on a phone: seven of them needed ~400px of a 328px row, so "Hide answers" broke over two lines
+   and the category filter shrank to "All …". Answers and category share the first line; the small tools the next. */
+@media (max-width: 479.98px) {
+  .wexo-tools { flex-wrap: wrap; justify-content: flex-end; }
+  .wexo-tools > .wexo-tool:nth-child(2), .wexo-tools > .wcat-filter { flex: 1 1 45%; min-width: 0; }
+  .wexo-tools > .wcat-filter { display: flex; gap: 0.375rem; }
+  .wexo-tools > .wcat-filter > .wexo-tool:first-child { flex: 1; min-width: 0; margin-right: 0; }
+  .wexo-tools > .wexo-tool:nth-child(2) > span, .wexo-tools > .wcat-filter span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Which questions to review, on a narrow phone: all five fit — the ★ (important ones) was off the edge, in Bangla
+   at 320px, with nothing to show the row scrolls. */
+@media (max-width: 399.98px) {
+  .wex-review-bar .seg-item { flex: 1 1 auto; padding-inline: 0.5rem; }
+}
