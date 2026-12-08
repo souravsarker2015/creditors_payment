@@ -58,7 +58,7 @@ class Debtor(models.Model):
     )
     is_active = models.BooleanField(
         default=True,
-        help_text=_("Inactive records are hidden from lists and pickers but still count in totals."),
+        help_text=_("Inactive ones are set aside: hidden from lists and left out of your totals. Their history is kept."),
         verbose_name=_("Active"),
     )
     created_at = models.DateTimeField(auto_now_add=True)

@@ -14,7 +14,7 @@
           <h1 class="page-title">{{ member.name }}</h1>
           <div class="mt-1 flex flex-wrap gap-1.5">
             {% if balance_due <= 0 %}<span class="badge badge-dot" data-tone="good">{% translate "Settled Up" %}</span>{% endif %}
-            {% if not member.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span>{% endif %}
+            {% if not member.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
           </div>
         </div>
       </div>
@@ -35,7 +35,7 @@
   {% if not member.is_active %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="archive" %}
-    <p>{% translate "This member is inactive — hidden from your member list and the purchase form. Their balance still counts in every total." %}</p>
+    <p>{% translate "This member is inactive — hidden from your member list and the purchase form, and their balance is left out of your totals. Make them active again to count it." %}</p>
   </div>
   {% endif %}
 

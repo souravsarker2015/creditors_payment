@@ -45,7 +45,7 @@
   </dl>
 
   <div class="flex flex-wrap items-center justify-between gap-3">
-    {% include "partials/status_tabs.html" %}
+    {% include "partials/status_tabs.html" with status_sets_aside=True %}
     <p class="text-xs" style="color: var(--text-muted);">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} debtor{% plural %}{{ counter }} debtors{% endblocktranslate %}</p>
   </div>
 
@@ -68,7 +68,7 @@
         {% if cr.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{% translate "Fully Collected" %}</span>{% endif %}
         {% if cr.due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Overdue since {{ date }}{% endblocktranslate %}</span>
         {% elif cr.due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
-        {% if not cr.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span>{% endif %}
+        {% if not cr.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
       </div>
 
       <div>

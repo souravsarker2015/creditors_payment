@@ -43,7 +43,7 @@
     </div>
   </form>
 
-  {% include "partials/status_tabs.html" %}
+  {% include "partials/status_tabs.html" with status_sets_aside=True %}
 
   <div id="results" class="stack">
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
@@ -63,7 +63,7 @@
       </div>
       <div class="entity-badges">
         {% if m.is_settled %}<span class="badge badge-dot" data-tone="good">{% translate "Settled Up" %}</span>{% endif %}
-        {% if not m.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span>{% endif %}
+        {% if not m.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
       </div>
       <div>
         <p class="entity-figure-label inline-flex items-center">{% translate "You owe them" %}{% translate "Money this member spent on household shopping that you haven't given back yet." as info_text %}{% include "partials/info.html" with text=info_text %}</p>

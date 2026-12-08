@@ -19,9 +19,10 @@ def _ledgers(user):
 
     # (people, money-out type, money-back type, page, + when it comes to you / − when you pay, label)
     return [
-        (Creditor.objects.filter(user=user), CT.BORROW, CT.REPAY, "creditor_detail", -1, _("Pay back")),
-        (Shop.objects.filter(user=user), ST.PURCHASE, ST.PAYMENT, "shop_detail", -1, _("Shop due")),
-        (Debtor.objects.filter(user=user), DT.LEND, DT.RECEIVE, "debtor_detail", 1, _("To collect")),
+        # (inactive ones are set aside: not in the forecast)
+        (Creditor.objects.filter(user=user, is_active=True), CT.BORROW, CT.REPAY, "creditor_detail", -1, _("Pay back")),
+        (Shop.objects.filter(user=user, is_active=True), ST.PURCHASE, ST.PAYMENT, "shop_detail", -1, _("Shop due")),
+        (Debtor.objects.filter(user=user, is_active=True), DT.LEND, DT.RECEIVE, "debtor_detail", 1, _("To collect")),
     ]
 
 

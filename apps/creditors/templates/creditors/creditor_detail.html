@@ -16,7 +16,7 @@
             {% if due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
             {% if remaining <= 0 and borrowed > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
-            {% if not creditor.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span>{% endif %}
+            {% if not creditor.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
           </div>
         </div>
       </div>
@@ -39,7 +39,7 @@
   {% if not creditor.is_active %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="archive" %}
-    <p>{% translate "This creditor is inactive — hidden from your active list. The balance below still counts in every total." %}</p>
+    <p>{% translate "This creditor is inactive — hidden from your lists, and the balance below is left out of your totals. Make them active again to count it." %}</p>
   </div>
   {% endif %}
 

@@ -1,12 +1,14 @@
-{% load i18n %}
-{% comment %}Category include/exclude filter for dashboards. Needs: reset_url, category_choices, selected_categories, filter_type.{% endcomment %}
+{% load i18n ui %}
+{% comment %}Category include/exclude filter for dashboards. Needs: reset_url, category_choices, selected_categories, filter_type.
+Optional: inactive_note (apps.core.status.counted) — the "Count inactive too" box, and a line under the filter saying
+what the totals leave out.{% endcomment %}
 <form method="get" class="card" x-data="{ open: false, filterType: '{{ filter_type|default:"include" }}' }">
   <input type="hidden" name="filter_type" x-model="filterType">
   <button type="button" class="filter-head" @click="open = !open" :aria-expanded="open.toString()">
     <span class="flex items-center gap-3">
       <span class="filter-head-icon">{% include "partials/icon.html" with name="filter" %}</span>
-      <span>{% translate "Filter by category" %}</span>
-      {% if selected_categories %}<span class="btn-dot"></span>{% endif %}
+      <span>{% if inactive_note %}{% translate "Filter: categories, inactive" %}{% else %}{% translate "Filter by category" %}{% endif %}</span>
+      {% if selected_categories or inactive_note.on %}<span class="btn-dot"></span>{% endif %}
     </span>
     {% include "partials/icon.html" with name="chevron-down" %}
   </button>
@@ -24,8 +26,12 @@
           {% for value, label in category_choices %}<option value="{{ value }}"{% if value in selected_categories %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
+      {% if inactive_note %}
+      <label class="check dash-inactive-check"><input type="checkbox" name="inactive" value="1"{% if inactive_note.on %} checked{% endif %}>
+        <span class="check-label">{% translate "Count inactive too" %}<small>{% translate "Inactive ones are left out of these totals unless this is ticked." %}</small></span></label>
+      {% endif %}
       <div class="flex gap-2">
-        {% if selected_categories %}<a href="{{ reset_url }}" class="btn btn-secondary flex-1 lg:flex-none">{% translate "Reset" %}</a>{% endif %}
+        {% if selected_categories or inactive_note.on %}<a href="{{ reset_url }}" class="btn btn-secondary flex-1 lg:flex-none">{% translate "Reset" %}</a>{% endif %}
         <button type="submit" class="btn btn-primary flex-1 lg:flex-none">{% include "partials/icon.html" with name="check" %}{% translate "Apply" %}</button>
       </div>
     </div>
@@ -35,4 +41,12 @@
 <div class="chip-row">
   <a href="{{ reset_url }}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% if filter_type == "exclude" %}{% translate "Excluding" %}{% else %}{% translate "Categories" %}{% endif %}:</b> {% blocktranslate count counter=selected_categories|length %}{{ counter }} selected{% plural %}{{ counter }} selected{% endblocktranslate %}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>
 </div>
+{% endif %}
+{% if inactive_note.count %}
+{# what the totals leave out, said plainly: a balance set aside is never lost from sight #}
+<p class="dash-inactive-note{% if inactive_note.on %} is-on{% endif %}" role="status">
+  {% include "partials/icon.html" with name="info" %}
+  <span>{% if inactive_note.on %}{% blocktranslate count counter=inactive_note.count %}Counting {{ counter }} inactive one too.{% plural %}Counting {{ counter }} inactive ones too.{% endblocktranslate %}{% else %}{% if inactive_note.amount %}{% with amount=inactive_note.amount|money what=inactive_note.label %}{% blocktranslate count counter=inactive_note.count %}Not counted: {{ counter }} inactive, with {{ amount }} {{ what }}.{% plural %}Not counted: {{ counter }} inactive, with {{ amount }} {{ what }}.{% endblocktranslate %}{% endwith %}{% else %}{% blocktranslate count counter=inactive_note.count %}Not counted: {{ counter }} inactive.{% plural %}Not counted: {{ counter }} inactive.{% endblocktranslate %}{% endif %}{% endif %}</span>
+  <a href="{{ inactive_note.toggle_url }}" class="link">{% if inactive_note.on %}{% translate "Leave them out" %}{% else %}{% translate "Count them" %}{% endif %}</a>
+</p>
 {% endif %}

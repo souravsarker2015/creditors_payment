@@ -27,7 +27,7 @@ from apps.trash.undo import delete_with_undo
 from .models import Debtor, DebtorCategory, Transaction, DUE_SOON_DAYS
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
-from apps.core.status import apply_status_filter, delete_record, toggle_active
+from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
 
 
 SORT_OPTIONS = [
@@ -70,6 +70,8 @@ def dashboard_view(request):
             debtors_base_qs = debtors_base_qs.exclude(category_id__in=selected_categories)
         else:
             debtors_base_qs = debtors_base_qs.filter(category_id__in=selected_categories)
+    # inactive ones are left out of every number here, unless "Count inactive too" is ticked
+    debtors_base_qs, inactive_note = counted(request, debtors_base_qs, lambda qs: open_balance(qs, Transaction.LEND, Transaction.RECEIVE))
 
     # Global summary stats for the current user
     stats = debtors_base_qs.aggregate(
@@ -128,16 +130,7 @@ def dashboard_view(request):
     due_soon_debtors.sort(key=lambda d: d.due_date)
 
     # Recent activity
-    recent_transactions = Transaction.objects.filter(debtor__user=request.user)
-    if selected_categories:
-        if filter_type == "exclude":
-            recent_transactions = recent_transactions.exclude(
-                debtor__category_id__in=selected_categories
-            )
-        else:
-            recent_transactions = recent_transactions.filter(
-                debtor__category_id__in=selected_categories
-            )
+    recent_transactions = Transaction.objects.filter(debtor__in=debtors_base_qs)       # (the categories and inactive choice above)
     recent_transactions = recent_transactions.select_related("debtor").order_by(
         "-date", "-created_at"
     )[:10]
@@ -172,6 +165,7 @@ def dashboard_view(request):
         "selected_categories": selected_categories,
         "category_choices": pc.choices(DebtorCategory, request.user),
         "filter_type": filter_type,
+        "inactive_note": inactive_note,
     }
     context.update(ledger_extras(
         entities=debtors_qs,
@@ -547,7 +541,8 @@ def transaction_delete_view(request, pk):
 @require_POST
 def debtor_toggle_active_view(request, pk):
     obj = get_object_or_404(Debtor, pk=pk, user=request.user)
-    return toggle_active(request, obj, "debtor_list")
+    left = open_balance(Debtor.objects.filter(pk=obj.pk), Transaction.LEND, Transaction.RECEIVE)
+    return toggle_active(request, obj, "debtor_list", left_open=left)
 
 
 @login_required

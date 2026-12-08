@@ -160,14 +160,16 @@ class PickerTests(TestCase):
         self.assertEqual(list(form.fields["category"].queryset), [])
 
 
-class InactiveRecordsStillCountTests(TestCase):
-    def test_inactive_creditor_still_counts_on_dashboard(self):
+class InactiveRecordsLeftOutTests(TestCase):
+    """Inactive people are set aside: out of the dashboard total unless "Count inactive too" is ticked.
+    More cases live in test_inactive_left_out.py."""
+    def test_inactive_creditor_left_out_of_dashboard_unless_asked(self):
         user = User.objects.create_user("owner", password="pw12345!")
         self.client.login(username="owner", password="pw12345!")
         creditor = Creditor.objects.create(user=user, name="Archived", is_active=False)
         creditor.transactions.create(transaction_type="BORROW", amount=500, date="2026-01-01")
-        response = self.client.get(reverse("dashboard"))
-        self.assertEqual(response.context["remaining"], 500)
+        self.assertEqual(self.client.get(reverse("dashboard")).context["remaining"], 0)
+        self.assertEqual(self.client.get(reverse("dashboard") + "?inactive=1").context["remaining"], 500)
 
 
 class QuickCreateTests(TestCase):
