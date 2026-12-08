@@ -12,7 +12,7 @@
         <span class="avatar avatar-lg">{{ contributor.name|first }}</span>
         <div class="min-w-0">
           <h1 class="page-title">{{ contributor.name }}</h1>
-          {% if not contributor.is_active %}<span class="badge mt-1.5" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span>{% endif %}
+          {% if not contributor.is_active %}<span class="badge mt-1.5" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
         </div>
       </div>
       <div class="meta-list">
@@ -31,7 +31,7 @@
   {% if not contributor.is_active %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="archive" %}
-    <p>{% translate "This contributor is inactive — hidden from your active list. Their contributions still count in every total." %}</p>
+    <p>{% translate "This contributor is inactive — hidden from your lists, and what they gave is left out of the contributors' totals. Make them active again to count it." %}</p>
   </div>
   {% endif %}
 

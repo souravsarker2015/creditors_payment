@@ -21,7 +21,7 @@ from .models import Contributor, ContributorCategory, Contribution
 from apps.core import people_categories as pc
 from django.urls import reverse
 from apps.core.stats import month_compare, ranked, trend_summary
-from apps.core.status import apply_status_filter, toggle_active
+from apps.core.status import ZERO, apply_status_filter, counted, toggle_active
 from .forms import ContributorForm, ContributionForm
 from apps.core.ledger_views import party_search, _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
 
@@ -58,6 +58,9 @@ def contributor_dashboard(request):
             contributors = contributors.exclude(category_id__in=selected_categories)
         else:
             contributors = contributors.filter(category_id__in=selected_categories)
+    # inactive contributors are left out of every number here, unless "Count inactive too" is ticked
+    contributors, inactive_note = counted(request, contributors, lambda qs: qs.aggregate(
+        t=Coalesce(Sum("contributions__amount"), Value(0, output_field=DecimalField())))["t"], label=_("given"))
 
     total_contributors = contributors.count()
     
@@ -112,18 +115,11 @@ def contributor_dashboard(request):
         'chart_data': chart_data,
         'trend_labels': trend_labels,
         'trend_amount': trend_amount,
-        'recent_contributions': Contribution.objects.filter(
-            contributor__user=request.user
-        ).filter(
-            Q() if not selected_categories else (
-                ~Q(contributor__category_id__in=selected_categories)
-                if filter_type == "exclude"
-                else Q(contributor__category_id__in=selected_categories)
-            )
-        ).select_related('contributor').order_by('-date', '-created_at')[:10],
+        'recent_contributions': contributions.select_related('contributor').order_by('-date', '-created_at')[:10],
         "selected_categories": selected_categories,
         "category_choices": pc.choices(ContributorCategory, request.user),
         "filter_type": filter_type,
+        "inactive_note": inactive_note,
     }
     return render(request, 'contributors/dashboard.html', context)
 
@@ -452,7 +448,7 @@ def contribution_delete(request, pk):
 @require_POST
 def contributor_toggle_active_view(request, pk):
     obj = get_object_or_404(Contributor, pk=pk, user=request.user)
-    return toggle_active(request, obj, "contributor_list")
+    return toggle_active(request, obj, "contributor_list", left_open=ZERO)       # (what they gave: no balance left open)
 
 
 @login_required

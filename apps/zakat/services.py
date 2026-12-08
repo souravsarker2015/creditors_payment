@@ -82,7 +82,7 @@ def sheet(request, settings):
         saved = totals(user)["saved"]
         if saved:
             s.lines.append(Line("goals", _("Saved in your goals"), saved, _("Add your wallets to count cash and bank instead.")))
-    s.lines.append(Line("debtors", _("Money others owe you"), _positive_balances(Debtor.objects.filter(user=user), DT.LEND, DT.RECEIVE),
+    s.lines.append(Line("debtors", _("Money others owe you"), _positive_balances(Debtor.objects.filter(user=user, is_active=True), DT.LEND, DT.RECEIVE),
                         _("Debts you expect to get back.")))
     st = settings
     gold = (dec(st.gold_grams) * dec(st.gold_price)).quantize(Decimal("1"))
@@ -91,16 +91,16 @@ def sheet(request, settings):
     s.lines.append(Line("silver", _("Silver you own"), silver, _("%(g)s g × price per gram") % {"g": format(dec(st.silver_grams).normalize(), "f")}, auto=False))
     s.lines.append(Line("other_assets", _("Other savings & investments"), dec(st.other_assets), _("Typed in below."), auto=False))
 
-    s.lines.append(Line("creditors", _("What you owe creditors"), _positive_balances(Creditor.objects.filter(user=user), CT.BORROW, CT.REPAY),
+    s.lines.append(Line("creditors", _("What you owe creditors"), _positive_balances(Creditor.objects.filter(user=user, is_active=True), CT.BORROW, CT.REPAY),
                         side="owe"))
-    s.lines.append(Line("shops", _("Shop dues"), _positive_balances(Shop.objects.filter(user=user), ST.PURCHASE, ST.PAYMENT), side="owe"))
+    s.lines.append(Line("shops", _("Shop dues"), _positive_balances(Shop.objects.filter(user=user, is_active=True), ST.PURCHASE, ST.PAYMENT), side="owe"))
     from apps.cards.services import total_owed
     from django.utils import timezone
 
     cards = total_owed(user, timezone.localdate())
     if cards:
         s.lines.append(Line("cards", _("Credit cards"), cards, _("What's on your card bills now, and EMIs still to come."), side="owe"))
-    household = sum((m.balance_due for m in user.household_members.with_balances() if m.balance_due > 0), ZERO)
+    household = sum((m.balance_due for m in user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0), ZERO)
     if household:
         s.lines.append(Line("household", _("Owed to family for bazar"), household, side="owe"))
     s.lines.append(Line("other_debts", _("Other debts due now"), dec(st.other_debts), _("Typed in below."), side="owe", auto=False))

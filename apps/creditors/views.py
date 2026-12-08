@@ -27,7 +27,7 @@ from apps.trash.undo import delete_with_undo
 from .models import Creditor, CreditorCategory, Transaction, DUE_SOON_DAYS
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
-from apps.core.status import apply_status_filter, delete_record, toggle_active
+from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
 
 MONTH_CHOICES = [(i, date_cls(2000, i, 1)) for i in range(1, 13)]
@@ -66,6 +66,8 @@ def dashboard_view(request):
             creditors_base_qs = creditors_base_qs.exclude(category_id__in=selected_categories)
         else:
             creditors_base_qs = creditors_base_qs.filter(category_id__in=selected_categories)
+    # inactive creditors are left out of every number here, unless "Count inactive too" is ticked
+    creditors_base_qs, inactive_note = counted(request, creditors_base_qs, lambda qs: open_balance(qs, Transaction.BORROW, Transaction.REPAY))
 
     # Global summary stats for the current user
     stats = creditors_base_qs.aggregate(
@@ -124,16 +126,7 @@ def dashboard_view(request):
     due_soon_creditors.sort(key=lambda c: c.due_date)
 
     # Recent activity
-    recent_transactions = Transaction.objects.filter(creditor__user=request.user)
-    if selected_categories:
-        if filter_type == "exclude":
-            recent_transactions = recent_transactions.exclude(
-                creditor__category_id__in=selected_categories
-            )
-        else:
-            recent_transactions = recent_transactions.filter(
-                creditor__category_id__in=selected_categories
-            )
+    recent_transactions = Transaction.objects.filter(creditor__in=creditors_base_qs)       # (the categories and inactive choice above)
     recent_transactions = recent_transactions.select_related("creditor").order_by(
         "-date", "-created_at"
     )[:10]
@@ -169,6 +162,7 @@ def dashboard_view(request):
         "selected_categories": selected_categories,
         "category_choices": pc.choices(CreditorCategory, request.user),
         "filter_type": filter_type,
+        "inactive_note": inactive_note,
     }
     context.update(ledger_extras(
         entities=creditors_qs,
@@ -583,7 +577,8 @@ def transaction_delete_view(request, pk):
 @require_POST
 def creditor_toggle_active_view(request, pk):
     obj = get_object_or_404(Creditor, pk=pk, user=request.user)
-    return toggle_active(request, obj, "creditor_list")
+    left = open_balance(Creditor.objects.filter(pk=obj.pk), Transaction.BORROW, Transaction.REPAY)
+    return toggle_active(request, obj, "creditor_list", left_open=left)
 
 
 @login_required

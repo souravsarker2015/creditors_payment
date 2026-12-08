@@ -4,7 +4,7 @@
 {% block title %}{{ title }} | FinTrack{% endblock %}
 
 {% block content %}
-<div class="page-narrow stack" x-data="{ q: '' }">
+<div class="page-narrow stack" x-data="{ q: '', idle: {{ active_count|yesno:'false,true' }} }">
   <header class="page-header !mb-0">
     <div>
       <a href="{% url 'home' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Home" %}</a>
@@ -15,19 +15,23 @@
 
   {% if items %}
   <section class="card">
-    {% if items|length > 6 %}
-    <div class="card-body !pb-0">
-      <label class="sr-only" for="pick-q">{% translate "Search by name" %}</label>
-      <input id="pick-q" type="search" class="form-input" x-model="q" placeholder="{% translate 'Search by name…' %}" autocomplete="off">
+    {% if items|length > 6 or idle_count %}
+    <div class="card-body !pb-0 pick-tools">
+      {% if items|length > 6 %}<label class="sr-only" for="pick-q">{% translate "Search by name" %}</label>
+      <input id="pick-q" type="search" class="form-input" x-model="q" placeholder="{% translate 'Search by name…' %}" autocomplete="off">{% endif %}
+      {# inactive people are set aside, but can still be picked: to record a late payment, say #}
+      {% if idle_count %}<label class="check pick-idle"><input type="checkbox" x-model="idle">
+        <span class="check-label">{% blocktranslate count counter=idle_count %}Show inactive ({{ counter }}){% plural %}Show inactive ({{ counter }}){% endblocktranslate %}</span></label>{% endif %}
     </div>
     {% endif %}
     <ul class="ledger">
       {% for i in items %}
-      <li data-name="{{ i.name|lower }}" x-show="!q || $el.dataset.name.includes(q.trim().toLowerCase())">
+      {% if i.active %}<li data-name="{{ i.name|lower }}" x-show="!q || $el.dataset.name.includes(q.trim().toLowerCase())">
+      {% else %}<li data-name="{{ i.name|lower }}" class="is-idle" x-show="q ? $el.dataset.name.includes(q.trim().toLowerCase()) : idle"{% if active_count %} x-cloak{% endif %}>{% endif %}
         <a href="{{ i.url }}" class="ledger-row pick-row">
           <span class="avatar">{{ i.name|first|upper }}</span>
           <div class="ledger-main">
-            <p class="ledger-title">{{ i.name }}</p>
+            <p class="ledger-title">{{ i.name }}{% if not i.active %} <span class="badge" data-tone="muted">{% translate "Inactive" %}</span>{% endif %}</p>
             <p class="ledger-meta">{% if side == "income" %}{% blocktranslate with v=i.amount|money %}{{ v }} so far{% endblocktranslate %}{% elif i.amount > 0 %}{% if side == "owed" %}{% blocktranslate with v=i.amount|money %}Owes you {{ v }}{% endblocktranslate %}{% else %}{% blocktranslate with v=i.amount|money %}You owe {{ v }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Nothing due" %}{% endif %}</p>
           </div>
           {% include "partials/icon.html" with name="chevron-right" %}

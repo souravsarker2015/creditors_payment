@@ -28,6 +28,8 @@
     <dl class="home-sum">
       <div><dt><a href="{% url 'debtor_dashboard' %}">{% translate "Others owe you" %}</a></dt><dd class="is-good">+{{ receivables|money }}</dd></div>
       <div><dt><a href="{% url 'dashboard' %}">{% translate "You owe others" %}</a></dt><dd class="is-bad">−{{ payables|money }}</dd></div>
+      {% if inactive_open %}<div class="home-sum-idle"><dt>{% translate "Not counted (inactive)" %}{% translate "People and shops you marked inactive are left out of these sums. Make one active again to count it." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
+        <dd>{% for r in inactive_open %}<a href="{{ r.url }}">{{ r.amount|money }} {{ r.label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>{% endif %}
       {% if wallets %}<div class="home-sum-total"><dt>{% translate "If everyone settled up today" %}{% translate "Money you have now, plus what others owe you, minus what you owe. This is what you would have left if every loan and due were cleared today." as info_text %}{% include "partials/info.html" with text=info_text %}</dt><dd class="{% if settled >= 0 %}is-good{% else %}is-bad{% endif %}">{{ settled|money }}</dd></div>{% endif %}
     </dl>
   </section>
@@ -307,7 +309,7 @@
       <a href="{% url 'shop_dashboard' %}" class="guide-tile" data-tone="critical">{% include "partials/icon.html" with name="tag" %}<span><b>{% translate "Shop Dues" %}</b><small>{% translate "Shops where you buy now and pay later (baki)." %}</small></span><em>{{ shops_payable|money }}<small>{% translate "you owe" %}</small></em></a>
       <a href="{% url 'budget_list' %}" class="guide-tile">{% include "partials/icon.html" with name="target" %}<span><b>{% translate "Budgets" %}</b><small>{% translate "A spending limit for each month, with a warning before you cross it." %}</small></span></a>
       <a href="{% url 'goal_list' %}" class="guide-tile">{% include "business/partials/icon.html" with name="flag" %}<span><b>{% translate "Savings Goals" %}</b><small>{% translate "Save up for something, step by step." %}</small></span><em>{{ goal_totals.saved|money }}<small>{% translate "saved" %}</small></em></a>
-      <a href="{% url 'contributor_dashboard' %}" class="guide-tile">{% include "partials/icon.html" with name="heart" %}<span><b>{% translate "Contributors" %}</b><small>{% translate "Family or friends who help you with money." %}</small></span><em>{{ contributions_received|money }}<small>{% translate "received" %}</small></em></a>
+      <a href="{% url 'contributor_dashboard' %}" class="guide-tile">{% include "partials/icon.html" with name="heart" %}<span><b>{% translate "Contributors" %}</b><small>{% translate "Family or friends who help you with money." %}</small></span><em>{{ contributors_received|money }}<small>{% translate "received" %}</small></em></a>
       <a href="{% url 'zakat' %}" class="guide-tile">{% include "business/partials/icon.html" with name="percent" %}<span><b>{% translate "Zakat helper" %}</b><small>{% translate "Works out how much zakat you owe this year." %}</small></span></a>
       <a href="{% url 'help' %}" class="guide-tile">{% include "partials/icon.html" with name="info" %}<span><b>{% translate "How this app works" %}</b><small>{% translate "Simple answers to common questions." %}</small></span></a>
     </nav>

@@ -93,7 +93,7 @@ def dashboard_view(request):
     )["total"]
 
     outstanding_to_members = sum(
-        (m.balance_due for m in request.user.household_members.with_balances() if m.balance_due > 0),
+        (m.balance_due for m in request.user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0),   # (inactive: set aside)
         0,
     )
 
@@ -125,7 +125,7 @@ def dashboard_view(request):
     trend_spent = [float(total_by_month.get(d, 0) or 0) for d in month_starts]
 
     members_owed = sorted(
-        (m for m in request.user.household_members.with_balances() if m.balance_due > 0),
+        (m for m in request.user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0),
         key=lambda m: -m.balance_due,
     )
     this_start = month_start(today)
@@ -196,7 +196,7 @@ def purchase_list_view(request):
         total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField()))
     )["total"]
     outstanding_to_members = sum(
-        (m.balance_due for m in request.user.household_members.with_balances() if m.balance_due > 0),
+        (m.balance_due for m in request.user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0),   # (inactive: set aside)
         0,
     )
 
@@ -938,7 +938,8 @@ def category_import_view(request):
 @require_POST
 def member_toggle_active_view(request, pk):
     obj = get_object_or_404(HouseholdMember, pk=pk, user=request.user)
-    return toggle_active(request, obj, "household_member_list")
+    member = HouseholdMember.objects.filter(pk=obj.pk).with_balances().first()
+    return toggle_active(request, obj, "household_member_list", left_open=member.balance_due)
 
 
 @login_required

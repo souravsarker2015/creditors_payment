@@ -32,6 +32,9 @@
 
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
+    {% if inactive_open %}<p class="dash-inactive-note">{% include "partials/icon.html" with name="info" %}<span>{% translate "Not counted below — people and shops you marked inactive:" %}
+      {% for r in inactive_open %}<a href="{{ r.url }}" class="link">{{ r.amount|money }} {{ r.label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}{% if LANGUAGE_CODE == "bn" %}।{% else %}.{% endif %}
+      {% translate "If any of it is still really owed, make them active again, or add it by hand." %}</span></p>{% endif %}
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
       <section class="card">
         <div class="card-header"><h2 class="card-title">{% translate "What you own" %}</h2><strong class="zk-total" x-text="fmt(own())">{{ sheet.own|money }}</strong></div>

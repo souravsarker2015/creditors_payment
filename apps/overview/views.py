@@ -48,7 +48,8 @@ def networth_view(request):
     # ── Balances: what would be settled if everyone paid up today ──
     #
     # Receivables: money owed TO you.
-    debtor_totals = DebtorTransaction.objects.filter(debtor__user=user).aggregate(
+    # (inactive people and shops are set aside: left out of every balance here — inactive_open() says what that leaves out)
+    debtor_totals = DebtorTransaction.objects.filter(debtor__user=user, debtor__is_active=True).aggregate(
         lent=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.LEND)), Value(0, output_field=DecimalField())),
         received=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.RECEIVE)), Value(0, output_field=DecimalField())),
     )
@@ -60,19 +61,19 @@ def networth_view(request):
     # Household Members' balance is clipped to >0 per member (matching the
     # Household dashboard's own convention) since an overpaid member isn't
     # a "negative debt" that offsets what you owe elsewhere.
-    creditor_totals = CreditorTransaction.objects.filter(creditor__user=user).aggregate(
+    creditor_totals = CreditorTransaction.objects.filter(creditor__user=user, creditor__is_active=True).aggregate(
         borrowed=Coalesce(Sum("amount", filter=Q(transaction_type=CreditorTransaction.BORROW)), Value(0, output_field=DecimalField())),
         paid=Coalesce(Sum("amount", filter=Q(transaction_type=CreditorTransaction.REPAY)), Value(0, output_field=DecimalField())),
     )
     creditors_payable = creditor_totals["borrowed"] - creditor_totals["paid"]
 
-    shop_totals = ShopTransaction.objects.filter(shop__user=user).aggregate(
+    shop_totals = ShopTransaction.objects.filter(shop__user=user, shop__is_active=True).aggregate(
         due=Coalesce(Sum("amount", filter=Q(transaction_type=ShopTransaction.PURCHASE)), Value(0, output_field=DecimalField())),
         paid=Coalesce(Sum("amount", filter=Q(transaction_type=ShopTransaction.PAYMENT)), Value(0, output_field=DecimalField())),
     )
     shops_payable = shop_totals["due"] - shop_totals["paid"]
 
-    household_members = list(user.household_members.with_balances())
+    household_members = list(user.household_members.filter(is_active=True).with_balances())
     household_payable = sum(
         (m.balance_due for m in household_members if m.balance_due > 0), ZERO
     )
@@ -165,6 +166,8 @@ def networth_view(request):
         "net_balance": net_balance,
         "income_earned": income_earned,
         "contributions_received": contributions_received,
+        "contributors_received": _sum(Contribution.objects.filter(contributor__user=user, contributor__is_active=True)),   # (the tile)
+        "inactive_open": inactive_open(user),
         "total_income": total_income,
         "expense_spent": expense_spent,
         "household_spent_by_you": household_spent_by_you,
@@ -283,6 +286,34 @@ def _bar_percent(value, *comparison_values):
     return min(100, int((value / scale) * 100))
 
 
+def inactive_open(user):
+    """What inactive people and shops still have open — left out of Home's balances, said under them so nothing is
+    lost from sight. [{"label", "amount", "count", "url"}], only the kinds with something open."""
+    from django.utils.translation import gettext as _
+
+    from apps.core.status import open_balance
+    from apps.creditors.models import Creditor
+    from apps.debtors.models import Debtor
+    from apps.shops.models import Shop
+
+    rows = []
+    for model, out_type, in_type, label, url in (
+        (Debtor, DebtorTransaction.LEND, DebtorTransaction.RECEIVE, _("owed to you"), "debtor_list"),
+        (Creditor, CreditorTransaction.BORROW, CreditorTransaction.REPAY, _("you owe"), "creditor_list"),
+        (Shop, ShopTransaction.PURCHASE, ShopTransaction.PAYMENT, _("shop dues"), "shop_list"),
+    ):
+        idle = model.objects.filter(user=user, is_active=False)
+        n = idle.count()
+        amount = open_balance(idle, out_type, in_type) if n else ZERO
+        if amount:
+            rows.append({"label": label, "amount": amount, "count": n, "url": reverse(url) + "?status=inactive"})
+    members = [m for m in user.household_members.filter(is_active=False).with_balances() if m.balance_due > 0]
+    if members:
+        rows.append({"label": _("owed to family"), "amount": sum((m.balance_due for m in members), ZERO), "count": len(members),
+                     "url": reverse("household_member_list") + "?status=inactive"})
+    return rows
+
+
 def _upcoming(user, today):
     from .upcoming import forecast
 
@@ -298,9 +329,9 @@ def _attention(user, today):
     from apps.shops.models import Shop
 
     ledgers = [
-        (Creditor.objects.filter(user=user), CreditorTransaction.BORROW, CreditorTransaction.REPAY, "creditor_detail", "pay"),
-        (Shop.objects.filter(user=user), ShopTransaction.PURCHASE, ShopTransaction.PAYMENT, "shop_detail", "pay"),
-        (Debtor.objects.filter(user=user), DebtorTransaction.LEND, DebtorTransaction.RECEIVE, "debtor_detail", "collect"),
+        (Creditor.objects.filter(user=user, is_active=True), CreditorTransaction.BORROW, CreditorTransaction.REPAY, "creditor_detail", "pay"),
+        (Shop.objects.filter(user=user, is_active=True), ShopTransaction.PURCHASE, ShopTransaction.PAYMENT, "shop_detail", "pay"),
+        (Debtor.objects.filter(user=user, is_active=True), DebtorTransaction.LEND, DebtorTransaction.RECEIVE, "debtor_detail", "collect"),
     ]
     cutoff = today + timedelta(days=DUE_SOON_DAYS)
     items = []
@@ -367,24 +398,25 @@ def pick_view(request, kind):
         raise Http404
     title, help_text, add_label, ledger, record, side = kinds[kind]
     if ledger is None:
-        rows = (IncomeSource.objects.filter(user=request.user, is_active=True)
+        rows = (IncomeSource.objects.filter(user=request.user)
                 .annotate(total=Coalesce(Sum("transactions__amount"), Value(0, output_field=DecimalField())))
-                .order_by("-total", "name"))
-        items = [{"name": s.name, "amount": s.total, "url": reverse("income_source_detail", args=[s.pk]) + "#record"} for s in rows]
+                .order_by("-is_active", "-total", "name"))
+        items = [{"name": s.name, "amount": s.total, "active": s.is_active, "url": reverse("income_source_detail", args=[s.pk]) + "#record"} for s in rows]
         create = reverse("income_source_create") + "?record="
     else:
         model, rel, out_type, in_type, detail, create_name = ledger
-        rows = model.objects.filter(user=request.user, is_active=True).annotate(
+        rows = model.objects.filter(user=request.user).annotate(
             out=Coalesce(Sum(f"{rel}__amount", filter=Q(**{f"{rel}__transaction_type": out_type})), Value(0, output_field=DecimalField())),
             back=Coalesce(Sum(f"{rel}__amount", filter=Q(**{f"{rel}__transaction_type": in_type})), Value(0, output_field=DecimalField())),
         )
-        items = [{"name": r.name, "amount": r.out - r.back, "url": f"{reverse(detail, args=[r.pk])}?record={record}#record"} for r in rows]
-        # Paying back / collecting: people with a balance first, biggest first.
-        items.sort(key=lambda i: (-(i["amount"] > 0), -i["amount"], i["name"].lower()))
+        items = [{"name": r.name, "amount": r.out - r.back, "active": r.is_active, "url": f"{reverse(detail, args=[r.pk])}?record={record}#record"} for r in rows]
+        # Paying back / collecting: people with a balance first, biggest first — the inactive ones after them all.
+        items.sort(key=lambda i: (not i["active"], -(i["amount"] > 0), -i["amount"], i["name"].lower()))
         create = f"{reverse(create_name)}?record={record}"
     return render(request, "overview/pick.html", {
         "kind": kind, "title": title, "help_text": help_text, "add_label": add_label,
         "items": items, "create_url": create, "side": side,
+        "idle_count": sum(1 for i in items if not i["active"]), "active_count": sum(1 for i in items if i["active"]),
     })
 
 

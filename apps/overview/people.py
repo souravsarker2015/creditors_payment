@@ -93,8 +93,9 @@ class Pair:
 def pairs(user, creditor=None, debtor=None):
     """Every creditor/debtor pair that is one person, biggest set-off first.
     Narrow with `creditor=` or `debtor=` to find one record's other side."""
-    creditors = _with_balance(Creditor.objects.filter(user=user), CreditorTx.BORROW, CreditorTx.REPAY)
-    debtors = _with_balance(Debtor.objects.filter(user=user), DebtorTx.LEND, DebtorTx.RECEIVE)
+    # (inactive ones are set aside — but the record asked about by name is always looked at)
+    creditors = _with_balance(Creditor.objects.filter(user=user).filter(Q(is_active=True) | Q(pk=getattr(creditor, "pk", None))), CreditorTx.BORROW, CreditorTx.REPAY)
+    debtors = _with_balance(Debtor.objects.filter(user=user).filter(Q(is_active=True) | Q(pk=getattr(debtor, "pk", None))), DebtorTx.LEND, DebtorTx.RECEIVE)
     if creditor is not None:
         creditors = creditors.filter(pk=creditor.pk)
     if debtor is not None:

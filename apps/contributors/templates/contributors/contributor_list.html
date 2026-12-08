@@ -44,7 +44,7 @@
     </div>
   </dl>
 
-  {% include "partials/status_tabs.html" %}
+  {% include "partials/status_tabs.html" with status_sets_aside=True %}
 
   {% if page_obj.object_list %}
   <div class="card-grid card-grid-3">
@@ -60,7 +60,7 @@
         {% url 'contributor_update' contributor.pk as edit_url %}{% url 'contributor_toggle_active' contributor.pk as toggle_url %}
         {% include "partials/entity_menu.html" with edit_url=edit_url toggle_url=toggle_url active=contributor.is_active %}
       </div>
-      {% if not contributor.is_active %}<div class="entity-badges"><span class="badge" data-tone="muted" data-tip="{% translate 'Hidden from lists and dropdowns. Its history still counts in totals.' %}">{% translate "Inactive" %}</span></div>{% endif %}
+      {% if not contributor.is_active %}<div class="entity-badges"><span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span></div>{% endif %}
       <div>
         <p class="entity-figure-label">{% translate "Total Support" %}</p>
         <p class="entity-figure" data-tone="good">{{ contributor.total_amount|default:0|money }}</p>
