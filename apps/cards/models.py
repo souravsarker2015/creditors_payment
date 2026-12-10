@@ -9,16 +9,24 @@ on the way.
                   straight from it, or sending money to a bank account /
                   debit card first.
     CardEntry     one thing that happened on a card: money taken out to a
-                  wallet (+ the card's fee), something bought, a bank charge,
-                  a bill payment (+ the wallet's fee), a refund, a correction.
+                  wallet (+ the card's fee), cash through a merchant, something
+                  bought, a bank charge, a bill payment (+ its fee) — from a
+                  wallet, from another card, or by a merchant — a refund, a
+                  correction.
     EmiPlan       part of a card's balance turned into monthly installments.
+    Merchant      a shop or agent you pay by card (QR / POS) to get cash: they
+                  give it back, minus their cut, or pay one of your bills.
+    MerchantReturn  money a merchant handed back, into one of your wallets.
 
 What you owe on a card is never typed in after the start; it is worked out
 (services.py) from the opening balance and the entries, the same way a
 wallet's balance is. Money taken out to a wallet adds to that wallet, a bill
-paid from a wallet takes the payment and its fee out of it.
+paid from a wallet takes the payment and its fee out of it. A bill paid from
+another card moves the debt there (with its fee); a card never goes over its
+limit (forms.py checks every day from the entry on).
 """
 from datetime import date
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -29,6 +37,7 @@ from django.utils.translation import gettext_lazy as _
 MONTHS = list(MONTH_NAMES.items())
 DAY = [MinValueValidator(1), MaxValueValidator(31)]
 RATE = [MinValueValidator(0), MaxValueValidator(100)]
+ZERO_AMOUNT = Decimal(0)
 
 
 class _Named(models.Model):
@@ -132,8 +141,46 @@ class MfsFees(models.Model):
         return str(self.wallet)
 
 
+class Merchant(models.Model):
+    """A shop or agent you pay by card (QR / POS) to get cash back: they hand the money over — less their
+    cut — in cash, to bKash or your bank, or pay one of your card bills for you."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_merchants")
+    name = models.CharField(_("Name"), max_length=80)
+    phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+    fee_rate = models.DecimalField(_("Their cut"), max_digits=5, decimal_places=2, default=0, validators=RATE)
+    is_active = models.BooleanField(_("In use"), default=True)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_active", "name"]
+        constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_merchant_unique_per_user")]
+
+    def __str__(self):
+        return self.name
+
+
+class MerchantReturn(models.Model):
+    """Money a merchant handed back to you, into one of your wallets (cash in hand, bank / debit card, bKash…)."""
+
+    merchant = models.ForeignKey(Merchant, on_delete=models.CASCADE, related_name="returns", verbose_name=_("Merchant"))
+    wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Into"))
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    date = models.DateField(_("Date"), default=date.today)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.merchant} · {self.amount}"
+
+
 class EntryKind(models.TextChoices):
     CASH = "cash", _("Money taken out")
+    MERCHANT = "merchant", _("Cash through a merchant")
     SPEND = "spend", _("Bought with the card")
     CHARGE = "charge", _("Bank charge")
     PAY = "pay", _("Bill paid")
@@ -153,6 +200,8 @@ class PayRoute(models.TextChoices):
     DIRECT = "direct", _("Straight from the bank or cash")
     MFS_BILL = "mfs_bill", _("Bill pay in bKash / Nagad / Rocket")
     MFS_BANK = "mfs_bank", _("Mobile banking → bank / debit card → card")
+    CARD = "card", _("From another credit card")
+    MERCHANT = "merchant", _("A merchant paid it")
 
 
 class CardEntry(models.Model):
@@ -164,6 +213,9 @@ class CardEntry(models.Model):
     fee_rate = models.DecimalField(_("Fee"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
     fee = models.DecimalField(_("Fee amount"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Wallet"))
+    merchant = models.ForeignKey(Merchant, on_delete=models.SET_NULL, null=True, blank=True, related_name="entries", verbose_name=_("Merchant"))
+    from_card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="paid_for",
+                                  verbose_name=_("Paid with card"))
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -181,8 +233,17 @@ class CardEntry(models.Model):
         if self.kind == EntryKind.CASH:
             return self.amount + self.fee          # the card's own fee is billed on the card
         if self.kind in (EntryKind.PAY, EntryKind.REFUND):
-            return -self.amount                    # a payment's fee is the wallet's, not the card's
-        return self.amount                         # spend, charge, adjust (signed)
+            return -self.amount                    # a payment's fee is the wallet's (or the other card's), not this card's
+        return self.amount                         # spend, charge, adjust (signed); through a merchant: their cut isn't on the card
+
+    @property
+    def from_other_card(self):
+        return self.kind == EntryKind.PAY and self.route == PayRoute.CARD
+
+    @property
+    def back_from_merchant(self):
+        """Through a merchant: what they owe you back for it (the amount less their cut)."""
+        return self.amount - self.fee if self.kind == EntryKind.MERCHANT else ZERO_AMOUNT
 
     @property
     def total(self):

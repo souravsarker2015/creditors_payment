@@ -30,7 +30,8 @@ from django.utils.translation import gettext as _
 
 from apps.core.templatetags.ui import money
 
-from .models import DEFAULT_NETWORKS, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, MfsFees, PayRoute
+from .models import (DEFAULT_NETWORKS, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
+                     MfsFees, PayRoute)
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -179,9 +180,19 @@ class Event:
     balance: Decimal = ZERO    # what you owe after it (filled in by ledger())
 
 
-def events(card, entries=None, plans=None):
-    entries = list(card.entries.select_related("wallet")) if entries is None else entries
+def _entries(card):
+    return list(card.entries.select_related("wallet", "merchant", "from_card"))
+
+
+def _paid_for(card):
+    """Other cards' bills paid with this card: each one adds to what this card owes (with its fee)."""
+    return list(card.paid_for.select_related("card"))
+
+
+def events(card, entries=None, plans=None, others=None):
+    entries = _entries(card) if entries is None else entries
     plans = list(card.emis.all()) if plans is None else plans
+    others = _paid_for(card) if others is None else others
     out = []
     if card.opening_balance:
         out.append(Event(card.opening_date, card.opening_balance, card.opening_balance, "open", _("Already owed when you started"), order=0))
@@ -189,11 +200,21 @@ def events(card, entries=None, plans=None):
         detail = []
         if e.wallet_id:
             detail.append((_("to %(wallet)s") if e.kind == EntryKind.CASH else _("from %(wallet)s")) % {"wallet": e.wallet})
-        if e.fee:
-            detail.append(_("%(fee)s fee") % {"fee": money(e.fee)})
+        if e.from_other_card and e.from_card_id:
+            detail.append(_("from %(card)s") % {"card": e.from_card})
+        if e.merchant_id:
+            detail.append((_("via %(merchant)s") if e.kind == EntryKind.MERCHANT else _("paid by %(merchant)s")) % {"merchant": e.merchant})
+        if e.fee and not e.from_other_card:          # paid from another card: the fee is on that card
+            detail.append((_("%(fee)s their cut") if e.kind == EntryKind.MERCHANT else _("%(fee)s fee")) % {"fee": money(e.fee)})
         if e.note:
             detail.append(e.note)
         out.append(Event(e.date, e.debt, e.debt, e.kind, e.title, " · ".join(detail), entry=e, order=2 if e.debt < 0 else 1))
+    for e in others:
+        owed = e.amount + e.fee
+        detail = [_("%(fee)s fee") % {"fee": money(e.fee)}] if e.fee else []
+        if e.note:
+            detail.append(e.note)
+        out.append(Event(e.date, owed, owed, "pay_other", _("Paid the %(card)s bill") % {"card": e.card}, " · ".join(detail), entry=e, order=1))
     for p in plans:
         rows = schedule(p, card)
         if p.fee:
@@ -312,6 +333,8 @@ class Costs:
     other: Decimal = ZERO
     emi_interest: Decimal = ZERO
     emi_fee: Decimal = ZERO
+    merchant_fee: Decimal = ZERO   # what merchants keep for giving cash for a card payment
+    card_pay_fee: Decimal = ZERO   # the fee for paying another card's bill with this one
 
     @property
     def total(self):
@@ -328,6 +351,7 @@ class Costs:
             "wallet_fee": _("Mobile banking fee for paying bills"),
             "interest": _("Interest"), "late": _("Late fees"), "annual": _("Annual fees"), "vat": _("VAT / tax"),
             "other": _("Other charges"), "emi_interest": _("EMI interest"), "emi_fee": _("EMI processing fees"),
+            "merchant_fee": _("Merchants' cut for cash"), "card_pay_fee": _("Fee for paying a card from another card"),
         }
         return [(labels[k], getattr(self, k)) for k in self.__dataclass_fields__ if getattr(self, k)]
 
@@ -337,12 +361,17 @@ def costs(evs, start=None, end=None):
     for e in evs:
         if (start and e.date < start) or (end and e.date > end):
             continue
-        if e.entry is not None:
+        if e.kind == "pay_other":
+            c.card_pay_fee += e.entry.fee
+        elif e.entry is not None:
             x = e.entry
             if x.kind == EntryKind.CASH:
                 c.card_fee += x.fee
+            elif x.kind == EntryKind.MERCHANT:
+                c.merchant_fee += x.fee
             elif x.kind == EntryKind.PAY:
-                c.wallet_fee += x.fee
+                if not x.from_other_card:
+                    c.wallet_fee += x.fee
             elif x.kind == EntryKind.CHARGE:
                 key = x.charge_type if x.charge_type in ChargeType.values else "other"
                 setattr(c, key, getattr(c, key) + x.amount)
@@ -413,9 +442,10 @@ class CardState:
 
 
 def card_state(card, today):
-    entries = list(card.entries.select_related("wallet"))
+    entries = _entries(card)
     plans = list(card.emis.all())
-    evs = events(card, entries, plans)
+    others = _paid_for(card)
+    evs = events(card, entries, plans, others)
     past = [e for e in evs if e.date <= today]
     bl = bills(card, past, today)
     nb = bill_for(card, today)
@@ -429,10 +459,39 @@ def card_state(card, today):
         card=card, events=evs, bills=bl, owed=_upto(evs, today, "owed"), billable=billable_now,
         emis=[emi_state(p, today, card) for p in plans], next_bill=nb, next_due=due_for(card, nb),
         so_far=so_far, projected=max(billable_now + coming, ZERO), costs=costs(past),
-        taken=sum((x.amount for x in entries if x.kind == EntryKind.CASH and x.date <= today), ZERO),
+        taken=sum((x.amount for x in entries if x.kind in (EntryKind.CASH, EntryKind.MERCHANT) and x.date <= today), ZERO)
+        + sum((x.amount for x in others if x.date <= today), ZERO),
         spent=sum((x.amount for x in entries if x.kind == EntryKind.SPEND and x.date <= today), ZERO),
         paid=sum((x.amount for x in entries if x.kind == EntryKind.PAY and x.date <= today), ZERO),
     )
+
+
+# ── The limit: never over it ─────────────────────────────────────────────────
+
+def free_limit(card, on, exclude=None):
+    """How much more the card can take on day `on` without going over its limit on that day or any day after
+    (later spending, other bills it pays and EMI interest included). None when the card has no limit.
+    `exclude`: the pk of an entry being edited (its old amount doesn't count)."""
+    if card.limit is None:
+        return None
+    entries = [x for x in _entries(card) if x.pk != exclude]
+    others = [x for x in _paid_for(card) if x.pk != exclude]
+    running = peak = ZERO
+    started = False
+    for e in events(card, entries, None, others):
+        if e.date > on and not started:
+            peak, started = running, True
+        running += e.owed
+        if started:
+            peak = max(peak, running)
+    if not started:
+        peak = running
+    return card.limit - max(peak, ZERO)
+
+
+def free_limits(user, today):
+    """{card id: free now (None: no limit)} for the cards in use — for the dropdowns."""
+    return {c.pk: free_limit(c, today) for c in user_cards(user, include_stopped=False)}
 
 
 def ledger(st, today):
@@ -490,15 +549,19 @@ def series(all_states, today, n=12):
             if i is None or e.date > today:
                 continue
             x = e.entry
-            if x is not None:
-                if x.kind == EntryKind.CASH:
+            if e.kind == "pay_other":                  # this card paid another one's bill: money out of it, and its fee
+                taken[i] += float(x.amount)
+                fees[i] += float(x.fee)
+            elif x is not None:
+                if x.kind in (EntryKind.CASH, EntryKind.MERCHANT):
                     taken[i] += float(x.amount)
                     fees[i] += float(x.fee)
                 elif x.kind == EntryKind.SPEND:
                     spent[i] += float(x.amount)
                 elif x.kind == EntryKind.PAY:
                     paid[i] += float(x.amount)
-                    fees[i] += float(x.fee)
+                    if not x.from_other_card:          # (counted on the card that paid it)
+                        fees[i] += float(x.fee)
                 elif x.kind == EntryKind.CHARGE:
                     fees[i] += float(x.amount)
             elif e.kind in ("emi_inst", "emi_fee"):
@@ -507,13 +570,14 @@ def series(all_states, today, n=12):
 
 
 def borrowing_cost(all_states, today):
-    """The fee for sending card money to mobile banking, as a yearly rate: 1.5% for a ~35-day loan ≈ 15.6% a year."""
+    """The fee for taking cash out of a card (to mobile banking, or a merchant's cut), as a yearly rate:
+    1.5% for a ~35-day loan ≈ 15.6% a year."""
     since = today - timedelta(days=365)
     amount = fee = weighted = ZERO
     for st in all_states:
         for e in st.events:
             x = e.entry
-            if x is None or x.kind != EntryKind.CASH or not (since <= x.date <= today):
+            if x is None or e.kind not in (EntryKind.CASH, EntryKind.MERCHANT) or not (since <= x.date <= today):
                 continue
             days = (due_for(st.card, bill_for(st.card, x.date)) - x.date).days
             amount += x.amount
@@ -593,6 +657,95 @@ def mfs_rows(user, today, only=None):
     return list(rows.values())
 
 
+# ── Merchants: card → merchant (QR) → money back ─────────────────────────────
+
+@dataclass
+class MerchantRow:
+    merchant: Merchant
+    given: Decimal = ZERO       # paid to them by card, all time
+    cut: Decimal = ZERO         # what they kept
+    returned: Decimal = ZERO    # handed back into a wallet
+    bills: Decimal = ZERO       # card bills they paid for you
+    needed_by: date = None      # the pay-by date of the bill the oldest money still with them is on
+    needed_card: Card = None
+    last: date = None
+    days: int = None            # to needed_by (− once it's past)
+    moves: list = field(default_factory=list)   # (date, ±amount, kind, object) newest first, with .balance
+
+    @property
+    def owed(self):
+        return self.given - self.cut - self.returned - self.bills
+
+    @property
+    def back(self):
+        return self.returned + self.bills
+
+    @property
+    def owed_abs(self):
+        return abs(self.owed)
+
+
+def merchant_rows(user, today, only=None):
+    """Each merchant: what they still owe you (paid by card − their cut − what came back), and by when you need it
+    (the pay-by date of the card bill the oldest unreturned money is on). Owed most first."""
+    ms = Merchant.objects.filter(user=user)
+    if only is not None:
+        ms = ms.filter(pk=only.pk)
+    rows = {m.pk: MerchantRow(m) for m in ms}
+    if not rows:
+        return []
+    entries = CardEntry.objects.filter(card__user=user, merchant_id__in=list(rows), date__lte=today).select_related("card", "merchant")
+    outs = {pk: [] for pk in rows}
+    for x in entries:
+        r = rows[x.merchant_id]
+        if x.kind == EntryKind.MERCHANT:
+            r.given += x.amount
+            r.cut += x.fee
+            outs[x.merchant_id].append(x)
+            r.moves.append((x.date, x.created_at, x.amount - x.fee, "card", x))
+        elif x.kind == EntryKind.PAY:
+            r.bills += x.amount
+            r.moves.append((x.date, x.created_at, -x.amount, "bill", x))
+        r.last = max(r.last or x.date, x.date)
+    for b in MerchantReturn.objects.filter(merchant_id__in=list(rows), date__lte=today).select_related("wallet"):
+        r = rows[b.merchant_id]
+        r.returned += b.amount
+        r.moves.append((b.date, b.created_at, -b.amount, "back", b))
+        r.last = max(r.last or b.date, b.date)
+    for pk, r in rows.items():
+        left = r.back                                  # what came back pays off the oldest money first
+        for x in sorted(outs[pk], key=lambda x: (x.date, x.pk)):
+            due = x.amount - x.fee
+            if left >= due:
+                left -= due
+                continue
+            r.needed_by, r.needed_card = due_for(x.card, bill_for(x.card, x.date)), x.card
+            r.days = (r.needed_by - today).days
+            break
+        r.moves.sort(key=lambda m: (m[0], m[1]))      # by date, then in the order they were recorded
+        bal, moves = ZERO, []
+        for when, _at, amount, kind, obj in r.moves:
+            bal += amount
+            moves.append({"date": when, "amount": amount, "kind": kind, "obj": obj, "balance": bal})
+        r.moves = list(reversed(moves))
+    return sorted(rows.values(), key=lambda r: (not r.merchant.is_active and r.owed <= 0, -r.owed, r.merchant.name.lower()))
+
+
+def merchants_owed(user, today):
+    """What merchants still owe you back (for Home and Zakat)."""
+    return sum((max(r.owed, ZERO) for r in merchant_rows(user, today)), ZERO)
+
+
+def merchant_owed(merchant, today):
+    rows = merchant_rows(merchant.user, today, only=merchant)
+    return rows[0].owed if rows else ZERO
+
+
+def last_merchant_rate(merchant):
+    return CardEntry.objects.filter(merchant=merchant, kind=EntryKind.MERCHANT, fee_rate__isnull=False).order_by("-date", "-id") \
+        .values_list("fee_rate", flat=True).first()
+
+
 # ── Paying: which way costs least ────────────────────────────────────────────
 
 @dataclass
@@ -639,6 +792,41 @@ def pay_routes(user, amount, limit=4):
     return out[:limit]
 
 
+@dataclass
+class CardRoute:
+    """Paying a bill with another card: its fee, and whether it has the room."""
+    card: Card
+    rate: Decimal
+    fee: Decimal
+    free: Decimal = None       # free on it now (None: no limit set)
+    amount: Decimal = ZERO
+
+    @property
+    def enough(self):
+        return self.free is None or self.free >= self.amount + self.fee
+
+    @property
+    def free_after(self):
+        return None if self.free is None else self.free - self.amount - self.fee
+
+
+def card_rate(card):
+    """The fee to pay a bill with `card`: what was used last time, else the card's fee for sending money out."""
+    last = CardEntry.objects.filter(from_card=card, route=PayRoute.CARD, fee_rate__isnull=False).order_by("-date", "-id") \
+        .values_list("fee_rate", flat=True).first()
+    return card.transfer_fee_rate if last is None else last
+
+
+def card_routes(user, card, amount, today):
+    """Your other cards that could pay `amount` of this card's bill — ones with the room first, then the cheapest."""
+    out = []
+    for c in user_cards(user, include_stopped=False).exclude(pk=card.pk):
+        rate = card_rate(c)
+        out.append(CardRoute(c, rate, q(amount * rate / 100), free_limit(c, today), amount))
+    out.sort(key=lambda r: (not r.enough, r.fee, -(r.free if r.free is not None else Decimal("1e12"))))
+    return out
+
+
 def last_rate(card, wallet_id, kind, route=""):
     """The fee rate used the last time this card and wallet did the same thing — a better guess than the default."""
     qs = CardEntry.objects.filter(card=card, wallet_id=wallet_id, kind=kind, fee_rate__isnull=False)
@@ -681,6 +869,11 @@ def wallet_moves(user, only=None):
         else:
             detail = " · ".join(t for t in (_("incl. %(fee)s fee") % {"fee": money(x.fee)} if x.fee else "", x.note) if t)
             yield x.date, x.wallet_id, -(x.amount + x.fee), _("Card bill: %(card)s") % {"card": x.card}, detail, url
+    backs = MerchantReturn.objects.filter(merchant__user=user, wallet__isnull=False).select_related("merchant")
+    if only is not None:
+        backs = backs.filter(wallet_id=only)
+    for b in backs:
+        yield b.date, b.wallet_id, b.amount, _("Back from %(merchant)s") % {"merchant": b.merchant}, b.note, reverse("card_merchant_detail", args=[b.merchant_id])
 
 
 def wallet_querysets(user):
@@ -689,6 +882,7 @@ def wallet_querysets(user):
     return [
         (base.filter(kind=EntryKind.CASH), "amount", 1),
         (base.filter(kind=EntryKind.PAY), F("amount") + F("fee"), -1),
+        (MerchantReturn.objects.filter(merchant__user=user), "amount", 1),
     ]
 
 

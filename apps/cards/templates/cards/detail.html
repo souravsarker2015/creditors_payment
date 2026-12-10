@@ -24,6 +24,7 @@
   {% if c.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
     <a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
+    <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'pay' %}{% if pay_amount %}?amount={{ pay_amount|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay the bill" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="cc-action" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought with it" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'charge' %}" class="cc-action" data-tone="critical">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Bank charge" %}</span></a>
@@ -77,9 +78,9 @@
     </section>
   </div>
 
-  {% if routes %}
+  {% if routes or card_routes or merchant_routes %}
   <section class="card">
-    <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=pay_amount|money %}Cheapest ways to pay {{ a }}{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "From your wallets and each one's charges." %} <a href="{% url 'card_mfs' %}" class="link">{% translate "Set charges" %}</a></p></div></div>
+    <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=pay_amount|money %}Cheapest ways to pay {{ a }}{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "From your wallets, your other cards, or a merchant who owes you." %} <a href="{% url 'card_mfs' %}" class="link">{% translate "Set charges" %}</a></p></div></div>
     <ul class="ledger">
       {% for r in routes %}
       <li><a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ pay_amount|stringformat:'s' }}&wallet={{ r.wallet.pk }}&route={{ r.route }}" class="ledger-row">
@@ -91,13 +92,33 @@
         <div class="ledger-end"><span class="party-bal"><strong>{% if r.fee %}{{ r.fee|money }}{% else %}{% translate "Free" %}{% endif %}</strong><span>{% if r.rate %}{{ r.rate|floatformat:"-2" }}%{% else %}{% translate "no fee" %}{% endif %}</span></span></div>
       </a></li>
       {% endfor %}
+      {% for r in merchant_routes %}
+      <li><a href="{% url 'card_entry_add' c.pk 'pay' %}?source=merchant&merchant={{ r.merchant.pk }}&amount={% if r.owed < pay_amount %}{{ r.owed|stringformat:'s' }}{% else %}{{ pay_amount|stringformat:'s' }}{% endif %}" class="ledger-row">
+        <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="banknotes" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title">{{ r.merchant.name }} <span class="badge" data-tone="good">{% translate "Owes you" %}</span></p>
+          <p class="ledger-meta">{% blocktranslate with a=r.owed|money %}Ask them to pay it — they owe you {{ a }}{% endblocktranslate %}{% if r.owed < pay_amount %} · <span style="color: var(--status-warn);">{% blocktranslate with a=r.owed|money %}covers {{ a }}{% endblocktranslate %}</span>{% endif %}</p>
+        </div>
+        <div class="ledger-end"><span class="party-bal"><strong>{% translate "Free" %}</strong><span>{% translate "no fee" %}</span></span></div>
+      </a></li>
+      {% endfor %}
+      {% for r in card_routes %}
+      <li><a href="{% url 'card_entry_add' c.pk 'pay' %}?source=card&from_card={{ r.card.pk }}&amount={{ pay_amount|stringformat:'s' }}" class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if r.enough %}warn{% else %}muted{% endif %}">{% include "partials/icon.html" with name="cards" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title">{{ r.card.name }}</p>
+          <p class="ledger-meta">{% translate "From another credit card" %} · {% if r.free is None %}{% translate "no limit set" %}{% elif r.enough %}{% blocktranslate with a=r.free_after|money %}{{ a }} free on it after{% endblocktranslate %}{% else %}<span style="color: var(--status-critical);">{% blocktranslate with a=r.free|money %}not enough room — only {{ a }} free{% endblocktranslate %}</span>{% endif %}</p>
+        </div>
+        <div class="ledger-end"><span class="party-bal"><strong>{% if r.fee %}{{ r.fee|money }}{% else %}{% translate "Free" %}{% endif %}</strong><span>{% if r.rate %}{{ r.rate|floatformat:"-2" }}%{% else %}{% translate "no fee" %}{% endif %}</span></span></div>
+      </a></li>
+      {% endfor %}
     </ul>
   </section>
   {% endif %}
 
   <dl class="stat-grid">
     <div class="stat" data-tone="critical"><dt class="stat-label">{% translate "You owe in all" %}</dt><dd class="stat-value">{{ st.owed|money }}</dd><dd class="stat-hint">{% if st.emi_left %}{% blocktranslate with a=st.emi_left|money %}incl. {{ a }} in EMIs to come{% endblocktranslate %}{% else %}{% translate "No EMI to come" %}{% endif %}</dd></div>
-    <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Sent to mobile banking" %}</dt><dd class="stat-value">{{ st.taken|money }}</dd><dd class="stat-hint">{% translate "All time" %}</dd></div>
+    <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Cash taken out" %}</dt><dd class="stat-value">{{ st.taken|money }}</dd><dd class="stat-hint">{% translate "All time · mobile banking, merchants, other cards' bills" %}</dd></div>
     <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Paid back" %}</dt><dd class="stat-value">{{ st.paid|money }}</dd><dd class="stat-hint">{% blocktranslate with a=st.spent|money %}Bought with it: {{ a }}{% endblocktranslate %}</dd></div>
     <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Fees & interest" %}</dt><dd class="stat-value">{{ st.costs.total|money }}</dd><dd class="stat-hint">{% translate "All time, every kind" %}</dd></div>
   </dl>
@@ -168,7 +189,9 @@
           {% if e.entry %}
           {% url 'card_entry_detail' e.entry.pk as detail_url %}{% url 'card_entry_delete' e.entry.pk as delete_url %}
           {% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." as confirm_text %}
-          {% if e.kind != "adjust" %}{% url 'card_entry_edit' e.entry.pk as edit_url %}{% url 'card_entry_add' c.pk e.kind as copy_url %}
+          {% if e.kind == "pay_other" %}{% url 'card_entry_edit' e.entry.pk as edit_url %}
+          {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url copy_url="" delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
+          {% elif e.kind != "adjust" %}{% url 'card_entry_edit' e.entry.pk as edit_url %}{% url 'card_entry_add' c.pk e.kind as copy_url %}
           {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url copy_url=copy_url copy_id=e.entry.pk delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
           {% else %}{% include "cards/_menu.html" with detail_url=detail_url edit_url="" copy_url="" delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}{% endif %}
           {% elif e.plan %}

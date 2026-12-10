@@ -100,6 +100,12 @@ def sheet(request, settings):
     cards = total_owed(user, timezone.localdate())
     if cards:
         s.lines.append(Line("cards", _("Credit cards"), cards, _("What's on your card bills now, and EMIs still to come."), side="owe"))
+    from apps.cards.services import merchants_owed
+
+    merchants = merchants_owed(user, timezone.localdate())
+    if merchants:
+        s.lines.append(Line("merchants", _("Merchants owe you (card cash)"), merchants,
+                            _("Paid by card to a merchant, not given back yet."), side="own"))
     household = sum((m.balance_due for m in user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0), ZERO)
     if household:
         s.lines.append(Line("household", _("Owed to family for bazar"), household, side="owe"))

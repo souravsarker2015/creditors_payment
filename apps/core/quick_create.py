@@ -78,6 +78,10 @@ KINDS = {
         "apps.cards.forms.CardNetworkForm", "apps.cards.models.CardNetwork",
         gettext_lazy("New card type"), gettext_lazy("card type"),
     ),
+    "card_merchant": QuickCreateKind(
+        "apps.cards.forms.MerchantForm", "apps.cards.models.Merchant",
+        gettext_lazy("New merchant"), gettext_lazy("merchant"),
+    ),
     "card_wallet": QuickCreateKind(
         "apps.cards.forms.QuickWalletForm", "apps.wallets.models.Wallet",
         gettext_lazy("New wallet"), gettext_lazy("wallet"),

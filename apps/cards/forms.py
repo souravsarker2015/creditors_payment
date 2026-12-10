@@ -5,8 +5,8 @@ from django import forms
 from django.core.validators import MaxLengthValidator
 from django.utils.translation import gettext_lazy as _
 
-from .models import Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, MfsFees, PayRoute
-from .services import q
+from .models import Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
+from .services import free_limit, q
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
 RATE = {"inputmode": "decimal", "step": "0.01", "placeholder": "0"}
@@ -131,22 +131,61 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
+    EntryKind.MERCHANT: ["card", "merchant", "amount", "fee_rate", "fee", "date", "note"],
     EntryKind.SPEND: ["card", "amount", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "amount", "date", "note"],
-    EntryKind.PAY: ["card", "wallet", "route", "amount", "fee_rate", "fee", "date", "note"],
+    EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "amount", "fee_rate", "fee", "date", "note"],
     EntryKind.REFUND: ["card", "amount", "date", "note"],
 }
 
+# What goes onto a card (and so has to fit under its limit): the entry's kind → how much it adds.
+ADDS_TO_CARD = {
+    EntryKind.CASH: lambda d: d["amount"] + d.get("fee", 0),
+    EntryKind.MERCHANT: lambda d: d["amount"],
+    EntryKind.SPEND: lambda d: d["amount"],
+}
+
+SOURCES = (("wallet", _("Wallet, bank or debit card")), ("card", _("Another credit card")), ("merchant", _("A merchant paid it")))
+
+
+def over_limit(card, add, on, exclude=None):
+    """The error to show when `add` more on `card` from day `on` would take it over its limit; None if it fits."""
+    from apps.core.templatetags.ui import money
+
+    free = free_limit(card, on, exclude)
+    if free is None or add <= free:
+        return None
+    if free <= 0:
+        return _("%(card)s is already at its limit (%(limit)s) — nothing more fits on it. Pay it down first, or use another card.") % {
+            "card": card, "limit": money(card.limit)}
+    return _("Only %(free)s is free on %(card)s (limit %(limit)s), and this needs %(need)s. Use less, or another card.") % {
+        "free": money(free), "card": card, "limit": money(card.limit), "need": money(add)}
+
+
+def card_choices(cards, free):
+    """Each card with what's free on it, so the one with room is easy to pick: “UCB Visa · ৳52,000 free”."""
+    from apps.core.templatetags.ui import money
+
+    out = []
+    for c in cards:
+        f = free.get(c.pk)
+        out.append((c.pk, c.name if f is None else _("%(card)s · %(free)s free") % {"card": c.name, "free": money(max(f, Decimal(0)))}))
+    return out
+
 
 class EntryForm(forms.ModelForm):
+    source = forms.ChoiceField(label=_("Paid from"), choices=SOURCES, required=False, initial="wallet")
+
     class Meta:
         model = CardEntry
-        fields = ["card", "wallet", "charge_type", "route", "amount", "fee_rate", "fee", "date", "note"]
+        fields = ["card", "wallet", "charge_type", "route", "from_card", "merchant", "amount", "fee_rate", "fee", "date", "note"]
         widgets = {
             "card": forms.Select(attrs={"class": "form-input"}),
             "wallet": forms.Select(attrs={"class": "form-input"}),
             "charge_type": forms.Select(attrs={"class": "form-input"}),
             "route": forms.Select(attrs={"class": "form-input"}),
+            "from_card": forms.Select(attrs={"class": "form-input"}),
+            "merchant": forms.Select(attrs={"class": "form-input"}),
             "amount": _num(**MONEY),
             "fee_rate": _num(**RATE),
             "fee": _num(**MONEY),
@@ -171,6 +210,41 @@ class EntryForm(forms.ModelForm):
         self.fields["card"].queryset = cards
         self.fields["card"].empty_label = None
         self.fields["card"].label = _("Card")
+        today = date.today()
+        self.free = {c.pk: free_limit(c, today, self.instance.pk) for c in cards}
+        if kind in ADDS_TO_CARD:                   # what's free on each, so the card with room is easy to pick
+            self.fields["card"].choices = card_choices(cards, self.free)
+        if "from_card" in self.fields:
+            others = Card.objects.filter(user=user, is_active=True)
+            if self.instance.from_card_id:
+                others = (others | Card.objects.filter(pk=self.instance.from_card_id)).distinct()
+            self.free.update({c.pk: free_limit(c, today, self.instance.pk) for c in others if c.pk not in self.free})
+            self.fields["from_card"].queryset = others
+            self.fields["from_card"].choices = [("", "—")] + card_choices(others, self.free)
+            self.fields["from_card"].label = _("Paid with card")
+            self.fields["from_card"].help_text = _("The payment and its fee go on this card instead — it has to have the room.")
+            self.fields["from_card"].widget.attrs.update({"x-model": "fromCard"})
+            self.fields["from_card"].hide_optional = True          # needed once "Another credit card" is picked (checked in clean)
+            self.fields["source"].widget = forms.HiddenInput(attrs={"x-model": "src"})
+            if self.instance.pk:
+                self.initial["source"] = {PayRoute.CARD: "card", PayRoute.MERCHANT: "merchant"}.get(self.instance.route, "wallet")
+        if "merchant" in self.fields:
+            merchants = Merchant.objects.filter(user=user, is_active=True)
+            if self.instance.merchant_id:
+                merchants = (merchants | Merchant.objects.filter(pk=self.instance.merchant_id)).distinct()
+            f = self.fields["merchant"]
+            f.queryset = merchants
+            f.empty_label = _("Choose the merchant")
+            f.quick_add = "card_merchant"
+            f.widget.attrs.update({"x-model": "merchant"})
+            if kind == EntryKind.MERCHANT:
+                f.required = True
+                f.label = _("Paid to")
+                f.help_text = _("The shop or agent whose QR you paid. They give the money back — in cash, to bKash or your bank, or by paying a card bill. Not in the list? Tap +.")
+            else:
+                f.label = _("Merchant")
+                f.help_text = _("It comes off what they owe you.")
+                f.hide_optional = True
         if "wallet" in self.fields:
             wallets = Wallet.objects.filter(user=user, is_active=True)
             if self.instance.wallet_id:
@@ -194,7 +268,7 @@ class EntryForm(forms.ModelForm):
                 self.fields["fee"].help_text = _("The mobile banking (or bank) charge. It comes out of the wallet, not off the card.")
         if "route" in self.fields:
             self.fields["route"].required = False
-            self.fields["route"].choices = list(PayRoute.choices)
+            self.fields["route"].choices = [c for c in PayRoute.choices if c[0] not in (PayRoute.CARD, PayRoute.MERCHANT)]
         if "charge_type" in self.fields:
             self.fields["charge_type"].required = True
             self.fields["charge_type"].choices = [c for c in self.fields["charge_type"].choices if c[0]]
@@ -217,6 +291,13 @@ class EntryForm(forms.ModelForm):
             self.fields["note"].widget.attrs["placeholder"] = _("What did you buy? e.g. Laptop, Daraz order")
         elif kind == EntryKind.PAY:
             self.fields["amount"].label = _("Amount paid to the card")
+        elif kind == EntryKind.MERCHANT:
+            self.fields["amount"].label = _("Amount paid by card")
+            self.fields["fee_rate"].label = _("Their cut %")
+            self.fields["fee"].label = _("Their cut")
+            self.fields["fee"].help_text = _("What the merchant keeps. They owe you the rest; it isn't added to the card.")
+            self.fields["note"].widget.attrs["placeholder"] = _("e.g. for the house rent")
+        self.order_fields(KIND_FIELDS[kind])
 
     def clean(self):
         data = super().clean()
@@ -233,12 +314,37 @@ class EntryForm(forms.ModelForm):
             if data["fee"] < 0:
                 self.add_error("fee", _("The fee can't be below zero."))
         if self.kind == EntryKind.PAY:
-            w = data.get("wallet")
-            route = data.get("route")
-            if w is None or w.kind != "mobile":
-                data["route"] = PayRoute.DIRECT
-            elif route not in (PayRoute.MFS_BILL, PayRoute.MFS_BANK):
-                data["route"] = PayRoute.MFS_BILL
+            src = data.get("source") or "wallet"
+            if src == "card":
+                other = data.get("from_card")
+                data["wallet"], data["merchant"], data["route"] = None, None, PayRoute.CARD
+                if other is None:
+                    self.add_error("from_card", _("Pick the card you paid with."))
+                elif other == data.get("card"):
+                    self.add_error("from_card", _("A card can't pay its own bill — pick another card."))
+                elif amount and amount > 0 and data.get("date"):
+                    err = over_limit(other, amount + data.get("fee", 0), data["date"], self.instance.pk)
+                    if err:
+                        self.add_error("from_card", err)
+            elif src == "merchant":
+                data["wallet"], data["from_card"], data["route"] = None, None, PayRoute.MERCHANT
+                data["fee"], data["fee_rate"] = Decimal(0), None
+                if data.get("merchant") is None:
+                    self.add_error("merchant", _("Pick the merchant who paid it."))
+            else:
+                data["from_card"], data["merchant"] = None, None
+                w = data.get("wallet")
+                route = data.get("route")
+                if w is None or w.kind != "mobile":
+                    data["route"] = PayRoute.DIRECT
+                elif route not in (PayRoute.MFS_BILL, PayRoute.MFS_BANK):
+                    data["route"] = PayRoute.MFS_BILL
+        if self.kind == EntryKind.MERCHANT and amount and data.get("fee", 0) > amount:
+            self.add_error("fee", _("Their cut can't be more than the amount."))
+        if self.kind in ADDS_TO_CARD and data.get("card") and amount and amount > 0 and data.get("date") and not self.errors.get("amount"):
+            err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data), data["date"], self.instance.pk)
+            if err:
+                self.add_error("amount", err)
         return data
 
     def save(self, commit=True):
@@ -248,9 +354,94 @@ class EntryForm(forms.ModelForm):
             obj.fee = self.cleaned_data["fee"]
         if "route" in self.cleaned_data:
             obj.route = self.cleaned_data["route"]
+        for name in ("wallet", "from_card", "merchant", "fee_rate"):
+            if name in self.cleaned_data:
+                setattr(obj, name, self.cleaned_data[name])
         if commit:
             obj.save()
         return obj
+
+
+class MerchantForm(forms.ModelForm):
+    allow_same_name = True                     # from the + popup: an existing name is picked instead of refused
+
+    class Meta:
+        model = Merchant
+        fields = ["name", "fee_rate", "phone", "note"]
+        widgets = {
+            "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
+            "fee_rate": _num(**RATE),
+            "phone": _input(inputmode="tel", placeholder="01XXXXXXXXX", autocomplete="off"),
+            "note": _input(placeholder=_("e.g. near the bazar, gives cash the same day")),
+        }
+        help_texts = {
+            "fee_rate": _("% they keep when they give you the money back (e.g. 1.5). 0 if they don't take any. You can change it each time."),
+            "phone": _("Optional — to call when the money is due."),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.fields["fee_rate"].required = False
+        self.fields["fee_rate"].percent = True
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if self.user and Merchant.objects.filter(user=self.user, name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("You already have a merchant called “%(name)s”.") % {"name": name})
+        return name
+
+    def clean_fee_rate(self):
+        return self.cleaned_data.get("fee_rate") or Decimal(0)
+
+
+class MerchantReturnForm(forms.ModelForm):
+    class Meta:
+        model = MerchantReturn
+        fields = ["merchant", "wallet", "amount", "date", "note"]
+        widgets = {
+            "merchant": forms.Select(attrs={"class": "form-input", "x-model": "merchant"}),
+            "wallet": forms.Select(attrs={"class": "form-input"}),
+            "amount": _num(**MONEY, **{"x-model": "amount"}),
+            "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(placeholder=_("e.g. gave it in cash")),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.core.templatetags.ui import money
+        from apps.wallets.models import Wallet, WalletKind
+        from apps.wallets.services import balances
+
+        merchants = Merchant.objects.filter(user=user, is_active=True)
+        if self.instance.merchant_id:
+            merchants = (merchants | Merchant.objects.filter(pk=self.instance.merchant_id)).distinct()
+        self.fields["merchant"].queryset = merchants
+        self.fields["merchant"].empty_label = _("Choose the merchant")
+        self.fields["merchant"].label = _("From")
+        self.fields["merchant"].quick_add = "card_merchant"
+        wallets = Wallet.objects.filter(user=user, is_active=True)
+        if self.instance.wallet_id:
+            wallets = (wallets | Wallet.objects.filter(pk=self.instance.wallet_id)).distinct()
+        held = balances(user)
+        order = {WalletKind.CASH: 0, WalletKind.BANK: 1, WalletKind.MOBILE: 2}
+        f = self.fields["wallet"]
+        f.queryset = wallets
+        f.required = True
+        f.quick_add = "card_wallet"
+        f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
+                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))]
+        f.help_text = _("Cash in hand, your bank / debit card, or bKash — its balance goes up.")
+        self.fields["amount"].label = _("Amount you got")
+        self.fields["note"].required = False
+
+    def clean(self):
+        data = super().clean()
+        if data.get("amount") is not None and data["amount"] <= 0:
+            self.add_error("amount", _("Enter an amount above zero."))
+        if data.get("date") and data["date"] > date.today():
+            self.add_error("date", _("This date is in the future."))
+        return data
 
 
 class EmiForm(forms.ModelForm):
