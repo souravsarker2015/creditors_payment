@@ -23,17 +23,45 @@
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
       {% for field in form %}
-        {% if field.name == "route" %}
-          <div x-show="isMobile()" x-cloak>{% include "partials/field.html" %}</div>
+        {% if field.name == "source" %}
+          <div class="field">
+            <span class="label">{% translate "Paid from" %}</span>
+            {{ field }}
+            <div class="seg seg-block cc-src" role="radiogroup" aria-label="{% translate 'Paid from' %}">
+              <button type="button" role="radio" class="seg-item" :class="src === 'wallet' && 'is-active'" :aria-checked="src === 'wallet'" @click="src = 'wallet'">{% include "partials/icon.html" with name="wallet" %}<span class="cc-long">{% translate "Wallet, bank or debit card" %}</span><span class="cc-short">{% translate "Wallet / bank" %}</span></button>
+              {% if other_cards or form.from_card.value %}<button type="button" role="radio" class="seg-item" :class="src === 'card' && 'is-active'" :aria-checked="src === 'card'" @click="src = 'card'">{% include "partials/icon.html" with name="cards" %}<span class="cc-long">{% translate "Another credit card" %}</span><span class="cc-short">{% translate "Another card" %}</span></button>{% endif %}
+              <button type="button" role="radio" class="seg-item" :class="src === 'merchant' && 'is-active'" :aria-checked="src === 'merchant'" @click="src = 'merchant'">{% include "partials/icon.html" with name="banknotes" %}<span class="cc-long">{% translate "A merchant paid it" %}</span><span class="cc-short">{% translate "Merchant" %}</span></button>
+            </div>
+          </div>
+        {% elif field.name == "wallet" and kind == "pay" %}
+          <div x-show="src === 'wallet'"{% if guide.src and guide.src != "wallet" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+        {% elif field.name == "route" %}
+          <div x-show="src === 'wallet' && isMobile()" x-cloak>{% include "partials/field.html" %}</div>
+        {% elif field.name == "from_card" %}
+          <div x-show="src === 'card'"{% if guide.src != "card" %} x-cloak{% endif %}>{% include "partials/field.html" %}
+            <p class="cc-free" x-show="fromCard && free(fromCard) !== null" x-cloak aria-live="polite" :data-tone="over(fromCard) ? 'critical' : 'good'">
+              <span x-show="!over(fromCard)">{% translate "Free on it after this:" %} <b x-text="taka(free(fromCard) - need())"></b></span>
+              <span x-show="over(fromCard)">{% translate "Over its limit by" %} <b x-text="taka(need() - free(fromCard))"></b> — {% translate "use less, or another card." %}</span>
+            </p>
+          </div>
+        {% elif field.name == "merchant" and kind == "pay" %}
+          <div x-show="src === 'merchant'"{% if guide.src != "merchant" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+        {% elif field.name == "card" and kind != "pay" and kind != "charge" and kind != "refund" %}
+          {% include "partials/field.html" %}
+          <p class="cc-free" x-show="free(card) !== null" x-cloak aria-live="polite" :data-tone="over(card) ? 'critical' : 'good'">
+            <span x-show="!over(card)"><span x-text="taka(free(card))"></span> {% translate "free on this card" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(free(card) - need())"></b></span></span>
+            <span x-show="over(card)">{% translate "Over the limit by" %} <b x-text="taka(need() - free(card))"></b> — {% translate "use less, or another card." %}</span>
+          </p>
         {% elif field.name == "amount" and kind == "pay" %}
           {% include "partials/field.html" %}
-          <div class="chip-row cc-quick" x-show="owe().bill || owe().all" x-cloak>
+          <div class="chip-row cc-quick" x-show="(src !== 'merchant' && (owe().bill || owe().all)) || (src === 'merchant' && mOwed() > 0)" x-cloak>
             <button type="button" class="chip" x-show="owe().bill" @click="setAmount(owe().bill)"><span>{% translate "The bill" %} <b x-text="taka(owe().bill)"></b></span></button>
             <button type="button" class="chip" x-show="owe().min && owe().min < owe().bill" @click="setAmount(owe().min)"><span>{% translate "Minimum" %} <b x-text="taka(owe().min)"></b></span></button>
             <button type="button" class="chip" x-show="owe().all && owe().all != owe().bill" @click="setAmount(owe().all)"><span>{% translate "Everything owed" %} <b x-text="taka(owe().all)"></b></span></button>
+            <button type="button" class="chip" x-show="src === 'merchant' && mOwed() > 0" @click="setAmount(mOwed())"><span>{% translate "All they owe you" %} <b x-text="taka(mOwed())"></b></span></button>
           </div>
         {% elif field.name == "fee_rate" %}
-          <div class="cc-fee-pair">{% include "partials/field.html" %}
+          <div class="cc-fee-pair"{% if kind == "pay" %} x-show="src !== 'merchant'"{% endif %}>{% include "partials/field.html" %}
         {% elif field.name == "fee" %}
           {% include "partials/field.html" %}</div>
         {% else %}
@@ -41,14 +69,19 @@
         {% endif %}
       {% endfor %}
 
-      {% if kind == "cash" or kind == "pay" %}
+      {% if kind == "cash" or kind == "pay" or kind == "merchant" %}
       <div class="cc-sum" x-show="num(amount) > 0" x-cloak aria-live="polite">
         {% if kind == "cash" %}
         <p><span x-text="walletName() || '{% translate "The wallet"|escapejs %}'"></span>: <b x-text="'+' + taka(num(amount))"></b></p>
         <p>{% translate "The card owes" %} <b x-text="taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
+        {% elif kind == "merchant" %}
+        <p>{% translate "The card owes" %} <b x-text="taka(num(amount))"></b></p>
+        <p><span x-text="optionText('merchant') || '{% translate "The merchant"|escapejs %}'"></span> {% translate "gives you back" %} <b x-text="taka(num(amount) - num(fee))"></b></p>
         {% else %}
         <p>{% translate "The card gets" %} <b x-text="taka(num(amount))"></b></p>
-        <p x-show="wallet"><span x-text="walletName()"></span>: <b x-text="'−' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
+        <p x-show="src === 'wallet' && wallet"><span x-text="walletName()"></span>: <b x-text="'−' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
+        <p x-show="src === 'card' && fromCard"><span x-text="optionText('from_card')"></span> {% translate "owes" %} <b x-text="'+' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
+        <p x-show="src === 'merchant' && merchant"><span x-text="optionText('merchant')"></span> {% translate "then owes you" %} <b x-text="taka(mOwed() - num(amount))"></b></p>
         {% endif %}
       </div>
       {% endif %}
@@ -77,6 +110,7 @@ document.addEventListener("alpine:init", function () {
     var g = JSON.parse(document.getElementById("cc-guide").textContent);
     return {
       kind: kind, card: g.card, wallet: g.wallet, route: g.route, amount: g.amount, rate: g.rate, fee: g.fee, typed: g.typed,
+      src: g.src || "wallet", fromCard: g.fromCard, merchant: g.merchant,
       init: function () {
         var self = this;
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
@@ -84,15 +118,28 @@ document.addEventListener("alpine:init", function () {
         this.$watch("card", function () { self.pickRate(); });
         this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.defaultRoute(); self.pickRate(); });
         this.$watch("route", function () { self.pickRate(); });
+        this.$watch("src", function () { self.pickRate(); });
+        this.$watch("fromCard", function () { self.pickRate(); });
+        this.$watch("merchant", function () { if (self.kind === "merchant") self.pickRate(); });
         this.$watch("amount", function () { self.calc(); });
         this.$watch("rate", function () { self.calc(); });
       },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
-      taka: function (v) { return "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); },
+      taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); },
       info: function () { return ((g.rates[this.card] || {})[this.wallet]) || null; },
       isMobile: function () { var i = this.info(); return !!(i && i.mobile); },
       defaultRoute: function () { var i = this.info(); return !i || !i.mobile ? "direct" : (i.pays ? "mfs_bill" : "mfs_bank"); },
       pickRate: function () {
+        if (this.kind === "merchant") {
+          var m = g.merchants[this.merchant];
+          if (m) { this.rate = m.rate; this.typed = false; this.calc(); }
+          return;
+        }
+        if (this.kind === "pay" && this.src === "card") {
+          var c = g.card_rates[this.fromCard];
+          this.rate = c === undefined ? 0 : c; this.typed = false; this.calc(); return;
+        }
+        if (this.kind === "pay" && this.src === "merchant") { this.rate = 0; this.fee = ""; return; }
         var i = this.info();
         if (!i) { if (this.kind === "pay" && !this.wallet) this.rate = 0; return; }
         var r = this.kind === "cash" ? i.cash : i[this.route || this.defaultRoute()];
@@ -102,8 +149,16 @@ document.addEventListener("alpine:init", function () {
       },
       calc: function () { if (!this.typed) { var f = this.num(this.amount) * this.num(this.rate) / 100; this.fee = f ? (Math.round(f * 100) / 100).toFixed(2) : ""; } },
       owe: function () { return g.owed[this.card] || {}; },
+      mOwed: function () { var m = g.merchants[this.merchant]; return m ? m.owed : 0; },
+      free: function (id) { var f = g.free[id]; return f === undefined ? null : f; },
+      need: function () {   // what this adds to the card it goes on
+        if (this.kind === "cash" || (this.kind === "pay" && this.src === "card")) return this.num(this.amount) + this.num(this.fee);
+        return this.num(this.amount);
+      },
+      over: function (id) { var f = this.free(id); return f !== null && this.need() > f + 0.001; },
       setAmount: function (v) { this.amount = String(Math.round(v * 100) / 100); },
-      walletName: function () { if (!this.wallet) return ""; var el = this.$root.querySelector("select[name=wallet]"); var o = el && el.selectedOptions[0]; return o && o.value ? o.text.split(" · ")[0] : ""; },
+      optionText: function (name) { var el = this.$root.querySelector("select[name=" + name + "]"); var o = el && el.selectedOptions[0]; return o && o.value ? o.text.split(" · ")[0] : ""; },
+      walletName: function () { return this.wallet ? this.optionText("wallet") : ""; },
     };
   });
 });

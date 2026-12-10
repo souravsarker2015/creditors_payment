@@ -37539,3 +37539,663 @@ msgid "Not counted: %(counter)s inactive."
 msgid_plural "Not counted: %(counter)s inactive."
 msgstr[0] "গণনা হয়নি: %(counter)s জন নিষ্ক্রিয়।"
 msgstr[1] "গণনা হয়নি: %(counter)s জন নিষ্ক্রিয়।"
+
+msgid "Their cut"
+msgstr "তাঁদের কাটা অংশ"
+
+msgid "Merchant"
+msgstr "মার্চেন্ট"
+
+msgid "Into"
+msgstr "যেখানে গেল"
+
+msgid "Cash through a merchant"
+msgstr "মার্চেন্টের মাধ্যমে ক্যাশ"
+
+msgid "From another credit card"
+msgstr "অন্য ক্রেডিট কার্ড থেকে"
+
+msgid "A merchant paid it"
+msgstr "মার্চেন্ট দিয়ে দিয়েছেন"
+
+msgid "Paid with card"
+msgstr "যে কার্ড দিয়ে দিলেন"
+
+msgid "Wallet, bank or debit card"
+msgstr "ওয়ালেট, ব্যাংক বা ডেবিট কার্ড"
+
+msgid "Another credit card"
+msgstr "অন্য ক্রেডিট কার্ড"
+
+msgid ""
+"%(card)s is already at its limit (%(limit)s) — nothing more fits on it. Pay "
+"it down first, or use another card."
+msgstr ""
+"%(card)s এর লিমিট (%(limit)s) পূর্ণ — এতে আর কিছু ধরবে না। আগে কিছু শোধ "
+"করুন, অথবা অন্য কার্ড ব্যবহার করুন।"
+
+msgid ""
+"Only %(free)s is free on %(card)s (limit %(limit)s), and this needs "
+"%(need)s. Use less, or another card."
+msgstr ""
+"%(card)s এ মাত্র %(free)s খালি আছে (লিমিট %(limit)s), কিন্তু এতে লাগবে "
+"%(need)s। কম দিন, অথবা অন্য কার্ড ব্যবহার করুন।"
+
+msgid "%(card)s · %(free)s free"
+msgstr "%(card)s · %(free)s খালি"
+
+msgid ""
+"The payment and its fee go on this card instead — it has to have the room."
+msgstr ""
+"টাকাটা আর তার ফি এই কার্ডে যোগ হবে — তাই এতে যথেষ্ট খালি লিমিট থাকতে হবে।"
+
+msgid "Choose the merchant"
+msgstr "মার্চেন্ট বেছে নিন"
+
+msgid "Paid to"
+msgstr "যাকে দিলেন"
+
+msgid ""
+"The shop or agent whose QR you paid. They give the money back — in cash, to "
+"bKash or your bank, or by paying a card bill. Not in the list? Tap +."
+msgstr ""
+"যে দোকান বা এজেন্টের QR-এ টাকা দিলেন। তাঁরা টাকা ফেরত দেন — নগদে, বিকাশে বা "
+"আপনার ব্যাংকে, অথবা কোনো কার্ডের বিল দিয়ে। তালিকায় নেই? + চাপুন।"
+
+msgid "It comes off what they owe you."
+msgstr "তাঁদের কাছে আপনার পাওনা থেকে এটা কমে যাবে।"
+
+msgid "Amount paid by card"
+msgstr "কার্ডে দেওয়া টাকা"
+
+msgid "Their cut %"
+msgstr "তাঁদের কাটা %"
+
+msgid ""
+"What the merchant keeps. They owe you the rest; it isn't added to the card."
+msgstr ""
+"মার্চেন্ট যেটুকু রেখে দেন। বাকিটা তাঁরা আপনাকে ফেরত দেবেন; এটা কার্ডে যোগ "
+"হয় না।"
+
+msgid "e.g. for the house rent"
+msgstr "যেমন: বাসা ভাড়ার জন্য"
+
+msgid "Pick the card you paid with."
+msgstr "যে কার্ড দিয়ে দিলেন সেটা বেছে নিন।"
+
+msgid "A card can't pay its own bill — pick another card."
+msgstr "একটি কার্ড নিজের বিল দিতে পারে না — অন্য কার্ড বেছে নিন।"
+
+msgid "Pick the merchant who paid it."
+msgstr "যে মার্চেন্ট বিলটা দিয়েছেন তাঁকে বেছে নিন।"
+
+msgid "Their cut can't be more than the amount."
+msgstr "কাটা অংশ মোট টাকার চেয়ে বেশি হতে পারে না।"
+
+msgid "e.g. Rahim Store, Bismillah Telecom"
+msgstr "যেমন: রহিম স্টোর, বিসমিল্লাহ টেলিকম"
+
+msgid "e.g. near the bazar, gives cash the same day"
+msgstr "যেমন: বাজারের পাশে, একই দিনে ক্যাশ দেন"
+
+msgid ""
+"% they keep when they give you the money back (e.g. 1.5). 0 if they don't "
+"take any. You can change it each time."
+msgstr ""
+"টাকা ফেরত দেওয়ার সময় তাঁরা যত % রেখে দেন (যেমন ১.৫)। কিছু না নিলে ০। "
+"প্রতিবার বদলাতে পারবেন।"
+
+msgid "Optional — to call when the money is due."
+msgstr "ঐচ্ছিক — টাকা পাওয়ার সময় হলে ফোন করতে।"
+
+msgid "You already have a merchant called “%(name)s”."
+msgstr "“%(name)s” নামে একজন মার্চেন্ট আগেই আছেন।"
+
+msgid "e.g. gave it in cash"
+msgstr "যেমন: নগদে দিয়েছেন"
+
+msgid "Choose where it went"
+msgstr "টাকা কোথায় গেল বেছে নিন"
+
+msgid "Cash in hand, your bank / debit card, or bKash — its balance goes up."
+msgstr "হাতে নগদ, আপনার ব্যাংক / ডেবিট কার্ড, বা বিকাশ — এর ব্যালেন্স বাড়বে।"
+
+msgid "Amount you got"
+msgstr "যত টাকা পেলেন"
+
+msgid ""
+"You paid a shop or agent by card (QR / POS) and they give you the money "
+"back, less their cut. The card owes the full amount; the merchant owes you "
+"the rest until they hand it over or pay a bill."
+msgstr ""
+"কার্ড দিয়ে কোনো দোকান বা এজেন্টকে (QR / POS) টাকা দিয়েছেন, আর তাঁরা নিজের "
+"অংশ রেখে বাকিটা ফেরত দেন। কার্ডে পুরো টাকাটা দেনা হয়; ফেরত না দেওয়া বা বিল"
+" না দেওয়া পর্যন্ত বাকিটা মার্চেন্টের কাছে আপনার পাওনা।"
+
+msgid ""
+"Money paid to the card — from a wallet, bank or debit card, with another "
+"credit card, or by a merchant who owes you."
+msgstr ""
+"কার্ডে দেওয়া টাকা — ওয়ালেট, ব্যাংক বা ডেবিট কার্ড থেকে, অন্য ক্রেডিট কার্ড"
+" দিয়ে, অথবা যে মার্চেন্টের কাছে পাওনা আছে তাঁর মাধ্যমে।"
+
+msgid ""
+"%(merchant)s still owes you %(owed)s — the %(card)s bill it's for was due "
+"%(due)s. Ask for it now, or pay the bill another way."
+msgstr ""
+"%(merchant)s এর কাছে এখনও %(owed)s পাওনা — যে %(card)s বিলের জন্য, তার শেষ "
+"দিন ছিল %(due)s। এখনই চেয়ে নিন, অথবা অন্যভাবে বিলটা দিন।"
+
+msgid ""
+"%(merchant)s still owes you %(owed)s — the %(card)s bill it's for is due "
+"%(due)s. Ask for it before then."
+msgstr ""
+"%(merchant)s এর কাছে এখনও %(owed)s পাওনা — যে %(card)s বিলের জন্য, তার শেষ "
+"দিন %(due)s। তার আগেই চেয়ে নিন।"
+
+msgid ""
+"%(amount)s paid to %(merchant)s from %(card)s. They owe you %(owed)s — "
+"record it when they give it back or pay a bill."
+msgstr ""
+"%(card)s থেকে %(merchant)s কে %(amount)s দেওয়া হলো। তাঁদের কাছে আপনার পাওনা"
+" %(owed)s — ফেরত দিলে বা বিল দিলে লিখে রাখুন।"
+
+msgid "the merchant"
+msgstr "মার্চেন্ট"
+
+msgid "%(total)s is now on %(other)s."
+msgstr "%(total)s এখন %(other)s এ যোগ হয়েছে।"
+
+msgid "%(merchant)s now owes you %(left)s."
+msgstr "%(merchant)s এর কাছে এখন পাওনা %(left)s।"
+
+msgid "%(merchant)s owes you nothing now."
+msgstr "%(merchant)s এর কাছে এখন আর কিছু পাওনা নেই।"
+
+msgid ""
+"%(merchant)s paid %(extra)s more than they owed — you owe them that now."
+msgstr ""
+"%(merchant)s পাওনার চেয়ে %(extra)s বেশি দিয়েছেন — এখন সেটা আপনার দেনা।"
+
+msgid "Add a merchant"
+msgstr "মার্চেন্ট যোগ করুন"
+
+msgid ""
+"Deleted: %(name)s, with the money they gave back. Card payments to them stay"
+" on the cards."
+msgstr ""
+"মুছে ফেলা হয়েছে: %(name)s, তাঁদের ফেরত দেওয়া টাকাসহ। তাঁদেরকে কার্ডে "
+"দেওয়া টাকা কার্ডেই থাকবে।"
+
+msgid "Add the merchant first — then record what they give back."
+msgstr "আগে মার্চেন্ট যোগ করুন — তারপর তাঁরা যা ফেরত দেন লিখুন।"
+
+msgid "%(amount)s from %(merchant)s into %(wallet)s."
+msgstr "%(merchant)s থেকে %(amount)s, %(wallet)s এ।"
+
+msgid "They still owe you %(left)s."
+msgstr "তাঁদের কাছে এখনও পাওনা %(left)s।"
+
+msgid "All settled — they owe you nothing now."
+msgstr "সব মিটে গেছে — তাঁদের কাছে আর কিছু পাওনা নেই।"
+
+msgid "That's %(extra)s more than they owed — you owe them that now."
+msgstr "এটা পাওনার চেয়ে %(extra)s বেশি — এখন সেটা আপনার দেনা।"
+
+msgid "Edit money back"
+msgstr "ফেরত পাওয়া টাকা সম্পাদনা"
+
+msgid "Money back from a merchant"
+msgstr "মার্চেন্টের কাছ থেকে টাকা ফেরত"
+
+msgid "Deleted: %(amount)s back from %(merchant)s."
+msgstr "মুছে ফেলা হয়েছে: %(merchant)s এর ফেরত দেওয়া %(amount)s।"
+
+msgid "from %(card)s"
+msgstr "%(card)s থেকে"
+
+msgid "via %(merchant)s"
+msgstr "%(merchant)s এর মাধ্যমে"
+
+msgid "paid by %(merchant)s"
+msgstr "%(merchant)s দিয়েছেন"
+
+msgid "%(fee)s their cut"
+msgstr "%(fee)s তাঁদের কাটা"
+
+msgid "Paid the %(card)s bill"
+msgstr "%(card)s এর বিল দেওয়া হলো"
+
+msgid "Merchants' cut for cash"
+msgstr "ক্যাশের জন্য মার্চেন্টের কাটা অংশ"
+
+msgid "Fee for paying a card from another card"
+msgstr "অন্য কার্ড দিয়ে বিল দেওয়ার ফি"
+
+msgid "Back from %(merchant)s"
+msgstr "%(merchant)s থেকে ফেরত"
+
+msgid "Merchants owe you (card cash)"
+msgstr "মার্চেন্টের কাছে পাওনা (কার্ডের ক্যাশ)"
+
+msgid "Paid by card to a merchant, not given back yet."
+msgstr "কার্ডে মার্চেন্টকে দেওয়া, এখনও ফেরত আসেনি।"
+
+msgid "New merchant"
+msgstr "নতুন মার্চেন্ট"
+
+msgid "merchant"
+msgstr "মার্চেন্ট"
+
+msgid "Cash taken out this month"
+msgstr "এই মাসে তোলা ক্যাশ"
+
+msgid "To bKash, Nagad… and through merchants"
+msgstr "বিকাশ, নগদে… আর মার্চেন্টের মাধ্যমে"
+
+msgid "Merchants owe you"
+msgstr "মার্চেন্টের কাছে পাওনা"
+
+msgid ""
+"Paid their QR by card? They give the money back — in cash, to bKash or your "
+"bank, or by paying a card bill. Get it before the bill is due."
+msgstr ""
+"কার্ড দিয়ে তাঁদের QR-এ টাকা দিয়েছেন? তাঁরা টাকা ফেরত দেন — নগদে, বিকাশে বা"
+" আপনার ব্যাংকে, অথবা কার্ডের বিল দিয়ে। বিলের শেষ দিনের আগেই নিয়ে নিন।"
+
+msgid "All merchants"
+msgstr "সব মার্চেন্ট"
+
+msgid "Merchants"
+msgstr "মার্চেন্ট"
+
+msgid "the %(c)s bill was due %(d)s"
+msgstr "%(c)s এর বিলের শেষ দিন ছিল %(d)s"
+
+msgid "needed by %(d)s for the %(c)s bill"
+msgstr "%(c)s এর বিলের জন্য %(d)s এর মধ্যে লাগবে"
+
+msgid "No merchant owes you anything right now."
+msgstr "এখন কোনো মার্চেন্টের কাছে কিছু পাওনা নেই।"
+
+msgid "Cash taken out, bought, paid back, and fees — month by month."
+msgstr "তোলা ক্যাশ, কেনাকাটা, শোধ আর ফি — মাস ধরে।"
+
+msgid "Cash taken out"
+msgstr "তোলা ক্যাশ"
+
+msgid "Cash via a merchant"
+msgstr "মার্চেন্টের মাধ্যমে ক্যাশ"
+
+msgid "From your wallets, your other cards, or a merchant who owes you."
+msgstr ""
+"আপনার ওয়ালেট, অন্য কার্ড, অথবা যে মার্চেন্টের কাছে পাওনা আছে তাঁর থেকে।"
+
+msgid "Ask them to pay it — they owe you %(a)s"
+msgstr "তাঁদের দিতে বলুন — তাঁদের কাছে পাওনা %(a)s"
+
+msgid "covers %(a)s"
+msgstr "%(a)s পর্যন্ত হবে"
+
+msgid "no limit set"
+msgstr "লিমিট দেওয়া নেই"
+
+msgid "%(a)s free on it after"
+msgstr "পরে খালি থাকবে %(a)s"
+
+msgid "not enough room — only %(a)s free"
+msgstr "যথেষ্ট লিমিট নেই — মাত্র %(a)s খালি"
+
+msgid "Paid by card"
+msgstr "কার্ডে দেওয়া"
+
+msgid "They keep %(f)s and give you back %(t)s."
+msgstr "তাঁরা %(f)s রাখেন আর আপনাকে %(t)s ফেরত দেন।"
+
+msgid "The payment and its %(f)s fee moved to this card."
+msgstr "টাকাটা আর তার %(f)s ফি এই কার্ডে গেছে।"
+
+msgid "The payment moved to this card."
+msgstr "টাকাটা এই কার্ডে গেছে।"
+
+msgid "%(m)s owes you more"
+msgstr "%(m)s এর কাছে পাওনা বাড়ল"
+
+msgid "%(m)s owes you less"
+msgstr "%(m)s এর কাছে পাওনা কমল"
+
+msgid "See what they owe now"
+msgstr "এখন কত পাওনা দেখুন"
+
+msgid "Wallet / bank"
+msgstr "ওয়ালেট / ব্যাংক"
+
+msgid "Another card"
+msgstr "অন্য কার্ড"
+
+msgid "Free on it after this:"
+msgstr "এরপর খালি থাকবে:"
+
+msgid "Over its limit by"
+msgstr "লিমিটের চেয়ে বেশি"
+
+msgid "use less, or another card."
+msgstr "কম দিন, অথবা অন্য কার্ড নিন।"
+
+msgid "free on this card"
+msgstr "এই কার্ডে খালি"
+
+msgid "after this:"
+msgstr "এরপর:"
+
+msgid "Over the limit by"
+msgstr "লিমিটের চেয়ে বেশি"
+
+msgid "All they owe you"
+msgstr "তাঁদের কাছে পুরো পাওনা"
+
+msgid "The merchant"
+msgstr "মার্চেন্ট"
+
+msgid "gives you back"
+msgstr "ফেরত দেবেন"
+
+msgid "owes"
+msgstr "দেনা"
+
+msgid "then owes you"
+msgstr "এরপর পাওনা থাকবে"
+
+msgid "from %(c)s"
+msgstr "%(c)s থেকে"
+
+msgid "via %(m)s"
+msgstr "%(m)s এর মাধ্যমে"
+
+msgid "paid by %(m)s"
+msgstr "%(m)s দিয়েছেন"
+
+msgid "%(f)s their cut"
+msgstr "%(f)s তাঁদের কাটা"
+
+msgid "Ways to pay"
+msgstr "বিল দেওয়ার উপায়"
+
+msgid "the app then keeps track of what they owe you."
+msgstr "তারপর তাঁদের কাছে কত পাওনা, অ্যাপ হিসাব রাখে।"
+
+msgid "The merchant gave me the money"
+msgstr "মার্চেন্ট টাকা ফেরত দিয়েছেন"
+
+msgid "pick where it went: cash, bKash, or your bank / debit card."
+msgstr "টাকা কোথায় গেল বেছে নিন: নগদ, বিকাশ, বা আপনার ব্যাংক / ডেবিট কার্ড।"
+
+msgid ""
+"then pick where it came from: a wallet, bank or debit card; another credit "
+"card; or a merchant who owes you."
+msgstr ""
+"তারপর টাকা কোথা থেকে এলো বেছে নিন: ওয়ালেট, ব্যাংক বা ডেবিট কার্ড; অন্য "
+"ক্রেডিট কার্ড; অথবা যে মার্চেন্টের কাছে পাওনা আছে।"
+
+msgid "Cash through a merchant, step by step"
+msgstr "মার্চেন্টের মাধ্যমে ক্যাশ, ধাপে ধাপে"
+
+msgid ""
+"Three cards — UCB ৳2 lakh, EBL ৳3 lakh, City ৳2 lakh limit. A shop takes "
+"1.5%% to give you cash for a QR payment."
+msgstr ""
+"তিনটি কার্ড — UCB ৳২ লাখ, EBL ৳৩ লাখ, City ৳২ লাখ লিমিট। QR-এ টাকা নিয়ে "
+"ক্যাশ দিতে একটি দোকান ১.৫%% রাখে।"
+
+msgid "1 Dec"
+msgstr "১ ডিসেম্বর"
+
+msgid "2 Dec"
+msgstr "২ ডিসেম্বর"
+
+msgid "25 Dec"
+msgstr "২৫ ডিসেম্বর"
+
+msgid "The shop gives you ৳1,97,000 in cash. You give it at home."
+msgstr "দোকান আপনাকে ৳১,৯৭,০০০ নগদ দেয়। আপনি সেটা বাসায় দেন।"
+
+msgid ""
+"Record “Money back from a merchant” into Cash in hand; then record the money"
+" given at home as usual (an expense, or bazar)."
+msgstr ""
+"“মার্চেন্টের কাছ থেকে টাকা ফেরত” হাতে নগদে লিখুন; তারপর বাসায় দেওয়া টাকা "
+"আগের মতো লিখুন (খরচ, বা বাজার)।"
+
+msgid "Ways to pay a bill — and their fees"
+msgstr "বিল দেওয়ার উপায় — আর তাদের ফি"
+
+msgid ""
+"The debt moves to that card, with its fee. Only offered when that card has "
+"the room."
+msgstr ""
+"দেনাটা ফিসহ ওই কার্ডে চলে যায়। ওই কার্ডে যথেষ্ট খালি লিমিট থাকলেই দেখানো "
+"হয়।"
+
+msgid ""
+"A shop that owes you for a QR payment pays your bill instead of giving you "
+"cash. It comes off what they owe you."
+msgstr ""
+"QR-এর টাকা যে দোকানের কাছে পাওনা, তাঁরা ক্যাশ না দিয়ে আপনার বিল দিয়ে দেন। "
+"তাঁদের কাছে পাওনা থেকে এটা কমে যায়।"
+
+msgid "Usually keeps %(x)s%%"
+msgstr "সাধারণত %(x)s%% রাখেন"
+
+msgid "Takes no cut"
+msgstr "কিছু রাখেন না"
+
+msgid ""
+"Delete this merchant, with the money they gave back? Wallet balances change "
+"back. Card payments to them stay on the cards. You can undo this from "
+"Recently deleted."
+msgstr ""
+"এই মার্চেন্টকে তাঁদের ফেরত দেওয়া টাকাসহ মুছে ফেলবেন? ওয়ালেটের ব্যালেন্স "
+"আগের মতো হয়ে যাবে। তাঁদেরকে কার্ডে দেওয়া টাকা কার্ডেই থাকবে। \"সম্প্রতি "
+"মুছে ফেলা\" থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Needed by %(d)s, to pay the %(c)s bill."
+msgstr "%(c)s এর বিল দিতে %(d)s এর মধ্যে লাগবে।"
+
+msgid "They gave back more than they owed."
+msgstr "তাঁরা পাওনার চেয়ে বেশি ফেরত দিয়েছেন।"
+
+msgid "Nothing paid to them yet."
+msgstr "এখনও তাঁদেরকে কিছু দেওয়া হয়নি।"
+
+msgid "Paid them by card"
+msgstr "কার্ডে তাঁদের দিলাম"
+
+msgid "They paid a card bill"
+msgstr "তাঁরা কার্ডের বিল দিয়েছেন"
+
+msgid "Paid to them by card"
+msgstr "কার্ডে তাঁদের দেওয়া"
+
+msgid "Given back to you"
+msgstr "আপনাকে ফেরত দিয়েছেন"
+
+msgid "Card bills they paid"
+msgstr "তাঁদের দেওয়া কার্ডের বিল"
+
+msgid "Newest first, with what they owed you after each."
+msgstr "নতুনগুলো আগে, প্রতিটির পরে কত পাওনা ছিল সহ।"
+
+msgid "Gave it back, into %(w)s"
+msgstr "ফেরত দিয়েছেন, %(w)s এ"
+
+msgid "Gave it back"
+msgstr "ফেরত দিয়েছেন"
+
+msgid "then owed %(b)s"
+msgstr "তখন পাওনা %(b)s"
+
+msgid "Paid your %(c)s bill"
+msgstr "আপনার %(c)s এর বিল দিয়েছেন"
+
+msgid "You paid %(a)s with %(c)s"
+msgstr "%(c)s দিয়ে %(a)s দিলেন"
+
+msgid "Nothing yet. Pay them by card first — then record what they give back."
+msgstr ""
+"এখনও কিছু নেই। আগে কার্ডে তাঁদের টাকা দিন — তারপর তাঁরা যা ফেরত দেন লিখুন।"
+
+msgid ""
+"A shop or agent whose QR you pay by card to get cash. Add it once; then each"
+" card payment and each time they give money back takes a few taps."
+msgstr ""
+"যে দোকান বা এজেন্টের QR-এ কার্ডে টাকা দিয়ে ক্যাশ নেন। একবার যোগ করুন; তারপর"
+" প্রতিটি কার্ড পেমেন্ট আর টাকা ফেরত লিখতে কয়েকটা চাপই লাগবে।"
+
+msgid ""
+"Shops and agents whose QR you pay by card to get cash. Each one shows what "
+"they still owe you, and by when you need it for the card bill."
+msgstr ""
+"যে দোকান ও এজেন্টের QR-এ কার্ডে টাকা দিয়ে ক্যাশ নেন। প্রত্যেকের কাছে এখনও "
+"কত পাওনা, আর কার্ডের বিলের জন্য কবের মধ্যে লাগবে, তা দেখায়।"
+
+msgid "They owe you now"
+msgstr "এখন তাঁদের কাছে পাওনা"
+
+msgid "Counted in “Others owe you” on Home"
+msgstr "হোমে “অন্যদের কাছে পাওনা”-তে ধরা হয়"
+
+msgid "What getting cash this way cost you"
+msgstr "এভাবে ক্যাশ নিতে আপনার যা খরচ হলো"
+
+msgid "takes %(x)s%%"
+msgstr "%(x)s%% রাখেন"
+
+msgid "takes no cut"
+msgstr "কিছু রাখেন না"
+
+msgid "you owe them"
+msgstr "আপনার দেনা"
+
+msgid "No merchants yet"
+msgstr "এখনও কোনো মার্চেন্ট নেই"
+
+msgid "In cash, to bKash, or to your bank / debit card"
+msgstr "নগদে, বিকাশে, বা আপনার ব্যাংক / ডেবিট কার্ডে"
+
+msgid "From a wallet, another card, or a merchant who owes you"
+msgstr "ওয়ালেট, অন্য কার্ড, অথবা যে মার্চেন্টের কাছে পাওনা আছে"
+
+msgid ""
+"The merchant handed over the money for a card payment — in cash, to bKash, "
+"or to your bank / debit card. Did they pay a card bill for you instead? "
+"Record that as a bill payment."
+msgstr ""
+"কার্ড পেমেন্টের টাকা মার্চেন্ট ফেরত দিয়েছেন — নগদে, বিকাশে, বা আপনার ব্যাংক"
+" / ডেবিট কার্ডে। এর বদলে তাঁরা কার্ডের বিল দিয়েছেন? সেটা বিল পেমেন্ট হিসেবে"
+" লিখুন।"
+
+msgid "All they owe"
+msgstr "পুরো পাওনা"
+
+msgid "Into the wallet"
+msgstr "ওয়ালেটে যাবে"
+
+msgid "They still owe you"
+msgstr "এখনও পাওনা থাকবে"
+
+msgid "More than they owe by"
+msgstr "পাওনার চেয়ে বেশি"
+
+msgid "Owed to you (Merchants, card cash)"
+msgstr "আপনার পাওনা (মার্চেন্ট, কার্ডের ক্যাশ)"
+
+msgid ""
+"Use a shop's QR to get cash from your card? Record it as “Cash through a "
+"merchant” — the app keeps track of what they still owe you, and by when you "
+"need it."
+msgstr ""
+"কার্ড থেকে ক্যাশ নিতে দোকানের QR ব্যবহার করেন? “মার্চেন্টের মাধ্যমে ক্যাশ” "
+"হিসেবে লিখুন — তাঁদের কাছে এখনও কত পাওনা, আর কবের মধ্যে লাগবে, অ্যাপ হিসাব "
+"রাখবে।"
+
+msgid ""
+"In the last 12 months you paid %(f)s in fees and merchants' cuts to take "
+"%(a)s out of your cards, and had about %(d)s days to pay each back. Paying "
+"in full on time, that's the whole cost."
+msgstr ""
+"গত ১২ মাসে কার্ড থেকে %(a)s তুলতে আপনি ফি ও মার্চেন্টের কাটা মিলিয়ে %(f)s "
+"দিয়েছেন, আর প্রতিটি শোধ করতে প্রায় %(d)s দিন সময় পেয়েছেন। সময়মতো পুরো "
+"শোধ করলে এটাই পুরো খরচ।"
+
+msgid "All time · mobile banking, merchants, other cards' bills"
+msgstr "সব সময় · মোবাইল ব্যাংকিং, মার্চেন্ট, অন্য কার্ডের বিল"
+
+msgid "I paid a shop's QR by card, to get the cash from them"
+msgstr "ক্যাশ নিতে কার্ড দিয়ে দোকানের QR-এ টাকা দিয়েছি"
+
+msgid "You pay the shop's QR ৳2,00,000 with UCB."
+msgstr "আপনি UCB দিয়ে দোকানের QR-এ ৳২,০০,০০০ দেন।"
+
+msgid ""
+"UCB owes ৳2,00,000 — it's now full, so the app won't let anything more go on"
+" it. The shop owes you ৳1,97,000 (it keeps ৳3,000)."
+msgstr ""
+"UCB-তে দেনা ৳২,০০,০০০ — লিমিট এখন পূর্ণ, তাই অ্যাপ এতে আর কিছু যোগ করতে দেবে"
+" না। দোকানের কাছে আপনার পাওনা ৳১,৯৭,০০০ (তাঁরা ৳৩,০০০ রাখেন)।"
+
+msgid ""
+"UCB's bill is due: pay it with EBL — or with your salary, or let the shop "
+"pay it."
+msgstr ""
+"UCB-র বিলের সময় হলো: EBL দিয়ে দিন — অথবা বেতন থেকে, অথবা দোকানকে দিয়ে "
+"দিতে বলুন।"
+
+msgid ""
+"Pay a bill → “Another credit card” moves the ৳2,00,000 (and its fee) onto "
+"EBL, if EBL has the room. Each card's dropdown shows what's free on it."
+msgstr ""
+"বিল দিন → “অন্য ক্রেডিট কার্ড” বেছে নিলে ৳২,০০,০০০ (আর তার ফি) EBL-এ চলে "
+"যায়, যদি EBL-এ জায়গা থাকে। প্রতিটি কার্ডের তালিকায় কত খালি আছে দেখা যায়।"
+
+msgid ""
+"No card ever goes over its limit: anything that adds to a card — a purchase,"
+" cash out, a merchant payment, or paying another card's bill with it — is "
+"refused if it would cross the limit on any day from then on. The merchant's "
+"cut and every card's fees show under “What the cards cost you”."
+msgstr ""
+"কোনো কার্ড কখনো লিমিট পার হয় না: কার্ডে যা যোগ হয় — কেনাকাটা, ক্যাশ তোলা, "
+"মার্চেন্টকে পেমেন্ট, বা এটা দিয়ে অন্য কার্ডের বিল দেওয়া — সেদিন বা পরের "
+"কোনো দিন লিমিট পার হলে অ্যাপ সেটা নেবে না। মার্চেন্টের কাটা আর প্রতিটি "
+"কার্ডের ফি “কার্ডে আপনার খরচ”-এ দেখা যায়।"
+
+msgid "The %(c)s bill it's for was due %(d)s — ask for it now."
+msgstr "যে %(c)s বিলের জন্য, তার শেষ দিন ছিল %(d)s — এখনই চেয়ে নিন।"
+
+msgid ""
+"Delete this? What they owe you, and the wallet's balance, change back. You "
+"can undo it from Recently deleted."
+msgstr ""
+"এটা মুছবেন? তাঁদের কাছে পাওনা আর ওয়ালেটের ব্যালেন্স আগের মতো হয়ে যাবে। "
+"\"সম্প্রতি মুছে ফেলা\" থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid ""
+"Pay a shop's QR with your card and they give you the cash? Add the shop here"
+" once. Then: record the card payment, and when they give the money back — or"
+" pay one of your bills — record that too."
+msgstr ""
+"কার্ড দিয়ে দোকানের QR-এ টাকা দেন আর তাঁরা ক্যাশ দেন? দোকানটা এখানে একবার "
+"যোগ করুন। তারপর: কার্ড পেমেন্ট লিখুন, আর তাঁরা টাকা ফেরত দিলে — বা আপনার "
+"কোনো বিল দিলে — সেটাও লিখুন।"
+
+msgid "Paid a shop's QR by card; they give the money back"
+msgstr "কার্ডে দোকানের QR-এ দিয়েছেন; তাঁরা টাকা ফেরত দেন"
+
+msgid "They don't owe you anything right now."
+msgstr "এখন তাঁদের কাছে কিছু পাওনা নেই।"
+
+msgid ""
+"No merchant yet — tap + beside “From” to add the shop, or first record the "
+"card payment to them."
+msgstr ""
+"এখনও কোনো মার্চেন্ট নেই — দোকান যোগ করতে “থেকে”-র পাশে + চাপুন, অথবা আগে "
+"তাঁদেরকে কার্ড পেমেন্টটা লিখুন।"

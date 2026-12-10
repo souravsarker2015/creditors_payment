@@ -18,9 +18,10 @@
 
   <section class="card">
     <div class="card-body">
-      <p class="stat-label">{% if e.kind == "cash" %}{% translate "Money received" %}{% elif e.kind == "pay" %}{% translate "Paid to the card" %}{% else %}{% translate "Amount" %}{% endif %}</p>
+      <p class="stat-label">{% if e.kind == "cash" %}{% translate "Money received" %}{% elif e.kind == "merchant" %}{% translate "Paid by card" %}{% elif e.kind == "pay" %}{% translate "Paid to the card" %}{% else %}{% translate "Amount" %}{% endif %}</p>
       <p class="cc-now-amount">{{ e.amount|money }}</p>
-      {% if e.fee %}<p class="help">{% blocktranslate with f=e.fee|money t=e.total|money %}+ {{ f }} fee = {{ t }} in all{% endblocktranslate %}</p>{% endif %}
+      {% if e.fee and e.kind == "merchant" %}<p class="help">{% blocktranslate with f=e.fee|money t=e.back_from_merchant|money %}They keep {{ f }} and give you back {{ t }}.{% endblocktranslate %}</p>
+      {% elif e.fee %}<p class="help">{% blocktranslate with f=e.fee|money t=e.total|money %}+ {{ f }} fee = {{ t }} in all{% endblocktranslate %}</p>{% endif %}
       {% if future %}<p class="help mt-2" style="color: var(--status-warn);">{% translate "This is dated in the future — it counts from that day." %}</p>{% endif %}
     </div>
     <dl class="card-body !pt-0">
@@ -28,9 +29,12 @@
       <div class="kv"><dt class="kv-label">{% translate "Date" %}</dt><dd class="kv-value">{{ e.date|date:"j M Y" }}</dd></div>
       {% if e.charge_type %}<div class="kv"><dt class="kv-label">{% translate "Charge" %}</dt><dd class="kv-value">{{ e.get_charge_type_display }}</dd></div>{% endif %}
       {% if e.wallet %}<div class="kv"><dt class="kv-label">{% if e.kind == "cash" %}{% translate "Sent to" %}{% else %}{% translate "Paid from" %}{% endif %}</dt><dd class="kv-value"><a href="{% url 'card_mfs_detail' e.wallet.pk %}" class="link">{{ e.wallet.name }}</a></dd></div>{% endif %}
+      {% if e.merchant %}<div class="kv"><dt class="kv-label">{% if e.kind == "merchant" %}{% translate "Paid to" %}{% else %}{% translate "Paid by" %}{% endif %}</dt><dd class="kv-value"><a href="{% url 'card_merchant_detail' e.merchant.pk %}" class="link">{{ e.merchant.name }}</a></dd></div>{% endif %}
+      {% if e.from_card %}<div class="kv"><dt class="kv-label">{% translate "Paid with card" %}</dt><dd class="kv-value"><a href="{% url 'card_detail' e.from_card.pk %}" class="link">{{ e.from_card.name }}</a></dd></div>{% endif %}
       {% if e.kind == "pay" and e.route %}<div class="kv"><dt class="kv-label">{% translate "How you paid" %}</dt><dd class="kv-value">{{ e.get_route_display }}</dd></div>{% endif %}
       <div class="kv"><dt class="kv-label">{% translate "Amount" %}</dt><dd class="kv-value">{{ e.amount|money }}</dd></div>
-      {% if e.kind == "cash" or e.kind == "pay" %}<div class="kv"><dt class="kv-label">{% translate "Fee" %}</dt><dd class="kv-value">{% if e.fee %}{{ e.fee|money }}{% if e.fee_rate %} ({{ e.fee_rate|floatformat:"-2" }}%){% endif %}{% else %}{% translate "No fee" %}{% endif %}</dd></div>{% endif %}
+      {% if e.kind == "merchant" %}<div class="kv"><dt class="kv-label">{% translate "Their cut" %}</dt><dd class="kv-value">{% if e.fee %}{{ e.fee|money }}{% if e.fee_rate %} ({{ e.fee_rate|floatformat:"-2" }}%){% endif %}{% else %}{% translate "None" %}{% endif %}</dd></div>{% endif %}
+      {% if e.kind == "cash" or e.kind == "pay" and e.route != "merchant" %}<div class="kv"><dt class="kv-label">{% translate "Fee" %}</dt><dd class="kv-value">{% if e.fee %}{{ e.fee|money }}{% if e.fee_rate %} ({{ e.fee_rate|floatformat:"-2" }}%){% endif %}{% else %}{% translate "No fee" %}{% endif %}</dd></div>{% endif %}
       {% if e.note %}<div class="kv"><dt class="kv-label">{% translate "Note" %}</dt><dd class="kv-value">{{ e.note }}</dd></div>{% endif %}
     </dl>
   </section>
@@ -45,6 +49,22 @@
           {% if e.kind == "cash" and e.fee %}<p class="ledger-meta">{% blocktranslate with f=e.fee|money %}The card's {{ f }} fee is added to what you owe.{% endblocktranslate %}</p>{% endif %}</div>
         <div class="ledger-end"><span class="ledger-amount"{% if card_change < 0 %} data-tone="good"{% endif %}>{{ card_change|signed_money }}</span></div>
       </li>
+      {% if other_change is not None %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="critical">{% include "partials/icon.html" with name="cards" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% blocktranslate with c=e.from_card.name %}You owe more on {{ c }}{% endblocktranslate %}</p>
+          <p class="ledger-meta">{% if e.fee %}{% blocktranslate with f=e.fee|money %}The payment and its {{ f }} fee moved to this card.{% endblocktranslate %}{% else %}{% translate "The payment moved to this card." %}{% endif %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ other_change|signed_money }}</span></div>
+      </li>
+      {% endif %}
+      {% if merchant_change is not None %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if merchant_change > 0 %}accent{% else %}good{% endif %}">{% include "partials/icon.html" with name="banknotes" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% if merchant_change > 0 %}{% blocktranslate with m=e.merchant.name %}{{ m }} owes you more{% endblocktranslate %}{% else %}{% blocktranslate with m=e.merchant.name %}{{ m }} owes you less{% endblocktranslate %}{% endif %}</p>
+          <p class="ledger-meta"><a href="{% url 'card_merchant_detail' e.merchant.pk %}" class="link">{% translate "See what they owe now" %}</a></p></div>
+        <div class="ledger-end"><span class="ledger-amount" data-tone="{% if merchant_change > 0 %}good{% else %}muted{% endif %}">{{ merchant_change|signed_money }}</span></div>
+      </li>
+      {% endif %}
       {% if wallet_change is not None %}
       <li class="ledger-row">
         <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="phone" %}</span>

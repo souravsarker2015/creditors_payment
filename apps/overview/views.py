@@ -53,7 +53,10 @@ def networth_view(request):
         lent=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.LEND)), Value(0, output_field=DecimalField())),
         received=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.RECEIVE)), Value(0, output_field=DecimalField())),
     )
-    receivables = debtor_totals["lent"] - debtor_totals["received"]
+    debtors_receivable = debtor_totals["lent"] - debtor_totals["received"]
+    from apps.cards.services import merchants_owed
+    merchants_receivable = merchants_owed(user, timezone.localdate())   # paid a merchant's QR by card: they owe the cash back
+    receivables = debtors_receivable + merchants_receivable
 
     # Payables: money you owe. Creditors and Shops are structurally
     # identical (an amount owed to a third party); Household Members are
@@ -158,6 +161,8 @@ def networth_view(request):
         "goals": goal_rows(user, "active", today)[:3],
         "goal_totals": goal_totals(user),
         "receivables": receivables,
+        "debtors_receivable": debtors_receivable,
+        "merchants_receivable": merchants_receivable,
         "creditors_payable": creditors_payable,
         "shops_payable": shops_payable,
         "household_payable": household_payable,

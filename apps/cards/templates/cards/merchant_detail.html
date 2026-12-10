@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ m.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% url 'card_merchants' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Merchants" %}</a>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 class="page-title">{{ m.name }}</h1>
+        {% if not m.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}
+      </div>
+      <p class="page-subtitle">{% if m.fee_rate %}{% blocktranslate with x=m.fee_rate|floatformat:"-2" %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'card_merchant_edit' m.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
+      {% url 'card_merchant_toggle' m.pk as toggle_url %}{% url 'card_merchant_delete' m.pk as delete_url %}
+      {% translate "Delete this merchant, with the money they gave back? Wallet balances change back. Card payments to them stay on the cards. You can undo this from Recently deleted." as confirm_text %}
+      {% include "cards/_menu.html" with toggle_url=toggle_url active=m.is_active delete_url=delete_url confirm=confirm_text check=True %}
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="min-w-0">
+        <p class="hero-label">{% if row.owed < 0 %}{% translate "You owe them" %}{% else %}{% translate "They owe you" %}{% endif %}</p>
+        <p class="hero-value">{{ row.owed_abs|money }}</p>
+        <p class="hero-sub">
+          {% if row.owed > 0 and row.needed_by %}
+            {% if days < 0 %}{% blocktranslate with c=row.needed_card.name d=row.needed_by|date:"j M" %}The {{ c }} bill it's for was due {{ d }} — ask for it now.{% endblocktranslate %}
+            {% else %}{% blocktranslate with c=row.needed_card.name d=row.needed_by|date:"l, j M" %}Needed by {{ d }}, to pay the {{ c }} bill.{% endblocktranslate %}{% endif %}
+          {% elif row.owed == 0 and row.given %}{% translate "All settled." %}
+          {% elif row.owed < 0 %}{% translate "They gave back more than they owed." %}
+          {% else %}{% translate "Nothing paid to them yet." %}{% endif %}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {% if m.is_active %}
+  <nav class="cc-actions" aria-label="{% translate 'Record' %}">
+    {% if has_cards %}<a href="{% url 'card_entry_new' 'merchant' %}?merchant={{ m.pk }}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Paid them by card" %}</span></a>{% endif %}
+    <a href="{% url 'card_return_new' %}?merchant={{ m.pk }}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="arrow-down" %}<span>{% translate "Got money back" %}</span></a>
+    {% if has_cards %}<a href="{% url 'card_entry_new' 'pay' %}?source=merchant&merchant={{ m.pk }}{% if row.owed > 0 %}&amount={{ row.owed|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "They paid a card bill" %}</span></a>{% endif %}
+  </nav>
+  {% endif %}
+
+  <dl class="stat-grid">
+    <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Paid to them by card" %}</dt><dd class="stat-value">{{ row.given|money }}</dd></div>
+    <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Their cut" %}</dt><dd class="stat-value">{{ row.cut|money }}</dd></div>
+    <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Given back to you" %}</dt><dd class="stat-value">{{ row.returned|money }}</dd></div>
+    <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Card bills they paid" %}</dt><dd class="stat-value">{{ row.bills|money }}</dd></div>
+  </dl>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "History" %}</h2><p class="card-subtitle">{% translate "Newest first, with what they owed you after each." %}</p></div></div>
+    {% if row.moves %}
+    <ul class="ledger">
+      {% for mv in row.moves %}
+      <li class="ledger-row cc-row">
+        {% if mv.kind == "card" %}{% include "cards/_entry_icon.html" with kind="merchant" %}{% elif mv.kind == "bill" %}{% include "cards/_entry_icon.html" with kind="pay" %}{% else %}<span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="arrow-down" %}</span>{% endif %}
+        <div class="ledger-main">
+          {% if mv.kind == "back" %}
+          <p class="ledger-title">{% if mv.obj.wallet %}{% blocktranslate with w=mv.obj.wallet.name %}Gave it back, into {{ w }}{% endblocktranslate %}{% else %}{% translate "Gave it back" %}{% endif %}</p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          {% elif mv.kind == "bill" %}
+          <p class="ledger-title"><a href="{% url 'card_entry_detail' mv.obj.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% blocktranslate with c=mv.obj.card.name %}Paid your {{ c }} bill{% endblocktranslate %}</a></p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          {% else %}
+          <p class="ledger-title"><a href="{% url 'card_entry_detail' mv.obj.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% blocktranslate with c=mv.obj.card.name a=mv.obj.amount|money %}You paid {{ a }} with {{ c }}{% endblocktranslate %}</a></p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.fee %} · {% blocktranslate with f=mv.obj.fee|money %}{{ f }} their cut{% endblocktranslate %}{% endif %}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          {% endif %}
+        </div>
+        <div class="ledger-end">
+          <span class="ledger-amount" data-tone="{% if mv.amount > 0 %}good{% else %}muted{% endif %}">{{ mv.amount|signed_money }}</span>
+          {% if mv.kind == "back" %}
+            {% url 'card_return_edit' mv.obj.pk as edit_url %}{% url 'card_return_delete' mv.obj.pk as delete_url %}
+            {% translate "Delete this? What they owe you, and the wallet's balance, change back. You can undo it from Recently deleted." as confirm_text %}
+            {% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
+          {% else %}
+            {% url 'card_entry_detail' mv.obj.pk as detail_url %}{% url 'card_entry_edit' mv.obj.pk as edit_url %}{% url 'card_entry_delete' mv.obj.pk as delete_url %}
+            {% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." as confirm_text %}
+            {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Pay them by card first — then record what they give back." %}</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

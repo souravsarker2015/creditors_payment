@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+{{ owed|json_script:"cc-owed" }}
+<div class="page-narrow" x-data="moneyBack()">
+  <header class="page-header">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{% translate "The merchant handed over the money for a card payment — in cash, to bKash, or to your bank / debit card. Did they pay a card bill for you instead? Record that as a bill payment." %}</p>
+    </div>
+  </header>
+  {% if no_merchants %}
+  <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="info" %}
+    <p class="callout-text !mt-0">{% translate "No merchant yet — tap + beside “From” to add the shop, or first record the card payment to them." %} <a href="{% url 'card_entry_new' 'merchant' %}" class="link">{% translate "Cash through a merchant" %}</a></p>
+  </div>
+  {% endif %}
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}
+        {% include "partials/field.html" %}
+        {% if field.name == "merchant" %}
+        <p class="cc-free" x-show="merchant" x-cloak aria-live="polite" :data-tone="owes() > 0 ? 'good' : ''">
+          <span x-show="owes() > 0">{% translate "They owe you" %} <b x-text="taka(owes())"></b></span>
+          <span x-show="owes() <= 0">{% translate "They don't owe you anything right now." %}</span>
+        </p>
+        {% elif field.name == "amount" %}
+        <div class="chip-row cc-quick" x-show="owes() > 0" x-cloak>
+          <button type="button" class="chip" @click="amount = String(owes())"><span>{% translate "All they owe" %} <b x-text="taka(owes())"></b></span></button>
+          <button type="button" class="chip" x-show="owes() >= 2" @click="amount = String(Math.round(owes() / 2))"><span>{% translate "Half" %} <b x-text="taka(Math.round(owes() / 2))"></b></span></button>
+        </div>
+        {% endif %}
+      {% endfor %}
+      <div class="cc-sum" x-show="num(amount) > 0 && merchant" x-cloak aria-live="polite">
+        <p>{% translate "Into the wallet" %} <b x-text="'+' + taka(num(amount))"></b></p>
+        <p x-show="owes() - num(amount) > 0">{% translate "They still owe you" %} <b x-text="taka(owes() - num(amount))"></b></p>
+        <p x-show="Math.abs(owes() - num(amount)) < 0.005">{% translate "All settled" %}</p>
+        <p x-show="num(amount) - owes() >= 0.005">{% translate "More than they owe by" %} <b x-text="taka(num(amount) - owes())"></b></p>
+      </div>
+    </div>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+  {% if obj %}
+  <form method="post" action="{% url 'card_return_delete' obj.pk %}" class="mt-4" data-confirm="{% translate "Delete this? What they owe you, and the wallet's balance, change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete this record" %}</button>
+  </form>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("moneyBack", function () {
+    var owed = JSON.parse(document.getElementById("cc-owed").textContent);
+    return {
+      merchant: "{{ form.merchant.value|default_if_none:''|escapejs }}", amount: "{{ form.amount.value|default_if_none:''|escapejs }}",
+      num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
+      taka: function (v) { return "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); },
+      owes: function () { return owed[this.merchant] || 0; },
+    };
+  });
+});
+</script>
+{% endblock %}

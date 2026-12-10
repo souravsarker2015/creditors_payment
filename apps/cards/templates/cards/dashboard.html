@@ -62,9 +62,9 @@
       <dd class="stat-hint">{% blocktranslate with y=cost_year.total|money %}This year: {{ y }}{% endblocktranslate %}</dd>
     </div>
     <div class="stat" data-tone="accent">
-      <dt class="stat-label">{% translate "Sent to mobile banking this month" %}</dt>
+      <dt class="stat-label">{% translate "Cash taken out this month" %}</dt>
       <dd class="stat-value">{{ taken_month|money }}</dd>
-      <dd class="stat-hint">{% translate "From your cards to bKash, Nagad…" %}</dd>
+      <dd class="stat-hint">{% translate "To bKash, Nagad… and through merchants" %}</dd>
     </div>
     <div class="stat" data-tone="info">
       <dt class="stat-label">{% translate "EMIs running" %}</dt>
@@ -101,6 +101,36 @@
   </section>
   {% endif %}
 
+  <section class="card">
+    <div class="card-header">
+      <div><h2 class="card-title">{% translate "Merchants owe you" %}{% if merchants_owed %} · {{ merchants_owed|money }}{% endif %}</h2>
+        <p class="card-subtitle">{% translate "Paid their QR by card? They give the money back — in cash, to bKash or your bank, or by paying a card bill. Get it before the bill is due." %}</p></div>
+      <a href="{% url 'card_merchants' %}" class="btn btn-ghost btn-sm">{% if merchant_count %}{% translate "All merchants" %}{% else %}{% translate "Merchants" %}{% endif %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if merchants %}
+    <ul class="ledger">
+      {% for r in merchants %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if r.days is not None and r.days < 0 %}critical{% elif r.days is not None and r.days <= 7 %}warn{% else %}accent{% endif %}">{% include "partials/icon.html" with name="banknotes" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}">{{ r.merchant.name }}</a></p>
+          <p class="ledger-meta">{% if r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %}{% endif %}</p>
+        </div>
+        <div class="ledger-end gap-2">
+          <span class="ledger-amount" data-tone="good">{{ r.owed|money }}</span>
+          <a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it" %}</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain">
+      <p class="empty-text">{% if merchant_count %}{% translate "No merchant owes you anything right now." %}{% else %}{% translate "Use a shop's QR to get cash from your card? Record it as “Cash through a merchant” — the app keeps track of what they still owe you, and by when you need it." %}{% endif %}</p>
+      <a href="{% url 'card_entry_new' 'merchant' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="banknotes" %}{% translate "Cash through a merchant" %}</a>
+    </div>
+    {% endif %}
+  </section>
+
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2></div>
     <div class="cc-grid">
@@ -119,7 +149,7 @@
 
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
     <section class="card trend-card">
-      <div class="card-header"><div><h2 class="card-title">{% translate "Last 12 months" %}</h2><p class="card-subtitle">{% translate "Sent to mobile banking, bought, paid back, and fees — month by month." %}</p></div></div>
+      <div class="card-header"><div><h2 class="card-title">{% translate "Last 12 months" %}</h2><p class="card-subtitle">{% translate "Cash taken out, bought, paid back, and fees — month by month." %}</p></div></div>
       <div class="card-body">
         {% if has_chart %}<div class="chart-box"><canvas id="cardTrend"></canvas></div>
         {% else %}<div class="empty is-plain"><p class="empty-text">{% translate "The chart fills in as you record money on your cards." %}</p></div>{% endif %}
@@ -143,7 +173,7 @@
         <div class="callout mt-3" data-tone="info">
           {% include "partials/icon.html" with name="percent" %}
           <div><p class="callout-title">{% blocktranslate with r=cost.rate y=cost.yearly %}A {{ r }}% fee is like {{ y }}% interest a year{% endblocktranslate %}</p>
-          <p class="callout-text">{% blocktranslate with f=cost.fee|money a=cost.amount|money d=cost.days %}In the last 12 months you paid {{ f }} in fees to send {{ a }} to mobile banking, and had about {{ d }} days to pay each back. Paying in full on time, that's the whole cost.{% endblocktranslate %}</p></div>
+          <p class="callout-text">{% blocktranslate with f=cost.fee|money a=cost.amount|money d=cost.days %}In the last 12 months you paid {{ f }} in fees and merchants' cuts to take {{ a }} out of your cards, and had about {{ d }} days to pay each back. Paying in full on time, that's the whole cost.{% endblocktranslate %}</p></div>
         </div>
         {% endif %}
       </div>
@@ -232,7 +262,7 @@
     renderTrendChart({
       canvasId: 'cardTrend', labels: d.labels,
       datasets: [
-        { label: '{% translate "Sent to mobile banking"|escapejs %}', data: d.taken },
+        { label: '{% translate "Cash taken out"|escapejs %}', data: d.taken },
         { label: '{% translate "Bought"|escapejs %}', data: d.spent },
         { label: '{% translate "Paid back"|escapejs %}', data: d.paid },
         { label: '{% translate "Fees"|escapejs %}', data: d.fees },

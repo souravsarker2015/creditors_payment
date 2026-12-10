@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Merchants" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Merchants" %}</h1>
+      <p class="page-subtitle">{% translate "Shops and agents whose QR you pay by card to get cash. Each one shows what they still owe you, and by when you need it for the card bill." %}</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'card_merchant_add' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a merchant" %}</a>
+      {% if has_cards %}<a href="{% url 'card_entry_new' 'merchant' %}" class="btn btn-primary">{% include "partials/icon.html" with name="banknotes" %}{% translate "Cash through a merchant" %}</a>{% endif %}
+    </div>
+  </header>
+
+  {% if rows %}
+  <dl class="stat-grid">
+    <div class="stat" data-tone="good"><dt class="stat-label">{% translate "They owe you now" %}</dt><dd class="stat-value">{{ owed|money }}</dd><dd class="stat-hint">{% translate "Counted in “Others owe you” on Home" %}</dd></div>
+    <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Paid to them by card" %}</dt><dd class="stat-value">{{ given|money }}</dd><dd class="stat-hint">{% translate "All time" %}</dd></div>
+    <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Their cut" %}</dt><dd class="stat-value">{{ cut|money }}</dd><dd class="stat-hint">{% translate "What getting cash this way cost you" %}</dd></div>
+  </dl>
+
+  <section class="card">
+    <ul class="ledger">
+      {% for r in rows %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if r.owed <= 0 %}muted{% elif r.days is not None and r.days < 0 %}critical{% elif r.days is not None and r.days <= 7 %}warn{% else %}accent{% endif %}">{% include "partials/icon.html" with name="banknotes" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}">{{ r.merchant.name }}</a>{% if not r.merchant.is_active %} <span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}</p>
+          <p class="ledger-meta">
+            {% if r.owed > 0 and r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %} · {% endif %}
+            {% if r.merchant.fee_rate %}{% blocktranslate with x=r.merchant.fee_rate|floatformat:"-2" %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}
+          </p>
+        </div>
+        <div class="ledger-end gap-2">
+          <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed|money }}</strong><span>{% if r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>
+          {% if r.owed > 0 %}<a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it" %}</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="banknotes" %}</div>
+    <h3 class="empty-title">{% translate "No merchants yet" %}</h3>
+    <p class="empty-text">{% translate "Pay a shop's QR with your card and they give you the cash? Add the shop here once. Then: record the card payment, and when they give the money back — or pay one of your bills — record that too." %}</p>
+    <a href="{% url 'card_merchant_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a merchant" %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
