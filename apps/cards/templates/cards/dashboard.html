@@ -46,9 +46,12 @@
   </section>
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if next %}{% if next.to_pay.overdue %}critical{% elif next.to_pay.days <= 7 %}warn{% else %}info{% endif %}{% else %}good{% endif %}">
-      <dt class="stat-label">{% translate "Next payment" %}</dt>
-      {% if next %}
+    <div class="stat" data-tone="{% if next %}{% if next.to_pay.overdue %}critical{% elif next.to_pay.days <= 7 %}warn{% else %}info{% endif %}{% elif coming %}info{% else %}good{% endif %}">
+      <dt class="stat-label">{% if not next and coming %}{% translate "Next bill, so far" %}{% else %}{% translate "Next payment" %}{% endif %}</dt>
+      {% if not next and coming %}
+      <dd class="stat-value">{{ coming.next_new|money }}</dd>
+      <dd class="stat-hint">{% blocktranslate with c=coming.card.name b=coming.next_bill|date:"j M" d=coming.next_due|date:"j M" %}{{ c }} · bill on {{ b }}, pay by {{ d }}{% endblocktranslate %}</dd>
+      {% elif next %}
       <dd class="stat-value{% if next.to_pay.overdue %} is-tone{% endif %}">{{ next.to_pay.left|money }}</dd>
       <dd class="stat-hint">{{ next.card.name }} · {% if next.to_pay.overdue %}{% blocktranslate with d=next.to_pay.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=next.to_pay.due|date:"j M" %}by {{ d }}{% endblocktranslate %}{% endif %}</dd>
       {% else %}
@@ -145,6 +148,7 @@
         {% if plan.last_roll %}<span>{% if plan.own_from %}{% blocktranslate with d=plan.last_roll.start|date:"M Y" %}Need a merchant until {{ d }}{% endblocktranslate %}{% else %}{% translate "Needs a merchant for 3+ years at this amount" %}{% endif %}</span>{% endif %}
         {% if plan.free_by %}<span>{% blocktranslate with d=plan.free_by|date:"M Y" %}Cards clear by {{ d }}{% endblocktranslate %}</span>{% endif %}
       </p>
+      <p class="plan-next-facts"><a href="{% url 'card_plan' %}#try" class="link">{% translate "Thinking of buying something? Check it first" %}</a></p>
     </div>
   </section>
   {% endwith %}{% endif %}
@@ -206,7 +210,8 @@
         {% include "cards/_card.html" with st=s %}
         <p class="cc-next">
           {% if s.to_pay %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} to pay by {{ d }}{% endblocktranslate %}
-          {% else %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.so_far|money %}Next bill {{ d }} · {{ a }} so far{% endblocktranslate %}{% endif %}
+          {% elif s.so_far > 0 %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.so_far|money p=s.next_due|date:"j M" %}Next bill {{ d }} · {{ a }} so far · pay by {{ p }}{% endblocktranslate %}
+          {% else %}{% blocktranslate with d=s.next_bill|date:"j M" %}Next bill {{ d }} · nothing on it yet{% endblocktranslate %}{% endif %}
         </p>
       </div>
       {% endfor %}

@@ -34,6 +34,7 @@
       {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
       {% if own_paid %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" %}Already paid to cards from your wallets in {{ m }}: {{ a }}. If that was this month's money, set {{ m }} below to what's left.{% endblocktranslate %}</li>{% endif %}
       <li>{% blocktranslate with a=wallets|money %}In your wallets now: {{ a }}.{% endblocktranslate %}</li>
+      {% for c, d, f in plan.fees %}<li>{% blocktranslate with c=c.name a=f|money d=d|date:"j M Y" %}{{ c }}'s annual fee, {{ a }}, is counted on its bill of {{ d }} — record it as a bank charge when it comes, or remove the fee from the card if the bank waives it.{% endblocktranslate %}</li>{% endfor %}
       {% for c, r in plan.reserves %}<li>{% blocktranslate with c=c.name a=r|money %}On {{ c }} the plan keeps {{ a }} free for the EMI interest still to come, so it never goes over its limit later.{% endblocktranslate %}</li>{% endfor %}
     </ul>
   </section>
@@ -90,6 +91,18 @@
   </section>
   {% endif %}
 
+  {% if wallet_hint %}
+  <section class="callout" data-tone="good">
+    {% include "partials/icon.html" with name="wallet" %}
+    <div class="min-w-0">
+      <p class="callout-title">{% blocktranslate with a=wallet_hint.save|money %}Save {{ a }} in merchants' cut{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with w=wallets|money x=wallet_hint.extra|money m=wallet_hint.month|date:"F" a=plan.cost|money b=wallet_hint.after|money %}You have {{ w }} in your wallets. If {{ x }} more of it goes to the cards in {{ m }}, the merchants' cut falls from {{ a }} to {{ b }}. Only if you don't need that money for something else.{% endblocktranslate %}</p>
+      <form method="post" class="cc-alert-acts">{% csrf_token %}<input type="hidden" name="action" value="month"><input type="hidden" name="month" value="{{ wallet_hint.key }}"><input type="hidden" name="amount" value="{{ wallet_hint.amount|stringformat:'s' }}">
+        <button type="submit" class="btn btn-secondary btn-sm">{% blocktranslate with a=wallet_hint.extra|money m=wallet_hint.month|date:"F" %}Add {{ a }} to {{ m }}{% endblocktranslate %}</button></form>
+    </div>
+  </section>
+  {% endif %}
+
   {% if plan.no_way %}
   <div class="callout" data-tone="warn">
     {% include "partials/icon.html" with name="alert" %}
@@ -114,6 +127,15 @@
   </div>
   {% endif %}{% endwith %}
 
+  {% for st in overs %}
+  <div class="callout" data-tone="critical" role="alert">
+    {% include "partials/icon.html" with name="alert" %}
+    <div><p class="callout-title">{% blocktranslate with c=st.card.name a=st.over|money %}{{ c }} is {{ a }} over its limit{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with a=st.over|money %}Pay at least {{ a }} on it now, before the bill — the bank may charge an over-limit fee. The plan doesn't use this card for other bills until it has room again.{% endblocktranslate %}</p>
+      <p class="cc-alert-acts"><a href="{% url 'card_entry_add' st.card.pk 'pay' %}?amount={{ st.over|stringformat:'s' }}&amp;next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% blocktranslate with a=st.over|money %}Pay {{ a }}{% endblocktranslate %}</a></p></div>
+  </div>
+  {% endfor %}
+
   {% if plan.soon %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Do now" %}</h2>
@@ -123,6 +145,8 @@
     </div>
   </section>
   {% endif %}
+
+  {% include "cards/_plan_try.html" %}
 
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Month by month" %}</h2>

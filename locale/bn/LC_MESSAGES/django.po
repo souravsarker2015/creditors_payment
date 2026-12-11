@@ -39167,3 +39167,263 @@ msgid ""
 msgstr ""
 "%(c)s-এ সামনের ইএমআই সুদের জন্য পরিকল্পনা %(a)s খালি রাখে, যাতে পরে কখনো "
 "লিমিট পার না হয়।"
+
+msgid "Paid a card bill"
+msgstr "কার্ডের বিল শোধ করেছেন"
+
+msgid "Gave it to me"
+msgstr "আমাকে দিয়েছেন"
+
+msgid "What did the merchant do with it?"
+msgstr "মার্চেন্ট টাকাটা দিয়ে কী করলেন?"
+
+msgid "Whose bill?"
+msgstr "কোন কার্ডের বিল?"
+
+msgid "How much"
+msgstr "কত"
+
+msgid "Choose the card"
+msgstr "কার্ড বেছে নিন"
+
+msgid ""
+"The card whose bill they paid. It's recorded as paid by them, so it comes "
+"off what they owe you."
+msgstr ""
+"যে কার্ডের বিল তাঁরা শোধ করেছেন। এটা তাঁদের শোধ হিসেবে লেখা হয়, তাই তাঁরা "
+"আপনাকে যা দেবেন তা থেকে কমে যায়।"
+
+msgid "All of it, unless they kept some for later."
+msgstr "পুরোটা — যদি না কিছু পরে দেওয়ার জন্য রেখে দেন।"
+
+#, python-format
+msgid ""
+"More than they owe you (%(most)s, with this). Record only what they paid."
+msgstr ""
+"তাঁরা আপনাকে যা দেবেন তার চেয়ে বেশি (এটা সহ %(most)s)। শুধু যা দিয়েছেন "
+"তা-ই লিখুন।"
+
+msgid "Pick the card whose bill they paid."
+msgstr "যে কার্ডের বিল তাঁরা শোধ করেছেন সেটা বেছে নিন।"
+
+msgid ""
+"That's the card you just paid them with — pick the card whose bill they "
+"paid."
+msgstr ""
+"এই কার্ড দিয়েই তো আপনি তাঁদের টাকা দিলেন — যে কার্ডের বিল তাঁরা শোধ করেছেন "
+"সেটা বেছে নিন।"
+
+msgid "Pick where the money went."
+msgstr "টাকা কোথায় গেল বেছে নিন।"
+
+msgid "Pick the card you'd buy it with."
+msgstr "কোন কার্ড দিয়ে কিনবেন বেছে নিন।"
+
+#, python-format
+msgid "%(amount)s paid to %(merchant)s from %(card)s."
+msgstr "%(card)s থেকে %(merchant)s-কে %(amount)s দেওয়া হলো।"
+
+#, python-format
+msgid "They paid %(paid)s of the %(card)s bill."
+msgstr "তাঁরা %(card)s-এর বিলের %(paid)s শোধ করেছেন।"
+
+#, python-format
+msgid "They gave you %(paid)s, into %(wallet)s."
+msgstr "তাঁরা আপনাকে %(paid)s দিয়েছেন, %(wallet)s-এ।"
+
+#, python-format
+msgid "%(merchant)s still owes you %(left)s."
+msgstr "%(merchant)s এখনো আপনাকে %(left)s দেবেন।"
+
+msgid "Paid one of my card bills"
+msgstr "আমার একটা কার্ডের বিল শোধ করেছেন"
+
+msgid "Paid a bill"
+msgstr "বিল শোধ করেছেন"
+
+msgid "Gave me the money"
+msgstr "আমাকে টাকা দিয়েছেন"
+
+msgid ""
+"They owe you the money until you record it — from the merchant's page, or "
+"here next time."
+msgstr ""
+"যতক্ষণ না লিখছেন, টাকাটা তাঁদের কাছে পাওনা থাকে — মার্চেন্টের পাতা থেকে, বা "
+"পরের বার এখান থেকেই লিখতে পারবেন।"
+
+msgid "On the card so far"
+msgstr "এ পর্যন্ত কার্ডে"
+
+msgid "Then they owe you"
+msgstr "তারপর তাঁদের কাছে পাওনা"
+
+msgid "That's more than they owe you — record only what they paid."
+msgstr "এটা তাঁদের কাছে পাওনার চেয়ে বেশি — শুধু যা দিয়েছেন তা-ই লিখুন।"
+
+#, python-format
+msgid ""
+"%(c)s's annual fee, %(a)s, is counted on its bill of %(d)s — record it as a "
+"bank charge when it comes, or remove the fee from the card if the bank "
+"waives it."
+msgstr ""
+"%(c)s-এর বার্ষিক ফি %(a)s, %(d)s-এর বিলে ধরা হয়েছে — এলে ব্যাংক চার্জ "
+"হিসেবে লিখুন, আর ব্যাংক মাফ করলে কার্ড থেকে ফি-টা মুছে দিন।"
+
+#, python-format
+msgid "Save %(a)s in merchants' cut"
+msgstr "মার্চেন্টদের কাটা অংশে %(a)s বাঁচান"
+
+#, python-format
+msgid ""
+"You have %(w)s in your wallets. If %(x)s more of it goes to the cards in "
+"%(m)s, the merchants' cut falls from %(a)s to %(b)s. Only if you don't need "
+"that money for something else."
+msgstr ""
+"আপনার ওয়ালেটগুলোতে %(w)s আছে। এর থেকে %(m)s-এ আরও %(x)s কার্ডে দিলে "
+"মার্চেন্টদের কাটা অংশ %(a)s থেকে কমে %(b)s হবে। শুধু যদি টাকাটা অন্য কাজে না"
+" লাগে।"
+
+#, python-format
+msgid "Add %(a)s to %(m)s"
+msgstr "%(m)s-এ %(a)s যোগ করুন"
+
+#, python-format
+msgid "%(c)s is %(a)s over its limit"
+msgstr "%(c)s লিমিটের চেয়ে %(a)s বেশি"
+
+#, python-format
+msgid ""
+"Pay at least %(a)s on it now, before the bill — the bank may charge an over-"
+"limit fee. The plan doesn't use this card for other bills until it has room "
+"again."
+msgstr ""
+"বিলের আগেই এখন অন্তত %(a)s শোধ করুন — ব্যাংক ওভার-লিমিট ফি নিতে পারে। আবার "
+"জায়গা না হওয়া পর্যন্ত পরিকল্পনা অন্য বিলের জন্য এই কার্ড ব্যবহার করে না।"
+
+msgid "Thinking of buying something?"
+msgstr "কিছু কেনার কথা ভাবছেন?"
+
+msgid ""
+"See before you buy: does it fit on the card, and how much longer you'd need "
+"merchants."
+msgstr ""
+"কেনার আগেই দেখুন: কার্ডে জায়গা হবে কি না, আর আরও কত দিন মার্চেন্ট লাগবে।"
+
+msgid "e.g. 50000"
+msgstr "যেমন ৫০০০০"
+
+#, python-format
+msgid "It doesn't fit on %(c)s"
+msgstr "%(c)s-এ জায়গা হবে না"
+
+msgid "Not now — a bill couldn't be paid in full"
+msgstr "এখন না — কোনো বিল পুরো শোধ করা যাবে না"
+
+msgid "Not now — you'd need merchants for more than 3 years"
+msgstr "এখন না — ৩ বছরের বেশি মার্চেন্ট লাগবে"
+
+msgid "You can — but it costs you"
+msgstr "পারবেন — তবে খরচ আছে"
+
+msgid "Fine — your plan still works"
+msgstr "ঠিক আছে — পরিকল্পনা ঠিকই চলবে"
+
+msgid "Free on the card after"
+msgstr "এরপর কার্ডে খালি"
+
+msgid "No limit set"
+msgstr "লিমিট দেওয়া নেই"
+
+#, python-format
+msgid "only %(a)s is free"
+msgstr "খালি মাত্র %(a)s"
+
+msgid "Pay it back"
+msgstr "শোধ করতে হবে"
+
+#, python-format
+msgid "on the bill of %(b)s"
+msgstr "%(b)s-এর বিলে"
+
+msgid "no change"
+msgstr "কোনো বদল নেই"
+
+msgid "Extra merchants' cut"
+msgstr "মার্চেন্টদের বাড়তি কাটা অংশ"
+
+#, python-format
+msgid "Bought it? Record it on %(c)s and the plan takes it in."
+msgstr "কিনেছেন? %(c)s-এ লিখুন, পরিকল্পনা নিজেই হিসাবে নেবে।"
+
+msgid "Record the purchase"
+msgstr "কেনাটা লিখুন"
+
+msgid ""
+"Wait until more of your own money has gone to the cards, or put more in each"
+" month first."
+msgstr ""
+"নিজের আরও টাকা কার্ডে যাওয়া পর্যন্ত অপেক্ষা করুন, অথবা আগে প্রতি মাসে বেশি "
+"দিন।"
+
+msgid "Try another card, or a smaller amount."
+msgstr "অন্য কার্ড, বা কম টাকা দিয়ে দেখুন।"
+
+#, python-format
+msgid "Do it between %(a)s and %(b)s."
+msgstr "%(a)s থেকে %(b)s-এর মধ্যে করুন।"
+
+#, python-format
+msgid "Do it on %(d)s."
+msgstr "%(d)s-এ করুন।"
+
+msgid "Do it today."
+msgstr "আজই করুন।"
+
+msgid "Done — they paid the bill"
+msgstr "হয়ে গেছে — তাঁরা বিল শোধ করেছেন"
+
+msgid "Next bill, so far"
+msgstr "পরের বিল, এ পর্যন্ত"
+
+#, python-format
+msgid "%(c)s · bill on %(b)s, pay by %(d)s"
+msgstr "%(c)s · বিল %(b)s-এ, শোধ %(d)s-এর মধ্যে"
+
+msgid "Thinking of buying something? Check it first"
+msgstr "কিছু কেনার কথা ভাবছেন? আগে যাচাই করুন"
+
+#, python-format
+msgid "Next bill %(d)s · %(a)s so far · pay by %(p)s"
+msgstr "পরের বিল %(d)s · এ পর্যন্ত %(a)s · শোধ %(p)s-এর মধ্যে"
+
+#, python-format
+msgid "Next bill %(d)s · nothing on it yet"
+msgstr "পরের বিল %(d)s · এখনো কিছু নেই"
+
+#, python-format
+msgid "%(n)s month longer"
+msgid_plural "%(n)s months longer"
+msgstr[0] "%(n)s মাস বেশি"
+msgstr[1] "%(n)s মাস বেশি"
+
+msgid "'s bill, paid by"
+msgstr "-এর বিল, শোধ করবেন"
+
+msgid ""
+"Did the shop hand the money back or pay a bill straight away? Record it in "
+"the same form: under “What did the merchant do with it?” pick “Paid a bill” "
+"or “Gave it back” — both are saved together."
+msgstr ""
+"দোকান কি সঙ্গে সঙ্গেই টাকা ফেরত দিয়েছে বা বিল শোধ করেছে? একই ফর্মে লিখুন: "
+"“মার্চেন্ট টাকাটা দিয়ে কী করলেন?”-এর নিচে “বিল শোধ করেছেন” বা “ফেরত "
+"দিয়েছেন” বেছে নিন — দুটোই একসাথে সেভ হবে।"
+
+msgid ""
+"Before buying something big on a card, check it on the Pay plan: it shows if"
+" it fits, when you'd pay it back, and how much longer you'd need merchants."
+msgstr ""
+"কার্ডে বড় কিছু কেনার আগে শোধের পরিকল্পনায় যাচাই করুন: জায়গা হবে কি না, "
+"কবে শোধ করতে হবে, আর আরও কত দিন মার্চেন্ট লাগবে — সব দেখায়।"
+
+msgid "Check a purchase"
+msgstr "কেনাকাটা যাচাই করুন"

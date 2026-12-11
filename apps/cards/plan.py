@@ -16,6 +16,7 @@ Paying a bill frees that much room on its card for the bills after it. A card is
 If no card has room, what's left is "short": the bank adds interest (and a late fee below the minimum) and it
 moves to that card's next bill.
 """
+import dataclasses
 import heapq
 import math
 from dataclasses import dataclass, field
@@ -110,6 +111,7 @@ class Part:
     on: date = None              # roll: the day to do it
     back_by: date = None         # roll: the pay-by date of that card's bill it lands on
     free_after: Decimal = None   # roll: room left on that card after it
+    start: date = None           # roll: the first day it lands on the same bill of that card (before it: an earlier bill)
 
     @property
     def get_back(self):
@@ -127,6 +129,7 @@ class PlanBill:
     late: bool = False           # its pay-by date has passed
     current: bool = False        # the bill waiting now (else: one still to come)
     carried: Decimal = ZERO      # short from an earlier bill, with the bank's interest / late fee, that moved here
+    annual: Decimal = ZERO       # the card's annual fee, expected on this bill (not recorded yet)
     pay_on: date = None
     parts: list = field(default_factory=list)
 
@@ -229,6 +232,7 @@ class Plan:
     way: Way = None              # the cheapest merchant
     owed_by_merchants: Decimal = ZERO
     reserves: list = field(default_factory=list)   # [(card, EMI interest kept free on it)]
+    fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
 
     @property
     def shown(self):
@@ -287,6 +291,7 @@ class Setup:
     way: Way = None
     beyond: bool = False         # an EMI runs past HORIZON months
     reserves: list = field(default_factory=list)   # [(card, EMI interest still to come, kept free for it)]
+    fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
 
 
 def _best_merchant(user):
@@ -309,7 +314,7 @@ def _card_way(card):
 def prepare(user, today, states=None, merchant_rows=None):
     states = sv.states(user, today) if states is None else states
     end = _add_months(today, HORIZON)
-    cards, bills, rooms, ways, no_limit, reserves = {}, [], {}, {}, [], []
+    cards, bills, rooms, ways, no_limit, reserves, fees = {}, [], {}, {}, [], [], []
     best = _best_merchant(user)
     beyond = False
     for st in states:
@@ -334,14 +339,21 @@ def prepare(user, today, states=None, merchant_rows=None):
                 beyond = True
                 continue
             upcoming[s] = upcoming.get(s, ZERO) + e.billable
+        annual = _annual_fees(st, today, end)
+        for s, fee in annual.items():
+            upcoming[s] = upcoming.get(s, ZERO) + fee
+        if annual:
+            first = min(annual)
+            fees.append((c, first, annual[first]))
         for s, amount in sorted(upcoming.items()):
             if amount > 0:
-                bills.append(PlanBill(c, s, sv.due_for(c, s), amount, late=sv.due_for(c, s) < today))
+                bills.append(PlanBill(c, s, sv.due_for(c, s), amount, late=sv.due_for(c, s) < today, annual=annual.get(s, ZERO)))
         if c.is_active:
             if c.limit is None:
                 no_limit.append(c)
             else:
-                rooms[c.pk] = (st.available or ZERO) - reserve       # below 0 when over the limit: paying it frees less
+                # below 0 when over the limit: paying it frees less. The annual fees to come take room too.
+                rooms[c.pk] = (st.available or ZERO) - reserve - sum(annual.values(), ZERO)
                 if reserve > 0:
                     reserves.append((c, reserve))
                 ways[c.pk] = [w for w in (best, _card_way(c)) if w is not None]
@@ -349,7 +361,25 @@ def prepare(user, today, states=None, merchant_rows=None):
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
     no_way = not any(ways.values())
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
-                 sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves)
+                 sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees)
+
+
+def _annual_fees(st, today, end):
+    """{bill date: fee} — the card's annual fee on the bill of its month, each year still to come within the plan.
+    Not counted for a year it is already recorded in (a bank charge "Annual fee" within a few months of that bill)."""
+    c = st.card
+    if not (c.is_active and c.annual_fee and c.annual_fee_month):
+        return {}
+    done = [e.date for e in st.events if e.entry is not None and e.entry.kind == EntryKind.CHARGE and e.entry.charge_type == "annual"]
+    out = {}
+    for y in range(today.year, end.year + 1):
+        s = sv.bill_on(c, y, c.annual_fee_month)
+        if s < st.next_bill or sv.due_for(c, s) > end:
+            continue
+        if any(s - timedelta(days=120) <= d <= s + timedelta(days=60) for d in done):
+            continue
+        out[s] = Decimal(c.annual_fee)
+    return out
 
 
 def _add_months(d, n):
@@ -381,6 +411,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         if key in pending:
             pending[key].amount += b.amount
             pending[key].carried += b.carried
+            pending[key].annual += b.annual
             return pending[key]
         pending[key] = b
         heapq.heappush(heap, (max(b.due, today), b.date, n, key))
@@ -388,7 +419,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         return b
 
     for b in setup.bills:
-        push(PlanBill(b.card, b.date, b.due, b.amount, b.min_due, b.late, b.current))
+        push(PlanBill(b.card, b.date, b.due, b.amount, b.min_due, b.late, b.current, annual=b.annual))
     cost = short = ZERO
     last, cur = None, 0
 
@@ -438,11 +469,12 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 cut = charge - net if way.route == "card" else q(charge * way.rate / 100)
                 rooms[pk] = room - charge
                 card = setup.cards[pk]
+                s = sv.bill_for(card, b.pay_on)
+                start = max(today, sv.bill_on(card, *sv._step(s.year, s.month, -1)) + timedelta(days=1))
                 b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
-                                    cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk]))
+                                    cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start))
                 cost += cut
                 left -= net
-                s = sv.bill_for(card, b.pay_on)
                 push(PlanBill(card, s, sv.due_for(card, s), charge))
                 if left <= 0:
                     break
@@ -471,7 +503,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         months[i].kept_before = months[i - 1].kept
     plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=last if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
-                owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves)
+                owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees)
     return plan
 
 
@@ -531,6 +563,89 @@ def targets(setup, overrides=None):
         if need and (not out or need < out[-1][1]):
             out.append((n, need))
     return out
+
+
+# ── Thinking of buying something? ────────────────────────────────────────────
+
+def with_purchase(setup, card_pk, amount):
+    """The same setup as if `amount` were spent on the card today: it lands on the card's next bill and takes that
+    much room now. (Pure: `setup` itself isn't changed.)"""
+    import copy
+
+    card = setup.cards[card_pk]
+    amount = Decimal(amount)
+    s = _lands_on(setup, card)
+    bills = [copy.copy(b) for b in setup.bills]
+    for b in bills:
+        b.parts = []
+        if b.card.pk == card_pk and b.date == s and not b.current:
+            b.amount += amount
+            break
+    else:
+        bills.append(PlanBill(card, s, sv.due_for(card, s), amount))
+    rooms = dict(setup.rooms)
+    if card_pk in rooms:
+        rooms[card_pk] -= amount
+    return dataclasses.replace(setup, bills=bills, rooms=rooms, total=setup.total + amount)
+
+
+def _lands_on(setup, card):
+    """The bill something bought on `card` today lands on."""
+    s = sv.bill_for(card, setup.today)
+    if any(b.card.pk == card.pk and b.current and b.date == s for b in setup.bills):
+        s = sv.bill_after(card, s)                     # today's bill is already made: it goes on the one after
+    return s
+
+
+@dataclass
+class WhatIf:
+    """Buying `amount` on `card` today: does it fit, and how the plan changes."""
+    card: object
+    amount: Decimal
+    free: Decimal                # free on the card now (None: no limit)
+    before: Plan
+    after: Plan
+    bill: date = None            # the bill it lands on
+    due: date = None
+
+    @property
+    def fits(self):
+        return self.free is None or self.amount <= self.free
+
+    @property
+    def free_after(self):
+        return None if self.free is None else self.free - self.amount
+
+    @property
+    def extra_cost(self):
+        return self.after.cost - self.before.cost
+
+    @property
+    def short(self):
+        return self.after.short > self.before.short
+
+    @property
+    def months_later(self):
+        """How many months longer you need merchants (0: no change)."""
+        a, b = self.before.own_from, self.after.own_from
+        if a is None or b is None:
+            return None if b is None and a is not None else 0
+        return max((b.year - a.year) * 12 + b.month - a.month, 0)
+
+    @property
+    def tone(self):
+        if not self.fits or self.short or self.months_later is None:
+            return "critical"
+        if self.months_later or self.extra_cost >= 1:
+            return "warn"
+        return "good"
+
+
+def what_if(setup, monthly, overrides, card, amount, free):
+    before = simulate(setup, monthly, overrides)
+    after = simulate(with_purchase(setup, card.pk, amount), monthly, overrides) if card.pk in setup.cards else before
+    s = _lands_on(setup, card)
+    return WhatIf(card, Decimal(amount), free, before, after, s, sv.due_for(card, s))
 
 
 # ── The saved monthly amount ─────────────────────────────────────────────────

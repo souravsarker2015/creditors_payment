@@ -119,6 +119,8 @@ def dashboard_view(request):
         "used_pct": max(0, min(100, int(sum((max(s.owed, ZERO) for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
+        # no bill waiting: the one coming next (what's on it so far)
+        "coming": None if to_pay else min((s for s in active if s.next_new > 0), key=lambda s: (s.next_due, -s.next_new), default=None),
         "emi_left": sum((s.emi_left for s in states), ZERO),
         "emis": emis,
         "cost_all": cost_all, "cost_month": cost_month, "cost_year": cost_year,
@@ -235,13 +237,62 @@ def plan_view(request):
     own_paid = CardEntry.objects.filter(card__user=request.user, kind=EntryKind.PAY, date__gte=month_start, date__lte=today,
                                         route__in=[PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK]) \
         .aggregate(t=Sum("amount"))["t"] or ZERO
+    wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
+    active = [st for st in states if st.card.is_active]
+    # Thinking of buying something? — ?try_card=…&try_amount=…
+    whatif, try_card, try_amount = None, request.GET.get("try_card", ""), request.GET.get("try_amount", "")
+    if try_card or try_amount:
+        card = next((st.card for st in active if str(st.card.pk) == try_card), None)
+        amt = _amount(try_amount)
+        if card is None:
+            messages.error(request, _("Pick the card you'd buy it with."))
+        elif not amt:
+            messages.error(request, _("Enter an amount in taka, like 30000."))
+        else:
+            whatif = pl.what_if(setup, monthly, overrides, card, amt, sv.free_limit(card, today))
     return render(request, "cards/plan.html", {
         "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in (profile.card_plan or {}),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
-        "own_paid": own_paid,
-        "wallets": sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO),
+        "own_paid": own_paid, "wallets": wallets,
+        "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, wallets, today),
+        "overs": [st for st in active if st.over > 0],
+        "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
+        "try_cards": [(st.card, None if st.available is None else max(st.available, ZERO)) for st in active],
         "has_cards": bool(states), "here": request.get_full_path(),
     })
+
+
+def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
+    """Money sitting in your wallets could save the merchants' cut: the least of it, in hundreds, that saves the most
+    if it goes to the cards this month. None when it saves nothing."""
+    import math
+
+    if plan.cost < 1 or wallets < 100:
+        return None
+    rolled = sum((b.rolled for b in plan.bills), ZERO)
+    hi = Decimal(min(math.floor(wallets / 100), math.ceil(rolled / 100)) * 100)
+    if hi <= 0:
+        return None
+    key = pl.month_key(today)
+    budget, _custom = pl.budget_for(key, monthly, overrides)
+
+    def cost(extra):
+        return pl.simulate(setup, monthly, {**overrides, key: str(budget + extra)}).cost
+
+    best = cost(hi)
+    if plan.cost - best < 1:
+        return None
+    lo = ZERO                                          # cost(lo) > best; find the least extra in hundreds with cost == best
+    while hi - lo > 100:
+        mid = Decimal(math.floor((lo + hi) / 200) * 100)
+        if mid <= lo:
+            break
+        if cost(mid) <= best:
+            hi = mid
+        else:
+            lo = mid
+    after = cost(hi)                                   # exactly what this amount gives
+    return {"extra": hi, "amount": budget + hi, "save": plan.cost - after, "after": after, "key": key, "month": today}
 
 
 # ── A card ───────────────────────────────────────────────────────────────────
@@ -365,6 +416,15 @@ def _entry_page(request, form, kind, card, obj=None):
             owed[str(c.pk)] = {"bill": float(st.to_pay.left) if st.to_pay else 0.0, "min": float(st.to_pay.min_due) if st.to_pay else 0.0,
                                "all": float(max(st.billable, ZERO)), "emi": float(st.emi_left)}
     initial_amount = form["amount"].value() or ""
+    then = {}
+    if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
+        bills = {}
+        for c in cards.filter(is_active=True):
+            st = sv.card_state(c, _today())
+            b = st.to_pay
+            bills[str(c.pk)] = {"bill": float(b.left) if b else 0.0, "next": float(st.next_new) if not b else 0.0}
+        then = {"then": str(form["then"].value() or "later"), "thenCard": str(form["then_card"].value() or ""),
+                "thenAmount": str(form["then_amount"].value() or ""), "bills": bills}
     return render(request, "cards/entry_form.html", {
         "form": form, "kind": kind, "obj": obj, "card": card,
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
@@ -378,12 +438,32 @@ def _entry_page(request, form, kind, card, obj=None):
                    "card": str(form["card"].value() or ""), "wallet": str(form["wallet"].value() or "") if "wallet" in form.fields else "",
                              "route": form["route"].value() or "" if "route" in form.fields else "", "amount": str(initial_amount),
                              "rate": str(form["fee_rate"].value() or "") if "fee_rate" in form.fields else "",
-                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj and obj.fee)}),
+                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj and obj.fee),
+                             **then}),
         "has_wallets": Wallet.objects.filter(user=user, is_active=True).exists(),
         "has_mobile": Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).exists(),
         "other_cards": cards.filter(is_active=True).count() > 1,
         "has_merchants": Merchant.objects.filter(user=user, is_active=True).exists(),
     })
+
+
+def _after_then(request, e, then):
+    """Through a merchant, with what they did with it, in one message."""
+    base = _("%(amount)s paid to %(merchant)s from %(card)s.") % {"amount": money(e.amount), "merchant": e.merchant, "card": e.card}
+    if isinstance(then, CardEntry):
+        base += " " + _("They paid %(paid)s of the %(card)s bill.") % {"paid": money(then.amount), "card": then.card}
+    else:
+        base += " " + _("They gave you %(paid)s, into %(wallet)s.") % {"paid": money(then.amount), "wallet": then.wallet}
+    left = sv.merchant_owed(e.merchant, _today())
+    if left > 0:
+        base += " " + _("%(merchant)s still owes you %(left)s.") % {"merchant": e.merchant, "left": money(left)}
+    elif left == 0:
+        base += " " + _("%(merchant)s owes you nothing now.") % {"merchant": e.merchant}
+    messages.success(request, base)
+    if isinstance(then, CardEntry):
+        st = sv.card_state(then.card, _today())
+        if st.bill and st.bill.closing > 0 and st.bill.status in (sv.PAID, sv.LATE) and then.date > st.bill.date:
+            messages.info(request, _("The bill of %(date)s is paid in full.") % {"date": st.bill.date.strftime("%d %b")})
 
 
 def _after_save(request, e, created):
@@ -451,6 +531,14 @@ def entry_add_view(request, kind, pk=None):
             initial[key] = request.GET[key]
     if request.GET.get("source") in ("wallet", "card", "merchant"):
         initial["source"] = request.GET["source"]
+    if kind == EntryKind.MERCHANT:                 # what the merchant did with it (from the pay plan's "Record it")
+        if request.GET.get("then") in ("later", "bill", "back"):
+            initial["then"] = request.GET["then"]
+        for key in ("then_card", "then_wallet"):
+            if request.GET.get(key, "").isdigit():
+                initial[key] = request.GET[key]
+        if request.GET.get("then_amount"):
+            initial["then_amount"] = request.GET["then_amount"]
     copy = CardEntry.objects.filter(pk=request.GET.get("copy"), card__user=request.user, kind=kind).first() \
         if request.GET.get("copy", "").isdigit() else None
     if copy:                                     # "Record again": the same card, wallet, way and amount, dated today
@@ -467,10 +555,17 @@ def entry_add_view(request, kind, pk=None):
             initial.setdefault("fee_rate", sv.last_merchant_rate(m) or m.fee_rate)
     form = EntryForm(request.POST or None, user=request.user, kind=kind, initial=initial)
     if request.method == "POST" and form.is_valid():
-        e = form.save()
-        _after_save(request, e, True)
+        with transaction.atomic():
+            e = form.save()
+            then = form.save_then(e) if "then" in form.fields else None
+        if then is None:
+            _after_save(request, e, True)
+        else:
+            _after_then(request, e, then)
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
+        if isinstance(then, CardEntry):          # they paid a bill: that card's bill is what to look at next
+            return redirect(_next(request, reverse("card_detail", args=[then.card_id])))
         if kind == EntryKind.MERCHANT and e.merchant_id:   # next comes the money back: the merchant's page has the button
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
