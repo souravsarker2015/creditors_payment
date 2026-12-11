@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+"Check before paying a merchant": the most all the cards can take safely together, card by card (worked out with each
+piece counted in). Needs: c (check.Check with .together), merchant, rate. Optional: short (the amount asked was more).
+{% endcomment %}<section class="card ck-split">
+  <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=c.together_total|money %}All cards together: up to {{ a }}{% endblocktranslate %}</h2>
+    <p class="card-subtitle">{% if short %}{% blocktranslate with a=c.amount|money %}Even split over every card, {{ a }} can't be paid back safely next month. This much can — pay the merchant in parts:{% endblocktranslate %}{% else %}{% translate "The most you can take today, paid in parts, one with each card — checked together, every bill next month is still paid in full." %}{% endif %}</p></div></div>
+  {% if c.together_later %}<ul class="card-body ck-reasons !mt-0">{% include "cards/_check_later.html" with x=c.together_later %}</ul>{% endif %}
+  <ul class="ledger">
+    {% for p in c.together %}
+    <li class="ledger-row">
+      <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="cards" %}</span>
+      <div class="ledger-main">
+        <p class="ledger-title">{{ p.card.name }}</p>
+        <p class="ledger-meta">{% blocktranslate with d=p.info.due|date:"j M" %}pay it back by {{ d }}{% endblocktranslate %} · {% blocktranslate count n=p.info.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}</p>
+      </div>
+      <div class="ledger-end gap-2">
+        <span class="ledger-amount">{{ p.amount|money }}</span>
+        <a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' p.card.pk 'merchant' %}?amount={{ p.amount|stringformat:'s' }}{% if merchant %}&amp;merchant={{ merchant.pk }}{% endif %}&amp;fee_rate={{ rate|stringformat:'s' }}">{% translate "Record" %}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

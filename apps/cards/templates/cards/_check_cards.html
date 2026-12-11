@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+"Check before paying a merchant": every card in use — how much it can take safely, and (with an amount) whether that
+amount works on it. Needs: results ([check.Result]), merchant, rate. Optional: chosen (the Result shown above),
+show_verdict (an amount was checked).
+{% endcomment %}<ul class="ledger ck-cards">
+  {% for x in results %}
+  <li><a href="?mode=card&amp;amount={% if show_verdict %}{{ x.amount|stringformat:'s' }}{% elif x.safe_max %}{{ x.safe_max|stringformat:'s' }}{% elif x.next_max %}{{ x.next_max|stringformat:'s' }}{% endif %}&amp;merchant={{ merchant.pk|default:'' }}&amp;rate={{ rate|stringformat:'s' }}&amp;card={{ x.card.pk }}{{ keepq }}#result" class="ledger-row{% if x is chosen %} is-chosen{% endif %}">
+    {% if show_verdict %}
+    <span class="ledger-icon" data-tone="{{ x.tone }}">{% if x.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% elif x.tone == "warn" %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="x" %}{% endif %}</span>
+    {% else %}
+    <span class="ledger-icon" data-tone="{% if x.safe_max is None or x.safe_max >= 1 %}good{% elif x.next_max %}warn{% else %}critical{% endif %}">{% include "partials/icon.html" with name="cards" %}</span>
+    {% endif %}
+    <div class="ledger-main">
+      <p class="ledger-title">{{ x.card.name }}
+        {% if show_verdict %}{% if x.tone == "good" %}<span class="badge" data-tone="good">{% if forloop.first %}{% translate "Best" %}{% else %}{% translate "Safe" %}{% endif %}</span>{% elif x.tone == "warn" %}<span class="badge" data-tone="warn">{% translate "Next month only" %}</span>{% elif not x.fits %}<span class="badge" data-tone="critical">{% translate "Doesn't fit" %}</span>{% else %}<span class="badge" data-tone="critical">{% translate "Bills fall short" %}</span>{% endif %}{% endif %}
+      </p>
+      <p class="ledger-meta">{% if x.info.free is None %}{% translate "No limit set" %}{% else %}{% blocktranslate with a=x.info.room|money %}{{ a }} free{% endblocktranslate %}{% endif %} · {% blocktranslate with d=x.info.due|date:"j M" %}pay back by {{ d }}{% endblocktranslate %} ({% blocktranslate count n=x.info.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}){% if x.info.late %} · <span class="ck-late">{% translate "bill late" %}</span>{% endif %}</p>
+    </div>
+    <div class="ledger-end"><span class="party-bal">
+      {% if x.safe_max is None %}<strong>—</strong><span>{% translate "no limit set" %}</span>
+      {% elif x.safe_max >= 1 %}<strong>{{ x.safe_max|money }}</strong><span>{% translate "safe up to" %}</span>{% if x.next_max > x.safe_max %}<span class="ck-warn">{% blocktranslate with a=x.next_max|money %}next month only: {{ a }}{% endblocktranslate %}</span>{% endif %}
+      {% elif x.next_max >= 1 %}<strong class="ck-warn">{{ x.next_max|money }}</strong><span>{% translate "next month only" %}</span>
+      {% else %}<strong class="ck-none">{{ 0|money }}</strong><span>{% translate "nothing safe now" %}</span>{% endif %}
+    </span></div>
+  </a></li>
+  {% endfor %}
+</ul>

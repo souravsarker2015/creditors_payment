@@ -76,6 +76,21 @@
     </div>
   </dl>
 
+  <section class="card ck-quick">
+    <form method="get" action="{% url 'card_check' %}#result" class="ck-quick-form">
+      <div class="ck-quick-text">
+        <span class="ck-quick-icon">{% include "partials/icon.html" with name="shield" %}</span>
+        <div class="min-w-0"><p class="ck-quick-title">{% translate "Paying a merchant by card?" %}</p>
+          <p class="ck-quick-sub">{% translate "Check first: which card, and can you pay it back next month?" %}</p></div>
+      </div>
+      <div class="ck-quick-row">
+        <label class="sr-only" for="ck-quick-amount">{% translate "Amount to pay by card" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ck-quick-amount" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 50000' %}"></div>
+        <button type="submit" class="btn btn-primary">{% translate "Check" %}</button>
+      </div>
+    </form>
+  </section>
+
   {% if tips %}
   <section class="cc-alerts" x-data="{ more: false }" aria-label="{% translate 'Needs your attention' %}">
     {% for a in tips %}

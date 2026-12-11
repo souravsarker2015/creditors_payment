@@ -39642,3 +39642,420 @@ msgstr ""
 "ফোনে মনে করিয়ে দিতে চান? ক্রেডিট কার্ড পেজে ইমেইল সতর্কবার্তার নিচে "
 "ক্যালেন্ডার ফাইলটা নিন — বিল দেওয়ার প্রতিটি শেষ তারিখ ফোনের ক্যালেন্ডারে "
 "চলে যাবে।"
+
+msgid "Check before paying a merchant"
+msgstr "মার্চেন্টকে পেমেন্টের আগে যাচাই করুন"
+
+msgid ""
+"Type the amount. The app looks at every card's free limit and all of next "
+"month's bills, and tells you if you can pay it back without trouble — and "
+"with which card."
+msgstr ""
+"টাকার পরিমাণ লিখুন। অ্যাপ প্রতিটা কার্ডের খালি লিমিট আর আগামী মাসের সব বিল "
+"দেখে বলে দেবে — ঝামেলা ছাড়া শোধ করতে পারবেন কি না, আর কোন কার্ডে।"
+
+msgid "What do you know?"
+msgstr "আপনি কোনটা জানেন?"
+
+msgid "Pay by card"
+msgstr "কার্ডে দেবেন"
+
+msgid "How much will you pay the merchant by card?"
+msgstr "মার্চেন্টকে কার্ডে কত দেবেন?"
+
+msgid "How much cash do you want in hand?"
+msgstr "হাতে কত টাকা চান?"
+
+msgid "Another merchant"
+msgstr "অন্য মার্চেন্ট"
+
+msgid "A merchant"
+msgstr "একজন মার্চেন্ট"
+
+msgid "The best one — let the app pick"
+msgstr "সবচেয়ে ভালোটা — অ্যাপ বেছে দিক"
+
+msgid "More options"
+msgstr "আরও অপশন"
+
+msgid "optional: the day, your own money, who keeps the cash"
+msgstr "ঐচ্ছিক: কবে দেবেন, নিজের টাকা, টাকা কার কাছে থাকবে"
+
+msgid "When will you pay the merchant?"
+msgstr "মার্চেন্টকে কবে দেবেন?"
+
+msgid "%(c)s · pay by %(d)s"
+msgstr "%(c)s · শোধ %(d)s-এর মধ্যে"
+
+msgid ""
+"Pay the day after a card's bill day and you get about a month more to pay it"
+" back."
+msgstr ""
+"কার্ডের বিলের দিনের পরের দিন দিলে শোধ করতে প্রায় এক মাস বেশি সময় পাবেন।"
+
+msgid "Your own money a month"
+msgstr "মাসে নিজের টাকা"
+
+msgid ""
+"Salary or other money you can put to the cards. Left empty: %(a)s, as in the"
+" Pay plan. Only for this check — nothing is saved."
+msgstr ""
+"বেতন বা অন্য টাকা যা কার্ডে দিতে পারবেন। খালি রাখলে: %(a)s, শোধের "
+"পরিকল্পনায় যেমন আছে। শুধু এই যাচাইয়ের জন্য — কিছু সেভ হয় না।"
+
+msgid "The merchant keeps the money for my bills"
+msgstr "মার্চেন্ট টাকাটা আমার বিলের জন্য রাখবে"
+
+msgid ""
+"Instead of giving you the cash, they pay your next card bill with it — so it"
+" counts towards your bills."
+msgstr ""
+"নগদ না দিয়ে ওই টাকায় আপনার পরের কার্ড বিল দেবে — তাই এটা বিল শোধে গোনা "
+"হবে।"
+
+msgid "Check it"
+msgstr "যাচাই করুন"
+
+msgid ""
+"No single card can take it all safely. In the parts below, every bill next "
+"month is still paid in full."
+msgstr ""
+"একটা কার্ডে পুরোটা নিরাপদে হয় না। নিচের ভাগে দিলে আগামী মাসের প্রতিটা বিল "
+"পুরো শোধ হয়।"
+
+msgid "Your own money a month isn't set, so it counts as none."
+msgstr "মাসে নিজের টাকা সেট করা নেই, তাই শূন্য ধরা হয়েছে।"
+
+msgid "Set it in the Pay plan"
+msgstr "শোধের পরিকল্পনায় সেট করুন"
+
+msgid "Kept for your bills"
+msgstr "আপনার বিলের জন্য রাখা"
+
+msgid "You get in hand"
+msgstr "হাতে পাবেন"
+
+msgid "Their cut (%(r)s%%)"
+msgstr "তাঁদের কাটা অংশ (%(r)s%%)"
+
+msgid "Yes — use %(c)s. You can pay it back next month."
+msgstr "হ্যাঁ — %(c)s ব্যবহার করুন। আগামী মাসে শোধ করতে পারবেন।"
+
+msgid "Next month is fine on %(c)s — but be careful"
+msgstr "%(c)s-এ আগামী মাস ঠিক আছে — তবে সাবধান"
+
+msgid "No — it doesn't fit on %(c)s"
+msgstr "না — %(c)s-এ জায়গা নেই"
+
+msgid "No — next month's bills couldn't all be paid"
+msgstr "না — আগামী মাসের সব বিল শোধ করা যাবে না"
+
+msgid ""
+"Every bill up to %(d)s is still paid in full, and no card goes over its "
+"limit."
+msgstr ""
+"%(d)s পর্যন্ত প্রতিটা বিল পুরো শোধ হয়, আর কোনো কার্ড লিমিট পার হয় না।"
+
+msgid "Nothing is free on it."
+msgstr "এতে কিছুই খালি নেই।"
+
+msgid "Only %(a)s can go on it safely."
+msgstr "এতে নিরাপদে মাত্র %(a)s দেওয়া যায়।"
+
+msgid ""
+"The %(c)s bill due %(d)s would fall %(a)s short — the bank adds interest on "
+"it."
+msgstr "%(d)s-এ শোধের %(c)s বিলে %(a)s কম পড়বে — ব্যাংক এর ওপর সুদ ধরবে।"
+
+msgid "The bill it lands on can be paid, but:"
+msgstr "যে বিলে এটা যাবে তা শোধ হবে, তবে:"
+
+msgid "The bank lets only %(a)s more through on it today."
+msgstr "আজ ব্যাংক এতে আর মাত্র %(a)s নিতে দেবে।"
+
+msgid ""
+"%(a)s is kept free for the annual fee or EMI interest the bank adds before "
+"%(d)s — without it the card goes over its limit."
+msgstr ""
+"%(d)s-এর আগে ব্যাংক যে বার্ষিক ফি বা EMI-এর সুদ যোগ করবে, তার জন্য %(a)s "
+"খালি রাখা হয়েছে — নইলে কার্ড লিমিট পার হবে।"
+
+msgid "Its last bill is late — the bank may block the card. Pay that first."
+msgstr ""
+"এর আগের বিল দেরি হয়ে গেছে — ব্যাংক কার্ড আটকে দিতে পারে। আগে সেটা দিন।"
+
+msgid "You'd need merchants for more than 3 years."
+msgstr "৩ বছরের বেশি সময় মার্চেন্ট লাগবে।"
+
+msgid "You pay the merchant on"
+msgstr "মার্চেন্টকে দেবেন"
+
+msgid "Pay it back by"
+msgstr "শোধ করবেন"
+
+msgid "Free on %(c)s after"
+msgstr "পরে %(c)s-এ খালি থাকবে"
+
+msgid "%(a)s kept for bank charges"
+msgstr "ব্যাংকের চার্জের জন্য %(a)s রাখা"
+
+msgid ""
+"Tip: wait until %(d)s, the day after %(c)s's bill day, and you can pay it "
+"back by %(x)s"
+msgstr ""
+"পরামর্শ: %(d)s পর্যন্ত অপেক্ষা করুন — %(c)s-এর বিলের দিনের পরের দিন — তাহলে "
+"শোধ করতে পারবেন %(x)s পর্যন্ত"
+
+msgid "Check that day"
+msgstr "ওই দিনটা যাচাই করুন"
+
+msgid "Done it? Record it"
+msgstr "দিয়ে ফেলেছেন? লিখে রাখুন"
+
+msgid "Check %(a)s on %(c)s instead"
+msgstr "বরং %(c)s-এ %(a)s যাচাই করুন"
+
+msgid "Pay the merchant in parts"
+msgstr "মার্চেন্টকে ভাগে ভাগে দিন"
+
+msgid "One payment with each card below. Record each one once it's done."
+msgstr "নিচের প্রতিটা কার্ডে একটা করে পেমেন্ট। প্রতিটা হয়ে গেলে লিখে রাখুন।"
+
+msgid "pay it back by %(d)s"
+msgstr "শোধ %(d)s-এর মধ্যে"
+
+msgid "Every bill up to %(d)s, with this payment"
+msgstr "এই পেমেন্টসহ %(d)s পর্যন্ত প্রতিটা বিল"
+
+msgid ""
+"How each one gets paid: your own money first, then what merchants owe you, "
+"then another card's free room — never over a limit."
+msgstr ""
+"প্রতিটা কীভাবে শোধ হবে: আগে নিজের টাকা, তারপর মার্চেন্টের কাছে পাওনা, তারপর "
+"অন্য কার্ডের খালি লিমিট — কখনো লিমিট পার না করে।"
+
+msgid "This %(a)s goes on this bill"
+msgstr "এই %(a)s এই বিলে যাবে"
+
+msgid ""
+"Even without this payment, %(a)s of these bills has nowhere to come from — "
+"see the Pay plan."
+msgstr ""
+"এই পেমেন্ট ছাড়াও এসব বিলের %(a)s কোথাও থেকে আসছে না — শোধের পরিকল্পনা "
+"দেখুন।"
+
+msgid "After that"
+msgstr "তার পরে"
+
+msgid "Extra merchants' cut later"
+msgstr "পরে মার্চেন্টের বাড়তি কমিশন"
+
+msgid "to keep moving this bill to other cards"
+msgstr "এই বিল বারবার অন্য কার্ডে সরাতে"
+
+msgid "Need merchants until"
+msgstr "মার্চেন্ট লাগবে"
+
+msgid "Every card for %(a)s"
+msgstr "%(a)s-এর জন্য প্রতিটা কার্ড"
+
+msgid ""
+"Best first: safe, then the least merchants' cut, then the most days to pay "
+"it back."
+msgstr ""
+"ভালোটা আগে: নিরাপদ, তারপর সবচেয়ে কম কমিশন, তারপর শোধের সবচেয়ে বেশি সময়।"
+
+msgid "How much is safe today"
+msgstr "আজ কত পর্যন্ত নিরাপদ"
+
+msgid ""
+"Worked out with all your bills. “Safe up to”: no bill falls short, now or "
+"later. “Next month only”: next month is fine, but a bill later on falls "
+"short. Tap a card to check it."
+msgstr ""
+"আপনার সব বিল ধরে হিসাব করা। “নিরাপদ”: এখন বা পরে কোনো বিলে কম পড়ে না। “শুধু"
+" আগামী মাস”: আগামী মাস ঠিক, কিন্তু পরে কোনো বিলে কম পড়বে। যাচাই করতে কার্ডে"
+" চাপুন।"
+
+msgid ""
+"These don't add up — each card is worked out on its own. On all cards "
+"together, at most %(a)s can be paid back next month (below)."
+msgstr ""
+"এগুলো যোগ করা যায় না — প্রতিটা কার্ড আলাদা করে হিসাব করা। সব কার্ড মিলিয়ে "
+"আগামী মাসে বড়জোর %(a)s শোধ করা যাবে (নিচে)।"
+
+msgid "How it's worked out"
+msgstr "হিসাবটা কীভাবে হয়"
+
+msgid ""
+"Each card: its free limit now, less the annual fee or EMI interest the bank "
+"adds before that bill is due."
+msgstr ""
+"প্রতিটা কার্ড: এখনকার খালি লিমিট, বিল শোধের আগে ব্যাংক যে বার্ষিক ফি বা EMI-"
+"এর সুদ যোগ করবে তা বাদ দিয়ে।"
+
+msgid ""
+"Your pay plan is worked out again with this payment on the card. Every bill "
+"up to its pay-by date must be paid in full — from your own money, what "
+"merchants owe you, or another card's free room."
+msgstr ""
+"এই পেমেন্টটা কার্ডে ধরে আপনার শোধের পরিকল্পনা আবার হিসাব হয়। শোধের তারিখ "
+"পর্যন্ত প্রতিটা বিল পুরো শোধ হতে হবে — নিজের টাকা, মার্চেন্টের কাছে পাওনা, "
+"বা অন্য কার্ডের খালি লিমিট থেকে।"
+
+msgid "Your own money: %(a)s a month, as you typed for this check."
+msgstr "নিজের টাকা: মাসে %(a)s, এই যাচাইয়ের জন্য যা লিখেছেন।"
+
+msgid "The merchant keeps the money and pays your next bill with it."
+msgstr "মার্চেন্ট টাকাটা রেখে আপনার পরের বিল দেবে।"
+
+msgid ""
+"The cash you get counts as spent — not kept for a bill. If the merchant "
+"keeps it for your bill, turn that on under More options."
+msgstr ""
+"হাতে পাওয়া টাকা খরচ ধরা হয় — বিলের জন্য রাখা নয়। মার্চেন্ট বিলের জন্য "
+"রাখলে “আরও অপশন”-এ সেটা চালু করুন।"
+
+msgid ""
+"Paying on a later day: the room on the card is kept from today, so the "
+"answer stays on the safe side."
+msgstr ""
+"পরে কোনো দিন দিলে: কার্ডের লিমিট আজ থেকেই আটকে ধরা হয়, তাই উত্তর নিরাপদ "
+"দিকেই থাকে।"
+
+msgid "No card is ever planned over its limit."
+msgstr "কোনো কার্ড কখনো লিমিটের বেশি ধরা হয় না।"
+
+msgid "Best"
+msgstr "সেরা"
+
+msgid "Safe"
+msgstr "নিরাপদ"
+
+msgid "Next month only"
+msgstr "শুধু আগামী মাস"
+
+msgid "Doesn't fit"
+msgstr "জায়গা নেই"
+
+msgid "Bills fall short"
+msgstr "বিলে কম পড়ে"
+
+msgid "pay back by %(d)s"
+msgstr "শোধ %(d)s-এর মধ্যে"
+
+msgid "bill late"
+msgstr "বিল দেরি"
+
+msgid "safe up to"
+msgstr "পর্যন্ত নিরাপদ"
+
+msgid "next month only: %(a)s"
+msgstr "শুধু আগামী মাস: %(a)s"
+
+msgid "next month only"
+msgstr "শুধু আগামী মাস"
+
+msgid "nothing safe now"
+msgstr "এখন নিরাপদ কিছু নেই"
+
+msgid "All cards together: up to %(a)s"
+msgstr "সব কার্ড মিলিয়ে: %(a)s পর্যন্ত"
+
+msgid ""
+"Even split over every card, %(a)s can't be paid back safely next month. This"
+" much can — pay the merchant in parts:"
+msgstr ""
+"সব কার্ডে ভাগ করলেও আগামী মাসে %(a)s নিরাপদে শোধ হবে না। এতটুকু হবে — "
+"মার্চেন্টকে ভাগে ভাগে দিন:"
+
+msgid ""
+"The most you can take today, paid in parts, one with each card — checked "
+"together, every bill next month is still paid in full."
+msgstr ""
+"আজ সর্বোচ্চ যা নিতে পারেন, প্রতিটা কার্ডে একটা করে ভাগে — একসাথে যাচাই করা, "
+"আগামী মাসের প্রতিটা বিল পুরো শোধ হয়।"
+
+msgid ""
+"Later on, the %(c)s bill due %(d)s would fall %(a)s short because of this. "
+"Put more of your own money in by then, or take less now."
+msgstr ""
+"পরে, %(d)s-এ শোধের %(c)s বিলে এর কারণে %(a)s কম পড়বে। তার আগে নিজের টাকা "
+"বেশি দিন, বা এখন কম নিন।"
+
+msgid "Paying a merchant by card?"
+msgstr "মার্চেন্টকে কার্ডে পেমেন্ট করবেন?"
+
+msgid "Check first: which card, and can you pay it back next month?"
+msgstr "আগে যাচাই করুন: কোন কার্ডে, আর আগামী মাসে শোধ করতে পারবেন কি না।"
+
+msgid "Amount to pay by card"
+msgstr "কার্ডে যত দেবেন"
+
+msgid "Check first"
+msgstr "আগে যাচাই করুন"
+
+msgid ""
+"Not paid yet? Check first which card to use, and whether you can pay it back"
+" next month."
+msgstr ""
+"এখনো দেননি? আগে যাচাই করুন কোন কার্ড ব্যবহার করবেন, আর আগামী মাসে শোধ করতে "
+"পারবেন কি না।"
+
+msgid "Check before paying"
+msgstr "দেওয়ার আগে যাচাই করুন"
+
+msgid "Paying a merchant for cash? Check it here"
+msgstr "নগদের জন্য মার্চেন্টকে দিচ্ছেন? এখানে যাচাই করুন"
+
+msgid ""
+"Before I pay a shop's QR: which card, and can I pay it back next month?"
+msgstr "দোকানের QR-এ দেওয়ার আগে: কোন কার্ডে, আর আগামী মাসে শোধ করতে পারব কি?"
+
+msgid ""
+"type the amount; the app checks every card's free limit and next month's "
+"bills."
+msgstr ""
+"টাকার পরিমাণ লিখুন; অ্যাপ প্রতিটা কার্ডের খালি লিমিট আর আগামী মাসের বিল "
+"যাচাই করবে।"
+
+msgid "Their cut should be a percent below 100, like 1.5."
+msgstr "কমিশন ১০০-এর কম শতাংশ হতে হবে, যেমন ১.৫।"
+
+msgid "Pick the day from the calendar."
+msgstr "ক্যালেন্ডার থেকে দিনটা বেছে নিন।"
+
+msgid "Pick a day from today up to %(n)s days ahead."
+msgstr "আজ থেকে %(n)s দিনের মধ্যে একটা দিন বেছে নিন।"
+
+msgid "You get {a} in hand · their cut {c}"
+msgstr "হাতে পাবেন {a} · তাঁদের কাটা অংশ {c}"
+
+msgid "{a} kept for your bills · their cut {c}"
+msgstr "বিলের জন্য রাখা {a} · তাঁদের কাটা অংশ {c}"
+
+msgid "Pay {a} by card · their cut {c}"
+msgstr "কার্ডে দিন {a} · তাঁদের কাটা অংশ {c}"
+
+msgid "Yes — but split it over %(n)s card"
+msgid_plural "Yes — but split it over %(n)s cards"
+msgstr[0] "হ্যাঁ — তবে %(n)sটা কার্ডে ভাগ করে দিন"
+msgstr[1] "হ্যাঁ — তবে %(n)sটা কার্ডে ভাগ করে দিন"
+
+msgid "%(n)s day after you pay"
+msgid_plural "%(n)s days after you pay"
+msgstr[0] "দেওয়ার %(n)s দিন পর"
+msgstr[1] "দেওয়ার %(n)s দিন পর"
+
+msgid "%(n)s day from today"
+msgid_plural "%(n)s days from today"
+msgstr[0] "আজ থেকে %(n)s দিন"
+msgstr[1] "আজ থেকে %(n)s দিন"
+
+msgid "%(n)s day."
+msgid_plural "%(n)s days."
+msgstr[0] "%(n)s দিন।"
+msgstr[1] "%(n)s দিন।"
+
+msgid "Your own money: %(a)s a month, as set in the Pay plan."
+msgstr "নিজের টাকা: মাসে %(a)s, শোধের পরিকল্পনায় যেমন সেট করা।"

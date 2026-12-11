@@ -1,0 +1,1 @@
+{% load i18n %}{# A later bill that falls short because of the payment. Needs: x ((bill, extra short)). #}<li data-tone="warn">{% blocktranslate with c=x.0.card.name d=x.0.due|date:"j M Y" a=x.1|money %}Later on, the {{ c }} bill due {{ d }} would fall {{ a }} short because of this. Put more of your own money in by then, or take less now.{% endblocktranslate %}</li>

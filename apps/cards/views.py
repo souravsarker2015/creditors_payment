@@ -23,6 +23,7 @@ from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
 from . import alerts as al
+from . import check as ck
 from . import plan as pl
 from . import services as sv
 from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm
@@ -322,6 +323,82 @@ def plan_view(request):
     })
 
 
+@login_required
+def check_view(request):
+    """Before paying a merchant by card: type the amount, and every card's free limit and next month's bills are
+    checked — can you pay it back without trouble, and with which card."""
+    today = _today()
+    user = request.user
+    states = sv.states(user, today)
+    active = [st for st in states if st.card.is_active]
+    merchants = []
+    for m in Merchant.objects.filter(user=user, is_active=True):
+        rate = sv.last_merchant_rate(m)
+        merchants.append((m, m.fee_rate if rate is None else rate))
+    best = min(merchants, key=lambda x: x[1]) if merchants else None
+    g = request.GET
+    mode = "hand" if g.get("mode") == "hand" else "card"
+    merchant = next((m for m, _r in merchants if str(m.pk) == g.get("merchant")), None)
+    if merchant is None and "merchant" not in g and best:
+        merchant = best[0]
+    rate = _amount(g.get("rate")) if g.get("rate", "").strip() else None
+    if rate is None or rate >= 100:
+        if g.get("rate", "").strip():
+            messages.error(request, _("Their cut should be a percent below 100, like 1.5."))
+        rate = dict(merchants).get(merchant, ZERO) if merchant else ZERO
+    card_pk = int(g["card"]) if g.get("card", "").isdigit() and any(str(st.card.pk) == g["card"] for st in active) else None
+    from datetime import date as _date
+
+    from apps.accounts.models import UserProfile
+
+    profile = UserProfile.objects.filter(user=user).first()
+    saved_monthly = pl.saved(profile, today)[0]
+    on = None                                        # optional: the day you'll pay (today if not given)
+    try:
+        on = _date.fromisoformat(g.get("on", "").strip()) if g.get("on", "").strip() else None
+    except ValueError:
+        messages.error(request, _("Pick the day from the calendar."))
+    if on is not None and not today <= on <= today + timedelta(days=ck.LATEST):
+        messages.error(request, _("Pick a day from today up to %(n)s days ahead.") % {"n": ck.LATEST})
+        on = None
+    own = _amount(g.get("own")) if g.get("own", "").strip() else None   # optional: own money a month, for this check only
+    if g.get("own", "").strip() and own is None:
+        messages.error(request, _("Enter an amount in taka, like 30000."))
+    keep = g.get("keep") == "1" and merchant is not None
+    raw = g.get("amount", "")
+    amount = _amount(raw)
+    result = None
+    opts = {"states": states, "on": on, "monthly": own, "keep": keep}
+    if raw.strip() and not amount:
+        messages.error(request, _("Enter an amount in taka, like 30000."))
+    elif amount and active:
+        result = ck.check(user, today, None if mode == "hand" else amount, rate, merchant, card_pk,
+                          in_hand=amount if mode == "hand" else None, **opts)
+    safe = None
+    if active and result is None:                    # before an amount: how much each card can take safely
+        safe = ck.check(user, today, ZERO, rate, merchant, None, **opts)
+    days = []                                        # quick picks for the day: today, and the day after each bill day
+    for st in active:
+        d = sv.bill_for(st.card, today) + timedelta(days=1)
+        if d <= today + timedelta(days=31) and d not in [x[0] for x in days]:
+            days.append((d, st.card.name, sv.due_for(st.card, sv.bill_for(st.card, d))))
+    days.sort()
+    return render(request, "cards/check.html", {
+        "today": today, "active": active, "merchants": merchants, "merchant": merchant, "rate": rate, "mode": mode,
+        "amount": raw.strip(), "card_pk": card_pk, "ck": result, "safe": safe,
+        "card_opts": [(st.card, sv.free_limit(st.card, today, today=today)) for st in active],
+        "plan_set": "monthly" in ((profile.card_plan if profile else None) or {}), "monthly": saved_monthly if own is None else own,
+        "saved_monthly": saved_monthly, "own": g.get("own", "").strip() if own is not None else "", "keep": keep,
+        "on": on, "days": days, "latest": today + timedelta(days=ck.LATEST),
+        "more": bool(on or own is not None or keep),
+        "keepq": "".join(f"&{k}={v}" for k, v in (("on", on.isoformat() if on else ""), ("own", g.get("own", "").strip() if own is not None else ""),
+                                                   ("keep", "1" if keep else "")) if v),   # carried on the page's own links
+        "init": {"mode": mode, "amount": raw.strip(), "merchant": str(merchant.pk) if merchant else "", "on": on.isoformat() if on else "",
+                 "rate": format(rate.normalize(), "f") if rate else "0", "rates": {str(m.pk): format(Decimal(r).normalize(), "f") for m, r in merchants},
+                 "keep": keep, "t_card": _("You get {a} in hand · their cut {c}"), "t_keep": _("{a} kept for your bills · their cut {c}"), "t_hand": _("Pay {a} by card · their cut {c}")},
+    })
+
+
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
     """Money sitting in your wallets could save the merchants' cut: the least of it, in hundreds, that saves the most
     if it goes to the cards this month. None when it saves nothing."""
@@ -610,6 +687,8 @@ def entry_add_view(request, kind, pk=None):
         initial["amount"] = request.GET["amount"]
     if request.GET.get("route"):
         initial["route"] = request.GET["route"]
+    if _amount(request.GET.get("fee_rate")) is not None and request.GET.get("fee_rate", "").strip():
+        initial["fee_rate"] = _amount(request.GET["fee_rate"])          # the cut typed on the check page
     for key in ("from_card", "merchant"):
         if request.GET.get(key, "").isdigit():
             initial[key] = request.GET[key]
