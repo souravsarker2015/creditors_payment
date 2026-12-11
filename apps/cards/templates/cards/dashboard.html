@@ -130,6 +130,25 @@
   </section>
   {% endif %}
 
+  {% if plan.bills %}{% with b=plan.bills.0 %}
+  <section class="card">
+    <div class="card-header">
+      <div><h2 class="card-title">{% translate "Pay plan" %}</h2>
+        <p class="card-subtitle">{% translate "Which money pays which bill — your own, what merchants owe you, or another card — and when you're free of the cards." %}</p></div>
+      <a href="{% url 'card_plan' %}" class="btn btn-ghost btn-sm">{% translate "Open the plan" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    <div class="plan-next">
+      <p class="plan-next-line">{% if b.late %}{% blocktranslate with c=b.card.name a=b.amount|money d=b.due|date:"j M" %}Next: <strong>{{ c }} {{ a }}</strong>, was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with c=b.card.name a=b.amount|money d=b.due|date:"j M" %}Next: <strong>{{ c }} {{ a }}</strong> by {{ d }}{% endblocktranslate %}{% endif %}</p>
+      {% include "cards/_plan_parts.html" %}
+      <p class="plan-next-facts">
+        <span>{% if plan_set %}{% blocktranslate with a=plan.monthly|money %}Your own money: {{ a }} a month{% endblocktranslate %}{% else %}<a href="{% url 'card_plan' %}#own" class="link">{% translate "Tell the plan how much of your own money you can put in each month" %}</a>{% endif %}</span>
+        {% if plan.last_roll %}<span>{% if plan.own_from %}{% blocktranslate with d=plan.last_roll.start|date:"M Y" %}Need a merchant until {{ d }}{% endblocktranslate %}{% else %}{% translate "Needs a merchant for 3+ years at this amount" %}{% endif %}</span>{% endif %}
+        {% if plan.free_by %}<span>{% blocktranslate with d=plan.free_by|date:"M Y" %}Cards clear by {{ d }}{% endblocktranslate %}</span>{% endif %}
+      </p>
+    </div>
+  </section>
+  {% endwith %}{% endif %}
+
   <section class="card">
     <div class="card-header">
       <div><h2 class="card-title">{% translate "Merchants owe you" %}{% if merchants_owed %} · {{ merchants_owed|money }}{% endif %}</h2>

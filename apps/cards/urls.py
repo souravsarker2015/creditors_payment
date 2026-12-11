@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
     path("guide/", views.guide_view, name="card_guide"),
     path("email-warnings/", views.card_alerts_view, name="card_alerts"),
+    path("plan/", views.plan_view, name="card_plan"),
     path("records/", views.records_view, name="card_records"),
     path("add/", views.card_form_view, name="card_create"),
     path("record/<slug:kind>/", views.entry_add_view, name="card_entry_new"),

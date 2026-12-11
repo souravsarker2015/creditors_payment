@@ -38692,3 +38692,478 @@ msgstr ""
 "কোন কার্ড ব্যবহার করবেন? ক্রেডিট কার্ড পাতায় দেখায় আজ কোন কার্ডে শোধ করার "
 "সবচেয়ে বেশি সময় পাবেন — যার বিলের দিন সবে পার হয়েছে — আর প্রতিটিতে কত "
 "খালি আছে।"
+
+msgid "Pay plan"
+msgstr "শোধের পরিকল্পনা"
+
+msgid ""
+"Which money pays which card bill, month by month — and when you're free of "
+"the cards. It changes by itself as you record what you really did."
+msgstr ""
+"কোন টাকায় কোন কার্ডের বিল শোধ হবে, মাসে মাসে — আর কবে কার্ডের দেনা থেকে "
+"মুক্ত হবেন। আপনি যা সত্যিই করলেন তা লিখলে এটা নিজে থেকেই বদলে যায়।"
+
+msgid "No card yet"
+msgstr "এখনো কোনো কার্ড নেই"
+
+msgid "Add your cards first; the plan works itself out from their bills."
+msgstr ""
+"আগে আপনার কার্ডগুলো যোগ করুন; সেগুলোর বিল দেখে পরিকল্পনা নিজেই তৈরি হবে।"
+
+msgid "Your own money for the cards each month"
+msgstr "প্রতি মাসে কার্ডের জন্য আপনার নিজের টাকা"
+
+msgid ""
+"From your salary or any money of your own. Some month you can put in more, "
+"less or nothing? Change just that month below."
+msgstr ""
+"বেতন বা নিজের যেকোনো টাকা থেকে। কোনো মাসে বেশি, কম বা একদমই দিতে পারবেন না? "
+"নিচে শুধু সেই মাসটা বদলান।"
+
+msgid "e.g. 30000"
+msgstr "যেমন 30000"
+
+msgid "Save and work it out"
+msgstr "সেভ করে হিসাব করুন"
+
+#, python-format
+msgid "Merchants still owe you %(a)s — the plan uses it first."
+msgstr "মার্চেন্টদের কাছে এখনো %(a)s পাওনা — পরিকল্পনা আগে সেটাই ব্যবহার করে।"
+
+#, python-format
+msgid ""
+"Already paid to cards from your wallets in %(m)s: %(a)s. If that was this "
+"month's money, set %(m)s below to what's left."
+msgstr ""
+"%(m)s মাসে ওয়ালেট থেকে কার্ডে এর মধ্যেই দেওয়া হয়েছে: %(a)s। সেটা যদি এই "
+"মাসের টাকা হয়, নিচে %(m)s মাসে বাকিটুকু বসান।"
+
+#, python-format
+msgid "In your wallets now: %(a)s."
+msgstr "এখন আপনার ওয়ালেটগুলোতে আছে: %(a)s।"
+
+msgid "Still to pay on the cards"
+msgstr "কার্ডে এখনো শোধ বাকি"
+
+msgid "Bills waiting, what's on the cards so far, and EMIs to come"
+msgstr "অপেক্ষমাণ বিল, কার্ডে এখন পর্যন্ত যা আছে, আর সামনের ইএমআই"
+
+msgid "Need a merchant until"
+msgstr "মার্চেন্ট লাগবে যত দিন"
+
+msgid "Not needed"
+msgstr "লাগবে না"
+
+msgid "Your own money pays every bill"
+msgstr "নিজের টাকাতেই সব বিল শোধ হয়"
+
+#, python-format
+msgid "From %(d)s your own money pays every bill"
+msgstr "%(d)s থেকে নিজের টাকাতেই সব বিল শোধ হবে"
+
+msgid "3+ years"
+msgstr "৩+ বছর"
+
+msgid "At this amount it doesn't end — put in more each month"
+msgstr "এই টাকায় এটা শেষ হয় না — প্রতি মাসে আরও বেশি দিন"
+
+msgid "Cards clear by"
+msgstr "কার্ডের দেনা শেষ"
+
+msgid "The last EMI installment"
+msgstr "শেষ ইএমআই কিস্তি"
+
+msgid "The last bill paid"
+msgstr "শেষ বিল শোধ"
+
+msgid "Not within 3 years"
+msgstr "৩ বছরের মধ্যে নয়"
+
+msgid "Merchants' cut on the way"
+msgstr "পথে মার্চেন্টদের কাটা অংশ"
+
+msgid "Until the cards are clear"
+msgstr "কার্ডের দেনা শেষ হওয়া পর্যন্ত"
+
+msgid "In the next 3 years"
+msgstr "আগামী ৩ বছরে"
+
+msgid "Want to stop needing merchants sooner?"
+msgstr "আরও আগে মার্চেন্ট ছাড়া চলতে চান?"
+
+msgid ""
+"Put this much of your own money in each month and, after that, every bill is"
+" paid in full without another card:"
+msgstr ""
+"প্রতি মাসে নিজের এতটুকু টাকা দিন, তারপর থেকে অন্য কার্ড ছাড়াই প্রতিটি বিল "
+"পুরো শোধ হবে:"
+
+#, python-format
+msgid "%(a)s a month"
+msgstr "মাসে %(a)s"
+
+msgid "Add the merchant you use, with their cut"
+msgstr "যে মার্চেন্ট ব্যবহার করেন, তাঁর কাটা অংশসহ যোগ করুন"
+
+msgid ""
+"Until then the plan can't count what they keep, so the amounts through "
+"another card are without it."
+msgstr ""
+"ততক্ষণ পরিকল্পনা তাঁদের রাখা অংশ ধরতে পারে না, তাই অন্য কার্ড দিয়ে টাকার "
+"হিসাবে সেটা নেই।"
+
+#, python-format
+msgid ""
+"Through another card the plan uses %(m)s, the cheapest merchant (%(r)s%% "
+"cut). Change a merchant's cut on their page."
+msgstr ""
+"অন্য কার্ড দিয়ে শোধে পরিকল্পনা %(m)s-কে ধরে, সবচেয়ে কম খরচের মার্চেন্ট "
+"(%(r)s%% কাটা)। মার্চেন্টের কাটা অংশ তাঁর পাতায় বদলান।"
+
+#, python-format
+msgid ""
+"%(c)s has no limit set, so the plan doesn't use it to pay other bills — it "
+"can't know the room on it."
+msgstr ""
+"%(c)s-এর লিমিট দেওয়া নেই, তাই পরিকল্পনা এটা দিয়ে অন্য বিল শোধ ধরে না — এতে"
+" কত খালি তা জানা যায় না।"
+
+msgid "Set its limit"
+msgstr "লিমিট দিন"
+
+#, python-format
+msgid "%(a)s of the %(c)s bill due %(d)s can't be paid"
+msgstr "%(d)s তারিখের %(c)s বিলের %(a)s শোধ করা যাবে না"
+
+msgid ""
+"Your own money isn't enough and no other card has room for it. Put in more "
+"of your own money that month, get back what merchants owe you, or ask the "
+"bank about EMI."
+msgstr ""
+"নিজের টাকা যথেষ্ট নয়, আর অন্য কোনো কার্ডেও জায়গা নেই। সেই মাসে নিজের টাকা "
+"বাড়ান, মার্চেন্টদের কাছের পাওনা তুলে নিন, বা ব্যাংকে ইএমআই নিয়ে কথা বলুন।"
+
+msgid "Do now"
+msgstr "এখন করুন"
+
+msgid ""
+"The bills of the next few weeks, and exactly how to pay each. Record each "
+"step when you've done it — the plan updates by itself."
+msgstr ""
+"সামনের কয়েক সপ্তাহের বিল, আর প্রতিটি ঠিক কীভাবে শোধ করবেন। প্রতিটি ধাপ করার"
+" পর লিখে রাখুন — পরিকল্পনা নিজেই হালনাগাদ হবে।"
+
+msgid "Tap a month to see each bill. A card is never planned past its limit."
+msgstr ""
+"প্রতিটি বিল দেখতে মাসে চাপুন। কোনো কার্ড কখনো লিমিটের বেশি ধরা হয় না।"
+
+#, python-format
+msgid "Bills %(a)s"
+msgstr "বিল %(a)s"
+
+msgid "No bill due"
+msgstr "কোনো বিল নেই"
+
+#, python-format
+msgid "Through cards %(a)s"
+msgstr "কার্ড দিয়ে %(a)s"
+
+msgid "All from your money"
+msgstr "সবই নিজের টাকায়"
+
+#, python-format
+msgid "Short %(a)s"
+msgstr "ঘাটতি %(a)s"
+
+msgid "Left after"
+msgstr "এরপর বাকি"
+
+#, python-format
+msgid "Your own money: <strong>%(a)s</strong>"
+msgstr "নিজের টাকা: <strong>%(a)s</strong>"
+
+#, python-format
+msgid "+ %(a)s kept from before"
+msgstr "+ আগের রাখা %(a)s"
+
+msgid "Just this month"
+msgstr "শুধু এই মাসে"
+
+msgid "Use the usual amount"
+msgstr "সাধারণ অঙ্কে ফিরুন"
+
+#, python-format
+msgid "Your own money in %(m)s"
+msgstr "%(m)s মাসে নিজের টাকা"
+
+#, python-format
+msgid "%(a)s of your own money is kept for the next bills."
+msgstr "নিজের %(a)s পরের বিলগুলোর জন্য রাখা থাকল।"
+
+msgid "Free on each card after:"
+msgstr "এরপর প্রতিটি কার্ডে খালি:"
+
+msgid "How the plan works"
+msgstr "পরিকল্পনা যেভাবে কাজ করে"
+
+msgid ""
+"Bills are paid in date order: the one waiting now, then the next bill "
+"(what's on the card so far), then the EMI installments."
+msgstr ""
+"বিলগুলো তারিখ ধরে শোধ হয়: এখন যেটা অপেক্ষায়, তারপর পরের বিল (কার্ডে এখন "
+"পর্যন্ত যা আছে), তারপর ইএমআই কিস্তি।"
+
+msgid ""
+"Each bill takes first what merchants still owe you, then your own money for "
+"that month (what wasn't needed earlier is kept for later)."
+msgstr ""
+"প্রতিটি বিলে আগে যায় মার্চেন্টদের কাছের পাওনা, তারপর সেই মাসের নিজের টাকা "
+"(আগে যা লাগেনি তা পরের জন্য রাখা থাকে)।"
+
+msgid ""
+"The rest goes through another card: pay a merchant's QR with it, and they "
+"pay the bill or give you the cash. The cheapest merchant first, then the "
+"card that gives the longest time to pay back."
+msgstr ""
+"বাকিটা যায় অন্য কার্ড দিয়ে: সেই কার্ডে মার্চেন্টের QR-এ পেমেন্ট করুন, "
+"তাঁরা বিল শোধ করে দেন বা আপনাকে ক্যাশ দেন। আগে সবচেয়ে কম খরচের মার্চেন্ট, "
+"তারপর যে কার্ডে শোধ করার সময় সবচেয়ে বেশি।"
+
+msgid ""
+"That lands on the other card's next bill, and the plan pays it the same way."
+" Paying a bill frees room on its card for later."
+msgstr ""
+"সেটা অন্য কার্ডের পরের বিলে ওঠে, আর পরিকল্পনা সেটাও একইভাবে শোধ করে। বিল শোধ"
+" করলে সেই কার্ডে পরে ব্যবহারের জায়গা খালি হয়।"
+
+msgid ""
+"A card is never planned past its limit. Each bill is paid in full by its "
+"date, so there's no interest — only the merchant's cut."
+msgstr ""
+"কোনো কার্ড কখনো লিমিটের বেশি ধরা হয় না। প্রতিটি বিল তারিখের মধ্যে পুরো শোধ "
+"হয়, তাই সুদ নেই — শুধু মার্চেন্টের কাটা অংশ।"
+
+msgid "Nothing to pay on your cards"
+msgstr "আপনার কার্ডে শোধ করার কিছু নেই"
+
+msgid ""
+"No bill is waiting and nothing is on the cards. When you use a card, the "
+"plan shows how to pay it back."
+msgstr ""
+"কোনো বিল অপেক্ষায় নেই, কার্ডেও কিছু নেই। কার্ড ব্যবহার করলে পরিকল্পনা "
+"দেখাবে কীভাবে শোধ করবেন।"
+
+msgid "Bill waiting"
+msgstr "বিল অপেক্ষায়"
+
+msgid "Next bill"
+msgstr "পরের বিল"
+
+#, python-format
+msgid "was due %(d)s — pay it now"
+msgstr "শেষ দিন ছিল %(d)s — এখনই শোধ করুন"
+
+#, python-format
+msgid "bill of %(d)s"
+msgstr "%(d)s তারিখের বিল"
+
+#, python-format
+msgid "%(a)s carried from the last bill"
+msgstr "আগের বিল থেকে আসা %(a)s"
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> that %(m)s still owes you — ask them to pay this "
+"bill, or to hand it over."
+msgstr ""
+"%(m)s-এর কাছে আপনার পাওনা <strong>%(a)s</strong> — তাঁকে এই বিলটা শোধ করে "
+"দিতে বলুন, বা টাকাটা দিয়ে দিতে বলুন।"
+
+#, python-format
+msgid "%(m)s paid it"
+msgstr "%(m)s শোধ করেছেন"
+
+#, python-format
+msgid "<strong>%(a)s</strong> from your own money."
+msgstr "নিজের টাকা থেকে <strong>%(a)s</strong>।"
+
+msgid "Record the payment"
+msgstr "পেমেন্ট লিখুন"
+
+#, python-format
+msgid "<strong>%(a)s</strong> paid with your <strong>%(c)s</strong> card."
+msgstr "আপনার <strong>%(c)s</strong> কার্ড দিয়ে <strong>%(a)s</strong> শোধ।"
+
+#, python-format
+msgid "Its fee %(r)s%% (%(f)s) — %(t)s goes on %(c)s, to pay back by %(d)s."
+msgstr ""
+"এর ফি %(r)s%% (%(f)s) — %(c)s-এ উঠবে %(t)s, শোধ করতে হবে %(d)s-এর মধ্যে।"
+
+#, python-format
+msgid "%(a)s stays free on it."
+msgstr "এতে %(a)s খালি থাকবে।"
+
+#, python-format
+msgid "Paid with %(c)s"
+msgstr "%(c)s দিয়ে শোধ করেছি"
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> through your <strong>%(c)s</strong> card: pay %(m)s "
+"<strong>%(t)s</strong> by card, and they pay this bill (or give you the "
+"cash)."
+msgstr ""
+"আপনার <strong>%(c)s</strong> কার্ড দিয়ে <strong>%(a)s</strong>: কার্ডে "
+"%(m)s-কে <strong>%(t)s</strong> দিন, তাঁরা এই বিল শোধ করে দেবেন (বা আপনাকে "
+"ক্যাশ দেবেন)।"
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> through your <strong>%(c)s</strong> card: pay a "
+"merchant <strong>%(t)s</strong> by card, and they pay this bill (or give you"
+" the cash)."
+msgstr ""
+"আপনার <strong>%(c)s</strong> কার্ড দিয়ে <strong>%(a)s</strong>: কার্ডে একজন"
+" মার্চেন্টকে <strong>%(t)s</strong> দিন, তাঁরা এই বিল শোধ করে দেবেন (বা "
+"আপনাকে ক্যাশ দেবেন)।"
+
+#, python-format
+msgid "Their cut %(r)s%% (%(f)s)."
+msgstr "তাঁদের কাটা অংশ %(r)s%% (%(f)s)।"
+
+#, python-format
+msgid "Best around %(d)s."
+msgstr "%(d)s-এর দিকে করা সবচেয়ে ভালো।"
+
+#, python-format
+msgid "%(c)s pays it back by %(d)s."
+msgstr "%(c)s-এ এটা শোধ করতে হবে %(d)s-এর মধ্যে।"
+
+#, python-format
+msgid "1 · Paid by %(c)s"
+msgstr "১ · %(c)s দিয়ে দিয়েছি"
+
+msgid "2 · They paid the bill"
+msgstr "২ · তাঁরা বিল শোধ করেছেন"
+
+#, python-format
+msgid ""
+"<strong>%(a)s</strong> has nowhere to come from — no card has room for it."
+msgstr ""
+"<strong>%(a)s</strong> কোথাও থেকে আসছে না — কোনো কার্ডে এর জায়গা নেই।"
+
+#, python-format
+msgid "Pay at least the minimum, %(m)s, or the bank adds a late fee too."
+msgstr "অন্তত সর্বনিম্ন %(m)s দিন, নইলে ব্যাংক লেট ফি-ও যোগ করবে।"
+
+msgid ""
+"The bank adds interest on what's left, and it moves to the next bill. Put in"
+" more of your own money, or ask the bank about EMI."
+msgstr ""
+"বাকিটার ওপর ব্যাংক সুদ যোগ করবে, আর সেটা পরের বিলে যাবে। নিজের টাকা বাড়ান, "
+"বা ব্যাংকে ইএমআই নিয়ে কথা বলুন।"
+
+#, python-format
+msgid "%(m)s owes you %(a)s"
+msgstr "%(m)s-এর কাছে পাওনা %(a)s"
+
+#, python-format
+msgid "own money %(a)s"
+msgstr "নিজের টাকা %(a)s"
+
+#, python-format
+msgid "%(c)s pays it: %(a)s on the card (fee %(f)s)"
+msgstr "%(c)s দিয়ে শোধ: কার্ডে %(a)s (ফি %(f)s)"
+
+#, python-format
+msgid "%(c)s via merchant: %(a)s on the card (cut %(f)s)"
+msgstr "%(c)s, মার্চেন্টের মাধ্যমে: কার্ডে %(a)s (কাটা %(f)s)"
+
+#, python-format
+msgid "short %(a)s"
+msgstr "ঘাটতি %(a)s"
+
+msgid ""
+"Which money pays which bill — your own, what merchants owe you, or another "
+"card — and when you're free of the cards."
+msgstr ""
+"কোন টাকায় কোন বিল শোধ হবে — নিজের টাকা, মার্চেন্টদের কাছের পাওনা, না অন্য "
+"কার্ড — আর কবে কার্ডের দেনা থেকে মুক্ত হবেন।"
+
+msgid "Open the plan"
+msgstr "পরিকল্পনা খুলুন"
+
+#, python-format
+msgid "Next: <strong>%(c)s %(a)s</strong>, was due %(d)s"
+msgstr "পরেরটা: <strong>%(c)s %(a)s</strong>, শেষ দিন ছিল %(d)s"
+
+#, python-format
+msgid "Next: <strong>%(c)s %(a)s</strong> by %(d)s"
+msgstr "পরেরটা: <strong>%(c)s %(a)s</strong>, %(d)s-এর মধ্যে"
+
+#, python-format
+msgid "Your own money: %(a)s a month"
+msgstr "নিজের টাকা: মাসে %(a)s"
+
+msgid "Tell the plan how much of your own money you can put in each month"
+msgstr "প্রতি মাসে নিজের কত টাকা দিতে পারবেন, পরিকল্পনাকে জানান"
+
+#, python-format
+msgid "Need a merchant until %(d)s"
+msgstr "মার্চেন্ট লাগবে %(d)s পর্যন্ত"
+
+msgid "Needs a merchant for 3+ years at this amount"
+msgstr "এই টাকায় ৩+ বছর মার্চেন্ট লাগবে"
+
+#, python-format
+msgid "Cards clear by %(d)s"
+msgstr "কার্ডের দেনা শেষ %(d)s-এ"
+
+msgid "Back to your usual amount for that month."
+msgstr "সেই মাসে আবার আপনার সাধারণ অঙ্ক।"
+
+msgid "Enter an amount in taka, like 30000."
+msgstr "টাকার অঙ্ক লিখুন, যেমন 30000।"
+
+msgid "Saved for that month. The plan below is worked out again."
+msgstr "সেই মাসের জন্য সেভ হয়েছে। নিচের পরিকল্পনা আবার হিসাব হয়েছে।"
+
+#, python-format
+msgid "Saved: %(amount)s of your own money each month."
+msgstr "সেভ হয়েছে: প্রতি মাসে নিজের %(amount)s।"
+
+#, python-format
+msgid "In %(n)s month"
+msgid_plural "In %(n)s months"
+msgstr[0] "%(n)s মাসে"
+msgstr[1] "%(n)s মাসে"
+
+#, python-format
+msgid "…and %(n)s more month the same way."
+msgid_plural "…and %(n)s more months the same way."
+msgstr[0] "…আর একইভাবে আরও %(n)s মাস।"
+msgstr[1] "…আর একইভাবে আরও %(n)s মাস।"
+
+msgid ""
+"Pay plan: tell it how much of your own money (salary) you can put in each "
+"month — more, less or nothing in any month. It shows which bill to pay from "
+"your money, which from what merchants owe you, and which through another "
+"card and merchant (with their cut), never over a card's limit — and the "
+"month you won't need a merchant any more."
+msgstr ""
+"শোধের পরিকল্পনা: প্রতি মাসে নিজের (বেতনের) কত টাকা দিতে পারবেন তা জানান — "
+"যেকোনো মাসে বেশি, কম বা একদমই না। এটা দেখায় কোন বিল নিজের টাকায়, কোনটা "
+"মার্চেন্টদের কাছের পাওনায়, আর কোনটা অন্য কার্ড ও মার্চেন্টের মাধ্যমে "
+"(তাঁদের কাটা অংশসহ) শোধ করবেন — কোনো কার্ডের লিমিট পার না করে — আর কোন মাস "
+"থেকে আর মার্চেন্ট লাগবে না।"
+
+msgid "That month is over — change this month or a later one."
+msgstr "সেই মাস পার হয়ে গেছে — এই মাস বা পরের কোনো মাস বদলান।"
+
+#, python-format
+msgid ""
+"On %(c)s the plan keeps %(a)s free for the EMI interest still to come, so it"
+" never goes over its limit later."
+msgstr ""
+"%(c)s-এ সামনের ইএমআই সুদের জন্য পরিকল্পনা %(a)s খালি রাখে, যাতে পরে কখনো "
+"লিমিট পার না হয়।"

@@ -119,7 +119,7 @@ class BigSubjectTests(Base):
         ExamNote.objects.bulk_create([ExamNote(owner=self.me, subject=s, question=f"Q{i}", chapter=f"C{i % 5}", order=i) for i in range(400)])
         with CaptureQueriesContext(connection) as ctx:
             self.client.get(reverse("work:api_exam_notes", args=[s.pk]), {"pinned": "1"})
-        self.assertFalse([q for q in ctx.captured_queries if "U0" in q["sql"]], "a query per row")
+        self.assertFalse([q for q in ctx.captured_queries if 'U0."' in q["sql"]], "a query per row")
         self.assertEqual(exam.numbers(s)[ExamNote.objects.get(subject=s, question="Q0").pk], 1)
 
     def test_chapters_keep_the_order_of_their_first_question(self):

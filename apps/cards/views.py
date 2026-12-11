@@ -20,6 +20,7 @@ from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
 from . import alerts as al
+from . import plan as pl
 from . import services as sv
 from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm
 from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
@@ -111,6 +112,7 @@ def dashboard_view(request):
                     key=lambda e: (e.date, e.entry.pk), reverse=True)[:8]
     merchants = sv.merchant_rows(request.user, today)
     owing = [r for r in merchants if r.owed > 0]
+    profile = getattr(request.user, "profile", None)
     return render(request, "cards/dashboard.html", {
         "states": states, "active": active, "today": today,
         "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
@@ -132,7 +134,9 @@ def dashboard_view(request):
         "tips": _tips(states, today, merchants, request.user),
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": sv.use_today(states, today)[:4],
-        "alerts_on": getattr(getattr(request.user, "profile", None), "card_alerts", True),
+        "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
+        "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
+        "alerts_on": getattr(profile, "card_alerts", True),
         "recent": recent,
         "steps": _steps(request.user),
         "record_count": CardEntry.objects.filter(card__user=request.user).count(),
@@ -171,6 +175,73 @@ def card_alerts_view(request):
         else:
             messages.error(request, _("The email couldn't be sent just now. Try again later."))
     return redirect(reverse("card_dashboard") + "#email-warnings")
+
+
+# ── The pay plan ─────────────────────────────────────────────────────────────
+
+def _amount(raw):
+    """A taka amount typed in a box ("30,000", "৩০০০০", "30000.50"); None if it isn't one."""
+    text = str(raw or "").replace(",", "").replace("৳", "").strip()      # Bangla digits are fine: Decimal reads them
+    if not text:
+        return ZERO
+    try:
+        v = Decimal(text)
+    except Exception:
+        return None
+    return v if 0 <= v < Decimal("1e10") else None
+
+
+@login_required
+def plan_view(request):
+    """Which money pays which card bill, month by month: your own money, what merchants owe you, and the rest
+    through another card — never over its limit — and when the cards are clear."""
+    import re
+
+    from apps.accounts.models import UserProfile
+    from apps.wallets.services import balances
+
+    today = _today()
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    if request.method == "POST":
+        data = dict(profile.card_plan or {})
+        months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
+        action, key = request.POST.get("action"), request.POST.get("month", "")
+        amount = _amount(request.POST.get("amount"))
+        if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
+            messages.error(request, _("That month is over — change this month or a later one."))
+            return redirect("card_plan")
+        if action == "reset":
+            months.pop(key, None)
+            messages.success(request, _("Back to your usual amount for that month."))
+        elif amount is None:
+            messages.error(request, _("Enter an amount in taka, like 30000."))
+        elif action == "month":
+            months[key] = str(amount)
+            messages.success(request, _("Saved for that month. The plan below is worked out again."))
+        else:
+            data["monthly"] = str(amount)
+            messages.success(request, _("Saved: %(amount)s of your own money each month.") % {"amount": money(amount)})
+        data["months"] = months
+        profile.card_plan = data
+        profile.save(update_fields=["card_plan"])
+        return redirect(reverse("card_plan") + (f"#m-{key}" if key else ""))
+    monthly, overrides = pl.saved(profile, today)
+    states = sv.states(request.user, today)
+    merchants = sv.merchant_rows(request.user, today)
+    setup = pl.prepare(request.user, today, states, merchants)
+    plan = pl.simulate(setup, monthly, overrides)
+    held = balances(request.user)
+    month_start = today.replace(day=1)
+    own_paid = CardEntry.objects.filter(card__user=request.user, kind=EntryKind.PAY, date__gte=month_start, date__lte=today,
+                                        route__in=[PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK]) \
+        .aggregate(t=Sum("amount"))["t"] or ZERO
+    return render(request, "cards/plan.html", {
+        "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in (profile.card_plan or {}),
+        "targets": pl.targets(setup, overrides) if setup.bills else [],
+        "own_paid": own_paid,
+        "wallets": sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO),
+        "has_cards": bool(states), "here": request.get_full_path(),
+    })
 
 
 # ── A card ───────────────────────────────────────────────────────────────────
