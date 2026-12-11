@@ -3515,6 +3515,7 @@ a.ccard:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .ccard-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 1rem; }
 .ccard-foot span { display: block; font-size: 0.625rem; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
 .ccard-foot b { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ccard-foot b.ccard-over { background: #dc2626; color: #fff; padding: 0 .35em; border-radius: 4px; }
 .ccard-meter { height: 0.25rem; border-radius: 9999px; background: rgba(255,255,255,.25); overflow: hidden; }
 .ccard-meter > span { display: block; height: 100%; border-radius: inherit; background: #fff; }
 
@@ -3572,6 +3573,8 @@ a.ccard:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .cc-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--accent-soft); font-size: 0.875rem; color: var(--text-secondary); }
 .cc-sum b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .cc-sum small { color: var(--text-muted); }
+.cc-sum p.cc-sum-warn { flex-basis: 100%; color: var(--status-warn); }
+.cc-sum p.cc-sum-warn b { color: inherit; }
 .cc-bill-row .ledger-title .badge { margin-left: 0.25rem; vertical-align: 1px; }
 .cc-quick { margin-top: 0.375rem; }   /* clear of the amount box above it (it used to touch the box's edge) */
 .cc-list-row.is-off .ledger-title { color: var(--text-muted); }

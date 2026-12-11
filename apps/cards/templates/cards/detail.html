@@ -42,6 +42,11 @@
   </nav>
 
   <div class="stack" x-show="tab === 'overview'"{% if tab != "overview" %} x-cloak{% endif %} role="tabpanel">
+  {% if st.over %}
+  <div class="callout" data-tone="critical" role="alert">{% include "partials/icon.html" with name="alert" %}
+    <p class="callout-text !mt-0">{% blocktranslate with over=st.over|money limit=c.limit|money %}This card is {{ over }} over its limit ({{ limit }}). Pay at least that much before using it again — the bank may charge an over-limit fee. If the app is wrong, use “Match the bank” under Details.{% endblocktranslate %}</p>
+  </div>
+  {% endif %}
   <div class="cc-top">
     <div class="cc-top-card">{% include "cards/_card.html" with st=st link=False %}</div>
     <section class="card cc-now">

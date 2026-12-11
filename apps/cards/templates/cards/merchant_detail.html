@@ -15,7 +15,8 @@
     <div class="page-actions">
       <a href="{% url 'card_merchant_edit' m.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
       {% url 'card_merchant_toggle' m.pk as toggle_url %}{% url 'card_merchant_delete' m.pk as delete_url %}
-      {% translate "Delete this merchant, with the money they gave back? Wallet balances change back. Card payments to them stay on the cards. You can undo this from Recently deleted." as confirm_text %}
+      {% if row.returned %}{% blocktranslate with a=row.returned|money asvar confirm_text %}Delete this merchant? The {{ a }} they gave back is deleted too, so your wallets go down by {{ a }}. Card payments to them stay on the cards. You can undo this from Recently deleted. To keep everything, use “Stop using” instead.{% endblocktranslate %}
+      {% else %}{% translate "Delete this merchant? Card payments to them stay on the cards. You can undo this from Recently deleted." as confirm_text %}{% endif %}
       {% include "cards/_menu.html" with toggle_url=toggle_url active=m.is_active delete_url=delete_url confirm=confirm_text check=True %}
     </div>
   </header>
@@ -62,13 +63,13 @@
         <div class="ledger-main">
           {% if mv.kind == "back" %}
           <p class="ledger-title">{% if mv.obj.wallet %}{% blocktranslate with w=mv.obj.wallet.name %}Gave it back, into {{ w }}{% endblocktranslate %}{% else %}{% translate "Gave it back" %}{% endif %}</p>
-          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% include "cards/_merchant_balance.html" %}</p>
           {% elif mv.kind == "bill" %}
           <p class="ledger-title"><a href="{% url 'card_entry_detail' mv.obj.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% blocktranslate with c=mv.obj.card.name %}Paid your {{ c }} bill{% endblocktranslate %}</a></p>
-          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% include "cards/_merchant_balance.html" %}</p>
           {% else %}
           <p class="ledger-title"><a href="{% url 'card_entry_detail' mv.obj.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% blocktranslate with c=mv.obj.card.name a=mv.obj.amount|money %}You paid {{ a }} with {{ c }}{% endblocktranslate %}</a></p>
-          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.fee %} · {% blocktranslate with f=mv.obj.fee|money %}{{ f }} their cut{% endblocktranslate %}{% endif %}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% blocktranslate with b=mv.balance|money %}then owed {{ b }}{% endblocktranslate %}</p>
+          <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.fee %} · {% blocktranslate with f=mv.obj.fee|money %}{{ f }} their cut{% endblocktranslate %}{% endif %}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% include "cards/_merchant_balance.html" %}</p>
           {% endif %}
         </div>
         <div class="ledger-end">

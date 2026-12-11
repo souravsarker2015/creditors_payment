@@ -38,7 +38,7 @@
         <p>{% translate "Into the wallet" %} <b x-text="'+' + taka(num(amount))"></b></p>
         <p x-show="owes() - num(amount) > 0">{% translate "They still owe you" %} <b x-text="taka(owes() - num(amount))"></b></p>
         <p x-show="Math.abs(owes() - num(amount)) < 0.005">{% translate "All settled" %}</p>
-        <p x-show="num(amount) - owes() >= 0.005">{% translate "More than they owe by" %} <b x-text="taka(num(amount) - owes())"></b></p>
+        <p x-show="num(amount) - owes() >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — you'd owe them" %} <b x-text="taka(num(amount) - owes())"></b></p>
       </div>
     </div>
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
