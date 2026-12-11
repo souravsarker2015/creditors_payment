@@ -39427,3 +39427,218 @@ msgstr ""
 
 msgid "Check a purchase"
 msgstr "কেনাকাটা যাচাই করুন"
+
+msgid "Card bills"
+msgstr "কার্ডের বিল"
+
+msgid "Pay the %(card)s bill: %(amount)s"
+msgstr "%(card)s-এর বিল দিন: %(amount)s"
+
+msgid "Pay the %(card)s bill"
+msgstr "%(card)s-এর বিল দিন"
+
+msgid ""
+"Bill of %(bill)s. Pay all of it today to pay no interest — at least the "
+"minimum to avoid a late fee."
+msgstr ""
+"%(bill)s-এর বিল। আজই পুরোটা দিলে কোনো সুদ লাগবে না — লেট ফি এড়াতে অন্তত "
+"ন্যূনতমটা দিন।"
+
+msgid "in 3 days"
+msgstr "৩ দিন পর"
+
+msgid "%(a)s more spending"
+msgstr "আরও %(a)s খরচ"
+
+msgid "%(left)s on it by %(date)s and the bank skips the %(fee)s fee."
+msgstr "%(date)s-এর মধ্যে এই কার্ডে %(left)s করলে ব্যাংক %(fee)s ফি নেবে না।"
+
+msgid " and "
+msgstr " আর "
+
+msgid "That's about %(n)s a month."
+msgstr "মানে মাসে প্রায় %(n)sটি।"
+
+msgid ""
+"You've reached the bank's target, so it should skip the %(fee)s fee. If it's"
+" charged anyway, call the bank and ask for it back."
+msgstr ""
+"ব্যাংকের লক্ষ্য পূরণ হয়েছে, তাই %(fee)s ফি নেওয়ার কথা নয়। তবু কাটলে "
+"ব্যাংকে ফোন করে ফেরত চান।"
+
+msgid ""
+"For the minimum payment and the interest warning. Left empty, the usual "
+"values are used."
+msgstr ""
+"ন্যূনতম পেমেন্ট আর সুদের সতর্কতার জন্য। খালি রাখলে সাধারণ মানগুলো ধরা হবে।"
+
+msgid ""
+"Many banks skip the annual fee if you use the card enough in the year before"
+" it. Put in the bank's target and the app counts it for you."
+msgstr ""
+"আগের এক বছরে কার্ড যথেষ্ট ব্যবহার করলে অনেক ব্যাংক বার্ষিক ফি নেয় না। "
+"ব্যাংকের লক্ষ্যটা লিখুন — অ্যাপ নিজেই গুনে রাখবে।"
+
+msgid "e.g. 12"
+msgstr "যেমন ১২"
+
+msgid "The month it comes on the bill."
+msgstr "যে মাসের বিলে এটা আসে।"
+
+msgid "Purchases and merchant (QR / POS) payments count."
+msgstr "কেনাকাটা আর মার্চেন্টকে (QR / POS) দেওয়া পেমেন্ট গোনা হয়।"
+
+msgid "Fill in one or both. With both, both must be reached."
+msgstr "একটা বা দুটোই লিখুন। দুটো লিখলে দুটোই পূরণ করতে হবে।"
+
+msgid ""
+"Put in the fee and its month too, so the app knows which year to count."
+msgstr "ফি আর তার মাসও লিখুন, যাতে অ্যাপ বোঝে কোন বছর গুনতে হবে।"
+
+msgid "Purchases a year that skip it"
+msgstr "বছরে যত কেনাকাটায় ফি লাগে না"
+
+msgid "Spending a year that skips it"
+msgstr "বছরে যত খরচে ফি লাগে না"
+
+msgid "Skip the annual fee"
+msgstr "বার্ষিক ফি এড়ান"
+
+msgid ""
+"Your bank skips a card's yearly fee if you use it enough before the fee is "
+"due. Here's how close you are."
+msgstr ""
+"ফি আসার আগে কার্ড যথেষ্ট ব্যবহার করলে ব্যাংক বার্ষিক ফি নেয় না। আপনি কতটা "
+"কাছে, দেখুন।"
+
+msgid "Put the pay-by dates in your phone's calendar"
+msgstr "বিল দেওয়ার শেষ তারিখগুলো ফোনের ক্যালেন্ডারে রাখুন"
+
+msgid ""
+"Every card's pay-by date for the next 12 months, with a reminder 3 days "
+"before and on the day. Open the file on your phone and the calendar adds "
+"them. Get it again after adding a card or changing its dates — nothing is "
+"doubled."
+msgstr ""
+"আগামী ১২ মাসে প্রতিটি কার্ডের বিল দেওয়ার শেষ তারিখ — ৩ দিন আগে আর সেদিন মনে"
+" করিয়ে দেবে। ফোনে ফাইলটা খুললেই ক্যালেন্ডারে যোগ হবে। নতুন কার্ড যোগ করলে "
+"বা তারিখ বদলালে আবার নিন — কিছুই দুবার হবে না।"
+
+msgid "Get the calendar file"
+msgstr "ক্যালেন্ডার ফাইল নিন"
+
+msgid "On the next bill so far. It's made on %(d)s, to pay by %(due)s."
+msgstr ""
+"এখন পর্যন্ত পরের বিলে যা আছে। বিল হবে %(d)s-এ, দিতে হবে %(due)s-এর মধ্যে।"
+
+msgid "No single one covers %(a)s"
+msgstr "একটা দিয়ে পুরো %(a)s হচ্ছে না"
+
+msgid ""
+"That's fine — use more than one. The Pay plan splits it: your own money "
+"first, then what merchants owe you, then another card, and tells you what to"
+" do on which day."
+msgstr ""
+"সমস্যা নেই — একাধিক উপায়ে দিন। শোধের পরিকল্পনা ভাগ করে দেয়: আগে নিজের "
+"টাকা, তারপর মার্চেন্টের কাছে পাওনা, তারপর অন্য কার্ড — আর কোন দিন কী করতে "
+"হবে, তা-ও বলে দেয়।"
+
+msgid "Open the Pay plan"
+msgstr "শোধের পরিকল্পনা খুলুন"
+
+msgid "How close you are to the bank's target for this year."
+msgstr "এ বছরের জন্য ব্যাংকের লক্ষ্যের কতটা কাছে আছেন।"
+
+msgid ""
+"Does your bank skip the %(f)s annual fee if you use the card enough? Put in "
+"its target and the app keeps count for you."
+msgstr ""
+"কার্ড যথেষ্ট ব্যবহার করলে কি আপনার ব্যাংক %(f)s বার্ষিক ফি নেয় না? লক্ষ্যটা"
+" লিখুন — অ্যাপ গুনে রাখবে।"
+
+msgid "Add the target"
+msgstr "লক্ষ্য যোগ করুন"
+
+msgid "That pays the bill in full — no interest."
+msgstr "এতে পুরো বিল শোধ — কোনো সুদ নেই।"
+
+msgid "Pay it all by"
+msgstr "পুরোটা"
+
+msgid "to pay none."
+msgstr "তারিখের মধ্যে দিলে কোনো সুদ লাগবে না।"
+
+msgid "The minimum is"
+msgstr "ন্যূনতম"
+
+msgid "less than that and the bank adds a late fee"
+msgstr "এর কম দিলে ব্যাংক লেট ফি ধরবে"
+
+msgid "and interest too."
+msgstr "আর সুদও।"
+
+msgid "<b>%(a)s</b> of %(b)s spent"
+msgstr "%(b)s-এর মধ্যে <b>%(a)s</b> খরচ হয়েছে"
+
+msgid "Counting %(a)s – %(b)s: purchases and merchant payments."
+msgstr "গোনা হচ্ছে %(a)s – %(b)s: কেনাকাটা আর মার্চেন্ট পেমেন্ট।"
+
+msgid "%(n)s more purchase"
+msgid_plural "%(n)s more purchases"
+msgstr[0] "আরও %(n)sটি কেনাকাটা"
+msgstr[1] "আরও %(n)sটি কেনাকাটা"
+
+msgid "%(n)s day left"
+msgid_plural "%(n)s days left"
+msgstr[0] "আর %(n)s দিন"
+msgstr[1] "আর %(n)s দিন"
+
+msgid "<b>%(c)s</b> of %(n)s purchase"
+msgid_plural "<b>%(c)s</b> of %(n)s purchases"
+msgstr[0] "%(n)sটির মধ্যে <b>%(c)s</b>টি কেনাকাটা"
+msgstr[1] "%(n)sটির মধ্যে <b>%(c)s</b>টি কেনাকাটা"
+
+msgid "No annual fee after"
+msgstr "বার্ষিক ফি মাফ হয়"
+
+msgid "%(a)s spent a year"
+msgstr "বছরে %(a)s খরচে"
+
+msgid "%(n)s purchase a year"
+msgid_plural "%(n)s purchases a year"
+msgstr[0] "বছরে %(n)sটি কেনাকাটায়"
+msgstr[1] "বছরে %(n)sটি কেনাকাটায়"
+
+msgid "of the bill stays unpaid."
+msgstr "বিলের বাকি থাকবে।"
+
+msgid "Interest: about"
+msgstr "সুদ: প্রায়"
+
+msgid "a month until it's paid."
+msgstr "প্রতি মাসে, শোধ না হওয়া পর্যন্ত।"
+
+msgid ""
+"That reaches the bank's target on %(card)s — it should skip the %(fee)s "
+"annual fee."
+msgstr ""
+"%(card)s-এ ব্যাংকের লক্ষ্য পূরণ হলো — %(fee)s বার্ষিক ফি নেওয়ার কথা নয়।"
+
+msgid ""
+"Many banks skip a card's annual fee if you make enough purchases (or spend "
+"enough) in the year before it. Put the bank's target under Edit card → "
+"Annual fee, and the app counts every purchase and merchant payment towards "
+"it."
+msgstr ""
+"আগের এক বছরে যথেষ্ট কেনাকাটা (বা যথেষ্ট খরচ) করলে অনেক ব্যাংক কার্ডের "
+"বার্ষিক ফি নেয় না। কার্ড এডিট → বার্ষিক ফি-তে ব্যাংকের লক্ষ্যটা লিখুন — "
+"অ্যাপ প্রতিটি কেনাকাটা আর মার্চেন্ট পেমেন্ট গুনে রাখবে।"
+
+msgid ""
+"Want your phone to remind you? On the Credit cards page, under Email "
+"warnings, get the calendar file — every pay-by date goes into your phone's "
+"calendar."
+msgstr ""
+"ফোনে মনে করিয়ে দিতে চান? ক্রেডিট কার্ড পেজে ইমেইল সতর্কবার্তার নিচে "
+"ক্যালেন্ডার ফাইলটা নিন — বিল দেওয়ার প্রতিটি শেষ তারিখ ফোনের ক্যালেন্ডারে "
+"চলে যাবে।"

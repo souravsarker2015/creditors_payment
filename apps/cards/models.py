@@ -109,6 +109,11 @@ class Card(models.Model):
     late_fee = models.DecimalField(_("Late fee"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     annual_fee = models.DecimalField(_("Annual fee"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     annual_fee_month = models.PositiveSmallIntegerField(_("Annual fee month"), choices=MONTHS, null=True, blank=True)
+    # Many banks skip the annual fee when the card is used enough in the year before it (services.waiver counts it)
+    waive_count = models.PositiveSmallIntegerField(_("Purchases a year that skip it"), null=True, blank=True,
+                                                   validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    waive_spend = models.DecimalField(_("Spending a year that skips it"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(1)])
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)

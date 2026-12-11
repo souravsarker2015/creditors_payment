@@ -113,6 +113,9 @@
         <p x-show="src === 'merchant' && merchant && mOwed() - num(amount) >= 0.005"><span x-text="optionText('merchant')"></span> {% translate "then owes you" %} <b x-text="taka(mOwed() - num(amount))"></b></p>
         <p x-show="src === 'merchant' && merchant && Math.abs(mOwed() - num(amount)) < 0.005"><span x-text="optionText('merchant')"></span> {% translate "then owes you nothing — all settled" %}</p>
         <p x-show="src === 'merchant' && merchant && num(amount) - mOwed() >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — you'd owe them" %} <b x-text="taka(num(amount) - mOwed())"></b></p>
+        <p x-show="payState() === 'full'" class="cc-sum-good">{% include "partials/icon.html" with name="check" %}<span>{% translate "That pays the bill in full — no interest." %}</span></p>
+        <p x-show="payState() === 'part'" class="cc-sum-warn"><span x-text="taka(owe().bill - num(amount))"></span> {% translate "of the bill stays unpaid." %}<span x-show="owe().rate > 0"> {% translate "Interest: about" %} <b x-text="taka((owe().bill - num(amount)) * owe().rate / 1200)"></b> {% translate "a month until it's paid." %}</span> <span x-show="owe().due">{% translate "Pay it all by" %} <b x-text="owe().due"></b> {% translate "to pay none." %}</span></p>
+        <p x-show="payState() === 'low'" class="cc-sum-warn">{% translate "The minimum is" %} <b x-text="taka(owe().min)"></b> — {% translate "less than that and the bank adds a late fee" %}<span x-show="owe().late > 0"> (<b x-text="taka(owe().late)"></b>)</span> {% translate "and interest too." %}</p>
         <p x-show="owe().all !== undefined && !owe().emi && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps the extra as credit for the next bill." %}</p>
         <p x-show="owe().all !== undefined && owe().emi > 0 && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes outside its EMIs by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps it as credit for the next bills; it doesn't pay the EMI off early." %}</p>
         {% endif %}
@@ -163,7 +166,7 @@ document.addEventListener("alpine:init", function () {
         this.$watch("rate", function () { self.calc(); });
       },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
-      taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); },
+      taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
       info: function () { return ((g.rates[this.card] || {})[this.wallet]) || null; },
       isMobile: function () { var i = this.info(); return !!(i && i.mobile); },
       defaultRoute: function () { var i = this.info(); return !i || !i.mobile ? "direct" : (i.pays ? "mfs_bill" : "mfs_bank"); },
@@ -187,6 +190,12 @@ document.addEventListener("alpine:init", function () {
       },
       calc: function () { if (!this.typed) { var f = this.num(this.amount) * this.num(this.rate) / 100; this.fee = f ? (Math.round(f * 100) / 100).toFixed(2) : ""; } },
       owe: function () { return g.owed[this.card] || {}; },
+      payState: function () {               // paying a bill: in full, part of it, or under the minimum
+        var o = this.owe(), a = this.num(this.amount);
+        if (!o.bill || a <= 0) return "";
+        if (a >= o.bill - 0.005) return "full";
+        return a >= o.min - 0.005 ? "part" : "low";
+      },
       net: function () { return Math.max(this.num(this.amount) - this.num(this.fee), 0); },
       thenCalc: function () { if (this.kind === "merchant" && !this.thenTyped) { var n = this.net(); this.thenAmount = n ? (Math.round(n * 100) / 100).toFixed(2) : ""; } },
       thenOwe: function () { return (g.bills || {})[this.thenCard] || {}; },

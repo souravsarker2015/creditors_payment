@@ -1,3 +1,4 @@
+import dataclasses
 from datetime import timedelta
 from decimal import Decimal
 
@@ -6,9 +7,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -136,6 +139,7 @@ def dashboard_view(request):
         "tips": _tips(states, today, merchants, request.user),
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": sv.use_today(states, today)[:4],
+        "waivers": sv.waivers(request.user, today),
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -180,6 +184,62 @@ def card_alerts_view(request):
 
 
 # ── The pay plan ─────────────────────────────────────────────────────────────
+
+def _ics_text(s):
+    return str(s).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics_fold(line):
+    """Lines of a calendar file are at most 75 bytes; longer ones go on with a space (RFC 5545)."""
+    raw, out = line.encode(), []
+    while len(raw) > 75:
+        cut = 75 if not out else 74
+        while (raw[cut] & 0xC0) == 0x80:      # not inside a Bangla letter
+            cut -= 1
+        out.append(raw[:cut].decode())
+        raw = raw[cut:]
+    out.append(raw.decode())
+    return "\r\n ".join(out)
+
+
+@login_required
+def calendar_view(request):
+    """Every pay-by date of the next 12 months as a calendar file, for the phone's calendar: a reminder 3 days
+    before and on the morning of the day. The same date always has the same id, so adding the file again
+    updates the dates instead of doubling them."""
+    today = _today()
+    stamp = timezone.now().strftime("%Y%m%dT%H%M%SZ")
+    host = request.get_host().split(":")[0] or "fintrack"
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FinTrack//Credit cards//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+             "X-WR-CALNAME:" + _ics_text(_("Card bills"))]
+    for st in sv.states(request.user, today):
+        c = st.card
+        if not c.is_active:
+            continue
+        url = request.build_absolute_uri(reverse("card_detail", args=[c.pk]))
+        b = st.to_pay
+        dues = [(b.date, b.due, b.left)] if b and b.due >= today else []
+        s = st.next_bill
+        while len(dues) < 12:
+            dues.append((s, sv.due_for(c, s), None))         # not made yet: its amount can still change
+            s = sv.bill_after(c, s)
+        for bill, due, amount in dues:
+            title = (_("Pay the %(card)s bill: %(amount)s") % {"card": c.name, "amount": money(amount)} if amount
+                     else _("Pay the %(card)s bill") % {"card": c.name})
+            text = _("Bill of %(bill)s. Pay all of it today to pay no interest — at least the minimum to avoid a late fee.") % {
+                "bill": date_format(bill, "j M Y")}
+            lines += ["BEGIN:VEVENT", f"UID:card-{c.pk}-{due:%Y%m%d}@{host}", f"DTSTAMP:{stamp}",
+                      f"DTSTART;VALUE=DATE:{due:%Y%m%d}", f"DTEND;VALUE=DATE:{due + timedelta(days=1):%Y%m%d}",
+                      "SUMMARY:" + _ics_text(title), "DESCRIPTION:" + _ics_text(text + "\n" + url), "URL:" + url,
+                      "TRANSP:TRANSPARENT"]
+            for trigger, say in (("-P3D", _("in 3 days")), ("PT9H", _("today"))):
+                lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
+            lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    resp = HttpResponse("\r\n".join(_ics_fold(x) for x in lines) + "\r\n", content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="card-bills.ics"'
+    return resp
+
 
 def _amount(raw):
     """A taka amount typed in a box ("30,000", "৩০০০০", "30000.50"); None if it isn't one."""
@@ -333,6 +393,9 @@ def card_detail_view(request, pk):
     page = Paginator([e for e in rows if show == "all" or e.group == show], 40).get_page(request.GET.get("page"))
     bills = Paginator(list(reversed(st.bills)), 12).get_page(request.GET.get("bpage"))
     here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
+    routes = sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else []
+    card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
+    merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
         "c": c, "st": st, "today": today,
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
@@ -344,13 +407,15 @@ def card_detail_view(request, pk):
         "row_groups": [(g, label, sum(1 for e in rows if e.group == g)) for g, label in (
             ("cash", _("Taken out")), ("spend", _("Bought")), ("pay", _("Paid")), ("charge", _("Charges")), ("emi", _("EMI")))],
         "here": here,
-        "routes": sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else [],
-        "card_routes": sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else [],
-        "merchant_routes": [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else [],
+        "routes": routes, "card_routes": card_routes, "merchant_routes": merchant_routes,
+        # nothing pays it all by itself: the plan splits it across several
+        "no_one_way": bool(routes or card_routes or merchant_routes) and not (
+            any(r.enough for r in routes) or any(r.enough for r in card_routes) or any(r.owed >= pay_amount for r in merchant_routes)),
         "pay_amount": pay_amount,
         "correct_form": CorrectForm(initial={"actual": format(st.owed, "f")}),
         "cost_rows": st.costs.rows(),
         "emis": st.emis,
+        "waiver": sv.waiver(c, today) if c.is_active else None,
     })
 
 
@@ -413,8 +478,12 @@ def _entry_page(request, form, kind, card, obj=None):
             pay_cards = (pay_cards | cards.filter(pk=obj.card_id)).distinct()
         for c in pay_cards:
             st = sv.card_state(c, _today(), exclude=skip)
-            owed[str(c.pk)] = {"bill": float(st.to_pay.left) if st.to_pay else 0.0, "min": float(st.to_pay.min_due) if st.to_pay else 0.0,
-                               "all": float(max(st.billable, ZERO)), "emi": float(st.emi_left)}
+            b = st.to_pay
+            owed[str(c.pk)] = {"bill": float(b.left) if b else 0.0, "min": float(b.min_due) if b else 0.0,
+                               "all": float(max(st.billable, ZERO)), "emi": float(st.emi_left),
+                               # for "does this pay it in full?" under the amount
+                               "due": date_format(b.due, "j M") if b else "", "rate": float(c.interest_rate or 0),
+                               "late": float(c.late_fee or 0)}
     initial_amount = form["amount"].value() or ""
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
@@ -506,6 +575,21 @@ def _after_save(request, e, created):
         messages.success(request, _("Saved: %(what)s, %(amount)s on %(card)s.") % {"what": e.title, "amount": money(e.amount), "card": c})
 
 
+def _waiver_note(request, e):
+    """A new purchase on a card with a target for skipping its annual fee: how far there is still to go — or that
+    this one reached it."""
+    if e.kind not in sv.WAIVER_KINDS or e.amount <= 0:
+        return
+    w = sv.waiver(e.card, _today())
+    if not w or not (w.start <= e.date <= min(w.end, w.today)):
+        return
+    if not w.done:
+        messages.info(request, w.text)
+    elif not dataclasses.replace(w, count=w.count - 1, spent=w.spent - e.amount).done:
+        messages.success(request, _("That reaches the bank's target on %(card)s — it should skip the %(fee)s annual fee.") % {
+            "card": e.card, "fee": money(e.card.annual_fee)})
+
+
 @login_required
 def entry_add_view(request, kind, pk=None):
     if kind not in sv_kinds():
@@ -562,6 +646,7 @@ def entry_add_view(request, kind, pk=None):
             _after_save(request, e, True)
         else:
             _after_then(request, e, then)
+        _waiver_note(request, e)
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
         if isinstance(then, CardEntry):          # they paid a bill: that card's bill is what to look at next

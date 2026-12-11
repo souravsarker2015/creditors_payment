@@ -5,7 +5,7 @@
 <div class="page-narrow stack" x-data="{ amount: '{{ form.amount.value|default_if_none:''|stringformat:'s'|escapejs }}', months: '{{ form.months.value|default_if_none:12|stringformat:'s' }}', rate: '{{ form.rate.value|default_if_none:''|stringformat:'s'|escapejs }}', start: '',
      each() { var p = parseFloat(this.amount) || 0, n = parseInt(this.months) || 1, i = (parseFloat(this.rate) || 0) / 1200;
               return i ? p * i / (1 - Math.pow(1 + i, -n)) : p / n; },
-     taka(v) { return '৳' + (Math.round(v * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }); } }">
+     taka(v) { return '৳' + (Math.round(v * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } }">
   <header class="page-header !mb-0">
     <div>
       <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>

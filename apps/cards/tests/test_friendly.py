@@ -204,8 +204,11 @@ class CardFormTests(Base):
     def test_the_optional_parts_fold_but_open_on_an_error(self):
         r = self.client.get(reverse("card_create"))
         groups = r.context["form"].groups()
-        self.assertEqual([g[3] for g in groups], [False, False, False, False, True, True, True])
+        self.assertEqual([g[3] for g in groups], [False, False, False, False, True, True, True, True])
         self.assertFalse(groups[4][4])
         r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
                                                       "opening_date": "2026-01-01", "last4": "12"})
         self.assertTrue(r.context["form"].groups()[4][4])                    # "Look and number" opens to show the error
+        r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
+                                                      "opening_date": "2026-01-01", "waive_count": "12"})
+        self.assertTrue(r.context["form"].groups()[6][4])                    # "Annual fee": a target needs the fee

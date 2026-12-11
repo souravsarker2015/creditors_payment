@@ -61,7 +61,7 @@ document.addEventListener("alpine:init", function () {
     return {
       merchant: "{{ form.merchant.value|default_if_none:''|escapejs }}", amount: "{{ form.amount.value|default_if_none:''|escapejs }}",
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
-      taka: function (v) { return "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }); },
+      taka: function (v) { return "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
       owes: function () { return owed[this.merchant] || 0; },
     };
   });

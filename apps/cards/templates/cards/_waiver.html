@@ -1,0 +1,14 @@
+{% load i18n %}{# One card's progress to the bank's target for skipping its annual fee. `w`: services.Waiver; `named`: show the card's name #}
+<div class="cc-waiver" data-tone="{{ w.tone }}">
+  <div class="cc-waiver-head">
+    {% if named %}<a href="{% url 'card_detail' w.card.pk %}" class="cc-waiver-card">{{ w.card.name }}</a>{% endif %}
+    <span class="badge" data-tone="{{ w.tone }}">{% if w.done %}{% translate "Target reached" %}{% else %}{% blocktranslate count n=w.days_left %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktranslate %}{% endif %}</span>
+  </div>
+  <div class="meter meter-lg" role="progressbar" aria-valuenow="{{ w.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ w.pct }}%"></span></div>
+  <p class="cc-waiver-facts">
+    {% if w.need_count %}<span>{% blocktranslate with c=w.count count n=w.need_count %}<b>{{ c }}</b> of {{ n }} purchase{% plural %}<b>{{ c }}</b> of {{ n }} purchases{% endblocktranslate %}</span>{% endif %}
+    {% if w.need_spend %}<span>{% blocktranslate with a=w.spent|money b=w.need_spend|money %}<b>{{ a }}</b> of {{ b }} spent{% endblocktranslate %}</span>{% endif %}
+  </p>
+  <p class="cc-waiver-text">{{ w.text }}</p>
+  <p class="cc-waiver-from">{% blocktranslate with a=w.start|date:"j M Y" b=w.end|date:"j M Y" %}Counting {{ a }} – {{ b }}: purchases and merchant payments.{% endblocktranslate %}</p>
+</div>

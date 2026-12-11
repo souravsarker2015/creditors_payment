@@ -177,10 +177,11 @@ def build(user, today, states=None, merchants=None):
                 url, when=today, email=False))
         if c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
             yr = today.year + (1 if c.annual_fee_month < today.month else 0)
+            w = sv.waiver(c, today)
             out.append(Alert(
                 f"annual:{c.pk}:{yr}", "info",
                 _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()},
-                _("Call the bank and ask if it can be waived — many banks waive it after enough card use."),
+                w.text if w else _("Call the bank and ask if it can be waived — many banks waive it after enough card use."),
                 url, when=date(yr, c.annual_fee_month, 1)))
         if c.is_active and c.expiry:
             try:

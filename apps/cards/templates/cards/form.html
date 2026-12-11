@@ -27,7 +27,7 @@
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
       {% for title, fields, help, folded, open in form.groups %}
       {% if folded %}
-      <details class="cc-group cc-fold"{% if open %} open{% endif %}>
+      <details class="cc-group cc-fold" id="{{ fields.0.name }}-group"{% if open %} open{% endif %} x-init="if (location.hash === '#' + $el.id) { $el.open = true; $nextTick(() => $el.scrollIntoView({block: 'start'})) }">
         <summary class="cc-fold-head"><span><span class="cc-group-title">{{ title }}</span> <span class="cc-optional">{% translate "optional" %}</span></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         {% if help %}<p class="help">{{ help }}</p>{% endif %}
         <div class="cc-group-fields{% if fields|length > 1 %} is-two{% endif %}">{% for field in fields %}{% include "partials/field.html" %}{% endfor %}</div>
