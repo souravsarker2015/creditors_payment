@@ -3,7 +3,7 @@ Pay plan: "Thinking of buying something?" — the card and amount, and how the p
 try_amount, whatif (plan.WhatIf or None).
 {% endcomment %}<section class="card plan-try" id="try">
   <div class="card-header"><div><h2 class="card-title">{% translate "Thinking of buying something?" %}</h2>
-    <p class="card-subtitle">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %}</p></div></div>
+    <p class="card-subtitle">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %} <a class="link" href="{% url 'card_check' %}">{% translate "Paying a merchant for cash? Check it here" %}</a></p></div></div>
   <div class="card-body">
     <form method="get" action="{% url 'card_plan' %}#try" class="plan-try-form">
       <div class="field">

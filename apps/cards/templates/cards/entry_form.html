@@ -12,6 +12,12 @@
     </div>
   </header>
 
+  {% if kind == "merchant" and not obj %}
+  <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="shield" %}
+    <p class="callout-text !mt-0">{% translate "Not paid yet? Check first which card to use, and whether you can pay it back next month." %} <a :href="'{% url 'card_check' %}?amount=' + encodeURIComponent(amount || '') + (merchant ? '&merchant=' + merchant : '') + (rate !== '' && rate !== null ? '&rate=' + rate : '') + '#result'" href="{% url 'card_check' %}" class="link">{% translate "Check before paying" %}</a></p>
+  </div>
+  {% endif %}
+
   {% if kind == "cash" and not has_mobile %}
   <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="info" %}
     <p class="callout-text !mt-0">{% translate "Add bKash, Nagad or Rocket as a wallet so its balance goes up when you send money to it." %} <a href="{% url 'card_mfs_add' %}" class="link">{% translate "Add mobile banking" %}</a></p>

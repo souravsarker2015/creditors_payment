@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Check before paying a merchant" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="ckForm()">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Check before paying a merchant" %}</h1>
+      <p class="page-subtitle">{% translate "Type the amount. The app looks at every card's free limit and all of next month's bills, and tells you if you can pay it back without trouble — and with which card." %}</p>
+    </div>
+  </header>
+
+  {% if not active %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div>
+    <h3 class="empty-title">{% translate "No card in use" %}</h3>
+    <p class="empty-text">{% translate "Add your card first." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+  </div>
+  {% else %}
+
+  <section class="card">
+    <form method="get" action="{% url 'card_check' %}#result" class="card-body ck-form">
+      <div class="seg seg-block" role="radiogroup" aria-label="{% translate 'What do you know?' %}">
+        <label class="seg-item"><input type="radio" class="sr-only" name="mode" value="card" x-model="mode">{% include "partials/icon.html" with name="cards" %}<span>{% translate "Pay by card" %}</span></label>
+        <label class="seg-item"><input type="radio" class="sr-only" name="mode" value="hand" x-model="mode">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash in hand" %}</span></label>
+      </div>
+      <div class="field">
+        <label class="label" for="ck-amount"><span x-show="mode === 'card'">{% translate "How much will you pay the merchant by card?" %}</span><span x-show="mode === 'hand'" x-cloak>{% translate "How much cash do you want in hand?" %}</span></label>
+        <div class="input-affix has-start ck-amount"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ck-amount" name="amount" class="form-input" inputmode="decimal" autocomplete="off" x-model="amount" placeholder="{% translate 'e.g. 50000' %}"{% if not amount %} autofocus{% endif %}></div>
+      </div>
+      <div class="ck-row">
+        <div class="field">
+          <label class="label" for="ck-merchant">{% translate "Merchant" %}</label>
+          <select id="ck-merchant" name="merchant" class="form-input" x-model="merchant" @change="if (rates[merchant] !== undefined) rate = rates[merchant]">
+            {% for m, r in merchants %}<option value="{{ m.pk }}">{{ m.name }} · {{ r|floatformat:"-2" }}%</option>{% endfor %}
+            <option value="">{% if merchants %}{% translate "Another merchant" %}{% else %}{% translate "A merchant" %}{% endif %}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="ck-rate">{% translate "Their cut" %}</label>
+          <div class="input-affix has-end"><input id="ck-rate" name="rate" class="form-input" inputmode="decimal" autocomplete="off" x-model="rate"><span class="affix affix-end" aria-hidden="true">%</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="ck-card">{% translate "Card" %}</label>
+        <select id="ck-card" name="card" class="form-input">
+          <option value="">{% translate "The best one — let the app pick" %}</option>
+          {% for c, f in card_opts %}<option value="{{ c.pk }}"{% if card_pk == c.pk %} selected{% endif %}>{{ c.name }}{% if f is not None %} · {% blocktranslate with a=f|money %}{{ a }} free{% endblocktranslate %}{% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <details class="ck-more"{% if more %} open{% endif %}>
+        <summary>{% include "partials/icon.html" with name="plus" %}<span class="ck-more-title">{% translate "More options" %}</span><span class="ck-more-hint">{% translate "optional: the day, your own money, who keeps the cash" %}</span></summary>
+        <div class="ck-more-body">
+          <div class="field">
+            <label class="label" for="ck-on">{% translate "When will you pay the merchant?" %}</label>
+            <input type="date" id="ck-on" name="on" class="form-input" x-model="on" min="{{ today|date:'Y-m-d' }}" max="{{ latest|date:'Y-m-d' }}">
+            <div class="chip-row ck-days">
+              <button type="button" class="chip ck-chip" :class="!on && 'is-active'" @click="on = ''">{% translate "Today" %}</button>
+              {% for d, c, due in days %}<button type="button" class="chip ck-chip" :class="on === '{{ d|date:'Y-m-d' }}' && 'is-active'" @click="on = '{{ d|date:'Y-m-d' }}'"><span>{{ d|date:"j M" }}</span><b>{% blocktranslate with c=c d=due|date:"j M" %}{{ c }} · pay by {{ d }}{% endblocktranslate %}</b></button>{% endfor %}
+            </div>
+            <p class="help">{% translate "Pay the day after a card's bill day and you get about a month more to pay it back." %}</p>
+          </div>
+          <div class="field">
+            <label class="label" for="ck-own">{% translate "Your own money a month" %}</label>
+            <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ck-own" name="own" class="form-input" inputmode="decimal" autocomplete="off" value="{{ own }}" placeholder="{{ saved_monthly|floatformat:'0' }}"></div>
+            <p class="help">{% blocktranslate with a=saved_monthly|money %}Salary or other money you can put to the cards. Left empty: {{ a }}, as in the Pay plan. Only for this check — nothing is saved.{% endblocktranslate %}</p>
+          </div>
+          {% if merchants %}
+          <label class="check ck-keep">
+            <span><span class="check-label">{% translate "The merchant keeps the money for my bills" %}</span>
+              <span class="help">{% translate "Instead of giving you the cash, they pay your next card bill with it — so it counts towards your bills." %}</span></span>
+            <input type="checkbox" name="keep" value="1" x-model="keep">
+          </label>
+          {% endif %}
+        </div>
+      </details>
+      <p class="ck-live" x-show="preview()" x-text="preview()" x-cloak aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary ck-go">{% include "partials/icon.html" with name="shield" %}{% translate "Check it" %}</button>
+    </form>
+  </section>
+
+  {% if ck %}{% with r=ck.chosen %}
+  {% if ck.split %}
+  <section class="ck-verdict" id="result" data-tone="{% if ck.together_later %}warn{% else %}good{% endif %}" aria-live="polite">
+    <div class="ck-verdict-head">
+      <span class="ck-verdict-icon">{% if ck.together_later %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+      <div class="min-w-0">
+        <h2 class="ck-verdict-title">{% blocktranslate count n=ck.split|length %}Yes — but split it over {{ n }} card{% plural %}Yes — but split it over {{ n }} cards{% endblocktranslate %}</h2>
+        <p class="ck-verdict-sub">{% translate "No single card can take it all safely. In the parts below, every bill next month is still paid in full." %}</p>
+      </div>
+    </div>
+    {% if ck.together_later %}<ul class="ck-reasons">{% include "cards/_check_later.html" with x=ck.together_later %}
+      {% if not plan_set and not own %}<li>{% translate "Your own money a month isn't set, so it counts as none." %} <a class="link" href="{% url 'card_plan' %}#own">{% translate "Set it in the Pay plan" %}</a></li>{% endif %}</ul>{% endif %}
+    <dl class="ck-facts">
+      <div><dt>{% translate "Pay by card" %}</dt><dd>{{ ck.amount|money }}</dd></div>
+      <div><dt>{% if ck.keep %}{% translate "Kept for your bills" %}{% else %}{% translate "You get in hand" %}{% endif %}</dt><dd>{{ ck.in_hand|money }}</dd></div>
+      <div><dt>{% blocktranslate with r=ck.rate|floatformat:"-2" %}Their cut ({{ r }}%){% endblocktranslate %}</dt><dd>{{ ck.cut|money }}</dd></div>
+    </dl>
+  </section>
+  {% else %}
+  <section class="ck-verdict" id="result" data-tone="{{ r.tone }}" aria-live="polite">
+    <div class="ck-verdict-head">
+      <span class="ck-verdict-icon">{% if r.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% elif r.tone == "warn" %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="x" %}{% endif %}</span>
+      <div class="min-w-0">
+        <h2 class="ck-verdict-title">
+          {% if r.tone == "good" %}{% blocktranslate with c=r.card.name %}Yes — use {{ c }}. You can pay it back next month.{% endblocktranslate %}
+          {% elif r.tone == "warn" %}{% blocktranslate with c=r.card.name %}Next month is fine on {{ c }} — but be careful{% endblocktranslate %}
+          {% elif not r.fits %}{% blocktranslate with c=r.card.name %}No — it doesn't fit on {{ c }}{% endblocktranslate %}
+          {% else %}{% translate "No — next month's bills couldn't all be paid" %}{% endif %}
+        </h2>
+        <p class="ck-verdict-sub">
+          {% if r.tone == "good" %}{% blocktranslate with d=r.info.due|date:"j M" %}Every bill up to {{ d }} is still paid in full, and no card goes over its limit.{% endblocktranslate %}
+          {% elif not r.fits %}{% if r.info.room <= 0 %}{% translate "Nothing is free on it." %}{% else %}{% blocktranslate with a=r.info.room|money %}Only {{ a }} can go on it safely.{% endblocktranslate %}{% endif %}
+          {% elif r.first_short %}{% blocktranslate with c=r.first_short.0.card.name d=r.first_short.0.due|date:"j M" a=r.first_short.1|money %}The {{ c }} bill due {{ d }} would fall {{ a }} short — the bank adds interest on it.{% endblocktranslate %}
+          {% else %}{% translate "The bill it lands on can be paid, but:" %}{% endif %}
+        </p>
+      </div>
+    </div>
+
+    {% if r.tone != "good" %}
+    <ul class="ck-reasons">
+      {% if r.over_bank %}<li data-tone="critical">{% blocktranslate with a=r.info.free|money %}The bank lets only {{ a }} more through on it today.{% endblocktranslate %}</li>{% endif %}
+      {% if r.info.hold and not r.fits %}<li>{% blocktranslate with a=r.info.hold|money d=r.info.due|date:"j M" %}{{ a }} is kept free for the annual fee or EMI interest the bank adds before {{ d }} — without it the card goes over its limit.{% endblocktranslate %}</li>{% endif %}
+      {% if r.info.late %}<li data-tone="warn">{% translate "Its last bill is late — the bank may block the card. Pay that first." %}</li>{% endif %}
+      {% if r.later_short %}{% include "cards/_check_later.html" with x=r.later_short %}{% endif %}
+      {% if r.fits and r.months_later is None and r.before.own_from %}<li data-tone="warn">{% translate "You'd need merchants for more than 3 years." %}</li>{% endif %}
+      {% if not plan_set and not own %}<li>{% translate "Your own money a month isn't set, so it counts as none." %} <a class="link" href="{% url 'card_plan' %}#own">{% translate "Set it in the Pay plan" %}</a></li>{% endif %}
+    </ul>
+    {% endif %}
+
+    <dl class="ck-facts">
+      <div><dt>{% translate "Pay by card" %}</dt><dd>{{ ck.amount|money }}</dd></div>
+      <div><dt>{% if ck.keep %}{% translate "Kept for your bills" %}{% else %}{% translate "You get in hand" %}{% endif %}</dt><dd>{{ ck.in_hand|money }}</dd></div>
+      <div><dt>{% blocktranslate with r=ck.rate|floatformat:"-2" %}Their cut ({{ r }}%){% endblocktranslate %}</dt><dd>{{ ck.cut|money }}</dd></div>
+      {% if ck.later %}<div><dt>{% translate "You pay the merchant on" %}</dt><dd>{{ ck.on|date:"j M Y" }}</dd></div>{% endif %}
+      {% if r.fits %}
+      <div><dt>{% translate "Pay it back by" %}</dt><dd>{{ r.info.due|date:"j M Y" }}<small>{% if ck.later %}{% blocktranslate count n=r.info.days %}{{ n }} day after you pay{% plural %}{{ n }} days after you pay{% endblocktranslate %}{% else %}{% blocktranslate count n=r.info.days %}{{ n }} day from today{% plural %}{{ n }} days from today{% endblocktranslate %}{% endif %}</small></dd></div>
+      <div><dt>{% blocktranslate with c=r.card.name %}Free on {{ c }} after{% endblocktranslate %}</dt><dd>{% if r.free_after is None %}{% translate "No limit set" %}{% else %}{{ r.free_after|money }}{% endif %}{% if r.info.hold %}<small>{% blocktranslate with a=r.info.hold|money %}{{ a }} kept for bank charges{% endblocktranslate %}</small>{% endif %}</dd></div>
+      {% endif %}
+    </dl>
+
+    {% if ck.better %}<p class="ck-tip">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with d=ck.better.info.bill|date:"j M" c=r.card.name x=ck.better.info.due|date:"j M" %}Tip: wait until {{ d }}, the day after {{ c }}'s bill day, and you can pay it back by {{ x }}{% endblocktranslate %} — {% blocktranslate count n=ck.better.info.days %}{{ n }} day.{% plural %}{{ n }} days.{% endblocktranslate %} <a class="link" href="?mode=card&amp;amount={{ ck.amount|stringformat:'s' }}&amp;merchant={{ ck.merchant.pk|default:'' }}&amp;rate={{ ck.rate|stringformat:'s' }}&amp;card={{ r.card.pk }}{% if own %}&amp;own={{ own }}{% endif %}{% if ck.keep %}&amp;keep=1{% endif %}&amp;on={{ ck.better.info.bill|date:'Y-m-d' }}#result">{% translate "Check that day" %}</a></span></p>{% endif %}
+
+    <div class="ck-acts">
+      {% if r.tone != "critical" %}
+      <a class="btn btn-primary" href="{% url 'card_entry_add' r.card.pk 'merchant' %}?amount={{ ck.amount|stringformat:'s' }}{% if ck.merchant %}&amp;merchant={{ ck.merchant.pk }}{% endif %}&amp;fee_rate={{ ck.rate|stringformat:'s' }}">{% include "partials/icon.html" with name="check" %}{% translate "Done it? Record it" %}</a>
+      {% endif %}
+      {% with b=ck.best_safe %}{% if r.tone == "critical" and b and not ck.split and b.safe_max >= 1 %}
+      <a class="btn btn-secondary" href="?mode=card&amp;amount={{ b.safe_max|stringformat:'s' }}&amp;merchant={{ ck.merchant.pk|default:'' }}&amp;rate={{ ck.rate|stringformat:'s' }}&amp;card={{ b.card.pk }}{{ keepq }}#result">{% blocktranslate with a=b.safe_max|money c=b.card.name %}Check {{ a }} on {{ c }} instead{% endblocktranslate %}</a>
+      {% endif %}{% endwith %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if ck.split %}
+  <section class="card ck-split">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Pay the merchant in parts" %}</h2>
+      <p class="card-subtitle">{% translate "One payment with each card below. Record each one once it's done." %}</p></div></div>
+    <ul class="ledger">
+      {% for p in ck.split %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="cards" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title">{{ p.card.name }}</p>
+          <p class="ledger-meta">{% blocktranslate with d=p.info.due|date:"j M" %}pay it back by {{ d }}{% endblocktranslate %} · {% blocktranslate count n=p.info.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}</p>
+        </div>
+        <div class="ledger-end gap-2">
+          <span class="ledger-amount">{{ p.amount|money }}</span>
+          <a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' p.card.pk 'merchant' %}?amount={{ p.amount|stringformat:'s' }}{% if ck.merchant %}&amp;merchant={{ ck.merchant.pk }}{% endif %}&amp;fee_rate={{ ck.rate|stringformat:'s' }}">{% translate "Record" %}</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if ck.together %}{% include "cards/_check_together.html" with c=ck short=True %}{% endif %}
+
+  {% if r.after and not ck.split %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% blocktranslate with d=r.info.due|date:"j M" %}Every bill up to {{ d }}, with this payment{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% translate "How each one gets paid: your own money first, then what merchants owe you, then another card's free room — never over a limit." %}</p></div></div>
+    <div class="plan-bills">
+      {% for b in r.window %}
+      <div class="ck-bill{% if b is r.the_bill %} is-this{% endif %}">
+        {% if b is r.the_bill %}<p class="ck-bill-tag">{% include "partials/icon.html" with name="pin" %}{% blocktranslate with a=ck.amount|money %}This {{ a }} goes on this bill{% endblocktranslate %}</p>{% endif %}
+        {% include "cards/_plan_bill.html" with b=b today=today %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if r.short_before %}<p class="card-footer help">{% blocktranslate with a=r.short_before|money %}Even without this payment, {{ a }} of these bills has nowhere to come from — see the Pay plan.{% endblocktranslate %}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "After that" %}</h2></div></div>
+    <dl class="card-body ck-facts ck-facts-plain">
+      <div><dt>{% translate "Extra merchants' cut later" %}</dt><dd>{% if r.extra_cost >= 1 %}+{{ r.extra_cost|money }}<small>{% translate "to keep moving this bill to other cards" %}</small>{% else %}{% translate "None" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Need merchants until" %}</dt><dd>{% if r.months_later is None %}{% translate "3+ years" %}{% elif not r.after.last_roll %}{% translate "Not needed" %}{% else %}{{ r.after.last_roll.start|date:"M Y" }}{% if r.months_later %}<small data-tone="warn">{% blocktranslate count n=r.months_later %}{{ n }} month longer{% plural %}{{ n }} months longer{% endblocktranslate %}</small>{% endif %}{% endif %}</dd></div>
+      <div><dt>{% translate "Cards clear by" %}</dt><dd>{% if r.after.free_by %}{{ r.after.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=ck.amount|money %}Every card for {{ a }}{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% translate "Best first: safe, then the least merchants' cut, then the most days to pay it back." %}</p></div></div>
+    {% include "cards/_check_cards.html" with results=ck.results chosen=r show_verdict=True %}
+  </section>
+  {% endwith %}
+
+  {% elif safe %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "How much is safe today" %}</h2>
+      <p class="card-subtitle">{% translate "Worked out with all your bills. “Safe up to”: no bill falls short, now or later. “Next month only”: next month is fine, but a bill later on falls short. Tap a card to check it." %}</p></div></div>
+    {% include "cards/_check_cards.html" with results=safe.results %}
+    {% if safe.together %}<p class="card-footer help">{% blocktranslate with a=safe.together_total|money %}These don't add up — each card is worked out on its own. On all cards together, at most {{ a }} can be paid back next month (below).{% endblocktranslate %}</p>{% endif %}
+  </section>
+  {% if safe.together %}{% include "cards/_check_together.html" with c=safe %}{% endif %}
+  {% endif %}
+
+  <details class="card ck-how">
+    <summary class="card-header"><span class="card-title">{% translate "How it's worked out" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul class="card-body ck-how-list">
+      <li>{% translate "Each card: its free limit now, less the annual fee or EMI interest the bank adds before that bill is due." %}</li>
+      <li>{% blocktranslate %}Your pay plan is worked out again with this payment on the card. Every bill up to its pay-by date must be paid in full — from your own money, what merchants owe you, or another card's free room.{% endblocktranslate %}</li>
+      <li>{% if own %}{% blocktranslate with a=monthly|money %}Your own money: {{ a }} a month, as you typed for this check.{% endblocktranslate %}{% elif plan_set %}{% blocktranslate with a=monthly|money %}Your own money: {{ a }} a month, as set in the Pay plan.{% endblocktranslate %}{% else %}{% translate "Your own money a month isn't set, so it counts as none." %} <a class="link" href="{% url 'card_plan' %}#own">{% translate "Set it in the Pay plan" %}</a>{% endif %}</li>
+      <li>{% if keep %}{% translate "The merchant keeps the money and pays your next bill with it." %}{% else %}{% translate "The cash you get counts as spent — not kept for a bill. If the merchant keeps it for your bill, turn that on under More options." %}{% endif %}</li>
+      <li>{% translate "Paying on a later day: the room on the card is kept from today, so the answer stays on the safe side." %}</li>
+      <li>{% translate "No card is ever planned over its limit." %}</li>
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{{ init|json_script:"ck-init" }}
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("ckForm", function () {
+    var g = JSON.parse(document.getElementById("ck-init").textContent);
+    return {
+      mode: g.mode, amount: g.amount, merchant: g.merchant, rate: g.rate, rates: g.rates, on: g.on, keep: g.keep,
+      num: function (v) { v = parseFloat(String(v || "").replace(/,/g, "")); return isNaN(v) ? 0 : v; },
+      taka: function (v) { return "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
+      cut: function (a) { return Math.round(a * this.num(this.rate)) / 100; },
+      gross: function (net) {               // as plan.merchant_gross: whole taka, at least `net` after the cut
+        var r = this.num(this.rate); if (r <= 0) return Math.ceil(net);
+        var x = Math.ceil(net * 100 / (100 - r));
+        while (x - this.cut(x) < net) x += 1;
+        while (x > 1 && (x - 1) - this.cut(x - 1) >= net) x -= 1;
+        return x;
+      },
+      preview: function () {
+        var a = this.num(this.amount); if (a <= 0 || this.num(this.rate) >= 100) return "";
+        if (this.mode === "hand") { var x = this.gross(a); return g.t_hand.replace("{a}", this.taka(x)).replace("{c}", this.taka(this.cut(x))); }
+        var c = this.cut(a); return (this.keep && this.merchant ? g.t_keep : g.t_card).replace("{a}", this.taka(a - c)).replace("{c}", this.taka(c));
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

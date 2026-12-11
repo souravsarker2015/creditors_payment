@@ -570,14 +570,14 @@ def targets(setup, overrides=None):
 
 # ── Thinking of buying something? ────────────────────────────────────────────
 
-def with_purchase(setup, card_pk, amount):
-    """The same setup as if `amount` were spent on the card today: it lands on the card's next bill and takes that
-    much room now. (Pure: `setup` itself isn't changed.)"""
+def with_purchase(setup, card_pk, amount, on=None):
+    """The same setup as if `amount` were spent on the card today (or on day `on`): it lands on the bill of that day
+    and takes that much room from now on. (Pure: `setup` itself isn't changed.)"""
     import copy
 
     card = setup.cards[card_pk]
     amount = Decimal(amount)
-    s = _lands_on(setup, card)
+    s = _lands_on(setup, card, on)
     bills = [copy.copy(b) for b in setup.bills]
     for b in bills:
         b.parts = []
@@ -592,12 +592,10 @@ def with_purchase(setup, card_pk, amount):
     return dataclasses.replace(setup, bills=bills, rooms=rooms, total=setup.total + amount)
 
 
-def _lands_on(setup, card):
-    """The bill something bought on `card` today lands on."""
-    s = sv.bill_for(card, setup.today)
-    if any(b.card.pk == card.pk and b.current and b.date == s for b in setup.bills):
-        s = sv.bill_after(card, s)                     # today's bill is already made: it goes on the one after
-    return s
+def _lands_on(setup, card, on=None):
+    """The bill something bought on `card` today (or on day `on`) lands on — the same one the app puts it on once it's
+    recorded (on the bill day itself, that day's bill: services.bills counts everything up to and including it)."""
+    return sv.bill_for(card, max(on or setup.today, setup.today))
 
 
 @dataclass
