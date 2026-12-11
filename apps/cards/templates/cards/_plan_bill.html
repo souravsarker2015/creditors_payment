@@ -1,0 +1,46 @@
+{% load i18n %}{% comment %}
+One bill in the pay plan and how it gets paid, step by step. Needs: b (plan.PlanBill), today. Optional: act (show the
+"record it" buttons), here (the page to come back to).
+{% endcomment %}<article class="plan-bill{% if b.short %} is-short{% endif %}">
+  <header class="plan-bill-head">
+    <div class="min-w-0">
+      <p class="plan-bill-card"><a href="{% url 'card_detail' b.card.pk %}">{{ b.card.name }}</a>
+        {% if b.late %}<span class="badge" data-tone="critical">{% translate "Late" %}</span>
+        {% elif b.current %}<span class="badge" data-tone="warn">{% translate "Bill waiting" %}</span>
+        {% else %}<span class="badge" data-tone="muted">{% translate "Next bill" %}</span>{% endif %}
+      </p>
+      <p class="plan-bill-meta">{% if b.late %}{% blocktranslate with d=b.due|date:"j M" %}was due {{ d }} — pay it now{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"j M Y" %}pay by {{ d }}{% endblocktranslate %}{% endif %}{% if not b.current %} · {% blocktranslate with d=b.date|date:"j M" %}bill of {{ d }}{% endblocktranslate %}{% endif %}{% if b.carried %} · {% blocktranslate with a=b.carried|money %}{{ a }} carried from the last bill{% endblocktranslate %}{% endif %}</p>
+    </div>
+    <p class="plan-bill-amount">{{ b.amount|money }}</p>
+  </header>
+  <ol class="plan-steps">
+    {% for p in b.parts %}
+    <li class="plan-step" data-kind="{{ p.kind }}">
+      {% if p.kind == "merchant" %}
+      <p class="plan-step-text">{% blocktranslate with m=p.merchant.name a=p.amount|money %}<strong>{{ a }}</strong> that {{ m }} still owes you — ask them to pay this bill, or to hand it over.{% endblocktranslate %}</p>
+      {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?source=merchant&amp;merchant={{ p.merchant.pk }}&amp;amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% blocktranslate with m=p.merchant.name %}{{ m }} paid it{% endblocktranslate %}</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'card_return_new' %}?merchant={{ p.merchant.pk }}&amp;next={{ here|urlencode }}">{% translate "Got it back" %}</a></p>{% endif %}
+      {% elif p.kind == "own" %}
+      <p class="plan-step-text">{% blocktranslate with a=p.amount|money %}<strong>{{ a }}</strong> from your own money.{% endblocktranslate %}</p>
+      {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% translate "Record the payment" %}</a></p>{% endif %}
+      {% elif p.kind == "roll" and p.route == "card" %}
+      <p class="plan-step-text">{% blocktranslate with a=p.amount|money c=p.card.name %}<strong>{{ a }}</strong> paid with your <strong>{{ c }}</strong> card.{% endblocktranslate %}
+        <span class="plan-step-meta">{% blocktranslate with f=p.cut|money r=p.rate|floatformat:"-2" t=p.charge|money c=p.card.name d=p.back_by|date:"j M" %}Its fee {{ r }}% ({{ f }}) — {{ t }} goes on {{ c }}, to pay back by {{ d }}.{% endblocktranslate %}
+        {% blocktranslate with a=p.free_after|money %}{{ a }} stays free on it.{% endblocktranslate %}</span></p>
+      {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?source=card&amp;from_card={{ p.card.pk }}&amp;amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% blocktranslate with c=p.card.name %}Paid with {{ c }}{% endblocktranslate %}</a></p>{% endif %}
+      {% elif p.kind == "roll" %}
+      <p class="plan-step-text">{% if p.merchant %}{% blocktranslate with a=p.amount|money c=p.card.name m=p.merchant.name t=p.charge|money %}<strong>{{ a }}</strong> through your <strong>{{ c }}</strong> card: pay {{ m }} <strong>{{ t }}</strong> by card, and they pay this bill (or give you the cash).{% endblocktranslate %}{% else %}{% blocktranslate with a=p.amount|money c=p.card.name t=p.charge|money %}<strong>{{ a }}</strong> through your <strong>{{ c }}</strong> card: pay a merchant <strong>{{ t }}</strong> by card, and they pay this bill (or give you the cash).{% endblocktranslate %}{% endif %}
+        <span class="plan-step-meta">{% if p.rate %}{% blocktranslate with f=p.cut|money r=p.rate|floatformat:"-2" %}Their cut {{ r }}% ({{ f }}).{% endblocktranslate %} {% endif %}{% if p.on > today %}{% blocktranslate with d=p.on|date:"j M" %}Best around {{ d }}.{% endblocktranslate %} {% endif %}{% blocktranslate with c=p.card.name d=p.back_by|date:"j M" %}{{ c }} pays it back by {{ d }}.{% endblocktranslate %}
+        {% blocktranslate with a=p.free_after|money %}{{ a }} stays free on it.{% endblocktranslate %}</span></p>
+      {% if act %}<p class="plan-step-acts">
+        <a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' p.card.pk 'merchant' %}?amount={{ p.charge|stringformat:'s' }}{% if p.merchant %}&amp;merchant={{ p.merchant.pk }}{% endif %}&amp;next={{ here|urlencode }}">{% blocktranslate with c=p.card.name %}1 · Paid by {{ c }}{% endblocktranslate %}</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?source=merchant{% if p.merchant %}&amp;merchant={{ p.merchant.pk }}{% endif %}&amp;amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% translate "2 · They paid the bill" %}</a>
+      </p>{% endif %}
+      {% else %}
+      <p class="plan-step-text">{% blocktranslate with a=p.amount|money %}<strong>{{ a }}</strong> has nowhere to come from — no card has room for it.{% endblocktranslate %}
+        <span class="plan-step-meta">{% if b.below_min %}{% blocktranslate with m=b.min_due|money %}Pay at least the minimum, {{ m }}, or the bank adds a late fee too.{% endblocktranslate %} {% endif %}{% translate "The bank adds interest on what's left, and it moves to the next bill. Put in more of your own money, or ask the bank about EMI." %}</span></p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</article>
