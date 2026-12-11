@@ -112,7 +112,7 @@ def dashboard_view(request):
     owing = [r for r in merchants if r.owed > 0]
     return render(request, "cards/dashboard.html", {
         "states": states, "active": active, "today": today,
-        "owed": owed, "limit": limit, "available": limit - sum((max(s.owed, ZERO) for s in active if s.card.limit), ZERO) if limit else None,
+        "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
         "used_pct": max(0, min(100, int(sum((max(s.owed, ZERO) for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
@@ -149,6 +149,9 @@ def _tips(states, today, merchants=()):
     for s in states:
         b = s.to_pay
         c = s.card
+        if s.over:
+            tips.append(("critical", _("%(card)s is %(over)s over its limit (%(limit)s). Pay at least that much before using it again — the bank may charge an over-limit fee.") % {
+                "card": c, "over": money(s.over), "limit": money(c.limit)}))
         if b and b.status == sv.MISSED:
             tips.append(("critical", _("%(card)s: not even the minimum (%(min)s) was paid by %(due)s. Pay at least that now — a late fee and interest are likely.") % {
                 "card": c, "min": money(b.min_due), "due": b.due.strftime("%d %b")}))
@@ -274,16 +277,20 @@ def _entry_page(request, form, kind, card, obj=None):
     cards = Card.objects.filter(user=user)
     rates = {str(c.pk): sv.rate_guide(c, user) for c in cards} if kind in (EntryKind.CASH, EntryKind.PAY) else {}
     owed, merchants, card_rates = {}, {}, {}
+    skip = obj.pk if obj else None             # editing: the numbers as they'd be without this record, so it isn't counted twice
     if "merchant" in form.fields:
-        for r in sv.merchant_rows(user, _today()):
+        for r in sv.merchant_rows(user, _today(), exclude=skip):
             merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.last_merchant_rate(r.merchant) or r.merchant.fee_rate)}
     if "from_card" in form.fields:
         card_rates = {str(c.pk): float(sv.card_rate(c)) for c in cards.filter(is_active=True)}
     if kind == EntryKind.PAY:
-        for c in cards.filter(is_active=True):
-            st = sv.card_state(c, _today())
+        pay_cards = cards.filter(is_active=True)
+        if obj:
+            pay_cards = (pay_cards | cards.filter(pk=obj.card_id)).distinct()
+        for c in pay_cards:
+            st = sv.card_state(c, _today(), exclude=skip)
             owed[str(c.pk)] = {"bill": float(st.to_pay.left) if st.to_pay else 0.0, "min": float(st.to_pay.min_due) if st.to_pay else 0.0,
-                               "all": float(max(st.billable, ZERO))}
+                               "all": float(max(st.billable, ZERO)), "emi": float(st.emi_left)}
     initial_amount = form["amount"].value() or ""
     return render(request, "cards/entry_form.html", {
         "form": form, "kind": kind, "obj": obj, "card": card,
@@ -483,9 +490,12 @@ def records_view(request):
         qs = qs.filter(date__lte=end)
     if f["q"]:
         qs = qs.filter(Q(note__icontains=f["q"]) | Q(card__name__icontains=f["q"]) | Q(wallet__name__icontains=f["q"]) | Q(merchant__name__icontains=f["q"]))
-    sums = {k: v or ZERO for k, v in qs.order_by().values("kind").annotate(t=Sum("amount")).values_list("kind", "t")}
+    own = qs.filter(card_id=f["card"]) if f["card"].isdigit() else qs
+    sums = {k: v or ZERO for k, v in own.order_by().values("kind").annotate(t=Sum("amount")).values_list("kind", "t")}
     fees = qs.aggregate(t=Sum("fee"))["t"] or ZERO
     charges = sums.get(EntryKind.CHARGE, ZERO)
+    # one card's view: another card's bill it paid is money taken out of it (its fee is in `fees`), not a payment to it
+    paid_for_others = (qs.exclude(card_id=f["card"]).aggregate(t=Sum("amount"))["t"] or ZERO) if f["card"].isdigit() else ZERO
     page = Paginator(qs.order_by("-date", "-id"), 40).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
@@ -495,7 +505,7 @@ def records_view(request):
         "page_obj": page, "rows": page.object_list, "pagination_window": _build_pagination_window(page),
         "base_query_string": query.urlencode(), "f": f, "filtered": bool(active),
         "count": page.paginator.count,
-        "totals": {"taken": sums.get(EntryKind.CASH, ZERO) + sums.get(EntryKind.MERCHANT, ZERO), "spent": sums.get(EntryKind.SPEND, ZERO),
+        "totals": {"taken": sums.get(EntryKind.CASH, ZERO) + sums.get(EntryKind.MERCHANT, ZERO) + paid_for_others, "spent": sums.get(EntryKind.SPEND, ZERO),
                    "paid": sums.get(EntryKind.PAY, ZERO) + sums.get(EntryKind.REFUND, ZERO), "costs": fees + charges},
         "cards": Card.objects.filter(user=user),
         "wallets": Wallet.objects.filter(Q(pk__in=wallet_ids) | Q(user=user, kind=WalletKind.MOBILE), user=user).order_by("name"),

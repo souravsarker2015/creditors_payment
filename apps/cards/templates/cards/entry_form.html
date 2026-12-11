@@ -39,7 +39,8 @@
           <div x-show="src === 'wallet' && isMobile()" x-cloak>{% include "partials/field.html" %}</div>
         {% elif field.name == "from_card" %}
           <div x-show="src === 'card'"{% if guide.src != "card" %} x-cloak{% endif %}>{% include "partials/field.html" %}
-            <p class="cc-free" x-show="fromCard && free(fromCard) !== null" x-cloak aria-live="polite" :data-tone="over(fromCard) ? 'critical' : 'good'">
+            <p class="cc-free" x-show="fromCard && fromCard === card" x-cloak data-tone="critical">{% translate "A card can't pay its own bill — pick another card." %}</p>
+            <p class="cc-free" x-show="fromCard && fromCard !== card && free(fromCard) !== null" x-cloak aria-live="polite" :data-tone="over(fromCard) ? 'critical' : 'good'">
               <span x-show="!over(fromCard)">{% translate "Free on it after this:" %} <b x-text="taka(free(fromCard) - need())"></b></span>
               <span x-show="over(fromCard)">{% translate "Over its limit by" %} <b x-text="taka(need() - free(fromCard))"></b> — {% translate "use less, or another card." %}</span>
             </p>
@@ -57,7 +58,7 @@
           <div class="chip-row cc-quick" x-show="(src !== 'merchant' && (owe().bill || owe().all)) || (src === 'merchant' && mOwed() > 0)" x-cloak>
             <button type="button" class="chip" x-show="owe().bill" @click="setAmount(owe().bill)"><span>{% translate "The bill" %} <b x-text="taka(owe().bill)"></b></span></button>
             <button type="button" class="chip" x-show="owe().min && owe().min < owe().bill" @click="setAmount(owe().min)"><span>{% translate "Minimum" %} <b x-text="taka(owe().min)"></b></span></button>
-            <button type="button" class="chip" x-show="owe().all && owe().all != owe().bill" @click="setAmount(owe().all)"><span>{% translate "Everything owed" %} <b x-text="taka(owe().all)"></b></span></button>
+            <button type="button" class="chip" x-show="owe().all && owe().all != owe().bill" @click="setAmount(owe().all)"><span><span x-show="!owe().emi">{% translate "Everything owed" %}</span><span x-show="owe().emi > 0">{% translate "All except EMIs" %}</span> <b x-text="taka(owe().all)"></b></span></button>
             <button type="button" class="chip" x-show="src === 'merchant' && mOwed() > 0" @click="setAmount(mOwed())"><span>{% translate "All they owe you" %} <b x-text="taka(mOwed())"></b></span></button>
           </div>
         {% elif field.name == "fee_rate" %}
@@ -77,11 +78,16 @@
         {% elif kind == "merchant" %}
         <p>{% translate "The card owes" %} <b x-text="taka(num(amount))"></b></p>
         <p><span x-text="optionText('merchant') || '{% translate "The merchant"|escapejs %}'"></span> {% translate "gives you back" %} <b x-text="taka(num(amount) - num(fee))"></b></p>
+        <p x-show="merchant && Math.abs(mOwed()) >= 0.005">{% translate "In all they'll owe you" %} <b x-text="taka(mOwed() + num(amount) - num(fee))"></b> <small x-show="mOwed() > 0">{% translate "with what they owed already" %}</small><small x-show="mOwed() < 0">{% translate "after what you owed them" %}</small></p>
         {% else %}
         <p>{% translate "The card gets" %} <b x-text="taka(num(amount))"></b></p>
         <p x-show="src === 'wallet' && wallet"><span x-text="walletName()"></span>: <b x-text="'−' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
         <p x-show="src === 'card' && fromCard"><span x-text="optionText('from_card')"></span> {% translate "owes" %} <b x-text="'+' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
-        <p x-show="src === 'merchant' && merchant"><span x-text="optionText('merchant')"></span> {% translate "then owes you" %} <b x-text="taka(mOwed() - num(amount))"></b></p>
+        <p x-show="src === 'merchant' && merchant && mOwed() - num(amount) >= 0.005"><span x-text="optionText('merchant')"></span> {% translate "then owes you" %} <b x-text="taka(mOwed() - num(amount))"></b></p>
+        <p x-show="src === 'merchant' && merchant && Math.abs(mOwed() - num(amount)) < 0.005"><span x-text="optionText('merchant')"></span> {% translate "then owes you nothing — all settled" %}</p>
+        <p x-show="src === 'merchant' && merchant && num(amount) - mOwed() >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — you'd owe them" %} <b x-text="taka(num(amount) - mOwed())"></b></p>
+        <p x-show="owe().all !== undefined && !owe().emi && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps the extra as credit for the next bill." %}</p>
+        <p x-show="owe().all !== undefined && owe().emi > 0 && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes outside its EMIs by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps it as credit for the next bills; it doesn't pay the EMI off early." %}</p>
         {% endif %}
       </div>
       {% endif %}

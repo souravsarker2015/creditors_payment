@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django import forms
 from django.core.validators import MaxLengthValidator
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .models import Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
@@ -210,7 +211,7 @@ class EntryForm(forms.ModelForm):
         self.fields["card"].queryset = cards
         self.fields["card"].empty_label = None
         self.fields["card"].label = _("Card")
-        today = date.today()
+        today = timezone.localdate()
         self.free = {c.pk: free_limit(c, today, self.instance.pk) for c in cards}
         if kind in ADDS_TO_CARD:                   # what's free on each, so the card with room is easy to pick
             self.fields["card"].choices = card_choices(cards, self.free)
@@ -304,7 +305,7 @@ class EntryForm(forms.ModelForm):
         amount = data.get("amount")
         if amount is not None and amount <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
-        if data.get("date") and data["date"] > date.today():
+        if data.get("date") and data["date"] > timezone.localdate():
             self.add_error("date", _("This date is in the future."))
         if "fee" in self.fields:
             rate = data.get("fee_rate")
@@ -439,7 +440,7 @@ class MerchantReturnForm(forms.ModelForm):
         data = super().clean()
         if data.get("amount") is not None and data["amount"] <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
-        if data.get("date") and data["date"] > date.today():
+        if data.get("date") and data["date"] > timezone.localdate():
             self.add_error("date", _("This date is in the future."))
         return data
 

@@ -215,3 +215,53 @@ class FormAndPageTests(Base):
         restore(DeletedItem.objects.get())
         self.assertEqual(CardEntry.objects.get().merchant.name, "Rahim Store")
         self.assertEqual(sv.merchant_owed(Merchant.objects.get(), self.today), D("0"))
+
+
+class NumbersAgreeTests(Base):
+    """The same money shows the same everywhere: "free" in a dropdown = "Available" on the card, and a bill paid
+    with another card only moves the debt (it isn't new cash, nor money paid back)."""
+
+    def test_free_is_what_the_card_shows_as_available_even_with_an_emi(self):
+        from ..models import EmiPlan
+
+        self.qr(self.ebl, "50000")
+        EmiPlan.objects.create(card=self.ebl, title="Laptop", amount=D("40000"), months=12, rate=D("18"), start=self.today)
+        st = sv.card_state(self.ebl, self.today)
+        self.assertEqual(sv.free_limit(self.ebl, self.today), st.available)   # interest still to come isn't on the card yet
+        self.assertEqual(st.available, D("250000"))
+
+    def test_card_to_card_is_only_its_fee_on_the_chart(self):
+        CardEntry.objects.create(card=self.ucb, kind="pay", route="card", from_card=self.ebl, amount=D("100000"), fee=D("1000"),
+                                 date=self.today)
+        data = sv.series(sv.states(self.me, self.today), self.today)
+        self.assertEqual((data["taken"][-1], data["paid"][-1], data["fees"][-1]), (0.0, 0.0, 1000.0))
+
+    def test_one_cards_records_count_the_bill_it_paid_as_taken_out(self):
+        CardEntry.objects.create(card=self.ucb, kind="pay", route="card", from_card=self.ebl, amount=D("100000"), fee=D("1000"),
+                                 date=self.today)
+        t = self.client.get(reverse("card_records") + f"?card={self.ebl.pk}").context["totals"]
+        self.assertEqual((t["taken"], t["paid"], t["costs"]), (D("100000"), D("0"), D("1000")))
+        t = self.client.get(reverse("card_records") + f"?card={self.ucb.pk}").context["totals"]
+        self.assertEqual((t["taken"], t["paid"]), (D("0"), D("100000")))
+
+    def test_editing_a_payment_shows_the_numbers_without_it(self):
+        self.qr(self.ucb, "100000", "1500")
+        pay = CardEntry.objects.create(card=self.ebl, kind="pay", route="merchant", merchant=self.shop, amount=D("40000"), date=self.today)
+        g = self.client.get(reverse("card_entry_edit", args=[pay.pk])).context["guide"]
+        self.assertEqual(g["merchants"][str(self.shop.pk)]["owed"], 98500.0)     # not 58,500: this payment isn't counted twice
+
+    def test_a_card_over_its_limit_says_so(self):
+        self.qr(self.ucb, "200000")
+        CardEntry.objects.create(card=self.ucb, kind="charge", charge_type="late", amount=D("500"), date=self.today)
+        st = sv.card_state(self.ucb, self.today)
+        self.assertEqual((st.over, st.tone), (D("500"), "critical"))
+        self.assertContains(self.client.get(reverse("card_detail", args=[self.ucb.pk])), "over its limit")
+        self.assertContains(self.client.get(reverse("card_dashboard")), "over its limit")
+        self.assertEqual(self.client.get(reverse("card_dashboard")).context["available"], D("300000"))   # UCB's −500 doesn't eat EBL's room
+
+    def test_merchant_history_never_shows_a_minus_balance(self):
+        self.qr(self.ucb, "1000")
+        MerchantReturn.objects.create(merchant=self.shop, wallet=self.cash, amount=D("1500"), date=self.today)
+        page = self.client.get(reverse("card_merchant_detail", args=[self.shop.pk]))
+        self.assertContains(page, "then you owed them")
+        self.assertContains(page, "You owe them")

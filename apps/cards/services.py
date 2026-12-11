@@ -26,6 +26,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import F, Sum
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.templatetags.ui import money
@@ -412,6 +413,12 @@ class CardState:
         return None if self.card.limit is None else self.card.limit - max(self.owed, ZERO)
 
     @property
+    def over(self):
+        """How far over its limit the card is (a bank charge or correction can put it there); 0 when it isn't."""
+        a = self.available
+        return -a if a is not None and a < 0 else ZERO
+
+    @property
     def used_pct(self):
         if not self.card.limit:
             return None
@@ -432,7 +439,7 @@ class CardState:
     @property
     def tone(self):
         b = self.to_pay
-        if b and b.overdue:
+        if (b and b.overdue) or self.over:
             return "critical"
         if b and b.days <= SOON_DAYS:
             return "warn"
@@ -441,10 +448,11 @@ class CardState:
         return "good"
 
 
-def card_state(card, today):
-    entries = _entries(card)
+def card_state(card, today, exclude=None):
+    """`exclude`: the pk of an entry being edited — the card as it would be without it."""
+    entries = [x for x in _entries(card) if x.pk != exclude]
     plans = list(card.emis.all())
-    others = _paid_for(card)
+    others = [x for x in _paid_for(card) if x.pk != exclude]
     evs = events(card, entries, plans, others)
     past = [e for e in evs if e.date <= today]
     bl = bills(card, past, today)
@@ -468,17 +476,21 @@ def card_state(card, today):
 
 # ── The limit: never over it ─────────────────────────────────────────────────
 
-def free_limit(card, on, exclude=None):
-    """How much more the card can take on day `on` without going over its limit on that day or any day after
-    (later spending, other bills it pays and EMI interest included). None when the card has no limit.
-    `exclude`: the pk of an entry being edited (its old amount doesn't count)."""
+def free_limit(card, on, exclude=None, today=None):
+    """How much more the card can take on day `on` without going over its limit on that day or any day after it
+    up to today (later spending, other bills it paid, EMI interest already billed). For today it is exactly
+    "Available" (limit − what you owe): EMI interest still to come isn't on the card yet, so it doesn't count.
+    None when the card has no limit. `exclude`: the pk of an entry being edited (its old amount doesn't count)."""
     if card.limit is None:
         return None
+    end = max(on, today or timezone.localdate())
     entries = [x for x in _entries(card) if x.pk != exclude]
     others = [x for x in _paid_for(card) if x.pk != exclude]
     running = peak = ZERO
     started = False
     for e in events(card, entries, None, others):
+        if e.date > end:
+            break                                      # a projection (an EMI installment still to come)
         if e.date > on and not started:
             peak, started = running, True
         running += e.owed
@@ -549,8 +561,7 @@ def series(all_states, today, n=12):
             if i is None or e.date > today:
                 continue
             x = e.entry
-            if e.kind == "pay_other":                  # this card paid another one's bill: money out of it, and its fee
-                taken[i] += float(x.amount)
+            if e.kind == "pay_other":                  # one card paid another's bill: the debt only moved — just its fee is new
                 fees[i] += float(x.fee)
             elif x is not None:
                 if x.kind in (EntryKind.CASH, EntryKind.MERCHANT):
@@ -559,8 +570,8 @@ def series(all_states, today, n=12):
                 elif x.kind == EntryKind.SPEND:
                     spent[i] += float(x.amount)
                 elif x.kind == EntryKind.PAY:
-                    paid[i] += float(x.amount)
-                    if not x.from_other_card:          # (counted on the card that paid it)
+                    if not x.from_other_card:          # (paid with another card: not money paid back, the debt moved)
+                        paid[i] += float(x.amount)
                         fees[i] += float(x.fee)
                 elif x.kind == EntryKind.CHARGE:
                     fees[i] += float(x.amount)
@@ -685,16 +696,18 @@ class MerchantRow:
         return abs(self.owed)
 
 
-def merchant_rows(user, today, only=None):
+def merchant_rows(user, today, only=None, exclude=None):
     """Each merchant: what they still owe you (paid by card − their cut − what came back), and by when you need it
-    (the pay-by date of the card bill the oldest unreturned money is on). Owed most first."""
+    (the pay-by date of the card bill the oldest unreturned money is on). Owed most first.
+    `exclude`: the pk of a card entry being edited — as if it weren't there."""
     ms = Merchant.objects.filter(user=user)
     if only is not None:
         ms = ms.filter(pk=only.pk)
     rows = {m.pk: MerchantRow(m) for m in ms}
     if not rows:
         return []
-    entries = CardEntry.objects.filter(card__user=user, merchant_id__in=list(rows), date__lte=today).select_related("card", "merchant")
+    entries = CardEntry.objects.filter(card__user=user, merchant_id__in=list(rows), date__lte=today).exclude(pk=exclude) \
+        .select_related("card", "merchant")
     outs = {pk: [] for pk in rows}
     for x in entries:
         r = rows[x.merchant_id]
@@ -726,7 +739,7 @@ def merchant_rows(user, today, only=None):
         bal, moves = ZERO, []
         for when, _at, amount, kind, obj in r.moves:
             bal += amount
-            moves.append({"date": when, "amount": amount, "kind": kind, "obj": obj, "balance": bal})
+            moves.append({"date": when, "amount": amount, "kind": kind, "obj": obj, "balance": bal, "balance_abs": abs(bal)})
         r.moves = list(reversed(moves))
     return sorted(rows.values(), key=lambda r: (not r.merchant.is_active and r.owed <= 0, -r.owed, r.merchant.name.lower()))
 

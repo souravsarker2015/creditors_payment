@@ -9,7 +9,8 @@
   <p class="ccard-num">{% if c.last4 %}•••• •••• •••• {{ c.last4 }}{% else %}{{ c.name }}{% endif %}</p>
   <div class="ccard-foot">
     <div><span>{% translate "You owe" %}</span><b>{{ st.owed|money }}</b></div>
-    {% if c.limit %}<div class="text-right"><span>{% translate "Available" %}</span><b>{{ st.available|money }}</b></div>
+    {% if c.limit %}{% if st.over %}<div class="text-right"><span>{% translate "Over the limit by" %}</span><b class="ccard-over">{{ st.over|money }}</b></div>
+    {% else %}<div class="text-right"><span>{% translate "Available" %}</span><b>{{ st.available|money }}</b></div>{% endif %}
     {% elif c.expiry %}<div class="text-right"><span>{% translate "Expires" %}</span><b>{{ c.expiry }}</b></div>{% endif %}
   </div>
   {% if st.used_pct is not None %}<div class="ccard-meter" title="{% blocktranslate with pct=st.used_pct %}{{ pct }}% of the limit used{% endblocktranslate %}"><span style="width: {{ st.used_pct }}%"></span></div>{% endif %}
