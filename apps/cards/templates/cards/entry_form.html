@@ -33,6 +33,29 @@
               <button type="button" role="radio" class="seg-item" :class="src === 'merchant' && 'is-active'" :aria-checked="src === 'merchant'" @click="src = 'merchant'">{% include "partials/icon.html" with name="banknotes" %}<span class="cc-long">{% translate "A merchant paid it" %}</span><span class="cc-short">{% translate "Merchant" %}</span></button>
             </div>
           </div>
+        {% elif field.name == "then" %}
+          <div class="cc-then">
+          <div class="field">
+            <span class="label">{% translate "What did the merchant do with it?" %}</span>
+            {{ field }}
+            <div class="seg seg-block cc-src" role="radiogroup" aria-label="{% translate 'What did the merchant do with it?' %}">
+              <button type="button" role="radio" class="seg-item" :class="then === 'later' && 'is-active'" :aria-checked="then === 'later'" @click="then = 'later'">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Not yet" %}</span></button>
+              <button type="button" role="radio" class="seg-item" :class="then === 'bill' && 'is-active'" :aria-checked="then === 'bill'" @click="then = 'bill'">{% include "partials/icon.html" with name="check" %}<span class="cc-long">{% translate "Paid one of my card bills" %}</span><span class="cc-short">{% translate "Paid a bill" %}</span></button>
+              <button type="button" role="radio" class="seg-item" :class="then === 'back' && 'is-active'" :aria-checked="then === 'back'" @click="then = 'back'">{% include "partials/icon.html" with name="banknotes" %}<span class="cc-long">{% translate "Gave me the money" %}</span><span class="cc-short">{% translate "Gave it back" %}</span></button>
+            </div>
+            <p class="help" x-show="then === 'later'">{% translate "They owe you the money until you record it — from the merchant's page, or here next time." %}</p>
+          </div>
+        {% elif field.name == "then_card" %}
+          <div x-show="then === 'bill'"{% if guide.then != "bill" %} x-cloak{% endif %}>{% include "partials/field.html" %}
+            <div class="chip-row cc-quick" x-show="thenBill() > 0" x-cloak>
+              <button type="button" class="chip" @click="thenAmount = String(Math.min(thenBill(), net())); thenTyped = true"><span><span x-show="thenOwe().bill > 0">{% translate "The bill" %}</span><span x-show="!(thenOwe().bill > 0)">{% translate "On the card so far" %}</span> <b x-text="taka(thenBill())"></b></span></button>
+            </div>
+          </div>
+        {% elif field.name == "then_wallet" %}
+          <div x-show="then === 'back'"{% if guide.then != "back" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+        {% elif field.name == "then_amount" %}
+          <div x-show="then !== 'later'"{% if guide.then == "later" or not guide.then %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+          </div>
         {% elif field.name == "wallet" and kind == "pay" %}
           <div x-show="src === 'wallet'"{% if guide.src and guide.src != "wallet" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "route" %}
@@ -78,7 +101,11 @@
         {% elif kind == "merchant" %}
         <p>{% translate "The card owes" %} <b x-text="taka(num(amount))"></b></p>
         <p><span x-text="optionText('merchant') || '{% translate "The merchant"|escapejs %}'"></span> {% translate "gives you back" %} <b x-text="taka(num(amount) - num(fee))"></b></p>
-        <p x-show="merchant && Math.abs(mOwed()) >= 0.005">{% translate "In all they'll owe you" %} <b x-text="taka(mOwed() + num(amount) - num(fee))"></b> <small x-show="mOwed() > 0">{% translate "with what they owed already" %}</small><small x-show="mOwed() < 0">{% translate "after what you owed them" %}</small></p>
+        <p x-show="then === 'bill' && thenCard && num(thenAmount) > 0"><span x-text="optionText('then_card')"></span>{% translate "'s bill, paid by" %} <span x-text="optionText('merchant') || '{% translate "the merchant"|escapejs %}'"></span>: <b x-text="taka(num(thenAmount))"></b></p>
+        <p x-show="then === 'back' && num(thenAmount) > 0"><span x-text="optionText('then_wallet') || '{% translate "The wallet"|escapejs %}'"></span>: <b x-text="'+' + taka(num(thenAmount))"></b></p>
+        <p x-show="then !== 'later' && merchant && num(thenAmount) > 0">{% translate "Then they owe you" %} <b x-text="taka(Math.max(mOwed() + net() - num(thenAmount), 0))"></b></p>
+        <p x-show="then !== 'later' && num(thenAmount) - (mOwed() + net()) >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — record only what they paid." %}</p>
+        <p x-show="then === 'later' && merchant && Math.abs(mOwed()) >= 0.005">{% translate "In all they'll owe you" %} <b x-text="taka(mOwed() + num(amount) - num(fee))"></b> <small x-show="mOwed() > 0">{% translate "with what they owed already" %}</small><small x-show="mOwed() < 0">{% translate "after what you owed them" %}</small></p>
         {% else %}
         <p>{% translate "The card gets" %} <b x-text="taka(num(amount))"></b></p>
         <p x-show="src === 'wallet' && wallet"><span x-text="walletName()"></span>: <b x-text="'−' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
@@ -117,17 +144,22 @@ document.addEventListener("alpine:init", function () {
     return {
       kind: kind, card: g.card, wallet: g.wallet, route: g.route, amount: g.amount, rate: g.rate, fee: g.fee, typed: g.typed,
       src: g.src || "wallet", fromCard: g.fromCard, merchant: g.merchant,
+      then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       init: function () {
         var self = this;
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (this.rate === "" || this.rate === null) this.pickRate();
+        else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
         this.$watch("card", function () { self.pickRate(); });
         this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.defaultRoute(); self.pickRate(); });
         this.$watch("route", function () { self.pickRate(); });
         this.$watch("src", function () { self.pickRate(); });
         this.$watch("fromCard", function () { self.pickRate(); });
         this.$watch("merchant", function () { if (self.kind === "merchant") self.pickRate(); });
-        this.$watch("amount", function () { self.calc(); });
+        this.$watch("amount", function () { self.calc(); self.thenCalc(); });
+        this.$watch("fee", function () { self.thenCalc(); });
+        this.$watch("then", function () { self.thenCalc(); });
+        this.thenCalc();
         this.$watch("rate", function () { self.calc(); });
       },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
@@ -155,6 +187,10 @@ document.addEventListener("alpine:init", function () {
       },
       calc: function () { if (!this.typed) { var f = this.num(this.amount) * this.num(this.rate) / 100; this.fee = f ? (Math.round(f * 100) / 100).toFixed(2) : ""; } },
       owe: function () { return g.owed[this.card] || {}; },
+      net: function () { return Math.max(this.num(this.amount) - this.num(this.fee), 0); },
+      thenCalc: function () { if (this.kind === "merchant" && !this.thenTyped) { var n = this.net(); this.thenAmount = n ? (Math.round(n * 100) / 100).toFixed(2) : ""; } },
+      thenOwe: function () { return (g.bills || {})[this.thenCard] || {}; },
+      thenBill: function () { var b = this.thenOwe(); return b.bill > 0 ? b.bill : (b.next || 0); },
       mOwed: function () { var m = g.merchants[this.merchant]; return m ? m.owed : 0; },
       free: function (id) { var f = g.free[id]; return f === undefined ? null : f; },
       need: function () {   // what this adds to the card it goes on

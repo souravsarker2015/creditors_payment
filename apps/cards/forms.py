@@ -132,7 +132,7 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
-    EntryKind.MERCHANT: ["card", "merchant", "amount", "fee_rate", "fee", "date", "note"],
+    EntryKind.MERCHANT: ["card", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
     EntryKind.SPEND: ["card", "amount", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "amount", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "amount", "fee_rate", "fee", "date", "note"],
@@ -145,6 +145,9 @@ ADDS_TO_CARD = {
     EntryKind.MERCHANT: lambda d: d["amount"],
     EntryKind.SPEND: lambda d: d["amount"],
 }
+
+# Through a merchant: what they did with the money — recorded with it in one go (a new record only).
+THEN = (("later", _("Later")), ("bill", _("Paid a card bill")), ("back", _("Gave it to me")))
 
 SOURCES = (("wallet", _("Wallet, bank or debit card")), ("card", _("Another credit card")), ("merchant", _("A merchant paid it")))
 
@@ -176,6 +179,13 @@ def card_choices(cards, free):
 
 class EntryForm(forms.ModelForm):
     source = forms.ChoiceField(label=_("Paid from"), choices=SOURCES, required=False, initial="wallet")
+    then = forms.ChoiceField(label=_("What did the merchant do with it?"), choices=THEN, required=False, initial="later")
+    then_card = forms.ModelChoiceField(label=_("Whose bill?"), queryset=Card.objects.none(), required=False,
+                                       widget=forms.Select(attrs={"class": "form-input", "x-model": "thenCard"}))
+    then_wallet = forms.ModelChoiceField(label=_("Into"), queryset=Card.objects.none(), required=False,
+                                         widget=forms.Select(attrs={"class": "form-input"}))
+    then_amount = forms.DecimalField(label=_("How much"), max_digits=12, decimal_places=2, required=False,
+                                     widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
 
     class Meta:
         model = CardEntry
@@ -298,7 +308,39 @@ class EntryForm(forms.ModelForm):
             self.fields["fee"].label = _("Their cut")
             self.fields["fee"].help_text = _("What the merchant keeps. They owe you the rest; it isn't added to the card.")
             self.fields["note"].widget.attrs["placeholder"] = _("e.g. for the house rent")
+        if "then" in self.fields:
+            self._then_setup(user)
         self.order_fields(KIND_FIELDS[kind])
+
+    def _then_setup(self, user):
+        """Through a merchant, a new record: what they did with the money, saved with it (editing: each is its own record)."""
+        from apps.core.templatetags.ui import money
+        from apps.wallets.models import Wallet, WalletKind
+        from apps.wallets.services import balances
+
+        if self.instance.pk:
+            for name in ("then", "then_card", "then_wallet", "then_amount"):
+                del self.fields[name]
+            return
+        self.fields["then"].widget = forms.HiddenInput(attrs={"x-model": "then"})
+        f = self.fields["then_card"]
+        f.queryset = Card.objects.filter(user=user, is_active=True)
+        f.empty_label = _("Choose the card")
+        f.hide_optional = True
+        f.help_text = _("The card whose bill they paid. It's recorded as paid by them, so it comes off what they owe you.")
+        held = balances(user)
+        order = {WalletKind.CASH: 0, WalletKind.BANK: 1, WalletKind.MOBILE: 2}
+        wallets = Wallet.objects.filter(user=user, is_active=True)
+        f = self.fields["then_wallet"]
+        f.queryset = wallets
+        f.hide_optional = True
+        f.quick_add = "card_wallet"
+        f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
+                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))]
+        f.help_text = _("Cash in hand, your bank / debit card, or bKash — its balance goes up.")
+        self.fields["then_amount"].hide_optional = True
+        self.fields["then_amount"].taka = True
+        self.fields["then_amount"].help_text = _("All of it, unless they kept some for later.")
 
     def clean(self):
         data = super().clean()
@@ -346,7 +388,47 @@ class EntryForm(forms.ModelForm):
             err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data), data["date"], self.instance.pk)
             if err:
                 self.add_error("amount", err)
+        if "then" in self.fields:
+            self._then_clean(data)
         return data
+
+    def _then_clean(self, data):
+        then = data.get("then") or "later"
+        data["then"] = then if then in dict(THEN) else "later"
+        if data["then"] == "later":
+            return
+        amount, fee = data.get("amount"), data.get("fee") or Decimal(0)
+        net = (amount - fee) if amount else None
+        extra = data.get("then_amount")
+        if extra is None and net is not None:
+            extra = data["then_amount"] = net
+        if extra is not None and extra <= 0:
+            self.add_error("then_amount", _("Enter an amount above zero."))
+        elif extra is not None and net is not None and data.get("merchant"):
+            from .services import merchant_owed
+            most = merchant_owed(data["merchant"], timezone.localdate()) + net
+            if extra > most:
+                from apps.core.templatetags.ui import money
+                self.add_error("then_amount", _("More than they owe you (%(most)s, with this). Record only what they paid.") % {"most": money(most)})
+        if data["then"] == "bill":
+            other = data.get("then_card")
+            if other is None:
+                self.add_error("then_card", _("Pick the card whose bill they paid."))
+            elif other == data.get("card"):
+                self.add_error("then_card", _("That's the card you just paid them with — pick the card whose bill they paid."))
+        elif data.get("then_wallet") is None:
+            self.add_error("then_wallet", _("Pick where the money went."))
+
+    def save_then(self, entry):
+        """Through a merchant: the payment or the money back they made with it, as its own record. None if later."""
+        data = self.cleaned_data
+        then = data.get("then")
+        if then == "bill":
+            return CardEntry.objects.create(card=data["then_card"], kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant=entry.merchant,
+                                            amount=data["then_amount"], date=entry.date)
+        if then == "back":
+            return MerchantReturn.objects.create(merchant=entry.merchant, wallet=data["then_wallet"], amount=data["then_amount"], date=entry.date)
+        return None
 
     def save(self, commit=True):
         obj = super().save(commit=False)

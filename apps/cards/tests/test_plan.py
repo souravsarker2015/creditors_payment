@@ -214,3 +214,144 @@ class PlanPageTests(Base):
         r = self.client.get(reverse("card_dashboard"))
         self.assertContains(r, reverse("card_plan"))
         self.assertContains(r, "Tell the plan how much of your own money you can put in each month")
+
+
+class MoreTests(Base):
+    def test_a_roll_says_from_which_day_it_lands_on_the_same_bill(self):
+        p = self.plan(30000)
+        roll = p.bills[0].parts[1]                       # EBL, done by 23 Mar: on EBL's bill of 20 Apr if done after 20 Mar
+        self.assertEqual((roll.start, roll.on), (date(2026, 3, 21), date(2026, 3, 23)))
+        back = p.bills[1].parts[1]                       # UCB, done by 8 May: on UCB's bill of 5 Jun if done after 5 May
+        self.assertEqual((back.start, back.on), (date(2026, 5, 6), date(2026, 5, 8)))
+
+    def test_the_annual_fee_to_come_is_on_its_bill_and_takes_room(self):
+        self.ebl.annual_fee, self.ebl.annual_fee_month = D("3450"), 4
+        self.ebl.save()
+        p = self.plan(30000)
+        self.assertEqual(p.fees, [(self.ebl, date(2026, 4, 20), D("3450"))])
+        ebl = next(b for b in p.bills if b.card == self.ebl and b.date == date(2026, 4, 20))
+        self.assertEqual((ebl.amount, ebl.annual), (D("70708") + D("3450"), D("3450")))
+        roll = p.bills[0].parts[1]
+        self.assertEqual(roll.free_after, D("300000") - 3 * D("3450") - D("70708"))   # 2026, 2027 and 2028 within the plan
+        later = [(b.date, b.amount) for b in p.bills if b.card == self.ebl and b.date.month == 4 and b.date.year > 2026]
+        self.assertEqual(later, [(date(2027, 4, 20), D("3450")), (date(2028, 4, 20), D("3450"))])
+
+    def test_an_annual_fee_already_recorded_isnt_counted_again(self):
+        self.ebl.annual_fee, self.ebl.annual_fee_month = D("3450"), 4
+        self.ebl.save()
+        CardEntry.objects.create(card=self.ebl, kind="charge", charge_type="annual", amount=D("3450"), date=date(2026, 3, 1))
+        p = self.plan(30000)
+        self.assertEqual(p.fees, [(self.ebl, date(2027, 4, 20), D("3450"))])
+        self.assertFalse(any(b.annual for b in p.bills if b.date == date(2026, 4, 20)))
+
+    def test_thinking_of_buying_something(self):
+        setup = pl.prepare(self.me, TODAY)
+        bills_before = [(b.card.pk, b.date, b.amount) for b in setup.bills]
+        rooms_before = dict(setup.rooms)
+        w = pl.what_if(setup, D("30000"), {}, self.ucb, D("50000"), sv.free_limit(self.ucb, TODAY, today=TODAY))
+        self.assertEqual([(b.card.pk, b.date, b.amount) for b in setup.bills], bills_before)    # the setup isn't changed
+        self.assertEqual(setup.rooms, rooms_before)
+        self.assertTrue(w.fits)
+        self.assertEqual((w.free, w.free_after), (D("100000"), D("50000")))
+        self.assertEqual((w.bill, w.due), (date(2026, 4, 5), date(2026, 4, 25)))                 # UCB's next bill
+        self.assertEqual(w.after.total, w.before.total + D("50000"))
+        self.assertGreater(w.extra_cost, 0)
+        self.assertEqual(w.before.cost, D("815.25"))
+        self.assertIn(w.tone, ("warn", "critical"))
+        too_much = pl.what_if(setup, D("30000"), {}, self.ucb, D("150000"), D("100000"))
+        self.assertFalse(too_much.fits)
+        self.assertEqual(too_much.tone, "critical")
+        easy = pl.what_if(setup, D("200000"), {}, self.ebl, D("1000"), D("300000"))
+        self.assertEqual((easy.tone, easy.extra_cost, easy.months_later), ("good", D("0"), 0))
+
+    def test_money_in_wallets_that_would_save_the_cut(self):
+        from ..views import _wallet_hint
+
+        setup = pl.prepare(self.me, TODAY)
+        plan = pl.simulate(setup, D("30000"))
+        h = _wallet_hint(setup, plan, D("30000"), {}, D("50000"), TODAY)
+        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("50000"), D("80000"), D("202.03"), D("613.22")))
+        h = _wallet_hint(setup, plan, D("30000"), {}, D("200000"), TODAY)          # the least that saves it all
+        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("70000"), D("100000"), D("0"), D("815.25")))
+        self.assertIsNone(_wallet_hint(setup, plan, D("30000"), {}, D("50"), TODAY))
+        self.assertIsNone(_wallet_hint(setup, pl.simulate(setup, D("100000")), D("100000"), {}, D("50000"), TODAY))
+
+
+class WhatIfPageTests(PlanPageTests):
+    def test_check_a_purchase_on_the_page(self):
+        r = self.client.get(self.url, {"try_card": self.ebl.pk, "try_amount": "20,000"})
+        self.assertContains(r, "Thinking of buying something?")
+        self.assertContains(r, "Free on the card after")
+        self.assertIsNotNone(r.context["whatif"])
+        self.assertEqual(r.context["whatif"].amount, D("20000"))
+        r = self.client.get(self.url, {"try_card": "999", "try_amount": "20000"})
+        self.assertIsNone(r.context["whatif"])
+        self.assertContains(r, "Pick the card you&#x27;d buy it with.")
+
+    def test_a_card_over_its_limit_is_called_out(self):
+        CardEntry.objects.create(card=self.ucb, kind="charge", charge_type="other", amount=D("100470"), date=date.today())
+        r = self.client.get(self.url)
+        self.assertContains(r, "UCB is ৳470 over its limit")
+
+
+class MerchantThenTests(TestCase):
+    """Through a merchant, with what they did with the money — in one go."""
+
+    def setUp(self):
+        from apps.wallets.models import Wallet
+
+        self.me = User.objects.create_user("me", "me@example.com", PW)
+        self.client.force_login(self.me)
+        self.today = date.today()
+        start = date(2026, 1, 1) if self.today > date(2026, 1, 1) else self.today
+        self.ucb = Card.objects.create(user=self.me, name="UCB", limit=D("200000"), statement_day=5, due_day=25, opening_date=start)
+        self.ebl = Card.objects.create(user=self.me, name="EBL", limit=D("300000"), statement_day=20, due_day=10, opening_date=start)
+        self.rahim = Merchant.objects.create(user=self.me, name="Rahim", fee_rate=D("1"))
+        self.cash = Wallet.objects.create(user=self.me, name="Cash", kind="cash", opening_date=start)
+        self.url = reverse("card_entry_add", args=[self.ucb.pk, "merchant"])
+
+    def post(self, **extra):
+        data = {"card": self.ucb.pk, "merchant": self.rahim.pk, "amount": "10000", "fee_rate": "1", "fee": "",
+                "date": self.today.isoformat(), "note": "", "then": "later"}
+        data.update(extra)
+        return self.client.post(self.url, data)
+
+    def test_they_paid_a_card_bill(self):
+        r = self.post(then="bill", then_card=self.ebl.pk)
+        self.assertRedirects(r, reverse("card_detail", args=[self.ebl.pk]), fetch_redirect_response=False)
+        pay = CardEntry.objects.get(card=self.ebl)
+        self.assertEqual((pay.kind, pay.route, pay.merchant, pay.amount, pay.date), ("pay", "merchant", self.rahim, D("9900"), self.today))
+        self.assertEqual(sv.merchant_owed(self.rahim, self.today), D("0"))
+        self.assertEqual(CardEntry.objects.get(card=self.ucb).fee, D("100"))
+
+    def test_they_gave_some_of_it_back(self):
+        from ..models import MerchantReturn
+
+        self.post(then="back", then_wallet=self.cash.pk, then_amount="5000")
+        back = MerchantReturn.objects.get()
+        self.assertEqual((back.merchant, back.wallet, back.amount), (self.rahim, self.cash, D("5000")))
+        self.assertEqual(sv.merchant_owed(self.rahim, self.today), D("4900"))
+
+    def test_later_saves_only_the_card_payment(self):
+        self.post()
+        self.assertEqual(CardEntry.objects.count(), 1)
+
+    def test_mistakes_are_caught_and_nothing_is_saved(self):
+        for extra, field in (({"then": "bill"}, "then_card"), ({"then": "bill", "then_card": self.ucb.pk}, "then_card"),
+                             ({"then": "back"}, "then_wallet"),
+                             ({"then": "bill", "then_card": self.ebl.pk, "then_amount": "9900.01"}, "then_amount"),
+                             ({"then": "back", "then_wallet": self.cash.pk, "then_amount": "0"}, "then_amount")):
+            r = self.post(**extra)
+            self.assertEqual(r.status_code, 200, extra)
+            self.assertIn(field, r.context["form"].errors, extra)
+        self.assertEqual(CardEntry.objects.count(), 0)
+
+    def test_a_link_fills_it_in_and_editing_has_no_then(self):
+        r = self.client.get(self.url, {"amount": "92394", "merchant": self.rahim.pk, "then": "bill", "then_card": self.ebl.pk,
+                                       "then_amount": "91470"})
+        f = r.context["form"]
+        self.assertEqual((f["then"].value(), str(f["then_card"].value()), f["then_amount"].value()), ("bill", str(self.ebl.pk), "91470"))
+        self.post()
+        e = CardEntry.objects.get()
+        r = self.client.get(reverse("card_entry_edit", args=[e.pk]))
+        self.assertNotIn("then", r.context["form"].fields)

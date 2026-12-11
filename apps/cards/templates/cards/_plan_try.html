@@ -1,0 +1,56 @@
+{% load i18n %}{% comment %}
+Pay plan: "Thinking of buying something?" — the card and amount, and how the plan changes. Needs: try_cards, try_card,
+try_amount, whatif (plan.WhatIf or None).
+{% endcomment %}<section class="card plan-try" id="try">
+  <div class="card-header"><div><h2 class="card-title">{% translate "Thinking of buying something?" %}</h2>
+    <p class="card-subtitle">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %}</p></div></div>
+  <div class="card-body">
+    <form method="get" action="{% url 'card_plan' %}#try" class="plan-try-form">
+      <div class="field">
+        <label class="label" for="try-card">{% translate "Card" %}</label>
+        <select id="try-card" name="try_card" class="form-input">
+          {% for c, free in try_cards %}<option value="{{ c.pk }}"{% if try_card == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}{% if free is not None %} · {% blocktranslate with a=free|money %}{{ a }} free{% endblocktranslate %}{% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="try-amount">{% translate "Price" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="try-amount" name="try_amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ try_amount }}" placeholder="{% translate 'e.g. 50000' %}"></div>
+      </div>
+      <button type="submit" class="btn btn-primary">{% translate "Check" %}</button>
+    </form>
+
+    {% if whatif %}{% with w=whatif %}
+    <div class="plan-try-result" data-tone="{{ w.tone }}" aria-live="polite">
+      <p class="plan-try-verdict">
+        {% if not w.fits %}{% blocktranslate with c=w.card.name %}It doesn't fit on {{ c }}{% endblocktranslate %}
+        {% elif w.short %}{% translate "Not now — a bill couldn't be paid in full" %}
+        {% elif w.months_later is None %}{% translate "Not now — you'd need merchants for more than 3 years" %}
+        {% elif w.tone == "warn" %}{% translate "You can — but it costs you" %}
+        {% else %}{% translate "Fine — your plan still works" %}{% endif %}
+      </p>
+      <dl class="plan-try-facts">
+        <div><dt>{% translate "Free on the card after" %}</dt>
+          <dd>{% if w.free is None %}{% translate "No limit set" %}{% elif w.fits %}{{ w.free_after|money }}{% else %}<span data-tone="critical">{% blocktranslate with a=w.free|money %}only {{ a }} is free{% endblocktranslate %}</span>{% endif %}</dd></div>
+        {% if w.fits %}
+        <div><dt>{% translate "Pay it back" %}</dt>
+          <dd>{% blocktranslate with d=w.due|date:"j M Y" %}by {{ d }}{% endblocktranslate %} <small>{% blocktranslate with b=w.bill|date:"j M" %}on the bill of {{ b }}{% endblocktranslate %}</small></dd></div>
+        <div><dt>{% translate "Need a merchant until" %}</dt>
+          <dd>{% if w.months_later is None %}{% translate "3+ years" %}{% elif not w.after.last_roll %}{% translate "Not needed" %}{% else %}{{ w.after.last_roll.start|date:"M Y" }}{% if w.months_later %} <small data-tone="warn">{% blocktranslate count n=w.months_later %}{{ n }} month longer{% plural %}{{ n }} months longer{% endblocktranslate %}</small>{% elif w.before.last_roll %} <small>{% translate "no change" %}</small>{% endif %}{% endif %}</dd></div>
+        <div><dt>{% translate "Extra merchants' cut" %}</dt>
+          <dd>{% if w.extra_cost >= 1 %}+{{ w.extra_cost|money }}{% else %}{% translate "None" %}{% endif %}</dd></div>
+        <div><dt>{% translate "Cards clear by" %}</dt>
+          <dd>{% if w.after.free_by %}{{ w.after.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</dd></div>
+        {% endif %}
+      </dl>
+      {% if w.fits and not w.short and w.months_later is not None %}
+      <p class="help">{% blocktranslate with c=w.card.name %}Bought it? Record it on {{ c }} and the plan takes it in.{% endblocktranslate %}
+        <a class="link" href="{% url 'card_entry_add' w.card.pk 'spend' %}?amount={{ w.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% translate "Record the purchase" %}</a></p>
+      {% elif w.fits %}
+      <p class="help">{% translate "Wait until more of your own money has gone to the cards, or put more in each month first." %}</p>
+      {% else %}
+      <p class="help">{% translate "Try another card, or a smaller amount." %}</p>
+      {% endif %}
+    </div>
+    {% endwith %}{% endif %}
+  </div>
+</section>
