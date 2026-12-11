@@ -70,8 +70,8 @@
       {% else %}
       <div class="card-body">
         <p class="stat-label">{% translate "Nothing to pay right now" %}</p>
-        <p class="cc-now-amount">{{ st.so_far|money }}</p>
-        <p class="help">{% blocktranslate with d=st.next_bill|date:"j M" due=st.next_due|date:"j M" %}New since the last bill. It goes on the bill of {{ d }}, to pay by {{ due }}.{% endblocktranslate %}</p>
+        <p class="cc-now-amount">{{ st.next_new|money }}</p>
+        <p class="help">{% blocktranslate with d=st.next_bill|date:"j M" due=st.next_due|date:"j M" %}On the next bill so far. It's made on {{ d }}, to pay by {{ due }}.{% endblocktranslate %}</p>
         {% if st.bill and st.bill.status == "paid" %}<p class="help mt-2" style="color: var(--status-good);">{% blocktranslate with d=st.bill.date|date:"j M" %}The bill of {{ d }} is paid in full — no interest.{% endblocktranslate %}</p>{% endif %}
       </div>
       {% endif %}
@@ -118,6 +118,18 @@
       </a></li>
       {% endfor %}
     </ul>
+    {% if no_one_way %}
+    <div class="card-footer">
+      <div class="callout" data-tone="info">
+        {% include "partials/icon.html" with name="flow" %}
+        <div class="min-w-0">
+          <p class="callout-title">{% blocktranslate with a=pay_amount|money %}No single one covers {{ a }}{% endblocktranslate %}</p>
+          <p class="callout-text">{% translate "That's fine — use more than one. The Pay plan splits it: your own money first, then what merchants owe you, then another card, and tells you what to do on which day." %}</p>
+          <a href="{% url 'card_plan' %}" class="btn btn-secondary btn-sm mt-3">{% translate "Open the Pay plan" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
   </section>
   {% endif %}
 
@@ -127,6 +139,16 @@
     <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Paid back" %}</dt><dd class="stat-value">{{ st.paid|money }}</dd><dd class="stat-hint">{% blocktranslate with a=st.spent|money %}Bought with it: {{ a }}{% endblocktranslate %}</dd></div>
     <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Fees & interest" %}</dt><dd class="stat-value">{{ st.costs.total|money }}</dd><dd class="stat-hint">{% translate "All time, every kind" %}</dd></div>
   </dl>
+
+  {% if waiver %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>
+      <p class="card-subtitle">{% translate "How close you are to the bank's target for this year." %}</p></div></div>
+    <div class="card-body">{% include "cards/_waiver.html" with w=waiver %}</div>
+  </section>
+  {% elif c.is_active and c.annual_fee %}
+  <p class="cc-waiver-ask">{% include "partials/icon.html" with name="target" %}<span>{% blocktranslate with f=c.annual_fee|money %}Does your bank skip the {{ f }} annual fee if you use the card enough? Put in its target and the app keeps count for you.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}#annual_fee-group" class="link">{% translate "Add the target" %}</a></span></p>
+  {% endif %}
 
   <section class="card">
         <div class="card-header"><h2 class="card-title">{% translate "Fees & interest on this card" %}</h2></div>
@@ -258,6 +280,7 @@
             <div class="kv"><dt class="kv-label">{% translate "Minimum payment" %}</dt><dd class="kv-value">{% blocktranslate with r=c.min_due_rate|floatformat:"-2" f=c.min_due_floor|money %}{{ r }}%, at least {{ f }}{% endblocktranslate %}</dd></div>
             {% if c.late_fee %}<div class="kv"><dt class="kv-label">{% translate "Late fee" %}</dt><dd class="kv-value">{{ c.late_fee|money }}</dd></div>{% endif %}
             {% if c.annual_fee %}<div class="kv"><dt class="kv-label">{% translate "Annual fee" %}</dt><dd class="kv-value">{{ c.annual_fee|money }}{% if c.annual_fee_month %} · {{ c.get_annual_fee_month_display }}{% endif %}</dd></div>{% endif %}
+            {% if c.waive_count or c.waive_spend %}<div class="kv"><dt class="kv-label">{% translate "No annual fee after" %}</dt><dd class="kv-value">{% if c.waive_count %}{% blocktranslate count n=c.waive_count %}{{ n }} purchase a year{% plural %}{{ n }} purchases a year{% endblocktranslate %}{% endif %}{% if c.waive_count and c.waive_spend %} + {% endif %}{% if c.waive_spend %}{% blocktranslate with a=c.waive_spend|money %}{{ a }} spent a year{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
           </dl>
           {% if c.note %}<p class="help mt-3">{{ c.note|linebreaksbr }}</p>{% endif %}
         </div>

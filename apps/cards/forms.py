@@ -32,8 +32,10 @@ class CardForm(forms.ModelForm):
         (_("What you owe today"), ("opening_balance", "opening_date"),
          _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
         (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
-        (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month", "cash_limit"),
-         _("For the minimum payment, the interest warning and the annual fee reminder. Left empty, the usual values are used."), True),
+        (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
+         _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
+        (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend"),
+         _("Many banks skip the annual fee if you use the card enough in the year before it. Put in the bank's target and the app counts it for you."), True),
         (_("Note"), ("note",), "", True),
     )
 
@@ -41,7 +43,7 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "opening_balance", "opening_date", "note"]
+                  "waive_count", "waive_spend", "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -60,6 +62,8 @@ class CardForm(forms.ModelForm):
             "late_fee": _num(**MONEY),
             "annual_fee": _num(**MONEY),
             "annual_fee_month": forms.Select(attrs={"class": "form-input"}),
+            "waive_count": _num(min=1, max=1000, inputmode="numeric", placeholder=_("e.g. 12")),
+            "waive_spend": _num(**MONEY),
             "opening_balance": _num(**MONEY),
             "opening_date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "note": forms.Textarea(attrs={"class": "form-input", "rows": 2}),
@@ -75,6 +79,9 @@ class CardForm(forms.ModelForm):
             "min_due_rate": _("% of the bill, usually 5%."),
             "min_due_floor": _("The smallest minimum payment, e.g. ৳500."),
             "late_fee": _("Charged if not even the minimum is paid in time."),
+            "annual_fee_month": _("The month it comes on the bill."),
+            "waive_count": _("Purchases and merchant (QR / POS) payments count."),
+            "waive_spend": _("Fill in one or both. With both, both must be reached."),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -96,7 +103,7 @@ class CardForm(forms.ModelForm):
             self.fields[name].required = False
         for name in ("transfer_fee_rate", "interest_rate", "min_due_rate"):
             self.fields[name].percent = True
-        for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "opening_balance"):
+        for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "opening_balance"):
             self.fields[name].taka = True
 
     def groups(self):
@@ -127,6 +134,9 @@ class CardForm(forms.ModelForm):
                 data[k] = v
         if data.get("cash_limit") and data.get("limit") and data["cash_limit"] > data["limit"]:
             self.add_error("cash_limit", _("This can't be more than the credit limit."))
+        if (data.get("waive_count") or data.get("waive_spend")) and not (data.get("annual_fee") and data.get("annual_fee_month")):
+            self.add_error("annual_fee" if not data.get("annual_fee") else "annual_fee_month",
+                           _("Put in the fee and its month too, so the app knows which year to count."))
         return data
 
 

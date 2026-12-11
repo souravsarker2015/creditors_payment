@@ -366,15 +366,18 @@ def prepare(user, today, states=None, merchant_rows=None):
 
 def _annual_fees(st, today, end):
     """{bill date: fee} — the card's annual fee on the bill of its month, each year still to come within the plan.
-    Not counted for a year it is already recorded in (a bank charge "Annual fee" within a few months of that bill)."""
+    Not counted for a year it is already recorded in (a bank charge "Annual fee" within a few months of that bill),
+    nor for the coming one once the bank's target for skipping it is reached (services.waiver)."""
     c = st.card
     if not (c.is_active and c.annual_fee and c.annual_fee_month):
         return {}
     done = [e.date for e in st.events if e.entry is not None and e.entry.kind == EntryKind.CHARGE and e.entry.charge_type == "annual"]
+    w = sv.waiver(c, today)
+    skipped = w.end if w and w.done else None        # the bank's target is reached: it won't charge that one
     out = {}
     for y in range(today.year, end.year + 1):
         s = sv.bill_on(c, y, c.annual_fee_month)
-        if s < st.next_bill or sv.due_for(c, s) > end:
+        if s < st.next_bill or sv.due_for(c, s) > end or s == skipped:
             continue
         if any(s - timedelta(days=120) <= d <= s + timedelta(days=60) for d in done):
             continue

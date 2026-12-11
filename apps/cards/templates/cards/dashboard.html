@@ -202,6 +202,16 @@
   </section>
   {% endif %}
 
+  {% if waivers %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>
+      <p class="card-subtitle">{% translate "Your bank skips a card's yearly fee if you use it enough before the fee is due. Here's how close you are." %}</p></div></div>
+    <div class="card-body cc-waivers">
+      {% for w in waivers %}{% include "cards/_waiver.html" with named=True %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2></div>
     <div class="cc-grid">
@@ -210,7 +220,7 @@
         {% include "cards/_card.html" with st=s %}
         <p class="cc-next">
           {% if s.to_pay %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} to pay by {{ d }}{% endblocktranslate %}
-          {% elif s.so_far > 0 %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.so_far|money p=s.next_due|date:"j M" %}Next bill {{ d }} · {{ a }} so far · pay by {{ p }}{% endblocktranslate %}
+          {% elif s.next_new > 0 %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.next_new|money p=s.next_due|date:"j M" %}Next bill {{ d }} · {{ a }} so far · pay by {{ p }}{% endblocktranslate %}
           {% else %}{% blocktranslate with d=s.next_bill|date:"j M" %}Next bill {{ d }} · nothing on it yet{% endblocktranslate %}{% endif %}
         </p>
       </div>
@@ -334,6 +344,16 @@
       </form>
       {% endif %}
     </div>
+    {% if active %}
+    <div class="card-footer cc-ics">
+      <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="calendar" %}</span>
+      <div class="min-w-0">
+        <p class="cc-ics-title">{% translate "Put the pay-by dates in your phone's calendar" %}</p>
+        <p class="help">{% translate "Every card's pay-by date for the next 12 months, with a reminder 3 days before and on the day. Open the file on your phone and the calendar adds them. Get it again after adding a card or changing its dates — nothing is doubled." %}</p>
+        <a href="{% url 'card_calendar' %}" class="btn btn-secondary btn-sm mt-3" download>{% include "partials/icon.html" with name="download" %}{% translate "Get the calendar file" %}</a>
+      </div>
+    </div>
+    {% endif %}
   </section>
 
   <a href="{% url 'card_guide' %}" class="cc-guide-link">

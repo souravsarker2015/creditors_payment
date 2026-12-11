@@ -3875,3 +3875,25 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
 .plan-try-facts dd small[data-tone="warn"] { color: var(--status-warn); }
 .plan-try-facts [data-tone="critical"] { color: var(--status-critical); }
 .plan-try, .plan-own { scroll-margin-top: 5rem; }   /* #try / #own: clear of the sticky top bar */
+.cc-sum p.cc-sum-good { flex-basis: 100%; display: flex; align-items: center; gap: 0.375rem; color: var(--status-good); font-weight: 600; }
+.cc-sum p.cc-sum-good svg { width: 1rem; height: 1rem; flex: none; }
+/* Cards: skipping the annual fee (cards/_waiver.html) */
+.cc-waivers { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .cc-waivers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cc-waiver { display: grid; gap: 0.5rem; }
+.cc-waivers .cc-waiver { padding: 0.875rem 1rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface-sunken); }
+.cc-waiver-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.cc-waiver-card { font-weight: 600; color: var(--text-primary); }
+.cc-waiver-card:hover { text-decoration: underline; }
+.cc-waiver-head .badge:only-child { margin-left: auto; }
+.cc-waiver-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.8125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cc-waiver-facts b { color: var(--text-primary); }
+.cc-waiver-text { font-size: 0.875rem; color: var(--text-primary); }
+.cc-waiver[data-tone="good"] .cc-waiver-text { color: var(--status-good); font-weight: 500; }
+.cc-waiver-from { font-size: 0.75rem; color: var(--text-muted); }
+.cc-waiver-ask { display: flex; gap: 0.625rem; align-items: flex-start; padding: 0.875rem 1rem; border: 1px dashed var(--border); border-radius: 0.875rem; font-size: 0.875rem; color: var(--text-secondary); }
+.cc-waiver-ask svg { width: 1.125rem; height: 1.125rem; flex: none; margin-top: 0.125rem; color: var(--accent); }
+.cc-fold { scroll-margin-top: 5rem; }
+.cc-ics { display: flex; gap: 0.75rem; align-items: flex-start; }
+.cc-ics-title { font-weight: 600; color: var(--text-primary); font-size: 0.9375rem; margin-bottom: 0.125rem; }
+.cc-waiver .meter { background: var(--border); }

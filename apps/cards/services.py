@@ -24,10 +24,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.db import models
 from django.db.models import F, Sum
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext as _
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import money
 
@@ -568,6 +570,119 @@ def use_today(states, today):
         due = due_for(c, b)
         out.append(UseToday(s, b, due, (due - today).days, s.available))
     out.sort(key=lambda u: (u.late, -u.days, -(u.free if u.free is not None else Decimal("1e12"))))
+    return out
+
+
+# ── Skipping the annual fee ──────────────────────────────────────────────────
+
+WAIVER_KINDS = (EntryKind.SPEND, EntryKind.MERCHANT)   # what banks count as card use: purchases, QR / POS payments
+
+
+@dataclass
+class Waiver:
+    """How far a card is towards the bank's target for skipping its next annual fee: the purchases and spending
+    from the day after last year's fee bill up to the bill the next fee goes on."""
+    card: Card
+    start: date             # the first day that counts
+    end: date               # the bill the fee goes on — the last day that counts
+    today: date
+    count: int = 0
+    spent: Decimal = ZERO
+
+    @property
+    def need_count(self):
+        return self.card.waive_count
+
+    @property
+    def need_spend(self):
+        return self.card.waive_spend
+
+    @property
+    def count_left(self):
+        return max(self.need_count - self.count, 0) if self.need_count else 0
+
+    @property
+    def spend_left(self):
+        return max(self.need_spend - self.spent, ZERO) if self.need_spend else ZERO
+
+    @property
+    def done(self):
+        return not self.count_left and not self.spend_left
+
+    @property
+    def count_pct(self):
+        return min(100, self.count * 100 // self.need_count) if self.need_count else None
+
+    @property
+    def spend_pct(self):
+        return min(100, int(self.spent * 100 / self.need_spend)) if self.need_spend else None
+
+    @property
+    def pct(self):
+        """The bar: the part that's furthest behind, so it fills only when everything is reached."""
+        return min(p for p in (self.count_pct, self.spend_pct) if p is not None)
+
+    @property
+    def days_left(self):
+        return (self.end - self.today).days
+
+    @property
+    def months_left(self):
+        return max(1, -(-self.days_left // 30))
+
+    @property
+    def per_month(self):
+        """About how many purchases a month still reach the target in time."""
+        return -(-self.count_left // self.months_left) if self.count_left else 0
+
+    @property
+    def spend_per_month(self):
+        return q(self.spend_left / self.months_left) if self.spend_left else ZERO
+
+    @property
+    def text(self):
+        """Where it stands, in a sentence (the card page and the annual-fee warning)."""
+        fee = money(self.card.annual_fee)
+        if self.done:
+            return _("You've reached the bank's target, so it should skip the %(fee)s fee. If it's charged anyway, call the bank "
+                     "and ask for it back.") % {"fee": fee}
+        left = []
+        if self.count_left:
+            left.append(ngettext("%(n)s more purchase", "%(n)s more purchases", self.count_left) % {"n": self.count_left})
+        if self.spend_left:
+            left.append(_("%(a)s more spending") % {"a": money(self.spend_left)})
+        out = _("%(left)s on it by %(date)s and the bank skips the %(fee)s fee.") % {
+            "left": _(" and ").join(left), "date": date_format(self.end, "j M"), "fee": fee}
+        if self.count_left and self.per_month < self.count_left:      # spread over the months left
+            out += " " + _("That's about %(n)s a month.") % {"n": self.per_month}
+        return out
+
+    @property
+    def tone(self):
+        if self.done:
+            return "good"
+        return "warn" if self.days_left <= 60 else "info"
+
+
+def waiver(card, today):
+    """None when the card has no target (or no annual fee and month to count towards)."""
+    if not (card.annual_fee and card.annual_fee_month and (card.waive_count or card.waive_spend)):
+        return None
+    end = bill_on(card, today.year, card.annual_fee_month)
+    if end < today:
+        end = bill_on(card, today.year + 1, card.annual_fee_month)
+    start = bill_on(card, end.year - 1, card.annual_fee_month) + timedelta(days=1)
+    w = Waiver(card, start, end, today)
+    agg = card.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(end, today)).aggregate(
+        n=models.Count("id"), s=Sum("amount"))
+    w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
+    return w
+
+
+def waivers(user, today):
+    """Every card in use with a target, the ones closest to their fee and still short first."""
+    out = [w for w in (waiver(c, today) for c in user_cards(user, include_stopped=False)) if w]
+    out.sort(key=lambda w: (w.done, w.end))
     return out
 
 
