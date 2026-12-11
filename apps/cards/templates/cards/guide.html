@@ -112,6 +112,8 @@
   <section class="card" id="mistakes">
     <div class="card-header"><div><h2 class="card-title">{% translate "Fixing mistakes, and staying safe" %}</h2></div></div>
     <ul class="cc-tips card-body">
+      <li>{% include "partials/icon.html" with name="mail" %}<span>{% translate "Email warnings: the first time you open the app each day, it checks your cards and emails you anything new — a bill due in a week, 3 days or tomorrow, a missed bill, a card over its limit, or merchant money a bill needs. Turn it off on the Credit cards page." %}</span></li>
+      <li>{% include "partials/icon.html" with name="cards" %}<span>{% translate "Which card to use? The Credit cards page shows the card that gives you the longest time to pay back today — the one whose bill day has just passed — and how much room each has." %}</span></li>
       <li>{% include "partials/icon.html" with name="edit" %}<span>{% translate "Tap any record to see its details. Use ⋯ (or the buttons on its page) to edit it, record it again, or delete it." %}</span></li>
       <li>{% include "partials/icon.html" with name="undo" %}<span>{% translate "Deleted something by mistake? Tap Undo on the message, or bring it back from Recently deleted within 30 days." %}</span></li>
       <li>{% include "partials/icon.html" with name="pause" %}<span>{% translate "Closed a card? “Stop using” it instead of deleting — its history and totals stay." %}</span></li>

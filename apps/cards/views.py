@@ -19,6 +19,7 @@ from apps.trash.undo import delete_with_undo
 from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
+from . import alerts as al
 from . import services as sv
 from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm
 from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
@@ -128,56 +129,48 @@ def dashboard_view(request):
         "has_chart": any(any(series[k]) for k in ("taken", "spent", "paid", "fees")),
         "mfs": sv.mfs_rows(request.user, today),
         "cost": sv.borrowing_cost(states, today),
-        "tips": _tips(states, today, owing),
+        "tips": _tips(states, today, merchants, request.user),
+        "ready": al.ready(request.user, today, states, merchants),
+        "use_today": sv.use_today(states, today)[:4],
+        "alerts_on": getattr(getattr(request.user, "profile", None), "card_alerts", True),
         "recent": recent,
         "steps": _steps(request.user),
         "record_count": CardEntry.objects.filter(card__user=request.user).count(),
     })
 
 
-def _tips(states, today, merchants=()):
-    """Plain advice from the numbers, most useful first (at most 4)."""
-    tips = []
-    for r in merchants:                     # money still with a merchant, needed for a bill soon
-        if r.needed_by and (r.needed_by - today).days <= sv.SOON_DAYS:
-            late = r.needed_by < today
-            tips.append(("critical" if late else "warn", (
-                _("%(merchant)s still owes you %(owed)s — the %(card)s bill it's for was due %(due)s. Ask for it now, or pay the bill another way.")
-                if late else
-                _("%(merchant)s still owes you %(owed)s — the %(card)s bill it's for is due %(due)s. Ask for it before then.")) % {
-                "merchant": r.merchant, "owed": money(r.owed), "card": r.needed_card, "due": r.needed_by.strftime("%d %b")}))
-    for s in states:
-        b = s.to_pay
-        c = s.card
-        if s.over:
-            tips.append(("critical", _("%(card)s is %(over)s over its limit (%(limit)s). Pay at least that much before using it again — the bank may charge an over-limit fee.") % {
-                "card": c, "over": money(s.over), "limit": money(c.limit)}))
-        if b and b.status == sv.MISSED:
-            tips.append(("critical", _("%(card)s: not even the minimum (%(min)s) was paid by %(due)s. Pay at least that now — a late fee and interest are likely.") % {
-                "card": c, "min": money(b.min_due), "due": b.due.strftime("%d %b")}))
-        elif b and b.status == sv.PARTIAL:
-            tips.append(("warn", _("%(card)s: %(left)s of the bill is still unpaid. Interest is charged until it's paid in full%(interest)s.") % {
-                "card": c, "left": money(b.left), "interest": (_(" — about %(x)s a month") % {"x": money(b.interest)}) if b.interest else ""}))
-        elif b and b.status == sv.OPEN and b.days <= sv.SOON_DAYS:
-            tips.append(("warn", _("%(card)s: pay %(left)s by %(due)s (in %(days)s days) to avoid any interest.") % {
-                "card": c, "left": money(b.left), "due": b.due.strftime("%d %b"), "days": b.days}))
-        if s.used_pct is not None and s.used_pct >= 70 and c.is_active:
-            tips.append(("warn", _("%(card)s is %(pct)s%% used. Keeping it under 30%% is better for your credit record.") % {"card": c, "pct": s.used_pct}))
-        if c.annual_fee and c.annual_fee_month and c.is_active:
-            months_to = (c.annual_fee_month - today.month) % 12
-            if months_to <= 1:
-                tips.append(("info", _("%(card)s: the annual fee (%(fee)s) is due around %(month)s. Ask the bank if it can be waived — many waive it after enough card use.") % {
-                    "card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()}))
-        if c.expiry and c.is_active:
-            try:
-                mm, yy = (int(x) for x in c.expiry.split("/"))
-                left = (2000 + yy - today.year) * 12 + mm - today.month
-                if 0 <= left <= 2:
-                    tips.append(("info", _("%(card)s runs out at the end of %(expiry)s. Check the bank has sent the new one.") % {"card": c, "expiry": c.expiry}))
-            except ValueError:
-                pass
-    order = {"critical": 0, "warn": 1, "info": 2}
-    return sorted(tips, key=lambda t: order[t[0]])[:4]
+def _tips(states, today, merchants=(), user=None):
+    """The warnings for the dashboard (alerts.py — the same ones the email sends), most urgent first."""
+    return [a for a in al.build(user, today, states, list(merchants)) if a.dashboard]
+
+
+@login_required
+@require_POST
+def card_alerts_view(request):
+    """Credit card warnings by email: on, off, or send one now to see it."""
+    from apps.accounts.models import UserProfile
+
+    from .email import send
+
+    action = request.POST.get("action")
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    if not request.user.email:
+        messages.error(request, _("Add your email first, under Account & security."))
+    elif action == "on":
+        profile.card_alerts = True
+        profile.save(update_fields=["card_alerts"])
+        messages.success(request, _("Card warnings are on. They go to %(email)s when something new needs you — never the same thing twice.") % {
+            "email": request.user.email})
+    elif action == "off":
+        profile.card_alerts = False
+        profile.save(update_fields=["card_alerts"])
+        messages.success(request, _("Card warnings by email are off. The warnings still show here."))
+    elif action == "send":
+        if send(request.user, request=request, force=True) == "sent":
+            messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})
+        else:
+            messages.error(request, _("The email couldn't be sent just now. Try again later."))
+    return redirect(reverse("card_dashboard") + "#email-warnings")
 
 
 # ── A card ───────────────────────────────────────────────────────────────────
@@ -206,20 +199,29 @@ def card_detail_view(request, pk):
     today = _today()
     st = sv.card_state(c, today)
     pay_amount = st.to_pay.left if st.to_pay else (st.billable if st.billable > 0 else ZERO)
-    rows = sv.ledger(st, today)[:300]
+    rows = sv.ledger(st, today)
     groups = {"cash": ("cash", "merchant", "pay_other"), "spend": ("spend",), "pay": ("pay", "refund"), "charge": ("charge", "emi_fee", "adjust", "open"),
               "emi": ("emi_move", "emi_inst", "emi_close")}
     for e in rows:
         e.group = next((g for g, kinds in groups.items() if e.kind in kinds), "charge")
     tab = request.GET.get("tab", "")
+    show = request.GET.get("show", "")
+    show = show if show in groups else "all"
+    # Records and bills: a page at a time, the next added as you scroll (static/js/infinite.js)
+    page = Paginator([e for e in rows if show == "all" or e.group == show], 40).get_page(request.GET.get("page"))
+    bills = Paginator(list(reversed(st.bills)), 12).get_page(request.GET.get("bpage"))
+    here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
     return render(request, "cards/detail.html", {
         "c": c, "st": st, "today": today,
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
-        "bills": list(reversed(st.bills))[:24],
-        "rows": rows,
+        "bills": bills.object_list, "bills_page": bills, "bills_window": _build_pagination_window(bills),
+        "bills_count": bills.paginator.count, "bills_q": "tab=bills",
+        "rows": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page),
+        "base_query_string": "tab=records" + (f"&show={show}" if show != "all" else ""),
+        "row_count": len(rows), "show": show,
         "row_groups": [(g, label, sum(1 for e in rows if e.group == g)) for g, label in (
             ("cash", _("Taken out")), ("spend", _("Bought")), ("pay", _("Paid")), ("charge", _("Charges")), ("emi", _("EMI")))],
-        "here": reverse("card_detail", args=[c.pk]) + "?tab=records",
+        "here": here,
         "routes": sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else [],
         "card_routes": sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else [],
         "merchant_routes": [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else [],
@@ -620,9 +622,10 @@ def mfs_detail_view(request, wallet):
         messages.success(request, _("Charges saved for %(name)s.") % {"name": w.name})
         return redirect(_next(request, reverse("card_mfs_detail", args=[w.pk])))
     month = today.replace(day=1)
+    entries = Paginator(sorted(row.entries, key=lambda x: (x.date, x.pk), reverse=True), 30).get_page(request.GET.get("page"))
     return render(request, "cards/mfs_detail.html", {
         "w": w, "row": row, "form": form, "today": today,
-        "entries": sorted(row.entries, key=lambda x: (x.date, x.pk), reverse=True)[:200],
+        "entries": entries.object_list, "page_obj": entries, "pagination_window": _build_pagination_window(entries), "base_query_string": "",
         "month_in": sum((x.amount for x in row.entries if x.kind == EntryKind.CASH and x.date >= month), ZERO),
         "month_out": sum((x.amount for x in row.entries if x.kind == EntryKind.PAY and x.date >= month), ZERO),
         "month_fees": sum((x.fee for x in row.entries if x.date >= month), ZERO),
@@ -704,8 +707,10 @@ def _merchant(request, pk):
 def merchants_view(request):
     today = _today()
     rows = sv.merchant_rows(request.user, today)
+    page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchants.html", {
-        "rows": rows, "today": today,
+        "rows": page.object_list, "today": today, "count": len(rows),
+        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "owed": sum((max(r.owed, ZERO) for r in rows), ZERO),
         "given": sum((r.given for r in rows), ZERO), "cut": sum((r.cut for r in rows), ZERO),
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
@@ -717,8 +722,10 @@ def merchant_detail_view(request, merchant):
     m = _merchant(request, merchant)
     today = _today()
     row = sv.merchant_rows(request.user, today, only=m)[0]
+    page = Paginator(row.moves, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
+        "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "here": reverse("card_merchant_detail", args=[m.pk]),

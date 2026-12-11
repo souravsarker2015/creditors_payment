@@ -139,6 +139,7 @@
     // What's watched: the pager below the list, or (in a scrolling box) the list's last row. After each
     // page the watch starts again, and when the end is still in view (a short page) the next one comes.
     function near() {
+      if (!nav.getClientRects().length) return false;   // in a tab that isn't shown: wait until it is
       var box = scroller(list);
       if (box) {
         var last = list.lastElementChild;

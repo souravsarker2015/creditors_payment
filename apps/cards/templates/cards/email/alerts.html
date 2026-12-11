@@ -1,0 +1,64 @@
+{% load i18n ui %}<!doctype html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:16px;background:#f5f3ee;font-family:Arial,Helvetica,sans-serif;color:#1f2a24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;">
+<tr><td style="padding:22px 22px 6px;">
+  <p style="margin:0;font-size:13px;color:#6b7280;">{{ today|date:"l, j F Y" }} · {% translate "Credit cards" %}</p>
+  <h1 style="margin:4px 0 0;font-size:21px;line-height:1.3;">{% blocktranslate with name=user.get_short_name|default:user.get_username %}Hello {{ name }},{% endblocktranslate %}</h1>
+  <p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#374151;">
+    {% if alerts %}{% blocktranslate count n=alerts|length %}Your cards need attention: {{ n }} thing to look at.{% plural %}Your cards need attention: {{ n }} things to look at.{% endblocktranslate %}
+    {% if new_count and new_count != alerts|length %}{% blocktranslate count n=new_count %}{{ n }} is new since the last email.{% plural %}{{ n }} are new since the last email.{% endblocktranslate %}{% endif %}
+    {% else %}{% translate "All is well — nothing late, nothing due this week, no card over its limit." %}{% endif %}
+  </p>
+</td></tr>
+
+{% for a in alerts %}
+<tr><td style="padding:12px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:{% if a.level == 'critical' %}#fdecea{% elif a.level == 'warn' %}#fef6e4{% else %}#eef4fb{% endif %};border-left:5px solid {% if a.level == 'critical' %}#dc2626{% elif a.level == 'warn' %}#d97706{% else %}#2563eb{% endif %};">
+  <tr><td style="padding:12px 14px;">
+    <p style="margin:0 0 4px;font-size:11px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:{% if a.level == 'critical' %}#b91c1c{% elif a.level == 'warn' %}#b45309{% else %}#1d4ed8{% endif %};">
+      {% if a.level == 'critical' %}{% translate "Do this now" %}{% elif a.level == 'warn' %}{% translate "Coming up" %}{% else %}{% translate "Good to know" %}{% endif %}{% if a.new %} · <span style="color:#0f5c4d;">{% translate "New" %}</span>{% endif %}</p>
+    <p style="margin:0;font-size:16px;font-weight:bold;line-height:1.35;color:#111827;">{{ a.title }}</p>
+    <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#374151;">{{ a.text }}</p>
+    {% if base and a.action %}<p style="margin:10px 0 0;"><a href="{{ base }}{{ a.action_url }}" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;">{{ a.action }}</a>
+      {% if a.url %}<a href="{{ base }}{{ a.url }}" style="margin-left:10px;font-size:13px;color:#0f5c4d;">{% translate "See details" %}</a>{% endif %}</p>
+    {% elif base and a.url %}<p style="margin:8px 0 0;"><a href="{{ base }}{{ a.url }}" style="font-size:13px;color:#0f5c4d;">{% translate "See details" %}</a></p>{% endif %}
+  </td></tr></table>
+</td></tr>
+{% endfor %}
+
+{% if ready.bills %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Can you pay this week's bills?" %}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border:1px solid #e5e7eb;border-radius:10px;">
+    <tr><td style="padding:8px 12px;color:#374151;">{% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}</td><td align="right" style="padding:8px 12px;font-weight:bold;">{{ ready.due|money }}</td></tr>
+    <tr><td style="padding:8px 12px;color:#374151;border-top:1px solid #f1f1f1;">{% translate "In your wallets now" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ ready.wallets|money }}</td></tr>
+    <tr><td style="padding:8px 12px;color:#374151;border-top:1px solid #f1f1f1;">{% translate "Merchants still owe you" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ ready.merchants|money }}</td></tr>
+    <tr><td style="padding:10px 12px;border-top:2px solid #e5e7eb;font-weight:bold;">{% if ready.short %}{% translate "Short by" %}{% else %}{% translate "Enough — left over after" %}{% endif %}</td>
+        <td align="right" style="padding:10px 12px;border-top:2px solid #e5e7eb;font-weight:bold;color:{% if ready.short %}#b91c1c{% else %}#15803d{% endif %};">{% if ready.short %}{{ ready.short|money }}{% else %}{{ ready.spare|money }}{% endif %}</td></tr>
+  </table>
+  <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">{% if ready.short %}{% translate "Not enough? Pay part with another card that has room, ask a merchant to pay a bill, or ask the bank about EMI." %}{% else %}{% translate "Left over: what stays in your wallets and with merchants after these bills are paid." %}{% endif %}</p>
+</td></tr>
+{% endif %}
+
+{% if states %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Your cards today" %}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    <tr style="color:#6b7280;"><td style="padding:8px 12px;">{% translate "Card" %}</td><td align="right" style="padding:8px 12px;">{% translate "You owe" %}</td><td align="right" style="padding:8px 12px;">{% translate "Free to use" %}</td></tr>
+    {% for s in states %}
+    <tr><td style="padding:8px 12px;border-top:1px solid #f1f1f1;"><strong>{{ s.card.name }}</strong>
+          {% if s.to_pay %}<br><span style="color:{% if s.to_pay.overdue %}#b91c1c{% else %}#6b7280{% endif %};">{% if s.to_pay.overdue %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}pay {{ a }} by {{ d }}{% endblocktranslate %}{% endif %}</span>{% endif %}</td>
+        <td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ s.owed|money }}</td>
+        <td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;{% if s.over %}color:#b91c1c;font-weight:bold;{% endif %}">{% if s.over %}{% blocktranslate with a=s.over|money %}{{ a }} over{% endblocktranslate %}{% elif s.available is None %}—{% else %}{{ s.available|money }}{% endif %}</td></tr>
+    {% endfor %}
+    <tr><td style="padding:8px 12px;border-top:2px solid #e5e7eb;font-weight:bold;">{% translate "All cards" %}</td><td align="right" style="padding:8px 12px;border-top:2px solid #e5e7eb;font-weight:bold;">{{ owed|money }}</td><td align="right" style="padding:8px 12px;border-top:2px solid #e5e7eb;font-weight:bold;">{% if has_limit %}{{ free|money }}{% else %}—{% endif %}</td></tr>
+  </table>
+</td></tr>
+{% endif %}
+
+<tr><td style="padding:20px 22px 22px;">
+  {% if base %}<a href="{{ base }}{{ page }}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-weight:bold;">{% translate "Open Credit cards" %}</a>{% endif %}
+  <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#9ca3af;">{% translate "You get this because credit card warnings are on. Each warning is emailed only once; a day with nothing new sends nothing. Turn them off on the Credit cards page, under “Email warnings”." %}</p>
+</td></tr>
+</table></body></html>

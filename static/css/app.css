@@ -261,10 +261,18 @@ h1, h2, h3 { font-family: var(--font-heading); }
     .page-actions > form > .btn { width: 100%; }
     /* Edit · Mark as inactive · 🗑 on a detail page: one row. The bin keeps its size; the two buttons share the rest
        (a long label wraps inside its button) — the bin used to drop alone onto a second line. */
-    .page-actions:not(:has(> .btn-primary, > form > .btn-primary)):has(> form > .icon-btn:only-of-type) { flex-wrap: nowrap; }
-    .page-actions:not(:has(> .btn-primary, > form > .btn-primary)):has(> form > .icon-btn:only-of-type) > * { min-width: 0; }
-    .page-actions:not(:has(> .btn-primary, > form > .btn-primary)):has(> form > .icon-btn:only-of-type) > form:has(> .icon-btn) { flex: none; }
-    .page-actions:not(:has(> .btn-primary, > form > .btn-primary)):has(> form > .icon-btn:only-of-type) .btn { white-space: normal; text-align: center; line-height: 1.2; }
+    .page-actions:not(:has(> .btn-primary, > form > .btn-primary, > .menu-wrap > .btn-primary)):has(> form > .icon-btn:only-of-type) { flex-wrap: nowrap; }
+    .page-actions:not(:has(> .btn-primary, > form > .btn-primary, > .menu-wrap > .btn-primary)):has(> form > .icon-btn:only-of-type) > * { min-width: 0; }
+    .page-actions:not(:has(> .btn-primary, > form > .btn-primary, > .menu-wrap > .btn-primary)):has(> form > .icon-btn:only-of-type) > form:has(> .icon-btn) { flex: none; }
+    .page-actions:not(:has(> .btn-primary, > form > .btn-primary, > .menu-wrap > .btn-primary)):has(> form > .icon-btn:only-of-type) .btn { white-space: normal; text-align: center; line-height: 1.2; }
+    /* A main action inside a dropdown (Send reminder ▾) gets the whole first row; Edit · Mark as inactive · 🗑
+       share the second row (they used to be squeezed into one line and drew on top of each other). */
+    .page-actions > .menu-wrap:has(> .btn-primary) { order: -1; flex-basis: 100%; }
+    .page-actions > .menu-wrap > .btn-primary { width: 100%; justify-content: center; }
+    .page-actions > .menu-wrap:has(> .btn-primary) > .menu { left: 0; right: 0; width: auto; }
+    .page-actions:has(> .menu-wrap > .btn-primary):has(> form > .icon-btn:only-of-type) > :not(.menu-wrap) { min-width: 0; }
+    .page-actions:has(> .menu-wrap > .btn-primary):has(> form > .icon-btn:only-of-type) > form:has(> .icon-btn) { flex: none; }
+    .page-actions:has(> .menu-wrap > .btn-primary):has(> form > .icon-btn:only-of-type) .btn:not(.btn-primary) { white-space: normal; text-align: center; line-height: 1.2; }
 }
 
 /* ==========================================================================
@@ -3743,3 +3751,24 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
   .cc-src .cc-long, .cc-src .seg-item svg { display: none; }
   .cc-src .cc-short { display: inline; }
 }
+
+/* Credit cards: warnings on the dashboard, "can you pay?", email warnings */
+.cc-alerts { display: flex; flex-direction: column; gap: 0.625rem; }
+.cc-alert-main { min-width: 0; flex: 1; }
+.cc-alert-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.cc-alerts-more { align-self: flex-start; }
+.cc-ready { margin: 0 1rem 1rem; padding: 0.875rem 1rem; border-radius: var(--radius); background: var(--surface-sunken); }
+@media (min-width: 640px) { .cc-ready { margin: 0 1.5rem 1.25rem; } }
+.cc-ready-head { font-weight: 600; font-size: 0.875rem; color: var(--text-primary); }
+.cc-ready-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.cc-ready-sum dt { font-size: 0.75rem; color: var(--text-muted); }
+.cc-ready-sum dd { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.cc-ready-total dd { color: var(--status-good); }
+.cc-ready.is-short .cc-ready-total dd { color: var(--status-critical); }
+.cc-ready .help { margin-top: 0.5rem; }
+.cc-mail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.cc-mail-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
+.cc-mail-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* A pager inside a card, under its list (a card's bills and records, a merchant's history) */
+.card > .pager { margin-top: 0; padding: 0.875rem 1rem 1rem; border-top: 1px solid var(--border-soft); }
+.card > .pager.is-done { display: none; }

@@ -36,11 +36,12 @@
         </div>
         <div class="ledger-end gap-2">
           <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed_abs|money }}</strong><span>{% if r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>
-          {% if r.owed > 0 %}<a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it" %}</a>{% endif %}
+          {% if r.owed > 0 %}<a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it back" %}</a>{% endif %}
         </div>
       </li>
       {% endfor %}
     </ul>
+    {% include "partials/pagination.html" %}
   </section>
   {% else %}
   <div class="empty">

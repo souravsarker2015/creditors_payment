@@ -541,6 +541,36 @@ def states(user, today):
     return [s for s in out if s.card.is_active or s.owed or s.to_pay]
 
 
+@dataclass
+class UseToday:
+    """A card you could use today: when what you spend on it now must be paid back, and the room it has."""
+    state: "CardState"
+    bill: date          # the bill it lands on
+    due: date           # pay it back by
+    days: int           # days from today to `due`
+    free: Decimal = None
+
+    @property
+    def late(self):
+        b = self.state.to_pay
+        return bool(b and b.overdue)
+
+
+def use_today(states, today):
+    """Your cards in use that have room, the one giving the longest time to pay back first — spend right after a
+    card's bill day and you have the most days before paying it. A card with a late bill goes last."""
+    out = []
+    for s in states:
+        c = s.card
+        if not c.is_active or (s.available is not None and s.available <= 0):
+            continue
+        b = bill_for(c, today)
+        due = due_for(c, b)
+        out.append(UseToday(s, b, due, (due - today).days, s.available))
+    out.sort(key=lambda u: (u.late, -u.days, -(u.free if u.free is not None else Decimal("1e12"))))
+    return out
+
+
 def total_owed(user, today):
     """What you owe on all your cards right now (for Home)."""
     return sum((max(s.owed, ZERO) for s in states(user, today)), ZERO)

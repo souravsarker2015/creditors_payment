@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{{ c.name }} | FinTrack{% endblock %}
 {% block content %}
-<div class="page stack" x-data="{ tab: '{{ tab }}', show: 'all',
+<div class="page stack" x-data="{ tab: '{{ tab }}',
      go(t) { this.tab = t; try { var u = new URL(location.href); u.searchParams.set('tab', t); history.replaceState(history.state, '', u); } catch (e) {} } }">
   <header class="page-header !mb-0">
     <div class="min-w-0">
@@ -35,8 +35,8 @@
 
   <nav class="seg cc-tabs" role="tablist" aria-label="{% translate 'This card' %}">
     <button type="button" role="tab" class="seg-item" :class="tab === 'overview' && 'is-active'" :aria-selected="tab === 'overview'" @click="go('overview')">{% translate "Overview" %}</button>
-    <button type="button" role="tab" class="seg-item" :class="tab === 'bills' && 'is-active'" :aria-selected="tab === 'bills'" @click="go('bills')">{% translate "Bills" %}{% if bills %} <span class="cc-tab-n">{{ bills|length }}</span>{% endif %}</button>
-    <button type="button" role="tab" class="seg-item" :class="tab === 'records' && 'is-active'" :aria-selected="tab === 'records'" @click="go('records')">{% translate "Records" %}{% if rows %} <span class="cc-tab-n">{{ rows|length }}</span>{% endif %}</button>
+    <button type="button" role="tab" class="seg-item" :class="tab === 'bills' && 'is-active'" :aria-selected="tab === 'bills'" @click="go('bills')">{% translate "Bills" %}{% if bills_count %} <span class="cc-tab-n">{{ bills_count }}</span>{% endif %}</button>
+    <button type="button" role="tab" class="seg-item" :class="tab === 'records' && 'is-active'" :aria-selected="tab === 'records'" @click="go('records')">{% translate "Records" %}{% if row_count %} <span class="cc-tab-n">{{ row_count }}</span>{% endif %}</button>
     <button type="button" role="tab" class="seg-item" :class="tab === 'emis' && 'is-active'" :aria-selected="tab === 'emis'" @click="go('emis')">{% translate "EMIs" %}{% if emis %} <span class="cc-tab-n">{{ emis|length }}</span>{% endif %}</button>
     <button type="button" role="tab" class="seg-item" :class="tab === 'details' && 'is-active'" :aria-selected="tab === 'details'" @click="go('details')">{% translate "Details" %}</button>
   </nav>
@@ -140,7 +140,7 @@
         {% if bills %}
         <div class="cc-bills">
           {% for b in bills %}
-          <details class="cc-bill"{% if forloop.first and b.to_pay %} open{% endif %}>
+          <details class="cc-bill"{% if forloop.first and b.to_pay and bills_page.number == 1 %} open{% endif %}>
             <summary class="ledger-row">
               <div class="ledger-main">
                 <p class="ledger-title">{{ b.date|date:"j M Y" }} {% include "cards/_status.html" %}</p>
@@ -166,6 +166,7 @@
           </details>
           {% endfor %}
         </div>
+        {% include "partials/pagination.html" with page_obj=bills_page pagination_window=bills_window base_query_string=bills_q param="bpage" %}
         {% else %}
         <div class="empty is-plain"><p class="empty-text">{% blocktranslate with d=st.next_bill|date:"j M" %}The first bill is made on {{ d }}.{% endblocktranslate %}</p></div>
         {% endif %}
@@ -176,14 +177,14 @@
       <div><h2 class="card-title">{% translate "Everything on this card" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit, record again or delete. The small number is what you owed after it." %}</p></div>
       <a href="{% url 'card_records' %}?card={{ c.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a>
     </div>
-    {% if rows %}
-    <div class="chip-row cc-filter">
-      <button type="button" class="chip" :class="show === 'all' && 'is-active'" @click="show = 'all'"><span>{% translate "All" %} <b>{{ rows|length }}</b></span></button>
-      {% for g, label, n in row_groups %}{% if n %}<button type="button" class="chip" :class="show === '{{ g }}' && 'is-active'" @click="show = '{{ g }}'"><span>{{ label }} <b>{{ n }}</b></span></button>{% endif %}{% endfor %}
-    </div>
+    {% if row_count %}
+    <nav class="chip-row cc-filter" aria-label="{% translate 'Show' %}">
+      <a href="?tab=records" class="chip{% if show == 'all' %} is-active{% endif %}"{% if show == 'all' %} aria-current="true"{% endif %}><span>{% translate "All" %} <b>{{ row_count }}</b></span></a>
+      {% for g, label, n in row_groups %}{% if n %}<a href="?tab=records&amp;show={{ g }}" class="chip{% if show == g %} is-active{% endif %}"{% if show == g %} aria-current="true"{% endif %}><span>{{ label }} <b>{{ n }}</b></span></a>{% endif %}{% endfor %}
+    </nav>
     <ul class="ledger">
       {% for e in rows %}
-      <li class="ledger-row cc-row" x-show="show === 'all' || show === '{{ e.group }}'">
+      <li class="ledger-row cc-row">
         {% include "cards/_entry_icon.html" with kind=e.kind %}
         <div class="ledger-main">
           <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a></p>
@@ -208,6 +209,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% include "partials/pagination.html" %}
     {% else %}
     <div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Use the buttons above to record money taken out, things bought, or a bill paid." %}</p></div>
     {% endif %}

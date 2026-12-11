@@ -38304,3 +38304,391 @@ msgstr ""
 
 msgid "All except EMIs"
 msgstr "EMI ছাড়া সব"
+
+msgid "tomorrow"
+msgstr "আগামীকাল"
+
+#, python-format
+msgid "%(card)s is %(over)s over its limit"
+msgstr "%(card)s তার লিমিটের চেয়ে %(over)s বেশি"
+
+#, python-format
+msgid ""
+"The limit is %(limit)s and you owe %(owed)s. Pay at least %(over)s before "
+"using this card again — the bank may charge an over-limit fee. If the app is"
+" wrong, use “Match the bank” on the card."
+msgstr ""
+"লিমিট %(limit)s, আর আপনার দেনা %(owed)s। কার্ডটি আবার ব্যবহারের আগে অন্তত "
+"%(over)s পরিশোধ করুন — ব্যাংক ওভার-লিমিট ফি নিতে পারে। অ্যাপের হিসাব ভুল হলে"
+" কার্ডের “ব্যাংকের সাথে মেলান” ব্যবহার করুন।"
+
+msgid "Paying its bill fixes this too."
+msgstr "এর বিল দিলে এটাও ঠিক হয়ে যাবে।"
+
+#, python-format
+msgid " (%(fee)s on this card)"
+msgstr " (এই কার্ডে %(fee)s)"
+
+#, python-format
+msgid "%(card)s bill is late — not even the minimum was paid"
+msgstr "%(card)s বিলের সময় পার হয়ে গেছে — ন্যূনতমটুকুও দেওয়া হয়নি"
+
+#, python-format
+msgid ""
+"It was due %(due)s. Pay at least the minimum, %(min)s, right away — a late "
+"fee%(fee)s and interest are likely. Pay all %(left)s to stop the interest."
+msgstr ""
+"শেষ দিন ছিল %(due)s। এখনই অন্তত ন্যূনতম %(min)s দিন — লেট ফি%(fee)s আর সুদ "
+"লাগতে পারে। সুদ বন্ধ করতে পুরো %(left)s দিন।"
+
+#, python-format
+msgid "%(card)s: %(left)s of the bill is still unpaid"
+msgstr "%(card)s: বিলের %(left)s এখনও বাকি"
+
+#, python-format
+msgid ""
+"The minimum was paid, so there's no late fee. But interest is charged until "
+"the bill is paid in full%(interest)s."
+msgstr ""
+"ন্যূনতমটা দেওয়া হয়েছে, তাই লেট ফি নেই। তবে পুরো বিল না দেওয়া পর্যন্ত সুদ "
+"লাগবে%(interest)s।"
+
+#, python-format
+msgid "%(card)s bill is due today"
+msgstr "%(card)s বিলের শেষ দিন আজ"
+
+#, python-format
+msgid "%(card)s bill is due tomorrow"
+msgstr "%(card)s বিলের শেষ দিন আগামীকাল"
+
+#, python-format
+msgid "%(card)s bill is due %(when)s"
+msgstr "%(card)s বিলের শেষ দিন %(when)s"
+
+#, python-format
+msgid ""
+"Pay %(left)s by %(due)s and there's no interest. The least you must pay is "
+"%(min)s: that avoids the late fee, but interest is charged on the rest."
+msgstr ""
+"%(due)s এর মধ্যে %(left)s দিলে কোনো সুদ নেই। কমপক্ষে দিতে হবে %(min)s: এতে "
+"লেট ফি লাগবে না, তবে বাকিটার ওপর সুদ লাগবে।"
+
+#, python-format
+msgid "Pay %(left)s by %(due)s and there's no interest."
+msgstr "%(due)s এর মধ্যে %(left)s দিলে কোনো সুদ নেই।"
+
+#, python-format
+msgid "New %(card)s bill: %(bill)s"
+msgstr "%(card)s এর নতুন বিল: %(bill)s"
+
+#, python-format
+msgid ""
+"Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the "
+"minimum is %(min)s)."
+msgstr ""
+"বিল হয়েছে %(made)s। %(due)s এর মধ্যে %(left)s দিলে কোনো সুদ নেই (ন্যূনতম "
+"%(min)s)।"
+
+#, python-format
+msgid "%(card)s is %(pct)s%% used"
+msgstr "%(card)s এর %(pct)s%% ব্যবহার হয়েছে"
+
+#, python-format
+msgid ""
+"%(free)s left to use. Keeping a card under 30%% used is better for your "
+"credit record."
+msgstr ""
+"ব্যবহার করার মতো বাকি %(free)s। কার্ড ৩০%% এর নিচে ব্যবহার করলে আপনার "
+"ক্রেডিট রেকর্ড ভালো থাকে।"
+
+#, python-format
+msgid "%(card)s: annual fee of %(fee)s around %(month)s"
+msgstr "%(card)s: %(month)s এর দিকে %(fee)s বার্ষিক ফি"
+
+msgid ""
+"Call the bank and ask if it can be waived — many banks waive it after enough"
+" card use."
+msgstr ""
+"ব্যাংকে ফোন করে জিজ্ঞেস করুন মওকুফ করা যায় কি না — যথেষ্ট ব্যবহার হলে অনেক "
+"ব্যাংক এটা মওকুফ করে।"
+
+#, python-format
+msgid "%(card)s runs out at the end of %(expiry)s"
+msgstr "%(card)s এর মেয়াদ %(expiry)s এর শেষে শেষ হবে"
+
+msgid ""
+"Check the bank has sent the new card. Then change the date under Edit card."
+msgstr ""
+"ব্যাংক নতুন কার্ড পাঠিয়েছে কি না দেখুন। তারপর “কার্ড এডিট” থেকে তারিখ বদলে "
+"নিন।"
+
+#, python-format
+msgid "%(merchant)s still owes you %(owed)s"
+msgstr "%(merchant)s এর কাছে এখনও %(owed)s পাওনা"
+
+#, python-format
+msgid ""
+"The %(card)s bill this money was for was due %(due)s. Ask for it now — or "
+"pay the bill another way."
+msgstr ""
+"এই টাকা যে %(card)s বিলের জন্য, তার শেষ দিন ছিল %(due)s। এখনই চেয়ে নিন — "
+"অথবা অন্যভাবে বিলটি দিন।"
+
+msgid "Got it back"
+msgstr "ফেরত পেয়েছি"
+
+#, python-format
+msgid "%(merchant)s owes you %(owed)s — needed %(when)s"
+msgstr "%(merchant)s এর কাছে %(owed)s পাওনা — দরকার %(when)s"
+
+#, python-format
+msgid ""
+"It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay "
+"that bill for you, before then."
+msgstr ""
+"এটা %(due)s এ শেষ দিনের %(card)s বিলের জন্য। তার আগেই ফেরত দিতে বলুন, অথবা "
+"বিলটি আপনার হয়ে দিয়ে দিতে বলুন।"
+
+#, python-format
+msgid ""
+"%(card)s has %(free)s free — it could pay part of a bill (with its fee)."
+msgstr ""
+"%(card)s এ %(free)s খালি আছে — এটা দিয়ে বিলের কিছু অংশ দেওয়া যায় (এর ফি "
+"সহ)।"
+
+#, python-format
+msgid "Not enough money ready for this week's bills — short by %(short)s"
+msgstr "এই সপ্তাহের বিলের জন্য যথেষ্ট টাকা নেই — ঘাটতি %(short)s"
+
+#, python-format
+msgid ""
+"Bills due by %(by)s: %(due)s. In your wallets: %(wallets)s · merchants owe "
+"you: %(merchants)s."
+msgstr ""
+"%(by)s এর মধ্যে দিতে হবে: %(due)s। আপনার ওয়ালেটে: %(wallets)s · মার্চেন্টের"
+" কাছে পাওনা: %(merchants)s।"
+
+#, python-format
+msgid "Credit cards — %(date)s: %(head)s"
+msgstr "ক্রেডিট কার্ড — %(date)s: %(head)s"
+
+#, python-format
+msgid "Credit cards — %(date)s: all is well"
+msgstr "ক্রেডিট কার্ড — %(date)s: সব ঠিক আছে"
+
+#, python-format
+msgid ""
+"Card warnings are on. They go to %(email)s when something new needs you — "
+"never the same thing twice."
+msgstr ""
+"কার্ডের সতর্কবার্তা চালু। নতুন কিছু হলে %(email)s-এ যাবে — একই কথা দুবার "
+"নয়।"
+
+msgid "Card warnings by email are off. The warnings still show here."
+msgstr "ইমেইলে কার্ডের সতর্কবার্তা বন্ধ। সতর্কবার্তাগুলো এখানে দেখা যাবে।"
+
+msgid ""
+"All is well — nothing late, nothing due this week, no card over its limit."
+msgstr ""
+"সব ঠিক আছে — কিছু বাকি পড়েনি, এই সপ্তাহে কিছু দিতে হবে না, কোনো কার্ড লিমিট"
+" পার হয়নি।"
+
+msgid "Do this now"
+msgstr "এখনই করুন"
+
+msgid "See details"
+msgstr "বিস্তারিত দেখুন"
+
+msgid "Can you pay this week's bills?"
+msgstr "এই সপ্তাহের বিল দিতে পারবেন?"
+
+#, python-format
+msgid "Bills to pay by %(d)s"
+msgstr "%(d)s এর মধ্যে দিতে হবে"
+
+msgid "In your wallets now"
+msgstr "এখন আপনার ওয়ালেটে"
+
+msgid "Merchants still owe you"
+msgstr "মার্চেন্টের কাছে এখনও পাওনা"
+
+msgid "Enough — left over after"
+msgstr "যথেষ্ট — দেওয়ার পর থাকবে"
+
+msgid ""
+"Not enough? Pay part with another card that has room, ask a merchant to pay "
+"a bill, or ask the bank about EMI."
+msgstr ""
+"যথেষ্ট নয়? জায়গা আছে এমন অন্য কার্ড দিয়ে কিছু অংশ দিন, মার্চেন্টকে বিল "
+"দিতে বলুন, অথবা ব্যাংকের কাছে EMI-র কথা জিজ্ঞেস করুন।"
+
+msgid ""
+"Left over: what stays in your wallets and with merchants after these bills "
+"are paid."
+msgstr ""
+"থাকবে: এই বিলগুলো দেওয়ার পর আপনার ওয়ালেটে আর মার্চেন্টের কাছে যা থাকে।"
+
+msgid "Your cards today"
+msgstr "আজ আপনার কার্ডগুলো"
+
+msgid "Free to use"
+msgstr "ব্যবহার করা যাবে"
+
+#, python-format
+msgid "%(a)s was due %(d)s"
+msgstr "%(a)s দেওয়ার শেষ দিন ছিল %(d)s"
+
+#, python-format
+msgid "pay %(a)s by %(d)s"
+msgstr "%(d)s এর মধ্যে %(a)s দিন"
+
+#, python-format
+msgid "%(a)s over"
+msgstr "%(a)s বেশি"
+
+msgid "Open Credit cards"
+msgstr "ক্রেডিট কার্ড খুলুন"
+
+msgid ""
+"You get this because credit card warnings are on. Each warning is emailed "
+"only once; a day with nothing new sends nothing. Turn them off on the Credit"
+" cards page, under “Email warnings”."
+msgstr ""
+"ক্রেডিট কার্ডের সতর্কবার্তা চালু আছে বলে এটা পাচ্ছেন। প্রতিটি সতর্কবার্তা "
+"একবারই ইমেইল হয়; নতুন কিছু না থাকলে কিছুই আসে না। বন্ধ করতে ক্রেডিট কার্ড "
+"পাতার “ইমেইলে সতর্কবার্তা” অংশে যান।"
+
+msgid "Needs your attention"
+msgstr "আপনার মনোযোগ দরকার"
+
+#, python-format
+msgid "Can you pay the bills due by %(d)s?"
+msgstr "%(d)s এর মধ্যের বিলগুলো দিতে পারবেন?"
+
+msgid "Left over after"
+msgstr "দেওয়ার পর থাকবে"
+
+#, python-format
+msgid ""
+"%(c)s has %(a)s free — use “Cheapest ways to pay” on a card to pay part of "
+"its bill from another card."
+msgstr ""
+"%(c)s এ %(a)s খালি আছে — কার্ডের “সবচেয়ে সস্তা উপায়” থেকে অন্য কার্ড দিয়ে"
+" বিলের কিছু অংশ দিন।"
+
+msgid "Ask a merchant to pay a bill, or ask the bank about EMI."
+msgstr "মার্চেন্টকে বিল দিতে বলুন, অথবা ব্যাংকের কাছে EMI-র কথা জিজ্ঞেস করুন।"
+
+msgid "Which card to use today?"
+msgstr "আজ কোন কার্ড ব্যবহার করবেন?"
+
+msgid ""
+"Spend on the top card today and you get the longest time to pay it back. Pay"
+" that bill in full by its date and there's no interest."
+msgstr ""
+"আজ ওপরের কার্ডে খরচ করলে শোধ করার সবচেয়ে বেশি সময় পাবেন। শেষ তারিখের মধ্যে"
+" পুরো বিল দিলে কোনো সুদ নেই।"
+
+msgid "Best today"
+msgstr "আজ সবচেয়ে ভালো"
+
+msgid "Its bill is late — pay that first"
+msgstr "এর বিল বাকি পড়েছে — আগে সেটা দিন"
+
+#, python-format
+msgid "goes on the bill of %(b)s · pay by %(d)s"
+msgstr "%(b)s এর বিলে যাবে · দিতে হবে %(d)s এর মধ্যে"
+
+#, python-format
+msgid "%(a)s free"
+msgstr "%(a)s খালি"
+
+msgid "to pay back"
+msgstr "শোধের সময়"
+
+msgid "Email warnings"
+msgstr "ইমেইলে সতর্কবার্তা"
+
+msgid ""
+"Each day, when you first open the app, it checks your cards and emails you "
+"anything new: a bill due in a week, 3 days or tomorrow, a bill missed, a "
+"card over its limit, or merchant money a bill needs. Never the same thing "
+"twice."
+msgstr ""
+"প্রতিদিন প্রথমবার অ্যাপ খুললে এটা আপনার কার্ডগুলো দেখে নেয় আর নতুন কিছু "
+"থাকলে ইমেইল করে: এক সপ্তাহ, ৩ দিন বা আগামীকাল শেষ দিনের বিল, বাকি পড়া বিল, "
+"লিমিট পার হওয়া কার্ড, বা বিলের জন্য দরকারি মার্চেন্টের টাকা। একই কথা দুবার "
+"নয়।"
+
+msgid "Add your email under Account & security to get them."
+msgstr "এগুলো পেতে অ্যাকাউন্ট ও নিরাপত্তায় আপনার ইমেইল যোগ করুন।"
+
+#, python-format
+msgid "Sent to %(e)s"
+msgstr "%(e)s-এ যায়"
+
+msgid "You'll only see the warnings here."
+msgstr "সতর্কবার্তাগুলো শুধু এখানেই দেখবেন।"
+
+msgid "Credit card warnings by email"
+msgstr "ইমেইলে ক্রেডিট কার্ডের সতর্কবার্তা"
+
+#, python-format
+msgid "in %(n)s day (%(d)s)"
+msgid_plural "in %(n)s days (%(d)s)"
+msgstr[0] "%(n)s দিন পর (%(d)s)"
+msgstr[1] "%(n)s দিন পর (%(d)s)"
+
+#, python-format
+msgid " (+%(n)s more)"
+msgid_plural " (+%(n)s more)"
+msgstr[0] " (আরও %(n)sটি)"
+msgstr[1] " (আরও %(n)sটি)"
+
+#, python-format
+msgid "Your cards need attention: %(n)s thing to look at."
+msgid_plural "Your cards need attention: %(n)s things to look at."
+msgstr[0] "আপনার কার্ডে মনোযোগ দরকার: দেখার মতো %(n)sটি বিষয়।"
+msgstr[1] "আপনার কার্ডে মনোযোগ দরকার: দেখার মতো %(n)sটি বিষয়।"
+
+#, python-format
+msgid "%(n)s is new since the last email."
+msgid_plural "%(n)s are new since the last email."
+msgstr[0] "আগের ইমেইলের পর %(n)sটি নতুন।"
+msgstr[1] "আগের ইমেইলের পর %(n)sটি নতুন।"
+
+#, python-format
+msgid "Show %(n)s more warning"
+msgid_plural "Show %(n)s more warnings"
+msgstr[0] "আরও %(n)sটি সতর্কবার্তা দেখুন"
+msgstr[1] "আরও %(n)sটি সতর্কবার্তা দেখুন"
+
+#, python-format
+msgid "%(n)s day"
+msgid_plural "%(n)s days"
+msgstr[0] "%(n)s দিন"
+msgstr[1] "%(n)s দিন"
+
+msgctxt "switch"
+msgid "Off"
+msgstr "বন্ধ"
+
+msgid ""
+"Email warnings: the first time you open the app each day, it checks your "
+"cards and emails you anything new — a bill due in a week, 3 days or "
+"tomorrow, a missed bill, a card over its limit, or merchant money a bill "
+"needs. Turn it off on the Credit cards page."
+msgstr ""
+"ইমেইলে সতর্কবার্তা: প্রতিদিন প্রথমবার অ্যাপ খুললে এটা আপনার কার্ডগুলো দেখে "
+"নতুন কিছু থাকলে ইমেইল করে — এক সপ্তাহ, ৩ দিন বা আগামীকাল শেষ দিনের বিল, বাকি"
+" পড়া বিল, লিমিট পার হওয়া কার্ড, বা বিলের জন্য দরকারি মার্চেন্টের টাকা। "
+"ক্রেডিট কার্ড পাতা থেকে বন্ধ করা যায়।"
+
+msgid ""
+"Which card to use? The Credit cards page shows the card that gives you the "
+"longest time to pay back today — the one whose bill day has just passed — "
+"and how much room each has."
+msgstr ""
+"কোন কার্ড ব্যবহার করবেন? ক্রেডিট কার্ড পাতায় দেখায় আজ কোন কার্ডে শোধ করার "
+"সবচেয়ে বেশি সময় পাবেন — যার বিলের দিন সবে পার হয়েছে — আর প্রতিটিতে কত "
+"খালি আছে।"

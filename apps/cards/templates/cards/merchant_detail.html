@@ -57,7 +57,7 @@
     <div class="card-header"><div><h2 class="card-title">{% translate "History" %}</h2><p class="card-subtitle">{% translate "Newest first, with what they owed you after each." %}</p></div></div>
     {% if row.moves %}
     <ul class="ledger">
-      {% for mv in row.moves %}
+      {% for mv in moves %}
       <li class="ledger-row cc-row">
         {% if mv.kind == "card" %}{% include "cards/_entry_icon.html" with kind="merchant" %}{% elif mv.kind == "bill" %}{% include "cards/_entry_icon.html" with kind="pay" %}{% else %}<span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="arrow-down" %}</span>{% endif %}
         <div class="ledger-main">
@@ -87,6 +87,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% include "partials/pagination.html" %}
     {% else %}
     <div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Pay them by card first — then record what they give back." %}</p></div>
     {% endif %}
