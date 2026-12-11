@@ -66,6 +66,7 @@
     <ul class="ledger">
       {% for x in entries %}{% include "cards/_entry_row.html" with show_card=True next=request.get_full_path up=forloop.last %}{% endfor %}
     </ul>
+    {% include "partials/pagination.html" %}
     {% else %}
     <div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Pick this wallet when you take money from a card or pay a card bill." %}</p></div>
     {% endif %}

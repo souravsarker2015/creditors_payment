@@ -1,0 +1,22 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with name=user.get_short_name|default:user.get_username %}Hello {{ name }},{% endblocktranslate %}
+
+{% if alerts %}{% blocktranslate count n=alerts|length %}Your cards need attention: {{ n }} thing to look at.{% plural %}Your cards need attention: {{ n }} things to look at.{% endblocktranslate %}{% else %}{% translate "All is well — nothing late, nothing due this week, no card over its limit." %}{% endif %}
+{% for a in alerts %}
+{% if a.level == 'critical' %}{% translate "Do this now" %}{% elif a.level == 'warn' %}{% translate "Coming up" %}{% else %}{% translate "Good to know" %}{% endif %}{% if a.new %} · {% translate "New" %}{% endif %}
+* {{ a.title }}
+  {{ a.text }}{% if base and a.action %}
+  {{ a.action }}: {{ base }}{{ a.action_url }}{% endif %}
+{% endfor %}{% if ready.bills %}
+{% translate "Can you pay this week's bills?" %}
+  {% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}: {{ ready.due|money }}
+  {% translate "In your wallets now" %}: {{ ready.wallets|money }}
+  {% translate "Merchants still owe you" %}: {{ ready.merchants|money }}
+  {% if ready.short %}{% translate "Short by" %}: {{ ready.short|money }}{% else %}{% translate "Enough — left over after" %}: {{ ready.spare|money }}{% endif %}
+{% endif %}{% if states %}
+{% translate "Your cards today" %}
+{% for s in states %}  {{ s.card.name }}: {% translate "You owe" %} {{ s.owed|money }}{% if s.over %} · {% blocktranslate with a=s.over|money %}{{ a }} over{% endblocktranslate %}{% elif s.available is not None %} · {% translate "Free to use" %} {{ s.available|money }}{% endif %}{% if s.to_pay %} · {% if s.to_pay.overdue %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}pay {{ a }} by {{ d }}{% endblocktranslate %}{% endif %}{% endif %}
+{% endfor %}{% endif %}
+{% if base %}{% translate "Open Credit cards" %}: {{ base }}{{ page }}
+{% endif %}
+{% translate "You get this because credit card warnings are on. Each warning is emailed only once; a day with nothing new sends nothing. Turn them off on the Credit cards page, under “Email warnings”." %}
+{% endautoescape %}

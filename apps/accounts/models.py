@@ -74,6 +74,10 @@ class UserProfile(models.Model):
     # Morning email of money that's late or due soon (apps/overview/reminders.py).
     money_reminders = models.BooleanField(_("Morning money reminders"), default=False)
     reminders_sent_on = models.DateField(null=True, blank=True, editable=False)
+    # Credit card warnings by email (apps/cards/alerts.py): on the first page opened each day, only when something new.
+    card_alerts = models.BooleanField(_("Credit card warnings by email"), default=True)
+    card_alerts_checked_on = models.DateField(null=True, blank=True, editable=False)
+    card_alerts_sent = models.JSONField(default=dict, blank=True, editable=False)   # {warning key: day emailed}
     # What a long press on the installed app's icon offers, in order (apps/core/launcher.py); empty = the usual ones.
     app_shortcuts = models.JSONField(_("App icon shortcuts"), default=list, blank=True)
 

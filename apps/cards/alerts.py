@@ -1,0 +1,230 @@
+"""Credit card warnings: what needs doing, in plain words, worked out from the
+same numbers the card pages show. The cards dashboard shows them, and they are
+emailed (email.py) the first time the app is opened each day — but only the
+ones not emailed before, so the same thing never comes twice.
+
+Each warning has a key. A bill gets a new key at each step as its date comes
+near (a new bill · a week · 3 days · tomorrow · today · missed), so each step
+is said once, and nothing else is repeated.
+"""
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from django.urls import reverse
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
+
+from apps.core.templatetags.ui import money
+
+from . import services as sv
+
+ZERO = Decimal(0)
+SOON = sv.SOON_DAYS
+LEVELS = {"critical": 0, "warn": 1, "info": 2}
+
+
+@dataclass
+class Alert:
+    key: str               # one email per key
+    level: str             # critical · warn · info
+    title: str             # the headline: what's wrong
+    text: str              # what it means, and what to do
+    url: str
+    action: str = ""       # the button: "Pay ৳2,00,000"
+    action_url: str = ""
+    when: date = None      # for ordering: soonest first
+    email: bool = True     # worth an email (some are only for the dashboard)
+    dashboard: bool = True
+    new: bool = False      # not emailed before (set by email.py)
+
+
+@dataclass
+class Ready:
+    """Bills due within a week against the money you have for them."""
+    due: Decimal = ZERO          # left to pay on bills due within SOON days (late ones too)
+    by: date = None              # the latest of those due dates
+    bills: list = field(default_factory=list)   # CardStates with such a bill
+    wallets: Decimal = ZERO      # in your wallets now (those in use, above zero)
+    merchants: Decimal = ZERO    # merchants owe you
+    room: list = field(default_factory=list)    # (card, free) other cards with room, most first
+
+    @property
+    def have(self):
+        return self.wallets + self.merchants
+
+    @property
+    def short(self):
+        return max(self.due - self.have, ZERO)
+
+    @property
+    def spare(self):
+        return max(self.have - self.due, ZERO)
+
+
+def _d(d, fmt="j M"):
+    return date_format(d, fmt)
+
+
+def _step(days):
+    """Which step of a coming date this is: each one is emailed once."""
+    if days < 0:
+        return "late"
+    if days == 0:
+        return "today"
+    if days == 1:
+        return "1"
+    if days <= 3:
+        return "3"
+    if days <= SOON:
+        return "7"
+    return "new"
+
+
+def _in_days(days, d):
+    if days == 0:
+        return _("today")
+    if days == 1:
+        return _("tomorrow")
+    return ngettext("in %(n)s day (%(d)s)", "in %(n)s days (%(d)s)", days) % {"n": days, "d": _d(d, "D, j M")}
+
+
+def ready(user, today, states, merchants):
+    from apps.wallets.models import Wallet
+    from apps.wallets.services import balances
+
+    r = Ready()
+    for s in states:
+        b = s.to_pay
+        if b and b.days <= SOON:
+            r.due += b.left
+            r.bills.append(s)
+            r.by = max(r.by or b.due, b.due)
+    if not r.bills:
+        return r
+    held = balances(user)
+    r.wallets = sum((max(held.get(w.pk, w.opening_balance), ZERO) for w in Wallet.objects.filter(user=user, is_active=True)), ZERO)
+    r.merchants = sum((m.owed for m in merchants if m.owed > 0), ZERO)
+    due_cards = {s.card.pk for s in r.bills}
+    r.room = sorted(((s.card, s.available) for s in states
+                     if s.card.is_active and s.card.pk not in due_cards and s.available is not None and s.available > 0),
+                    key=lambda t: -t[1])
+    return r
+
+
+def build(user, today, states=None, merchants=None):
+    """Every warning for this person today, most urgent first."""
+    states = sv.states(user, today) if states is None else states
+    merchants = sv.merchant_rows(user, today) if merchants is None else merchants
+    out = []
+    for s in states:
+        c, b = s.card, s.to_pay
+        url = reverse("card_detail", args=[c.pk])
+        pay = reverse("card_entry_add", args=[c.pk, "pay"])
+        if s.over:
+            year, week, _wd = today.isocalendar()
+            out.append(Alert(
+                f"over:{c.pk}:{year}-{week}", "critical",
+                _("%(card)s is %(over)s over its limit") % {"card": c, "over": money(s.over)},
+                _("The limit is %(limit)s and you owe %(owed)s. Pay at least %(over)s before using this card again — "
+                  "the bank may charge an over-limit fee. If the app is wrong, use “Match the bank” on the card.") % {
+                    "limit": money(c.limit), "owed": money(s.owed), "over": money(s.over)}
+                + ((" " + _("Paying its bill fixes this too.")) if b and b.left >= s.over else ""),
+                url, _("Pay %(a)s") % {"a": money(s.over)}, f"{pay}?amount={s.over}", today))
+        if b:
+            step = _step(b.days)
+            key = f"bill:{c.pk}:{b.date.isoformat()}"
+            values = {"card": c, "left": money(b.left), "min": money(b.min_due), "due": _d(b.due, "D, j M"),
+                      "bill": money(b.closing), "made": _d(b.date)}
+            act, act_url = _("Pay %(a)s") % {"a": money(b.left)}, f"{pay}?amount={b.left}"
+            if b.status == sv.MISSED:
+                fee = (_(" (%(fee)s on this card)") % {"fee": money(c.late_fee)}) if c.late_fee else ""
+                out.append(Alert(
+                    f"{key}:missed", "critical",
+                    _("%(card)s bill is late — not even the minimum was paid") % values,
+                    _("It was due %(due)s. Pay at least the minimum, %(min)s, right away — a late fee%(fee)s and interest are likely. "
+                      "Pay all %(left)s to stop the interest.") % {**values, "fee": fee},
+                    url, act, act_url, b.due))
+            elif b.status == sv.PARTIAL:
+                interest = (_(" — about %(x)s a month") % {"x": money(b.interest)}) if b.interest else ""
+                out.append(Alert(
+                    f"{key}:partial", "warn",
+                    _("%(card)s: %(left)s of the bill is still unpaid") % values,
+                    _("The minimum was paid, so there's no late fee. But interest is charged until the bill is paid in full%(interest)s.") % {
+                        "interest": interest},
+                    url, act, act_url, b.due))
+            elif b.status == sv.OPEN and step != "new":
+                title = {
+                    "today": _("%(card)s bill is due today"),
+                    "1": _("%(card)s bill is due tomorrow"),
+                }.get(step, _("%(card)s bill is due %(when)s")) % {**values, "when": _in_days(b.days, b.due)}
+                text = _("Pay %(left)s by %(due)s and there's no interest. The least you must pay is %(min)s: that avoids the late fee, "
+                         "but interest is charged on the rest.") % values
+                if b.left <= b.min_due:
+                    text = _("Pay %(left)s by %(due)s and there's no interest.") % values
+                out.append(Alert(f"{key}:{step}", "critical" if b.days <= 1 else "warn", title, text, url, act, act_url, b.due))
+            elif b.status == sv.OPEN:
+                out.append(Alert(
+                    f"{key}:new", "info",
+                    _("New %(card)s bill: %(bill)s") % values,
+                    _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values,
+                    url, act, act_url, b.due, dashboard=False))     # the dashboard lists it under Bills to pay
+        if c.is_active and s.used_pct is not None and s.used_pct >= 70 and not s.over:
+            out.append(Alert(
+                f"used:{c.pk}", "info",
+                _("%(card)s is %(pct)s%% used") % {"card": c, "pct": s.used_pct},
+                _("%(free)s left to use. Keeping a card under 30%% used is better for your credit record.") % {"free": money(s.available)},
+                url, when=today, email=False))
+        if c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
+            yr = today.year + (1 if c.annual_fee_month < today.month else 0)
+            out.append(Alert(
+                f"annual:{c.pk}:{yr}", "info",
+                _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()},
+                _("Call the bank and ask if it can be waived — many banks waive it after enough card use."),
+                url, when=date(yr, c.annual_fee_month, 1)))
+        if c.is_active and c.expiry:
+            try:
+                mm, yy = (int(x) for x in c.expiry.split("/"))
+            except ValueError:
+                continue
+            left = (2000 + yy - today.year) * 12 + mm - today.month
+            if 0 <= left <= 2:
+                out.append(Alert(
+                    f"expiry:{c.pk}:{c.expiry}", "info",
+                    _("%(card)s runs out at the end of %(expiry)s") % {"card": c, "expiry": c.expiry},
+                    _("Check the bank has sent the new card. Then change the date under Edit card."),
+                    url, _("Edit card"), reverse("card_edit", args=[c.pk]), when=today))
+    for m in merchants:
+        if m.owed <= 0 or not m.needed_by:
+            continue
+        step = _step(m.days)
+        if step == "new":
+            continue
+        values = {"merchant": m.merchant, "owed": money(m.owed), "card": m.needed_card, "due": _d(m.needed_by, "D, j M")}
+        back = reverse("card_return_new") + f"?merchant={m.merchant.pk}"
+        if m.days < 0:
+            out.append(Alert(
+                f"merchant:{m.merchant.pk}:{m.needed_by.isoformat()}:late", "critical",
+                _("%(merchant)s still owes you %(owed)s") % values,
+                _("The %(card)s bill this money was for was due %(due)s. Ask for it now — or pay the bill another way.") % values,
+                reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
+        else:
+            out.append(Alert(
+                f"merchant:{m.merchant.pk}:{m.needed_by.isoformat()}:{step}", "warn",
+                _("%(merchant)s owes you %(owed)s — needed %(when)s") % {**values, "when": _in_days(m.days, m.needed_by)},
+                _("It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay that bill for you, before then.") % values,
+                reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
+    r = ready(user, today, states, merchants)
+    if r.short > 0:
+        tip = ""
+        if r.room:
+            card, free = r.room[0]
+            tip = " " + _("%(card)s has %(free)s free — it could pay part of a bill (with its fee).") % {"card": card, "free": money(free)}
+        out.append(Alert(
+            f"short:{r.by.isoformat()}", "critical",
+            _("Not enough money ready for this week's bills — short by %(short)s") % {"short": money(r.short)},
+            _("Bills due by %(by)s: %(due)s. In your wallets: %(wallets)s · merchants owe you: %(merchants)s.") % {
+                "by": _d(r.by), "due": money(r.due), "wallets": money(r.wallets), "merchants": money(r.merchants)} + tip,
+            reverse("card_dashboard"), when=r.by))
+    out.sort(key=lambda a: (LEVELS[a.level], a.when or today, a.title))
+    return out
