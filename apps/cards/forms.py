@@ -6,7 +6,7 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
+from .models import BillCovers, Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
 from .services import free_limit, q
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
@@ -26,8 +26,8 @@ class CardForm(forms.ModelForm):
     GROUPS = (       # (title, fields, help, folded) — the folded ones are optional, under "More details"
         (_("The card"), ("name", "bank"),
          _("Only what helps you tell your cards apart. Never type the full card number, the CVV or the PIN — the app doesn't need them."), False),
-        (_("Bill and pay-by dates"), ("statement_day", "due_day"),
-         _("Printed on your card bill (statement). Everything until the bill day lands on that bill; pay it in full by the pay-by day and there's no interest."), False),
+        (_("Bill and pay-by dates"), ("statement_day", "due_day", "bill_covers"),
+         _("Printed on your card bill (statement). Pay it in full by the pay-by day and there's no interest."), False),
         (_("Limit and fee"), ("limit", "transfer_fee_rate"), "", False),
         (_("What you owe today"), ("opening_balance", "opening_date"),
          _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
@@ -42,7 +42,7 @@ class CardForm(forms.ModelForm):
     class Meta:
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
-                  "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
+                  "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
                   "waive_count", "waive_spend", "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
@@ -55,6 +55,7 @@ class CardForm(forms.ModelForm):
             "cash_limit": _num(**MONEY),
             "statement_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 5")),   # "5" alone looked already filled in
             "due_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 25")),
+            "bill_covers": forms.RadioSelect,
             "transfer_fee_rate": _num(**RATE),
             "interest_rate": _num(**{**RATE, "placeholder": _("e.g. 25")}),
             "min_due_rate": _num(**RATE),
@@ -99,7 +100,7 @@ class CardForm(forms.ModelForm):
             f.quick_add = kind            # the + beside it (apps/core/quick_create.py)
         self.fields["bank"].help_text = _("Not in the list? Tap + to add it.")
         self.fields["annual_fee_month"].choices = [("", "—")] + list(self.fields["annual_fee_month"].choices)[1:]
-        for name in ("transfer_fee_rate", "min_due_rate", "min_due_floor", "opening_balance"):
+        for name in ("transfer_fee_rate", "min_due_rate", "min_due_floor", "opening_balance", "bill_covers"):
             self.fields[name].required = False
         for name in ("transfer_fee_rate", "interest_rate", "min_due_rate"):
             self.fields[name].percent = True
@@ -119,6 +120,10 @@ class CardForm(forms.ModelForm):
         if digits and len(digits) != 4:
             raise forms.ValidationError(_("Enter the last 4 digits only — the full number isn't needed."))
         return digits
+
+    def clean_bill_covers(self):
+        """Not sent (an old page, a form saved while offline): keep what the card has, or the usual way for a new card."""
+        return self.cleaned_data.get("bill_covers") or self.instance.bill_covers or BillCovers.DAY_BEFORE
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()

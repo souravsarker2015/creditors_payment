@@ -5,7 +5,10 @@ full, the EMIs, every fee, and the cheapest way to pay.
 How a bill is made (the usual way banks in Bangladesh do it):
 
     Everything from the day after the last bill day up to this bill day lands
-    on this bill. You pay by the pay-by day: in the same month when it comes
+    on this bill. Some banks make the bill on the morning of the bill day and
+    count only up to the day before (Card.bill_covers): then something bought
+    on the bill day goes on next month's bill. cutoff() is that last day; every
+    "which bill is it on?" goes through it. You pay by the pay-by day: in the same month when it comes
     after the bill day (bill on the 5th, pay by the 25th), otherwise in the
     next month (bill on the 20th, pay by the 10th).
 
@@ -33,7 +36,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import money
 
-from .models import (DEFAULT_NETWORKS, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
+from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
                      MfsFees, PayRoute)
 
 ZERO = Decimal(0)
@@ -61,14 +64,29 @@ def bill_on(card, y, m):
     return _day(y, m, card.statement_day)
 
 
+def cutoff(card, s):
+    """The last day that lands on the bill made on day s: s itself, or the day before for a bank whose bill counts
+    only up to the day before its bill day."""
+    return s - timedelta(days=1) if card.bill_covers == BillCovers.DAY_BEFORE else s
+
+
 def bill_for(card, d):
     """The bill that something done on day d lands on."""
     s = bill_on(card, d.year, d.month)
-    return s if d <= s else bill_on(card, *_step(d.year, d.month))
+    return s if d <= cutoff(card, s) else bill_on(card, *_step(d.year, d.month))
 
 
 def bill_after(card, s):
     return bill_on(card, *_step(s.year, s.month))
+
+
+def bill_before(card, s):
+    return bill_on(card, *_step(s.year, s.month, -1))
+
+
+def covers(card, s):
+    """(first day, last day) of what lands on the bill made on day s."""
+    return cutoff(card, bill_before(card, s)) + timedelta(days=1), cutoff(card, s)
 
 
 def last_bill(card, d):
@@ -115,7 +133,7 @@ def schedule(plan, card=None):
     i = Decimal(plan.rate or 0) / Decimal(1200)
     left, rows = Decimal(plan.amount), []
     s = bill_for(card, plan.start)
-    if s == plan.start:                       # turned into EMI on the bill day: the first installment is on the next bill
+    if plan.start == cutoff(card, s):         # turned into EMI on a bill's last day: the first installment is on the next bill
         s = bill_after(card, s)
     for n in range(1, plan.months + 1):
         interest = q(left * i)
@@ -160,10 +178,10 @@ class EmiState:
 def emi_state(plan, today, card=None):
     rows = schedule(plan, card)
     end = min(today, plan.closed_on) if plan.closed_on else today
-    billed = [r for r in rows if r.date <= end]
+    billed = [r for r in rows if cutoff(card or plan.card, r.date) <= end]     # r.date: the bill it is on
     closed = bool(plan.closed_on and plan.closed_on <= today)
     left = ZERO if closed else plan.amount - sum((r.principal for r in billed), ZERO)
-    nxt = None if closed else next((r for r in rows if r.date > end), None)
+    nxt = None if closed else next((r for r in rows if cutoff(card or plan.card, r.date) > end), None)
     return EmiState(plan, rows, emi_amount(plan.amount, plan.months, plan.rate), billed, left, nxt, closed)
 
 
@@ -224,11 +242,12 @@ def events(card, entries=None, plans=None, others=None):
             out.append(Event(p.start, p.fee, p.fee, "emi_fee", _("EMI processing fee"), p.title, plan=p, order=1))
         out.append(Event(p.start, ZERO, -p.amount, "emi_move", _("Turned into EMI"), _("%(title)s · %(n)s months") % {"title": p.title, "n": p.months}, plan=p, order=2))
         for r in rows:
-            if p.closed_on and r.date > p.closed_on:
+            day = cutoff(card, r.date)                # on its bill: dated the bill's last day
+            if p.closed_on and day > p.closed_on:
                 break
-            out.append(Event(r.date, r.interest, r.total, "emi_inst", _("EMI installment %(n)s of %(of)s") % {"n": r.n, "of": p.months}, p.title, plan=p, order=1))
+            out.append(Event(day, r.interest, r.total, "emi_inst", _("EMI installment %(n)s of %(of)s") % {"n": r.n, "of": p.months}, p.title, plan=p, order=1))
         if p.closed_on:
-            done = [r for r in rows if r.date <= p.closed_on]
+            done = [r for r in rows if cutoff(card, r.date) <= p.closed_on]
             rest = p.amount - sum((r.principal for r in done), ZERO)
             if rest > 0:
                 out.append(Event(p.closed_on, ZERO, rest, "emi_close", _("EMI paid off early"), p.title, plan=p, order=1))
@@ -287,15 +306,16 @@ def bills(card, evs, today):
         s = bill_after(card, s)
     out, opening, prev = [], ZERO, date.min
     for i, s in enumerate(dates):
-        cyc = [e for e in evs if prev < e.date <= s]
+        cut = cutoff(card, s)
+        cyc = [e for e in evs if prev < e.date <= cut]
         charges = sum((e.billable for e in cyc if e.billable > 0), ZERO)
         payments = -sum((e.billable for e in cyc if e.billable < 0 and e.kind == EntryKind.PAY), ZERO)
         credits = -sum((e.billable for e in cyc if e.billable < 0 and e.kind != EntryKind.PAY), ZERO)
         closing = opening + charges - payments - credits
         due = due_for(card, s)
-        until = min(dates[i + 1], today) if i + 1 < len(dates) else today
+        until = min(cutoff(card, dates[i + 1]), today) if i + 1 < len(dates) else today
         # what brings the bill down after it's made: payments, and refunds or an EMI made before it's paid
-        after = [e for e in evs if s < e.date <= until and e.billable < 0]
+        after = [e for e in evs if cut < e.date <= until and e.billable < 0]
         by_due = -sum((e.billable for e in after if e.date <= due), ZERO)
         since = -sum((e.billable for e in after), ZERO)
         min_due = _min_due(card, closing)
@@ -319,7 +339,7 @@ def bills(card, evs, today):
         if card.interest_rate and status in (OPEN, PARTIAL, MISSED) and left > 0:
             b.interest = q(left * card.interest_rate / 1200)
         out.append(b)
-        opening, prev = closing, s
+        opening, prev = closing, cut
     return out
 
 
@@ -462,9 +482,9 @@ def card_state(card, today, exclude=None):
     if nb == today and bl and bl[-1].date == today:
         nb = bill_after(card, nb)
     billable_now = _upto(evs, today)
-    last = bl[-1].date if bl else date.min
+    last = cutoff(card, bl[-1].date) if bl else date.min
     so_far = sum((e.billable for e in past if e.date > last and e.billable > 0), ZERO)
-    coming = sum((e.billable for e in evs if today < e.date <= nb and e.kind in ("emi_inst", "emi_close")), ZERO)
+    coming = sum((e.billable for e in evs if today < e.date <= cutoff(card, nb) and e.kind in ("emi_inst", "emi_close")), ZERO)
     return CardState(
         card=card, events=evs, bills=bl, owed=_upto(evs, today, "owed"), billable=billable_now,
         emis=[emi_state(p, today, card) for p in plans], next_bill=nb, next_due=due_for(card, nb),
@@ -647,6 +667,7 @@ class DateItem:
     merchant: Merchant = None
     late: bool = False        # merchant money: the bill it was for is already past its date
     gap: int = 0              # days from today
+    cut: date = None          # bill: the last day that goes on it
 
     @property
     def group(self):
@@ -675,22 +696,23 @@ def coming_dates(sts, today, merchants=(), days=56):
                 out.append(DateItem(today, "late", c, b.left, True, b.min_due, bill=b.date, due=b.due))
             elif b.due <= end:
                 out.append(DateItem(b.due, "due", c, b.left, True, b.min_due, bill=b.date))
-        s = bill_for(c, today - timedelta(days=1))           # from yesterday's bill: today can be the best day
+        s = last_bill(c, today - timedelta(days=1))          # from the last bill made: it may be paid, and today can be the best day
         while s <= end:
             due = due_for(c, s)
             made = st.bill if st.bill and st.bill.date == s else None
             if s >= today:
                 if made:
-                    out.append(DateItem(s, "bill", c, made.closing, True, bill=s, due=due))
+                    out.append(DateItem(s, "bill", c, made.closing, True, bill=s, due=due, cut=cutoff(c, s)))
                 else:
-                    out.append(DateItem(s, "bill", c, st.next_new if s == st.next_bill else None, False, bill=s, due=due))
+                    out.append(DateItem(s, "bill", c, st.next_new if s == st.next_bill else None, False, bill=s, due=due,
+                                        cut=cutoff(c, s)))
             if made:
                 if made.status == PAID and made.closing > 0 and today <= due <= end:
                     out.append(DateItem(due, "paid", c, made.closing, bill=s))
             elif s >= today and today <= due <= end and not (s == st.next_bill and st.next_new <= 0):
                 # a bill not made yet: what's on it so far (the next one), or not known yet (a later one)
                 out.append(DateItem(due, "due", c, st.next_new if s == st.next_bill else None, False, bill=s))
-            start = s + timedelta(days=1)
+            start = cutoff(c, s) + timedelta(days=1)          # the first day that goes on the next bill
             if today <= start <= end:
                 nb = bill_for(c, start)
                 nd = due_for(c, nb)
@@ -732,10 +754,11 @@ class Waiver:
     from the day after last year's fee bill up to the bill the next fee goes on."""
     card: Card
     start: date             # the first day that counts
-    end: date               # the bill the fee goes on — the last day that counts
+    end: date               # the last day that counts: the day of the bill the fee goes on (or the day before it)
     today: date
     count: int = 0
     spent: Decimal = ZERO
+    bill: date = None       # the bill the fee goes on
 
     @property
     def need_count(self):
@@ -817,11 +840,11 @@ def waiver(card, today):
     if not (card.annual_fee and card.annual_fee_month and (card.waive_count or card.waive_spend)):
         return None
     end = bill_on(card, today.year, card.annual_fee_month)
-    if end < today:
+    if cutoff(card, end) < today:
         end = bill_on(card, today.year + 1, card.annual_fee_month)
-    start = bill_on(card, end.year - 1, card.annual_fee_month) + timedelta(days=1)
-    w = Waiver(card, start, end, today)
-    agg = card.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(end, today)).aggregate(
+    start = cutoff(card, bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
+    w = Waiver(card, start, cutoff(card, end), today, bill=end)
+    agg = card.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(w.end, today)).aggregate(
         n=models.Count("id"), s=Sum("amount"))
     w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
     return w

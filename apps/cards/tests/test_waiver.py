@@ -24,7 +24,7 @@ class WaiverTests(TestCase):
 
     def setUp(self):
         self.me = User.objects.create_user("me", "me@example.com", PW)
-        self.ucb = Card.objects.create(user=self.me, name="UCB", limit=D("500000"), statement_day=5, due_day=25,
+        self.ucb = Card.objects.create(user=self.me, name="UCB", limit=D("500000"), statement_day=5, due_day=25, bill_covers="day",
                                        opening_date=date(2026, 1, 1), annual_fee=D("3450"), annual_fee_month=4, waive_count=12)
         self.rahim = Merchant.objects.create(user=self.me, name="Rahim", fee_rate=D("1"))
         add = lambda kind, amount, d, **kw: CardEntry.objects.create(card=self.ucb, kind=kind, amount=D(amount), date=d, **kw)
@@ -42,6 +42,14 @@ class WaiverTests(TestCase):
         self.assertEqual((w.count_left, w.done, w.pct, w.days_left), (10, False, 16, 115))
         self.assertEqual((w.months_left, w.per_month, w.tone), (4, 3, "info"))
         self.assertEqual(w.text, "10 more purchases on it by 5 Apr and the bank skips the ৳3,450 fee. That's about 3 a month.")
+
+    def test_the_usual_way_counts_from_the_bill_day_to_the_day_before_the_next(self):
+        Card.objects.filter(pk=self.ucb.pk).update(bill_covers="before")
+        self.ucb.refresh_from_db()
+        w = sv.waiver(self.ucb, TODAY)
+        self.assertEqual((w.start, w.end, w.bill), (date(2026, 4, 5), date(2027, 4, 4), date(2027, 4, 5)))
+        self.assertEqual(w.count, 3)                     # the purchase on 5 Apr 2026 counts now: it was on the next bill
+        self.assertIn("by 4 Apr", w.text)
 
     def test_spending_target_and_both(self):
         self.ucb.waive_count, self.ucb.waive_spend = None, D("100000")

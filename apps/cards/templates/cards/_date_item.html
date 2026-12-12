@@ -23,7 +23,7 @@
       {% elif x.kind == "paid" %}{% blocktranslate with b=x.bill|date:"j M" a=x.amount|money %}Bill of {{ b }}, {{ a }} · no interest{% endblocktranslate %}
       {% elif x.kind == "bill" and x.known %}{% blocktranslate with a=x.amount|money d=x.due|date:"j M" %}{{ a }} · pay by {{ d }}{% endblocktranslate %}
       {% elif x.kind == "bill" and x.amount %}{% blocktranslate with a=x.amount|money d=x.due|date:"j M" %}{{ a }} on it so far · pay by {{ d }}{% endblocktranslate %}
-      {% elif x.kind == "bill" %}{% blocktranslate with d=x.due|date:"j M" %}Everything until this day goes on it · pay by {{ d }}{% endblocktranslate %}
+      {% elif x.kind == "bill" %}{% blocktranslate with c=x.cut|date:"j M" d=x.due|date:"j M" %}Counts what you spend until {{ c }} · pay by {{ d }}{% endblocktranslate %}
       {% elif x.kind == "best" %}{% blocktranslate count n=x.days with d=x.due|date:"j M" %}Use it from this day and pay back by {{ d }} — {{ n }} day to pay{% plural %}Use it from this day and pay back by {{ d }} — {{ n }} days to pay{% endblocktranslate %}
       {% elif x.kind == "merchant" %}{% if x.late %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}It was for the {{ c }} bill due {{ d }} — ask for it now.{% endblocktranslate %}{% else %}{% blocktranslate with c=x.card.name %}For the {{ c }} bill due this day — or ask them to pay it.{% endblocktranslate %}{% endif %}
       {% elif x.kind == "annual" %}{% translate "Comes this month. Ask the bank if it can be waived." %}

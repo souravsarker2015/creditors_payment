@@ -219,10 +219,13 @@ class PlanPageTests(Base):
 class MoreTests(Base):
     def test_a_roll_says_from_which_day_it_lands_on_the_same_bill(self):
         p = self.plan(30000)
-        roll = p.bills[0].parts[1]                       # EBL, done by 23 Mar: on EBL's bill of 20 Apr if done after 20 Mar
-        self.assertEqual((roll.start, roll.on), (date(2026, 3, 21), date(2026, 3, 23)))
-        back = p.bills[1].parts[1]                       # UCB, done by 8 May: on UCB's bill of 5 Jun if done after 5 May
-        self.assertEqual((back.start, back.on), (date(2026, 5, 6), date(2026, 5, 8)))
+        roll = p.bills[0].parts[1]                       # EBL, done by 23 Mar: on EBL's bill of 20 Apr if done from 20 Mar
+        self.assertEqual((roll.start, roll.on), (date(2026, 3, 20), date(2026, 3, 23)))
+        back = p.bills[1].parts[1]                       # UCB, done by 8 May: on UCB's bill of 5 Jun if done from 5 May
+        self.assertEqual((back.start, back.on), (date(2026, 5, 5), date(2026, 5, 8)))
+        Card.objects.filter(user=self.me).update(bill_covers="day")      # a bank that counts the bill day: the day after
+        p = self.plan(30000)
+        self.assertEqual((p.bills[0].parts[1].start, p.bills[1].parts[1].start), (date(2026, 3, 21), date(2026, 5, 6)))
 
     def test_the_annual_fee_to_come_is_on_its_bill_and_takes_room(self):
         self.ebl.annual_fee, self.ebl.annual_fee_month = D("3450"), 4

@@ -4049,3 +4049,25 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
 .cc-ontime.on-ink[data-tone="warn"] svg { color: #f2c46b; }
 .cc-ontime.on-ink[data-tone="critical"] svg { color: #f2a597; }
 .cc-ontime.is-flat { margin-top: 0; }
+
+/* Card form: which day the bill counts up to (cards/_bill_covers.html) */
+.cc-covers { grid-column: 1 / -1; }
+.cc-covers-opts { display: grid; gap: 0.5rem; }
+@media (min-width: 640px) { .cc-covers-opts { grid-template-columns: 1fr 1fr; } }
+.cc-covers-opt { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem 0.875rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.cc-covers-opt:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.cc-covers-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.cc-covers-opt input { flex: none; margin-top: 0.1875rem; width: 1rem; height: 1rem; accent-color: var(--accent); }
+.cc-covers-text { display: grid; gap: 0.1875rem; min-width: 0; }
+.cc-covers-text b { font-size: 0.875rem; font-weight: 650; color: var(--text-primary); line-height: 1.35; }
+.cc-covers-text small { font-size: 0.75rem; line-height: 1.45; color: var(--text-secondary); }
+.cc-covers-eg { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.625rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: var(--surface-sunken); font-size: 0.8125rem; line-height: 1.45; color: var(--text-primary); }
+.cc-covers-eg svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.125rem; color: var(--accent); }
+.kv-sub { display: block; margin-top: 0.125rem; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
+.cc-next-covers { display: block; margin-top: 0.125rem; font-size: 0.75rem; color: var(--text-muted); }
+.cc-covers-note { border-color: color-mix(in srgb, var(--accent) 30%, var(--border-soft)); }
+.cc-covers-note-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 650; color: var(--text-primary); margin-bottom: 0.25rem; }
+.cc-covers-note-title svg { width: 1.125rem; height: 1.125rem; color: var(--accent); flex: none; }
+.cc-covers-list { list-style: none; margin: 0.625rem 0 0; padding: 0; display: grid; gap: 0.375rem; }
+.cc-covers-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; background: var(--surface-sunken); font-size: 0.8125rem; color: var(--text-secondary); }
+.cc-covers-list li > span:first-child { flex: 1 1 10rem; color: var(--text-primary); }

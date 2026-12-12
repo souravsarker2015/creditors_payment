@@ -332,7 +332,7 @@ def prepare(user, today, states=None, merchant_rows=None):
             if e.date <= today or e.kind not in ("emi_inst", "emi_close"):
                 continue
             reserve += e.owed if e.kind == "emi_inst" else ZERO       # EMI interest still to come: it will take room
-            if e.date <= st.next_bill:
+            if e.date <= sv.cutoff(c, st.next_bill):
                 continue                                              # already in next_new
             s = sv.bill_for(c, e.date)
             if sv.due_for(c, s) > end:
@@ -373,7 +373,7 @@ def _annual_fees(st, today, end):
         return {}
     done = [e.date for e in st.events if e.entry is not None and e.entry.kind == EntryKind.CHARGE and e.entry.charge_type == "annual"]
     w = sv.waiver(c, today)
-    skipped = w.end if w and w.done else None        # the bank's target is reached: it won't charge that one
+    skipped = w.bill if w and w.done else None        # the bank's target is reached: it won't charge that one
     out = {}
     for y in range(today.year, end.year + 1):
         s = sv.bill_on(c, y, c.annual_fee_month)
@@ -473,7 +473,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 rooms[pk] = room - charge
                 card = setup.cards[pk]
                 s = sv.bill_for(card, b.pay_on)
-                start = max(today, sv.bill_on(card, *sv._step(s.year, s.month, -1)) + timedelta(days=1))
+                start = max(today, sv.covers(card, s)[0])
                 b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
                                     cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start))
                 cost += cut

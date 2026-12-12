@@ -27,14 +27,14 @@ class Base(TestCase):
     """UCB: bill on the 5th, pay by the 25th — ৳10,000 on the bill of 5 Mar. EBL: bill on the 20th, pay by the 10th —
     ৳4,000 on it so far. City: bill on the 12th, pay by the 2nd — nothing on it."""
 
+    COVERS = "day"           # these count the bill day too; DayBeforeTests: the usual way
+
     def setUp(self):
         self.me = User.objects.create_user("me", "me@example.com", PW)
-        self.ucb = Card.objects.create(user=self.me, name="UCB", limit=D("200000"), statement_day=5, due_day=25,
-                                       opening_date=date(2025, 1, 1), color="green")
-        self.ebl = Card.objects.create(user=self.me, name="EBL", limit=D("300000"), statement_day=20, due_day=10,
-                                       opening_date=date(2025, 1, 1))
-        self.city = Card.objects.create(user=self.me, name="City", limit=D("100000"), statement_day=12, due_day=2,
-                                        opening_date=date(2025, 1, 1))
+        kw = {"opening_date": date(2025, 1, 1), "bill_covers": self.COVERS}
+        self.ucb = Card.objects.create(user=self.me, name="UCB", limit=D("200000"), statement_day=5, due_day=25, color="green", **kw)
+        self.ebl = Card.objects.create(user=self.me, name="EBL", limit=D("300000"), statement_day=20, due_day=10, **kw)
+        self.city = Card.objects.create(user=self.me, name="City", limit=D("100000"), statement_day=12, due_day=2, **kw)
         spend(self.ucb, "10000", date(2026, 2, 10))
         spend(self.ebl, "4000", date(2026, 3, 1))
 
@@ -114,6 +114,25 @@ class ComingDatesTests(Base):
         self.assertTrue(all(TODAY <= x.day <= date(2026, 3, 20) for x in items))
         self.assertEqual([x.gap for x in items], [(x.day - TODAY).days for x in items])
         self.assertEqual(items, sorted(items, key=lambda x: (x.day, sv.DATE_ORDER[x.kind], x.card.name)))
+
+
+class DayBeforeTests(Base):
+    """Banks that count up to the day before the bill day: the best day to start using a card is the bill day itself."""
+    COVERS = "before"
+
+    def test_the_best_day_is_the_bill_day(self):
+        best = self.find(self.items(today=date(2026, 3, 4)), "best", self.ucb)
+        self.assertEqual([(x.day, x.due, x.days) for x in best[:2]],
+                         [(date(2026, 3, 5), date(2026, 4, 25), 51), (date(2026, 4, 5), date(2026, 5, 25), 50)])
+
+    def test_a_bill_says_up_to_which_day_it_counts(self):
+        bill = self.find(self.items(), "bill", self.ebl)[0]
+        self.assertEqual((bill.day, bill.cut, bill.amount, bill.due), (date(2026, 3, 20), date(2026, 3, 19), D("4000.00"), date(2026, 4, 10)))
+
+    def test_a_bill_made_yesterday_and_paid(self):
+        pay(self.ucb, "10000", date(2026, 3, 5))                    # paid on the bill day: pays that bill
+        paid = self.find(self.items(), "paid", self.ucb)
+        self.assertEqual((paid[0].day, paid[0].amount), (date(2026, 3, 25), D("10000.00")))
 
 
 class PayRecordTests(Base):

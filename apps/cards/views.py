@@ -445,7 +445,7 @@ def check_view(request):
         safe = ck.check(user, today, ZERO, rate, merchant, None, **opts)
     days = []                                        # quick picks for the day: today, and the day after each bill day
     for st in active:
-        d = sv.bill_for(st.card, today) + timedelta(days=1)
+        d = sv.cutoff(st.card, sv.bill_for(st.card, today)) + timedelta(days=1)
         if d <= today + timedelta(days=31) and d not in [x[0] for x in days]:
             days.append((d, st.card.name, sv.due_for(st.card, sv.bill_for(st.card, d))))
     days.sort()
@@ -540,7 +540,7 @@ def card_detail_view(request, pk):
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
     merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
-        "c": c, "st": st, "today": today, "record": sv.pay_record([st], today),
+        "c": c, "st": st, "today": today, "record": sv.pay_record([st], today), "next_covers": sv.covers(c, st.next_bill),
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
         "bills": bills.object_list, "bills_page": bills, "bills_window": _build_pagination_window(bills),
         "bills_count": bills.paginator.count, "bills_q": "tab=bills",
@@ -842,7 +842,7 @@ def entry_detail_view(request, pk):
     on_bill = next((b for b in st.bills if any(x.entry is not None and x.entry.pk == e.pk for x in b.events)), None)
     paid_bill = None
     if e.kind in (EntryKind.PAY, EntryKind.REFUND):
-        paid_bill = next((b for b in reversed(st.bills) if b.date < e.date), None)
+        paid_bill = next((b for b in reversed(st.bills) if sv.cutoff(e.card, b.date) < e.date), None)
     after = next((x.balance for x in sv.ledger(st, today) if x.entry is not None and x.entry.pk == e.pk), None)
     card_change = e.debt
     wallet_change = None

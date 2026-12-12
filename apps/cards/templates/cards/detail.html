@@ -78,7 +78,7 @@
       {% endif %}
       {% endwith %}
       <div class="card-footer cc-next-bill">
-        <span>{% blocktranslate with d=st.next_bill|date:"j M" %}Next bill · {{ d }}{% endblocktranslate %}</span>
+        <span>{% blocktranslate with d=st.next_bill|date:"j M" %}Next bill · {{ d }}{% endblocktranslate %}<small class="cc-next-covers">{% blocktranslate with f=next_covers.0|date:"j M" t=next_covers.1|date:"j M" %}counts {{ f }} – {{ t }}{% endblocktranslate %}</small></span>
         <strong>{% blocktranslate with a=st.next_new|money %}{{ a }} so far{% endblocktranslate %}</strong>
       </div>
     </section>
@@ -277,6 +277,7 @@
             <div class="kv"><dt class="kv-label">{% translate "Credit limit" %}</dt><dd class="kv-value">{% if c.limit %}{{ c.limit|money }}{% else %}—{% endif %}</dd></div>
             {% if c.cash_limit %}<div class="kv"><dt class="kv-label">{% translate "Cash / transfer limit" %}</dt><dd class="kv-value">{{ c.cash_limit|money }}</dd></div>{% endif %}
             <div class="kv"><dt class="kv-label">{% translate "Bill day · pay-by day" %}</dt><dd class="kv-value">{{ c.statement_day }} · {{ c.due_day }}</dd></div>
+            <div class="kv"><dt class="kv-label">{% translate "The bill counts what you spend" %}</dt><dd class="kv-value">{{ c.get_bill_covers_display }}<span class="kv-sub">{% blocktranslate with b=st.next_bill|date:"j M" f=next_covers.0|date:"j M" t=next_covers.1|date:"j M" %}Bill of {{ b }}: {{ f }} – {{ t }}{% endblocktranslate %}</span></dd></div>
             <div class="kv"><dt class="kv-label">{% translate "Fee to send to bKash / Nagad" %}</dt><dd class="kv-value">{{ c.transfer_fee_rate|floatformat:"-2" }}%</dd></div>
             {% if c.interest_rate %}<div class="kv"><dt class="kv-label">{% translate "Interest a year" %}</dt><dd class="kv-value">{{ c.interest_rate|floatformat:"-2" }}%</dd></div>{% endif %}
             <div class="kv"><dt class="kv-label">{% translate "Minimum payment" %}</dt><dd class="kv-value">{% blocktranslate with r=c.min_due_rate|floatformat:"-2" f=c.min_due_floor|money %}{{ r }}%, at least {{ f }}{% endblocktranslate %}</dd></div>
