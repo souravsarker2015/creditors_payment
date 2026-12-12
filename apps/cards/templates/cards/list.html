@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "My cards" %} | FinTrack{% endblock %}
+{% block content %}
+{{ js|json_script:"cl-data" }}
+<div class="page stack" x-data="{
+     tab: '{% if n_active %}on{% else %}all{% endif %}', q: '', sort: 'urgent', view: 'big',
+     cards: JSON.parse(document.getElementById('cl-data').textContent),
+     init() {
+       try { var s = localStorage.getItem('ft-cards-sort'), v = localStorage.getItem('ft-cards-view'); if (s) this.sort = s; if (v) this.view = v; } catch (e) {}
+       this.$watch('sort', function (v) { try { localStorage.setItem('ft-cards-sort', v); } catch (e) {} });
+       this.$watch('view', function (v) { try { localStorage.setItem('ft-cards-view', v); } catch (e) {} });
+     },
+     get ranks() {
+       var by = { urgent: function (a, b) { return a.i - b.i; },
+                  owed: function (a, b) { return b.owed - a.owed || a.i - b.i; },
+                  free: function (a, b) { return b.free - a.free || a.i - b.i; },
+                  name: function (a, b) { return a.name.localeCompare(b.name); } };
+       var o = {};
+       this.cards.slice().sort(by[this.sort] || by.urgent).forEach(function (c, n) { o[c.id] = n; });
+       return o;
+     },
+     shown(id) {
+       var c = this.cards.find(function (x) { return x.id === id; }), q = this.q.trim().toLowerCase();
+       return !!c && (this.tab === 'all' || (this.tab === 'on') === c.on) && (!q || c.find.indexOf(q) !== -1);
+     },
+     get count() { var self = this; return this.cards.filter(function (c) { return self.shown(c.id); }).length; }
+   }">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "My cards" %}</h1>
+      <p class="page-subtitle">{% translate "Every card you have, the most urgent first. Tap a card to open it." %}</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'card_guide' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="book" %}{% translate "Guide" %}</a>
+      <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+    </div>
+  </header>
+
+  {% if not rows %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div>
+    <h3 class="empty-title">{% translate "No card yet" %}</h3>
+    <p class="empty-text">{% translate "Add your first credit card: its limit, bill day and pay-by day. It takes a minute." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+  </div>
+  {% else %}
+
+  <dl class="stat-grid">
+    <div class="stat" data-tone="critical">
+      <dt class="stat-label">{% translate "You owe on all cards" %}</dt>
+      <dd class="stat-value">{{ owed|money }}</dd>
+      <dd class="stat-hint">{% if billed %}{% blocktranslate with a=billed|money %}{{ a }} on bills to pay now{% endblocktranslate %}{% else %}{% translate "No bill waiting. Well done!" %}{% endif %}</dd>
+    </div>
+    {% if available is not None %}
+    <div class="stat" data-tone="good">
+      <dt class="stat-label">{% translate "Free to use" %}</dt>
+      <dd class="stat-value">{{ available|money }}</dd>
+      <dd class="stat-hint">{% blocktranslate with limit=limit|money %}of {{ limit }} on the cards in use{% endblocktranslate %}</dd>
+    </div>
+    {% endif %}
+    <div class="stat" data-tone="info">
+      <dt class="stat-label">{% translate "Cards" %}</dt>
+      <dd class="stat-value">{{ n_active }}</dd>
+      <dd class="stat-hint">{% if n_stopped %}{% blocktranslate count n=n_stopped %}in use · {{ n }} stopped{% plural %}in use · {{ n }} stopped{% endblocktranslate %}{% else %}{% translate "in use" %}{% endif %}</dd>
+    </div>
+  </dl>
+
+  {% if rows|length > 1 %}
+  <div class="cl-bar">
+    {% if n_active and n_stopped %}
+    <div class="seg" role="tablist" aria-label="{% translate 'Which cards' %}">
+      <button type="button" role="tab" class="seg-item" :class="tab === 'on' && 'is-active'" :aria-selected="tab === 'on'" @click="tab = 'on'">{% translate "In use" context "card list" %} <span class="cc-tab-n">{{ n_active }}</span></button>
+      <button type="button" role="tab" class="seg-item" :class="tab === 'off' && 'is-active'" :aria-selected="tab === 'off'" @click="tab = 'off'">{% translate "Stopped" %} <span class="cc-tab-n">{{ n_stopped }}</span></button>
+      <button type="button" role="tab" class="seg-item" :class="tab === 'all' && 'is-active'" :aria-selected="tab === 'all'" @click="tab = 'all'">{% translate "All" %} <span class="cc-tab-n">{{ rows|length }}</span></button>
+    </div>
+    {% endif %}
+    {% if rows|length > 3 %}
+    <div class="input-affix has-start cl-find">
+      <span class="affix affix-start" aria-hidden="true">{% include "partials/icon.html" with name="search" %}</span>
+      <input type="search" class="form-input" x-model="q" placeholder="{% translate 'Find a card: name, bank, last 4 digits' %}" aria-label="{% translate 'Find a card' %}" autocomplete="off">
+    </div>
+    {% endif %}
+    <div class="cl-tools">
+    <label class="cl-sort"><span>{% translate "Sort" %}</span>
+      <select class="form-input" x-model="sort">
+        <option value="urgent">{% translate "Needs paying first" %}</option>
+        <option value="owed">{% translate "Owe the most" %}</option>
+        <option value="free">{% translate "Most free to use" %}</option>
+        <option value="name">{% translate "Name, A to Z" %}</option>
+      </select>
+    </label>
+    <div class="seg cl-view" role="radiogroup" aria-label="{% translate 'How to show the cards' %}">
+      <button type="button" role="radio" class="seg-item" :class="view === 'big' && 'is-active'" :aria-checked="view === 'big'" @click="view = 'big'" data-tip="{% translate 'With the card pictures' %}" aria-label="{% translate 'With the card pictures' %}">{% include "partials/icon.html" with name="cards" %}</button>
+      <button type="button" role="radio" class="seg-item" :class="view === 'small' && 'is-active'" :aria-checked="view === 'small'" @click="view = 'small'" data-tip="{% translate 'Compact list' %}" aria-label="{% translate 'Compact list' %}">{% include "partials/icon.html" with name="list" %}</button>
+    </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="cl-grid" :class="view === 'small' && 'is-small'">
+    {% for r in rows %}{% with st=r.st c=r.c b=r.st.to_pay %}
+    <article class="cl-item{% if not c.is_active %} is-off{% endif %}" x-show="shown({{ c.pk }})" :style="'order: ' + ranks[{{ c.pk }}]"{% if not c.is_active and n_active %} x-cloak{% endif %}>
+      {% include "cards/_card.html" with st=st %}
+      <div class="cl-body">
+        <div class="cl-head">
+          <span class="cl-swatch ccard" data-color="{{ c.color }}" aria-hidden="true"></span>
+          <h2 class="cl-name"><a href="{% url 'card_detail' c.pk %}">{{ c.name }}</a></h2>
+          {% if not c.is_active %}<span class="badge" data-tone="muted">{% translate "Stopped" %}</span>{% endif %}
+        </div>
+        <p class="cl-when">{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}</p>
+
+        {% if not c.is_active %}
+        <p class="cl-status" data-tone="muted">{% include "partials/icon.html" with name="pause" %}<span>{% if st.owed > 0 %}{% blocktranslate with a=st.owed|money %}Not in use · {{ a }} still owed{% endblocktranslate %}{% else %}{% translate "Not in use · nothing owed" %}{% endif %}</span></p>
+        {% elif st.over %}
+        <p class="cl-status" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=st.over|money %}Over the limit by {{ a }}{% endblocktranslate %}</span></p>
+        {% elif b and b.overdue %}
+        <p class="cl-status" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=b.left|money d=b.due|date:"j M" %}Late: {{ a }} was due {{ d }}{% endblocktranslate %}</span></p>
+        {% elif b %}
+        <p class="cl-status" data-tone="{% if b.days <= 7 %}warn{% else %}info{% endif %}">{% include "partials/icon.html" with name="clock" %}<span>{% blocktranslate with a=b.left|money d=b.due|date:"j M" %}Pay {{ a }} by {{ d }}{% endblocktranslate %} · <b>{% if b.days == 0 %}{% translate "today" %}{% elif b.days == 1 %}{% translate "tomorrow" %}{% else %}{% blocktranslate count n=b.days %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</b></span></p>
+        {% elif st.next_new > 0 %}
+        <p class="cl-status" data-tone="info">{% include "partials/icon.html" with name="calendar" %}<span>{% blocktranslate with d=st.next_bill|date:"j M" a=st.next_new|money %}Next bill {{ d }} · {{ a }} so far{% endblocktranslate %}</span></p>
+        {% else %}
+        <p class="cl-status" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with d=st.next_bill|date:"j M" %}All paid · next bill {{ d }}{% endblocktranslate %}</span></p>
+        {% endif %}
+
+        <dl class="cl-facts">
+          {% if c.limit %}<div class="kv"><dt class="kv-label">{% translate "Limit" %}</dt><dd class="kv-value">{{ c.limit|money }}{% if st.used_pct is not None %} <span class="cl-dim">· {% blocktranslate with p=st.used_pct %}{{ p }}% used{% endblocktranslate %}</span>{% endif %}</dd></div>{% endif %}
+          {% if r.cash_left is not None %}<div class="kv"><dt class="kv-label">{% translate "Cash / transfer left" %}</dt><dd class="kv-value"{% if r.cash_left <= 0 %} data-tone="warn"{% endif %}>{% blocktranslate with a=r.cash_left|money l=c.cash_limit|money %}{{ a }} of {{ l }}{% endblocktranslate %}</dd></div>{% endif %}
+          {% if st.usd and st.usd.limit %}<div class="kv"><dt class="kv-label">{% translate "Dollar part" %}</dt><dd class="kv-value">{% blocktranslate with o=st.usd.owed|usd l=st.usd.limit|usd %}{{ o }} of {{ l }} used{% endblocktranslate %}</dd></div>{% endif %}
+          {% if st.emi_left > 0 %}<div class="kv"><dt class="kv-label">{% translate "EMIs" %}</dt><dd class="kv-value">{% blocktranslate with a=st.emi_left|money %}{{ a }} still to come{% endblocktranslate %}</dd></div>{% endif %}
+        </dl>
+        {% if r.expiry_soon is not None and c.is_active %}<p class="cl-note">{% include "partials/icon.html" with name="info" %}{% blocktranslate with e=c.expiry %}Runs out at the end of {{ e }} — check the bank has sent the new card.{% endblocktranslate %}</p>{% endif %}
+
+        <div class="cl-actions">
+          {% if c.is_active %}
+          {% if b %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=b.left|money %}Pay {{ a }}{% endblocktranslate %}</a>
+          {% elif st.owed > 0 %}<a href="{% url 'card_entry_add' c.pk 'pay' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Pay now" %}</a>{% endif %}
+          <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "Bought with it" %}</a>
+          <a href="{% url 'card_entry_add' c.pk 'cash' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="phone" %}{% translate "Take money" %}</a>
+          {% else %}
+          <form method="post" action="{% url 'card_toggle' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="play" %}{% translate "Use again" %}</button>
+          </form>
+          {% if st.owed > 0 %}<a href="{% url 'card_entry_add' c.pk 'pay' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Pay the bill" %}</a>{% endif %}
+          {% endif %}
+          <a href="{% url 'card_detail' c.pk %}" class="cl-open link">{% translate "Open card" %}{% include "partials/icon.html" with name="chevron-right" %}</a>
+        </div>
+      </div>
+    </article>
+    {% endwith %}{% endfor %}
+    <a href="{% url 'card_create' %}" class="cc-add cl-add" style="order: 9999" x-show="!q.trim() && tab !== 'off'">{% include "partials/icon.html" with name="plus" %}<span>{% translate "Add a card" %}</span></a>
+  </div>
+
+  <div class="empty" x-show="count === 0" x-cloak>
+    <div class="empty-icon">{% include "partials/icon.html" with name="search" %}</div>
+    <h3 class="empty-title">{% translate "No card matches" %}</h3>
+    <p class="empty-text">{% translate "Try another name, the bank, or the last 4 digits." %}</p>
+    <button type="button" class="btn btn-secondary" @click="q = ''; tab = 'all'">{% translate "Show all cards" %}</button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

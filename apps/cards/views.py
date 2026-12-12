@@ -1,5 +1,5 @@
 import dataclasses
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -152,7 +152,51 @@ def dashboard_view(request):
         "recent": recent,
         "steps": _steps(request.user),
         "record_count": CardEntry.objects.filter(card__user=request.user).count(),
+        "card_count": Card.objects.filter(user=request.user).count(),     # stopped ones too: "My cards" lists them all
     })
+
+
+@login_required
+def card_list_view(request):
+    """Every card, stopped ones too — each with where it stands, to find one fast and open it."""
+    today = _today()
+    rows = []
+    for c in sv.user_cards(request.user):
+        st = sv.card_state(c, today)
+        used, left = sv.cash_used(c, today, st=st) if c.is_active else (None, None)
+        b = st.to_pay
+        # most urgent first: late, due soon, over the limit … paid up; stopped cards last
+        rank = 0 if (b and b.overdue) or st.over else 1 if b and b.days <= sv.SOON_DAYS else 2 if b else 3
+        rows.append({"st": st, "c": c, "rank": rank if c.is_active else 4, "cash_left": left,
+                     "expiry_soon": _expiry_soon(c, today)})
+    far = date.max.toordinal()
+    rows.sort(key=lambda r: (r["rank"], r["st"].to_pay.due if r["st"].to_pay else r["st"].next_due, r["c"].name.lower()))
+    for i, r in enumerate(rows):               # for the search and sort on the page (urgent is the order above)
+        st, c = r["st"], r["c"]
+        r["js"] = {"id": c.pk, "i": i, "on": c.is_active, "owed": float(max(st.owed, ZERO)),
+                   "free": float(st.available) if st.available is not None else -1.0,
+                   "name": c.name.lower(), "find": " ".join(str(x) for x in (c.name, c.bank or "", c.network or "", c.last4 or "")).lower(),
+                   "due": st.to_pay.due.toordinal() if st.to_pay else far}
+    active = [r for r in rows if r["c"].is_active]
+    limit = sum((r["c"].limit or ZERO for r in active), ZERO)
+    return render(request, "cards/list.html", {
+        "rows": rows, "today": today, "js": [r["js"] for r in rows],
+        "n_active": len(active), "n_stopped": len(rows) - len(active),
+        "owed": sum((max(r["st"].owed, ZERO) for r in rows), ZERO),
+        "limit": limit,
+        "available": sum((max(r["st"].available, ZERO) for r in active if r["c"].limit), ZERO) if limit else None,
+        "billed": sum((r["st"].to_pay.left for r in rows if r["st"].to_pay), ZERO),
+    })
+
+
+def _expiry_soon(c, today):
+    """Months until the card runs out, when that's 2 or fewer (None otherwise) — "MM/YY" on the card."""
+    try:
+        mm, yy = (int(x) for x in (c.expiry or "").split("/"))
+    except ValueError:
+        return None
+    left = (2000 + yy - today.year) * 12 + mm - today.month
+    return left if 0 <= left <= 2 else None
 
 
 def _strip(items, today, n):
@@ -569,7 +613,7 @@ def card_toggle_view(request, pk):
     c.is_active = not c.is_active
     c.save(update_fields=["is_active"])
     messages.success(request, (_("%(name)s is in use again.") if c.is_active else _("%(name)s is no longer offered for new entries.")) % {"name": c.name})
-    return redirect("card_detail", pk=c.pk)
+    return redirect(_next(request, reverse("card_detail", args=[c.pk])))
 
 
 @login_required
@@ -628,6 +672,12 @@ def _entry_page(request, form, kind, card, obj=None):
                                "due": date_format(b.due, "j M") if b else "", "rate": float(c.interest_rate or 0),
                                "late": float(c.late_fee or 0)}
     initial_amount = form["amount"].value() or ""
+    cash = {}
+    if kind == EntryKind.CASH:                 # the cash / transfer limit: what's left of it until the next bill
+        for c in cards.filter(is_active=True, cash_limit__isnull=False):
+            used, left = sv.cash_used(c, _today(), exclude=skip)
+            if used is not None:
+                cash[str(c.pk)] = {"limit": float(c.cash_limit), "left": float(left)}
     usd = {}
     if "currency" in form.fields:              # dual-currency cards: the rate, and the dollars owed and free on each
         for c in cards.filter(usd_rate__isnull=False):
@@ -650,7 +700,7 @@ def _entry_page(request, form, kind, card, obj=None):
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": ({"rates": rates, "owed": owed, "merchants": merchants, "card_rates": card_rates,
+        "guide": ({"rates": rates, "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash,
                    "free": {str(k): (float(v) if v is not None else None) for k, v in getattr(form, "free", {}).items()},
                    "src": str(form["source"].value() or "wallet") if "source" in form.fields else "",
                    "fromCard": str(form["from_card"].value() or "") if "from_card" in form.fields else "",
@@ -696,7 +746,7 @@ def _after_save(request, e, created):
         st = sv.card_state(c, _today())
         if st.available is not None and st.available < 0:
             messages.warning(request, _("That's %(over)s over the card's limit. Check the amount, or the limit on the card.") % {"over": money(-st.available)})
-        elif c.cash_limit and sum((x.amount + x.fee for x in c.entries.filter(kind=EntryKind.CASH, date__gt=(st.bill.date if st.bill else c.opening_date))), ZERO) > c.cash_limit:
+        elif c.cash_limit and sv.cash_used(c, _today(), st=st)[1] < 0:
             messages.warning(request, _("More than the card's cash / transfer limit since the last bill — the bank may refuse the next one."))
     elif e.kind == EntryKind.MERCHANT:
         owed = sv.merchant_owed(e.merchant, _today()) if e.merchant_id else e.amount - e.fee

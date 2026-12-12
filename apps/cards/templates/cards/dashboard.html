@@ -9,6 +9,7 @@
       <p class="page-subtitle">{% translate "What you owe on each card, when to pay it, and what bKash, Nagad and the banks charge you on the way." %}</p>
     </div>
     <div class="page-actions">
+      {% if card_count %}<a href="{% url 'card_list' %}" class="btn btn-secondary cc-mine">{% include "partials/icon.html" with name="cards" %}{% translate "My cards" %}<span class="cc-tab-n">{{ card_count }}</span></a>{% endif %}
       <a href="{% url 'card_guide' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="book" %}{% translate "Guide" %}</a>
       {% if active %}{% include "cards/_record_menu.html" %}{% endif %}
       <a href="{% url 'card_create' %}" class="btn {% if active %}btn-secondary{% else %}btn-primary{% endif %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
@@ -23,7 +24,10 @@
     <div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div>
     <h3 class="empty-title">{% translate "No card in use" %}</h3>
     <p class="empty-text">{% translate "Your cards are all stopped and paid off. Add a new one, or open an old one to use it again." %}</p>
-    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+    <div class="flex flex-wrap justify-center gap-2">
+      <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+      {% if card_count %}<a href="{% url 'card_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="cards" %}{% translate "See my old cards" %}</a>{% endif %}
+    </div>
   </div>
   {% endif %}
   {% else %}
@@ -244,7 +248,8 @@
   {% endif %}
 
   <section>
-    <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2></div>
+    <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
+      <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
     <div class="cc-grid">
       {% for s in states %}
       <div class="cc-item">

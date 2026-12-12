@@ -82,6 +82,12 @@
             <span x-show="!over(card)"><span x-text="taka(free(card))"></span> {% translate "free on this card" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(free(card) - need())"></b></span></span>
             <span x-show="over(card)">{% translate "Over the limit by" %} <b x-text="taka(need() - free(card))"></b> — {% translate "use less, or another card." %}</span>
           </p>
+          {% if kind == "cash" %}
+          <p class="cc-free" x-show="cashLeft() !== null" x-cloak aria-live="polite" :data-tone="cashOver() ? 'warn' : 'good'">
+            <span x-show="!cashOver()"><span x-text="taka(Math.max(cashLeft(), 0))"></span> {% translate "left of the cash / transfer limit until the next bill" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(cashLeft() - need())"></b></span></span>
+            <span x-show="cashOver()">{% translate "More than the cash / transfer limit by" %} <b x-text="taka(need() - cashLeft())"></b> — {% translate "the bank may refuse it. Send less, or use another card." %}</span>
+          </p>
+          {% endif %}
         {% elif field.name == "currency" %}
           {{ field }}
           <div class="field" x-show="hasUsd()"{% if guide.cur != "usd" %} x-cloak{% endif %}>
@@ -251,6 +257,8 @@ document.addEventListener("alpine:init", function () {
         return this.num(this.amount);
       },
       over: function (id) { var f = this.free(id); return f !== null && this.need() > f + 0.001; },
+      cashLeft: function () { var c = (g.cash || {})[this.card]; return c ? c.left : null; },
+      cashOver: function () { var l = this.cashLeft(); return l !== null && this.need() > l + 0.001; },
       setAmount: function (v) { this.cur = "bdt"; this.amount = String(Math.round(v * 100) / 100); },
       // the dollar part of a dual-currency card: dollars × the rate is the taka amount
       uinfo: function () { return (g.usd || {})[this.card] || null; },

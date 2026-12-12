@@ -652,6 +652,20 @@ def free_usd(card, on, exclude=None, today=None):
     return max(min(out), ZERO) if out else None
 
 
+def cash_used(card, today, exclude=None, st=None):
+    """Cash / transfer limit: (used, left) since the card's last bill — money sent to bKash / Nagad with its fee.
+    (None, None) when the card has no cash limit. `exclude`: the pk of an entry being edited."""
+    if not card.cash_limit:
+        return None, None
+    st = st or card_state(card, today, exclude=exclude)
+    since = st.bill.date if st.bill else card.opening_date
+    qs = card.entries.filter(kind=EntryKind.CASH, date__gt=since)
+    if exclude:
+        qs = qs.exclude(pk=exclude)
+    used = sum((x.amount + x.fee for x in qs), ZERO)
+    return used, card.cash_limit - used
+
+
 def free_limits(user, today):
     """{card id: free now (None: no limit)} for the cards in use — for the dropdowns."""
     return {c.pk: free_limit(c, today) for c in user_cards(user, include_stopped=False)}

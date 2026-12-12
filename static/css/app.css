@@ -4189,3 +4189,60 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
 .ccard-mid { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .ccard-usd { padding: 0.1875rem 0.5625rem; border-radius: 999px; background: rgb(255 255 255 / 0.18); font-size: 0.75rem; font-weight: 700;
   font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Credit cards · "My cards" (cards/list.html): every card, with where it stands */
+.cc-mine .cc-tab-n { margin-left: 0.125rem; }
+.cc-free[data-tone="warn"], .cc-free[data-tone="warn"] b { color: var(--status-warn); }
+.cl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; }
+.cl-find { flex: 1 1 16rem; min-width: 0; }
+.cl-find svg { width: 1rem; height: 1rem; }
+.cl-sort { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-size: 0.8125rem; color: var(--text-secondary); white-space: nowrap; }
+.cl-sort .form-input { width: auto; min-width: 11rem; }
+.cl-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+.cl-item { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised);
+  box-shadow: var(--shadow-sm); overflow: hidden; transition: box-shadow .2s ease, border-color .2s ease; }
+.cl-item:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: 0 10px 28px -18px rgb(16 24 20 / 0.35); }
+.cl-item > .ccard { margin: 0.75rem 0.75rem 0; }
+.cl-item.is-off { background: var(--surface-sunken); }
+.cl-body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.875rem 1rem 1rem; }
+.cl-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.cl-name { min-width: 0; font-size: 1rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-name a { color: inherit; }
+.cl-name a:hover { color: var(--accent); }
+.cl-when { margin-top: -0.375rem; font-size: 0.8125rem; color: var(--text-muted); }
+.cl-status { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.5rem 0.625rem; border-radius: 0.625rem;
+  background: var(--tone-bg, var(--surface-sunken)); color: var(--tone, var(--text-secondary)); font-size: 0.8125rem; font-weight: 600; }
+.cl-status svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.0625rem; }
+.cl-status b { font-weight: 800; }
+.cl-facts .kv { padding: 0.375rem 0; font-size: 0.8125rem; }
+.cl-dim { font-weight: 500; color: var(--text-muted); }
+.cl-note { display: flex; align-items: flex-start; gap: 0.375rem; font-size: 0.8125rem; color: var(--status-warn); }
+.cl-note svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.0625rem; }
+.cl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.cl-actions form { display: contents; }
+.cl-open { display: inline-flex; align-items: center; gap: 0.125rem; margin-left: auto; font-size: 0.8125rem; font-weight: 600; }
+.cl-open svg { width: 0.875rem; height: 0.875rem; }
+.cl-add { min-height: 8rem; aspect-ratio: auto; }
+@media (max-width: 639px) {
+  .cl-sort { margin-left: 0; width: 100%; justify-content: space-between; }
+  .cl-sort .form-input { flex: 1; min-width: 0; }
+  .cl-add { min-height: 3.5rem; }
+}
+.cl-tools { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.cl-tools .cl-sort { margin-left: 0; }
+.cl-view .seg-item { padding-inline: 0.625rem; }
+.cl-view svg { width: 1.125rem; height: 1.125rem; }
+.cl-swatch { display: none; }
+/* compact: no card pictures — a small coloured card beside the name, and the cards in tighter rows */
+.cl-grid.is-small { gap: 0.625rem; }
+.cl-grid.is-small .cl-item > .ccard { display: none; }
+.cl-grid.is-small .cl-swatch { display: block; flex-shrink: 0; width: 2.25rem; min-height: 0; height: auto; aspect-ratio: 1.586; padding: 0;
+  border-radius: 0.3125rem; box-shadow: none; }
+.cl-grid.is-small .cl-swatch::after { display: none; }
+.cl-grid.is-small .cl-head { justify-content: flex-start; }
+.cl-grid.is-small .cl-head .badge { margin-left: auto; }
+.cl-grid.is-small .cl-when { margin-top: -0.5rem; padding-left: 2.75rem; }
+@media (max-width: 639px) {
+  .cl-tools { width: 100%; margin-left: 0; }
+  .cl-tools .cl-sort { flex: 1; width: auto; }
+}

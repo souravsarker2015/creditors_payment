@@ -40743,3 +40743,158 @@ msgstr ""
 "লিমিট থেকেও কমে। প্রতিটি কার্ডের নিজস্ব রেট; ব্যাংক বদলালে আপনিও বদলান — যা "
 "লেখা হয়েছে তা নিজের রেটেই থাকে। বেশি রেটে শোধ করলে বাড়তি টাকা “ডলার রেটের "
 "পার্থক্য” হিসেবে দেখায়, তাই কিছু বাকি থাকে না।"
+
+msgid "Every card you have, the most urgent first. Tap a card to open it."
+msgstr "আপনার সব কার্ড, সবচেয়ে জরুরিটা আগে। খুলতে কার্ডে চাপ দিন।"
+
+msgid ""
+"Add your first credit card: its limit, bill day and pay-by day. It takes a "
+"minute."
+msgstr ""
+"আপনার প্রথম ক্রেডিট কার্ড যোগ করুন: লিমিট, বিলের দিন আর শোধের শেষ দিন। এক "
+"মিনিট লাগে।"
+
+msgid "in use"
+msgstr "চালু আছে"
+
+msgid "Which cards"
+msgstr "কোন কার্ড"
+
+msgid "Stopped"
+msgstr "বন্ধ"
+
+msgid "Find a card: name, bank, last 4 digits"
+msgstr "কার্ড খুঁজুন: নাম, ব্যাংক, শেষ ৪ সংখ্যা"
+
+msgid "Find a card"
+msgstr "কার্ড খুঁজুন"
+
+msgid "Needs paying first"
+msgstr "আগে যেটা শোধ করতে হবে"
+
+msgid "Owe the most"
+msgstr "সবচেয়ে বেশি দেনা"
+
+msgid "Most free to use"
+msgstr "সবচেয়ে বেশি খালি"
+
+msgid "Name, A to Z"
+msgstr "নাম অনুযায়ী (A–Z)"
+
+msgid "How to show the cards"
+msgstr "কার্ড কীভাবে দেখাবে"
+
+msgid "With the card pictures"
+msgstr "কার্ডের ছবিসহ"
+
+msgid "Compact list"
+msgstr "ছোট তালিকা"
+
+msgid "Not in use · nothing owed"
+msgstr "ব্যবহারে নেই · কোনো দেনা নেই"
+
+msgid "Cash / transfer left"
+msgstr "ক্যাশ / ট্রান্সফার বাকি"
+
+msgid "Take money"
+msgstr "টাকা নিন"
+
+msgid "No card matches"
+msgstr "কোনো কার্ড মেলেনি"
+
+msgid "Try another name, the bank, or the last 4 digits."
+msgstr "অন্য নাম, ব্যাংক, বা শেষ ৪ সংখ্যা দিয়ে খুঁজুন।"
+
+msgid "Show all cards"
+msgstr "সব কার্ড দেখান"
+
+msgid "Open card"
+msgstr "কার্ড খুলুন"
+
+#, python-format
+msgid "of %(limit)s on the cards in use"
+msgstr "চালু কার্ডগুলোর %(limit)s লিমিটের মধ্যে"
+
+#, python-format
+msgid "Not in use · %(a)s still owed"
+msgstr "ব্যবহারে নেই · এখনো %(a)s দেনা"
+
+#, python-format
+msgid "Over the limit by %(a)s"
+msgstr "লিমিটের চেয়ে %(a)s বেশি"
+
+#, python-format
+msgid "Late: %(a)s was due %(d)s"
+msgstr "দেরি: %(a)s শোধের শেষ দিন ছিল %(d)s"
+
+#, python-format
+msgid "Pay %(a)s by %(d)s"
+msgstr "%(d)s-এর মধ্যে %(a)s শোধ করুন"
+
+#, python-format
+msgid "All paid · next bill %(d)s"
+msgstr "সব শোধ · পরের বিল %(d)s"
+
+#, python-format
+msgid "%(p)s%% used"
+msgstr "%(p)s%% ব্যবহার হয়েছে"
+
+#, python-format
+msgid "%(a)s of %(l)s"
+msgstr "%(l)s-এর মধ্যে %(a)s"
+
+#, python-format
+msgid "%(o)s of %(l)s used"
+msgstr "%(l)s-এর মধ্যে %(o)s ব্যবহার হয়েছে"
+
+#, python-format
+msgid "Runs out at the end of %(e)s — check the bank has sent the new card."
+msgstr ""
+"%(e)s-এর শেষে মেয়াদ শেষ — ব্যাংক নতুন কার্ড পাঠিয়েছে কি না দেখে নিন।"
+
+msgid "See my old cards"
+msgstr "আমার পুরোনো কার্ড দেখুন"
+
+msgid "left of the cash / transfer limit until the next bill"
+msgstr "ক্যাশ / ট্রান্সফার লিমিটে পরের বিল পর্যন্ত বাকি"
+
+msgid "More than the cash / transfer limit by"
+msgstr "ক্যাশ / ট্রান্সফার লিমিটের চেয়ে বেশি:"
+
+msgid "the bank may refuse it. Send less, or use another card."
+msgstr "ব্যাংক এটা আটকে দিতে পারে। কম পাঠান, বা অন্য কার্ড ব্যবহার করুন।"
+
+#, python-format
+msgid "%(card)s: the dollar part is full"
+msgstr "%(card)s: ডলার অংশ পুরো ভরে গেছে"
+
+#, python-format
+msgid "%(card)s: the dollar part is %(pct)s%% used"
+msgstr "%(card)s: ডলার অংশের %(pct)s%% ব্যবহার হয়েছে"
+
+#, python-format
+msgid ""
+"%(owed)s of %(limit)s used — %(free)s free. Pay the dollar part of the bill "
+"to free it for the next online or foreign purchase."
+msgstr ""
+"%(limit)s-এর মধ্যে %(owed)s ব্যবহার হয়েছে — %(free)s খালি। পরের অনলাইন বা "
+"বিদেশি কেনাকাটার জায়গা করতে বিলের ডলার অংশ শোধ করুন।"
+
+msgid "Pay the dollar part"
+msgstr "ডলার অংশ শোধ করুন"
+
+#, python-format
+msgid "in use · %(n)s stopped"
+msgid_plural "in use · %(n)s stopped"
+msgstr[0] "চালু · %(n)sটি বন্ধ"
+msgstr[1] "চালু · %(n)sটি বন্ধ"
+
+#, python-format
+msgid "See all %(n)s card"
+msgid_plural "See all %(n)s cards"
+msgstr[0] "সব %(n)sটি কার্ড দেখুন"
+msgstr[1] "সব %(n)sটি কার্ড দেখুন"
+
+msgctxt "card list"
+msgid "In use"
+msgstr "চালু"
