@@ -1,0 +1,72 @@
+# ওয়ালেট (Wallets) — আপনার টাকা কোথায় আছে
+
+হাতে নগদ, ব্যাংক, bKash/Nagad ইত্যাদি।
+
+## কোড
+
+[models.py](../../apps/wallets/models.py) · [services.py](../../apps/wallets/services.py) · [forms.py](../../apps/wallets/forms.py) · [views.py](../../apps/wallets/views.py)
+
+## ডেটা মডেল
+
+| মডেল | ঘর |
+|---|---|
+| `Wallet` | `user`, `name` (ব্যবহারকারীপ্রতি unique), `kind` (cash/bank/mobile/other), `number`, `opening_balance`, `opening_date`, `is_default`, `is_active`, `note` |
+| `Transfer` | `user`, `from_wallet`, `to_wallet`, `amount`, `fee`, `date`, `note` |
+| `Adjustment` | `wallet`, `amount` (+/−), `date`, `note` |
+
+## সবচেয়ে গুরুত্বপূর্ণ নিয়ম
+
+```
+ব্যালেন্স = opening_balance + টাকা ঢোকা − টাকা বেরোনো
+```
+
+ব্যালেন্স কখনো সংরক্ষণ করা হয় না। **`opening_date`-এর আগের কোনো এন্ট্রি ওয়ালেটকে নড়ায় না** — কারণ opening balance-এই সেগুলো ধরা আছে।
+
+## কোন এন্ট্রি কোন দিকে
+
+| উৎস | দিক |
+|---|---|
+| আয় (IncomeTransaction) | + |
+| অবদান (Contribution) | + |
+| পাওনাদার `BORROW` / `REPAY` | + / − |
+| দেনাদার `LEND` / `RECEIVE` | − / + |
+| খরচ (Expense) | − |
+| দোকান `PAYMENT` (শুধু) | − |
+| বাজার Purchase (**শুধু যেখানে `buyer` নেই**) | − |
+| সদস্যকে Settlement | − |
+| Transfer | from: −(amount + fee), to: +amount |
+| Adjustment | ± |
+| ক্রেডিট কার্ড থেকে ওয়ালেটে টাকা / ওয়ালেট থেকে বিল | [cards](../04-cards/README.md) (`wallet_moves`, `wallet_querysets`) |
+
+সদস্য নিজের পকেট থেকে কিনলে আপনার ওয়ালেট থেকে টাকা যায় না; যায় যখন আপনি তাঁকে ফেরত দেন (Settlement)।
+
+## দুটি সমান্তরাল হিসাব — সাবধান
+
+- `movements()` — প্রতিটি লেনদেনের তালিকা (ওয়ালেটের ইতিহাস), `_sources()` থেকে।
+- `balances()` — database-এ যোগফল (দ্রুত; Home ও প্রতিটি form-এ লাগে), `_signed_totals()` থেকে।
+
+**টাকা সরায় এমন নতুন কোনো মডেল যোগ করলে দুই জায়গাতেই যোগ করতে হবে**, নাহলে ইতিহাস ও ব্যালেন্স মিলবে না।
+
+## Form-এ ওয়ালেট (`WalletFieldMixin`)
+
+- ব্যবহারকারীর কোনো ওয়ালেট না থাকলে ঘরটিই দেখায় না।
+- অপশনে ব্যালেন্সসহ নাম ("bKash · ৳2,000")।
+- নতুন এন্ট্রিতে default ওয়ালেট আগে থেকে বাছা থাকে।
+- ঘরটি ঐচ্ছিক ("Not from a wallet")। ওয়ালেটবিহীন এন্ট্রি অন্য সব হিসাবে থাকে।
+
+## বিভিন্ন কাজ
+
+- **Default:** প্রথম ওয়ালেট default হয়; একজনের একটিই default থাকে।
+- **Correct balance:** আসলে কত আছে লিখলে পার্থক্যটি `Adjustment` হিসেবে রেকর্ড হয়।
+- **Transfer validation:** দুই ওয়ালেট আলাদা হতে হবে, amount > 0, fee ≥ 0, ভবিষ্যৎ তারিখ নয়।
+- **বন্ধ করা (toggle):** নতুন এন্ট্রিতে আর দেখায় না, default থাকে না। টাকা থেকে থাকলে তা মোটে গোনা চলতে থাকে (`holding()`)।
+- **ডিলিট:** Recently deleted-এ যায়; এর এন্ট্রিগুলো থেকে যায়, `wallet` ফাঁকা হয় (SET_NULL)। Undo করলে লিংক ফিরে আসে।
+- ব্যালেন্স ঋণাত্মক হলে `warn_if_short` সতর্ক করে (সেভ আটকায় না)।
+
+## পাতা
+
+`wallets/`, `add/`, `<pk>/` (ইতিহাস, সর্বশেষ ৩০০), `<pk>/edit/`, `correct/`, `toggle/`, `delete/`, `transfer/`, `transfer/<pk>/edit|delete/`।
+
+## টেস্ট
+
+[apps/wallets/tests/](../../apps/wallets/tests/)

@@ -1,0 +1,76 @@
+# কার্ডের ডেটা মডেল ও এন্ট্রি
+
+## মডেল
+
+| মডেল | কাজ |
+|---|---|
+| `Card` | একটি কার্ড |
+| `CardBank`, `CardNetwork` | ব্যবহারকারীর নিজের তালিকা (প্রথমবার Visa, Mastercard, Amex, UnionPay, JCB, Diners যোগ হয়) |
+| `CardEntry` | কার্ডে ঘটা একটি ঘটনা |
+| `EmiPlan` | কিস্তিতে রূপান্তর |
+| `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
+| `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |
+
+### `Card`-এর গুরুত্বপূর্ণ ঘর
+
+| ঘর | অর্থ |
+|---|---|
+| `limit`, `cash_limit` | ক্রেডিট ও cash সীমা (cash ≤ credit) |
+| `statement_day`, `due_day` | বিল ও পরিশোধের দিন (১–৩১) |
+| `bill_covers` | `before`: বিল দিনের আগের দিন পর্যন্ত (ডিফল্ট); `day`: বিল দিনসহ |
+| `transfer_fee_rate` | bKash/Nagad-এ পাঠানোর fee % |
+| `interest_rate` | বার্ষিক সুদ % |
+| `min_due_rate`, `min_due_floor` | ন্যূনতম পরিশোধ (ডিফল্ট ৫%, অন্তত ৳৫০০) |
+| `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
+| `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
+| `opening_balance`, `opening_date` | শুরুর দেনা |
+
+## এন্ট্রির ধরন (`EntryKind`) ও দেনায় প্রভাব
+
+| kind | অর্থ | কার্ডের দেনা | ওয়ালেট |
+|---|---|---|---|
+| `cash` | ওয়ালেটে টাকা তোলা | + (amount + fee) | + amount |
+| `merchant` | merchant-এর মাধ্যমে cash | + amount (merchant-এর cut কার্ডে যোগ হয় না) | — |
+| `spend` | কেনাকাটা | + amount | — |
+| `charge` | ব্যাংক চার্জ (`interest`, `late`, `annual`, `vat`, `other`) | + amount | — |
+| `pay` | বিল পরিশোধ | − amount | − (amount + fee) |
+| `refund` | ফেরত/cashback | − amount | — |
+| `adjust` | সংশোধন (চিহ্নসহ) | ± amount | — |
+
+`CardEntry.debt` property এই নিয়মটি ধরে রাখে।
+
+## বিল পরিশোধের পথ (`PayRoute`)
+
+| route | অর্থ | fee কোথায় |
+|---|---|---|
+| `direct` | ব্যাংক বা নগদ থেকে | নেই |
+| `mfs_bill` | bKash/Nagad bill pay | ওয়ালেট থেকে |
+| `mfs_bank` | মোবাইল ব্যাংকিং → ব্যাংক/ডেবিট → কার্ড | ওয়ালেট থেকে |
+| `card` | অন্য ক্রেডিট কার্ড থেকে | **অন্য কার্ডে** amount + fee যোগ হয় |
+| `merchant` | merchant দিয়ে দিল | নেই; merchant-এর পাওনা কমে |
+
+ওয়ালেট mobile না হলে route স্বয়ংক্রিয়ভাবে `direct`।
+
+## Form যাচাই (`EntryForm`)
+
+- amount > 0; ভবিষ্যৎ তারিখ নয়।
+- fee ফাঁকা থাকলে `amount × fee_rate / 100`।
+- কার্ড নিজের বিল নিজে দিতে পারে না।
+- merchant-এর cut amount-এর বেশি নয়।
+- `cash`, `merchant`, `spend` এবং অন্য কার্ডে বিল — সবখানে limit যাচাই।
+- Merchant এন্ট্রিতে "তারপর কী হলো" (`then`): পরে / কার্ড বিল দিল / টাকা ফেরত দিল — একবারেই দ্বিতীয় রেকর্ড তৈরি হয়, merchant যত দেনা তার বেশি নেওয়া যায় না।
+
+## "ব্যাংকের সাথে মেলান" (`<pk>/correct/`)
+
+আসল দেনা লিখলে পার্থক্য `adjust` এন্ট্রি হয়।
+
+## ডিলিট
+
+- কার্ড: সব এন্ট্রি ও EMI-সহ Recently deleted।
+- Merchant: তার ফেরত-রেকর্ড যায়; কার্ডের পেমেন্ট থাকে।
+- মোবাইল ব্যাংকিং ওয়ালেট: কার্ড রেকর্ড থাকে, ওয়ালেট ফাঁকা হয়।
+- Bank/network: কোনো কার্ডে ব্যবহৃত হলে মোছা যায় না, hide করুন।
+
+## রেকর্ড পাতা (`cards/records/`)
+
+সব কার্ডের সব এন্ট্রি; ফিল্টার card, kind, wallet, তারিখ, শব্দ; প্রতি পাতায় ৪০; মোট তোলা / কেনা / পরিশোধ / খরচ। কোনো কার্ড বাছলে সে কার্ড দিয়ে অন্য কার্ডের যে বিল দেওয়া হয়েছে তা "তোলা টাকা" হিসেবে গোনা হয়।

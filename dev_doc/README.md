@@ -1,0 +1,88 @@
+# FinTrack — Developer documentation
+
+এই ফোল্ডারে পুরো অ্যাপের developer ডক, বাংলায় (code identifier, URL ও ফাইলের নাম ইংরেজিতে)।
+
+> **নিয়ম:** কোনো feature যোগ, বদল বা বাদ দিলে **একই কাজের অংশ হিসেবে** সংশ্লিষ্ট ডক হালনাগাদ করুন। নতুন feature-এ নতুন ফাইল এবং নিচের সূচিতে একটি লাইন; feature মুছলে তার ফাইল ও link মুছুন। ([CLAUDE.md](../CLAUDE.md))
+
+নতুন হলে আগে পড়ুন: [overview](01-architecture/overview.md) → আপনার অংশের README।
+
+## 01 — Architecture
+
+- [প্রকল্পের গঠন](01-architecture/overview.md)
+- [Settings ও deployment](01-architecture/settings-and-deployment.md)
+- [Front end ও অনুবাদ](01-architecture/frontend-and-i18n.md)
+- [টেস্ট ও নিয়ম](01-architecture/testing-and-conventions.md)
+
+## 02 — Account
+
+- [সূচি](02-accounts/README.md)
+- [Authentication ও নিরাপত্তা](02-accounts/authentication.md)
+- [পছন্দ ও ব্যবহারকারী](02-accounts/preferences-and-users.md)
+
+## 03 — ব্যক্তিগত ও ঘরের হিসাব
+
+- [খাতার সাধারণ নিয়ম](03-personal-finance/00-shared-ledger-rules.md)
+- [পাওনাদার (creditors)](03-personal-finance/creditors.md)
+- [দেনাদার (debtors)](03-personal-finance/debtors.md)
+- [দোকানের বাকি](03-personal-finance/shops.md)
+- [Contributors](03-personal-finance/contributors.md)
+- [Wallets](03-personal-finance/wallets.md)
+- [আয়](03-personal-finance/income.md)
+- [খরচ ও বাজার](03-personal-finance/expense.md)
+- [Recurring](03-personal-finance/recurring-schedules.md)
+- [Budget](03-personal-finance/budgets.md)
+- [Goal](03-personal-finance/goals.md)
+- [ঘরের সদস্য](03-personal-finance/household.md)
+- [কিস্তির পরিকল্পনা](03-personal-finance/plans.md)
+- [যাকাত](03-personal-finance/zakat.md)
+- [Home, net worth](03-personal-finance/overview-home-networth.md)
+- [Upcoming, রিপোর্ট, reminder](03-personal-finance/upcoming-report-reminders.md)
+
+## 04 — ক্রেডিট কার্ড
+
+- [সূচি](04-cards/README.md)
+- [মডেল ও এন্ট্রি](04-cards/data-model-and-entries.md)
+- [বিল চক্র ও limit](04-cards/billing-and-limits.md)
+- [EMI](04-cards/emi.md)
+- [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
+- [Pay plan ও check](04-cards/pay-plan-and-check.md)
+- [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
+
+## 05 — ব্যবসা (খামার)
+
+- [সূচি](05-business/README.md)
+- [Access ও সাধারণ নিয়ম](05-business/00-core-access-and-conventions.md)
+- [Home ও দিনের সারসংক্ষেপ](05-business/home-and-daily-summary.md)
+- [পুকুর ও cycle](05-business/ponds.md)
+- [পুকুরের বিশ্লেষণ](05-business/pond-insights.md)
+- [প্রজাতি, বাজার, পার্টি](05-business/master-data-species-markets-parties.md)
+- [খাবার](05-business/feed.md)
+- [বিক্রি](05-business/sales.md)
+- [বাকি ও অগ্রিম](05-business/credit-baki.md)
+- [টাকা ও হিসাব](05-business/finance.md)
+- [ঋণ](05-business/loans.md)
+- [কর্মী](05-business/staff.md)
+- [পার্টনার](05-business/partners.md)
+- [যন্ত্র, supplies, কাগজ](05-business/equipment-supplies-papers.md)
+- [ক্যালেন্ডার](05-business/calendar.md)
+- [রিপোর্ট ও মূল্য](05-business/reports-and-worth.md)
+
+## 06 — Productivity
+
+- [সূচি](06-productivity/README.md)
+- [Task, project, sprint](06-productivity/tasks.md)
+- [Time, focus, report, invoice](06-productivity/time-focus-reports.md)
+- [পরিকল্পনা, habit, journal, email](06-productivity/planning-habits-journal.md)
+- [Note ও Reader](06-productivity/notes-and-reader.md)
+- [Diagram](06-productivity/diagrams.md)
+- [পড়াশোনা ও interview](06-productivity/study.md)
+- [Roadmap ও চাকরি](06-productivity/roadmaps-and-jobs.md)
+- [API, webhook, import/export](06-productivity/developer-and-data.md)
+
+## 07 — Platform
+
+- [সূচি](07-platform/README.md)
+- [Backup ও restore](07-platform/backup-restore.md)
+- [Recently deleted](07-platform/trash-undo.md)
+- [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
+- [সাধারণ utility](07-platform/shared-utilities.md)

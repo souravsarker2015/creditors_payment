@@ -1,0 +1,59 @@
+# Backup, restore, import/export
+
+> **নিয়ম: import/export কখনো ডেটা হারাবে না।** তিন অংশের (ব্যক্তিগত, ব্যবসা, productivity) backup, CSV ও import প্রতিটি টেবিল ও সংযোগ বহন করবে; coverage টেস্ট এবং আসল round trip দিয়ে প্রমাণ করতে হবে।
+
+## চার ধরনের ফাইল
+
+| ফাইল | কে | কী | restore |
+|---|---|---|---|
+| পুরো সিস্টেম (`/backup/`) | superuser | সব টেবিল + media | সব **প্রতিস্থাপন**, id অপরিবর্তিত |
+| My data (`/core/my-data/`) | যে কেউ | নিজের ডেটা: CSV + restorable অংশ | নিজেরটুকু প্রতিস্থাপন, নতুন id |
+| Work export (`/work/export/`) | productivity | tracker | **যোগ** করে ([ডক](../06-productivity/developer-and-data.md)) |
+| Farm export | খামারের মালিক | CSV | restore নেই (পড়ার জন্য) |
+
+## পুরো সিস্টেম ([backup.py](../../apps/core/backup.py))
+
+`manifest.json` (টেবিলভিত্তিক সংখ্যা, migration, প্রতিটি ফাইলের SHA-256), `data.json`, `media/`।
+
+restore-এর ধাপ:
+
+1. ফাইল যাচাই: format, SHA-256, version, টেবিল ও সংখ্যা, অন্তত একটি সক্রিয় admin; unpack সীমা ২ GB; পথ নিরাপদ।
+2. বর্তমান ডেটা `BACKUP_DIR`-এ `before-restore-…zip`।
+3. এক transaction: মুছে load, constraint যাচাই, sequence reset, সংখ্যা মেলানো। অমিল হলে কিছুই বদলায় না।
+4. এরপর media ফেরানো।
+
+session ও admin log খালি হয় — সবাইকে আবার login করতে হয়। content type ও permission নাম দিয়ে মেলানো হয়।
+
+```bash
+python manage.py backup_export [file.zip] [--keep N]
+python manage.py backup_restore file.zip [--yes] [--no-copy]
+```
+
+`--keep N` দৈনিক scheduled task-এর জন্য।
+
+## Migration ও পুরনো backup
+
+পুরনো backup restore হয় যদি পরের migration-গুলো কেবল **যোগ** করে। কোনো migration-এ `RunPython`/`RunSQL` থাকলে পুরনো backup **প্রত্যাখ্যাত** হবে, যদি না [backup_upgrades.UPGRADES](../../apps/core/backup_upgrades.py)-এ একই পরিবর্তন backup-এর row-তে করার ধাপ নিবন্ধিত থাকে।
+
+**ডেটা migration লিখলে upgrader লিখতেই হবে।** বর্তমানে: creditors 0013, debtors 0009, shops 0008, contributors 0007।
+
+## My data ([my_data.py](../../apps/core/my_data.py), [personal_backup.py](../../apps/core/personal_backup.py))
+
+- টেবিল বাছাই স্বয়ংক্রিয় (`owned_models()` — `user`/`owner` ঘর ধরে)।
+- বাদ: two-factor, sign-in, offline receipt, Recently deleted; work settings-এর token।
+- ব্যবসার ডেটা এতে নেই।
+- restore: নিজেরটুকু মুছে নতুন id-তে load; ফাইলের বাইরের কোনো record-এ link থাকলে বাদ (অন্যের ডেটায় পৌঁছানো অসম্ভব); আগে সার্ভারে কপি (শেষ ৩টি)।
+- text/JSON-এর ভেতরের id: [relink.py](../../apps/core/relink.py)। নতুন model যদি JSON-এ id রাখে তবে `backup_ids(new_id)` method দিন; text-এ link করা যায় এমন পাতা `LINKS`-এ যোগ করুন।
+
+## টেস্ট সহায়তা ([backup_testing.py](../../apps/core/backup_testing.py))
+
+`fill_every_table()` model থেকে নিজে প্রতিটি টেবিলে row বানায় — নতুন টেবিল স্বয়ংক্রিয়ভাবে coverage-এ আসে। সাধারণ নিয়মে বানানো না গেলে `RECIPES`-এ যোগ করুন।
+
+## নতুন model যোগ করার checklist
+
+1. model `apps.` প্যাকেজে ও `user`/`owner`/`business` দিয়ে যুক্ত।
+2. CSV export/import (থাকলে) সব ঘর বহন করে।
+3. Farm export / My data-য় আসে।
+4. JSON/text-এ id থাকলে relink।
+5. backup coverage টেস্ট চালান।
+6. ডেটা migration থাকলে upgrader।

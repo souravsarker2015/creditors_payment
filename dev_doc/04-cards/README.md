@@ -1,0 +1,37 @@
+# ক্রেডিট কার্ড মডিউল
+
+URL: `/cards/`
+
+কার্ডে কত দেনা, প্রতিটি বিল, bKash/Nagad-এ তোলা টাকা, merchant-এর মাধ্যমে cash, বিল পরিশোধ, EMI ও প্রতিটি fee।
+
+## ডক
+
+1. [data-model-and-entries.md](data-model-and-entries.md) — মডেল ও এন্ট্রির ধরন
+2. [billing-and-limits.md](billing-and-limits.md) — বিল চক্র, status, limit guard
+3. [emi.md](emi.md)
+4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)
+5. [pay-plan-and-check.md](pay-plan-and-check.md) — পরিশোধ পরিকল্পনা ও "নেওয়ার আগে যাচাই"
+6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ
+
+## কোড
+
+| ফাইল | দায়িত্ব |
+|---|---|
+| [models.py](../../apps/cards/models.py) | ডেটা |
+| [services.py](../../apps/cards/services.py) | সব হিসাব: বিল, EMI, limit, merchant, রুট |
+| [forms.py](../../apps/cards/forms.py) | যাচাই (limit guard এখানে) |
+| [plan.py](../../apps/cards/plan.py) | pay plan simulation |
+| [check.py](../../apps/cards/check.py) | merchant-এ দেওয়ার আগে যাচাই |
+| [alerts.py](../../apps/cards/alerts.py), [email.py](../../apps/cards/email.py) | সতর্কতা |
+| [views.py](../../apps/cards/views.py) | পাতা |
+
+## মূল নীতি
+
+1. কার্ডে দেনা **কখনো হাতে লেখা হয় না** (শুরুর balance ছাড়া); এন্ট্রি থেকে হিসাব হয়।
+2. **কোনো কার্ড limit পার করতে পারবে না।** এই যাচাই শিথিল করবেন না।
+3. কার্ডের পুরো নম্বর কখনো রাখা হয় না — ঐচ্ছিকভাবে শেষ ৪ সংখ্যা।
+4. Merchant চক্র (কার্ড → merchant → টাকা ফেরত / বিল পরিশোধ) সচল রাখতে হবে; merchant-এর কাছে পাওনা Home ও যাকাতে receivable।
+
+## টেস্ট
+
+[apps/cards/tests/](../../apps/cards/tests/)

@@ -1,0 +1,38 @@
+# Flashcard, Exam note, Interview prep
+
+কোড: [cards.py](../../apps/productivity/cards.py), [exam.py](../../apps/productivity/exam.py), [prep.py](../../apps/productivity/prep.py), [prep_packs.py](../../apps/productivity/prep_packs.py), [patterns.py](../../apps/productivity/patterns.py)
+
+## Spaced repetition (সবখানে একই নিয়ম — `cards.next_state`)
+
+| উত্তর | শেখার পর্যায়ে | শেখা কার্ডে |
+|---|---|---|
+| Again (1) | আজই আবার | আবার শুরু, ease −০.২ |
+| Hard (2) | আজই আবার | interval × ১.২, ease −০.১৫ |
+| Good (3) | ১ দিন | interval × ease (≈২.৫) |
+| Easy (4) | ৪ দিন | interval × ease × ১.৩, ease +০.১৫ |
+
+ন্যূনতম ease ১.৩; ২১ দিন+ ব্যবধান = "শেখা/mastered"; এক session-এ সর্বোচ্চ ২০০ কার্ড। শেষ উত্তর undo করা যায়।
+
+## Flashcard — `cards/`
+
+`Deck`, `Card`, `CardReview`। দৈনিক নতুন কার্ডের সীমা (deck প্রতি); suspend ও archive বাদ। text, note, mind map থেকে কার্ড তৈরি।
+
+## Exam note — `exam/`
+
+`ExamSubject`, `ExamCategory`, `ExamNote`, `ExamNoteVersion`। বিষয়ভিত্তিক প্রশ্ন-উত্তর, অধ্যায়, পরীক্ষার তারিখ, review ও download।
+
+paste করা তালিকা থেকে প্রশ্ন পড়া হয়: `Q:/A:` (বাংলা `প্রশ্ন/উত্তর` সহ), tab দিয়ে দুই কলাম, Markdown heading, নম্বর, bold লাইন, Anki export।
+
+## Interview prep — `prep/`
+
+`PrepTopic` → `PrepSection` → `Question`; `PrepExam`, `PrepAttempt`।
+
+- ধরন: multiple choice (অ্যাপ নিজে মার্ক করে), short/code/long (নিজে model answer মিলিয়ে)।
+- প্রশ্নের নম্বর topic কোড ও section অনুযায়ী (যেমন `PY-3.2`)।
+- সময়বাঁধা mock exam (সর্বোচ্চ ১০০), practice queue (১০০)।
+- readiness: mastered / learning / weak।
+- starter pack (ইচ্ছাকৃতভাবে ইংরেজিতে), import/export, printable sheet।
+
+## Coding patterns — `prep/patterns/`
+
+নিজস্ব টেবিল নেই: সমাধান করা প্রতিটি সমস্যা "Coding problems" topic-এর প্রশ্ন, pattern অনুযায়ী section; ফলাফল (নিজে / hint / পারিনি) থেকে কবে আবার আসবে।

@@ -1,0 +1,57 @@
+# পরিবারের বাজার (Household)
+
+## কোড
+
+[models.py](../../apps/household/models.py) · [views.py](../../apps/household/views.py) · [forms.py](../../apps/household/forms.py) · [urls.py](../../apps/household/urls.py)
+
+## ডেটা মডেল
+
+| মডেল | ঘর |
+|---|---|
+| `HouseholdCategory` | `user`, `name`, `is_active` |
+| `HouseholdMember` | `user`, `name`, `color` (৮টি), `phone`, `note`, `is_active` |
+| `Purchase` | `user`, `buyer` (ঐচ্ছিক সদস্য), `category`, `amount`, `date`, `wallet`, `receipt`, `description` |
+| `Settlement` | `member`, `amount`, `wallet`, `date`, `note` |
+
+## মূল বিজনেস লজিক
+
+```
+সদস্যের পাওনা = তাঁর করা Purchase-এর যোগ − তাঁকে দেওয়া Settlement-এর যোগ
+```
+
+`buyer` ঘরটিই ঠিক করে দেয় ঘটনাটি কী:
+
+| | `buyer` ফাঁকা (আমি কিনেছি) | `buyer` আছে (সদস্য নিজের টাকায় কিনেছে) |
+|---|---|---|
+| ওয়ালেট | কমে | **নড়ে না** (`PurchaseForm.clean` wallet মুছে দেয়) |
+| দেনা | নেই | আমি সদস্যের কাছে দেনা |
+| "খরচ" হিসেবে গোনা | কেনার দিন | যেদিন ফেরত দিই (Settlement) |
+
+এতে একই টাকা দুবার গোনা হয় না।
+
+- মোট "owed" হিসাবে প্রতি সদস্যের শুধু **ধনাত্মক** ব্যালেন্স যোগ হয়; বেশি ফেরত পাওয়া সদস্য অন্যের দেনা কমায় না।
+- বেশি ফেরত দিলে সতর্কতা (`warn_if_overpaid`)।
+- সদস্যের রং না দিলে অব্যবহৃত বা সবচেয়ে কম ব্যবহৃত রং দেওয়া হয় (`next_member_color`)।
+- তালিকায় `with_balances()` এক query-তে সব সদস্যের হিসাব আনে (N+1 এড়াতে)।
+- বাজার যোগ করলে বাজার-বাজেটের সতর্কতা।
+
+## পাতা (`household/` এর নিচে)
+
+| URL | কাজ |
+|---|---|
+| `""` | ড্যাশবোর্ড: মোট, ফেরত দেওয়া, সদস্যদের পাওনা, এ মাস, ১২ মাসের trend |
+| `purchases/` | মাসভিত্তিক লিস্ট (প্রতি পাতায় ৯), CSV |
+| `purchases/all/` | সব কেনা এক তালিকায়, প্রতি পাতায় ২০; ফিল্টার `q`, `category` (`none` সহ), `paid` (`me` বা সদস্য id), তারিখ, sort; CSV |
+| `purchases/<year>/<month>/` | মাসের বিস্তারিত + নতুন কেনা (বছর ১৯০০–২২০০, নাহলে 404) |
+| `members/...` | সদস্য, বিবরণী, settlement, CSV import |
+| `categories/...` | ক্যাটাগরি, CSV import |
+
+Edit/delete-এর পর `next` প্যারামিটারে (একই সাইটের হলে) ফেরত যায়।
+
+## Inactive / ডিলিট
+
+Inactive সদস্যের পাওনা মোট থেকে বাদ যায় (Home-এ আলাদা করে উল্লেখ থাকে)। সদস্য ডিলিট করলে তাঁর Settlement-ও যায়; তাঁর Purchase থেকে যায়, `buyer` ফাঁকা হয়।
+
+## টেস্ট
+
+[apps/household/tests/](../../apps/household/tests/)
