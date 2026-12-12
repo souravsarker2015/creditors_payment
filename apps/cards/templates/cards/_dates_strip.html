@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}The next two weeks at a glance, for the dashboard. Needs: strip (days), soon (DateItems), latest.{% endcomment %}
+<section class="card" aria-labelledby="cd-soon-title">
+  <div class="card-header"><div><h2 class="card-title" id="cd-soon-title">{% translate "Coming up on your cards" %}</h2>
+    <p class="card-subtitle">{% translate "Bill days, pay-by days and the best days to start using each card." %}</p></div>
+    <a href="{% url 'card_dates' %}" class="btn btn-ghost btn-sm">{% translate "All dates" %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
+  <div class="cd-strip" role="list">
+    {% for c in strip %}
+    <a role="listitem" href="{% url 'card_dates' %}#d-{{ c.day|date:'Y-m-d' }}" class="cd-day{% if c.items %} has-items{% endif %}{% if c.today %} is-today{% endif %}{% if c.pay %} is-pay{% endif %}" aria-label="{{ c.day|date:'l, j F' }}{% for x in c.items %}{% if forloop.first %}: {% endif %}{% if x.card %}{{ x.card.name }}{% else %}{{ x.merchant.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}">
+      <span class="cd-wd">{{ c.day|date:"D" }}</span>
+      <span class="cd-num">{{ c.day|date:"j" }}</span>
+      <span class="cd-dots">{% for x in c.dots %}<i class="cd-dot" data-color="{{ x.color }}" data-kind="{{ x.kind }}"></i>{% endfor %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% if soon %}<ul class="cd-items cd-soon">{% for x in soon %}{% include "cards/_date_item.html" %}{% endfor %}</ul>{% endif %}
+</section>

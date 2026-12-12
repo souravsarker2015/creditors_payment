@@ -1,0 +1,37 @@
+{% load i18n %}{% comment %}One thing on one day (services.DateItem). Needs: x. Optional: today.{% endcomment %}
+<li class="cd-item" data-kind="{{ x.kind }}" data-group="{{ x.group }}">
+  <span class="cd-icon" data-tone="{% if x.kind == 'late' %}critical{% elif x.kind == 'merchant' %}{% if x.late %}critical{% else %}warn{% endif %}{% elif x.kind == 'due' %}{% if x.known %}warn{% else %}info{% endif %}{% elif x.kind == 'best' or x.kind == 'paid' %}good{% elif x.kind == 'annual' or x.kind == 'expiry' %}warn{% else %}muted{% endif %}">
+    {% if x.kind == "best" %}{% include "partials/icon.html" with name="sparkles" %}{% elif x.kind == "merchant" %}{% include "partials/icon.html" with name="banknotes" %}{% elif x.kind == "paid" %}{% include "partials/icon.html" with name="check" %}{% elif x.kind == "bill" %}{% include "partials/icon.html" with name="list" %}{% elif x.kind == "annual" %}{% include "partials/icon.html" with name="percent" %}{% elif x.kind == "expiry" %}{% include "partials/icon.html" with name="clock" %}{% elif x.kind == "late" %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="calendar" %}{% endif %}
+  </span>
+  <div class="cd-main">
+    <p class="cd-title">{% if x.card %}<span class="cd-dot" data-color="{{ x.color }}" aria-hidden="true"></span>{% endif %}
+      {% if x.kind == "late" %}{% blocktranslate with c=x.card.name a=x.amount|money %}{{ c }} bill is late: {{ a }}{% endblocktranslate %}
+      {% elif x.kind == "due" and x.known %}{% blocktranslate with c=x.card.name a=x.amount|money %}Pay {{ c }}: {{ a }}{% endblocktranslate %}
+      {% elif x.kind == "due" %}{% blocktranslate with c=x.card.name %}Pay-by day for {{ c }}{% endblocktranslate %}
+      {% elif x.kind == "paid" %}{% blocktranslate with c=x.card.name %}{{ c }} bill — paid in full{% endblocktranslate %}
+      {% elif x.kind == "bill" %}{% blocktranslate with c=x.card.name %}{{ c }} bill is made{% endblocktranslate %}
+      {% elif x.kind == "best" %}{% blocktranslate with c=x.card.name %}Best day to start using {{ c }}{% endblocktranslate %}
+      {% elif x.kind == "merchant" %}{% blocktranslate with m=x.merchant.name a=x.amount|money %}Get {{ a }} back from {{ m }}{% endblocktranslate %}
+      {% elif x.kind == "annual" %}{% blocktranslate with c=x.card.name a=x.amount|money %}{{ c }} annual fee: {{ a }}{% endblocktranslate %}
+      {% elif x.kind == "expiry" %}{% blocktranslate with c=x.card.name %}{{ c }} runs out{% endblocktranslate %}{% endif %}
+    </p>
+    <p class="cd-meta">
+      {% if x.kind == "late" %}{% blocktranslate with d=x.due|date:"j M" m=x.min_due|money %}Was due {{ d }} — pay at least {{ m }} now; interest is running.{% endblocktranslate %}
+      {% elif x.kind == "due" and x.known %}{% blocktranslate with b=x.bill|date:"j M" m=x.min_due|money %}Bill of {{ b }} · pay it all for no interest · minimum {{ m }}{% endblocktranslate %}
+      {% elif x.kind == "due" and x.amount %}{% blocktranslate with b=x.bill|date:"j M" a=x.amount|money %}Bill of {{ b }} · {{ a }} on it so far{% endblocktranslate %}
+      {% elif x.kind == "due" %}{% blocktranslate with b=x.bill|date:"j M" %}For the bill of {{ b }} — what you use until then{% endblocktranslate %}
+      {% elif x.kind == "paid" %}{% blocktranslate with b=x.bill|date:"j M" a=x.amount|money %}Bill of {{ b }}, {{ a }} · no interest{% endblocktranslate %}
+      {% elif x.kind == "bill" and x.known %}{% blocktranslate with a=x.amount|money d=x.due|date:"j M" %}{{ a }} · pay by {{ d }}{% endblocktranslate %}
+      {% elif x.kind == "bill" and x.amount %}{% blocktranslate with a=x.amount|money d=x.due|date:"j M" %}{{ a }} on it so far · pay by {{ d }}{% endblocktranslate %}
+      {% elif x.kind == "bill" %}{% blocktranslate with d=x.due|date:"j M" %}Everything until this day goes on it · pay by {{ d }}{% endblocktranslate %}
+      {% elif x.kind == "best" %}{% blocktranslate count n=x.days with d=x.due|date:"j M" %}Use it from this day and pay back by {{ d }} — {{ n }} day to pay{% plural %}Use it from this day and pay back by {{ d }} — {{ n }} days to pay{% endblocktranslate %}
+      {% elif x.kind == "merchant" %}{% if x.late %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}It was for the {{ c }} bill due {{ d }} — ask for it now.{% endblocktranslate %}{% else %}{% blocktranslate with c=x.card.name %}For the {{ c }} bill due this day — or ask them to pay it.{% endblocktranslate %}{% endif %}
+      {% elif x.kind == "annual" %}{% translate "Comes this month. Ask the bank if it can be waived." %}
+      {% elif x.kind == "expiry" %}{% translate "Check the new card has come, then change the date under Edit card." %}{% endif %}
+    </p>
+  </div>
+  {% if x.kind == "late" or x.kind == "due" and x.known %}<a href="{% url 'card_entry_add' x.card.pk 'pay' %}?amount={{ x.amount|stringformat:'s' }}" class="btn btn-secondary btn-sm cd-act">{% translate "Pay" %}</a>
+  {% elif x.kind == "best" and x.gap <= latest %}<a href="{% url 'card_check' %}?card={{ x.card.pk }}&amp;on={{ x.day|date:'Y-m-d' }}" class="btn btn-ghost btn-sm cd-act" aria-label="{% blocktranslate with c=x.card.name %}Check a payment on {{ c }} that day{% endblocktranslate %}">{% translate "Check" %}</a>
+  {% elif x.kind == "merchant" %}<a href="{% url 'card_return_new' %}?merchant={{ x.merchant.pk }}" class="btn btn-ghost btn-sm cd-act">{% translate "Got it back" %}</a>
+  {% elif x.card %}<a href="{% url 'card_detail' x.card.pk %}" class="icon-btn cd-act" aria-label="{{ x.card.name }}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+</li>

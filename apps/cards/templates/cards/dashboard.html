@@ -34,6 +34,7 @@
         <p class="hero-label inline-flex items-center">{% translate "You owe on all cards" %}{% translate "Everything on the cards now, EMIs still to come included." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
         <p class="hero-value">{{ owed|money }}</p>
         <p class="hero-sub">{% blocktranslate with a=billed|money %}{{ a }} on bills to pay now{% endblocktranslate %}{% if emi_left %} · {% blocktranslate with b=emi_left|money %}{{ b }} in EMIs to come{% endblocktranslate %}{% endif %}</p>
+        {% include "cards/_record.html" with rec=record on_ink=True %}
       </div>
       {% if used_pct is not None %}
       <div class="hero-progress">
@@ -197,6 +198,8 @@
     </div>
     {% endif %}
   </section>
+
+  {% if strip %}{% include "cards/_dates_strip.html" %}{% endif %}
 
   {% if use_today|length > 1 %}
   <section class="card">

@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}Bills of the last year paid in full on time (services.PayRecord). Needs: rec. Optional: on_ink (inside the dark hero).{% endcomment %}
+{% if rec.total %}
+<p class="cc-ontime{% if on_ink %} on-ink{% endif %}{% if flat %} is-flat{% endif %}" data-tone="{{ rec.tone }}">
+  {% if rec.tone == "good" %}{% include "partials/icon.html" with name="trophy" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+  <span>{% if not rec.not_on_time %}{% blocktranslate count n=rec.total %}{{ n }} bill in the last year — paid in full on time{% plural %}All {{ n }} bills in the last year — paid in full on time{% endblocktranslate %}{% else %}{% blocktranslate with a=rec.on_time b=rec.total %}{{ a }} of {{ b }} bills in the last year paid in full on time{% endblocktranslate %}{% if rec.missed %} · {% blocktranslate count n=rec.missed %}{{ n }} missed{% plural %}{{ n }} missed{% endblocktranslate %}{% endif %}{% endif %}{% if rec.streak > 1 and rec.not_on_time %} · {% blocktranslate with n=rec.streak %}the last {{ n }} in a row{% endblocktranslate %}{% endif %}</span>
+</p>
+{% endif %}
