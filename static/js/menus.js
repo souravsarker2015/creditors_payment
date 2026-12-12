@@ -52,15 +52,31 @@
     }
     function reset(menu) {
         if (menu.dataset.fitUp) { menu.classList.remove("menu-up"); delete menu.dataset.fitUp; }
+        if (menu.dataset.fitDown) { menu.classList.add("menu-up"); delete menu.dataset.fitDown; }
         delete menu.dataset.fitFixed;
         ["position", "top", "bottom", "left", "right", "maxHeight"].forEach(function (k) { menu.style[k] = ""; });
         menu.classList.remove("is-scrolling");
+    }
+    // a box that cuts what sticks out of it (a card with rounded corners) and is too short for the menu either way
+    function cramped(menu, block) {
+        var box = room(menu.parentElement), a = menu.parentElement.getBoundingClientRect(), h = menu.offsetHeight;
+        if (h <= Math.max(box.bottom - GAP - a.bottom, a.top - GAP - box.top)) return false;
+        var screen = screenBox();
+        if (h > Math.max(screen.bottom - GAP - a.bottom, a.top - GAP - screen.top)) return false;   // the screen is no better
+        // lifting only helps when the cutting box is not also the box a fixed menu is placed in
+        return !block || !(function () {
+            for (var c = block; c && c !== document.body; c = c.parentElement) {
+                var cs = getComputedStyle(c);
+                if (cs.overflowX !== "visible" || cs.overflowY !== "visible") return true;
+            }
+            return false;
+        })();
     }
     function fit(menu) {
         if (!menu.getClientRects().length || menu.closest("[data-no-fit]")) return;
         reset(menu);
         var anchor = menu.parentElement.getBoundingClientRect(), block = fixedBlock(menu), r, shift, space;
-        if (trapped(menu, block)) {
+        if (trapped(menu, block) || cramped(menu, block)) {
             // lifted out of the strip: placed on its own, right under its button (and kept there while it is open)
             var o = block ? block.getBoundingClientRect() : { left: 0, top: 0 }, box = room(block);
             menu.dataset.fitFixed = "1";
@@ -87,6 +103,8 @@
         var up = menu.classList.contains("menu-up");
         var below2 = box2.bottom - GAP - anchor.bottom, above2 = anchor.top - GAP - box2.top;
         if (!up && r.height > below2 && above2 > below2) { menu.classList.add("menu-up"); menu.dataset.fitUp = "1"; up = true; }
+        // set to open upwards (the last row) but there is no room above and more below: it opens downwards
+        else if (up && r.height > above2 && below2 > above2) { menu.classList.remove("menu-up"); menu.dataset.fitDown = "1"; up = false; }
         space = Math.max(up ? above2 : below2, 160);
         if (r.height > space) { menu.style.maxHeight = space + "px"; menu.classList.add("is-scrolling"); }
     }
@@ -119,9 +137,10 @@
             }
         });
     }
-    // a menu opens on a click (or Enter / Space, which click too): fit it once it is drawn
-    document.addEventListener("click", function () { requestAnimationFrame(function () { requestAnimationFrame(function () { fitOpen(); raiseOpen(); }); }); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") requestAnimationFrame(function () { requestAnimationFrame(raiseOpen); }); });
+    // a menu opens on a click (or Enter / Space, which click too): fit it once it is drawn. Heard on the way down
+    // (capture): most ⋯ buttons stop the click (@click.stop), and then the menu stayed under the rows below it.
+    document.addEventListener("click", function () { requestAnimationFrame(function () { requestAnimationFrame(function () { fitOpen(); raiseOpen(); }); }); }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") requestAnimationFrame(function () { requestAnimationFrame(raiseOpen); }); }, true);
     window.addEventListener("resize", function () { requestAnimationFrame(function () { fitOpen(); }); });
     if (window.visualViewport) visualViewport.addEventListener("resize", function () { requestAnimationFrame(function () { fitOpen(); }); });
     var moving = false;

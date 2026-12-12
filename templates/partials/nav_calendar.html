@@ -1,0 +1,99 @@
+{% load i18n %}{% get_current_language as LANG %}
+{% comment %}
+The calendar in the top bar (static/js/navcal.js). Opened from the topbar button or Alt+K on any page.
+A <dialog popover>: above everything on the page, closes on Esc or a tap outside. Computers: a panel under the
+button; phones: a sheet from the bottom. Works in the browser only: nothing is saved or sent.
+Holidays are the fixed ones the farm calendar shows (apps/business/calendar/services.py NATIONAL_DAYS and
+BANGLA_FESTIVALS); Eid and the other moon-based days are not fixed, so they are left out.
+{% endcomment %}
+<script>
+    window.FTNavCal = {
+        lang: "{{ LANG }}",
+        months: {% if LANG == "bn" %}["বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন", "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"]{% else %}["Boishakh", "Joishtho", "Asharh", "Srabon", "Bhadro", "Ashwin", "Kartik", "Ogrohayon", "Poush", "Magh", "Falgun", "Choitro"]{% endif %},
+        national: [
+            [2, 21, "{{ _('Shaheed Day & International Mother Language Day')|escapejs }}"], [3, 26, "{{ _('Independence Day')|escapejs }}"],
+            [5, 1, "{{ _('May Day')|escapejs }}"], [12, 16, "{{ _('Victory Day')|escapejs }}"], [12, 25, "{{ _('Christmas')|escapejs }}"]
+        ],
+        bangla: [
+            [1, 1, "{{ _('Pohela Boishakh (Bangla New Year)')|escapejs }}"], [11, 1, "{{ _('Pohela Falgun (first day of spring)')|escapejs }}"],
+            [8, 1, "{{ _('Nobanno (harvest festival)')|escapejs }}"]
+        ],
+        i18n: {
+            today: "{{ _('Today')|escapejs }}", tomorrow: "{{ _('Tomorrow')|escapejs }}", yesterday: "{{ _('Yesterday')|escapejs }}",
+            inN: "{{ _('in {n}')|escapejs }}", agoN: "{{ _('{n} ago')|escapejs }}",
+            day1: "{{ _('{n} day')|escapejs }}", days: "{{ _('{n} days')|escapejs }}",
+            week1: "{{ _('{n} week')|escapejs }}", weeks: "{{ _('{n} weeks')|escapejs }}",
+            month1: "{{ _('{n} month')|escapejs }}", months: "{{ _('{n} months')|escapejs }}"
+        }
+    };
+</script>
+<dialog id="ncal" class="ncal" popover aria-labelledby="ncal-title" data-no-ptr
+        x-data="navCal(window.FTNavCal)" @toggle="onToggle($event)" @keydown.escape="$el.hidePopover()">
+    <header class="ncal-head">
+        <h2 id="ncal-title" class="ncal-title">{% include "partials/icon.html" with name="calendar" %}{% translate "Calendar" %}</h2>
+        <kbd class="calc-kbd">Alt+K</kbd>
+        <button type="button" class="icon-btn" popovertarget="ncal" popovertargetaction="hide" aria-label="{% translate 'Close (Esc)' %}">{% include "partials/icon.html" with name="x" %}</button>
+    </header>
+
+    <div class="ncal-body">
+        {# the day that is picked (today when it opens) #}
+        <section class="ncal-day" x-show="mode === 'day'" aria-live="polite">
+            <p class="ncal-rel" :class="{ 'is-today': +sel === +today }"><span x-text="relative"></span><small x-show="relativeMore" x-text="relativeMore"></small></p>
+            <p class="ncal-date" x-text="longDate(sel)"></p>
+            <p class="ncal-alt">
+                <span><b>{% translate "Bangla" %}</b> <span x-text="banglaDate(sel)"></span></span>
+                <span x-show="hijriDate(sel)" data-tip="{% translate 'Hijri dates follow the moon, so this can be a day off.' %}"><b>{% translate "Hijri" %}</b> <span x-text="hijriDate(sel)"></span> <i aria-hidden="true">≈</i></span>
+            </p>
+            <template x-for="h in holidays(sel)" :key="h"><p class="ncal-holiday">{% include "partials/icon.html" with name="flag" %}<span x-text="h"></span></p></template>
+            <p class="ncal-weekend" x-show="isWeekend(sel) && !holidays(sel).length">{% translate "Weekend (Friday or Saturday)" %}</p>
+        </section>
+
+        {# counting days: pick the first day, then the last #}
+        <section class="ncal-day" x-show="mode === 'count'" x-cloak aria-live="polite">
+            <template x-if="!counted"><p class="ncal-hint" x-text="range.length ? '{% translate "Now tap the last day." as t %}{{ t|escapejs }}' : '{% translate "Tap the first day, then the last." as t %}{{ t|escapejs }}'"></p></template>
+            <template x-if="counted">
+                <div>
+                    <p class="ncal-rel"><span x-text="span(counted.n)"></span><small x-text="counted.months || counted.weeks"></small></p>
+                    <p class="ncal-date" x-text="shortDate(counted.a) + ' → ' + shortDate(counted.b)"></p>
+                    <p class="ncal-sub" x-text="fill('{% translate "{n} counting both the first and the last day" as t %}{{ t|escapejs }}', { n: span(counted.both) })"></p>
+                </div>
+            </template>
+        </section>
+
+        <div class="ncal-modes seg seg-block" role="group" aria-label="{% translate 'What to do' %}">
+            <button type="button" class="seg-item" :class="{ 'is-active': mode === 'day' }" :aria-pressed="mode === 'day'" @click="setMode('day')">{% include "partials/icon.html" with name="calendar" %}{% translate "See a day" %}</button>
+            <button type="button" class="seg-item" :class="{ 'is-active': mode === 'count' }" :aria-pressed="mode === 'count'" @click="setMode('count')">{% include "partials/icon.html" with name="clock" %}{% translate "Count days" %}</button>
+        </div>
+
+        <div class="ftp-cal ncal-cal" x-ref="cal"><input type="hidden" aria-hidden="true" tabindex="-1"></div>
+
+        <div class="ncal-tools">
+            <button type="button" class="ncal-chip" @click="goToday()">{% translate "Today" %}</button>
+            <button type="button" class="ncal-chip" :class="{ 'is-on': showBn }" :aria-pressed="showBn" @click="toggleBn()">
+                <span class="ncal-tick" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</span>{% translate "Bangla dates" %}</button>
+            <span class="ncal-legend"><i class="is-holiday" aria-hidden="true"></i>{% translate "Holiday" %}</span>
+        </div>
+
+        {# 30 days after / before the picked day: when is the 45th day? #}
+        <section class="ncal-add" x-show="mode === 'day'">
+            <p class="ncal-add-row">
+                <label for="ncal-n" class="sr-only">{% translate "Number of days" %}</label>
+                <input id="ncal-n" type="number" inputmode="numeric" min="0" max="36500" class="ncal-n" x-model="addN" data-native>
+                <span>{% translate "days" %}</span>
+                <span class="seg ncal-dir" role="group" aria-label="{% translate 'After or before' %}">
+                    <button type="button" class="seg-item" :class="{ 'is-active': dir === 1 }" :aria-pressed="dir === 1" @click="dir = 1">{% translate "after" %}</button>
+                    <button type="button" class="seg-item" :class="{ 'is-active': dir === -1 }" :aria-pressed="dir === -1" @click="dir = -1">{% translate "before" %}</button>
+                </span>
+                <span class="ncal-of" x-text="+sel === +today ? '{% translate "today" as t %}{{ t|escapejs }}' : shortDate(sel)"></span>
+            </p>
+            <div class="ncal-quick">
+                <template x-for="n in [7, 15, 30, 45, 90]" :key="n"><button type="button" class="ncal-chip" :class="{ 'is-on': +addN === n }" @click="addN = n" x-text="num(n)"></button></template>
+            </div>
+            <button type="button" class="ncal-result" @click="show(added)">
+                <span x-text="longDate(added)"></span>
+                <small x-text="banglaDate(added)"></small>
+                {% include "partials/icon.html" with name="arrow-right" %}
+            </button>
+        </section>
+    </div>
+</dialog>

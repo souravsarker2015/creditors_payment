@@ -93,17 +93,8 @@ document.addEventListener("alpine:init", function () {
     };
   });
 
-  /* The Bangla calendar (Bangladesh, 2019 revision): the same English date for every Bangla date, every year. */
-  var STARTS = [[4, 14], [5, 15], [6, 15], [7, 16], [8, 16], [9, 16], [10, 17], [11, 16], [12, 16], [1, 15], [2, 14], [3, 15]];
-  function starts(y) { var g = y + 593; return STARTS.map(function (md, i) { return Date.UTC(i < 9 ? g : g + 1, md[0] - 1, md[1]); }); }
-  function toBangla(ms) {
-    var d = new Date(ms), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, dd = d.getUTCDate();
-    var by = (m > 4 || (m === 4 && dd >= 14)) ? y - 593 : y - 594;
-    var s = starts(by), i = 11;
-    while (s[i] > ms) i--;
-    return { y: by, m: i + 1, d: Math.round((ms - s[i]) / DAY) + 1 };
-  }
-  function monthLength(y, m) { var s = starts(y), end = m < 12 ? s[m] : starts(y + 1)[0]; return Math.round((end - s[m - 1]) / DAY); }
+  /* The Bangla calendar: shared with the calendar in the top bar (static/js/navcal.js, loaded on every page). */
+  var starts = window.FTBangla.starts, toBangla = window.FTBangla.toBangla, monthLength = window.FTBangla.monthLength;
   function englishText(ms) {
     return new Date(ms).toLocaleDateString(isBn ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   }

@@ -246,6 +246,9 @@ person's choice (Automatic / App view / Website view).
                 <button type="button" class="app-list-item" @click="sheet = null; $dispatch('toggle-calculator')">
                     {% include "partials/icon.html" with name="calculator" %}<span>{% translate "Calculator" %}</span>
                 </button>
+                <button type="button" class="app-list-item" popovertarget="ncal" @click="sheet = null">
+                    {% include "partials/icon.html" with name="calendar" %}<span>{% translate "Calendar" %}</span>
+                </button>
                 <button type="button" class="app-list-item" @click="sheet = null; $dispatch('open-search')">
                     {% include "partials/icon.html" with name="search" %}<span>{% translate "Search everything" %}</span>
                 </button>
