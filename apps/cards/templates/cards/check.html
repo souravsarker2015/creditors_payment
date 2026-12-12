@@ -60,7 +60,7 @@
               <button type="button" class="chip ck-chip" :class="!on && 'is-active'" @click="on = ''">{% translate "Today" %}</button>
               {% for d, c, due in days %}<button type="button" class="chip ck-chip" :class="on === '{{ d|date:'Y-m-d' }}' && 'is-active'" @click="on = '{{ d|date:'Y-m-d' }}'"><span>{{ d|date:"j M" }}</span><b>{% blocktranslate with c=c d=due|date:"j M" %}{{ c }} · pay by {{ d }}{% endblocktranslate %}</b></button>{% endfor %}
             </div>
-            <p class="help">{% translate "Pay the day after a card's bill day and you get about a month more to pay it back." %}</p>
+            <p class="help">{% translate "Pay once a card's new bill has started (the days below) and you get about a month more to pay it back." %}</p>
           </div>
           <div class="field">
             <label class="label" for="ck-own">{% translate "Your own money a month" %}</label>

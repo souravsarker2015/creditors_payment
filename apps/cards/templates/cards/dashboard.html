@@ -92,6 +92,19 @@
     </form>
   </section>
 
+  {% if active %}
+  <section class="card cc-covers-note" x-data="{ open: !localStorage.getItem('ft-bill-covers-ok') }" x-show="open" x-cloak aria-labelledby="cc-covers-title">
+    <div class="card-body">
+      <p class="cc-covers-note-title" id="cc-covers-title">{% include "partials/icon.html" with name="calendar" %}{% translate "Check: up to which day does each bill count?" %}</p>
+      <p class="help">{% translate "Most banks make the bill on the morning of the bill day and count only up to the day before — something bought on the bill day goes on next month's bill. Some count the bill day too. Your bills are worked out by what's set here:" %}</p>
+      <ul class="cc-covers-list">
+        {% for s in active %}<li><span><b>{{ s.card.name }}</b> · {% blocktranslate with d=s.card.statement_day %}bill on the {{ d }}{% endblocktranslate %}</span><span>{{ s.card.get_bill_covers_display }}</span><a href="{% url 'card_edit' s.card.pk %}#id_statement_day" class="link">{% translate "Change" %}</a></li>{% endfor %}
+      </ul>
+      <button type="button" class="btn btn-secondary btn-sm mt-3" @click="localStorage.setItem('ft-bill-covers-ok', '1'); open = false">{% include "partials/icon.html" with name="check" %}{% translate "All correct" %}</button>
+    </div>
+  </section>
+  {% endif %}
+
   {% if tips %}
   <section class="cc-alerts" x-data="{ more: false }" aria-label="{% translate 'Needs your attention' %}">
     {% for a in tips %}

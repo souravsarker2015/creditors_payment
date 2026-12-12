@@ -61,8 +61,20 @@ class SameAsRecordedTests(Base):
         self.record(self.ebl, "50000")
         self.assertEqual(self.shape(r.after), self.shape(self.plan_now()))
 
+    def test_on_the_bill_day_it_goes_on_next_months_bill_as_recorded(self):
+        day = date(2026, 3, 5)                                 # UCB's bill day, the usual way: a payment today is on April's bill
+        r = self.run_check("20000", card=self.ucb, today=day).chosen
+        self.assertEqual((r.info.bill, r.info.due), (date(2026, 4, 5), date(2026, 4, 25)))
+        self.record(self.ucb, "20000", on=day)
+        st = sv.card_state(self.ucb, day)
+        self.assertEqual((st.bill.closing, st.next_new), (D("100000"), D("20000")))
+        after = [(n, s, d, a, parts) for n, s, d, a, parts in self.shape(self.plan_now(day))]
+        self.assertEqual([(n, s, d, a) for n, s, d, a, _p in self.shape(r.after)], [(n, s, d, a) for n, s, d, a, _p in after])
+
     def test_on_the_bill_day_it_lands_on_that_days_bill_as_recorded(self):
-        day = date(2026, 3, 5)                                 # UCB's bill day: a payment today is on today's bill
+        Card.objects.filter(pk=self.ucb.pk).update(bill_covers="day")
+        self.ucb.refresh_from_db()
+        day = date(2026, 3, 5)                                 # a bank that counts the bill day: a payment today is on today's bill
         r = self.run_check("20000", card=self.ucb, today=day).chosen
         self.assertEqual((r.info.bill, r.info.due), (date(2026, 3, 5), date(2026, 3, 25)))
         self.assertEqual(r.the_bill.amount, D("120000"))

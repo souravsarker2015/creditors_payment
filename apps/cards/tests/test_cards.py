@@ -38,6 +38,7 @@ class Base(TestCase):
 class BillDayTests(Base):
     def test_bill_and_pay_by_dates(self):
         c = self.card
+        c.bill_covers = "day"                                                         # a bank that counts the bill day too
         self.assertEqual(sv.bill_for(c, date(2026, 1, 5)), date(2026, 1, 5))       # on the bill day: that bill
         self.assertEqual(sv.bill_for(c, date(2026, 1, 6)), date(2026, 2, 5))
         self.assertEqual(sv.due_for(c, date(2026, 2, 5)), date(2026, 2, 25))       # pay-by after the bill day: same month
@@ -46,6 +47,52 @@ class BillDayTests(Base):
         c.statement_day = 31
         self.assertEqual(sv.bill_for(c, date(2026, 2, 10)), date(2026, 2, 28))     # a short month: its last day
         self.assertEqual(sv.bill_after(c, date(2026, 2, 28)), date(2026, 3, 31))
+
+    def test_most_banks_count_up_to_the_day_before_the_bill_day(self):
+        """Bill on the 6th (it comes that morning), pay by the 20th: up to the 5th is on it, the 6th is next month's."""
+        c = self.card
+        c.statement_day, c.due_day = 6, 20
+        self.assertEqual(c.bill_covers, "before")                                     # the usual way: a new card's default
+        self.assertEqual(sv.bill_for(c, date(2026, 12, 5)), date(2026, 12, 6))
+        self.assertEqual(sv.due_for(c, date(2026, 12, 6)), date(2026, 12, 20))
+        self.assertEqual(sv.bill_for(c, date(2026, 12, 6)), date(2027, 1, 6))      # bought on the bill day: next month's bill
+        self.assertEqual(sv.covers(c, date(2027, 1, 6)), (date(2026, 12, 6), date(2027, 1, 5)))
+        c.bill_covers = "day"
+        self.assertEqual(sv.covers(c, date(2027, 1, 6)), (date(2026, 12, 7), date(2027, 1, 6)))
+        c.bill_covers, c.statement_day = "before", 1                                  # the 1st: the bill counts the whole month before
+        self.assertEqual(sv.covers(c, date(2027, 1, 1)), (date(2026, 12, 1), date(2026, 12, 31)))
+        c.statement_day = 31                                                          # a short month
+        self.assertEqual(sv.bill_for(c, date(2027, 2, 27)), date(2027, 2, 28))
+        self.assertEqual(sv.bill_for(c, date(2027, 2, 28)), date(2027, 3, 31))
+
+    def test_a_bill_on_the_6th_pay_by_the_20th(self):
+        Card.objects.filter(pk=self.card.pk).update(statement_day=6, due_day=20, opening_date=date(2026, 11, 1))
+        self.card.refresh_from_db()
+        add = lambda kind, amount, d, **kw: CardEntry.objects.create(card=self.card, kind=kind, amount=D(amount), date=d, **kw)
+        add("spend", "10000", date(2026, 11, 20))
+        add("spend", "2000", date(2026, 12, 5))                     # the day before the bill day: on the bill of 6 Dec
+        add("spend", "3000", date(2026, 12, 6))                     # the bill day itself: on next month's bill
+        add("pay", "12000", date(2026, 12, 6), route="direct")      # paid the same morning the bill came
+        st = sv.card_state(self.card, date(2026, 12, 6))
+        dec = st.bill
+        self.assertEqual((dec.date, dec.due, dec.closing, dec.left, dec.status), (date(2026, 12, 6), date(2026, 12, 20), D("12000"), D("0"), sv.PAID))
+        self.assertEqual((st.next_bill, st.next_due, st.next_new), (date(2027, 1, 6), date(2027, 1, 20), D("3000")))
+        st = sv.card_state(self.card, date(2027, 1, 10))
+        jan = st.bill
+        self.assertEqual((jan.date, jan.opening, jan.charges, jan.payments, jan.closing, jan.left),
+                         (date(2027, 1, 6), D("12000"), D("3000"), D("12000"), D("3000"), D("3000")))
+        self.assertEqual(sv.pay_record([st], date(2027, 1, 10)).on_time, 1)
+
+    def test_changing_the_rule_moves_the_bill_day_purchases(self):
+        """Set the wrong way at first? Change it on the card: every bill is worked out again from what was recorded."""
+        Card.objects.filter(pk=self.card.pk).update(statement_day=6, due_day=20, opening_date=date(2026, 11, 1), bill_covers="day")
+        self.card.refresh_from_db()
+        CardEntry.objects.create(card=self.card, kind="spend", amount=D("3000"), date=date(2026, 12, 6))
+        self.assertEqual(sv.card_state(self.card, date(2026, 12, 10)).to_pay.closing, D("3000"))
+        Card.objects.filter(pk=self.card.pk).update(bill_covers="before")
+        self.card.refresh_from_db()
+        st = sv.card_state(self.card, date(2026, 12, 10))
+        self.assertEqual((st.to_pay, st.next_bill, st.next_new), (None, date(2027, 1, 6), D("3000")))
 
 
 class BillTests(Base):
@@ -134,6 +181,7 @@ class PagesTests(Base):
                                                       "opening_date": "2026-01-01"})
         c = Card.objects.get(name="EBL Mastercard")
         self.assertRedirects(r, reverse("card_detail", args=[c.pk]))
+        self.assertEqual(c.bill_covers, "before")                  # not sent: the usual way
         self.assertEqual((c.last4, c.transfer_fee_rate, c.min_due_floor), ("", D(0), D(500)))
         r = self.client.post(reverse("card_create"), {"name": "x", "statement_day": "5", "due_day": "25", "last4": "1234567812345678", "color": "blue", "opening_date": "2026-01-01"})
         self.assertContains(r, "last 4 digits only")

@@ -88,6 +88,14 @@ class CardColor(models.TextChoices):
     BLACK = "black", _("Black")
 
 
+class BillCovers(models.TextChoices):
+    """Which day a bill is counted up to. Most banks make the bill on the morning of the bill day (it comes by email /
+    SMS) and count only up to the day before — something bought on the bill day goes on next month's bill. Some count
+    the bill day itself too."""
+    DAY_BEFORE = "before", _("Up to the day before the bill day")
+    BILL_DAY = "day", _("Up to the bill day itself")
+
+
 class Card(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cards")
     name = models.CharField(_("Card name"), max_length=80)
@@ -102,6 +110,7 @@ class Card(models.Model):
                                      validators=[MinValueValidator(0)])
     statement_day = models.PositiveSmallIntegerField(_("Bill (statement) day"), validators=DAY)
     due_day = models.PositiveSmallIntegerField(_("Pay-by day"), validators=DAY)
+    bill_covers = models.CharField(_("The bill counts what you spend"), max_length=6, choices=BillCovers.choices, default=BillCovers.DAY_BEFORE)
     transfer_fee_rate = models.DecimalField(_("Fee to send money to bKash / Nagad"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     interest_rate = models.DecimalField(_("Interest a year"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
     min_due_rate = models.DecimalField(_("Minimum payment"), max_digits=5, decimal_places=2, default=5, validators=RATE)

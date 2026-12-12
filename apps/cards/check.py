@@ -338,7 +338,7 @@ def _better_day(setup, r, cx, today):
     if it is within WAIT days and the plan is at least as good then: Result for that day, or None."""
     from datetime import timedelta
 
-    day = r.info.bill + timedelta(days=1)
+    day = sv.cutoff(r.card, r.info.bill) + timedelta(days=1)        # the first day that goes on the next bill
     if r.tone == "critical" or (day - cx.on).days > WAIT or day <= cx.on:
         return None
     later = dataclasses.replace(cx, on=day)
