@@ -176,6 +176,16 @@ class PagesTests(Base):
                     reverse("card_mfs_add"), reverse("card_entry_new", args=["pay"])):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
+    def test_a_records_row_menu_never_holds_the_cards_on_off_switch(self):
+        # the page's own "Stop using" (card_toggle) slipped into every row's ⋯ menu as "Use again" / "Stop using"
+        url, toggle = reverse("card_detail", args=[self.card.pk]) + "?tab=records", reverse("card_toggle", args=[self.card.pk])
+        before = self.client.get(url).content.decode().count(toggle)          # the page's own: top ⋯ and the Details tab
+        self.entry("spend", "1200", timezone.localdate() - timedelta(days=2))
+        self.entry("spend", "800", timezone.localdate() - timedelta(days=1))
+        r = self.client.get(url)
+        self.assertEqual(r.content.decode().count(toggle), before)            # rows add none
+        self.assertContains(r, "Record again", count=2)
+
     def test_add_a_card_without_its_number(self):
         r = self.client.post(reverse("card_create"), {"name": "EBL Mastercard", "statement_day": "20", "due_day": "10", "color": "green",
                                                       "opening_date": "2026-01-01"})

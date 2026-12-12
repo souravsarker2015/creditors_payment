@@ -40356,3 +40356,99 @@ msgid ""
 msgstr ""
 "কার্ডের নতুন বিলের হিসাব শুরু হলে (নিচের দিনগুলো) দিলে শোধ করতে প্রায় এক "
 "মাস বেশি সময় পাবেন।"
+
+#: templates/partials/nav_calendar.html
+msgid "Bangla"
+msgstr "বাংলা"
+
+#: templates/partials/nav_calendar.html
+msgid "Hijri"
+msgstr "হিজরি"
+
+#: templates/partials/nav_calendar.html
+msgid "Hijri dates follow the moon, so this can be a day off."
+msgstr "হিজরি তারিখ চাঁদ দেখার উপর চলে, তাই এক দিন এদিক-ওদিক হতে পারে।"
+
+#: templates/partials/nav_calendar.html
+msgid "Weekend (Friday or Saturday)"
+msgstr "সাপ্তাহিক ছুটি (শুক্র বা শনিবার)"
+
+#: templates/partials/nav_calendar.html
+msgid "Now tap the last day."
+msgstr "এবার শেষ দিনে ট্যাপ করুন।"
+
+#: templates/partials/nav_calendar.html
+msgid "Tap the first day, then the last."
+msgstr "প্রথম দিনে ট্যাপ করুন, তারপর শেষ দিনে।"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} counting both the first and the last day"
+msgstr "প্রথম ও শেষ দুই দিনসহ গুনলে {n}"
+
+#: templates/partials/nav_calendar.html
+msgid "See a day"
+msgstr "দিন দেখুন"
+
+#: templates/partials/nav_calendar.html
+msgid "Count days"
+msgstr "দিন গুনুন"
+
+#: templates/partials/nav_calendar.html
+msgid "Bangla dates"
+msgstr "বাংলা তারিখ"
+
+#: templates/partials/nav_calendar.html
+msgid "Holiday"
+msgstr "ছুটির দিন"
+
+#: templates/partials/nav_calendar.html
+msgid "Number of days"
+msgstr "কত দিন"
+
+#: templates/partials/nav_calendar.html
+msgid "days"
+msgstr "দিন"
+
+#: templates/partials/nav_calendar.html
+msgid "After or before"
+msgstr "পরে না আগে"
+
+#: templates/partials/nav_calendar.html
+msgid "after"
+msgstr "পরে"
+
+#: templates/partials/nav_calendar.html
+msgid "before"
+msgstr "আগে"
+
+#: templates/partials/nav_calendar.html
+msgid "Calendar — Bangla date, holidays, count days (Alt+K)"
+msgstr "ক্যালেন্ডার — বাংলা তারিখ, ছুটি, দিন গোনা (Alt+K)"
+
+#: templates/partials/nav_calendar.html
+msgid "in {n}"
+msgstr "{n} পরে"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} ago"
+msgstr "{n} আগে"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} day"
+msgstr "{n} দিন"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} week"
+msgstr "{n} সপ্তাহ"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} weeks"
+msgstr "{n} সপ্তাহ"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} month"
+msgstr "{n} মাস"
+
+#: templates/partials/nav_calendar.html
+msgid "{n} months"
+msgstr "{n} মাস"
