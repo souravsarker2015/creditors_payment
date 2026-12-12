@@ -1,0 +1,46 @@
+# খরচ (Expense)
+
+## কোড
+
+[models.py](../../apps/expense/models.py) · [views.py](../../apps/expense/views.py) · [forms.py](../../apps/expense/forms.py) · [importing.py](../../apps/expense/importing.py) · [urls.py](../../apps/expense/urls.py)
+
+## ডেটা মডেল
+
+- **ExpenseCategory:** `user`, `name`, `icon` (emoji), `color` (৬টি), `is_active`।
+- **Expense:** `user`, `category` (ঐচ্ছিক; ফাঁকা = "General"), `amount`, `wallet`, `receipt`, `date`, `note`, `recurring_source`।
+- **RecurringExpense:** [recurring-schedules.md](recurring-schedules.md)।
+
+## বিজনেস লজিক
+
+- **যোগ করার পর:** চলতি মাসের খরচ হলে বাজেট সতর্কতা ([budgets.md](budgets.md)); ওয়ালেট ঋণাত্মক হলে সতর্কতা।
+- **কপি** (`expenses/<pk>/copy/`): একই category, amount, wallet, note দিয়ে form খোলে, তারিখ আজ। রিসিট কপি হয় না।
+- **ক্যাটাগরির নাম** ব্যবহারকারীপ্রতি unique (case-insensitive)।
+- **ক্যাটাগরি merge** (`categories/<pk>/merge/`): সব খরচ ও recurring অন্য ক্যাটাগরিতে (বা General-এ) যায়, তারপর ক্যাটাগরি মোছা হয়। বাজেট থাকলে: লক্ষ্য ক্যাটাগরির নিজের বাজেট না থাকলে বাজেটটি সরে যায়; থাকলে বা General হলে বাজেট মোছা হয়। পুরোটা এক transaction।
+- ক্যাটাগরি inactive করলে শুধু picker থেকে লুকায়।
+
+## পাতা
+
+`expense/dashboard/`, `expense/expenses/` (লিস্ট), `add/`, `<pk>/edit|delete|copy/`, `import/`, `categories/...`, `recurring/...`।
+
+### ফিল্টার
+
+`category` (একাধিক) + `filter_mode`, `year`, `date_from`, `date_to`, `q` (নোট, ক্যাটাগরির নাম, অথবা হুবহু টাকার অঙ্ক), `wallet` (id বা `none`)।
+
+ড্যাশবোর্ড: মোট, ক্যাটাগরিভিত্তিক ভাগ ও ranking, সাম্প্রতিক ১০, ১২ মাসের trend, আগামী recurring, বাজেটের অবস্থা (বাজার-বাজেট বাদে)।
+
+## CSV / ব্যাংক statement import (`importing.py`)
+
+- কলাম চেনা হয় প্রচলিত নাম থেকে, বাংলাসহ: তারিখ (`date`, `transaction date`, `তারিখ` ...), পরিমাণ (`amount`, `debit`, `withdrawal`, `টাকা` ...), `credit`/`deposit`, category, wallet, note।
+- `date` ও `amount` ধরনের কলাম বাধ্যতামূলক।
+- তারিখের অনেক format ও বাংলা সংখ্যা চলে।
+- টাকা: `৳`, `Tk`, `BDT`, কমা, `(1,250)` চলে; চিহ্ন বাদ দিয়ে (`abs`) নেওয়া হয়; শূন্য হলে অগ্রহণযোগ্য।
+- **amount ফাঁকা কিন্তু credit আছে → টাকা ঢোকা, তাই skip।**
+- অচেনা ক্যাটাগরি তৈরি হয়; অচেনা ওয়ালেট তৈরি হয় **না** (এন্ট্রি ওয়ালেট ছাড়া যায় এবং গণনা জানানো হয়)।
+- **ডুপ্লিকেট:** `(date, amount, note, category)` আগে থাকলে বা একই ফাইলে আবার এলে skip — তাই একই ফাইল দুবার দিলে দ্বিগুণ হয় না। (একই দিনে হুবহু একই দুটি আসল খরচ থাকলে দ্বিতীয়টিও বাদ পড়বে।)
+- সর্বোচ্চ ৫,০০০ সারি, এক transaction।
+
+ক্যাটাগরির আলাদা CSV import আছে (`Name` কলাম)।
+
+## টেস্ট
+
+[apps/expense/tests/](../../apps/expense/tests/)

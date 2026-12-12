@@ -1,0 +1,47 @@
+# Upcoming money, Money report, Morning reminder
+
+## কোড
+
+[core/forecast.py](../../apps/core/forecast.py) · [overview/upcoming.py](../../apps/overview/upcoming.py) · [report.py](../../apps/overview/report.py) · [reminders.py](../../apps/overview/reminders.py) · [send_money_reminders](../../apps/overview/management/commands/send_money_reminders.py)
+
+## Forecast ইঞ্জিন (`core/forecast.py`)
+
+ব্যক্তিগত ও খামার দুই দিকই এটি ব্যবহার করে। ইনপুট: এখনকার টাকা + তারিখওয়ালা `Item` তালিকা (+ আসবে, − যাবে)।
+
+- জানালা ৭ / ৩০ / ৯০ দিন (`?days=`, ডিফল্ট ৩০)।
+- তারিখ পার হওয়া অথচ বাকি জিনিস **আজ** ধরা হয় এবং `late` চিহ্ন পায়।
+- একই দিনে আগে টাকা ঢোকে, পরে বেরোয়।
+- `short` = প্রথম দিন যখন ব্যালেন্স ঋণাত্মক। ওয়ালেট না থাকলে (`tracked=False`) এই সতর্কতা দেওয়া হয় না।
+
+## Upcoming (`upcoming/`)
+
+উৎস:
+
+1. recurring আয়/খরচ (আগে বকেয়াগুলো পোস্ট করা হয়)।
+2. পাওনাদার, দোকান, দেনাদার: plan থাকলে প্রতি কিস্তি, নাহলে `due_date`-এ পুরো বাকি।
+3. ক্রেডিট কার্ড বিল (এখন যেটি দিতে হবে + পরের বিল এ পর্যন্ত)।
+
+তারিখ ছাড়া বাকি আলাদা করে "undated" হিসেবে গোনা হয়।
+
+## Money report (`report/`)
+
+`?month=YYYY-MM` বা `?year=YYYY`; `?format=csv`।
+
+- আয়-খরচের নিয়ম [Home](overview-home-networth.md)-এর মতো (`Ledger`)।
+- আগের সময়ের সাথে তুলনা **সমান দিন সংখ্যায়** (অর্ধেক মাস বনাম গত মাসের অর্ধেক)।
+- সঞ্চয়ের হার = `net / আয় × 100`।
+- উৎস ও খাতভিত্তিক ভাগ, সবচেয়ে বড় ৬টি খরচ, ঋণ নেওয়া-দেওয়া (আলাদা, আয়-খরচে মেশে না), লক্ষ্যে সঞ্চয়; বছরের report-এ ১২ মাসের ছক।
+
+## Morning reminder ইমেইল
+
+- Upcoming পাতা থেকে চালু করতে হয় (`UserProfile.money_reminders`); ইমেইল ঠিকানা লাগে।
+- দিনে সর্বোচ্চ একবার (`reminders_sent_on`), সকাল ৭টার (`REMIND_HOUR`) পরে।
+- পাঠানো হয় কেবল যদি বলার মতো কিছু থাকে: বকেয়া/আজ/৩ দিনের মধ্যে due বা কিস্তি, অথবা টাকা ফুরোবে। শুধু recurring এন্ট্রি কারণ নয়।
+- ৭ দিন সামনে দেখে; ব্যবহারকারীর ভাষায় লেখা হয়।
+
+দুই পথে চলে:
+
+1. `python manage.py send_money_reminders [--date YYYY-MM-DD]` (scheduled task)।
+2. না চললে: ব্যবহারকারী Home খুললে (`catch_up`), ঘণ্টায় একবার চেষ্টা।
+
+ইমেইল ব্যর্থ হলে log হয়, পাতা ভাঙে না।

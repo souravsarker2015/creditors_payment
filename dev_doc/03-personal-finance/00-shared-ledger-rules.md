@@ -1,0 +1,71 @@
+# Ledger অ্যাপগুলোর সাধারণ নিয়ম
+
+পাওনাদার (creditors), দেনাদার (debtors), দোকান বাকি (shops), অবদানকারী (contributors), আয়, খরচ, বাজার (household) — এই অ্যাপগুলো অনেক কোড ভাগাভাগি করে। আলাদা অ্যাপের ডক পড়ার আগে এই পাতাটি পড়ুন।
+
+## কোড কোথায়
+
+| কাজ | ফাইল |
+|---|---|
+| pagination, CSV, statement, running balance, সার্চ, ডুপ্লিকেট নাম, CSV import | [apps/core/ledger_views.py](../../apps/core/ledger_views.py) |
+| Active / Inactive, মোট থেকে বাদ দেওয়া, ডিলিট | [apps/core/status.py](../../apps/core/status.py) |
+| ব্যক্তিভিত্তিক ক্যাটাগরি (পাওনাদার, দেনাদার, দোকান, অবদানকারী) | [apps/core/people_categories.py](../../apps/core/people_categories.py) |
+| "টাকা রেকর্ড করুন" শর্টকাট, অতিরিক্ত পেমেন্ট সতর্কতা | [apps/core/flow.py](../../apps/core/flow.py) |
+| ড্যাশবোর্ডের পরিসংখ্যান (মাস তুলনা, ranking) | [apps/core/stats.py](../../apps/core/stats.py) |
+| টাকার ঘরের validator | [apps/core/validators.py](../../apps/core/validators.py) |
+| রিসিট ছবি | [apps/core/receipts.py](../../apps/core/receipts.py) |
+| নিরাপদ CSV | [apps/core/csvsafe.py](../../apps/core/csvsafe.py) |
+
+## মূল নীতি
+
+1. **সব ডেটা ব্যবহারকারীভিত্তিক।** প্রতিটি query `request.user` দিয়ে সীমিত। detail/edit/delete ভিউতে `get_object_or_404(..., user=request.user)` থাকে (ট্রানজ্যাকশনে `creditor__user=request.user`)। নতুন ভিউ লিখলে এটি অবশ্যই রাখতে হবে।
+2. **ব্যালেন্স কোথাও সংরক্ষণ করা হয় না।** সব সময় ট্রানজ্যাকশন যোগ-বিয়োগ করে হিসাব হয়।
+3. **টাকার পরিমাণ ০-এর বেশি।** `above_zero` validator মডেলেই বসানো (ন্যূনতম 0.01), তাই কোনো form এটি ভুলতে পারে না।
+4. **অতিরিক্ত পেমেন্ট আটকানো হয় না।** ব্যালেন্স ঋণাত্মক হলে `warn_if_overpaid` শুধু সতর্কবার্তা দেয়, কারণ অগ্রিম দেওয়া বাস্তব ঘটনা।
+5. **ওয়ালেটে টাকা কম পড়লেও সেভ হয়।** `warn_if_short` শুধু সতর্ক করে। বিস্তারিত: [wallets.md](wallets.md)।
+
+## Running balance
+
+`running_balances(transactions, out_type)` সব এন্ট্রি `(date, created_at, pk)` ক্রমে যোগ করে প্রতিটির পরের ব্যালেন্স বের করে। `out_type` হলো যে ধরনটি ব্যালেন্স বাড়ায় (BORROW, LEND, PURCHASE)।
+
+বছর/মাস ফিল্টার করলেও `attach_running_balance` পুরো ইতিহাস থেকে ব্যালেন্স গোনে, তাই ফিল্টার করা পাতায়ও প্রতিটি সারির ব্যালেন্স সঠিক থাকে।
+
+## Active / Inactive
+
+দুই ধরনের আচরণ আছে:
+
+| ধরন | কোন রেকর্ড | Inactive করলে |
+|---|---|---|
+| Ledger (ব্যালেন্স আছে) | পাওনাদার, দেনাদার, দোকান, অবদানকারী, পরিবারের সদস্য | লিস্ট থেকে লুকায় **এবং সব মোট হিসাব থেকে বাদ** |
+| নাম মাত্র | ক্যাটাগরি, আয়ের উৎস | লিস্ট ও picker থেকে লুকায়, কোনো সংখ্যা বদলায় না |
+
+- ড্যাশবোর্ডে `counted()` inactive রেকর্ড বাদ দেয়। `?inactive=1` ("Count inactive too") দিলে গোনা হয়। বাদ পড়া রেকর্ডের সংখ্যা ও টাকা মোটের নিচে লেখা থাকে, যাতে কোনো ব্যালেন্স চোখের আড়ালে না যায়।
+- লিস্ট পাতায় `apply_status_filter` — `?status=active|inactive|all` (ডিফল্ট active)।
+- Form-এর dropdown-এ `active_or_current()` ব্যবহার হয়, যাতে পুরনো এন্ট্রি edit করার সময় inactive রেকর্ডটি হারিয়ে না যায়।
+
+## ডিলিট ও ফিরিয়ে আনা
+
+সব ডিলিট `delete_with_undo` দিয়ে যায় — রেকর্ড এবং তার সাথে cascade হওয়া সবকিছু ৩০ দিন "Recently deleted"-এ থাকে। বিস্তারিত: [trash-undo.md](../07-platform/trash-undo.md)।
+
+## ব্যক্তিভিত্তিক ক্যাটাগরি
+
+`PersonCategory` একটি abstract মডেল। প্রতিটি অ্যাপের নিজের টেবিল (`CreditorCategory`, `DebtorCategory`, `ShopCategory`, `ContributorCategory`) ও নিজের starter তালিকা আছে।
+
+- **starter যোগ হয় একবারই:** ব্যবহারকারীর কোনো ক্যাটাগরি **এবং** কোনো ব্যক্তি না থাকলে (`ensure_starters`)। কেউ তালিকা ছেঁটে ফেললে তা আর ফিরে আসে না।
+- প্রতিটি starter-এর একটি স্থায়ী `code` থাকে (`FAMILY`, `OTHER` ...)। পুরনো লিংক `?category=FAMILY`, পুরনো CSV ও পুরনো ব্যাকআপ এই code দিয়ে কাজ করে।
+- নাম না বদলানো starter পাঠকের ভাষায় দেখায় (`label`)। বদলালে যা লেখা হয়েছে তাই দেখায়।
+- একই নাম যেকোনো ভাষায় দুবার যোগ করা যায় না (`same_name`)।
+- **ব্যবহৃত ক্যাটাগরি ডিলিট করা যায় না** — হয় hide (`is_active=False`) করুন, নয় লোকজনকে সরান।
+- ক্যাটাগরি না দিলে নতুন রেকর্ড "Other"-এ যায় (মডেলের `save()`-এ)।
+
+## ডুপ্লিকেট নাম
+
+`UniqueNameMixin` একই ব্যবহারকারীর একই নামের দ্বিতীয় রেকর্ড আটকায় (বড়-ছোট হাতের অক্ষর ও অতিরিক্ত ফাঁকা উপেক্ষা করে), কারণ একজনের দুটি রেকর্ড ব্যালেন্সকে দুই ভাগ করে ফেলে। Quick-add popup `allow_same_name=True` দিয়ে এটি বন্ধ রাখে এবং বিদ্যমান রেকর্ডটিই বেছে নেয়।
+
+## CSV export / import
+
+- Export: `_csv_response` UTF-8 BOM যোগ করে (Excel-এ বাংলা ঠিক দেখাতে), আর `safe_writer` `= + - @` দিয়ে শুরু লেখার আগে `'` বসায় (CSV formula injection ঠেকাতে)। সাধারণ সংখ্যা ও ফোন নম্বর অপরিবর্তিত থাকে।
+- Import (`ImportRows`): কলামের নাম case-insensitive; `name` কলাম বাধ্যতামূলক; টাকায় `,` ও `৳` বাদ যায়; তারিখ `2025-01-31` বা `31/01/2025`। ভুল মান থাকলেও ব্যক্তি যোগ হয়, ভুল অংশটি বাদ যায় এবং সারি নম্বরসহ জানানো হয়। ডুপ্লিকেট ও ফাঁকা নাম skip হয়।
+
+## "টাকা রেকর্ড করুন" শর্টকাট
+
+Home → ব্যক্তি বাছাই → detail পাতা `?record=<TYPE>&amount=<n>` দিয়ে খোলে, form আগে থেকে পূরণ থাকে (`record_initial`)। নতুন ব্যক্তি যোগ করলেও `record_next` একই প্যারামিটার বহন করে।

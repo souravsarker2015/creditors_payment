@@ -1,0 +1,41 @@
+# সতর্কতা, তারিখ, Calendar, Annual fee মওকুফ
+
+## সতর্কতা ([alerts.py](../../apps/cards/alerts.py))
+
+| সতর্কতা | শর্ত | ইমেইল |
+|---|---|---|
+| limit পার | `over > 0` (সপ্তাহে একবার) | হ্যাঁ |
+| নতুন বিল / ৭ / ৩ / ১ দিন / আজ | বিল `open` | হ্যাঁ |
+| missed / partial | বিল | হ্যাঁ |
+| ≥৭০% ব্যবহার | — | না |
+| annual fee কাছে | এ মাস বা পরের মাস | হ্যাঁ |
+| কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
+| merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
+| সপ্তাহের বিলের টাকা কম | ওয়ালেট + merchant পাওনা < due | হ্যাঁ |
+
+প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
+
+## ইমেইল ([email.py](../../apps/cards/email.py))
+
+- `CardAlertMiddleware`: দিনের প্রথম GET HTML পাতায় যাচাই; **response পাঠানোর পরে** ইমেইল যায়, তাই পাতা ধীর হয় না। HTMX/infinite-scroll request বাদ।
+- নতুন key থাকলেই ইমেইল; আজকের সব সতর্কতা থাকে, নতুনগুলো চিহ্নিত।
+- পাঠানো key ১২০ দিন মনে রাখা হয় (`UserProfile.card_alerts_sent`)।
+- চালু/বন্ধ: `cards/email-warnings/`।
+- `python manage.py send_card_alerts` — যাঁরা আজ অ্যাপ খোলেননি তাঁদের জন্য।
+
+## তারিখের পাতা (`cards/dates/`)
+
+`coming_dates()`: দেরি, due, merchant টাকা, পরিশোধিত, বিল তৈরি, সেরা ব্যবহার-দিন, annual fee, মেয়াদ শেষ।
+
+## Calendar (`cards/calendar.ics`)
+
+আগামী ১২টি pay-by date, ৩ দিন আগে ও ওই দিন সকালে reminder। event-এর UID স্থায়ী (`card-<pk>-<date>`), তাই আবার import করলে দ্বিগুণ হয় না।
+
+## Annual fee মওকুফ (`waiver()`)
+
+শর্ত: `annual_fee`, `annual_fee_month` এবং `waive_count` বা `waive_spend`।
+
+- সময়কাল: গত বছরের fee বিলের পরদিন থেকে পরের fee বিলের cutoff পর্যন্ত।
+- গোনা হয় শুধু `spend` ও `merchant` এন্ট্রি।
+- দুটো লক্ষ্য থাকলে **দুটোই** পূরণ লাগবে।
+- মাসে কতটি করলে হবে তা দেখায়; ৬০ দিনের কম থাকলে `warn`।
