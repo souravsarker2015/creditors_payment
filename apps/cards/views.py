@@ -117,7 +117,12 @@ def dashboard_view(request):
     merchants = sv.merchant_rows(request.user, today)
     owing = [r for r in merchants if r.owed > 0]
     profile = getattr(request.user, "profile", None)
+    soon = sv.coming_dates(states, today, merchants, days=13) if active else []
     return render(request, "cards/dashboard.html", {
+        "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
+        # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
+        "soon": [x for x in soon if x.kind in ("bill", "best", "annual", "expiry") or (x.kind == "due" and not x.known)][:3],
+        "record": sv.pay_record(states, today),
         "states": states, "active": active, "today": today,
         "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
         "used_pct": max(0, min(100, int(sum((max(s.owed, ZERO) for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
@@ -148,6 +153,20 @@ def dashboard_view(request):
         "steps": _steps(request.user),
         "record_count": CardEntry.objects.filter(card__user=request.user).count(),
     })
+
+
+def _strip(items, today, n):
+    """n days from today, each with its things (DateItems) — for the little calendars."""
+    by_day = {}
+    for x in items:
+        by_day.setdefault(x.day, []).append(x)
+    out = []
+    for i in range(n):
+        d = today + timedelta(days=i)
+        xs = by_day.get(d, [])
+        out.append({"day": d, "today": i == 0, "items": xs, "dots": [x for x in xs if x.kind != "paid"][:4],
+                    "pay": any(x.kind in ("due", "late") for x in xs)})
+    return out
 
 
 def _tips(states, today, merchants=(), user=None):
@@ -240,6 +259,53 @@ def calendar_view(request):
     resp = HttpResponse("\r\n".join(_ics_fold(x) for x in lines) + "\r\n", content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="card-bills.ics"'
     return resp
+
+
+DATE_WEEKS = (8, 16)
+
+
+@login_required
+def dates_view(request):
+    """The next weeks on all your cards, day by day: when each bill is made, when to pay it, the best day to start
+    using each card, merchant money you need back — and a small calendar of it all."""
+    from django.utils.formats import get_format
+
+    today = _today()
+    weeks = DATE_WEEKS[1] if request.GET.get("weeks") == str(DATE_WEEKS[1]) else DATE_WEEKS[0]
+    states = sv.states(request.user, today)
+    merchants = sv.merchant_rows(request.user, today)
+    items = sv.coming_dates(states, today, merchants, days=weeks * 7)
+    end = today + timedelta(days=weeks * 7)
+    by_day = {}
+    for x in items:
+        by_day.setdefault(x.day, []).append(x)
+    days = [{"day": d, "items": xs, "groups": " ".join(sorted({x.group for x in xs})), "gap": (d - today).days} for d, xs in sorted(by_day.items())]
+    first = int(get_format("FIRST_DAY_OF_WEEK")) % 7                  # 0 Sunday … 6 Saturday
+    start = today - timedelta(days=(today.isoweekday() % 7 - first) % 7)
+    grid, d = [], start
+    while d <= end:
+        week = []
+        for _i in range(7):
+            xs = by_day.get(d, [])
+            week.append({"day": d, "in": today <= d <= end, "today": d == today, "items": xs,
+                         "dots": [x for x in xs if x.kind != "paid"][:4], "pay": any(x.kind in ("due", "late") for x in xs),
+                         "new_month": d.day == 1 or d == start})
+            d += timedelta(days=1)
+        grid.append(week)
+    pay = [x for x in items if x.kind in ("due", "late")]
+    best = [x for x in items if x.kind == "best"]
+    return render(request, "cards/dates.html", {
+        "today": today, "end": end, "weeks": weeks, "more": DATE_WEEKS[1], "days": days, "grid": grid, "latest": ck.LATEST,
+        "weekdays": [grid[0][i]["day"] for i in range(7)] if grid else [],
+        "has_cards": any(s.card.is_active for s in states),
+        "counts": {g: sum(1 for x in items if x.group == g) for g in ("pay", "use", "money")},
+        "pay_known": sum((x.amount for x in pay if x.amount and x.known), ZERO),
+        "pay_so_far": sum((x.amount for x in pay if x.amount and not x.known), ZERO),
+        "pay_count": len(pay),
+        "best": max(best, key=lambda x: (x.days, -(x.day - today).days)) if best else None,
+        "next_best": best[0] if best else None,
+        "owed": sum((x.amount for x in items if x.kind == "merchant"), ZERO),
+    })
 
 
 def _amount(raw):
@@ -474,7 +540,7 @@ def card_detail_view(request, pk):
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
     merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
-        "c": c, "st": st, "today": today,
+        "c": c, "st": st, "today": today, "record": sv.pay_record([st], today),
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
         "bills": bills.object_list, "bills_page": bills, "bills_window": _build_pagination_window(bills),
         "bills_count": bills.paginator.count, "bills_q": "tab=bills",

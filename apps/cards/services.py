@@ -573,6 +573,154 @@ def use_today(states, today):
     return out
 
 
+# ── Your record: bills paid in full on time ──────────────────────────────────
+
+@dataclass
+class PayRecord:
+    """How the bills of the last year were paid: in full by the date, in full but late, only the minimum, or not even that."""
+    on_time: int = 0
+    late: int = 0
+    partial: int = 0
+    missed: int = 0
+    streak: int = 0           # the latest bills in a row paid in full on time
+
+    @property
+    def total(self):
+        return self.on_time + self.late + self.partial + self.missed
+
+    @property
+    def not_on_time(self):
+        return self.total - self.on_time
+
+    @property
+    def tone(self):
+        if self.missed:
+            return "critical"
+        return "warn" if self.not_on_time else "good"
+
+
+def pay_record(sts, today, days=365):
+    """The bills of all the given cards (CardStates) that came due in the last `days` days, or are already paid in full.
+    A bill still open and not yet due doesn't count either way."""
+    since = today - timedelta(days=days)
+    done = []
+    for st in sts:
+        for b in st.bills:
+            if b.status in (PAID, LATE, PARTIAL, MISSED) and b.due > since and (b.status == PAID or b.due < today):
+                done.append(b)
+    r = PayRecord()
+    for b in done:
+        if b.status == PAID:
+            r.on_time += 1
+        elif b.status == LATE:
+            r.late += 1
+        elif b.status == PARTIAL:
+            r.partial += 1
+        else:
+            r.missed += 1
+    for b in sorted(done, key=lambda b: (b.due, b.date), reverse=True):
+        if b.status != PAID:
+            break
+        r.streak += 1
+    return r
+
+
+# ── The next few weeks, day by day ───────────────────────────────────────────
+
+DATE_ORDER = {"late": 0, "due": 1, "merchant": 2, "paid": 3, "bill": 4, "best": 5, "annual": 6, "expiry": 7}
+DATE_GROUP = {"late": "pay", "due": "pay", "paid": "pay", "bill": "pay", "annual": "pay", "expiry": "pay", "best": "use", "merchant": "money"}
+
+
+@dataclass
+class DateItem:
+    """One thing on one day: a bill to pay (late / due / paid), a bill made, the best day to start using a card,
+    merchant money needed, an annual fee, a card running out."""
+    day: date
+    kind: str
+    card: Card = None
+    amount: Decimal = None    # what's to pay (or on the bill); None when it isn't known yet
+    known: bool = True        # False: only what's on it so far
+    min_due: Decimal = None
+    bill: date = None         # the bill (statement) it is about
+    due: date = None          # bill / best: the pay-by date
+    days: int = None          # best: days to pay back
+    merchant: Merchant = None
+    late: bool = False        # merchant money: the bill it was for is already past its date
+    gap: int = 0              # days from today
+
+    @property
+    def group(self):
+        return DATE_GROUP[self.kind]
+
+    @property
+    def color(self):
+        return self.card.color if self.card else ""
+
+
+def _month_end(y, m):
+    return date(y, m, calendar.monthrange(y, m)[1])
+
+
+def coming_dates(sts, today, merchants=(), days=56):
+    """Everything coming on your cards from today up to `days` days ahead, by day (a late bill shows on today)."""
+    end = today + timedelta(days=days)
+    out = []
+    for st in sts:
+        c = st.card
+        if not c.is_active:
+            continue
+        b = st.to_pay
+        if b:
+            if b.overdue or b.due < today:
+                out.append(DateItem(today, "late", c, b.left, True, b.min_due, bill=b.date, due=b.due))
+            elif b.due <= end:
+                out.append(DateItem(b.due, "due", c, b.left, True, b.min_due, bill=b.date))
+        s = bill_for(c, today - timedelta(days=1))           # from yesterday's bill: today can be the best day
+        while s <= end:
+            due = due_for(c, s)
+            made = st.bill if st.bill and st.bill.date == s else None
+            if s >= today:
+                if made:
+                    out.append(DateItem(s, "bill", c, made.closing, True, bill=s, due=due))
+                else:
+                    out.append(DateItem(s, "bill", c, st.next_new if s == st.next_bill else None, False, bill=s, due=due))
+            if made:
+                if made.status == PAID and made.closing > 0 and today <= due <= end:
+                    out.append(DateItem(due, "paid", c, made.closing, bill=s))
+            elif s >= today and today <= due <= end and not (s == st.next_bill and st.next_new <= 0):
+                # a bill not made yet: what's on it so far (the next one), or not known yet (a later one)
+                out.append(DateItem(due, "due", c, st.next_new if s == st.next_bill else None, False, bill=s))
+            start = s + timedelta(days=1)
+            if today <= start <= end:
+                nb = bill_for(c, start)
+                nd = due_for(c, nb)
+                out.append(DateItem(start, "best", c, bill=nb, due=nd, days=(nd - start).days))
+            s = bill_after(c, s)
+        if c.annual_fee and c.annual_fee_month:
+            y = today.year + (1 if c.annual_fee_month < today.month else 0)
+            day = max(date(y, c.annual_fee_month, 1), today)
+            if day <= end:
+                out.append(DateItem(day, "annual", c, c.annual_fee))
+        if c.expiry:
+            try:
+                mm, yy = (int(x) for x in c.expiry.split("/"))
+                last = _month_end(2000 + yy, mm)
+            except ValueError:
+                last = None
+            if last and today <= last <= end:
+                out.append(DateItem(last, "expiry", c))
+    for m in merchants:
+        if m.owed > 0 and m.needed_by:
+            day = max(m.needed_by, today)
+            if day <= end:
+                out.append(DateItem(day, "merchant", m.needed_card, m.owed, bill=None, due=m.needed_by, merchant=m.merchant,
+                                    late=m.needed_by < today))
+    out.sort(key=lambda x: (x.day, DATE_ORDER[x.kind], x.card.name if x.card else ""))
+    for x in out:
+        x.gap = (x.day - today).days
+    return out
+
+
 # ── Skipping the annual fee ──────────────────────────────────────────────────
 
 WAIVER_KINDS = (EntryKind.SPEND, EntryKind.MERCHANT)   # what banks count as card use: purchases, QR / POS payments

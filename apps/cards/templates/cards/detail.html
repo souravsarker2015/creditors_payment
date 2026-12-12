@@ -62,6 +62,7 @@
           <div class="kv"><dt class="kv-label">{% translate "Minimum to pay" %}</dt><dd class="kv-value">{{ b.min_due|money }}</dd></div>
           {% if b.interest %}<div class="kv"><dt class="kv-label">{% translate "Interest if it stays unpaid" %}</dt><dd class="kv-value" data-tone="warn">{% blocktranslate with x=b.interest|money %}about {{ x }} a month{% endblocktranslate %}</dd></div>{% endif %}
         </dl>
+        {% if not c.interest_rate and b.left > b.min_due %}<p class="help mt-2">{% translate "Paying only the minimum? The bank charges interest on the rest." %} <a href="{% url 'card_edit' c.pk %}" class="link">{% translate "Add the card's interest rate to see how much" %}</a></p>{% endif %}
         <div class="mt-4 flex flex-wrap gap-2">
           <a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=b.left|money %}Pay {{ a }}{% endblocktranslate %}</a>
           {% if b.left > b.min_due %}{% blocktranslate with d=b.date|date:'M Y' asvar emi_title %}Bill of {{ d }}{% endblocktranslate %}<a href="{% url 'card_emi_add' c.pk %}?amount={{ b.left|stringformat:'s' }}&amp;title={{ emi_title|urlencode }}" class="btn btn-secondary">{% include "partials/icon.html" with name="repeat" %}{% translate "Can't pay it all? EMI" %}</a>{% endif %}
@@ -82,6 +83,7 @@
       </div>
     </section>
   </div>
+  {% if record.total %}<div>{% include "cards/_record.html" with rec=record flat=True %}</div>{% endif %}
 
   {% if routes or card_routes or merchant_routes %}
   <section class="card">

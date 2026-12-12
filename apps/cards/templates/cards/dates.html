@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Card dates" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="{ show: 'all' }">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Card dates" %}</h1>
+      <p class="page-subtitle">{% blocktranslate count n=weeks %}The next {{ n }} week on all your cards: when each bill is made, when to pay it, and the best day to start using each card.{% plural %}The next {{ n }} weeks on all your cards: when each bill is made, when to pay it, and the best day to start using each card.{% endblocktranslate %}</p>
+    </div>
+    {% if has_cards %}<div class="page-actions">
+      <a href="{% url 'card_calendar' %}" class="btn btn-secondary" download>{% include "partials/icon.html" with name="download" %}{% translate "Add to my phone's calendar" %}</a>
+    </div>{% endif %}
+  </header>
+
+  {% if not has_cards %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <h3 class="empty-title">{% translate "No card yet" %}</h3>
+    <p class="empty-text">{% translate "Add a card with its bill day and pay-by day; its dates show here by themselves." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+  </div>
+  {% else %}
+
+  <dl class="stat-grid cd-stats">
+    <div class="stat" data-tone="{% if pay_count %}warn{% else %}good{% endif %}">
+      <dt class="stat-label">{% translate "To pay in these weeks" %}</dt>
+      <dd class="stat-value">{{ pay_known|money }}</dd>
+      <dd class="stat-hint">{% if pay_so_far %}{% blocktranslate with a=pay_so_far|money %}+ {{ a }} on bills not made yet, so far{% endblocktranslate %}{% elif pay_count %}{% blocktranslate count n=pay_count %}{{ n }} pay-by day{% plural %}{{ n }} pay-by days{% endblocktranslate %}{% else %}{% translate "Nothing to pay" %}{% endif %}</dd>
+    </div>
+    {% if next_best %}
+    <div class="stat" data-tone="good">
+      <dt class="stat-label">{% translate "Next best day to use a card" %}</dt>
+      <dd class="stat-value">{% if next_best.gap == 0 %}{% translate "Today" %}{% elif next_best.gap == 1 %}{% translate "Tomorrow" %}{% else %}{{ next_best.day|date:"j M" }}{% endif %}</dd>
+      <dd class="stat-hint">{% blocktranslate count n=next_best.days with c=next_best.card.name %}{{ c }} · {{ n }} day to pay back{% plural %}{{ c }} · {{ n }} days to pay back{% endblocktranslate %}</dd>
+    </div>
+    {% endif %}
+    {% if owed %}
+    <div class="stat" data-tone="accent">
+      <dt class="stat-label">{% translate "Merchants owe you" %}</dt>
+      <dd class="stat-value">{{ owed|money }}</dd>
+      <dd class="stat-hint">{% translate "Get it before the bill it's for" %}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <section class="card cd-cal" aria-label="{% translate 'Calendar' %}">
+    <div class="cd-cal-head" aria-hidden="true">{% for d in weekdays %}<span>{{ d|date:"D" }}</span>{% endfor %}</div>
+    <div class="cd-cal-grid">
+      {% for week in grid %}{% for c in week %}
+      {% if c.in and c.items %}<a href="#d-{{ c.day|date:'Y-m-d' }}" class="cd-day has-items{% if c.today %} is-today{% endif %}{% if c.pay %} is-pay{% endif %}" aria-label="{{ c.day|date:'l, j F' }}: {% for x in c.items %}{% if x.card %}{{ x.card.name }}{% else %}{{ x.merchant.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}">
+      {% else %}<span class="cd-day{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}">{% endif %}
+        <span class="cd-num">{% if c.new_month %}<small>{{ c.day|date:"M" }}</small>{% endif %}{{ c.day|date:"j" }}</span>
+        {% if c.in and c.dots %}<span class="cd-dots">{% for x in c.dots %}<i class="cd-dot" data-color="{{ x.color }}" data-kind="{{ x.kind }}"></i>{% endfor %}</span>{% endif %}
+      {% if c.in and c.items %}</a>{% else %}</span>{% endif %}
+      {% endfor %}{% endfor %}
+    </div>
+    <p class="cd-legend"><span><i class="cd-key"></i>{% translate "A day to pay" %}</span><span><i class="cd-dot"></i>{% translate "A bill, in the card's colour" %}</span><span><i class="cd-dot is-open"></i>{% translate "Best day to start using it" %}</span></p>
+  </section>
+
+  <div class="seg cd-filter" role="group" aria-label="{% translate 'Show' %}">
+    <button type="button" class="seg-item" :class="show === 'all' && 'is-active'" :aria-pressed="show === 'all'" @click="show = 'all'">{% translate "Everything" %}</button>
+    {% if counts.pay %}<button type="button" class="seg-item" :class="show === 'pay' && 'is-active'" :aria-pressed="show === 'pay'" @click="show = 'pay'">{% translate "Bills" %}</button>{% endif %}
+    {% if counts.use %}<button type="button" class="seg-item" :class="show === 'use' && 'is-active'" :aria-pressed="show === 'use'" @click="show = 'use'">{% translate "Best days" %}</button>{% endif %}
+    {% if counts.money %}<button type="button" class="seg-item" :class="show === 'money' && 'is-active'" :aria-pressed="show === 'money'" @click="show = 'money'">{% translate "Merchants" %}</button>{% endif %}
+  </div>
+
+  <ol class="cd-list" :data-show="show">
+    {% for g in days %}
+    <li class="cd-daygroup" id="d-{{ g.day|date:'Y-m-d' }}" data-groups="{{ g.groups }}">
+      <h2 class="cd-date">
+        <span class="cd-date-day">{% if g.gap == 0 %}{% translate "Today" %}{% elif g.gap == 1 %}{% translate "Tomorrow" %}{% else %}{{ g.day|date:"l, j F" }}{% endif %}</span>
+        <span class="cd-date-gap">{% if g.gap == 0 or g.gap == 1 %}{{ g.day|date:"l, j F" }}{% else %}{% blocktranslate count n=g.gap %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</span>
+      </h2>
+      <ul class="cd-items">{% for x in g.items %}{% include "cards/_date_item.html" %}{% endfor %}</ul>
+    </li>
+    {% empty %}
+    <li class="empty"><p class="empty-text">{% translate "Nothing on your cards in these weeks." %}</p></li>
+    {% endfor %}
+  </ol>
+
+  <p class="cd-more">
+    {% if weeks == more %}<a href="{% url 'card_dates' %}" class="btn btn-ghost btn-sm">{% translate "Show fewer weeks" %}</a>
+    {% else %}<a href="{% url 'card_dates' %}?weeks={{ more }}" class="btn btn-secondary btn-sm">{% blocktranslate with n=more %}Show {{ n }} weeks{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-down" %}</a>{% endif %}
+  </p>
+  <p class="help">{% translate "Amounts of bills not made yet are what's on them so far — they grow as you use the card. A bill made on its day is what you must pay by its pay-by day." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

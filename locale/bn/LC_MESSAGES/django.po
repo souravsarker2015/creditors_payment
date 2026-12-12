@@ -40059,3 +40059,202 @@ msgstr[1] "%(n)s দিন।"
 
 msgid "Your own money: %(a)s a month, as set in the Pay plan."
 msgstr "নিজের টাকা: মাসে %(a)s, শোধের পরিকল্পনায় যেমন সেট করা।"
+
+msgid "Card dates"
+msgstr "কার্ডের তারিখ"
+
+msgid "Add to my phone's calendar"
+msgstr "ফোনের ক্যালেন্ডারে রাখুন"
+
+msgid ""
+"Add a card with its bill day and pay-by day; its dates show here by "
+"themselves."
+msgstr ""
+"বিলের দিন আর শোধের শেষ দিন দিয়ে একটা কার্ড যোগ করুন; এর তারিখগুলো এখানে "
+"নিজে থেকেই দেখাবে।"
+
+msgid "To pay in these weeks"
+msgstr "এই কয় সপ্তাহে দিতে হবে"
+
+msgid "+ %(a)s on bills not made yet, so far"
+msgstr "+ যে বিল এখনো হয়নি তাতে এ পর্যন্ত %(a)s"
+
+msgid "Next best day to use a card"
+msgstr "কার্ড ব্যবহারের পরের সেরা দিন"
+
+msgid "Get it before the bill it's for"
+msgstr "যে বিলের জন্য, তার আগেই নিন"
+
+msgid "A day to pay"
+msgstr "দেওয়ার দিন"
+
+msgid "A bill, in the card's colour"
+msgstr "একটা বিল, কার্ডের রঙে"
+
+msgid "Best day to start using it"
+msgstr "ব্যবহার শুরুর সেরা দিন"
+
+msgid "Best days"
+msgstr "সেরা দিন"
+
+msgid "Nothing on your cards in these weeks."
+msgstr "এই কয় সপ্তাহে আপনার কার্ডে কিছু নেই।"
+
+msgid "Show fewer weeks"
+msgstr "কম সপ্তাহ দেখান"
+
+msgid "Show %(n)s weeks"
+msgstr "%(n)s সপ্তাহ দেখান"
+
+msgid ""
+"Amounts of bills not made yet are what's on them so far — they grow as you "
+"use the card. A bill made on its day is what you must pay by its pay-by day."
+msgstr ""
+"যে বিল এখনো হয়নি, তার টাকা হলো এ পর্যন্ত যা উঠেছে — কার্ড ব্যবহার করলে "
+"বাড়বে। বিলের দিনে যে বিল হয়, সেটাই শোধের শেষ দিনের মধ্যে দিতে হবে।"
+
+msgid "%(c)s bill is late: %(a)s"
+msgstr "%(c)s বিল দেরি হয়ে গেছে: %(a)s"
+
+msgid "Pay %(c)s: %(a)s"
+msgstr "%(c)s শোধ করুন: %(a)s"
+
+msgid "Pay-by day for %(c)s"
+msgstr "%(c)s শোধের শেষ দিন"
+
+msgid "%(c)s bill — paid in full"
+msgstr "%(c)s বিল — পুরো শোধ হয়েছে"
+
+msgid "%(c)s bill is made"
+msgstr "%(c)s বিল তৈরি হয়"
+
+msgid "Best day to start using %(c)s"
+msgstr "%(c)s ব্যবহার শুরুর সেরা দিন"
+
+msgid "Get %(a)s back from %(m)s"
+msgstr "%(m)s থেকে %(a)s ফেরত নিন"
+
+msgid "%(c)s annual fee: %(a)s"
+msgstr "%(c)s বার্ষিক ফি: %(a)s"
+
+msgid "%(c)s runs out"
+msgstr "%(c)s এর মেয়াদ শেষ"
+
+msgid "Was due %(d)s — pay at least %(m)s now; interest is running."
+msgstr "%(d)s-এ দেওয়ার কথা ছিল — এখনই অন্তত %(m)s দিন; সুদ চলছে।"
+
+msgid "Bill of %(b)s · pay it all for no interest · minimum %(m)s"
+msgstr "%(b)s এর বিল · পুরোটা দিলে সুদ নেই · ন্যূনতম %(m)s"
+
+msgid "Bill of %(b)s · %(a)s on it so far"
+msgstr "%(b)s এর বিল · এ পর্যন্ত %(a)s"
+
+msgid "For the bill of %(b)s — what you use until then"
+msgstr "%(b)s এর বিলের জন্য — ততদিন পর্যন্ত যা ব্যবহার করবেন"
+
+msgid "Bill of %(b)s, %(a)s · no interest"
+msgstr "%(b)s এর বিল, %(a)s · কোনো সুদ নেই"
+
+msgid "%(a)s · pay by %(d)s"
+msgstr "%(a)s · দিতে হবে %(d)s এর মধ্যে"
+
+msgid "%(a)s on it so far · pay by %(d)s"
+msgstr "এ পর্যন্ত %(a)s · দিতে হবে %(d)s এর মধ্যে"
+
+msgid "Everything until this day goes on it · pay by %(d)s"
+msgstr "এই দিন পর্যন্ত সব এতে যাবে · দিতে হবে %(d)s এর মধ্যে"
+
+msgid "It was for the %(c)s bill due %(d)s — ask for it now."
+msgstr "এটা %(d)s-এ শোধের %(c)s বিলের জন্য ছিল — এখনই চেয়ে নিন।"
+
+msgid "For the %(c)s bill due this day — or ask them to pay it."
+msgstr "এই দিনে শোধের %(c)s বিলের জন্য — অথবা তাঁদের বিলটা দিয়ে দিতে বলুন।"
+
+msgid "Comes this month. Ask the bank if it can be waived."
+msgstr "এই মাসে আসবে। ব্যাংককে জিজ্ঞেস করুন মাফ করা যায় কি না।"
+
+msgid "Check the new card has come, then change the date under Edit card."
+msgstr "নতুন কার্ড এসেছে কি না দেখুন, তারপর “কার্ড এডিট” থেকে তারিখ বদলে নিন।"
+
+msgid "Check a payment on %(c)s that day"
+msgstr "সেদিন %(c)s-এ একটা পেমেন্ট যাচাই করুন"
+
+msgid "Coming up on your cards"
+msgstr "আপনার কার্ডে সামনে যা আসছে"
+
+msgid "Bill days, pay-by days and the best days to start using each card."
+msgstr "বিলের দিন, শোধের শেষ দিন আর প্রতিটা কার্ড ব্যবহার শুরুর সেরা দিন।"
+
+msgid "All dates"
+msgstr "সব তারিখ"
+
+msgid "%(a)s of %(b)s bills in the last year paid in full on time"
+msgstr "গত এক বছরে %(b)sটা বিলের %(a)sটা সময়মতো পুরো শোধ"
+
+msgid "the last %(n)s in a row"
+msgstr "শেষ %(n)sটা পরপর"
+
+msgid "Paying only the minimum? The bank charges interest on the rest."
+msgstr "শুধু ন্যূনতম দিচ্ছেন? বাকিটার ওপর ব্যাংক সুদ ধরবে।"
+
+msgid "Add the card's interest rate to see how much"
+msgstr "কত, তা দেখতে কার্ডের সুদের হার যোগ করুন"
+
+msgid ""
+"The next %(n)s week on all your cards: when each bill is made, when to pay "
+"it, and the best day to start using each card."
+msgid_plural ""
+"The next %(n)s weeks on all your cards: when each bill is made, when to pay "
+"it, and the best day to start using each card."
+msgstr[0] ""
+"আপনার সব কার্ডের আগামী %(n)s সপ্তাহ: কোন বিল কবে হয়, কবে দিতে হবে, আর "
+"প্রতিটা কার্ড ব্যবহার শুরুর সেরা দিন।"
+msgstr[1] ""
+"আপনার সব কার্ডের আগামী %(n)s সপ্তাহ: কোন বিল কবে হয়, কবে দিতে হবে, আর "
+"প্রতিটা কার্ড ব্যবহার শুরুর সেরা দিন।"
+
+msgid "%(n)s pay-by day"
+msgid_plural "%(n)s pay-by days"
+msgstr[0] "শোধের %(n)sটা শেষ দিন"
+msgstr[1] "শোধের %(n)sটা শেষ দিন"
+
+msgid "%(c)s · %(n)s day to pay back"
+msgid_plural "%(c)s · %(n)s days to pay back"
+msgstr[0] "%(c)s · শোধের জন্য %(n)s দিন"
+msgstr[1] "%(c)s · শোধের জন্য %(n)s দিন"
+
+msgid "in %(n)s day"
+msgid_plural "in %(n)s days"
+msgstr[0] "%(n)s দিন পর"
+msgstr[1] "%(n)s দিন পর"
+
+msgid "Use it from this day and pay back by %(d)s — %(n)s day to pay"
+msgid_plural "Use it from this day and pay back by %(d)s — %(n)s days to pay"
+msgstr[0] ""
+"এই দিন থেকে ব্যবহার করুন, শোধ %(d)s এর মধ্যে — শোধের জন্য %(n)s দিন"
+msgstr[1] ""
+"এই দিন থেকে ব্যবহার করুন, শোধ %(d)s এর মধ্যে — শোধের জন্য %(n)s দিন"
+
+msgid "%(n)s bill in the last year — paid in full on time"
+msgid_plural "All %(n)s bills in the last year — paid in full on time"
+msgstr[0] "গত এক বছরের %(n)sটা বিলই সময়মতো পুরো শোধ"
+msgstr[1] "গত এক বছরের %(n)sটা বিলই সময়মতো পুরো শোধ"
+
+msgid "%(n)s missed"
+msgid_plural "%(n)s missed"
+msgstr[0] "%(n)sটা বাদ পড়েছে"
+msgstr[1] "%(n)sটা বাদ পড়েছে"
+
+msgid ""
+"When is each bill made and due — and which day is best to start using a "
+"card?"
+msgstr ""
+"কোন বিল কবে হয়, কবে দিতে হয় — আর কোন দিন কার্ড ব্যবহার শুরু করা সবচেয়ে "
+"ভালো?"
+
+msgid ""
+"every bill day, pay-by day and best day of the next weeks, on a small "
+"calendar."
+msgstr ""
+"সামনের কয় সপ্তাহের প্রতিটা বিলের দিন, শোধের শেষ দিন আর সেরা দিন, ছোট একটা "
+"ক্যালেন্ডারে।"
