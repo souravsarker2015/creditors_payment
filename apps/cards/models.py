@@ -123,6 +123,13 @@ class Card(models.Model):
                                                    validators=[MinValueValidator(1), MaxValueValidator(1000)])
     waive_spend = models.DecimalField(_("Spending a year that skips it"), max_digits=12, decimal_places=2, null=True, blank=True,
                                       validators=[MinValueValidator(1)])
+    # The dollar (USD) part of a dual-currency card: part of the same limit. What you spend in dollars × the card's
+    # rate comes off the taka limit too (services.usd_state); each record keeps the rate it was made at.
+    usd_limit = models.DecimalField(_("Dollar limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    usd_rate = models.DecimalField(_("Taka for 1 dollar"), max_digits=8, decimal_places=2, null=True, blank=True,
+                                   validators=[MinValueValidator(Decimal("0.01"))])
+    usd_opening = models.DecimalField(_("Dollars already owed when you start"), max_digits=10, decimal_places=2, default=0,
+                                      validators=[MinValueValidator(0)])
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -140,6 +147,16 @@ class Card(models.Model):
     @property
     def masked(self):
         return f"•••• {self.last4}" if self.last4 else ""
+
+    @property
+    def has_usd(self):
+        """A dual-currency card: it has a dollar part (its limit and the taka rate it's counted at)."""
+        return bool(self.usd_rate)
+
+    @property
+    def usd_opening_taka(self):
+        """The dollars owed at the start, in taka at the card's rate (they're on the card's limit from the start)."""
+        return (self.usd_opening * self.usd_rate).quantize(Decimal("0.01")) if self.usd_opening and self.usd_rate else ZERO_AMOUNT
 
 
 class MfsFees(models.Model):
@@ -226,6 +243,10 @@ class CardEntry(models.Model):
     amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2)
     fee_rate = models.DecimalField(_("Fee"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
     fee = models.DecimalField(_("Fee amount"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    # In dollars (the card's dollar part): `amount` is then usd × usd_rate, in taka — what it takes off the limit.
+    usd = models.DecimalField(_("Dollars"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    usd_rate = models.DecimalField(_("Taka for 1 dollar"), max_digits=8, decimal_places=2, null=True, blank=True,
+                                   validators=[MinValueValidator(Decimal("0.01"))])
     wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Wallet"))
     merchant = models.ForeignKey(Merchant, on_delete=models.SET_NULL, null=True, blank=True, related_name="entries", verbose_name=_("Merchant"))
     from_card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="paid_for",
@@ -249,6 +270,17 @@ class CardEntry(models.Model):
         if self.kind in (EntryKind.PAY, EntryKind.REFUND):
             return -self.amount                    # a payment's fee is the wallet's (or the other card's), not this card's
         return self.amount                         # spend, charge, adjust (signed); through a merchant: their cut isn't on the card
+
+    @property
+    def in_usd(self):
+        return self.usd is not None and self.usd_rate is not None
+
+    @property
+    def usd_debt(self):
+        """How much this adds to (+) or takes off (−) the dollars owed on the card's dollar part."""
+        if not self.in_usd:
+            return ZERO_AMOUNT
+        return -self.usd if self.kind in (EntryKind.PAY, EntryKind.REFUND) else self.usd
 
     @property
     def from_other_card(self):

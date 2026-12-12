@@ -47,6 +47,7 @@
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
 - [Pay plan ও check](04-cards/pay-plan-and-check.md)
 - [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
+- [ডলার অংশ (dual-currency)](04-cards/dollar-part.md)
 
 ## 05 — ব্যবসা (খামার)
 

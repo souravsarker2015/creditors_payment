@@ -19,7 +19,12 @@
   <section class="card">
     <div class="card-body">
       <p class="stat-label">{% if e.kind == "cash" %}{% translate "Money received" %}{% elif e.kind == "merchant" %}{% translate "Paid by card" %}{% elif e.kind == "pay" %}{% translate "Paid to the card" %}{% else %}{% translate "Amount" %}{% endif %}</p>
+      {% if e.in_usd %}
+      <p class="cc-now-amount">{{ e.usd|usd }}</p>
+      <p class="help">{% blocktranslate with t=e.amount|money r=e.usd_rate|money %}= {{ t }} in taka, at {{ r }} for $1{% endblocktranslate %}</p>
+      {% else %}
       <p class="cc-now-amount">{{ e.amount|money }}</p>
+      {% endif %}
       {% if e.fee and e.kind == "merchant" %}<p class="help">{% blocktranslate with f=e.fee|money t=e.back_from_merchant|money %}They keep {{ f }} and give you back {{ t }}.{% endblocktranslate %}</p>
       {% elif e.fee %}<p class="help">{% blocktranslate with f=e.fee|money t=e.total|money %}+ {{ f }} fee = {{ t }} in all{% endblocktranslate %}</p>{% endif %}
       {% if future %}<p class="help mt-2" style="color: var(--status-warn);">{% translate "This is dated in the future — it counts from that day." %}</p>{% endif %}
@@ -32,7 +37,8 @@
       {% if e.merchant %}<div class="kv"><dt class="kv-label">{% if e.kind == "merchant" %}{% translate "Paid to" %}{% else %}{% translate "Paid by" %}{% endif %}</dt><dd class="kv-value"><a href="{% url 'card_merchant_detail' e.merchant.pk %}" class="link">{{ e.merchant.name }}</a></dd></div>{% endif %}
       {% if e.from_card %}<div class="kv"><dt class="kv-label">{% translate "Paid with card" %}</dt><dd class="kv-value"><a href="{% url 'card_detail' e.from_card.pk %}" class="link">{{ e.from_card.name }}</a></dd></div>{% endif %}
       {% if e.kind == "pay" and e.route %}<div class="kv"><dt class="kv-label">{% translate "How you paid" %}</dt><dd class="kv-value">{{ e.get_route_display }}</dd></div>{% endif %}
-      <div class="kv"><dt class="kv-label">{% translate "Amount" %}</dt><dd class="kv-value">{{ e.amount|money }}</dd></div>
+      {% if e.in_usd %}<div class="kv"><dt class="kv-label">{% translate "In dollars" %}</dt><dd class="kv-value">{{ e.usd|usd }}<span class="kv-sub">{% blocktranslate with r=e.usd_rate|money %}at {{ r }} for $1{% endblocktranslate %}</span></dd></div>{% endif %}
+      <div class="kv"><dt class="kv-label">{% if e.in_usd %}{% translate "In taka" %}{% else %}{% translate "Amount" %}{% endif %}</dt><dd class="kv-value">{{ e.amount|money }}</dd></div>
       {% if e.kind == "merchant" %}<div class="kv"><dt class="kv-label">{% translate "Their cut" %}</dt><dd class="kv-value">{% if e.fee %}{{ e.fee|money }}{% if e.fee_rate %} ({{ e.fee_rate|floatformat:"-2" }}%){% endif %}{% else %}{% translate "None" %}{% endif %}</dd></div>{% endif %}
       {% if e.kind == "cash" or e.kind == "pay" and e.route != "merchant" %}<div class="kv"><dt class="kv-label">{% translate "Fee" %}</dt><dd class="kv-value">{% if e.fee %}{{ e.fee|money }}{% if e.fee_rate %} ({{ e.fee_rate|floatformat:"-2" }}%){% endif %}{% else %}{% translate "No fee" %}{% endif %}</dd></div>{% endif %}
       {% if e.note %}<div class="kv"><dt class="kv-label">{% translate "Note" %}</dt><dd class="kv-value">{{ e.note }}</dd></div>{% endif %}
@@ -49,6 +55,22 @@
           {% if e.kind == "cash" and e.fee %}<p class="ledger-meta">{% blocktranslate with f=e.fee|money %}The card's {{ f }} fee is added to what you owe.{% endblocktranslate %}</p>{% endif %}</div>
         <div class="ledger-end"><span class="ledger-amount"{% if card_change < 0 %} data-tone="good"{% endif %}>{{ card_change|signed_money }}</span></div>
       </li>
+      {% if e.in_usd %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="dollar" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% if e.usd_debt < 0 %}{% translate "Off the dollar part" %}{% else %}{% translate "On the dollar part" %}{% endif %}</p>
+          {% if usd_now is not None %}<p class="ledger-meta">{% blocktranslate with a=usd_now|usd %}{{ a }} owed in dollars now{% endblocktranslate %}</p>{% endif %}</div>
+        <div class="ledger-end"><span class="ledger-amount"{% if e.usd_debt < 0 %} data-tone="good"{% endif %}>{{ e.usd_debt|signed_usd }}</span></div>
+      </li>
+      {% endif %}
+      {% if fx %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if fx.owed > 0 %}warn{% else %}good{% endif %}">{% include "partials/icon.html" with name="scale" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% translate "Dollar rate difference" %}</p>
+          <p class="ledger-meta">{{ fx.detail }}. {% if fx.owed > 0 %}{% translate "The rate went up since you spent them: the extra taka paid is a cost, so nothing is left over on the card." %}{% else %}{% translate "The rate went down since you spent them: you paid less taka, so nothing is left over on the card." %}{% endif %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount"{% if fx.owed < 0 %} data-tone="good"{% endif %}>{{ fx.owed|signed_money }}</span></div>
+      </li>
+      {% endif %}
       {% if other_change is not None %}
       <li class="ledger-row">
         <span class="ledger-icon" data-tone="critical">{% include "partials/icon.html" with name="cards" %}</span>

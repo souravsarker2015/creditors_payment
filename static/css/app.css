@@ -4159,3 +4159,33 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
 .ncal-result small { font-size: 0.75rem; color: var(--text-muted); }
 .ncal-result svg { grid-row: 1 / span 2; grid-column: 2; width: 1rem; height: 1rem; color: var(--accent); }
 @media (hover: hover) { .ncal-result:hover { background: var(--accent-soft); } }
+
+/* ── Credit cards: the dollar part (dual-currency cards) ─────────────────── */
+.cc-cur-sign { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px;
+  background: var(--surface-sunken); font-size: 0.8125rem; font-weight: 800; line-height: 1; }
+.seg-item.is-active .cc-cur-sign { background: var(--accent-soft); color: var(--accent); }
+.cc-usd { display: grid; gap: 0.5rem; padding: 0.875rem; border-radius: 0.875rem; background: var(--surface-sunken); }
+.cc-usd .cc-fee-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cc-usd .form-input { background: var(--surface); }
+.cc-usd-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.375rem; font-size: 0.9375rem; color: var(--text-secondary);
+  font-variant-numeric: tabular-nums; }
+.cc-usd-sum b { font-size: 1.0625rem; color: var(--text-primary); }
+.cc-usd-sum small { flex-basis: 100%; font-size: 0.75rem; color: var(--text-muted); }
+.cc-usd-title { display: flex; align-items: center; gap: 0.5rem; }
+.cc-usd-sign { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 999px;
+  background: var(--status-good-bg); color: var(--status-good); font-size: 0.9375rem; font-weight: 800; }
+.cc-usd-rate { display: inline-flex; align-items: center; gap: 0.375rem; flex: none; padding: 0.375rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-secondary); white-space: nowrap; transition: border-color .12s, background .12s; }
+.cc-usd-rate b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cc-usd-rate svg { width: 0.875rem; height: 0.875rem; color: var(--text-muted); }
+@media (hover: hover) { .cc-usd-rate:hover { border-color: var(--accent); background: var(--accent-soft); } }
+.cc-usd-figs { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.cc-usd-fig dd { margin: 0; }
+.cc-usd-fig b { display: block; margin-top: 0.125rem; font-size: clamp(1.5rem, 4.5vw, 1.875rem); font-weight: 750; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.cc-usd-fig b.tone-good { color: var(--status-good); }
+.cc-usd-fig b.tone-critical { color: var(--status-critical); }
+.cc-usd-fig small { display: block; font-size: 0.8125rem; color: var(--text-muted); }
+.ccard-mid { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ccard-usd { padding: 0.1875rem 0.5625rem; border-radius: 999px; background: rgb(255 255 255 / 0.18); font-size: 0.75rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -82,14 +82,43 @@
             <span x-show="!over(card)"><span x-text="taka(free(card))"></span> {% translate "free on this card" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(free(card) - need())"></b></span></span>
             <span x-show="over(card)">{% translate "Over the limit by" %} <b x-text="taka(need() - free(card))"></b> — {% translate "use less, or another card." %}</span>
           </p>
+        {% elif field.name == "currency" %}
+          {{ field }}
+          <div class="field" x-show="hasUsd()"{% if guide.cur != "usd" %} x-cloak{% endif %}>
+            <span class="label">{% translate "In taka or dollars?" %}</span>
+            <div class="seg seg-block cc-src" role="radiogroup" aria-label="{% translate 'In taka or dollars?' %}">
+              <button type="button" role="radio" class="seg-item" :class="cur !== 'usd' && 'is-active'" :aria-checked="cur !== 'usd'" @click="cur = 'bdt'"><b class="cc-cur-sign" aria-hidden="true">৳</b><span>{% translate "Taka" %}</span></button>
+              <button type="button" role="radio" class="seg-item" :class="cur === 'usd' && 'is-active'" :aria-checked="cur === 'usd'" @click="toUsd()"><b class="cc-cur-sign" aria-hidden="true">$</b><span>{% translate "Dollars" %}</span></button>
+            </div>
+            <p class="help" x-show="cur === 'usd'">{% if kind == "pay" %}{% translate "Paying the dollar part of the bill. Type the dollars — the taka you paid is worked out at the rate." %}{% elif kind == "refund" %}{% translate "Money back in dollars goes back on the dollar part." %}{% else %}{% translate "Bought online or abroad in dollars? It goes on the dollar part, and the taka at the rate comes off the card's limit." %}{% endif %}</p>
+          </div>
+        {% elif field.name == "usd" %}
+          <div class="cc-usd" x-show="cur === 'usd'"{% if guide.cur != "usd" %} x-cloak{% endif %}>
+          <div class="cc-fee-pair">{% include "partials/field.html" %}
+        {% elif field.name == "usd_rate" %}
+          {% include "partials/field.html" %}</div>
+            <p class="cc-usd-sum" x-show="num(usd) > 0 && num(usdRate) > 0" aria-live="polite"><span x-text="dollar(num(usd))"></span> × <span x-text="taka(num(usdRate))"></span> = <b x-text="taka(num(amount))"></b>
+              <small>{% if kind == "pay" or kind == "refund" %}{% translate "off what the card owes" %}{% else %}{% translate "on the card, off its limit" %}{% endif %}</small></p>
+            {% if kind == "spend" %}
+            <p class="cc-free" x-show="usdRoom() !== null" aria-live="polite" :data-tone="usdOver() ? 'critical' : 'good'">
+              <span x-show="!usdOver()"><span x-text="dollar(usdRoom())"></span> {% translate "free on the dollar part" %}<span x-show="num(usd) > 0"> · {% translate "after this:" %} <b x-text="dollar(usdRoom() - num(usd))"></b></span></span>
+              <span x-show="usdOver()">{% translate "Over the dollar limit by" %} <b x-text="dollar(num(usd) - usdRoom())"></b> — {% translate "use less, or another card." %}</span>
+            </p>
+            {% elif kind == "pay" %}
+            <p class="cc-free" x-show="usdOwed() > 0" data-tone="good"><span x-text="dollar(usdOwed())"></span> {% translate "owed on the dollar part" %}<span x-show="num(usd) > 0 && usdOwed() - num(usd) >= 0.005"> · {% translate "after this:" %} <b x-text="dollar(usdOwed() - num(usd))"></b></span><span x-show="num(usd) > 0 && Math.abs(usdOwed() - num(usd)) < 0.005"> · {% translate "all paid" %}</span></p>
+            {% endif %}
+          </div>
         {% elif field.name == "amount" and kind == "pay" %}
-          {% include "partials/field.html" %}
-          <div class="chip-row cc-quick" x-show="(src !== 'merchant' && (owe().bill || owe().all)) || (src === 'merchant' && mOwed() > 0)" x-cloak>
+          <div x-show="cur !== 'usd'">{% include "partials/field.html" %}</div>
+          <div class="chip-row cc-quick" x-show="(src !== 'merchant' && (owe().bill || owe().all || usdOwed())) || (src === 'merchant' && mOwed() > 0)" x-cloak>
             <button type="button" class="chip" x-show="owe().bill" @click="setAmount(owe().bill)"><span>{% translate "The bill" %} <b x-text="taka(owe().bill)"></b></span></button>
             <button type="button" class="chip" x-show="owe().min && owe().min < owe().bill" @click="setAmount(owe().min)"><span>{% translate "Minimum" %} <b x-text="taka(owe().min)"></b></span></button>
             <button type="button" class="chip" x-show="owe().all && owe().all != owe().bill" @click="setAmount(owe().all)"><span><span x-show="!owe().emi">{% translate "Everything owed" %}</span><span x-show="owe().emi > 0">{% translate "All except EMIs" %}</span> <b x-text="taka(owe().all)"></b></span></button>
             <button type="button" class="chip" x-show="src === 'merchant' && mOwed() > 0" @click="setAmount(mOwed())"><span>{% translate "All they owe you" %} <b x-text="taka(mOwed())"></b></span></button>
+            <button type="button" class="chip" x-show="usdOwed() > 0" @click="payUsd()"><span>{% translate "The dollar part" %} <b x-text="dollar(usdOwed())"></b></span></button>
           </div>
+        {% elif field.name == "amount" %}
+          <div x-show="cur !== 'usd'">{% include "partials/field.html" %}</div>
         {% elif field.name == "fee_rate" %}
           <div class="cc-fee-pair"{% if kind == "pay" %} x-show="src !== 'merchant'"{% endif %}>{% include "partials/field.html" %}
         {% elif field.name == "fee" %}
@@ -113,7 +142,7 @@
         <p x-show="then !== 'later' && num(thenAmount) - (mOwed() + net()) >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — record only what they paid." %}</p>
         <p x-show="then === 'later' && merchant && Math.abs(mOwed()) >= 0.005">{% translate "In all they'll owe you" %} <b x-text="taka(mOwed() + num(amount) - num(fee))"></b> <small x-show="mOwed() > 0">{% translate "with what they owed already" %}</small><small x-show="mOwed() < 0">{% translate "after what you owed them" %}</small></p>
         {% else %}
-        <p>{% translate "The card gets" %} <b x-text="taka(num(amount))"></b></p>
+        <p>{% translate "The card gets" %} <b x-text="taka(num(amount))"></b> <small x-show="cur === 'usd' && num(usd) > 0" x-text="'= ' + dollar(num(usd))"></small></p>
         <p x-show="src === 'wallet' && wallet"><span x-text="walletName()"></span>: <b x-text="'−' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
         <p x-show="src === 'card' && fromCard"><span x-text="optionText('from_card')"></span> {% translate "owes" %} <b x-text="'+' + taka(num(amount) + num(fee))"></b> <small x-show="num(fee) > 0">{% translate "with the fee" %}</small></p>
         <p x-show="src === 'merchant' && merchant && mOwed() - num(amount) >= 0.005"><span x-text="optionText('merchant')"></span> {% translate "then owes you" %} <b x-text="taka(mOwed() - num(amount))"></b></p>
@@ -154,8 +183,17 @@ document.addEventListener("alpine:init", function () {
       kind: kind, card: g.card, wallet: g.wallet, route: g.route, amount: g.amount, rate: g.rate, fee: g.fee, typed: g.typed,
       src: g.src || "wallet", fromCard: g.fromCard, merchant: g.merchant,
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
+      cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate,
       init: function () {
         var self = this;
+        if (this.cur === "usd") { if (!this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); }
+        this.$watch("usd", function () { self.syncUsd(); });
+        this.$watch("usdRate", function () { self.syncUsd(); });
+        this.$watch("cur", function () { self.syncUsd(); });
+        this.$watch("card", function () {          // another card: its own rate — or back to taka if it has no dollar part
+          if (!self.uinfo()) { if (self.cur === "usd" && !g.usdAmount) self.cur = "bdt"; return; }
+          if (!self.rateTyped) self.usdRate = self.cardRate();
+        });
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (this.rate === "" || this.rate === null) this.pickRate();
         else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
@@ -213,7 +251,22 @@ document.addEventListener("alpine:init", function () {
         return this.num(this.amount);
       },
       over: function (id) { var f = this.free(id); return f !== null && this.need() > f + 0.001; },
-      setAmount: function (v) { this.amount = String(Math.round(v * 100) / 100); },
+      setAmount: function (v) { this.cur = "bdt"; this.amount = String(Math.round(v * 100) / 100); },
+      // the dollar part of a dual-currency card: dollars × the rate is the taka amount
+      uinfo: function () { return (g.usd || {})[this.card] || null; },
+      hasUsd: function () { return !!this.uinfo() || this.cur === "usd"; },
+      cardRate: function () { var u = this.uinfo(); return u ? String(u.rate) : this.usdRate; },
+      toUsd: function () { this.cur = "usd"; if (!this.rateTyped || !this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); },
+      syncUsd: function () {
+        if (this.cur !== "usd") return;
+        var t = this.num(this.usd) * this.num(this.usdRate);
+        this.amount = t ? (Math.round(t * 100) / 100).toFixed(2) : "";
+      },
+      dollar: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "$" + (Math.round(v * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
+      usdOwed: function () { var u = this.uinfo(); return u ? u.owed : 0; },
+      usdRoom: function () { var u = this.uinfo(); return u && u.room !== null && u.room !== undefined ? u.room : null; },
+      usdOver: function () { var r = this.usdRoom(); return r !== null && this.num(this.usd) > r + 0.001; },
+      payUsd: function () { this.usd = String(this.usdOwed()); this.toUsd(); },
       optionText: function (name) { var el = this.$root.querySelector("select[name=" + name + "]"); var o = el && el.selectedOptions[0]; return o && o.value ? o.text.split(" · ")[0] : ""; },
       walletName: function () { return this.wallet ? this.optionText("wallet") : ""; },
     };

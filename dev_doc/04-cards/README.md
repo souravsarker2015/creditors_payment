@@ -12,6 +12,7 @@ URL: `/cards/`
 4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)
 5. [pay-plan-and-check.md](pay-plan-and-check.md) — পরিশোধ পরিকল্পনা ও "নেওয়ার আগে যাচাই"
 6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ
+7. [dollar-part.md](dollar-part.md) — ডলার অংশ (dual-currency কার্ড): ডলার লিমিট, কার্ডভিত্তিক রেট, রেটের পার্থক্য
 
 ## কোড
 

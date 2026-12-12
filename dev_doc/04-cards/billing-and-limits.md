@@ -42,6 +42,9 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 | `over` | limit-এর বেশি হলে কত (চার্জ বা সংশোধনে ঘটতে পারে) |
 | `used_pct` | ব্যবহার % |
 | `tone` | critical (বকেয়া বা over) / warn (৭ দিনে due বা ≥৭০%) / good |
+| `usd` | dual-currency কার্ডে `UsdState` (ডলার দেনা, খালি ডলার) |
+
+`Bill.usd` — বিলের দিনে ডলার অংশের দেনা (টাকার হিসাবে আগেই ধরা); `Bill.usd_new` — এই বিলে নতুন ডলার। `fx` ইভেন্ট (ডলার রেটের পার্থক্য) বিলে চার্জ বা credit হিসেবে আসে।
 
 ## Limit guard
 
@@ -50,6 +53,8 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 - `on` তারিখ **এবং তার পরের আজ পর্যন্ত প্রতিটি দিন** — সর্বোচ্চ দেনার বিন্দু ধরে খালি জায়গা। তাই পুরনো তারিখে এন্ট্রি দিয়েও পরে কোনো দিন limit পার করানো যায় না।
 - `exclude`: যে এন্ট্রি edit হচ্ছে তার পুরনো অঙ্ক বাদ।
 - limit না থাকলে `None`।
+
+ডলার অংশের জন্য একই ধাঁচে `usd_room()` ও `free_usd()` (`_peak()` ভাগ করে নেয়) — [dollar-part.md](dollar-part.md)।
 
 `forms.over_limit()` এই মান থেকে ত্রুটি বার্তা বানায়। **যে নতুন পথেই কার্ডে দেনা বাড়বে, সেখানে এটি ডাকতে হবে।**
 

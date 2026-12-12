@@ -24,6 +24,9 @@
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
+| `usd_limit`, `usd_rate`, `usd_opening` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
+
+`CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 
 ## এন্ট্রির ধরন (`EntryKind`) ও দেনায় প্রভাব
 
@@ -58,6 +61,7 @@
 - কার্ড নিজের বিল নিজে দিতে পারে না।
 - merchant-এর cut amount-এর বেশি নয়।
 - `cash`, `merchant`, `spend` এবং অন্য কার্ডে বিল — সবখানে limit যাচাই।
+- ডলারে (`currency=usd`): `amount` হিসাব হয় `usd × usd_rate` থেকে (রেট ফাঁকা থাকলে কার্ডের রেট); ডলারে `spend` হলে ডলার লিমিটও যাচাই (`over_usd`)।
 - Merchant এন্ট্রিতে "তারপর কী হলো" (`then`): পরে / কার্ড বিল দিল / টাকা ফেরত দিল — একবারেই দ্বিতীয় রেকর্ড তৈরি হয়, merchant যত দেনা তার বেশি নেওয়া যায় না।
 
 ## "ব্যাংকের সাথে মেলান" (`<pk>/correct/`)

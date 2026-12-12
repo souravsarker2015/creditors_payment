@@ -21,11 +21,21 @@ How a bill is made (the usual way banks in Bangladesh do it):
     (its share of the amount + that month's interest) lands on each bill after.
     What you owe on the card in total doesn't change by turning it into EMI,
     only when you have to pay it.
+
+The dollar part (a dual-currency card, Card.usd_rate / usd_limit):
+
+    Something bought in dollars is saved in taka too, at the card's rate that
+    day (CardEntry.amount = usd × usd_rate): $30 at ৳120 takes ৳3,600 off the
+    card's limit and goes on the bill as ৳3,600. The dollars are also counted
+    on their own (usd_state) against the dollar limit. Paying (or a refund of)
+    dollars at another rate than they were spent at leaves a difference — it
+    is added as its own line ("fx", usd_walk), so once the dollars are paid,
+    nothing is left over in taka either.
 """
 import calendar
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from django.db import models
 from django.db.models import F, Sum
@@ -34,7 +44,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
-from apps.core.templatetags.ui import money
+from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
                      MfsFees, PayRoute)
@@ -199,6 +209,8 @@ class Event:
     plan: EmiPlan = None
     order: int = 0
     balance: Decimal = ZERO    # what you owe after it (filled in by ledger())
+    usd: Decimal = ZERO        # change in the dollars owed on the card's dollar part
+    ref: CardEntry = None      # a dollar rate difference: the payment (or refund) it comes from
 
 
 def _entries(card):
@@ -210,15 +222,45 @@ def _paid_for(card):
     return list(card.paid_for.select_related("card"))
 
 
+def usd_text(e):
+    """“$30 at ৳120” — a record in dollars, the rate it was counted at."""
+    return _("%(usd)s at %(rate)s") % {"usd": dollars(e.usd), "rate": money(e.usd_rate)}
+
+
+def _usd_order(x):
+    return x.date, 2 if x.usd_debt < 0 else 1, x.pk or 0          # as events() orders them: spending before paying
+
+
+def usd_walk(card, entries, upto=None):
+    """The card's dollar part, record by record: (dollars owed, what they took off the limit in taka, {entry pk:
+    (rate difference in taka, the rate the dollars were spent at)}). Dollars paid back come off at the rate they
+    were spent at (on average); paid at a higher rate, the extra is a cost — at a lower one, a gain."""
+    owed, booked, fx = card.usd_opening or ZERO, card.usd_opening_taka, {}
+    for x in sorted((x for x in entries if x.in_usd and (upto is None or x.date <= upto)), key=_usd_order):
+        if x.usd_debt > 0:
+            owed, booked = owed + x.usd, booked + x.amount
+            continue
+        cleared = min(x.usd, max(owed, ZERO))
+        was = booked / owed if cleared > 0 else x.usd_rate
+        off = q(booked * cleared / owed) if cleared > 0 else ZERO
+        off += q((x.usd - cleared) * x.usd_rate)                 # more than was owed: a credit, at today's rate
+        if x.amount != off:
+            fx[x.pk] = (x.amount - off, q(was))
+        owed, booked = owed - x.usd, booked - off
+    return owed, booked, fx
+
+
 def events(card, entries=None, plans=None, others=None):
     entries = _entries(card) if entries is None else entries
     plans = list(card.emis.all()) if plans is None else plans
     others = _paid_for(card) if others is None else others
     out = []
-    if card.opening_balance:
-        out.append(Event(card.opening_date, card.opening_balance, card.opening_balance, "open", _("Already owed when you started"), order=0))
+    opening = card.opening_balance + card.usd_opening_taka
+    if opening:
+        detail = _("incl. %(usd)s at %(rate)s") % {"usd": dollars(card.usd_opening), "rate": money(card.usd_rate)} if card.usd_opening_taka else ""
+        out.append(Event(card.opening_date, opening, opening, "open", _("Already owed when you started"), detail, order=0, usd=card.usd_opening or ZERO))
     for e in entries:
-        detail = []
+        detail = [usd_text(e)] if e.in_usd else []
         if e.wallet_id:
             detail.append((_("to %(wallet)s") if e.kind == EntryKind.CASH else _("from %(wallet)s")) % {"wallet": e.wallet})
         if e.from_other_card and e.from_card_id:
@@ -229,7 +271,13 @@ def events(card, entries=None, plans=None, others=None):
             detail.append((_("%(fee)s their cut") if e.kind == EntryKind.MERCHANT else _("%(fee)s fee")) % {"fee": money(e.fee)})
         if e.note:
             detail.append(e.note)
-        out.append(Event(e.date, e.debt, e.debt, e.kind, e.title, " · ".join(detail), entry=e, order=2 if e.debt < 0 else 1))
+        out.append(Event(e.date, e.debt, e.debt, e.kind, e.title, " · ".join(detail), entry=e, order=2 if e.debt < 0 else 1, usd=e.usd_debt))
+    fx = usd_walk(card, entries)[2] if any(x.in_usd for x in entries) else {}
+    for e in entries:
+        if e.pk in fx:
+            diff, was = fx[e.pk]
+            text = _("%(usd)s at %(rate)s — spent at %(was)s") % {"usd": dollars(e.usd), "rate": money(e.usd_rate), "was": money(was)}
+            out.append(Event(e.date, diff, diff, "fx", _("Dollar rate difference"), text, order=3, ref=e))
     for e in others:
         owed = e.amount + e.fee
         detail = [_("%(fee)s fee") % {"fee": money(e.fee)}] if e.fee else []
@@ -251,7 +299,7 @@ def events(card, entries=None, plans=None, others=None):
             rest = p.amount - sum((r.principal for r in done), ZERO)
             if rest > 0:
                 out.append(Event(p.closed_on, ZERO, rest, "emi_close", _("EMI paid off early"), p.title, plan=p, order=1))
-    out.sort(key=lambda e: (e.date, e.order, e.entry.pk if e.entry else 0))
+    out.sort(key=lambda e: (e.date, e.order, e.entry.pk if e.entry else e.ref.pk if e.ref else 0))
     return out
 
 
@@ -280,6 +328,8 @@ class Bill:
     events: list = field(default_factory=list)
     interest: Decimal = ZERO  # a month's interest if what's left stays unpaid (an estimate)
     days: int = 0             # days to the due date (− when past it)
+    usd: Decimal = ZERO       # the dollar part: dollars owed when the bill was made (already in the taka figures)
+    usd_new: Decimal = ZERO   # dollars spent in this bill's days
 
     @property
     def overdue(self):
@@ -304,10 +354,11 @@ def bills(card, evs, today):
     while s <= last:
         dates.append(s)
         s = bill_after(card, s)
-    out, opening, prev = [], ZERO, date.min
+    out, opening, prev, usd = [], ZERO, date.min, ZERO
     for i, s in enumerate(dates):
         cut = cutoff(card, s)
         cyc = [e for e in evs if prev < e.date <= cut]
+        usd += sum((e.usd for e in cyc), ZERO)
         charges = sum((e.billable for e in cyc if e.billable > 0), ZERO)
         payments = -sum((e.billable for e in cyc if e.billable < 0 and e.kind == EntryKind.PAY), ZERO)
         credits = -sum((e.billable for e in cyc if e.billable < 0 and e.kind != EntryKind.PAY), ZERO)
@@ -335,7 +386,8 @@ def bills(card, evs, today):
             else:
                 status = PARTIAL if by_due >= min_due else MISSED
                 left = max(closing - since, ZERO)      # paid some more after the due date: less is left now
-        b = Bill(s, due, opening, charges, payments, credits, closing, min_due, paid, left, status, cyc, days=(due - today).days)
+        b = Bill(s, due, opening, charges, payments, credits, closing, min_due, paid, left, status, cyc, days=(due - today).days,
+                 usd=usd, usd_new=sum((e.usd for e in cyc if e.usd > 0), ZERO))
         if card.interest_rate and status in (OPEN, PARTIAL, MISSED) and left > 0:
             b.interest = q(left * card.interest_rate / 1200)
         out.append(b)
@@ -358,6 +410,7 @@ class Costs:
     emi_fee: Decimal = ZERO
     merchant_fee: Decimal = ZERO   # what merchants keep for giving cash for a card payment
     card_pay_fee: Decimal = ZERO   # the fee for paying another card's bill with this one
+    fx: Decimal = ZERO             # dollars paid at a higher rate than they were spent at (− at a lower one)
 
     @property
     def total(self):
@@ -375,6 +428,7 @@ class Costs:
             "interest": _("Interest"), "late": _("Late fees"), "annual": _("Annual fees"), "vat": _("VAT / tax"),
             "other": _("Other charges"), "emi_interest": _("EMI interest"), "emi_fee": _("EMI processing fees"),
             "merchant_fee": _("Merchants' cut for cash"), "card_pay_fee": _("Fee for paying a card from another card"),
+            "fx": _("Dollar rate difference"),
         }
         return [(labels[k], getattr(self, k)) for k in self.__dataclass_fields__ if getattr(self, k)]
 
@@ -386,6 +440,8 @@ def costs(evs, start=None, end=None):
             continue
         if e.kind == "pay_other":
             c.card_pay_fee += e.entry.fee
+        elif e.kind == "fx":
+            c.fx += e.owed
         elif e.entry is not None:
             x = e.entry
             if x.kind == EntryKind.CASH:
@@ -421,6 +477,7 @@ class CardState:
     taken: Decimal = ZERO      # money taken out to wallets, all time
     spent: Decimal = ZERO
     paid: Decimal = ZERO
+    usd: "UsdState" = None     # the dollar part, on a dual-currency card
 
     @property
     def bill(self):
@@ -493,7 +550,55 @@ def card_state(card, today, exclude=None):
         + sum((x.amount for x in others if x.date <= today), ZERO),
         spent=sum((x.amount for x in entries if x.kind == EntryKind.SPEND and x.date <= today), ZERO),
         paid=sum((x.amount for x in entries if x.kind == EntryKind.PAY and x.date <= today), ZERO),
+        usd=usd_state(card, today, entries, exclude) if card.has_usd or any(x.in_usd for x in entries) else None,
     )
+
+
+# ── The dollar part ──────────────────────────────────────────────────────────
+
+@dataclass
+class UsdState:
+    card: Card
+    owed: Decimal              # dollars owed now
+    booked: Decimal            # what they take off the card's limit, in taka (at the rates they were spent at)
+    free: Decimal = None       # dollars that still fit (None: no dollar limit and no card limit)
+    spent: Decimal = ZERO      # dollars spent, all time
+
+    @property
+    def limit(self):
+        return self.card.usd_limit
+
+    @property
+    def rate(self):
+        return self.card.usd_rate
+
+    @property
+    def used_pct(self):
+        if not self.limit:
+            return None
+        return max(0, min(100, int(max(self.owed, ZERO) * 100 / self.limit)))
+
+    @property
+    def squeezed(self):
+        """Less is free than the dollar limit allows: the card's taka limit is what holds it back."""
+        return self.free is not None and self.limit is not None and self.free < self.limit - max(self.owed, ZERO) - CENT
+
+    @property
+    def free_taka(self):
+        return q(self.free * self.rate) if self.free is not None and self.rate else None
+
+    @property
+    def tone(self):
+        if self.free is not None and self.free <= 0 and self.limit:
+            return "critical"
+        return "warn" if (self.used_pct or 0) >= 70 else "good"
+
+
+def usd_state(card, today, entries=None, exclude=None):
+    entries = [x for x in _entries(card) if x.pk != exclude] if entries is None else entries
+    owed, booked, _fx = usd_walk(card, entries, today)
+    spent = sum((x.usd for x in entries if x.in_usd and x.kind == EntryKind.SPEND and x.date <= today), ZERO)
+    return UsdState(card, owed, booked, free_usd(card, today, exclude) if card.has_usd else None, spent)
 
 
 # ── The limit: never over it ─────────────────────────────────────────────────
@@ -505,6 +610,11 @@ def free_limit(card, on, exclude=None, today=None):
     None when the card has no limit. `exclude`: the pk of an entry being edited (its old amount doesn't count)."""
     if card.limit is None:
         return None
+    return card.limit - max(_peak(card, on, exclude, today, "owed"), ZERO)
+
+
+def _peak(card, on, exclude, today, attr):
+    """The most owed (`attr`: "owed" in taka, "usd" in dollars) on day `on` or any day after it up to today."""
     end = max(on, today or timezone.localdate())
     entries = [x for x in _entries(card) if x.pk != exclude]
     others = [x for x in _paid_for(card) if x.pk != exclude]
@@ -515,12 +625,31 @@ def free_limit(card, on, exclude=None, today=None):
             break                                      # a projection (an EMI installment still to come)
         if e.date > on and not started:
             peak, started = running, True
-        running += e.owed
+        running += getattr(e, attr)
         if started:
             peak = max(peak, running)
     if not started:
         peak = running
-    return card.limit - max(peak, ZERO)
+    return peak
+
+
+def usd_room(card, on, exclude=None, today=None):
+    """Dollars that fit under the dollar limit from day `on` (as free_limit, for the dollar part). None: no dollar limit."""
+    if card.usd_limit is None or not card.has_usd:
+        return None
+    return card.usd_limit - max(_peak(card, on, exclude, today, "usd"), ZERO)
+
+
+def free_usd(card, on, exclude=None, today=None):
+    """Dollars you can still spend from day `on`: under the dollar limit and — at the card's rate — under the card's
+    limit too (the dollar part is part of it). None when neither is set."""
+    if not card.has_usd:
+        return None
+    out = [x for x in (usd_room(card, on, exclude, today),) if x is not None]
+    taka = free_limit(card, on, exclude, today)
+    if taka is not None:
+        out.append((max(taka, ZERO) / card.usd_rate).quantize(CENT, rounding=ROUND_DOWN))
+    return max(min(out), ZERO) if out else None
 
 
 def free_limits(user, today):

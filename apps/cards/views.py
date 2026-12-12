@@ -628,6 +628,14 @@ def _entry_page(request, form, kind, card, obj=None):
                                "due": date_format(b.due, "j M") if b else "", "rate": float(c.interest_rate or 0),
                                "late": float(c.late_fee or 0)}
     initial_amount = form["amount"].value() or ""
+    usd = {}
+    if "currency" in form.fields:              # dual-currency cards: the rate, and the dollars owed and free on each
+        for c in cards.filter(usd_rate__isnull=False):
+            u = sv.usd_state(c, _today(), exclude=skip)
+            usd[str(c.pk)] = {"rate": float(c.usd_rate), "owed": float(max(u.owed, ZERO)), "limit": float(c.usd_limit) if c.usd_limit is not None else None,
+                              "room": float(sv.usd_room(c, _today(), skip)) if c.usd_limit is not None else None}
+        usd = {"usd": usd, "cur": str(form["currency"].value() or "bdt"), "usdAmount": str(form["usd"].value() or ""),
+               "usdRate": str(form["usd_rate"].value() or "")}
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
         bills = {}
@@ -651,7 +659,7 @@ def _entry_page(request, form, kind, card, obj=None):
                              "route": form["route"].value() or "" if "route" in form.fields else "", "amount": str(initial_amount),
                              "rate": str(form["fee_rate"].value() or "") if "fee_rate" in form.fields else "",
                              "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj and obj.fee),
-                             **then}),
+                             **then, **usd}),
         "has_wallets": Wallet.objects.filter(user=user, is_active=True).exists(),
         "has_mobile": Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).exists(),
         "other_cards": cards.filter(is_active=True).count() > 1,
@@ -760,6 +768,10 @@ def entry_add_view(request, kind, pk=None):
             initial[key] = request.GET[key]
     if request.GET.get("source") in ("wallet", "card", "merchant"):
         initial["source"] = request.GET["source"]
+    if request.GET.get("currency") == "usd":         # "Pay the dollar part", "Bought in dollars"
+        initial["currency"] = "usd"
+        if _amount(request.GET.get("usd")):
+            initial["usd"] = _amount(request.GET["usd"])
     if kind == EntryKind.MERCHANT:                 # what the merchant did with it (from the pay plan's "Record it")
         if request.GET.get("then") in ("later", "bill", "back"):
             initial["then"] = request.GET["then"]
@@ -775,6 +787,7 @@ def entry_add_view(request, kind, pk=None):
         initial.update({"card": card.pk if card else None, "wallet": copy.wallet_id, "route": copy.route, "amount": copy.amount,
                         "fee_rate": copy.fee_rate, "charge_type": copy.charge_type, "note": copy.note,
                         "from_card": copy.from_card_id, "merchant": copy.merchant_id,
+                        "currency": "usd" if copy.in_usd else "bdt", "usd": copy.usd, "usd_rate": None,
                         "source": {PayRoute.CARD: "card", PayRoute.MERCHANT: "merchant"}.get(copy.route, "wallet")})
     if kind == EntryKind.CASH and card:
         initial.setdefault("fee_rate", card.transfer_fee_rate)
@@ -855,6 +868,9 @@ def entry_detail_view(request, pk):
         "later": None if on_bill or paid_bill or e.date > today else (st.next_bill, st.next_due),
         "future": e.date > today, "after": after,
         "card_change": card_change, "wallet_change": wallet_change,
+        # dollars paid back at another rate than they were spent at: the difference, added on its own
+        "fx": next((x for x in st.events if x.kind == "fx" and x.ref is not None and x.ref.pk == e.pk), None),
+        "usd_now": st.usd.owed if st.usd and e.in_usd else None,
         "other_change": e.amount + e.fee if e.from_other_card and e.from_card_id else None,
         "merchant_change": (e.amount - e.fee if e.kind == EntryKind.MERCHANT else -e.amount if e.route == PayRoute.MERCHANT else None) if e.merchant_id else None,
         "can_edit": e.kind != EntryKind.ADJUST,

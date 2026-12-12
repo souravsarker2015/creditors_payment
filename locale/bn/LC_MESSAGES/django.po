@@ -40452,3 +40452,294 @@ msgstr "{n} মাস"
 #: templates/partials/nav_calendar.html
 msgid "{n} months"
 msgstr "{n} মাস"
+
+msgid "Free on the dollar part"
+msgstr "ডলার অংশে খালি"
+
+msgid "Bought in dollars"
+msgstr "ডলারে কেনা"
+
+msgid "Of it, the dollar part"
+msgstr "এর মধ্যে ডলার অংশ"
+
+msgid "Dollar part"
+msgstr "ডলার অংশ"
+
+msgid ""
+"A dual-currency card, with a dollar part for buying online or abroad? Add "
+"its dollar limit and the bank's rate — then record dollars, and the app "
+"takes them off the limit at that rate."
+msgstr ""
+"অনলাইনে বা বিদেশে কেনার জন্য ডলার অংশসহ ডুয়াল কারেন্সি কার্ড? এর ডলার লিমিট"
+" ও ব্যাংকের রেট দিন — তারপর ডলারে লিখুন, অ্যাপ ওই রেটে লিমিট থেকে কেটে নেবে।"
+
+msgid "Add the dollar part"
+msgstr "ডলার অংশ যোগ করুন"
+
+#, python-format
+msgid "%(a)s new on this bill"
+msgstr "এই বিলে নতুন %(a)s"
+
+#, python-format
+msgid "%(l)s limit"
+msgstr "লিমিট %(l)s"
+
+#, python-format
+msgid "%(r)s for $1"
+msgstr "$1 = %(r)s"
+
+msgid "In dollars"
+msgstr "ডলারে"
+
+msgid "In taka"
+msgstr "টাকায়"
+
+msgid "Off the dollar part"
+msgstr "ডলার অংশ থেকে কমল"
+
+msgid "On the dollar part"
+msgstr "ডলার অংশে যোগ হলো"
+
+msgid "Dollar rate difference"
+msgstr "ডলার রেটের পার্থক্য"
+
+msgid ""
+"The rate went up since you spent them: the extra taka paid is a cost, so "
+"nothing is left over on the card."
+msgstr ""
+"খরচের পর রেট বেড়েছে: বাড়তি যে টাকা দিলেন তা খরচ, তাই কার্ডে কিছু বাকি থাকে"
+" না।"
+
+msgid ""
+"The rate went down since you spent them: you paid less taka, so nothing is "
+"left over on the card."
+msgstr "খরচের পর রেট কমেছে: কম টাকা দিলেন, তবু কার্ডে কিছু বাকি থাকে না।"
+
+#, python-format
+msgid "= %(t)s in taka, at %(r)s for $1"
+msgstr "= টাকায় %(t)s, $1 = %(r)s রেটে"
+
+#, python-format
+msgid "at %(r)s for $1"
+msgstr "$1 = %(r)s রেটে"
+
+#, python-format
+msgid "%(a)s owed in dollars now"
+msgstr "এখন ডলারে দেনা %(a)s"
+
+msgid "In taka or dollars?"
+msgstr "টাকায় না ডলারে?"
+
+msgid "Taka"
+msgstr "টাকা"
+
+msgid "Dollars"
+msgstr "ডলার"
+
+msgid ""
+"Paying the dollar part of the bill. Type the dollars — the taka you paid is "
+"worked out at the rate."
+msgstr ""
+"বিলের ডলার অংশ দিচ্ছেন। ডলার লিখুন — রেট ধরে কত টাকা দিলেন তা হিসাব হবে।"
+
+msgid "Money back in dollars goes back on the dollar part."
+msgstr "ডলারে ফেরত টাকা ডলার অংশেই ফেরত যায়।"
+
+msgid ""
+"Bought online or abroad in dollars? It goes on the dollar part, and the taka"
+" at the rate comes off the card's limit."
+msgstr ""
+"অনলাইনে বা বিদেশে ডলারে কিনলেন? এটা ডলার অংশে যায়, আর রেট ধরে সেই টাকা "
+"কার্ডের লিমিট থেকে কমে।"
+
+msgid "off what the card owes"
+msgstr "কার্ডের দেনা থেকে কমবে"
+
+msgid "on the card, off its limit"
+msgstr "কার্ডে দেনা, লিমিট থেকে কমবে"
+
+msgid "free on the dollar part"
+msgstr "ডলার অংশে খালি"
+
+msgid "Over the dollar limit by"
+msgstr "ডলার লিমিটের বেশি:"
+
+msgid "owed on the dollar part"
+msgstr "ডলার অংশে দেনা"
+
+msgid "all paid"
+msgstr "সব শোধ"
+
+msgid "The dollar part"
+msgstr "ডলার অংশ"
+
+#, python-format
+msgid "%(u)s at %(r)s"
+msgstr "%(u)s, %(r)s রেটে"
+
+msgid "For buying online or abroad. It's part of the card's limit."
+msgstr "অনলাইনে বা বিদেশে কেনার জন্য। এটা কার্ডের লিমিটেরই অংশ।"
+
+msgid "The bank changed its rate? Change it here"
+msgstr "ব্যাংক রেট বদলেছে? এখানে বদলান"
+
+msgid "Owed in dollars"
+msgstr "ডলারে দেনা"
+
+msgid "Free to spend"
+msgstr "খরচ করা যাবে"
+
+msgid "Spent in dollars"
+msgstr "ডলারে খরচ"
+
+msgid ""
+"Less than the dollar limit is free: the card's taka limit is nearly used up."
+" Pay the card down to free it."
+msgstr ""
+"ডলার লিমিটের চেয়ে কম খালি: কার্ডের টাকার লিমিট প্রায় শেষ। কার্ডে কিছু শোধ "
+"করলে খালি হবে।"
+
+#, python-format
+msgid "takes %(t)s of the limit"
+msgstr "লিমিটের %(t)s নিয়েছে"
+
+#, python-format
+msgid "about %(t)s"
+msgstr "প্রায় %(t)s"
+
+#, python-format
+msgid "%(p)s%% of the dollar limit used"
+msgstr "ডলার লিমিটের %(p)s%% ব্যবহার হয়েছে"
+
+#, python-format
+msgid "%(a)s of %(l)s used (%(p)s%%)"
+msgstr "%(l)s-এর %(a)s ব্যবহার হয়েছে (%(p)s%%)"
+
+#, python-format
+msgid "%(a)s paid ahead — it comes off your next dollar spending."
+msgstr "%(a)s আগাম দেওয়া — পরের ডলার খরচ থেকে কাটা যাবে।"
+
+#, python-format
+msgid "Pay the %(a)s"
+msgstr "%(a)s শোধ করুন"
+
+#, python-format
+msgid ""
+"%(card)s has no dollar part yet. Add its dollar limit and rate under Edit "
+"card — or record this in taka."
+msgstr ""
+"%(card)s-এ এখনো ডলার অংশ নেই। কার্ড এডিট করে ডলার লিমিট ও রেট দিন — অথবা "
+"টাকায় লিখুন।"
+
+msgid "Dollar limit"
+msgstr "ডলার লিমিট"
+
+msgid "Dollar part (dual-currency card)"
+msgstr "ডলার অংশ (ডুয়াল কারেন্সি কার্ড)"
+
+msgid "Dollars already owed when you start"
+msgstr "শুরুতে ডলারে যা দেনা"
+
+msgid "Dollars owed on it today, shown apart in the bank app. 0 if none."
+msgstr "আজ এতে ডলারে যত দেনা — ব্যাংকের অ্যাপে আলাদা দেখায়। না থাকলে 0।"
+
+msgid "e.g. 122"
+msgstr "যেমন 122"
+
+msgid "e.g. 500"
+msgstr "যেমন 500"
+
+msgid ""
+"For buying online or abroad in dollars. It's part of the same limit: $30 at "
+"৳120 takes ৳3,600 off what's free on the card. Left empty, the card is taka "
+"only."
+msgstr ""
+"অনলাইনে বা বিদেশে ডলারে কেনার জন্য। এটা একই লিমিটের অংশ: ৳120 রেটে $30 মানে "
+"কার্ডের খালি লিমিট থেকে ৳3,600 কমে। ফাঁকা রাখলে কার্ড শুধু টাকার।"
+
+msgid "How many dollars?"
+msgstr "কত ডলার?"
+
+#, python-format
+msgid "incl. %(usd)s at %(rate)s"
+msgstr "%(rate)s রেটে %(usd)s সহ"
+
+#, python-format
+msgid ""
+"Only %(free)s is free on the dollar part of %(card)s (limit %(limit)s), and "
+"this is %(need)s."
+msgstr ""
+"%(card)s-এর ডলার অংশে মাত্র %(free)s খালি (লিমিট %(limit)s), আর এটা "
+"%(need)s।"
+
+msgid ""
+"Put in the bank's rate for $1 too (e.g. 122) — the app needs it to take "
+"dollars off the card's limit."
+msgstr ""
+"$1-এর জন্য ব্যাংকের রেটও দিন (যেমন 122) — ডলার কার্ডের লিমিট থেকে কাটতে "
+"অ্যাপের এটা লাগে।"
+
+msgid "Put in the taka for $1."
+msgstr "$1-এ কত টাকা, তা দিন।"
+
+msgid "Taka for $1"
+msgstr "$1-এ টাকা"
+
+msgid "Taka for 1 dollar"
+msgstr "১ ডলারে টাকা"
+
+msgid "The card's rate is filled in. Change it if the bank counted another."
+msgstr "কার্ডের রেট বসানো আছে। ব্যাংক অন্য রেট ধরলে বদলান।"
+
+#, python-format
+msgid ""
+"The dollar part of %(card)s is full (%(limit)s) — pay some of it first, or "
+"record it on another card."
+msgstr ""
+"%(card)s-এর ডলার অংশ পূর্ণ (%(limit)s) — আগে কিছু শোধ করুন, অথবা অন্য কার্ডে"
+" লিখুন।"
+
+msgid "The most you can spend in dollars, as the bank set it (e.g. $500)."
+msgstr "ব্যাংক যত ঠিক করেছে, ডলারে সর্বোচ্চ তত খরচ করা যায় (যেমন $500)।"
+
+#, python-format
+msgid "%(usd)s at %(rate)s"
+msgstr "%(usd)s, %(rate)s রেটে"
+
+#, python-format
+msgid "%(usd)s at %(rate)s — spent at %(was)s"
+msgstr "%(usd)s, %(rate)s রেটে — খরচ হয়েছিল %(was)s রেটে"
+
+msgid ""
+"What the bank counts for $1 on this card. Change it when the bank's rate "
+"changes — what you already recorded keeps its own rate."
+msgstr ""
+"এই কার্ডে ব্যাংক $1-কে কত টাকা ধরে। ব্যাংকের রেট বদলালে এটা বদলান — আগে যা "
+"লিখেছেন তা নিজের রেটেই থাকবে।"
+
+msgid "I bought something online or abroad in dollars"
+msgstr "অনলাইনে বা বিদেশে ডলারে কিছু কিনেছি"
+
+msgid ""
+"pick “Dollars” and type the dollars. The card's rate is filled in; $30 at "
+"৳120 takes ৳3,600 off the limit. Pay it back the same way: Pay the bill → "
+"“Dollars”. First add the card's dollar limit and rate under Edit card → "
+"Dollar part."
+msgstr ""
+"“ডলার” বেছে ডলার লিখুন। কার্ডের রেট বসানো থাকে; ৳120 রেটে $30 লিমিট থেকে "
+"৳3,600 কমায়। শোধও একইভাবে: বিল দিন → “ডলার”। আগে কার্ড এডিট → ডলার অংশে "
+"কার্ডের ডলার লিমিট ও রেট দিন।"
+
+msgid ""
+"Many cards here have a dollar part for buying online or abroad, with its own"
+" dollar limit. It's part of the same card limit: dollars spent × the bank's "
+"rate come off what's free in taka too. Each card keeps its own rate; change "
+"it when the bank does — what's recorded keeps its rate. Paid back at a "
+"higher rate, the extra taka shows as “Dollar rate difference”, so nothing is"
+" left over."
+msgstr ""
+"এখানকার অনেক কার্ডে অনলাইনে বা বিদেশে কেনার জন্য ডলার অংশ থাকে, নিজস্ব ডলার "
+"লিমিটসহ। এটা একই কার্ড লিমিটের অংশ: খরচ করা ডলার × ব্যাংকের রেট টাকার খালি "
+"লিমিট থেকেও কমে। প্রতিটি কার্ডের নিজস্ব রেট; ব্যাংক বদলালে আপনিও বদলান — যা "
+"লেখা হয়েছে তা নিজের রেটেই থাকে। বেশি রেটে শোধ করলে বাড়তি টাকা “ডলার রেটের "
+"পার্থক্য” হিসেবে দেখায়, তাই কিছু বাকি থাকে না।"

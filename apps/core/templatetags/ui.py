@@ -66,6 +66,28 @@ def signed_money(value):
     return _format(value, force_sign=True)
 
 
+def dollars(value, force_sign=False):
+    """$ amount, grouped in thousands the way dollars are written: 1234.5 -> $1,234.50, 30 -> $30."""
+    try:
+        amount = Decimal(value).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        return value
+    sign = "−" if amount < 0 else "+" if force_sign and amount > 0 else ""
+    amount = abs(amount)
+    return f"{sign}${amount:,.0f}" if amount == amount.to_integral_value() else f"{sign}${amount:,.2f}"
+
+
+@register.filter
+def usd(value):
+    """A dollar amount: $1,234.50 (the dollar part of a credit card)."""
+    return dollars(value)
+
+
+@register.filter
+def signed_usd(value):
+    return dollars(value, force_sign=True)
+
+
 @register.simple_tag(takes_context=True)
 def query_with(context, **kwargs):
     """The current query string with the given params replaced (and `page`
