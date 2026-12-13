@@ -134,6 +134,9 @@ class Card(models.Model):
     # (BDT → USD in the bank app), and back. Then the dollar part holds only what you converted (UsdMove), the taka
     # part is the limit less it, and nothing can be bought in dollars beyond it. usd_limit is then the most you may convert.
     usd_convert = models.BooleanField(_("I convert part of the limit to dollars myself (BDT ⇄ USD)"), default=False)
+    # The bank's fee on each purchase in dollars (foreign / cross-border fee, with its VAT), in %: recorded with the
+    # purchase as its own bank charge in dollars (ChargeType.FOREIGN), so the dollar part and the bill include it.
+    usd_fee_rate = models.DecimalField(_("Fee on dollar purchases"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -228,6 +231,7 @@ class ChargeType(models.TextChoices):
     LATE = "late", _("Late fee")
     ANNUAL = "annual", _("Annual fee")
     VAT = "vat", _("VAT / tax")
+    FOREIGN = "foreign", _("Foreign purchase fee")
     OTHER = "other", _("Other charge")
 
 
@@ -355,3 +359,15 @@ class EmiPlan(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.title}"
+
+
+class UsdQuota(models.Model):
+    """The dollars a person may spend abroad and online in a calendar year — the travel quota endorsed on the passport,
+    shared by all their cards. What's bought in dollars on any card this year counts against it (services.quota_state)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usd_quota")
+    usd = models.DecimalField(_("Dollars a year"), max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+
+    def __str__(self):
+        return f"{self.user} · ${self.usd}"

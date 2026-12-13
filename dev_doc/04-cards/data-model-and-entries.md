@@ -24,9 +24,11 @@
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
-| `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
+| `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
+
+`UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 
 `UsdMove` (`card.usd_moves`): নিজে রূপান্তর করা কার্ডে টাকা ⇄ ডলার রূপান্তর — দেনা বদলায় না, শুধু লিমিটের দুই অংশ ([dollar-part.md](dollar-part.md#নিজে-রূপান্তর-করা-কার্ড-bdt--usd))।
 
@@ -37,7 +39,7 @@
 | `cash` | ওয়ালেটে টাকা তোলা | + (amount + fee) | + amount |
 | `merchant` | merchant-এর মাধ্যমে cash | + amount (merchant-এর cut কার্ডে যোগ হয় না) | — |
 | `spend` | কেনাকাটা | + amount | — |
-| `charge` | ব্যাংক চার্জ (`interest`, `late`, `annual`, `vat`, `other`) | + amount | — |
+| `charge` | ব্যাংক চার্জ (`interest`, `late`, `annual`, `vat`, `foreign` = বিদেশি কেনাকাটার ফি, `other`) | + amount | — |
 | `pay` | বিল পরিশোধ | − amount | − (amount + fee) |
 | `refund` | ফেরত/cashback | − amount | — |
 | `adjust` | সংশোধন (চিহ্নসহ) | ± amount | — |

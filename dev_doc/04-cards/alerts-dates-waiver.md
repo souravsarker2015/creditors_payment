@@ -9,6 +9,8 @@
 | missed / partial | বিল | হ্যাঁ |
 | ≥৭০% ব্যবহার | — | না |
 | ডলার অংশ ≥৮০% ব্যবহার | `usd.used_pct >= 80` (key-তে সপ্তাহ নম্বর) | না; **পুরো ভরে গেলে** (`usd.free <= 0`) `warn` স্তরে, ইমেইলসহ। বোতাম: "Pay the dollar part" → `?currency=usd&usd=<owed>` |
+| রূপান্তর করা ডলার পড়ে আছে | `services.idle_usd()`: convert কার্ডে খরচ না হওয়া ডলার, আর শেষ ডলার-কাজ (রূপান্তর বা ডলারে এন্ট্রি) `IDLE_USD_DAYS` (১৪) দিন বা আগে। key = `idle:<card>:<শেষ কাজের তারিখ>` | হ্যাঁ (info)। বোতাম: "Convert $X back" → `?direction=to_bdt&usd=X` |
+| বছরের ডলার কোটা ≥৮০% / শেষ | `quota_state()`, কোটা দেওয়া থাকলে। key = `quota:<বছর>:near/full` | হ্যাঁ; শেষ হলে `warn` |
 | annual fee কাছে | এ মাস বা পরের মাস | হ্যাঁ |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |

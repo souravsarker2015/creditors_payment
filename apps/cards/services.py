@@ -55,7 +55,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
-                     MfsFees, PayRoute, UsdMove)
+                     MfsFees, PayRoute, UsdMove, UsdQuota)
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -420,6 +420,7 @@ class Costs:
     late: Decimal = ZERO
     annual: Decimal = ZERO
     vat: Decimal = ZERO
+    foreign: Decimal = ZERO        # the bank's fee on dollar purchases (Card.usd_fee_rate)
     other: Decimal = ZERO
     emi_interest: Decimal = ZERO
     emi_fee: Decimal = ZERO
@@ -440,7 +441,7 @@ class Costs:
         labels = {
             "card_fee": _("Card fee for sending to mobile banking"),
             "wallet_fee": _("Mobile banking fee for paying bills"),
-            "interest": _("Interest"), "late": _("Late fees"), "annual": _("Annual fees"), "vat": _("VAT / tax"),
+            "interest": _("Interest"), "late": _("Late fees"), "annual": _("Annual fees"), "vat": _("VAT / tax"), "foreign": _("Foreign purchase fees"),
             "other": _("Other charges"), "emi_interest": _("EMI interest"), "emi_fee": _("EMI processing fees"),
             "merchant_fee": _("Merchants' cut for cash"), "card_pay_fee": _("Fee for paying a card from another card"),
             "fx": _("Dollar rate difference"),
@@ -679,6 +680,70 @@ def move_taka(card, m):
     moves = _moves(card)
     move_walk(moves)
     return next((x.taka for x in moves if x.pk == m.pk), ZERO)
+
+
+IDLE_USD_DAYS = 14          # converted dollars untouched this long: the reminder to convert them back
+
+
+def idle_usd(card, today, u=None):
+    """A card you convert on with dollars converted but not spent, and nothing done in dollars for IDLE_USD_DAYS:
+    {usd: the dollars, taka: what they hold off the limit, since: the last dollar activity, days: how long ago}. None otherwise."""
+    if not (card.usd_convert and card.has_usd and card.is_active):
+        return None
+    u = u or usd_state(card, today)
+    if not u.free or u.free <= 0:
+        return None
+    days = [m.date for m in u.moves if m.date <= today]
+    days += [x.date for x in _entries(card) if x.in_usd and x.date <= today]
+    last = max(days) if days else None
+    if last is None or (today - last).days < IDLE_USD_DAYS:
+        return None
+    return {"usd": u.free, "taka": q(u.free * u.held_rate) if u.held_rate else ZERO, "since": last, "days": (today - last).days}
+
+
+@dataclass
+class QuotaState:
+    """This calendar year's dollars against the yearly dollar quota on the passport (UsdQuota), all cards together."""
+    year: int
+    limit: Decimal = None      # None: no quota set
+    spent: Decimal = ZERO      # bought in dollars this year (bank fees in dollars too), less dollar refunds
+    cards: list = field(default_factory=list)   # (card, dollars) — where it went, most first
+
+    @property
+    def left(self):
+        return None if self.limit is None else self.limit - self.spent
+
+    @property
+    def over(self):
+        return max(-self.left, ZERO) if self.left is not None else ZERO
+
+    @property
+    def used_pct(self):
+        if not self.limit:
+            return None
+        return max(0, min(100, int(max(self.spent, ZERO) * 100 / self.limit)))
+
+    @property
+    def tone(self):
+        if self.left is not None and self.left <= 0:
+            return "critical"
+        return "warn" if (self.used_pct or 0) >= 80 else "good"
+
+
+def quota_state(user, today, exclude=None):
+    """The yearly dollar quota: what's been bought in dollars on every card since 1 January. `exclude`: a record
+    being edited, left out."""
+    quota = UsdQuota.objects.filter(user=user).first()
+    rows = (CardEntry.objects.filter(card__user=user, usd__isnull=False, usd_rate__isnull=False, date__year=today.year, date__lte=today,
+                                     kind__in=(EntryKind.SPEND, EntryKind.CHARGE, EntryKind.REFUND))
+            .exclude(pk=exclude).select_related("card"))
+    per = {}
+    for x in rows:
+        per.setdefault(x.card, ZERO)
+        per[x.card] += -x.usd if x.kind == EntryKind.REFUND else x.usd
+    spent = max(sum(per.values(), ZERO), ZERO)
+    return QuotaState(today.year, quota.usd if quota else None, spent,
+                      sorted(((c, v) for c, v in per.items() if v > 0), key=lambda t: -t[1]))
 
 
 def rate_hint(user, card=None):

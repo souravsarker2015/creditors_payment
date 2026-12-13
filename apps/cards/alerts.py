@@ -188,6 +188,15 @@ def build(user, today, states=None, merchants=None):
                    "online or foreign purchase.")) % {"owed": dollars(u.owed), "limit": dollars(u.limit), "free": dollars(max(u.free or ZERO, ZERO))},
                 url, _("Pay the dollar part"), f"{pay}?currency=usd&usd={max(u.owed, ZERO)}" if u.owed > 0 else "", today,
                 email=full))
+        idle = sv.idle_usd(c, today, u) if u else None
+        if idle:                                     # converted dollars sitting unused: they keep part of the limit tied up
+            out.append(Alert(
+                f"idle:{c.pk}:{idle['since'].isoformat()}", "info",
+                _("%(card)s: %(usd)s unspent for %(days)s days") % {"card": c, "usd": dollars(idle["usd"]), "days": idle["days"]},
+                _("Converted on the dollar part and not used since %(since)s — %(taka)s of the limit is tied up in it. Not buying in "
+                  "dollars soon? Convert it back to taka to free the limit.") % {"since": _d(idle["since"]), "taka": money(idle["taka"])},
+                url, _("Convert %(usd)s back") % {"usd": dollars(idle["usd"])},
+                reverse("card_usd_move", args=[c.pk]) + f"?direction=to_bdt&usd={idle['usd']}", today))
         if c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
             yr = today.year + (1 if c.annual_fee_month < today.month else 0)
             w = sv.waiver(c, today)
@@ -228,6 +237,16 @@ def build(user, today, states=None, merchants=None):
                 _("%(merchant)s owes you %(owed)s — needed %(when)s") % {**values, "when": _in_days(m.days, m.needed_by)},
                 _("It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay that bill for you, before then.") % values,
                 reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
+    q = sv.quota_state(user, today)
+    if q.limit is not None and (q.used_pct or 0) >= 80:            # the yearly dollar quota on the passport, all cards
+        full = q.left <= 0
+        out.append(Alert(
+            f"quota:{q.year}:{'full' if full else 'near'}", "warn" if full else "info",
+            (_("Your yearly dollar quota is used up") if full else _("%(pct)s%% of your yearly dollar quota is used")) % {"pct": q.used_pct},
+            (_("%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards. The bank may decline more dollar spending until January.")
+             if full else _("%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards — %(left)s left until January.")) % {
+                "spent": dollars(q.spent), "limit": dollars(q.limit), "year": q.year, "left": dollars(max(q.left, ZERO))},
+            reverse("card_dashboard") + "#qt-title", when=today))
     r = ready(user, today, states, merchants)
     if r.short > 0:
         tip = ""

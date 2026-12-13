@@ -47,7 +47,7 @@
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
 - [Pay plan ও check](04-cards/pay-plan-and-check.md)
 - [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
-- [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD)](04-cards/dollar-part.md)
+- [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md)
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)
 
 ## 05 — ব্যবসা (খামার)

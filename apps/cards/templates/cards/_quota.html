@@ -1,0 +1,36 @@
+{% load i18n %}{% comment %}The yearly dollar quota on the passport, all cards together. Needs: q (services.QuotaState).
+Optional: edit (default true: the link to set or change it).{% endcomment %}
+<section class="card qt-card" aria-labelledby="qt-title">
+  <div class="card-header">
+    <div class="min-w-0">
+      <h2 class="card-title qt-title" id="qt-title"><span class="qt-icon" aria-hidden="true">{% include "partials/icon.html" with name="globe" %}</span>{% blocktranslate with y=q.year %}Yearly dollar quota · {{ y }}{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% translate "What you may spend in dollars this year, abroad and online, on all your cards together." %}</p>
+    </div>
+    {% if edit is not False and q.limit is not None %}<a href="{% url 'card_usd_quota' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</a>{% endif %}
+  </div>
+  <div class="card-body !pt-0">
+    {% if q.limit is not None %}
+    <div class="qt-figs">
+      <div><b class="qt-big{% if q.left <= 0 %} tone-critical{% elif q.tone == 'warn' %} tone-warn{% else %} tone-good{% endif %}">{% if q.left > 0 %}{{ q.left|usd }}{% else %}$0{% endif %}</b>
+        <small>{% blocktranslate with l=q.limit|usd %}left of {{ l }}{% endblocktranslate %}</small></div>
+      <div class="text-right"><b class="qt-spent">{{ q.spent|usd }}</b><small>{% translate "spent this year" %}</small></div>
+    </div>
+    <div class="meter mt-3" data-tone="{{ q.tone }}" role="img" aria-label="{% blocktranslate with p=q.used_pct %}{{ p }}% of the yearly dollar quota used{% endblocktranslate %}"><span style="width: {{ q.used_pct }}%"></span></div>
+    {% if q.left <= 0 %}<p class="help mt-2" style="color: var(--status-critical);">{% if q.over > 0 %}{% blocktranslate with o=q.over|usd %}Used up — {{ o }} over. The bank may decline dollar spending until January.{% endblocktranslate %}{% else %}{% translate "Used up. The bank may decline dollar spending until January." %}{% endif %}</p>
+    {% elif q.tone == "warn" %}<p class="help mt-2">{% translate "Most of this year's quota is used — keep the rest for what can only be paid in dollars." %}</p>{% endif %}
+    {% if q.cards %}
+    <ul class="qt-cards">
+      {% for c, v in q.cards %}<li><a href="{% url 'card_detail' c.pk %}" class="qt-chip"><span>{{ c.name }}</span><b>{{ v|usd }}</b></a></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <div class="cv-empty !mt-0">
+      <span class="cv-empty-icon" aria-hidden="true">{% include "partials/icon.html" with name="globe" %}</span>
+      <div><b>{% if q.spent > 0 %}{% blocktranslate with s=q.spent|usd %}{{ s }} spent in dollars this year{% endblocktranslate %}{% else %}{% translate "Keep count of your dollar quota" %}{% endif %}</b>
+        <p>{% translate "Banks let you spend only the dollars endorsed on your passport each year, on all cards together. Put the amount in and the app counts every dollar purchase against it — and tells you before it runs out." %}</p>
+        {% if edit is not False %}<a href="{% url 'card_usd_quota' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm mt-3">{% include "partials/icon.html" with name="plus" %}{% translate "Set the yearly quota" %}</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>

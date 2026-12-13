@@ -247,6 +247,8 @@
   </section>
   {% endif %}
 
+  {% if quota %}{% include "cards/_quota.html" with q=quota %}{% endif %}
+
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
       <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>

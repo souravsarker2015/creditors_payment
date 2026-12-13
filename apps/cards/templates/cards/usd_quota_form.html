@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Yearly dollar quota" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Yearly dollar quota" %}</h1>
+      <p class="page-subtitle">{% translate "The dollars endorsed on your passport for the year. Every purchase in dollars, on any card, counts against it — from 1 January to 31 December." %}</p>
+    </div>
+  </header>
+  {% if q.spent > 0 %}
+  <p class="cv-first">{% include "partials/icon.html" with name="globe" %}<span>{% blocktranslate with s=q.spent|usd y=q.year %}<b>{{ s }}</b> bought in dollars so far in {{ y }}, on all your cards.{% endblocktranslate %}</span></p>
+  {% endif %}
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+  {% if obj %}
+  <form method="post" data-confirm="{% translate "Take the yearly dollar quota off? Dollar spending won't be counted against one any more." %}">
+    {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <input type="hidden" name="remove" value="1"><button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Take the quota off" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

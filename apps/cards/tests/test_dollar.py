@@ -252,7 +252,7 @@ class PagesTests(Base):
         self.assertContains(r, "In taka or dollars?")
         g = r.context["guide"]
         self.assertEqual((g["cur"], g["usdAmount"]), ("usd", "30"))
-        self.assertEqual(g["usd"][str(self.card.pk)], {"rate": 120.0, "owed": 30.0, "limit": 500.0, "room": 470.0, "convert": False, "move": ""})
+        self.assertEqual(g["usd"][str(self.card.pk)], {"rate": 120.0, "owed": 30.0, "limit": 500.0, "room": 470.0, "convert": False, "move": "", "fee": 0.0})
 
     def test_record_detail_and_record_again(self):
         e = self.spend_usd("30", day=self.today - timedelta(days=1))

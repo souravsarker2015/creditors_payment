@@ -41092,22 +41092,6 @@ msgstr "টাকার অংশ থেকে কমবে"
 msgid "is free on the taka part again"
 msgstr "টাকার অংশে আবার খালি হবে"
 
-#, python-format
-msgid ""
-"Only %(taka)s is free on the taka part — pay the card down first, or convert"
-" less."
-msgstr ""
-"টাকার অংশে মাত্র %(taka)s খালি — আগে কার্ডে কিছু শোধ করুন, অথবা কম রূপান্তর "
-"করুন।"
-
-#, python-format
-msgid "The bank lets you convert %(usd)s more at most."
-msgstr "ব্যাংক সর্বোচ্চ আর %(usd)s রূপান্তর করতে দেয়।"
-
-#, python-format
-msgid "Only %(usd)s on the dollar part is unspent — that much can go back."
-msgstr "ডলার অংশে মাত্র %(usd)s খরচ হয়নি — ততটাই ফেরত আনা যাবে।"
-
 msgid "All unspent"
 msgstr "খরচ না হওয়া সবটা"
 
@@ -41178,19 +41162,11 @@ msgstr "%(r)s রেটে"
 msgid "on the card — out of the dollars you converted"
 msgstr "কার্ডে দেনা — রূপান্তর করা ডলার থেকে"
 
-#, python-format
-msgid "Not enough dollars on the dollar part — %(usd)s short."
-msgstr "ডলার অংশে যথেষ্ট ডলার নেই — %(usd)s কম।"
-
 msgid "— convert taka to dollars before buying in dollars."
 msgstr "— ডলারে কেনার আগে টাকা থেকে ডলারে রূপান্তর করুন।"
 
 msgid "No dollars on the dollar part — nothing can be bought in dollars yet."
 msgstr "ডলার অংশে কোনো ডলার নেই — এখনো ডলারে কিছু কেনা যাবে না।"
-
-#, python-format
-msgid "Convert %(usd)s to dollars"
-msgstr "%(usd)s ডলারে রূপান্তর করুন"
 
 msgid "Convert taka to dollars"
 msgstr "টাকা থেকে ডলারে রূপান্তর"
@@ -41282,3 +41258,196 @@ msgstr "যেমন 120"
 #, python-format
 msgid "There are no dollars on %(card)s yet — convert taka to dollars first (BDT → USD)."
 msgstr "%(card)s-এ এখনো কোনো ডলার নেই — আগে টাকা থেকে ডলারে রূপান্তর করুন (BDT → USD)।"
+
+# Dollar purchase fee, unspent dollars, yearly dollar quota (cards)
+
+#, python-format
+msgid "Yearly dollar quota · %(y)s"
+msgstr "বছরের ডলার কোটা · %(y)s"
+
+msgid "What you may spend in dollars this year, abroad and online, on all your cards together."
+msgstr "এ বছর বিদেশে ও অনলাইনে, সব কার্ড মিলিয়ে, ডলারে যত খরচ করতে পারবেন।"
+
+#, python-format
+msgid "left of %(l)s"
+msgstr "%(l)s-এর মধ্যে বাকি"
+
+msgid "spent this year"
+msgstr "এ বছর খরচ"
+
+#, python-format
+msgid "%(p)s%% of the yearly dollar quota used"
+msgstr "বছরের ডলার কোটার %(p)s%% খরচ হয়েছে"
+
+#, python-format
+msgid "Used up — %(o)s over. The bank may decline dollar spending until January."
+msgstr "শেষ — %(o)s বেশি। জানুয়ারি পর্যন্ত ব্যাংক ডলারে খরচ আটকে দিতে পারে।"
+
+msgid "Used up. The bank may decline dollar spending until January."
+msgstr "শেষ। জানুয়ারি পর্যন্ত ব্যাংক ডলারে খরচ আটকে দিতে পারে।"
+
+msgid "Most of this year's quota is used — keep the rest for what can only be paid in dollars."
+msgstr "এ বছরের কোটার বেশিরভাগ খরচ হয়ে গেছে — বাকিটা শুধু ডলারেই দিতে হয় এমন খরচের জন্য রাখুন।"
+
+#, python-format
+msgid "%(s)s spent in dollars this year"
+msgstr "এ বছর ডলারে %(s)s খরচ হয়েছে"
+
+msgid "Keep count of your dollar quota"
+msgstr "ডলার কোটার হিসাব রাখুন"
+
+msgid "Banks let you spend only the dollars endorsed on your passport each year, on all cards together. Put the amount in and the app counts every dollar purchase against it — and tells you before it runs out."
+msgstr "প্রতি বছর পাসপোর্টে এনডোর্স করা ডলারই শুধু খরচ করা যায়, সব কার্ড মিলিয়ে। পরিমাণটা দিন — অ্যাপ প্রতিটি ডলার কেনাকাটা এর থেকে গুনবে, আর শেষ হওয়ার আগেই জানাবে।"
+
+msgid "Set the yearly quota"
+msgstr "বছরের কোটা দিন"
+
+msgid "Yearly dollar quota"
+msgstr "বছরের ডলার কোটা"
+
+msgid "The dollars endorsed on your passport for the year. Every purchase in dollars, on any card, counts against it — from 1 January to 31 December."
+msgstr "বছরের জন্য পাসপোর্টে এনডোর্স করা ডলার। যেকোনো কার্ডে ডলারে প্রতিটি কেনাকাটা এর থেকে গোনা হয় — ১ জানুয়ারি থেকে ৩১ ডিসেম্বর।"
+
+#, python-format
+msgid "<b>%(s)s</b> bought in dollars so far in %(y)s, on all your cards."
+msgstr "%(y)s-এ এখন পর্যন্ত সব কার্ড মিলিয়ে ডলারে <b>%(s)s</b> কেনা হয়েছে।"
+
+msgid "Take the yearly dollar quota off? Dollar spending won't be counted against one any more."
+msgstr "বছরের ডলার কোটা সরিয়ে দেবেন? তখন ডলারের খরচ আর কোটা থেকে গোনা হবে না।"
+
+msgid "Take the quota off"
+msgstr "কোটা সরিয়ে দিন"
+
+msgid "Add the bank's fee"
+msgstr "ব্যাংকের ফি যোগ করুন"
+
+msgid "recorded as its own bank charge, in dollars"
+msgstr "আলাদা ব্যাংক চার্জ হিসেবে, ডলারে লেখা হবে"
+
+msgid "The card's foreign purchase fee — recorded as its own bank charge, in dollars."
+msgstr "কার্ডের বিদেশি কেনাকাটার ফি — আলাদা ব্যাংক চার্জ হিসেবে, ডলারে লেখা হবে।"
+
+msgid "Not buying in dollars soon? Convert it back to taka to free the limit."
+msgstr "শিগগির ডলারে কিছু কিনছেন না? টাকায় ফিরিয়ে নিন, লিমিট খালি হবে।"
+
+#, python-format
+msgid "Convert %(a)s back to taka"
+msgstr "%(a)s টাকায় ফিরিয়ে নিন"
+
+#, python-format
+msgid "The bank adds %(r)s%% to each dollar purchase — it's recorded with the purchase."
+msgstr "প্রতিটি ডলার কেনাকাটায় ব্যাংক %(r)s%% যোগ করে — কেনাকাটার সাথেই লেখা হয়।"
+
+#, python-format
+msgid "Yearly dollar quota: %(l)s left in %(y)s"
+msgstr "বছরের ডলার কোটা: %(y)s-এ %(l)s বাকি"
+
+msgid "The yearly dollar quota is taken off. Dollar spending isn't counted against one now."
+msgstr "বছরের ডলার কোটা সরানো হলো। ডলারের খরচ এখন আর কোটা থেকে গোনা হচ্ছে না।"
+
+#, python-format
+msgid "Yearly dollar quota: %(limit)s. %(spent)s spent in %(year)s — %(left)s left."
+msgstr "বছরের ডলার কোটা: %(limit)s। %(year)s-এ খরচ %(spent)s — বাকি %(left)s।"
+
+#, python-format
+msgid "The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge."
+msgstr "ব্যাংকের %(rate)s%% ফি, %(fee)s, এর সাথে ব্যাংক চার্জ হিসেবে লেখা হলো।"
+
+#, python-format
+msgid "Your yearly dollar quota of %(limit)s is used up (%(spent)s this year). The bank may decline more dollar spending until January."
+msgstr "আপনার %(limit)s-এর বছরের ডলার কোটা শেষ (এ বছর %(spent)s)। জানুয়ারি পর্যন্ত ব্যাংক আরও ডলার খরচ আটকে দিতে পারে।"
+
+#, python-format
+msgid "%(left)s of your yearly dollar quota is left for %(year)s."
+msgstr "%(year)s-এর জন্য বছরের ডলার কোটার %(left)s বাকি।"
+
+msgid "e.g. 2"
+msgstr "যেমন 2"
+
+msgid "% the bank adds to each purchase in dollars (foreign / cross-border fee — with its VAT, if the bank adds VAT). It's added with the purchase as its own bank charge, in dollars. Empty if there's none."
+msgstr "ডলারে প্রতিটি কেনাকাটায় ব্যাংক যত % যোগ করে (বিদেশি / ক্রস-বর্ডার ফি — ব্যাংক ভ্যাট নিলে ভ্যাটসহ)। কেনাকাটার সাথে আলাদা ব্যাংক চার্জ হিসেবে, ডলারে যোগ হয়। না থাকলে ফাঁকা রাখুন।"
+
+#, python-format
+msgid "(With the bank's fee of %(fee)s.)"
+msgstr "(ব্যাংকের %(fee)s ফিসহ।)"
+
+#, python-format
+msgid "%(rate)s%% on %(usd)s"
+msgstr "%(usd)s-এর ওপর %(rate)s%%"
+
+msgid "e.g. 12000"
+msgstr "যেমন 12000"
+
+msgid "e.g. endorsed at the bank in January"
+msgstr "যেমন জানুয়ারিতে ব্যাংকে এনডোর্স করানো"
+
+msgid "The most you may spend in dollars in a year, abroad and online, on all your cards together — as endorsed on your passport. Ask your bank if you're not sure."
+msgstr "বছরে বিদেশে ও অনলাইনে, সব কার্ড মিলিয়ে, সর্বোচ্চ যত ডলার খরচ করতে পারবেন — পাসপোর্টে যেমন এনডোর্স করা আছে। নিশ্চিত না হলে ব্যাংকে জিজ্ঞেস করুন।"
+
+msgid "Foreign purchase fees"
+msgstr "বিদেশি কেনাকাটার ফি"
+
+#, python-format
+msgid "%(card)s: %(usd)s unspent for %(days)s days"
+msgstr "%(card)s: %(usd)s %(days)s দিন ধরে খরচ হয়নি"
+
+#, python-format
+msgid "Converted on the dollar part and not used since %(since)s — %(taka)s of the limit is tied up in it. Not buying in dollars soon? Convert it back to taka to free the limit."
+msgstr "ডলার অংশে রূপান্তর করা, %(since)s থেকে ব্যবহার হয়নি — লিমিটের %(taka)s এতে আটকে আছে। শিগগির ডলারে কিছু কিনছেন না? টাকায় ফিরিয়ে নিন, লিমিট খালি হবে।"
+
+#, python-format
+msgid "Convert %(usd)s back"
+msgstr "%(usd)s ফিরিয়ে নিন"
+
+msgid "Your yearly dollar quota is used up"
+msgstr "আপনার বছরের ডলার কোটা শেষ"
+
+#, python-format
+msgid "%(pct)s%% of your yearly dollar quota is used"
+msgstr "আপনার বছরের ডলার কোটার %(pct)s%% খরচ হয়েছে"
+
+#, python-format
+msgid "%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards. The bank may decline more dollar spending until January."
+msgstr "%(year)s-এ সব কার্ড মিলিয়ে ডলারে %(limit)s-এর মধ্যে %(spent)s খরচ। জানুয়ারি পর্যন্ত ব্যাংক আরও ডলার খরচ আটকে দিতে পারে।"
+
+#, python-format
+msgid "%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards — %(left)s left until January."
+msgstr "%(year)s-এ সব কার্ড মিলিয়ে ডলারে %(limit)s-এর মধ্যে %(spent)s খরচ — জানুয়ারি পর্যন্ত বাকি %(left)s।"
+
+msgid "Fee on dollar purchases"
+msgstr "ডলার কেনাকাটায় ফি"
+
+msgid "Foreign purchase fee"
+msgstr "বিদেশি কেনাকাটার ফি"
+
+msgid "Dollars a year"
+msgstr "বছরে ডলার"
+
+#, python-format
+msgid "%(a)s has sat unspent for %(n)s day — it keeps %(t)s of the limit tied up."
+msgid_plural "%(a)s has sat unspent for %(n)s days — it keeps %(t)s of the limit tied up."
+msgstr[0] "%(a)s %(n)s দিন ধরে খরচ হয়নি — লিমিটের %(t)s এতে আটকে আছে।"
+msgstr[1] "%(a)s %(n)s দিন ধরে খরচ হয়নি — লিমিটের %(t)s এতে আটকে আছে।"
+
+# Plain {% translate %} with a %(x)s placeholder: Django looks it up with % doubled
+
+msgid "Only %%(taka)s is free on the taka part — pay the card down first, or convert less."
+msgstr "টাকার অংশে মাত্র %%(taka)s খালি — আগে কার্ডে কিছু শোধ করুন, অথবা কম রূপান্তর করুন।"
+
+msgid "The bank lets you convert %%(usd)s more at most."
+msgstr "ব্যাংক সর্বোচ্চ আর %%(usd)s রূপান্তর করতে দেয়।"
+
+msgid "Only %%(usd)s on the dollar part is unspent — that much can go back."
+msgstr "ডলার অংশে মাত্র %%(usd)s খরচ হয়নি — ততটাই ফেরত আনা যাবে।"
+
+msgid "Not enough dollars on the dollar part — %%(usd)s short."
+msgstr "ডলার অংশে যথেষ্ট ডলার নেই — %%(usd)s কম।"
+
+msgid "Convert %%(usd)s to dollars"
+msgstr "%%(usd)s ডলারে রূপান্তর করুন"
+
+msgid "Yearly dollar quota: %%(usd)s left"
+msgstr "বছরের ডলার কোটা: %%(usd)s বাকি"
+
+msgid "This goes %%(usd)s over your yearly dollar quota — the bank may decline it."
+msgstr "এতে বছরের ডলার কোটা %%(usd)s ছাড়িয়ে যায় — ব্যাংক এটা আটকে দিতে পারে।"

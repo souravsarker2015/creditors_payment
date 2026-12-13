@@ -121,6 +121,33 @@
 - **কেনার ফর্ম:** ডলার কম/না থাকলে "Convert $X to dollars" বোতাম — কম পড়া ডলার নিয়ে রূপান্তর পাতায় যায় (`data-keeps-input`, তাই "Leave without saving?" আসে না), সংরক্ষণের পর টাইপ করা ডলারসহ কেনার ফর্মে ফেরে।
 - **সতর্কতা:** ডলার অংশ ৮০% খরচ হলে লেখা "Convert more taka to dollars … or pay the dollar part"।
 
+## বিদেশি কেনাকাটার ফি (`Card.usd_fee_rate`)
+
+অনেক ব্যাংক ডলারে প্রতিটি কেনাকাটায় একটা % ফি নেয় (foreign / cross-border fee, সাথে ভ্যাট)। কার্ড ফর্মের ডলার অংশে "Fee on dollar purchases" (%) দিলে:
+
+- **কেনার ফর্ম** (`spend`, ডলারে, শুধু নতুন এন্ট্রি): "Add the bank's fee 2%" checkbox (`EntryForm.add_fee`, আগে থেকেই টিক) — টাইপ করার সাথে সাথে ফি ($ ও ৳) আর মোট দেখায়। এডিটে checkbox নেই — ফি নিজের আলাদা এন্ট্রি, সেটাই এডিট/মুছুন।
+- **সংরক্ষণে** (`EntryForm.save`): কেনাকাটার সাথে একটা `charge` এন্ট্রি, `charge_type = foreign`, ডলারে (`usd = usd × %`, একই রেট, একই তারিখ), নোট "2% on $30 · <নোট>"। বার্তা: "The bank's 2% fee, $0.60, is recorded with it"।
+- **লিমিটের চেক কেনাকাটা + ফি একসাথে:** `over_usd(card, usd + fee)` আর `over_limit(... + fee_taka, extra=...)` — $20 খালি থাকলে $20 কেনা যায় না (+$0.40 ফি), ভুলে "(With the bank's fee of $0.40.)"। convert কার্ডে ফি-ও রূপান্তর করা ডলার থেকে যায়।
+- টাকায় কেনাকাটায় ফি নেই। খরচের হিসাবে (`Costs.foreign`) "Foreign purchase fees" লাইন।
+- `_usd.html`-এ: "The bank adds 2% to each dollar purchase"।
+
+## রূপান্তর করা ডলার পড়ে থাকলে
+
+`services.idle_usd(card, today)`: convert কার্ডে খরচ না হওয়া ডলার আছে, আর শেষ ডলার-কাজ (রূপান্তর বা ডলারে কোনো এন্ট্রি) `IDLE_USD_DAYS` = ১৪ দিন বা আগে → `{usd, taka, since, days}`। তখন:
+
+- কার্ড পাতার ডলার অংশে নীল callout: "$50 has sat unspent for 20 days — it keeps ৳6,000 of the limit tied up" + "Convert $50 back to taka" বোতাম।
+- ড্যাশবোর্ড সতর্কতা (ইমেইলসহ, একবার — key-তে শেষ কাজের তারিখ)।
+
+## বছরের ডলার কোটা
+
+বাংলাদেশে বছরে বিদেশে/অনলাইনে ডলার খরচ পাসপোর্টে এনডোর্স করা কোটার মধ্যে — সব কার্ড মিলিয়ে। পরিমাণ অ্যাপ নিজে ধরে নেয় না, user দেয়।
+
+- **মডেল** `UsdQuota` (user-এর সাথে OneToOne): `usd` (বছরে ডলার), `note`। Migration `0007_usd_fee_and_quota` (শুধু schema)।
+- **হিসাব** `services.quota_state(user, today, exclude=None)` → `QuotaState(year, limit, spent, cards)`: এই ক্যালেন্ডার বছরে (১ জানুয়ারি – আজ) সব কার্ডে ডলারে `spend` + `charge` − `refund`। টাকার এন্ট্রি, ডলার পরিশোধ, রূপান্তর গোনা হয় না। `left`, `over`, `used_pct`, `tone` (≥৮০% warn, শেষ critical)।
+- **কোটা পার হলে আটকায় না** — সিদ্ধান্ত ব্যাংকের; অ্যাপ শুধু জানায়: কেনার ফর্মে "Yearly dollar quota: $X left · after this $Y" / "This goes $Z over…", সংরক্ষণের পর ≥৮০% হলে বার্তা, ড্যাশবোর্ড সতর্কতা।
+- **পাতা:** `/cards/dollars/quota/` (`card_usd_quota`) — দেওয়া / বদলানো / "Take the quota off" (POST `remove`)। `?next=` মানে।
+- **প্যানেল** `cards/_quota.html`: কার্ড ড্যাশবোর্ডে (কোটা দেওয়া থাকলে, বা ব্যবহৃত কোনো কার্ডে ডলার অংশ থাকলে) — বাকি, মোট খরচ, meter, কোন কার্ডে কত। কোটা না থাকলে "Set the yearly quota"। কার্ড পাতার ডলার অংশে "Yearly dollar quota: $X left in 2026"।
+
 ## টেস্ট
 
-[apps/cards/tests/test_dollar.py](../../apps/cards/tests/test_dollar.py), নিজে রূপান্তর: [apps/cards/tests/test_convert.py](../../apps/cards/tests/test_convert.py)
+[apps/cards/tests/test_dollar.py](../../apps/cards/tests/test_dollar.py), নিজে রূপান্তর: [apps/cards/tests/test_convert.py](../../apps/cards/tests/test_convert.py), ফি / পড়ে থাকা ডলার / কোটা: [apps/cards/tests/test_dollar_extras.py](../../apps/cards/tests/test_dollar_extras.py)

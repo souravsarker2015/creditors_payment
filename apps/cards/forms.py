@@ -6,7 +6,8 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import BillCovers, Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove
+from .models import (BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute,
+                     UsdMove, UsdQuota)
 from .services import convert_error, free_limit, q, usd_room
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
@@ -31,7 +32,7 @@ class CardForm(forms.ModelForm):
         (_("Limit and fee"), ("limit", "transfer_fee_rate"), "", False),
         (_("What you owe today"), ("opening_balance", "opening_date"),
          _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
-        (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_convert", "usd_opening"),
+        (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening"),
          _("For buying online or abroad in dollars. It's part of the same limit: $30 at ৳120 takes ৳3,600 off what's free on the card. Left empty, the card is taka only."), True),
         (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
         (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
@@ -45,7 +46,7 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_opening", "opening_balance", "opening_date", "note"]
+                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -73,6 +74,7 @@ class CardForm(forms.ModelForm):
             "usd_limit": _num(**{**MONEY, "placeholder": _("e.g. 500")}),
             "usd_rate": _num(**{**MONEY, "placeholder": _("e.g. 122")}),
             "usd_opening": _num(**MONEY),
+            "usd_fee_rate": _num(**{**RATE, "placeholder": _("e.g. 2")}),
         }
         help_texts = {
             "last4": _("Optional. Only the last 4."),
@@ -91,6 +93,8 @@ class CardForm(forms.ModelForm):
             "usd_limit": _("The most you can spend in dollars, as the bank set it (e.g. $500). If you convert yourself: the most the bank lets you convert — empty if there's no cap."),
             "usd_rate": _("What the bank counts for $1 on this card. Change it when the bank's rate changes — what you already recorded keeps its own rate."),
             "usd_opening": _("Dollars owed on it today, shown apart in the bank app. 0 if none."),
+            "usd_fee_rate": _("% the bank adds to each purchase in dollars (foreign / cross-border fee — with its VAT, if the bank adds VAT). "
+                              "It's added with the purchase as its own bank charge, in dollars. Empty if there's none."),
             "usd_convert": _("No fixed dollar limit: you move part of the limit to dollars in the bank app (and back). Then the dollar part "
                              "has only what you converted — $50 at ৳120 takes ৳6,000 off the taka part — and with no dollars there, "
                              "nothing can be bought in dollars."),
@@ -116,7 +120,7 @@ class CardForm(forms.ModelForm):
         for name in ("usd_limit", "usd_opening"):
             self.fields[name].dollar = True
         self.fields["usd_rate"].taka = True
-        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate"):
+        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate", "usd_fee_rate"):
             self.fields[name].percent = True
         for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "opening_balance"):
             self.fields[name].taka = True
@@ -166,7 +170,7 @@ class CardForm(forms.ModelForm):
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
     EntryKind.MERCHANT: ["card", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
-    EntryKind.SPEND: ["card", "currency", "amount", "usd", "usd_rate", "date", "note"],
+    EntryKind.SPEND: ["card", "currency", "amount", "usd", "usd_rate", "add_fee", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
     EntryKind.REFUND: ["card", "currency", "amount", "usd", "usd_rate", "date", "note"],
@@ -207,6 +211,12 @@ def over_limit(card, add, on, exclude=None, extra=None):
             "card": card, "limit": money(card.limit)}
     return _("Only %(free)s is free on %(card)s (limit %(limit)s), and this needs %(need)s. Use less, or another card.") % {
         "free": money(free), "card": card, "limit": money(card.limit), "need": money(add)}
+
+
+def _dollars(v):
+    from apps.core.templatetags.ui import dollars
+
+    return dollars(v)
 
 
 def over_usd(card, add, on, exclude=None):
@@ -250,6 +260,9 @@ class EntryForm(forms.ModelForm):
                                      widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
     currency = forms.ChoiceField(label=_("In taka or dollars?"), choices=(("bdt", _("Taka")), ("usd", _("Dollars"))), required=False,
                                  initial="bdt", widget=forms.HiddenInput(attrs={"x-model": "cur"}))
+    # Bought in dollars on a card with a fee on dollar purchases (Card.usd_fee_rate): add it, as its own bank charge
+    add_fee = forms.BooleanField(label=_("Add the bank's fee"), required=False, initial=True,
+                                 widget=forms.CheckboxInput(attrs={"x-model": "addFee"}))
 
     class Meta:
         model = CardEntry
@@ -301,6 +314,9 @@ class EntryForm(forms.ModelForm):
                 f.help_text = _("The card's rate is filled in. Change it if the bank counted another.")
                 if self.instance.in_usd:
                     self.initial["currency"] = "usd"
+        if "add_fee" in self.fields and (self.instance.pk or "usd" not in self.fields or not any(c.usd_fee_rate for c in cards)):
+            del self.fields["add_fee"]                 # only a new purchase, on a card with such a fee (an edit: the fee is its own record)
+        self.fee_usd, self.fee_entry = Decimal(0), None
         today = timezone.localdate()
         self.free = {c.pk: free_limit(c, today, self.instance.pk) for c in cards}
         if kind in ADDS_TO_CARD:                   # what's free on each, so the card with room is easy to pick
@@ -490,15 +506,20 @@ class EntryForm(forms.ModelForm):
         if self.kind == EntryKind.MERCHANT and amount and data.get("fee", 0) > amount:
             self.add_error("fee", _("Their cut can't be more than the amount."))
         in_usd = self.money_field == "usd" and data.get("card") and data.get("usd") and data.get("date")
+        self.fee_usd, fee_taka = Decimal(0), Decimal(0)
+        if "add_fee" in self.fields and in_usd and data.get("add_fee") and data["card"].usd_fee_rate and data.get("usd_rate"):
+            self.fee_usd = q(data["usd"] * data["card"].usd_fee_rate / 100)     # the bank's fee: checked together with the purchase
+            fee_taka = q(self.fee_usd * data["usd_rate"])
         if self.kind == EntryKind.SPEND and in_usd and not self.errors.get("usd"):      # the dollar part first: it's what's short
-            err = over_usd(data["card"], data["usd"], data["date"], self.instance.pk)
+            err = over_usd(data["card"], data["usd"] + self.fee_usd, data["date"], self.instance.pk)
             if err:
-                self.add_error("usd", err)
+                self.add_error("usd", err + ((" " + _("(With the bank's fee of %(fee)s.)") % {"fee": _dollars(self.fee_usd)}) if self.fee_usd else ""))
         if self.kind in ADDS_TO_CARD and data.get("card") and amount and amount > 0 and data.get("date") and not self.errors.get(self.money_field):
             extra = None
             if in_usd and data["card"].usd_convert:      # out of the taka set aside for the dollars: only a rate difference is new
-                extra = CardEntry(card=data["card"], kind=self.kind, amount=amount, usd=data["usd"], usd_rate=data["usd_rate"], date=data["date"])
-            err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data), data["date"], self.instance.pk, extra=extra)
+                extra = CardEntry(card=data["card"], kind=self.kind, amount=amount + fee_taka, usd=data["usd"] + self.fee_usd,
+                                  usd_rate=data["usd_rate"], date=data["date"])
+            err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data) + fee_taka, data["date"], self.instance.pk, extra=extra)
             if err:
                 self.add_error(self.money_field, err)
         if "then" in self.fields:
@@ -555,6 +576,12 @@ class EntryForm(forms.ModelForm):
                 setattr(obj, name, self.cleaned_data[name])
         if commit:
             obj.save()
+            if self.fee_usd > 0:                 # the bank's fee on a dollar purchase: its own charge, in dollars, the same day
+                rate = obj.card.usd_fee_rate.normalize()
+                note = _("%(rate)s%% on %(usd)s") % {"rate": f"{rate:f}", "usd": _dollars(obj.usd)} + (f" · {obj.note}" if obj.note else "")
+                self.fee_entry = CardEntry.objects.create(card=obj.card, kind=EntryKind.CHARGE, charge_type=ChargeType.FOREIGN, usd=self.fee_usd,
+                                                          usd_rate=obj.usd_rate, amount=q(self.fee_usd * obj.usd_rate), date=obj.date,
+                                                          note=note[:200])
         return obj
 
 
@@ -821,3 +848,23 @@ class QuickWalletForm(_NameForm):
 
     def clean_opening_balance(self):
         return self.cleaned_data.get("opening_balance") or Decimal(0)
+
+
+class UsdQuotaForm(forms.ModelForm):
+    """The yearly dollar quota on your passport, for all cards together."""
+
+    class Meta:
+        model = UsdQuota
+        fields = ["usd", "note"]
+        widgets = {
+            "usd": _num(**{**MONEY, "placeholder": _("e.g. 12000"), "autofocus": True}),
+            "note": _input(placeholder=_("e.g. endorsed at the bank in January")),
+        }
+        help_texts = {
+            "usd": _("The most you may spend in dollars in a year, abroad and online, on all your cards together — as endorsed on your "
+                     "passport. Ask your bank if you're not sure."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["usd"].dollar = True

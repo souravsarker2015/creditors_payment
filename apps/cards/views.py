@@ -26,8 +26,8 @@ from . import alerts as al
 from . import check as ck
 from . import plan as pl
 from . import services as sv
-from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, UsdMoveForm
-from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove
+from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, UsdMoveForm, UsdQuotaForm
+from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -146,6 +146,7 @@ def dashboard_view(request):
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": sv.use_today(states, today)[:4],
         "waivers": sv.waivers(request.user, today),
+        "quota": _quota_panel(request.user, today, active),
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -605,6 +606,8 @@ def card_detail_view(request, pk):
         "waiver": sv.waiver(c, today) if c.is_active else None,
         # Currency conversion (the menu by Refund): dollars that can go back to taka, and the rate to show
         "usd_free": max(st.usd.free or ZERO, ZERO) if st.usd and c.usd_convert else ZERO,
+        "idle": sv.idle_usd(c, today, st.usd) if st.usd else None,      # converted dollars sitting unused
+        "quota": sv.quota_state(request.user, today) if st.usd else None,
         "fx_rate": c.usd_rate or sv.rate_hint(request.user),
     })
 
@@ -723,6 +726,35 @@ def usd_move_delete_view(request, move):
     return redirect(reverse("card_detail", args=[c.pk]) + "#cc-usd-title")
 
 
+def _quota_panel(user, today, active):
+    """The yearly dollar quota panel on the dashboard: once a quota is set, or when a card in use has a dollar part."""
+    q = sv.quota_state(user, today)
+    return q if q.limit is not None or any(s.card.has_usd for s in active) else None
+
+
+@login_required
+def usd_quota_view(request):
+    """The yearly dollar quota on the passport: set it, change it, or take it away."""
+    obj = UsdQuota.objects.filter(user=request.user).first()
+    back = _next(request, reverse("card_dashboard"))
+    if request.method == "POST" and "remove" in request.POST:
+        if obj:
+            obj.delete()
+            messages.success(request, _("The yearly dollar quota is taken off. Dollar spending isn't counted against one now."))
+        return redirect(back)
+    form = UsdQuotaForm(request.POST or None, instance=obj or UsdQuota(user=request.user))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        q = sv.quota_state(request.user, _today())
+        messages.success(request, _("Yearly dollar quota: %(limit)s. %(spent)s spent in %(year)s — %(left)s left.") % {
+            "limit": dollars(q.limit), "spent": dollars(q.spent), "year": q.year, "left": dollars(q.left)})
+        return redirect(back)
+    return render(request, "cards/usd_quota_form.html", {
+        "form": form, "obj": obj, "q": sv.quota_state(request.user, _today()), "back": back,
+        "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
+    })
+
+
 # ── Entries ──────────────────────────────────────────────────────────────────
 
 def _entry_page(request, form, kind, card, obj=None):
@@ -764,9 +796,14 @@ def _entry_page(request, form, kind, card, obj=None):
             usd[str(c.pk)] = {"rate": float(c.usd_rate), "owed": float(max(u.owed, ZERO)), "limit": float(u.limit) if u.limit is not None else None,
                               "room": float(room) if room is not None else None,
                               # a card you convert on yourself: dollars only from what's converted — and the way to convert more
-                              "convert": c.usd_convert, "move": reverse("card_usd_move", args=[c.pk]) if c.usd_convert else ""}
+                              "convert": c.usd_convert, "move": reverse("card_usd_move", args=[c.pk]) if c.usd_convert else "",
+                              "fee": float(c.usd_fee_rate or 0)}           # the bank's % on dollar purchases (Card.usd_fee_rate)
+        qs = sv.quota_state(request.user, _today(), exclude=skip) if kind == EntryKind.SPEND else None
         usd = {"usd": usd, "cur": str(form["currency"].value() or "bdt"), "usdAmount": str(form["usd"].value() or ""),
-               "usdRate": str(form["usd_rate"].value() or "")}
+               "usdRate": str(form["usd_rate"].value() or ""),
+               "addFee": bool(form["add_fee"].value()) if "add_fee" in form.fields else False,
+               # the yearly dollar quota on the passport (all cards): what's left of it this year
+               "quotaLeft": float(qs.left) if qs and qs.left is not None else None}
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
         bills = {}
@@ -935,6 +972,11 @@ def entry_add_view(request, kind, pk=None):
             _after_save(request, e, True)
         else:
             _after_then(request, e, then)
+        if form.fee_entry:                       # the bank's fee on a dollar purchase, recorded with it
+            f = form.fee_entry
+            messages.info(request, _("The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge.") % {
+                "rate": f"{e.card.usd_fee_rate.normalize():f}", "fee": dollars(f.usd)})
+        _quota_note(request, e)
         _waiver_note(request, e)
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
@@ -944,6 +986,20 @@ def entry_add_view(request, kind, pk=None):
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
     return _entry_page(request, form, kind, card)
+
+
+def _quota_note(request, e):
+    """Bought in dollars: how the yearly dollar quota stands now — a word when it's nearly or quite used up."""
+    if not (e.in_usd and e.kind in (EntryKind.SPEND, EntryKind.CHARGE)):
+        return
+    q = sv.quota_state(request.user, _today())
+    if q.left is None or (q.used_pct or 0) < 80:
+        return
+    if q.left <= 0:
+        messages.warning(request, _("Your yearly dollar quota of %(limit)s is used up (%(spent)s this year). The bank may decline more "
+                                    "dollar spending until January.") % {"limit": dollars(q.limit), "spent": dollars(q.spent)})
+    else:
+        messages.info(request, _("%(left)s of your yearly dollar quota is left for %(year)s.") % {"left": dollars(q.left), "year": q.year})
 
 
 def sv_kinds():

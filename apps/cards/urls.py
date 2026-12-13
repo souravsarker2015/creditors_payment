@@ -23,6 +23,7 @@ urlpatterns = [
     path("<int:pk>/dollars/convert/", views.usd_move_view, name="card_usd_move"),
     path("dollars/<int:move>/edit/", views.usd_move_view, name="card_usd_move_edit"),
     path("dollars/<int:move>/delete/", views.usd_move_delete_view, name="card_usd_move_delete"),
+    path("dollars/quota/", views.usd_quota_view, name="card_usd_quota"),
     path("<int:pk>/emi/", views.emi_form_view, name="card_emi_add"),
     path("emi/", views.emi_form_view, name="card_emi_new"),
     path("emi/<int:emi>/", views.emi_detail_view, name="card_emi_detail"),

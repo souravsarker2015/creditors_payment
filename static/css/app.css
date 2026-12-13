@@ -4313,3 +4313,34 @@ a.link > svg { display: inline-block; width: 1rem; height: 1rem; margin-right: 0
   background: var(--accent-soft); color: var(--text-secondary); font-size: 0.875rem; }
 .cv-first b { color: var(--text-primary); }
 .cv-first svg { width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.0625rem; color: var(--accent); }
+
+/* A dollar purchase: the bank's foreign purchase fee, added with it (cards/entry_form.html) */
+.cc-fxfee { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.625rem; padding: 0.75rem 0.875rem; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface-raised); cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cc-fxfee[data-on="1"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
+.cc-fxfee input { flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--accent); }
+.cc-fxfee-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 0.875rem; }
+.cc-fxfee-text > b { font-weight: 600; color: var(--text-primary); }
+.cc-fxfee-text small { font-size: 0.75rem; color: var(--text-muted); }
+.cc-fxfee-text small b { color: var(--text-primary); font-weight: 650; }
+.cc-fxfee-total { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.cc-free > svg { display: inline-block; width: 0.9375rem; height: 0.9375rem; margin-right: 0.25rem; vertical-align: -0.1875rem; color: var(--text-muted); }
+
+/* The yearly dollar quota on the passport, all cards (cards/_quota.html) */
+.qt-title { display: flex; align-items: center; gap: 0.5rem; }
+.qt-icon { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--status-info-bg); color: var(--status-info); }
+.qt-icon svg { width: 1rem; height: 1rem; }
+.qt-figs { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.qt-figs > div { display: flex; flex-direction: column; min-width: 0; }
+.qt-figs small { font-size: 0.75rem; color: var(--text-muted); }
+.qt-big { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.qt-big.tone-good { color: var(--status-good); }
+.qt-big.tone-warn { color: var(--status-warn); }
+.qt-big.tone-critical { color: var(--status-critical); }
+.qt-spent { font-size: 1.0625rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.qt-cards { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.875rem; }
+.qt-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3125rem 0.75rem; border-radius: 999px; border: 1px solid var(--border-soft);
+  background: var(--surface-sunken); font-size: 0.8125rem; color: var(--text-secondary); }
+.qt-chip b { font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .qt-chip:hover { border-color: var(--border); background: var(--surface-hover); } }
+.cv-idle .callout-text p { margin: 0; }

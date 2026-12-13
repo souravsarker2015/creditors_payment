@@ -28,6 +28,13 @@ On a card you convert on yourself (Card.usd_convert) it shows both parts of the 
     <div class="meter mt-3" data-tone="{{ u.tone }}" role="img" aria-label="{% blocktranslate with p=u.used_pct %}{{ p }}% of the dollar part used{% endblocktranslate %}"><span style="width: {{ u.used_pct|default:0 }}%"></span></div>
     <p class="help mt-1">{% blocktranslate with a=u.owed|usd l=u.have|usd t=u.held|money %}{{ a }} of {{ l }} spent · the {{ l }} took {{ t }} of the limit{% endblocktranslate %}</p>
     {% if u.cap_left is not None %}<p class="help">{% blocktranslate with a=u.cap_left|usd %}You can convert {{ a }} more.{% endblocktranslate %}</p>{% endif %}
+    {% if idle %}
+    <div class="callout mt-3 cv-idle" data-tone="info">{% include "partials/icon.html" with name="clock" %}
+      <div class="callout-text !mt-0"><p>{% blocktranslate count n=idle.days with a=idle.usd|usd t=idle.taka|money %}{{ a }} has sat unspent for {{ n }} day — it keeps {{ t }} of the limit tied up.{% plural %}{{ a }} has sat unspent for {{ n }} days — it keeps {{ t }} of the limit tied up.{% endblocktranslate %}
+        {% translate "Not buying in dollars soon? Convert it back to taka to free the limit." %}</p>
+        <a href="{% url 'card_usd_move' c.pk %}?direction=to_bdt&amp;usd={{ idle.usd|stringformat:'s' }}" class="btn btn-secondary btn-sm mt-2">{% include "partials/icon.html" with name="swap" %}{% blocktranslate with a=idle.usd|usd %}Convert {{ a }} back to taka{% endblocktranslate %}</a></div>
+    </div>
+    {% endif %}
     {% elif u.owed > 0 %}
     <div class="callout mt-3" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
       <p class="callout-text !mt-0">{% blocktranslate with a=u.owed|usd %}{{ a }} is owed in dollars, but no conversion is recorded. Record the dollars you converted in the bank app.{% endblocktranslate %}</p>
@@ -51,6 +58,8 @@ On a card you convert on yourself (Card.usd_convert) it shows both parts of the 
     {% endif %}
     {% if u.squeezed %}<p class="help mt-1" style="color: var(--status-warn);">{% translate "Less than the dollar limit is free: the card's taka limit is nearly used up. Pay the card down to free it." %}</p>{% endif %}
     {% endif %}
+    {% if c.usd_fee_rate %}<p class="help mt-1">{% blocktranslate with r=c.usd_fee_rate|floatformat:"-2" %}The bank adds {{ r }}% to each dollar purchase — it's recorded with the purchase.{% endblocktranslate %}</p>{% endif %}
+    {% if quota and quota.limit is not None %}<p class="help mt-1"><a href="{% url 'card_dashboard' %}#qt-title" class="link">{% blocktranslate with l=quota.left|usd y=quota.year %}Yearly dollar quota: {{ l }} left in {{ y }}{% endblocktranslate %}</a></p>{% endif %}
     {% if u.owed < 0 %}<p class="help mt-1">{% blocktranslate with a=u.owed|usd %}{{ a }} paid ahead — it comes off your next dollar spending.{% endblocktranslate %}</p>{% endif %}
     <div class="mt-4 flex flex-wrap gap-2">
       {% if u.convert and c.is_active %}
