@@ -547,6 +547,32 @@ def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
 
 # ── A card ───────────────────────────────────────────────────────────────────
 
+# What's usually the same on every card of a bank: its fees, interest, dollar and points rules (not the limit or the dates).
+BANK_WIDE = ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "transfer_fee_rate",
+             "usd_convert", "usd_rate", "usd_fee_rate", "points_per", "points_value", "points_expire_months", "points_on_qr")
+
+
+def _same_bank(user):
+    """{bank id: {"name": a card of that bank, "fields": {field: value}}} — the newest card of each bank (one in use if
+    there is), for "Same bank as your EBL Visa — fill in its rules?" on a new card."""
+    out = {}
+    for c in Card.objects.filter(user=user, bank__isnull=False).order_by("-is_active", "-pk"):
+        if str(c.bank_id) in out:
+            continue
+        fields = {}
+        for name in BANK_WIDE:
+            v = getattr(c, name)
+            if name == "usd_convert" and not c.usd_rate or name == "points_on_qr" and c.points_per is None:
+                continue                      # only with the dollar part / points they belong to
+            if isinstance(v, bool):
+                fields[name] = v
+            elif v is not None:
+                fields[name] = format(v.normalize(), "f") if isinstance(v, Decimal) else str(v)
+        if fields:
+            out[str(c.bank_id)] = {"name": c.name, "fields": fields}
+    return out
+
+
 @login_required
 def card_form_view(request, pk=None):
     obj = _card(request, pk) if pk else None
@@ -559,7 +585,7 @@ def card_form_view(request, pk=None):
         messages.success(request, _("Saved: %(name)s.") % {"name": c.name})
         return redirect("card_detail", pk=c.pk)
     return render(request, "cards/form.html", {
-        "form": form, "obj": obj,
+        "form": form, "obj": obj, "same_bank": {} if obj else _same_bank(request.user),
         "title": _("Edit card") if obj else _("Add a credit card"),
         "back": reverse("card_detail", args=[obj.pk]) if obj else reverse("card_dashboard"),
     })
@@ -587,9 +613,7 @@ def card_detail_view(request, pk):
         chk = checks.get(b.date)
         b.check = chk
         b.check_ok = chk is not None and all(r.ok for r in sv.check_bill(c, b, chk))
-    latest = st.bills[-1] if st.bills else None
-    # the newest bill, not checked yet, made in the last 20 days: a nudge to check it against the bank's statement
-    to_check = latest if latest and latest.date not in checks and (today - latest.date).days <= 20 and latest.closing != 0 else None
+    to_check = sv.bill_to_check(st, today, checks)      # the newest bill, not checked yet: a nudge to check it
     here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
     routes = sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else []
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
@@ -672,7 +696,10 @@ def points_move_view(request, pk, kind):
     if kind not in dict(PointsMove.KINDS) or not c.points_per:
         return redirect("card_detail", pk=c.pk)
     ps = sv.points_state(c, _today())
-    form = PointsMoveForm(request.POST or None, card=c, kind=kind, balance=ps.balance, initial={"date": _today()})
+    initial = {"date": _today()}
+    if kind == PointsMove.USE and (request.GET.get("points") or "").isdigit():      # "Use points" from a warning
+        initial["points"] = min(int(request.GET["points"]), max(ps.balance, 0)) or None
+    form = PointsMoveForm(request.POST or None, card=c, kind=kind, balance=ps.balance, initial=initial)
     back = _next(request, reverse("card_detail", args=[c.pk]) + "#cc-points-title")
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -698,7 +725,9 @@ def points_move_view(request, pk, kind):
     return render(request, "cards/points_form.html", {
         "form": form, "c": c, "ps": ps, "kind": kind, "title": titles[kind], "back": back,
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": {"value": float(c.points_value or 0), "balance": ps.balance},
+        "guide": {"value": float(c.points_value or 0), "balance": ps.balance,
+                  "soon": ps.soon["points"] if ps.soon and kind == PointsMove.USE else 0},
+        "soon": ps.soon if kind == PointsMove.USE else None,
     })
 
 

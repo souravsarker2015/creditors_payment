@@ -26,8 +26,10 @@
         {% include "partials/field.html" %}
         {% if field.name == "points" and kind == "use" %}
         <div class="chip-row cc-quick">
+          {% if soon %}<button type="button" class="chip" @click="points = String(g.soon)"><span>{% blocktranslate with d=soon.date|date:"j M" %}Going on {{ d }}{% endblocktranslate %} <b>{{ soon.points|floatformat:"0g" }}</b></span></button>{% endif %}
           <button type="button" class="chip" x-show="g.balance > 0" @click="points = String(g.balance)"><span>{% translate "All of them" %} <b x-text="g.balance.toLocaleString('en-IN')"></b></span></button>
         </div>
+        {% if soon %}<p class="help">{% blocktranslate with n=soon.points|floatformat:"0g" d=soon.date|date:"j M Y" %}The oldest points are used first — {{ n }} of them go after {{ d }} if not used.{% endblocktranslate %}</p>{% endif %}
         <p class="cc-free" x-show="g.value > 0 && num(points) > 0" x-cloak>{% translate "At the card's rate that's about" %} <b x-text="'৳' + (Math.round(num(points) * g.value * 100) / 100).toLocaleString('en-IN')"></b> <button type="button" class="link" @click="value = String(Math.round(num(points) * g.value * 100) / 100)">{% translate "Use this" %}</button></p>
         {% endif %}
       {% endfor %}

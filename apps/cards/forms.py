@@ -37,7 +37,7 @@ class CardForm(forms.ModelForm):
         (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
         (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
          _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
-        (_("Reward points"), ("points_per", "points_value", "points_opening", "points_on_qr"),
+        (_("Reward points"), ("points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr"),
          _("If the card gives points on purchases: the app counts them for you, and what they're worth."), True),
         (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend"),
          _("Many banks skip the annual fee if you use the card enough in the year before it. Put in the bank's target and the app counts it for you."), True),
@@ -48,7 +48,7 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_on_qr",
+                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
                   "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
@@ -81,6 +81,7 @@ class CardForm(forms.ModelForm):
             "points_per": _num(step="0.01", min="0", inputmode="decimal", placeholder=_("e.g. 1")),
             "points_value": _num(step="0.0001", min="0", inputmode="decimal", placeholder=_("e.g. 0.25")),
             "points_opening": _num(min="0", step="1", inputmode="numeric", placeholder="0"),
+            "points_expire_months": _num(min="1", max="120", step="1", inputmode="numeric", placeholder=_("e.g. 36")),
         }
         help_texts = {
             "last4": _("Optional. Only the last 4."),
@@ -104,6 +105,8 @@ class CardForm(forms.ModelForm):
             "points_per": _("From the bank's reward rules — e.g. 1 point for each ৳100. Empty if the card gives no points."),
             "points_value": _("What one point gets you when you use it — e.g. 1,000 points = ৳250 means 0.25. Optional."),
             "points_opening": _("The points the bank app shows today. Purchases you record from now on add to it."),
+            "points_expire_months": _("Many banks take points back 3 years (36 months) after the month they're earned. The app uses "
+                                      "the oldest first and warns you before any go. Empty if they never expire."),
             "points_on_qr": _("Most banks count QR / POS payments as purchases. Untick if yours doesn't."),
             "usd_convert": _("No fixed dollar limit: you move part of the limit to dollars in the bank app (and back). Then the dollar part "
                              "has only what you converted — $50 at ৳120 takes ৳6,000 off the taka part — and with no dollars there, "
@@ -920,8 +923,12 @@ class PointsMoveForm(forms.ModelForm):
         else:
             self.fields["value"].label = _("Worth in taka")
             self.fields["value"].help_text = _("What you got for them. As a bill credit it's also recorded on the card as a refund.")
-            if card.points_value and not self.initial.get("value"):
-                self.fields["value"].widget.attrs["placeholder"] = _("e.g. %(v)s") % {"v": card.points_value}
+            # an example of the whole worth (not the card's taka for one point, which read like an amount to type)
+            pts = self.initial.get("points")
+            if card.points_value and pts:
+                self.fields["value"].widget.attrs["placeholder"] = _("e.g. %(v)s") % {"v": f"{pts * card.points_value:,.0f}"}
+            else:
+                self.fields["value"].widget.attrs["placeholder"] = _("e.g. 250")
 
     def clean(self):
         data = super().clean()

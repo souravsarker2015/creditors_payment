@@ -145,6 +145,10 @@ class Card(models.Model):
                                        validators=[MinValueValidator(0)])
     points_opening = models.PositiveIntegerField(_("Points on the card when you start"), default=0)
     points_on_qr = models.BooleanField(_("Merchant (QR / POS) payments earn points too"), default=True)
+    # Points go after this many months, counted from the month they're earned (36: earned in Jan 2024, gone after 31 Dec
+    # 2026); the oldest are used first. Empty: they never expire.
+    points_expire_months = models.PositiveSmallIntegerField(_("Points last (months)"), null=True, blank=True,
+                                                            validators=[MinValueValidator(1), MaxValueValidator(120)])
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)

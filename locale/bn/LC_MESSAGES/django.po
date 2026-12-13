@@ -41857,8 +41857,8 @@ msgid "The dollars endorsed on your passport for the year — what you may spend
 msgstr "বছরে পাসপোর্টে এন্ডোর্স করা ডলার — সব কার্ড মিলিয়ে বিদেশে আর অনলাইনে যত খরচ করতে পারবেন। ক্রেডিট কার্ডের পাতায় একবার বসিয়ে দিন, প্রতিটা ডলারের কেনাকাটা অ্যাপ এর থেকে হিসাব করবে।"
 
 
-msgid "Points the bank gives on purchases (often QR / POS payments too), to use for a bill credit, vouchers or miles. The app counts them from what you record."
-msgstr "কেনাকাটায় ব্যাংক যে পয়েন্ট দেয় (প্রায়ই QR / POS পেমেন্টেও), বিলে ক্রেডিট, ভাউচার বা মাইলসের জন্য ব্যবহার করা যায়। আপনি যা লিখে রাখেন তা থেকে অ্যাপ পয়েন্ট গোনে।"
+msgid "Points the bank gives on purchases (often QR / POS payments too), to use for a bill credit, vouchers or miles. The app counts them from what you record. Most banks take points back after a few years: put how long under Edit card, and the app uses the oldest first and warns you a month before any go."
+msgstr "কেনাকাটায় ব্যাংক যে পয়েন্ট দেয় (প্রায়ই QR / POS পেমেন্টেও), বিলে ক্রেডিট, ভাউচার বা মাইলসের জন্য ব্যবহার করা যায়। আপনি যা লিখে রাখেন তা থেকে অ্যাপ পয়েন্ট গোনে। বেশিরভাগ ব্যাংক কয়েক বছর পর পয়েন্ট ফেরত নিয়ে নেয়: কত দিন থাকে তা কার্ড এডিটে বসিয়ে দিন — অ্যাপ পুরোনো পয়েন্ট আগে খরচ ধরবে আর কোনো পয়েন্ট যাওয়ার এক মাস আগে জানাবে।"
 
 msgid "Its %(v)s bill credit is taken off the card too."
 msgstr "এর %(v)s বিল ক্রেডিটও কার্ড থেকে বাদ গেল।"
@@ -41871,3 +41871,77 @@ msgstr "প্রায় %%(n)s রিওয়ার্ড পয়েন্
 
 msgid "Takes back about %%(n)s reward points"
 msgstr "প্রায় %%(n)s রিওয়ার্ড পয়েন্ট কেটে যাবে"
+
+msgid "last %(n)s month"
+msgid_plural "last %(n)s months"
+msgstr[0] "%(n)s মাস থাকে"
+msgstr[1] "%(n)s মাস থাকে"
+
+msgid "%(n)s points go after %(d)s"
+msgstr "%(d)s-এর পরে %(n)s পয়েন্ট চলে যাবে"
+
+msgid "About %(v)s — use them before then, or the bank takes them back."
+msgstr "প্রায় %(v)s — এর আগেই ব্যবহার করুন, নইলে ব্যাংক ফেরত নিয়ে নেবে।"
+
+msgid "Use them before then, or the bank takes them back."
+msgstr "এর আগেই ব্যবহার করুন, নইলে ব্যাংক ফেরত নিয়ে নেবে।"
+
+msgid "%(v)s off the bill"
+msgstr "বিল থেকে %(v)s কমেছে"
+
+msgid "%(n)s points went unused so far."
+msgstr "এখন পর্যন্ত %(n)s পয়েন্ট ব্যবহার না হয়ে চলে গেছে।"
+
+msgid "Going on %(d)s"
+msgstr "%(d)s-এ যাবে"
+
+msgid "The oldest points are used first — %(n)s of them go after %(d)s if not used."
+msgstr "পুরোনো পয়েন্ট আগে খরচ ধরা হয় — ব্যবহার না করলে %(d)s-এর পরে এর %(n)s চলে যাবে।"
+
+msgid "%(n)s go after %(d)s"
+msgstr "%(d)s-এর পরে %(n)s চলে যাবে"
+
+msgid "Same bank as your %%(card)s"
+msgstr "আপনার %%(card)s-এর সাথে একই ব্যাংক"
+
+msgid "Filled in from %%(card)s — look them over in the parts below before saving."
+msgstr "%%(card)s থেকে বসানো হলো — সংরক্ষণের আগে নিচের অংশগুলোতে একবার দেখে নিন।"
+
+msgid "Banks use the same interest, fees, dollar and points rules on all their cards. Copy them to this one? You can change any of them."
+msgstr "ব্যাংক সাধারণত তাদের সব কার্ডে একই সুদ, ফি, ডলার আর পয়েন্টের নিয়ম রাখে। এই কার্ডেও বসিয়ে দেবেন? যেকোনোটা বদলাতে পারবেন।"
+
+msgid "Fill them in"
+msgstr "বসিয়ে দিন"
+
+msgid "e.g. 36"
+msgstr "যেমন 36"
+
+msgid "Many banks take points back 3 years (36 months) after the month they're earned. The app uses the oldest first and warns you before any go. Empty if they never expire."
+msgstr "অনেক ব্যাংক পয়েন্ট পাওয়ার মাস থেকে ৩ বছর (36 মাস) পর ফেরত নিয়ে নেয়। অ্যাপ পুরোনো পয়েন্ট আগে খরচ ধরে আর কোনো পয়েন্ট যাওয়ার আগে জানায়। কখনো না গেলে খালি রাখুন।"
+
+msgid "%(card)s: check the %(d)s bill against the bank's statement"
+msgstr "%(card)s: %(d)s-এর বিল ব্যাংকের স্টেটমেন্টের সাথে মিলিয়ে দেখুন"
+
+msgid "The statement should be in your email or the bank app by now. Type its total — the app worked out %(t)s. A minute now catches a purchase left out, a fee or a wrong date before you pay."
+msgstr "স্টেটমেন্ট এতক্ষণে আপনার ইমেইলে বা ব্যাংকের অ্যাপে এসে যাওয়ার কথা। এর মোট অঙ্কটা লিখুন — অ্যাপের হিসাবে %(t)s। এখন এক মিনিট দিলে বিল দেওয়ার আগেই বাদ পড়া কেনাকাটা, কোনো ফি বা ভুল তারিখ ধরা পড়বে।"
+
+msgid "They're worth about %(v)s."
+msgstr "এগুলোর মূল্য প্রায় %(v)s।"
+
+msgid "%(card)s: %(n)s reward points go %(when)s"
+msgstr "%(card)s: %(n)s রিওয়ার্ড পয়েন্ট %(when)s চলে যাবে"
+
+msgid "The bank takes back points not used by %(d)s."
+msgstr "%(d)s-এর মধ্যে ব্যবহার না করা পয়েন্ট ব্যাংক ফেরত নিয়ে নেবে।"
+
+msgid "Use them for a bill credit, a voucher or miles before then."
+msgstr "এর আগেই বিলে ক্রেডিট, ভাউচার বা মাইলসের জন্য ব্যবহার করুন।"
+
+msgid "Points last (months)"
+msgstr "পয়েন্ট কত মাস থাকে"
+
+msgid "More points are recorded as used than the app counts — some may have been on the card before you started. Tap “Match the bank” and put in what the bank shows."
+msgstr "অ্যাপ যত পয়েন্ট গুনেছে, তার চেয়ে বেশি ব্যবহার লেখা আছে — হয়তো শুরুর আগে থেকেই কিছু পয়েন্ট কার্ডে ছিল। “ব্যাংকের সাথে মেলান” চেপে ব্যাংক যা দেখায় তা লিখুন।"
+
+msgid "e.g. 250"
+msgstr "যেমন 250"

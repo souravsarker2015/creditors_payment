@@ -25,7 +25,7 @@
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
 | `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
-| `points_per`, `points_value`, `points_opening`, `points_on_qr` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |
+| `points_per`, `points_value`, `points_opening`, `points_on_qr`, `points_expire_months` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 

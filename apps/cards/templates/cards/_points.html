@@ -3,7 +3,7 @@
   <div class="card-header">
     <div class="min-w-0">
       <h2 class="card-title pt-title" id="cc-points-title"><span class="pt-icon" aria-hidden="true">{% include "partials/icon.html" with name="star" %}</span>{% translate "Reward points" %}</h2>
-      <p class="card-subtitle">{% blocktranslate with n=c.points_per|floatformat:"-2" %}{{ n }} for each ৳100 spent{% endblocktranslate %}{% if c.points_on_qr %} · {% translate "QR / POS payments count" %}{% endif %}</p>
+      <p class="card-subtitle">{% blocktranslate with n=c.points_per|floatformat:"-2" %}{{ n }} for each ৳100 spent{% endblocktranslate %}{% if c.points_on_qr %} · {% translate "QR / POS payments count" %}{% endif %}{% if c.points_expire_months %} · {% blocktranslate count n=c.points_expire_months %}last {{ n }} month{% plural %}last {{ n }} months{% endblocktranslate %}{% endif %}</p>
     </div>
     <a href="{% url 'card_edit' c.pk %}#points_per-group" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Rules" %}</a>
   </div>
@@ -12,8 +12,16 @@
       <div><b class="pt-big">{{ ps.balance|floatformat:"0g" }}</b><small>{% translate "points now" %}{% if ps.worth is not None %} · {% blocktranslate with v=ps.worth|money %}worth about {{ v }}{% endblocktranslate %}{% endif %}</small></div>
       <div class="text-right"><b class="pt-year">+{{ ps.year|floatformat:"0g" }}</b><small>{% translate "earned this year" %}</small></div>
     </div>
+    {% if ps.balance < 0 %}<p class="help mt-2">{% translate "More points are recorded as used than the app counts — some may have been on the card before you started. Tap “Match the bank” and put in what the bank shows." %}</p>{% endif %}
+    {% with s=ps.soon %}{% if s %}
+    <div class="pt-soon" data-tone="{% if s.days <= 30 %}warn{% else %}info{% endif %}">
+      <span class="pt-soon-icon" aria-hidden="true">{% include "partials/icon.html" with name="clock" %}</span>
+      <p><b>{% blocktranslate with n=s.points|floatformat:"0g" d=s.date|date:"j M Y" %}{{ n }} points go after {{ d }}{% endblocktranslate %}</b>
+        <small>{% if s.worth %}{% blocktranslate with v=s.worth|money %}About {{ v }} — use them before then, or the bank takes them back.{% endblocktranslate %}{% else %}{% translate "Use them before then, or the bank takes them back." %}{% endif %}</small></p>
+    </div>
+    {% endif %}{% endwith %}
     <div class="mt-4 flex flex-wrap gap-2">
-      {% if ps.balance > 0 %}<a href="{% url 'card_points' c.pk 'use' %}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="gift" %}{% translate "Use points" %}</a>{% endif %}
+      {% if ps.balance > 0 %}<a href="{% url 'card_points' c.pk 'use' %}{% if ps.soon %}?points={{ ps.soon.points }}{% endif %}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="gift" %}{% translate "Use points" %}</a>{% endif %}
       <a href="{% url 'card_points' c.pk 'bonus' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Bonus points" %}</a>
       <a href="{% url 'card_points' c.pk 'fix' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="scale" %}{% translate "Match the bank" %}</a>
     </div>
@@ -22,7 +30,7 @@
       {% for m in ps.moves|slice:":5" %}
       <li class="pt-row">
         <span class="cv-row-icon pt-row-icon" data-kind="{{ m.kind }}" aria-hidden="true">{% if m.kind == "use" %}{% include "partials/icon.html" with name="gift" %}{% elif m.kind == "bonus" %}{% include "partials/icon.html" with name="star" %}{% else %}{% include "partials/icon.html" with name="scale" %}{% endif %}</span>
-        <span class="cv-row-main"><b>{{ m.get_kind_display }}</b><small>{{ m.date|date:"j M Y" }}{% if m.value %} · {{ m.value|money }}{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</small></span>
+        <span class="cv-row-main"><b>{{ m.get_kind_display }}</b><small>{{ m.date|date:"j M Y" }}{% if m.credit %} · {% blocktranslate with v=m.credit.amount|money %}{{ v }} off the bill{% endblocktranslate %}{% elif m.value %} · {{ m.value|money }}{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</small></span>
         <b class="pt-row-n{% if m.change > 0 %} tone-good{% endif %}">{% if m.change > 0 %}+{{ m.change|floatformat:"0g" }}{% else %}−{{ m.change|floatformat:"0g"|cut:"-" }}{% endif %}</b>
         <form method="post" action="{% url 'card_points_delete' m.pk %}" data-confirm="{% translate 'Delete this? You can undo it from Recently deleted.' %}">{% csrf_token %}
           <button type="submit" class="icon-btn" aria-label="{% translate 'Delete' %}" data-tip="{% translate 'Delete' %}"><span class="h-4 w-4">{% include "partials/icon.html" with name="trash" %}</span></button></form>
@@ -30,5 +38,6 @@
       {% endfor %}
     </ul>
     {% endif %}
+    {% if ps.expired %}<p class="help mt-3">{% blocktranslate with n=ps.expired|floatformat:"0g" %}{{ n }} points went unused so far.{% endblocktranslate %}</p>{% endif %}
   </div>
 </section>

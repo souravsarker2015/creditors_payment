@@ -38,6 +38,16 @@
         {% if help %}<p class="help -mt-1 mb-1">{{ help }}</p>{% endif %}
         {% if forloop.first %}<p class="help -mt-1 mb-1"><a href="{% url 'card_lists' %}" class="link">{% translate "Manage banks & card types" %}</a></p>{% endif %}
         <div class="cc-group-fields{% if fields|length > 1 %} is-two{% endif %}">{% for field in fields %}{% if field.name == "bill_covers" %}{% include "cards/_bill_covers.html" %}{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div>
+        {% if forloop.first and same_bank %}
+        {% translate "Same bank as your %(card)s" as t_same %}{% translate "Filled in from %(card)s — look them over in the parts below before saving." as t_filled %}
+        <div class="cc-same" x-show="sameN > 0 && !filled" x-cloak aria-live="polite">
+          <span class="cc-same-icon" aria-hidden="true">{% include "partials/icon.html" with name="sparkles" %}</span>
+          <div class="min-w-0"><b x-text="'{{ t_same|escapejs }}'.replace('%(card)s', sib().name)"></b>
+            <small>{% translate "Banks use the same interest, fees, dollar and points rules on all their cards. Copy them to this one? You can change any of them." %}</small>
+            <button type="button" class="btn btn-secondary btn-sm mt-2" @click="fill()">{% include "partials/icon.html" with name="copy" %}{% translate "Fill them in" %} <span class="cc-same-n" x-text="sameN"></span></button></div>
+        </div>
+        <p class="cc-same-done" x-show="filled" x-cloak aria-live="polite">{% include "partials/icon.html" with name="check" %}<span x-text="'{{ t_filled|escapejs }}'.replace('%(card)s', filled)"></span></p>
+        {% endif %}
       </fieldset>
       {% endif %}
       {% endfor %}
@@ -49,12 +59,38 @@
   </form>
   <p class="help mt-4"><a href="{% url 'card_guide' %}#words" class="link">{% include "partials/icon.html" with name="info" %}{% translate "What's a bill day, a pay-by day, a minimum payment? See the guide." %}</a></p>
 </div>
+{{ same_bank|json_script:"cc-same-bank" }}
 <script>
 document.addEventListener("alpine:init", function () {
   Alpine.data("cardPreview", function () {
+    var same = JSON.parse(document.getElementById("cc-same-bank").textContent);
     return {
       name: "", bank: "", network: "", color: "blue", last4: "", expiry: "", bill: "", due: "", covers: "before", cycle: null,
+      bankId: "", sameN: 0, filled: "",
       init: function () { this.read(); },
+      // Another card of the same bank: its fees, interest, dollar and points rules, to copy onto this one in a tap.
+      sib: function () { return same[this.bankId] || { name: "", fields: {} }; },
+      differs: function () {
+        var f = this.$root.elements, fields = this.sib().fields;
+        return Object.keys(fields).filter(function (n) {
+          var el = f.namedItem(n), v = fields[n];
+          if (!el) return false;
+          if (el.type === "checkbox") return el.checked !== v;
+          return el.value === "" || parseFloat(el.value) !== parseFloat(v);
+        });
+      },
+      fill: function () {
+        var f = this.$root.elements, fields = this.sib().fields;
+        this.differs().forEach(function (n) {
+          var el = f.namedItem(n);
+          if (el.type === "checkbox") el.checked = fields[n]; else el.value = fields[n];
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          var box = el.closest("details");
+          if (box) box.open = true;
+        });
+        this.filled = this.sib().name;
+        this.read();
+      },
       read: function () {
         var f = this.$root.elements;
         function v(n) { var el = f.namedItem(n); return el ? (el.value || "").trim() : ""; }
@@ -63,6 +99,9 @@ document.addEventListener("alpine:init", function () {
         this.color = v("color") || "blue"; this.expiry = v("expiry"); this.bill = v("statement_day"); this.due = v("due_day");
         var d = v("last4").replace(/\D/g, ""); this.last4 = d.length === 4 ? d : "";
         var c = f.namedItem("bill_covers"); this.covers = (c && c.value) || "before";
+        var bid = v("bank");
+        if (bid !== this.bankId) { this.bankId = bid; this.filled = ""; }
+        this.sameN = this.differs().length;
         this.cycle = this.work(parseInt(this.bill, 10), parseInt(this.due, 10));
       },
       // The next bill as the app will count it: the days it covers and its pay-by day (as services.covers / due_for).

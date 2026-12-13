@@ -205,6 +205,26 @@ def build(user, today, states=None, merchants=None):
                 _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()},
                 w.text if w else _("Call the bank and ask if it can be waived — many banks waive it after enough card use."),
                 url, when=date(yr, c.annual_fee_month, 1)))
+        chk = sv.bill_to_check(s, today, wait=sv.STATEMENT_WAIT_DAYS) if c.is_active else None
+        if chk:                                      # the bank's statement has come by now: a minute to check it
+            out.append(Alert(
+                f"stmt:{c.pk}:{chk.date.isoformat()}", "info",
+                _("%(card)s: check the %(d)s bill against the bank's statement") % {"card": c, "d": _d(chk.date)},
+                _("The statement should be in your email or the bank app by now. Type its total — the app worked out %(t)s. "
+                  "A minute now catches a purchase left out, a fee or a wrong date before you pay.") % {"t": money(chk.closing)},
+                url, _("Check the bill"), reverse("card_bill_check", args=[c.pk, chk.date.isoformat()]), chk.date))
+        if c.points_per is not None:
+            soon = sv.points_state(c, today).soon
+            if soon and soon["days"] <= 30:              # points about to go: once at 30 days, again in the last week
+                step = "7" if soon["days"] <= 7 else "30"
+                worth = (" " + _("They're worth about %(v)s.") % {"v": money(soon["worth"])}) if soon["worth"] else ""
+                out.append(Alert(
+                    f"points:{c.pk}:{soon['date'].isoformat()}:{step}", "warn" if step == "7" else "info",
+                    _("%(card)s: %(n)s reward points go %(when)s") % {
+                        "card": c, "n": f"{soon['points']:,}", "when": _in_days(soon["days"], soon["date"])},
+                    _("The bank takes back points not used by %(d)s.") % {"d": _d(soon["date"], "j M Y")} + worth
+                    + " " + _("Use them for a bill credit, a voucher or miles before then."),
+                    url, _("Use points"), reverse("card_points", args=[c.pk, "use"]) + f"?points={soon['points']}", soon["date"]))
         if c.is_active and c.expiry:
             try:
                 mm, yy = (int(x) for x in c.expiry.split("/"))

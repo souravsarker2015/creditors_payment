@@ -1667,6 +1667,19 @@ def earns_points(card, x, credits=()):
     return 0
 
 
+POINTS_SOON_DAYS = 90          # points going within this many days are shown (and warned about from 30 days)
+
+
+def points_expiry(card, earned_on):
+    """The last day points earned on `earned_on` can be used (None: they never go) — the end of the month,
+    points_expire_months after the month earned in (36: earned in Jan 2024, the last day is 31 Dec 2026)."""
+    n = card.points_expire_months
+    if not n:
+        return None
+    m = earned_on.month - 1 + n - 1
+    return _month_end(earned_on.year + m // 12, m % 12 + 1)
+
+
 @dataclass
 class PointsState:
     """A card's reward points now."""
@@ -1675,23 +1688,82 @@ class PointsState:
     earned: int = 0           # from purchases, all time (since the card was added)
     year: int = 0             # …of it, this calendar year
     used: int = 0             # used for credits, vouchers, miles
+    expired: int = 0          # gone unused, past their last day (only if the card says points expire)
     moves: list = field(default_factory=list)    # PointsMove, newest first
+    lots: list = field(default_factory=list)     # [last day, points] still there, oldest first (last day None: no end)
+    today: date = None
 
     @property
     def worth(self):
         """What the points are worth in taka, if the card says what a point is worth."""
+        return self.taka(max(self.balance, 0))
+
+    def taka(self, n):
         v = self.card.points_value
-        return q(Decimal(max(self.balance, 0)) * v) if v else None
+        return q(Decimal(n) * v) if v else None
+
+    @property
+    def next_expiry(self):
+        """(last day, points) of the next points to go, or None."""
+        for last, n in self.lots:
+            if last and n > 0:
+                return last, n
+        return None
+
+    @property
+    def soon(self):
+        """The next points to go, if within POINTS_SOON_DAYS: {"date", "points", "days", "worth"}."""
+        nx = self.next_expiry
+        if not nx or (nx[0] - self.today).days > POINTS_SOON_DAYS:
+            return None
+        return {"date": nx[0], "points": nx[1], "days": (nx[0] - self.today).days, "worth": self.taka(nx[1])}
 
 
 def points_state(card, today):
-    st = PointsState(card, moves=list(card.points_moves.filter(date__lte=today)))
+    """Walk the points as the bank does: each lot earned lasts until its last day (points_expiry), and points used —
+    or taken back by a refund, or a correction down — come off the oldest lot first."""
+    st = PointsState(card, moves=list(card.points_moves.filter(date__lte=today)), today=today)
     entries = [x for x in _entries(card) if x.date <= today]
     credits = {m.credit_id for m in card.points_moves.all() if m.credit_id}
-    st.earned = sum(earns_points(card, x, credits) for x in entries)
-    st.year = sum(earns_points(card, x, credits) for x in entries if x.date.year == today.year)
+    events = [(card.opening_date, card.points_opening)] if card.points_opening else []
+    for x in entries:
+        n = earns_points(card, x, credits)
+        if n:
+            events.append((x.date, n))
+            st.earned += n
+            if x.date.year == today.year:
+                st.year += n
+    events += [(m.date, m.change) for m in st.moves if m.change]
     st.used = sum(m.points for m in st.moves if m.kind == PointsMove.USE)
-    st.balance = card.points_opening + st.earned + sum(m.change for m in st.moves)
+    lots, short = [], 0               # short: points taken before there were any to take (the next ones earned make it up)
+
+    def expire(before):
+        while lots and lots[0][0] and lots[0][0] < before:
+            st.expired += lots.pop(0)[1]
+
+    for d, n in sorted(events, key=lambda t: (t[0], t[1] < 0)):      # on a day: what's earned, then what's used
+        expire(d)
+        if n > 0:
+            paid = min(n, short)
+            short, n = short - paid, n - paid
+            if n:
+                last = points_expiry(card, d)
+                if lots and lots[-1][0] == last:
+                    lots[-1][1] += n
+                else:
+                    lots.append([last, n])
+        else:
+            n = -n
+            while n and lots:
+                take = min(n, lots[0][1])
+                lots[0][1] -= take
+                n -= take
+                if not lots[0][1]:
+                    lots.pop(0)
+            short += n
+    expire(today)
+    st.lots = lots
+    st.balance = sum(n for _l, n in lots) - short
     return st
 
 
@@ -1729,6 +1801,20 @@ def check_bill(card, b, chk):
         if r.key != "due" and r.diff is not None and abs(r.diff) < (Decimal("0.05") if r.key == "usd" else 1):
             r.diff = ZERO
     return rows
+
+
+CHECK_WITHIN_DAYS = 20        # a bill is offered for checking against the bank's statement this long after it's made
+STATEMENT_WAIT_DAYS = 3       # …and reminded of once the statement has had time to come (most banks email it in 1–3 days)
+
+
+def bill_to_check(st, today, checks=None, wait=0):
+    """The newest bill of CardState `st` if it's not checked against the bank's statement yet: made `wait` to
+    CHECK_WITHIN_DAYS days ago, and not zero. None otherwise."""
+    b = st.bills[-1] if st.bills else None
+    if not b or b.closing == 0 or not wait <= (today - b.date).days <= CHECK_WITHIN_DAYS:
+        return None
+    checks = last_checks(st.card) if checks is None else checks
+    return None if b.date in checks else b
 
 
 def last_checks(card):

@@ -16,7 +16,7 @@ from apps.wallets.models import Wallet
 from .. import alerts as al
 from .. import email as em
 from .. import services as sv
-from ..models import Card, CardEntry, Merchant, MerchantReturn
+from ..models import BillCheck, Card, CardEntry, Merchant, MerchantReturn
 
 PW = "Str0ng-pass-123"
 MAILS = override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SITE_URL="https://ft.example")
@@ -34,6 +34,8 @@ class Fixed(TestCase):
         self.cash = Wallet.objects.create(user=self.me, name="Cash", kind="cash", opening_date=date(2026, 1, 1),
                                           opening_balance=D("300000"))      # enough for the bills (else: "short" too)
         CardEntry.objects.create(card=self.ucb, kind="spend", amount=D("100000"), date=date(2026, 2, 10))
+        # already checked against the bank's statement, so its reminder (test_expiry_bank_reminder.py) stays out of these
+        BillCheck.objects.create(card=self.ucb, bill_date=date(2026, 3, 5), total=D("100000"))
 
     def keys(self, day, dashboard=None):
         out = al.build(self.me, day)
