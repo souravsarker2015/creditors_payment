@@ -579,7 +579,11 @@ class UsdMoveForm(forms.ModelForm):
         f.label, f.dollar, f.hide_optional = _("How many dollars?"), True, True
         f = self.fields["rate"]
         f.label, f.taka, f.hide_optional = _("Taka for $1"), True, True
-        f.help_text = _("The card's rate is filled in. Change it if the bank used another today.")
+        if card.usd_rate:
+            f.help_text = _("The card's rate is filled in. Change it if the bank used another today.")
+        else:
+            f.help_text = _("What the bank took for $1 — it shows in the bank app (e.g. 120).")
+            f.widget.attrs["placeholder"] = _("e.g. 120")
         if not self.instance.pk and not self.initial.get("rate"):
             self.initial["rate"] = card.usd_rate
 
@@ -595,6 +599,8 @@ class UsdMoveForm(forms.ModelForm):
         else:
             data["rate"] = None                  # back to taka: at the rate those dollars were converted at
         if d and usd and data.get("direction") and not self.errors:
+            if not self.card.usd_rate and data["rate"]:
+                self.card.usd_rate = data["rate"]          # a card's first conversion: its rate becomes the card's
             m = UsdMove(card=self.card, direction=data["direction"], usd=usd, rate=data["rate"], date=d, pk=self.instance.pk)
             err = convert_error(self.card, m, skip=self.instance.pk)
             if err:

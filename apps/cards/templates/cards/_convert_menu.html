@@ -1,0 +1,30 @@
+{% load i18n %}{% comment %}The card page's "Currency conversion" button: a menu with BDT → USD and USD → BDT. Any card can — the first
+conversion turns the dollar part on. Needs: c (the card), st (its CardState), usd_free (dollars that can go back),
+fx_rate (the taka for $1 to show, or None).{% endcomment %}
+<div class="menu-wrap cc-fx" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open && (open = false, $refs.btn.focus())">
+  <button type="button" class="cc-action" data-tone="info" x-ref="btn" @click="open = !open" :aria-expanded="open" aria-haspopup="true" aria-controls="cc-fx-menu">
+    {% include "partials/icon.html" with name="swap" %}<span>{% translate "Currency conversion" %}</span>
+  </button>
+  <div class="menu cc-fx-menu" id="cc-fx-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu" aria-label="{% translate 'Currency conversion' %}">
+    <p class="menu-label">{% translate "Move part of the limit" %}</p>
+    <a href="{% url 'card_usd_move' c.pk %}?direction=to_usd" class="menu-item cc-fx-item" role="menuitem">
+      <span class="cc-fx-badge" data-dir="to_usd" aria-hidden="true">৳<i>→</i>$</span>
+      <span class="cc-fx-text"><b>BDT → USD</b>
+        <small>{% translate "Taka to dollars" %}{% if st.available is not None %} · {% blocktranslate with a=st.available|money %}{{ a }} free{% endblocktranslate %}{% endif %}</small></span>
+    </a>
+    {% if usd_free > 0 %}
+    <a href="{% url 'card_usd_move' c.pk %}?direction=to_bdt" class="menu-item cc-fx-item" role="menuitem">
+      <span class="cc-fx-badge" data-dir="to_bdt" aria-hidden="true">$<i>→</i>৳</span>
+      <span class="cc-fx-text"><b>USD → BDT</b>
+        <small>{% blocktranslate with a=usd_free|usd %}Dollars back to taka · {{ a }} unspent{% endblocktranslate %}</small></span>
+    </a>
+    {% else %}
+    <span class="menu-item cc-fx-item is-off" role="menuitem" aria-disabled="true">
+      <span class="cc-fx-badge" data-dir="to_bdt" aria-hidden="true">$<i>→</i>৳</span>
+      <span class="cc-fx-text"><b>USD → BDT</b>
+        <small>{% if c.usd_convert and st.usd and st.usd.have %}{% translate "The dollars here are all spent" %}{% else %}{% translate "No dollars here yet — convert BDT → USD first" %}{% endif %}</small></span>
+    </span>
+    {% endif %}
+    {% if fx_rate %}<p class="cc-fx-rate">{% blocktranslate with r=fx_rate|money %}$1 = {{ r }} on this card{% endblocktranslate %}</p>{% endif %}
+  </div>
+</div>

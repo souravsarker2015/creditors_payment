@@ -681,6 +681,16 @@ def move_taka(card, m):
     return next((x.taka for x in moves if x.pk == m.pk), ZERO)
 
 
+def rate_hint(user, card=None):
+    """The taka for $1 to fill in: the card's own rate, else the last one used on any of the user's cards."""
+    if card is not None and card.usd_rate:
+        return card.usd_rate
+    m = UsdMove.objects.filter(card__user=user, rate__isnull=False).order_by("-date", "-id").values_list("rate", flat=True).first()
+    if m:
+        return m
+    return Card.objects.filter(user=user, usd_rate__isnull=False).order_by("-id").values_list("usd_rate", flat=True).first()
+
+
 def usd_state(card, today, entries=None, exclude=None):
     entries = [x for x in _entries(card) if x.pk != exclude] if entries is None else entries
     owed, booked, _fx = usd_walk(card, entries, today)
@@ -809,6 +819,8 @@ def convert_error(card, m, skip=None):
             return _("Only %(free)s is free on the taka part of %(card)s, and this needs %(need)s. Convert less, or pay the card down first.") % {
                 "free": money(before), "card": card, "need": money(need)}
     else:
+        if move_walk(_moves(card, skip), m.date)[0] <= 0:
+            return _("There are no dollars on %(card)s yet — convert taka to dollars first (BDT → USD).") % {"card": card}
         room = usd_room(card, m.date, skip_move=skip)
         if room is not None and m.usd > room:
             if room <= 0:

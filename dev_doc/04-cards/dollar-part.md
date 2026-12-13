@@ -56,7 +56,16 @@
 
 ## নিজে রূপান্তর করা কার্ড (BDT ⇄ USD)
 
-কিছু কার্ডে ডলারের নির্দিষ্ট লিমিট নেই: ব্যাংকের অ্যাপে লিমিটের একটা অংশ নিজেই ডলারে নেন (BDT → USD), আবার ফেরত আনেন (USD → BDT)। কার্ড ফর্মে "I convert part of the limit to dollars myself" (`Card.usd_convert`) চালু করলে এই নিয়ম।
+বাংলাদেশের বেশিরভাগ কার্ডে (যেমন EBL) ডলারের নির্দিষ্ট লিমিট নেই: ব্যাংকের অ্যাপে লিমিটের একটা অংশ নিজেই ডলারে নেন (BDT → USD), আবার ফেরত আনেন (USD → BDT)। এই নিয়ম `Card.usd_convert` চালু থাকলে।
+
+**যেকোনো কার্ডে, আগে কিছু সেট না করেই:** কার্ড পাতার actions-এ Refund-এর পাশে **"Currency conversion"** বোতাম (`cards/_convert_menu.html`) — চাপলে dropdown: **BDT → USD** (টাকার খালি লিমিট দেখায়) আর **USD → BDT** (খরচ না হওয়া ডলার দেখায়; ডলার না থাকলে নিষ্ক্রিয়, "No dollars here yet")। নিচে "$1 = ৳X on this card"।
+
+- কার্ডটি তখনও `usd_convert` না হলে রূপান্তর পাতা কার্ডটিকে **শুধু memory-তে** convert কার্ড ধরে হিসাব দেখায় (`first`), সাথে "The card's limit in two parts" ব্যাখ্যা। প্রথম রূপান্তর **সংরক্ষণ হলে** `usd_convert = True` হয়, আর কার্ডে রেট না থাকলে ওই রূপান্তরের রেটই কার্ডের `usd_rate` হয়। শুধু পাতা খোলায় কিছু বদলায় না।
+- রেট আগে থেকে ভরা থাকে: কার্ডের রেট, না থাকলে user-এর শেষ রূপান্তরের রেট, না থাকলে অন্য কার্ডের রেট (`services.rate_hint()`)। কোথাও না থাকলে রেট ঘর ফাঁকা ("e.g. 120") ও বাধ্যতামূলক।
+- নিজস্ব ডলার লিমিটওয়ালা কার্ড (`usd_limit`, `usd_convert` বন্ধ) প্রথম রূপান্তরে convert কার্ড হয়ে যায় — পাতায় আগেই লেখা থাকে: এখন থেকে শুধু রূপান্তর করা ডলার খরচ হবে, আর `usd_limit` = সর্বোচ্চ রূপান্তর।
+- ব্যবহারে নেই (`is_active=False`) এমন কার্ডে প্রথম রূপান্তর হয় না — কার্ড পাতায় ফেরত পাঠায়।
+- ডলার না থাকলে USD → BDT: "There are no dollars on … yet — convert taka to dollars first" (`convert_error`)।
+- কার্ড ফর্মের "I convert part of the limit to dollars myself" চেকবক্স এখনও আছে (হাতে চালু/বন্ধ করতে)।
 
 উদাহরণ: লিমিট ৳1,00,000, রেট ৳120। $50 রূপান্তর:
 
@@ -103,12 +112,12 @@
 
 | URL | name | কী |
 |---|---|---|
-| `/cards/<pk>/dollars/convert/` | `card_usd_move` | রূপান্তর ফর্ম; `?direction=to_bdt`, `?usd=30`, `?next=` |
+| `/cards/<pk>/dollars/convert/` | `card_usd_move` | রূপান্তর ফর্ম ("Currency conversion"), যেকোনো কার্ডে; `?direction=to_usd` / `to_bdt`, `?usd=30`, `?next=` |
 | `/cards/dollars/<move>/edit/` | `card_usd_move_edit` | এডিট (একই ফর্ম) |
 | `/cards/dollars/<move>/delete/` | `card_usd_move_delete` | POST, Recently deleted-এ যায় |
 
-- **রূপান্তর পাতা** (`cards/usd_move_form.html`): উপরে টাকার অংশ ⇄ ডলার অংশ — টাইপ করার সাথে সাথে "পরে কত" দেখায়; দিক বদলের seg; chip ($20/$50/$100, "As much as fits", "All unspent"); কম পড়লে সাথে সাথে সতর্কতা।
-- **কার্ড পাতা** (`_usd.html`): দুই অংশ পাশাপাশি, ডলার অংশের meter, cap থাকলে "You can convert $X more", ডলার না থাকলে "No dollars here yet", শেষ ৬টি রূপান্তর (এডিট লিংকসহ)। Actions-এ "Convert taka ⇄ dollars"।
+- **রূপান্তর পাতা** (`cards/usd_move_form.html`): উপরে "Taka limit" ⇄ "Dollar limit" — টাইপ করার সাথে সাথে "পরে কত" দেখায়; দিক বদলের seg (BDT → USD / USD → BDT); ডলার না থাকলে USD → BDT বাছলেই সতর্কতা; chip ($20/$50/$100, "As much as fits", "All unspent"); কম পড়লে সাথে সাথে সতর্কতা।
+- **কার্ড পাতা** (`_usd.html`): দুই লিমিট পাশাপাশি ("Taka limit" খালি, "Dollar limit" খরচ না হওয়া), ডলার অংশের meter, cap থাকলে "You can convert $X more", ডলার না থাকলে "No dollars here yet", শেষ ৬টি রূপান্তর (এডিট লিংকসহ)। Actions-এ Refund-এর পাশে "Currency conversion" dropdown (সব কার্ডে)। ডলার অংশ নেই এমন কার্ডের Details tab-এ: "Convert BDT → USD" বা "Or set a fixed dollar limit"।
 - **কেনার ফর্ম:** ডলার কম/না থাকলে "Convert $X to dollars" বোতাম — কম পড়া ডলার নিয়ে রূপান্তর পাতায় যায় (`data-keeps-input`, তাই "Leave without saving?" আসে না), সংরক্ষণের পর টাইপ করা ডলারসহ কেনার ফর্মে ফেরে।
 - **সতর্কতা:** ডলার অংশ ৮০% খরচ হলে লেখা "Convert more taka to dollars … or pay the dollar part"।
 

@@ -603,6 +603,9 @@ def card_detail_view(request, pk):
         "cost_rows": st.costs.rows(),
         "emis": st.emis,
         "waiver": sv.waiver(c, today) if c.is_active else None,
+        # Currency conversion (the menu by Refund): dollars that can go back to taka, and the rate to show
+        "usd_free": max(st.usd.free or ZERO, ZERO) if st.usd and c.usd_convert else ZERO,
+        "fx_rate": c.usd_rate or sv.rate_hint(request.user),
     })
 
 
@@ -649,13 +652,19 @@ def card_correct_view(request, pk):
 
 @login_required
 def usd_move_view(request, pk=None, move=None):
-    """Taka limit to dollars, or back, on a card you convert on yourself (Card.usd_convert)."""
+    """Currency conversion: part of the card's limit to dollars (BDT → USD), or back (USD → BDT). Any card can: the
+    first conversion makes it a card you convert on yourself (Card.usd_convert)."""
     obj = get_object_or_404(UsdMove, pk=move, card__user=request.user) if move else None
     c = obj.card if obj else _card(request, pk)
     detail = reverse("card_detail", args=[c.pk])
-    if not c.has_usd or not c.usd_convert:
-        messages.info(request, _("Turn on “I convert part of the limit to dollars myself” in the card's dollar part first."))
-        return redirect(reverse("card_edit", args=[c.pk]) + "#usd_limit-group")
+    # A card's first conversion needs no setting up: it's treated as a card you convert on from here, and saving
+    # turns that on (with the rate used, if the card had none). own_limit: it had its own fixed dollar limit until now.
+    first, own_limit, had_rate = not c.usd_convert and not obj, c.has_usd and not c.usd_convert, c.usd_rate
+    if first and not c.is_active:
+        messages.info(request, _("This card isn't in use. Use it again first."))
+        return redirect(detail)
+    if not c.usd_convert:                       # counted as a card you convert on, in memory only until a first save
+        c.usd_convert, c.usd_rate = True, sv.rate_hint(request.user, c)
     initial = {}
     if not obj:
         d = request.GET.get("direction")
@@ -666,13 +675,17 @@ def usd_move_view(request, pk=None, move=None):
     form = UsdMoveForm(request.POST or None, instance=obj or UsdMove(card=c), card=c, initial=initial)
     if request.method == "POST" and form.is_valid():
         m = form.save()
+        if first:
+            c.usd_rate = had_rate or m.rate or c.usd_rate
+            c.save(update_fields=["usd_convert", "usd_rate"])
         u = sv.usd_state(c, _today())
         taka = sv.move_taka(c, m)
         if m.to_usd:
             text = _("%(usd)s converted to dollars — %(taka)s came off the taka part. %(free)s is free on the dollar part.")
         else:
             text = _("%(usd)s back to taka — %(taka)s is free on the taka part again. %(free)s is left on the dollar part.")
-        messages.success(request, text % {"usd": dollars(m.usd), "taka": money(taka), "free": dollars(max(u.free or ZERO, ZERO))})
+        messages.success(request, text % {"usd": dollars(m.usd), "taka": money(taka), "free": dollars(max(u.free or ZERO, ZERO))}
+                         + (" " + _("The card now shows its limit in two parts — taka and dollars.") if first else ""))
         return redirect(_next(request, detail + "#cc-usd-title"))
     today = _today()
     st = sv.card_state(c, today)
@@ -683,15 +696,16 @@ def usd_move_view(request, pk=None, move=None):
     have, held = sv.move_walk(sv._moves(c, skip), today)
     return render(request, "cards/usd_move_form.html", {
         "form": form, "c": c, "obj": obj, "u": u, "st": st,
-        "title": _("Edit conversion") if obj else _("Convert the limit"),
+        "title": _("Edit conversion") if obj else _("Currency conversion"),
+        "first": first, "own_limit": own_limit, "no_rate": not c.usd_rate,
         "back": _next(request, detail),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": {"rate": float(c.usd_rate), "have": float(have), "room": float(room or 0),
+        "guide": {"rate": float(c.usd_rate or 0), "have": float(have), "room": float(room or 0),
                   "takaFree": float(taka_free) if taka_free is not None else None,
-                  "heldRate": float(held / have) if have > 0 else float(c.usd_rate),
+                  "heldRate": float(held / have) if have > 0 else float(c.usd_rate or 0),
                   "capLeft": float(max(c.usd_limit - have, ZERO)) if c.usd_limit is not None else None,
                   "dir": str(form["direction"].value() or UsdMove.TO_USD), "usd": str(form["usd"].value() or ""),
-                  "usdRate": str(form["rate"].value() or c.usd_rate)},
+                  "usdRate": str(form["rate"].value() or c.usd_rate or "")},
     })
 
 

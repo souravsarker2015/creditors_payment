@@ -12,16 +12,24 @@
     </div>
   </header>
 
+  {% if first %}
+  <div class="cv-first">{% include "partials/icon.html" with name="swap" %}
+    <div><b>{% translate "The card's limit in two parts" %}</b>
+      <p>{% translate "Convert part of the limit to dollars, as in the bank app — say $30 at ৳120: ৳3,600 comes off the taka limit and $30 is yours to spend in dollars. When you're done, convert what's left back to taka (USD → BDT)." %}</p>
+      {% if own_limit and c.usd_limit is not None %}<p class="mt-1">{% blocktranslate with l=c.usd_limit|usd %}Until now this card had its own dollar limit ({{ l }}). From this conversion on, only the dollars you convert can be spent — and {{ l }} is the most you can convert.{% endblocktranslate %}</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
   {# Before → after: the two parts of the limit, side by side #}
   <section class="cv-split" aria-live="polite" :data-dir="dir">
     <div class="cv-side" data-side="bdt" :data-tone="takaShort() ? 'critical' : ''">
-      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">৳</b>{% translate "Taka part" %}</span>
+      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">৳</b>{% translate "Taka limit" %}</span>
       <b class="cv-big" x-text="g.takaFree === null ? '—' : taka(takaAfter())">{% if guide.takaFree is not None %}{{ st.available|money }}{% else %}—{% endif %}</b>
       <small>{% translate "free" %}<template x-if="moved() > 0 && g.takaFree !== null"><span> · {% translate "now" %} <span x-text="taka(g.takaFree)"></span></span></template></small>
     </div>
     <span class="cv-arrow" aria-hidden="true">{% include "partials/icon.html" with name="swap" %}</span>
     <div class="cv-side" data-side="usd" :data-tone="usdShort() ? 'critical' : ''">
-      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">$</b>{% translate "Dollar part" %}</span>
+      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">$</b>{% translate "Dollar limit" %}</span>
       <b class="cv-big" x-text="dollar(usdAfter())">{{ guide.room|usd }}</b>
       <small>{% translate "free to spend" %}<template x-if="moved() > 0"><span> · {% translate "now" %} <span x-text="dollar(g.room)"></span></span></template></small>
     </div>
@@ -34,11 +42,11 @@
       <div class="field">
         <span class="label" id="cv-dir-label">{% translate "Which way?" %}</span>
         <div class="seg seg-block" role="radiogroup" aria-labelledby="cv-dir-label">
-          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_usd" x-model="dir"{% if guide.dir == "to_usd" %} checked{% endif %}><b class="cc-cur-sign" aria-hidden="true">৳</b>{% include "partials/icon.html" with name="arrow-right" %}<b class="cc-cur-sign" aria-hidden="true">$</b><span>{% translate "To dollars" %}</span></label>
-          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_bdt" x-model="dir"{% if guide.dir == "to_bdt" %} checked{% endif %}><b class="cc-cur-sign" aria-hidden="true">$</b>{% include "partials/icon.html" with name="arrow-right" %}<b class="cc-cur-sign" aria-hidden="true">৳</b><span>{% translate "Back to taka" %}</span></label>
+          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_usd" x-model="dir"{% if guide.dir == "to_usd" %} checked{% endif %}><b>BDT → USD</b></label>
+          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_bdt" x-model="dir"{% if guide.dir == "to_bdt" %} checked{% endif %}><b>USD → BDT</b></label>
         </div>
-        <p class="help" x-show="dir === 'to_usd'">{% translate "Before buying online or abroad: the dollars come out of the taka part, at the rate." %}</p>
-        <p class="help" x-show="dir === 'to_bdt'" x-cloak>{% translate "Dollars you didn't spend go back to the taka part, at the rate you converted them at." %}</p>
+        <p class="help" x-show="dir === 'to_usd'">{% translate "Taka to dollars, before buying online or abroad: the taka for them comes off the taka limit, at the rate." %}</p>
+        <p class="help" x-show="dir === 'to_bdt'" x-cloak>{% translate "Dollars back to taka: what you didn't spend goes back to the taka limit, at the rate you converted it at." %}</p>
       </div>
       {% for field in form %}{% if field.name == "direction" %}
       {% elif field.name == "rate" %}
@@ -53,7 +61,8 @@
         {% translate "Only %(usd)s on the dollar part is unspent — that much can go back." as t_back %}
         <p class="cc-free" data-tone="warn" x-show="takaShort()" x-cloak x-text="'{{ t_taka|escapejs }}'.replace('%(taka)s', taka(g.takaFree))"></p>
         <p class="cc-free" data-tone="warn" x-show="capShort()" x-cloak x-text="'{{ t_cap|escapejs }}'.replace('%(usd)s', dollar(g.capLeft))"></p>
-        <p class="cc-free" data-tone="warn" x-show="usdShort()" x-cloak x-text="'{{ t_back|escapejs }}'.replace('%(usd)s', dollar(g.room))"></p>
+        <p class="cc-free" data-tone="warn" x-show="dir === 'to_bdt' && g.room <= 0" x-cloak>{% if guide.have > 0 %}{% translate "The dollars on this card are all spent — nothing can go back to taka. Pay the dollar part of the bill first." %}{% else %}{% translate "There are no dollars on this card yet — convert BDT → USD first." %}{% endif %}</p>
+        <p class="cc-free" data-tone="warn" x-show="usdShort() && g.room > 0" x-cloak x-text="'{{ t_back|escapejs }}'.replace('%(usd)s', dollar(g.room))"></p>
       {% else %}
         {% include "partials/field.html" %}
         {% if field.name == "usd" %}

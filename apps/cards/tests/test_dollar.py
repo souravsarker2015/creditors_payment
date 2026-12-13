@@ -243,7 +243,8 @@ class PagesTests(Base):
         Card.objects.filter(pk=self.card.pk).update(usd_rate=None, usd_limit=None)
         r = self.client.get(reverse("card_detail", args=[self.card.pk]))
         self.assertNotContains(r, "cc-usd-card")
-        self.assertContains(r, "Add the dollar part")
+        self.assertContains(r, "Convert BDT → USD")
+        self.assertContains(r, "Or set a fixed dollar limit")
 
     def test_the_form_opens_in_dollars_from_the_pay_button(self):
         self.spend_usd("30")

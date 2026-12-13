@@ -203,11 +203,6 @@ class ConvertFormTests(Base):
         self.client.post(url, {"direction": "to_usd", "usd": "45", "rate": "120", "date": self.today.isoformat()})
         self.assertEqual(UsdMove.objects.get().usd, D("45"))
 
-    def test_a_card_without_conversion_goes_to_its_settings(self):
-        self.card.usd_convert = False
-        self.card.save()
-        r = self.client.get(reverse("card_usd_move", args=[self.card.pk]))
-        self.assertRedirects(r, reverse("card_edit", args=[self.card.pk]) + "#usd_limit-group", fetch_redirect_response=False)
 
     def test_someone_elses_conversion_is_not_found(self):
         other = User.objects.create_user("other", "o@example.com", PW)
@@ -245,12 +240,12 @@ class PagesTests(Base):
         self.convert("50", day=self.today - timedelta(days=1))
         self.spend_usd("30")
         r = self.client.get(reverse("card_detail", args=[self.card.pk]))
-        self.assertContains(r, "Taka part")
+        self.assertContains(r, "Taka limit")
         self.assertContains(r, "৳94,000")
         self.assertContains(r, "$20")
         self.assertContains(r, "Conversions")
         self.assertContains(r, reverse("card_usd_move_edit", args=[UsdMove.objects.get().pk]))
-        self.assertContains(r, "Convert taka ⇄ dollars")
+        self.assertContains(r, "Currency conversion")
 
     def test_no_dollars_yet_says_so(self):
         r = self.client.get(reverse("card_detail", args=[self.card.pk]))
@@ -261,10 +256,10 @@ class PagesTests(Base):
         self.convert("50")
         self.client.cookies["django_language"] = "bn"
         r = self.client.get(reverse("card_detail", args=[self.card.pk]), HTTP_ACCEPT_LANGUAGE="bn")
-        self.assertContains(r, "টাকার অংশ")
+        self.assertContains(r, "টাকার লিমিট")
         self.assertContains(r, "রূপান্তরগুলো")
         r = self.client.get(reverse("card_usd_move", args=[self.card.pk]), HTTP_ACCEPT_LANGUAGE="bn")
-        self.assertContains(r, "লিমিট রূপান্তর")
+        self.assertContains(r, "মুদ্রা রূপান্তর")
 
     def test_the_card_form_needs_the_rate_to_convert(self):
         c = Card.objects.create(user=self.me, name="New", statement_day=5, due_day=25)
@@ -278,3 +273,99 @@ class PagesTests(Base):
         with override("en"):
             a = next(x for x in al.build(self.me, self.today) if x.key.startswith("usd:"))
         self.assertIn("Convert more taka to dollars", a.text)
+
+
+class AnyCardConvertsTests(Base):
+    """Every card has “Currency conversion” by Refund (BDT → USD, USD → BDT) — no setting up first: the first
+    conversion splits the limit in two. ৳200,000, $30 at ৳120 → ৳196,400 in taka and $30 in dollars."""
+
+    def setUp(self):
+        super().setUp()
+        self.plain = Card.objects.create(user=self.me, name="EBL Visa", statement_day=5, due_day=25, limit=D("200000"), opening_date=self.start)
+        self.card.delete()                           # no rate anywhere to fill in
+
+    def post(self, card=None, **data):
+        data.setdefault("direction", "to_usd")
+        data.setdefault("date", self.today.isoformat())
+        return self.client.post(reverse("card_usd_move", args=[(card or self.plain).pk]), data)
+
+    def test_the_card_page_has_the_conversion_menu_by_refund(self):
+        r = self.client.get(reverse("card_detail", args=[self.plain.pk]))
+        html = r.content.decode()
+        self.assertIn("Currency conversion", html)
+        self.assertLess(html.index("Refund"), html.index("Currency conversion"))
+        self.assertIn(reverse("card_usd_move", args=[self.plain.pk]) + "?direction=to_usd", html)
+        self.assertIn("BDT → USD", html)
+        self.assertIn("USD → BDT", html)
+        self.assertIn("No dollars here yet", html)                     # nothing to convert back: not a link
+        self.assertNotIn("?direction=to_bdt", html)
+
+    def test_the_first_conversion_page_opens_on_a_plain_card(self):
+        r = self.client.get(reverse("card_usd_move", args=[self.plain.pk]) + "?direction=to_usd")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.context["first"])
+        self.assertEqual(r.context["guide"]["takaFree"], 200000.0)
+        self.assertFalse(Card.objects.get(pk=self.plain.pk).usd_convert)  # only looking changes nothing
+
+    def test_30_dollars_at_120_splits_the_limit(self):
+        r = self.post(usd="30", rate="120")
+        self.assertEqual(r.status_code, 302)
+        c = Card.objects.get(pk=self.plain.pk)
+        self.assertTrue(c.usd_convert)
+        self.assertEqual(c.usd_rate, D("120"))
+        st = sv.card_state(c, self.today)
+        self.assertEqual(st.available, D("196400"))                     # 200,000 − 30 × 120
+        self.assertEqual(st.usd.free, D("30"))
+        self.assertEqual(st.owed, 0)
+        r = self.client.get(reverse("card_detail", args=[c.pk]))
+        self.assertIn("?direction=to_bdt", r.content.decode())          # now there are dollars to convert back
+
+    def test_the_rate_is_needed_the_first_time(self):
+        r = self.post(usd="30", rate="")
+        self.assertIn("rate", r.context["form"].errors)
+        self.assertFalse(UsdMove.objects.exists())
+        self.assertFalse(Card.objects.get(pk=self.plain.pk).usd_convert)
+
+    def test_the_last_rate_used_is_filled_in_on_the_next_card(self):
+        self.post(usd="30", rate="121.50")
+        other = Card.objects.create(user=self.me, name="City Visa", statement_day=5, due_day=25, limit=D("50000"))
+        r = self.client.get(reverse("card_usd_move", args=[other.pk]))
+        self.assertEqual(str(r.context["form"]["rate"].value()), "121.50")
+
+    def test_a_card_with_its_own_rate_keeps_it(self):
+        self.plain.usd_rate = D("122")
+        self.plain.save()
+        self.post(usd="10", rate="120")
+        c = Card.objects.get(pk=self.plain.pk)
+        self.assertEqual(c.usd_rate, D("122"))
+        self.assertEqual(sv.card_state(c, self.today).available, D("198800"))   # at the rate the bank used: 10 × 120
+
+    def test_back_to_taka_with_no_dollars_is_refused(self):
+        r = self.post(direction="to_bdt", usd="10")
+        self.assertIn("no dollars", str(r.context["form"].errors["usd"]))
+        self.assertFalse(UsdMove.objects.exists())
+        self.assertFalse(Card.objects.get(pk=self.plain.pk).usd_convert)
+
+    def test_more_than_the_taka_limit_is_refused(self):
+        r = self.post(usd="2000", rate="120")                           # ৳240,000 > ৳200,000
+        self.assertIn("Only", str(r.context["form"].errors["usd"]))
+        self.assertFalse(UsdMove.objects.exists())
+
+    def test_no_dollar_purchase_before_converting(self):
+        self.plain.usd_rate, self.plain.usd_convert = D("120"), True
+        self.plain.save()
+        r = self.client.post(reverse("card_entry_add", args=[self.plain.pk, "spend"]),
+                             {"card": self.plain.pk, "currency": "usd", "usd": "5", "usd_rate": "120", "date": self.today.isoformat()})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(CardEntry.objects.filter(card=self.plain).exists())
+
+    def test_a_card_not_in_use_is_not_converted(self):
+        self.plain.is_active = False
+        self.plain.save()
+        r = self.client.get(reverse("card_usd_move", args=[self.plain.pk]))
+        self.assertRedirects(r, reverse("card_detail", args=[self.plain.pk]), fetch_redirect_response=False)
+
+    def test_bangla(self):
+        with override("bn"):
+            r = self.client.get(reverse("card_detail", args=[self.plain.pk]), HTTP_ACCEPT_LANGUAGE="bn")
+        self.assertEqual(r.status_code, 200)

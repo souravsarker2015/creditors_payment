@@ -27,11 +27,11 @@
     <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'pay' %}{% if pay_amount %}?amount={{ pay_amount|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay the bill" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="cc-action" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought with it" %}</span></a>
-    {% if c.has_usd and c.usd_convert %}<a href="{% url 'card_usd_move' c.pk %}" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="swap" %}<span>{% translate "Convert taka ⇄ dollars" %}</span></a>{% endif %}
     {% if c.has_usd %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Bought in dollars" %}</span></a>{% endif %}
     <a href="{% url 'card_entry_add' c.pk 'charge' %}" class="cc-action" data-tone="critical">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Bank charge" %}</span></a>
     <a href="{% url 'card_emi_add' c.pk %}" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="repeat" %}<span>{% translate "Turn into EMI" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'refund' %}" class="cc-action" data-tone="muted">{% include "partials/icon.html" with name="undo" %}<span>{% translate "Refund" %}</span></a>
+    {% include "cards/_convert_menu.html" %}
   </nav>
   {% endif %}
 
@@ -295,7 +295,7 @@
         </div>
       </section>
       {% if not c.has_usd and c.is_active %}
-      <p class="cc-waiver-ask">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "A dual-currency card, with a dollar part for buying online or abroad? Add its dollar limit and the bank's rate — then record dollars, and the app takes them off the limit at that rate." %} <a href="{% url 'card_edit' c.pk %}#usd_limit-group" class="link">{% translate "Add the dollar part" %}</a></span></p>
+      <p class="cc-waiver-ask">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Buying online or abroad in dollars? Move part of the limit to dollars with “Currency conversion” at the top (BDT → USD), as in the bank app — the card then shows a taka limit and a dollar balance." %} <a href="{% url 'card_usd_move' c.pk %}?direction=to_usd" class="link">{% translate "Convert BDT → USD" %}</a> · <a href="{% url 'card_edit' c.pk %}#usd_limit-group" class="link">{% translate "Or set a fixed dollar limit" %}</a></span></p>
       {% endif %}
 
     </div>

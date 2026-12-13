@@ -41210,3 +41210,75 @@ msgid "and %(n)s older one"
 msgid_plural "and %(n)s older ones"
 msgstr[0] "আরও %(n)sটি পুরোনো"
 msgstr[1] "আরও %(n)sটি পুরোনো"
+
+# Currency conversion on any card (cards/_convert_menu.html, usd_move_form.html)
+
+msgid "Currency conversion"
+msgstr "মুদ্রা রূপান্তর"
+
+msgid "Move part of the limit"
+msgstr "লিমিটের একটা অংশ সরান"
+
+#, python-format
+msgid "Dollars back to taka · %(a)s unspent"
+msgstr "ডলার আবার টাকায় · %(a)s খরচ হয়নি"
+
+msgid "The dollars here are all spent"
+msgstr "এখানকার সব ডলার খরচ হয়ে গেছে"
+
+msgid "No dollars here yet — convert BDT → USD first"
+msgstr "এখনো কোনো ডলার নেই — আগে BDT → USD করুন"
+
+#, python-format
+msgid "$1 = %(r)s on this card"
+msgstr "এই কার্ডে $1 = %(r)s"
+
+msgid "The card's limit in two parts"
+msgstr "কার্ডের লিমিট দুই ভাগে"
+
+msgid "Convert part of the limit to dollars, as in the bank app — say $30 at ৳120: ৳3,600 comes off the taka limit and $30 is yours to spend in dollars. When you're done, convert what's left back to taka (USD → BDT)."
+msgstr "ব্যাংক অ্যাপে যেভাবে করেন, সেভাবেই লিমিটের একটা অংশ ডলারে নিন — ধরুন ৳120 দরে $30: টাকার লিমিট থেকে ৳3,600 কমবে, আর $30 ডলারে খরচ করতে পারবেন। কাজ শেষ হলে যা বাকি থাকে তা আবার টাকায় ফিরিয়ে নিন (USD → BDT)।"
+
+#, python-format
+msgid "Until now this card had its own dollar limit (%(l)s). From this conversion on, only the dollars you convert can be spent — and %(l)s is the most you can convert."
+msgstr "এতদিন এই কার্ডের নিজস্ব ডলার লিমিট ছিল (%(l)s)। এই রূপান্তর থেকে শুধু রূপান্তর করা ডলারই খরচ করা যাবে — আর সবচেয়ে বেশি %(l)s রূপান্তর করা যাবে।"
+
+msgid "Taka limit"
+msgstr "টাকার লিমিট"
+
+msgid "Taka to dollars, before buying online or abroad: the taka for them comes off the taka limit, at the rate."
+msgstr "অনলাইনে বা বিদেশে কেনার আগে টাকা থেকে ডলারে: এর টাকা রেট অনুযায়ী টাকার লিমিট থেকে কমে যায়।"
+
+msgid "Dollars back to taka: what you didn't spend goes back to the taka limit, at the rate you converted it at."
+msgstr "ডলার আবার টাকায়: যা খরচ করেননি, যে রেটে রূপান্তর করেছিলেন সেই রেটেই তা টাকার লিমিটে ফিরে যায়।"
+
+msgid "The dollars on this card are all spent — nothing can go back to taka. Pay the dollar part of the bill first."
+msgstr "এই কার্ডের সব ডলার খরচ হয়ে গেছে — টাকায় ফেরানোর মতো কিছু নেই। আগে বিলের ডলার অংশ পরিশোধ করুন।"
+
+msgid "There are no dollars on this card yet — convert BDT → USD first."
+msgstr "এই কার্ডে এখনো কোনো ডলার নেই — আগে BDT → USD রূপান্তর করুন।"
+
+msgid "Buying online or abroad in dollars? Move part of the limit to dollars with “Currency conversion” at the top (BDT → USD), as in the bank app — the card then shows a taka limit and a dollar balance."
+msgstr "অনলাইনে বা বিদেশে ডলারে কেনাকাটা করবেন? ব্যাংক অ্যাপের মতোই ওপরের “মুদ্রা রূপান্তর” দিয়ে লিমিটের একটা অংশ ডলারে নিন (BDT → USD) — তখন কার্ডে টাকার লিমিট আর ডলার ব্যালান্স আলাদা দেখাবে।"
+
+msgid "Convert BDT → USD"
+msgstr "BDT → USD রূপান্তর করুন"
+
+msgid "Or set a fixed dollar limit"
+msgstr "অথবা নির্দিষ্ট ডলার লিমিট দিন"
+
+msgid "This card isn't in use. Use it again first."
+msgstr "এই কার্ডটি এখন ব্যবহারে নেই। আগে “আবার ব্যবহার” চালু করুন।"
+
+msgid "The card now shows its limit in two parts — taka and dollars."
+msgstr "কার্ডটি এখন লিমিট দুই ভাগে দেখাবে — টাকা আর ডলার।"
+
+msgid "What the bank took for $1 — it shows in the bank app (e.g. 120)."
+msgstr "ব্যাংক $1-এর জন্য কত টাকা নিয়েছে — ব্যাংক অ্যাপে দেখা যায় (যেমন 120)।"
+
+msgid "e.g. 120"
+msgstr "যেমন 120"
+
+#, python-format
+msgid "There are no dollars on %(card)s yet — convert taka to dollars first (BDT → USD)."
+msgstr "%(card)s-এ এখনো কোনো ডলার নেই — আগে টাকা থেকে ডলারে রূপান্তর করুন (BDT → USD)।"
