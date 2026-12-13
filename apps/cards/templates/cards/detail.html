@@ -86,7 +86,14 @@
       </div>
     </section>
   </div>
+  {% if to_check %}
+  <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}
+    <div class="callout-text !mt-0"><p>{% blocktranslate with d=to_check.date|date:"j M" t=to_check.closing|money %}Got the bank's statement for {{ d }}? Check it in a minute: type its total and see if the app's {{ t }} matches.{% endblocktranslate %}</p>
+      <a href="{% url 'card_bill_check' c.pk to_check.date|date:'Y-m-d' %}" class="btn btn-secondary btn-sm mt-2">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check the bill" %}</a></div>
+  </div>
+  {% endif %}
   {% if st.usd %}{% include "cards/_usd.html" with u=st.usd %}{% endif %}
+  {% if points %}{% include "cards/_points.html" with ps=points %}{% endif %}
   {% if record.total %}<div>{% include "cards/_record.html" with rec=record flat=True %}</div>{% endif %}
 
   {% if routes or card_routes or merchant_routes %}
@@ -171,7 +178,7 @@
           <details class="cc-bill"{% if forloop.first and b.to_pay and bills_page.number == 1 %} open{% endif %}>
             <summary class="ledger-row">
               <div class="ledger-main">
-                <p class="ledger-title">{{ b.date|date:"j M Y" }} {% include "cards/_status.html" %}</p>
+                <p class="ledger-title">{{ b.date|date:"j M Y" }} {% include "cards/_status.html" %}{% if b.check %} <span class="badge bc-tag" data-tone="{% if b.check_ok %}good{% else %}warn{% endif %}">{% if b.check_ok %}✓ {% translate "matches the bank" %}{% else %}{% translate "differs from the bank" %}{% endif %}</span>{% endif %}</p>
                 <p class="ledger-meta">{% blocktranslate with d=b.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}{% if b.paid %} · {% blocktranslate with p=b.paid|money %}{{ p }} paid{% endblocktranslate %}{% endif %}{% if b.left and b.status != "paid" %} · {% blocktranslate with l=b.left|money %}{{ l }} left{% endblocktranslate %}{% endif %}</p>
               </div>
               <div class="ledger-end"><span class="ledger-amount">{{ b.closing|money }}</span>{% include "partials/icon.html" with name="chevron-down" %}</div>
@@ -186,6 +193,10 @@
                 {% if b.usd > 0 %}<div class="kv"><dt class="kv-label">{% translate "Of it, the dollar part" %}</dt><dd class="kv-value">{{ b.usd|usd }}{% if b.usd_new %}<span class="kv-sub">{% blocktranslate with a=b.usd_new|usd %}{{ a }} new on this bill{% endblocktranslate %}</span>{% endif %}</dd></div>{% endif %}
                 {% if b.closing > 0 %}<div class="kv"><dt class="kv-label">{% translate "Minimum" %}</dt><dd class="kv-value">{{ b.min_due|money }}</dd></div>{% endif %}
               </dl>
+              <div class="bc-row">
+                {% if b.check %}<span class="help">{% if b.check_ok %}{% blocktranslate with t=b.check.total|money %}Checked: the bank's statement says {{ t }} too.{% endblocktranslate %}{% else %}{% blocktranslate with t=b.check.total|money %}The bank's statement says {{ t }}.{% endblocktranslate %}{% endif %}</span>{% endif %}
+                <a href="{% url 'card_bill_check' c.pk b.date|date:'Y-m-d' %}{% if b.check %}?done=1{% endif %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% if b.check %}{% translate "See the check" %}{% else %}{% translate "Check against the bank's statement" %}{% endif %}</a>
+              </div>
               {% if b.events %}
               <ul class="cc-bill-items">
                 {% for e in b.events %}<li><span>{{ e.date|date:"j M" }} · {{ e.title }}{% if e.detail %} <small>{{ e.detail }}</small>{% endif %}</span><b{% if e.billable < 0 %} class="tone-good"{% endif %}>{{ e.billable|signed_money }}</b></li>{% endfor %}

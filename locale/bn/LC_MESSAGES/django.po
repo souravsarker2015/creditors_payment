@@ -41451,3 +41451,423 @@ msgstr "বছরের ডলার কোটা: %%(usd)s বাকি"
 
 msgid "This goes %%(usd)s over your yearly dollar quota — the bank may decline it."
 msgstr "এতে বছরের ডলার কোটা %%(usd)s ছাড়িয়ে যায় — ব্যাংক এটা আটকে দিতে পারে।"
+
+# Reward points, bill check against the bank's statement, dollar card suggestion (cards)
+
+msgid "Reward points"
+msgstr "রিওয়ার্ড পয়েন্ট"
+
+#, python-format
+msgid "%(n)s for each ৳100 spent"
+msgstr "প্রতি ৳100 খরচে %(n)s"
+
+msgid "QR / POS payments count"
+msgstr "QR / POS পেমেন্টও গোনা হয়"
+
+msgid "Rules"
+msgstr "নিয়ম"
+
+msgid "points now"
+msgstr "পয়েন্ট এখন"
+
+#, python-format
+msgid "worth about %(v)s"
+msgstr "মূল্য প্রায় %(v)s"
+
+msgid "earned this year"
+msgstr "এ বছর পেয়েছেন"
+
+msgid "Use points"
+msgstr "পয়েন্ট ব্যবহার"
+
+msgid "Bonus points"
+msgstr "বোনাস পয়েন্ট"
+
+msgid "Delete this? You can undo it from Recently deleted."
+msgstr "এটা মুছবেন? Recently deleted থেকে ফেরত আনা যাবে।"
+
+msgid "Points you turned into a bill credit, a voucher, miles or a gift."
+msgstr "যে পয়েন্ট দিয়ে বিলে ক্রেডিট, ভাউচার, মাইলস বা উপহার নিয়েছেন।"
+
+msgid "Points the bank gave on top — a welcome bonus, a campaign, a birthday gift."
+msgstr "ব্যাংক বাড়তি যে পয়েন্ট দিয়েছে — ওয়েলকাম বোনাস, ক্যাম্পেইন, জন্মদিনের উপহার।"
+
+msgid "The app counts points from what you record. If the bank shows another number, put it in — the difference is kept as a correction."
+msgstr "আপনার লেখা হিসাব থেকে অ্যাপ পয়েন্ট গোনে। ব্যাংক অন্য সংখ্যা দেখালে সেটা দিন — পার্থক্যটা সংশোধন হিসেবে থাকবে।"
+
+msgid "On the card now"
+msgstr "এখন কার্ডে"
+
+msgid "points"
+msgstr "পয়েন্ট"
+
+msgid "After this"
+msgstr "এরপর"
+
+msgid "All of them"
+msgstr "সবগুলো"
+
+msgid "At the card's rate that's about"
+msgstr "কার্ডের হারে এটা প্রায়"
+
+msgid "Use this"
+msgstr "এটা বসান"
+
+msgid "Check the bill"
+msgstr "বিল মিলিয়ে দেখুন"
+
+#, python-format
+msgid "Check the %(d)s bill"
+msgstr "%(d)s-এর বিল মিলিয়ে দেখুন"
+
+msgid "Open the bank's statement (the PDF or the bank app) and type its figures. The app shows what matches — and how to fix what doesn't."
+msgstr "ব্যাংকের স্টেটমেন্ট খুলুন (PDF বা ব্যাংক অ্যাপ) আর এর সংখ্যাগুলো লিখুন। অ্যাপ দেখাবে কী মিলছে — আর যা মিলছে না তা কীভাবে ঠিক করবেন।"
+
+msgid "Matches the bank"
+msgstr "ব্যাংকের সাথে মিলেছে"
+
+msgid "Not the same as the bank"
+msgstr "ব্যাংকের সাথে মিলছে না"
+
+msgid "Every figure you typed is what the app worked out. Nothing to do."
+msgstr "আপনার লেখা প্রতিটি সংখ্যা অ্যাপের হিসাবের সাথে মিলেছে। কিছু করার নেই।"
+
+msgid "Look below for what differs and the quickest way to fix it."
+msgstr "কী আলাদা আর সবচেয়ে সহজে কীভাবে ঠিক করবেন, নিচে দেখুন।"
+
+msgid "The app"
+msgstr "অ্যাপ"
+
+msgid "The bank"
+msgstr "ব্যাংক"
+
+msgid "Same"
+msgstr "একই"
+
+#, python-format
+msgid "The bank shows <b>%(a)s more</b>. Usually it's something the app doesn't know: interest, a fee or VAT the bank added — or a purchase not recorded between %(f)s and %(e)s."
+msgstr "ব্যাংক <b>%(a)s বেশি</b> দেখাচ্ছে। সাধারণত এমন কিছু যা অ্যাপ জানে না: ব্যাংকের যোগ করা সুদ, ফি বা ভ্যাট — অথবা %(f)s থেকে %(e)s-এর মধ্যে কোনো কেনাকাটা লেখা হয়নি।"
+
+#, python-format
+msgid "Record a bank charge of %(a)s"
+msgstr "%(a)s ব্যাংক চার্জ লিখুন"
+
+msgid "It was a purchase"
+msgstr "এটা কেনাকাটা ছিল"
+
+#, python-format
+msgid "The bank shows <b>%(a)s less</b>. Usually a payment, refund or cashback that isn't recorded — or something recorded twice."
+msgstr "ব্যাংক <b>%(a)s কম</b> দেখাচ্ছে। সাধারণত কোনো পরিশোধ, রিফান্ড বা ক্যাশব্যাক লেখা হয়নি — অথবা কিছু দুবার লেখা হয়েছে।"
+
+msgid "Record a refund / cashback"
+msgstr "রিফান্ড / ক্যাশব্যাক লিখুন"
+
+msgid "Look through the records"
+msgstr "রেকর্ডগুলো দেখুন"
+
+#, python-format
+msgid "The bank's minimum is %(r)s%% of the bill. Set “Minimum payment” under Edit card to match, and the app's minimum will too."
+msgstr "ব্যাংকের মিনিমাম বিলের %(r)s%%। কার্ড এডিটে “Minimum payment” এটা করে দিন, অ্যাপের মিনিমামও মিলে যাবে।"
+
+msgid "The bank's minimum is worked out another way — check “Minimum payment” and “…but at least” under Edit card."
+msgstr "ব্যাংকের মিনিমাম অন্যভাবে হিসাব হয় — কার্ড এডিটে “Minimum payment” আর “…but at least” দেখুন।"
+
+#, python-format
+msgid "The bank wants it paid by the %(d)s. Change “Pay-by day” under Edit card, so every reminder comes on time."
+msgstr "ব্যাংক %(d)s তারিখের মধ্যে পরিশোধ চায়। কার্ড এডিটে “Pay-by day” বদলান, যাতে প্রতিটি মনে করানো ঠিক সময়ে আসে।"
+
+msgid "The dollar part differs — a purchase or payment in dollars may be missing, or recorded in taka instead."
+msgstr "ডলার অংশ মিলছে না — ডলারে কোনো কেনাকাটা বা পরিশোধ বাদ পড়েছে, অথবা টাকায় লেখা হয়েছে।"
+
+msgid "Add a correction so this bill shows the bank's total? Better first look for what's missing — a correction says nothing about what it was."
+msgstr "এই বিলে ব্যাংকের মোট দেখাতে একটা সংশোধন যোগ করবেন? আগে কী বাদ পড়েছে খুঁজে দেখা ভালো — সংশোধন বলে না সেটা কী ছিল।"
+
+msgid "Can't find what's different? Match the bank in one step — a correction is added on the bill's last day."
+msgstr "কী আলাদা খুঁজে পাচ্ছেন না? এক ধাপে ব্যাংকের সাথে মিলিয়ে নিন — বিলের শেষ দিনে একটা সংশোধন যোগ হবে।"
+
+#, python-format
+msgid "Just match the bank (%(t)s)"
+msgstr "ব্যাংকের সাথে মিলিয়ে নিন (%(t)s)"
+
+msgid "Check again"
+msgstr "আবার মিলিয়ে দেখুন"
+
+msgid "From the bank's statement"
+msgstr "ব্যাংকের স্টেটমেন্ট থেকে"
+
+#, python-format
+msgid "This bill counts %(f)s – %(e)s."
+msgstr "এই বিলে %(f)s – %(e)s গোনা হয়।"
+
+msgid "The app:"
+msgstr "অ্যাপ:"
+
+msgid "same"
+msgstr "একই"
+
+msgid "differs"
+msgstr "আলাদা"
+
+msgid "Only the figures are kept — never the statement itself."
+msgstr "শুধু সংখ্যাগুলো রাখা হয় — স্টেটমেন্ট নিজে কখনো নয়।"
+
+#, python-format
+msgid "Got the bank's statement for %(d)s? Check it in a minute: type its total and see if the app's %(t)s matches."
+msgstr "%(d)s-এর ব্যাংক স্টেটমেন্ট পেয়েছেন? এক মিনিটে মিলিয়ে নিন: মোটটা লিখুন, দেখুন অ্যাপের %(t)s মেলে কি না।"
+
+msgid "matches the bank"
+msgstr "ব্যাংকের সাথে মিলেছে"
+
+msgid "differs from the bank"
+msgstr "ব্যাংকের সাথে মিলছে না"
+
+#, python-format
+msgid "Checked: the bank's statement says %(t)s too."
+msgstr "মেলানো হয়েছে: ব্যাংকের স্টেটমেন্টেও %(t)s।"
+
+#, python-format
+msgid "The bank's statement says %(t)s."
+msgstr "ব্যাংকের স্টেটমেন্টে %(t)s।"
+
+msgid "See the check"
+msgstr "মেলানো দেখুন"
+
+msgid "Check against the bank's statement"
+msgstr "ব্যাংকের স্টেটমেন্টের সাথে মিলিয়ে দেখুন"
+
+msgid "Points on your cards, and what they're worth. Use them before they expire."
+msgstr "আপনার কার্ডের পয়েন্ট, আর সেগুলোর মূল্য। মেয়াদ শেষের আগে ব্যবহার করুন।"
+
+#, python-format
+msgid "+%(n)s this year"
+msgstr "এ বছর +%(n)s"
+
+msgid "fee"
+msgstr "ফি"
+
+msgid "These cards have room for it"
+msgstr "এই কার্ডগুলোতে এর জায়গা আছে"
+
+msgid "A better card for this?"
+msgstr "এর জন্য আরও ভালো কার্ড?"
+
+msgid "Use it"
+msgstr "এটা নিন"
+
+
+
+
+#, python-format
+msgid "Reward points: %(n)s points"
+msgstr "রিওয়ার্ড পয়েন্ট: %(n)s পয়েন্ট"
+
+#, python-format
+msgid "%(n)s points used."
+msgstr "%(n)s পয়েন্ট ব্যবহার হলো।"
+
+#, python-format
+msgid "%(v)s came off the bill — recorded on the card as a refund."
+msgstr "বিল থেকে %(v)s কমলো — কার্ডে রিফান্ড হিসেবে লেখা হলো।"
+
+#, python-format
+msgid "%(n)s bonus points added."
+msgstr "%(n)s বোনাস পয়েন্ট যোগ হলো।"
+
+#, python-format
+msgid "Matched to the bank: %(d)s points."
+msgstr "ব্যাংকের সাথে মেলানো হলো: %(d)s পয়েন্ট।"
+
+#, python-format
+msgid "%(n)s points on %(card)s now."
+msgstr "%(card)s-এ এখন %(n)s পয়েন্ট।"
+
+msgid "Use reward points"
+msgstr "রিওয়ার্ড পয়েন্ট ব্যবহার"
+
+msgid "Add bonus points"
+msgstr "বোনাস পয়েন্ট যোগ"
+
+msgid "Match the bank's points"
+msgstr "ব্যাংকের পয়েন্টের সাথে মেলান"
+
+#, python-format
+msgid "Deleted: %(what)s, %(n)s points."
+msgstr "মুছে ফেলা হলো: %(what)s, %(n)s পয়েন্ট।"
+
+msgid "That bill isn't made yet."
+msgstr "এই বিল এখনো হয়নি।"
+
+#, python-format
+msgid "Matched to the bank's statement of %(d)s"
+msgstr "%(d)s-এর ব্যাংক স্টেটমেন্টের সাথে মেলানো"
+
+#, python-format
+msgid "Corrected by %(amount)s — the %(d)s bill now shows %(total)s, as the bank's statement does."
+msgstr "%(amount)s সংশোধন হলো — %(d)s-এর বিল এখন ব্যাংকের স্টেটমেন্টের মতোই %(total)s দেখাচ্ছে।"
+
+msgid "If the card gives points on purchases: the app counts them for you, and what they're worth."
+msgstr "কার্ডে কেনাকাটায় পয়েন্ট দিলে: অ্যাপ আপনার হয়ে গুনবে, আর সেগুলোর মূল্যও।"
+
+msgid "e.g. 1"
+msgstr "যেমন 1"
+
+msgid "e.g. 0.25"
+msgstr "যেমন 0.25"
+
+msgid "From the bank's reward rules — e.g. 1 point for each ৳100. Empty if the card gives no points."
+msgstr "ব্যাংকের রিওয়ার্ড নিয়ম থেকে — যেমন প্রতি ৳100-এ 1 পয়েন্ট। পয়েন্ট না দিলে ফাঁকা রাখুন।"
+
+msgid "What one point gets you when you use it — e.g. 1,000 points = ৳250 means 0.25. Optional."
+msgstr "ব্যবহার করলে এক পয়েন্টে কত পান — যেমন 1,000 পয়েন্ট = ৳250 মানে 0.25। ঐচ্ছিক।"
+
+msgid "The points the bank app shows today. Purchases you record from now on add to it."
+msgstr "ব্যাংক অ্যাপে আজ যত পয়েন্ট দেখায়। এখন থেকে লেখা কেনাকাটা এর সাথে যোগ হবে।"
+
+msgid "Most banks count QR / POS payments as purchases. Untick if yours doesn't."
+msgstr "বেশিরভাগ ব্যাংক QR / POS পেমেন্টকে কেনাকাটা ধরে। আপনার ব্যাংক না ধরলে টিক তুলে দিন।"
+
+msgid "As a credit on the card bill"
+msgstr "কার্ডের বিলে ক্রেডিট হিসেবে"
+
+msgid "A voucher, gift, miles or something else"
+msgstr "ভাউচার, উপহার, মাইলস বা অন্য কিছু"
+
+msgid "What did you get?"
+msgstr "কী পেলেন?"
+
+msgid "Points the bank shows now"
+msgstr "ব্যাংক এখন যত পয়েন্ট দেখায়"
+
+msgid "e.g. 2000"
+msgstr "যেমন 2000"
+
+msgid "e.g. Daraz voucher"
+msgstr "যেমন Daraz ভাউচার"
+
+#, python-format
+msgid "The app counts %(n)s. Put in the bank's number and the difference is kept as a correction."
+msgstr "অ্যাপের হিসাবে %(n)s। ব্যাংকের সংখ্যাটা দিন — পার্থক্যটা সংশোধন হিসেবে থাকবে।"
+
+msgid "How many points?"
+msgstr "কত পয়েন্ট?"
+
+msgid "e.g. welcome bonus"
+msgstr "যেমন ওয়েলকাম বোনাস"
+
+msgid "Worth in taka"
+msgstr "টাকায় মূল্য"
+
+msgid "What you got for them. As a bill credit it's also recorded on the card as a refund."
+msgstr "এর বদলে যা পেয়েছেন। বিলে ক্রেডিট হলে কার্ডে রিফান্ড হিসেবেও লেখা হয়।"
+
+#, python-format
+msgid "e.g. %(v)s"
+msgstr "যেমন %(v)s"
+
+msgid "Enter a number above zero."
+msgstr "শূন্যের বেশি একটা সংখ্যা দিন।"
+
+#, python-format
+msgid "Only %(n)s points are on the card."
+msgstr "কার্ডে মাত্র %(n)s পয়েন্ট আছে।"
+
+msgid "How much came off the bill?"
+msgstr "বিল থেকে কত কমেছে?"
+
+msgid "“Total amount due” / “Statement balance” on the statement."
+msgstr "স্টেটমেন্টের “Total amount due” / “Statement balance”।"
+
+msgid "Optional — “Minimum amount due”."
+msgstr "ঐচ্ছিক — “Minimum amount due”।"
+
+msgid "Optional — “Payment due date”."
+msgstr "ঐচ্ছিক — “Payment due date”।"
+
+msgid "Optional — the USD part's total due, if the statement shows one."
+msgstr "ঐচ্ছিক — স্টেটমেন্টে থাকলে USD অংশের মোট বকেয়া।"
+
+msgid "Total amount due"
+msgstr "মোট বকেয়া"
+
+msgid "Minimum amount due"
+msgstr "সর্বনিম্ন বকেয়া"
+
+msgid "Payment due date"
+msgstr "পরিশোধের শেষ তারিখ"
+
+msgid "Dollar part (USD)"
+msgstr "ডলার অংশ (USD)"
+
+msgid "Reward points for each ৳100 spent"
+msgstr "প্রতি ৳100 খরচে রিওয়ার্ড পয়েন্ট"
+
+msgid "Taka a point is worth"
+msgstr "এক পয়েন্টের মূল্য (টাকা)"
+
+msgid "Points on the card when you start"
+msgstr "শুরুতে কার্ডে পয়েন্ট"
+
+msgid "Merchant (QR / POS) payments earn points too"
+msgstr "মার্চেন্ট (QR / POS) পেমেন্টেও পয়েন্ট পাওয়া যায়"
+
+msgid "Points used"
+msgstr "পয়েন্ট ব্যবহার"
+
+msgid "Points"
+msgstr "পয়েন্ট"
+
+msgid "Bill date"
+msgstr "বিলের তারিখ"
+
+msgid "%%(usd)s free"
+msgstr "%%(usd)s খালি"
+
+msgid "%%(n)s days to pay"
+msgstr "পরিশোধে %%(n)s দিন"
+
+msgid "pick “Dollars” and type the dollars. On most cards you first move part of the limit to dollars, as in the bank app: on the card's page tap “Currency conversion” → BDT → USD ($30 at ৳120 takes ৳3,600 off the taka limit). If the bank adds a fee on dollar purchases, set it under Edit card — it's added with each purchase. Pay it back the same way: Pay the bill → “Dollars”."
+msgstr "“ডলার” বেছে নিয়ে ডলারের অঙ্ক লিখুন। বেশিরভাগ কার্ডে আগে ব্যাংকের অ্যাপের মতো লিমিটের একটা অংশ ডলারে নিতে হয়: কার্ডের পাতায় “মুদ্রা রূপান্তর” → BDT → USD চাপুন (৳120 রেটে $30 নিলে টাকার লিমিট থেকে ৳3,600 কমে)। ডলারে কেনায় ব্যাংক ফি নিলে কার্ড এডিট থেকে সেটা বসিয়ে দিন — প্রতিটা কেনার সাথে ফি যোগ হবে। শোধও একইভাবে: বিল দিন → “ডলার”।"
+
+msgid "I'm done buying in dollars, and some are left"
+msgstr "ডলারে কেনাকাটা শেষ, কিছু ডলার বেঁচে আছে"
+
+msgid "On the card's page tap “Currency conversion” → USD → BDT. The taka goes back to the taka limit, at the rate you converted at."
+msgstr "কার্ডের পাতায় “মুদ্রা রূপান্তর” → USD → BDT চাপুন। যে রেটে ডলার নিয়েছিলেন, সেই রেটে টাকা আবার টাকার লিমিটে ফিরে যাবে।"
+
+msgid "The bank's monthly statement came"
+msgstr "ব্যাংকের মাসিক স্টেটমেন্ট এসেছে"
+
+msgid "Open the card → Bills → “Check against the bank's statement”, and type its total (and the minimum and due date, if you like). The app shows what matches, and how to fix what doesn't."
+msgstr "কার্ড খুলুন → বিল → “ব্যাংকের স্টেটমেন্টের সাথে মিলিয়ে দেখুন”, তারপর স্টেটমেন্টের মোট অঙ্ক লিখুন (চাইলে ন্যূনতম পরিশোধ আর শেষ তারিখও)। কোনটা মিলছে আর যেটা মিলছে না সেটা কীভাবে ঠিক করবেন, অ্যাপ দেখিয়ে দেবে।"
+
+msgid "I used reward points"
+msgstr "রিওয়ার্ড পয়েন্ট ব্যবহার করেছি"
+
+msgid "Open the card → Reward points → “Use points”. As a credit on the bill, it's also recorded on the card. Set the card's points rule once under Edit card → Reward points."
+msgstr "কার্ড খুলুন → রিওয়ার্ড পয়েন্ট → “পয়েন্ট ব্যবহার”। বিলে ক্রেডিট হিসেবে নিলে সেটা কার্ডেও লেখা হবে। কার্ডের পয়েন্টের নিয়ম একবার কার্ড এডিট → রিওয়ার্ড পয়েন্ট থেকে বসিয়ে দিন।"
+
+msgid "Currency conversion (BDT ⇄ USD)"
+msgstr "মুদ্রা রূপান্তর (BDT ⇄ USD)"
+
+msgid "On most cards (EBL, City and others) you move part of the limit to dollars yourself before buying in dollars. The card then has two limits: the taka limit (less what you converted) and the dollar limit (what you converted, to spend). With no dollars there, nothing can be bought in dollars."
+msgstr "বেশিরভাগ কার্ডে (EBL, City ইত্যাদি) ডলারে কেনার আগে লিমিটের একটা অংশ নিজে ডলারে নিতে হয়। তখন কার্ডের দুটো লিমিট: টাকার লিমিট (রূপান্তর করা অংশ বাদে) আর ডলারের লিমিট (যত ডলার নিয়েছেন, খরচের জন্য)। ডলার না থাকলে ডলারে কিছু কেনা যায় না।"
+
+
+msgid "The dollars endorsed on your passport for the year — what you may spend abroad and online, on all your cards together. Set it once on the Credit cards page and the app counts every dollar purchase against it."
+msgstr "বছরে পাসপোর্টে এন্ডোর্স করা ডলার — সব কার্ড মিলিয়ে বিদেশে আর অনলাইনে যত খরচ করতে পারবেন। ক্রেডিট কার্ডের পাতায় একবার বসিয়ে দিন, প্রতিটা ডলারের কেনাকাটা অ্যাপ এর থেকে হিসাব করবে।"
+
+
+msgid "Points the bank gives on purchases (often QR / POS payments too), to use for a bill credit, vouchers or miles. The app counts them from what you record."
+msgstr "কেনাকাটায় ব্যাংক যে পয়েন্ট দেয় (প্রায়ই QR / POS পেমেন্টেও), বিলে ক্রেডিট, ভাউচার বা মাইলসের জন্য ব্যবহার করা যায়। আপনি যা লিখে রাখেন তা থেকে অ্যাপ পয়েন্ট গোনে।"
+
+msgid "Its %(v)s bill credit is taken off the card too."
+msgstr "এর %(v)s বিল ক্রেডিটও কার্ড থেকে বাদ গেল।"
+
+msgid "The %(n)s reward points it used are back."
+msgstr "এতে ব্যবহার করা %(n)s রিওয়ার্ড পয়েন্ট ফিরে এসেছে।"
+
+msgid "Earns about %%(n)s reward points"
+msgstr "প্রায় %%(n)s রিওয়ার্ড পয়েন্ট পাবেন"
+
+msgid "Takes back about %%(n)s reward points"
+msgstr "প্রায় %%(n)s রিওয়ার্ড পয়েন্ট কেটে যাবে"

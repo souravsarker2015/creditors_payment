@@ -55,7 +55,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
-                     MfsFees, PayRoute, UsdMove, UsdQuota)
+                     MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota)
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -1650,3 +1650,90 @@ def totals_between(user, start, end):
         return qs.filter(date__gte=start, date__lte=end).aggregate(t=Sum(f))["t"] or ZERO
 
     return s(spend.filter(kind=EntryKind.SPEND), "amount"), s(spend.filter(kind=EntryKind.CHARGE), "amount") + s(fees, "fee")
+
+
+# ── Reward points ────────────────────────────────────────────────────────────
+
+def earns_points(card, x, credits=()):
+    """The points record `x` earns (+) or takes back (−): each purchase — and merchant (QR / POS) payment, if the bank
+    counts them — at the card's rate for each ৳100, rounded down per purchase as banks do. A refund takes its share back."""
+    if not card.points_per:
+        return 0
+    kinds = (EntryKind.SPEND, EntryKind.MERCHANT) if card.points_on_qr else (EntryKind.SPEND,)
+    if x.kind in kinds:
+        return int(x.amount * card.points_per / 100)
+    if x.kind == EntryKind.REFUND and x.pk not in credits:      # (a bill credit paid with points takes none back)
+        return -int(x.amount * card.points_per / 100)
+    return 0
+
+
+@dataclass
+class PointsState:
+    """A card's reward points now."""
+    card: Card
+    balance: int = 0
+    earned: int = 0           # from purchases, all time (since the card was added)
+    year: int = 0             # …of it, this calendar year
+    used: int = 0             # used for credits, vouchers, miles
+    moves: list = field(default_factory=list)    # PointsMove, newest first
+
+    @property
+    def worth(self):
+        """What the points are worth in taka, if the card says what a point is worth."""
+        v = self.card.points_value
+        return q(Decimal(max(self.balance, 0)) * v) if v else None
+
+
+def points_state(card, today):
+    st = PointsState(card, moves=list(card.points_moves.filter(date__lte=today)))
+    entries = [x for x in _entries(card) if x.date <= today]
+    credits = {m.credit_id for m in card.points_moves.all() if m.credit_id}
+    st.earned = sum(earns_points(card, x, credits) for x in entries)
+    st.year = sum(earns_points(card, x, credits) for x in entries if x.date.year == today.year)
+    st.used = sum(m.points for m in st.moves if m.kind == PointsMove.USE)
+    st.balance = card.points_opening + st.earned + sum(m.change for m in st.moves)
+    return st
+
+
+def points_states(user, today):
+    """Every card of this person that counts reward points, most points first."""
+    out = [points_state(c, today) for c in Card.objects.filter(user=user, points_per__isnull=False).prefetch_related("points_moves")]
+    return sorted(out, key=lambda p: (not p.card.is_active, -p.balance))
+
+
+# ── A bill against the bank's statement ──────────────────────────────────────
+
+@dataclass
+class CheckRow:
+    key: str                  # total · min_due · due · usd
+    label: str
+    app: object               # what the app worked out
+    bank: object              # what the statement says (None: not typed)
+    diff: object = None       # bank − app (a number), or the days between the dates
+
+    @property
+    def ok(self):
+        return self.bank is None or not self.diff
+
+
+def check_bill(card, b, chk):
+    """The app's bill `b` against the bank's figures `chk` (a BillCheck, saved or not): a row for each figure typed."""
+    rows = [CheckRow("total", _("Total amount due"), b.closing, chk.total, q(chk.total - b.closing))]
+    if chk.min_due is not None:
+        rows.append(CheckRow("min_due", _("Minimum amount due"), b.min_due, chk.min_due, q(chk.min_due - b.min_due)))
+    if chk.due is not None:
+        rows.append(CheckRow("due", _("Payment due date"), b.due, chk.due, (chk.due - b.due).days))
+    if chk.usd is not None and card.has_usd:
+        rows.append(CheckRow("usd", _("Dollar part (USD)"), b.usd, chk.usd, q(chk.usd - b.usd)))
+    for r in rows:                             # within a taka (or 5 cents): rounding, not a difference
+        if r.key != "due" and r.diff is not None and abs(r.diff) < (Decimal("0.05") if r.key == "usd" else 1):
+            r.diff = ZERO
+    return rows
+
+
+def last_checks(card):
+    """{bill date: its latest BillCheck}."""
+    out = {}
+    for c in card.bill_checks.all():          # newest first
+        out.setdefault(c.bill_date, c)
+    return out

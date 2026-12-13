@@ -137,6 +137,14 @@ class Card(models.Model):
     # The bank's fee on each purchase in dollars (foreign / cross-border fee, with its VAT), in %: recorded with the
     # purchase as its own bank charge in dollars (ChargeType.FOREIGN), so the dollar part and the bill include it.
     usd_fee_rate = models.DecimalField(_("Fee on dollar purchases"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    # Reward points (services.points_state): earned on purchases — and on merchant (QR / POS) payments if the bank counts
+    # them — at points_per for each ৳100, worth points_value taka each when used. points_opening: on the card at opening_date.
+    points_per = models.DecimalField(_("Reward points for each ৳100 spent"), max_digits=6, decimal_places=2, null=True, blank=True,
+                                     validators=[MinValueValidator(0)])
+    points_value = models.DecimalField(_("Taka a point is worth"), max_digits=8, decimal_places=4, null=True, blank=True,
+                                       validators=[MinValueValidator(0)])
+    points_opening = models.PositiveIntegerField(_("Points on the card when you start"), default=0)
+    points_on_qr = models.BooleanField(_("Merchant (QR / POS) payments earn points too"), default=True)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -371,3 +379,52 @@ class UsdQuota(models.Model):
 
     def __str__(self):
         return f"{self.user} · ${self.usd}"
+
+
+class PointsMove(models.Model):
+    """Reward points used (for a bill credit, a voucher, miles…), given as a bonus, or corrected to match the bank.
+    The points earned on purchases aren't stored: they're worked out from the records (services.points_state)."""
+
+    USE, BONUS, FIX = "use", "bonus", "fix"
+    KINDS = ((USE, _("Points used")), (BONUS, _("Bonus points")), (FIX, _("Matched to the bank")))
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="points_moves")
+    kind = models.CharField(_("What happened"), max_length=5, choices=KINDS, default=USE)
+    points = models.IntegerField(_("Points"))        # used / bonus: how many (above 0); matched: the difference, + or −
+    value = models.DecimalField(_("Worth in taka"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    # used as a credit on the bill: the refund recorded on the card for it (it takes no points back, as a refund would).
+    # Deleting that refund deletes this too, so the points come back with it.
+    credit = models.OneToOneField(CardEntry, on_delete=models.CASCADE, null=True, blank=True, related_name="points_credit")
+    date = models.DateField(_("Date"), default=date.today)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.card} · {self.get_kind_display()} · {self.points}"
+
+    @property
+    def change(self):
+        """What it does to the points: − for used, + for a bonus, as it is for a correction."""
+        return -self.points if self.kind == self.USE else self.points
+
+
+class BillCheck(models.Model):
+    """A bill checked against the bank's statement: the bank's own figures, kept to show whether it matched."""
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="bill_checks")
+    bill_date = models.DateField(_("Bill date"))
+    total = models.DecimalField(_("Total amount due"), max_digits=12, decimal_places=2)
+    min_due = models.DecimalField(_("Minimum amount due"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                  validators=[MinValueValidator(0)])
+    due = models.DateField(_("Payment due date"), null=True, blank=True)
+    usd = models.DecimalField(_("Dollar part (USD)"), max_digits=10, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-bill_date", "-id"]
+
+    def __str__(self):
+        return f"{self.card} · {self.bill_date} · {self.total}"

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Check the bill" %} | FinTrack{% endblock %}
+{% block content %}
+{{ guide|json_script:"bc-data" }}
+<div class="page-narrow stack" x-data="billCheck()">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+      <h1 class="page-title">{% blocktranslate with d=b.date|date:"j M Y" %}Check the {{ d }} bill{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% translate "Open the bank's statement (the PDF or the bank app) and type its figures. The app shows what matches — and how to fix what doesn't." %}</p>
+    </div>
+  </header>
+
+  {% if rows %}
+  <section class="card bc-result" data-tone="{% if ok %}good{% else %}warn{% endif %}" aria-live="polite">
+    <div class="card-body">
+      <div class="bc-head">
+        <span class="bc-badge" aria-hidden="true">{% if ok %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}</span>
+        <div>
+          <h2 class="bc-title">{% if ok %}{% translate "Matches the bank" %}{% else %}{% translate "Not the same as the bank" %}{% endif %}</h2>
+          <p class="help">{% if ok %}{% translate "Every figure you typed is what the app worked out. Nothing to do." %}{% else %}{% translate "Look below for what differs and the quickest way to fix it." %}{% endif %}</p>
+        </div>
+      </div>
+      <table class="bc-table">
+        <thead><tr><th></th><th>{% translate "The app" %}</th><th>{% translate "The bank" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr data-ok="{{ r.ok|yesno:'1,' }}">
+            <th scope="row">{{ r.label }}</th>
+            {% if r.key == "due" %}<td>{{ r.app|date:"j M" }}</td><td>{{ r.bank|date:"j M" }}</td>
+            {% elif r.key == "usd" %}<td>{{ r.app|usd }}</td><td>{{ r.bank|usd }}</td>
+            {% else %}<td>{{ r.app|money }}</td><td>{{ r.bank|money }}</td>{% endif %}
+            <td class="bc-mark">{% if r.ok %}<span class="tone-good" aria-label="{% translate 'Same' %}">✓</span>{% elif r.key == "due" %}{% blocktranslate count n=r.diff %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}{% elif r.key == "usd" %}{{ r.diff|usd }}{% else %}{{ r.diff|signed_money }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% for r in rows %}{% if not r.ok %}
+      <div class="bc-fix">
+        {% if r.key == "total" and r.diff > 0 %}
+        <p>{% blocktranslate with a=r.diff|money f=first|date:"j M" e=end|date:"j M" %}The bank shows <b>{{ a }} more</b>. Usually it's something the app doesn't know: interest, a fee or VAT the bank added — or a purchase not recorded between {{ f }} and {{ e }}.{% endblocktranslate %}</p>
+        <div class="bc-actions">
+          <a href="{{ charge_url }}?amount={{ r.diff|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="percent" %}{% blocktranslate with a=r.diff|money %}Record a bank charge of {{ a }}{% endblocktranslate %}</a>
+          <a href="{% url 'card_entry_add' c.pk 'spend' %}?amount={{ r.diff|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "It was a purchase" %}</a>
+        </div>
+        {% elif r.key == "total" %}
+        <p>{% blocktranslate with a=less|money %}The bank shows <b>{{ a }} less</b>. Usually a payment, refund or cashback that isn't recorded — or something recorded twice.{% endblocktranslate %}</p>
+        <div class="bc-actions">
+          <a href="{{ refund_url }}?amount={{ less|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Record a refund / cashback" %}</a>
+          <a href="{% url 'card_detail' c.pk %}?tab=records" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="list" %}{% translate "Look through the records" %}</a>
+        </div>
+        {% elif r.key == "min_due" %}
+        <p>{% if min_rate %}{% blocktranslate with r=min_rate|floatformat:"-2" %}The bank's minimum is {{ r }}% of the bill. Set “Minimum payment” under Edit card to match, and the app's minimum will too.{% endblocktranslate %}{% else %}{% translate "The bank's minimum is worked out another way — check “Minimum payment” and “…but at least” under Edit card." %}{% endif %}</p>
+        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
+        {% elif r.key == "due" %}
+        <p>{% blocktranslate with d=r.bank|date:"j" %}The bank wants it paid by the {{ d }}. Change “Pay-by day” under Edit card, so every reminder comes on time.{% endblocktranslate %}</p>
+        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
+        {% elif r.key == "usd" %}
+        <p>{% translate "The dollar part differs — a purchase or payment in dollars may be missing, or recorded in taka instead." %}</p>
+        {% endif %}
+      </div>
+      {% endif %}{% endfor %}
+
+      {% if total and not total.ok %}
+      <form method="post" action="{% url 'card_bill_check_fix' c.pk b.date|date:'Y-m-d' %}" class="bc-match" data-confirm="{% translate "Add a correction so this bill shows the bank's total? Better first look for what's missing — a correction says nothing about what it was." %}">
+        {% csrf_token %}
+        <p class="help">{% translate "Can't find what's different? Match the bank in one step — a correction is added on the bill's last day." %}</p>
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="scale" %}{% blocktranslate with t=total.bank|money %}Just match the bank ({{ t }}){% endblocktranslate %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-header"><div><h2 class="card-title">{% if rows %}{% translate "Check again" %}{% else %}{% translate "From the bank's statement" %}{% endif %}</h2>
+      <p class="card-subtitle">{% blocktranslate with f=first|date:"j M" e=end|date:"j M" %}This bill counts {{ f }} – {{ e }}.{% endblocktranslate %}</p></div></div>
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}
+      <div>
+        {% include "partials/field.html" %}
+        <p class="bc-cmp" aria-live="polite">
+          <span>{% translate "The app:" %} <b>{% if field.name == "due" %}{{ b.due|date:"j M Y" }}{% elif field.name == "usd" %}{{ b.usd|usd }}{% elif field.name == "min_due" %}{{ b.min_due|money }}{% else %}{{ b.closing|money }}{% endif %}</b></span>
+          <span class="bc-live" x-show="has('{{ field.name }}')" x-cloak :data-ok="same('{{ field.name }}') ? '1' : ''">
+            <span x-show="same('{{ field.name }}')">✓ {% translate "same" %}</span>
+            <span x-show="!same('{{ field.name }}')">{% translate "differs" %} <b x-text="gap('{{ field.name }}')"></b></span>
+          </span>
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check" %}</button>
+    </div>
+  </form>
+  <p class="help">{% translate "Only the figures are kept — never the statement itself." %}</p>
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("billCheck", function () {
+    var g = JSON.parse(document.getElementById("bc-data").textContent);
+    var keys = { total: "total", min_due: "minDue", due: "due", usd: "usd" };
+    return {
+      total: "", minDue: "", due: "", usd: "",
+      init: function () {
+        var self = this;
+        Object.keys(keys).forEach(function (n) { var el = self.$root.querySelector("[name=" + n + "]"); if (el) self[keys[n]] = el.value; });
+      },
+      num: function (v) { v = parseFloat(String(v || "").replace(/,/g, "")); return isNaN(v) ? null : v; },
+      has: function (n) { var v = this[keys[n]]; return n === "due" ? !!v : this.num(v) !== null; },
+      diff: function (n) {
+        if (n === "due") { return Math.round((new Date(this.due) - new Date(g.due)) / 86400000); }
+        return Math.round((this.num(this[keys[n]]) - g[keys[n]]) * 100) / 100;
+      },
+      same: function (n) { var d = this.diff(n); return n === "usd" ? Math.abs(d) < 0.05 : n === "due" ? d === 0 : Math.abs(d) < 1; },
+      gap: function (n) {
+        var d = this.diff(n), a = Math.abs(d);
+        if (n === "due") return (d > 0 ? "+" : "−") + a + "d";
+        var s = (Math.round(a * 100) / 100).toLocaleString(n === "usd" ? "en-US" : "en-IN", { maximumFractionDigits: 2 });
+        return (d > 0 ? "+" : "−") + (n === "usd" ? "$" : "৳") + s;
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

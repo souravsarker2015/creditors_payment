@@ -14,6 +14,7 @@ URL: `/cards/`
 6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ
 7. [dollar-part.md](dollar-part.md) — ডলার অংশ (dual-currency কার্ড): ডলার লিমিট, কার্ডভিত্তিক রেট, রেটের পার্থক্য, যেকোনো কার্ডে "Currency conversion" (BDT → USD / USD → BDT), টাকার লিমিট আর ডলার লিমিট আলাদা, ডলার কেনাকাটার ফি, পড়ে থাকা ডলারের মনে করানো, বছরের ডলার কোটা
 8. [card-list.md](card-list.md) — "আমার কার্ড" পাতা (`/cards/all/`): বন্ধ কার্ডসহ সব কার্ড, খোঁজা, সাজানো; cash limit-এর live হিসাব
+9. [points-and-statement-check.md](points-and-statement-check.md) — রিওয়ার্ড পয়েন্ট (প্রতি কার্ডে নিয়ম, ব্যবহার → বিলে ক্রেডিট), ব্যাংকের মাসিক স্টেটমেন্টের সাথে বিল মেলানো, ডলারে কেনার সময় "কোন কার্ডে?" পরামর্শ
 
 ## কোড
 

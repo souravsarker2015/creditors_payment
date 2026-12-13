@@ -249,6 +249,23 @@
 
   {% if quota %}{% include "cards/_quota.html" with q=quota %}{% endif %}
 
+  {% if points %}
+  <section class="card" aria-labelledby="pt-all-title">
+    <div class="card-header"><div><h2 class="card-title pt-title" id="pt-all-title"><span class="pt-icon" aria-hidden="true">{% include "partials/icon.html" with name="star" %}</span>{% translate "Reward points" %}</h2>
+      <p class="card-subtitle">{% translate "Points on your cards, and what they're worth. Use them before they expire." %}</p></div></div>
+    <ul class="ledger">
+      {% for p in points %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="warn">{% include "partials/icon.html" with name="star" %}</span>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_detail' p.card.pk %}#cc-points-title">{{ p.card.name }}</a></p>
+          <p class="ledger-meta">{% blocktranslate with n=p.year|floatformat:"0g" %}+{{ n }} this year{% endblocktranslate %}{% if p.worth is not None %} · {% blocktranslate with v=p.worth|money %}worth about {{ v }}{% endblocktranslate %}{% endif %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ p.balance|floatformat:"0g" }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
       <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>

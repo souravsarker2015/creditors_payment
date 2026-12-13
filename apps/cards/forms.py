@@ -6,8 +6,8 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import (BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute,
-                     UsdMove, UsdQuota)
+from .models import (BillCheck, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+                     PayRoute, PointsMove, UsdMove, UsdQuota)
 from .services import convert_error, free_limit, q, usd_room
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
@@ -37,6 +37,8 @@ class CardForm(forms.ModelForm):
         (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
         (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
          _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
+        (_("Reward points"), ("points_per", "points_value", "points_opening", "points_on_qr"),
+         _("If the card gives points on purchases: the app counts them for you, and what they're worth."), True),
         (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend"),
          _("Many banks skip the annual fee if you use the card enough in the year before it. Put in the bank's target and the app counts it for you."), True),
         (_("Note"), ("note",), "", True),
@@ -46,7 +48,8 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "opening_balance", "opening_date", "note"]
+                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_on_qr",
+                  "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -75,6 +78,9 @@ class CardForm(forms.ModelForm):
             "usd_rate": _num(**{**MONEY, "placeholder": _("e.g. 122")}),
             "usd_opening": _num(**MONEY),
             "usd_fee_rate": _num(**{**RATE, "placeholder": _("e.g. 2")}),
+            "points_per": _num(step="0.01", min="0", inputmode="decimal", placeholder=_("e.g. 1")),
+            "points_value": _num(step="0.0001", min="0", inputmode="decimal", placeholder=_("e.g. 0.25")),
+            "points_opening": _num(min="0", step="1", inputmode="numeric", placeholder="0"),
         }
         help_texts = {
             "last4": _("Optional. Only the last 4."),
@@ -95,6 +101,10 @@ class CardForm(forms.ModelForm):
             "usd_opening": _("Dollars owed on it today, shown apart in the bank app. 0 if none."),
             "usd_fee_rate": _("% the bank adds to each purchase in dollars (foreign / cross-border fee — with its VAT, if the bank adds VAT). "
                               "It's added with the purchase as its own bank charge, in dollars. Empty if there's none."),
+            "points_per": _("From the bank's reward rules — e.g. 1 point for each ৳100. Empty if the card gives no points."),
+            "points_value": _("What one point gets you when you use it — e.g. 1,000 points = ৳250 means 0.25. Optional."),
+            "points_opening": _("The points the bank app shows today. Purchases you record from now on add to it."),
+            "points_on_qr": _("Most banks count QR / POS payments as purchases. Untick if yours doesn't."),
             "usd_convert": _("No fixed dollar limit: you move part of the limit to dollars in the bank app (and back). Then the dollar part "
                              "has only what you converted — $50 at ৳120 takes ৳6,000 off the taka part — and with no dollars there, "
                              "nothing can be bought in dollars."),
@@ -115,7 +125,7 @@ class CardForm(forms.ModelForm):
             f.quick_add = kind            # the + beside it (apps/core/quick_create.py)
         self.fields["bank"].help_text = _("Not in the list? Tap + to add it.")
         self.fields["annual_fee_month"].choices = [("", "—")] + list(self.fields["annual_fee_month"].choices)[1:]
-        for name in ("transfer_fee_rate", "min_due_rate", "min_due_floor", "opening_balance", "bill_covers", "usd_opening"):
+        for name in ("transfer_fee_rate", "min_due_rate", "min_due_floor", "opening_balance", "bill_covers", "usd_opening", "points_opening"):
             self.fields[name].required = False
         for name in ("usd_limit", "usd_opening"):
             self.fields[name].dollar = True
@@ -130,7 +140,8 @@ class CardForm(forms.ModelForm):
         out = []
         for title, names, help, folded in self.GROUPS:
             fields = [self[f] for f in names]
-            used = "usd_rate" in names and bool(self.instance.usd_rate)      # a dual-currency card: its dollar part shows
+            used = ("usd_rate" in names and bool(self.instance.usd_rate)     # a dual-currency card: its dollar part shows
+                    or "points_per" in names and self.instance.points_per is not None)
             out.append((title, fields, help, folded, not folded or used or any(f.errors for f in fields)))
         return out
 
@@ -153,7 +164,7 @@ class CardForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         defaults = {"transfer_fee_rate": Decimal(0), "min_due_rate": Decimal(5), "min_due_floor": Decimal(500), "opening_balance": Decimal(0),
-                    "usd_opening": Decimal(0)}
+                    "usd_opening": Decimal(0), "points_opening": 0}
         for k, v in defaults.items():
             if data.get(k) is None:
                 data[k] = v
@@ -301,6 +312,8 @@ class EntryForm(forms.ModelForm):
         self.fields["card"].empty_label = None
         self.fields["card"].label = _("Card")
         self.money_field = "amount"                 # where an error about the amount goes: "usd" when it's in dollars
+        # the page follows what's typed on every kind (fees, "earns about N points", what's free after it)
+        self.fields["amount"].widget.attrs["x-model"] = "amount"
         if "currency" in self.fields:
             if not self.instance.in_usd and not any(c.has_usd for c in cards):
                 for name in USD_FIELDS:              # no dual-currency card: the form stays taka only
@@ -868,3 +881,101 @@ class UsdQuotaForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["usd"].dollar = True
+
+
+class PointsMoveForm(forms.ModelForm):
+    """Reward points used or given as a bonus — or, as kind "fix", the balance the bank shows (the difference is kept)."""
+    HOW = (("bill", _("As a credit on the card bill")), ("other", _("A voucher, gift, miles or something else")))
+    how = forms.ChoiceField(label=_("What did you get?"), choices=HOW, initial="bill", required=False, widget=forms.RadioSelect)
+    bank = forms.IntegerField(label=_("Points the bank shows now"), required=False, min_value=0,
+                              widget=_num(min="0", step="1", inputmode="numeric", autofocus=True))
+
+    class Meta:
+        model = PointsMove
+        fields = ["points", "how", "value", "bank", "date", "note"]
+        widgets = {
+            "points": _num(min="1", step="1", inputmode="numeric", placeholder=_("e.g. 2000"), autofocus=True, **{"x-model": "points"}),
+            "value": _num(**{**MONEY, "x-model": "value"}),
+            "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(placeholder=_("e.g. Daraz voucher")),
+        }
+
+    def __init__(self, *args, card, kind, balance, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card, self.kind, self.balance = card, kind, balance
+        self.fields["value"].taka = True
+        if kind == PointsMove.FIX:
+            for name in ("points", "how", "value"):
+                del self.fields[name]
+            self.fields["bank"].required = True
+            self.fields["bank"].help_text = _("The app counts %(n)s. Put in the bank's number and the difference is kept as a correction.") % {
+                "n": f"{balance:,}"}
+            return
+        del self.fields["bank"]
+        self.fields["points"].label = _("How many points?") if kind == PointsMove.USE else _("Bonus points")
+        if kind == PointsMove.BONUS:
+            del self.fields["how"]
+            del self.fields["value"]
+            self.fields["note"].widget.attrs["placeholder"] = _("e.g. welcome bonus")
+        else:
+            self.fields["value"].label = _("Worth in taka")
+            self.fields["value"].help_text = _("What you got for them. As a bill credit it's also recorded on the card as a refund.")
+            if card.points_value and not self.initial.get("value"):
+                self.fields["value"].widget.attrs["placeholder"] = _("e.g. %(v)s") % {"v": card.points_value}
+
+    def clean(self):
+        data = super().clean()
+        if data.get("date") and data["date"] > timezone.localdate():
+            self.add_error("date", _("This date is in the future."))
+        if self.kind == PointsMove.FIX:
+            if data.get("bank") is not None:
+                data["points"] = data["bank"] - self.balance
+                if not data["points"] and not self.instance.pk:
+                    self.add_error("bank", _("That's what the app shows already — nothing to correct."))
+            return data
+        pts = data.get("points")
+        if pts is not None and pts <= 0:
+            self.add_error("points", _("Enter a number above zero."))
+        elif self.kind == PointsMove.USE and pts and pts > self.balance:
+            self.add_error("points", _("Only %(n)s points are on the card.") % {"n": f"{max(self.balance, 0):,}"})
+        if self.kind == PointsMove.USE and data.get("how") == "bill" and not data.get("value"):
+            self.add_error("value", _("How much came off the bill?"))
+        return data
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.card, obj.kind, obj.points = self.card, self.kind, self.cleaned_data["points"]
+        if commit:
+            obj.save()
+        return obj
+
+
+class BillCheckForm(forms.ModelForm):
+    """The figures printed on the bank's statement, to check a bill against."""
+
+    class Meta:
+        model = BillCheck
+        fields = ["total", "min_due", "due", "usd"]
+        widgets = {
+            "total": _num(**{**MONEY, "autofocus": True, "x-model": "total"}),
+            "min_due": _num(**{**MONEY, "x-model": "minDue"}),
+            "due": forms.DateInput(attrs={**DATE, "x-model": "due"}, format="%Y-%m-%d"),
+            "usd": _num(**{**MONEY, "x-model": "usd"}),
+        }
+        help_texts = {
+            "total": _("“Total amount due” / “Statement balance” on the statement."),
+            "min_due": _("Optional — “Minimum amount due”."),
+            "due": _("Optional — “Payment due date”."),
+            "usd": _("Optional — the USD part's total due, if the statement shows one."),
+        }
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("total", "min_due"):
+            self.fields[name].taka = True
+        self.fields["usd"].dollar = True
+        self.fields["total"].hide_optional = True
+        for name in ("min_due", "due", "usd"):
+            self.fields[name].hide_optional = True
+        if not card.has_usd:
+            del self.fields["usd"]

@@ -49,6 +49,7 @@
 - [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
 - [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md)
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)
+- [রিওয়ার্ড পয়েন্ট, স্টেটমেন্ট মেলানো, ডলারের জন্য কোন কার্ড](04-cards/points-and-statement-check.md)
 
 ## 05 — ব্যবসা (খামার)
 

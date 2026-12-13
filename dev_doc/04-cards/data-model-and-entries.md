@@ -25,12 +25,15 @@
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
 | `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
+| `points_per`, `points_value`, `points_opening`, `points_on_qr` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 
 `UsdMove` (`card.usd_moves`): নিজে রূপান্তর করা কার্ডে টাকা ⇄ ডলার রূপান্তর — দেনা বদলায় না, শুধু লিমিটের দুই অংশ ([dollar-part.md](dollar-part.md#নিজে-রূপান্তর-করা-কার্ড-bdt--usd))।
+
+`PointsMove` (`card.points_moves`): পয়েন্ট ব্যবহার / বোনাস / ব্যাংকের সাথে মেলানো; বিলে ক্রেডিট হলে `credit` → সেই `refund` এন্ট্রি (CASCADE: refund মুছলে এটাও যায়)। `BillCheck` (`card.bill_checks`): একটা বিলের সাথে ব্যাংকের স্টেটমেন্টের অঙ্ক — [points-and-statement-check.md](points-and-statement-check.md)।
 
 ## এন্ট্রির ধরন (`EntryKind`) ও দেনায় প্রভাব
 

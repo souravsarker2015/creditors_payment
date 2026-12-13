@@ -26,8 +26,9 @@ from . import alerts as al
 from . import check as ck
 from . import plan as pl
 from . import services as sv
-from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, UsdMoveForm, UsdQuotaForm
-from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove, UsdQuota
+from .forms import (BillCheckForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
+                    PointsMoveForm, UsdMoveForm, UsdQuotaForm)
+from .models import BillCheck, Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -147,6 +148,7 @@ def dashboard_view(request):
         "use_today": sv.use_today(states, today)[:4],
         "waivers": sv.waivers(request.user, today),
         "quota": _quota_panel(request.user, today, active),
+        "points": sv.points_states(request.user, today),
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -580,6 +582,14 @@ def card_detail_view(request, pk):
     # Records and bills: a page at a time, the next added as you scroll (static/js/infinite.js)
     page = Paginator([e for e in rows if show == "all" or e.group == show], 40).get_page(request.GET.get("page"))
     bills = Paginator(list(reversed(st.bills)), 12).get_page(request.GET.get("bpage"))
+    checks = sv.last_checks(c)                 # bills checked against the bank's statement: matched or not
+    for b in bills.object_list:
+        chk = checks.get(b.date)
+        b.check = chk
+        b.check_ok = chk is not None and all(r.ok for r in sv.check_bill(c, b, chk))
+    latest = st.bills[-1] if st.bills else None
+    # the newest bill, not checked yet, made in the last 20 days: a nudge to check it against the bank's statement
+    to_check = latest if latest and latest.date not in checks and (today - latest.date).days <= 20 and latest.closing != 0 else None
     here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
     routes = sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else []
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
@@ -609,6 +619,8 @@ def card_detail_view(request, pk):
         "idle": sv.idle_usd(c, today, st.usd) if st.usd else None,      # converted dollars sitting unused
         "quota": sv.quota_state(request.user, today) if st.usd else None,
         "fx_rate": c.usd_rate or sv.rate_hint(request.user),
+        "points": sv.points_state(c, today) if c.points_per is not None else None,
+        "to_check": to_check,
     })
 
 
@@ -649,6 +661,120 @@ def card_correct_view(request, pk):
     else:
         messages.error(request, _("Enter what you really owe on the card."))
     return redirect("card_detail", pk=c.pk)
+
+
+# ── Reward points ────────────────────────────────────────────────────────────
+
+@login_required
+def points_move_view(request, pk, kind):
+    """Points used (for a bill credit, a voucher…), bonus points, or the balance matched to the bank's."""
+    c = _card(request, pk)
+    if kind not in dict(PointsMove.KINDS) or not c.points_per:
+        return redirect("card_detail", pk=c.pk)
+    ps = sv.points_state(c, _today())
+    form = PointsMoveForm(request.POST or None, card=c, kind=kind, balance=ps.balance, initial={"date": _today()})
+    back = _next(request, reverse("card_detail", args=[c.pk]) + "#cc-points-title")
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            m = form.save()
+            credit = None
+            if kind == PointsMove.USE and form.cleaned_data.get("how") == "bill" and m.value:
+                credit = CardEntry.objects.create(card=c, kind=EntryKind.REFUND, amount=m.value, date=m.date,
+                                                  note=_("Reward points: %(n)s points") % {"n": f"{m.points:,}"})
+                m.credit = credit
+                m.save(update_fields=["credit"])
+        left = sv.points_state(c, _today()).balance
+        if kind == PointsMove.USE:
+            text = _("%(n)s points used.") % {"n": f"{m.points:,}"}
+            if credit:
+                text += " " + _("%(v)s came off the bill — recorded on the card as a refund.") % {"v": money(credit.amount)}
+        elif kind == PointsMove.BONUS:
+            text = _("%(n)s bonus points added.") % {"n": f"{m.points:,}"}
+        else:
+            text = _("Matched to the bank: %(d)s points.") % {"d": f"{m.points:+,}"}
+        messages.success(request, text + " " + _("%(n)s points on %(card)s now.") % {"n": f"{left:,}", "card": c.name})
+        return redirect(back)
+    titles = {PointsMove.USE: _("Use reward points"), PointsMove.BONUS: _("Add bonus points"), PointsMove.FIX: _("Match the bank's points")}
+    return render(request, "cards/points_form.html", {
+        "form": form, "c": c, "ps": ps, "kind": kind, "title": titles[kind], "back": back,
+        "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
+        "guide": {"value": float(c.points_value or 0), "balance": ps.balance},
+    })
+
+
+@login_required
+@require_POST
+def points_move_delete_view(request, move):
+    m = get_object_or_404(PointsMove, pk=move, card__user=request.user)
+    c = m.card
+    text = _("Deleted: %(what)s, %(n)s points.") % {"what": m.get_kind_display(), "n": f"{m.points:,}"}
+    if m.credit:        # its bill credit goes with it (deleting the credit takes the record along) — one Undo brings both back
+        text += " " + _("Its %(v)s bill credit is taken off the card too.") % {"v": money(m.credit.amount)}
+    delete_with_undo(request, m.credit or m, text,
+                     label=f"{c.name} · {m.get_kind_display()} · {m.points}", back_url=reverse("card_detail", args=[c.pk]))
+    return redirect(reverse("card_detail", args=[c.pk]) + "#cc-points-title")
+
+
+# ── A bill against the bank's statement ──────────────────────────────────────
+
+def _bill(request, pk, day):
+    c = _card(request, pk)
+    try:
+        d = date.fromisoformat(day)
+    except ValueError:
+        d = None
+    st = sv.card_state(c, _today())
+    b = next((b for b in st.bills if b.date == d), None)
+    return c, st, b
+
+
+@login_required
+def bill_check_view(request, pk, day):
+    """Type in the figures on the bank's statement; the app shows what matches, what doesn't, and how to fix it."""
+    c, st, b = _bill(request, pk, day)
+    if b is None:
+        messages.info(request, _("That bill isn't made yet."))
+        return redirect(reverse("card_detail", args=[c.pk]) + "?tab=bills")
+    last = sv.last_checks(c).get(b.date)
+    form = BillCheckForm(request.POST or None, card=c, instance=BillCheck(card=c, bill_date=b.date),
+                         initial={"total": last.total, "min_due": last.min_due, "due": last.due, "usd": last.usd} if last and not request.POST else None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect(reverse("card_bill_check", args=[c.pk, b.date.isoformat()]) + "?done=1")
+    rows = sv.check_bill(c, b, last) if last and request.GET.get("done") else None
+    first, end = sv.covers(c, b.date)
+    total = next((r for r in rows if r.key == "total"), None) if rows else None
+    return render(request, "cards/bill_check.html", {
+        "form": form, "c": c, "b": b, "rows": rows, "ok": rows is not None and all(r.ok for r in rows), "total": total,
+        "less": -total.diff if total and total.diff and total.diff < 0 else None,
+        "last": last, "first": first, "end": end, "back": reverse("card_detail", args=[c.pk]) + "?tab=bills",
+        "charge_url": reverse("card_entry_add", args=[c.pk, "charge"]), "refund_url": reverse("card_entry_add", args=[c.pk, "refund"]),
+        "min_rate": q_rate(last.min_due, b.closing) if last and last.min_due and b.closing > 0 else None,
+        "guide": {"total": float(b.closing), "minDue": float(b.min_due), "due": b.due.isoformat(), "usd": float(b.usd)},
+    })
+
+
+def q_rate(part, whole):
+    return (part * 100 / whole).quantize(Decimal("0.01"))
+
+
+@login_required
+@require_POST
+def bill_check_fix_view(request, pk, day):
+    """Match the bill to the bank: the difference as a correction on the bill's last day, so that bill (and what's owed
+    now) shows the bank's figure."""
+    c, st, b = _bill(request, pk, day)
+    last = sv.last_checks(c).get(b.date) if b else None
+    if b is None or last is None:
+        return redirect(reverse("card_detail", args=[c.pk]) + "?tab=bills")
+    diff = last.total - b.closing
+    if diff:
+        _first, end = sv.covers(c, b.date)
+        CardEntry.objects.create(card=c, kind=EntryKind.ADJUST, amount=diff, date=min(end, _today()),
+                                 note=_("Matched to the bank's statement of %(d)s") % {"d": date_format(b.date, "j M Y")})
+        messages.success(request, _("Corrected by %(amount)s — the %(d)s bill now shows %(total)s, as the bank's statement does.") % {
+            "amount": signed_money(diff), "d": date_format(b.date, "j M"), "total": money(last.total)})
+    return redirect(reverse("card_bill_check", args=[c.pk, b.date.isoformat()]) + "?done=1")
 
 
 # ── Converting the limit: taka ⇄ dollars ─────────────────────────────────────
@@ -797,13 +923,18 @@ def _entry_page(request, form, kind, card, obj=None):
                               "room": float(room) if room is not None else None,
                               # a card you convert on yourself: dollars only from what's converted — and the way to convert more
                               "convert": c.usd_convert, "move": reverse("card_usd_move", args=[c.pk]) if c.usd_convert else "",
-                              "fee": float(c.usd_fee_rate or 0)}           # the bank's % on dollar purchases (Card.usd_fee_rate)
+                              "fee": float(c.usd_fee_rate or 0),           # the bank's % on dollar purchases (Card.usd_fee_rate)
+                              # for "which card for this dollar purchase?": its name, in use, and days to pay back if bought today
+                              "name": c.name, "active": c.is_active,
+                              "days": (sv.due_for(c, sv.bill_for(c, _today())) - _today()).days}
         qs = sv.quota_state(request.user, _today(), exclude=skip) if kind == EntryKind.SPEND else None
         usd = {"usd": usd, "cur": str(form["currency"].value() or "bdt"), "usdAmount": str(form["usd"].value() or ""),
                "usdRate": str(form["usd_rate"].value() or ""),
                "addFee": bool(form["add_fee"].value()) if "add_fee" in form.fields else False,
                # the yearly dollar quota on the passport (all cards): what's left of it this year
                "quotaLeft": float(qs.left) if qs and qs.left is not None else None}
+    if kind in (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND):     # reward points each card gives for ৳100
+        usd["points"] = {str(c.pk): {"per": float(c.points_per), "qr": c.points_on_qr} for c in cards.filter(points_per__isnull=False)}
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
         bills = {}
@@ -921,6 +1052,12 @@ def entry_add_view(request, kind, pk=None):
     if card is None and cards.count() == 1:
         card = cards.first()
     initial = {"date": _today()}
+    try:                                         # a day passed in (the statement check: a missing charge, on the bill's last day)
+        d = date.fromisoformat(request.GET.get("date", ""))
+        if d <= _today():
+            initial["date"] = d
+    except ValueError:
+        pass
     if card:
         initial["card"] = card.pk
     if request.GET.get("wallet", "").isdigit():
@@ -1025,7 +1162,11 @@ def entry_edit_view(request, pk):
 def entry_delete_view(request, pk):
     e = get_object_or_404(CardEntry, pk=pk, card__user=request.user)
     card_id = e.card_id
-    delete_with_undo(request, e, _("Deleted: %(what)s of %(amount)s.") % {"what": e.title, "amount": money(e.amount)},
+    text = _("Deleted: %(what)s of %(amount)s.") % {"what": e.title, "amount": money(e.amount)}
+    pm = PointsMove.objects.filter(credit=e).first()
+    if pm:                                       # a bill credit paid with points: the points come back with it
+        text += " " + _("The %(n)s reward points it used are back.") % {"n": f"{pm.points:,}"}
+    delete_with_undo(request, e, text,
                      label=f"{e.card} · {e.title} · {money(e.amount)}", back_url=reverse("card_detail", args=[card_id]))
     back = _next(request, reverse("card_detail", args=[card_id]) + "?tab=records")
     if f"/entry/{pk}/" in back:                  # not back to the page of the record that's gone
