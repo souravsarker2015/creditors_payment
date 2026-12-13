@@ -104,12 +104,16 @@
         {% elif field.name == "usd_rate" %}
           {% include "partials/field.html" %}</div>
             <p class="cc-usd-sum" x-show="num(usd) > 0 && num(usdRate) > 0" aria-live="polite"><span x-text="dollar(num(usd))"></span> × <span x-text="taka(num(usdRate))"></span> = <b x-text="taka(num(amount))"></b>
-              <small>{% if kind == "pay" or kind == "refund" %}{% translate "off what the card owes" %}{% else %}{% translate "on the card, off its limit" %}{% endif %}</small></p>
+              <small>{% if kind == "pay" or kind == "refund" %}{% translate "off what the card owes" %}{% else %}<span x-show="!usdConvert()">{% translate "on the card, off its limit" %}</span><span x-show="usdConvert()">{% translate "on the card — out of the dollars you converted" %}</span>{% endif %}</small></p>
             {% if kind == "spend" %}
             <p class="cc-free" x-show="usdRoom() !== null" aria-live="polite" :data-tone="usdOver() ? 'critical' : 'good'">
               <span x-show="!usdOver()"><span x-text="dollar(usdRoom())"></span> {% translate "free on the dollar part" %}<span x-show="num(usd) > 0"> · {% translate "after this:" %} <b x-text="dollar(usdRoom() - num(usd))"></b></span></span>
-              <span x-show="usdOver()">{% translate "Over the dollar limit by" %} <b x-text="dollar(num(usd) - usdRoom())"></b> — {% translate "use less, or another card." %}</span>
+              <span x-show="usdOver() && !usdConvert()">{% translate "Over the dollar limit by" %} <b x-text="dollar(num(usd) - usdRoom())"></b> — {% translate "use less, or another card." %}</span>
+              {% translate "Not enough dollars on the dollar part — %(usd)s short." as t_short %}<span x-show="usdOver() && usdConvert() && usdRoom() > 0" x-text="'{{ t_short|escapejs }}'.replace('%(usd)s', dollar(num(usd) - usdRoom()))"></span>
+              <span x-show="usdConvert() && usdRoom() <= 0 && !usdOver()">{% translate "— convert taka to dollars before buying in dollars." %}</span>
+              <span x-show="usdOver() && usdConvert() && usdRoom() <= 0">{% translate "No dollars on the dollar part — nothing can be bought in dollars yet." %}</span>
             </p>
+            <a class="btn btn-secondary btn-sm cv-go" data-keeps-input x-show="usdConvert() && (usdOver() || usdRoom() <= 0)" x-cloak :href="moveUrl()">{% translate "Convert %(usd)s to dollars" as cv_short %}{% include "partials/icon.html" with name="swap" %}<span x-show="usdOver()" x-text="'{{ cv_short|escapejs }}'.replace('%(usd)s', dollar(Math.ceil((num(usd) - usdRoom()) * 100) / 100))"></span><span x-show="!usdOver()">{% translate "Convert taka to dollars" %}</span></a>
             {% elif kind == "pay" %}
             <p class="cc-free" x-show="usdOwed() > 0" data-tone="good"><span x-text="dollar(usdOwed())"></span> {% translate "owed on the dollar part" %}<span x-show="num(usd) > 0 && usdOwed() - num(usd) >= 0.005"> · {% translate "after this:" %} <b x-text="dollar(usdOwed() - num(usd))"></b></span><span x-show="num(usd) > 0 && Math.abs(usdOwed() - num(usd)) < 0.005"> · {% translate "all paid" %}</span></p>
             {% endif %}
@@ -274,6 +278,13 @@ document.addEventListener("alpine:init", function () {
       usdOwed: function () { var u = this.uinfo(); return u ? u.owed : 0; },
       usdRoom: function () { var u = this.uinfo(); return u && u.room !== null && u.room !== undefined ? u.room : null; },
       usdOver: function () { var r = this.usdRoom(); return r !== null && this.num(this.usd) > r + 0.001; },
+      usdConvert: function () { var u = this.uinfo(); return !!(u && u.convert); },
+      moveUrl: function () {           // convert what's missing, then come back here with the dollars still typed in
+        var u = this.uinfo(); if (!u || !u.move) return "#";
+        var short = Math.max(Math.ceil((this.num(this.usd) - (this.usdRoom() || 0)) * 100) / 100, 0);
+        var back = location.pathname + "?currency=usd" + (this.num(this.usd) > 0 ? "&usd=" + this.num(this.usd) : "");
+        return u.move + "?" + (short > 0 ? "usd=" + short + "&" : "") + "next=" + encodeURIComponent(back);
+      },
       payUsd: function () { this.usd = String(this.usdOwed()); this.toUsd(); },
       optionText: function (name) { var el = this.$root.querySelector("select[name=" + name + "]"); var o = el && el.selectedOptions[0]; return o && o.value ? o.text.split(" · ")[0] : ""; },
       walletName: function () { return this.wallet ? this.optionText("wallet") : ""; },

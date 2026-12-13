@@ -31,6 +31,14 @@ The dollar part (a dual-currency card, Card.usd_rate / usd_limit):
     dollars at another rate than they were spent at leaves a difference — it
     is added as its own line ("fx", usd_walk), so once the dollars are paid,
     nothing is left over in taka either.
+
+    Some cards have no fixed dollar limit (Card.usd_convert): you convert part
+    of the taka limit to dollars yourself, and back (UsdMove). Then the dollar
+    part holds just what you converted, the taka part is the limit less the
+    taka it took, and nothing is bought in dollars beyond it. $50 at ৳120 to
+    dollars: ৳6,000 off the taka part, $50 on the dollar part. What is spent in
+    dollars comes out of those ৳6,000, so the taka part doesn't move; only the
+    unused part of it is "held" (CardState.held) — set aside, not free.
 """
 import calendar
 from dataclasses import dataclass, field
@@ -47,7 +55,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
-                     MfsFees, PayRoute)
+                     MfsFees, PayRoute, UsdMove)
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -211,6 +219,7 @@ class Event:
     balance: Decimal = ZERO    # what you owe after it (filled in by ledger())
     usd: Decimal = ZERO        # change in the dollars owed on the card's dollar part
     ref: CardEntry = None      # a dollar rate difference: the payment (or refund) it comes from
+    booked: Decimal = ZERO     # change in the taka the dollars owed stand for (at the rates they were spent at)
 
 
 def _entries(card):
@@ -258,7 +267,8 @@ def events(card, entries=None, plans=None, others=None):
     opening = card.opening_balance + card.usd_opening_taka
     if opening:
         detail = _("incl. %(usd)s at %(rate)s") % {"usd": dollars(card.usd_opening), "rate": money(card.usd_rate)} if card.usd_opening_taka else ""
-        out.append(Event(card.opening_date, opening, opening, "open", _("Already owed when you started"), detail, order=0, usd=card.usd_opening or ZERO))
+        out.append(Event(card.opening_date, opening, opening, "open", _("Already owed when you started"), detail, order=0, usd=card.usd_opening or ZERO,
+                         booked=card.usd_opening_taka))
     for e in entries:
         detail = [usd_text(e)] if e.in_usd else []
         if e.wallet_id:
@@ -273,6 +283,10 @@ def events(card, entries=None, plans=None, others=None):
             detail.append(e.note)
         out.append(Event(e.date, e.debt, e.debt, e.kind, e.title, " · ".join(detail), entry=e, order=2 if e.debt < 0 else 1, usd=e.usd_debt))
     fx = usd_walk(card, entries)[2] if any(x.in_usd for x in entries) else {}
+    for ev in out:
+        e = ev.entry
+        if e is not None and e.in_usd:          # paid back: off at the rate they were spent at (the rest is the fx line)
+            ev.booked = e.amount if e.usd_debt > 0 else -(e.amount - fx[e.pk][0] if e.pk in fx else e.amount)
     for e in entries:
         if e.pk in fx:
             diff, was = fx[e.pk]
@@ -299,7 +313,8 @@ def events(card, entries=None, plans=None, others=None):
             rest = p.amount - sum((r.principal for r in done), ZERO)
             if rest > 0:
                 out.append(Event(p.closed_on, ZERO, rest, "emi_close", _("EMI paid off early"), p.title, plan=p, order=1))
-    out.sort(key=lambda e: (e.date, e.order, e.entry.pk if e.entry else e.ref.pk if e.ref else 0))
+    last = float("inf")                       # a record not saved yet (checked before saving): after the others that day
+    out.sort(key=lambda e: (e.date, e.order, (e.entry.pk or last) if e.entry else (e.ref.pk or last) if e.ref else 0))
     return out
 
 
@@ -478,6 +493,7 @@ class CardState:
     spent: Decimal = ZERO
     paid: Decimal = ZERO
     usd: "UsdState" = None     # the dollar part, on a dual-currency card
+    held: Decimal = ZERO       # a card you convert on: taka set aside for dollars converted and not spent yet
 
     @property
     def bill(self):
@@ -488,8 +504,13 @@ class CardState:
         return max(self.owed - self.billable, ZERO)
 
     @property
+    def used(self):
+        """What takes room on the limit: what you owe, and the taka set aside for unspent converted dollars."""
+        return max(self.owed + self.held, ZERO)
+
+    @property
     def available(self):
-        return None if self.card.limit is None else self.card.limit - max(self.owed, ZERO)
+        return None if self.card.limit is None else self.card.limit - self.used
 
     @property
     def over(self):
@@ -501,7 +522,7 @@ class CardState:
     def used_pct(self):
         if not self.card.limit:
             return None
-        return max(0, min(100, int(max(self.owed, ZERO) * 100 / self.card.limit)))
+        return max(0, min(100, int(self.used * 100 / self.card.limit)))
 
     @property
     def to_pay(self):
@@ -542,6 +563,7 @@ def card_state(card, today, exclude=None):
     last = cutoff(card, bl[-1].date) if bl else date.min
     so_far = sum((e.billable for e in past if e.date > last and e.billable > 0), ZERO)
     coming = sum((e.billable for e in evs if today < e.date <= cutoff(card, nb) and e.kind in ("emi_inst", "emi_close")), ZERO)
+    u = usd_state(card, today, entries, exclude) if card.has_usd or any(x.in_usd for x in entries) else None
     return CardState(
         card=card, events=evs, bills=bl, owed=_upto(evs, today, "owed"), billable=billable_now,
         emis=[emi_state(p, today, card) for p in plans], next_bill=nb, next_due=due_for(card, nb),
@@ -550,7 +572,7 @@ def card_state(card, today, exclude=None):
         + sum((x.amount for x in others if x.date <= today), ZERO),
         spent=sum((x.amount for x in entries if x.kind == EntryKind.SPEND and x.date <= today), ZERO),
         paid=sum((x.amount for x in entries if x.kind == EntryKind.PAY and x.date <= today), ZERO),
-        usd=usd_state(card, today, entries, exclude) if card.has_usd or any(x.in_usd for x in entries) else None,
+        usd=u, held=held_now(card, today, u) if u else ZERO,
     )
 
 
@@ -563,10 +585,17 @@ class UsdState:
     booked: Decimal            # what they take off the card's limit, in taka (at the rates they were spent at)
     free: Decimal = None       # dollars that still fit (None: no dollar limit and no card limit)
     spent: Decimal = ZERO      # dollars spent, all time
+    have: Decimal = ZERO       # a card you convert on yourself: the dollars converted to the dollar part, now
+    held: Decimal = ZERO       # …and the taka they took off the taka part
+    moves: list = field(default_factory=list)   # …the conversions, newest first
+
+    @property
+    def convert(self):
+        return self.card.usd_convert
 
     @property
     def limit(self):
-        return self.card.usd_limit
+        return self.have if self.convert else self.card.usd_limit
 
     @property
     def rate(self):
@@ -581,11 +610,30 @@ class UsdState:
     @property
     def squeezed(self):
         """Less is free than the dollar limit allows: the card's taka limit is what holds it back."""
-        return self.free is not None and self.limit is not None and self.free < self.limit - max(self.owed, ZERO) - CENT
+        return not self.convert and self.free is not None and self.limit is not None and self.free < self.limit - max(self.owed, ZERO) - CENT
 
     @property
     def free_taka(self):
         return q(self.free * self.rate) if self.free is not None and self.rate else None
+
+    @property
+    def held_rate(self):
+        """The taka each converted dollar took, on average."""
+        return q(self.held / self.have) if self.have > 0 else self.rate
+
+    @property
+    def taka_limit(self):
+        """A card you convert on: the taka part — the card's limit less what the dollar part took (or owes, if more)."""
+        if not self.convert or self.card.limit is None:
+            return None
+        return self.card.limit - max(self.held, self.booked, ZERO)
+
+    @property
+    def cap_left(self):
+        """Dollars you may still convert, when the bank caps it (Card.usd_limit). None: no cap."""
+        if not self.convert or self.card.usd_limit is None:
+            return None
+        return max(self.card.usd_limit - self.have, ZERO)
 
     @property
     def tone(self):
@@ -594,62 +642,205 @@ class UsdState:
         return "warn" if (self.used_pct or 0) >= 70 else "good"
 
 
+def _moves(card, skip=None, extra=None):
+    """The card's conversions, oldest first. `skip`: one being edited or deleted; `extra`: one not saved yet."""
+    out = [m for m in card.usd_moves.all() if m.pk != skip] if card.pk and card.usd_convert else []
+    if extra is not None:
+        out.append(extra)
+    return sorted(out, key=lambda m: (m.date, 0 if m.to_usd else 1, m.pk or 0))
+
+
+def _move(have, held, m):
+    """One conversion: (dollars on the dollar part, the taka they took) after it. Back to taka, the dollars come off at
+    the rate they were converted at (on average) — never more than there are."""
+    if m.to_usd:
+        return have + m.usd, held + q(m.usd * m.rate)
+    back = min(m.usd, max(have, ZERO))
+    if back <= 0:
+        return have, held
+    return have - back, held - q(held * back / have) if back < have else ZERO
+
+
+def move_walk(moves, upto=None):
+    """(dollars on the dollar part, the taka they took off the taka part) after `moves` (oldest first) up to `upto`.
+    Each conversion gets `.taka`: the taka it moved (to dollars at its rate; back at the rate they were converted at)."""
+    have = held = ZERO
+    for m in moves:
+        if upto is not None and m.date > upto:
+            break
+        before = held
+        have, held = _move(have, held, m)
+        m.taka = abs(held - before)
+    return have, held
+
+
+def move_taka(card, m):
+    """The taka conversion `m` (saved) moved."""
+    moves = _moves(card)
+    move_walk(moves)
+    return next((x.taka for x in moves if x.pk == m.pk), ZERO)
+
+
 def usd_state(card, today, entries=None, exclude=None):
     entries = [x for x in _entries(card) if x.pk != exclude] if entries is None else entries
     owed, booked, _fx = usd_walk(card, entries, today)
     spent = sum((x.usd for x in entries if x.in_usd and x.kind == EntryKind.SPEND and x.date <= today), ZERO)
-    return UsdState(card, owed, booked, free_usd(card, today, exclude) if card.has_usd else None, spent)
+    moves = _moves(card)
+    have, held = move_walk(moves, today)
+    return UsdState(card, owed, booked, free_usd(card, today, exclude) if card.has_usd else None, spent, have, held,
+                    list(reversed([m for m in moves if m.date <= today])))
+
+
+def held_now(card, today, u=None):
+    """A card you convert on: the taka set aside for dollars converted but not spent yet — not free to use in taka."""
+    if not card.usd_convert:
+        return ZERO
+    u = u or usd_state(card, today)
+    return max(u.held - max(u.booked, ZERO), ZERO)
 
 
 # ── The limit: never over it ─────────────────────────────────────────────────
 
-def free_limit(card, on, exclude=None, today=None):
+def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
+    """The card at the end of day `on` and after each change from then up to today: (owed in taka, dollars owed,
+    the taka those dollars stand for, dollars converted to the dollar part, the taka that took). `extra` /
+    `extra_move`: a record / conversion not saved yet, counted as if it were; `exclude` / `skip_move`: one left out."""
+    end = max(on, today or timezone.localdate())
+    entries = [x for x in _entries(card) if x.pk != exclude] + ([extra] if extra is not None else [])
+    others = [x for x in _paid_for(card) if x.pk != exclude]
+    steps = [((e.date, e.order, i), e) for i, e in enumerate(events(card, entries, None, others))]
+    steps += [((m.date, -1 if m.to_usd else 9, i), m) for i, m in enumerate(_moves(card, skip_move, extra_move))]
+    steps.sort(key=lambda s: s[0])
+    owed = usd = booked = have = held = ZERO
+    out, started = [], False
+    for (d, _o, _i), x in steps:
+        if d > end:
+            break                                      # a projection (an EMI installment still to come)
+        if d > on and not started:
+            out.append((owed, usd, booked, have, held))
+            started = True
+        if isinstance(x, UsdMove):
+            have, held = _move(have, held, x)
+        else:
+            owed, usd, booked = owed + x.owed, usd + x.usd, booked + x.booked
+        if started:
+            out.append((owed, usd, booked, have, held))
+    if not started:
+        out.append((owed, usd, booked, have, held))
+    return out
+
+
+def _taka_used(card, p):
+    """What takes room on the card's limit: what's owed — and on a card you convert on, the taka still set aside
+    for dollars converted but not spent."""
+    owed, _usd, booked, _have, held = p
+    return owed + max(held - max(booked, ZERO), ZERO) if card.usd_convert else owed
+
+
+def _usd_used(card, p):
+    """Dollars over what the dollar part holds (a card you convert on) — or simply the dollars owed."""
+    return p[1] - p[3] if card.usd_convert else p[1]
+
+
+def free_limit(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
     """How much more the card can take on day `on` without going over its limit on that day or any day after it
     up to today (later spending, other bills it paid, EMI interest already billed). For today it is exactly
-    "Available" (limit − what you owe): EMI interest still to come isn't on the card yet, so it doesn't count.
-    None when the card has no limit. `exclude`: the pk of an entry being edited (its old amount doesn't count)."""
+    "Available" (limit − what you owe − what's set aside for dollars): EMI interest still to come isn't on the card
+    yet, so it doesn't count. None when the card has no limit. `exclude`: the pk of an entry being edited (its old
+    amount doesn't count)."""
     if card.limit is None:
         return None
-    return card.limit - max(_peak(card, on, exclude, today, "owed"), ZERO)
+    pts = _points(card, on, exclude, today, extra, skip_move, extra_move)
+    return card.limit - max(max(_taka_used(card, p) for p in pts), ZERO)
 
 
 def _peak(card, on, exclude, today, attr):
     """The most owed (`attr`: "owed" in taka, "usd" in dollars) on day `on` or any day after it up to today."""
-    end = max(on, today or timezone.localdate())
-    entries = [x for x in _entries(card) if x.pk != exclude]
-    others = [x for x in _paid_for(card) if x.pk != exclude]
-    running = peak = ZERO
-    started = False
-    for e in events(card, entries, None, others):
-        if e.date > end:
-            break                                      # a projection (an EMI installment still to come)
-        if e.date > on and not started:
-            peak, started = running, True
-        running += getattr(e, attr)
-        if started:
-            peak = max(peak, running)
-    if not started:
-        peak = running
-    return peak
+    i = 0 if attr == "owed" else 1
+    return max(p[i] for p in _points(card, on, exclude, today))
 
 
-def usd_room(card, on, exclude=None, today=None):
-    """Dollars that fit under the dollar limit from day `on` (as free_limit, for the dollar part). None: no dollar limit."""
-    if card.usd_limit is None or not card.has_usd:
+def usd_room(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
+    """Dollars that fit on the dollar part from day `on` (as free_limit, for the dollar part): under the dollar limit,
+    or — on a card you convert on — what was converted and not spent yet. None: no dollar limit."""
+    if not card.has_usd:
+        return None
+    if card.usd_convert:
+        return -max(_usd_used(card, p) for p in _points(card, on, exclude, today, extra, skip_move, extra_move))
+    if card.usd_limit is None:
         return None
     return card.usd_limit - max(_peak(card, on, exclude, today, "usd"), ZERO)
 
 
 def free_usd(card, on, exclude=None, today=None):
     """Dollars you can still spend from day `on`: under the dollar limit and — at the card's rate — under the card's
-    limit too (the dollar part is part of it). None when neither is set."""
+    limit too (the dollar part is part of it). On a card you convert on, just what's converted and not spent: its
+    taka is already set aside. None when neither is set."""
     if not card.has_usd:
         return None
+    if card.usd_convert:
+        return max(usd_room(card, on, exclude, today), ZERO)
     out = [x for x in (usd_room(card, on, exclude, today),) if x is not None]
     taka = free_limit(card, on, exclude, today)
     if taka is not None:
         out.append((max(taka, ZERO) / card.usd_rate).quantize(CENT, rounding=ROUND_DOWN))
     return max(min(out), ZERO) if out else None
+
+
+def convert_error(card, m, skip=None):
+    """Why conversion `m` (not saved yet; `skip`: the one it replaces) can't be done — None when it can.
+    To dollars: the taka part needs the room, and the bank's cap (Card.usd_limit) mustn't be passed. Back to taka:
+    only dollars converted and not spent can go back."""
+    from apps.core.templatetags.ui import usd as fmt_usd
+
+    if m.to_usd:
+        if card.usd_limit is not None:
+            have_max = max(p[3] for p in _points(card, m.date, skip_move=skip, extra_move=m))
+            if have_max > card.usd_limit:
+                left = max(card.usd_limit - (have_max - m.usd), ZERO)
+                return _("%(card)s lets you convert up to %(cap)s to dollars — %(left)s more fits.") % {
+                    "card": card, "cap": fmt_usd(card.usd_limit), "left": fmt_usd(left)}
+        before = free_limit(card, m.date, skip_move=skip)
+        after = free_limit(card, m.date, skip_move=skip, extra_move=m)
+        if before is not None and after < 0:
+            need = before - after
+            if before <= 0:
+                return _("Nothing is free on the taka part of %(card)s — pay the card down first.") % {"card": card}
+            return _("Only %(free)s is free on the taka part of %(card)s, and this needs %(need)s. Convert less, or pay the card down first.") % {
+                "free": money(before), "card": card, "need": money(need)}
+    else:
+        room = usd_room(card, m.date, skip_move=skip)
+        if room is not None and m.usd > room:
+            if room <= 0:
+                return _("No dollars are free on %(card)s's dollar part to convert back — what's there is spent. Pay the dollar part first.") % {"card": card}
+            return _("Only %(free)s on the dollar part of %(card)s is unspent — that much can go back to taka.") % {"free": fmt_usd(room), "card": card}
+    old = card.usd_moves.filter(pk=skip).first() if skip else None
+    if old is not None:                         # an edit: from its old day too (less, or later, than what was spent from it)
+        on = min(old.date, m.date)
+        room = usd_room(card, on, skip_move=skip, extra_move=m)
+        if room is not None and room < 0:
+            return _("%(usd)s of these dollars is already spent. Record a payment of the dollar part first, or convert other dollars in.") % {
+                "usd": fmt_usd(-room)}
+        after = free_limit(card, on, skip_move=skip, extra_move=m)
+        if after is not None and after < 0:
+            return _("The taka from it is already used — without it %(card)s would be %(over)s over its limit.") % {"card": card, "over": money(-after)}
+    return None
+
+
+def unconvert_error(card, m):
+    """Why removing conversion `m` would break the card (dollars already spent from it, or the taka part over) — None if it's fine."""
+    from apps.core.templatetags.ui import usd as fmt_usd
+
+    if m.to_usd:
+        room = usd_room(card, m.date, skip_move=m.pk)
+        if room is not None and room < 0:
+            return _("%(usd)s of these dollars is already spent. Record a payment of the dollar part first, or convert other dollars in.") % {
+                "usd": fmt_usd(min(-room, m.usd))}
+        return None
+    after = free_limit(card, m.date, skip_move=m.pk)
+    if after is not None and after < 0:
+        return _("The taka from it is already used — without it %(card)s would be %(over)s over its limit.") % {"card": card, "over": money(-after)}
+    return None
 
 
 def cash_used(card, today, exclude=None, st=None):

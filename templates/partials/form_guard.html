@@ -1,7 +1,7 @@
 <script>
 /* "Leave without saving?" — asks before a page with typed-in, unsaved form
    changes is closed or left. Only forms you actually changed count; saving,
-   or a form marked data-no-guard, never asks. */
+   a form marked data-no-guard, or a link marked data-keeps-input never asks. */
 (function () {
   if (window.__ftGuard) return; window.__ftGuard = true;
   var dirty = new Set();
@@ -16,6 +16,8 @@
     dirty.add(form);
   }, true);
   document.addEventListener("submit", function (e) { dirty.delete(e.target); }, true);
+  // A link marked data-keeps-input takes what was typed along (and back): leaving by it loses nothing.
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a[data-keeps-input]")) dirty.clear(); }, true);
   window.FT = window.FT || {};
   FT.hasUnsavedChanges = function () {
     for (var form of dirty) { if (document.body.contains(form)) return true; }

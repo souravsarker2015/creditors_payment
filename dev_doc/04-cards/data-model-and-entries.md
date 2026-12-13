@@ -24,9 +24,11 @@
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
-| `usd_limit`, `usd_rate`, `usd_opening` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
+| `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
+
+`UsdMove` (`card.usd_moves`): নিজে রূপান্তর করা কার্ডে টাকা ⇄ ডলার রূপান্তর — দেনা বদলায় না, শুধু লিমিটের দুই অংশ ([dollar-part.md](dollar-part.md#নিজে-রূপান্তর-করা-কার্ড-bdt--usd))।
 
 ## এন্ট্রির ধরন (`EntryKind`) ও দেনায় প্রভাব
 

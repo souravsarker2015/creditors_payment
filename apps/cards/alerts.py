@@ -182,8 +182,10 @@ def build(user, today, states=None, merchants=None):
                 f"usd:{c.pk}:{'full' if full else 'near'}:{today.isocalendar()[1]}", "warn" if full else "info",
                 (_("%(card)s: the dollar part is full") if full else _("%(card)s: the dollar part is %(pct)s%% used")) % {
                     "card": c, "pct": u.used_pct},
-                _("%(owed)s of %(limit)s used — %(free)s free. Pay the dollar part of the bill to free it for the next "
-                  "online or foreign purchase.") % {"owed": dollars(u.owed), "limit": dollars(u.limit), "free": dollars(max(u.free or ZERO, ZERO))},
+                (_("%(owed)s of the %(limit)s you converted is spent — %(free)s left. Convert more taka to dollars before the next "
+                   "online or foreign purchase, or pay the dollar part of the bill.") if u.convert else
+                 _("%(owed)s of %(limit)s used — %(free)s free. Pay the dollar part of the bill to free it for the next "
+                   "online or foreign purchase.")) % {"owed": dollars(u.owed), "limit": dollars(u.limit), "free": dollars(max(u.free or ZERO, ZERO))},
                 url, _("Pay the dollar part"), f"{pay}?currency=usd&usd={max(u.owed, ZERO)}" if u.owed > 0 else "", today,
                 email=full))
         if c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:

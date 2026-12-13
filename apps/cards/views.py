@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.ledger_views import _build_pagination_window
 from apps.core.nav import back_to
-from apps.core.templatetags.ui import money, signed_money
+from apps.core.templatetags.ui import dollars, money, signed_money
 from apps.trash.undo import delete_with_undo
 from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
@@ -26,8 +26,8 @@ from . import alerts as al
 from . import check as ck
 from . import plan as pl
 from . import services as sv
-from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm
-from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
+from .forms import CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, UsdMoveForm
+from .models import Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove
 
 ZERO = Decimal(0)
 
@@ -125,7 +125,7 @@ def dashboard_view(request):
         "record": sv.pay_record(states, today),
         "states": states, "active": active, "today": today,
         "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
-        "used_pct": max(0, min(100, int(sum((max(s.owed, ZERO) for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
+        "used_pct": max(0, min(100, int(sum((s.used for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
         # no bill waiting: the one coming next (what's on it so far)
@@ -645,6 +645,70 @@ def card_correct_view(request, pk):
     return redirect("card_detail", pk=c.pk)
 
 
+# ── Converting the limit: taka ⇄ dollars ─────────────────────────────────────
+
+@login_required
+def usd_move_view(request, pk=None, move=None):
+    """Taka limit to dollars, or back, on a card you convert on yourself (Card.usd_convert)."""
+    obj = get_object_or_404(UsdMove, pk=move, card__user=request.user) if move else None
+    c = obj.card if obj else _card(request, pk)
+    detail = reverse("card_detail", args=[c.pk])
+    if not c.has_usd or not c.usd_convert:
+        messages.info(request, _("Turn on “I convert part of the limit to dollars myself” in the card's dollar part first."))
+        return redirect(reverse("card_edit", args=[c.pk]) + "#usd_limit-group")
+    initial = {}
+    if not obj:
+        d = request.GET.get("direction")
+        initial["direction"] = d if d in dict(UsdMove.DIRECTIONS) else UsdMove.TO_USD
+        amt = _amount(request.GET.get("usd"))
+        if amt:
+            initial["usd"] = amt
+    form = UsdMoveForm(request.POST or None, instance=obj or UsdMove(card=c), card=c, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        m = form.save()
+        u = sv.usd_state(c, _today())
+        taka = sv.move_taka(c, m)
+        if m.to_usd:
+            text = _("%(usd)s converted to dollars — %(taka)s came off the taka part. %(free)s is free on the dollar part.")
+        else:
+            text = _("%(usd)s back to taka — %(taka)s is free on the taka part again. %(free)s is left on the dollar part.")
+        messages.success(request, text % {"usd": dollars(m.usd), "taka": money(taka), "free": dollars(max(u.free or ZERO, ZERO))})
+        return redirect(_next(request, detail + "#cc-usd-title"))
+    today = _today()
+    st = sv.card_state(c, today)
+    u = st.usd
+    skip = obj.pk if obj else None
+    taka_free = sv.free_limit(c, today, skip_move=skip)
+    room = sv.usd_room(c, today, skip_move=skip)
+    have, held = sv.move_walk(sv._moves(c, skip), today)
+    return render(request, "cards/usd_move_form.html", {
+        "form": form, "c": c, "obj": obj, "u": u, "st": st,
+        "title": _("Edit conversion") if obj else _("Convert the limit"),
+        "back": _next(request, detail),
+        "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
+        "guide": {"rate": float(c.usd_rate), "have": float(have), "room": float(room or 0),
+                  "takaFree": float(taka_free) if taka_free is not None else None,
+                  "heldRate": float(held / have) if have > 0 else float(c.usd_rate),
+                  "capLeft": float(max(c.usd_limit - have, ZERO)) if c.usd_limit is not None else None,
+                  "dir": str(form["direction"].value() or UsdMove.TO_USD), "usd": str(form["usd"].value() or ""),
+                  "usdRate": str(form["rate"].value() or c.usd_rate)},
+    })
+
+
+@login_required
+@require_POST
+def usd_move_delete_view(request, move):
+    m = get_object_or_404(UsdMove, pk=move, card__user=request.user)
+    c = m.card
+    err = sv.unconvert_error(c, m)
+    if err:
+        messages.error(request, err)
+        return redirect(reverse("card_usd_move_edit", args=[m.pk]))
+    delete_with_undo(request, m, _("Conversion deleted: %(usd)s.") % {"usd": dollars(m.usd)},
+                     label=f"{c.name} · {m.get_direction_display()} · {dollars(m.usd)}", back_url=reverse("card_detail", args=[c.pk]))
+    return redirect(reverse("card_detail", args=[c.pk]) + "#cc-usd-title")
+
+
 # ── Entries ──────────────────────────────────────────────────────────────────
 
 def _entry_page(request, form, kind, card, obj=None):
@@ -682,8 +746,11 @@ def _entry_page(request, form, kind, card, obj=None):
     if "currency" in form.fields:              # dual-currency cards: the rate, and the dollars owed and free on each
         for c in cards.filter(usd_rate__isnull=False):
             u = sv.usd_state(c, _today(), exclude=skip)
-            usd[str(c.pk)] = {"rate": float(c.usd_rate), "owed": float(max(u.owed, ZERO)), "limit": float(c.usd_limit) if c.usd_limit is not None else None,
-                              "room": float(sv.usd_room(c, _today(), skip)) if c.usd_limit is not None else None}
+            room = sv.usd_room(c, _today(), skip)
+            usd[str(c.pk)] = {"rate": float(c.usd_rate), "owed": float(max(u.owed, ZERO)), "limit": float(u.limit) if u.limit is not None else None,
+                              "room": float(room) if room is not None else None,
+                              # a card you convert on yourself: dollars only from what's converted — and the way to convert more
+                              "convert": c.usd_convert, "move": reverse("card_usd_move", args=[c.pk]) if c.usd_convert else ""}
         usd = {"usd": usd, "cur": str(form["currency"].value() or "bdt"), "usdAmount": str(form["usd"].value() or ""),
                "usdRate": str(form["usd_rate"].value() or "")}
     then = {}

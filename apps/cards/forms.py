@@ -6,8 +6,8 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import BillCovers, Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute
-from .services import free_limit, q, usd_room
+from .models import BillCovers, Card, CardBank, CardEntry, CardNetwork, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, UsdMove
+from .services import convert_error, free_limit, q, usd_room
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
 RATE = {"inputmode": "decimal", "step": "0.01", "placeholder": "0"}
@@ -31,7 +31,7 @@ class CardForm(forms.ModelForm):
         (_("Limit and fee"), ("limit", "transfer_fee_rate"), "", False),
         (_("What you owe today"), ("opening_balance", "opening_date"),
          _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
-        (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_opening"),
+        (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_convert", "usd_opening"),
          _("For buying online or abroad in dollars. It's part of the same limit: $30 at ৳120 takes ৳3,600 off what's free on the card. Left empty, the card is taka only."), True),
         (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
         (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
@@ -45,7 +45,7 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_opening", "opening_balance", "opening_date", "note"]
+                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_opening", "opening_balance", "opening_date", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -88,9 +88,12 @@ class CardForm(forms.ModelForm):
             "annual_fee_month": _("The month it comes on the bill."),
             "waive_count": _("Purchases and merchant (QR / POS) payments count."),
             "waive_spend": _("Fill in one or both. With both, both must be reached."),
-            "usd_limit": _("The most you can spend in dollars, as the bank set it (e.g. $500)."),
+            "usd_limit": _("The most you can spend in dollars, as the bank set it (e.g. $500). If you convert yourself: the most the bank lets you convert — empty if there's no cap."),
             "usd_rate": _("What the bank counts for $1 on this card. Change it when the bank's rate changes — what you already recorded keeps its own rate."),
             "usd_opening": _("Dollars owed on it today, shown apart in the bank app. 0 if none."),
+            "usd_convert": _("No fixed dollar limit: you move part of the limit to dollars in the bank app (and back). Then the dollar part "
+                             "has only what you converted — $50 at ৳120 takes ৳6,000 off the taka part — and with no dollars there, "
+                             "nothing can be bought in dollars."),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -123,7 +126,7 @@ class CardForm(forms.ModelForm):
         out = []
         for title, names, help, folded in self.GROUPS:
             fields = [self[f] for f in names]
-            used = names[0] == "usd_limit" and bool(self.instance.usd_rate)      # a dual-currency card: its dollar part shows
+            used = "usd_rate" in names and bool(self.instance.usd_rate)      # a dual-currency card: its dollar part shows
             out.append((title, fields, help, folded, not folded or used or any(f.errors for f in fields)))
         return out
 
@@ -150,7 +153,7 @@ class CardForm(forms.ModelForm):
         for k, v in defaults.items():
             if data.get(k) is None:
                 data[k] = v
-        if not data.get("usd_rate") and (data.get("usd_limit") or data.get("usd_opening")):
+        if not data.get("usd_rate") and (data.get("usd_limit") or data.get("usd_opening") or data.get("usd_convert")):
             self.add_error("usd_rate", _("Put in the bank's rate for $1 too (e.g. 122) — the app needs it to take dollars off the card's limit."))
         if data.get("cash_limit") and data.get("limit") and data["cash_limit"] > data["limit"]:
             self.add_error("cash_limit", _("This can't be more than the credit limit."))
@@ -183,12 +186,21 @@ THEN = (("later", _("Later")), ("bill", _("Paid a card bill")), ("back", _("Gave
 SOURCES = (("wallet", _("Wallet, bank or debit card")), ("card", _("Another credit card")), ("merchant", _("A merchant paid it")))
 
 
-def over_limit(card, add, on, exclude=None):
-    """The error to show when `add` more on `card` from day `on` would take it over its limit; None if it fits."""
+def over_limit(card, add, on, exclude=None, extra=None):
+    """The error to show when `add` more on `card` from day `on` would take it over its limit; None if it fits.
+    `extra`: the record itself (not saved), when what it takes isn't simply `add` — dollars on a card you convert
+    on come out of the taka already set aside for them."""
     from apps.core.templatetags.ui import money
 
     free = free_limit(card, on, exclude)
-    if free is None or add <= free:
+    if free is None:
+        return None
+    if extra is not None:
+        after = free_limit(card, on, exclude, extra=extra)
+        if after >= 0:
+            return None
+        add = free - after
+    elif add <= free:
         return None
     if free <= 0:
         return _("%(card)s is already at its limit (%(limit)s) — nothing more fits on it. Pay it down first, or use another card.") % {
@@ -204,6 +216,11 @@ def over_usd(card, add, on, exclude=None):
     room = usd_room(card, on, exclude)
     if room is None or add <= room:
         return None
+    if card.usd_convert:
+        if room <= 0:
+            return _("No dollars are on the dollar part of %(card)s. Convert taka to dollars first — or record it in taka.") % {"card": card}
+        return _("Only %(free)s is on the dollar part of %(card)s, and this is %(need)s. Convert %(more)s more to dollars first.") % {
+            "free": usd(room), "card": card, "need": usd(add), "more": usd(add - room)}
     if room <= 0:
         return _("The dollar part of %(card)s is full (%(limit)s) — pay some of it first, or record it on another card.") % {
             "card": card, "limit": usd(card.usd_limit)}
@@ -472,15 +489,18 @@ class EntryForm(forms.ModelForm):
                     data["route"] = PayRoute.MFS_BILL
         if self.kind == EntryKind.MERCHANT and amount and data.get("fee", 0) > amount:
             self.add_error("fee", _("Their cut can't be more than the amount."))
-        if self.kind in ADDS_TO_CARD and data.get("card") and amount and amount > 0 and data.get("date") and not self.errors.get(self.money_field):
-            err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data), data["date"], self.instance.pk)
-            if err:
-                self.add_error(self.money_field, err)
-        if self.kind == EntryKind.SPEND and self.money_field == "usd" and data.get("card") and data.get("usd") and data.get("date") \
-                and not self.errors.get("usd"):
+        in_usd = self.money_field == "usd" and data.get("card") and data.get("usd") and data.get("date")
+        if self.kind == EntryKind.SPEND and in_usd and not self.errors.get("usd"):      # the dollar part first: it's what's short
             err = over_usd(data["card"], data["usd"], data["date"], self.instance.pk)
             if err:
                 self.add_error("usd", err)
+        if self.kind in ADDS_TO_CARD and data.get("card") and amount and amount > 0 and data.get("date") and not self.errors.get(self.money_field):
+            extra = None
+            if in_usd and data["card"].usd_convert:      # out of the taka set aside for the dollars: only a rate difference is new
+                extra = CardEntry(card=data["card"], kind=self.kind, amount=amount, usd=data["usd"], usd_rate=data["usd_rate"], date=data["date"])
+            err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data), data["date"], self.instance.pk, extra=extra)
+            if err:
+                self.add_error(self.money_field, err)
         if "then" in self.fields:
             self._then_clean(data)
         return data
@@ -536,6 +556,50 @@ class EntryForm(forms.ModelForm):
         if commit:
             obj.save()
         return obj
+
+
+class UsdMoveForm(forms.ModelForm):
+    """Taka limit to dollars (or back) on a card you convert on yourself."""
+
+    class Meta:
+        model = UsdMove
+        fields = ["direction", "usd", "rate", "date", "note"]
+        widgets = {
+            "direction": forms.RadioSelect,
+            "usd": _num(**{**MONEY, "placeholder": _("e.g. 50"), "autofocus": True, "x-model": "usd"}),
+            "rate": _num(**{**MONEY, "x-model": "rate"}),
+            "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(placeholder=_("e.g. for a Netflix bill")),
+        }
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card = card
+        f = self.fields["usd"]
+        f.label, f.dollar, f.hide_optional = _("How many dollars?"), True, True
+        f = self.fields["rate"]
+        f.label, f.taka, f.hide_optional = _("Taka for $1"), True, True
+        f.help_text = _("The card's rate is filled in. Change it if the bank used another today.")
+        if not self.instance.pk and not self.initial.get("rate"):
+            self.initial["rate"] = card.usd_rate
+
+    def clean(self):
+        data = super().clean()
+        d, usd = data.get("date"), data.get("usd")
+        if d and d > timezone.localdate():
+            self.add_error("date", _("This date is in the future."))
+        if data.get("direction") == UsdMove.TO_USD:
+            data["rate"] = data.get("rate") or self.card.usd_rate
+            if not data["rate"]:
+                self.add_error("rate", _("Put in the taka for $1."))
+        else:
+            data["rate"] = None                  # back to taka: at the rate those dollars were converted at
+        if d and usd and data.get("direction") and not self.errors:
+            m = UsdMove(card=self.card, direction=data["direction"], usd=usd, rate=data["rate"], date=d, pk=self.instance.pk)
+            err = convert_error(self.card, m, skip=self.instance.pk)
+            if err:
+                self.add_error("usd", err)
+        return data
 
 
 class MerchantForm(forms.ModelForm):

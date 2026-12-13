@@ -31,7 +31,7 @@
    - টাকা: আগের মতো `over_limit()` (`amount` দিয়ে)।
    - ডলার: `forms.over_usd()` → `services.usd_room()` — `free_limit`-এর মতো `on` থেকে আজ পর্যন্ত প্রতিদিনের সর্বোচ্চ ডলার দেনা ধরে (`_peak(..., "usd")`)। শুধু `spend`-এ।
    - ডলারে থাকলে ত্রুটি দেখায় `usd` ঘরে (`EntryForm.money_field`)।
-6. `free_usd()` = min(ডলার লিমিটে খালি, টাকার খালি লিমিট ÷ কার্ডের রেট) — যেটা আগে শেষ হয়। টাকার লিমিট আটকালে `UsdState.squeezed`।
+6. `free_usd()` = min(ডলার লিমিটে খালি, টাকার খালি লিমিট ÷ কার্ডের রেট) — যেটা আগে শেষ হয়। টাকার লিমিট আটকালে `UsdState.squeezed`। (নিজে রূপান্তর করা কার্ডে আলাদা নিয়ম — নিচে দেখুন।)
 
 ## কোড
 
@@ -54,6 +54,64 @@
 - কার্ড পাতা: ডলার প্যানেল, কার্ডের ছবিতে "$470 free", বিলে "Of it, the dollar part", রেকর্ডে "$30 at ৳120", Details-এ ডলার অংশ (না থাকলে যোগ করার আহ্বান)।
 - এন্ট্রি পাতা: ডলার, রেট, "What it did"-এ ডলার অংশ ও রেটের পার্থক্য।
 
+## নিজে রূপান্তর করা কার্ড (BDT ⇄ USD)
+
+কিছু কার্ডে ডলারের নির্দিষ্ট লিমিট নেই: ব্যাংকের অ্যাপে লিমিটের একটা অংশ নিজেই ডলারে নেন (BDT → USD), আবার ফেরত আনেন (USD → BDT)। কার্ড ফর্মে "I convert part of the limit to dollars myself" (`Card.usd_convert`) চালু করলে এই নিয়ম।
+
+উদাহরণ: লিমিট ৳1,00,000, রেট ৳120। $50 রূপান্তর:
+
+- টাকার অংশ: ৳1,00,000 − (50 × 120) = **৳94,000**
+- ডলার অংশ: **$50** খরচ করা যাবে
+- $30 ডলারে কিনলে: দেনা ৳3,600, ডলার অংশে খালি $20, **টাকার অংশ ৳94,000-ই থাকে** (খরচটা আগেই আলাদা রাখা টাকা থেকে)
+- ডলার অংশে ডলার না থাকলে (বা কম থাকলে) ডলারে কেনা যায় না।
+
+### ডেটা
+
+| ঘর | মডেল | অর্থ |
+|---|---|---|
+| `usd_convert` | `Card` | নিজে রূপান্তর করা কার্ড। তখন `usd_limit` = ব্যাংক সর্বোচ্চ যত ডলার রূপান্তর করতে দেয় (ঐচ্ছিক cap) |
+| `direction` | `UsdMove` | `to_usd` (টাকা → ডলার) / `to_bdt` (ডলার → টাকা) |
+| `usd`, `rate`, `date`, `note` | `UsdMove` | কত ডলার, কোন রেটে (`to_bdt`-এ `rate` ফাঁকা), কবে |
+
+- Migration: `0006_usd_convert` (শুধু ঘর ও টেবিল যোগ, RunPython নেই)। `UsdMove` কার্ডের মাধ্যমে user-এর — backup নিজে থেকেই নেয় (`test_backup_coverage`)।
+- `UsdMove` দেনা বদলায় না, তাই `events()`/বিলে আসে না; শুধু limit-এর হিসাবে।
+
+### নিয়ম
+
+1. **টাকা → ডলার:** `held += usd × rate`, `have += usd`।
+2. **ডলার → টাকা:** যে গড় রেটে ডলারগুলো এসেছিল সেই রেটে ফেরত (`held × back / have`) — তাই সব ফেরত আনলে কিছু বাকি থাকে না। `move_walk()` প্রতিটির `.taka` বসায়।
+3. **টাকার অংশে যা জায়গা নেয়** (`_taka_used`) = দেনা + max(0, `held` − ডলার দেনার টাকার মূল্য `booked`)। অর্থাৎ রূপান্তর করা কিন্তু খরচ না হওয়া ডলারের টাকা "আলাদা রাখা" (`CardState.held`) — খালি নয়। ডলারে খরচ হলে দেনা ও `booked` দুটোই সমান বাড়ে, তাই টাকার অংশ নড়ে না (রেট আলাদা হলেও)।
+4. **ডলার অংশে জায়গা** (`usd_room`) = `have` − ডলার দেনা, `on` থেকে আজ পর্যন্ত প্রতিদিনের সবচেয়ে কম। `free_usd` = এটাই (টাকার লিমিট দিয়ে কাটা হয় না — টাকা আগেই আলাদা)।
+5. একই দিনে আগে `to_usd`, তারপর এন্ট্রি, শেষে `to_bdt` (`_points`)।
+6. `Event.booked` — ডলার দেনা যে টাকার সমান তার পরিবর্তন (খরচে +amount, শোধে − যে রেটে খরচ হয়েছিল)।
+
+### Guard
+
+| কী | কোথায় | নিয়ম |
+|---|---|---|
+| ডলারে কেনা | `forms.over_usd()` | ডলার অংশে যথেষ্ট ডলার; না থাকলে "Convert $X more to dollars first" |
+| ডলারে কেনা, টাকার দিক | `over_limit(..., extra=…)` | সংরক্ষণ-না-হওয়া এন্ট্রি ধরে আসলে টাকার অংশ কত বাড়ে (শুধু রেটের পার্থক্য/বাড়তি) |
+| টাকায় কেনা | `over_limit()` → `free_limit()` | আলাদা রাখা টাকা ব্যবহার করা যায় না |
+| টাকা → ডলার | `services.convert_error()` | টাকার অংশে জায়গা; ব্যাংকের cap (`usd_limit`) |
+| ডলার → টাকা | `convert_error()` | শুধু খরচ না হওয়া ডলার |
+| এডিট | `convert_error(skip=…)` | পুরনো ও নতুন তারিখের আগেরটা থেকে: খরচ হওয়া ডলারের নিচে নামানো বা টাকার অংশ ছাড়ানো যায় না |
+| মুছা | `services.unconvert_error()` | খরচ হওয়া ডলারের রূপান্তর, বা যার টাকা ব্যবহার হয়ে গেছে এমন ফেরত — মুছা যায় না |
+
+`_points(card, on, exclude, today, extra, skip_move, extra_move)` — limit-এর সব হিসাবের একটাই timeline: `(owed, usd, booked, have, held)`। `free_limit`, `usd_room`, `_peak` এখান থেকেই।
+
+### পাতা ও URL
+
+| URL | name | কী |
+|---|---|---|
+| `/cards/<pk>/dollars/convert/` | `card_usd_move` | রূপান্তর ফর্ম; `?direction=to_bdt`, `?usd=30`, `?next=` |
+| `/cards/dollars/<move>/edit/` | `card_usd_move_edit` | এডিট (একই ফর্ম) |
+| `/cards/dollars/<move>/delete/` | `card_usd_move_delete` | POST, Recently deleted-এ যায় |
+
+- **রূপান্তর পাতা** (`cards/usd_move_form.html`): উপরে টাকার অংশ ⇄ ডলার অংশ — টাইপ করার সাথে সাথে "পরে কত" দেখায়; দিক বদলের seg; chip ($20/$50/$100, "As much as fits", "All unspent"); কম পড়লে সাথে সাথে সতর্কতা।
+- **কার্ড পাতা** (`_usd.html`): দুই অংশ পাশাপাশি, ডলার অংশের meter, cap থাকলে "You can convert $X more", ডলার না থাকলে "No dollars here yet", শেষ ৬টি রূপান্তর (এডিট লিংকসহ)। Actions-এ "Convert taka ⇄ dollars"।
+- **কেনার ফর্ম:** ডলার কম/না থাকলে "Convert $X to dollars" বোতাম — কম পড়া ডলার নিয়ে রূপান্তর পাতায় যায় (`data-keeps-input`, তাই "Leave without saving?" আসে না), সংরক্ষণের পর টাইপ করা ডলারসহ কেনার ফর্মে ফেরে।
+- **সতর্কতা:** ডলার অংশ ৮০% খরচ হলে লেখা "Convert more taka to dollars … or pay the dollar part"।
+
 ## টেস্ট
 
-[apps/cards/tests/test_dollar.py](../../apps/cards/tests/test_dollar.py)
+[apps/cards/tests/test_dollar.py](../../apps/cards/tests/test_dollar.py), নিজে রূপান্তর: [apps/cards/tests/test_convert.py](../../apps/cards/tests/test_convert.py)

@@ -1,13 +1,45 @@
-{% load i18n %}{% comment %}A dual-currency card's dollar part. Needs: u (services.UsdState), c (the card).{% endcomment %}
+{% load i18n %}{% comment %}A dual-currency card's dollar part. Needs: u (services.UsdState), c (the card), st (its CardState).
+On a card you convert on yourself (Card.usd_convert) it shows both parts of the limit and the conversions.{% endcomment %}
 <section class="card cc-usd-card" aria-labelledby="cc-usd-title">
   <div class="card-header">
     <div class="min-w-0">
       <h2 class="card-title cc-usd-title" id="cc-usd-title"><span class="cc-usd-sign" aria-hidden="true">$</span>{% translate "Dollar part" %}</h2>
-      <p class="card-subtitle">{% translate "For buying online or abroad. It's part of the card's limit." %}</p>
+      <p class="card-subtitle">{% if u.convert %}{% translate "You convert part of the limit to dollars yourself, and back." %}{% else %}{% translate "For buying online or abroad. It's part of the card's limit." %}{% endif %}</p>
     </div>
     {% if u.rate %}<a href="{% url 'card_edit' c.pk %}#usd_limit-group" class="cc-usd-rate" data-tip="{% translate 'The bank changed its rate? Change it here' %}"><span>$1 =</span><b>{{ u.rate|money }}</b>{% include "partials/icon.html" with name="edit" %}</a>{% endif %}
   </div>
   <div class="card-body !pt-0">
+    {% if u.convert %}
+    {# The limit in two parts: what's left in taka, and what was converted to dollars #}
+    <div class="cv-parts">
+      <div class="cv-part" data-side="bdt">
+        <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">৳</b>{% translate "Taka part" %}</span>
+        {% if st.available is not None %}<b class="cv-big{% if st.available <= 0 %} tone-critical{% endif %}">{{ st.available|money }}</b>
+        <small>{% translate "free" %}{% if u.taka_limit is not None %} · {% blocktranslate with l=u.taka_limit|money %}of {{ l }}{% endblocktranslate %}{% endif %}</small>
+        {% else %}<b class="cv-big">—</b><small>{% translate "no limit set" %}</small>{% endif %}
+      </div>
+      <div class="cv-part" data-side="usd">
+        <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">$</b>{% translate "Dollar part" %}</span>
+        <b class="cv-big{% if u.have and u.free <= 0 %} tone-critical{% elif u.free > 0 %} tone-good{% endif %}">{{ u.free|usd }}</b>
+        <small>{% translate "free to spend" %}{% if u.have %} · {% blocktranslate with l=u.have|usd %}of {{ l }}{% endblocktranslate %}{% endif %}</small>
+      </div>
+    </div>
+    {% if u.have %}
+    <div class="meter mt-3" data-tone="{{ u.tone }}" role="img" aria-label="{% blocktranslate with p=u.used_pct %}{{ p }}% of the dollar part used{% endblocktranslate %}"><span style="width: {{ u.used_pct|default:0 }}%"></span></div>
+    <p class="help mt-1">{% blocktranslate with a=u.owed|usd l=u.have|usd t=u.held|money %}{{ a }} of {{ l }} spent · the {{ l }} took {{ t }} of the limit{% endblocktranslate %}</p>
+    {% if u.cap_left is not None %}<p class="help">{% blocktranslate with a=u.cap_left|usd %}You can convert {{ a }} more.{% endblocktranslate %}</p>{% endif %}
+    {% elif u.owed > 0 %}
+    <div class="callout mt-3" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
+      <p class="callout-text !mt-0">{% blocktranslate with a=u.owed|usd %}{{ a }} is owed in dollars, but no conversion is recorded. Record the dollars you converted in the bank app.{% endblocktranslate %}</p>
+    </div>
+    {% else %}
+    <div class="cv-empty">
+      <span class="cv-empty-icon" aria-hidden="true">{% include "partials/icon.html" with name="swap" %}</span>
+      <div><b>{% translate "No dollars here yet" %}</b>
+        <p>{% translate "Before buying online or abroad, convert part of the limit to dollars — the taka for it comes off the taka part. Nothing can be bought in dollars until then." %}</p></div>
+    </div>
+    {% endif %}
+    {% else %}
     <dl class="cc-usd-figs">
       <div class="cc-usd-fig"><dt class="stat-label">{% translate "Owed in dollars" %}</dt><dd><b>{{ u.owed|usd }}</b><small>{% blocktranslate with t=u.booked|money %}takes {{ t }} of the limit{% endblocktranslate %}</small></dd></div>
       {% if u.free is not None %}<div class="cc-usd-fig"><dt class="stat-label">{% translate "Free to spend" %}</dt><dd><b class="{% if u.free > 0 %}tone-good{% else %}tone-critical{% endif %}">{{ u.free|usd }}</b><small>{% blocktranslate with t=u.free_taka|money %}about {{ t }}{% endblocktranslate %}</small></dd></div>{% endif %}
@@ -18,10 +50,28 @@
     <p class="help mt-1">{% blocktranslate with a=u.owed|usd l=u.limit|usd p=u.used_pct %}{{ a }} of {{ l }} used ({{ p }}%){% endblocktranslate %}</p>
     {% endif %}
     {% if u.squeezed %}<p class="help mt-1" style="color: var(--status-warn);">{% translate "Less than the dollar limit is free: the card's taka limit is nearly used up. Pay the card down to free it." %}</p>{% endif %}
+    {% endif %}
     {% if u.owed < 0 %}<p class="help mt-1">{% blocktranslate with a=u.owed|usd %}{{ a }} paid ahead — it comes off your next dollar spending.{% endblocktranslate %}</p>{% endif %}
     <div class="mt-4 flex flex-wrap gap-2">
-      {% if c.is_active and u.rate %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="btn btn-secondary">{% include "partials/icon.html" with name="cart" %}{% translate "Bought in dollars" %}</a>{% endif %}
+      {% if u.convert and c.is_active %}
+      <a href="{% url 'card_usd_move' c.pk %}" class="btn {% if u.free > 0 %}btn-secondary{% else %}btn-primary{% endif %}">{% include "partials/icon.html" with name="swap" %}{% translate "Convert to dollars" %}</a>
+      {% if u.free > 0 %}<a href="{% url 'card_usd_move' c.pk %}?direction=to_bdt" class="btn btn-ghost">{% translate "Back to taka" %}</a>{% endif %}
+      {% endif %}
+      {% if c.is_active and u.rate and not u.convert or c.is_active and u.convert and u.free > 0 %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="btn btn-secondary">{% include "partials/icon.html" with name="cart" %}{% translate "Bought in dollars" %}</a>{% endif %}
       {% if u.owed > 0 %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?currency=usd&amp;usd={{ u.owed|stringformat:'s' }}" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=u.owed|usd %}Pay the {{ a }}{% endblocktranslate %}</a>{% endif %}
     </div>
+    {% if u.convert and u.moves %}
+    <h3 class="cv-list-title">{% translate "Conversions" %}</h3>
+    <ul class="cv-list">
+      {% for m in u.moves|slice:":6" %}
+      <li><a href="{% url 'card_usd_move_edit' m.pk %}" class="cv-row">
+        <span class="cv-row-icon" data-dir="{{ m.direction }}" aria-hidden="true">{% if m.to_usd %}৳→${% else %}$→৳{% endif %}</span>
+        <span class="cv-row-main"><b>{{ m.get_direction_display }}</b><small>{{ m.date|date:"j M Y" }}{% if m.to_usd %} · {% blocktranslate with r=m.rate|money %}at {{ r }}{% endblocktranslate %}{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</small></span>
+        <span class="cv-row-amt"><b>{% if m.to_usd %}+{% else %}−{% endif %}{{ m.usd|usd }}</b><small>{{ m.taka|money }}</small></span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if u.moves|length > 6 %}<p class="help mt-2">{% blocktranslate count n=u.moves|length|add:"-6" %}and {{ n }} older one{% plural %}and {{ n }} older ones{% endblocktranslate %}</p>{% endif %}
+    {% endif %}
   </div>
 </section>

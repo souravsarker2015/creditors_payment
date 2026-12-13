@@ -40898,3 +40898,315 @@ msgstr[1] "সব %(n)sটি কার্ড দেখুন"
 msgctxt "card list"
 msgid "In use"
 msgstr "চালু"
+
+msgid "I convert part of the limit to dollars myself (BDT ⇄ USD)"
+msgstr "লিমিটের একটা অংশ আমি নিজেই ডলারে রূপান্তর করি (BDT ⇄ USD)"
+
+msgid "Taka to dollars"
+msgstr "টাকা থেকে ডলারে"
+
+msgid "Dollars back to taka"
+msgstr "ডলার আবার টাকায়"
+
+msgid "Which way"
+msgstr "কোন দিকে"
+
+msgid ""
+"No fixed dollar limit: you move part of the limit to dollars in the bank app"
+" (and back). Then the dollar part has only what you converted — $50 at ৳120 "
+"takes ৳6,000 off the taka part — and with no dollars there, nothing can be "
+"bought in dollars."
+msgstr ""
+"ডলারের কোনো নির্দিষ্ট লিমিট নেই: ব্যাংকের অ্যাপে লিমিটের একটা অংশ ডলারে নেন "
+"(আবার ফেরতও আনেন)। তখন ডলার অংশে শুধু যতটা রূপান্তর করেছেন ততটাই থাকে — ৳120"
+" রেটে $50 নিলে টাকার অংশ থেকে ৳6,000 কমে — আর সেখানে ডলার না থাকলে ডলারে "
+"কিছু কেনা যায় না।"
+
+msgid ""
+"The most you can spend in dollars, as the bank set it (e.g. $500). If you "
+"convert yourself: the most the bank lets you convert — empty if there's no "
+"cap."
+msgstr ""
+"ব্যাংক যতটা ঠিক করেছে, ডলারে সর্বোচ্চ ততটা খরচ করা যায় (যেমন $500)। নিজে "
+"রূপান্তর করলে: ব্যাংক সর্বোচ্চ যতটা রূপান্তর করতে দেয় — সীমা না থাকলে খালি "
+"রাখুন।"
+
+msgid "e.g. 50"
+msgstr "যেমন 50"
+
+msgid "e.g. for a Netflix bill"
+msgstr "যেমন Netflix বিলের জন্য"
+
+msgid ""
+"The card's rate is filled in. Change it if the bank used another today."
+msgstr "কার্ডের রেট বসানো আছে। আজ ব্যাংক অন্য রেট নিলে বদলে দিন।"
+
+#, python-format
+msgid ""
+"No dollars are on the dollar part of %(card)s. Convert taka to dollars first"
+" — or record it in taka."
+msgstr ""
+"%(card)s-এর ডলার অংশে কোনো ডলার নেই। আগে টাকা থেকে ডলারে রূপান্তর করুন — "
+"অথবা টাকায় লিখুন।"
+
+#, python-format
+msgid ""
+"Only %(free)s is on the dollar part of %(card)s, and this is %(need)s. "
+"Convert %(more)s more to dollars first."
+msgstr ""
+"%(card)s-এর ডলার অংশে মাত্র %(free)s আছে, কিন্তু এটা %(need)s। আগে আরও "
+"%(more)s ডলারে রূপান্তর করুন।"
+
+#, python-format
+msgid ""
+"%(card)s lets you convert up to %(cap)s to dollars — %(left)s more fits."
+msgstr ""
+"%(card)s-এ সর্বোচ্চ %(cap)s ডলারে রূপান্তর করা যায় — আর %(left)s হবে।"
+
+#, python-format
+msgid ""
+"Nothing is free on the taka part of %(card)s — pay the card down first."
+msgstr "%(card)s-এর টাকার অংশে কিছুই খালি নেই — আগে কার্ডে কিছু শোধ করুন।"
+
+#, python-format
+msgid ""
+"Only %(free)s is free on the taka part of %(card)s, and this needs %(need)s."
+" Convert less, or pay the card down first."
+msgstr ""
+"%(card)s-এর টাকার অংশে মাত্র %(free)s খালি, কিন্তু এতে লাগবে %(need)s। কম "
+"রূপান্তর করুন, অথবা আগে কার্ডে কিছু শোধ করুন।"
+
+#, python-format
+msgid ""
+"No dollars are free on %(card)s's dollar part to convert back — what's there"
+" is spent. Pay the dollar part first."
+msgstr ""
+"%(card)s-এর ডলার অংশে ফেরত আনার মতো খালি ডলার নেই — যা ছিল খরচ হয়ে গেছে। "
+"আগে ডলার অংশ শোধ করুন।"
+
+#, python-format
+msgid ""
+"Only %(free)s on the dollar part of %(card)s is unspent — that much can go "
+"back to taka."
+msgstr ""
+"%(card)s-এর ডলার অংশে মাত্র %(free)s খরচ হয়নি — ততটাই টাকায় ফেরত আনা যাবে।"
+
+#, python-format
+msgid ""
+"%(usd)s of these dollars is already spent. Record a payment of the dollar "
+"part first, or convert other dollars in."
+msgstr ""
+"এই ডলারের %(usd)s আগেই খরচ হয়ে গেছে। আগে ডলার অংশের পেমেন্ট লিখুন, অথবা "
+"অন্য ডলার রূপান্তর করে আনুন।"
+
+#, python-format
+msgid ""
+"The taka from it is already used — without it %(card)s would be %(over)s "
+"over its limit."
+msgstr ""
+"এর টাকা আগেই ব্যবহার হয়ে গেছে — এটা ছাড়া %(card)s লিমিটের চেয়ে %(over)s "
+"বেশি হয়ে যাবে।"
+
+msgid ""
+"Turn on “I convert part of the limit to dollars myself” in the card's dollar"
+" part first."
+msgstr ""
+"আগে কার্ডের ডলার অংশে “লিমিটের একটা অংশ আমি নিজেই ডলারে রূপান্তর করি” চালু "
+"করুন।"
+
+msgid "Edit conversion"
+msgstr "রূপান্তর এডিট করুন"
+
+msgid "Convert the limit"
+msgstr "লিমিট রূপান্তর"
+
+#, python-format
+msgid ""
+"%(usd)s converted to dollars — %(taka)s came off the taka part. %(free)s is "
+"free on the dollar part."
+msgstr ""
+"%(usd)s ডলারে রূপান্তর হলো — টাকার অংশ থেকে %(taka)s কমেছে। ডলার অংশে "
+"%(free)s খালি।"
+
+#, python-format
+msgid ""
+"%(usd)s back to taka — %(taka)s is free on the taka part again. %(free)s is "
+"left on the dollar part."
+msgstr ""
+"%(usd)s আবার টাকায় — টাকার অংশে %(taka)s আবার খালি। ডলার অংশে %(free)s রইল।"
+
+#, python-format
+msgid "Conversion deleted: %(usd)s."
+msgstr "রূপান্তর মুছে ফেলা হয়েছে: %(usd)s।"
+
+#, python-format
+msgid ""
+"%(owed)s of the %(limit)s you converted is spent — %(free)s left. Convert "
+"more taka to dollars before the next online or foreign purchase, or pay the "
+"dollar part of the bill."
+msgstr ""
+"রূপান্তর করা %(limit)s-এর %(owed)s খরচ হয়েছে — বাকি %(free)s। পরের অনলাইন "
+"বা বিদেশি কেনাকাটার আগে আরও টাকা ডলারে রূপান্তর করুন, অথবা বিলের ডলার অংশ "
+"শোধ করুন।"
+
+msgid ""
+"Move part of the card's limit between taka and dollars — the same as you did"
+" in the bank app."
+msgstr ""
+"কার্ডের লিমিটের একটা অংশ টাকা আর ডলারের মধ্যে সরান — ব্যাংকের অ্যাপে যেমন "
+"করেছেন।"
+
+msgid "Taka part"
+msgstr "টাকার অংশ"
+
+msgid "free"
+msgstr "খালি"
+
+msgid "free to spend"
+msgstr "খরচ করা যাবে"
+
+msgid "Which way?"
+msgstr "কোন দিকে?"
+
+msgid "To dollars"
+msgstr "ডলারে"
+
+msgid "Back to taka"
+msgstr "টাকায় ফেরত"
+
+msgid ""
+"Before buying online or abroad: the dollars come out of the taka part, at "
+"the rate."
+msgstr "অনলাইনে বা বিদেশে কেনার আগে: রেট অনুযায়ী টাকার অংশ থেকে ডলার আসে।"
+
+msgid ""
+"Dollars you didn't spend go back to the taka part, at the rate you converted"
+" them at."
+msgstr ""
+"যে ডলার খরচ করেননি তা যে রেটে রূপান্তর করেছিলেন সেই রেটে টাকার অংশে ফেরত "
+"যায়।"
+
+msgid "comes off the taka part"
+msgstr "টাকার অংশ থেকে কমবে"
+
+msgid "is free on the taka part again"
+msgstr "টাকার অংশে আবার খালি হবে"
+
+#, python-format
+msgid ""
+"Only %(taka)s is free on the taka part — pay the card down first, or convert"
+" less."
+msgstr ""
+"টাকার অংশে মাত্র %(taka)s খালি — আগে কার্ডে কিছু শোধ করুন, অথবা কম রূপান্তর "
+"করুন।"
+
+#, python-format
+msgid "The bank lets you convert %(usd)s more at most."
+msgstr "ব্যাংক সর্বোচ্চ আর %(usd)s রূপান্তর করতে দেয়।"
+
+#, python-format
+msgid "Only %(usd)s on the dollar part is unspent — that much can go back."
+msgstr "ডলার অংশে মাত্র %(usd)s খরচ হয়নি — ততটাই ফেরত আনা যাবে।"
+
+msgid "All unspent"
+msgstr "খরচ না হওয়া সবটা"
+
+msgid "As much as fits"
+msgstr "যতটা সম্ভব"
+
+msgid "Convert"
+msgstr "রূপান্তর করুন"
+
+msgid ""
+"Delete this conversion? Both parts of the limit change back. You can undo it"
+" from Recently deleted."
+msgstr ""
+"এই রূপান্তর মুছবেন? লিমিটের দুই অংশই আগের মতো হয়ে যাবে। Recently deleted "
+"থেকে ফেরত আনা যাবে।"
+
+msgid "Delete this conversion"
+msgstr "এই রূপান্তর মুছুন"
+
+msgid "You convert part of the limit to dollars yourself, and back."
+msgstr "লিমিটের একটা অংশ আপনি নিজেই ডলারে নেন, আবার ফেরতও আনেন।"
+
+msgid "No dollars here yet"
+msgstr "এখনো কোনো ডলার নেই"
+
+msgid ""
+"Before buying online or abroad, convert part of the limit to dollars — the "
+"taka for it comes off the taka part. Nothing can be bought in dollars until "
+"then."
+msgstr ""
+"অনলাইনে বা বিদেশে কেনার আগে লিমিটের একটা অংশ ডলারে রূপান্তর করুন — তার টাকা "
+"টাকার অংশ থেকে কমবে। তার আগে ডলারে কিছু কেনা যাবে না।"
+
+msgid "Convert to dollars"
+msgstr "ডলারে রূপান্তর"
+
+msgid "Conversions"
+msgstr "রূপান্তরগুলো"
+
+#, python-format
+msgid "of %(l)s"
+msgstr "%(l)s-এর মধ্যে"
+
+#, python-format
+msgid "%(p)s%% of the dollar part used"
+msgstr "ডলার অংশের %(p)s%% ব্যবহার হয়েছে"
+
+#, python-format
+msgid "%(a)s of %(l)s spent · the %(l)s took %(t)s of the limit"
+msgstr "%(l)s-এর %(a)s খরচ · এই %(l)s লিমিট থেকে %(t)s নিয়েছে"
+
+#, python-format
+msgid "You can convert %(a)s more."
+msgstr "আরও %(a)s রূপান্তর করা যাবে।"
+
+#, python-format
+msgid ""
+"%(a)s is owed in dollars, but no conversion is recorded. Record the dollars "
+"you converted in the bank app."
+msgstr ""
+"ডলারে %(a)s দেনা আছে, কিন্তু কোনো রূপান্তর লেখা নেই। ব্যাংকের অ্যাপে যত ডলার"
+" রূপান্তর করেছেন তা লিখে রাখুন।"
+
+#, python-format
+msgid "at %(r)s"
+msgstr "%(r)s রেটে"
+
+msgid "on the card — out of the dollars you converted"
+msgstr "কার্ডে দেনা — রূপান্তর করা ডলার থেকে"
+
+#, python-format
+msgid "Not enough dollars on the dollar part — %(usd)s short."
+msgstr "ডলার অংশে যথেষ্ট ডলার নেই — %(usd)s কম।"
+
+msgid "— convert taka to dollars before buying in dollars."
+msgstr "— ডলারে কেনার আগে টাকা থেকে ডলারে রূপান্তর করুন।"
+
+msgid "No dollars on the dollar part — nothing can be bought in dollars yet."
+msgstr "ডলার অংশে কোনো ডলার নেই — এখনো ডলারে কিছু কেনা যাবে না।"
+
+#, python-format
+msgid "Convert %(usd)s to dollars"
+msgstr "%(usd)s ডলারে রূপান্তর করুন"
+
+msgid "Convert taka to dollars"
+msgstr "টাকা থেকে ডলারে রূপান্তর"
+
+msgid "Convert taka ⇄ dollars"
+msgstr "টাকা ⇄ ডলার রূপান্তর"
+
+msgid "You convert it yourself"
+msgstr "আপনি নিজে রূপান্তর করেন"
+
+#, python-format
+msgid "up to %(l)s"
+msgstr "সর্বোচ্চ %(l)s"
+
+#, python-format
+msgid "and %(n)s older one"
+msgid_plural "and %(n)s older ones"
+msgstr[0] "আরও %(n)sটি পুরোনো"
+msgstr[1] "আরও %(n)sটি পুরোনো"

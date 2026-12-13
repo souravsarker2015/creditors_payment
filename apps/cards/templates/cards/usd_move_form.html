@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+{{ guide|json_script:"cv-data" }}
+<div class="page-narrow" x-data="convert()">
+  <header class="page-header">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{% translate "Move part of the card's limit between taka and dollars — the same as you did in the bank app." %}</p>
+    </div>
+  </header>
+
+  {# Before → after: the two parts of the limit, side by side #}
+  <section class="cv-split" aria-live="polite" :data-dir="dir">
+    <div class="cv-side" data-side="bdt" :data-tone="takaShort() ? 'critical' : ''">
+      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">৳</b>{% translate "Taka part" %}</span>
+      <b class="cv-big" x-text="g.takaFree === null ? '—' : taka(takaAfter())">{% if guide.takaFree is not None %}{{ st.available|money }}{% else %}—{% endif %}</b>
+      <small>{% translate "free" %}<template x-if="moved() > 0 && g.takaFree !== null"><span> · {% translate "now" %} <span x-text="taka(g.takaFree)"></span></span></template></small>
+    </div>
+    <span class="cv-arrow" aria-hidden="true">{% include "partials/icon.html" with name="swap" %}</span>
+    <div class="cv-side" data-side="usd" :data-tone="usdShort() ? 'critical' : ''">
+      <span class="cv-side-head"><b class="cc-cur-sign" aria-hidden="true">$</b>{% translate "Dollar part" %}</span>
+      <b class="cv-big" x-text="dollar(usdAfter())">{{ guide.room|usd }}</b>
+      <small>{% translate "free to spend" %}<template x-if="moved() > 0"><span> · {% translate "now" %} <span x-text="dollar(g.room)"></span></span></template></small>
+    </div>
+  </section>
+
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="field">
+        <span class="label" id="cv-dir-label">{% translate "Which way?" %}</span>
+        <div class="seg seg-block" role="radiogroup" aria-labelledby="cv-dir-label">
+          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_usd" x-model="dir"{% if guide.dir == "to_usd" %} checked{% endif %}><b class="cc-cur-sign" aria-hidden="true">৳</b>{% include "partials/icon.html" with name="arrow-right" %}<b class="cc-cur-sign" aria-hidden="true">$</b><span>{% translate "To dollars" %}</span></label>
+          <label class="seg-item"><input type="radio" class="sr-only" name="direction" value="to_bdt" x-model="dir"{% if guide.dir == "to_bdt" %} checked{% endif %}><b class="cc-cur-sign" aria-hidden="true">$</b>{% include "partials/icon.html" with name="arrow-right" %}<b class="cc-cur-sign" aria-hidden="true">৳</b><span>{% translate "Back to taka" %}</span></label>
+        </div>
+        <p class="help" x-show="dir === 'to_usd'">{% translate "Before buying online or abroad: the dollars come out of the taka part, at the rate." %}</p>
+        <p class="help" x-show="dir === 'to_bdt'" x-cloak>{% translate "Dollars you didn't spend go back to the taka part, at the rate you converted them at." %}</p>
+      </div>
+      {% for field in form %}{% if field.name == "direction" %}
+      {% elif field.name == "rate" %}
+        <div x-show="dir === 'to_usd'"{% if guide.dir != "to_usd" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+        <p class="cc-usd-sum" x-show="moved() > 0" x-cloak aria-live="polite">
+          <span x-text="dollar(num(usd))"></span> × <span x-text="taka(rateNow())"></span> = <b x-text="taka(moved())"></b>
+          <small x-show="dir === 'to_usd'">{% translate "comes off the taka part" %}</small>
+          <small x-show="dir === 'to_bdt'">{% translate "is free on the taka part again" %}</small>
+        </p>
+        {% translate "Only %(taka)s is free on the taka part — pay the card down first, or convert less." as t_taka %}
+        {% translate "The bank lets you convert %(usd)s more at most." as t_cap %}
+        {% translate "Only %(usd)s on the dollar part is unspent — that much can go back." as t_back %}
+        <p class="cc-free" data-tone="warn" x-show="takaShort()" x-cloak x-text="'{{ t_taka|escapejs }}'.replace('%(taka)s', taka(g.takaFree))"></p>
+        <p class="cc-free" data-tone="warn" x-show="capShort()" x-cloak x-text="'{{ t_cap|escapejs }}'.replace('%(usd)s', dollar(g.capLeft))"></p>
+        <p class="cc-free" data-tone="warn" x-show="usdShort()" x-cloak x-text="'{{ t_back|escapejs }}'.replace('%(usd)s', dollar(g.room))"></p>
+      {% else %}
+        {% include "partials/field.html" %}
+        {% if field.name == "usd" %}
+        <div class="chip-row cc-quick">
+          <template x-for="n in quick()" :key="n"><button type="button" class="chip" @click="usd = String(n)"><b x-text="dollar(n)"></b></button></template>
+          <button type="button" class="chip" x-show="dir === 'to_bdt' && g.room > 0" @click="usd = String(g.room)"><span>{% translate "All unspent" %} <b x-text="dollar(g.room)"></b></span></button>
+          <button type="button" class="chip" x-show="dir === 'to_usd' && maxIn() > 0" @click="usd = String(maxIn())"><span>{% translate "As much as fits" %} <b x-text="dollar(maxIn())"></b></span></button>
+        </div>
+        {% endif %}
+      {% endif %}{% endfor %}
+    </div>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="swap" %}{% if obj %}{% translate "Save" %}{% else %}{% translate "Convert" %}{% endif %}</button>
+    </div>
+  </form>
+  {% if obj %}
+  <form method="post" action="{% url 'card_usd_move_delete' obj.pk %}" class="mt-4" data-confirm="{% translate "Delete this conversion? Both parts of the limit change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete this conversion" %}</button>
+  </form>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("convert", function () {
+    var g = JSON.parse(document.getElementById("cv-data").textContent);
+    return {
+      g: g, dir: g.dir, usd: g.usd, rate: g.usdRate,
+      num: function (v) { v = parseFloat(String(v || "").replace(/,/g, "")); return isNaN(v) ? 0 : v; },
+      taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
+      dollar: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "$" + (Math.round(v * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
+      rateNow: function () { return this.dir === "to_usd" ? (this.num(this.rate) || g.rate) : g.heldRate; },
+      moved: function () { return Math.round(this.num(this.usd) * this.rateNow() * 100) / 100; },
+      takaAfter: function () { return g.takaFree + (this.dir === "to_usd" ? -this.moved() : this.moved()); },
+      usdAfter: function () { return g.room + (this.dir === "to_usd" ? 1 : -1) * this.num(this.usd); },
+      takaShort: function () { return this.dir === "to_usd" && g.takaFree !== null && this.moved() > g.takaFree + 0.001; },
+      capShort: function () { return this.dir === "to_usd" && g.capLeft !== null && this.num(this.usd) > g.capLeft + 0.001; },
+      usdShort: function () { return this.dir === "to_bdt" && this.num(this.usd) > g.room + 0.001; },
+      maxIn: function () {           // the most that fits: the taka part's room at the rate, and the bank's cap
+        var n = g.takaFree === null ? Infinity : Math.floor(Math.max(g.takaFree, 0) / (this.num(this.rate) || g.rate));
+        if (g.capLeft !== null) n = Math.min(n, Math.floor(g.capLeft));
+        return isFinite(n) ? Math.max(n, 0) : 0;
+      },
+      quick: function () {
+        if (this.dir !== "to_usd") return [];
+        var m = this.maxIn(); return [20, 50, 100].filter(function (n) { return n <= m; });
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

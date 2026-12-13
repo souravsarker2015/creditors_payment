@@ -130,6 +130,10 @@ class Card(models.Model):
                                    validators=[MinValueValidator(Decimal("0.01"))])
     usd_opening = models.DecimalField(_("Dollars already owed when you start"), max_digits=10, decimal_places=2, default=0,
                                       validators=[MinValueValidator(0)])
+    # Some dual-currency cards have no fixed dollar limit: you convert part of the taka limit to dollars yourself
+    # (BDT → USD in the bank app), and back. Then the dollar part holds only what you converted (UsdMove), the taka
+    # part is the limit less it, and nothing can be bought in dollars beyond it. usd_limit is then the most you may convert.
+    usd_convert = models.BooleanField(_("I convert part of the limit to dollars myself (BDT ⇄ USD)"), default=False)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -301,6 +305,35 @@ class CardEntry(models.Model):
         if self.kind == EntryKind.CHARGE and self.charge_type:
             return self.get_charge_type_display()
         return self.get_kind_display()
+
+
+class UsdMove(models.Model):
+    """Part of a card's limit converted between its taka part and its dollar part (BDT → USD or back), on a card
+    where you do that yourself (Card.usd_convert). $50 at ৳120 to dollars: ৳6,000 comes off the taka part and the
+    dollar part has $50 to spend. Back to taka, the dollars come off at the rate they were converted at (on average),
+    so nothing is left over in either part."""
+
+    TO_USD, TO_BDT = "to_usd", "to_bdt"
+    DIRECTIONS = ((TO_USD, _("Taka to dollars")), (TO_BDT, _("Dollars back to taka")))
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="usd_moves")
+    direction = models.CharField(_("Which way"), max_length=6, choices=DIRECTIONS, default=TO_USD)
+    usd = models.DecimalField(_("Dollars"), max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    rate = models.DecimalField(_("Taka for 1 dollar"), max_digits=8, decimal_places=2, null=True, blank=True,
+                               validators=[MinValueValidator(Decimal("0.01"))])
+    date = models.DateField(_("Date"), default=date.today)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.card} · {self.get_direction_display()} · ${self.usd}"
+
+    @property
+    def to_usd(self):
+        return self.direction == self.TO_USD
 
 
 class EmiPlan(models.Model):

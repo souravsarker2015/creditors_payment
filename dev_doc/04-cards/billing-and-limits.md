@@ -54,7 +54,10 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 - `exclude`: যে এন্ট্রি edit হচ্ছে তার পুরনো অঙ্ক বাদ।
 - limit না থাকলে `None`।
 
-ডলার অংশের জন্য একই ধাঁচে `usd_room()` ও `free_usd()` (`_peak()` ভাগ করে নেয়) — [dollar-part.md](dollar-part.md)।
+- নিজে রূপান্তর করা কার্ডে (`usd_convert`) রূপান্তর করা কিন্তু খরচ না হওয়া ডলারের টাকাও জায়গা নেয় (`CardState.held`; `available = limit − (owed + held)`)।
+- `extra` / `skip_move` / `extra_move`: সংরক্ষণের আগে একটা এন্ট্রি বা রূপান্তর ধরে / বাদ দিয়ে হিসাব।
+
+সব হিসাব একটাই timeline থেকে: `_points()`। ডলার অংশের জন্য একই ধাঁচে `usd_room()` ও `free_usd()` — [dollar-part.md](dollar-part.md)।
 
 `forms.over_limit()` এই মান থেকে ত্রুটি বার্তা বানায়। **যে নতুন পথেই কার্ডে দেনা বাড়বে, সেখানে এটি ডাকতে হবে।**
 
