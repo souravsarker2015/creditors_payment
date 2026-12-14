@@ -43,7 +43,7 @@
           <div class="meter" role="progressbar" aria-valuenow="{{ k.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ k.pct }}%"></span></div>
           <p class="ao-meta">{% if k.spent > k.limit %}{% blocktranslate with m=k.spent|money o=k.over|money %}{{ m }} this month · {{ o }} over{% endblocktranslate %}{% else %}{% blocktranslate with m=k.spent|money l=k.left|money %}{{ m }} this month · {{ l }} left{% endblocktranslate %}{% endif %}</p>
         </div>
-        <form method="post" action="{% url 'card_addon_cap_delete' k.cap.pk %}">{% csrf_token %}
+        <form method="post" action="{% url 'card_addon_cap_delete' k.cap.pk %}" data-confirm="{% blocktranslate with c=k.cap.category.name %}Remove the {{ c }} cap? You can undo it from Recently deleted.{% endblocktranslate %}">{% csrf_token %}
           <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with c=k.cap.category.name %}Remove the {{ c }} cap{% endblocktranslate %}">{% include "partials/icon.html" with name="x" %}</button></form>
       </li>
       {% endfor %}

@@ -2,8 +2,8 @@
 from, where it went, how that compares with the period before, the biggest
 spends, and loans given and taken. Printable, and downloadable as CSV.
 
-The totals follow the same rules as Home: money in is income plus
-contributions; money out is what left your hands — expenses, bazar you paid
+The totals follow the same rules as Home: money in is income, contributions
+and what family members paid you back for their add-on credit card; money out is what left your hands — expenses, bazar you paid
 for yourself, and what you paid shops and family back, and fees on moving money
 between wallets (a purchase on credit, or one a family member paid for, is a
 balance until then, not spending)."""
@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
+from apps.cards.models import AddonCard
 from apps.contributors.models import Contribution
 from apps.core.csvsafe import safe_writer
 from apps.core.stats import change, ranked
@@ -82,6 +83,11 @@ class Ledger:
         # Credit cards: what was bought with one, and bank charges, are spent when they happen; money taken
         # out to bKash is borrowed (spent later, from the wallet), and paying the bill is paying that back.
         self.cards, self.card_fees = money_out_querysets(user)
+        # ...and a family member paying you back for what they bought on their add-on card is money in.
+        from apps.cards.services import money_in_querysets
+
+        self.family_back = money_in_querysets(user)
+        self.incomings = (self.income, self.contrib, self.family_back)
         self.outgoings = (self.expense, self.bazar, self.shops, self.paid_back, self.cards)
         self.fees = Transfer.objects.filter(user=user)     # the fee only: the amount just moves between wallets
 
@@ -90,7 +96,7 @@ class Ledger:
         return qs.filter(date__gte=start, date__lte=end)
 
     def money_in(self, start, end):
-        return _total(self._in(self.income, start, end)) + _total(self._in(self.contrib, start, end))
+        return sum((_total(self._in(qs, start, end)) for qs in self.incomings), ZERO)
 
     def money_out(self, start, end):
         return sum((_total(self._in(qs, start, end)) for qs in self.outgoings),
@@ -134,9 +140,13 @@ def build(user, kind, start, end, today):
     fees = _total(span(led.fees), "fee")
     if fees:
         out_rows.append((_("Transfer fees"), fees, reverse("wallet_list")))
-    card_spent = _total(span(led.cards.filter(kind="spend")))
+    card_spent = _total(span(led.cards.filter(kind="spend", holder__isnull=True)))
+    family_url = reverse("card_family") + f"?year={start.year}"
+    family_spent = _total(span(led.cards.filter(kind="spend", holder__isnull=False)))
     if card_spent:
-        out_rows.append((_("Credit card spending"), card_spent, reverse("card_dashboard")))
+        out_rows.append((_("Credit card spending, by you") if family_spent else _("Credit card spending"), card_spent, reverse("card_dashboard")))
+    if family_spent:      # bought by family members on their add-on cards: still your bill, so still your spending
+        out_rows.append((_("Family add-on cards"), family_spent, family_url))
     card_costs = _total(span(led.cards.exclude(kind="spend"))) + _total(span(led.card_fees), "fee")
     if card_costs:
         out_rows.append((_("Credit card fees & charges"), card_costs, reverse("card_dashboard")))
@@ -144,6 +154,10 @@ def build(user, kind, start, end, today):
                for r in span(led.income).values("source_id", "source__name").annotate(t=Sum("amount"))]
     in_rows += [(r["contributor__name"], r["t"], reverse("contributor_detail", args=[r["contributor_id"]]))
                 for r in span(led.contrib).values("contributor_id", "contributor__name").annotate(t=Sum("amount"))]
+    names = dict(AddonCard.objects.filter(card__user=user).values_list("pk", "name"))
+    for r in span(led.family_back).values("addon_id").annotate(t=Sum("amount")):
+        url = (reverse("card_addon_statement", args=[r["addon_id"]]) + f"?month={start:%Y-%m}") if kind == "month" else family_url
+        in_rows.append((_("%(name)s paid back (add-on card)") % {"name": names.get(r["addon_id"], "")}, r["t"], url))
 
     biggest = [{"date": e.date, "label": e.category.name if e.category else _("Expense"), "note": e.note, "amount": e.amount,
                 "url": reverse("expense_edit", args=[e.pk])}
@@ -152,9 +166,9 @@ def build(user, kind, start, end, today):
                  "amount": p.amount, "url": reverse("household_purchase_edit", args=[p.pk])}
                 for p in span(led.bazar).select_related("category").order_by("-amount", "-date")[:6]]
     # what was bought on a credit card is spending too (it is in "Where it went"), so a big card purchase shows here as well
-    biggest += [{"date": c.date, "label": _("Credit card") + f" · {c.card.name}", "note": c.note, "amount": c.amount,
-                 "url": reverse("card_entry_detail", args=[c.pk])}
-                for c in span(led.cards.filter(kind="spend")).select_related("card").order_by("-amount", "-date")[:6]]
+    biggest += [{"date": c.date, "label": _("Credit card") + f" · {c.card.name}" + (f" · {c.holder.name}" if c.holder_id else ""),
+                 "note": c.note, "amount": c.amount, "url": reverse("card_entry_detail", args=[c.pk])}
+                for c in span(led.cards.filter(kind="spend")).select_related("card", "holder").order_by("-amount", "-date")[:6]]
     biggest = sorted(biggest, key=lambda r: (-r["amount"], r["date"]))[:6]
 
     def tx(model, owner, kind_value):
@@ -174,7 +188,7 @@ def build(user, kind, start, end, today):
         def by_month(qs, field="amount"):
             rows = qs.filter(date__gte=start, date__lte=end).annotate(m=TruncMonth("date")).values("m").annotate(t=Sum(field))
             return {r["m"]: r["t"] for r in rows}
-        ins = [by_month(led.income), by_month(led.contrib)]
+        ins = [by_month(qs) for qs in led.incomings]
         outs = [by_month(qs) for qs in led.outgoings] + [by_month(led.fees, "fee"), by_month(led.card_fees, "fee")]
         top = Decimal(0)
         for m in range(1, 13):
@@ -189,7 +203,7 @@ def build(user, kind, start, end, today):
             row["out_bar"] = int(row["out"] / top * 100) if top else 0
 
     days = max((upto - start).days + 1, 1) if start <= today else (end - start).days + 1
-    entries = sum(span(qs).count() for qs in (*led.outgoings, led.income, led.contrib))
+    entries = sum(span(qs).count() for qs in (*led.outgoings, *led.incomings))
     net = in_total - out_total
     return {
         "in_total": in_total,
@@ -213,6 +227,7 @@ def build(user, kind, start, end, today):
         "saved_goals": saved_goals,
         "months": months,
         "entries": entries,
+        "family_in": _total(span(led.family_back)),
     }
 
 

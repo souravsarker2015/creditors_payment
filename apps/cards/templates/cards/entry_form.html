@@ -109,6 +109,10 @@
           {% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — %(left)s left after this." as t_cat_left %}{% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — this takes it %(over)s over." as t_cat_over %}
           <p class="cc-free ao-catline" x-show="whoCat()" x-cloak aria-live="polite" :data-tone="whoCat() && whoCatAfter() > whoCat().cap ? 'warn' : 'good'"
              x-text="!whoCat() ? '' : (whoCatAfter() > whoCat().cap ? '{{ t_cat_over|escapejs }}'.replace('%(over)s', taka(whoCatAfter() - whoCat().cap)) : '{{ t_cat_left|escapejs }}'.replace('%(left)s', taka(whoCat().cap - whoCatAfter()))).replace('%(name)s', who().name).replace('%(cat)s', whoCat().name).replace('%(m)s', taka(whoCat().spent)).replace('%(cap)s', taka(whoCat().cap))"></p>
+        {% elif field.name == "note" and "category" in form.fields %}
+          {% include "partials/field.html" %}
+          {% translate "%(cat)s is filled in under “What for?” — your past “%(note)s” purchases were that. Change it if it's not." as t_cat_hint %}
+          <p class="cc-free ao-cathint" x-ref="catHint" data-text="{{ t_cat_hint }}" x-show="catHint()" x-cloak aria-live="polite">{% include "partials/icon.html" with name="sparkles" %}<span x-text="catHint()"></span></p>
         {% elif field.name == "currency" %}
           {{ field }}
           <div class="field" x-show="hasUsd()"{% if guide.cur != "usd" %} x-cloak{% endif %}>
@@ -266,7 +270,7 @@ document.addEventListener("alpine:init", function () {
       src: g.src || "wallet", fromCard: g.fromCard, merchant: g.merchant,
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
-      holder: g.holder || "", category: g.category || "",
+      holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
       init: function () {
         var self = this;
         if (this.cur === "usd") { if (!this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); }
@@ -293,6 +297,35 @@ document.addEventListener("alpine:init", function () {
         this.$watch("then", function () { self.thenCalc(); });
         this.thenCalc();
         this.$watch("rate", function () { self.calc(); });
+        // "What for?" from the note: filled in from your past purchases with that note, until you pick one yourself
+        this.$watch("category", function (v) { if (v !== self.catAuto) { self.catOff = true; self.catAuto = ""; } });
+        var noteEl = this.$root.querySelector("[name=note]"), timer = null;
+        if (noteEl && g.catHints) {
+          noteEl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { self.suggestCat(noteEl.value); }, 250); });
+          if (noteEl.value) this.suggestCat(noteEl.value);
+        }
+      },
+      suggestCat: function (text) {
+        if (this.catOff) return;
+        var raw = String(text || "").trim(), words = raw.toLowerCase().replace(/[\p{P}\p{S}\p{Z}\p{C}]+/gu, " ").trim().split(" ").filter(Boolean).slice(0, 6);
+        var found = "", n = words.length;
+        for (; n >= 1; n--) {
+          var k = words.slice(0, n).join(" ");
+          if (n === 1 && k.length < 3) break;
+          if (g.catHints[k] && this.catOption(g.catHints[k])) { found = String(g.catHints[k]); break; }
+        }
+        this.catFrom = found ? raw.split(/\s+/).slice(0, n).join(" ") : "";
+        if (found === this.category) return;
+        this.catAuto = found;
+        this.category = found;
+        var sel = this.$root.querySelector("select[name=category]");
+        this.$nextTick(function () { if (sel) sel.dispatchEvent(new Event("change", { bubbles: true })); });   // the picker shows it
+      },
+      catOption: function (id) { return this.$root.querySelector('select[name=category] option[value="' + id + '"]'); },
+      catHint: function () {
+        if (!this.catAuto || this.category !== this.catAuto) return "";
+        var o = this.catOption(this.catAuto);
+        return o && this.$refs.catHint ? this.$refs.catHint.dataset.text.replace("%(cat)s", o.textContent.trim()).replace("%(note)s", this.catFrom) : "";
       },
       // family add-on cards on the chosen card: who used it, and their monthly cap
       holders: function () { return (g.holders || {})[this.card] || []; },

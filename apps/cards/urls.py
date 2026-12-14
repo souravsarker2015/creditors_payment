@@ -46,6 +46,7 @@ urlpatterns = [
     path("add-on/<int:addon>/caps/", views.addon_cap_add_view, name="card_addon_cap_add"),
     path("add-on/caps/<int:cap>/delete/", views.addon_cap_delete_view, name="card_addon_cap_delete"),
     path("add-on/<int:addon>/statement/", views.addon_statement_view, name="card_addon_statement"),
+    path("family/", views.family_view, name="card_family"),
     path("add-on/<int:addon>/settle/", views.addon_settle_view, name="card_addon_settle"),
     path("add-on/paid-back/<int:settle>/delete/", views.addon_settle_delete_view, name="card_addon_settle_delete"),
     path("lists/", views.lists_view, name="card_lists"),

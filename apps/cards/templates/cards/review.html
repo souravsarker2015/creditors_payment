@@ -67,7 +67,7 @@
         <div><dt>{% translate "Fees & interest" %}</dt><dd{% if cy.cost %} class="tone-warn"{% endif %}>{{ cy.cost|money }}</dd></div>
         <div><dt>{% translate "Points" %}</dt><dd{% if cy.points > 0 %} class="tone-good"{% endif %}>{% if cy.card.points_per is None %}—{% else %}+{{ cy.points|floatformat:"0g" }}{% if cy.back %} <small>({{ cy.back|money }})</small>{% endif %}{% endif %}</dd></div>
       </dl>
-      {% if cy.family %}<p class="rv-family">{% include "partials/icon.html" with name="users" %}<span>{% translate "Of what was spent:" %} {% for name, a in cy.family.items %}<b>{{ name }}</b> {{ a|money }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></p>{% endif %}
+      {% if cy.family %}<p class="rv-family">{% include "partials/icon.html" with name="users" %}<span>{% translate "Of what was spent:" %} {% for name, a in cy.family.items %}<b>{{ name }}</b> {{ a|money }}{% if not forloop.last %} · {% endif %}{% endfor %} · <a href="{% url 'card_family' %}?year={{ r.year }}" class="link">{% translate "By category" %}</a></span></p>{% endif %}
 
       {% if cy.bills %}
       <div class="rv-bills">

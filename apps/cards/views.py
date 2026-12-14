@@ -1035,6 +1035,8 @@ def _entry_page(request, form, kind, card, obj=None):
         usd["holder"] = str(form["holder"].value() or "")
     if "category" in form.fields:
         usd["category"] = str(form["category"].value() or "")
+        if obj is None:       # a new purchase: "What for?" from its note, as your past purchases with that note had it
+            usd["catHints"] = wt.category_hints(user)
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
         bills = {}
@@ -1431,6 +1433,19 @@ def _month(raw, today):
     except ValueError:
         return today.replace(day=1)
     return min(d, today.replace(day=1))
+
+
+@login_required
+def family_view(request):
+    """Each family member's year on their add-on card: by category, month by month, paid back — to look at or send."""
+    today = _today()
+    raw = request.GET.get("year", "").strip()
+    year = int(raw) if raw.isdigit() and 2000 <= int(raw) <= today.year else today.year
+    return render(request, "cards/family_year.html", {
+        "fy": wt.family_year(request.user, year, today), "today": today,
+        "has_addons": AddonCard.objects.filter(card__user=request.user).exists(),
+        "back": _next(request, reverse("card_dashboard")),
+    })
 
 
 @login_required

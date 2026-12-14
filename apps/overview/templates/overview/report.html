@@ -53,7 +53,7 @@
     <div class="stat" data-tone="good">
       <div class="stat-top"><dt class="stat-label">{% translate "Money in" %}</dt>{% include "partials/delta.html" with change=in_change good="up" %}</div>
       <dd class="stat-value">{{ in_total|money }}</dd>
-      <dd class="stat-hint">{% translate "Income + contributions" %}</dd>
+      <dd class="stat-hint">{% if family_in %}{% translate "Income, contributions and family paybacks" %}{% else %}{% translate "Income + contributions" %}{% endif %}</dd>
     </div>
     <div class="stat" data-tone="critical">
       <div class="stat-top"><dt class="stat-label">{% translate "Money out" %}</dt>{% include "partials/delta.html" with change=out_change good="down" %}</div>
@@ -83,7 +83,7 @@
     <section class="card">
       <div class="card-header"><div>
         <h2 class="card-title">{% translate "Where it came from" %}</h2>
-        <p class="card-subtitle">{% translate "Income sources and contributions." %}</p>
+        <p class="card-subtitle">{% if family_in %}{% translate "Income sources, contributions, and family paying back for their add-on card." %}{% else %}{% translate "Income sources and contributions." %}{% endif %}</p>
       </div></div>
       <div class="card-body">{% if in_rank %}{% include "partials/ranked_list.html" with rows=in_rank %}{% else %}<p class="help">{% translate "Nothing came in." %}</p>{% endif %}</div>
     </section>

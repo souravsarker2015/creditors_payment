@@ -1680,6 +1680,11 @@ def money_out_querysets(user):
     return base.filter(kind__in=[EntryKind.SPEND, EntryKind.CHARGE]), base.filter(fee__gt=0)
 
 
+def money_in_querysets(user):
+    """What counts as money in from the cards: family members paying you back for their add-on card (AddonSettle)."""
+    return AddonSettle.objects.filter(addon__card__user=user)
+
+
 def totals_between(user, start, end):
     spend, fees = money_out_querysets(user)
 

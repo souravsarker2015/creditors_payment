@@ -42677,3 +42677,86 @@ msgstr "পরিবারের কারও বাজার (বা যেক�
 
 msgid "Edit their add-on card → Caps by category. Then pick “What for?” on their purchases: the form shows what's left, and the app warns at 80%% and when it's passed."
 msgstr "তাঁর অ্যাড-অন কার্ড এডিট → “ধরন অনুযায়ী সীমা”। তারপর তাঁর কেনাকাটায় “কিসের জন্য?” বেছে নিন: ফর্মে বাকি টাকা দেখাবে, আর ৮০%%-এ ও পার হলে অ্যাপ সতর্ক করবে।"
+
+msgid "Family cards, %(y)s"
+msgstr "পরিবারের কার্ড, %(y)s"
+
+msgid "What each family member spent on their add-on card over the year."
+msgstr "বছর জুড়ে পরিবারের প্রত্যেকে নিজের অ্যাড-অন কার্ডে কত খরচ করেছেন।"
+
+msgid "Spent by family so far this year"
+msgstr "এ বছর এ পর্যন্ত পরিবারের খরচ"
+
+msgid "Spent by family in %(y)s"
+msgstr "%(y)s সালে পরিবারের খরচ"
+
+msgid "A month, on average"
+msgstr "গড়ে মাসে"
+
+msgid "Most in"
+msgstr "সবচেয়ে বেশি"
+
+msgid "Paid back %(p)s — all settled"
+msgstr "%(p)s ফেরত দিয়েছেন — হিসাব মিটে গেছে"
+
+msgid "Monthly statements"
+msgstr "মাসের হিসাব"
+
+msgid "Nothing on a family card in %(y)s"
+msgstr "%(y)s সালে পরিবারের কার্ডে কিছু নেই"
+
+msgid "When a family member buys something, pick their name under “Who used it?” — it adds up here, by category and by month."
+msgstr "পরিবারের কেউ কিছু কিনলে “কে ব্যবহার করেছেন?”-এ তাঁর নাম বাছুন — এখানে ধরন ও মাস অনুযায়ী যোগ হবে।"
+
+msgid "No family add-on cards yet"
+msgstr "এখনো পরিবারের কোনো অ্যাড-অন কার্ড নেই"
+
+msgid "Open a card and add a family member's add-on card — then each person's spending adds up here, by category and by month."
+msgstr "একটি কার্ড খুলে পরিবারের কারও অ্যাড-অন কার্ড যোগ করুন — তারপর প্রত্যেকের খরচ এখানে ধরন ও মাস অনুযায়ী যোগ হবে।"
+
+msgid "%%(cat)s is filled in under “What for?” — your past “%%(note)s” purchases were that. Change it if it's not."
+msgstr "“কিসের জন্য?”-এ %%(cat)s বসানো হলো — আগের “%%(note)s” কেনাকাটাগুলো এই ধরনের ছিল। ঠিক না হলে বদলে দিন।"
+
+msgid "See what each family member spent over the year"
+msgstr "পরিবারের প্রত্যেকে বছরে কত খরচ করলেন দেখা"
+
+msgid "Credit cards → Family add-on cards → The year: each person's total, month by month and by category, and what they paid back — to send them too."
+msgstr "ক্রেডিট কার্ড → পরিবারের অ্যাড-অন কার্ড → বছর: প্রত্যেকের মোট খরচ, মাস ও ধরন অনুযায়ী, আর কত ফেরত দিয়েছেন — তাঁদের পাঠাতেও পারবেন।"
+
+msgid "Fill in “What for?” without picking it every time"
+msgstr "প্রতিবার না বেছেই “কিসের জন্য?” বসানো"
+
+msgid "Type the note — “Shwapno”, say — and the app picks the category your past Shwapno purchases had. Pick another one and it leaves yours alone."
+msgstr "নোট লিখুন — যেমন “Shwapno” — আগের Shwapno কেনাকাটার ধরনটাই অ্যাপ বসিয়ে দেবে। আপনি অন্য ধরন বাছলে অ্যাপ আর বদলাবে না।"
+
+msgid "The year"
+msgstr "বছর"
+
+msgid "%(y)s in all"
+msgstr "পুরো %(y)s"
+
+msgid "%(name)s — %(card)s add-on card, %(year)s"
+msgstr "%(name)s — %(card)s অ্যাড-অন কার্ড, %(year)s"
+
+msgid "Paid back by family (add-on cards)"
+msgstr "পরিবারের ফেরত (অ্যাড-অন কার্ড)"
+
+msgid "Income, contributions and family paybacks"
+msgstr "আয়, অবদান ও পরিবারের ফেরত"
+
+msgid "Income sources, contributions, and family paying back for their add-on card."
+msgstr "আয়ের উৎস, অবদান, আর পরিবারের অ্যাড-অন কার্ডের টাকা ফেরত।"
+
+msgid "%(name)s paid back (add-on card)"
+msgstr "%(name)s-এর ফেরত (অ্যাড-অন কার্ড)"
+
+msgid "Total: %(t)s (%(n)s purchase)"
+msgid_plural "Total: %(t)s (%(n)s purchases)"
+msgstr[0] "মোট: %(t)s (%(n)sটি কেনাকাটা)"
+msgstr[1] "মোট: %(t)s (%(n)sটি কেনাকাটা)"
+
+msgid "Credit card spending, by you"
+msgstr "ক্রেডিট কার্ডে খরচ, আপনার"
+
+msgid "Remove the %(c)s cap? You can undo it from Recently deleted."
+msgstr "%(c)s-এর সীমা সরাবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"

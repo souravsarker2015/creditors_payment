@@ -282,7 +282,8 @@
   {% if family %}
   <section class="card" aria-labelledby="ao-all-title">
     <div class="card-header"><div><h2 class="card-title" id="ao-all-title">{% translate "Family add-on cards" %}</h2>
-      <p class="card-subtitle">{% translate "What each person spent this month — it's all on your cards' limits and bills." %}</p></div></div>
+      <p class="card-subtitle">{% translate "What each person spent this month — it's all on your cards' limits and bills." %}</p></div>
+      <a href="{% url 'card_family' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="chart" %}{% translate "The year" %}</a></div>
     <ul class="ao-list">
       {% for r in family %}
       <li class="ao-row" data-tone="{{ r.tone }}">

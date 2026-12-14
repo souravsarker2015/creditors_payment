@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with y=fy.year %}Family cards, {{ y }}{% endblocktranslate %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% blocktranslate with y=fy.year %}Family cards, {{ y }}{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% translate "What each family member spent on their add-on card over the year." %}</p>
+    </div>
+  </header>
+
+  {% if fy.years|length > 1 %}
+  <nav class="seg seg-sm fy-years" aria-label="{% translate 'Year' %}">
+    {% for y in fy.years|slice:":5" %}<a href="?year={{ y }}" class="seg-item{% if y == fy.year %} is-active{% endif %}"{% if y == fy.year %} aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if fy.rows %}
+  <section class="fs-hero" data-tone="{% if fy.paid and not fy.left %}good{% else %}info{% endif %}">
+    <p class="fs-hero-label">{% if fy.year == today.year %}{% translate "Spent by family so far this year" %}{% else %}{% blocktranslate with y=fy.year %}Spent by family in {{ y }}{% endblocktranslate %}{% endif %}</p>
+    <p class="fs-hero-amount">{{ fy.net|money }}</p>
+    <p class="fs-hero-meta">{% blocktranslate count n=fy.count %}{{ n }} purchase{% plural %}{{ n }} purchases{% endblocktranslate %} · {% blocktranslate count n=fy.rows|length %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</p>
+    {% if fy.paid %}
+    <p class="fs-hero-status">{% if fy.left %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=fy.paid|money l=fy.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="check" %}{% translate "All settled" %}{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% for r in fy.rows %}
+  {{ r.text|json_script:r.share_id }}
+  <section class="card fy-person" x-data="famText('{{ r.share_id }}')">
+    <div class="card-header fy-head">
+      <span class="ao-avatar fs-avatar" aria-hidden="true">{{ r.addon.name|slice:":1"|upper }}</span>
+      <div class="min-w-0 flex-1">
+        <h2 class="card-title">{{ r.addon.name }}</h2>
+        <p class="card-subtitle"><a href="{% url 'card_detail' r.addon.card_id %}" class="link">{{ r.addon.card.name }}</a>{% if r.addon.last4 %} •• {{ r.addon.last4 }}{% endif %}</p>
+      </div>
+      <p class="fy-total">{{ r.net|money }}</p>
+    </div>
+
+    <dl class="fy-facts">
+      <div><dt>{% translate "Purchases" %}</dt><dd>{{ r.count }}</dd></div>
+      <div><dt>{% translate "A month, on average" %}</dt><dd>{{ r.per_month|money }}</dd></div>
+      {% if r.top_month %}<div><dt>{% translate "Most in" %}</dt><dd>{{ r.top_month.start|date:"F" }} <small>{{ r.top_month.amount|money }}</small></dd></div>{% endif %}
+    </dl>
+
+    <div class="fy-months" role="list" aria-label="{% translate 'Month by month' %}">
+      {% for m in r.months %}
+      <a role="listitem" href="{% url 'card_addon_statement' r.addon.pk %}?month={{ m.start|date:'Y-m' }}" class="fy-m{% if m.future %} is-future{% endif %}"
+         title="{{ m.start|date:'F' }}: {{ m.amount|money }}" aria-label="{{ m.start|date:'F' }}: {{ m.amount|money }}"{% if m.future %} tabindex="-1" aria-disabled="true"{% endif %}>
+        <span class="fy-m-bar"><span style="height: {{ m.pct }}%"></span></span>
+        <span class="fy-m-label">{{ m.start|date:"M" }}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% if r.by_cat|length == 1 and not r.by_cat.0.0 %}
+    <p class="card-body help !pb-0">{% translate "Pick “What for?” on each purchase to see where the money went." %}</p>
+    {% elif r.by_cat %}
+    <ul class="fs-cats">
+      {% for cat, amount, pct in r.by_cat %}
+      <li>
+        <span class="ao-avatar" aria-hidden="true">{% if cat %}{{ cat.badge }}{% else %}·{% endif %}</span>
+        <div class="fs-cat-main">
+          <p><span>{% if cat %}{{ cat.name }}{% else %}{% translate "Not given" %}{% endif %}</span><b>{{ amount|money }}</b></p>
+          <div class="meter" aria-hidden="true"><span style="width: {{ pct }}%"></span></div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="card-body fy-foot">
+      {% if r.paid %}<p class="fy-status">{% if r.settled %}{% include "partials/icon.html" with name="check" %}{% blocktranslate with p=r.paid|money %}Paid back {{ p }} — all settled{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=r.paid|money l=r.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% endif %}</p>{% endif %}
+      <div class="fy-actions">
+        <a href="https://wa.me/?text={{ r.text|urlencode }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
+        <button type="button" class="btn btn-ghost btn-sm" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
+        <a href="{% url 'card_addon_statement' r.addon.pk %}{% if fy.year != today.year %}?month={{ fy.year }}-12{% endif %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Monthly statements" %}</a>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="users" %}</div>
+    {% if has_addons %}
+    <p class="empty-title">{% blocktranslate with y=fy.year %}Nothing on a family card in {{ y }}{% endblocktranslate %}</p>
+    <p class="empty-text">{% translate "When a family member buys something, pick their name under “Who used it?” — it adds up here, by category and by month." %}</p>
+    {% else %}
+    <p class="empty-title">{% translate "No family add-on cards yet" %}</p>
+    <p class="empty-text">{% translate "Open a card and add a family member's add-on card — then each person's spending adds up here, by category and by month." %}</p>
+    <a href="{% url 'card_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="cards" %}{% translate "Your cards" %}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("famText", function (id) {
+    var text = JSON.parse(document.getElementById(id).textContent);
+    return {
+      copied: false, canShare: !!navigator.share,
+      share: function () { navigator.share({ text: text }).catch(function () {}); },
+      copy: function () {
+        var self = this;
+        var done = function () { self.copied = true; setTimeout(function () { self.copied = false; }, 2000); };
+        if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done); return; }
+        var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); done(); } finally { t.remove(); }
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

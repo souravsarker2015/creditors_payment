@@ -268,6 +268,7 @@
           <dl>
             <div class="kv"><dt><a href="{% url 'income_dashboard' %}" class="kv-label">{% translate "Earned (Income)" %}</a></dt><dd class="kv-value" data-tone="good">{{ income_earned|signed_money }}</dd></div>
             <div class="kv"><dt><a href="{% url 'contributor_dashboard' %}" class="kv-label">{% translate "Received (Contributors)" %}</a></dt><dd class="kv-value" data-tone="good">{{ contributions_received|signed_money }}</dd></div>
+            {% if family_back %}<div class="kv"><dt><a href="{% url 'card_family' %}" class="kv-label">{% translate "Paid back by family (add-on cards)" %}</a></dt><dd class="kv-value" data-tone="good">{{ family_back|signed_money }}</dd></div>{% endif %}
             <div class="kv"><dt><a href="{% url 'expense_dashboard' %}" class="kv-label">{% translate "Spent (Expense Log)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ expense_spent|money }}</dd></div>
             <div class="kv"><dt><a href="{% url 'household_dashboard' %}" class="kv-label">{% translate "Spent (Household, by you)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ household_spent_by_you|money }}</dd></div>
             <div class="kv"><dt><a href="{% url 'shop_dashboard' %}" class="kv-label">{% translate "Paid to shops" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ shops_paid|money }}</dd></div>

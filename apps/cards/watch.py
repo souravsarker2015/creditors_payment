@@ -26,7 +26,13 @@ Family add-on cards (addon_rows)
     An add-on (supplementary) card shares the main card's limit and bill. Records
     say who used the card (CardEntry.holder); this adds up each person's spending
     this month, against the cap you set for them, and their part of the bill.
+    Each month is a Statement to send them or settle up; each year a FamilyYear.
+
+"What for?" from the note (category_hints)
+    The category your past purchases with the same note had — "Shwapno" was
+    Groceries — so the purchase form can fill it in for you.
 """
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -509,3 +515,173 @@ def owed_by(addon, today):
     spent = sum((_signed(k, a) for k, a in addon.entries.filter(kind__in=ADDON_KINDS, date__lte=today).values_list("kind", "amount")), ZERO)
     paid = addon.settles.aggregate(t=Sum("amount"))["t"] or ZERO
     return spent - paid
+
+
+# ── A family member's year ───────────────────────────────────────────────────
+
+@dataclass
+class YearRow:
+    """What one family member spent on their add-on card in one year: by category, month by month, and what they've
+    paid back for it (AddonSettle for that year's months)."""
+    addon: AddonCard
+    year: int
+    today: date
+    spent: Decimal = ZERO          # purchases (and their bank fees)
+    refunds: Decimal = ZERO
+    count: int = 0                 # purchases
+    by_cat: list = None            # (category or None, amount, % of the biggest), most first
+    months: list = None            # 12 × {"start", "amount", "pct", "future"}
+    paid: Decimal = ZERO
+
+    @property
+    def net(self):
+        return self.spent - self.refunds
+
+    @property
+    def left(self):
+        return max(self.net - self.paid, ZERO)
+
+    @property
+    def settled(self):
+        return self.net > 0 and self.left == 0
+
+    @property
+    def share_id(self):
+        return f"fy-share-{self.addon.pk}"
+
+    @property
+    def top_month(self):
+        m = max(self.months, key=lambda r: r["amount"])
+        return m if m["amount"] > 0 else None
+
+    @property
+    def per_month(self):
+        """The average over the months so far (all twelve for a past year)."""
+        n = self.today.month if self.year == self.today.year else 12
+        return (self.net / n).quantize(Decimal("1")) if n and self.net > 0 else ZERO
+
+    def text(self):
+        """The year as plain text, to send on WhatsApp or by SMS."""
+        a = self.addon
+        lines = [_("%(name)s — %(card)s add-on card, %(year)s") % {"name": a.name, "card": a.card.name, "year": self.year}, ""]
+        for cat, amount, _pct in self.by_cat:
+            lines.append(f"{cat.name if cat else _('Not given')} · {money(amount)}")
+        lines += ["", ngettext("Total: %(t)s (%(n)s purchase)", "Total: %(t)s (%(n)s purchases)", self.count) % {
+            "t": money(self.net), "n": self.count}]
+        if self.paid:
+            lines.append(_("Paid back: %(p)s") % {"p": money(self.paid)})
+        if self.net > 0:
+            lines.append(_("Left to settle: %(l)s") % {"l": money(self.left)} if self.left else _("All settled — thank you!"))
+        return "\n".join(lines)
+
+
+@dataclass
+class FamilyYear:
+    year: int
+    rows: list                     # YearRow, who spent most first
+    years: list                    # the years there is anything in, newest first
+
+    @property
+    def net(self):
+        return sum((r.net for r in self.rows), ZERO)
+
+    @property
+    def paid(self):
+        return sum((r.paid for r in self.rows), ZERO)
+
+    @property
+    def left(self):
+        return sum((r.left for r in self.rows), ZERO)
+
+    @property
+    def count(self):
+        return sum(r.count for r in self.rows)
+
+
+def family_years(user, today):
+    """The years with anything on a family member's add-on card, newest first (this year always)."""
+    ys = {d.year for d in CardEntry.objects.filter(card__user=user, holder__isnull=False).dates("date", "year")}
+    ys |= {d.year for d in AddonSettle.objects.filter(addon__card__user=user).dates("month", "year")}
+    return sorted(ys | {today.year}, reverse=True)
+
+
+def family_year(user, year, today):
+    """Each family member's year on their add-on card. Only those with something that year."""
+    start, end = date(year, 1, 1), date(year, 12, 31)
+    rows = {}
+    for a in AddonCard.objects.filter(card__user=user).select_related("card"):
+        rows[a.pk] = YearRow(a, year, today, months=[{"start": date(year, m, 1), "amount": ZERO} for m in range(1, 13)])
+    cats = {}
+    for e in (CardEntry.objects.filter(card__user=user, holder__isnull=False, kind__in=ADDON_KINDS, date__gte=start, date__lte=end)
+              .select_related("category")):
+        r = rows[e.holder_id]
+        if e.kind == EntryKind.REFUND:
+            r.refunds += e.amount
+        else:
+            r.spent += e.amount
+            r.count += e.kind != EntryKind.CHARGE
+        r.months[e.date.month - 1]["amount"] += _signed(e.kind, e.amount)
+        per = cats.setdefault(e.holder_id, {})
+        c, amount = per.get(e.category_id, (e.category, ZERO))
+        per[e.category_id] = (c, amount + _signed(e.kind, e.amount))
+    for x in AddonSettle.objects.filter(addon__card__user=user, month__year=year):
+        rows[x.addon_id].paid += x.amount
+    out = []
+    for pk, r in rows.items():
+        if not (r.spent or r.refunds or r.paid):
+            continue
+        items = sorted((v for v in cats.get(pk, {}).values() if v[1] > 0), key=lambda t: -t[1])
+        top = items[0][1] if items else ZERO
+        r.by_cat = [(c, amount, int(amount / top * 100) if top else 0) for c, amount in items]
+        peak = max((m["amount"] for m in r.months), default=ZERO)
+        for m in r.months:
+            m["pct"] = int(m["amount"] / peak * 100) if peak > 0 and m["amount"] > 0 else 0
+            m["future"] = m["start"] > today
+        out.append(r)
+    out.sort(key=lambda r: (-r.net, r.addon.name.lower()))
+    return FamilyYear(year, out, family_years(user, today))
+
+
+# ── "What for?" from the note ────────────────────────────────────────────────
+
+HINT_ROWS = 1500        # the newest past purchases looked at, of each kind
+HINT_WORDS = 6          # a note's first words that count (the purchase form cuts the same)
+
+
+def norm_note(text):
+    """A note as words to match on: lower case, punctuation and symbols gone (as the purchase form does it, in JS)."""
+    text = "".join(" " if unicodedata.category(ch)[0] in "PSZC" else ch for ch in (text or "").lower())
+    return text.split()[:HINT_WORDS]
+
+
+def category_hints(user):
+    """{note words: category id} from the notes on your past purchases — on cards and in Expenses — so a new purchase
+    noted "Shwapno" gets the category your Shwapno purchases had. Each note gives three keys: all its words, the first
+    two, and the first (3+ letters). A key counts when at least two thirds of its past uses agree (on a tie: card records
+    first, then the newest)."""
+    from apps.expense.models import Expense, ExpenseCategory
+
+    active = set(ExpenseCategory.objects.filter(user=user, is_active=True).values_list("pk", flat=True))
+    if not active:
+        return {}
+    rows = list(CardEntry.objects.filter(card__user=user, category__in=active).exclude(note="")
+                .order_by("-date", "-pk").values_list("note", "category_id")[:HINT_ROWS])
+    rows += list(Expense.objects.filter(user=user, category__in=active).exclude(note="")
+                 .order_by("-date", "-pk").values_list("note", "category_id")[:HINT_ROWS])
+    counts = {}
+    for note, cat in rows:
+        words = norm_note(note)
+        if not words:
+            continue
+        keys = {" ".join(words), " ".join(words[:2])}
+        if len(words[0]) >= 3:
+            keys.add(words[0])
+        for k in keys:
+            per = counts.setdefault(k, {})
+            per[cat] = per.get(cat, 0) + 1
+    out = {}
+    for k, per in counts.items():
+        cat, n = max(per.items(), key=lambda t: t[1])      # (max keeps the first of equals)
+        if n * 3 >= sum(per.values()) * 2:
+            out[k] = cat
+    return out

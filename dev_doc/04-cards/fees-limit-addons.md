@@ -147,9 +147,30 @@
 - ওয়ালেট দিলে ফেরতটা ওয়ালেটের ব্যালেন্সে (+amount) আর ইতিহাসে ("Paid back by Rina", লিংক এই পাতায়) — `services.wallet_moves` ও `wallet_querysets`।
 - কার্ডের পাতা ও ড্যাশবোর্ডে প্রতিজনের পাশে হিসাবের আইকন।
 
+- ফেরত Money report ও Home-এ **আয়** হিসেবে গোনা হয় (যে তারিখে দিলেন) — দেখুন [overview-home-networth.md](../03-personal-finance/overview-home-networth.md)। তাঁর কেনাকাটা আগের মতোই আপনার খরচ ("Family add-on cards" সারি)।
+
 সতর্কতা: মাসের ১–৭ তারিখে, আগের মাসে কারও `left > 0` হলে key `famstmt:<id>:<YYYY-MM>` (info, ইমেইলসহ): "Rina's November statement: ৳X", বোতাম "See the statement"।
 
+### পরিবারের বছর (`watch.family_year`, `card_family`)
+
+URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্যৎ বছর → এ বছর। বছর বদলের বোতাম (`family_years`: যে বছরগুলোতে অ্যাড-অন কার্ডের এন্ট্রি বা ফেরত আছে, আর এ বছর)।
+
+- উপরে: পরিবারের মোট খরচ, কয়টা কেনাকাটা, কয়জন; ফেরত থাকলে "৳X paid back · ৳Y to settle" / "All settled"।
+- প্রতিজনের অংশ (`YearRow`, বেশি খরচ আগে; সে বছর কিছু না থাকলে বাদ): মোট (`net` = কেনা + তাঁর চার্জ − ফেরত পাওয়া refund), কেনাকাটার সংখ্যা (চার্জ বাদে), গড়ে মাসে (এ বছর হলে আজকের মাস পর্যন্ত, নইলে ১২ দিয়ে ভাগ), সবচেয়ে বেশি কোন মাসে; ১২ মাসের bar (প্রতিটা সেই মাসের statement-এর লিংক, ভবিষ্যৎ মাস ঝাপসা); ধরন অনুযায়ী bar; ফেরত (`AddonSettle.month` সে বছরের); WhatsApp / Share / Copy (`YearRow.text()`); "Monthly statements"।
+- কেউ না থাকলে: অ্যাড-অন কার্ড না থাকলে যোগ করার আমন্ত্রণ, থাকলে "Nothing on a family card in 2026"।
+- যেখান থেকে যাওয়া যায়: ড্যাশবোর্ডের "Family add-on cards" ("The year"), মাসের statement ("2026 in all"), বছরের হিসাব-নিকাশ ("By category"), Money report-এর "Family add-on cards" সারি, Home-এর Lifetime Cash Flow।
+
 অ্যাড-অন কার্ড মুছলে তাঁর সীমা ও ফেরতের রেকর্ডও যায় (CASCADE) — মোছার নিশ্চিতকরণে তা বলা হয়; ফিরিয়ে আনলে সব ফিরে আসে।
+
+### "What for?" নোট থেকে (`watch.category_hints`)
+
+নতুন কেনাকাটার ফর্মে (এডিটে নয়) `guide.catHints` = {নোটের শব্দ: ধরনের id}:
+
+- উৎস: আপনার কার্ডের এন্ট্রি আর Expense, যেগুলোতে নোট ও চালু ধরন আছে — প্রতিটা থেকে নতুন ১৫০০টা (`HINT_ROWS`)।
+- নোট → শব্দ (`norm_note`): ছোট হাতের অক্ষর, যতিচিহ্ন/চিহ্ন/ফাঁকা (Unicode category P, S, Z, C) বাদ, প্রথম ৬টি শব্দ। বাংলা কার-চিহ্ন শব্দের মধ্যেই থাকে। JS-এ একই নিয়ম (`/[\p{P}\p{S}\p{Z}\p{C}]+/gu`)।
+- প্রতিটা নোট থেকে তিনটে key: পুরো নোট, প্রথম দুই শব্দ, প্রথম শব্দ (৩+ অক্ষর হলে)। একটা key-এর পুরোনো ব্যবহারের অন্তত দুই-তৃতীয়াংশ একই ধরনে হলে তবেই ধরা হয় (যেমন "Daraz" একবার Groceries, একবার Medicine → কিছু না)।
+- ফর্মে: নোট লেখার ২৫০ms পরে, লম্বা থেকে ছোট শব্দগুচ্ছ মিলিয়ে দেখে; মিললে "What for?"-এ সেই ধরন বসে (picker-কে `change` পাঠানো হয়) আর নোটের নিচে লেখা "🛒 Groceries is filled in under “What for?” — your past “Shwapno” purchases were that."। নোট বদলে আর না মিললে নিজের বসানো ধরন মুছে দেয়।
+- ব্যবহারকারী নিজে ধরন বাছলে (বা ফর্ম ধরন নিয়ে খুললে, যেমন "Record again") আর কিছু বসায় না (`catOff`)।
 
 ### যা করা হয়নি
 
@@ -159,3 +180,4 @@
 
 - [apps/cards/tests/test_fees_limit_addons.py](../../apps/cards/tests/test_fees_limit_addons.py)
 - [apps/cards/tests/test_family_statement.py](../../apps/cards/tests/test_family_statement.py) — লিমিট বাড়ার message, ধরনের সীমা, মাসের হিসাব, ফেরত ও ওয়ালেট, `famstmt` সতর্কতা
+- [apps/cards/tests/test_family_year.py](../../apps/cards/tests/test_family_year.py) — ফেরত Money report ও Home-এ আয়, পরিবারের বছর, নোট থেকে ধরন

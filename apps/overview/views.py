@@ -94,14 +94,15 @@ def networth_view(request):
     # came in, so both count as income here.
     income_earned = _sum(IncomeTransaction.objects.filter(source__user=user))
     contributions_received = _sum(Contribution.objects.filter(contributor__user=user))
-    total_income = income_earned + contributions_received
+    ledger = Ledger(user)
+    family_back = _sum(ledger.family_back)        # family paying you back for their add-on credit card
+    total_income = income_earned + contributions_received + family_back
 
     # Spending is what left your hands. Household purchases are only counted
     # here when nobody fronted them (buyer is unset) — a purchase a member
     # fronted, or one on credit at a shop, is a payable above until you pay
     # it, and only then is it spent. Counting both would double-subtract
     # the same taka from your net position.
-    ledger = Ledger(user)
     expense_spent = _sum(ledger.expense)
     household_spent_by_you = _sum(ledger.bazar)
     shops_paid = _sum(ledger.shops)
@@ -122,7 +123,7 @@ def networth_view(request):
     saved_month = in_month - out_month
 
     months = last_n_month_starts(12, today)
-    in_series = [a + b for a, b in zip(monthly_series(ledger.income, months), monthly_series(ledger.contrib, months))]
+    in_series = [sum(month, ZERO) for month in zip(*(monthly_series(qs, months) for qs in ledger.incomings))]
     out_series = [sum(month, ZERO) for month in zip(*(monthly_series(qs, months) for qs in ledger.outgoings), monthly_series(ledger.fees, months, "fee"), monthly_series(ledger.card_fees, months, "fee"))]
     net_series = [a - b for a, b in zip(in_series, out_series)]
 
@@ -171,6 +172,7 @@ def networth_view(request):
         "net_balance": net_balance,
         "income_earned": income_earned,
         "contributions_received": contributions_received,
+        "family_back": family_back,
         "contributors_received": _sum(Contribution.objects.filter(contributor__user=user, contributor__is_active=True)),   # (the tile)
         "inactive_open": inactive_open(user),
         "total_income": total_income,
