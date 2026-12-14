@@ -105,10 +105,12 @@ class SplitTests(_Today):
         page = self.client.get(reverse("card_entry_new", args=["spend"]) + f"?copy={e.pk}")
         self.assertContains(page, "&quot;category&quot;: %d" % self.home.pk)
 
-    def test_refund_has_no_split(self):
-        page = self.client.get(reverse("card_entry_add", args=[self.c.pk, "refund"]))
+    def test_only_purchases_and_refunds_split(self):
+        # A refund can be split like its purchase; a payment never is.
+        for kind in ("spend", "refund"):
+            self.assertContains(self.client.get(reverse("card_entry_add", args=[self.c.pk, kind])), 'name="splits"')
+        page = self.client.get(reverse("card_entry_add", args=[self.c.pk, "pay"]))
         self.assertNotContains(page, 'name="splits"')
-        self.assertContains(self.client.get(reverse("card_entry_add", args=[self.c.pk, "spend"])), 'name="splits"')
 
 
 class RepeatTests(_Today):

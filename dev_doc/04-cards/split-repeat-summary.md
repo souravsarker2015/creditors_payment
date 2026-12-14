@@ -41,21 +41,24 @@
 - কেনার ফর্মে "What for?"-এর নিচে "+ Split it across categories" (উদাহরণসহ)। চাপলে বাক্স: ওপরে মূল ধরন আর "বাকিটা" (live), নিচে প্রতিটি অংশে ধরন + টাকা + ✕, "Add another part"। অংশগুলো পুরো টাকার সমান বা বেশি হলে লাল লেখা। সীমার live লেখা মূল অংশের টাকা ধরে।
 - রেকর্ডের সারিতে অংশগুলোর ধরন "Groceries + Household" (`ao-split`)।
 - এন্ট্রির পাতায় "Split": প্রতিটি অংশ, ধরন → `card_records?category=`।
+- **টাকা ফেরতও ভাগ হয়** (`refund`-এ একই `splits` ঘর ও বাক্স): কেনাকাটার পাতায় "Money back for this" → `record/refund/?refund_of=<id>` — একই কার্ড, কে, ধরন, অংশ ও টাকা ("Back: …" নোট) ভরা থাকে; টাকা কমালে মূল অংশ কমে। প্রতিটি অংশ নিজের ধরন থেকে বিয়োগ হয় (`_signed`)।
 - রেকর্ড পাতার `?category=` ফিল্টারে সেই ধরনের অংশ থাকা ভাগ করা কেনাকাটাও আসে; ফিল্টারের তালিকায় অংশের ধরনও।
 
 ## ২. নিয়মিত কেনাকাটা (`CardRepeat`, [repeats.py](../../apps/cards/repeats.py))
 
 ### ডেটা
 
-`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
+`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
 
 `CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে।
+
+`CardRepeat.label`: নাম, account থাকলে "Claude Pro — Office"। এন্ট্রির নোট, message, সতর্কতা, নিশ্চিত করার প্রশ্ন, সারাংশ (পাতা ও ইমেইল) সবখানে `label`।
 
 ### আপনার হয়ে লেখা (`make_due(user, today)`)
 
 - `due_days(rep, today)`: `start` (বা `last_made`-এর পরের দিন) থেকে আজ পর্যন্ত প্রতি মাসে তার দিন; একবারে সর্বোচ্চ ১২টি (`CATCH_UP`)। আগের `start` দিলে আগের মাসগুলোও লেখা হয়।
 - প্রতিটি দিনের জন্য **আগে দাবি** (`UPDATE … WHERE last_made = আগের মান`) — দুটি পাতা একসাথে খুললেও দুবার লেখা হয় না (SQLite-এ আগে write)।
-- লেখা হয় সাধারণ কেনাকাটার ফর্ম দিয়ে (`make_one` → `EntryForm`), তাই **limit যাচাই একই** (শিথিল করা হয়নি), ডলারের যাচাই ও ব্যাংকের ফি-ও। নোট = নাম।
+- লেখা হয় সাধারণ কেনাকাটার ফর্ম দিয়ে (`make_one` → `EntryForm`), তাই **limit যাচাই একই** (শিথিল করা হয়নি), ডলারের যাচাই ও ব্যাংকের ফি-ও। নোট = `label`।
 - নিজের দিনে জায়গা না থাকলে আর সেই দিন আজকের আগে হলে **আজকের তারিখে** চেষ্টা করে (নোট "Netflix (due 5 Dec)")। তাও না হলে: `last_made` আগের মতো, `missed_on` = সেই দিন; সতর্কতা আর পাতায় "Record it" / "Skip this month"। পরের বার পাতা খুললে আবার চেষ্টা করে (জায়গা হলে নিজেই লেখা হয়); message শুধু প্রথমবার (`new_miss`)।
 - কোথায় চলে: ড্যাশবোর্ড, কার্ডের পাতা, রেকর্ড, ধরনের পাতা, নিয়মিত কেনাকাটার পাতা, সংক্ষেপে মাস (`views._make_repeats` → message "Entered for you: Netflix, ৳1,200 on EBL Visa (5 Dec)."); দিনের প্রথম পাতার পরে ইমেইলের আগে (`email._after`); `send_card_alerts` কমান্ডে।
 - বন্ধ কার্ড বা বন্ধ (`is_active=False`) নিয়মিত কেনাকাটা লেখা হয় না।
@@ -75,15 +78,41 @@
 
 | URL | কাজ |
 |---|---|
-| `repeats/` (`card_repeats`) | তালিকা (প্রতি মাসে মোট, এ মাসে বাকি, missed-এর callout), যোগ করার ফর্ম (`RepeatForm`); দ্রুত নাম: Netflix, Mobile package, Home internet, Gym…। GET `?name=&card=&amount=&day=&category=&holder=` দিয়ে ফর্ম ভরা যায় |
+| `repeats/` (`card_repeats`) | তালিকা (প্রতি মাসে মোট, এ মাসে বাকি, missed-এর callout), যোগ করার ফর্ম (`RepeatForm`); "AI tools" (Claude Pro $20, Claude Max $100, ChatGPT Plus $20, ChatGPT Pro $200, Gemini (Google AI Pro) $19.99 — `repeats.AI_PRESETS`, সাধারণ দাম; ডলার-অংশওয়ালা প্রথম কার্ড আর নামে "subscri"/"সাবস্ক্রিপশন" থাকা ধরন বেছে দেয়; ডলার-অংশের কার্ড না থাকলে দাম ছাড়া শুধু নাম) আর "Others" (Netflix, YouTube Premium, Spotify, Mobile package…)। GET `?name=&account=&card=&amount=&usd=&day=&category=&holder=&start=` দিয়ে ফর্ম ভরা যায়; `?copy=<id>` = **আরেকটি অ্যাকাউন্ট** (account ছাড়া বাকি সব সেটা থেকে, account-এ ফোকাস, "Another account of …") |
 | `repeats/<id>/` (`card_repeat_edit`) | একই পাতা, বদলানোর ফর্ম |
-| `repeats/<id>/pause/` (`card_repeat_pause`) | POST: বন্ধ / আবার চালু। চালু করলে বন্ধ থাকা মাসগুলো লেখা হয় না (`last_made` = গতকাল; আজ তার দিন হলে আজ লেখা হয়) |
-| `repeats/<id>/skip/` (`card_repeat_skip`) | POST: missed দিনটা বাদ (`last_made` = সেই দিন) |
-| `repeats/<id>/delete/` (`card_repeat_delete`) | POST, নিশ্চিত করে; Recently deleted-এ যায়। আগে লেখা এন্ট্রিগুলো কার্ডে থাকে (`repeat` → null) |
+| `repeats/<id>/pause/` (`card_repeat_pause`) | POST, নিশ্চিত করে ("Pause …? It won't be entered from now on…"): থামানো / আবার চালু ("Resume"; নিশ্চিত করে)। চালু করলে থামানো মাসগুলো লেখা হয় না (`last_made` = গতকাল; আজ তার দিন হলে আজ লেখা হয়) |
+| `repeats/<id>/skip/` (`card_repeat_skip`) | POST: missed থাকলে সেই দিনটা বাদ (`last_made` = সেই দিন); নইলে **পরেরটা বাদ** ("Skip next", নিশ্চিত করে, কবে আবার আসবে বলে) — `last_made` = পরের দিন |
+| `repeats/<id>/price/` (`card_repeat_price`) | POST: দাম বদলেছে — শেষ কেনাকাটার টাকা (ডলারে হলে ডলার) এখন থেকে |
+| `repeats/not/` (`card_repeat_not`) | POST (`key`, `name`): "Not monthly" — প্রস্তাবটা আর দেখাবে না (`UserProfile.card_not_repeats`, শেষ ৩০০টি) |
+| `repeats/<id>/delete/` (`card_repeat_delete`) | POST, নিশ্চিত করে (আগে কয়টি লেখা হয়েছে তা বলে); Recently deleted-এ যায়। আগে লেখা এন্ট্রিগুলো কার্ডে থাকে (`repeat` → null) |
 
 `RepeatForm`: টাকা **বা** ডলার (ডলার শুধু ডুয়াল-কারেন্সি কার্ডে; দুটো একসাথে নয়), অ্যাড-অন কার্ড সেই কার্ডেরই হতে হবে, `start` এক বছর আগে থেকে এক বছর পরের মধ্যে। `start` বদলালে (আর তখনও কিছু লেখা না হলে) `last_made` মুছে যায়।
 
-রেকর্ডের সারিতে "every month" ট্যাগ; এন্ট্রির পাতায় "Repeats" → `card_repeats`।
+রেকর্ডের সারিতে "every month" ট্যাগ; এন্ট্রির পাতায় "Repeats" → `card_repeats`। নিয়মিত কেনাকাটা থেকে না আসা কেনাকাটার পাতায় "Repeat every month" → ফর্ম ভরা (নাম, কার্ড, টাকা, তারিখ, ধরন, কে; এ মাসের হলে "From" = পরের মাসের ১ তারিখ, যাতে দুবার না হয়)।
+
+### একাধিক অ্যাকাউন্ট (Claude, ChatGPT, Gemini — অফিস আর বাসার)
+
+- প্রতিটি অ্যাকাউন্ট আলাদা `CardRepeat` (নিজের কার্ড, দিন, দাম); সারিতে account-এর চিপ (`.rp-acct`), আর "Add another account" (`?copy=<id>#add`)। ফর্মের account বাক্সে আগে ব্যবহার করা নাম (`<datalist id="rp-accounts">`)।
+- **একই জিনিস দুবার** (`RepeatForm.clean`): একই কার্ডে একই নাম (`repeats.key_of` = `norm_note`) আর একই account (বড়/ছোট হাতের অক্ষর এক) থাকলে ভুল — account ফাঁকা হলে "If this is another account, say which one under “Which account?”"; থামানোটা হলে "you can resume it instead"।
+- **"More than one account"** (`repeats.groups`): চালু আর সক্রিয় কার্ডের, একই নামের ২+টি → "Claude Pro · 3 accounts", account-এর চিপ ("1 not named"), মাসে (সব ডলারে হলে ডলারে, ≈ টাকা) আর বছরে।
+- সারাংশে "That's ৳… a year." আর ডলারে কত ("$… a month of it is in dollars — $… a year.")।
+
+### ডলার: কার্ডের ডলার সীমা আর বার্ষিক কোটা (`dollar_check`)
+
+- এক কার্ডে মাসে ডলারের নিয়মিত কেনাকাটা > সেই কার্ডের `usd_limit` → callout "More dollars a month than … allows" (কিছু কাটা যাবে না — অন্য কার্ডে নিন বা সীমা বাড়ান)।
+- `UsdQuota` থাকলে: এ বছরে বাকি (`quota_state`) বনাম ৩১ ডিসেম্বর পর্যন্ত আর কতবার কাটা হবে (`times_left`: আজ থেকে, এখনো লেখা হয়নি এমন দিন; missed বাদ) × ডলার → "leaving $… for everything else", কম পড়লে warn "Your dollar quota won't last until the end of …" ("$… more than you have")। সাথে পুরো এক বছরে কোটার কত %।
+- শুধু জানায়; কোনো যাচাই শিথিল বা কড়া করে না।
+
+### দাম বদলালে (`new_price`, `price_text`)
+
+নিয়মিত কেনাকাটার **শেষ** কেনাকাটার টাকা (ডলারেরটায় ডলার) তার ধরা টাকা থেকে আলাদা হলে (যেমন এডিট করে ৳1,100 → ৳1,250):
+- এডিটের পর message "Netflix is set at ৳1,100 a month, but the last one was ৳1,250. …"।
+- সেই কেনাকাটার পাতায় callout "Did the price change?" → "Yes, ৳1,250 a month" (`card_repeat_price`)।
+- নিয়মিত কেনাকাটার পাতায় সেই সারিতে "Set at …, but the last one was …" → "Use ৳1,250 from now on"।
+
+### সাবস্ক্রিপশনের মতো দেখায় (`likely`)
+
+গত ৪ মাসে (`HINT_MONTHS`, এ মাসসহ) একই কার্ডে একই নোট (`norm_note`) অন্তত ৩ মাসে (`HINT_TIMES`), টাকা একে অপরের ১৫%-এর মধ্যে (`HINT_SPREAD`), নিয়মিত কেনাকাটা থেকে নয়, আর সেই নামে নিয়মিত কেনাকাটা নেই, "Not monthly" বলা হয়নি → প্রস্তাব: নাম, কার্ড, শেষ টাকা, মাঝামাঝি তারিখ। নিয়মিত কেনাকাটার পাতায় "These look like they repeat every month" (সর্বোচ্চ ৫টি: "Add it" / "Not monthly"), ড্যাশবোর্ডের "Every month"-এ প্রথমটি ("… — a subscription? Add it as repeating")। "Add it" ফর্ম ভরে দেয় (ডলারে কেনা হলে ডলারে, `Likely.usd`); এ মাসে কাটা হয়ে থাকলে "From" = পরের মাস। এক মাসে একাধিকবার (`Likely.per_month`, যেমন ৩টি ChatGPT অ্যাকাউন্ট) → "3 each month — one for each account? Add it, then “Add another account” for the rest."
 
 ## ৩. সংক্ষেপে মাস ([summary.py](../../apps/cards/summary.py))
 
@@ -100,14 +129,17 @@
 ### ইমেইল (`email.send_summary`)
 
 - মাসের ১–১০ তারিখে (`EMAIL_BY_DAY`), আগের মাসের, **একবার**: key `summary:YYYY-MM` `UserProfile.card_alerts_sent`-এ।
-- ইমেইল সতর্কতা চালু থাকলেই (`card_alerts`) — একই সুইচ। আগের মাসে কিছু না থাকলে যায় না।
-- দিনের প্রথম পাতার পরে (`_after`: আগে `make_due`, তারপর সতর্কতা, তারপর সারাংশ) আর `send_card_alerts` কমান্ডে।
+- **নিজের সুইচ** `UserProfile.card_summary_email` (default চালু) — দৈনিক সতর্কতা (`card_alerts`) থেকে আলাদা; সতর্কতা বন্ধ থাকলেও সারাংশ যেতে পারে। `summary_due(profile, today)` = সুইচ চালু, ১–১০ তারিখ, এ মাসেরটা যায়নি। আগের মাসে কিছু না থাকলে যায় না (key তবুও রাখা হয়, আর জিজ্ঞেস করে না)।
+- দিনের প্রথম পাতার পরে (`email.wanted`: সতর্কতা আজ বাকি **বা** `summary_due`; `_after`: আগে `make_due`, তারপর সতর্কতা — `card_alerts` চালু থাকলে, তারপর সারাংশ) আর `send_card_alerts` কমান্ডে (`pending` = সতর্কতা চালু ও আজ দেখা হয়নি, অথবা সারাংশ চালু)।
+- সারাংশ পাতার নিচে "This summary by email" (`#sm-mail`): চালু/বন্ধ আর "Email <মাস> to me now" — POST `summary/email/` (`card_summary_email`, `action` = on/off/send, `month`); "send" যেকোনো মাস এখনই পাঠায় (`force`; চলতি মাস হলে বিষয় "… so far")। ড্যাশবোর্ডের "Email warnings" কার্ডে সারাংশের অবস্থা ও লিংক।
 - বিষয়: "Your cards in November: ৳9,000 spent"। টেমপ্লেট `cards/email/summary.html` / `.txt`: মোট, headline, প্রতিটি কার্ড ধরন অনুযায়ী, সীমা, পরিবার ও কার কাছে বাকি (হোয়াটসঅ্যাপ লিংক), নিয়মিত কেনাকাটা, "See the whole month"।
 
 ## ব্যাকআপ
 
-`CardSplit`, `CardRepeat`, `CardEntry.repeat` — সবই schema-only (মাইগ্রেশন `0013_repeats_splits`), ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
+`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
 
 ## টেস্ট
 
 [apps/cards/tests/test_split_repeat_summary.py](../../apps/cards/tests/test_split_repeat_summary.py) — ভাগ (সেভ, সব হিসাবে গোনা, ভুল ভাগ, এডিট, Record again), নিয়মিত কেনাকাটা (দিন, আগের মাস, জায়গা না থাকা, হাতে লেখা, বাদ, বন্ধ/চালু, সীমায় coming, পাতা, ডলারে), সংক্ষেপে মাস (হিসাব, পাতা, মাসে একবার ইমেইল)।
+[apps/cards/tests/test_repeat_extras.py](../../apps/cards/tests/test_repeat_extras.py) — দাম বদলানো, পরেরটা বাদ, থামানো/মোছার সতর্কতা, সাবস্ক্রিপশনের প্রস্তাব ও "Not monthly", কেনাকাটা থেকে "Repeat every month", ফেরতের ভাগ, সারাংশের নিজের সুইচ ও "Email it to me"।
+[apps/cards/tests/test_repeat_accounts.py](../../apps/cards/tests/test_repeat_accounts.py) — একাধিক অ্যাকাউন্ট (নোট, একই জিনিস দুবার, "Add another account", একসাথে যোগফল), AI presets, এক মাসে কয়েকবার/ডলারে প্রস্তাব, কার্ডের ডলার সীমা ও বার্ষিক কোটা।

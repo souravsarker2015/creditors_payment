@@ -37,7 +37,7 @@ Live সাইট SQLite চালায়। যে transaction আগে প�
 | command | কাজ |
 |---|---|
 | `backup_export --keep N` | দৈনিক backup |
-| `send_card_alerts` | কার্ড সতর্কতা |
+| `send_card_alerts` | কার্ড সতর্কতা; নিয়মিত কেনাকাটা লেখা; মাসের শুরুতে মাসিক সারাংশ |
 | `send_farm_summaries` | খামারের সন্ধ্যার সারসংক্ষেপ |
 | `send_work_emails` | productivity ইমেইল |
 

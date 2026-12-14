@@ -100,31 +100,44 @@ def send(user, today=None, request=None, force=False):
     return "sent"
 
 
-def send_summary(user, today=None, request=None, force=False):
+def summary_due(profile, today):
+    """Whether the month-just-ended summary may still go to this person: its switch on, early in the month, not sent."""
+    from . import summary as sm
+    from . import watch as wt
+
+    if not getattr(profile, "card_summary_email", False) or today.day > sm.EMAIL_BY_DAY:
+        return False
+    return f"summary:{wt.prev_month(today):%Y-%m}" not in (profile.card_alerts_sent or {})
+
+
+def send_summary(user, today=None, request=None, force=False, month=None):
     """Early in a month (to day summary.EMAIL_BY_DAY): one short email about the month just ended — each card by
-    category, the caps, who still owes. Once per month (key "summary:YYYY-MM"). Returns "sent", "nothing" or "failed"."""
+    category, the caps, who still owes. Once per month (key "summary:YYYY-MM"), only with its switch on
+    (UserProfile.card_summary_email). `force` ("Email it to me"): now, for `month` (default the month just ended).
+    Returns "sent", "nothing" or "failed"."""
     from apps.business.core.summary import site_url
 
     from . import summary as sm
     from . import watch as wt
 
     today = today or timezone.localdate()
-    if not user.email or (today.day > sm.EMAIL_BY_DAY and not force):
-        return "nothing"
-    month = wt.prev_month(today)
-    key = f"summary:{month:%Y-%m}"
+    if not user.email:
+        return "failed" if force else "nothing"
     profile = _profile(user)
-    sent = dict(profile.card_alerts_sent or {})
-    if key in sent and not force:
+    if not force and not summary_due(profile, today):
         return "nothing"
+    month = (month or wt.prev_month(today)).replace(day=1)
+    key = f"summary:{month:%Y-%m}"
     lang = profile.language or "en"
     with translation.override(lang):
         s = sm.month_summary(user, month, today)
-        if s.empty and not force:
+        if s.empty and not force:             # nothing on the cards that month: nothing to send — and no asking again
+            _mark_sent(profile, key, today)
             return "nothing"
         base = site_url(request)
         ctx = {"user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today}
-        subj = _("Your cards in %(m)s: %(a)s spent") % {"m": date_format(month, "F"), "a": money(s.total)}
+        subj = (_("Your cards in %(m)s so far: %(a)s spent") if s.so_far else _("Your cards in %(m)s: %(a)s spent")) % {
+            "m": date_format(month, "F"), "a": money(s.total)}
         msg = EmailMultiAlternatives(subj, render_to_string("cards/email/summary.txt", ctx), None, [user.email])
         msg.attach_alternative(render_to_string("cards/email/summary.html", ctx), "text/html")
     try:
@@ -132,10 +145,15 @@ def send_summary(user, today=None, request=None, force=False):
     except Exception:  # noqa: BLE001 — a mail outage must never break a page
         log.exception("card month summary to user %s", user.pk)
         return "failed"
-    sent = dict(_profile(user).card_alerts_sent or {})       # send() may have just saved its keys
+    if not force or month == wt.prev_month(today):
+        _mark_sent(profile, key, today)
+    return "sent"
+
+
+def _mark_sent(profile, key, today):
+    sent = dict(UserProfile.objects.get(pk=profile.pk).card_alerts_sent or {})       # send() may have just saved its keys
     sent[key] = today.isoformat()
     UserProfile.objects.filter(pk=profile.pk).update(card_alerts_sent=sent)
-    return "sent"
 
 
 def pending(today=None):
@@ -143,8 +161,9 @@ def pending(today=None):
     from django.db.models import Q
 
     today = today or timezone.localdate()
-    return (get_user_model().objects.filter(is_active=True, profile__card_alerts=True, cards__isnull=False).exclude(email="")
-            .filter(Q(profile__card_alerts_checked_on__isnull=True) | Q(profile__card_alerts_checked_on__lt=today))
+    not_today = Q(profile__card_alerts_checked_on__isnull=True) | Q(profile__card_alerts_checked_on__lt=today)
+    return (get_user_model().objects.filter(is_active=True, cards__isnull=False).exclude(email="")
+            .filter(Q(profile__card_alerts=True) & not_today | Q(profile__card_summary_email=True))
             .distinct())
 
 
@@ -155,7 +174,10 @@ def wanted(request):
         return False
     profile = getattr(user, "profile", None)
     today = timezone.localdate()
-    if profile is None or not profile.card_alerts or (profile.card_alerts_checked_on and profile.card_alerts_checked_on >= today):
+    if profile is None:
+        return False
+    warn = profile.card_alerts and not (profile.card_alerts_checked_on and profile.card_alerts_checked_on >= today)
+    if not warn and not summary_due(profile, today):
         return False
     return once_an_hour(f"card-alerts:{user.pk}:{today}")
 
@@ -194,7 +216,9 @@ def _after(user, base):
         from .repeats import make_due
 
         make_due(user, timezone.localdate())       # repeating purchases due today: entered before the warnings are worked out
-        send(user, request=_Base(base))
+        profile = _profile(user)
+        if profile.card_alerts:
+            send(user, request=_Base(base))
         send_summary(user, request=_Base(base))
     except Exception:  # noqa: BLE001 — never break the page
         log.exception("card warnings to user %s", user.pk)

@@ -43353,3 +43353,240 @@ msgid "%(n)s to come"
 msgid_plural "%(n)s to come"
 msgstr[0] "আরও %(n)sটি আসবে"
 msgstr[1] "আরও %(n)sটি আসবে"
+
+msgid "Did the price change?"
+msgstr "দাম কি বদলেছে?"
+
+msgid "Use this amount from now on, so your caps count it right?"
+msgstr "এখন থেকে এই টাকাই ধরবেন, যাতে আপনার সীমা ঠিকমতো গোনে?"
+
+msgid "Yes, %(a)s a month"
+msgstr "হ্যাঁ, মাসে %(a)s"
+
+msgid "Money back for this"
+msgstr "এর টাকা ফেরত"
+
+msgid "Repeat every month"
+msgstr "প্রতি মাসে হয়"
+
+msgid "The bank sees one refund. Each part comes off its own category — as the purchase was split."
+msgstr "ব্যাংকের কাছে এটা একটাই ফেরত। প্রতিটি অংশ নিজের ধরন থেকে কমে — কেনাকাটা যেভাবে ভাগ হয়েছিল।"
+
+msgid "e.g. ৳1,000 back for household things from a Shwapno purchase that was mostly groceries."
+msgstr "যেমন স্বপ্নের কেনাকাটার (বেশিরভাগ বাজার) গৃহস্থালি জিনিসের জন্য ৳1,000 ফেরত।"
+
+msgid "%(n)s (%(a)s) was on %(c)s in %(m)s of the last 4 months — a subscription?"
+msgstr "গত ৪ মাসের %(m)sটিতে %(c)s-এ %(n)s (%(a)s) ছিল — এটা কি সাবস্ক্রিপশন?"
+
+msgid "Add it as repeating"
+msgstr "নিয়মিত কেনাকাটা হিসেবে যোগ করুন"
+
+msgid "Monthly summary, early each month"
+msgstr "মাসিক সারাংশ, প্রতি মাসের শুরুতে"
+
+msgid "See it or turn it off"
+msgstr "দেখুন বা বন্ধ করুন"
+
+msgid "See it or turn it on"
+msgstr "দেখুন বা চালু করুন"
+
+msgid "This summary by email"
+msgstr "এই সারাংশ ইমেইলে"
+
+msgid "Add your email under Account & security to get it."
+msgstr "পেতে হলে অ্যাকাউন্ট ও নিরাপত্তায় আপনার ইমেইল দিন।"
+
+msgid "In the first days of each month, the month just ended goes to %(e)s — once. It's apart from the daily warnings."
+msgstr "প্রতি মাসের প্রথম দিকে সদ্য শেষ হওয়া মাস %(e)s-এ যায় — একবার। এটা দৈনিক সতর্কতা থেকে আলাদা।"
+
+msgid "Turn it on to get the month just ended by email, once, early each month. It's apart from the daily warnings."
+msgstr "চালু করলে প্রতি মাসের শুরুতে সদ্য শেষ হওয়া মাস ইমেইলে আসবে, একবার। এটা দৈনিক সতর্কতা থেকে আলাদা।"
+
+msgid "Email %(m)s to me now"
+msgstr "%(m)s এখনই আমাকে ইমেইল করুন"
+
+msgid "Away for a month? Skip the next one. Cancelled it? Pause or delete it here, so it isn't entered again."
+msgstr "এক মাস বাইরে? পরেরটা বাদ দিন। বাতিল করেছেন? এখানে থামান বা মুছুন, যাতে আর লেখা না হয়।"
+
+msgid "Paused — not entered until you resume it."
+msgstr "থামানো — আবার চালু না করা পর্যন্ত লেখা হবে না।"
+
+msgid "Set at %(old)s, but the last one was %(new)s. Did the price change?"
+msgstr "ধরা আছে %(old)s, কিন্তু শেষবার ছিল %(new)s। দাম কি বদলেছে?"
+
+msgid "Use %(a)s from now on"
+msgstr "এখন থেকে %(a)s ধরুন"
+
+msgid "Skip %(n)s on %(d)s? It won't be entered that day, and comes back on %(a)s. Only do this if the bank won't charge it this time."
+msgstr "%(d)s তারিখের %(n)s বাদ দেবেন? সেদিন লেখা হবে না, আবার আসবে %(a)s তারিখে। ব্যাংক এবার না কাটলে তবেই এটা করুন।"
+
+msgid "Skip the next %(n)s"
+msgstr "পরের %(n)s বাদ দিন"
+
+msgid "Skip the next one"
+msgstr "পরেরটা বাদ দিন"
+
+msgid "Skip next"
+msgstr "পরেরটা বাদ"
+
+msgid "Pause %(n)s? It won't be entered from now on — what's already on the card stays. Resume it any time; the months it was paused aren't added."
+msgstr "%(n)s থামাবেন? এখন থেকে লেখা হবে না — কার্ডে যা আছে তা থাকবে। যেকোনো সময় আবার চালু করুন; থামানো মাসগুলো যোগ হবে না।"
+
+msgid "Pause %(n)s"
+msgstr "%(n)s থামান"
+
+msgid "Resume %(n)s? It's entered again on day %(d)s from now on. The months it was paused aren't added."
+msgstr "%(n)s আবার চালু করবেন? এখন থেকে আবার প্রতি মাসের %(d)s তারিখে লেখা হবে। থামানো মাসগুলো যোগ হবে না।"
+
+msgid "Resume %(n)s"
+msgstr "%(n)s আবার চালু করুন"
+
+msgid "These look like they repeat every month"
+msgstr "এগুলো প্রতি মাসে হয় বলে মনে হচ্ছে"
+
+msgid "The same purchase on the same card, month after month. Add one, and it's entered for you from now on."
+msgstr "একই কার্ডে একই কেনাকাটা, মাসের পর মাস। যোগ করলে এখন থেকে আপনার হয়ে লেখা হবে।"
+
+msgid "around day %(d)s"
+msgstr "মোটামুটি %(d)s তারিখে"
+
+msgid "in %(n)s of the last 4 months"
+msgstr "গত ৪ মাসের %(n)sটিতে"
+
+msgid "Not monthly"
+msgstr "মাসিক নয়"
+
+msgid "%(name)s is set at %(old)s a month, but the last one was %(new)s."
+msgstr "%(name)s মাসে %(old)s ধরা আছে, কিন্তু শেষবার ছিল %(new)s।"
+
+msgid "%(name)s is paused. It stays in the list — resume it any time."
+msgstr "%(name)s থামানো হলো। তালিকায় থাকবে — যেকোনো সময় আবার চালু করুন।"
+
+msgid "%(name)s is %(a)s a month from now on."
+msgstr "এখন থেকে %(name)s মাসে %(a)s।"
+
+msgid "Got it — %(name)s won't be suggested again."
+msgstr "ঠিক আছে — %(name)s আর প্রস্তাব করা হবে না।"
+
+msgid "The monthly summary email is off. The summary is still here any time."
+msgstr "মাসিক সারাংশের ইমেইল বন্ধ। সারাংশ যেকোনো সময় এখানেই আছে।"
+
+msgid "%(name)s won't be entered on %(d)s. Next: %(next)s."
+msgstr "%(d)s তারিখে %(name)s লেখা হবে না। পরের বার: %(next)s।"
+
+msgid "Back: %(what)s"
+msgstr "ফেরত: %(what)s"
+
+msgid "If the price went up, change it on this purchase's page or under Repeating purchases."
+msgstr "দাম বেড়ে থাকলে এই কেনাকাটার পাতায় বা নিয়মিত কেনাকাটায় বদলান।"
+
+msgid "The monthly summary is on: it comes to %(email)s in the first days of each month."
+msgstr "মাসিক সারাংশ চালু: প্রতি মাসের প্রথম দিকে %(email)s-এ আসবে।"
+
+msgid "Your cards in %(m)s so far: %(a)s spent"
+msgstr "%(m)s মাসে এ পর্যন্ত আপনার কার্ডে খরচ: %(a)s"
+
+msgid "Monthly card summary by email"
+msgstr "ইমেইলে কার্ডের মাসিক সারাংশ"
+
+msgid "Delete %(n)s? It won't be entered any more. The %(k)s purchase it already entered stays on the card. You can undo it from Recently deleted."
+msgid_plural "Delete %(n)s? It won't be entered any more. The %(k)s purchases it already entered stay on the card. You can undo it from Recently deleted."
+msgstr[0] "%(n)s মুছবেন? আর লেখা হবে না। আগে লেখা %(k)sটি কেনাকাটা কার্ডে থাকবে। “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+msgstr[1] "%(n)s মুছবেন? আর লেখা হবে না। আগে লেখা %(k)sটি কেনাকাটা কার্ডে থাকবে। “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Netflix, ChatGPT, a mobile package, the gym — charged to a card every month, even for more than one account. Each is entered for you on its day, and your caps count it before it comes."
+msgstr "নেটফ্লিক্স, ChatGPT, মোবাইল প্যাকেজ, জিম — প্রতি মাসে কার্ডে কাটা হয়, একাধিক অ্যাকাউন্টের হলেও। প্রতিটি নিজের দিনে আপনার হয়ে লেখা হয়, আর আসার আগেই আপনার সীমায় গোনা হয়।"
+
+msgid "That's %(a)s a year."
+msgstr "বছরে %(a)s।"
+
+msgid "%(d)s a month of it is in dollars — %(y)s a year."
+msgstr "এর মধ্যে মাসে %(d)s ডলারে — বছরে %(y)s।"
+
+msgid "More dollars a month than %(c)s allows"
+msgstr "%(c)s-এ যত ডলার চলে, মাসে তার চেয়ে বেশি"
+
+msgid "The dollar subscriptions on it come to %(v)s a month, but its dollar limit is %(l)s. Some won't go through — move one to another dual-currency card, or ask the bank for a higher dollar limit."
+msgstr "এতে ডলারের সাবস্ক্রিপশন মাসে %(v)s, কিন্তু এর ডলার সীমা %(l)s। কিছু কাটা যাবে না — একটি অন্য ডুয়াল-কারেন্সি কার্ডে নিন, বা ব্যাংকের কাছে বেশি ডলার সীমা চান।"
+
+msgid "Your dollar quota won't last until the end of %(y)s"
+msgstr "আপনার ডলার কোটা %(y)s-এর শেষ পর্যন্ত চলবে না"
+
+msgid "Your yearly dollar quota"
+msgstr "আপনার বার্ষিক ডলার কোটা"
+
+msgid "%(left)s of it is left this year. The dollar subscriptions take %(rest)s more by 31 December"
+msgstr "এ বছর এর %(left)s বাকি। ৩১ ডিসেম্বরের মধ্যে ডলারের সাবস্ক্রিপশন আরও %(rest)s নেবে"
+
+msgid "that's %(a)s more than you have. Pause one, or move it to taka."
+msgstr "যা আছে তার চেয়ে %(a)s বেশি। একটি থামান, বা টাকায় নিন।"
+
+msgid "leaving %(a)s for everything else."
+msgstr "বাকি সবকিছুর জন্য থাকবে %(a)s।"
+
+msgid "A whole year of them is %(p)s%% of the quota."
+msgstr "পুরো এক বছরে এগুলো কোটার %(p)s%%।"
+
+msgid "More than one account"
+msgstr "একাধিক অ্যাকাউন্ট"
+
+msgid "The same service, paid for several logins — together."
+msgstr "একই সার্ভিস, কয়েকটি লগইনের জন্য — একসাথে।"
+
+msgid "%(a)s a year"
+msgstr "বছরে %(a)s"
+
+msgid "a month"
+msgstr "প্রতি মাসে"
+
+msgid "Add another account"
+msgstr "আরেকটি অ্যাকাউন্ট যোগ করুন"
+
+msgid "%(n)s each month — one for each account? Add it, then “Add another account” for the rest."
+msgstr "প্রতি মাসে %(n)sটি — প্রতিটি অ্যাকাউন্টের একটি? এটা যোগ করুন, তারপর বাকিগুলোর জন্য “আরেকটি অ্যাকাউন্ট যোগ করুন”।"
+
+msgid "Another account of %(n)s"
+msgstr "%(n)s-এর আরেকটি অ্যাকাউন্ট"
+
+msgid "The rest is filled in from the one you have. Just say which account this one is — and change the card or day if it's paid differently."
+msgstr "বাকিটা আপনার আগেরটা থেকে ভরা আছে। শুধু বলুন এটা কোন অ্যাকাউন্টের — আর অন্যভাবে কাটা হলে কার্ড বা দিন বদলান।"
+
+msgid "AI tools"
+msgstr "এআই টুল"
+
+msgid "The dollar prices are the usual ones — put what your bill says. One for each account: add it, then “Add another account”."
+msgstr "ডলারের দামগুলো সাধারণ দাম — আপনার বিলে যা আছে তা দিন। প্রতিটি অ্যাকাউন্টের জন্য একটি: যোগ করুন, তারপর “আরেকটি অ্যাকাউন্ট যোগ করুন”।"
+
+msgid "Paying for more than one — like Claude for work and for home? Say which one this is: a name or an email."
+msgstr "একাধিকের জন্য দিচ্ছেন — যেমন অফিস আর বাসার জন্য Claude? বলুন এটা কোনটা: একটা নাম বা ইমেইল।"
+
+msgid "Which account?"
+msgstr "কোন অ্যাকাউন্ট?"
+
+msgid "e.g. Office, Personal, rafi@…"
+msgstr "যেমন অফিস, ব্যক্তিগত, rafi@…"
+
+msgid "%(name)s for %(acct)s is already on %(card)s."
+msgstr "%(acct)s-এর %(name)s আগে থেকেই %(card)s-এ আছে।"
+
+msgid "%(name)s is already on %(card)s. If this is another account, say which one under “Which account?”."
+msgstr "%(name)s আগে থেকেই %(card)s-এ আছে। এটা আরেকটি অ্যাকাউন্টের হলে “কোন অ্যাকাউন্ট?”-এ বলুন কোনটা।"
+
+msgid "That one is paused — you can resume it instead."
+msgstr "ওটা থামানো আছে — বরং ওটাই আবার চালু করতে পারেন।"
+
+msgid "%(name)s · %(n)s account"
+msgid_plural "%(name)s · %(n)s accounts"
+msgstr[0] "%(name)s · %(n)sটি অ্যাকাউন্ট"
+msgstr[1] "%(name)s · %(n)sটি অ্যাকাউন্ট"
+
+msgid "%(n)s not named"
+msgid_plural "%(n)s not named"
+msgstr[0] "%(n)sটির নাম নেই"
+msgstr[1] "%(n)sটির নাম নেই"
+
+msgid "A year of them is more than your dollar quota"
+msgstr "এক বছরে এগুলো আপনার ডলার কোটার চেয়ে বেশি"
+
+msgid "A whole year of them is %(y)s — more than the %(q)s quota, so next year they won't all fit."
+msgstr "পুরো এক বছরে এগুলো %(y)s — %(q)s কোটার চেয়ে বেশি, তাই আগামী বছর সব কুলাবে না।"

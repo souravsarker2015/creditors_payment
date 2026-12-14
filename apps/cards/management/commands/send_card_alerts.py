@@ -23,7 +23,8 @@ class Command(BaseCommand):
         summaries = 0
         for user in email.pending(today):
             make_due(user, today or timezone.localdate())       # repeating purchases due: entered first
-            counts[email.send(user, today)] += 1
+            if user.profile.card_alerts:
+                counts[email.send(user, today)] += 1
             summaries += email.send_summary(user, today) == "sent"
         self.stdout.write(self.style.SUCCESS(
             f"sent {counts['sent']}, nothing new {counts['nothing']}, month summaries {summaries}") + (f", {counts['failed']} failed" if counts["failed"] else ""))

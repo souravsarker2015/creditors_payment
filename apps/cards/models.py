@@ -340,6 +340,8 @@ class CardRepeat(models.Model):
     day (repeats.make_due), and counted against your caps before it comes."""
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="repeats", verbose_name=_("Card"))
     name = models.CharField(_("What it is"), max_length=60)
+    # the same service paid for more than one login (Claude for work and for home): which one this is
+    account = models.CharField(_("Which account"), max_length=60, blank=True, default="")
     amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
     # charged in dollars: the taka is worked out at the card's rate on the day (with the bank's fee, if the card has one)
     usd = models.DecimalField(_("Dollars"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
@@ -358,7 +360,12 @@ class CardRepeat(models.Model):
         verbose_name = _("repeating purchase")
 
     def __str__(self):
-        return f"{self.name} · {self.card}"
+        return f"{self.label} · {self.card}"
+
+    @property
+    def label(self):
+        """Its name, with the account when it has one: “Claude Pro — Office”."""
+        return f"{self.name} — {self.account}" if self.account else self.name
 
 
 class CardEntry(models.Model):

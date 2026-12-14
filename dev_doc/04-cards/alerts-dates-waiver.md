@@ -35,7 +35,7 @@
 - পাঠানো key ১২০ দিন মনে রাখা হয় (`UserProfile.card_alerts_sent`)।
 - চালু/বন্ধ: `cards/email-warnings/`।
 - `python manage.py send_card_alerts` — যাঁরা আজ অ্যাপ খোলেননি তাঁদের জন্য (আগে নিয়মিত কেনাকাটা লেখা হয়, মাসের প্রথম দিকে সারাংশও যায়)।
-- দিনের প্রথম পাতার পরে (`_after`): আগে `repeats.make_due` (আজ যা হওয়ার কথা তা লেখা), তারপর সতর্কতা, তারপর মাসের ১–১০ তারিখে আগের মাসের সারাংশ (`send_summary`, key `summary:YYYY-MM`, একবার) — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।
+- দিনের প্রথম পাতার পরে (`_after`): আগে `repeats.make_due` (আজ যা হওয়ার কথা তা লেখা), তারপর সতর্কতা (`card_alerts` চালু থাকলে), তারপর মাসের ১–১০ তারিখে আগের মাসের সারাংশ (`send_summary`, নিজের সুইচ `card_summary_email`, key `summary:YYYY-MM`, একবার) — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।
 
 ## তারিখের পাতা (`cards/dates/`)
 

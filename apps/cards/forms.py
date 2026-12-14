@@ -188,7 +188,7 @@ KIND_FIELDS = {
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
-    EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "date", "note"],
+    EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "splits", "date", "note"],
 }
 USD_FIELDS = ("currency", "usd", "usd_rate")      # in dollars, on a dual-currency card: the amount is usd × usd_rate
 
@@ -348,7 +348,7 @@ class EntryForm(forms.ModelForm):
             del self.fields["add_fee"]                 # only a new purchase, on a card with such a fee (an edit: the fee is its own record)
         self.fee_usd, self.fee_entry = Decimal(0), None
         self.split_rows = []
-        if kind != EntryKind.SPEND or "category" not in self.fields:
+        if kind not in (EntryKind.SPEND, EntryKind.REFUND) or "category" not in self.fields:     # money back splits like its purchase
             self.fields.pop("splits", None)
         elif self.instance.pk and not self.is_bound:
             self.initial["splits"] = json.dumps(self.initial_splits())
@@ -851,9 +851,10 @@ class RepeatForm(forms.ModelForm):
 
     class Meta:
         model = CardRepeat
-        fields = ["name", "card", "amount", "usd", "day", "category", "holder", "start"]
+        fields = ["name", "account", "card", "amount", "usd", "day", "category", "holder", "start"]
         widgets = {
             "name": _input(placeholder=_("e.g. Netflix, GP internet pack, gym"), autocomplete="off"),
+            "account": _input(placeholder=_("e.g. Office, Personal, rafi@…"), autocomplete="off", list="rp-accounts"),
             "card": forms.Select(attrs={"class": "form-input"}),
             "amount": _num(**MONEY),
             "usd": _num(**MONEY),
@@ -874,6 +875,9 @@ class RepeatForm(forms.ModelForm):
         f = self.fields["card"]
         f.queryset, f.empty_label, f.label = cards, None, _("Charged to")
         self.fields["name"].label = _("What is it?")
+        f = self.fields["account"]
+        f.label, f.hide_optional = _("Which account?"), True
+        f.help_text = _("Paying for more than one — like Claude for work and for home? Say which one this is: a name or an email.")
         self.fields["amount"].taka = True
         self.fields["amount"].label = _("Amount each month")
         if any(c.has_usd for c in cards) or self.instance.usd:
@@ -915,6 +919,9 @@ class RepeatForm(forms.ModelForm):
     def clean_name(self):
         return (self.cleaned_data.get("name") or "").strip()
 
+    def clean_account(self):
+        return " ".join((self.cleaned_data.get("account") or "").split())
+
     def clean(self):
         data = super().clean()
         amount, usd, card = data.get("amount"), data.get("usd"), data.get("card")
@@ -924,6 +931,22 @@ class RepeatForm(forms.ModelForm):
             self.add_error("amount", _("How much is it each month?"))
         elif usd and card and not card.has_usd:
             self.add_error("usd", _("%(card)s has no dollar part. Put the amount in taka, or pick a dual-currency card.") % {"card": card})
+        name, account = data.get("name"), data.get("account") or ""
+        if name and card is not None:              # the same thing twice: another account needs its own name
+            from .repeats import key_of
+
+            same = [r for r in CardRepeat.objects.filter(card=card).exclude(pk=self.instance.pk)
+                    if key_of(r.name) == key_of(name) and r.account.lower() == account.lower()]
+            if same:
+                r = same[0]
+                if account:
+                    msg = _("%(name)s for %(acct)s is already on %(card)s.") % {"name": r.name, "acct": r.account, "card": card}
+                else:
+                    msg = _("%(name)s is already on %(card)s. If this is another account, say which one under “Which account?”.") % {
+                        "name": r.name, "card": card}
+                if not r.is_active:
+                    msg += " " + _("That one is paused — you can resume it instead.")
+                self.add_error("account" if not account else "name", msg)
         holder = data.get("holder")
         if holder is not None and card is not None and holder.card_id != card.pk:
             self.add_error("holder", _("%(name)s's add-on card is on %(card)s — pick that card, or “Me”.") % {"name": holder.name, "card": holder.card})

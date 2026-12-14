@@ -343,7 +343,7 @@ def build(user, today, states=None, merchants=None):
     for rep in missed(user):                      # a repeating purchase that couldn't be entered: no room on the card
         out.append(Alert(
             f"repeat:{rep.pk}:{rep.missed_on.isoformat()}", "warn",
-            _("%(name)s couldn't be entered on %(card)s") % {"name": rep.name, "card": rep.card},
+            _("%(name)s couldn't be entered on %(card)s") % {"name": rep.label, "card": rep.card},
             _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
               "If it was charged, record it once there's room; if not, skip this month.") % {"d": _d(rep.missed_on, "j M")},
             reverse("card_repeats"), _("Record it"), reverse("card_entry_new", args=["spend"]) + f"?repeat={rep.pk}", rep.missed_on))

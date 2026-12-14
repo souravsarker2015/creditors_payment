@@ -122,9 +122,20 @@
     </ul>
   </section>
 
+  {% if rep_price %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="repeat" %}
+    <div class="min-w-0"><p class="callout-title">{% translate "Did the price change?" %}</p>
+      <p class="callout-text">{{ rep_price }} {% translate "Use this amount from now on, so your caps count it right?" %}</p>
+      <form method="post" action="{% url 'card_repeat_price' e.repeat_id %}" class="rp-actions">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% if e.in_usd %}{% blocktranslate with a=e.usd|usd %}Yes, {{ a }} a month{% endblocktranslate %}{% else %}{% blocktranslate with a=e.amount|money %}Yes, {{ a }} a month{% endblocktranslate %}{% endif %}</button></form></div>
+  </div>
+  {% endif %}
+
   <div class="cc-detail-actions">
     {% if can_edit %}<a href="{% url 'card_entry_edit' e.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>{% endif %}
     {% if copy_url and c.is_active %}<a href="{{ copy_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="copy" %}{% translate "Record again" %}</a>{% endif %}
+    {% if refund_url %}<a href="{{ refund_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="arrow-down" %}{% translate "Money back for this" %}</a>{% endif %}
+    {% if repeat_url %}<a href="{{ repeat_url }}" class="btn btn-ghost">{% include "partials/icon.html" with name="repeat" %}{% translate "Repeat every month" %}</a>{% endif %}
     <form method="post" action="{% url 'card_entry_delete' e.pk %}" data-confirm="{% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
       {% csrf_token %}<input type="hidden" name="next" value="{{ back }}">
       <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button>

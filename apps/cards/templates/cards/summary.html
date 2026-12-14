@@ -114,11 +114,29 @@
       <a href="{% url 'card_repeats' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="repeat" %}{% if s.repeats %}{% translate "All" %}{% else %}{% translate "Add one" %}{% endif %}</a></div>
     {% if s.repeats %}
     <div class="card-body !pt-0 sm-repeats">
-      {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.name }} <b>{{ r.taka|money }}</b><small>{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}</small></span>{% endfor %}
+      {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.label }} <b>{{ r.taka|money }}</b><small>{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}</small></span>{% endfor %}
     </div>
     {% endif %}
   </section>
 
-  <p class="help sm-mail">{% include "partials/icon.html" with name="bell" %}{% if alerts_on %}{% translate "This summary is emailed to you in the first days of each month, for the month just ended." %}{% else %}{% translate "Turn on email warnings on the Credit cards page to get this summary by email each month." %}{% endif %}</p>
+  <section class="card sm-mail" id="sm-mail">
+    <div class="card-body">
+      <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="mail" %}</span>
+      <div class="min-w-0">
+        <p class="sm-mail-title">{% translate "This summary by email" %} <span class="badge badge-dot" data-tone="{% if summary_on %}good{% else %}muted{% endif %}">{% if summary_on %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span></p>
+        {% if not request.user.email %}
+        <p class="help">{% translate "Add your email under Account & security to get it." %} <a href="{% url 'account_settings' %}" class="link">{% translate "Add your email" %}</a></p>
+        {% else %}
+        <p class="help">{% if summary_on %}{% blocktranslate with e=request.user.email %}In the first days of each month, the month just ended goes to {{ e }} — once. It's apart from the daily warnings.{% endblocktranslate %}{% else %}{% translate "Turn it on to get the month just ended by email, once, early each month. It's apart from the daily warnings." %}{% endif %}</p>
+        <form method="post" action="{% url 'card_summary_email' %}" class="rp-actions">
+          {% csrf_token %}<input type="hidden" name="month" value="{{ s.month|date:'Y-m' }}">
+          {% if not s.empty %}<button type="submit" name="action" value="send" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% blocktranslate with m=s.month|date:"F" %}Email {{ m }} to me now{% endblocktranslate %}</button>{% endif %}
+          {% if summary_on %}<button type="submit" name="action" value="off" class="btn btn-ghost btn-sm">{% translate "Turn off" %}</button>
+          {% else %}<button type="submit" name="action" value="on" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Turn on" %}</button>{% endif %}
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 </div>
 {% endblock %}

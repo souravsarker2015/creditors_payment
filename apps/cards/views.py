@@ -6,7 +6,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -73,6 +73,15 @@ def _coming(user, today):
     for r, _d in rows:
         r.taka = taka(r)
     return rows
+
+
+def _likely(user, today):
+    """The purchase that most looks like a monthly subscription not set up yet, with its "Add it" link — or None."""
+    from .repeats import likely
+
+    profile = getattr(user, "profile", None)
+    found = likely(user, today, getattr(profile, "card_not_repeats", None) or ())
+    return (found[0], found[0].add_url(today)) if found else None
 
 
 def _steps(user):
@@ -195,10 +204,12 @@ def dashboard_view(request):
         "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
         "trends": wt.cat_trends(request.user, today) if active else None,  # card spending by category, vs last month
         "coming": _coming(request.user, today) if active else [],          # repeating purchases still to come this month
+        "likely": _likely(request.user, today) if active else None,       # one that looks monthly, not set up yet
         "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
+        "summary_on": getattr(profile, "card_summary_email", True),
         "recent": recent,
         "steps": _steps(request.user),
         "record_count": CardEntry.objects.filter(card__user=request.user).count(),
@@ -1245,6 +1256,16 @@ def entry_add_view(request, kind, pk=None):
         if kind == EntryKind.SPEND:
             from .forms import other_parts
             initial["splits"] = json.dumps(other_parts(copy))         # split the same way
+    refund_of = CardEntry.objects.filter(pk=request.GET.get("refund_of"), card__user=request.user, kind=EntryKind.SPEND).first() \
+        if kind == EntryKind.REFUND and request.GET.get("refund_of", "").isdigit() else None
+    if refund_of:                                # "Money back for this": the same card, person and categories, split the same way
+        from .forms import other_parts
+        card = refund_of.card
+        initial.update({"card": card.pk, "holder": refund_of.holder_id, "category": refund_of.category_id,
+                        "amount": refund_of.amount, "splits": json.dumps(other_parts(refund_of)),
+                        "note": (_("Back: %(what)s") % {"what": refund_of.note or refund_of.title})[:200]})
+        if refund_of.in_usd:
+            initial.update({"currency": "usd", "usd": refund_of.usd})
     rep = None
     if kind == EntryKind.SPEND and request.GET.get("repeat", "").isdigit():
         rep = CardRepeat.objects.filter(pk=request.GET["repeat"], card__user=request.user).select_related("card").first()
@@ -1272,7 +1293,7 @@ def entry_add_view(request, kind, pk=None):
         if rep:                                  # the missed one is dealt with: it goes on from here
             done = max(d for d in (rep.missed_on, rep.last_made, e.date if not rep.missed_on else None) if d)
             CardRepeat.objects.filter(pk=rep.pk).update(missed_on=None, last_made=done)
-            messages.success(request, _("%(name)s is recorded — it's entered for you again from its next day.") % {"name": rep.name})
+            messages.success(request, _("%(name)s is recorded — it's entered for you again from its next day.") % {"name": rep.label})
         if then is None:
             _after_save(request, e, True)
         else:
@@ -1351,6 +1372,11 @@ def entry_edit_view(request, pk):
         e = form.save()
         _after_save(request, e, False)
         _watch_notes(request, e)
+        if e.repeat_id and e.kind == EntryKind.SPEND:      # a repeat's purchase at a new price: say so (its page offers the change)
+            from .repeats import new_price, price_text
+            latest = e.repeat.entries.filter(kind=EntryKind.SPEND).order_by("-date", "-id").first()
+            if latest and latest.pk == e.pk and new_price(e.repeat, last=e):
+                messages.info(request, price_text(e.repeat, e) + " " + _("If the price went up, change it on this purchase's page or under Repeating purchases."))
         return redirect(_next(request, reverse("card_entry_detail", args=[e.pk])))
     return _entry_page(request, form, e.kind, e.card, obj=e)
 
@@ -1389,7 +1415,22 @@ def entry_detail_view(request, pk):
         wallet_change = e.amount
     elif e.wallet_id and e.kind == EntryKind.PAY:
         wallet_change = -(e.amount + e.fee)
+    from . import repeats as rp
+
+    rep_price = None
+    if e.repeat_id and e.kind == EntryKind.SPEND:        # the latest it entered, at another price: change the repeat?
+        latest = e.repeat.entries.filter(kind=EntryKind.SPEND).order_by("-date", "-id").first()
+        if latest and latest.pk == e.pk and rp.new_price(e.repeat, last=e):
+            rep_price = rp.price_text(e.repeat, e)
+    repeat_url = ""
+    if e.kind == EntryKind.SPEND and not e.repeat_id and e.card.is_active:       # "Repeat every month" from this one
+        hint = rp.Likely(e.card, "", (e.note or str(e.title))[:60], e.amount, e.date.day, 1, e.category_id, e.holder_id,
+                         (e.date.year, e.date.month) == (today.year, today.month), e.usd if e.in_usd else None)
+        repeat_url = hint.add_url(today)
     return render(request, "cards/entry_detail.html", {
+        "rep_price": rep_price, "repeat_url": repeat_url,
+        "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
+        if e.kind == EntryKind.SPEND and e.card.is_active else "",
         "e": e, "c": e.card, "parts": list(e.splits.select_related("category")) if e.splits.count() > 1 else [], "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
         "later": None if on_bill or paid_bill or e.date > today else (st.next_bill, st.next_due),
         "future": e.date > today, "after": after,
@@ -1545,9 +1586,37 @@ def summary_view(request):
         "s": s, "today": today,
         "prev": wt.prev_month(month) if first and wt.prev_month(month) >= first else None,
         "next": wt.next_month(month) if wt.next_month(month) <= today else None,
-        "alerts_on": getattr(getattr(request.user, "profile", None), "card_alerts", True),
+        "summary_on": getattr(getattr(request.user, "profile", None), "card_summary_email", True),
         "back": _next(request, reverse("card_dashboard")),
     })
+
+
+@login_required
+@require_POST
+def summary_email_view(request):
+    """The month in short by email: on, off — or this month's (the one on the page) sent now."""
+    from apps.accounts.models import UserProfile
+
+    from .email import send_summary
+
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    action = request.POST.get("action")
+    raw = request.POST.get("month", "")
+    month = _month(raw, _today()) if raw else None
+    back = reverse("card_summary") + (f"?month={month:%Y-%m}" if month else "") + "#sm-mail"
+    if not request.user.email:
+        messages.error(request, _("Add your email first, under Account & security."))
+    elif action in ("on", "off"):
+        profile.card_summary_email = action == "on"
+        profile.save(update_fields=["card_summary_email"])
+        messages.success(request, _("The monthly summary is on: it comes to %(email)s in the first days of each month.") % {"email": request.user.email}
+                         if profile.card_summary_email else _("The monthly summary email is off. The summary is still here any time."))
+    elif action == "send":
+        if send_summary(request.user, _today(), request=request, force=True, month=month) == "sent":
+            messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})
+        else:
+            messages.error(request, _("The email couldn't be sent just now. Try again later."))
+    return redirect(_next(request, back))
 
 
 # ── Repeating purchases (Netflix, a mobile package…) ─────────────────────────
@@ -1560,60 +1629,106 @@ def repeats_view(request, rep=None):
     today = _today()
     user = request.user
     obj = get_object_or_404(CardRepeat, pk=rep, card__user=user) if rep else None
+    copy = None
     if request.method == "POST":
         form = RepeatForm(request.POST, user=user, instance=obj)
         if form.is_valid():
             x = form.save()
             messages.success(request, (_("%(name)s is changed.") if obj else _("%(name)s will be entered for you on day %(day)s of each month.")) % {
-                "name": x.name, "day": x.day})
+                "name": x.label, "day": x.day})
             _make_repeats(request, today)
             return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
     else:
         _make_repeats(request, today)
         initial = {}
         if not obj:
+            src = request.GET.get("copy", "")
+            copy = CardRepeat.objects.filter(pk=src, card__user=user).first() if src.isdigit() else None
+            if copy:                              # another account of the same thing: all but the account
+                initial = {"name": copy.name, "card": copy.card_id, "amount": copy.amount, "usd": copy.usd, "day": copy.day,
+                           "category": copy.category_id, "holder": copy.holder_id}
             for key in ("card", "category", "holder"):
                 if request.GET.get(key, "").isdigit():
                     initial[key] = request.GET[key]
-            if request.GET.get("name"):
-                initial["name"] = request.GET["name"][:60]
-            if _amount(request.GET.get("amount")):
-                initial["amount"] = _amount(request.GET["amount"])
+            for key in ("name", "account"):
+                if request.GET.get(key):
+                    initial[key] = request.GET[key][:60]
+            for key in ("amount", "usd"):
+                if _amount(request.GET.get(key)):
+                    initial[key] = _amount(request.GET[key])
             if request.GET.get("day", "").isdigit():
                 initial["day"] = request.GET["day"]
+            try:
+                initial["start"] = date.fromisoformat(request.GET.get("start", ""))
+            except ValueError:
+                pass
         form = RepeatForm(user=user, instance=obj, initial=initial)
-    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder"))
+        if copy:
+            form.fields["account"].widget.attrs["autofocus"] = True
+    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").annotate(n_entries=Count("entries")).order_by("day", "name", "id"))
     soon = dict((r.pk, d) for r, d in rp.coming(user, today))
     for r in reps:
         r.taka = rp.taka(r)
         r.next_on = None if not r.is_active or r.missed_on else soon.get(r.pk) or rp.next_day(r, today)
         r.coming = r.pk in soon
+        r.new_price = rp.new_price(r) if r.n_entries else None
+        r.after_next = rp.next_day(r, r.next_on + timedelta(days=1)) if r.next_on else None      # after "Skip the next one"
+    profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
+    month_total = sum((r.taka for r in live if r.card.is_active), ZERO)
     return render(request, "cards/repeats.html", {
-        "reps": reps, "form": form, "obj": obj, "today": today,
-        "quick": ["Netflix", _("Mobile package"), _("Home internet"), _("Gym"), "YouTube Premium", "Spotify", _("Insurance")],
-        "month_total": sum((r.taka for r in live if r.card.is_active), ZERO),
+        "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
+        "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
+        "ai": [] if obj else _ai_presets(user),
+        "groups": rp.groups(reps),
+        "dollars": rp.dollar_check(user, reps, today),
+        "accounts": sorted({r.account for r in reps if r.account}, key=str.lower),
+        "month_total": month_total, "year_total": month_total * 12,
         "coming_total": sum((r.taka for r in live if r.coming), ZERO),
         "coming_count": sum(1 for r in live if r.coming),
         "missed": [r for r in live if r.missed_on],
+        "likely": [] if obj else [(x, x.add_url(today)) for x in rp.likely(user, today, getattr(profile, "card_not_repeats", None) or ())][:5],
         "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
         "back": _next(request, reverse("card_dashboard")),
     })
 
 
+def _ai_presets(user):
+    """The AI subscriptions (Claude, ChatGPT, Gemini) as one-tap links: in dollars on a card that has a dollar part,
+    under a subscriptions category when there is one. [(name, dollars or None, url)]"""
+    from urllib.parse import urlencode
+
+    from apps.expense.models import ExpenseCategory
+
+    from .repeats import AI_PRESETS
+
+    card = next((c for c in Card.objects.filter(user=user, is_active=True).order_by("id") if c.has_usd), None)
+    cat = (ExpenseCategory.objects.filter(user=user, is_active=True)
+           .filter(Q(name__icontains="subscri") | Q(name__icontains="সাবস্ক্রিপশন")).order_by("id").first())
+    out = []
+    for name, usd in AI_PRESETS:
+        q = {"name": name}
+        if card:
+            q.update(card=card.pk, usd=usd)
+        if cat:
+            q["category"] = cat.pk
+        out.append((name, Decimal(usd) if card else None, "?" + urlencode(q) + "#add"))
+    return out
+
+
 @login_required
 @require_POST
 def repeat_pause_view(request, rep):
-    """Stop it (cancelled the subscription) — or start it again, from the next time it's due."""
+    """Pause it (cancelled, or a break) — or resume it, from the next time it's due."""
     x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
     x.is_active = not x.is_active
     if x.is_active:                       # back on: the months it was off aren't entered
         yesterday = _today() - timedelta(days=1)            # today, if it's its day, is entered
         x.last_made, x.missed_on = max(x.last_made or yesterday, yesterday), None
-        messages.success(request, _("%(name)s is back on: entered for you from its next day.") % {"name": x.name})
+        messages.success(request, _("%(name)s is back on: entered for you from its next day.") % {"name": x.label})
     else:
         x.missed_on = None
-        messages.success(request, _("%(name)s is stopped. It stays in the list — start it again any time.") % {"name": x.name})
+        messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": x.label})
     x.save(update_fields=["is_active", "last_made", "missed_on"])
     if x.is_active:
         _make_repeats(request, _today())
@@ -1623,12 +1738,57 @@ def repeat_pause_view(request, rep):
 @login_required
 @require_POST
 def repeat_skip_view(request, rep):
-    """The missed one wasn't charged after all: skip it, and go on from the next month."""
-    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user, missed_on__isnull=False)
-    x.last_made, x.missed_on = x.missed_on, None
-    x.save(update_fields=["last_made", "missed_on"])
-    messages.success(request, _("Skipped %(name)s for %(m)s.") % {"name": x.name, "m": date_format(x.last_made, "F")})
-    _make_repeats(request, _today())
+    """Skip one: the missed one (it wasn't charged after all), or else the next one (a month off) — on from the month after."""
+    from .repeats import next_day
+
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user, is_active=True)
+    if x.missed_on:
+        x.last_made, x.missed_on = x.missed_on, None
+        x.save(update_fields=["last_made", "missed_on"])
+        messages.success(request, _("Skipped %(name)s for %(m)s.") % {"name": x.label, "m": date_format(x.last_made, "F")})
+        _make_repeats(request, _today())
+    else:
+        skip = next_day(x, _today())
+        if skip:
+            x.last_made = skip
+            x.save(update_fields=["last_made"])
+            messages.success(request, _("%(name)s won't be entered on %(d)s. Next: %(next)s.") % {
+                "name": x.label, "d": date_format(skip, "j M"), "next": date_format(next_day(x, skip), "j M")})
+    return redirect(_next(request, reverse("card_repeats") + f"#rep-{x.pk}"))
+
+
+@login_required
+@require_POST
+def repeat_price_view(request, rep):
+    """The price changed (Netflix went up): from now on, the amount of the purchase it last entered."""
+    from .repeats import new_price
+
+    x = get_object_or_404(CardRepeat.objects.select_related("card"), pk=rep, card__user=request.user)
+    last = new_price(x)
+    if last is not None:
+        if x.usd:
+            x.usd = last.usd
+        else:
+            x.amount = last.amount
+        x.save(update_fields=["usd", "amount"])
+        messages.success(request, _("%(name)s is %(a)s a month from now on.") % {"name": x.label, "a": dollars(x.usd) if x.usd else money(x.amount)})
+    return redirect(_next(request, reverse("card_repeats") + f"#rep-{x.pk}"))
+
+
+@login_required
+@require_POST
+def repeat_not_view(request):
+    """“Not a subscription”: a purchase that came back a few months running, but isn't monthly — don't suggest it again."""
+    from apps.accounts.models import UserProfile
+
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    key = (request.POST.get("key") or "").strip()[:200]
+    if key and ":" in key:
+        no = list(profile.card_not_repeats or [])
+        if key not in no:
+            no.append(key)
+            UserProfile.objects.filter(pk=profile.pk).update(card_not_repeats=no[-300:])
+        messages.success(request, _("Got it — %(name)s won't be suggested again.") % {"name": (request.POST.get("name") or "")[:60]})
     return redirect(_next(request, reverse("card_repeats")))
 
 
@@ -1637,7 +1797,7 @@ def repeat_skip_view(request, rep):
 def repeat_delete_view(request, rep):
     x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
     back = reverse("card_repeats")
-    delete_with_undo(request, x, _("Deleted %(name)s. What it entered before stays on the card.") % {"name": x.name}, label=x.name, back_url=back)
+    delete_with_undo(request, x, _("Deleted %(name)s. What it entered before stays on the card.") % {"name": x.label}, label=x.label, back_url=back)
     return redirect(back)
 
 

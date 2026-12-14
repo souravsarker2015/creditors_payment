@@ -14,6 +14,8 @@ user তৈরি হলে signal-এ নিজে তৈরি হয় (back
 | `money_reminders` | সকালের টাকার ইমেইল |
 | `card_alerts`, `card_alerts_sent` | কার্ড সতর্কতা ([ডক](../04-cards/alerts-dates-waiver.md)) |
 | `card_plan` | কার্ড pay plan-এর নিজের টাকা |
+| `card_summary_email` | কার্ডের মাসিক সারাংশ ইমেইলে (দৈনিক সতর্কতা থেকে আলাদা সুইচ) ([ডক](../04-cards/split-repeat-summary.md)) |
+| `card_not_repeats` | "Not monthly" বলা সাবস্ক্রিপশনের প্রস্তাব (`"<card id>:<নোটের শব্দ>"`) |
 | `app_shortcuts` | app icon-এর shortcut |
 
 ফোন app view-র layout: `templates/partials/app_shell.html`; মেনু `nav_sections.html` (sidebar ও "More" sheet দুটোতেই দেখায়)।

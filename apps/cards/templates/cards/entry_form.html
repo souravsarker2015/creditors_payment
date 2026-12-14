@@ -131,10 +131,10 @@
               </div>
             </template>
             <p class="cc-free" x-show="num(amount) > 0 && rest() <= 0" data-tone="critical" aria-live="polite">{% translate "The parts add up to more than the whole — lower one of them." %}</p>
-            <p class="help">{% translate "The bank sees one purchase. Your caps, trends and family statements count each part under its own category." %}</p>
+            <p class="help">{% if kind == "refund" %}{% translate "The bank sees one refund. Each part comes off its own category — as the purchase was split." %}{% else %}{% translate "The bank sees one purchase. Your caps, trends and family statements count each part under its own category." %}{% endif %}</p>
           </div>
           <button type="button" class="link split-add" @click="addPart()">{% include "partials/icon.html" with name="plus" %}<span x-show="!parts.length">{% translate "Split it across categories" %}</span><span x-show="parts.length" x-cloak>{% translate "Add another part" %}</span></button>
-          <p class="help split-tip" x-show="!parts.length">{% translate "e.g. ৳3,000 at Shwapno: ৳2,000 groceries and ৳1,000 household." %}</p>
+          <p class="help split-tip" x-show="!parts.length">{% if kind == "refund" %}{% translate "e.g. ৳1,000 back for household things from a Shwapno purchase that was mostly groceries." %}{% else %}{% translate "e.g. ৳3,000 at Shwapno: ৳2,000 groceries and ৳1,000 household." %}{% endif %}</p>
           {% endif %}
         {% elif field.name == "splits" %}
         {% elif field.name == "note" and "category" in form.fields %}

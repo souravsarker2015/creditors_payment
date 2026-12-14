@@ -270,14 +270,17 @@
       {% for r, d in coming|slice:":4" %}
       <li class="ledger-row">
         <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
-        <div class="ledger-main"><p class="ledger-title">{{ r.name }}</p>
+        <div class="ledger-main"><p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}</p>
           <p class="ledger-meta">{{ r.card.name }} · {% if d == today %}{% translate "today" %}{% else %}{{ d|date:"D, j M" }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.name }}</span>{% endif %}</p></div>
         <div class="ledger-end"><span class="ledger-amount">{{ r.taka|money }}</span></div>
       </li>
       {% endfor %}
     </ul>
     {% endif %}
-    <div class="card-body{% if coming %} !pt-0{% endif %} rp-links">
+    {% if likely %}{% with x=likely.0 %}
+    <div class="card-body !pb-0"><p class="rp-hint">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with n=x.name a=x.amount|money c=x.card.name m=x.months %}{{ n }} ({{ a }}) was on {{ c }} in {{ m }} of the last 4 months — a subscription?{% endblocktranslate %} <a href="{{ likely.1 }}" class="link">{% translate "Add it as repeating" %}</a></span></p></div>
+    {% endwith %}{% endif %}
+    <div class="card-body{% if coming and not likely %} !pt-0{% endif %} rp-links">
       <a href="{% url 'card_summary' %}" class="rv-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "Your month in short" %}</b><small>{% translate "Each card by category, how the caps did, who still owes — also emailed each month" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
       <a href="{% url 'card_repeats' %}" class="rv-link">{% include "partials/icon.html" with name="repeat" %}<span><b>{% translate "Repeating purchases" %}</b><small>{% if has_repeats %}{% translate "Netflix, mobile packages… entered for you on their day" %}{% else %}{% translate "Add Netflix, a mobile package or the gym once — they're entered for you each month" %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
     </div>
@@ -469,6 +472,8 @@
         <button type="submit" name="action" value="on" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Turn on" %}</button>
         {% endif %}
       </form>
+      <p class="cc-mail-state cc-mail-sum"><span class="badge badge-dot" data-tone="{% if summary_on %}good{% else %}muted{% endif %}">{% if summary_on %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
+        {% translate "Monthly summary, early each month" %} · <a href="{% url 'card_summary' %}#sm-mail" class="link">{% if summary_on %}{% translate "See it or turn it off" %}{% else %}{% translate "See it or turn it on" %}{% endif %}</a></p>
       {% endif %}
     </div>
     {% if active %}
