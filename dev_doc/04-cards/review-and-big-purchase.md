@@ -22,6 +22,8 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 | `points_gone` | `points_state().gone` — যে lot-এর শেষ দিন এই বছরে পড়েছে |
 | `on_time`, `not_on_time` | যে বিলের শেষ তারিখ এই বছরে: `paid` = সময়মতো; `late`/`partial`/`missed` = নয় (খোলা, এখনো তারিখ আসেনি এমন বিল গোনা হয় না) |
 | `waiver` | চলতি বছর আর চালু কার্ড হলে `services.waiver()` |
+| `family` | কেনার মধ্যে প্রতিটি অ্যাড-অন কার্ডধারীর অংশ (নাম → কেনা − ফেরত) — পাতায় "Of what was spent: Rina ৳X" |
+| `flagged` | এই বছরের ভুল হতে পারে এমন ব্যাংক চার্জ (`watch.fee_flags`) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 
 - `net = back − cost`।
 - `verdict` → (key, কথা, tone):
@@ -39,6 +41,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 
 এই ক্রমে:
 
+0. ভুল হতে পারে এমন ব্যাংক চার্জ (`flagged`) → কার্ডের পাতা (সবার আগে)।
 1. সুদ → পরিশোধ পরিকল্পনার লিংক।
 2. দেরির ফি → ইমেইল সতর্কতার লিংক।
 3. বার্ষিক ফি কাটা হয়েছে:

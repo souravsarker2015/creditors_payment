@@ -54,7 +54,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import dollars, money
 
-from .models import (DEFAULT_NETWORKS, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
+from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
                      MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota)
 
 ZERO = Decimal(0)
@@ -223,7 +223,7 @@ class Event:
 
 
 def _entries(card):
-    return list(card.entries.select_related("wallet", "merchant", "from_card"))
+    return list(card.entries.select_related("wallet", "merchant", "from_card", "holder", "category"))
 
 
 def _paid_for(card):
@@ -277,6 +277,10 @@ def events(card, entries=None, plans=None, others=None):
             detail.append(_("from %(card)s") % {"card": e.from_card})
         if e.merchant_id:
             detail.append((_("via %(merchant)s") if e.kind == EntryKind.MERCHANT else _("paid by %(merchant)s")) % {"merchant": e.merchant})
+        if e.category_id:                            # what it was for
+            detail.append(e.category.label)
+        if e.holder_id:                              # a family member's add-on card
+            detail.append(_("used by %(name)s") % {"name": e.holder.name})
         if e.fee and not e.from_other_card:          # paid from another card: the fee is on that card
             detail.append((_("%(fee)s their cut") if e.kind == EntryKind.MERCHANT else _("%(fee)s fee")) % {"fee": money(e.fee)})
         if e.note:
@@ -1640,6 +1644,12 @@ def wallet_moves(user, only=None):
         backs = backs.filter(wallet_id=only)
     for b in backs:
         yield b.date, b.wallet_id, b.amount, _("Back from %(merchant)s") % {"merchant": b.merchant}, b.note, reverse("card_merchant_detail", args=[b.merchant_id])
+    settles = AddonSettle.objects.filter(addon__card__user=user, wallet__isnull=False).select_related("addon")
+    if only is not None:
+        settles = settles.filter(wallet_id=only)
+    for x in settles:                            # a family member paid back what they spent on their add-on card
+        yield (x.date, x.wallet_id, x.amount, _("Paid back by %(name)s") % {"name": x.addon.name}, x.note,
+               reverse("card_addon_statement", args=[x.addon_id]) + f"?month={x.month:%Y-%m}")
 
 
 def wallet_querysets(user):
@@ -1649,6 +1659,7 @@ def wallet_querysets(user):
         (base.filter(kind=EntryKind.CASH), "amount", 1),
         (base.filter(kind=EntryKind.PAY), F("amount") + F("fee"), -1),
         (MerchantReturn.objects.filter(merchant__user=user), "amount", 1),
+        (AddonSettle.objects.filter(addon__card__user=user), "amount", 1),
     ]
 
 

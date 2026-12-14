@@ -34,7 +34,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 
 ## ওয়ালেটের সাথে সংযোগ
 
-`wallet_moves()` (ইতিহাস) ও `wallet_querysets()` (ব্যালেন্স): `cash` → +amount, `pay` → −(amount+fee), `MerchantReturn` → +amount। দুটি ফাংশন একসাথে বদলাতে হবে।
+`wallet_moves()` (ইতিহাস) ও `wallet_querysets()` (ব্যালেন্স): `cash` → +amount, `pay` → −(amount+fee), `MerchantReturn` → +amount, `AddonSettle` (পরিবারের কেউ অ্যাড-অন কার্ডের খরচ ফেরত দিলে, ওয়ালেট দেওয়া থাকলে) → +amount। দুটি ফাংশন একসাথে বদলাতে হবে।
 
 ## খরচ হিসাবে কী ধরা হয় (`money_out_querysets`)
 

@@ -86,6 +86,7 @@
       </div>
     </section>
   </div>
+  {% include "cards/_fee_flags.html" with flags=fee_flags here=request.get_full_path %}
   {% if to_check %}
   <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}
     <div class="callout-text !mt-0"><p>{% blocktranslate with d=to_check.date|date:"j M" t=to_check.closing|money %}Got the bank's statement for {{ d }}? Check it in a minute: type its total and see if the app's {{ t }} matches.{% endblocktranslate %}</p>
@@ -95,6 +96,8 @@
   {% if st.usd %}{% include "cards/_usd.html" with u=st.usd %}{% endif %}
   {% if points %}{% include "cards/_points.html" with ps=points %}{% endif %}
   {% if record.total %}<div>{% include "cards/_record.html" with rec=record flat=True %}</div>{% endif %}
+  {% if limit_nudge %}{% include "cards/_limit_nudge.html" with n=limit_nudge %}{% endif %}
+  {% if addons %}{% include "cards/_addons.html" with rows=addons %}{% endif %}
 
   {% if routes or card_routes or merchant_routes %}
   <section class="card">
@@ -307,6 +310,11 @@
       </section>
       {% if not c.has_usd and c.is_active %}
       <p class="cc-waiver-ask">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Buying online or abroad in dollars? Move part of the limit to dollars with “Currency conversion” at the top (BDT → USD), as in the bank app — the card then shows a taka limit and a dollar balance." %} <a href="{% url 'card_usd_move' c.pk %}?direction=to_usd" class="link">{% translate "Convert BDT → USD" %}</a> · <a href="{% url 'card_edit' c.pk %}#usd_limit-group" class="link">{% translate "Or set a fixed dollar limit" %}</a></span></p>
+      {% endif %}
+      {% if c.is_active and not addons %}
+      <p class="cc-waiver-ask">{% include "partials/icon.html" with name="users" %}<span>{% translate "Gave a family member an add-on card on this one? Add it, then pick who used the card on each purchase — the app shows what each person spends, against a monthly cap if you like." %} <a href="{% url 'card_addon_add' c.pk %}" class="link">{% translate "Add a family member's card" %}</a></span></p>
+      {% elif addons %}
+      <p class="help">{% blocktranslate count n=addons|length %}{{ n }} add-on card on this card — see Overview.{% plural %}{{ n }} add-on cards on this card — see Overview.{% endblocktranslate %} <a href="{% url 'card_addon_add' c.pk %}" class="link">{% translate "Add another" %}</a></p>
       {% endif %}
 
     </div>

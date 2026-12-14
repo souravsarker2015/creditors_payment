@@ -279,6 +279,27 @@
   </section>
   {% endif %}
 
+  {% if family %}
+  <section class="card" aria-labelledby="ao-all-title">
+    <div class="card-header"><div><h2 class="card-title" id="ao-all-title">{% translate "Family add-on cards" %}</h2>
+      <p class="card-subtitle">{% translate "What each person spent this month — it's all on your cards' limits and bills." %}</p></div></div>
+    <ul class="ao-list">
+      {% for r in family %}
+      <li class="ao-row" data-tone="{{ r.tone }}">
+        <span class="ao-avatar" aria-hidden="true">{{ r.addon.name|slice:":1"|upper }}</span>
+        <div class="ao-main">
+          <p class="ao-name"><a href="{% url 'card_records' %}?holder={{ r.addon.pk }}" class="cc-row-link">{{ r.addon.name }}</a> <span class="ao-card">· {{ r.addon.card.name }}</span></p>
+          {% if r.cap %}<div class="meter" role="progressbar" aria-valuenow="{{ r.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ r.pct }}%"></span></div>{% endif %}
+          <p class="ao-meta">{% if r.cap and r.month > r.cap %}{% blocktranslate with m=r.month|money o=r.over|money cap=r.cap|money %}{{ m }} this month · {{ o }} over the {{ cap }} cap{% endblocktranslate %}{% elif r.cap %}{% blocktranslate with m=r.month|money cap=r.cap|money l=r.left|money %}{{ m }} of {{ cap }} this month · {{ l }} left{% endblocktranslate %}{% else %}{% blocktranslate with m=r.month|money %}{{ m }} this month{% endblocktranslate %}{% endif %}</p>
+          {% for k in r.cats %}<p class="ao-cat" data-tone="{{ k.tone }}"><span>{{ k.cap.category.badge }} {{ k.cap.category.name }}</span><span class="ao-cat-bar"><span style="width: {{ k.pct }}%"></span></span><b>{{ k.spent|money }} / {{ k.limit|money }}</b></p>{% endfor %}
+        </div>
+        <div class="ao-end"><a href="{% url 'card_addon_statement' r.addon.pk %}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}{{ n }}'s statement{% endblocktranslate %}">{% include "partials/icon.html" with name="doc-check" %}</a><a href="{% url 'card_entry_add' r.addon.card_id 'spend' %}?holder={{ r.addon.pk }}" class="btn btn-secondary btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}Record a purchase by {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="cart" %}<span class="ao-hide-sm">{% translate "Bought" %}</span></a></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section>
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
       <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>

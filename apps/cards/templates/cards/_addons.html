@@ -1,0 +1,34 @@
+{% load i18n %}{% comment %}
+Family members' add-on cards on this card (watch.AddonRow): their spending this month against the cap you set, and
+their part of the latest bill. Needs: rows, c. Optional: st (for the bill's date).
+{% endcomment %}
+<section class="card" id="addons">
+  <div class="card-header">
+    <div><h2 class="card-title">{% translate "Family add-on cards" %}</h2>
+      <p class="card-subtitle">{% translate "Same limit, same bill — what each person spent." %}</p></div>
+    {% if c.is_active %}<a href="{% url 'card_addon_add' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add" %}</a>{% endif %}
+  </div>
+  <ul class="ao-list">
+    {% for r in rows %}
+    <li class="ao-row{% if not r.addon.is_active %} is-off{% endif %}" data-tone="{{ r.tone }}">
+      <span class="ao-avatar" aria-hidden="true">{{ r.addon.name|slice:":1"|upper }}</span>
+      <div class="ao-main">
+        <p class="ao-name"><a href="{% url 'card_records' %}?holder={{ r.addon.pk }}" class="cc-row-link">{{ r.addon.name }}</a>{% if r.addon.last4 %} <span class="ao-last4">•• {{ r.addon.last4 }}</span>{% endif %}{% if not r.addon.is_active %} <span class="badge">{% translate "Not in use" %}</span>{% endif %}</p>
+        {% if r.cap %}
+        <div class="meter" role="progressbar" aria-valuenow="{{ r.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ r.pct }}%"></span></div>
+        <p class="ao-meta">{% if r.month > r.cap %}{% blocktranslate with m=r.month|money o=r.over|money cap=r.cap|money %}{{ m }} this month · {{ o }} over the {{ cap }} cap{% endblocktranslate %}{% else %}{% blocktranslate with m=r.month|money cap=r.cap|money l=r.left|money %}{{ m }} of {{ cap }} this month · {{ l }} left{% endblocktranslate %}{% endif %}</p>
+        {% else %}
+        <p class="ao-meta">{% blocktranslate with m=r.month|money %}{{ m }} this month{% endblocktranslate %}{% if r.addon.note %} · {{ r.addon.note }}{% endif %}</p>
+        {% endif %}
+        {% for k in r.cats %}<p class="ao-cat" data-tone="{{ k.tone }}"><span>{{ k.cap.category.badge }} {{ k.cap.category.name }}</span><span class="ao-cat-bar"><span style="width: {{ k.pct }}%"></span></span><b>{{ k.spent|money }} / {{ k.limit|money }}</b></p>{% endfor %}
+        {% if r.bill %}<p class="ao-bill">{% blocktranslate with a=r.bill|money %}Their part of the latest bill: {{ a }}{% endblocktranslate %}</p>{% endif %}
+      </div>
+      <div class="ao-end">
+        {% if c.is_active and r.addon.is_active %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?holder={{ r.addon.pk }}" class="btn btn-secondary btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}Record a purchase by {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="cart" %}<span class="ao-hide-sm">{% translate "Bought" %}</span></a>{% endif %}
+        <a href="{% url 'card_addon_statement' r.addon.pk %}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}{{ n }}'s statement{% endblocktranslate %}">{% include "partials/icon.html" with name="doc-check" %}</a>
+        <a href="{% url 'card_addon_edit' r.addon.pk %}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}Edit {{ n }}'s card{% endblocktranslate %}">{% include "partials/icon.html" with name="edit" %}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

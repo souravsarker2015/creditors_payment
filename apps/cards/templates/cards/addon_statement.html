@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with n=a.name %}{{ n }}'s statement{% endblocktranslate %} · {{ st.month|date:"F Y" }} | FinTrack{% endblock %}
+{% block content %}
+{{ share|json_script:"fs-share" }}
+<div class="page-narrow stack" x-data="famShare">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <div class="flex items-center gap-3">
+        <span class="ao-avatar fs-avatar" aria-hidden="true">{{ a.name|slice:":1"|upper }}</span>
+        <div class="min-w-0">
+          <h1 class="page-title">{% blocktranslate with n=a.name %}{{ n }}'s statement{% endblocktranslate %}</h1>
+          <p class="page-subtitle"><a href="{% url 'card_detail' c.pk %}" class="link">{{ c.name }}</a> · {% translate "Add-on card" %}{% if a.last4 %} •• {{ a.last4 }}{% endif %}</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="fs-months" aria-label="{% translate 'Month' %}">
+    {% if st.prev %}<a href="?month={{ st.prev|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month before' %}">{% include "partials/icon.html" with name="chevron-left" %}<span>{{ st.prev|date:"M" }}</span></a>{% else %}<span></span>{% endif %}
+    <strong>{{ st.month|date:"F Y" }}</strong>
+    {% if st.next %}<a href="?month={{ st.next|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month after' %}"><span>{{ st.next|date:"M" }}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+
+  <section class="fs-hero" data-tone="{% if st.settled %}good{% elif st.left and not st.is_current %}warn{% else %}info{% endif %}">
+    <p class="fs-hero-label">{% if st.is_current %}{% translate "Spent so far this month" %}{% else %}{% translate "Spent in the month" %}{% endif %}</p>
+    <p class="fs-hero-amount">{{ st.net|money }}</p>
+    <p class="fs-hero-meta">{% blocktranslate count n=st.entries|length %}{{ n }} record{% plural %}{{ n }} records{% endblocktranslate %}{% if st.refunds %} · {% blocktranslate with r=st.refunds|money %}{{ r }} refunded{% endblocktranslate %}{% endif %}{% if a.month_cap and st.is_current %} · {% blocktranslate with c=a.month_cap|money %}cap {{ c }}{% endblocktranslate %}{% endif %}</p>
+    {% if st.net > 0 %}
+    <p class="fs-hero-status">{% if st.settled %}{% include "partials/icon.html" with name="check" %}{% translate "All settled" %}{% elif st.paid %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=st.paid|money l=st.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with l=st.left|money %}{{ l }} to settle{% endblocktranslate %}{% endif %}</p>
+    {% endif %}
+    {% if st.entries %}
+    <div class="fs-share">
+      <a href="https://wa.me/?text={{ share|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
+      <button type="button" class="btn btn-sm fs-btn" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
+      <button type="button" class="btn btn-sm fs-btn" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if st.by_cat %}
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{% translate "What it was for" %}</h2></div>
+    <ul class="fs-cats">
+      {% with top=st.by_cat.0.1 %}
+      {% for cat, amount in st.by_cat %}
+      <li>
+        <span class="ao-avatar" aria-hidden="true">{% if cat %}{{ cat.badge }}{% else %}·{% endif %}</span>
+        <div class="fs-cat-main">
+          <p><span>{% if cat %}{{ cat.name }}{% else %}{% translate "Not given" %}{% endif %}</span><b>{{ amount|money }}</b></p>
+          <div class="meter" aria-hidden="true"><span style="width: {% widthratio amount top 100 %}%"></span></div>
+        </div>
+      </li>
+      {% endfor %}
+      {% endwith %}
+    </ul>
+    {% if st.by_cat|length > 0 and not st.by_cat.0.0 and st.by_cat|length == 1 %}<p class="card-body help !pt-0">{% translate "Pick “What for?” on each purchase to see where the money went." %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if st.caps %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Caps by category" %}</h2></div>
+      <a href="{% url 'card_addon_edit' a.pk %}#caps" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</a></div>
+    <ul class="ao-list">
+      {% for k in st.caps %}
+      <li class="ao-row" data-tone="{{ k.tone }}">
+        <span class="ao-avatar" aria-hidden="true">{{ k.cap.category.badge }}</span>
+        <div class="ao-main">
+          <p class="ao-name">{{ k.cap.category.name }}</p>
+          <div class="meter" role="progressbar" aria-valuenow="{{ k.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ k.pct }}%"></span></div>
+          <p class="ao-meta">{% if k.spent > k.limit %}{% blocktranslate with m=k.spent|money o=k.over|money c=k.limit|money %}{{ m }} of {{ c }} · {{ o }} over{% endblocktranslate %}{% else %}{% blocktranslate with m=k.spent|money c=k.limit|money %}{{ m }} of {{ c }}{% endblocktranslate %}{% endif %}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Purchases" %}</h2></div>
+      {% if c.is_active and a.is_active %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?holder={{ a.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add" %}</a>{% endif %}</div>
+    {% if st.entries %}
+    <ul class="ledger">{% for x in st.entries %}{% include "cards/_entry_row.html" with next=here up=forloop.last %}{% endfor %}</ul>
+    {% else %}
+    <p class="card-body help">{% blocktranslate with n=a.name %}Nothing recorded for {{ n }} this month. When they buy something, pick their name under “Who used it?”.{% endblocktranslate %}</p>
+    {% endif %}
+  </section>
+
+  {% if st.net > 0 or st.settles %}
+  <section class="card" id="settle">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Settle up" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with n=a.name %}Did {{ n }} pay you back for this month? Record it here — only if you settle up; family who don't can skip this.{% endblocktranslate %}</p></div></div>
+    {% if st.settles %}
+    <ul class="ledger">
+      {% for x in st.settles %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="check" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% blocktranslate with a=x.amount|money %}Paid back {{ a }}{% endblocktranslate %}</p>
+          <p class="ledger-meta">{{ x.date|date:"j M Y" }}{% if x.wallet %} · {% blocktranslate with w=x.wallet.name %}into {{ w }}{% endblocktranslate %}{% endif %}{% if x.note %} · {{ x.note }}{% endif %}</p></div>
+        <div class="ledger-end">
+          <form method="post" action="{% url 'card_addon_settle_delete' x.pk %}" data-confirm="{% translate 'Delete this payment? You can undo it from Recently deleted.' %}">{% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% translate 'Delete' %}">{% include "partials/icon.html" with name="trash" %}</button></form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if st.left > 0 %}
+    <form method="post" action="{% url 'card_addon_settle' a.pk %}" class="card-body form-stack" novalidate>
+      {% csrf_token %}<input type="hidden" name="month" value="{{ st.month|date:'Y-m' }}">
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Record what they paid" %}</button></div>
+    </form>
+    {% endif %}
+    {% if owed is not None and owed > 0 and owed != st.left %}<p class="card-body help !pt-0">{% blocktranslate with n=a.name o=owed|money %}Over all months, {{ n }} has {{ o }} still to pay back.{% endblocktranslate %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <details class="card wallet-correct fs-preview">
+    <summary class="card-header"><h2 class="card-title">{% translate "The message it sends" %}</h2>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <pre class="card-body fs-text">{{ share }}</pre>
+  </details>
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("famShare", function () {
+    var text = JSON.parse(document.getElementById("fs-share").textContent);
+    return {
+      copied: false, canShare: !!navigator.share,
+      share: function () { navigator.share({ text: text }).catch(function () {}); },
+      copy: function () {
+        var self = this;
+        var done = function () { self.copied = true; setTimeout(function () { self.copied = false; }, 2000); };
+        if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done); return; }
+        var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); done(); } finally { t.remove(); }
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

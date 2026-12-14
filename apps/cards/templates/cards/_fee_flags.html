@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+Bank charges that look wrong (watch.fee_flags): what's odd, and two ways to settle it — “Got it back” records the
+money back (a refund, filled in) and “It's right” stops the warning. Needs: flags. Optional: here (the page to come
+back to), own (on the charge's own page: no link to it).
+{% endcomment %}{% if flags %}
+<section class="ff" aria-labelledby="ff-title">
+  <header class="ff-head">
+    <span class="ff-icon">{% include "partials/icon.html" with name="shield" %}</span>
+    <div>
+      <h2 class="ff-title" id="ff-title">{% if own %}{% translate "This charge may be a mistake" %}{% else %}{% blocktranslate count n=flags|length %}A bank charge to check{% plural %}{{ n }} bank charges to check{% endblocktranslate %}{% endif %}</h2>
+      <p class="ff-sub">{% translate "Going by your own bills, the bank may have charged this by mistake. Banks usually take it off when asked." %}</p>
+    </div>
+  </header>
+  {% for f in flags %}
+  <article class="ff-item">
+    <p class="ff-item-title">{{ f.title }}</p>
+    <p class="ff-item-text">{{ f.text }}</p>
+    <div class="ff-actions">
+      <a href="{% url 'card_entry_add' f.entry.card_id 'refund' %}?fee={{ f.entry.pk }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% blocktranslate with a=f.back|money %}Got {{ a }} back{% endblocktranslate %}</a>
+      <form method="post" action="{% url 'card_fee_ok' f.entry.pk %}">{% csrf_token %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "It's right" %}</button></form>
+      {% if not own %}<a href="{% url 'card_entry_detail' f.entry.pk %}" class="link text-sm">{% translate "See the charge" %}</a>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}

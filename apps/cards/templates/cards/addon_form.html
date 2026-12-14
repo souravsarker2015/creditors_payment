@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{% blocktranslate with c=c.name %}An add-on card on your {{ c }}: it shares its limit and its bill.{% endblocktranslate %}</p>
+    </div>
+  </header>
+  {% if not obj %}
+  <ul class="ao-how">
+    <li>{% include "partials/icon.html" with name="cart" %}<span>{% translate "When they buy something, record it on this card and pick their name under “Who used it?”." %}</span></li>
+    <li>{% include "partials/icon.html" with name="target" %}<span>{% translate "Set a monthly cap and the app warns you as it's nearly used." %}</span></li>
+    <li>{% include "partials/icon.html" with name="cards" %}<span>{% translate "Their spending still comes out of this card's limit, and you pay it with the card's bill." %}</span></li>
+  </ul>
+  {% endif %}
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+  {% if obj %}
+  <section class="card mt-4" id="caps" aria-labelledby="caps-title">
+    <div class="card-header"><div><h2 class="card-title" id="caps-title">{% translate "Caps by category" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with n=obj.name %}E.g. groceries up to ৳8,000 a month. Counted from {{ n }}'s purchases with that “What for?”.{% endblocktranslate %}</p></div>
+      <a href="{% url 'card_addon_statement' obj.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Statement" %}</a></div>
+    {% if caps %}
+    <ul class="ao-list">
+      {% for k in caps %}
+      <li class="ao-row" data-tone="{{ k.tone }}">
+        <span class="ao-avatar" aria-hidden="true">{{ k.cap.category.badge }}</span>
+        <div class="ao-main">
+          <p class="ao-name">{{ k.cap.category.name }} <span class="ao-card">· {% blocktranslate with c=k.limit|money %}up to {{ c }} a month{% endblocktranslate %}</span></p>
+          <div class="meter" role="progressbar" aria-valuenow="{{ k.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ k.pct }}%"></span></div>
+          <p class="ao-meta">{% if k.spent > k.limit %}{% blocktranslate with m=k.spent|money o=k.over|money %}{{ m }} this month · {{ o }} over{% endblocktranslate %}{% else %}{% blocktranslate with m=k.spent|money l=k.left|money %}{{ m }} this month · {{ l }} left{% endblocktranslate %}{% endif %}</p>
+        </div>
+        <form method="post" action="{% url 'card_addon_cap_delete' k.cap.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with c=k.cap.category.name %}Remove the {{ c }} cap{% endblocktranslate %}">{% include "partials/icon.html" with name="x" %}</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if cap_form.fields.category.queryset.exists or not caps %}
+    <form method="post" action="{% url 'card_addon_cap_add' obj.pk %}" class="card-body ao-capform" novalidate>
+      {% csrf_token %}
+      {% with form=cap_form %}{% for field in form %}{% include "partials/field.html" %}{% endfor %}{% endwith %}
+      <div><button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "Add the cap" %}</button></div>
+    </form>
+    {% else %}
+    <p class="card-body help">{% translate "Every category has a cap already. Add a new expense category first to cap it too." %}</p>
+    {% endif %}
+  </section>
+
+  <div class="mt-4 flex justify-end">
+    <form method="post" action="{% url 'card_addon_delete' obj.pk %}" data-confirm="{% if used %}{% blocktranslate with name=obj.name count n=used %}Delete {{ name }}'s add-on card? Its {{ n }} record stays on the card, as yours. You can undo it from Recently deleted.{% plural %}Delete {{ name }}'s add-on card? Its {{ n }} records stay on the card, as yours. You can undo it from Recently deleted.{% endblocktranslate %}{% else %}{% translate "Delete this add-on card? You can undo it from Recently deleted." %}{% endif %}{% if paybacks %} {% translate "What they paid back is deleted with it." %}{% endif %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete add-on card" %}</button>
+    </form>
+  </div>
+  {% if used %}<p class="help mt-2 text-right">{% translate "Card taken back or lost? Untick “In use” instead — their records keep their name." %}</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

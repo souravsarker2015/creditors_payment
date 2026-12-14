@@ -1,0 +1,511 @@
+"""What the app keeps an eye on for you, beyond the bills themselves:
+
+Bank charges you may not owe (fee_flags)
+    A bank charge recorded on a card is checked against the card's own bills:
+
+    * a late fee after a bill whose minimum was paid by its date;
+    * interest after a bill paid in full by its date (and the bill before it too —
+      interest still owed from a bill paid late can come one bill later);
+    * an annual fee when the bank's target for skipping it was reached, or one
+      well above the fee set on the card (more than the fee + 15% VAT);
+    * the same charge twice on one bill.
+
+    Each is a FeeFlag: what's odd, why, and what to do (call the bank). Once you
+    say it's right, or record the money back, it's checked (CardEntry.fee_checked)
+    and not raised again.
+
+A higher limit (limit_nudge)
+    Six bills in a row paid in full on time — and again at 12, 18… — is a good
+    time to ask the bank for a higher limit: the same spending is then a smaller
+    share of the limit, which is better for your credit record. Not on a card
+    hardly used (under 30% of its limit on every one of those bills, and now):
+    it doesn't need one. Once you say you asked (or not now), it rests six
+    months (Card.limit_nudged).
+
+Family add-on cards (addon_rows)
+    An add-on (supplementary) card shares the main card's limit and bill. Records
+    say who used the card (CardEntry.holder); this adds up each person's spending
+    this month, against the cap you set for them, and their part of the bill.
+"""
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.db.models import Sum
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
+
+from apps.core.templatetags.ui import money
+
+from . import services as sv
+from .models import AddonCap, AddonCard, AddonSettle, CardEntry, ChargeType, EntryKind
+
+ZERO = Decimal(0)
+VAT = Decimal("1.15")
+TWICE_TYPES = (ChargeType.LATE, ChargeType.ANNUAL, ChargeType.INTEREST, ChargeType.OTHER)   # not VAT or the automatic foreign fee
+
+
+def _d(d, fmt="j M"):
+    return date_format(d, fmt)
+
+
+# ── Bank charges you may not owe ─────────────────────────────────────────────
+
+@dataclass
+class FeeFlag:
+    entry: CardEntry
+    why: str                  # late_paid · interest_paid · annual_waived · annual_more · twice
+    title: str
+    text: str
+    vat: CardEntry = None     # the VAT the bank put on it, if recorded: it comes back with it
+
+    @property
+    def back(self):
+        """What to ask back: the charge, and the VAT on it."""
+        return self.entry.amount + (self.vat.amount if self.vat else ZERO)
+
+    @property
+    def key(self):
+        return f"fee:{self.entry.pk}"
+
+
+def _bill_before(st, d):
+    """The newest bill whose pay-by date was day d or before it: the one a late fee or interest on day d is about."""
+    return next((b for b in reversed(st.bills) if b.due <= d), None)
+
+
+def _vat_for(st, e, used):
+    """The VAT recorded with charge e: on the same bill, about 15% of it."""
+    b = sv.bill_for(st.card, e.date)
+    want = e.amount * (VAT - 1)
+    for x in st.events:
+        v = x.entry
+        if (v is not None and v.kind == EntryKind.CHARGE and v.charge_type == ChargeType.VAT and v.pk not in used
+                and sv.bill_for(st.card, v.date) == b and abs(v.amount - want) <= 1):
+            used.add(v.pk)
+            return v
+    return None
+
+
+def _why(st, e, charges, today):
+    """(why, the bill or waiver it's about) for a charge that looks wrong, or None."""
+    c = st.card
+    if e.charge_type == ChargeType.LATE:
+        b = _bill_before(st, e.date)
+        if b and b.status in (sv.PAID, sv.PARTIAL, sv.NONE):
+            return "late_paid", b
+    elif e.charge_type == ChargeType.INTEREST:
+        b = _bill_before(st, e.date)
+        if b and b.status in (sv.PAID, sv.NONE):
+            i = st.bills.index(b)
+            prev = st.bills[i - 1] if i else None
+            # money taken out (a cash advance) has interest from the first day, paid on time or not
+            cash = any(x.entry is not None and x.kind == EntryKind.CASH and (prev.date if prev else date.min) < x.date <= e.date
+                       for x in st.events)
+            if (prev is None or prev.status in (sv.PAID, sv.NONE)) and not cash:
+                return "interest_paid", b
+    elif e.charge_type == ChargeType.ANNUAL:
+        if c.annual_fee and e.amount > c.annual_fee * VAT + 1:
+            return "annual_more", None
+        w = waiver_at(c, e.date, today)
+        if w and w.done:
+            return "annual_waived", w
+    if e.charge_type in TWICE_TYPES:
+        b = sv.bill_for(c, e.date)
+        first = next((x for x in charges if x.pk != e.pk and x.charge_type == e.charge_type and x.amount == e.amount
+                      and sv.bill_for(c, x.date) == b and (x.date, x.pk) < (e.date, e.pk)), None)
+        if first:
+            return "twice", first
+    return None
+
+
+def waiver_at(card, d, today):
+    """The bank's target for skipping the annual fee, as it stood for a fee charged on day d (the fee bill nearest
+    to it), or None when the card has no target."""
+    if not (card.annual_fee_month and (card.waive_count or card.waive_spend)):
+        return None
+    bills = [sv.bill_on(card, y, card.annual_fee_month) for y in (d.year - 1, d.year, d.year + 1)]
+    end = min(bills, key=lambda b: abs((sv.cutoff(card, b) - d).days))
+    start = sv.cutoff(card, sv.bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
+    w = sv.Waiver(card, start, sv.cutoff(card, end), today, bill=end)
+    agg = card.entries.filter(kind__in=sv.WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(w.end, today)).aggregate(
+        n=sv.models.Count("id"), s=Sum("amount"))
+    w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
+    return w
+
+
+def _flag(st, e, why, about, vat):
+    c, a = st.card, money(e.amount)
+    if why == "late_paid":
+        b = about
+        title = _("%(card)s: a late fee of %(a)s you may not owe") % {"card": c, "a": a}
+        if b.status == sv.NONE:
+            text = _("Nothing was owed on the %(bill)s bill, so there should be no late fee.") % {"bill": _d(b.date)}
+        elif b.status == sv.PAID:
+            text = _("The %(bill)s bill was paid in full by its date (%(due)s), so there should be no late fee.") % {
+                "bill": _d(b.date), "due": _d(b.due)}
+        else:
+            text = _("The minimum of the %(bill)s bill (%(min)s) was paid by its date (%(due)s), so there should be no late fee.") % {
+                "bill": _d(b.date), "min": money(b.min_due), "due": _d(b.due)}
+    elif why == "interest_paid":
+        b = about
+        title = _("%(card)s: interest of %(a)s you may not owe") % {"card": c, "a": a}
+        text = (_("Nothing was owed on the %(bill)s bill, so there should be no interest.") if b.status == sv.NONE else
+                _("The %(bill)s bill was paid in full by its date (%(due)s), so there should be no interest.")) % {
+            "bill": _d(b.date), "due": _d(b.due)}
+    elif why == "annual_waived":
+        w = about
+        title = _("%(card)s: an annual fee of %(a)s the bank should have skipped") % {"card": c, "a": a}
+        did = []
+        if w.need_count:
+            did.append(ngettext("%(n)s purchase", "%(n)s purchases", w.count) % {"n": w.count})
+        if w.need_spend:
+            did.append(_("%(s)s spent") % {"s": money(w.spent)})
+        text = _("Between %(start)s and %(end)s you made %(did)s on it, which reaches the bank's target for skipping the fee.") % {
+            "start": _d(w.start, "j M Y"), "end": _d(w.end, "j M Y"), "did": _(" and ").join(did)}
+    elif why == "annual_more":
+        title = _("%(card)s: an annual fee of %(a)s, more than the card's %(fee)s") % {"card": c, "a": a, "fee": money(c.annual_fee)}
+        text = _("The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, "
+                 "change it under Edit card.") % {"fee": money(c.annual_fee), "vat": money(sv.q(c.annual_fee * VAT))}
+    else:
+        first = about
+        title = _("%(card)s: %(what)s charged twice — %(a)s") % {"card": c, "what": e.title, "a": a}
+        text = _("The same charge is on %(d1)s and %(d2)s, on the same bill. If the bank charged it twice by mistake, ask for one back. "
+                 "If both were recorded by mistake, delete one.") % {"d1": _d(first.date), "d2": _d(e.date)}
+    if vat:
+        text += " " + _("The %(v)s VAT on it should come back with it.") % {"v": money(vat.amount)}
+    if why != "twice":
+        text += " " + _("Call the bank (or write in its app) and ask them to take it off. When they do, tap “Got it back”.")
+    return FeeFlag(e, why, title, text, vat)
+
+
+def fee_flags(st, today, only=None):
+    """Bank charges on the card (a CardState) that look wrong, newest first. `only`: just this entry's flag."""
+    charges = [x.entry for x in st.events if x.entry is not None and x.kind == EntryKind.CHARGE and x.entry.amount > 0
+               and x.date <= today]
+    out, used = [], set()
+    for e in sorted(charges, key=lambda x: (x.date, x.pk)):
+        if e.fee_checked or e.charge_type == ChargeType.VAT or (only is not None and e.pk != only):
+            continue
+        r = _why(st, e, charges, today)
+        if r:
+            out.append(_flag(st, e, r[0], r[1], _vat_for(st, e, used) if r[0] != "twice" else None))
+    out.reverse()
+    return out
+
+
+def flag_for(entry, today, st=None):
+    """The one charge's flag, or None (the record's own page, the message after saving it)."""
+    if entry.kind != EntryKind.CHARGE or entry.fee_checked:
+        return None
+    st = st or sv.card_state(entry.card, today)
+    return next(iter(fee_flags(st, today, only=entry.pk)), None)
+
+
+# ── Asking for a higher limit ────────────────────────────────────────────────
+
+LIMIT_STREAK = 6           # bills in a row paid in full on time
+LIMIT_REST_DAYS = 182      # after "I asked" / "Not now"
+LIMIT_USED_PCT = 30        # a card never used more than this much of its limit doesn't need more
+LIMIT_RAISE = Decimal("1.5")   # banks usually raise by about half
+
+
+@dataclass
+class LimitNudge:
+    card: object
+    streak: int
+    used_pct: int          # how much of the limit is used now
+    peak_pct: int          # the most any of those bills took of it
+    new_limit: Decimal     # an example: the limit half as much again
+
+    @property
+    def milestone(self):
+        return self.streak // LIMIT_STREAK * LIMIT_STREAK
+
+    @property
+    def peak_after(self):
+        return int(self.peak_pct / LIMIT_RAISE)
+
+    @property
+    def used_after(self):
+        return int(self.used_pct / LIMIT_RAISE)
+
+
+def limit_nudge(st, today):
+    c = st.card
+    if not c.is_active or not c.limit or st.over:
+        return None
+    if c.limit_nudged and (today - c.limit_nudged).days < LIMIT_REST_DAYS:
+        return None
+    r = sv.pay_record([st], today, days=3 * 365)
+    if r.streak < LIMIT_STREAK:
+        return None
+    done = sorted((b for b in st.bills if b.status == sv.PAID and b.due < today), key=lambda b: b.due)[-r.streak:]
+    peak = max([int(b.closing * 100 / c.limit) for b in done] + [st.used_pct or 0])
+    if peak < LIMIT_USED_PCT:
+        return None
+    return LimitNudge(c, r.streak, st.used_pct or 0, peak, sv.q(c.limit * LIMIT_RAISE))
+
+
+# ── Family add-on cards ──────────────────────────────────────────────────────
+
+ADDON_KINDS = (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND, EntryKind.CHARGE)
+CAP_NEAR = 80              # % of the monthly cap: "nearly used"
+
+
+@dataclass
+class CapRow:
+    """One category cap (AddonCap) against what was spent in it this month."""
+    cap: AddonCap
+    spent: Decimal = ZERO
+
+    @property
+    def limit(self):
+        return self.cap.month_cap
+
+    @property
+    def left(self):
+        return self.limit - self.spent
+
+    @property
+    def over(self):
+        return max(self.spent - self.limit, ZERO)
+
+    @property
+    def pct(self):
+        return max(0, min(100, int(self.spent * 100 / self.limit)))
+
+    @property
+    def tone(self):
+        return "critical" if self.spent > self.limit else "warn" if self.pct >= CAP_NEAR else "good"
+
+    def js(self):
+        return {"cat": self.cap.category_id, "name": self.cap.category.name, "cap": float(self.limit), "spent": float(self.spent)}
+
+
+@dataclass
+class AddonRow:
+    addon: AddonCard
+    month: Decimal = ZERO          # spent this calendar month (less refunds)
+    bill: Decimal = ZERO           # their part of the card's latest bill
+    year: Decimal = ZERO           # spent this calendar year
+    count: int = 0                 # purchases this month
+    cats: list = None              # CapRow per category cap, this month
+
+    @property
+    def cap(self):
+        return self.addon.month_cap
+
+    @property
+    def left(self):
+        return None if self.cap is None else self.cap - self.month
+
+    @property
+    def over(self):
+        return ZERO if self.cap is None else max(self.month - self.cap, ZERO)
+
+    @property
+    def pct(self):
+        return None if not self.cap else max(0, min(100, int(self.month * 100 / self.cap)))
+
+    @property
+    def own_tone(self):
+        if self.cap is None:
+            return "good"
+        if self.month > self.cap:
+            return "critical"
+        return "warn" if self.pct >= CAP_NEAR else "good"
+
+    @property
+    def tone(self):
+        """The worst of the monthly cap and the category caps."""
+        tones = [self.own_tone] + [c.tone for c in self.cats or ()]
+        return "critical" if "critical" in tones else "warn" if "warn" in tones else "good"
+
+    def js(self):
+        return {"id": self.addon.pk, "name": self.addon.name, "last4": self.addon.last4,
+                "cap": float(self.cap) if self.cap is not None else None, "month": float(self.month),
+                "cats": {str(c.cap.category_id): c.js() for c in self.cats or ()}}
+
+
+def _signed(kind, amount):
+    return -amount if kind == EntryKind.REFUND else amount
+
+
+def month_spent(addon, today, exclude=None):
+    rows = addon.entries.filter(kind__in=ADDON_KINDS, date__year=today.year, date__month=today.month)
+    if exclude:
+        rows = rows.exclude(pk=exclude)
+    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO), rows.filter(kind=EntryKind.SPEND).count()
+
+
+def _cat_spent(addon, category_id, y, m, exclude=None):
+    rows = addon.entries.filter(kind__in=ADDON_KINDS, category_id=category_id, date__year=y, date__month=m)
+    if exclude:
+        rows = rows.exclude(pk=exclude)
+    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO)
+
+
+def cap_rows(addon, today, exclude=None):
+    """Each category cap of a family member, against this month's spending in it."""
+    return [CapRow(c, _cat_spent(addon, c.category_id, today.year, today.month, exclude))
+            for c in addon.caps.select_related("category")]
+
+
+def addon_rows(card, today, st=None, active_only=False):
+    """Each add-on card on `card`, with this month's spending and their part of the latest bill."""
+    addons = list(card.addons.all())
+    if active_only:
+        addons = [a for a in addons if a.is_active]
+    if not addons:
+        return []
+    bill = None
+    if st is not None:
+        bill = st.to_pay or st.bill
+    out = []
+    for a in addons:
+        r = AddonRow(a)
+        r.month, r.count = month_spent(a, today)
+        r.cats = cap_rows(a, today)
+        r.year = sum((_signed(k, x) for k, x in a.entries.filter(kind__in=ADDON_KINDS, date__year=today.year).values_list("kind", "amount")), ZERO)
+        if bill is not None:
+            r.bill = sum((x.billable for x in bill.events if x.entry is not None and x.entry.holder_id == a.pk), ZERO)
+        out.append(r)
+    return out
+
+
+def all_addon_rows(user, today, states=None):
+    """Every add-on card in use on your cards in use (the dashboard), with the card's state when given."""
+    by_card = {s.card.pk: s for s in states} if states else {}
+    out, cards = [], {}
+    for a in AddonCard.objects.filter(card__user=user, is_active=True, card__is_active=True).select_related("card"):
+        cards.setdefault(a.card_id, a.card)
+    for pk, c in cards.items():
+        out.extend(addon_rows(c, today, by_card.get(pk), active_only=True))
+    return out
+
+
+def cap_text(row):
+    """“৳12,000 of the ৳15,000 cap used this month — ৳3,000 left.”"""
+    if row.cap is None:
+        return ""
+    if row.month > row.cap:
+        return _("%(m)s spent this month — %(over)s over the %(cap)s cap.") % {
+            "m": money(row.month), "over": money(row.month - row.cap), "cap": money(row.cap)}
+    return _("%(m)s of the %(cap)s cap used this month — %(left)s left.") % {
+        "m": money(row.month), "cap": money(row.cap), "left": money(row.left)}
+
+
+def cat_cap_text(c):
+    """“Groceries: ৳6,000 of ৳8,000 this month — ৳2,000 left.”"""
+    if c.spent > c.limit:
+        return _("%(cat)s: %(m)s this month — %(over)s over the %(cap)s cap.") % {
+            "cat": c.cap.category.name, "m": money(c.spent), "over": money(c.over), "cap": money(c.limit)}
+    return _("%(cat)s: %(m)s of %(cap)s this month — %(left)s left.") % {
+        "cat": c.cap.category.name, "m": money(c.spent), "cap": money(c.limit), "left": money(c.left)}
+
+
+# ── A family member's monthly statement ──────────────────────────────────────
+
+def month_start(d):
+    return d.replace(day=1)
+
+
+def next_month(d):
+    return (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+
+def prev_month(d):
+    return (d.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
+@dataclass
+class Statement:
+    """What one family member spent on their add-on card in one calendar month, by category, and what they've
+    paid you back for it."""
+    addon: AddonCard
+    month: date                    # the 1st
+    today: date
+    entries: list
+    spent: Decimal = ZERO          # purchases (and their bank fees)
+    refunds: Decimal = ZERO
+    by_cat: list = None            # (category or None, amount), most first
+    caps: list = None              # CapRow, for this month
+    settles: list = None           # AddonSettle for this month
+    first: date = None             # the earliest month with anything
+
+    @property
+    def net(self):
+        return self.spent - self.refunds
+
+    @property
+    def paid(self):
+        return sum((x.amount for x in self.settles), ZERO)
+
+    @property
+    def left(self):
+        return max(self.net - self.paid, ZERO)
+
+    @property
+    def settled(self):
+        return self.net > 0 and self.left == 0
+
+    @property
+    def is_current(self):
+        return self.month == month_start(self.today)
+
+    @property
+    def prev(self):
+        p = prev_month(self.month)
+        return p if self.first and p >= self.first else None
+
+    @property
+    def next(self):
+        n = next_month(self.month)
+        return n if n <= month_start(self.today) else None
+
+    def text(self):
+        """The statement as plain text, to send on WhatsApp or by SMS."""
+        a = self.addon
+        lines = [_("%(name)s — %(card)s add-on card, %(month)s") % {
+            "name": a.name, "card": a.card.name, "month": date_format(self.month, "F Y")}, ""]
+        for e in self.entries:
+            what = e.note or (e.category.name if e.category_id else e.title)
+            sign = "−" if e.kind == EntryKind.REFUND else ""
+            lines.append(f"{date_format(e.date, 'j M')} · {what} · {sign}{money(e.amount)}")
+        lines += ["", _("Total: %(t)s") % {"t": money(self.net)}]
+        if self.paid:
+            lines.append(_("Paid back: %(p)s") % {"p": money(self.paid)})
+        if self.net > 0:
+            lines.append(_("Left to settle: %(l)s") % {"l": money(self.left)} if self.left else _("All settled — thank you!"))
+        return "\n".join(lines)
+
+
+def statement(addon, month, today):
+    month = month_start(month)
+    end = next_month(month)
+    entries = list(addon.entries.filter(kind__in=ADDON_KINDS, date__gte=month, date__lt=end)
+                   .select_related("category", "holder", "card").order_by("date", "id"))
+    st = Statement(addon, month, today, entries)
+    cats = {}
+    for e in entries:
+        if e.kind == EntryKind.REFUND:
+            st.refunds += e.amount
+        else:
+            st.spent += e.amount
+        key = e.category_id
+        name, amount = cats.get(key, (e.category, ZERO))
+        cats[key] = (name, amount + _signed(e.kind, e.amount))
+    st.by_cat = sorted((v for v in cats.values() if v[1] != 0), key=lambda t: -t[1])
+    st.caps = [CapRow(c, _cat_spent(addon, c.category_id, month.year, month.month)) for c in addon.caps.select_related("category")]
+    st.settles = list(addon.settles.filter(month=month).select_related("wallet"))
+    first = addon.entries.order_by("date").values_list("date", flat=True).first()
+    st.first = month_start(first) if first else month
+    return st
+
+
+def owed_by(addon, today):
+    """What a family member hasn't paid back yet, over every month so far (what they spent less what they paid)."""
+    spent = sum((_signed(k, a) for k, a in addon.entries.filter(kind__in=ADDON_KINDS, date__lte=today).values_list("kind", "amount")), ZERO)
+    paid = addon.settles.aggregate(t=Sum("amount"))["t"] or ZERO
+    return spent - paid

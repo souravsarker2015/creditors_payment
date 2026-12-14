@@ -36,7 +36,7 @@
 | সদস্যকে Settlement | − |
 | Transfer | from: −(amount + fee), to: +amount |
 | Adjustment | ± |
-| ক্রেডিট কার্ড থেকে ওয়ালেটে টাকা / ওয়ালেট থেকে বিল | [cards](../04-cards/README.md) (`wallet_moves`, `wallet_querysets`) |
+| ক্রেডিট কার্ড থেকে ওয়ালেটে টাকা / ওয়ালেট থেকে বিল / merchant-এর ফেরত / পরিবারের অ্যাড-অন কার্ডের খরচ ফেরত | [cards](../04-cards/README.md) (`wallet_moves`, `wallet_querysets`) |
 
 সদস্য নিজের পকেট থেকে কিনলে আপনার ওয়ালেট থেকে টাকা যায় না; যায় যখন আপনি তাঁকে ফেরত দেন (Settlement)।
 

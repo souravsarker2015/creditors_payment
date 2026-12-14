@@ -6,7 +6,7 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import (BillCheck, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota)
 from .services import convert_error, free_limit, q, usd_room
 
@@ -183,11 +183,11 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
-    EntryKind.MERCHANT: ["card", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
-    EntryKind.SPEND: ["card", "currency", "amount", "usd", "usd_rate", "add_fee", "date", "note"],
+    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
+    EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
-    EntryKind.REFUND: ["card", "currency", "amount", "usd", "usd_rate", "date", "note"],
+    EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "date", "note"],
 }
 USD_FIELDS = ("currency", "usd", "usd_rate")      # in dollars, on a dual-currency card: the amount is usd × usd_rate
 
@@ -280,7 +280,7 @@ class EntryForm(forms.ModelForm):
 
     class Meta:
         model = CardEntry
-        fields = ["card", "wallet", "charge_type", "route", "from_card", "merchant", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"]
+        fields = ["card", "holder", "wallet", "charge_type", "route", "from_card", "merchant", "amount", "usd", "usd_rate", "fee_rate", "fee", "category", "date", "note"]
         widgets = {
             "card": forms.Select(attrs={"class": "form-input"}),
             "wallet": forms.Select(attrs={"class": "form-input"}),
@@ -368,6 +368,34 @@ class EntryForm(forms.ModelForm):
                 f.label = _("Merchant")
                 f.help_text = _("It comes off what they owe you.")
                 f.hide_optional = True
+        if "holder" in self.fields:                # a family member's add-on card: who used it (picked on the page, per card)
+            addons = AddonCard.objects.filter(card__user=user, is_active=True, card__is_active=True)
+            if self.instance.holder_id:
+                addons = (addons | AddonCard.objects.filter(pk=self.instance.holder_id)).distinct()
+            if addons.exists():
+                f = self.fields["holder"]
+                f.queryset = addons
+                f.required = False
+                f.label = _("Who used it?")
+                f.widget = forms.HiddenInput(attrs={"x-model": "holder"})
+            else:
+                del self.fields["holder"]
+        if "category" in self.fields:              # what it was for: your own expense categories (family caps use it)
+            from apps.expense.models import ExpenseCategory
+
+            cats = ExpenseCategory.objects.filter(user=user, is_active=True)
+            if self.instance.category_id:
+                cats = (cats | ExpenseCategory.objects.filter(pk=self.instance.category_id)).distinct()
+            f = self.fields["category"]
+            f.queryset = cats
+            f.required = False
+            f.empty_label = "—"
+            f.label_from_instance = lambda c: c.label
+            f.label = _("What for?")
+            f.help_text = _("Groceries, medicine, school… Your own expense categories — tap + for a new one.")
+            f.quick_add = "expense_category"
+            f.hide_optional = True
+            f.widget.attrs.update({"class": "form-input", "x-model": "category"})
         if "wallet" in self.fields:
             wallets = Wallet.objects.filter(user=user, is_active=True)
             if self.instance.wallet_id:
@@ -519,6 +547,9 @@ class EntryForm(forms.ModelForm):
                     data["route"] = PayRoute.DIRECT
                 elif route not in (PayRoute.MFS_BILL, PayRoute.MFS_BANK):
                     data["route"] = PayRoute.MFS_BILL
+        holder = data.get("holder")
+        if holder is not None and data.get("card") is not None and holder.card_id != data["card"].pk:
+            data["holder"] = None              # picked for another card, then the card changed: it's yours
         if self.kind == EntryKind.MERCHANT and amount and data.get("fee", 0) > amount:
             self.add_error("fee", _("Their cut can't be more than the amount."))
         in_usd = self.money_field == "usd" and data.get("card") and data.get("usd") and data.get("date")
@@ -595,7 +626,7 @@ class EntryForm(forms.ModelForm):
             if self.fee_usd > 0:                 # the bank's fee on a dollar purchase: its own charge, in dollars, the same day
                 rate = obj.card.usd_fee_rate.normalize()
                 note = _("%(rate)s%% on %(usd)s") % {"rate": f"{rate:f}", "usd": _dollars(obj.usd)} + (f" · {obj.note}" if obj.note else "")
-                self.fee_entry = CardEntry.objects.create(card=obj.card, kind=EntryKind.CHARGE, charge_type=ChargeType.FOREIGN, usd=self.fee_usd,
+                self.fee_entry = CardEntry.objects.create(card=obj.card, holder=obj.holder, category=obj.category, kind=EntryKind.CHARGE, charge_type=ChargeType.FOREIGN, usd=self.fee_usd,
                                                           usd_rate=obj.usd_rate, amount=q(self.fee_usd * obj.usd_rate), date=obj.date,
                                                           note=note[:200])
         return obj
@@ -648,6 +679,107 @@ class UsdMoveForm(forms.ModelForm):
             err = convert_error(self.card, m, skip=self.instance.pk)
             if err:
                 self.add_error("usd", err)
+        return data
+
+
+class AddonForm(forms.ModelForm):
+    """A family member's add-on (supplementary) card on one of your cards."""
+
+    class Meta:
+        model = AddonCard
+        fields = ["name", "last4", "month_cap", "note", "is_active"]
+        widgets = {
+            "name": _input(placeholder=_("e.g. Rina (wife), Abba"), autofocus=True),
+            "last4": _input(inputmode="numeric", maxlength="4", placeholder="1234", autocomplete="off"),
+            "month_cap": _num(**MONEY),
+            "note": _input(placeholder=_("e.g. for groceries and school fees")),
+        }
+        help_texts = {
+            "name": _("Whose add-on card it is — shown on their purchases."),
+            "last4": _("To tell it apart from your own card on the statement."),
+            "month_cap": _("What they may spend in a month. The app warns when it's nearly used. Their spending "
+                           "still comes out of this card's limit."),
+        }
+
+    def __init__(self, *args, card=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card = card
+        self.fields["month_cap"].taka = True
+        if not self.instance.pk:
+            del self.fields["is_active"]
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if self.card and AddonCard.objects.filter(card=self.card, name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("This card already has an add-on card for %(name)s.") % {"name": name})
+        return name
+
+    def clean_last4(self):
+        v = (self.cleaned_data.get("last4") or "").strip()
+        if v and not (len(v) == 4 and v.isdigit()):
+            raise forms.ValidationError(_("The last 4 digits, like 1234."))
+        return v
+
+
+class AddonCapForm(forms.ModelForm):
+    """A family member's monthly cap on one of your expense categories."""
+
+    class Meta:
+        model = AddonCap
+        fields = ["category", "month_cap"]
+        widgets = {"category": forms.Select(attrs={"class": "form-input"}), "month_cap": _num(**MONEY)}
+
+    def __init__(self, *args, addon, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.expense.models import ExpenseCategory
+
+        self.addon = addon
+        f = self.fields["category"]
+        f.queryset = ExpenseCategory.objects.filter(user=addon.card.user, is_active=True).exclude(
+            pk__in=addon.caps.exclude(pk=self.instance.pk).values("category"))
+        f.label_from_instance = lambda c: c.label
+        f.empty_label = _("Pick a category")
+        f.quick_add = "expense_category"
+        self.fields["month_cap"].taka = True
+        self.fields["month_cap"].label = _("Up to, a month")
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.addon = self.addon
+        if commit:
+            obj.save()
+        return obj
+
+
+class AddonSettleForm(forms.ModelForm):
+    """A family member paid you back for a month's spending on their add-on card."""
+
+    class Meta:
+        model = AddonSettle
+        fields = ["amount", "wallet", "date", "note"]
+        widgets = {"amount": _num(**MONEY), "wallet": forms.Select(attrs={"class": "form-input"}),
+                   "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"), "note": _input(placeholder=_("e.g. cash, bKash"))}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.core.templatetags.ui import money
+        from apps.wallets.models import Wallet
+        from apps.wallets.services import balances
+
+        wallets = Wallet.objects.filter(user=user, is_active=True)
+        held = balances(user)
+        f = self.fields["wallet"]
+        f.queryset = wallets
+        f.choices = [("", _("Not into a wallet"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}") for w in wallets]
+        f.label = _("Into")
+        f.help_text = _("The wallet the money went into — its balance goes up. Leave it empty to only mark it as paid.")
+        f.quick_add = "card_wallet"
+        self.fields["amount"].taka = True
+
+    def clean(self):
+        data = super().clean()
+        if data.get("date") and data["date"] > timezone.localdate():
+            self.add_error("date", _("This date is in the future."))
         return data
 
 

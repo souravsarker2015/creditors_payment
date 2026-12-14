@@ -88,6 +88,27 @@
             <span x-show="cashOver()">{% translate "More than the cash / transfer limit by" %} <b x-text="taka(need() - cashLeft())"></b> — {% translate "the bank may refuse it. Send less, or use another card." %}</span>
           </p>
           {% endif %}
+        {% elif field.name == "holder" %}
+          {{ field }}
+          {% if kind == "refund" %}{% translate "Whose purchase was it?" as t_who %}{% else %}{% translate "Who used it?" as t_who %}{% endif %}
+          {% translate "%(m)s of %(cap)s used this month — %(left)s left after this." as t_cap_left %}{% translate "%(m)s of %(cap)s this month — this takes it %(over)s over the cap." as t_cap_over %}{% translate "%(m)s spent this month." as t_cap_none %}
+          <div class="field ao-who" x-show="holders().length"{% if not guide.holders %} x-cloak{% endif %}>
+            <span class="label">{{ t_who }}</span>
+            <div class="ao-pick" role="radiogroup" aria-label="{{ t_who }}">
+              <button type="button" role="radio" class="ao-pick-item" :aria-checked="!holder ? 'true' : 'false'" @click="holder = ''"><span class="ao-avatar is-me" aria-hidden="true">{% include "partials/icon.html" with name="users" %}</span>{% translate "Me" %}</button>
+              <template x-for="h in holders()" :key="h.id">
+                <button type="button" role="radio" class="ao-pick-item" :aria-checked="holder === String(h.id) ? 'true' : 'false'" @click="holder = String(h.id)"><span class="ao-avatar" aria-hidden="true" x-text="h.name.charAt(0).toUpperCase()"></span><span x-text="h.name"></span><small x-show="h.last4" x-text="'•• ' + h.last4"></small></button>
+              </template>
+            </div>
+            <p class="cc-free" x-show="who()" x-cloak aria-live="polite" :data-tone="who() && who().cap !== null && whoAfter() > who().cap ? 'warn' : 'good'"
+               x-text="!who() ? '' : who().cap === null ? '{{ t_cap_none|escapejs }}'.replace('%(m)s', taka(who().month)) : whoAfter() > who().cap ? '{{ t_cap_over|escapejs }}'.replace('%(m)s', taka(who().month)).replace('%(cap)s', taka(who().cap)).replace('%(over)s', taka(whoAfter() - who().cap)) : '{{ t_cap_left|escapejs }}'.replace('%(m)s', taka(who().month)).replace('%(cap)s', taka(who().cap)).replace('%(left)s', taka(who().cap - whoAfter()))"></p>
+            {% for err in field.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+          </div>
+        {% elif field.name == "category" %}
+          {% include "partials/field.html" %}
+          {% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — %(left)s left after this." as t_cat_left %}{% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — this takes it %(over)s over." as t_cat_over %}
+          <p class="cc-free ao-catline" x-show="whoCat()" x-cloak aria-live="polite" :data-tone="whoCat() && whoCatAfter() > whoCat().cap ? 'warn' : 'good'"
+             x-text="!whoCat() ? '' : (whoCatAfter() > whoCat().cap ? '{{ t_cat_over|escapejs }}'.replace('%(over)s', taka(whoCatAfter() - whoCat().cap)) : '{{ t_cat_left|escapejs }}'.replace('%(left)s', taka(whoCat().cap - whoCatAfter()))).replace('%(name)s', who().name).replace('%(cat)s', whoCat().name).replace('%(m)s', taka(whoCat().spent)).replace('%(cap)s', taka(whoCat().cap))"></p>
         {% elif field.name == "currency" %}
           {{ field }}
           <div class="field" x-show="hasUsd()"{% if guide.cur != "usd" %} x-cloak{% endif %}>
@@ -245,6 +266,7 @@ document.addEventListener("alpine:init", function () {
       src: g.src || "wallet", fromCard: g.fromCard, merchant: g.merchant,
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
+      holder: g.holder || "", category: g.category || "",
       init: function () {
         var self = this;
         if (this.cur === "usd") { if (!this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); }
@@ -260,7 +282,7 @@ document.addEventListener("alpine:init", function () {
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (this.rate === "" || this.rate === null) this.pickRate();
         else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
-        this.$watch("card", function () { self.pickRate(); });
+        this.$watch("card", function () { self.pickRate(); if (self.holder && !self.who()) self.holder = ""; });
         this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.defaultRoute(); self.pickRate(); });
         this.$watch("route", function () { self.pickRate(); });
         this.$watch("src", function () { self.pickRate(); });
@@ -272,6 +294,12 @@ document.addEventListener("alpine:init", function () {
         this.thenCalc();
         this.$watch("rate", function () { self.calc(); });
       },
+      // family add-on cards on the chosen card: who used it, and their monthly cap
+      holders: function () { return (g.holders || {})[this.card] || []; },
+      who: function () { var h = this.holder; return this.holders().find(function (x) { return String(x.id) === h; }) || null; },
+      whoAfter: function () { var w = this.who(); return w ? w.month + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
+      whoCat: function () { var w = this.who(); return w && this.category && w.cats ? (w.cats[this.category] || null) : null; },
+      whoCatAfter: function () { var c = this.whoCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
       taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
       info: function () { return ((g.rates[this.card] || {})[this.wallet]) || null; },

@@ -42147,3 +42147,533 @@ msgid "%(n)s bill wasn't paid in full by its date — interest may be coming on 
 msgid_plural "%(n)s bills weren't paid in full by their date — interest may be coming on them."
 msgstr[0] "%(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি — এর ওপর সুদ আসতে পারে।"
 msgstr[1] "%(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি — এর ওপর সুদ আসতে পারে।"
+
+msgid "used by %(name)s"
+msgstr "%(name)s ব্যবহার করেছেন"
+
+msgid "%(m)s of the %(cap)s cap used this month — %(left)s left."
+msgstr "এ মাসে %(cap)s সীমার %(m)s খরচ হয়েছে — বাকি %(left)s।"
+
+msgid "%(card)s: a late fee of %(a)s you may not owe"
+msgstr "%(card)s: %(a)s লেট ফি — সম্ভবত আপনার দেনা নয়"
+
+msgid "Call the bank (or write in its app) and ask them to take it off. When they do, tap “Got it back”."
+msgstr "ব্যাংকে ফোন করুন (বা ব্যাংকের অ্যাপে লিখুন), চার্জটি তুলে নিতে বলুন। তুলে নিলে “ফেরত পেয়েছি” চাপুন।"
+
+msgid "%(m)s spent this month — %(over)s over the %(cap)s cap."
+msgstr "এ মাসে %(m)s খরচ — %(cap)s সীমার চেয়ে %(over)s বেশি।"
+
+msgid "Nothing was owed on the %(bill)s bill, so there should be no late fee."
+msgstr "%(bill)s-এর বিলে কোনো দেনা ছিল না, তাই লেট ফি হওয়ার কথা নয়।"
+
+msgid "%(card)s: interest of %(a)s you may not owe"
+msgstr "%(card)s: %(a)s সুদ — সম্ভবত আপনার দেনা নয়"
+
+msgid "The %(v)s VAT on it should come back with it."
+msgstr "এর ওপর %(v)s ভ্যাটও সাথে ফেরত আসার কথা।"
+
+msgid "The %(bill)s bill was paid in full by its date (%(due)s), so there should be no late fee."
+msgstr "%(bill)s-এর বিল তারিখের মধ্যে (%(due)s) পুরো পরিশোধ হয়েছে, তাই লেট ফি হওয়ার কথা নয়।"
+
+msgid "The minimum of the %(bill)s bill (%(min)s) was paid by its date (%(due)s), so there should be no late fee."
+msgstr "%(bill)s-এর বিলের ন্যূনতম (%(min)s) তারিখের মধ্যে (%(due)s) পরিশোধ হয়েছে, তাই লেট ফি হওয়ার কথা নয়।"
+
+msgid "Nothing was owed on the %(bill)s bill, so there should be no interest."
+msgstr "%(bill)s-এর বিলে কোনো দেনা ছিল না, তাই সুদ হওয়ার কথা নয়।"
+
+msgid "The %(bill)s bill was paid in full by its date (%(due)s), so there should be no interest."
+msgstr "%(bill)s-এর বিল তারিখের মধ্যে (%(due)s) পুরো পরিশোধ হয়েছে, তাই সুদ হওয়ার কথা নয়।"
+
+msgid "%(card)s: an annual fee of %(a)s the bank should have skipped"
+msgstr "%(card)s: %(a)s বার্ষিক ফি — ব্যাংকের এটি মওকুফ করার কথা"
+
+msgid "Between %(start)s and %(end)s you made %(did)s on it, which reaches the bank's target for skipping the fee."
+msgstr "%(start)s থেকে %(end)s-এর মধ্যে এতে %(did)s হয়েছে — ফি মওকুফের জন্য ব্যাংকের লক্ষ্য পূরণ হয়েছে।"
+
+msgid "%(card)s: an annual fee of %(a)s, more than the card's %(fee)s"
+msgstr "%(card)s: %(a)s বার্ষিক ফি — কার্ডের %(fee)s-এর চেয়ে বেশি"
+
+msgid "The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, change it under Edit card."
+msgstr "এই কার্ডে ফি দেওয়া আছে %(fee)s (১৫%% ভ্যাটসহ %(vat)s)। বেশি কেন, ব্যাংককে জিজ্ঞেস করুন। ব্যাংক ফি বাড়িয়ে থাকলে “কার্ড এডিট”-এ বদলে দিন।"
+
+msgid "%(card)s: %(what)s charged twice — %(a)s"
+msgstr "%(card)s: %(what)s দুবার কাটা হয়েছে — %(a)s"
+
+msgid "The same charge is on %(d1)s and %(d2)s, on the same bill. If the bank charged it twice by mistake, ask for one back. If both were recorded by mistake, delete one."
+msgstr "একই চার্জ একই বিলে %(d1)s ও %(d2)s-এ আছে। ব্যাংক ভুল করে দুবার কেটে থাকলে একটি ফেরত চান। ভুল করে দুবার লিখে থাকলে একটি মুছে দিন।"
+
+msgid "%(s)s spent"
+msgstr "%(s)s খরচ"
+
+msgid "Whose add-on card it is — shown on their purchases."
+msgstr "অ্যাড-অন কার্ডটি কার — তাঁর কেনাকাটায় নামটি দেখাবে।"
+
+msgid "To tell it apart from your own card on the statement."
+msgstr "স্টেটমেন্টে আপনার নিজের কার্ড থেকে আলাদা করে চেনার জন্য।"
+
+msgid "What they may spend in a month. The app warns when it's nearly used. Their spending still comes out of this card's limit."
+msgstr "মাসে তিনি কত খরচ করতে পারবেন। প্রায় শেষ হলে অ্যাপ সতর্ক করবে। তাঁর খরচ এই কার্ডের লিমিট থেকেই যায়।"
+
+msgid "Who used it?"
+msgstr "কে ব্যবহার করেছেন?"
+
+msgid "The last 4 digits, like 1234."
+msgstr "শেষ ৪টি সংখ্যা, যেমন 1234।"
+
+msgid "e.g. Rina (wife), Abba"
+msgstr "যেমন রিনা (স্ত্রী), আব্বা"
+
+msgid "e.g. for groceries and school fees"
+msgstr "যেমন বাজার ও স্কুলের বেতনের জন্য"
+
+msgid "This card already has an add-on card for %(name)s."
+msgstr "এই কার্ডে %(name)s-এর অ্যাড-অন কার্ড আগেই আছে।"
+
+msgid "Marked as right: the %(what)s of %(a)s. The app won't ask about it again."
+msgstr "ঠিক আছে বলে রাখা হলো: %(a)s-এর %(what)s। অ্যাপ এ নিয়ে আর জিজ্ঞেস করবে না।"
+
+msgid "Good. When the bank raises it, change the limit under Edit card — the app then shows how much of the new limit you use."
+msgstr "ভালো। ব্যাংক লিমিট বাড়ালে “কার্ড এডিট”-এ লিমিট বদলে দিন — তখন অ্যাপ দেখাবে নতুন লিমিটের কতটা ব্যবহার করছেন।"
+
+msgid "All right — the app will remind you again in six months if the bills are still paid on time."
+msgstr "ঠিক আছে — বিল সময়মতো পরিশোধ হতে থাকলে ছয় মাস পর অ্যাপ আবার মনে করিয়ে দেবে।"
+
+msgid "Deleted %(name)s's add-on card. Their purchases stay on the card, as yours."
+msgstr "%(name)s-এর অ্যাড-অন কার্ড মুছে ফেলা হয়েছে। তাঁর কেনাকাটাগুলো কার্ডে আপনার নামে থেকে যাবে।"
+
+msgid "Good — the %(what)s of %(d)s is marked as given back."
+msgstr "ভালো — %(d)s-এর %(what)s ফেরত পাওয়া হিসেবে চিহ্নিত হলো।"
+
+msgid "Edit add-on card"
+msgstr "অ্যাড-অন কার্ড এডিট"
+
+msgid "Add a family member's card"
+msgstr "পরিবারের কারও কার্ড যোগ করুন"
+
+msgid "Saved: %(name)s's add-on card."
+msgstr "সেভ হয়েছে: %(name)s-এর অ্যাড-অন কার্ড।"
+
+msgid "Added %(name)s's add-on card. When they buy something, pick them under “Who used it?”."
+msgstr "%(name)s-এর অ্যাড-অন কার্ড যোগ হয়েছে। তিনি কিছু কিনলে “কে ব্যবহার করেছেন?”-এ তাঁর নাম বেছে নিন।"
+
+msgid "Back: %(what)s of %(d)s"
+msgstr "ফেরত: %(d)s-এর %(what)s"
+
+msgid "%(card)s: %(n)s bills in a row paid on time — ask for a higher limit"
+msgstr "%(card)s: টানা %(n)sটি বিল সময়মতো পরিশোধ — লিমিট বাড়াতে বলুন"
+
+msgid "Banks often raise the limit for a record like this. With a limit of %(new)s, the %(peak)s%% your bills took of it would be about %(after)s%% — better for your credit record. Only ask if you won't spend more because of it."
+msgstr "এমন রেকর্ডে ব্যাংক প্রায়ই লিমিট বাড়ায়। লিমিট %(new)s হলে আপনার বিলগুলো লিমিটের যে %(peak)s%% নিয়েছে, তা হবে প্রায় %(after)s%% — আপনার ক্রেডিট রেকর্ডের জন্য ভালো। শুধু তখনই চাইবেন, যদি এর জন্য বেশি খরচ না করেন।"
+
+msgid "It all comes out of the same card limit and bill."
+msgstr "সবই একই কার্ডের লিমিট ও বিল থেকে যায়।"
+
+msgid "%(name)s is over their monthly cap on %(card)s"
+msgstr "%(card)s-এ %(name)s মাসের সীমা ছাড়িয়ে গেছেন"
+
+msgid "%(name)s has used %(pct)s%% of their monthly cap on %(card)s"
+msgstr "%(card)s-এ %(name)s মাসের সীমার %(pct)s%% খরচ করেছেন"
+
+msgid "Asked for a higher limit on"
+msgstr "লিমিট বাড়াতে বলা হয়েছে"
+
+msgid "Whose card"
+msgstr "কার কার্ড"
+
+msgid "Spending cap a month"
+msgstr "মাসে খরচের সীমা"
+
+msgid "add-on card"
+msgstr "অ্যাড-অন কার্ড"
+
+msgid "Checked"
+msgstr "যাচাই করা হয়েছে"
+
+msgid "Used by"
+msgstr "ব্যবহার করেছেন"
+
+msgid "%(n)s bank charge (%(a)s) may be a mistake — ask the bank to take it off."
+msgid_plural "%(n)s bank charges (%(a)s) may be a mistake — ask the bank to take them off."
+msgstr[0] "%(n)sটি ব্যাংক চার্জ (%(a)s) ভুল হতে পারে — ব্যাংককে তুলে নিতে বলুন।"
+msgstr[1] "%(n)sটি ব্যাংক চার্জ (%(a)s) ভুল হতে পারে — ব্যাংককে তুলে নিতে বলুন।"
+
+msgid "Add-on card"
+msgstr "অ্যাড-অন কার্ড"
+
+msgid "You said it's right, or got it back"
+msgstr "আপনি বলেছেন এটি ঠিক, বা ফেরত পেয়েছেন"
+
+msgid "%(n)s bills in a row paid on time — ask for a higher limit"
+msgstr "টানা %(n)sটি বিল সময়মতো পরিশোধ — লিমিট বাড়াতে বলুন"
+
+msgid "Banks often raise the limit for a record like this. Call the bank, or ask in its app."
+msgstr "এমন রেকর্ডে ব্যাংক প্রায়ই লিমিট বাড়ায়। ব্যাংকে ফোন করুন, বা ব্যাংকের অ্যাপে আবেদন করুন।"
+
+msgid "Now · %(l)s"
+msgstr "এখন · %(l)s"
+
+msgid "With %(l)s"
+msgstr "%(l)s হলে"
+
+msgid "about %(p)s%% used"
+msgstr "প্রায় %(p)s%% ব্যবহৃত"
+
+msgid "The same spending is a smaller share of a higher limit — under 30%% is best for your credit record. Only ask if you won't spend more because of it."
+msgstr "বড় লিমিটে একই খরচ লিমিটের ছোট অংশ — ৩০%%-এর নিচে থাকা আপনার ক্রেডিট রেকর্ডের জন্য সবচেয়ে ভালো। শুধু তখনই চাইবেন, যদি এর জন্য বেশি খরচ না করেন।"
+
+msgid "I asked"
+msgstr "আবেদন করেছি"
+
+msgid "Limit raised? Change it"
+msgstr "লিমিট বেড়েছে? বদলে দিন"
+
+msgid "This charge may be a mistake"
+msgstr "এই চার্জটি ভুল হতে পারে"
+
+msgid "A bank charge to check"
+msgid_plural "%(n)s bank charges to check"
+msgstr[0] "যাচাই করার মতো একটি ব্যাংক চার্জ"
+msgstr[1] "যাচাই করার মতো %(n)sটি ব্যাংক চার্জ"
+
+msgid "Going by your own bills, the bank may have charged this by mistake. Banks usually take it off when asked."
+msgstr "আপনার নিজের বিলের হিসাবে, ব্যাংক এটি ভুল করে কেটে থাকতে পারে। চাইলে ব্যাংক সাধারণত তুলে নেয়।"
+
+msgid "Got %(a)s back"
+msgstr "%(a)s ফেরত পেয়েছি"
+
+msgid "It's right"
+msgstr "এটি ঠিক আছে"
+
+msgid "See the charge"
+msgstr "চার্জটি দেখুন"
+
+msgid "Whose purchase was it?"
+msgstr "কেনাকাটাটি কার ছিল?"
+
+msgid "%%(m)s of %%(cap)s used this month — %%(left)s left after this."
+msgstr "এ মাসে %%(cap)s-এর %%(m)s খরচ — এর পরে বাকি %%(left)s।"
+
+msgid "%%(m)s of %%(cap)s this month — this takes it %%(over)s over the cap."
+msgstr "এ মাসে %%(cap)s-এর %%(m)s — এতে সীমার চেয়ে %%(over)s বেশি হবে।"
+
+msgid "%%(m)s spent this month."
+msgstr "এ মাসে %%(m)s খরচ।"
+
+msgid "Family add-on cards"
+msgstr "পরিবারের অ্যাড-অন কার্ড"
+
+msgid "What each person spent this month — it's all on your cards' limits and bills."
+msgstr "এ মাসে কে কত খরচ করেছেন — সবই আপনার কার্ডের লিমিট ও বিলে।"
+
+msgid "%(m)s this month · %(o)s over the %(cap)s cap"
+msgstr "এ মাসে %(m)s · %(cap)s সীমার চেয়ে %(o)s বেশি"
+
+msgid "%(m)s of %(cap)s this month · %(l)s left"
+msgstr "এ মাসে %(cap)s-এর %(m)s · বাকি %(l)s"
+
+msgid "%(m)s this month"
+msgstr "এ মাসে %(m)s"
+
+msgid "Record a purchase by %(n)s"
+msgstr "%(n)s-এর কেনাকাটা লিখুন"
+
+msgid "Same limit, same bill — what each person spent."
+msgstr "একই লিমিট, একই বিল — কে কত খরচ করেছেন।"
+
+msgid "Their part of the latest bill: %(a)s"
+msgstr "সর্বশেষ বিলে তাঁর অংশ: %(a)s"
+
+msgid "Edit %(n)s's card"
+msgstr "%(n)s-এর কার্ড এডিট"
+
+msgid "Of what was spent:"
+msgstr "খরচের মধ্যে:"
+
+msgid "Gave a family member an add-on card on this one? Add it, then pick who used the card on each purchase — the app shows what each person spends, against a monthly cap if you like."
+msgstr "পরিবারের কাউকে এই কার্ডের অ্যাড-অন কার্ড দিয়েছেন? যোগ করুন, তারপর প্রতিটি কেনাকাটায় কে ব্যবহার করেছেন বেছে নিন — অ্যাপ দেখাবে কে কত খরচ করছেন, চাইলে মাসিক সীমার সাথে মিলিয়ে।"
+
+msgid "%(n)s add-on card on this card — see Overview."
+msgid_plural "%(n)s add-on cards on this card — see Overview."
+msgstr[0] "এই কার্ডে একটি অ্যাড-অন কার্ড আছে — সারসংক্ষেপ দেখুন।"
+msgstr[1] "এই কার্ডে %(n)sটি অ্যাড-অন কার্ড আছে — সারসংক্ষেপ দেখুন।"
+
+msgid "Add another"
+msgstr "আরেকটি যোগ করুন"
+
+msgid "An add-on card on your %(c)s: it shares its limit and its bill."
+msgstr "আপনার %(c)s-এর অ্যাড-অন কার্ড: একই লিমিট ও একই বিল।"
+
+msgid "When they buy something, record it on this card and pick their name under “Who used it?”."
+msgstr "তিনি কিছু কিনলে এই কার্ডে লিখুন এবং “কে ব্যবহার করেছেন?”-এ তাঁর নাম বেছে নিন।"
+
+msgid "Set a monthly cap and the app warns you as it's nearly used."
+msgstr "মাসিক সীমা দিন — প্রায় শেষ হলে অ্যাপ সতর্ক করবে।"
+
+msgid "Their spending still comes out of this card's limit, and you pay it with the card's bill."
+msgstr "তাঁর খরচ এই কার্ডের লিমিট থেকেই যায়, আর আপনি কার্ডের বিলের সাথেই তা পরিশোধ করেন।"
+
+msgid "Delete %(name)s's add-on card? Its %(n)s record stays on the card, as yours. You can undo it from Recently deleted."
+msgid_plural "Delete %(name)s's add-on card? Its %(n)s records stay on the card, as yours. You can undo it from Recently deleted."
+msgstr[0] "%(name)s-এর অ্যাড-অন কার্ড মুছবেন? এর %(n)sটি রেকর্ড কার্ডে আপনার নামে থেকে যাবে। “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+msgstr[1] "%(name)s-এর অ্যাড-অন কার্ড মুছবেন? এর %(n)sটি রেকর্ড কার্ডে আপনার নামে থেকে যাবে। “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Delete this add-on card? You can undo it from Recently deleted."
+msgstr "এই অ্যাড-অন কার্ড মুছবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Delete add-on card"
+msgstr "অ্যাড-অন কার্ড মুছুন"
+
+msgid "Card taken back or lost? Untick “In use” instead — their records keep their name."
+msgstr "কার্ড ফেরত নিয়েছেন বা হারিয়েছে? মোছার বদলে “ব্যবহৃত” টিক তুলে দিন — রেকর্ডে তাঁর নাম থাকবে।"
+
+msgid "The bank charged a fee I don't think I owe"
+msgstr "ব্যাংক এমন ফি কেটেছে যা আমার দেনা নয় বলে মনে হয়"
+
+msgid "Record it as a Bank charge anyway. The app checks it against your own bills — a late fee after a bill paid on time, interest after one paid in full, an annual fee the bank should have skipped, or the same charge twice — and says so. Call the bank; when they take it off, tap “Got it back” on the warning."
+msgstr "তবুও “ব্যাংক চার্জ” হিসেবে লিখুন। অ্যাপ আপনার নিজের বিলের সাথে মিলিয়ে দেখে — সময়মতো পরিশোধ করা বিলের পরে লেট ফি, পুরো পরিশোধের পরে সুদ, যে বার্ষিক ফি ব্যাংকের মওকুফ করার কথা, বা একই চার্জ দুবার — তা জানিয়ে দেয়। ব্যাংকে ফোন করুন; তুলে নিলে সতর্কবার্তায় “ফেরত পেয়েছি” চাপুন।"
+
+msgid "Can I get a higher limit?"
+msgstr "লিমিট কি বাড়ানো যাবে?"
+
+msgid "After 6 bills in a row paid in full on time, the card's page suggests asking the bank — with how much of the limit you'd use then. When the bank raises it, change the limit under Edit card."
+msgstr "টানা ৬টি বিল সময়মতো পুরো পরিশোধ হলে কার্ডের পাতায় ব্যাংকের কাছে লিমিট বাড়াতে বলার পরামর্শ আসে — তখন লিমিটের কতটা ব্যবহার করবেন, তাসহ। ব্যাংক লিমিট বাড়ালে “কার্ড এডিট”-এ বদলে দিন।"
+
+msgid "A family member has an add-on card on mine"
+msgstr "পরিবারের কারও কাছে আমার কার্ডের অ্যাড-অন কার্ড আছে"
+
+msgid "Open the card → Details → “Add a family member's card”, with a monthly cap if you like. Then on each purchase pick who used it: the card's page shows what each person spent this month, and their part of the bill."
+msgstr "কার্ড খুলুন → বিস্তারিত → “পরিবারের কারও কার্ড যোগ করুন”, চাইলে মাসিক সীমাসহ। তারপর প্রতিটি কেনাকাটায় কে ব্যবহার করেছেন বেছে নিন: কার্ডের পাতায় দেখাবে এ মাসে কে কত খরচ করেছেন, আর বিলে তাঁর অংশ।"
+
+msgid "How much of the limit your biggest recent bill took."
+msgstr "সাম্প্রতিক সবচেয়ে বড় বিল লিমিটের কতটা নিয়েছে।"
+
+msgid "What for?"
+msgstr "কিসের জন্য?"
+
+msgid "Anything"
+msgstr "যেকোনো"
+
+msgid "%%(name)s · %%(cat)s: %%(m)s of %%(cap)s this month — %%(left)s left after this."
+msgstr "%%(name)s · %%(cat)s: এ মাসে %%(cap)s-এর %%(m)s — এর পরে বাকি %%(left)s।"
+
+msgid "%%(name)s · %%(cat)s: %%(m)s of %%(cap)s this month — this takes it %%(over)s over."
+msgstr "%%(name)s · %%(cat)s: এ মাসে %%(cap)s-এর %%(m)s — এতে %%(over)s বেশি হবে।"
+
+msgid "%(n)s's statement"
+msgstr "%(n)s-এর হিসাব"
+
+msgid "Month before"
+msgstr "আগের মাস"
+
+msgid "Month after"
+msgstr "পরের মাস"
+
+msgid "Spent so far this month"
+msgstr "এ মাসে এ পর্যন্ত খরচ"
+
+msgid "Spent in the month"
+msgstr "মাসে খরচ"
+
+msgid "%(r)s refunded"
+msgstr "%(r)s ফেরত এসেছে"
+
+msgid "cap %(c)s"
+msgstr "সীমা %(c)s"
+
+msgid "%(p)s paid back · %(l)s to settle"
+msgstr "%(p)s ফেরত দিয়েছেন · বাকি %(l)s"
+
+msgid "%(l)s to settle"
+msgstr "বাকি %(l)s"
+
+msgid "Send on WhatsApp"
+msgstr "WhatsApp-এ পাঠান"
+
+msgid "What it was for"
+msgstr "কিসে খরচ হলো"
+
+msgid "Not given"
+msgstr "দেওয়া নেই"
+
+msgid "Pick “What for?” on each purchase to see where the money went."
+msgstr "টাকা কোথায় গেল দেখতে প্রতিটি কেনাকাটায় “কিসের জন্য?” বেছে নিন।"
+
+msgid "Caps by category"
+msgstr "ধরন অনুযায়ী সীমা"
+
+msgid "%(m)s of %(c)s · %(o)s over"
+msgstr "%(c)s-এর %(m)s · %(o)s বেশি"
+
+msgid "%(m)s of %(c)s"
+msgstr "%(c)s-এর %(m)s"
+
+msgid "Nothing recorded for %(n)s this month. When they buy something, pick their name under “Who used it?”."
+msgstr "এ মাসে %(n)s-এর কিছু লেখা নেই। তিনি কিছু কিনলে “কে ব্যবহার করেছেন?”-এ তাঁর নাম বেছে নিন।"
+
+msgid "Settle up"
+msgstr "হিসাব মেটানো"
+
+msgid "Did %(n)s pay you back for this month? Record it here — only if you settle up; family who don't can skip this."
+msgstr "%(n)s কি এ মাসের টাকা আপনাকে ফেরত দিয়েছেন? এখানে লিখুন — শুধু যদি আপনারা হিসাব মেটান; না মেটালে এটি বাদ দিন।"
+
+msgid "Paid back %(a)s"
+msgstr "%(a)s ফেরত দিয়েছেন"
+
+msgid "into %(w)s"
+msgstr "%(w)s-এ"
+
+msgid "Delete this payment? You can undo it from Recently deleted."
+msgstr "এই পরিশোধটি মুছবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Record what they paid"
+msgstr "যা দিয়েছেন লিখুন"
+
+msgid "Over all months, %(n)s has %(o)s still to pay back."
+msgstr "সব মাস মিলিয়ে %(n)s-এর এখনো %(o)s ফেরত দেওয়া বাকি।"
+
+msgid "The message it sends"
+msgstr "যে বার্তা যাবে"
+
+msgid "E.g. groceries up to ৳8,000 a month. Counted from %(n)s's purchases with that “What for?”."
+msgstr "যেমন বাজার মাসে ৳৮,০০০ পর্যন্ত। %(n)s-এর যে কেনাকাটায় সেই “কিসের জন্য?” দেওয়া, তা থেকে গোনা হয়।"
+
+msgid "up to %(c)s a month"
+msgstr "মাসে %(c)s পর্যন্ত"
+
+msgid "%(m)s this month · %(o)s over"
+msgstr "এ মাসে %(m)s · %(o)s বেশি"
+
+msgid "%(m)s this month · %(l)s left"
+msgstr "এ মাসে %(m)s · বাকি %(l)s"
+
+msgid "Remove the %(c)s cap"
+msgstr "%(c)s-এর সীমা তুলে দিন"
+
+msgid "Add the cap"
+msgstr "সীমা যোগ করুন"
+
+msgid "Every category has a cap already. Add a new expense category first to cap it too."
+msgstr "সব ধরনেই সীমা দেওয়া আছে। আরেকটিতে সীমা দিতে আগে নতুন খরচের ধরন যোগ করুন।"
+
+msgid "What they paid back is deleted with it."
+msgstr "তাঁর ফেরত দেওয়া টাকার হিসাবও সাথে মুছে যাবে।"
+
+msgid "Paid back by %(name)s"
+msgstr "%(name)s ফেরত দিয়েছেন"
+
+msgid "%(cat)s: %(m)s of %(cap)s this month — %(left)s left."
+msgstr "%(cat)s: এ মাসে %(cap)s-এর %(m)s — বাকি %(left)s।"
+
+msgid "%(cat)s: %(m)s this month — %(over)s over the %(cap)s cap."
+msgstr "%(cat)s: এ মাসে %(m)s — %(cap)s সীমার চেয়ে %(over)s বেশি।"
+
+msgid "%(name)s — %(card)s add-on card, %(month)s"
+msgstr "%(name)s — %(card)s অ্যাড-অন কার্ড, %(month)s"
+
+msgid "Total: %(t)s"
+msgstr "মোট: %(t)s"
+
+msgid "Paid back: %(p)s"
+msgstr "ফেরত দিয়েছেন: %(p)s"
+
+msgid "All settled — thank you!"
+msgstr "সব মিটে গেছে — ধন্যবাদ!"
+
+msgid "Left to settle: %(l)s"
+msgstr "মেটানো বাকি: %(l)s"
+
+msgid "Pick a category"
+msgstr "একটি ধরন বেছে নিন"
+
+msgid "Up to, a month"
+msgstr "মাসে সর্বোচ্চ"
+
+msgid "The wallet the money went into — its balance goes up. Leave it empty to only mark it as paid."
+msgstr "টাকা যে ওয়ালেটে গেছে — তার ব্যালেন্স বাড়বে। শুধু পরিশোধিত হিসেবে রাখতে খালি রাখুন।"
+
+msgid "Groceries, medicine, school… Your own expense categories — tap + for a new one."
+msgstr "বাজার, ওষুধ, স্কুল… আপনার নিজের খরচের ধরন — নতুনের জন্য + চাপুন।"
+
+msgid "e.g. cash, bKash"
+msgstr "যেমন নগদ, bKash"
+
+msgid "Not into a wallet"
+msgstr "কোনো ওয়ালেটে নয়"
+
+msgid "%(card)s's limit raised from %(old)s to %(new)s — well done!"
+msgstr "%(card)s-এর লিমিট %(old)s থেকে বেড়ে %(new)s — দারুণ!"
+
+msgid "%(card)s's limit changed from %(old)s to %(new)s."
+msgstr "%(card)s-এর লিমিট %(old)s থেকে বদলে %(new)s।"
+
+msgid "Removed the %(cat)s cap for %(name)s."
+msgstr "%(name)s-এর %(cat)s সীমা তুলে দেওয়া হয়েছে।"
+
+msgid "%(name)s paid back %(a)s for %(m)s."
+msgstr "%(name)s %(m)s-এর জন্য %(a)s ফেরত দিয়েছেন।"
+
+msgid "Deleted: %(name)s paid back %(a)s."
+msgstr "মুছে ফেলা হয়েছে: %(name)s-এর %(a)s ফেরত।"
+
+msgid "What they paid back went with it — undo to bring it back."
+msgstr "তাঁর ফেরত দেওয়া টাকার হিসাবও সাথে গেছে — ফিরিয়ে আনতে Undo চাপুন।"
+
+msgid "What you owe now, %(a)s, is %(now)s%% of it (it was %(was)s%%)."
+msgstr "এখনকার দেনা %(a)s, এটি লিমিটের %(now)s%% (আগে ছিল %(was)s%%)।"
+
+msgid "Your biggest recent bill, %(a)s, would be %(now)s%% (it was %(was)s%%)."
+msgstr "সাম্প্রতিক সবচেয়ে বড় বিল %(a)s হবে %(now)s%% (আগে ছিল %(was)s%%)।"
+
+msgid "Keep spending as before and it stays under 30%% — best for your credit record."
+msgstr "আগের মতো খরচ করলে ৩০%%-এর নিচে থাকবে — আপনার ক্রেডিট রেকর্ডের জন্য সবচেয়ে ভালো।"
+
+msgid "Under 30%% is best for your credit record — the higher limit isn't more money to spend."
+msgstr "৩০%%-এর নিচে থাকা আপনার ক্রেডিট রেকর্ডের জন্য সবচেয়ে ভালো — বড় লিমিট মানে বেশি খরচের টাকা নয়।"
+
+msgid "%(name)s: %(cat)s up to %(cap)s a month."
+msgstr "%(name)s: %(cat)s মাসে %(cap)s পর্যন্ত।"
+
+msgid "That's %(over)s over the new limit — pay it down before using the card."
+msgstr "নতুন লিমিটের চেয়ে %(over)s বেশি — কার্ড ব্যবহারের আগে তা পরিশোধ করুন।"
+
+msgid "%(w)s goes up by %(a)s."
+msgstr "%(w)s-এ %(a)s বাড়ল।"
+
+msgid "%(l)s is still to settle."
+msgstr "এখনো %(l)s মেটানো বাকি।"
+
+msgid "See the statement"
+msgstr "হিসাব দেখুন"
+
+msgid "%(name)s is over their %(cat)s cap on %(card)s"
+msgstr "%(card)s-এ %(name)s %(cat)s-এর সীমা ছাড়িয়ে গেছেন"
+
+msgid "%(name)s has used %(pct)s%% of their %(cat)s cap on %(card)s"
+msgstr "%(card)s-এ %(name)s %(cat)s-এর সীমার %(pct)s%% খরচ করেছেন"
+
+msgid "%(name)s's %(m)s statement: %(a)s"
+msgstr "%(name)s-এর %(m)s মাসের হিসাব: %(a)s"
+
+msgid "What %(name)s spent on the %(card)s add-on card last month, purchase by purchase and by category. Send it to them, or record what they paid back."
+msgstr "গত মাসে %(card)s অ্যাড-অন কার্ডে %(name)s কী কী কিনেছেন, ধরন অনুযায়ীসহ। তাঁকে পাঠান, বা তিনি যা ফেরত দিয়েছেন তা লিখুন।"
+
+msgid "Cap a month"
+msgstr "মাসে সীমা"
+
+msgid "For the month of"
+msgstr "যে মাসের জন্য"
+
+msgid "paid back by family"
+msgstr "পরিবারের ফেরত দেওয়া টাকা"
+
+msgid "Send a family member what they spent, or settle up"
+msgstr "পরিবারের কাউকে তাঁর খরচের হিসাব পাঠানো, বা হিসাব মেটানো"
+
+msgid "On the card's page, under Family add-on cards, tap the statement button: their month purchase by purchase and by category, to send on WhatsApp or copy. When they pay you back, record it there — into a wallet if you like, whose balance goes up."
+msgstr "কার্ডের পাতায় “পরিবারের অ্যাড-অন কার্ড”-এ হিসাবের বোতাম চাপুন: তাঁর মাসের প্রতিটি কেনাকাটা ও ধরন অনুযায়ী খরচ — WhatsApp-এ পাঠাতে বা কপি করতে। তিনি টাকা ফেরত দিলে সেখানেই লিখুন — চাইলে কোনো ওয়ালেটে, তার ব্যালেন্স বাড়বে।"
+
+msgid "Keep a family member's groceries (or anything) under a monthly amount"
+msgstr "পরিবারের কারও বাজার (বা যেকোনো খরচ) মাসে নির্দিষ্ট টাকার মধ্যে রাখা"
+
+msgid "Edit their add-on card → Caps by category. Then pick “What for?” on their purchases: the form shows what's left, and the app warns at 80%% and when it's passed."
+msgstr "তাঁর অ্যাড-অন কার্ড এডিট → “ধরন অনুযায়ী সীমা”। তারপর তাঁর কেনাকাটায় “কিসের জন্য?” বেছে নিন: ফর্মে বাকি টাকা দেখাবে, আর ৮০%%-এ ও পার হলে অ্যাপ সতর্ক করবে।"

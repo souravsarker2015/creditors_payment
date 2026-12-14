@@ -1,0 +1,161 @@
+# ভুল ব্যাংক চার্জ, লিমিট বাড়ানো, পরিবারের অ্যাড-অন কার্ড
+
+কোড: [watch.py](../../apps/cards/watch.py)। Migration: `0010_addons_fees_limit`, `0011_family_caps_statement` (দুটোই শুধু schema, কোনো RunPython নেই — তাই backup upgrader লাগেনি)।
+
+নতুন ডেটা:
+
+| মডেল / ঘর | অর্থ |
+|---|---|
+| `AddonCard` | একটি কার্ডে পরিবারের কারও অ্যাড-অন কার্ড: `card` (FK, `related_name="addons"`, CASCADE), `name`, `last4`, `month_cap` (ঐচ্ছিক, মাসে খরচের সীমা), `is_active`, `note`, `created_at` |
+| `CardEntry.holder` | কে কার্ড ব্যবহার করেছেন — `AddonCard`-এর FK (null = আপনি)। `SET_NULL`: অ্যাড-অন কার্ড মুছলে এন্ট্রি থাকে, আপনার নামে |
+| `CardEntry.fee_checked` | যে ব্যাংক চার্জ অ্যাপ সন্দেহ করেছিল, তা "ঠিক আছে" বলা হয়েছে বা ফেরত পাওয়া গেছে — আর সতর্ক করা হয় না |
+| `Card.limit_nudged` | শেষ কবে "লিমিট বাড়াতে বলেছি" / "এখন না" চাপা হয়েছে, বা কার্ড এডিটে লিমিট বাড়ানো হয়েছে — তারপর ৬ মাস পরামর্শ আসে না |
+| `CardEntry.category` | কিসের জন্য ("What for?") — ব্যবহারকারীর নিজের `expense.ExpenseCategory`, `SET_NULL`, `related_name="+"`। শুধু লেবেল: খরচের হিসাবে কিছু যোগ হয় না। `spend` ও `refund`-এ (আর তাদের বিদেশি ফির চার্জে) |
+| `AddonCap` | অ্যাড-অন কার্ডধারীর এক ধরনের (যেমন Groceries) মাসিক সীমা: `addon` (FK, `related_name="caps"`, CASCADE), `category` (FK `expense.ExpenseCategory`, CASCADE), `month_cap` (≥ ১), `created_at`। একজনের একটা ধরনে একটাই (`cards_addoncap_one_per_category`) |
+| `AddonSettle` | পরিবারের কেউ এক মাসের খরচ ফেরত দিলেন: `addon` (FK, `related_name="settles"`, CASCADE), `month` (মাসের ১ তারিখ), `amount`, `wallet` (FK, `SET_NULL`, ঐচ্ছিক — দিলে সেই ওয়ালেটে +amount), `date`, `note`, `created_at` |
+
+সব নতুন টেবিল ও ঘর backup-এ যায় (`test_backup_coverage` পাস করে)। অ্যাড-অন কার্ড মুছলে Recently deleted-এ যায় (`delete_with_undo`), ফিরিয়ে আনলে এন্ট্রির `holder`-ও ফিরে আসে।
+
+## ১. ভুল হতে পারে এমন ব্যাংক চার্জ (`watch.fee_flags(state, today)`)
+
+কার্ডের প্রতিটি `charge` এন্ট্রি (আজ পর্যন্ত, `fee_checked` নয়, ভ্যাট নিজে নয়) কার্ডের নিজের বিলের সাথে মেলানো হয়। "আগের বিল" = যে বিলের শেষ তারিখ (`due`) চার্জের দিনে বা তার আগে, তার মধ্যে সবচেয়ে নতুনটা (`_bill_before`) — শেষ তারিখেই লেখা লেট ফি সেই বিলেরই।
+
+| `why` | কখন ধরা পড়ে | কখন ধরা পড়ে না |
+|---|---|---|
+| `late_paid` | `late` চার্জ, আর আগের বিল `paid` / `partial` (ন্যূনতম সময়মতো) / `none` (দেনা ছিল না) | আগের বিল `missed` বা `late` (দেরিতে পুরো শোধ) |
+| `interest_paid` | `interest` চার্জ, আগের বিল `paid`/`none`, **তার আগের বিলও** `paid`/`none` (না থাকলেও চলে) | আগের দুটোর কোনোটা সময়মতো পুরো শোধ না হলে (দেরির সুদ এক বিল পরে আসে); বা ওই সময়ে `cash` এন্ট্রি থাকলে (cash advance-এ প্রথম দিন থেকে সুদ) |
+| `annual_more` | `annual` চার্জ > কার্ডের `annual_fee` × ১.১৫ + ১ (ফি + ১৫% ভ্যাটের বেশি) | — |
+| `annual_waived` | `annual` চার্জ, আর সেই ফি-বছরের মওকুফ লক্ষ্য পূরণ হয়েছিল (`waiver_at`: চার্জের দিনের সবচেয়ে কাছের ফি-বিল ধরে গোনা) | লক্ষ্য দেওয়া নেই, বা পূরণ হয়নি |
+| `twice` | একই ধরন (`late`, `annual`, `interest`, `other`) আর একই অঙ্ক, একই বিলে আগে আরেকটা আছে — পরেরটা ধরা পড়ে | `vat` ও `foreign` (বিদেশি ফি নিজে থেকে যোগ হয়, দুটো সমান ডলারের কেনাকাটায় সমান হয়) |
+
+- একটা চার্জে একাধিক কারণ মিললে প্রথমটা।
+- ভ্যাট: একই বিলে চার্জের ~১৫% (±৳১) ভ্যাট লেখা থাকলে `FeeFlag.vat`; লেখায় "The ৳75 VAT on it should come back with it."; `FeeFlag.back` = চার্জ + ভ্যাট।
+- `FeeFlag`: `entry`, `why`, `title`, `text`, `vat`, `back`, `key` (`fee:<entry pk>`)।
+- `flag_for(entry, today)`: একটা এন্ট্রির flag বা `None`।
+
+### কোথায় দেখায়
+
+- কার্ডের পাতা (Overview, উপরের অংশের ঠিক নিচে): `_fee_flags.html` — প্রতিটায় কারণ, আর দুটো বোতাম:
+  - **"Got ৳X back"** → `card_entry_add <card> refund?fee=<pk>`: refund ফর্ম, অঙ্ক (চার্জ + ভ্যাট) আর নোট ("Back: Late fee of 27 Feb") বসানো। সেভ হলে চার্জ ও তার ভ্যাট `fee_checked = True`।
+  - **"It's right"** → POST `card_fee_ok` (`entry/<pk>/fee-ok/`): `fee_checked = True`।
+- চার্জের নিজের পাতা (`entry_detail`): একই অংশ ("This charge may be a mistake"); যাচাই হয়ে গেলে "Checked" সারি।
+- চার্জ লেখা বা এডিটের পরপরই warning message (`_watch_notes`)।
+- সতর্কতা ও ইমেইল: key `fee:<entry pk>`, `warn`, বোতাম "Got it back"।
+- বছরের হিসাব-নিকাশ: সেই বছরের এমন চার্জ থাকলে প্রথম টিপস "N bank charge(s) (৳X) may be a mistake…" (`CardYear.flagged`)।
+
+## ২. লিমিট বাড়ানোর পরামর্শ (`watch.limit_nudge(state, today)`)
+
+শর্ত (সব মিললে `LimitNudge`, নইলে `None`):
+
+- কার্ড চালু, লিমিট দেওয়া, লিমিট পার নয়;
+- `limit_nudged` নেই, বা ১৮২ দিনের বেশি আগে;
+- `pay_record([state], today, days=3 বছর).streak ≥ 6` (টানা পুরো সময়মতো শোধ হওয়া বিল; শূন্য বিল গোনা হয় না, ভাঙেও না);
+- সেই বিলগুলোর মধ্যে সর্বোচ্চ `closing ÷ limit` বা এখনকার ব্যবহার **≥ ৩০%** — কম ব্যবহৃত কার্ডে বড় লিমিট দরকার নেই।
+
+`LimitNudge`: `streak`, `milestone` (৬, ১২, ১৮…), `used_pct`, `peak_pct`, `new_limit` (উদাহরণ: লিমিট × ১.৫), `peak_after`, `used_after`।
+
+- কার্ডের পাতা: `_limit_nudge.html` (`#limit-nudge`) — "এখন" বনাম "৳X হলে" দুটো meter, "৩০%-এর নিচে ভালো, কিন্তু বেশি খরচের জন্য চাইবেন না"। বোতাম:
+  - "I asked" / "Not now" → POST `card_limit_nudge` (`<pk>/higher-limit/`), `did=asked|later`: `limit_nudged = আজ`;
+  - "Limit raised? Change it" → কার্ড এডিট।
+- সতর্কতা: key `limit:<card>:<milestone>`, info, ইমেইলসহ — প্রতি ৬ বিলে একবার।
+
+### লিমিট বাড়ানোর পর ("well done") — `views._limit_note`
+
+কার্ড এডিটে (`card_form_view`) সেভের আগের লিমিট মনে রাখা হয়। সেভের পর:
+
+- **লিমিট বেড়েছে** → success message: "EBL Visa's limit raised from ৳1,00,000 to ৳1,50,000 — well done!", সাথে:
+  - এখন দেনা থাকলে: "What you owe now, ৳X, is 20% of it (it was 30%).";
+  - নইলে সাম্প্রতিক সবচেয়ে বড় বিল থাকলে: "Your biggest recent bill, ৳X, would be 26% (it was 40%)." (`limit_nudge`-এর মতো একই হিসাব);
+  - তারপর টিপস: ৩০%-এর নিচে থাকলে "Keep spending as before…", নইলে ৩০%-এর নিচে নামানোর পরামর্শ।
+  - `limit_nudged = আজ` — তাই পরের ৬ মাস "লিমিট বাড়াতে বলুন" আর আসে না।
+- **লিমিট কমেছে** → info message নতুন হার দিয়ে; দেনা নতুন লিমিট পার হলে warning ("you're over it — new purchases will be blocked until you pay")। **লিমিট যাচাইয়ের নিয়ম বদলায়নি।**
+- লিমিট একই → আগের মতো "Saved: …"।
+
+## ৩. পরিবারের অ্যাড-অন কার্ড
+
+অ্যাড-অন (supplementary) কার্ডের লিমিট ও বিল মূল কার্ডেরই। তাই আলাদা কার্ড নয় — মূল কার্ডের এন্ট্রিতে শুধু "কে ব্যবহার করেছেন"। **লিমিট যাচাই আগের মতোই** — তাঁদের কেনাকাটাও মূল কার্ডের লিমিটে গোনা হয়।
+
+### পাতা ও URL
+
+| URL | কাজ |
+|---|---|
+| `<pk>/add-on/` (`card_addon_add`) | যোগ — `AddonForm` (নাম, শেষ ৪ সংখ্যা, মাসিক সীমা, নোট) |
+| `add-on/<id>/edit/` (`card_addon_edit`) | এডিট (+ "In use") ও মোছা |
+| `add-on/<id>/delete/` (`card_addon_delete`) | POST, Recently deleted-এ যায়; এন্ট্রি থাকে, `holder` খালি |
+
+- একই কার্ডে একই নাম দুবার নয় (case বাদে)। শেষ ৪টি সংখ্যা হলে ঠিক ৪টি অঙ্ক।
+- কার্ডের পাতা:
+  - Overview-এ "Family add-on cards" (`_addons.html`, `#addons`): প্রতিজনের এ মাসের খরচ, সীমা থাকলে meter (৮০%-এ হলুদ, পার হলে লাল), সর্বশেষ বিলে তাঁর অংশ, "Bought" বোতাম (`?holder=<id>` দিয়ে কেনার ফর্ম), এডিট।
+  - Details-এ: কোনো অ্যাড-অন না থাকলে যোগ করার আমন্ত্রণ।
+- ড্যাশবোর্ড: চালু কার্ডের চালু অ্যাড-অন থাকলে "Family add-on cards" অংশ (`watch.all_addon_rows`)।
+- সব রেকর্ড: "Used by" ফিল্টার (`?holder=<id>`); সারিতে নামের ট্যাগ; কার্ডের রেকর্ডে "used by Rina"।
+- রেকর্ডের পাতা: "Used by" সারি।
+- বছরের হিসাব-নিকাশ: "Of what was spent: Rina ৳X" (`CardYear.family`; কেনা − ফেরত)।
+
+### কেনার ফর্ম ("Who used it?")
+
+- `spend`, `merchant`, `refund`-এ `holder` ঘর — শুধু তখন, যখন ব্যবহারকারীর কোনো চালু অ্যাড-অন আছে (এডিটে সেই এন্ট্রিরটাও)।
+- ঘরটা hidden; পাতায় "Me / Rina / …" বোতাম, বাছাই করা কার্ডের অ্যাড-অন থেকে (`guide.holders[card]`)। কার্ড বদলালে অন্য কার্ডের নাম মুছে যায়।
+- সীমা থাকলে live লেখা: "৳8,500 of ৳10,000 used this month — ৳1,500 left after this" / পার হলে হলুদ।
+- সার্ভার: অন্য কার্ডের অ্যাড-অন এলে `holder = None` (আপনার)।
+- ডলারে কেনায় ব্যাংকের বিদেশি ফির চার্জও একই `holder` পায়।
+- সেভের পর সীমা থাকলে message: "Rina: ৳X of the ৳Y cap used this month — ৳Z left." (পার হলে warning)।
+
+### মাসের হিসাব (`AddonRow`)
+
+`month` = এই ক্যালেন্ডার মাসে তাঁর `spend` + `merchant` + `charge` − `refund`; `count` = কেনাকাটার সংখ্যা; `bill` = সর্বশেষ (বা পরিশোধের) বিলে তাঁর এন্ট্রির অংশ; `tone`: সীমা নেই/৮০%-এর নিচে `good`, ৮০%+ `warn`, পার `critical`।
+
+সতর্কতা: সীমার ৮০%+ → key `addon:<id>:<YYYY-MM>:near` (info), পার → `:over` (warn) — মাসে একবার করে; বোতাম নেই, লিংক `card_records?holder=<id>`।
+
+### ধরন অনুযায়ী সীমা (`AddonCap`, `watch.CapRow`)
+
+একজনের মোট সীমার পাশাপাশি নির্দিষ্ট ধরনে আলাদা সীমা — যেমন "Rina · Groceries ৳8,000 a month"। ধরনগুলো ব্যবহারকারীর খরচের ধরন (`expense.ExpenseCategory`, চালু ও নিজের), আলাদা তালিকা নেই।
+
+| URL | কাজ |
+|---|---|
+| `add-on/<id>/caps/` (`card_addon_cap_add`) | POST, `AddonCapForm` (ধরন + "Up to, a month"); যেসব ধরনে আগেই সীমা আছে সেগুলো তালিকায় আসে না |
+| `add-on/caps/<cap>/delete/` (`card_addon_cap_delete`) | POST, Recently deleted-এ যায় |
+
+- অ্যাড-অন এডিট পাতায় "Caps by category" অংশ (`#caps`): সীমার তালিকা (এ মাসে কত হলো), যোগের ফর্ম, মাসের হিসাবের লিংক।
+- `CapRow(cap, spent)`: `limit`, `left`, `over`, `pct`, `tone` (৮০%-এ `warn`, পার `critical`)। `spent` = এই মাসে সেই ধরনে তাঁর `spend` + `merchant` + `charge` − `refund` (`_cat_spent`)।
+- `AddonRow.cats` = তাঁর `CapRow`-গুলো; `AddonRow.tone` = নিজের মোট সীমা ও ধরনের সীমার মধ্যে সবচেয়ে খারাপটা।
+- কার্ডের পাতা ও ড্যাশবোর্ডের "Family add-on cards"-এ প্রতিটা ধরনের ছোট meter (`.ao-cat`)।
+- কেনার ফর্মে "What for?" বাছলে আর সেই মানুষের সেই ধরনে সীমা থাকলে live লেখা: "Groceries: ৳6,500 of ৳8,000 this month — ৳1,500 left after this" (`guide.holders[card][i].cats`)।
+- সেভের পর message: "Rina · Groceries: ৳X of the ৳Y cap used this month — ৳Z left." (পার হলে warning)।
+- সতর্কতা: key `addoncat:<cap pk>:<YYYY-MM>:near|over`; লিংক `card_records?holder=<id>&category=<id>`।
+- খরচের ধরন মুছলে তার সীমাও মোছে (CASCADE); এন্ট্রির `category` খালি হয়।
+- সব রেকর্ডে "What for?" ফিল্টার (`?category=<id>`; শুধু ব্যবহৃত ধরন দেখায়); সারিতে ধরনের ট্যাগ; রেকর্ডের পাতায় "What for?" সারি।
+
+### পরিবারের মাসের হিসাব ও হিসাব মেটানো (`watch.statement`, `AddonSettle`)
+
+একজন অ্যাড-অন কার্ডধারী এক ক্যালেন্ডার মাসে কী কিনলেন — পাঠানো বা টাকা ফেরত নেওয়ার জন্য।
+
+| URL | কাজ |
+|---|---|
+| `add-on/<id>/statement/?month=YYYY-MM` (`card_addon_statement`) | মাসের হিসাব। ভুল/ভবিষ্যৎ মাস → এ মাস (`_month`) |
+| `add-on/<id>/settle/` (`card_addon_settle`) | POST, `AddonSettleForm` (অঙ্ক, ওয়ালেট বা "Not into a wallet", তারিখ — ভবিষ্যৎ নয়, নোট) + hidden `month` |
+| `add-on/paid-back/<id>/delete/` (`card_addon_settle_delete`) | POST, Recently deleted-এ যায় |
+
+`Statement`: `entries` (তাঁর `spend`/`merchant`/`refund`/`charge`, তারিখ অনুযায়ী), `spent`, `refunds`, `net` = spent − refunds, `by_cat` (ধরন অনুযায়ী, বেশি থেকে কম; ধরন না দেওয়া থাকলে "Not given"), `caps` (`CapRow`), `settles`, `paid`, `left` = net − paid (০-এর নিচে নয়), `settled`, `prev`/`next` (প্রথম এন্ট্রির মাস থেকে এ মাস পর্যন্ত)।
+
+পাতা (`addon_statement.html`):
+
+- উপরে মোট, কয়টা কেনাকাটা, আর অবস্থা: "All settled" / "৳X paid back · ৳Y to settle" / "৳Y to settle" (চলতি মাস info রঙে, পুরোনো মাসে বাকি থাকলে হলুদ)।
+- মাস বদলের তীর; "What it was for" (ধরনের bar); ধরনের সীমা; কেনাকাটার তালিকা (`_entry_row.html`)।
+- **Share**: `text()` দিয়ে তৈরি সাদা লেখা (নাম, কার্ড, মাস, প্রতিটা কেনাকাটা "j M · কী · ৳", মোট, ফেরত, বাকি) — বোতাম: WhatsApp (`https://wa.me/?text=…`), ফোনের share (`navigator.share`, থাকলে), Copy। লেখাটা পাতায় দেখা যায়। কিছু বাইরে পাঠানো হয় না যতক্ষণ না ব্যবহারকারী নিজে পাঠান।
+- **Settle up**: "Paid back" ফর্ম, অঙ্ক আগে থেকে বাকি অঙ্কে বসানো; ফেরতের তালিকা, মুছার বোতাম। আগে কখনো ফেরত দিয়ে থাকলে, সব মাস মিলিয়ে বাকি (`watch.owed_by`) এই মাসের বাকির থেকে আলাদা হলে একই পাতায় "Over all months, Rina has ৳X still to pay back."।
+- ওয়ালেট দিলে ফেরতটা ওয়ালেটের ব্যালেন্সে (+amount) আর ইতিহাসে ("Paid back by Rina", লিংক এই পাতায়) — `services.wallet_moves` ও `wallet_querysets`।
+- কার্ডের পাতা ও ড্যাশবোর্ডে প্রতিজনের পাশে হিসাবের আইকন।
+
+সতর্কতা: মাসের ১–৭ তারিখে, আগের মাসে কারও `left > 0` হলে key `famstmt:<id>:<YYYY-MM>` (info, ইমেইলসহ): "Rina's November statement: ৳X", বোতাম "See the statement"।
+
+অ্যাড-অন কার্ড মুছলে তাঁর সীমা ও ফেরতের রেকর্ডও যায় (CASCADE) — মোছার নিশ্চিতকরণে তা বলা হয়; ফিরিয়ে আনলে সব ফিরে আসে।
+
+### যা করা হয়নি
+
+দুটো আলাদা ইউজার অ্যাকাউন্টের মধ্যে কার্ড শেয়ার (পরিবারের সদস্য নিজে লগইন করে দেখবেন) — এখন নেই। অ্যাড-অন কার্ডধারীর কেনাকাটা মূল ব্যবহারকারীই লেখেন।
+
+## টেস্ট
+
+- [apps/cards/tests/test_fees_limit_addons.py](../../apps/cards/tests/test_fees_limit_addons.py)
+- [apps/cards/tests/test_family_statement.py](../../apps/cards/tests/test_family_statement.py) — লিমিট বাড়ার message, ধরনের সীমা, মাসের হিসাব, ফেরত ও ওয়ালেট, `famstmt` সতর্কতা

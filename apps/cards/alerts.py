@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from . import services as sv
+from . import watch as wt
 from .models import CardEntry
 
 ZERO = Decimal(0)
@@ -214,6 +215,51 @@ def build(user, today, states=None, merchants=None):
                 _("The statement should be in your email or the bank app by now. Type its total — the app worked out %(t)s. "
                   "A minute now catches a purchase left out, a fee or a wrong date before you pay.") % {"t": money(chk.closing)},
                 url, _("Check the bill"), reverse("card_bill_check", args=[c.pk, chk.date.isoformat()]), chk.date))
+        for f in wt.fee_flags(s, today):            # a bank charge that looks wrong: worth a call to the bank
+            e = f.entry
+            out.append(Alert(
+                f.key, "warn", f.title, f.text, reverse("card_entry_detail", args=[e.pk]),
+                _("Got it back"), reverse("card_entry_add", args=[c.pk, "refund"]) + f"?fee={e.pk}", e.date))
+        n = wt.limit_nudge(s, today)
+        if n:                                        # 6, 12, 18… bills in a row paid on time: ask for a higher limit
+            out.append(Alert(
+                f"limit:{c.pk}:{n.milestone}", "info",
+                _("%(card)s: %(n)s bills in a row paid on time — ask for a higher limit") % {"card": c, "n": n.streak},
+                _("Banks often raise the limit for a record like this. With a limit of %(new)s, the %(peak)s%% your bills took of it "
+                  "would be about %(after)s%% — better for your credit record. Only ask if you won't spend more because of it.") % {
+                    "new": money(n.new_limit), "peak": n.peak_pct, "after": n.peak_after},
+                url + "#limit-nudge", when=today))
+        for r in wt.addon_rows(c, today, active_only=True) if c.is_active else ():
+            records = reverse("card_records") + f"?holder={r.addon.pk}"
+            for k in r.cats:                         # their cap on one kind of spending
+                if k.pct < wt.CAP_NEAR:
+                    continue
+                over = k.spent > k.limit
+                out.append(Alert(
+                    f"addoncat:{k.cap.pk}:{today:%Y-%m}:{'over' if over else 'near'}", "warn" if over else "info",
+                    (_("%(name)s is over their %(cat)s cap on %(card)s") if over else
+                     _("%(name)s has used %(pct)s%% of their %(cat)s cap on %(card)s")) % {
+                        "name": r.addon.name, "cat": k.cap.category.name, "card": c, "pct": k.pct},
+                    wt.cat_cap_text(k), records + f"&category={k.cap.category_id}", when=today))
+            if today.day <= 7:                       # a new month: last month's family statement, to share or settle
+                last = wt.statement(r.addon, wt.prev_month(today), today)
+                if last.left > 0:
+                    url_st = reverse("card_addon_statement", args=[r.addon.pk]) + f"?month={last.month:%Y-%m}"
+                    out.append(Alert(
+                        f"famstmt:{r.addon.pk}:{last.month:%Y-%m}", "info",
+                        _("%(name)s's %(m)s statement: %(a)s") % {"name": r.addon.name, "m": date_format(last.month, "F"), "a": money(last.net)},
+                        _("What %(name)s spent on the %(card)s add-on card last month, purchase by purchase and by category. "
+                          "Send it to them, or record what they paid back.") % {"name": r.addon.name, "card": c},
+                        url_st, _("See the statement"), url_st, today))
+            if r.cap is None or r.pct < wt.CAP_NEAR:
+                continue
+            over = r.month > r.cap                   # a family member's add-on card near (or over) the cap you set
+            out.append(Alert(
+                f"addon:{r.addon.pk}:{today:%Y-%m}:{'over' if over else 'near'}", "warn" if over else "info",
+                (_("%(name)s is over their monthly cap on %(card)s") if over else
+                 _("%(name)s has used %(pct)s%% of their monthly cap on %(card)s")) % {"name": r.addon.name, "card": c, "pct": r.pct},
+                wt.cap_text(r) + " " + _("It all comes out of the same card limit and bill."),
+                reverse("card_records") + f"?holder={r.addon.pk}", when=today))
         if c.points_per is not None:
             soon = sv.points_state(c, today).soon
             if soon and soon["days"] <= 30:              # points about to go: once at 30 days, again in the last week

@@ -13,7 +13,7 @@
   </header>
 
   {% if has_any %}
-  <form method="get" class="card cc-records-filter" x-data="{ more: {% if f.wallet or f.start or f.end %}true{% else %}false{% endif %} }">
+  <form method="get" class="card cc-records-filter" x-data="{ more: {% if f.wallet or f.start or f.end or f.holder or f.category %}true{% else %}false{% endif %} }">
     <div class="card-body">
       <div class="cc-filter-grid">
         <label class="field"><span class="label">{% translate "Search" %}</span>
@@ -29,6 +29,12 @@
         <label class="field"><span class="label">{% translate "Wallet" %}</span>
           <select name="wallet" class="form-input"><option value="">{% translate "Any wallet" %}</option>
             {% for w in wallets %}<option value="{{ w.pk }}"{% if f.wallet == w.pk|stringformat:"s" %} selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></label>
+        {% if categories %}<label class="field"><span class="label">{% translate "What for?" %}</span>
+          <select name="category" class="form-input"><option value="">{% translate "Anything" %}</option>
+            {% for k in categories %}<option value="{{ k.pk }}"{% if f.category == k.pk|stringformat:"s" %} selected{% endif %}>{{ k.label }}</option>{% endfor %}</select></label>{% endif %}
+        {% if holders %}<label class="field"><span class="label">{% translate "Used by" %}</span>
+          <select name="holder" class="form-input"><option value="">{% translate "Anyone" %}</option>
+            {% for h in holders %}<option value="{{ h.pk }}"{% if f.holder == h.pk|stringformat:"s" %} selected{% endif %}>{{ h.name }} · {{ h.card.name }}</option>{% endfor %}</select></label>{% endif %}
         <label class="field"><span class="label">{% translate "From" %}</span><input type="text" name="start" value="{{ f.start }}" class="form-input datepicker" autocomplete="off" placeholder="{% translate 'Any day' %}"></label>
         <label class="field"><span class="label">{% translate "To" %}</span><input type="text" name="end" value="{{ f.end }}" class="form-input datepicker" autocomplete="off" placeholder="{% translate 'Any day' %}"></label>
       </div>

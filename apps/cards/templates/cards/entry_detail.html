@@ -16,6 +16,8 @@
     </div>
   </header>
 
+  {% if fee_flags %}{% include "cards/_fee_flags.html" with flags=fee_flags own=True here=request.get_full_path %}{% endif %}
+
   <section class="card">
     <div class="card-body">
       <p class="stat-label">{% if e.kind == "cash" %}{% translate "Money received" %}{% elif e.kind == "merchant" %}{% translate "Paid by card" %}{% elif e.kind == "pay" %}{% translate "Paid to the card" %}{% else %}{% translate "Amount" %}{% endif %}</p>
@@ -32,6 +34,9 @@
     <dl class="card-body !pt-0">
       <div class="kv"><dt class="kv-label">{% translate "Card" %}</dt><dd class="kv-value"><a href="{% url 'card_detail' c.pk %}" class="link">{{ c.name }}</a></dd></div>
       <div class="kv"><dt class="kv-label">{% translate "Date" %}</dt><dd class="kv-value">{{ e.date|date:"j M Y" }}</dd></div>
+      {% if e.category %}<div class="kv"><dt class="kv-label">{% translate "What for?" %}</dt><dd class="kv-value"><a href="{% url 'card_records' %}?category={{ e.category.pk }}" class="link">{{ e.category.label }}</a></dd></div>{% endif %}
+      {% if e.holder %}<div class="kv"><dt class="kv-label">{% translate "Used by" %}</dt><dd class="kv-value"><a href="{% url 'card_records' %}?holder={{ e.holder.pk }}" class="link">{{ e.holder.name }}</a><span class="kv-sub">{% translate "Add-on card" %}{% if e.holder.last4 %} •• {{ e.holder.last4 }}{% endif %}</span></dd></div>{% endif %}
+      {% if e.kind == "charge" and e.fee_checked %}<div class="kv"><dt class="kv-label">{% translate "Checked" %}</dt><dd class="kv-value" data-tone="good">{% translate "You said it's right, or got it back" %}</dd></div>{% endif %}
       {% if e.charge_type %}<div class="kv"><dt class="kv-label">{% translate "Charge" %}</dt><dd class="kv-value">{{ e.get_charge_type_display }}</dd></div>{% endif %}
       {% if e.wallet %}<div class="kv"><dt class="kv-label">{% if e.kind == "cash" %}{% translate "Sent to" %}{% else %}{% translate "Paid from" %}{% endif %}</dt><dd class="kv-value"><a href="{% url 'card_mfs_detail' e.wallet.pk %}" class="link">{{ e.wallet.name }}</a></dd></div>{% endif %}
       {% if e.merchant %}<div class="kv"><dt class="kv-label">{% if e.kind == "merchant" %}{% translate "Paid to" %}{% else %}{% translate "Paid by" %}{% endif %}</dt><dd class="kv-value"><a href="{% url 'card_merchant_detail' e.merchant.pk %}" class="link">{{ e.merchant.name }}</a></dd></div>{% endif %}

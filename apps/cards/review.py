@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import money
 
 from . import services as sv
+from . import watch as wt
 from .models import CardEntry, EntryKind
 
 ZERO = Decimal(0)
@@ -34,6 +35,8 @@ class CardYear:
     not_on_time: int = 0           # paid late, only the minimum, or not even that
     waiver: object = None          # the annual fee target (this year, a card in use)
     tips: list = field(default_factory=list)   # (text, link) — the ways it would cost less, most worth it first
+    family: dict = field(default_factory=dict)  # of what was spent, each family member's add-on card: name → amount
+    flagged: list = field(default_factory=list) # bank charges this year that may be a mistake (watch.fee_flags)
 
     @property
     def cost(self):
@@ -145,6 +148,10 @@ def _tips(cy, today):
     c, k, out = cy.card, cy.costs, []
     plan = reverse("card_plan")
     edit = reverse("card_edit", args=[c.pk])
+    if cy.flagged:
+        out.insert(0, (ngettext("%(n)s bank charge (%(a)s) may be a mistake — ask the bank to take it off.",
+                                "%(n)s bank charges (%(a)s) may be a mistake — ask the bank to take them off.", len(cy.flagged)) % {
+            "n": len(cy.flagged), "a": money(sum((f.back for f in cy.flagged), ZERO))}, reverse("card_detail", args=[c.pk])))
     if cy.interest > 0:
         out.append((_("%(a)s went on interest. Pay each bill in full by its pay-by date and that's ৳0 — the pay plan "
                       "shows how to get there.") % {"a": money(cy.interest)}, plan))
@@ -206,8 +213,12 @@ def review(user, year, today):
             if x.kind == EntryKind.SPEND:
                 cy.spent += x.amount
                 cy.buys += 1
+                if x.holder_id:
+                    cy.family[x.holder.name] = cy.family.get(x.holder.name, ZERO) + x.amount
             elif x.kind == EntryKind.REFUND and not hasattr(x, "points_credit"):
                 cy.spent -= x.amount
+                if x.holder_id:
+                    cy.family[x.holder.name] = cy.family.get(x.holder.name, ZERO) - x.amount
             elif x.kind in (EntryKind.CASH, EntryKind.MERCHANT):
                 cy.cash += x.amount
             if c.points_per is not None:
@@ -226,6 +237,8 @@ def review(user, year, today):
         if not (any_event or cy.bills or (year == today.year and c.is_active)):
             continue                  # a card not around that year
         cy.spent = max(cy.spent, ZERO)
+        cy.family = {k: v for k, v in sorted(cy.family.items(), key=lambda t: -t[1]) if v > 0}
+        cy.flagged = [f for f in wt.fee_flags(st, today) if start <= f.entry.date <= end]
         cy.tips = _tips(cy, today)
         out.append(cy)
     order = {"costs": 0, "late": 1, "idle": 2, "pays": 3, "free": 4}

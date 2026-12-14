@@ -27,9 +27,10 @@ from . import check as ck
 from . import plan as pl
 from . import review as rv
 from . import services as sv
-from .forms import (BillCheckForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
+from . import watch as wt
+from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import BillCheck, Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -165,6 +166,7 @@ def dashboard_view(request):
         "waivers": sv.waivers(request.user, today),
         "quota": _quota_panel(request.user, today, active),
         "points": sv.points_states(request.user, today),
+        "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -589,16 +591,51 @@ def _same_bank(user):
     return out
 
 
+def _limit_note(request, c, old):
+    """The limit changed: what you owe, and your biggest recent bill, as a share of the new limit against the old."""
+    st = sv.card_state(c, _today())
+    pct = lambda x, lim: int(x * 100 / lim)
+    raised = c.limit > old
+    head = (_("%(card)s's limit raised from %(old)s to %(new)s — well done!") if raised else
+            _("%(card)s's limit changed from %(old)s to %(new)s.")) % {"card": c.name, "old": money(old), "new": money(c.limit)}
+    parts = [head]
+    used = max(st.used, ZERO)
+    if used > 0:
+        parts.append(_("What you owe now, %(a)s, is %(now)s%% of it (it was %(was)s%%).") % {
+            "a": money(used), "now": pct(used, c.limit), "was": pct(used, old)})
+    recent = [b.closing for b in st.bills[-6:] if b.closing > 0]
+    if recent:
+        big = max(recent)
+        parts.append(_("Your biggest recent bill, %(a)s, would be %(now)s%% (it was %(was)s%%).") % {
+            "a": money(big), "now": pct(big, c.limit), "was": pct(big, old)})
+    if raised:
+        top = max([pct(used, c.limit)] + [pct(b, c.limit) for b in recent])
+        parts.append(_("Keep spending as before and it stays under 30%% — best for your credit record.") if top < 30 else
+                     _("Under 30%% is best for your credit record — the higher limit isn't more money to spend."))
+        messages.success(request, " ".join(parts))
+    else:
+        if st.over:
+            parts.append(_("That's %(over)s over the new limit — pay it down before using the card.") % {"over": money(st.over)})
+        (messages.warning if st.over else messages.info)(request, " ".join(parts))
+
+
 @login_required
 def card_form_view(request, pk=None):
     obj = _card(request, pk) if pk else None
+    old_limit = obj.limit if obj else None       # (the form changes obj in place while checking it)
     sv.ensure_networks(request.user)
     form = CardForm(request.POST or None, instance=obj, user=request.user)
     if request.method == "POST" and form.is_valid():
         c = form.save(commit=False)
         c.user = request.user
+        raised = bool(old_limit and c.limit and c.limit > old_limit)
+        if raised:
+            c.limit_nudged = _today()          # just raised: no "ask for a higher limit" for six months
         c.save()
-        messages.success(request, _("Saved: %(name)s.") % {"name": c.name})
+        if old_limit and c.limit and c.limit != old_limit:
+            _limit_note(request, c, old_limit)
+        else:
+            messages.success(request, _("Saved: %(name)s.") % {"name": c.name})
         return redirect("card_detail", pk=c.pk)
     return render(request, "cards/form.html", {
         "form": form, "obj": obj, "same_bank": {} if obj else _same_bank(request.user),
@@ -661,6 +698,10 @@ def card_detail_view(request, pk):
         "fx_rate": c.usd_rate or sv.rate_hint(request.user),
         "points": sv.points_state(c, today) if c.points_per is not None else None,
         "to_check": to_check,
+        "fee_flags": wt.fee_flags(st, today),               # bank charges that look wrong
+        "limit_nudge": wt.limit_nudge(st, today),           # 6 bills in a row paid on time: ask for a higher limit
+        "addons": (addons := wt.addon_rows(c, today, st)),  # family members' add-on cards
+        "addons_on": [r for r in addons if r.addon.is_active],
     })
 
 
@@ -983,6 +1024,17 @@ def _entry_page(request, form, kind, card, obj=None):
         usd["today"] = _today().isoformat()
     if kind in (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND):     # reward points each card gives for ৳100
         usd["points"] = {str(c.pk): {"per": float(c.points_per), "qr": c.points_on_qr} for c in cards.filter(points_per__isnull=False)}
+    if "holder" in form.fields:                # family add-on cards on each card: "Who used it?"
+        hs = {}
+        for a in form.fields["holder"].queryset.select_related("card"):
+            r = wt.AddonRow(a)
+            r.month, r.count = wt.month_spent(a, _today(), exclude=skip)
+            r.cats = wt.cap_rows(a, _today(), exclude=skip)
+            hs.setdefault(str(a.card_id), []).append(r.js())
+        usd["holders"] = hs
+        usd["holder"] = str(form["holder"].value() or "")
+    if "category" in form.fields:
+        usd["category"] = str(form["category"].value() or "")
     then = {}
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
         bills = {}
@@ -1133,12 +1185,27 @@ def entry_add_view(request, kind, pk=None):
                 initial[key] = request.GET[key]
         if request.GET.get("then_amount"):
             initial["then_amount"] = request.GET["then_amount"]
+    back_for = None
+    if kind == EntryKind.REFUND and request.GET.get("fee", "").isdigit():      # "Got it back" on a charge that looked wrong
+        back_for = CardEntry.objects.filter(pk=request.GET["fee"], card__user=request.user, kind=EntryKind.CHARGE).select_related("card").first()
+        if back_for:
+            flag = wt.flag_for(back_for, _today())
+            card = back_for.card
+            initial.update({"card": card.pk, "amount": flag.back if flag else back_for.amount,
+                            "note": (_("Back: %(what)s of %(d)s") % {"what": back_for.title, "d": date_format(back_for.date, "j M")})[:200]})
+    if request.GET.get("holder", "").isdigit():
+        h = AddonCard.objects.filter(pk=request.GET["holder"], card__user=request.user).first()
+        if h:
+            initial["holder"] = h.pk
+            card = card or h.card
+            initial["card"] = h.card_id
     copy = CardEntry.objects.filter(pk=request.GET.get("copy"), card__user=request.user, kind=kind).first() \
         if request.GET.get("copy", "").isdigit() else None
     if copy:                                     # "Record again": the same card, wallet, way and amount, dated today
         card = copy.card if copy.card.is_active else card
         initial.update({"card": card.pk if card else None, "wallet": copy.wallet_id, "route": copy.route, "amount": copy.amount,
-                        "fee_rate": copy.fee_rate, "charge_type": copy.charge_type, "note": copy.note,
+                        "fee_rate": copy.fee_rate, "charge_type": copy.charge_type, "note": copy.note, "holder": copy.holder_id,
+                        "category": copy.category_id,
                         "from_card": copy.from_card_id, "merchant": copy.merchant_id,
                         "currency": "usd" if copy.in_usd else "bdt", "usd": copy.usd, "usd_rate": None,
                         "source": {PayRoute.CARD: "card", PayRoute.MERCHANT: "merchant"}.get(copy.route, "wallet")})
@@ -1163,6 +1230,7 @@ def entry_add_view(request, kind, pk=None):
                 "rate": f"{e.card.usd_fee_rate.normalize():f}", "fee": dollars(f.usd)})
         _quota_note(request, e)
         _waiver_note(request, e)
+        _watch_notes(request, e, back_for)
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
         if isinstance(then, CardEntry):          # they paid a bill: that card's bill is what to look at next
@@ -1171,6 +1239,29 @@ def entry_add_view(request, kind, pk=None):
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
     return _entry_page(request, form, kind, card)
+
+
+def _watch_notes(request, e, back_for=None):
+    """After saving: a bank charge that looks wrong, money back for one, or a family member's monthly cap."""
+    if back_for is not None and not back_for.fee_checked:
+        flag = wt.flag_for(back_for, _today())
+        ids = [back_for.pk] + ([flag.vat.pk] if flag and flag.vat else [])
+        CardEntry.objects.filter(pk__in=ids).update(fee_checked=True)
+        messages.info(request, _("Good — the %(what)s of %(d)s is marked as given back.") % {
+            "what": back_for.title, "d": date_format(back_for.date, "j M")})
+    flag = wt.flag_for(e, _today())
+    if flag:
+        messages.warning(request, f"{flag.title}. {flag.text}")
+    this_month = e.date.year == _today().year and e.date.month == _today().month
+    if e.holder_id and e.holder.month_cap and e.kind in wt.ADDON_KINDS and this_month:
+        row = wt.AddonRow(e.holder)
+        row.month, row.count = wt.month_spent(e.holder, _today())
+        text = f"{e.holder.name}: " + wt.cap_text(row)
+        (messages.warning if row.own_tone == "critical" else messages.info)(request, text)
+    if e.holder_id and e.category_id and e.kind in wt.ADDON_KINDS and this_month:
+        cap = next((c for c in wt.cap_rows(e.holder, _today()) if c.cap.category_id == e.category_id), None)
+        if cap:                                  # their cap on this kind of spending
+            (messages.warning if cap.tone == "critical" else messages.info)(request, f"{e.holder.name} · " + wt.cat_cap_text(cap))
 
 
 def _quota_note(request, e):
@@ -1201,6 +1292,7 @@ def entry_edit_view(request, pk):
     if request.method == "POST" and form.is_valid():
         e = form.save()
         _after_save(request, e, False)
+        _watch_notes(request, e)
         return redirect(_next(request, reverse("card_entry_detail", args=[e.pk])))
     return _entry_page(request, form, e.kind, e.card, obj=e)
 
@@ -1225,7 +1317,7 @@ def entry_delete_view(request, pk):
 @login_required
 def entry_detail_view(request, pk):
     """Everything about one record: what it was, what it did to the card and the wallet, and which bill it's on."""
-    e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "wallet", "merchant", "from_card"), pk=pk, card__user=request.user)
+    e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "wallet", "merchant", "from_card", "holder", "category"), pk=pk, card__user=request.user)
     today = _today()
     st = sv.card_state(e.card, today)
     on_bill = next((b for b in st.bills if any(x.entry is not None and x.entry.pk == e.pk for x in b.events)), None)
@@ -1249,10 +1341,156 @@ def entry_detail_view(request, pk):
         "usd_now": st.usd.owed if st.usd and e.in_usd else None,
         "other_change": e.amount + e.fee if e.from_other_card and e.from_card_id else None,
         "merchant_change": (e.amount - e.fee if e.kind == EntryKind.MERCHANT else -e.amount if e.route == PayRoute.MERCHANT else None) if e.merchant_id else None,
+        "fee_flags": [f] if (f := wt.flag_for(e, today, st)) else [],    # a bank charge that looks wrong: what's odd, what to do
         "can_edit": e.kind != EntryKind.ADJUST,
         "copy_url": reverse("card_entry_new", args=[e.kind]) + f"?copy={e.pk}" if e.kind in sv_kinds() else "",
         "back": _next(request, reverse("card_detail", args=[e.card_id]) + "?tab=records"),
     })
+
+
+@login_required
+@require_POST
+def fee_ok_view(request, pk):
+    """“It's right”: a bank charge that looked wrong is what you owe after all — no more warnings about it."""
+    e = get_object_or_404(CardEntry, pk=pk, card__user=request.user, kind=EntryKind.CHARGE)
+    e.fee_checked = True
+    e.save(update_fields=["fee_checked"])
+    messages.success(request, _("Marked as right: the %(what)s of %(a)s. The app won't ask about it again.") % {
+        "what": e.title, "a": money(e.amount)})
+    return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
+
+
+@login_required
+@require_POST
+def limit_nudge_view(request, pk):
+    """“I asked” or “Not now” on asking for a higher limit: either way, not again for six months."""
+    c = _card(request, pk)
+    c.limit_nudged = _today()
+    c.save(update_fields=["limit_nudged"])
+    if request.POST.get("did") == "asked":
+        messages.success(request, _("Good. When the bank raises it, change the limit under Edit card — the app then shows "
+                                    "how much of the new limit you use."))
+    else:
+        messages.info(request, _("All right — the app will remind you again in six months if the bills are still paid on time."))
+    return redirect(_next(request, reverse("card_detail", args=[c.pk])))
+
+
+@login_required
+def addon_form_view(request, pk=None, addon=None):
+    """Add (or edit) a family member's add-on card on one of your cards."""
+    a = get_object_or_404(AddonCard, pk=addon, card__user=request.user) if addon else None
+    c = a.card if a else _card(request, pk)
+    form = AddonForm(request.POST or None, instance=a, card=c)
+    if request.method == "POST" and form.is_valid():
+        x = form.save(commit=False)
+        x.card = c
+        x.save()
+        messages.success(request, (_("Saved: %(name)s's add-on card.") if a else
+                                   _("Added %(name)s's add-on card. When they buy something, pick them under “Who used it?”.")) % {"name": x.name})
+        return redirect(reverse("card_detail", args=[c.pk]) + "#addons")
+    return render(request, "cards/addon_form.html", {
+        "form": form, "obj": a, "c": c,
+        "title": _("Edit add-on card") if a else _("Add a family member's card"),
+        "back": reverse("card_detail", args=[c.pk]) + "#addons",
+        "used": a.entries.count() if a else 0,
+        "paybacks": a.settles.count() if a else 0,
+        # caps on one kind of spending: “groceries up to ৳8,000 a month”
+        "caps": wt.cap_rows(a, _today()) if a else [],
+        "cap_form": AddonCapForm(addon=a) if a else None,
+    })
+
+
+@login_required
+@require_POST
+def addon_cap_add_view(request, addon):
+    a = get_object_or_404(AddonCard, pk=addon, card__user=request.user)
+    form = AddonCapForm(request.POST, addon=a)
+    if form.is_valid():
+        cap = form.save()
+        messages.success(request, _("%(name)s: %(cat)s up to %(cap)s a month.") % {
+            "name": a.name, "cat": cap.category.name, "cap": money(cap.month_cap)})
+    else:
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    return redirect(reverse("card_addon_edit", args=[a.pk]) + "#caps")
+
+
+@login_required
+@require_POST
+def addon_cap_delete_view(request, cap):
+    x = get_object_or_404(AddonCap.objects.select_related("addon", "category"), pk=cap, addon__card__user=request.user)
+    back = reverse("card_addon_edit", args=[x.addon_id]) + "#caps"
+    delete_with_undo(request, x, _("Removed the %(cat)s cap for %(name)s.") % {"cat": x.category.name, "name": x.addon.name},
+                     label=f"{x.addon.name} · {x.category.name}", back_url=back)
+    return redirect(back)
+
+
+def _month(raw, today):
+    try:
+        y, m = (int(v) for v in (raw or "").split("-"))
+        d = date(y, m, 1)
+    except ValueError:
+        return today.replace(day=1)
+    return min(d, today.replace(day=1))
+
+
+@login_required
+def addon_statement_view(request, addon):
+    """A family member's month on their add-on card: each purchase, by category, the caps, and settling up."""
+    a = get_object_or_404(AddonCard.objects.select_related("card"), pk=addon, card__user=request.user)
+    today = _today()
+    st = wt.statement(a, _month(request.GET.get("month"), today), today)
+    form = AddonSettleForm(user=request.user, initial={"amount": st.left or None, "date": today})
+    return render(request, "cards/addon_statement.html", {
+        "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": st.text(),
+        "owed": wt.owed_by(a, today) if a.settles.exists() else None,      # they do settle up: what's still open, all months
+        "back": _next(request, reverse("card_detail", args=[a.card_id]) + "#addons"),
+        "here": request.get_full_path(),
+    })
+
+
+@login_required
+@require_POST
+def addon_settle_view(request, addon):
+    a = get_object_or_404(AddonCard.objects.select_related("card"), pk=addon, card__user=request.user)
+    month = _month(request.POST.get("month"), _today())
+    back = reverse("card_addon_statement", args=[a.pk]) + f"?month={month:%Y-%m}"
+    form = AddonSettleForm(request.POST, user=request.user)
+    if form.is_valid():
+        x = form.save(commit=False)
+        x.addon, x.month = a, month
+        x.save()
+        left = wt.statement(a, month, _today()).left
+        text = _("%(name)s paid back %(a)s for %(m)s.") % {"name": a.name, "a": money(x.amount), "m": date_format(month, "F Y")}
+        if x.wallet_id:
+            text += " " + _("%(w)s goes up by %(a)s.") % {"w": x.wallet.name, "a": money(x.amount)}
+        text += " " + (_("%(l)s is still to settle.") % {"l": money(left)} if left else _("All settled."))
+        messages.success(request, text)
+    else:
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def addon_settle_delete_view(request, settle):
+    x = get_object_or_404(AddonSettle.objects.select_related("addon"), pk=settle, addon__card__user=request.user)
+    back = reverse("card_addon_statement", args=[x.addon_id]) + f"?month={x.month:%Y-%m}"
+    delete_with_undo(request, x, _("Deleted: %(name)s paid back %(a)s.") % {"name": x.addon.name, "a": money(x.amount)},
+                     label=f"{x.addon.name} · {money(x.amount)}", back_url=back)
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def addon_delete_view(request, addon):
+    a = get_object_or_404(AddonCard, pk=addon, card__user=request.user)
+    c = a.card
+    text = _("Deleted %(name)s's add-on card. Their purchases stay on the card, as yours.") % {"name": a.name}
+    if a.settles.exists():
+        text += " " + _("What they paid back went with it — undo to bring it back.")
+    delete_with_undo(request, a, text,
+                     label=f"{c} · {a.name}", back_url=reverse("card_detail", args=[c.pk]))
+    return redirect(reverse("card_detail", args=[c.pk]) + "#addons")
 
 
 # ── Every record, on every card ──────────────────────────────────────────────
@@ -1260,12 +1498,24 @@ def entry_detail_view(request, pk):
 RECORD_KINDS = (EntryKind.CASH, EntryKind.MERCHANT, EntryKind.SPEND, EntryKind.PAY, EntryKind.CHARGE, EntryKind.REFUND, EntryKind.ADJUST)
 
 
+def _used_categories(user):
+    """The expense categories used on card records (for the filter)."""
+    from apps.expense.models import ExpenseCategory
+
+    ids = CardEntry.objects.filter(card__user=user, category__isnull=False).values("category")
+    return ExpenseCategory.objects.filter(pk__in=ids)
+
+
 @login_required
 def records_view(request):
     """Every record on every card, with filters: card, kind, wallet, dates and words in the note."""
     user = request.user
-    qs = CardEntry.objects.filter(card__user=user).select_related("card", "wallet", "merchant", "from_card")
-    f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q")}
+    qs = CardEntry.objects.filter(card__user=user).select_related("card", "wallet", "merchant", "from_card", "holder", "category")
+    f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q", "holder", "category")}
+    if f["category"].isdigit():                # what it was for
+        qs = qs.filter(category_id=f["category"])
+    if f["holder"].isdigit():                  # one family member's add-on card
+        qs = qs.filter(holder_id=f["holder"])
     if f["card"].isdigit():
         qs = qs.filter(Q(card_id=f["card"]) | Q(from_card_id=f["card"]))     # bills it paid for another card too
     if f["kind"] in RECORD_KINDS:
@@ -1300,6 +1550,8 @@ def records_view(request):
         "cards": Card.objects.filter(user=user),
         "wallets": Wallet.objects.filter(Q(pk__in=wallet_ids) | Q(user=user, kind=WalletKind.MOBILE), user=user).order_by("name"),
         "kinds": [(k, EntryKind(k).label) for k in RECORD_KINDS],
+        "holders": AddonCard.objects.filter(card__user=user).select_related("card"),
+        "categories": _used_categories(user),
         "here": request.get_full_path(),
         "has_any": CardEntry.objects.filter(card__user=user).exists(),
         "active_cards": Card.objects.filter(user=user, is_active=True).exists(),

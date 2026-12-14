@@ -7,6 +7,8 @@
 | `Card` | একটি কার্ড |
 | `CardBank`, `CardNetwork` | ব্যবহারকারীর নিজের তালিকা (প্রথমবার Visa, Mastercard, Amex, UnionPay, JCB, Diners যোগ হয়) |
 | `CardEntry` | কার্ডে ঘটা একটি ঘটনা |
+| `AddonCard` | পরিবারের কারও অ্যাড-অন কার্ড (একই লিমিট ও বিল) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
+| `AddonCap`, `AddonSettle` | অ্যাড-অন কার্ডধারীর ধরন অনুযায়ী মাসিক সীমা; মাসের খরচ ফেরত দেওয়া (ওয়ালেটে যায়) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |
@@ -26,8 +28,11 @@
 | `opening_balance`, `opening_date` | শুরুর দেনা |
 | `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
 | `points_per`, `points_value`, `points_opening`, `points_on_qr`, `points_expire_months` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |
+| `limit_nudged` | শেষ কবে লিমিট বাড়ানোর পরামর্শে "I asked"/"Not now" — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
+
+`CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 

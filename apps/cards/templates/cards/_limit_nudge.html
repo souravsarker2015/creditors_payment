@@ -1,0 +1,31 @@
+{% load i18n %}{% comment %}6, 12, 18… bills in a row paid in full on time: ask the bank for a higher limit (watch.LimitNudge). Needs: n, c.{% endcomment %}
+<section class="ln" id="limit-nudge" aria-labelledby="ln-title">
+  <div class="ln-head">
+    <span class="ln-icon">{% include "partials/icon.html" with name="trend" %}</span>
+    <div>
+      <h2 class="ln-title" id="ln-title">{% blocktranslate with n=n.streak %}{{ n }} bills in a row paid on time — ask for a higher limit{% endblocktranslate %}</h2>
+      <p class="ln-sub">{% translate "Banks often raise the limit for a record like this. Call the bank, or ask in its app." %}</p>
+    </div>
+  </div>
+  <div class="ln-compare">
+    <div class="ln-col">
+      <span class="ln-label">{% blocktranslate with l=c.limit|money %}Now · {{ l }}{% endblocktranslate %}</span>
+      <div class="meter" role="img" aria-label="{{ n.peak_pct }}%"><span style="width: {{ n.peak_pct }}%"></span></div>
+      <b>{% blocktranslate with p=n.peak_pct %}{{ p }}% used{% endblocktranslate %}</b>
+    </div>
+    <div class="ln-col" data-tone="good">
+      <span class="ln-label">{% blocktranslate with l=n.new_limit|money %}With {{ l }}{% endblocktranslate %}</span>
+      <div class="meter" role="img" aria-label="{{ n.peak_after }}%"><span style="width: {{ n.peak_after }}%"></span></div>
+      <b>{% blocktranslate with p=n.peak_after %}about {{ p }}% used{% endblocktranslate %}</b>
+    </div>
+  </div>
+  <p class="ln-cap">{% translate "How much of the limit your biggest recent bill took." %}</p>
+  <p class="ln-note">{% translate "The same spending is a smaller share of a higher limit — under 30% is best for your credit record. Only ask if you won't spend more because of it." %}</p>
+  <div class="ln-actions">
+    <form method="post" action="{% url 'card_limit_nudge' c.pk %}">{% csrf_token %}<input type="hidden" name="did" value="asked">
+      <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "I asked" %}</button></form>
+    <form method="post" action="{% url 'card_limit_nudge' c.pk %}">{% csrf_token %}<input type="hidden" name="did" value="later">
+      <button type="submit" class="btn btn-ghost btn-sm">{% translate "Not now" %}</button></form>
+    <a href="{% url 'card_edit' c.pk %}" class="link text-sm">{% translate "Limit raised? Change it" %}</a>
+  </div>
+</section>

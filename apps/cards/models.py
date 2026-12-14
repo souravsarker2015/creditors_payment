@@ -149,6 +149,8 @@ class Card(models.Model):
     # 2026); the oldest are used first. Empty: they never expire.
     points_expire_months = models.PositiveSmallIntegerField(_("Points last (months)"), null=True, blank=True,
                                                             validators=[MinValueValidator(1), MaxValueValidator(120)])
+    # "Ask the bank for a higher limit": when you said you asked (or not now) — the nudge rests for half a year after.
+    limit_nudged = models.DateField(_("Asked for a higher limit on"), null=True, blank=True)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -255,6 +257,62 @@ class PayRoute(models.TextChoices):
     MERCHANT = "merchant", _("A merchant paid it")
 
 
+class AddonCard(models.Model):
+    """A family member's add-on (supplementary) card on this card: the same limit and the same bill — the bank shows
+    what they spend on your statement. Records can say who used the card (CardEntry.holder)."""
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="addons")
+    name = models.CharField(_("Whose card"), max_length=60)
+    last4 = models.CharField(_("Last 4 digits"), max_length=4, blank=True, default="")
+    # your own cap for them, each calendar month (the bank may have set its own limit on the add-on card too)
+    month_cap = models.DecimalField(_("Spending cap a month"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                    validators=[MinValueValidator(1)])
+    is_active = models.BooleanField(_("In use"), default=True)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["card", "name", "id"]
+        verbose_name = _("add-on card")
+
+    def __str__(self):
+        return f"{self.card} · {self.name}"
+
+
+class AddonCap(models.Model):
+    """A family member's monthly cap on one kind of spending (one of your expense categories): “Rina: groceries
+    up to ৳8,000 a month”. Counted from the purchases on their add-on card with that category."""
+    addon = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="caps")
+    category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.CASCADE, related_name="+", verbose_name=_("Category"))
+    month_cap = models.DecimalField(_("Cap a month"), max_digits=12, decimal_places=2, validators=[MinValueValidator(1)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["addon", "category__name", "id"]
+        constraints = [models.UniqueConstraint(fields=["addon", "category"], name="cards_addoncap_one_per_category")]
+
+    def __str__(self):
+        return f"{self.addon} · {self.category} · {self.month_cap}"
+
+
+class AddonSettle(models.Model):
+    """Money a family member paid you back for what they spent on their add-on card in a month (the family
+    statement's “settle up”). Into one of your wallets, if you say which — its balance goes up."""
+    addon = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="settles")
+    month = models.DateField(_("For the month of"))           # the 1st of the month it's for
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Into"))
+    date = models.DateField(_("Date"), default=date.today)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        verbose_name = _("paid back by family")
+
+    def __str__(self):
+        return f"{self.addon} · {self.month:%Y-%m} · {self.amount}"
+
+
 class CardEntry(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="entries")
     kind = models.CharField(_("What happened"), max_length=8, choices=EntryKind.choices)
@@ -271,6 +329,14 @@ class CardEntry(models.Model):
     merchant = models.ForeignKey(Merchant, on_delete=models.SET_NULL, null=True, blank=True, related_name="entries", verbose_name=_("Merchant"))
     from_card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="paid_for",
                                   verbose_name=_("Paid with card"))
+    # who used the card, when it was a family member's add-on card (empty: you)
+    holder = models.ForeignKey(AddonCard, on_delete=models.SET_NULL, null=True, blank=True, related_name="entries",
+                               verbose_name=_("Used by"))
+    # what it was for: one of your expense categories (a purchase or its refund) — the family caps and statement use it
+    category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                 verbose_name=_("Category"))
+    # a bank charge the app found odd (services.fee_flags) and you said is right, or got back: no more warnings about it
+    fee_checked = models.BooleanField(_("Checked"), default=False)
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
