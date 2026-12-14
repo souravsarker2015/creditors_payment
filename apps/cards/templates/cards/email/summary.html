@@ -1,0 +1,67 @@
+{% load i18n ui %}<!doctype html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:16px;background:#f5f3ee;font-family:Arial,Helvetica,sans-serif;color:#1f2a24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;">
+<tr><td style="padding:22px 22px 6px;">
+  <p style="margin:0;font-size:13px;color:#6b7280;">{{ s.month|date:"F Y" }} · {% translate "Credit cards" %}</p>
+  <h1 style="margin:4px 0 0;font-size:21px;line-height:1.3;">{% blocktranslate with name=user.get_short_name|default:user.get_username %}Hello {{ name }},{% endblocktranslate %}</h1>
+  <p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#374151;">{% blocktranslate with m=s.month|date:"F" %}Here's {{ m }} on your cards, in short.{% endblocktranslate %}</p>
+</td></tr>
+
+<tr><td style="padding:14px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:#e2efe9;">
+  <tr><td style="padding:14px 16px;">
+    <p style="margin:0;font-size:12px;color:#0f5c4d;">{% translate "Spent on your cards" %}</p>
+    <p style="margin:2px 0 0;font-size:26px;font-weight:bold;color:#111827;">{{ s.total|money }}{% if s.change is not None and s.change != 0 %} <span style="font-size:14px;color:{% if s.change > 0 %}#b45309{% else %}#15803d{% endif %};">{% if s.change > 0 %}↑ {{ s.change }}%{% else %}↓ {{ s.size }}%{% endif %}</span>{% endif %}</p>
+    <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#374151;">{{ s.headline }}</p>
+    <p style="margin:8px 0 0;font-size:13px;color:#374151;">{% translate "Paid to your cards" %}: <b>{{ s.paid|money }}</b>{% if s.caps %} · {% translate "Caps kept" %}: <b>{% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}</b>{% endif %}</p>
+  </td></tr></table>
+</td></tr>
+
+{% if s.cards %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Each card, by category" %}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    {% for c in s.cards %}
+    <tr><td style="padding:9px 12px;{% if not forloop.first %}border-top:2px solid #e5e7eb;{% endif %}font-weight:bold;">{{ c.card.name }}</td><td align="right" style="padding:9px 12px;{% if not forloop.first %}border-top:2px solid #e5e7eb;{% endif %}font-weight:bold;">{{ c.total|money }}</td></tr>
+    {% for cat, a in c.by_cat %}{% if a > 0 %}<tr><td style="padding:4px 12px 4px 22px;color:#374151;">{% if cat %}{{ cat.name }}{% else %}{% translate "“What for?” not given" %}{% endif %}</td><td align="right" style="padding:4px 12px;color:#374151;">{{ a|money }}</td></tr>{% endif %}{% endfor %}
+    {% endfor %}
+  </table>
+</td></tr>
+{% endif %}
+
+{% if s.caps %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "How your caps did" %}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    {% for k in s.caps %}<tr><td style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}">{{ k.cap.category.name }}</td>
+      <td align="right" style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}color:{% if k.spent > k.limit %}#b91c1c{% else %}#15803d{% endif %};font-weight:bold;">{{ k.spent|money }} / {{ k.limit|money }}{% if k.spent > k.limit %} · {% blocktranslate with o=k.over|money %}{{ o }} over{% endblocktranslate %}{% else %} ✓{% endif %}</td></tr>{% endfor %}
+  </table>
+</td></tr>
+{% endif %}
+
+{% if s.family or s.owing %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "The family's add-on cards" %}</h2>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    {% for st in s.family %}<tr><td style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}"><strong>{{ st.addon.name }}</strong> <span style="color:#6b7280;">· {{ st.addon.card.name }}</span></td>
+      <td align="right" style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}">{{ st.net|money }}{% if st.addon.pays_back %}{% if st.settled %} · <span style="color:#15803d;">{% translate "settled" %}</span>{% elif st.left %} · <span style="color:#b45309;">{% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}</span>{% endif %}{% endif %}</td></tr>{% endfor %}
+    {% for o in s.owing %}<tr><td style="padding:8px 12px;border-top:{% if forloop.first and s.family %}2px solid #e5e7eb{% else %}1px solid #f1f1f1{% endif %};">{% blocktranslate with n=o.addon.name %}{{ n }} still owes you{% endblocktranslate %}</td>
+      <td align="right" style="padding:8px 12px;border-top:{% if forloop.first and s.family %}2px solid #e5e7eb{% else %}1px solid #f1f1f1{% endif %};font-weight:bold;color:#b45309;">{{ o.total|money }} · <a href="{{ o.wa }}" style="color:#0f5c4d;">{% translate "Remind on WhatsApp" %}</a></td></tr>{% endfor %}
+  </table>
+</td></tr>
+{% endif %}
+
+{% if s.repeats %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Repeats every month" %}</h2>
+  <p style="margin:0;font-size:13px;line-height:1.6;color:#374151;">{% for r in s.repeats %}{{ r.name }} {{ r.taka|money }} ({% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}){% if not forloop.last %} · {% endif %}{% endfor %}<br>
+    <b>{% blocktranslate with a=s.repeats_total|money %}{{ a }} a month — entered for you on each day.{% endblocktranslate %}</b></p>
+</td></tr>
+{% endif %}
+
+<tr><td style="padding:20px 22px 22px;">
+  {% if base %}<a href="{{ base }}{{ page }}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-weight:bold;">{% translate "See the whole month" %}</a>{% endif %}
+  <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#9ca3af;">{% translate "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”." %}</p>
+</td></tr>
+</table></body></html>

@@ -179,7 +179,7 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 
 ### সীমা (`CardCap`, `watch.card_cap_rows`)
 
-"Eating out up to ৳5,000 a month" — আপনার কার্ডে সেই "What for?" দিয়ে কেনা **সবকিছু** গোনা হয়, পরিবারের অ্যাড-অন কার্ডসহ (বিল আপনারই); পরিবারের কারও আলাদা সীমা `AddonCap`। গোনা: এ মাসে `spend` + `merchant` + `charge` − `refund` (`_card_cat_spent`)। `CapRow` একইভাবে কাজ করে।
+"Eating out up to ৳5,000 a month" — আপনার কার্ডে সেই "What for?" দিয়ে কেনা **সবকিছু** গোনা হয়, পরিবারের অ্যাড-অন কার্ডসহ (বিল আপনারই); পরিবারের কারও আলাদা সীমা `AddonCap`। গোনা: এ মাসে `spend` + `merchant` + `charge` − `refund` (`_card_cat_spent`, `cat_sums` দিয়ে — ভাগ করা কেনাকাটার অংশসহ)। `CapRow` একইভাবে কাজ করে।
 
 | URL | কাজ |
 |---|---|
@@ -189,6 +189,7 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 
 - কেনার ফর্মে "What for?" বাছলে আর সেই ধরনে সীমা থাকলে live লেখা "Your Groceries cap: ৳5,000 of ৳6,000 this month — ৳1,000 left after this." (`guide.myCats`, এডিটে নিজের এন্ট্রি বাদ দিয়ে)। সেভের পর message "Your cap · …"।
 - সতর্কতা: ≥৮০% → key `cap:<id>:<YYYY-MM>:near` (info), পার → `:over` (warn); লিংক `card_categories#caps`।
+- এ মাসে বাকি নিয়মিত কেনাকাটা আগেই গোনা হয় (`CapRow.coming`, অ্যাড-অন কার্ডের ধরনের সীমাতেও); ভাগ করা কেনাকাটার প্রতিটি অংশ নিজের ধরনে — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।
 
 ### প্রবণতা (`watch.cat_trends`)
 
@@ -218,3 +219,4 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 - [apps/cards/tests/test_family_statement.py](../../apps/cards/tests/test_family_statement.py) — লিমিট বাড়ার message, ধরনের সীমা, মাসের হিসাব, ফেরত ও ওয়ালেট, `famstmt` সতর্কতা
 - [apps/cards/tests/test_family_year.py](../../apps/cards/tests/test_family_year.py) — ফেরত Money report ও Home-এ আয়, পরিবারের বছর, নোট থেকে ধরন
 - [apps/cards/tests/test_reminders_caps_trends.py](../../apps/cards/tests/test_reminders_caps_trends.py) — মনে করানো ও WhatsApp, নিজের সীমা, প্রবণতা
+- [apps/cards/tests/test_split_repeat_summary.py](../../apps/cards/tests/test_split_repeat_summary.py) — ভাগ করা কেনাকাটা, নিয়মিত কেনাকাটা, সংক্ষেপে মাস

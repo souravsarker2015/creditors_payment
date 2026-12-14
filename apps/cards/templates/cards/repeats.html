@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Repeating purchases" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Repeating purchases" %}</h1>
+      <p class="page-subtitle">{% translate "Netflix, a mobile package, the gym — charged to a card every month. Each is entered for you on its day, and your caps count it before it comes." %}</p>
+    </div>
+  </header>
+
+  {% for r in missed %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
+    <div class="min-w-0">
+      <p class="callout-title">{% blocktranslate with n=r.name c=r.card.name %}{{ n }} couldn't be entered on {{ c }}{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with d=r.missed_on|date:"j M" %}It was due {{ d }}, but there wasn't room for it on the card. If the bank charged it anyway, record it; if not, skip this month.{% endblocktranslate %}</p>
+      <div class="rp-actions">
+        <a href="{% url 'card_entry_new' 'spend' %}?repeat={{ r.pk }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Record it" %}</a>
+        <form method="post" action="{% url 'card_repeat_skip' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Skip this month" %}</button></form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if reps %}
+  <section class="tr-sum card">
+    <div class="card-body tr-sum-body">
+      <div><p class="tr-sum-label">{% translate "Every month" %}</p><p class="tr-sum-amount">{{ month_total|money }}</p></div>
+      <div><p class="tr-sum-label">{% blocktranslate with m=today|date:"F" %}Still to come in {{ m }}{% endblocktranslate %}</p><p class="tr-sum-amount is-muted">{{ coming_total|money }}</p></div>
+      {% if coming_count %}<span class="tr-chip tr-chip-lg" data-dir="new">{% blocktranslate count n=coming_count %}{{ n }} to come{% plural %}{{ n }} to come{% endblocktranslate %}</span>{% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Your repeating purchases" %}</h2>
+      <p class="card-subtitle">{% translate "Cancelled one? Stop it here, so it isn't entered again." %}</p></div></div>
+    <ul class="ledger">
+      {% for r in reps %}
+      <li class="ledger-row rp-row{% if not r.is_active %} is-off{% endif %}" id="rep-{{ r.pk }}">
+        <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title">{{ r.name }}{% if not r.is_active %} <span class="tr-chip">{% translate "Stopped" %}</span>{% elif r.missed_on %} <span class="tr-chip" data-dir="up">{% translate "Missed" %}</span>{% endif %}</p>
+          <p class="ledger-meta">{{ r.card.name }} · {% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% if r.category %} · <span class="ao-cattag">{{ r.category.label }}</span>{% endif %}{% if r.holder %} · <span class="ao-tag">{% include "partials/icon.html" with name="users" %}{{ r.holder.name }}</span>{% endif %}</p>
+          {% if r.next_on %}<p class="ledger-meta rp-next">{% if r.next_on == today %}{% translate "Due today" %}{% else %}{% blocktranslate with d=r.next_on|date:"D, j M" %}Next: {{ d }}{% endblocktranslate %}{% endif %}{% if r.last_made %} · {% blocktranslate with d=r.last_made|date:"j M" %}last entered {{ d }}{% endblocktranslate %}{% endif %}</p>{% endif %}
+        </div>
+        <div class="ledger-end rp-end">
+          <span class="ledger-amount">{% if r.usd %}{{ r.usd|usd }}{% else %}{{ r.taka|money }}{% endif %}</span>
+          {% if r.usd %}<span class="rp-sub">≈ {{ r.taka|money }}</span>{% endif %}
+          <div class="rp-buttons">
+            <a href="{% url 'card_repeat_edit' r.pk %}#add" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.name %}Change {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="edit" %}<span>{% translate "Change" %}</span></a>
+            <form method="post" action="{% url 'card_repeat_pause' r.pk %}">{% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% if r.is_active %}{% blocktranslate with n=r.name %}Stop {{ n }}{% endblocktranslate %}{% else %}{% blocktranslate with n=r.name %}Start {{ n }} again{% endblocktranslate %}{% endif %}">{% if r.is_active %}{% include "partials/icon.html" with name="pause" %}<span>{% translate "Stop" %}</span>{% else %}{% include "partials/icon.html" with name="play" %}<span>{% translate "Start again" %}</span>{% endif %}</button></form>
+            <form method="post" action="{% url 'card_repeat_delete' r.pk %}" data-confirm="{% blocktranslate with n=r.name %}Delete {{ n }}? What it entered before stays on the card. You can undo it from Recently deleted.{% endblocktranslate %}">{% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm is-danger" aria-label="{% blocktranslate with n=r.name %}Delete {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="trash" %}</button></form>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% elif has_cards %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="repeat" %}</div>
+    <p class="empty-title">{% translate "Nothing repeats yet" %}</p>
+    <p class="empty-text">{% translate "Add the things your cards pay each month. They're entered for you, so you never forget one — and your caps see them coming." %}</p>
+  </div>
+  {% endif %}
+
+  {% if has_cards or obj %}
+  <section class="card" id="add">
+    <div class="card-header"><div><h2 class="card-title">{% if obj %}{% blocktranslate with n=obj.name %}Change {{ n }}{% endblocktranslate %}{% else %}{% translate "Add a repeating purchase" %}{% endif %}</h2>
+      <p class="card-subtitle">{% translate "It goes through the same checks as a purchase you type: if there's no room on the card on its day, you're told." %}</p></div></div>
+    {% if not obj %}
+    <div class="card-body !pb-0 chip-row rp-quick">
+      {% for n in quick %}<a href="?name={{ n|urlencode }}#add" class="chip">{{ n }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" action="{% if obj %}{% url 'card_repeat_edit' obj.pk %}{% else %}{% url 'card_repeats' %}{% endif %}" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% if obj %}{% translate "Save changes" %}{% else %}{% translate "Add it" %}{% endif %}</button>
+        {% if obj %}<a href="{% url 'card_repeats' %}" class="btn btn-ghost">{% translate "Cancel" %}</a>{% endif %}
+      </div>
+    </form>
+  </section>
+  {% else %}
+  <p class="help">{% translate "Add a card first." %} <a href="{% url 'card_create' %}" class="link">{% translate "Add a card" %}</a></p>
+  {% endif %}
+</div>
+{% endblock %}

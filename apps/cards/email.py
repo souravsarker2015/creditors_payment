@@ -8,6 +8,8 @@ ones marked. A day with nothing new sends nothing, and nothing is ever sent
 twice. The email is sent after the page has gone to the browser, so opening
 the app is never slowed down by it.
 
+Early each month a short summary of the month just ended goes out too (send_summary), once.
+
 People can turn it off (or send one now, to see it) on the Credit cards page.
 `manage.py send_card_alerts` does the same for everyone, for a scheduled task.
 """
@@ -23,6 +25,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
 from apps.accounts.models import UserProfile
+from apps.core.templatetags.ui import money
 from apps.core.flow import once_an_hour
 
 from . import alerts as al
@@ -97,6 +100,44 @@ def send(user, today=None, request=None, force=False):
     return "sent"
 
 
+def send_summary(user, today=None, request=None, force=False):
+    """Early in a month (to day summary.EMAIL_BY_DAY): one short email about the month just ended — each card by
+    category, the caps, who still owes. Once per month (key "summary:YYYY-MM"). Returns "sent", "nothing" or "failed"."""
+    from apps.business.core.summary import site_url
+
+    from . import summary as sm
+    from . import watch as wt
+
+    today = today or timezone.localdate()
+    if not user.email or (today.day > sm.EMAIL_BY_DAY and not force):
+        return "nothing"
+    month = wt.prev_month(today)
+    key = f"summary:{month:%Y-%m}"
+    profile = _profile(user)
+    sent = dict(profile.card_alerts_sent or {})
+    if key in sent and not force:
+        return "nothing"
+    lang = profile.language or "en"
+    with translation.override(lang):
+        s = sm.month_summary(user, month, today)
+        if s.empty and not force:
+            return "nothing"
+        base = site_url(request)
+        ctx = {"user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today}
+        subj = _("Your cards in %(m)s: %(a)s spent") % {"m": date_format(month, "F"), "a": money(s.total)}
+        msg = EmailMultiAlternatives(subj, render_to_string("cards/email/summary.txt", ctx), None, [user.email])
+        msg.attach_alternative(render_to_string("cards/email/summary.html", ctx), "text/html")
+    try:
+        msg.send()
+    except Exception:  # noqa: BLE001 — a mail outage must never break a page
+        log.exception("card month summary to user %s", user.pk)
+        return "failed"
+    sent = dict(_profile(user).card_alerts_sent or {})       # send() may have just saved its keys
+    sent[key] = today.isoformat()
+    UserProfile.objects.filter(pk=profile.pk).update(card_alerts_sent=sent)
+    return "sent"
+
+
 def pending(today=None):
     """People whose cards haven't been checked today."""
     from django.db.models import Q
@@ -150,6 +191,10 @@ class _Base:
 
 def _after(user, base):
     try:
+        from .repeats import make_due
+
+        make_due(user, timezone.localdate())       # repeating purchases due today: entered before the warnings are worked out
         send(user, request=_Base(base))
+        send_summary(user, request=_Base(base))
     except Exception:  # noqa: BLE001 — never break the page
         log.exception("card warnings to user %s", user.pk)

@@ -1,3 +1,4 @@
+import json
 import dataclasses
 from datetime import date, timedelta
 from decimal import Decimal
@@ -28,9 +29,9 @@ from . import plan as pl
 from . import review as rv
 from . import services as sv
 from . import watch as wt
-from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
+from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardEntry, CardRepeat, CardSplit, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -48,6 +49,30 @@ def _texts():
 
 def _today():
     return timezone.localdate()
+
+
+def _make_repeats(request, today):
+    """Repeating purchases that are due: entered now, with a word about each (and about one that didn't fit)."""
+    from .repeats import make_due
+
+    done = make_due(request.user, today)
+    for e in done.made:
+        messages.info(request, _("Entered for you: %(name)s, %(amount)s on %(card)s (%(d)s).") % {
+            "name": e.note, "amount": money(e.amount), "card": e.card.name, "d": date_format(e.date, "j M")})
+    for rep in done.missed:
+        if rep.new_miss:
+            messages.warning(request, _("%(name)s couldn't be entered on %(card)s: %(why)s") % {"name": rep.name, "card": rep.card.name, "why": rep.why})
+    return done
+
+
+def _coming(user, today):
+    """Repeating purchases still to come this month, each with its taka: [(CardRepeat, day)]."""
+    from .repeats import coming, taka
+
+    rows = coming(user, today)
+    for r, _d in rows:
+        r.taka = taka(r)
+    return rows
 
 
 def _steps(user):
@@ -115,6 +140,7 @@ def _card(request, pk):
 @login_required
 def dashboard_view(request):
     today = _today()
+    _make_repeats(request, today)
     states = sv.states(request.user, today)
     active = [s for s in states if s.card.is_active]
     owed = sum((max(s.owed, ZERO) for s in states), ZERO)
@@ -168,6 +194,8 @@ def dashboard_view(request):
         "points": sv.points_states(request.user, today),
         "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
         "trends": wt.cat_trends(request.user, today) if active else None,  # card spending by category, vs last month
+        "coming": _coming(request.user, today) if active else [],          # repeating purchases still to come this month
+        "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -649,6 +677,7 @@ def card_form_view(request, pk=None):
 def card_detail_view(request, pk):
     c = _card(request, pk)
     today = _today()
+    _make_repeats(request, today)
     st = sv.card_state(c, today)
     pay_amount = st.to_pay.left if st.to_pay else (st.billable if st.billable > 0 else ZERO)
     rows = sv.ledger(st, today)
@@ -1213,17 +1242,37 @@ def entry_add_view(request, kind, pk=None):
                         "from_card": copy.from_card_id, "merchant": copy.merchant_id,
                         "currency": "usd" if copy.in_usd else "bdt", "usd": copy.usd, "usd_rate": None,
                         "source": {PayRoute.CARD: "card", PayRoute.MERCHANT: "merchant"}.get(copy.route, "wallet")})
+        if kind == EntryKind.SPEND:
+            from .forms import other_parts
+            initial["splits"] = json.dumps(other_parts(copy))         # split the same way
+    rep = None
+    if kind == EntryKind.SPEND and request.GET.get("repeat", "").isdigit():
+        rep = CardRepeat.objects.filter(pk=request.GET["repeat"], card__user=request.user).select_related("card").first()
+    if rep:                                      # a repeating purchase that couldn't be entered on its day: record it by hand
+        from .repeats import entry_data
+        card = rep.card                          # dated today: on its day there was no room on the card
+        data = entry_data(rep, _today())
+        initial.update({k: v for k, v in data.items() if k not in ("splits", "add_fee") and v != ""})
+        initial["date"] = _today()
+        if rep.missed_on:
+            from .repeats import due_note
+            initial["note"] = due_note(rep, rep.missed_on)
     if kind == EntryKind.CASH and card:
         initial.setdefault("fee_rate", card.transfer_fee_rate)
     if kind == EntryKind.MERCHANT and initial.get("merchant"):
         m = Merchant.objects.filter(pk=initial["merchant"], user=request.user).first()
         if m:
             initial.setdefault("fee_rate", sv.last_merchant_rate(m) or m.fee_rate)
-    form = EntryForm(request.POST or None, user=request.user, kind=kind, initial=initial)
+    form = EntryForm(request.POST or None, user=request.user, kind=kind, initial=initial,
+                     instance=CardEntry(repeat=rep) if rep else None)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             e = form.save()
             then = form.save_then(e) if "then" in form.fields else None
+        if rep:                                  # the missed one is dealt with: it goes on from here
+            done = max(d for d in (rep.missed_on, rep.last_made, e.date if not rep.missed_on else None) if d)
+            CardRepeat.objects.filter(pk=rep.pk).update(missed_on=None, last_made=done)
+            messages.success(request, _("%(name)s is recorded — it's entered for you again from its next day.") % {"name": rep.name})
         if then is None:
             _after_save(request, e, True)
         else:
@@ -1262,14 +1311,15 @@ def _watch_notes(request, e, back_for=None):
         row.month, row.count = wt.month_spent(e.holder, _today())
         text = f"{e.holder.name}: " + wt.cap_text(row)
         (messages.warning if row.own_tone == "critical" else messages.info)(request, text)
-    if e.holder_id and e.category_id and e.kind in wt.ADDON_KINDS and this_month:
-        cap = next((c for c in wt.cap_rows(e.holder, _today()) if c.cap.category_id == e.category_id), None)
-        if cap:                                  # their cap on this kind of spending
-            (messages.warning if cap.tone == "critical" else messages.info)(request, f"{e.holder.name} · " + wt.cat_cap_text(cap))
-    if e.category_id and e.kind in wt.ADDON_KINDS and this_month:
-        mine = next((c for c in wt.card_cap_rows(e.card.user, _today()) if c.cap.category_id == e.category_id), None)
-        if mine:                                 # your own cap on this kind of spending, over all your cards
-            (messages.warning if mine.tone == "critical" else messages.info)(request, _("Your cap · %(text)s") % {"text": wt.cat_cap_text(mine)})
+    cats = wt.entry_categories(e)                # a split purchase: each of its categories
+    if e.holder_id and cats and e.kind in wt.ADDON_KINDS and this_month:
+        for cap in wt.cap_rows(e.holder, _today()):
+            if cap.cap.category_id in cats:      # their cap on this kind of spending
+                (messages.warning if cap.tone == "critical" else messages.info)(request, f"{e.holder.name} · " + wt.cat_cap_text(cap))
+    if cats and e.kind in wt.ADDON_KINDS and this_month:
+        for mine in wt.card_cap_rows(e.card.user, _today()):
+            if mine.cap.category_id in cats:     # your own cap on this kind of spending, over all your cards
+                (messages.warning if mine.tone == "critical" else messages.info)(request, _("Your cap · %(text)s") % {"text": wt.cat_cap_text(mine)})
 
 
 def _quota_note(request, e):
@@ -1340,7 +1390,7 @@ def entry_detail_view(request, pk):
     elif e.wallet_id and e.kind == EntryKind.PAY:
         wallet_change = -(e.amount + e.fee)
     return render(request, "cards/entry_detail.html", {
-        "e": e, "c": e.card, "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
+        "e": e, "c": e.card, "parts": list(e.splits.select_related("category")) if e.splits.count() > 1 else [], "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
         "later": None if on_bill or paid_bill or e.date > today else (st.next_bill, st.next_due),
         "future": e.date > today, "after": after,
         "card_change": card_change, "wallet_change": wallet_change,
@@ -1436,6 +1486,7 @@ def addon_cap_delete_view(request, cap):
 def categories_view(request):
     """Card spending by category this month against the same days last month, and your monthly caps."""
     today = _today()
+    _make_repeats(request, today)
     user = request.user
     raw = request.GET.get("category", "")
     existing = CardCap.objects.filter(user=user, category_id=raw).first() if raw.isdigit() else None
@@ -1474,6 +1525,119 @@ def card_cap_delete_view(request, cap):
     x = get_object_or_404(CardCap.objects.select_related("category"), pk=cap, user=request.user)
     back = reverse("card_categories") + "#caps"
     delete_with_undo(request, x, _("Removed your %(cat)s cap.") % {"cat": x.category.name}, label=x.category.name, back_url=back)
+    return redirect(back)
+
+
+# ── A month in short ─────────────────────────────────────────────────────────
+
+@login_required
+def summary_view(request):
+    """A month on your cards in short: each card by category, your caps, the family, who owes — and what repeats."""
+    from . import summary as sm
+
+    today = _today()
+    _make_repeats(request, today)
+    raw = request.GET.get("month", "")
+    month = _month(raw, today) if raw else sm.default_month(today)
+    s = sm.month_summary(request.user, month, today)
+    first = sm.months_with_entries(request.user)
+    return render(request, "cards/summary.html", {
+        "s": s, "today": today,
+        "prev": wt.prev_month(month) if first and wt.prev_month(month) >= first else None,
+        "next": wt.next_month(month) if wt.next_month(month) <= today else None,
+        "alerts_on": getattr(getattr(request.user, "profile", None), "card_alerts", True),
+        "back": _next(request, reverse("card_dashboard")),
+    })
+
+
+# ── Repeating purchases (Netflix, a mobile package…) ─────────────────────────
+
+@login_required
+def repeats_view(request, rep=None):
+    """Every repeating purchase, with what's coming this month; add one — or change one (`rep`)."""
+    from . import repeats as rp
+
+    today = _today()
+    user = request.user
+    obj = get_object_or_404(CardRepeat, pk=rep, card__user=user) if rep else None
+    if request.method == "POST":
+        form = RepeatForm(request.POST, user=user, instance=obj)
+        if form.is_valid():
+            x = form.save()
+            messages.success(request, (_("%(name)s is changed.") if obj else _("%(name)s will be entered for you on day %(day)s of each month.")) % {
+                "name": x.name, "day": x.day})
+            _make_repeats(request, today)
+            return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+    else:
+        _make_repeats(request, today)
+        initial = {}
+        if not obj:
+            for key in ("card", "category", "holder"):
+                if request.GET.get(key, "").isdigit():
+                    initial[key] = request.GET[key]
+            if request.GET.get("name"):
+                initial["name"] = request.GET["name"][:60]
+            if _amount(request.GET.get("amount")):
+                initial["amount"] = _amount(request.GET["amount"])
+            if request.GET.get("day", "").isdigit():
+                initial["day"] = request.GET["day"]
+        form = RepeatForm(user=user, instance=obj, initial=initial)
+    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder"))
+    soon = dict((r.pk, d) for r, d in rp.coming(user, today))
+    for r in reps:
+        r.taka = rp.taka(r)
+        r.next_on = None if not r.is_active or r.missed_on else soon.get(r.pk) or rp.next_day(r, today)
+        r.coming = r.pk in soon
+    live = [r for r in reps if r.is_active]
+    return render(request, "cards/repeats.html", {
+        "reps": reps, "form": form, "obj": obj, "today": today,
+        "quick": ["Netflix", _("Mobile package"), _("Home internet"), _("Gym"), "YouTube Premium", "Spotify", _("Insurance")],
+        "month_total": sum((r.taka for r in live if r.card.is_active), ZERO),
+        "coming_total": sum((r.taka for r in live if r.coming), ZERO),
+        "coming_count": sum(1 for r in live if r.coming),
+        "missed": [r for r in live if r.missed_on],
+        "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
+        "back": _next(request, reverse("card_dashboard")),
+    })
+
+
+@login_required
+@require_POST
+def repeat_pause_view(request, rep):
+    """Stop it (cancelled the subscription) — or start it again, from the next time it's due."""
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
+    x.is_active = not x.is_active
+    if x.is_active:                       # back on: the months it was off aren't entered
+        yesterday = _today() - timedelta(days=1)            # today, if it's its day, is entered
+        x.last_made, x.missed_on = max(x.last_made or yesterday, yesterday), None
+        messages.success(request, _("%(name)s is back on: entered for you from its next day.") % {"name": x.name})
+    else:
+        x.missed_on = None
+        messages.success(request, _("%(name)s is stopped. It stays in the list — start it again any time.") % {"name": x.name})
+    x.save(update_fields=["is_active", "last_made", "missed_on"])
+    if x.is_active:
+        _make_repeats(request, _today())
+    return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+
+
+@login_required
+@require_POST
+def repeat_skip_view(request, rep):
+    """The missed one wasn't charged after all: skip it, and go on from the next month."""
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user, missed_on__isnull=False)
+    x.last_made, x.missed_on = x.missed_on, None
+    x.save(update_fields=["last_made", "missed_on"])
+    messages.success(request, _("Skipped %(name)s for %(m)s.") % {"name": x.name, "m": date_format(x.last_made, "F")})
+    _make_repeats(request, _today())
+    return redirect(_next(request, reverse("card_repeats")))
+
+
+@login_required
+@require_POST
+def repeat_delete_view(request, rep):
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
+    back = reverse("card_repeats")
+    delete_with_undo(request, x, _("Deleted %(name)s. What it entered before stays on the card.") % {"name": x.name}, label=x.name, back_url=back)
     return redirect(back)
 
 
@@ -1572,17 +1736,20 @@ def _used_categories(user):
     from apps.expense.models import ExpenseCategory
 
     ids = CardEntry.objects.filter(card__user=user, category__isnull=False).values("category")
-    return ExpenseCategory.objects.filter(pk__in=ids)
+    parts = CardSplit.objects.filter(entry__card__user=user, category__isnull=False).values("category")
+    return ExpenseCategory.objects.filter(Q(pk__in=ids) | Q(pk__in=parts))
 
 
 @login_required
 def records_view(request):
     """Every record on every card, with filters: card, kind, wallet, dates and words in the note."""
     user = request.user
+    _make_repeats(request, _today())
     qs = CardEntry.objects.filter(card__user=user).select_related("card", "wallet", "merchant", "from_card", "holder", "category")
     f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q", "holder", "category")}
     if f["category"].isdigit():                # what it was for
-        qs = qs.filter(category_id=f["category"])
+        parts = CardSplit.objects.filter(category_id=f["category"]).values("entry")      # a split purchase with a part for it too
+        qs = qs.filter(Q(category_id=f["category"]) | Q(pk__in=parts))
     if f["holder"].isdigit():                  # one family member's add-on card
         qs = qs.filter(holder_id=f["holder"])
     if f["card"].isdigit():
@@ -1605,7 +1772,7 @@ def records_view(request):
     charges = sums.get(EntryKind.CHARGE, ZERO)
     # one card's view: another card's bill it paid is money taken out of it (its fee is in `fees`), not a payment to it
     paid_for_others = (qs.exclude(card_id=f["card"]).aggregate(t=Sum("amount"))["t"] or ZERO) if f["card"].isdigit() else ZERO
-    page = Paginator(qs.order_by("-date", "-id"), 40).get_page(request.GET.get("page"))
+    page = Paginator(qs.order_by("-date", "-id").prefetch_related("splits__category"), 40).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
     active = {k: v for k, v in f.items() if v}

@@ -112,6 +112,31 @@
           {% translate "Your %(cat)s cap: %(m)s of %(cap)s this month — %(left)s left after this." as t_my_left %}{% translate "Your %(cat)s cap: %(m)s of %(cap)s this month — this takes it %(over)s over." as t_my_over %}
           <p class="cc-free ao-catline" x-show="myCat()" x-cloak aria-live="polite" :data-tone="myCat() && myCatAfter() > myCat().cap ? 'warn' : 'good'"
              x-text="!myCat() ? '' : (myCatAfter() > myCat().cap ? '{{ t_my_over|escapejs }}'.replace('%(over)s', taka(myCatAfter() - myCat().cap)) : '{{ t_my_left|escapejs }}'.replace('%(left)s', taka(myCat().cap - myCatAfter()))).replace('%(cat)s', myCat().name).replace('%(m)s', taka(myCat().spent)).replace('%(cap)s', taka(myCat().cap))"></p>
+          {% if form.splits %}
+          {{ form.splits }}{% translate "Pick “What for?” above" as t_pick_main %}
+          <div class="split-box" x-show="parts.length" x-cloak>
+            <p class="split-title">{% include "partials/icon.html" with name="columns" %}{% translate "Split across categories" %}</p>
+            <div class="split-row is-main" :data-tone="rest() > 0 ? '' : 'critical'">
+              <span class="split-name" x-text="catName(category) || '{{ t_pick_main|escapejs }}'"></span>
+              <span class="split-rest"><b x-text="taka(rest())"></b> <small>{% translate "the rest" %}</small></span>
+            </div>
+            <template x-for="(p, i) in parts" :key="p.key">
+              <div class="split-row">
+                <select class="form-input" x-model="p.category" aria-label="{% translate "Category for this part" %}">
+                  <option value="">{% translate "What for?" %}</option>
+                  {% for c in form.fields.category.queryset %}<option value="{{ c.pk }}">{{ c.label }}</option>{% endfor %}
+                </select>
+                <input type="text" class="form-input split-amount" inputmode="decimal" placeholder="0.00" x-model="p.amount" aria-label="{% translate "Amount for this part" %}">
+                <button type="button" class="btn btn-ghost btn-icon" @click="parts.splice(i, 1)" aria-label="{% translate "Remove this part" %}">{% include "partials/icon.html" with name="x" %}</button>
+              </div>
+            </template>
+            <p class="cc-free" x-show="num(amount) > 0 && rest() <= 0" data-tone="critical" aria-live="polite">{% translate "The parts add up to more than the whole — lower one of them." %}</p>
+            <p class="help">{% translate "The bank sees one purchase. Your caps, trends and family statements count each part under its own category." %}</p>
+          </div>
+          <button type="button" class="link split-add" @click="addPart()">{% include "partials/icon.html" with name="plus" %}<span x-show="!parts.length">{% translate "Split it across categories" %}</span><span x-show="parts.length" x-cloak>{% translate "Add another part" %}</span></button>
+          <p class="help split-tip" x-show="!parts.length">{% translate "e.g. ৳3,000 at Shwapno: ৳2,000 groceries and ৳1,000 household." %}</p>
+          {% endif %}
+        {% elif field.name == "splits" %}
         {% elif field.name == "note" and "category" in form.fields %}
           {% include "partials/field.html" %}
           {% translate "%(cat)s is filled in under “What for?” — your past “%(note)s” purchases were that. Change it if it's not." as t_cat_hint %}
@@ -274,8 +299,13 @@ document.addEventListener("alpine:init", function () {
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
+      parts: [], partKey: 0,
       init: function () {
         var self = this;
+        var splitEl = this.$root.querySelector("[name=splits]");
+        if (splitEl && splitEl.value) {          // editing a split purchase, or the form came back with an error
+          try { JSON.parse(splitEl.value).forEach(function (p) { self.parts.push({ key: ++self.partKey, category: String(p.category || ""), amount: String(p.amount || "") }); }); } catch (e) { }
+        }
         if (this.cur === "usd") { if (!this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); }
         this.$watch("usd", function () { self.syncUsd(); });
         this.$watch("usdRate", function () { self.syncUsd(); });
@@ -336,8 +366,15 @@ document.addEventListener("alpine:init", function () {
       whoAfter: function () { var w = this.who(); return w ? w.month + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
       whoCat: function () { var w = this.who(); return w && this.category && w.cats ? (w.cats[this.category] || null) : null; },
       myCat: function () { return this.category && g.myCats ? (g.myCats[this.category] || null) : null; },      // your own cap on it
-      myCatAfter: function () { var c = this.myCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
-      whoCatAfter: function () { var c = this.whoCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
+      myCatAfter: function () { var c = this.myCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.mainAmount() : 0; },
+      whoCatAfter: function () { var c = this.whoCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.mainAmount() : 0; },
+      // one purchase split across categories: the other parts; what's left of the amount is "What for?"
+      addPart: function () { this.parts.push({ key: ++this.partKey, category: "", amount: "" }); var self = this; this.$nextTick(function () { var s = self.$root.querySelectorAll(".split-row select"); if (s.length) s[s.length - 1].focus(); }); },
+      partsSum: function () { var self = this; return this.parts.reduce(function (t, p) { return t + self.num(p.amount); }, 0); },
+      rest: function () { return Math.round((this.num(this.amount) - this.partsSum()) * 100) / 100; },
+      mainAmount: function () { return this.parts.length ? Math.max(this.rest(), 0) : this.num(this.amount); },
+      catName: function (id) { var o = id && this.catOption(id); return o ? o.textContent.trim() : ""; },
+      splitsJson: function () { return JSON.stringify(this.parts.filter(function (p) { return p.category || p.amount; }).map(function (p) { return { category: p.category, amount: p.amount }; })); },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
       taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
       info: function () { return ((g.rates[this.card] || {})[this.wallet]) || null; },

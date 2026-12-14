@@ -1,0 +1,25 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with name=user.get_short_name|default:user.get_username %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with m=s.month|date:"F" %}Here's {{ m }} on your cards, in short.{% endblocktranslate %}
+
+{{ s.headline }}
+{% translate "Paid to your cards" %}: {{ s.paid|money }}{% if s.caps %} · {% translate "Caps kept" %}: {% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}{% endif %}
+{% if s.cards %}
+{% translate "Each card, by category" %}
+{% for c in s.cards %}  {{ c.card.name }}: {{ c.total|money }}
+{% for cat, a in c.by_cat %}{% if a > 0 %}    {% if cat %}{{ cat.name }}{% else %}{% translate "“What for?” not given" %}{% endif %}: {{ a|money }}
+{% endif %}{% endfor %}{% endfor %}{% endif %}{% if s.caps %}
+{% translate "How your caps did" %}
+{% for k in s.caps %}  {{ k.cap.category.name }}: {{ k.spent|money }} / {{ k.limit|money }}{% if k.spent > k.limit %} · {% blocktranslate with o=k.over|money %}{{ o }} over{% endblocktranslate %}{% endif %}
+{% endfor %}{% endif %}{% if s.family or s.owing %}
+{% translate "The family's add-on cards" %}
+{% for st in s.family %}  {{ st.addon.name }} ({{ st.addon.card.name }}): {{ st.net|money }}{% if st.addon.pays_back %}{% if st.settled %} · {% translate "settled" %}{% elif st.left %} · {% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}{% endif %}{% endif %}
+{% endfor %}{% for o in s.owing %}  {% blocktranslate with n=o.addon.name %}{{ n }} still owes you{% endblocktranslate %}: {{ o.total|money }} — {% translate "Remind on WhatsApp" %}: {{ o.wa }}
+{% endfor %}{% endif %}{% if s.repeats %}
+{% translate "Repeats every month" %}
+{% for r in s.repeats %}  {{ r.name }}: {{ r.taka|money }} ({% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %})
+{% endfor %}{% endif %}
+{% if base %}{% translate "See the whole month" %}: {{ base }}{{ page }}
+{% endif %}
+{% translate "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”." %}
+{% endautoescape %}

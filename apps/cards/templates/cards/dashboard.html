@@ -261,6 +261,29 @@
   </section>
   {% endif %}
 
+  {% if active %}
+  <section class="card" aria-labelledby="rp-title">
+    <div class="card-header"><div><h2 class="card-title" id="rp-title">{% translate "Every month" %}</h2>
+      <p class="card-subtitle">{% if coming %}{% blocktranslate with m=today|date:"F" %}Repeating purchases still to come in {{ m }} — entered for you, and counted in your caps already.{% endblocktranslate %}{% else %}{% translate "Your month in short, and the things your cards pay each month." %}{% endif %}</p></div></div>
+    {% if coming %}
+    <ul class="ledger">
+      {% for r, d in coming|slice:":4" %}
+      <li class="ledger-row">
+        <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
+        <div class="ledger-main"><p class="ledger-title">{{ r.name }}</p>
+          <p class="ledger-meta">{{ r.card.name }} · {% if d == today %}{% translate "today" %}{% else %}{{ d|date:"D, j M" }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.name }}</span>{% endif %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ r.taka|money }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="card-body{% if coming %} !pt-0{% endif %} rp-links">
+      <a href="{% url 'card_summary' %}" class="rv-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "Your month in short" %}</b><small>{% translate "Each card by category, how the caps did, who still owes — also emailed each month" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+      <a href="{% url 'card_repeats' %}" class="rv-link">{% include "partials/icon.html" with name="repeat" %}<span><b>{% translate "Repeating purchases" %}</b><small>{% if has_repeats %}{% translate "Netflix, mobile packages… entered for you on their day" %}{% else %}{% translate "Add Netflix, a mobile package or the gym once — they're entered for you each month" %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+    </div>
+  </section>
+  {% endif %}
+
   {% if waivers %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>

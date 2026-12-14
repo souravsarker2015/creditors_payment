@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your month in short" %} · {{ s.month|date:"F Y" }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Your month in short" %}</h1>
+      <p class="page-subtitle">{% if s.so_far %}{% blocktranslate with m=s.month|date:"F" d=s.end|date:"j M" %}{{ m }} so far, to {{ d }}{% endblocktranslate %}{% else %}{{ s.month|date:"F Y" }}{% endif %}</p>
+    </div>
+  </header>
+
+  <nav class="sm-nav" aria-label="{% translate 'Month' %}">
+    {% if prev %}<a href="?month={{ prev|date:'Y-m' }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="chevron-left" %}{{ prev|date:"F" }}</a>{% else %}<span></span>{% endif %}
+    <b>{{ s.month|date:"F Y" }}</b>
+    {% if next %}<a href="?month={{ next|date:'Y-m' }}" class="btn btn-ghost btn-sm">{{ next|date:"F" }}{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+
+  {% if s.empty %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <p class="empty-title">{% blocktranslate with m=s.month|date:"F" %}Nothing on your cards in {{ m }}{% endblocktranslate %}</p>
+    <p class="empty-text">{% translate "Record what you buy and pay on your cards, and each month is summed up here — by card, by category, with your caps and the family." %}</p>
+  </div>
+  {% else %}
+
+  <section class="card sm-hero">
+    <div class="card-body">
+      <p class="tr-sum-label">{% if s.so_far %}{% translate "Spent so far" %}{% else %}{% translate "Spent on your cards" %}{% endif %}</p>
+      <div class="sm-hero-row">
+        <p class="sm-hero-amount">{{ s.total|money }}</p>
+        {% if s.change is not None %}<span class="tr-chip tr-chip-lg" data-dir="{% if s.change > 0 %}up{% elif s.change < 0 %}down{% else %}same{% endif %}" title="{% if s.so_far %}{% translate 'Against the same days last month' %}{% else %}{% translate 'Against the month before' %}{% endif %}">{% if s.change > 0 %}↑ {{ s.change }}%{% elif s.change < 0 %}↓ {{ s.size }}%{% else %}={% endif %}</span>{% endif %}
+      </div>
+      <p class="sm-headline">{{ s.headline }}</p>
+      <dl class="sm-stats">
+        <div><dt>{% translate "Paid to your cards" %}</dt><dd>{{ s.paid|money }}</dd></div>
+        {% if s.caps %}<div><dt>{% translate "Caps kept" %}</dt><dd{% if s.caps_over %} data-tone="critical"{% else %} data-tone="good"{% endif %}>{% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}</dd></div>{% endif %}
+        {% if s.owing %}<div><dt>{% translate "Family still owes" %}</dt><dd data-tone="warn">{{ s.owed_total|money }}</dd></div>{% endif %}
+        {% if s.repeats %}<div><dt>{% translate "Repeats each month" %}</dt><dd>{{ s.repeats_total|money }}</dd></div>{% endif %}
+      </dl>
+    </div>
+  </section>
+
+  {% if s.cards %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Each card, by category" %}</h2>
+      <p class="card-subtitle">{% translate "What was bought on each — family add-on cards and bank charges too, less refunds." %}</p></div></div>
+    <div class="card-body sm-cards">
+      {% for c in s.cards %}
+      <div class="sm-card">
+        <p class="sm-card-head"><a href="{% url 'card_detail' c.card.pk %}" class="link">{{ c.card.name }}</a><b>{{ c.total|money }}</b></p>
+        {% for cat, a in c.by_cat %}{% if a > 0 %}
+        <p class="ao-cat sm-cat"><span>{% if cat %}{{ cat.badge }} {{ cat.name }}{% else %}{% translate "“What for?” not given" %}{% endif %}</span><span class="ao-cat-bar"><span style="width: {% widthratio a c.top 100 %}%"></span></span><b>{{ a|money }}</b></p>
+        {% endif %}{% endfor %}
+        {% if c.paid %}<p class="sm-paid">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=c.paid|money %}{{ a }} paid to it{% endblocktranslate %}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if s.caps %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "How your caps did" %}</h2>
+      <p class="card-subtitle">{% if s.caps_over %}{% blocktranslate count n=s.caps_over|length %}{{ n }} cap was passed.{% plural %}{{ n }} caps were passed.{% endblocktranslate %}{% else %}{% translate "Every cap kept — well done." %}{% endif %}</p></div>
+      <a href="{% url 'card_categories' %}#caps" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="target" %}{% translate "Caps" %}</a></div>
+    <div class="card-body sm-caps">
+      {% for k in s.caps %}<p class="ao-cat sm-cat" data-tone="{{ k.tone }}"><span>{{ k.cap.category.badge }} {{ k.cap.category.name }}</span><span class="ao-cat-bar"><span style="width: {{ k.pct }}%"></span></span><b>{{ k.spent|money }} / {{ k.limit|money }}</b></p>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if s.family %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "The family's add-on cards" %}</h2>
+      <p class="card-subtitle">{% translate "What each spent this month, and whether it's settled." %}</p></div>
+      <a href="{% url 'card_family' %}?year={{ s.month.year }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="chart" %}{% translate "The year" %}</a></div>
+    <ul class="ledger">
+      {% for st in s.family %}
+      <li class="ledger-row">
+        <span class="ao-avatar" aria-hidden="true">{{ st.addon.name|slice:":1"|upper }}</span>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_addon_statement' st.addon.pk %}?month={{ s.month|date:'Y-m' }}" class="cc-row-link">{{ st.addon.name }}</a></p>
+          <p class="ledger-meta">{{ st.addon.card.name }}{% if st.by_cat %} · {% for cat, a in st.by_cat|slice:":2" %}{% if cat %}{{ cat.name }}{% else %}{% translate "not given" %}{% endif %} {{ a|money }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p></div>
+        <div class="ledger-end"><span class="party-bal"><strong>{{ st.net|money }}</strong>{% if not st.addon.pays_back %}<span>{% translate "on you" %}</span>{% elif st.settled %}<span data-tone="good">{% translate "settled" %}</span>{% elif st.left %}<span data-tone="warn">{% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}</span>{% endif %}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if s.owing %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Who still owes you" %}</h2>
+      <p class="card-subtitle">{% translate "For months gone by, as of today. The reminder is written — send it on WhatsApp." %}</p></div></div>
+    <ul class="ledger">
+      {% for o in s.owing %}
+      <li class="ledger-row">
+        <span class="ao-avatar" aria-hidden="true">{{ o.addon.name|slice:":1"|upper }}</span>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_addon_statement' o.addon.pk %}?month={{ o.rows.0.0|date:'Y-m' }}" class="cc-row-link">{{ o.addon.name }}</a></p>
+          <p class="ledger-meta">{% for m, a in o.rows %}{{ m|date:"M" }} {{ a|money }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ o.total|money }}</span>
+          <a href="{{ o.wa }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm ao-wa" aria-label="{% blocktranslate with n=o.addon.name %}Remind {{ n }} on WhatsApp{% endblocktranslate %}">{% include "partials/icon.html" with name="chat" %}</a></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Repeats every month" %}</h2>
+      <p class="card-subtitle">{% if s.repeats %}{% blocktranslate with a=s.repeats_total|money %}{{ a }} a month — entered for you on each day.{% endblocktranslate %}{% else %}{% translate "Netflix, a mobile package, the gym: add them once and they're entered for you." %}{% endif %}</p></div>
+      <a href="{% url 'card_repeats' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="repeat" %}{% if s.repeats %}{% translate "All" %}{% else %}{% translate "Add one" %}{% endif %}</a></div>
+    {% if s.repeats %}
+    <div class="card-body !pt-0 sm-repeats">
+      {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.name }} <b>{{ r.taka|money }}</b><small>{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}</small></span>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <p class="help sm-mail">{% include "partials/icon.html" with name="bell" %}{% if alerts_on %}{% translate "This summary is emailed to you in the first days of each month, for the month just ended." %}{% else %}{% translate "Turn on email warnings on the Credit cards page to get this summary by email each month." %}{% endif %}</p>
+</div>
+{% endblock %}

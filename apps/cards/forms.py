@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -6,7 +7,7 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota)
 from .services import convert_error, free_limit, q, usd_room
 
@@ -184,7 +185,7 @@ class CardForm(forms.ModelForm):
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
     EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
-    EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "date", "note"],
+    EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
     EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "date", "note"],
@@ -263,6 +264,17 @@ def card_choices(cards, free):
     return out
 
 
+def other_parts(entry):
+    """A split purchase's parts but the one for its "What for?" (that one is what's left): for the form."""
+    rows, main = [], entry.category_id
+    for s in entry.splits.all():
+        if s.category_id == main and main is not None:
+            main = None                       # the main part: once
+            continue
+        rows.append({"category": s.category_id or "", "amount": f"{s.amount.normalize():f}"})
+    return rows
+
+
 class EntryForm(forms.ModelForm):
     source = forms.ChoiceField(label=_("Paid from"), choices=SOURCES, required=False, initial="wallet")
     then = forms.ChoiceField(label=_("What did the merchant do with it?"), choices=THEN, required=False, initial="later")
@@ -277,6 +289,8 @@ class EntryForm(forms.ModelForm):
     # Bought in dollars on a card with a fee on dollar purchases (Card.usd_fee_rate): add it, as its own bank charge
     add_fee = forms.BooleanField(label=_("Add the bank's fee"), required=False, initial=True,
                                  widget=forms.CheckboxInput(attrs={"x-model": "addFee"}))
+    # A purchase split across categories: [{"category": id, "amount": "2000"}, …] — the other parts; the rest is "What for?"
+    splits = forms.CharField(required=False, widget=forms.HiddenInput(attrs={":value": "splitsJson()"}))
 
     class Meta:
         model = CardEntry
@@ -333,6 +347,11 @@ class EntryForm(forms.ModelForm):
         if "add_fee" in self.fields and (self.instance.pk or "usd" not in self.fields or not any(c.usd_fee_rate for c in cards)):
             del self.fields["add_fee"]                 # only a new purchase, on a card with such a fee (an edit: the fee is its own record)
         self.fee_usd, self.fee_entry = Decimal(0), None
+        self.split_rows = []
+        if kind != EntryKind.SPEND or "category" not in self.fields:
+            self.fields.pop("splits", None)
+        elif self.instance.pk and not self.is_bound:
+            self.initial["splits"] = json.dumps(self.initial_splits())
         today = timezone.localdate()
         self.free = {c.pk: free_limit(c, today, self.instance.pk) for c in cards}
         if kind in ADDS_TO_CARD:                   # what's free on each, so the card with room is easy to pick
@@ -569,9 +588,68 @@ class EntryForm(forms.ModelForm):
             err = over_limit(data["card"], ADDS_TO_CARD[self.kind](data) + fee_taka, data["date"], self.instance.pk, extra=extra)
             if err:
                 self.add_error(self.money_field, err)
+        if "splits" in self.fields:
+            self._splits_clean(data)
         if "then" in self.fields:
             self._then_clean(data)
         return data
+
+    def initial_splits(self):
+        return other_parts(self.instance)
+
+    def _splits_clean(self, data):
+        """The other parts of a split purchase: each a category of yours, above zero, together less than the whole."""
+        from apps.core.templatetags.ui import money
+
+        raw = (data.get("splits") or "").strip()
+        rows = []
+        try:
+            given = json.loads(raw) if raw else []
+            if not isinstance(given, list):
+                raise ValueError
+            for r in given:
+                cat, amt = r.get("category"), r.get("amount")
+                if cat in (None, "") and amt in (None, ""):
+                    continue                      # an empty row left on the page
+                rows.append((cat, amt))
+        except (ValueError, TypeError, AttributeError):
+            self.add_error("category", _("The split didn't come through. Try again."))
+            return
+        if not rows:
+            return
+        cats = self.fields["category"].queryset
+        main = data.get("category")
+        if main is None:
+            self.add_error("category", _("Pick what the rest is for — the split's first part."))
+            return
+        seen, parts = {main.pk}, []
+        for cat, amt in rows:
+            try:
+                c = cats.get(pk=int(cat))
+            except (ValueError, TypeError, cats.model.DoesNotExist):
+                self.add_error("category", _("Pick a category for each part of the split."))
+                return
+            if c.pk in seen:
+                self.add_error("category", _("%(cat)s is in the split twice. Put it in one part.") % {"cat": c.name})
+                return
+            seen.add(c.pk)
+            try:
+                a = q(Decimal(str(amt)))
+            except (ArithmeticError, ValueError, TypeError):
+                a = None
+            if a is None or not a.is_finite() or a <= 0:
+                self.add_error("category", _("Give each part of the split an amount above zero."))
+                return
+            parts.append((c, a))
+        amount = data.get("amount")
+        if amount is None:
+            return
+        rest = amount - sum(a for _c, a in parts)
+        if rest <= 0:
+            self.add_error("category", _("The parts come to %(parts)s, and the whole is %(amount)s — leave some for %(cat)s.") % {
+                "parts": money(amount - rest), "amount": money(amount), "cat": main.name})
+            return
+        self.split_rows = [(main, rest)] + parts
 
     def _then_clean(self, data):
         then = data.get("then") or "later"
@@ -623,6 +701,8 @@ class EntryForm(forms.ModelForm):
                 setattr(obj, name, self.cleaned_data[name])
         if commit:
             obj.save()
+            if "splits" in self.fields:
+                self.save_splits(obj)
             if self.fee_usd > 0:                 # the bank's fee on a dollar purchase: its own charge, in dollars, the same day
                 rate = obj.card.usd_fee_rate.normalize()
                 note = _("%(rate)s%% on %(usd)s") % {"rate": f"{rate:f}", "usd": _dollars(obj.usd)} + (f" · {obj.note}" if obj.note else "")
@@ -630,6 +710,12 @@ class EntryForm(forms.ModelForm):
                                                           usd_rate=obj.usd_rate, amount=q(self.fee_usd * obj.usd_rate), date=obj.date,
                                                           note=note[:200])
         return obj
+
+
+    def save_splits(self, obj):
+        """The purchase's parts, the main one too — or none when it isn't split (any old split goes)."""
+        obj.splits.all().delete()
+        CardSplit.objects.bulk_create([CardSplit(entry=obj, category=c, amount=a) for c, a in self.split_rows])
 
 
 class UsdMoveForm(forms.ModelForm):
@@ -755,6 +841,107 @@ class CardCapForm(forms.ModelForm):
     def save(self, commit=True):
         obj = super().save(commit=False)
         obj.user = self.user
+        if commit:
+            obj.save()
+        return obj
+
+
+class RepeatForm(forms.ModelForm):
+    """A purchase the bank charges to a card every month (Netflix, a mobile package): entered for you on its day."""
+
+    class Meta:
+        model = CardRepeat
+        fields = ["name", "card", "amount", "usd", "day", "category", "holder", "start"]
+        widgets = {
+            "name": _input(placeholder=_("e.g. Netflix, GP internet pack, gym"), autocomplete="off"),
+            "card": forms.Select(attrs={"class": "form-input"}),
+            "amount": _num(**MONEY),
+            "usd": _num(**MONEY),
+            "day": _num(inputmode="numeric", min="1", max="31", step="1", placeholder="5"),
+            "category": forms.Select(attrs={"class": "form-input"}),
+            "holder": forms.Select(attrs={"class": "form-input"}),
+            "start": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.expense.models import ExpenseCategory
+
+        self.user = user
+        cards = Card.objects.filter(user=user, is_active=True)
+        if self.instance.pk:
+            cards = (cards | Card.objects.filter(pk=self.instance.card_id)).distinct()
+        f = self.fields["card"]
+        f.queryset, f.empty_label, f.label = cards, None, _("Charged to")
+        self.fields["name"].label = _("What is it?")
+        self.fields["amount"].taka = True
+        self.fields["amount"].label = _("Amount each month")
+        if any(c.has_usd for c in cards) or self.instance.usd:
+            f = self.fields["usd"]
+            f.dollar, f.hide_optional = True, True
+            f.label = _("Or, in dollars")
+            f.help_text = _("Charged in dollars, like Netflix on a dual-currency card: leave the taka empty. The taka is worked out at the card's rate.")
+        else:
+            del self.fields["usd"]
+        self.fields["amount"].required = False
+        self.fields["amount"].hide_optional = True
+        self.fields["day"].label = _("Day of the month")
+        self.fields["day"].help_text = _("The day the bank charges it. 31 means the last day of a shorter month.")
+        cats = ExpenseCategory.objects.filter(user=user, is_active=True)
+        if self.instance.category_id:
+            cats = (cats | ExpenseCategory.objects.filter(pk=self.instance.category_id)).distinct()
+        f = self.fields["category"]
+        f.queryset, f.empty_label, f.label = cats, "—", _("What for?")
+        f.label_from_instance = lambda c: c.label
+        f.quick_add = "expense_category"
+        f.hide_optional = True
+        f.help_text = _("Your caps count it before it comes.")
+        addons = AddonCard.objects.filter(card__user=user, is_active=True)
+        if self.instance.holder_id:
+            addons = (addons | AddonCard.objects.filter(pk=self.instance.holder_id)).distinct()
+        if addons.exists():
+            f = self.fields["holder"]
+            f.queryset, f.empty_label, f.label = addons.select_related("card"), _("Me"), _("Who uses it?")
+            f.label_from_instance = lambda a: f"{a.name} · {a.card.name}"
+            f.hide_optional = True
+            f.help_text = _("A family member's add-on card — it goes on their statement.")
+        else:
+            del self.fields["holder"]
+        self.fields["start"].label = _("From")
+        self.fields["start"].help_text = _("The first month it's charged. An earlier day enters the months gone by too.")
+        if not self.instance.pk:
+            self.initial.setdefault("start", timezone.localdate())
+
+    def clean_name(self):
+        return (self.cleaned_data.get("name") or "").strip()
+
+    def clean(self):
+        data = super().clean()
+        amount, usd, card = data.get("amount"), data.get("usd"), data.get("card")
+        if amount and usd:
+            self.add_error("usd", _("Put it in taka or in dollars — not both."))
+        elif not amount and not usd and "amount" not in self.errors and "usd" not in self.errors:
+            self.add_error("amount", _("How much is it each month?"))
+        elif usd and card and not card.has_usd:
+            self.add_error("usd", _("%(card)s has no dollar part. Put the amount in taka, or pick a dual-currency card.") % {"card": card})
+        holder = data.get("holder")
+        if holder is not None and card is not None and holder.card_id != card.pk:
+            self.add_error("holder", _("%(name)s's add-on card is on %(card)s — pick that card, or “Me”.") % {"name": holder.name, "card": holder.card})
+        if amount is not None and amount <= 0:
+            self.add_error("amount", _("Enter an amount above zero."))
+        start = data.get("start")
+        if start and start > timezone.localdate().replace(day=1).replace(year=timezone.localdate().year + 1):
+            self.add_error("start", _("That's more than a year away."))
+        if start and start < timezone.localdate().replace(day=1).replace(year=timezone.localdate().year - 1):
+            self.add_error("start", _("Go back a year at most."))
+        return data
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        if obj.pk:                                # changed: a missed day stays to be dealt with; a new start goes on from there
+            old = CardRepeat.objects.get(pk=obj.pk)
+            if old.start != obj.start and (obj.last_made is None or obj.last_made < obj.start):
+                obj.last_made = None
         if commit:
             obj.save()
         return obj

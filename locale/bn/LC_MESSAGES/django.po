@@ -42956,3 +42956,400 @@ msgstr[1] "%(n)s মাসের %(a)s বাকি"
 
 msgid "Set a cap"
 msgstr "সীমা দিন"
+
+msgid "Repeats"
+msgstr "প্রতি মাসে হয়"
+
+msgid "Entered for you every month on day %(d)s"
+msgstr "প্রতি মাসের %(d)s তারিখে আপনার হয়ে লেখা হয়"
+
+msgid "Pick “What for?” above"
+msgstr "ওপরে “কিসের জন্য?” বাছুন"
+
+msgid "Split across categories"
+msgstr "কয়েক ধরনে ভাগ করা"
+
+msgid "the rest"
+msgstr "বাকিটা"
+
+msgid "Category for this part"
+msgstr "এই অংশের ধরন"
+
+msgid "Amount for this part"
+msgstr "এই অংশের টাকা"
+
+msgid "Remove this part"
+msgstr "এই অংশ সরান"
+
+msgid "The parts add up to more than the whole — lower one of them."
+msgstr "অংশগুলোর যোগফল পুরো টাকার চেয়ে বেশি — কোনো একটি কমান।"
+
+msgid "The bank sees one purchase. Your caps, trends and family statements count each part under its own category."
+msgstr "ব্যাংকের কাছে এটা একটাই কেনাকাটা। আপনার সীমা, খরচের ধারা আর পরিবারের হিসাবে প্রতিটি অংশ নিজের ধরনে গোনা হয়।"
+
+msgid "Split it across categories"
+msgstr "কয়েক ধরনে ভাগ করুন"
+
+msgid "Add another part"
+msgstr "আরেকটি অংশ যোগ করুন"
+
+msgid "e.g. ৳3,000 at Shwapno: ৳2,000 groceries and ৳1,000 household."
+msgstr "যেমন স্বপ্নে ৳3,000: ৳2,000 বাজার আর ৳1,000 গৃহস্থালি।"
+
+msgid "Repeating purchases still to come in %(m)s — entered for you, and counted in your caps already."
+msgstr "%(m)s মাসে যে নিয়মিত কেনাকাটা এখনো বাকি — আপনার হয়ে লেখা হবে, আর আপনার সীমায় আগেই গোনা হয়েছে।"
+
+msgid "Your month in short, and the things your cards pay each month."
+msgstr "সংক্ষেপে আপনার মাস, আর যা আপনার কার্ড প্রতি মাসে দেয়।"
+
+msgid "Your month in short"
+msgstr "সংক্ষেপে আপনার মাস"
+
+msgid "Each card by category, how the caps did, who still owes — also emailed each month"
+msgstr "প্রতিটি কার্ডের খরচ ধরন অনুযায়ী, সীমা কেমন গেল, কার কাছে টাকা বাকি — প্রতি মাসে ইমেইলেও আসে"
+
+msgid "Repeating purchases"
+msgstr "নিয়মিত কেনাকাটা"
+
+msgid "Netflix, mobile packages… entered for you on their day"
+msgstr "নেটফ্লিক্স, মোবাইল প্যাকেজ… নির্দিষ্ট দিনে আপনার হয়ে লেখা হয়"
+
+msgid "Add Netflix, a mobile package or the gym once — they're entered for you each month"
+msgstr "নেটফ্লিক্স, মোবাইল প্যাকেজ বা জিম একবার যোগ করুন — প্রতি মাসে আপনার হয়ে লেখা হবে"
+
+msgid "%(m)s so far, to %(d)s"
+msgstr "%(m)s এ পর্যন্ত, %(d)s পর্যন্ত"
+
+msgid "Nothing on your cards in %(m)s"
+msgstr "%(m)s মাসে আপনার কার্ডে কিছু নেই"
+
+msgid "Record what you buy and pay on your cards, and each month is summed up here — by card, by category, with your caps and the family."
+msgstr "কার্ডে যা কেনেন আর যা পরিশোধ করেন লিখে রাখুন — প্রতিটি মাস এখানে সংক্ষেপে আসবে: কার্ড আর ধরন অনুযায়ী, আপনার সীমা ও পরিবারসহ।"
+
+msgid "Spent on your cards"
+msgstr "আপনার কার্ডে খরচ"
+
+msgid "Against the month before"
+msgstr "আগের মাসের তুলনায়"
+
+msgid "Paid to your cards"
+msgstr "কার্ডে পরিশোধ"
+
+msgid "Caps kept"
+msgstr "সীমার মধ্যে"
+
+msgid "%(k)s of %(n)s"
+msgstr "%(n)sটির %(k)sটি"
+
+msgid "Family still owes"
+msgstr "পরিবারের কাছে বাকি"
+
+msgid "Repeats each month"
+msgstr "প্রতি মাসের নিয়মিত খরচ"
+
+msgid "Each card, by category"
+msgstr "প্রতিটি কার্ড, ধরন অনুযায়ী"
+
+msgid "What was bought on each — family add-on cards and bank charges too, less refunds."
+msgstr "প্রতিটিতে যা কেনা হয়েছে — পরিবারের অ্যাড-অন কার্ড আর ব্যাংকের চার্জসহ, ফেরত বাদে।"
+
+msgid "%(a)s paid to it"
+msgstr "এতে %(a)s পরিশোধ"
+
+msgid "How your caps did"
+msgstr "আপনার সীমা কেমন গেল"
+
+msgid "Every cap kept — well done."
+msgstr "সব সীমার মধ্যে ছিলেন — দারুণ!"
+
+msgid "Caps"
+msgstr "সীমা"
+
+msgid "The family's add-on cards"
+msgstr "পরিবারের অ্যাড-অন কার্ড"
+
+msgid "What each spent this month, and whether it's settled."
+msgstr "এ মাসে কে কত খরচ করেছেন, আর তা মেটানো হয়েছে কি না।"
+
+msgid "not given"
+msgstr "দেওয়া নেই"
+
+msgid "on you"
+msgstr "আপনার খরচে"
+
+msgid "%(a)s to settle"
+msgstr "%(a)s মেটানো বাকি"
+
+msgid "Who still owes you"
+msgstr "কার কাছে এখনো টাকা বাকি"
+
+msgid "For months gone by, as of today. The reminder is written — send it on WhatsApp."
+msgstr "আগের মাসগুলোর, আজ পর্যন্ত। মনে করানোর বার্তা লেখা আছে — হোয়াটসঅ্যাপে পাঠান।"
+
+msgid "Remind %(n)s on WhatsApp"
+msgstr "%(n)s-কে হোয়াটসঅ্যাপে মনে করিয়ে দিন"
+
+msgid "Repeats every month"
+msgstr "প্রতি মাসে যা হয়"
+
+msgid "%(a)s a month — entered for you on each day."
+msgstr "মাসে %(a)s — প্রতিটি নির্দিষ্ট দিনে আপনার হয়ে লেখা হয়।"
+
+msgid "Netflix, a mobile package, the gym: add them once and they're entered for you."
+msgstr "নেটফ্লিক্স, মোবাইল প্যাকেজ, জিম: একবার যোগ করুন, বাকিটা আপনার হয়ে লেখা হবে।"
+
+msgid "day %(d)s"
+msgstr "%(d)s তারিখ"
+
+msgid "This summary is emailed to you in the first days of each month, for the month just ended."
+msgstr "সদ্য শেষ হওয়া মাসের এই সারাংশ প্রতি মাসের প্রথম দিকে আপনাকে ইমেইলে পাঠানো হয়।"
+
+msgid "Turn on email warnings on the Credit cards page to get this summary by email each month."
+msgstr "প্রতি মাসে এই সারাংশ ইমেইলে পেতে ক্রেডিট কার্ড পাতায় ইমেইল সতর্কতা চালু করুন।"
+
+msgid "Netflix, a mobile package, the gym — charged to a card every month. Each is entered for you on its day, and your caps count it before it comes."
+msgstr "নেটফ্লিক্স, মোবাইল প্যাকেজ, জিম — প্রতি মাসে কার্ডে কাটা হয়। প্রতিটি নিজের দিনে আপনার হয়ে লেখা হয়, আর আসার আগেই আপনার সীমায় গোনা হয়।"
+
+msgid "%(n)s couldn't be entered on %(c)s"
+msgstr "%(c)s-এ %(n)s লেখা যায়নি"
+
+msgid "It was due %(d)s, but there wasn't room for it on the card. If the bank charged it anyway, record it; if not, skip this month."
+msgstr "এটা %(d)s তারিখে হওয়ার কথা ছিল, কিন্তু কার্ডে জায়গা ছিল না। ব্যাংক তবুও কেটে থাকলে লিখে রাখুন; না কাটলে এ মাস বাদ দিন।"
+
+msgid "Record it"
+msgstr "লিখে রাখুন"
+
+msgid "Skip this month"
+msgstr "এ মাস বাদ দিন"
+
+msgid "Still to come in %(m)s"
+msgstr "%(m)s মাসে এখনো বাকি"
+
+msgid "Your repeating purchases"
+msgstr "আপনার নিয়মিত কেনাকাটা"
+
+msgid "Cancelled one? Stop it here, so it isn't entered again."
+msgstr "কোনোটা বাতিল করেছেন? এখানে বন্ধ করুন, যাতে আর লেখা না হয়।"
+
+msgid "Next: %(d)s"
+msgstr "পরের বার: %(d)s"
+
+msgid "last entered %(d)s"
+msgstr "শেষ লেখা হয়েছে %(d)s"
+
+msgid "Change %(n)s"
+msgstr "%(n)s বদলান"
+
+msgid "Stop %(n)s"
+msgstr "%(n)s বন্ধ করুন"
+
+msgid "Start %(n)s again"
+msgstr "%(n)s আবার চালু করুন"
+
+msgid "Delete %(n)s? What it entered before stays on the card. You can undo it from Recently deleted."
+msgstr "%(n)s মুছবেন? আগে যা লেখা হয়েছে তা কার্ডে থাকবে। “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Delete %(n)s"
+msgstr "%(n)s মুছুন"
+
+msgid "Nothing repeats yet"
+msgstr "এখনো কোনো নিয়মিত কেনাকাটা নেই"
+
+msgid "Add the things your cards pay each month. They're entered for you, so you never forget one — and your caps see them coming."
+msgstr "আপনার কার্ড প্রতি মাসে যা দেয় তা যোগ করুন। আপনার হয়ে লেখা হবে, তাই কোনোটা ভুলবেন না — আর আপনার সীমা আগেই সেগুলো দেখবে।"
+
+msgid "Add a repeating purchase"
+msgstr "নিয়মিত কেনাকাটা যোগ করুন"
+
+msgid "It goes through the same checks as a purchase you type: if there's no room on the card on its day, you're told."
+msgstr "আপনার লেখা কেনাকাটার মতোই যাচাই হয়: নির্দিষ্ট দিনে কার্ডে জায়গা না থাকলে আপনাকে জানানো হবে।"
+
+msgid "Add it"
+msgstr "যোগ করুন"
+
+msgid "Add a card first."
+msgstr "আগে একটি কার্ড যোগ করুন।"
+
+msgid "every month"
+msgstr "প্রতি মাসে"
+
+msgid "Here's %(m)s on your cards, in short."
+msgstr "সংক্ষেপে আপনার কার্ডে %(m)s মাস।"
+
+msgid "%(o)s over"
+msgstr "%(o)s বেশি"
+
+msgid "%(n)s still owes you"
+msgstr "%(n)s-এর কাছে এখনো বাকি"
+
+msgid "See the whole month"
+msgstr "পুরো মাস দেখুন"
+
+msgid "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”."
+msgstr "ক্রেডিট কার্ডের সতর্কতা চালু আছে বলে এটা মাসে একবার পান। বন্ধ করতে ক্রেডিট কার্ড পাতায় “ইমেইল সতর্কতা” দেখুন।"
+
+msgid "%(c)s more is coming from repeating purchases — that takes it %(over)s over."
+msgstr "নিয়মিত কেনাকাটা থেকে আরও %(c)s আসছে — তাতে %(over)s বেশি হবে।"
+
+msgid "%(c)s of that is already promised to repeating purchases."
+msgstr "এর মধ্যে %(c)s নিয়মিত কেনাকাটার জন্য আগেই ধরা।"
+
+msgid "%(name)s (due %(d)s)"
+msgstr "%(name)s (%(d)s তারিখের)"
+
+msgid "It didn't fit."
+msgstr "জায়গা হয়নি।"
+
+msgid "What is it?"
+msgstr "এটা কী?"
+
+msgid "Amount each month"
+msgstr "প্রতি মাসের টাকা"
+
+msgid "Day of the month"
+msgstr "মাসের কোন তারিখ"
+
+msgid "The day the bank charges it. 31 means the last day of a shorter month."
+msgstr "যে তারিখে ব্যাংক কাটে। ৩১ মানে ছোট মাসের শেষ দিন।"
+
+msgid "Your caps count it before it comes."
+msgstr "আসার আগেই আপনার সীমায় গোনা হয়।"
+
+msgid "The first month it's charged. An earlier day enters the months gone by too."
+msgstr "যে মাসে প্রথম কাটা হয়। আগের তারিখ দিলে আগের মাসগুলোও লেখা হবে।"
+
+msgid "Charged to"
+msgstr "যে কার্ডে কাটে"
+
+msgid "Or, in dollars"
+msgstr "অথবা, ডলারে"
+
+msgid "Charged in dollars, like Netflix on a dual-currency card: leave the taka empty. The taka is worked out at the card's rate."
+msgstr "ডলারে কাটলে, যেমন ডুয়াল-কারেন্সি কার্ডে নেটফ্লিক্স: টাকার ঘর ফাঁকা রাখুন। কার্ডের রেটে টাকা হিসাব হবে।"
+
+msgid "A family member's add-on card — it goes on their statement."
+msgstr "পরিবারের কারও অ্যাড-অন কার্ড — তাঁর হিসাবে যাবে।"
+
+msgid "Pick what the rest is for — the split's first part."
+msgstr "বাকিটা কিসের জন্য বাছুন — ভাগের প্রথম অংশ।"
+
+msgid "Who uses it?"
+msgstr "কে ব্যবহার করেন?"
+
+msgid "Put it in taka or in dollars — not both."
+msgstr "টাকায় বা ডলারে লিখুন — দুটোতে নয়।"
+
+msgid "That's more than a year away."
+msgstr "এটা এক বছরেরও বেশি পরে।"
+
+msgid "Go back a year at most."
+msgstr "সর্বোচ্চ এক বছর আগে পর্যন্ত।"
+
+msgid "The split didn't come through. Try again."
+msgstr "ভাগটা পৌঁছায়নি। আবার চেষ্টা করুন।"
+
+msgid "Give each part of the split an amount above zero."
+msgstr "ভাগের প্রতিটি অংশে শূন্যের বেশি টাকা দিন।"
+
+msgid "The parts come to %(parts)s, and the whole is %(amount)s — leave some for %(cat)s."
+msgstr "অংশগুলো মিলে %(parts)s, আর পুরোটা %(amount)s — %(cat)s-এর জন্য কিছু রাখুন।"
+
+msgid "e.g. Netflix, GP internet pack, gym"
+msgstr "যেমন নেটফ্লিক্স, জিপি ইন্টারনেট প্যাক, জিম"
+
+msgid "How much is it each month?"
+msgstr "প্রতি মাসে কত?"
+
+msgid "%(name)s's add-on card is on %(card)s — pick that card, or “Me”."
+msgstr "%(name)s-এর অ্যাড-অন কার্ড %(card)s-এ — সেই কার্ড বাছুন, অথবা “আমি”।"
+
+msgid "Pick a category for each part of the split."
+msgstr "ভাগের প্রতিটি অংশের ধরন বাছুন।"
+
+msgid "%(cat)s is in the split twice. Put it in one part."
+msgstr "ভাগে %(cat)s দুবার আছে। একটি অংশে রাখুন।"
+
+msgid "%(card)s has no dollar part. Put the amount in taka, or pick a dual-currency card."
+msgstr "%(card)s-এ ডলারের অংশ নেই। টাকায় লিখুন, অথবা ডুয়াল-কারেন্সি কার্ড বাছুন।"
+
+msgid "Skipped %(name)s for %(m)s."
+msgstr "%(m)s মাসের %(name)s বাদ দেওয়া হলো।"
+
+msgid "Deleted %(name)s. What it entered before stays on the card."
+msgstr "%(name)s মুছে ফেলা হলো। আগে যা লেখা হয়েছে তা কার্ডে থাকবে।"
+
+msgid "Entered for you: %(name)s, %(amount)s on %(card)s (%(d)s)."
+msgstr "আপনার হয়ে লেখা হলো: %(name)s, %(card)s-এ %(amount)s (%(d)s)।"
+
+msgid "Mobile package"
+msgstr "মোবাইল প্যাকেজ"
+
+msgid "Home internet"
+msgstr "বাসার ইন্টারনেট"
+
+msgid "Gym"
+msgstr "জিম"
+
+msgid "%(name)s is back on: entered for you from its next day."
+msgstr "%(name)s আবার চালু: পরের নির্দিষ্ট দিন থেকে আপনার হয়ে লেখা হবে।"
+
+msgid "%(name)s is stopped. It stays in the list — start it again any time."
+msgstr "%(name)s বন্ধ করা হলো। তালিকায় থাকবে — যেকোনো সময় আবার চালু করুন।"
+
+msgid "%(name)s couldn't be entered on %(card)s: %(why)s"
+msgstr "%(card)s-এ %(name)s লেখা যায়নি: %(why)s"
+
+msgid "%(name)s is recorded — it's entered for you again from its next day."
+msgstr "%(name)s লেখা হলো — পরের নির্দিষ্ট দিন থেকে আবার আপনার হয়ে লেখা হবে।"
+
+msgid "%(name)s is changed."
+msgstr "%(name)s বদলানো হলো।"
+
+msgid "%(name)s will be entered for you on day %(day)s of each month."
+msgstr "প্রতি মাসের %(day)s তারিখে %(name)s আপনার হয়ে লেখা হবে।"
+
+msgid "%(name)s couldn't be entered on %(card)s"
+msgstr "%(card)s-এ %(name)s লেখা যায়নি"
+
+msgid "It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. If it was charged, record it once there's room; if not, skip this month."
+msgstr "এটা %(d)s তারিখে হওয়ার কথা ছিল, কিন্তু কার্ডে জায়গা ছিল না। ব্যাংক হয়তো ফিরিয়ে দিয়েছে — অথবা তবুও কেটেছে। কেটে থাকলে জায়গা হলে লিখে রাখুন; না কাটলে এ মাস বাদ দিন।"
+
+msgid "Repeating purchases will take your %(cat)s cap over this month"
+msgstr "নিয়মিত কেনাকাটায় এ মাসে আপনার %(cat)s সীমা পার হয়ে যাবে"
+
+msgid "Spend a little less on it, or raise the cap."
+msgstr "এতে একটু কম খরচ করুন, অথবা সীমা বাড়ান।"
+
+msgid "Still paying"
+msgstr "এখনো দিচ্ছি"
+
+msgid "repeating purchase"
+msgstr "নিয়মিত কেনাকাটা"
+
+msgid "part of a purchase"
+msgstr "কেনাকাটার অংশ"
+
+msgid "%(a)s on your cards in %(m)s"
+msgstr "%(m)s মাসে আপনার কার্ডে %(a)s"
+
+msgid "Most on %(cat)s (%(a)s)."
+msgstr "সবচেয়ে বেশি %(cat)s-এ (%(a)s)।"
+
+msgid "%(n)s%% more than %(m)s"
+msgstr "%(m)s-এর চেয়ে %(n)s%% বেশি"
+
+msgid "%(n)s%% less than %(m)s"
+msgstr "%(m)s-এর চেয়ে %(n)s%% কম"
+
+msgid "Your cards in %(m)s: %(a)s spent"
+msgstr "%(m)s মাসে আপনার কার্ডে খরচ: %(a)s"
+
+msgid "%(n)s cap was passed."
+msgid_plural "%(n)s caps were passed."
+msgstr[0] "%(n)sটি সীমা পার হয়েছে।"
+msgstr[1] "%(n)sটি সীমা পার হয়েছে।"
+
+msgid "%(n)s to come"
+msgid_plural "%(n)s to come"
+msgstr[0] "আরও %(n)sটি আসবে"
+msgstr[1] "আরও %(n)sটি আসবে"

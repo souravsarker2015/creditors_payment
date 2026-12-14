@@ -19,7 +19,8 @@
 | অ্যাড-অন কার্ডের মাসিক সীমা | সীমার ≥৮০% / পার। key = `addon:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | অ্যাড-অন কার্ডের ধরন অনুযায়ী সীমা | `AddonCap`-এর ≥৮০% / পার। key = `addoncat:<cap>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | পরিবারের মাসের হিসাব ও মনে করানো | মাসের ১–৭ তারিখ, যিনি টাকা ফেরত দেন (`pays_back`) তাঁর আগের মাসের টাকা বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "Remind on WhatsApp" — বাইরের লিংক (`Alert.external`) |
-| আপনার ধরন অনুযায়ী সীমা (সব কার্ড) | `CardCap`-এর ≥৮০% / পার। key = `cap:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
+| আপনার ধরন অনুযায়ী সীমা (সব কার্ড) | `CardCap`-এর ≥৮০% / পার। key = `cap:<id>:<YYYY-MM>:near/over`। ৮০%-এর নিচে কিন্তু এ মাসে বাকি নিয়মিত কেনাকাটা মিলে পার → `:coming` | হ্যাঁ (near/coming info, over warn) |
+| নিয়মিত কেনাকাটা লেখা যায়নি | কার্ডে জায়গা ছিল না (`CardRepeat.missed_on`)। key = `repeat:<id>:<দিন>` — দেখুন [split-repeat-summary.md](split-repeat-summary.md) | হ্যাঁ (warn)। বোতাম: "Record it" → `record/spend/?repeat=<id>` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info)। বোতাম: "See the review" |
@@ -33,7 +34,8 @@
 - নতুন key থাকলেই ইমেইল; আজকের সব সতর্কতা থাকে, নতুনগুলো চিহ্নিত।
 - পাঠানো key ১২০ দিন মনে রাখা হয় (`UserProfile.card_alerts_sent`)।
 - চালু/বন্ধ: `cards/email-warnings/`।
-- `python manage.py send_card_alerts` — যাঁরা আজ অ্যাপ খোলেননি তাঁদের জন্য।
+- `python manage.py send_card_alerts` — যাঁরা আজ অ্যাপ খোলেননি তাঁদের জন্য (আগে নিয়মিত কেনাকাটা লেখা হয়, মাসের প্রথম দিকে সারাংশও যায়)।
+- দিনের প্রথম পাতার পরে (`_after`): আগে `repeats.make_due` (আজ যা হওয়ার কথা তা লেখা), তারপর সতর্কতা, তারপর মাসের ১–১০ তারিখে আগের মাসের সারাংশ (`send_summary`, key `summary:YYYY-MM`, একবার) — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।
 
 ## তারিখের পাতা (`cards/dates/`)
 

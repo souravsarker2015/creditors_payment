@@ -323,6 +323,13 @@ def build(user, today, states=None, merchants=None):
                 "spent": dollars(q.spent), "limit": dollars(q.limit), "year": q.year, "left": dollars(max(q.left, ZERO))},
             reverse("card_dashboard") + "#qt-title", when=today))
     for k in wt.card_cap_rows(user, today):       # your own cap on a kind of spending, over all your cards
+        if k.pct < wt.CAP_NEAR and k.after > k.limit:      # not near yet, but repeating purchases still to come take it over
+            out.append(Alert(
+                f"cap:{k.cap.pk}:{today:%Y-%m}:coming", "info",
+                _("Repeating purchases will take your %(cat)s cap over this month") % {"cat": k.cap.category.name},
+                wt.cat_cap_text(k) + " " + _("Spend a little less on it, or raise the cap."),
+                reverse("card_categories") + "#caps", when=today))
+            continue
         if k.pct < wt.CAP_NEAR:
             continue
         over = k.spent > k.limit
@@ -332,6 +339,14 @@ def build(user, today, states=None, merchants=None):
              _("You've used %(pct)s%% of your %(cat)s cap on cards this month")) % {"cat": k.cap.category.name, "pct": k.pct},
             wt.cat_cap_text(k) + " " + _("Everything bought on your cards with this “What for?” counts, family add-on cards too."),
             reverse("card_categories") + "#caps", when=today))
+    from .repeats import missed
+    for rep in missed(user):                      # a repeating purchase that couldn't be entered: no room on the card
+        out.append(Alert(
+            f"repeat:{rep.pk}:{rep.missed_on.isoformat()}", "warn",
+            _("%(name)s couldn't be entered on %(card)s") % {"name": rep.name, "card": rep.card},
+            _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
+              "If it was charged, record it once there's room; if not, skip this month.") % {"d": _d(rep.missed_on, "j M")},
+            reverse("card_repeats"), _("Record it"), reverse("card_entry_new", args=["spend"]) + f"?repeat={rep.pk}", rep.missed_on))
     if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
         out.append(Alert(                            # a new year: last year's card review is ready
             f"review:{today.year - 1}", "info",

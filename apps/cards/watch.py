@@ -55,7 +55,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import money
 
 from . import services as sv
-from .models import AddonCap, AddonCard, AddonSettle, CardCap, CardEntry, ChargeType, EntryKind
+from .models import AddonCap, AddonCard, AddonSettle, CardCap, CardEntry, CardSplit, ChargeType, EntryKind
 
 ZERO = Decimal(0)
 VAT = Decimal("1.15")
@@ -275,6 +275,7 @@ class CapRow:
     """One category cap (AddonCap) against what was spent in it this month."""
     cap: AddonCap
     spent: Decimal = ZERO
+    coming: Decimal = ZERO         # repeating purchases still to come this month (repeats.coming)
 
     @property
     def limit(self):
@@ -293,8 +294,20 @@ class CapRow:
         return max(0, min(100, int(self.spent * 100 / self.limit)))
 
     @property
+    def after(self):
+        """With what's still coming this month."""
+        return self.spent + self.coming
+
+    @property
+    def coming_pct(self):
+        """The part of the bar for what's coming (on top of `pct`)."""
+        return max(0, min(100, int(self.after * 100 / self.limit)) - self.pct)
+
+    @property
     def tone(self):
-        return "critical" if self.spent > self.limit else "warn" if self.pct >= CAP_NEAR else "good"
+        if self.spent > self.limit:
+            return "critical"
+        return "warn" if self.pct >= CAP_NEAR or self.after > self.limit else "good"
 
     def js(self):
         return {"cat": self.cap.category_id, "name": self.cap.category.name, "cap": float(self.limit), "spent": float(self.spent)}
@@ -357,17 +370,53 @@ def month_spent(addon, today, exclude=None):
     return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO), rows.filter(kind=EntryKind.SPEND).count()
 
 
+def cat_sums(entries, by_holder=False):
+    """{category id (None: not given): spent} over these card records — purchases, merchant payments and charges, less
+    refunds — a purchase split across categories counted by its parts (CardSplit). With by_holder, keyed (holder id,
+    category id)."""
+    entries = entries.filter(kind__in=ADDON_KINDS)
+    out = {}
+
+    def add(key, kind, total):
+        out[key] = out.get(key, ZERO) + _signed(kind, total)
+
+    for r in entries.filter(splits__isnull=True).values("holder_id", "category_id", "kind").annotate(t=Sum("amount")):
+        add((r["holder_id"], r["category_id"]) if by_holder else r["category_id"], r["kind"], r["t"])
+    for r in (CardSplit.objects.filter(entry__in=entries).values("entry__holder_id", "category_id", "entry__kind")
+              .annotate(t=Sum("amount"))):
+        add((r["entry__holder_id"], r["category_id"]) if by_holder else r["category_id"], r["entry__kind"], r["t"])
+    return out
+
+
+def entry_categories(entry):
+    """The categories a purchase is for: its parts' when it's split, else its own (an empty set: none)."""
+    cats = {s.category_id for s in entry.splits.all() if s.category_id}
+    return cats or ({entry.category_id} if entry.category_id else set())
+
+
+def with_categories(sums):
+    """[(ExpenseCategory or None, amount)] from cat_sums(), most first, the empty ones left out."""
+    from apps.expense.models import ExpenseCategory
+
+    cats = {c.pk: c for c in ExpenseCategory.objects.filter(pk__in=[k for k in sums if k])}
+    return sorted(((cats.get(k), v) for k, v in sums.items() if v != 0), key=lambda t: -t[1])
+
+
 def _cat_spent(addon, category_id, y, m, exclude=None):
-    rows = addon.entries.filter(kind__in=ADDON_KINDS, category_id=category_id, date__year=y, date__month=m)
+    rows = addon.entries.filter(date__year=y, date__month=m)
     if exclude:
         rows = rows.exclude(pk=exclude)
-    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO)
+    return cat_sums(rows).get(category_id, ZERO)
 
 
 def cap_rows(addon, today, exclude=None):
     """Each category cap of a family member, against this month's spending in it."""
-    return [CapRow(c, _cat_spent(addon, c.category_id, today.year, today.month, exclude))
-            for c in addon.caps.select_related("category")]
+    from .repeats import coming_by_cat
+
+    caps = list(addon.caps.select_related("category"))
+    soon = coming_by_cat(addon.card.user, today, holder=addon) if caps else {}
+    return [CapRow(c, _cat_spent(addon, c.category_id, today.year, today.month, exclude), soon.get(c.category_id, ZERO))
+            for c in caps]
 
 
 def addon_rows(card, today, st=None, active_only=False):
@@ -421,8 +470,15 @@ def cat_cap_text(c):
     if c.spent > c.limit:
         return _("%(cat)s: %(m)s this month — %(over)s over the %(cap)s cap.") % {
             "cat": c.cap.category.name, "m": money(c.spent), "over": money(c.over), "cap": money(c.limit)}
-    return _("%(cat)s: %(m)s of %(cap)s this month — %(left)s left.") % {
+    text = _("%(cat)s: %(m)s of %(cap)s this month — %(left)s left.") % {
         "cat": c.cap.category.name, "m": money(c.spent), "cap": money(c.limit), "left": money(c.left)}
+    if c.coming > 0:                   # repeating purchases still to come
+        if c.after > c.limit:
+            text += " " + _("%(c)s more is coming from repeating purchases — that takes it %(over)s over.") % {
+                "c": money(c.coming), "over": money(c.after - c.limit)}
+        else:
+            text += " " + _("%(c)s of that is already promised to repeating purchases.") % {"c": money(c.coming)}
+    return text
 
 
 # ── A family member's monthly statement ──────────────────────────────────────
@@ -507,16 +563,12 @@ def statement(addon, month, today):
     entries = list(addon.entries.filter(kind__in=ADDON_KINDS, date__gte=month, date__lt=end)
                    .select_related("category", "holder", "card").order_by("date", "id"))
     st = Statement(addon, month, today, entries)
-    cats = {}
     for e in entries:
         if e.kind == EntryKind.REFUND:
             st.refunds += e.amount
         else:
             st.spent += e.amount
-        key = e.category_id
-        name, amount = cats.get(key, (e.category, ZERO))
-        cats[key] = (name, amount + _signed(e.kind, e.amount))
-    st.by_cat = sorted((v for v in cats.values() if v[1] != 0), key=lambda t: -t[1])
+    st.by_cat = with_categories(cat_sums(addon.entries.filter(date__gte=month, date__lt=end)))
     st.caps = [CapRow(c, _cat_spent(addon, c.category_id, month.year, month.month)) for c in addon.caps.select_related("category")]
     st.settles = list(addon.settles.filter(month=month).select_related("wallet"))
     first = addon.entries.order_by("date").values_list("date", flat=True).first()
@@ -629,9 +681,11 @@ def family_year(user, year, today):
     rows = {}
     for a in AddonCard.objects.filter(card__user=user).select_related("card"):
         rows[a.pk] = YearRow(a, year, today, months=[{"start": date(year, m, 1), "amount": ZERO} for m in range(1, 13)])
+    year_qs = CardEntry.objects.filter(card__user=user, holder__isnull=False, date__gte=start, date__lte=end)
     cats = {}
-    for e in (CardEntry.objects.filter(card__user=user, holder__isnull=False, kind__in=ADDON_KINDS, date__gte=start, date__lte=end)
-              .select_related("category")):
+    for (holder, cid), amount in cat_sums(year_qs, by_holder=True).items():
+        cats.setdefault(holder, {})[cid] = amount
+    for e in year_qs.filter(kind__in=ADDON_KINDS):
         r = rows[e.holder_id]
         if e.kind == EntryKind.REFUND:
             r.refunds += e.amount
@@ -639,16 +693,13 @@ def family_year(user, year, today):
             r.spent += e.amount
             r.count += e.kind != EntryKind.CHARGE
         r.months[e.date.month - 1]["amount"] += _signed(e.kind, e.amount)
-        per = cats.setdefault(e.holder_id, {})
-        c, amount = per.get(e.category_id, (e.category, ZERO))
-        per[e.category_id] = (c, amount + _signed(e.kind, e.amount))
     for x in AddonSettle.objects.filter(addon__card__user=user, month__year=year):
         rows[x.addon_id].paid += x.amount
     out = []
     for pk, r in rows.items():
         if not (r.spent or r.refunds or r.paid):
             continue
-        items = sorted((v for v in cats.get(pk, {}).values() if v[1] > 0), key=lambda t: -t[1])
+        items = [(c, amount) for c, amount in with_categories(cats.get(pk, {})) if amount > 0]
         top = items[0][1] if items else ZERO
         r.by_cat = [(c, amount, int(amount / top * 100) if top else 0) for c, amount in items]
         peak = max((m["amount"] for m in r.months), default=ZERO)
@@ -786,16 +837,20 @@ def owing(user, today):
 # ── Your caps by category, and the trend ─────────────────────────────────────
 
 def _card_cat_spent(user, category_id, y, m, exclude=None):
-    rows = CardEntry.objects.filter(card__user=user, category_id=category_id, kind__in=ADDON_KINDS, date__year=y, date__month=m)
+    rows = CardEntry.objects.filter(card__user=user, date__year=y, date__month=m)
     if exclude:
         rows = rows.exclude(pk=exclude)
-    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO)
+    return cat_sums(rows).get(category_id, ZERO)
 
 
 def card_cap_rows(user, today, exclude=None):
     """Your caps (CardCap) against what was bought on your cards in each category this month."""
-    return [CapRow(c, _card_cat_spent(user, c.category_id, today.year, today.month, exclude))
-            for c in CardCap.objects.filter(user=user).select_related("category")]
+    from .repeats import coming_by_cat
+
+    caps = list(CardCap.objects.filter(user=user).select_related("category"))
+    soon = coming_by_cat(user, today) if caps else {}
+    return [CapRow(c, _card_cat_spent(user, c.category_id, today.year, today.month, exclude), soon.get(c.category_id, ZERO))
+            for c in caps]
 
 
 TREND_MIN = Decimal(1000)        # a change worth saying in the headline: at least this much now or before…
@@ -869,10 +924,9 @@ def cat_trends(user, today):
     prev_upto = min(prev_start + (today - start), start - timedelta(days=1))
     rows = {}
     for since, until, attr in ((start, today, "now"), (prev_start, prev_upto, "before")):
-        for r in (CardEntry.objects.filter(card__user=user, kind__in=ADDON_KINDS, date__gte=since, date__lte=until)
-                  .values("category_id", "kind").annotate(t=Sum("amount"))):
-            row = rows.setdefault(r["category_id"], TrendRow(None))
-            setattr(row, attr, getattr(row, attr) + _signed(r["kind"], r["t"]))
+        for cid, amount in cat_sums(CardEntry.objects.filter(card__user=user, date__gte=since, date__lte=until)).items():
+            row = rows.setdefault(cid, TrendRow(None))
+            setattr(row, attr, getattr(row, attr) + amount)
     caps = {c.cap.category_id: c for c in card_cap_rows(user, today)}
     for cid in caps:
         rows.setdefault(cid, TrendRow(None))

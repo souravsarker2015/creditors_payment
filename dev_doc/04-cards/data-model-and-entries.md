@@ -10,6 +10,8 @@
 | `AddonCard` | পরিবারের কারও অ্যাড-অন কার্ড (একই লিমিট ও বিল) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `AddonCap`, `AddonSettle` | অ্যাড-অন কার্ডধারীর ধরন অনুযায়ী মাসিক সীমা; মাসের খরচ ফেরত দেওয়া (ওয়ালেটে যায়) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `CardCap` | আপনার নিজের ধরন অনুযায়ী মাসিক সীমা, সব কার্ড মিলিয়ে — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
+| `CardSplit` | একটি কেনাকাটার অংশ (ধরন + টাকা), ভাগ করলে মূল অংশসহ সব — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
+| `CardRepeat` | নিয়মিত কেনাকাটা (নেটফ্লিক্স, মোবাইল প্যাকেজ); `CardEntry.repeat` = কোনটি থেকে লেখা — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |
@@ -33,7 +35,7 @@
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 
-`CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
+`CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.repeat`: কোন নিয়মিত কেনাকাটা থেকে লেখা ([split-repeat-summary.md](split-repeat-summary.md))। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 
@@ -91,3 +93,5 @@
 ## রেকর্ড পাতা (`cards/records/`)
 
 সব কার্ডের সব এন্ট্রি; ফিল্টার card, kind, wallet, তারিখ, শব্দ; প্রতি পাতায় ৪০; মোট তোলা / কেনা / পরিশোধ / খরচ। কোনো কার্ড বাছলে সে কার্ড দিয়ে অন্য কার্ডের যে বিল দেওয়া হয়েছে তা "তোলা টাকা" হিসেবে গোনা হয়।
+
+`?category=<id>` ফিল্টারে সেই ধরনের অংশ থাকা ভাগ করা কেনাকাটাও আসে (মোটে পুরো কেনাকাটার টাকা); ফিল্টারের ধরনের তালিকায় অংশের ধরনও। ভাগ করা কেনাকাটার সারিতে অংশগুলোর ধরন, নিয়মিত কেনাকাটা থেকে লেখা হলে "every month" ট্যাগ — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।

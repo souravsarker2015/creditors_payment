@@ -335,6 +335,32 @@ class AddonSettle(models.Model):
         return f"{self.addon} · {self.month:%Y-%m} · {self.amount}"
 
 
+class CardRepeat(models.Model):
+    """A purchase the bank charges to a card every month — Netflix, a mobile package, the gym — entered for you on its
+    day (repeats.make_due), and counted against your caps before it comes."""
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="repeats", verbose_name=_("Card"))
+    name = models.CharField(_("What it is"), max_length=60)
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
+    # charged in dollars: the taka is worked out at the card's rate on the day (with the bank's fee, if the card has one)
+    usd = models.DecimalField(_("Dollars"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
+    day = models.PositiveSmallIntegerField(_("Day of the month"), validators=[MinValueValidator(1), MaxValueValidator(31)])
+    category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                 verbose_name=_("What for?"))
+    holder = models.ForeignKey(AddonCard, on_delete=models.SET_NULL, null=True, blank=True, related_name="repeats", verbose_name=_("Used by"))
+    start = models.DateField(_("From"), default=date.today)
+    last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
+    missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
+    is_active = models.BooleanField(_("Still paying"), default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["day", "name", "id"]
+        verbose_name = _("repeating purchase")
+
+    def __str__(self):
+        return f"{self.name} · {self.card}"
+
+
 class CardEntry(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="entries")
     kind = models.CharField(_("What happened"), max_length=8, choices=EntryKind.choices)
@@ -354,6 +380,8 @@ class CardEntry(models.Model):
     # who used the card, when it was a family member's add-on card (empty: you)
     holder = models.ForeignKey(AddonCard, on_delete=models.SET_NULL, null=True, blank=True, related_name="entries",
                                verbose_name=_("Used by"))
+    # entered for you from a repeating purchase (Netflix…): which one
+    repeat = models.ForeignKey("CardRepeat", on_delete=models.SET_NULL, null=True, blank=True, related_name="entries")
     # what it was for: one of your expense categories (a purchase or its refund) — the family caps and statement use it
     category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                  verbose_name=_("Category"))
@@ -520,3 +548,19 @@ class BillCheck(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.bill_date} · {self.total}"
+
+
+class CardSplit(models.Model):
+    """One part of a purchase split across categories: ৳3,000 at Shwapno = ৳2,000 groceries + ৳1,000 household. The
+    record keeps its one amount (as the bank shows it); its parts (which add up to it) are what the categories count."""
+    entry = models.ForeignKey(CardEntry, on_delete=models.CASCADE, related_name="splits")
+    category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                 verbose_name=_("Category"))
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ["-amount", "id"]
+        verbose_name = _("part of a purchase")
+
+    def __str__(self):
+        return f"{self.entry_id} · {self.category} · {self.amount}"
