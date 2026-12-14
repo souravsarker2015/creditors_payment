@@ -18,7 +18,8 @@
 | লিমিট বাড়াতে বলুন | `watch.limit_nudge()`: টানা ৬, ১২, ১৮… বিল সময়মতো, ব্যবহার ≥৩০%, ৬ মাসে "I asked"/"Not now" চাপা হয়নি। key = `limit:<card>:<৬-এর গুণিতক>` | হ্যাঁ (info) |
 | অ্যাড-অন কার্ডের মাসিক সীমা | সীমার ≥৮০% / পার। key = `addon:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | অ্যাড-অন কার্ডের ধরন অনুযায়ী সীমা | `AddonCap`-এর ≥৮০% / পার। key = `addoncat:<cap>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
-| পরিবারের মাসের হিসাব তৈরি | মাসের ১–৭ তারিখ, আগের মাসে অ্যাড-অন কার্ডধারীর মেটানো বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "See the statement" |
+| পরিবারের মাসের হিসাব ও মনে করানো | মাসের ১–৭ তারিখ, যিনি টাকা ফেরত দেন (`pays_back`) তাঁর আগের মাসের টাকা বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "Remind on WhatsApp" — বাইরের লিংক (`Alert.external`) |
+| আপনার ধরন অনুযায়ী সীমা (সব কার্ড) | `CardCap`-এর ≥৮০% / পার। key = `cap:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info)। বোতাম: "See the review" |

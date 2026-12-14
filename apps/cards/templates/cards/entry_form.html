@@ -109,6 +109,9 @@
           {% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — %(left)s left after this." as t_cat_left %}{% translate "%(name)s · %(cat)s: %(m)s of %(cap)s this month — this takes it %(over)s over." as t_cat_over %}
           <p class="cc-free ao-catline" x-show="whoCat()" x-cloak aria-live="polite" :data-tone="whoCat() && whoCatAfter() > whoCat().cap ? 'warn' : 'good'"
              x-text="!whoCat() ? '' : (whoCatAfter() > whoCat().cap ? '{{ t_cat_over|escapejs }}'.replace('%(over)s', taka(whoCatAfter() - whoCat().cap)) : '{{ t_cat_left|escapejs }}'.replace('%(left)s', taka(whoCat().cap - whoCatAfter()))).replace('%(name)s', who().name).replace('%(cat)s', whoCat().name).replace('%(m)s', taka(whoCat().spent)).replace('%(cap)s', taka(whoCat().cap))"></p>
+          {% translate "Your %(cat)s cap: %(m)s of %(cap)s this month — %(left)s left after this." as t_my_left %}{% translate "Your %(cat)s cap: %(m)s of %(cap)s this month — this takes it %(over)s over." as t_my_over %}
+          <p class="cc-free ao-catline" x-show="myCat()" x-cloak aria-live="polite" :data-tone="myCat() && myCatAfter() > myCat().cap ? 'warn' : 'good'"
+             x-text="!myCat() ? '' : (myCatAfter() > myCat().cap ? '{{ t_my_over|escapejs }}'.replace('%(over)s', taka(myCatAfter() - myCat().cap)) : '{{ t_my_left|escapejs }}'.replace('%(left)s', taka(myCat().cap - myCatAfter()))).replace('%(cat)s', myCat().name).replace('%(m)s', taka(myCat().spent)).replace('%(cap)s', taka(myCat().cap))"></p>
         {% elif field.name == "note" and "category" in form.fields %}
           {% include "partials/field.html" %}
           {% translate "%(cat)s is filled in under “What for?” — your past “%(note)s” purchases were that. Change it if it's not." as t_cat_hint %}
@@ -332,6 +335,8 @@ document.addEventListener("alpine:init", function () {
       who: function () { var h = this.holder; return this.holders().find(function (x) { return String(x.id) === h; }) || null; },
       whoAfter: function () { var w = this.who(); return w ? w.month + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
       whoCat: function () { var w = this.who(); return w && this.category && w.cats ? (w.cats[this.category] || null) : null; },
+      myCat: function () { return this.category && g.myCats ? (g.myCats[this.category] || null) : null; },      // your own cap on it
+      myCatAfter: function () { var c = this.myCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
       whoCatAfter: function () { var c = this.whoCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.num(this.amount) : 0; },
       num: function (v) { v = parseFloat(v); return isNaN(v) ? 0 : v; },
       taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },

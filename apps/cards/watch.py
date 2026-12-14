@@ -28,23 +28,34 @@ Family add-on cards (addon_rows)
     this month, against the cap you set for them, and their part of the bill.
     Each month is a Statement to send them or settle up; each year a FamilyYear.
 
+Reminders (unsettled, reminder_text, wa_link)
+    A family member who pays you back and still owes for a month gone by: a
+    polite message, ready to send on WhatsApp (to their number, if you saved it).
+
+Your caps by category (card_cap_rows) and the trend (cat_trends)
+    "Eating out up to ৳5,000 a month" over everything bought on your cards; and
+    each category this month against the same days last month.
+
 "What for?" from the note (category_hints)
     The category your past purchases with the same note had — "Shwapno" was
     Groceries — so the purchase form can fill it in for you.
 """
+import re
 import unicodedata
 from dataclasses import dataclass
+from urllib.parse import quote
 from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
+from django.db.models.functions import TruncMonth
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import money
 
 from . import services as sv
-from .models import AddonCap, AddonCard, AddonSettle, CardEntry, ChargeType, EntryKind
+from .models import AddonCap, AddonCard, AddonSettle, CardCap, CardEntry, ChargeType, EntryKind
 
 ZERO = Decimal(0)
 VAT = Decimal("1.15")
@@ -297,6 +308,7 @@ class AddonRow:
     year: Decimal = ZERO           # spent this calendar year
     count: int = 0                 # purchases this month
     cats: list = None              # CapRow per category cap, this month
+    owes: object = None            # Owing: what they still owe for months gone by (if they pay you back)
 
     @property
     def cap(self):
@@ -373,6 +385,8 @@ def addon_rows(card, today, st=None, active_only=False):
         r = AddonRow(a)
         r.month, r.count = month_spent(a, today)
         r.cats = cap_rows(a, today)
+        rows = unsettled(a, today)
+        r.owes = Owing(a, rows) if rows else None
         r.year = sum((_signed(k, x) for k, x in a.entries.filter(kind__in=ADDON_KINDS, date__year=today.year).values_list("kind", "amount")), ZERO)
         if bill is not None:
             r.bill = sum((x.billable for x in bill.events if x.entry is not None and x.entry.holder_id == a.pk), ZERO)
@@ -482,7 +496,7 @@ class Statement:
         lines += ["", _("Total: %(t)s") % {"t": money(self.net)}]
         if self.paid:
             lines.append(_("Paid back: %(p)s") % {"p": money(self.paid)})
-        if self.net > 0:
+        if self.net > 0 and a.pays_back:
             lines.append(_("Left to settle: %(l)s") % {"l": money(self.left)} if self.left else _("All settled — thank you!"))
         return "\n".join(lines)
 
@@ -539,11 +553,15 @@ class YearRow:
 
     @property
     def left(self):
-        return max(self.net - self.paid, ZERO)
+        return max(self.net - self.paid, ZERO) if self.addon.pays_back else ZERO
 
     @property
     def settled(self):
-        return self.net > 0 and self.left == 0
+        return self.addon.pays_back and self.net > 0 and self.left == 0
+
+    @property
+    def wa(self):
+        return wa_link(self.text(), self.addon.phone)
 
     @property
     def share_id(self):
@@ -570,7 +588,7 @@ class YearRow:
             "t": money(self.net), "n": self.count}]
         if self.paid:
             lines.append(_("Paid back: %(p)s") % {"p": money(self.paid)})
-        if self.net > 0:
+        if self.net > 0 and a.pays_back:
             lines.append(_("Left to settle: %(l)s") % {"l": money(self.left)} if self.left else _("All settled — thank you!"))
         return "\n".join(lines)
 
@@ -685,3 +703,188 @@ def category_hints(user):
         if n * 3 >= sum(per.values()) * 2:
             out[k] = cat
     return out
+
+
+# ── WhatsApp, and reminders to settle up ─────────────────────────────────────
+
+def wa_number(phone):
+    """A phone number as WhatsApp wants it: digits with the country code. A Bangladeshi 01XXXXXXXXX gets 88."""
+    d = re.sub(r"\D", "", phone or "")
+    if len(d) == 11 and d.startswith("01"):
+        return "88" + d
+    if len(d) == 10 and d.startswith("1"):
+        return "880" + d
+    return d
+
+
+def wa_link(text, phone=""):
+    """A WhatsApp link with the message typed in: to that number, or to pick a chat."""
+    return f"https://wa.me/{wa_number(phone)}?text={quote(text)}"
+
+
+def unsettled(addon, today):
+    """[(month, left)] for each month gone by that a family member hasn't fully paid back, newest first. Nothing for
+    one who doesn't pay back (AddonCard.pays_back)."""
+    if not addon.pays_back:
+        return []
+    this = month_start(today)
+    spent = {}
+    for r in (addon.entries.filter(kind__in=ADDON_KINDS, date__lt=this).annotate(m=TruncMonth("date"))
+              .values("m", "kind").annotate(t=Sum("amount"))):
+        m = r["m"].date() if hasattr(r["m"], "date") else r["m"]
+        spent[m] = spent.get(m, ZERO) + _signed(r["kind"], r["t"])
+    paid = {r["month"]: r["t"] for r in addon.settles.filter(month__lt=this).values("month").annotate(t=Sum("amount"))}
+    return sorted(((m, net - paid.get(m, ZERO)) for m, net in spent.items() if net - paid.get(m, ZERO) > 0), reverse=True)
+
+
+def reminder_text(addon, rows):
+    """A polite reminder of what's left to settle — one month or several."""
+    total = sum((left for _m, left in rows), ZERO)
+    head = {"name": addon.name, "card": addon.card.name, "a": money(total)}
+    if len(rows) == 1:
+        lines = [_("Hi %(name)s! A gentle reminder about the %(card)s add-on card: %(a)s is left to settle for %(m)s.") % {
+            **head, "m": date_format(rows[0][0], "F Y")}]
+    else:
+        lines = [_("Hi %(name)s! A gentle reminder about the %(card)s add-on card: %(a)s is left to settle —") % head]
+        lines += [f"• {date_format(m, 'F Y')}: {money(left)}" for m, left in rows]
+    return "\n".join(lines + ["", _("Thank you!")])
+
+
+@dataclass
+class Owing:
+    """A family member who still owes for months gone by, with the reminder ready."""
+    addon: AddonCard
+    rows: list                     # [(month, left)], newest first
+
+    @property
+    def total(self):
+        return sum((left for _m, left in self.rows), ZERO)
+
+    @property
+    def oldest(self):
+        return self.rows[-1][0]
+
+    @property
+    def text(self):
+        return reminder_text(self.addon, self.rows)
+
+    @property
+    def wa(self):
+        return wa_link(self.text, self.addon.phone)
+
+
+def owing(user, today):
+    """Family members (on cards in use, their add-on card in use) who still owe for months gone by, most first."""
+    out = []
+    for a in AddonCard.objects.filter(card__user=user, card__is_active=True, is_active=True, pays_back=True).select_related("card"):
+        rows = unsettled(a, today)
+        if rows:
+            out.append(Owing(a, rows))
+    return sorted(out, key=lambda o: -o.total)
+
+
+# ── Your caps by category, and the trend ─────────────────────────────────────
+
+def _card_cat_spent(user, category_id, y, m, exclude=None):
+    rows = CardEntry.objects.filter(card__user=user, category_id=category_id, kind__in=ADDON_KINDS, date__year=y, date__month=m)
+    if exclude:
+        rows = rows.exclude(pk=exclude)
+    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO)
+
+
+def card_cap_rows(user, today, exclude=None):
+    """Your caps (CardCap) against what was bought on your cards in each category this month."""
+    return [CapRow(c, _card_cat_spent(user, c.category_id, today.year, today.month, exclude))
+            for c in CardCap.objects.filter(user=user).select_related("category")]
+
+
+TREND_MIN = Decimal(1000)        # a change worth saying in the headline: at least this much now or before…
+TREND_PCT = 20                   # …and at least this many % up or down
+
+
+@dataclass
+class TrendRow:
+    category: object               # ExpenseCategory, or None: “What for?” not given
+    now: Decimal = ZERO            # this month, to today
+    before: Decimal = ZERO         # last month, the same days
+    cap: CapRow = None
+
+    @property
+    def change(self):
+        """% up (+) or down (−) from the same days last month; None when there was nothing then."""
+        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 else None
+
+    @property
+    def size(self):
+        return abs(self.change or 0)
+
+
+@dataclass
+class Trends:
+    rows: list                     # TrendRow, most this month first (not given last)
+    start: date                    # this month's 1st
+    upto: date                     # today
+    prev_start: date
+    prev_upto: date                # last month, the same day (or its last)
+    top: Decimal = ZERO            # the biggest amount in rows, for the bars
+
+    @property
+    def now(self):
+        return sum((r.now for r in self.rows), ZERO)
+
+    @property
+    def before(self):
+        return sum((r.before for r in self.rows), ZERO)
+
+    @property
+    def change(self):
+        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 else None
+
+    @property
+    def given(self):
+        return [r for r in self.rows if r.category is not None]
+
+    @property
+    def headline(self):
+        """The biggest change worth saying: (row, change %), or None."""
+        movers = [r for r in self.given if r.change is not None and abs(r.change) >= TREND_PCT and max(r.now, r.before) >= TREND_MIN]
+        return max(movers, key=lambda r: abs(r.now - r.before), default=None)
+
+    @property
+    def headline_text(self):
+        """“Groceries on your cards is up 30% from the same days last month: ৳9,000 → ৳11,700.”"""
+        r = self.headline
+        if r is None:
+            return ""
+        d = {"cat": r.category.name, "pct": r.size, "before": money(r.before), "now": money(r.now)}
+        return (_("%(cat)s on your cards is up %(pct)s%% from the same days last month: %(before)s → %(now)s.") if r.change > 0 else
+                _("%(cat)s on your cards is down %(pct)s%% from the same days last month: %(before)s → %(now)s.")) % d
+
+
+def cat_trends(user, today):
+    """Everything bought on your cards (family add-on cards too) this month to today, by category, against the
+    same days last month — with your cap on each, if you set one."""
+    start = month_start(today)
+    prev_start = prev_month(today)
+    prev_upto = min(prev_start + (today - start), start - timedelta(days=1))
+    rows = {}
+    for since, until, attr in ((start, today, "now"), (prev_start, prev_upto, "before")):
+        for r in (CardEntry.objects.filter(card__user=user, kind__in=ADDON_KINDS, date__gte=since, date__lte=until)
+                  .values("category_id", "kind").annotate(t=Sum("amount"))):
+            row = rows.setdefault(r["category_id"], TrendRow(None))
+            setattr(row, attr, getattr(row, attr) + _signed(r["kind"], r["t"]))
+    caps = {c.cap.category_id: c for c in card_cap_rows(user, today)}
+    for cid in caps:
+        rows.setdefault(cid, TrendRow(None))
+    from apps.expense.models import ExpenseCategory
+
+    names = {c.pk: c for c in ExpenseCategory.objects.filter(pk__in=[k for k in rows if k])}
+    out = []
+    for cid, r in rows.items():
+        r.category, r.cap = names.get(cid), caps.get(cid)
+        if r.now > 0 or r.before > 0 or r.cap:
+            out.append(r)
+    out.sort(key=lambda r: (r.category is None, -r.now, -r.before))
+    t = Trends(out, start, today, prev_start, prev_upto)
+    t.top = max([r.now for r in out] + [r.before for r in out] + [r.cap.limit for r in out if r.cap], default=ZERO)
+    return t

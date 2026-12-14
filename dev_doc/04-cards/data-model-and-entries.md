@@ -9,6 +9,7 @@
 | `CardEntry` | কার্ডে ঘটা একটি ঘটনা |
 | `AddonCard` | পরিবারের কারও অ্যাড-অন কার্ড (একই লিমিট ও বিল) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `AddonCap`, `AddonSettle` | অ্যাড-অন কার্ডধারীর ধরন অনুযায়ী মাসিক সীমা; মাসের খরচ ফেরত দেওয়া (ওয়ালেটে যায়) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
+| `CardCap` | আপনার নিজের ধরন অনুযায়ী মাসিক সীমা, সব কার্ড মিলিয়ে — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |

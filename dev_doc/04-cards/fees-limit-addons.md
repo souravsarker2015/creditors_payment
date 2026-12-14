@@ -1,17 +1,18 @@
 # ভুল ব্যাংক চার্জ, লিমিট বাড়ানো, পরিবারের অ্যাড-অন কার্ড
 
-কোড: [watch.py](../../apps/cards/watch.py)। Migration: `0010_addons_fees_limit`, `0011_family_caps_statement` (দুটোই শুধু schema, কোনো RunPython নেই — তাই backup upgrader লাগেনি)।
+কোড: [watch.py](../../apps/cards/watch.py)। Migration: `0010_addons_fees_limit`, `0011_family_caps_statement`, `0012_family_reminders_card_caps` (সবগুলো শুধু schema, কোনো RunPython নেই — তাই backup upgrader লাগেনি)।
 
 নতুন ডেটা:
 
 | মডেল / ঘর | অর্থ |
 |---|---|
-| `AddonCard` | একটি কার্ডে পরিবারের কারও অ্যাড-অন কার্ড: `card` (FK, `related_name="addons"`, CASCADE), `name`, `last4`, `month_cap` (ঐচ্ছিক, মাসে খরচের সীমা), `is_active`, `note`, `created_at` |
+| `AddonCard` | একটি কার্ডে পরিবারের কারও অ্যাড-অন কার্ড: `card` (FK, `related_name="addons"`, CASCADE), `name`, `last4`, `month_cap` (ঐচ্ছিক, মাসে খরচের সীমা), `phone` (ঐচ্ছিক WhatsApp নম্বর), `pays_back` ("They pay me back", default চালু), `is_active`, `note`, `created_at` |
 | `CardEntry.holder` | কে কার্ড ব্যবহার করেছেন — `AddonCard`-এর FK (null = আপনি)। `SET_NULL`: অ্যাড-অন কার্ড মুছলে এন্ট্রি থাকে, আপনার নামে |
 | `CardEntry.fee_checked` | যে ব্যাংক চার্জ অ্যাপ সন্দেহ করেছিল, তা "ঠিক আছে" বলা হয়েছে বা ফেরত পাওয়া গেছে — আর সতর্ক করা হয় না |
 | `Card.limit_nudged` | শেষ কবে "লিমিট বাড়াতে বলেছি" / "এখন না" চাপা হয়েছে, বা কার্ড এডিটে লিমিট বাড়ানো হয়েছে — তারপর ৬ মাস পরামর্শ আসে না |
 | `CardEntry.category` | কিসের জন্য ("What for?") — ব্যবহারকারীর নিজের `expense.ExpenseCategory`, `SET_NULL`, `related_name="+"`। শুধু লেবেল: খরচের হিসাবে কিছু যোগ হয় না। `spend` ও `refund`-এ (আর তাদের বিদেশি ফির চার্জে) |
 | `AddonCap` | অ্যাড-অন কার্ডধারীর এক ধরনের (যেমন Groceries) মাসিক সীমা: `addon` (FK, `related_name="caps"`, CASCADE), `category` (FK `expense.ExpenseCategory`, CASCADE), `month_cap` (≥ ১), `created_at`। একজনের একটা ধরনে একটাই (`cards_addoncap_one_per_category`) |
+| `CardCap` | আপনার নিজের মাসিক সীমা এক ধরনে, সব কার্ড মিলিয়ে: `user` (FK, `related_name="card_caps"`), `category` (FK `expense.ExpenseCategory`, CASCADE), `month_cap` (≥ ১), `created_at`। একজনের একটা ধরনে একটাই (`cards_cardcap_one_per_category`) |
 | `AddonSettle` | পরিবারের কেউ এক মাসের খরচ ফেরত দিলেন: `addon` (FK, `related_name="settles"`, CASCADE), `month` (মাসের ১ তারিখ), `amount`, `wallet` (FK, `SET_NULL`, ঐচ্ছিক — দিলে সেই ওয়ালেটে +amount), `date`, `note`, `created_at` |
 
 সব নতুন টেবিল ও ঘর backup-এ যায় (`test_backup_coverage` পাস করে)। অ্যাড-অন কার্ড মুছলে Recently deleted-এ যায় (`delete_with_undo`), ফিরিয়ে আনলে এন্ট্রির `holder`-ও ফিরে আসে।
@@ -142,14 +143,26 @@
 
 - উপরে মোট, কয়টা কেনাকাটা, আর অবস্থা: "All settled" / "৳X paid back · ৳Y to settle" / "৳Y to settle" (চলতি মাস info রঙে, পুরোনো মাসে বাকি থাকলে হলুদ)।
 - মাস বদলের তীর; "What it was for" (ধরনের bar); ধরনের সীমা; কেনাকাটার তালিকা (`_entry_row.html`)।
-- **Share**: `text()` দিয়ে তৈরি সাদা লেখা (নাম, কার্ড, মাস, প্রতিটা কেনাকাটা "j M · কী · ৳", মোট, ফেরত, বাকি) — বোতাম: WhatsApp (`https://wa.me/?text=…`), ফোনের share (`navigator.share`, থাকলে), Copy। লেখাটা পাতায় দেখা যায়। কিছু বাইরে পাঠানো হয় না যতক্ষণ না ব্যবহারকারী নিজে পাঠান।
+- **Share**: `text()` দিয়ে তৈরি সাদা লেখা (নাম, কার্ড, মাস, প্রতিটা কেনাকাটা "j M · কী · ৳", মোট, ফেরত, বাকি — `pays_back` বন্ধ হলে বাকির লাইন নেই) — বোতাম: WhatsApp (`watch.wa_link`: নম্বর থাকলে "Send to Rina", সরাসরি তাঁর চ্যাটে), ফোনের share (`navigator.share`, থাকলে), Copy। লেখাটা পাতায় দেখা যায়। কিছু বাইরে পাঠানো হয় না যতক্ষণ না ব্যবহারকারী নিজে পাঠান।
 - **Settle up**: "Paid back" ফর্ম, অঙ্ক আগে থেকে বাকি অঙ্কে বসানো; ফেরতের তালিকা, মুছার বোতাম। আগে কখনো ফেরত দিয়ে থাকলে, সব মাস মিলিয়ে বাকি (`watch.owed_by`) এই মাসের বাকির থেকে আলাদা হলে একই পাতায় "Over all months, Rina has ৳X still to pay back."।
 - ওয়ালেট দিলে ফেরতটা ওয়ালেটের ব্যালেন্সে (+amount) আর ইতিহাসে ("Paid back by Rina", লিংক এই পাতায়) — `services.wallet_moves` ও `wallet_querysets`।
 - কার্ডের পাতা ও ড্যাশবোর্ডে প্রতিজনের পাশে হিসাবের আইকন।
 
 - ফেরত Money report ও Home-এ **আয়** হিসেবে গোনা হয় (যে তারিখে দিলেন) — দেখুন [overview-home-networth.md](../03-personal-finance/overview-home-networth.md)। তাঁর কেনাকাটা আগের মতোই আপনার খরচ ("Family add-on cards" সারি)।
 
-সতর্কতা: মাসের ১–৭ তারিখে, আগের মাসে কারও `left > 0` হলে key `famstmt:<id>:<YYYY-MM>` (info, ইমেইলসহ): "Rina's November statement: ৳X", বোতাম "See the statement"।
+- `pays_back` বন্ধ ("They pay me back" নয়): উপরে "Yours to pay — nothing to settle", Settle up অংশ নেই, বছরের পাতায় "to settle" নেই (`YearRow.left` = ০), মনে করানো নেই।
+
+### মনে করানো (`watch.unsettled`, `Owing`, `wa_link`)
+
+- `unsettled(addon, today)` = আগের মাসগুলোর (এ মাস বাদে) মধ্যে যেগুলোর খরচ − সেই মাসের `AddonSettle` > ০: `[(মাস, বাকি)]`, নতুন আগে। `pays_back` বন্ধ হলে `[]`।
+- `reminder_text`: "Hi Rina! A gentle reminder about the EBL Visa add-on card: ৳4,050 is left to settle for November 2026." — কয়েক মাস হলে মোট আর প্রতি মাসের লাইন; শেষে "Thank you!"।
+- `wa_number`: শুধু অঙ্ক; `01XXXXXXXXX` → `8801XXXXXXXXX`, `1XXXXXXXXX` → `8801…`। `wa_link(text, phone)` = `https://wa.me/<নম্বর>?text=…` (নম্বর না থাকলে চ্যাট বাছার জন্য `https://wa.me/?text=…`)।
+- `AddonRow.owes` = `Owing` (বা `None`): `total`, `oldest`, `text`, `wa`।
+- দেখায়: ড্যাশবোর্ড ও কার্ডের পাতার "Family add-on cards"-এ প্রতিজনের নিচে হলুদ অংশ (`_owes.html`): "Owes ৳7,000 for 2 months" + সবুজ "Remind on WhatsApp" + "They paid" (সবচেয়ে পুরোনো বাকি মাসের statement-এর `#settle`)। পুরোনো মাসের statement-এ বাকি থাকলে "Send a reminder"।
+- অ্যাড-অন ফর্মে `phone` (১০–১৫ অঙ্ক; `+ - ( )` ও ফাঁকা চলে) ও `pays_back`।
+- কিছুই আপনা থেকে পাঠানো হয় না — বোতাম চাপলে WhatsApp খোলে, বার্তা লেখা থাকে, পাঠান আপনি।
+
+সতর্কতা: মাসের ১–৭ তারিখে, যিনি টাকা ফেরত দেন (`pays_back`) আর আগের মাসের টাকা বাকি, key `famstmt:<id>:<YYYY-MM>` (info, ইমেইলসহ): "Rina's November statement: ৳X" — লেখায় বাকি অঙ্ক, আগের মাসও বাকি থাকলে মোট; বোতাম "Remind on WhatsApp" (WhatsApp লিংক — `Alert.external`: ড্যাশবোর্ডে নতুন ট্যাবে, ইমেইলে সাইটের ঠিকানা ছাড়া), শিরোনামের লিংক statement-এ।
 
 ### পরিবারের বছর (`watch.family_year`, `card_family`)
 
@@ -161,6 +174,29 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 - যেখান থেকে যাওয়া যায়: ড্যাশবোর্ডের "Family add-on cards" ("The year"), মাসের statement ("2026 in all"), বছরের হিসাব-নিকাশ ("By category"), Money report-এর "Family add-on cards" সারি, Home-এর Lifetime Cash Flow।
 
 অ্যাড-অন কার্ড মুছলে তাঁর সীমা ও ফেরতের রেকর্ডও যায় (CASCADE) — মোছার নিশ্চিতকরণে তা বলা হয়; ফিরিয়ে আনলে সব ফিরে আসে।
+
+## ৪. আপনার নিজের মাসিক সীমা ও ধরন অনুযায়ী খরচের প্রবণতা
+
+### সীমা (`CardCap`, `watch.card_cap_rows`)
+
+"Eating out up to ৳5,000 a month" — আপনার কার্ডে সেই "What for?" দিয়ে কেনা **সবকিছু** গোনা হয়, পরিবারের অ্যাড-অন কার্ডসহ (বিল আপনারই); পরিবারের কারও আলাদা সীমা `AddonCap`। গোনা: এ মাসে `spend` + `merchant` + `charge` − `refund` (`_card_cat_spent`)। `CapRow` একইভাবে কাজ করে।
+
+| URL | কাজ |
+|---|---|
+| `categories/` (`card_categories`) | ধরন অনুযায়ী কার্ডের খরচ, সীমা দেওয়া/বদলানো। `?category=<id>` দিলে ফর্মে সেই ধরন (সীমা থাকলে "Change the … cap", অঙ্ক বসানো) |
+| `categories/caps/` (`card_cap_save`) | POST, `CardCapForm`। সেই ধরনে সীমা থাকলে বদলায়, নইলে নতুন ("%(cat)s: cap changed to …" / "… up to … a month on your cards") |
+| `categories/caps/<id>/delete/` (`card_cap_delete`) | POST, নিশ্চিত করে; Recently deleted-এ যায় |
+
+- কেনার ফর্মে "What for?" বাছলে আর সেই ধরনে সীমা থাকলে live লেখা "Your Groceries cap: ৳5,000 of ৳6,000 this month — ৳1,000 left after this." (`guide.myCats`, এডিটে নিজের এন্ট্রি বাদ দিয়ে)। সেভের পর message "Your cap · …"।
+- সতর্কতা: ≥৮০% → key `cap:<id>:<YYYY-MM>:near` (info), পার → `:over` (warn); লিংক `card_categories#caps`।
+
+### প্রবণতা (`watch.cat_trends`)
+
+এ মাসের ১ তারিখ থেকে আজ পর্যন্ত বনাম গত মাসের একই দিনগুলো (গত মাস ছোট হলে তার শেষ দিন পর্যন্ত), আপনার কার্ডে কেনা সবকিছু (পরিবারসহ), ধরন অনুযায়ী। `TrendRow`: `category` (বা `None` = "“What for?” not given", সবার শেষে), `now`, `before`, `change` (%; আগে কিছু না থাকলে `None` → "New"), `cap`। সীমা আছে কিন্তু খরচ নেই এমন ধরনও আসে।
+
+- `Trends.headline`: যে ধরনের পরিবর্তন ≥ ২০% (`TREND_PCT`) আর এখন বা আগে ≥ ৳১,০০০ (`TREND_MIN`), তাদের মধ্যে টাকায় সবচেয়ে বড় পরিবর্তন → "Groceries on your cards is up 30% from the same days last month: ৳9,000 → ৳11,700." (বাড়লে হলুদ, কমলে সবুজ)।
+- ড্যাশবোর্ড ("Which card to use today?"-এর পরে): "Card spending by category" — headline, প্রথম ৫টি ধরন (`_trend_row.html`: ↑/↓ chip, সীমা থাকলে meter, নইলে bar, "৳X by now last month"), "Caps & all" বোতাম। ধরন না দেওয়া থাকলে "What for?" বাছার পরামর্শ।
+- `categories/` পাতা: এ মাস বনাম গত মাস মোট, headline, সব ধরন (প্রতিটায় সীমা দেওয়া/বদলানো/সরানো), নিচে সীমার ফর্ম (`#caps`)। প্রতিটা ধরনের নাম `card_records?category=&start=&end=`-এ যায়।
 
 ### "What for?" নোট থেকে (`watch.category_hints`)
 
@@ -181,3 +217,4 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 - [apps/cards/tests/test_fees_limit_addons.py](../../apps/cards/tests/test_fees_limit_addons.py)
 - [apps/cards/tests/test_family_statement.py](../../apps/cards/tests/test_family_statement.py) — লিমিট বাড়ার message, ধরনের সীমা, মাসের হিসাব, ফেরত ও ওয়ালেট, `famstmt` সতর্কতা
 - [apps/cards/tests/test_family_year.py](../../apps/cards/tests/test_family_year.py) — ফেরত Money report ও Home-এ আয়, পরিবারের বছর, নোট থেকে ধরন
+- [apps/cards/tests/test_reminders_caps_trends.py](../../apps/cards/tests/test_reminders_caps_trends.py) — মনে করানো ও WhatsApp, নিজের সীমা, প্রবণতা

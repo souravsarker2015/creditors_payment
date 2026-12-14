@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}A family member who still owes for months gone by (watch.Owing), with the reminder ready to send. Needs: o.{% endcomment %}
+<div class="ao-owes">
+  <p class="ao-owes-text">{% include "partials/icon.html" with name="clock" %}<span>{% if o.rows|length == 1 %}{% blocktranslate with a=o.total|money m=o.oldest|date:"F" %}Owes {{ a }} for {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate count n=o.rows|length with a=o.total|money %}Owes {{ a }} for {{ n }} month{% plural %}Owes {{ a }} for {{ n }} months{% endblocktranslate %}{% endif %}</span></p>
+  <div class="ao-owes-actions">
+    <a href="{{ o.wa }}" target="_blank" rel="noopener" class="btn btn-sm ao-wa">{% include "partials/icon.html" with name="chat" %}{% translate "Remind on WhatsApp" %}</a>
+    <a href="{% url 'card_addon_statement' o.addon.pk %}?month={{ o.oldest|date:'Y-m' }}#settle" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "They paid" %}</a>
+  </div>
+</div>

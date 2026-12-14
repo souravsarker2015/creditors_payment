@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Card spending by category" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Card spending by category" %}</h1>
+      <p class="page-subtitle">{% blocktranslate with m=t.start|date:"F" d=t.upto|date:"j M" pd=t.prev_upto|date:"j M" %}{{ m }} so far (to {{ d }}), against last month to {{ pd }} — everything bought on your cards, family add-on cards too.{% endblocktranslate %}</p>
+    </div>
+  </header>
+
+  <section class="tr-sum card">
+    <div class="card-body tr-sum-body">
+      <div><p class="tr-sum-label">{% translate "This month so far" %}</p><p class="tr-sum-amount">{{ t.now|money }}</p></div>
+      <div><p class="tr-sum-label">{% translate "Same days last month" %}</p><p class="tr-sum-amount is-muted">{{ t.before|money }}</p></div>
+      {% if t.change is not None %}<span class="tr-chip tr-chip-lg" data-dir="{% if t.change > 0 %}up{% elif t.change < 0 %}down{% else %}same{% endif %}">{% if t.change > 0 %}↑ {{ t.change }}%{% elif t.change < 0 %}↓ {{ t.change|stringformat:"d"|cut:"-" }}%{% else %}={% endif %}</span>{% endif %}
+    </div>
+    {% if t.headline_text %}<p class="tr-headline" data-dir="{% if t.headline.change > 0 %}up{% else %}down{% endif %}">{% include "partials/icon.html" with name="trend" %}<span>{{ t.headline_text }}</span></p>{% endif %}
+  </section>
+
+  {% if t.rows %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "By category" %}</h2>
+      <p class="card-subtitle">{% translate "Tap one for its purchases. Set a cap and the app warns at 80% and when it's passed." %}</p></div></div>
+    <ul class="tr-list">{% for r in t.rows %}{% include "cards/_trend_row.html" with manage=True %}{% endfor %}</ul>
+    {% if not t.given %}<p class="card-body help !pt-0">{% translate "Pick “What for?” on each purchase to see where the money went." %}</p>{% endif %}
+  </section>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="chart" %}</div>
+    <p class="empty-title">{% translate "Nothing bought on your cards this month or last" %}</p>
+    <p class="empty-text">{% translate "Pick “What for?” on each purchase, and this page shows where the money goes — and how it compares with last month." %}</p>
+  </div>
+  {% endif %}
+
+  <section class="card" id="caps">
+    <div class="card-header"><div><h2 class="card-title">{% if editing %}{% blocktranslate with c=editing.category.name %}Change the {{ c }} cap{% endblocktranslate %}{% else %}{% translate "Set a monthly cap" %}{% endif %}</h2>
+      <p class="card-subtitle">{% translate "E.g. eating out up to ৳5,000 a month. Counts everything bought on your cards with that “What for?” — the purchase form shows what's left." %}</p></div></div>
+    <form method="post" action="{% url 'card_cap_save' %}" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="target" %}{% if editing %}{% translate "Change the cap" %}{% else %}{% translate "Set the cap" %}{% endif %}</button>
+        {% if editing %}<a href="{% url 'card_categories' %}#caps" class="btn btn-ghost">{% translate "Cancel" %}</a>{% endif %}
+      </div>
+    </form>
+    {% if family_caps %}<p class="card-body help !pt-0">{% translate "Family members can have their own caps too — on their add-on card's page." %}</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -6,7 +6,7 @@ from django.core.validators import MaxLengthValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota)
 from .services import convert_error, free_limit, q, usd_room
 
@@ -687,9 +687,10 @@ class AddonForm(forms.ModelForm):
 
     class Meta:
         model = AddonCard
-        fields = ["name", "last4", "month_cap", "note", "is_active"]
+        fields = ["name", "last4", "month_cap", "phone", "pays_back", "note", "is_active"]
         widgets = {
             "name": _input(placeholder=_("e.g. Rina (wife), Abba"), autofocus=True),
+            "phone": _input(type="tel", inputmode="tel", autocomplete="off", placeholder="01XXXXXXXXX"),
             "last4": _input(inputmode="numeric", maxlength="4", placeholder="1234", autocomplete="off"),
             "month_cap": _num(**MONEY),
             "note": _input(placeholder=_("e.g. for groceries and school fees")),
@@ -699,6 +700,8 @@ class AddonForm(forms.ModelForm):
             "last4": _("To tell it apart from your own card on the statement."),
             "month_cap": _("What they may spend in a month. The app warns when it's nearly used. Their spending "
                            "still comes out of this card's limit."),
+            "phone": _("Their statement and reminders then open a WhatsApp chat with them, ready to send."),
+            "pays_back": _("Off if what they spend is yours to pay: then nothing shows “to settle” and no reminders go."),
         }
 
     def __init__(self, *args, card=None, **kwargs):
@@ -719,6 +722,42 @@ class AddonForm(forms.ModelForm):
         if v and not (len(v) == 4 and v.isdigit()):
             raise forms.ValidationError(_("The last 4 digits, like 1234."))
         return v
+
+    def clean_phone(self):
+        v = " ".join((self.cleaned_data.get("phone") or "").split())
+        digits = "".join(ch for ch in v if ch.isdigit())
+        if v and (not 10 <= len(digits) <= 15 or any(ch not in "0123456789+-() " for ch in v)):
+            raise forms.ValidationError(_("A phone number, like 01712345678 or +8801712345678."))
+        return v
+
+
+class CardCapForm(forms.ModelForm):
+    """Your monthly cap on one of your expense categories, over everything bought on your cards."""
+
+    class Meta:
+        model = CardCap
+        fields = ["category", "month_cap"]
+        widgets = {"category": forms.Select(attrs={"class": "form-input"}), "month_cap": _num(**MONEY)}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.expense.models import ExpenseCategory
+
+        self.user = user
+        f = self.fields["category"]
+        f.queryset = ExpenseCategory.objects.filter(user=user, is_active=True)      # one already capped: its cap changes
+        f.label_from_instance = lambda c: c.label
+        f.empty_label = _("Pick a category")
+        f.quick_add = "expense_category"
+        self.fields["month_cap"].taka = True
+        self.fields["month_cap"].label = _("Up to, a month")
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.user = self.user
+        if commit:
+            obj.save()
+        return obj
 
 
 class AddonCapForm(forms.ModelForm):

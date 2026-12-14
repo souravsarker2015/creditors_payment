@@ -1,0 +1,26 @@
+{% load i18n %}{% comment %}One category's card spending this month against the same days last month (watch.TrendRow), with your cap on it if set.
+Needs: r, t (watch.Trends). Optional: manage (the categories page: change or remove the cap).{% endcomment %}
+<li class="tr-row{% if manage and r.category %} has-end{% endif %}"{% if r.cap %} data-tone="{{ r.cap.tone }}"{% endif %}>
+  <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}·{% endif %}</span>
+  <div class="tr-main">
+    <p class="tr-head">
+      {% if r.category %}<a href="{% url 'card_records' %}?category={{ r.category.pk }}&amp;start={{ t.start|date:'Y-m-d' }}&amp;end={{ t.upto|date:'Y-m-d' }}" class="tr-name">{{ r.category.name }}</a>{% else %}<span class="tr-name">{% translate "“What for?” not given" %}</span>{% endif %}
+      {% if r.change is not None %}<span class="tr-chip" data-dir="{% if r.change > 0 %}up{% elif r.change < 0 %}down{% else %}same{% endif %}" title="{% translate 'Against the same days last month' %}">{% if r.change > 0 %}↑ {{ r.change }}%{% elif r.change < 0 %}↓ {{ r.size }}%{% else %}={% endif %}</span>{% elif r.now > 0 and r.category %}<span class="tr-chip" data-dir="new">{% translate "New" %}</span>{% endif %}
+      <b class="tr-amt">{{ r.now|money }}</b>
+    </p>
+    {% if r.cap %}
+    <div class="meter" role="progressbar" aria-valuenow="{{ r.cap.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{% blocktranslate with c=r.category.name %}{{ c }} cap{% endblocktranslate %}"><span style="width: {{ r.cap.pct }}%"></span></div>
+    <p class="tr-meta">{% if r.cap.over %}{% blocktranslate with o=r.cap.over|money c=r.cap.limit|money %}{{ o }} over your {{ c }} cap{% endblocktranslate %}{% else %}{% blocktranslate with l=r.cap.left|money c=r.cap.limit|money %}{{ l }} left of your {{ c }} cap{% endblocktranslate %}{% endif %}{% if r.before %} · {% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% endif %}</p>
+    {% else %}
+    <div class="tr-bar" aria-hidden="true"><span style="width: {% widthratio r.now t.top 100 %}%"></span></div>
+    <p class="tr-meta">{% if r.before %}{% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% else %}{% translate "Nothing by now last month" %}{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if manage and r.category %}
+  <div class="tr-end">
+    <a href="?category={{ r.category.pk }}#caps" class="btn btn-ghost btn-sm" aria-label="{% if r.cap %}{% blocktranslate with c=r.category.name %}Change the {{ c }} cap{% endblocktranslate %}{% else %}{% blocktranslate with c=r.category.name %}Set a cap on {{ c }}{% endblocktranslate %}{% endif %}">{% if r.cap %}{% include "partials/icon.html" with name="edit" %}<span>{% translate "Change" %}</span>{% else %}{% include "partials/icon.html" with name="target" %}<span>{% translate "Set a cap" %}</span>{% endif %}</a>
+    {% if r.cap %}<form method="post" action="{% url 'card_cap_delete' r.cap.cap.pk %}" data-confirm="{% blocktranslate with c=r.category.name %}Remove your {{ c }} cap? You can undo it from Recently deleted.{% endblocktranslate %}">{% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with c=r.category.name %}Remove the {{ c }} cap{% endblocktranslate %}">{% include "partials/icon.html" with name="x" %}<span>{% translate "Remove" %}</span></button></form>{% endif %}
+  </div>
+  {% endif %}
+</li>

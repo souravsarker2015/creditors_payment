@@ -42760,3 +42760,199 @@ msgstr "ক্রেডিট কার্ডে খরচ, আপনার"
 
 msgid "Remove the %(c)s cap? You can undo it from Recently deleted."
 msgstr "%(c)s-এর সীমা সরাবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "“What for?” not given"
+msgstr "“কিসের জন্য?” দেওয়া নেই"
+
+msgid "Against the same days last month"
+msgstr "গত মাসের একই দিনগুলোর তুলনায়"
+
+msgid "%(c)s cap"
+msgstr "%(c)s-এর সীমা"
+
+msgid "%(o)s over your %(c)s cap"
+msgstr "আপনার %(c)s সীমার চেয়ে %(o)s বেশি"
+
+msgid "%(l)s left of your %(c)s cap"
+msgstr "আপনার %(c)s সীমার %(l)s বাকি"
+
+msgid "%(b)s by now last month"
+msgstr "গত মাসে এ সময়ে %(b)s"
+
+msgid "Nothing by now last month"
+msgstr "গত মাসে এ সময়ে কিছু নয়"
+
+msgid "Change the %(c)s cap"
+msgstr "%(c)s-এর সীমা বদলান"
+
+msgid "Set a cap on %(c)s"
+msgstr "%(c)s-এ সীমা দিন"
+
+msgid "Cap"
+msgstr "সীমা"
+
+msgid "Remove your %(c)s cap? You can undo it from Recently deleted."
+msgstr "আপনার %(c)s-এর সীমা সরাবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Your %%(cat)s cap: %%(m)s of %%(cap)s this month — %%(left)s left after this."
+msgstr "আপনার %%(cat)s সীমা: এ মাসে %%(cap)s-এর %%(m)s — এর পরে বাকি %%(left)s।"
+
+msgid "Your %%(cat)s cap: %%(m)s of %%(cap)s this month — this takes it %%(over)s over."
+msgstr "আপনার %%(cat)s সীমা: এ মাসে %%(cap)s-এর %%(m)s — এতে %%(over)s বেশি হবে।"
+
+msgid "Remind a family member who hasn't paid you back"
+msgstr "পরিবারের যিনি টাকা ফেরত দেননি, তাঁকে মনে করিয়ে দেওয়া"
+
+msgid "When a month ends unpaid, “Remind on WhatsApp” shows by their name — the message is written for you. Save their WhatsApp number on their add-on card and it goes straight to them. Family who don't pay you back: turn off “They pay me back”."
+msgstr "মাস শেষে টাকা বাকি থাকলে তাঁর নামের পাশে “হোয়াটসঅ্যাপে মনে করিয়ে দিন” আসে — বার্তাটা লেখা থাকে। তাঁর অ্যাড-অন কার্ডে WhatsApp নম্বর রাখলে সরাসরি তাঁর কাছে যায়। পরিবারের যাঁরা টাকা ফেরত দেন না: “তাঁরা টাকা ফেরত দেন” বন্ধ রাখুন।"
+
+msgid "Keep eating out (or anything) under a monthly amount"
+msgstr "বাইরে খাওয়া (বা যেকোনো খরচ) মাসে নির্দিষ্ট টাকার মধ্যে রাখা"
+
+msgid "Credit cards → Card spending by category → Set a monthly cap. Pick “What for?” on purchases: the form shows what's left, and the app warns at 80%% and when it's passed."
+msgstr "ক্রেডিট কার্ড → ধরন অনুযায়ী কার্ডের খরচ → মাসিক সীমা দিন। কেনাকাটায় “কিসের জন্য?” বাছুন: ফর্মে বাকি টাকা দেখাবে, আর ৮০%%-এ ও পার হলে অ্যাপ সতর্ক করবে।"
+
+msgid "See which spending went up this month"
+msgstr "এ মাসে কোন খরচ বাড়ল দেখা"
+
+msgid "Credit cards → Card spending by category: each kind of spending this month against the same days last month, with the biggest change said in words."
+msgstr "ক্রেডিট কার্ড → ধরন অনুযায়ী কার্ডের খরচ: প্রতিটি ধরনের খরচ, গত মাসের একই দিনগুলোর তুলনায় — সবচেয়ে বড় পরিবর্তনটা কথায় লেখা।"
+
+msgid "Card spending by category"
+msgstr "ধরন অনুযায়ী কার্ডের খরচ"
+
+msgid "%(m)s so far, against the same days last month."
+msgstr "%(m)s এ পর্যন্ত, গত মাসের একই দিনগুলোর তুলনায়।"
+
+msgid "Caps & all"
+msgstr "সীমা ও সব"
+
+msgid "Pick “What for?” on each purchase to see where the money goes — and set a monthly cap, e.g. eating out up to ৳5,000."
+msgstr "প্রতিটি কেনাকাটায় “কিসের জন্য?” বাছুন — টাকা কোথায় যায় দেখা যাবে; মাসিক সীমাও দিতে পারেন, যেমন বাইরে খাওয়া ৳5,000 পর্যন্ত।"
+
+msgid "Yours to pay — nothing to settle"
+msgstr "আপনিই দেবেন — মেটানোর কিছু নেই"
+
+msgid "Send to %(n)s"
+msgstr "%(n)s-কে পাঠান"
+
+msgid "Send a reminder"
+msgstr "মনে করিয়ে দিন"
+
+msgid "Did %(n)s pay you back for this month? Record it here, and the reminders stop."
+msgstr "%(n)s কি এ মাসের টাকা ফেরত দিয়েছেন? এখানে লিখুন — মনে করানো বন্ধ হবে।"
+
+msgid "Owes %(a)s for %(m)s"
+msgstr "%(m)s-এর %(a)s বাকি"
+
+msgid "They paid"
+msgstr "দিয়েছেন"
+
+msgid "%(m)s so far (to %(d)s), against last month to %(pd)s — everything bought on your cards, family add-on cards too."
+msgstr "%(m)s এ পর্যন্ত (%(d)s পর্যন্ত), গত মাসের %(pd)s পর্যন্ত তুলনায় — আপনার কার্ডে কেনা সবকিছু, পরিবারের অ্যাড-অন কার্ডসহ।"
+
+msgid "This month so far"
+msgstr "এ মাসে এ পর্যন্ত"
+
+msgid "Same days last month"
+msgstr "গত মাসের একই দিনগুলোতে"
+
+msgid "Tap one for its purchases. Set a cap and the app warns at 80%% and when it's passed."
+msgstr "কেনাকাটা দেখতে একটিতে চাপুন। সীমা দিলে ৮০%%-এ ও পার হলে অ্যাপ সতর্ক করবে।"
+
+msgid "Nothing bought on your cards this month or last"
+msgstr "এ মাসে বা গত মাসে কার্ডে কিছু কেনা হয়নি"
+
+msgid "Pick “What for?” on each purchase, and this page shows where the money goes — and how it compares with last month."
+msgstr "প্রতিটি কেনাকাটায় “কিসের জন্য?” বাছুন — এই পাতায় দেখাবে টাকা কোথায় যায়, আর গত মাসের তুলনায় কেমন।"
+
+msgid "Set a monthly cap"
+msgstr "মাসিক সীমা দিন"
+
+msgid "E.g. eating out up to ৳5,000 a month. Counts everything bought on your cards with that “What for?” — the purchase form shows what's left."
+msgstr "যেমন বাইরে খাওয়া মাসে ৳5,000 পর্যন্ত। আপনার কার্ডে সেই “কিসের জন্য?” দিয়ে কেনা সবকিছু গোনা হয় — কেনার ফর্মে বাকি টাকা দেখাবে।"
+
+msgid "Change the cap"
+msgstr "সীমা বদলান"
+
+msgid "Set the cap"
+msgstr "সীমা দিন"
+
+msgid "Family members can have their own caps too — on their add-on card's page."
+msgstr "পরিবারের সদস্যদের আলাদা সীমাও দেওয়া যায় — তাঁদের অ্যাড-অন কার্ডের পাতায়।"
+
+msgid "Hi %(name)s! A gentle reminder about the %(card)s add-on card: %(a)s is left to settle for %(m)s."
+msgstr "প্রিয় %(name)s, %(card)s অ্যাড-অন কার্ডের কথা মনে করিয়ে দিচ্ছি: %(m)s-এর %(a)s এখনো বাকি।"
+
+msgid "Hi %(name)s! A gentle reminder about the %(card)s add-on card: %(a)s is left to settle —"
+msgstr "প্রিয় %(name)s, %(card)s অ্যাড-অন কার্ডের কথা মনে করিয়ে দিচ্ছি: মোট %(a)s এখনো বাকি —"
+
+msgid "Thank you!"
+msgstr "ধন্যবাদ!"
+
+msgid "%(cat)s on your cards is up %(pct)s%% from the same days last month: %(before)s → %(now)s."
+msgstr "কার্ডে %(cat)s-এ খরচ গত মাসের একই দিনগুলোর চেয়ে %(pct)s%% বেড়েছে: %(before)s → %(now)s।"
+
+msgid "%(cat)s on your cards is down %(pct)s%% from the same days last month: %(before)s → %(now)s."
+msgstr "কার্ডে %(cat)s-এ খরচ গত মাসের একই দিনগুলোর চেয়ে %(pct)s%% কমেছে: %(before)s → %(now)s।"
+
+msgid "Their statement and reminders then open a WhatsApp chat with them, ready to send."
+msgstr "তাহলে তাঁর হিসাব ও মনে করানোর বার্তা সরাসরি তাঁর WhatsApp চ্যাটে খুলবে, পাঠানোর জন্য তৈরি।"
+
+msgid "Off if what they spend is yours to pay: then nothing shows “to settle” and no reminders go."
+msgstr "তাঁর খরচ আপনিই দিলে বন্ধ রাখুন: তখন “বাকি” দেখাবে না, মনে করানোও হবে না।"
+
+msgid "A phone number, like 01712345678 or +8801712345678."
+msgstr "একটি ফোন নম্বর, যেমন 01712345678 বা +8801712345678।"
+
+msgid "Removed your %(cat)s cap."
+msgstr "আপনার %(cat)s-এর সীমা সরানো হলো।"
+
+msgid "Your cap · %(text)s"
+msgstr "আপনার সীমা · %(text)s"
+
+msgid "%(cat)s: cap changed to %(cap)s a month."
+msgstr "%(cat)s: সীমা বদলে মাসে %(cap)s।"
+
+msgid "%(cat)s: up to %(cap)s a month on your cards."
+msgstr "%(cat)s: আপনার কার্ডে মাসে %(cap)s পর্যন্ত।"
+
+msgid "Everything bought on your cards with this “What for?” counts, family add-on cards too."
+msgstr "আপনার কার্ডে এই “কিসের জন্য?” দিয়ে কেনা সবকিছু গোনা হয়, পরিবারের অ্যাড-অন কার্ডসহ।"
+
+msgid "You're over your %(cat)s cap on cards this month"
+msgstr "এ মাসে কার্ডে আপনার %(cat)s সীমা পার হয়েছে"
+
+msgid "You've used %(pct)s%% of your %(cat)s cap on cards this month"
+msgstr "এ মাসে কার্ডে আপনার %(cat)s সীমার %(pct)s%% ব্যবহার হয়েছে"
+
+msgid "The reminder is written — send it on WhatsApp, or record what they paid on the statement."
+msgstr "মনে করানোর বার্তা লেখা আছে — WhatsApp-এ পাঠান, বা হিসাবের পাতায় যা দিয়েছেন তা লিখুন।"
+
+msgid "What %(name)s spent on the %(card)s add-on card last month: %(left)s is left to settle."
+msgstr "%(name)s গত মাসে %(card)s অ্যাড-অন কার্ডে খরচ করেছেন: %(left)s এখনো বাকি।"
+
+msgid "With earlier months, %(a)s in all."
+msgstr "আগের মাসগুলো মিলিয়ে মোট %(a)s।"
+
+msgid "WhatsApp number"
+msgstr "WhatsApp নম্বর"
+
+msgid "They pay me back"
+msgstr "তাঁরা টাকা ফেরত দেন"
+
+msgid "monthly cap on card spending"
+msgstr "কার্ডে খরচের মাসিক সীমা"
+
+msgid "See all %(n)s category"
+msgid_plural "See all %(n)s categories"
+msgstr[0] "সব %(n)sটি ধরন দেখুন"
+msgstr[1] "সব %(n)sটি ধরন দেখুন"
+
+msgid "Owes %(a)s for %(n)s month"
+msgid_plural "Owes %(a)s for %(n)s months"
+msgstr[0] "%(n)s মাসের %(a)s বাকি"
+msgstr[1] "%(n)s মাসের %(a)s বাকি"
+
+msgid "Set a cap"
+msgstr "সীমা দিন"

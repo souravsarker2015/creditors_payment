@@ -170,7 +170,8 @@ class StatementAlertTests(Base):
         self.buy("2500", date(2026, 11, 20), self.rina, self.food)
         a = next(x for x in alerts.build(self.me, self.today) if x.key.startswith("famstmt:"))
         self.assertEqual((a.key, a.title), (f"famstmt:{self.rina.pk}:2026-11", "Rina's November statement: ৳2,500"))
-        self.assertTrue(a.action_url.endswith("?month=2026-11"))
+        self.assertTrue(a.url.endswith("?month=2026-11"))
+        self.assertTrue(a.external and a.action_url.startswith("https://wa.me/?text="))     # the reminder, ready to send
         AddonSettle.objects.create(addon=self.rina, month=date(2026, 11, 1), amount=D("2500"), date=self.today)
         self.assertFalse(any(x.key.startswith("famstmt:") for x in alerts.build(self.me, self.today)))
         self.assertFalse(any(x.key.startswith("famstmt:") for x in alerts.build(self.me, date(2026, 12, 9))))

@@ -268,6 +268,10 @@ class AddonCard(models.Model):
                                     validators=[MinValueValidator(1)])
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    # their WhatsApp number: the statement and reminders open a chat with them, ready to send
+    phone = models.CharField(_("WhatsApp number"), max_length=20, blank=True, default="")
+    # off: their spending is only to see and share — nothing "to settle", no reminders
+    pays_back = models.BooleanField(_("They pay me back"), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -292,6 +296,24 @@ class AddonCap(models.Model):
 
     def __str__(self):
         return f"{self.addon} · {self.category} · {self.month_cap}"
+
+
+class CardCap(models.Model):
+    """Your monthly cap on one kind of spending across all your cards: “Eating out up to ৳5,000 a month”. Counted from
+    everything bought on your cards with that category (“What for?”) — family add-on cards included: it's all your bill.
+    (A family member's own cap on top of it is an AddonCap.)"""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_caps")
+    category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.CASCADE, related_name="+", verbose_name=_("Category"))
+    month_cap = models.DecimalField(_("Cap a month"), max_digits=12, decimal_places=2, validators=[MinValueValidator(1)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["category__name", "id"]
+        constraints = [models.UniqueConstraint(fields=["user", "category"], name="cards_cardcap_one_per_category")]
+        verbose_name = _("monthly cap on card spending")
+
+    def __str__(self):
+        return f"{self.category} · {self.month_cap}"
 
 
 class AddonSettle(models.Model):

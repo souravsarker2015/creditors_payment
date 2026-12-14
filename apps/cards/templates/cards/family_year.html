@@ -74,7 +74,7 @@
     <div class="card-body fy-foot">
       {% if r.paid %}<p class="fy-status">{% if r.settled %}{% include "partials/icon.html" with name="check" %}{% blocktranslate with p=r.paid|money %}Paid back {{ p }} — all settled{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=r.paid|money l=r.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% endif %}</p>{% endif %}
       <div class="fy-actions">
-        <a href="https://wa.me/?text={{ r.text|urlencode }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
+        <a href="{{ r.wa }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
         <button type="button" class="btn btn-ghost btn-sm" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
         <a href="{% url 'card_addon_statement' r.addon.pk %}{% if fy.year != today.year %}?month={{ fy.year }}-12{% endif %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Monthly statements" %}</a>

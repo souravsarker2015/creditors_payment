@@ -5,7 +5,7 @@
 {% if a.level == 'critical' %}{% translate "Do this now" %}{% elif a.level == 'warn' %}{% translate "Coming up" %}{% else %}{% translate "Good to know" %}{% endif %}{% if a.new %} · {% translate "New" %}{% endif %}
 * {{ a.title }}
   {{ a.text }}{% if base and a.action %}
-  {{ a.action }}: {{ base }}{{ a.action_url }}{% endif %}
+  {{ a.action }}: {% if not a.external %}{{ base }}{% endif %}{{ a.action_url }}{% endif %}
 {% endfor %}{% if ready.bills %}
 {% translate "Can you pay this week's bills?" %}
   {% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}: {{ ready.due|money }}

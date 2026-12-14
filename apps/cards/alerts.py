@@ -40,6 +40,11 @@ class Alert:
     dashboard: bool = True
     new: bool = False      # not emailed before (set by email.py)
 
+    @property
+    def external(self):
+        """The button opens another site (a WhatsApp message, ready to send), not a page of the app."""
+        return self.action_url.startswith("https://")
+
 
 @dataclass
 class Ready:
@@ -241,16 +246,19 @@ def build(user, today, states=None, merchants=None):
                      _("%(name)s has used %(pct)s%% of their %(cat)s cap on %(card)s")) % {
                         "name": r.addon.name, "cat": k.cap.category.name, "card": c, "pct": k.pct},
                     wt.cat_cap_text(k), records + f"&category={k.cap.category_id}", when=today))
-            if today.day <= 7:                       # a new month: last month's family statement, to share or settle
+            if today.day <= 7 and r.owes and r.owes.rows[0][0] == wt.prev_month(today):
+                # a new month, and they still owe for last month: the statement, and a reminder ready to send
                 last = wt.statement(r.addon, wt.prev_month(today), today)
-                if last.left > 0:
-                    url_st = reverse("card_addon_statement", args=[r.addon.pk]) + f"?month={last.month:%Y-%m}"
-                    out.append(Alert(
-                        f"famstmt:{r.addon.pk}:{last.month:%Y-%m}", "info",
-                        _("%(name)s's %(m)s statement: %(a)s") % {"name": r.addon.name, "m": date_format(last.month, "F"), "a": money(last.net)},
-                        _("What %(name)s spent on the %(card)s add-on card last month, purchase by purchase and by category. "
-                          "Send it to them, or record what they paid back.") % {"name": r.addon.name, "card": c},
-                        url_st, _("See the statement"), url_st, today))
+                url_st = reverse("card_addon_statement", args=[r.addon.pk]) + f"?month={last.month:%Y-%m}"
+                older = r.owes.total - last.left
+                out.append(Alert(
+                    f"famstmt:{r.addon.pk}:{last.month:%Y-%m}", "info",
+                    _("%(name)s's %(m)s statement: %(a)s") % {"name": r.addon.name, "m": date_format(last.month, "F"), "a": money(last.net)},
+                    _("What %(name)s spent on the %(card)s add-on card last month: %(left)s is left to settle.") % {
+                        "name": r.addon.name, "card": c, "left": money(last.left)}
+                    + ((" " + _("With earlier months, %(a)s in all.") % {"a": money(r.owes.total)}) if older > 0 else "")
+                    + " " + _("The reminder is written — send it on WhatsApp, or record what they paid on the statement."),
+                    url_st, _("Remind on WhatsApp"), r.owes.wa, today))
             if r.cap is None or r.pct < wt.CAP_NEAR:
                 continue
             over = r.month > r.cap                   # a family member's add-on card near (or over) the cap you set
@@ -314,6 +322,16 @@ def build(user, today, states=None, merchants=None):
              if full else _("%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards — %(left)s left until January.")) % {
                 "spent": dollars(q.spent), "limit": dollars(q.limit), "year": q.year, "left": dollars(max(q.left, ZERO))},
             reverse("card_dashboard") + "#qt-title", when=today))
+    for k in wt.card_cap_rows(user, today):       # your own cap on a kind of spending, over all your cards
+        if k.pct < wt.CAP_NEAR:
+            continue
+        over = k.spent > k.limit
+        out.append(Alert(
+            f"cap:{k.cap.pk}:{today:%Y-%m}:{'over' if over else 'near'}", "warn" if over else "info",
+            (_("You're over your %(cat)s cap on cards this month") if over else
+             _("You've used %(pct)s%% of your %(cat)s cap on cards this month")) % {"cat": k.cap.category.name, "pct": k.pct},
+            wt.cat_cap_text(k) + " " + _("Everything bought on your cards with this “What for?” counts, family add-on cards too."),
+            reverse("card_categories") + "#caps", when=today))
     if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
         out.append(Alert(                            # a new year: last year's card review is ready
             f"review:{today.year - 1}", "info",

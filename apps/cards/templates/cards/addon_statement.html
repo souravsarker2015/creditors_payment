@@ -23,16 +23,19 @@
     {% if st.next %}<a href="?month={{ st.next|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month after' %}"><span>{{ st.next|date:"M" }}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
   </nav>
 
-  <section class="fs-hero" data-tone="{% if st.settled %}good{% elif st.left and not st.is_current %}warn{% else %}info{% endif %}">
+  <section class="fs-hero" data-tone="{% if not a.pays_back %}info{% elif st.settled %}good{% elif st.left and not st.is_current %}warn{% else %}info{% endif %}">
     <p class="fs-hero-label">{% if st.is_current %}{% translate "Spent so far this month" %}{% else %}{% translate "Spent in the month" %}{% endif %}</p>
     <p class="fs-hero-amount">{{ st.net|money }}</p>
     <p class="fs-hero-meta">{% blocktranslate count n=st.entries|length %}{{ n }} record{% plural %}{{ n }} records{% endblocktranslate %}{% if st.refunds %} · {% blocktranslate with r=st.refunds|money %}{{ r }} refunded{% endblocktranslate %}{% endif %}{% if a.month_cap and st.is_current %} · {% blocktranslate with c=a.month_cap|money %}cap {{ c }}{% endblocktranslate %}{% endif %}</p>
-    {% if st.net > 0 %}
+    {% if not a.pays_back %}
+    <p class="fs-hero-status">{% include "partials/icon.html" with name="users" %}{% translate "Yours to pay — nothing to settle" %}</p>
+    {% elif st.net > 0 %}
     <p class="fs-hero-status">{% if st.settled %}{% include "partials/icon.html" with name="check" %}{% translate "All settled" %}{% elif st.paid %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=st.paid|money l=st.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with l=st.left|money %}{{ l }} to settle{% endblocktranslate %}{% endif %}</p>
     {% endif %}
     {% if st.entries %}
     <div class="fs-share">
-      <a href="https://wa.me/?text={{ share|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
+      <a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% if a.phone %}{% blocktranslate with n=a.name %}Send to {{ n }}{% endblocktranslate %}{% else %}{% translate "Send on WhatsApp" %}{% endif %}</a>
+      {% if owes %}<a href="{{ owes.wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-btn">{% include "partials/icon.html" with name="bell" %}{% translate "Send a reminder" %}</a>{% endif %}
       <button type="button" class="btn btn-sm fs-btn" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
       <button type="button" class="btn btn-sm fs-btn" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
     </div>
@@ -88,10 +91,10 @@
     {% endif %}
   </section>
 
-  {% if st.net > 0 or st.settles %}
+  {% if a.pays_back and st.net > 0 or st.settles %}
   <section class="card" id="settle">
     <div class="card-header"><div><h2 class="card-title">{% translate "Settle up" %}</h2>
-      <p class="card-subtitle">{% blocktranslate with n=a.name %}Did {{ n }} pay you back for this month? Record it here — only if you settle up; family who don't can skip this.{% endblocktranslate %}</p></div></div>
+      <p class="card-subtitle">{% blocktranslate with n=a.name %}Did {{ n }} pay you back for this month? Record it here, and the reminders stop.{% endblocktranslate %}</p></div></div>
     {% if st.settles %}
     <ul class="ledger">
       {% for x in st.settles %}

@@ -28,9 +28,9 @@ from . import plan as pl
 from . import review as rv
 from . import services as sv
 from . import watch as wt
-from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
+from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardEntry, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -167,6 +167,7 @@ def dashboard_view(request):
         "quota": _quota_panel(request.user, today, active),
         "points": sv.points_states(request.user, today),
         "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
+        "trends": wt.cat_trends(request.user, today) if active else None,  # card spending by category, vs last month
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -1035,6 +1036,7 @@ def _entry_page(request, form, kind, card, obj=None):
         usd["holder"] = str(form["holder"].value() or "")
     if "category" in form.fields:
         usd["category"] = str(form["category"].value() or "")
+        usd["myCats"] = {str(c.cap.category_id): c.js() for c in wt.card_cap_rows(user, _today(), exclude=skip)}   # your caps
         if obj is None:       # a new purchase: "What for?" from its note, as your past purchases with that note had it
             usd["catHints"] = wt.category_hints(user)
     then = {}
@@ -1264,6 +1266,10 @@ def _watch_notes(request, e, back_for=None):
         cap = next((c for c in wt.cap_rows(e.holder, _today()) if c.cap.category_id == e.category_id), None)
         if cap:                                  # their cap on this kind of spending
             (messages.warning if cap.tone == "critical" else messages.info)(request, f"{e.holder.name} · " + wt.cat_cap_text(cap))
+    if e.category_id and e.kind in wt.ADDON_KINDS and this_month:
+        mine = next((c for c in wt.card_cap_rows(e.card.user, _today()) if c.cap.category_id == e.category_id), None)
+        if mine:                                 # your own cap on this kind of spending, over all your cards
+            (messages.warning if mine.tone == "critical" else messages.info)(request, _("Your cap · %(text)s") % {"text": wt.cat_cap_text(mine)})
 
 
 def _quota_note(request, e):
@@ -1426,6 +1432,51 @@ def addon_cap_delete_view(request, cap):
     return redirect(back)
 
 
+@login_required
+def categories_view(request):
+    """Card spending by category this month against the same days last month, and your monthly caps."""
+    today = _today()
+    user = request.user
+    raw = request.GET.get("category", "")
+    existing = CardCap.objects.filter(user=user, category_id=raw).first() if raw.isdigit() else None
+    form = CardCapForm(user=user, instance=existing, initial={"category": raw} if raw.isdigit() else None)
+    t = wt.cat_trends(user, today)
+    return render(request, "cards/categories.html", {
+        "t": t, "today": today, "form": form, "editing": existing,
+        "has_categories": form.fields["category"].queryset.exists(),
+        "family_caps": AddonCap.objects.filter(addon__card__user=user).exists(),
+        "back": _next(request, reverse("card_dashboard")),
+    })
+
+
+@login_required
+@require_POST
+def card_cap_save_view(request):
+    """Set a cap on a category — or change it, if that category has one."""
+    raw = request.POST.get("category", "")
+    existing = CardCap.objects.filter(user=request.user, category_id=raw).first() if raw.isdigit() else None
+    form = CardCapForm(request.POST, user=request.user, instance=existing)
+    if form.is_valid():
+        cap = form.save()
+        messages.success(request, (_("%(cat)s: cap changed to %(cap)s a month.") if existing else _("%(cat)s: up to %(cap)s a month on your cards.")) % {
+            "cat": cap.category.name, "cap": money(cap.month_cap)})
+        row = next((c for c in wt.card_cap_rows(request.user, _today()) if c.cap.pk == cap.pk), None)
+        if row and row.spent:
+            (messages.warning if row.tone == "critical" else messages.info)(request, wt.cat_cap_text(row))
+    else:
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+    return redirect(reverse("card_categories") + "#caps")
+
+
+@login_required
+@require_POST
+def card_cap_delete_view(request, cap):
+    x = get_object_or_404(CardCap.objects.select_related("category"), pk=cap, user=request.user)
+    back = reverse("card_categories") + "#caps"
+    delete_with_undo(request, x, _("Removed your %(cat)s cap.") % {"cat": x.category.name}, label=x.category.name, back_url=back)
+    return redirect(back)
+
+
 def _month(raw, today):
     try:
         y, m = (int(v) for v in (raw or "").split("-"))
@@ -1455,8 +1506,11 @@ def addon_statement_view(request, addon):
     today = _today()
     st = wt.statement(a, _month(request.GET.get("month"), today), today)
     form = AddonSettleForm(user=request.user, initial={"amount": st.left or None, "date": today})
+    rows = wt.unsettled(a, today)
+    share = st.text()
     return render(request, "cards/addon_statement.html", {
-        "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": st.text(),
+        "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": share, "wa": wt.wa_link(share, a.phone),
+        "owes": wt.Owing(a, rows) if rows and not st.is_current and any(m == st.month for m, _l in rows) else None,
         "owed": wt.owed_by(a, today) if a.settles.exists() else None,      # they do settle up: what's still open, all months
         "back": _next(request, reverse("card_detail", args=[a.card_id]) + "#addons"),
         "here": request.get_full_path(),
