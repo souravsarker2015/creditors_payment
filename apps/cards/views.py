@@ -25,6 +25,7 @@ from apps.wallets.services import warn_if_short
 from . import alerts as al
 from . import check as ck
 from . import plan as pl
+from . import review as rv
 from . import services as sv
 from .forms import (BillCheckForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
@@ -82,6 +83,20 @@ def _steps(user):
 def _next(request, fallback):
     """Where to go after saving or deleting: the page it was opened from (?next=), else `fallback`."""
     return back_to(request, request.POST.get("next") or request.GET.get("next"), fallback)
+
+
+@login_required
+def review_view(request):
+    """The yearly card review: what each card cost and gave back, and which are worth keeping."""
+    today = _today()
+    years = rv.years(request.user, today)
+    try:
+        year = int(request.GET.get("year") or today.year)
+    except ValueError:
+        year = today.year
+    if year not in years:
+        year = years[0]
+    return render(request, "cards/review.html", {"r": rv.review(request.user, year, today), "today": today})
 
 
 @login_required
@@ -145,7 +160,8 @@ def dashboard_view(request):
         "cost": sv.borrowing_cost(states, today),
         "tips": _tips(states, today, merchants, request.user),
         "ready": al.ready(request.user, today, states, merchants),
-        "use_today": sv.use_today(states, today)[:4],
+        "use_today": (use := sv.use_today(states, today)[:4]),
+        "buy_js": [u.js() for u in use],
         "waivers": sv.waivers(request.user, today),
         "quota": _quota_panel(request.user, today, active),
         "points": sv.points_states(request.user, today),
@@ -962,6 +978,9 @@ def _entry_page(request, form, kind, card, obj=None):
                "addFee": bool(form["add_fee"].value()) if "add_fee" in form.fields else False,
                # the yearly dollar quota on the passport (all cards): what's left of it this year
                "quotaLeft": float(qs.left) if qs and qs.left is not None else None}
+    if kind == EntryKind.SPEND and obj is None:      # a purchase today: days to pay on each card, a card giving more, waiting
+        usd["buy"] = {str(u.state.card.pk): u.js() for u in sv.use_today(sv.states(user, _today()), _today())}
+        usd["today"] = _today().isoformat()
     if kind in (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND):     # reward points each card gives for ৳100
         usd["points"] = {str(c.pk): {"per": float(c.points_per), "qr": c.points_on_qr} for c in cards.filter(points_per__isnull=False)}
     then = {}

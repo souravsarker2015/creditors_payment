@@ -171,6 +171,24 @@
       <p class="cc-free pt-earn" x-show="ptsEarn() > 0" x-cloak aria-live="polite">{% include "partials/icon.html" with name="star" %}
         {% if kind == "refund" %}{% translate "Takes back about %(n)s reward points" as t_pts %}{% else %}{% translate "Earns about %(n)s reward points" as t_pts %}{% endif %}<span x-text="'{{ t_pts|escapejs }}'.replace('%(n)s', ptsEarn().toLocaleString('en-IN'))"></span></p>
       {% endif %}
+      {% if kind == "spend" and not obj %}
+      {% translate "Pay it back by %(d)s — %(n)s days from today." as t_buy_days %}{% translate "Not paid yet? Buy on %(on)s and pay by %(due)s — %(more)s more days." as t_buy_wait %}{% translate "pay by %(d)s · %(n)s more days" as t_buy_more %}{% translate "pay by %(d)s · %(n)s days to pay" as t_buy_in %}
+      <div class="bp-form" x-show="cur !== 'usd' && num(amount) > 0 && isToday() && buyHere()" x-cloak aria-live="polite">
+        <p class="bp-note" data-tone="warn" x-show="buyHere() && buyHere().late">{% include "partials/icon.html" with name="alert" %}<span>{% translate "This card's last bill isn't paid in full — the bank may charge interest on this from the day you buy. Pay that bill first, or use another card." %}</span></p>
+        <p class="cc-free">{% include "partials/icon.html" with name="calendar" %}<span x-text="buyHere() ? '{{ t_buy_days|escapejs }}'.replace('%(d)s', buyHere().due).replace('%(n)s', buyHere().days) : ''"></span></p>
+        <p class="bp-wait" x-show="buyHere() && buyHere().wait && !buyHere().late">{% include "partials/icon.html" with name="clock" %}<span x-text="buyHere() && buyHere().wait ? '{{ t_buy_wait|escapejs }}'.replace('%(on)s', buyHere().wait.on).replace('%(due)s', buyHere().wait.due).replace('%(more)s', buyHere().wait.more) : ''"></span></p>
+        <div class="fx-pick" x-show="buyPicks().length">
+          <p class="fx-pick-title">{% include "partials/icon.html" with name="sparkles" %}<span>{% translate "More time to pay on" %}</span></p>
+          <template x-for="p in buyPicks()" :key="p.id">
+            <button type="button" class="fx-pick-row" @click="card = String(p.id)">
+              <span class="fx-pick-main"><b x-text="p.name"></b><small x-text="(p.more > 0 ? '{{ t_buy_more|escapejs }}' : '{{ t_buy_in|escapejs }}').replace('%(d)s', p.due).replace('%(n)s', p.more > 0 ? p.more : p.days)"></small></span>
+              <span class="fx-pick-use">{% translate "Use it" %}</span>
+            </button>
+          </template>
+        </div>
+        <p class="bp-note" x-show="num(amount) >= 20000">{% include "partials/icon.html" with name="percent" %}<span>{% translate "A big amount? Many shops give 0% EMI on cards — ask before you pay. Then record it as an EMI, and the app spreads it over the months." %}</span></p>
+      </div>
+      {% endif %}
       {% if kind == "cash" or kind == "pay" or kind == "merchant" %}
       <div class="cc-sum" x-show="num(amount) > 0" x-cloak aria-live="polite">
         {% if kind == "cash" %}
@@ -237,6 +255,8 @@ document.addEventListener("alpine:init", function () {
           if (!self.uinfo()) { if (self.cur === "usd" && !g.usdAmount) self.cur = "bdt"; return; }
           if (!self.rateTyped) self.usdRate = self.cardRate();
         });
+        var dateEl = this.$root.querySelector("[name=date]");
+        if (dateEl) { this.day = dateEl.value; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, function () { self.day = dateEl.value; }); }); }
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (this.rate === "" || this.rate === null) this.pickRate();
         else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
@@ -319,6 +339,23 @@ document.addEventListener("alpine:init", function () {
         var p = (g.points || {})[this.card];
         if (!p || (this.kind === "merchant" && !p.qr)) return 0;
         return Math.floor(this.num(this.amount) * p.per / 100);
+      },
+      // A purchase today: when it's paid back on this card, and other cards giving a week or more longer (with room for it).
+      day: "",
+      isToday: function () { return !this.day || this.day === g.today; },
+      buyHere: function () { return (g.buy || {})[this.card] || null; },
+      buyPicks: function () {
+        if (this.kind !== "spend" || this.cur === "usd" || !(this.num(this.amount) > 0) || !this.isToday()) return [];
+        var self = this, here = this.buyHere(), a = this.num(this.amount), out = [];
+        Object.keys(g.buy || {}).forEach(function (id) {
+          var b = g.buy[id];
+          if (id === String(self.card) || b.late || (b.free !== null && b.free < a)) return;
+          var more = here ? b.days - here.days : 0;
+          if (here && !here.late && (here.free === null || here.free >= a) && more < 7) return;
+          out.push({ id: b.id, name: b.name, due: b.due, days: b.days, more: Math.max(more, 0) });
+        });
+        out.sort(function (x, y) { return y.days - x.days; });
+        return out.slice(0, 2);
       },
       tx: {},
       fitsHere: function () { var r = this.usdRoom(); return r === null || this.usdNeed() <= r + 0.001; },

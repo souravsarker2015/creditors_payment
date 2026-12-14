@@ -50,6 +50,7 @@
 - [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md)
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)
 - [রিওয়ার্ড পয়েন্ট (মেয়াদসহ), স্টেটমেন্ট মেলানো ও মনে করানো, ডলারের জন্য কোন কার্ড, একই ব্যাংকের নিয়ম](04-cards/points-and-statement-check.md)
+- [বছরের কার্ড হিসাব-নিকাশ ও বড় কেনাকাটায় কোন কার্ড](04-cards/review-and-big-purchase.md)
 
 ## 05 — ব্যবসা (খামার)
 

@@ -63,7 +63,7 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 
 ## অন্য সুবিধা
 
-- `use_today()` — আজ কোন কার্ড ব্যবহারে সবচেয়ে বেশি দিন সময় পাবেন (বকেয়াওয়ালা কার্ড শেষে)।
+- `use_today()` — আজ কোন কার্ড ব্যবহারে সবচেয়ে বেশি দিন সময় পাবেন (বকেয়াওয়ালা কার্ড শেষে); প্রতিটায় `wait` (বিলের দিন কাছে হলে অপেক্ষার পরামর্শ) — দেখুন [review-and-big-purchase.md](review-and-big-purchase.md)।
 - `pay_record()` — গত এক বছরে সময়মতো/দেরি/আংশিক/missed এবং টানা সময়মতো পরিশোধ (streak)।
 - `borrowing_cost()` — cash তোলার fee-কে বার্ষিক হারে দেখায়: `rate × 365 / গড় দিন`।
 - `series()` — ১২ মাসের তোলা, খরচ, পরিশোধ, fee।

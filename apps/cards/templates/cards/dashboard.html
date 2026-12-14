@@ -218,22 +218,34 @@
 
   {% if strip %}{% include "cards/_dates_strip.html" %}{% endif %}
 
-  {% if use_today|length > 1 %}
-  <section class="card">
-    <div class="card-header"><div><h2 class="card-title">{% translate "Which card to use today?" %}</h2>
+  {% if use_today %}
+  {{ buy_js|json_script:"bp-data" }}
+  {% translate "No room for it — %(a)s free" as t_noroom %}{% translate "e.g. 80000" as t_ph %}
+  <section class="card" x-data="buyPick" id="bp-title-wrap">
+    <div class="card-header"><div><h2 class="card-title" id="bp-title">{% if use_today|length > 1 %}{% translate "Which card to use today?" %}{% else %}{% translate "Using your card today" %}{% endif %}</h2>
       <p class="card-subtitle">{% translate "Spend on the top card today and you get the longest time to pay it back. Pay that bill in full by its date and there's no interest." %}</p></div></div>
+    <div class="card-body !pb-0 !pt-0">
+      <label class="bp-ask" for="bp-amount"><span>{% include "partials/icon.html" with name="cart" %}{% translate "Planning a big purchase? Type its price:" %}</span>
+        <span class="bp-input"><span aria-hidden="true">৳</span><input id="bp-amount" type="number" inputmode="decimal" min="0" step="1" class="form-input" x-model="amount" placeholder="{{ t_ph }}"></span></label>
+    </div>
     <ul class="ledger">
       {% for u in use_today %}
-      <li><a href="{% url 'card_detail' u.state.card.pk %}" class="ledger-row">
-        <span class="ledger-icon" data-tone="{% if u.late %}critical{% elif forloop.first %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="cards" %}</span>
+      <li><a href="{% url 'card_detail' u.state.card.pk %}" class="ledger-row bp-row" :class="!fits({{ forloop.counter0 }}) && 'is-off'">
+        <span class="ledger-icon" data-tone="{% if u.late %}critical{% elif forloop.first %}good{% else %}muted{% endif %}" :data-tone="tone({{ forloop.counter0 }})">{% include "partials/icon.html" with name="cards" %}</span>
         <div class="ledger-main">
-          <p class="ledger-title">{{ u.state.card.name }}{% if forloop.first and not u.late %} <span class="badge" data-tone="good">{% translate "Best today" %}</span>{% endif %}</p>
+          <p class="ledger-title">{{ u.state.card.name }}{% if not u.late %} <span class="badge" data-tone="good"{% if not forloop.first %} x-cloak{% endif %} x-show="best() === {{ forloop.counter0 }}"><span x-show="!num(amount)">{% translate "Best today" %}</span><span x-show="num(amount)" x-cloak>{% translate "Best for this" %}</span></span>{% endif %}</p>
           <p class="ledger-meta">{% if u.late %}<span style="color: var(--status-critical);">{% translate "Its bill is late — pay that first" %}</span> · {% endif %}{% blocktranslate with b=u.bill|date:"j M" d=u.due|date:"j M" %}goes on the bill of {{ b }} · pay by {{ d }}{% endblocktranslate %}{% if u.free is not None %} · {% blocktranslate with a=u.free|money %}{{ a }} free{% endblocktranslate %}{% endif %}</p>
+          <p class="ledger-meta bp-noroom" x-show="!fits({{ forloop.counter0 }})" x-cloak x-text="'{{ t_noroom|escapejs }}'.replace('%(a)s', '{{ u.free|money|escapejs }}')"></p>
+          {% if u.wait and not u.late %}<p class="bp-wait">{% include "partials/icon.html" with name="clock" %}<span>{% blocktranslate count n=u.wait.days with on=u.wait.on|date:"j M" d=u.wait.due|date:"j M" more=u.wait.more %}Can it wait {{ n }} day? Buy on {{ on }} and pay by {{ d }} — {{ more }} more days.{% plural %}Can it wait {{ n }} days? Buy on {{ on }} and pay by {{ d }} — {{ more }} more days.{% endblocktranslate %}</span></p>{% endif %}
         </div>
         <div class="ledger-end"><span class="party-bal"><strong>{% blocktranslate count n=u.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}</strong><span>{% translate "to pay back" %}</span></span></div>
       </a></li>
       {% endfor %}
     </ul>
+    <div class="card-body !pt-0 bp-notes" x-show="num(amount) > 0" x-cloak aria-live="polite">
+      <p class="bp-note" data-tone="warn" x-show="best() < 0">{% include "partials/icon.html" with name="alert" %}<span>{% translate "No card has room for all of it. Pay part in cash, or split it across two cards — and keep each card under its limit." %}</span></p>
+      <p class="bp-note" x-show="num(amount) >= 20000">{% include "partials/icon.html" with name="percent" %}<span>{% translate "A big amount? Many shops give 0% EMI on cards — ask before you pay. Then record it as an EMI, and the app spreads it over the months." %} <a href="{% url 'card_emi_new' %}" class="link">{% translate "Record an EMI" %}</a></span></p>
+    </div>
   </section>
   {% endif %}
 
@@ -307,6 +319,7 @@
         <dl x-show="tab === 'month'">{% include "cards/_costs.html" with c=cost_month %}</dl>
         <dl x-show="tab === 'year'" x-cloak>{% include "cards/_costs.html" with c=cost_year %}</dl>
         <dl x-show="tab === 'all'" x-cloak>{% include "cards/_costs.html" with c=cost_all %}</dl>
+        <a href="{% url 'card_review' %}" class="rv-link">{% include "partials/icon.html" with name="trophy" %}<span><b>{% translate "Card review" %}</b><small>{% translate "Each card's cost against what it gave back — which are worth keeping" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
         {% if cost %}
         <div class="callout mt-3" data-tone="info">
           {% include "partials/icon.html" with name="percent" %}
@@ -440,6 +453,26 @@
       ],
     });
   });
+</script>
+{% endif %}
+{% if use_today %}
+<script>
+document.addEventListener("alpine:init", function () {
+  // "Which card to use today?" for a price: the cards with room for it, the one with the most days to pay first.
+  Alpine.data("buyPick", function () {
+    var rows = JSON.parse(document.getElementById("bp-data").textContent);
+    return {
+      amount: "",
+      num: function (v) { v = parseFloat(String(v || "").replace(/,/g, "")); return isNaN(v) ? 0 : v; },
+      fits: function (i) { var r = rows[i], a = this.num(this.amount); return !a || r.free === null || r.free >= a; },
+      best: function () {                 // rows come longest-to-pay first, late ones last
+        for (var i = 0; i < rows.length; i++) if (!rows[i].late && this.fits(i)) return i;
+        return -1;
+      },
+      tone: function (i) { return rows[i].late ? "critical" : !this.fits(i) ? "muted" : this.best() === i ? "good" : "muted"; },
+    };
+  });
+});
 </script>
 {% endif %}
 {% endblock %}

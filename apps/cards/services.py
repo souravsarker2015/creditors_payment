@@ -982,11 +982,37 @@ class UseToday:
     due: date           # pay it back by
     days: int           # days from today to `due`
     free: Decimal = None
+    wait: dict = None   # its bill day is near: buy a few days later and pay a month later — {"on", "due", "days", "more"}
 
     @property
     def late(self):
+        """A bill not paid in full by its date: its own, or the last one already past its date (a newer bill being open
+        doesn't make up for it — the bank charges interest on what's carried, and on new purchases too)."""
         b = self.state.to_pay
-        return bool(b and b.overdue)
+        past = next((x for x in reversed(self.state.bills) if x.days < 0 and x.status != NONE), None)
+        return bool(b and b.overdue) or bool(past and past.overdue)
+
+    def js(self):
+        """For the pages that weigh a purchase by its price (the dashboard, the purchase form)."""
+        w = self.wait
+        return {"id": self.state.card.pk, "name": self.state.card.name, "days": self.days, "due": date_format(self.due, "j M"),
+                "free": float(self.free) if self.free is not None else None, "late": self.late,
+                "wait": {"days": w["days"], "on": date_format(w["on"], "j M"), "due": date_format(w["due"], "j M"),
+                         "more": w["more"]} if w else None}
+
+
+WAIT_DAYS = 7         # "wait a few days and pay a month later": only when the card's bill day is this close
+
+
+def wait_tip(card, today):
+    """Buying right after the bill's last day lands on the next bill, about a month later to pay. Worth saying when
+    that day is close: {"on": that day, "due": its pay-by date, "days": days to wait, "more": days more to pay}."""
+    b = bill_for(card, today)
+    on = cutoff(card, b) + timedelta(days=1)
+    if (on - today).days > WAIT_DAYS:
+        return None
+    due, later = due_for(card, b), due_for(card, bill_for(card, on))
+    return {"on": on, "due": later, "days": (on - today).days, "more": (later - due).days}
 
 
 def use_today(states, today):
@@ -999,7 +1025,7 @@ def use_today(states, today):
             continue
         b = bill_for(c, today)
         due = due_for(c, b)
-        out.append(UseToday(s, b, due, (due - today).days, s.available))
+        out.append(UseToday(s, b, due, (due - today).days, s.available, wait_tip(c, today)))
     out.sort(key=lambda u: (u.late, -u.days, -(u.free if u.free is not None else Decimal("1e12"))))
     return out
 
@@ -1691,6 +1717,7 @@ class PointsState:
     expired: int = 0          # gone unused, past their last day (only if the card says points expire)
     moves: list = field(default_factory=list)    # PointsMove, newest first
     lots: list = field(default_factory=list)     # [last day, points] still there, oldest first (last day None: no end)
+    gone: list = field(default_factory=list)     # (last day, points) of each lot that went unused
     today: date = None
 
     @property
@@ -1739,7 +1766,9 @@ def points_state(card, today):
 
     def expire(before):
         while lots and lots[0][0] and lots[0][0] < before:
-            st.expired += lots.pop(0)[1]
+            last, n = lots.pop(0)
+            st.expired += n
+            st.gone.append((last, n))
 
     for d, n in sorted(events, key=lambda t: (t[0], t[1] < 0)):      # on a day: what's earned, then what's used
         expire(d)

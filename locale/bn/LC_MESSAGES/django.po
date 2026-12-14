@@ -41945,3 +41945,205 @@ msgstr "অ্যাপ যত পয়েন্ট গুনেছে, তা�
 
 msgid "e.g. 250"
 msgstr "যেমন 250"
+
+msgid "Pay it back by %%(d)s — %%(n)s days from today."
+msgstr "%%(d)s-এর মধ্যে শোধ করুন — আজ থেকে %%(n)s দিন।"
+
+msgid "Not paid yet? Buy on %%(on)s and pay by %%(due)s — %%(more)s more days."
+msgstr "এখনো দাম দেননি? %%(on)s-এ কিনলে শোধ করবেন %%(due)s-এর মধ্যে — %%(more)s দিন বেশি।"
+
+msgid "pay by %%(d)s · %%(n)s more days"
+msgstr "শোধ %%(d)s-এর মধ্যে · %%(n)s দিন বেশি"
+
+msgid "pay by %%(d)s · %%(n)s days to pay"
+msgstr "শোধ %%(d)s-এর মধ্যে · শোধে %%(n)s দিন"
+
+msgid "This card's last bill isn't paid in full — the bank may charge interest on this from the day you buy. Pay that bill first, or use another card."
+msgstr "এই কার্ডের আগের বিল পুরো শোধ হয়নি — কেনার দিন থেকেই এর ওপর ব্যাংক সুদ নিতে পারে। আগে সেই বিলটা শোধ করুন, নয়তো অন্য কার্ড ব্যবহার করুন।"
+
+msgid "More time to pay on"
+msgstr "যে কার্ডে শোধে বেশি সময়"
+
+msgid "A big amount? Many shops give 0%% EMI on cards — ask before you pay. Then record it as an EMI, and the app spreads it over the months."
+msgstr "বড় অঙ্ক? অনেক দোকান কার্ডে 0%% EMI দেয় — দাম দেওয়ার আগে জিজ্ঞেস করুন। তারপর EMI হিসেবে লিখে রাখুন, অ্যাপ মাসে মাসে ভাগ করে দেখাবে।"
+
+msgid "I'm about to buy something big"
+msgstr "বড় কিছু কিনতে যাচ্ছি"
+
+msgid "On the Credit cards page, under “Which card to use today?”, type its price: the card with room for it and the most days to pay comes first. If a card's bill day is a few days away, it says how much longer you get by waiting."
+msgstr "ক্রেডিট কার্ডের পাতায় “আজ কোন কার্ড ব্যবহার করবেন?”-এর নিচে দামটা লিখুন: যে কার্ডে জায়গা আছে আর শোধে সবচেয়ে বেশি দিন, সেটা আগে আসবে। কোনো কার্ডের বিলের দিন কয়েক দিন পরে হলে, অপেক্ষা করলে কত বেশি সময় পাবেন তাও বলে দেবে।"
+
+msgid "Which of my cards are worth keeping?"
+msgstr "আমার কোন কার্ডগুলো রাখার মতো?"
+
+msgid "Open the Card review (Credit cards page → What the cards cost you): each card's fees and interest for the year against what it gave back in points, with ways to pay less."
+msgstr "কার্ডের হিসাব-নিকাশ খুলুন (ক্রেডিট কার্ডের পাতা → কার্ডে আপনার খরচ): প্রতিটা কার্ডে বছরের ফি আর সুদ, আর পয়েন্টে কত ফেরত দিল — সাথে কম খরচের উপায়।"
+
+msgid "No room for it — %%(a)s free"
+msgstr "এতে জায়গা নেই — খালি %%(a)s"
+
+msgid "e.g. 80000"
+msgstr "যেমন 80000"
+
+msgid "Using your card today"
+msgstr "আজ কার্ড ব্যবহার"
+
+msgid "Planning a big purchase? Type its price:"
+msgstr "বড় কিছু কেনার কথা ভাবছেন? দামটা লিখুন:"
+
+msgid "Best for this"
+msgstr "এর জন্য সেরা"
+
+msgid "Can it wait %(n)s day? Buy on %(on)s and pay by %(d)s — %(more)s more days."
+msgid_plural "Can it wait %(n)s days? Buy on %(on)s and pay by %(d)s — %(more)s more days."
+msgstr[0] "%(n)s দিন অপেক্ষা করা যায়? %(on)s-এ কিনলে শোধ %(d)s-এর মধ্যে — %(more)s দিন বেশি।"
+msgstr[1] "%(n)s দিন অপেক্ষা করা যায়? %(on)s-এ কিনলে শোধ %(d)s-এর মধ্যে — %(more)s দিন বেশি।"
+
+msgid "No card has room for all of it. Pay part in cash, or split it across two cards — and keep each card under its limit."
+msgstr "পুরোটার জায়গা কোনো একটা কার্ডে নেই। কিছুটা নগদে দিন, বা দুই কার্ডে ভাগ করুন — প্রতিটা কার্ড যেন লিমিটের মধ্যে থাকে।"
+
+msgid "Record an EMI"
+msgstr "EMI লিখুন"
+
+msgid "Card review"
+msgstr "কার্ডের হিসাব-নিকাশ"
+
+msgid "Each card's cost against what it gave back — which are worth keeping"
+msgstr "প্রতিটা কার্ডের খরচ আর ফেরত — কোনগুলো রাখার মতো"
+
+msgid "Card review %(y)s"
+msgstr "কার্ডের হিসাব-নিকাশ %(y)s"
+
+msgid "This year so far (to %(d)s): what each card cost you, what it gave back, and which are worth keeping."
+msgstr "এ বছর এখন পর্যন্ত (%(d)s পর্যন্ত): প্রতিটা কার্ডে কত খরচ হলো, কী ফেরত দিল, আর কোনগুলো রাখার মতো।"
+
+msgid "What each card cost you, what it gave back, and which are worth keeping."
+msgstr "প্রতিটা কার্ডে কত খরচ হলো, কী ফেরত দিল, আর কোনগুলো রাখার মতো।"
+
+msgid "Nothing to review yet"
+msgstr "এখনো দেখার মতো কিছু নেই"
+
+msgid "Add your cards and record what you do with them; the review fills in by itself."
+msgstr "কার্ড যোগ করে যা করেন লিখে রাখুন; হিসাব-নিকাশ নিজে থেকেই তৈরি হবে।"
+
+msgid "Your cards gave back more than they cost"
+msgstr "কার্ডগুলো খরচের চেয়ে বেশি ফেরত দিয়েছে"
+
+msgid "Your cards cost you"
+msgstr "কার্ডে আপনার খরচ"
+
+msgid "Points gave back %(b)s, so %(n)s in the end."
+msgstr "পয়েন্টে ফেরত এল %(b)s, শেষমেশ %(n)s।"
+
+msgid "No fees and no interest at all."
+msgstr "কোনো ফি নেই, কোনো সুদ নেই।"
+
+msgid "%(c)s in fees and interest, %(b)s back in points."
+msgstr "ফি আর সুদে %(c)s, পয়েন্টে ফেরত %(b)s।"
+
+msgid "Points back"
+msgstr "পয়েন্টে ফেরত"
+
+msgid "Best card this year"
+msgstr "এ বছরের সেরা কার্ড"
+
+msgid "Cost you the most"
+msgstr "সবচেয়ে বেশি খরচ"
+
+msgid "Not used"
+msgstr "ব্যবহার হয়নি"
+
+msgid "%(n)s purchase"
+msgid_plural "%(n)s purchases"
+msgstr[0] "%(n)sটি কেনাকাটা"
+msgstr[1] "%(n)sটি কেনাকাটা"
+
+msgid "%(n)s bill"
+msgid_plural "%(n)s bills"
+msgstr[0] "%(n)sটি বিল"
+msgstr[1] "%(n)sটি বিল"
+
+msgid "Nothing recorded on it this year"
+msgstr "এ বছর এতে কিছু লেখা হয়নি"
+
+msgid "Cash out"
+msgstr "নগদ তোলা"
+
+msgid "<b>%(a)s of %(b)s</b> bills paid in full on time"
+msgstr "<b>%(b)sটির মধ্যে %(a)sটি</b> বিল সময়মতো পুরো শোধ"
+
+msgid "What it cost, line by line"
+msgstr "কীসে কত খরচ, এক এক করে"
+
+msgid "Fees and interest are what's recorded on each card in the year (EMI interest, merchants' cuts and the bKash fee included). Points are worth what you set for each card."
+msgstr "ফি আর সুদ মানে বছরে প্রতিটা কার্ডে যা লেখা আছে (EMI-র সুদ, merchant-এর কাটা আর bKash-এর ফিসহ)। পয়েন্টের মূল্য প্রতিটা কার্ডে আপনি যা বসিয়েছেন।"
+
+msgid "Your %(y)s card review is ready"
+msgstr "আপনার %(y)s সালের কার্ডের হিসাব-নিকাশ তৈরি"
+
+msgid "What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."
+msgstr "প্রতিটা কার্ডে ফি আর সুদে কত গেল, পয়েন্টে কী ফেরত দিল, আর কোন কার্ডগুলো রাখার মতো।"
+
+msgid "See the review"
+msgstr "হিসাব-নিকাশ দেখুন"
+
+msgid "Cost you nothing"
+msgstr "কোনো খরচ হয়নি"
+
+msgid "Gave back more than it cost"
+msgstr "খরচের চেয়ে বেশি ফেরত দিয়েছে"
+
+msgid "Cost you %(a)s"
+msgstr "খরচ %(a)s"
+
+msgid "%(a)s went on interest. Pay each bill in full by its pay-by date and that's ৳0 — the pay plan shows how to get there."
+msgstr "সুদে গেছে %(a)s। প্রতিটা বিল শেষ তারিখের মধ্যে পুরো শোধ করলে এটা ৳0 — কীভাবে সেখানে পৌঁছাবেন, পরিশোধ পরিকল্পনা দেখায়।"
+
+msgid "%(a)s in late fees. Paying at least the minimum by the date avoids them — the app emails you before each date."
+msgstr "দেরির ফি %(a)s। শেষ তারিখের মধ্যে অন্তত ন্যূনতম দিলে এটা লাগে না — প্রতিটা তারিখের আগে অ্যাপ ইমেইল করে জানায়।"
+
+msgid "An annual fee of %(a)s was charged. The bank skips it if you reach its target — see how far you are below."
+msgstr "%(a)s বার্ষিক ফি কাটা হয়েছে। ব্যাংকের লক্ষ্য পূরণ করলে এটা মওকুফ হয় — কতদূর এগিয়েছেন নিচে দেখুন।"
+
+msgid "An annual fee of %(a)s was charged. Call the bank and ask for it back — many banks waive it for cards used every month. If the bank has a spending target, put it under Edit card and the app counts it."
+msgstr "%(a)s বার্ষিক ফি কাটা হয়েছে। ব্যাংকে ফোন করে ফেরত চান — প্রতি মাসে ব্যবহার হওয়া কার্ডে অনেক ব্যাংক এটা মওকুফ করে। ব্যাংকের খরচের লক্ষ্য থাকলে কার্ড এডিটে বসিয়ে দিন, অ্যাপ গুনে রাখবে।"
+
+msgid "%(a)s in fees and merchants' cuts for taking %(c)s out as cash. Cash from a card is the dearest money there is — take only what a bill can't wait for."
+msgstr "%(c)s নগদ তুলতে ফি আর merchant-এর কাটায় গেছে %(a)s। কার্ড থেকে নগদ সবচেয়ে দামি টাকা — শুধু যে বিল অপেক্ষা করতে পারে না, তার জন্যই তুলুন।"
+
+msgid "%(a)s in fees on dollar purchases. If another card of yours charges less (or none), buy in dollars on that one."
+msgstr "ডলারে কেনায় ফি গেছে %(a)s। আপনার অন্য কোনো কার্ডে ফি কম (বা নেই) হলে ডলারে সেটাতেই কিনুন।"
+
+msgid "%(n)s reward points went unused (about %(v)s)."
+msgstr "%(n)s রিওয়ার্ড পয়েন্ট ব্যবহার না হয়ে চলে গেছে (প্রায় %(v)s)।"
+
+msgid "%(n)s reward points went unused."
+msgstr "%(n)s রিওয়ার্ড পয়েন্ট ব্যবহার না হয়ে চলে গেছে।"
+
+msgid "The app warns you a month before any go."
+msgstr "কোনো পয়েন্ট যাওয়ার এক মাস আগে অ্যাপ জানায়।"
+
+msgid "%(n)s bill of %(t)s wasn't paid in full by its date."
+msgid_plural "%(n)s bills of %(t)s weren't paid in full by their date."
+msgstr[0] "%(t)sটির মধ্যে %(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি।"
+msgstr[1] "%(t)sটির মধ্যে %(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি।"
+
+msgid "Not used this year, but it has an annual fee of %(a)s. Ask the bank to waive it — or close the card if you won't need it."
+msgstr "এ বছর ব্যবহার হয়নি, তবু এর বার্ষিক ফি %(a)s। ব্যাংককে মওকুফ করতে বলুন — দরকার না হলে কার্ডটা বন্ধ করে দিন।"
+
+msgid "Not used this year. With no annual fee it costs nothing to keep — its limit is a good backup."
+msgstr "এ বছর ব্যবহার হয়নি। বার্ষিক ফি নেই, তাই রাখতে খরচ নেই — এর লিমিট বিপদে কাজে লাগবে।"
+
+msgid "Does this card give reward points? Put the bank's rule under Edit card and the app counts them — and what they're worth."
+msgstr "এই কার্ডে কি রিওয়ার্ড পয়েন্ট আছে? কার্ড এডিটে ব্যাংকের নিয়মটা বসিয়ে দিন, অ্যাপ পয়েন্ট আর তার মূল্য গুনে রাখবে।"
+
+msgid "Every bill paid in full on time — no interest at all. Well done!"
+msgstr "প্রতিটা বিল সময়মতো পুরো শোধ — এক টাকাও সুদ নেই। দারুণ!"
+
+msgid "Bills not paid on time"
+msgstr "বিল সময়মতো শোধ হয়নি"
+
+msgid "%(n)s bill wasn't paid in full by its date — interest may be coming on it."
+msgid_plural "%(n)s bills weren't paid in full by their date — interest may be coming on them."
+msgstr[0] "%(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি — এর ওপর সুদ আসতে পারে।"
+msgstr[1] "%(n)sটি বিল শেষ তারিখের মধ্যে পুরো শোধ হয়নি — এর ওপর সুদ আসতে পারে।"

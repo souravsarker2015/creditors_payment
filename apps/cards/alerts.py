@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from . import services as sv
+from .models import CardEntry
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
@@ -267,6 +268,13 @@ def build(user, today, states=None, merchants=None):
              if full else _("%(spent)s of %(limit)s spent in dollars in %(year)s, on all your cards — %(left)s left until January.")) % {
                 "spent": dollars(q.spent), "limit": dollars(q.limit), "year": q.year, "left": dollars(max(q.left, ZERO))},
             reverse("card_dashboard") + "#qt-title", when=today))
+    if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
+        out.append(Alert(                            # a new year: last year's card review is ready
+            f"review:{today.year - 1}", "info",
+            _("Your %(y)s card review is ready") % {"y": today.year - 1},
+            _("What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."),
+            reverse("card_review") + f"?year={today.year - 1}", _("See the review"), reverse("card_review") + f"?year={today.year - 1}",
+            today))
     r = ready(user, today, states, merchants)
     if r.short > 0:
         tip = ""
