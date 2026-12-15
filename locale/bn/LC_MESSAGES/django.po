@@ -44198,3 +44198,227 @@ msgid "A price went up in %(m)s — %(a)s more a year:"
 msgid_plural "%(n)s prices went up in %(m)s — %(a)s more a year:"
 msgstr[0] "%(m)s-এ একটির দাম বেড়েছে — বছরে %(a)s বেশি:"
 msgstr[1] "%(m)s-এ %(n)sটির দাম বেড়েছে — বছরে %(a)s বেশি:"
+
+msgid "If you keep them all, that's %(a)s a month more."
+msgstr "সবগুলো রাখলে মাসে %(a)s বেশি।"
+
+msgid "Don't want one? Cancel it with the provider before it ends."
+msgstr "কোনোটা না চাইলে শেষ হওয়ার আগে সার্ভিসের কাছে বাতিল করুন।"
+
+msgid "Then %(a)s (%(e)s) on %(c)s"
+msgstr "তারপর %(c)s-এ %(a)s (%(e)s)"
+
+msgid "first charge %(d)s"
+msgstr "প্রথম কাটা %(d)s"
+
+msgid "How much of the free trial is gone"
+msgstr "ফ্রি ট্রায়ালের কতটা শেষ"
+
+msgid "On a break until %(d)s"
+msgstr "%(d)s পর্যন্ত বিরতিতে"
+
+msgid "Not entered while it's on a break. Back on by itself: %(d)s."
+msgstr "বিরতির সময় লেখা হয় না। নিজে থেকে আবার চালু: %(d)s।"
+
+msgid "Seen on the bank's statement · %(d)s"
+msgstr "ব্যাংকের স্টেটমেন্টে দেখা গেছে · %(d)s"
+
+msgid "End %(n)s's break now? It's entered again from its next day. What was skipped isn't added."
+msgstr "%(n)s-এর বিরতি এখনই শেষ করবেন? পরের তারিখ থেকে আবার লেখা হবে। যা বাদ গেছে তা যোগ হবে না।"
+
+msgid "Back on now: %(n)s"
+msgstr "এখনই আবার চালু: %(n)s"
+
+msgid "Back on now"
+msgstr "এখনই আবার চালু"
+
+msgid "Longer"
+msgstr "আরও বেশি"
+
+msgid "A longer break"
+msgstr "আরও লম্বা বিরতি"
+
+msgid "Take a break — back on by itself"
+msgstr "বিরতি নিন — নিজে থেকে আবার চালু হবে"
+
+msgid "back %(b)s"
+msgstr "ফিরবে %(b)s"
+
+msgid "Until I resume it"
+msgstr "আমি চালু না করা পর্যন্ত"
+
+msgid "cancelled, or not sure"
+msgstr "বাতিল, বা নিশ্চিত নই"
+
+msgid "Subscriptions on your cards shared with the family — their part of each. Counted in the total above."
+msgstr "আপনার কার্ডের যেসব সাবস্ক্রিপশন পরিবারের সাথে ভাগ করা — প্রতিটিতে তাঁর ভাগ। ওপরের মোটে ধরা আছে।"
+
+msgid "Settle up in one tap"
+msgstr "এক চাপে হিসাব মেটান"
+
+msgid "%(n)s paid you back for more than one month? Record it all at once."
+msgstr "%(n)s কি একাধিক মাসের টাকা দিয়েছেন? সব একবারে লিখুন।"
+
+msgid "Record that %(n)s paid back the ticked months?"
+msgstr "টিক দেওয়া মাসগুলোর টাকা %(n)s দিয়েছেন বলে লিখবেন?"
+
+msgid "Every month still to settle"
+msgstr "যেসব মাসের হিসাব এখনো বাকি"
+
+msgid "so far"
+msgstr "এ পর্যন্ত"
+
+msgid "Paid on"
+msgstr "দেওয়ার তারিখ"
+
+msgid "Paid ahead for family plans"
+msgstr "ফ্যামিলি প্ল্যানের অগ্রিম"
+
+msgid "How many months"
+msgstr "কত মাস"
+
+msgid "Each month is marked paid for their part of the plans. If they buy something else on their card, that's still to settle."
+msgstr "প্রতি মাসে প্ল্যানে তাঁর ভাগ শোধ হিসেবে ধরা হবে। তাঁর কার্ডে অন্য কিছু কিনলে সেটা আলাদা করে মেটাতে হবে।"
+
+msgid "Record that %(n)s paid ahead for their family plans?"
+msgstr "%(n)s ফ্যামিলি প্ল্যানের অগ্রিম দিয়েছেন বলে লিখবেন?"
+
+msgid "Record paid ahead"
+msgstr "অগ্রিম লিখুন"
+
+msgid "Already paid ahead"
+msgstr "আগেই অগ্রিম দেওয়া"
+
+msgid "paid %(d)s"
+msgstr "দিয়েছেন %(d)s"
+
+msgid "Subscriptions on this bill"
+msgstr "এই বিলের সাবস্ক্রিপশন"
+
+msgid "Tick each one you see on the bank's statement. One that isn't there may have been cancelled — or charged on another card."
+msgstr "ব্যাংকের স্টেটমেন্টে যেগুলো দেখছেন সেগুলোতে টিক দিন। যেটা নেই সেটা হয়তো বাতিল হয়েছে — বা অন্য কার্ডে কাটা হয়েছে।"
+
+msgid "ticked"
+msgstr "টিক দেওয়া"
+
+msgid "Not on the bank's statement?"
+msgstr "ব্যাংকের স্টেটমেন্টে নেই?"
+
+msgid "Entered for you on %(d)s. If the bank didn't charge it, take it off — and pause it if it's cancelled."
+msgstr "%(d)s-এ আপনার হয়ে লেখা হয়েছিল। ব্যাংক না কেটে থাকলে মুছে দিন — আর বাতিল হলে স্থগিত করুন।"
+
+msgid "Take %(n)s of %(d)s off the card? The bill goes down by its amount. You can undo it from Recently deleted."
+msgstr "%(d)s-এর %(n)s কার্ড থেকে মুছবেন? বিল সেই অঙ্কে কমবে। সম্প্রতি মোছা থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "Take it off"
+msgstr "মুছে দিন"
+
+msgid "Charged on this card, not set up here"
+msgstr "এই কার্ডে কাটা হয়, কিন্তু এখানে সেট করা নেই"
+
+msgid "A charge on the statement that comes every month, but isn't on this list?"
+msgstr "স্টেটমেন্টে প্রতি মাসে আসে এমন কোনো খরচ এই তালিকায় নেই?"
+
+msgid "Set it up as repeating"
+msgstr "নিয়মিত হিসেবে সেট করুন"
+
+msgid "it's entered for you from then on."
+msgstr "তখন থেকে আপনার হয়ে লেখা হবে।"
+
+msgid "Subscriptions"
+msgstr "সাবস্ক্রিপশন"
+
+msgid "Pick at least one month."
+msgstr "অন্তত একটি মাস বেছে নিন।"
+
+msgid "%(name)s paid %(a)s ahead for family plans: %(span)s."
+msgstr "%(name)s ফ্যামিলি প্ল্যানের জন্য %(a)s অগ্রিম দিয়েছেন: %(span)s।"
+
+msgid "%(name)s can't take a break like that — pause it instead."
+msgstr "%(name)s-এ এভাবে বিরতি নেওয়া যায় না — বরং স্থগিত করুন।"
+
+msgid "%(name)s is back on now. Next: %(d)s."
+msgstr "%(name)s এখন আবার চালু। পরেরটা: %(d)s।"
+
+msgid "%(name)s is back on now."
+msgstr "%(name)s এখন আবার চালু।"
+
+msgid "Pause it longer"
+msgstr "আরও বেশি দিন স্থগিত রাখুন"
+
+msgid "%(name)s starts again %(when)s"
+msgstr "%(name)s আবার শুরু হবে %(when)s"
+
+msgid "Its break ends: %(a)s is entered on %(card)s again from %(d)s. Still on hold with the provider? Pause it longer."
+msgstr "বিরতি শেষ: %(d)s থেকে %(card)s-এ আবার %(a)s লেখা হবে। সার্ভিসের কাছে এখনো বন্ধ রাখা? আরও বেশি দিন স্থগিত রাখুন।"
+
+msgid "Back on"
+msgstr "আবার চালু"
+
+msgid "On the bank's statement"
+msgstr "ব্যাংকের স্টেটমেন্টে আছে"
+
+msgid "%(n)s free trial"
+msgid_plural "%(n)s free trials"
+msgstr[0] "%(n)sটি ফ্রি ট্রায়াল"
+msgstr[1] "%(n)sটি ফ্রি ট্রায়াল"
+
+msgid "Pause %(name)s for %(k)s month? It isn't entered on %(d)s, and it's back on by itself on %(b)s. Put it on hold with the provider too."
+msgid_plural "Pause %(name)s for %(k)s months? It isn't entered from %(d)s, and it's back on by itself on %(b)s. Put it on hold with the provider too."
+msgstr[0] "%(name)s %(k)s মাসের জন্য স্থগিত করবেন? %(d)s-এ লেখা হবে না, আর %(b)s-এ নিজে থেকে আবার চালু হবে। সার্ভিসের কাছেও বন্ধ রাখুন।"
+msgstr[1] "%(name)s %(k)s মাসের জন্য স্থগিত করবেন? %(d)s থেকে লেখা হবে না, আর %(b)s-এ নিজে থেকে আবার চালু হবে। সার্ভিসের কাছেও বন্ধ রাখুন।"
+
+msgid "For %(k)s month"
+msgid_plural "For %(k)s months"
+msgstr[0] "%(k)s মাসের জন্য"
+msgstr[1] "%(k)s মাসের জন্য"
+
+msgid "%(n)s's part of %(c)s family plan comes to %(p)s a month."
+msgid_plural "%(n)s's part of %(c)s family plans comes to %(p)s a month."
+msgstr[0] "%(c)sটি ফ্যামিলি প্ল্যানে %(n)s-এর ভাগ মাসে %(p)s।"
+msgstr[1] "%(c)sটি ফ্যামিলি প্ল্যানে %(n)s-এর ভাগ মাসে %(p)s।"
+
+msgid "%(n)s month"
+msgid_plural "%(n)s months"
+msgstr[0] "%(n)s মাস"
+msgstr[1] "%(n)s মাস"
+
+msgid "Bought in %(n)s month — looks like it repeats."
+msgid_plural "Bought in %(n)s months — looks like it repeats."
+msgstr[0] "%(n)s মাসে কেনা — মনে হচ্ছে নিয়মিত।"
+msgstr[1] "%(n)s মাসে কেনা — মনে হচ্ছে নিয়মিত।"
+
+msgid "%(n)s repeating purchase"
+msgid_plural "%(n)s repeating purchases"
+msgstr[0] "%(n)sটি নিয়মিত কেনাকাটা"
+msgstr[1] "%(n)sটি নিয়মিত কেনাকাটা"
+
+msgid "%(n)s on a break"
+msgid_plural "%(n)s on a break"
+msgstr[0] "%(n)sটি বিরতিতে"
+msgstr[1] "%(n)sটি বিরতিতে"
+
+msgid "%(name)s paid back %(a)s for %(span)s."
+msgid_plural "%(name)s paid back %(a)s for %(n)s months (%(span)s)."
+msgstr[0] "%(name)s %(span)s-এর জন্য %(a)s শোধ করেছেন।"
+msgstr[1] "%(name)s %(n)s মাসের জন্য %(a)s শোধ করেছেন (%(span)s)।"
+
+msgid "%(name)s is on a break: it isn't entered on %(days)s, and it's back on by itself on %(back)s."
+msgid_plural "%(name)s is on a break: it isn't entered on %(days)s, and it's back on by itself on %(back)s."
+msgstr[0] "%(name)s বিরতিতে: %(days)s-এ লেখা হবে না, আর %(back)s-এ নিজে থেকে আবার চালু হবে।"
+msgstr[1] "%(name)s বিরতিতে: %(days)s-এ লেখা হবে না, আর %(back)s-এ নিজে থেকে আবার চালু হবে।"
+
+msgid "All ticked off — on the bank's statement."
+msgid_plural "All %(n)s ticked off — on the bank's statement."
+msgstr[0] "সব টিক দেওয়া — ব্যাংকের স্টেটমেন্টে আছে।"
+msgstr[1] "%(n)sটিই টিক দেওয়া — ব্যাংকের স্টেটমেন্টে আছে।"
+
+msgid "%(m)s isn't on the bank's statement — see below what to do."
+msgid_plural "%(m)s aren't on the bank's statement — see below what to do."
+msgstr[0] "%(m)sটি ব্যাংকের স্টেটমেন্টে নেই — নিচে দেখুন কী করবেন।"
+msgstr[1] "%(m)sটি ব্যাংকের স্টেটমেন্টে নেই — নিচে দেখুন কী করবেন।"
+
+msgid "Pause for %(k)s month"
+msgid_plural "Pause for %(k)s months"
+msgstr[0] "%(k)s মাসের জন্য স্থগিত"
+msgstr[1] "%(k)s মাসের জন্য স্থগিত"

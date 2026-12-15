@@ -1,6 +1,7 @@
 {% load i18n %}{% comment %}The app's own question box, in place of the browser's confirm() and prompt(), for every part of the app.
 A form or submit button with data-confirm="Delete this? What happens next." asks before it's sent; pages ask with FT.ask().
 data-confirm-after says what a delete leaves you with: "back" (it can be brought back) or "gone" (it can't).
+data-confirm-ok names the yes button (else the button's own text).
 data-confirm-check adds what's attached to this very record, from the server (apps/core/delete_check.py).
 After a yes the box stays until the next page comes: behind it the old page still shows a record that's already gone.{% endcomment %}
 <dialog id="ft-ask" class="ask" aria-labelledby="ft-ask-title" aria-describedby="ft-ask-text">
@@ -123,7 +124,7 @@ After a yes the box stays until the next page comes: behind it the old page stil
   function words(form, button) {
     var from = button && button.hasAttribute("data-confirm") ? button : form, label = button ? (button.textContent || "").replace(/\s+/g, " ").trim() || button.getAttribute("aria-label") : "";
     var wanted = [form.getAttribute("action"), button && button.value, button && button.className].join(" ");
-    return { message: from.getAttribute("data-confirm"), after: from.getAttribute("data-confirm-after") || "", ok: label || "", hold: true,
+    return { message: from.getAttribute("data-confirm"), after: from.getAttribute("data-confirm-after") || "", ok: from.getAttribute("data-confirm-ok") || label || "", hold: true,
              danger: from.getAttribute("data-confirm-tone") !== "plain" && (from.hasAttribute("data-confirm-after") || /delete|remove|forget|empty|is-danger|btn-danger/i.test(wanted)) };
   }
   document.addEventListener("submit", function (e) {

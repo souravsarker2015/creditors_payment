@@ -394,6 +394,14 @@ def build(user, today, states=None, merchants=None):
                 "every": rep.get_every_display().lower(), "card": rep.card, "d": _d(on)},
             reverse("card_repeats") + f"#rep-{rep.pk}", _("How to cancel") if link else _("Have a look"),
             link or reverse("card_repeats") + f"#rep-{rep.pk}", on))
+    for rep in live:                              # a break ends soon: it's entered again — or pause it longer
+        if rp.on_hold(rep, today) and (rep.hold_until - today).days <= rp.BACK_DAYS:
+            out.append(Alert(
+                f"back:{rep.pk}:{rep.hold_until.isoformat()}", "info",
+                _("%(name)s starts again %(when)s") % {"name": rep.label, "when": _in_days((rep.hold_until - today).days, rep.hold_until)},
+                _("Its break ends: %(a)s is entered on %(card)s again from %(d)s. Still on hold with the provider? Pause it longer.") % {
+                    "a": dollars(rep.usd) if rep.usd else money(rep.amount), "card": rep.card, "d": _d(rep.hold_until)},
+                reverse("card_repeats") + f"#rep-{rep.pk}", _("Pause it longer"), reverse("card_repeats") + f"#rep-{rep.pk}", rep.hold_until))
     from .models import PlanAnswer
     for x in (PlanAnswer.objects.filter(repeat__card__user=user, repeat__is_active=True, repeat__card__is_active=True, uses=False)
               .select_related("repeat", "addon")):

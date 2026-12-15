@@ -98,6 +98,68 @@
       <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check" %}</button>
     </div>
   </form>
+  {% if subs or not_set %}
+  <section class="card bc-subs" id="subs" aria-labelledby="bc-subs-h">
+    <div class="card-header"><div><h2 class="card-title" id="bc-subs-h">{% include "partials/icon.html" with name="repeat" %}{% translate "Subscriptions on this bill" %}</h2>
+      <p class="card-subtitle">{% translate "Tick each one you see on the bank's statement. One that isn't there may have been cancelled — or charged on another card." %}</p></div></div>
+    {% if subs %}
+    <form method="post" action="{% url 'card_bill_subs' c.pk b.date|date:'Y-m-d' %}" x-data="{ n: {{ subs|length }}, k: {{ subs_ticked }} }">
+      {% csrf_token %}
+      <ul class="bc-sub-list" role="list">
+        {% for e in subs %}
+        <li><label class="bc-sub">
+          <input type="checkbox" name="seen" value="{{ e.pk }}"{% if e.on_statement %} checked{% endif %} @change="k += $event.target.checked ? 1 : -1">
+          <span class="bc-sub-name">{{ e.repeat.label }}<small>{{ e.date|date:"j M" }}{% if e.in_usd %} · {{ e.usd|usd }}{% endif %}</small></span>
+          <span class="bc-sub-amt">{{ e.amount|money }}</span>
+        </label></li>
+        {% endfor %}
+      </ul>
+      <div class="card-body bc-sub-foot">
+        <p class="help"><span x-text="k">{{ subs_ticked }}</span> / {{ subs|length }} {% translate "ticked" %}</p>
+        <button type="button" class="btn btn-ghost btn-sm" @click="$el.closest('form').querySelectorAll('input[name=seen]').forEach(function (i) { i.checked = true; }); k = n">{% translate "Tick all" %}</button>
+        <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      </div>
+    </form>
+    {% endif %}
+    {% if subs_missing %}
+    <div class="card-body bc-missing">
+      <h3 class="bc-missing-h">{% include "partials/icon.html" with name="alert" %}{% translate "Not on the bank's statement?" %}</h3>
+      <ul class="ledger">
+        {% for e in subs_missing %}
+        <li class="ledger-row">
+          <div class="ledger-main"><p class="ledger-title">{{ e.repeat.label }} · {{ e.amount|money }}</p>
+            <p class="ledger-meta">{% blocktranslate with d=e.date|date:"j M" %}Entered for you on {{ d }}. If the bank didn't charge it, take it off — and pause it if it's cancelled.{% endblocktranslate %}</p></div>
+          <div class="ledger-end bc-missing-do">
+            <form method="post" action="{% url 'card_entry_delete' e.pk %}" data-confirm="{% blocktranslate with n=e.repeat.label d=e.date|date:'j M' %}Take {{ n }} of {{ d }} off the card? The bill goes down by its amount. You can undo it from Recently deleted.{% endblocktranslate %}" data-confirm-after="back">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-ghost btn-sm is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Take it off" %}</button></form>
+            {% if e.repeat.is_active %}
+            <form method="post" action="{% url 'card_repeat_pause' e.repeat_id %}" data-confirm="{% blocktranslate with n=e.repeat.label %}Pause {{ n }}? It won't be entered from now on — what's already on the card stays. Resume it any time; the months it was paused aren't added.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="pause" %}{% translate "Pause" %}</button></form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="card-body bc-extra">
+      <h3 class="bc-missing-h">{% include "partials/icon.html" with name="search" %}{% translate "Charged on this card, not set up here" %}</h3>
+      {% if not_set %}
+      <ul class="ledger">
+        {% for x, url in not_set %}
+        <li class="ledger-row">
+          <div class="ledger-main"><p class="ledger-title">{{ x.name }} · {{ x.amount|money }}</p>
+            <p class="ledger-meta">{% blocktranslate count n=x.months %}Bought in {{ n }} month — looks like it repeats.{% plural %}Bought in {{ n }} months — looks like it repeats.{% endblocktranslate %}</p></div>
+          <div class="ledger-end"><a href="{{ url }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="repeat" %}{% translate "Add it as repeating" %}</a></div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p class="help">{% translate "A charge on the statement that comes every month, but isn't on this list?" %} <a href="{{ new_repeat }}" class="link">{% translate "Set it up as repeating" %}</a> — {% translate "it's entered for you from then on." %}</p>
+    </div>
+  </section>
+  {% endif %}
+
   <p class="help">{% translate "Only the figures are kept — never the statement itself." %}</p>
 </div>
 <script>

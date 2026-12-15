@@ -47,7 +47,7 @@ from urllib.parse import quote
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.db.models.functions import TruncMonth
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
@@ -489,6 +489,20 @@ def month_start(d):
 
 def next_month(d):
     return (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+
+def month_add(d, n):
+    """The 1st of the month n months after d's month."""
+    m = month_start(d)
+    for _i in range(n):
+        m = next_month(m)
+    return m
+
+
+def ahead_from(addon, today):
+    """The first month a family member hasn't paid for ahead yet: next month, or the one after the last paid ahead."""
+    last = addon.settles.filter(month__gt=month_start(today)).aggregate(m=Max("month"))["m"]
+    return next_month(last or month_start(today))
 
 
 def prev_month(d):

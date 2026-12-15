@@ -26,6 +26,7 @@
 | এখনো ব্যবহার করছেন? | চালু নিয়মিত কেনাকাটা ৯১ দিন দেখা হয়নি (`repeats.to_check`)। key = `check:YYYY-qN` (কোয়ার্টারে একবার) | হ্যাঁ (info)। বোতাম: "Have a look" → `repeats/#rp-check` |
 | দাম বদলেছে | শেষ কেনাকাটার দাম নিয়মিত কেনাকাটার দাম নয় (`repeats.new_price`), ৪০ দিনের মধ্যে (`PRICE_DAYS`)। key = `price:<id>:<entry id>` | হ্যাঁ (info): "Netflix costs more now: ৳1,200"। বোতাম: "Use the new price" → সেই সারি |
 | নবায়ন আসছে | `every` ≥ ৬, পরের কাটা ১৪ দিনের মধ্যে (`repeats.renewals`)। key = `renew:<id>:<দিন>` | হ্যাঁ (info): "Claude Pro renews in 8 days (…): ৳24,000"। বোতাম: "How to cancel" (বাতিলের পাতা) বা "Have a look" |
+| বিরতি শেষ হচ্ছে | নির্দিষ্ট সময়ের বিরতিতে (`repeats.on_hold`), ফেরার দিন ৫ দিনের মধ্যে (`BACK_DAYS`)। key = `back:<id>:<ফেরার দিন>` | হ্যাঁ (info): "Gym starts again in 3 days (Thu, 28 Jan)"। বোতাম: "Pause it longer" → সেই সারি |
 | সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |

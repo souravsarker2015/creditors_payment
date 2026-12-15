@@ -6,7 +6,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -159,6 +159,19 @@ def _card(request, pk):
 
 # ── The dashboard ────────────────────────────────────────────────────────────
 
+def _subs_tile(user, today):
+    """The dashboard's subscriptions tile: what the repeating purchases come to a month (yearly ones spread out), how
+    many, and the free trials running. None without any."""
+    from . import repeats as rp
+
+    reps = list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card"))
+    if not reps:
+        return None
+    return {"month": sum((rp.per_month(r) for r in reps), ZERO).quantize(Decimal("1")), "n": len(reps),   # whole taka: a glance
+            "trials": sum(1 for r in reps if r.trial_until and r.trial_until >= today),
+            "breaks": sum(1 for r in reps if rp.on_hold(r, today))}
+
+
 @login_required
 def dashboard_view(request):
     today = _today()
@@ -194,7 +207,7 @@ def dashboard_view(request):
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
         # no bill waiting: the one coming next (what's on it so far)
-        "coming": None if to_pay else min((s for s in active if s.next_new > 0), key=lambda s: (s.next_due, -s.next_new), default=None),
+        "next_bill": None if to_pay else min((s for s in active if s.next_new > 0), key=lambda s: (s.next_due, -s.next_new), default=None),
         "emi_left": sum((s.emi_left for s in states), ZERO),
         "emis": emis,
         "cost_all": cost_all, "cost_month": cost_month, "cost_year": cost_year,
@@ -219,6 +232,7 @@ def dashboard_view(request):
         "coming": _coming(request.user, today) if active else [],          # repeating purchases still to come this month
         "likely": _likely(request.user, today) if active else None,       # one that looks monthly, not set up yet
         "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
+        "subs": _subs_tile(request.user, today) if active else None,     # "৳X a month in subscriptions"
         "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
@@ -932,7 +946,16 @@ def bill_check_view(request, pk, day):
     rows = sv.check_bill(c, b, last) if last and request.GET.get("done") else None
     first, end = sv.covers(c, b.date)
     total = next((r for r in rows if r.key == "total"), None) if rows else None
+    from . import repeats as rp
+
+    subs = rp.on_bill(c, first, end)                       # repeating purchases on this bill: tick them off
+    profile = getattr(request.user, "profile", None)
     return render(request, "cards/bill_check.html", {
+        "subs": subs, "subs_ticked": sum(1 for e in subs if e.on_statement),
+        "subs_missing": [e for e in subs if not e.on_statement] if request.GET.get("subs") else [],
+        "not_set": [(x, x.add_url(_today())) for x in rp.likely(request.user, _today(), getattr(profile, "card_not_repeats", None) or ())
+                    if x.card.pk == c.pk][:4],
+        "new_repeat": reverse("card_repeats") + f"?card={c.pk}#add",
         "form": form, "c": c, "b": b, "rows": rows, "ok": rows is not None and all(r.ok for r in rows), "total": total,
         "less": -total.diff if total and total.diff and total.diff < 0 else None,
         "last": last, "first": first, "end": end, "back": reverse("card_detail", args=[c.pk]) + "?tab=bills",
@@ -1738,6 +1761,8 @@ def repeats_view(request, rep=None):
     reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").prefetch_related("share_with", "parts")
                 .annotate(n_entries=Count("entries")).order_by("day", "name", "id"))
     hist = rp.price_histories([r for r in reps if r.n_entries > 1], today)
+    seen = dict(CardEntry.objects.filter(repeat__in=[r.pk for r in reps], on_statement=True).order_by()
+                .values("repeat").annotate(d=Max("date")).values_list("repeat", "d"))
     soon = dict((r.pk, d) for r, d in rp.coming(user, today))
     for r in reps:
         r.taka = rp.taka(r)
@@ -1757,6 +1782,9 @@ def repeats_view(request, rep=None):
         r.hist = hist.get(r.pk)
         r.cancel_url = rp.cancel_link(r)
         r.price = dollars(r.usd) if r.usd else money(r.amount or ZERO)
+        r.seen = seen.get(r.pk)                                   # last ticked off on the bank's statement
+        r.on_hold = rp.on_hold(r, today)                          # on a break: back by itself on hold_until
+        r.holds = [(n, plan) for n in rp.HOLD_MONTHS for plan in [rp.hold_plan(r, today, n)] if plan]
     profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
     month_total = sum((rp.per_month(r) for r in live if r.card.is_active), ZERO)
@@ -1766,6 +1794,7 @@ def repeats_view(request, rep=None):
     for r, on in renew:
         r.renews = on
     plans = [] if obj else rp.family_plans(reps, today)
+    trials = rp.trials(reps, today)
     return render(request, "cards/repeats.html", {
         "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
         "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
@@ -1777,7 +1806,7 @@ def repeats_view(request, rep=None):
         "coming_total": sum((r.taka for r in live if r.coming), ZERO),
         "coming_count": sum(1 for r in live if r.coming),
         "missed": [r for r in live if r.missed_on],
-        "trials": [r for r in live if r.trial_soon],
+        "trials": trials, "trial_month": sum((rp.per_month(t.rep) for t in trials), ZERO).quantize(Decimal("1")),
         "spread": any(r.every != 1 for r in live),
         "checks": [] if obj else rp.to_check(reps, today)[:4],
         "savings": rp.savings(reps),
@@ -1837,6 +1866,111 @@ def plan_ask_view(request, token):
     resp["X-Robots-Tag"] = "noindex, nofollow"
     resp["Referrer-Policy"] = "same-origin"                 # the code in the address never goes to another site (a null Origin would fail the CSRF check)
     return resp
+
+
+@login_required
+@require_POST
+def repeat_hold_view(request, rep):
+    """A break: pause it for `months` (its next charges aren't entered, it's back on by itself) — or end the break now."""
+    from . import repeats as rp
+
+    x = get_object_or_404(CardRepeat.objects.select_related("card"), pk=rep, card__user=request.user)
+    today = _today()
+    back = _next(request, reverse("card_repeats") + f"#rep-{x.pk}")
+    if request.POST.get("action") == "end":
+        nxt = rp.end_hold(x, today)
+        messages.success(request, (_("%(name)s is back on now. Next: %(d)s.") if nxt else _("%(name)s is back on now.")) % {
+            "name": x.label, "d": date_format(nxt, "j M") if nxt else ""})
+        _make_repeats(request, today)
+        return redirect(back)
+    raw = request.POST.get("months") or ""
+    plan = rp.hold(x, today, int(raw)) if raw.isdigit() and int(raw) in rp.HOLD_MONTHS else None
+    if plan is None:
+        messages.error(request, _("%(name)s can't take a break like that — pause it instead.") % {"name": x.label})
+    else:
+        skip, on = plan
+        messages.success(request, ngettext(
+            "%(name)s is on a break: it isn't entered on %(days)s, and it's back on by itself on %(back)s.",
+            "%(name)s is on a break: it isn't entered on %(days)s, and it's back on by itself on %(back)s.", len(skip)) % {
+            "name": x.label, "days": ", ".join(date_format(d, "j M") for d in skip), "back": date_format(on, "j M Y")})
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def bill_subs_view(request, pk, day):
+    """The repeating purchases on a bill, ticked off against the bank's statement (`seen`: the ones it shows)."""
+    from . import repeats as rp
+
+    c, _st, b = _bill(request, pk, day)
+    back = reverse("card_bill_check", args=[c.pk, day]) + "?subs=1#subs"
+    if b is None:
+        return redirect(reverse("card_detail", args=[c.pk]) + "?tab=bills")
+    first, end = sv.covers(c, b.date)
+    ids = [e.pk for e in rp.on_bill(c, first, end)]
+    seen = {int(i) for i in request.POST.getlist("seen") if str(i).isdigit()} & set(ids)
+    CardEntry.objects.filter(pk__in=seen).update(on_statement=True)            # write first (SQLite)
+    CardEntry.objects.filter(pk__in=set(ids) - seen).update(on_statement=False)
+    missing = len(ids) - len(seen)
+    messages.success(request, (ngettext("All ticked off — on the bank's statement.", "All %(n)s ticked off — on the bank's statement.", len(ids))
+                               if not missing else
+                               ngettext("%(m)s isn't on the bank's statement — see below what to do.",
+                                        "%(m)s aren't on the bank's statement — see below what to do.", missing)) % {"n": len(ids), "m": missing})
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def addon_settle_many_view(request, addon):
+    """A family member paid back several months at once (`month`: YYYY-MM, each still to settle — what's left of each),
+    or paid their family plans ahead (`ahead`: how many months from next month, at their part of the plans)."""
+    from apps.wallets.models import Wallet
+
+    from . import repeats as rp
+
+    a = get_object_or_404(AddonCard.objects.select_related("card"), pk=addon, card__user=request.user)
+    today = _today()
+    back = reverse("card_addon_statement", args=[a.pk]) + "#settle"
+    wallet = Wallet.objects.filter(user=request.user, is_active=True, pk=request.POST.get("wallet") or 0).first()
+    try:
+        on = min(date.fromisoformat(request.POST.get("date") or ""), today)
+    except ValueError:
+        on = today
+    rows = []                                                  # (month, amount)
+    if not a.pays_back:                                        # theirs to pay — nothing to settle
+        return redirect(back)
+    if request.POST.get("ahead"):
+        n = int(request.POST["ahead"]) if request.POST["ahead"].isdigit() else 0
+        part = sum((p for _r, p in rp.plans_of(a)), ZERO)
+        if 1 <= n <= 12 and part > 0:
+            m = wt.ahead_from(a, today)
+            for _i in range(n):
+                rows.append((m, part))
+                m = wt.next_month(m)
+    else:
+        left = dict(wt.unsettled(a, today))
+        cur = wt.statement(a, today.replace(day=1), today)
+        if cur.left:
+            left[cur.month] = cur.left
+        for raw in request.POST.getlist("month"):
+            m = _month(raw, today)
+            if m in left and raw[:7] == f"{m:%Y-%m}":
+                rows.append((m, left.pop(m)))
+    if not rows:
+        messages.error(request, _("Pick at least one month."))
+        return redirect(back)
+    rows.sort()
+    AddonSettle.objects.bulk_create([AddonSettle(addon=a, month=m, amount=amt, wallet=wallet, date=on,
+                                                 note=_("Paid ahead for family plans") if request.POST.get("ahead") else "") for m, amt in rows])
+    total = sum((amt for _m, amt in rows), ZERO)
+    span = date_format(rows[0][0], "M Y") if len(rows) == 1 else f"{date_format(rows[0][0], 'M Y')} – {date_format(rows[-1][0], 'M Y')}"
+    text = (_("%(name)s paid %(a)s ahead for family plans: %(span)s.") if request.POST.get("ahead") else
+            ngettext("%(name)s paid back %(a)s for %(span)s.", "%(name)s paid back %(a)s for %(n)s months (%(span)s).", len(rows))) % {
+        "name": a.name, "a": money(total), "span": span, "n": len(rows)}
+    if wallet:
+        text += " " + _("%(w)s goes up by %(a)s.") % {"w": wallet.name, "a": money(total)}
+    messages.success(request, text)
+    return redirect(back)
 
 
 @login_required
@@ -1914,7 +2048,7 @@ def repeat_pause_view(request, rep):
         _make_repeats(request, _today())
     else:
         messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": x.label})
-    return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+    return redirect(_next(request, reverse("card_repeats") + f"#rep-{x.pk}"))
 
 
 @login_required
@@ -1987,14 +2121,17 @@ def _set_on(x, on, today):
     """Resume (`on`) or pause a repeating purchase. Back on: the months it was off aren't entered, and a stop date
     that's passed is dropped (else it would stop again at once). True when that stop date was dropped."""
     x.is_active, ended = on, False
+    yesterday = today - timedelta(days=1)                # today, if it's its day, is entered
+    if x.hold_until and x.last_made and x.last_made >= today:
+        x.last_made = yesterday                          # it was on a break: that break is over (paused, or back on now)
     if on:
-        yesterday = today - timedelta(days=1)            # today, if it's its day, is entered
         x.last_made, x.missed_on = max(x.last_made or yesterday, yesterday), None
         if x.until and x.until < today:
             x.until, ended = None, True
     else:
         x.missed_on = None
-    x.save(update_fields=["is_active", "last_made", "missed_on", "until"])
+    x.hold_until = None                                  # paused or back on: no timed break any more
+    x.save(update_fields=["is_active", "last_made", "missed_on", "until", "hold_until"])
     return ended
 
 
@@ -2170,7 +2307,18 @@ def addon_statement_view(request, addon):
     plans = rp.plans_of(a) if a.is_active else []
     if plans:                     # their family plans: still using them? (they answer from the link)
         share += "\n\n" + rp.ask_text(a, plans, request.build_absolute_uri(reverse("card_plan_ask", args=[rp.ask_token(a)])))
+    many = []                     # every month still to settle (this one too), to settle in one go
+    if a.pays_back:
+        cur = st if st.is_current else wt.statement(a, today.replace(day=1), today)
+        many = sorted(rows + ([(cur.month, cur.left)] if cur.left else []))
+    part = sum((p for _r, p in plans), ZERO)
+    this = today.replace(day=1)
     return render(request, "cards/addon_statement.html", {
+        "many": many if len(many) > 1 else [], "many_total": sum((x for _m, x in many), ZERO),
+        "plan_part": part if a.pays_back else ZERO, "plans": plans,
+        "ahead": [(n, part * n, wt.month_add(first, n - 1)) for first in [wt.ahead_from(a, today)] for n in (1, 2, 3, 6, 12)] if a.pays_back and part else [],
+        "ahead_first": wt.ahead_from(a, today),
+        "paid_ahead": list(a.settles.filter(month__gt=this).select_related("wallet").order_by("month", "pk")),
         "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": share, "wa": wt.wa_link(share, a.phone),
         "owes": wt.Owing(a, rows) if rows and not st.is_current and any(m == st.month for m, _l in rows) else None,
         "owed": wt.owed_by(a, today) if a.settles.exists() else None,      # they do settle up: what's still open, all months

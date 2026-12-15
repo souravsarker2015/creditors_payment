@@ -48,9 +48,9 @@
 
 ### ডেটা
 
-`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `yearly_price` ("Yearly price, if they sell one" — নিজের মুদ্রায়), `checked_on` (শেষ কবে "এখনো ব্যবহার করি" বলেছেন), `share_with` (M2M → `AddonCard`, ফ্যামিলি প্ল্যান) ও `share_me` ("I pay a part too"), `manage_url` ("Where to cancel it" — সার্ভিসের বাতিল/বদলানোর পাতার লিংক, ঐচ্ছিক), `day_fixed` (সার্ভিস বিলিংয়ের তারিখ বদলাতে দেয় না — "Can't change it"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
+`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `yearly_price` ("Yearly price, if they sell one" — নিজের মুদ্রায়), `checked_on` (শেষ কবে "এখনো ব্যবহার করি" বলেছেন), `share_with` (M2M → `AddonCard`, ফ্যামিলি প্ল্যান) ও `share_me` ("I pay a part too"), `manage_url` ("Where to cancel it" — সার্ভিসের বাতিল/বদলানোর পাতার লিংক, ঐচ্ছিক), `day_fixed` (সার্ভিস বিলিংয়ের তারিখ বদলাতে দেয় না — "Can't change it"), `hold_until` ("Back on" — নির্দিষ্ট সময়ের বিরতি শেষে যেদিন আবার লেখা হবে; নিচে "কিছুদিনের বিরতি"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
 
-`CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে।
+`CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে। `CardEntry.on_statement` ("On the bank's statement"): বিল মেলানোর সময় ব্যাংকের স্টেটমেন্টে দেখে টিক দেওয়া — নিচে "ব্যাংকের স্টেটমেন্টে টিক"।
 
 `RepeatPart`: `repeat` (CASCADE, related "parts"), `addon` (CASCADE, related "repeat_parts"), `percent` (০.০১–১০০); (`repeat`, `addon`) একবারই (`repeat_part_once`)। ফ্যামিলি প্ল্যান শতাংশে ভাগ হলে প্রত্যেকের শতাংশ; না থাকলে সমান ভাগ।
 
@@ -72,7 +72,21 @@
 ### ফ্রি ট্রায়াল (`trial_until`)
 
 - ফর্মে "Free trial, or going to cancel it?" (`<details class="rp-opts">`, কিছু দেওয়া থাকলে বা ভুল হলে খোলা)। `trial_until` দিলে `start` = সেই দিন (আগে কিছু লেখা হয় না), দিন না দিলে `day` = ট্রায়ালের দিন। পার হয়ে যাওয়া দিন (নতুন বা বদলানো হলে) নেয় না।
-- শেষ হওয়ার ≤৫ দিন আগে (`TRIAL_DAYS`): পাতার উপরে callout "Your free … ends …" → "Keep it" (`trial_until` মুছে, যথারীতি লেখা হয়) / "I cancelled it" (নিশ্চিত করে, থামায়)। সারিতে "Free until 18 Dec" চিপ। সতর্কতা `trial:<id>:<date>` (warn, ইমেইলেও) "Your free … ends in 4 days (…)"।
+- **সব ট্রায়াল এক জায়গায়** (`repeats.trials(reps, today)` → `[Trial]`, যেটা আগে শেষ সেটা আগে): চালু, চালু কার্ডে, `trial_until` ≥ আজ। পাতার উপরে `#rp-trials` অংশ — "2 free trials", "If you keep them all, that's ৳X a month more." (`per_month`-এর যোগফল, পূর্ণ টাকায়)। প্রতিটিতে "Your free … ends Fri, 18 Dec" (আজ হলে "ends today"), "Then $20 (every month) on EBL Visa · first charge 18 Dec", ডানে "4 days left" (≤৫ দিন — `TRIAL_DAYS` — হলে হলুদ), কতটা গেছে তার bar (`Trial.pct`: যোগ করার দিন `created_at` থেকে শেষ দিন পর্যন্ত), আর "Keep it" (`trial_until` মুছে, যথারীতি লেখা হয়) / "I cancelled it" (নিশ্চিত করে, থামায়) / "How to cancel" (লিংক থাকলে)। আগের মতো শুধু ≤৫ দিনের callout আর নেই — সব ট্রায়াল সবসময় দেখা যায়।
+- সারিতে "Free until 18 Dec" চিপ। সতর্কতা `trial:<id>:<date>` (warn, ইমেইলেও) "Your free … ends in 4 days (…)"। ড্যাশবোর্ডের "Subscriptions" টাইলে "2 free trials"।
+
+### কিছুদিনের বিরতি (`hold_until`, `repeats/<id>/hold/`)
+
+জিম বা অন্য মেম্বারশিপ কয়েক মাস বন্ধ রাখলে — "Pause for 2 months", তারপর নিজে থেকেই আবার চালু।
+
+- সারির "Pause" এখন একটা মেনু (`menu-wrap`): "Take a break — back on by itself" → "For 1 / 2 / 3 / 6 months" (`HOLD_MONTHS`), প্রতিটির পাশে "back 28 Feb"; নিচে "Until I resume it" (আগের মতো পুরো থামানো, `card_repeat_pause`)। প্রতিটা নিশ্চিত করে (plain): "Pause Gym for 2 months? It isn't entered from 28 Dec, and it's back on by itself on 28 Feb 2027. Put it on hold with the provider too." — হ্যাঁ বোতামের লেখা "Pause for 2 months" (`data-confirm-ok`)।
+- `hold_plan(rep, today, months)` → (বাদ যাওয়া দিনগুলো, ফেরার দিন): শুধু প্রতি মাসেরটা (`every` = ১), চালু, missed নয়; `next_day` থেকে পরের `months + 1`টা কাটার দিন (`upcoming`) — থামানোর তারিখের আগে শেষ হলে None (মেনুতে সেই অপশন নেই)।
+- `hold(rep, today, months)`: `last_made` = শেষ বাদ যাওয়া দিন (তাই `due_days`/`coming`/ক্যালেন্ডার সেগুলো ধরে না — "Skip next"-এর মতোই), `hold_until` = ফেরার দিন। ফেরার দিনে কিছু করতে হয় না: যথারীতি লেখা হয়। `on_hold(rep, today)`: চালু, `hold_until` > আজ, `last_made` < `hold_until`।
+- বিরতিতে সারিতে "On a break until 28 Feb" চিপ (info রঙ), "Not entered while it's on a break. Back on by itself: Sun, 28 Feb."; "Skip next" নেই; বোতাম "Back on now" (POST `action=end`, নিশ্চিত করে: `end_hold` — `last_made` আজকের আগে নামিয়ে, `hold_until` মুছে; message "Gym is back on now. Next: 28 Dec.") আর "Longer" মেনু ("A longer break" — ফেরার দিন থেকে আরও N মাস)। ফোনে "Longer" লেখা লুকানো, শুধু আইকন।
+- পুরো থামানো বা আবার চালু করলে (`_set_on`) বিরতি শেষ: `hold_until` মোছে, বিরতির জন্য সামনে সরানো `last_made` গতকালে নামে — আবার চালু মানে এখন থেকেই।
+- ভুল মাস (`5`) বা বছরে একবারেরটা → "Gym can't take a break like that — pause it instead.", কিছু বদলায় না।
+- সতর্কতা `back:<id>:<ফেরার দিন>` (info), ফেরার ≤৫ দিন আগে (`BACK_DAYS`): "Gym starts again in 3 days (Thu, 28 Jan)" — "Its break ends: ৳2,500 is entered on EBL Visa again from 28 Jan. Still on hold with the provider? Pause it longer." বোতাম "Pause it longer" → সারি।
+- ড্যাশবোর্ডের টাইলে "1 on a break"। "Every month" মোট বিরতিতেও ধরে (চুক্তিটা আছে)।
 
 ### থামানোর তারিখ (`until`, `cutoff`)
 
@@ -90,6 +104,8 @@
 - `CapRow.coming`: নিজের সীমা (`card_cap_rows`) আর অ্যাড-অন কার্ডের ধরনের সীমায় (`cap_rows`, শুধু তাঁর `holder` হলে)। `after` = spent + coming; `tone`: পার হলে `critical`, ≥৮০% **বা** coming মিলে পার হলে `warn`। `cat_cap_text` যোগ করে "৳1,500 more is coming from repeating purchases — that takes it ৳500 over." বা "৳… of that is already promised to repeating purchases."।
 - সতর্কতা: ৮০%-এর নিচে কিন্তু coming মিলে পার → key `cap:<id>:<YYYY-MM>:coming` (info) "Repeating purchases will take your … cap over this month"।
 - ড্যাশবোর্ডে "Every month" কার্ড: এ মাসে বাকি থাকা (প্রথম ৪টি, দিন ও টাকা), আর "Your month in short" ও "Repeating purchases" লিংক।
+- ড্যাশবোর্ডের উপরের টাইলগুলোর শেষে **"Subscriptions"** (`views._subs_tile`, চালু কার্ডের চালু নিয়মিত কেনাকাটা থাকলে): "৳41,683 a month" (`per_month`-এর যোগফল, পূর্ণ টাকায়), নিচে "10 repeating purchases · 2 free trials · 1 on a break"; পুরো টাইল চাপলে `card_repeats` (`.stat-a::after` প্রসারিত লিংক)। পাঁচটা টাইল হলে বড় পর্দায় ৩ + ২ সারিতে।
+- ঠিক করা ভুল: ড্যাশবোর্ডের context-এ `"coming"` দুবার ছিল — পরেরটা (এ মাসের নিয়মিত কেনাকাটার তালিকা) প্রথমটা (বিল না থাকলে পরের বিলের কার্ড) ঢেকে দিত, ফলে "Next bill, so far" টাইল খালি দেখাত। প্রথমটা এখন `next_bill`।
 
 ### পাতা ও URL
 
@@ -97,11 +113,12 @@
 |---|---|
 | `repeats/` (`card_repeats`) | তালিকা (প্রতি মাসে মোট, এ মাসে বাকি, missed-এর callout), যোগ করার ফর্ম (`RepeatForm`); "AI tools" (Claude Pro $20, Claude Max $100, ChatGPT Plus $20, ChatGPT Pro $200, Gemini (Google AI Pro) $19.99 — `repeats.AI_PRESETS`, সাধারণ দাম; ডলার-অংশওয়ালা প্রথম কার্ড আর নামে "subscri"/"সাবস্ক্রিপশন" থাকা ধরন বেছে দেয়; ডলার-অংশের কার্ড না থাকলে দাম ছাড়া শুধু নাম) আর "Others" (Netflix, YouTube Premium, Spotify, Mobile package…)। GET `?name=&account=&card=&amount=&usd=&day=&category=&holder=&start=` দিয়ে ফর্ম ভরা যায়; `?copy=<id>` = **আরেকটি অ্যাকাউন্ট** (account ছাড়া বাকি সব সেটা থেকে, account-এ ফোকাস, "Another account of …") |
 | `repeats/<id>/` (`card_repeat_edit`) | একই পাতা, বদলানোর ফর্ম |
-| `repeats/<id>/pause/` (`card_repeat_pause`) | POST, নিশ্চিত করে ("Pause …? It won't be entered from now on…"): থামানো / আবার চালু ("Resume"; নিশ্চিত করে)। চালু করলে থামানো মাসগুলো লেখা হয় না (`last_made` = গতকাল; আজ তার দিন হলে আজ লেখা হয়) |
+| `repeats/<id>/pause/` (`card_repeat_pause`) | POST, নিশ্চিত করে ("Pause …? It won't be entered from now on…"): থামানো / আবার চালু ("Resume"; নিশ্চিত করে)। চালু করলে থামানো মাসগুলো লেখা হয় না (`last_made` = গতকাল; আজ তার দিন হলে আজ লেখা হয়)। `next` থাকলে সেখানে ফেরে (বিল মেলানোর পাতা থেকে) |
 | `repeats/<id>/skip/` (`card_repeat_skip`) | POST: missed থাকলে সেই দিনটা বাদ (`last_made` = সেই দিন); নইলে **পরেরটা বাদ** ("Skip next", নিশ্চিত করে, কবে আবার আসবে বলে) — `last_made` = পরের দিন |
 | `repeats/<id>/price/` (`card_repeat_price`) | POST: দাম বদলেছে — শেষ কেনাকাটার টাকা (ডলারে হলে ডলার) এখন থেকে |
 | `repeats/not/` (`card_repeat_not`) | POST (`key`, `name`): "Not monthly" — প্রস্তাবটা আর দেখাবে না (`UserProfile.card_not_repeats`, শেষ ৩০০টি) |
 | `repeats/all/` (`card_repeat_group`) | POST (`key` = `key_of(name)`, `action` = pause/resume): একটি সার্ভিসের সব অ্যাকাউন্ট একসাথে থামানো / চালু ("Pause all 3 ChatGPT Plus accounts?" — নিশ্চিত করে)। `offline.SKIP_NAMES`-এ |
+| `repeats/<id>/hold/` (`card_repeat_hold`) | POST `months` (১/২/৩/৬) = নির্দিষ্ট সময়ের বিরতি, বা `action=end` = এখনই আবার চালু (উপরে "কিছুদিনের বিরতি") |
 | `repeats/<id>/trial/` (`card_repeat_trial`) | POST `action` = keep / cancel: ট্রায়াল রাখা (`trial_until` মুছে) বা বাতিল (থামানো) |
 | `repeats/<id>/move/` (`card_repeat_move`) | POST `card`: অন্য কার্ডে নেওয়া (নিজের, চালু; ডলারেরটা শুধু ডলার-অংশের কার্ডে; সেখানে একই নাম+account থাকলে না)। অ্যাড-অন কার্ড আগের কার্ডের হলে `holder` মুছে যায়। message বলে সার্ভিসের বিলিং সেটিংসেও কার্ড বদলাতে |
 | `repeats/<id>/delete/` (`card_repeat_delete`) | POST, নিশ্চিত করে (আগে কয়টি লেখা হয়েছে তা বলে); Recently deleted-এ যায়। আগে লেখা এন্ট্রিগুলো কার্ডে থাকে (`repeat` → null) |
@@ -206,6 +223,15 @@
 - সেই কেনাকাটার পাতায় callout "Did the price change?" → "Yes, ৳1,250 a month" (`card_repeat_price`)।
 - নিয়মিত কেনাকাটার পাতায় সেই সারিতে "Set at …, but the last one was …" → "Use ৳1,250 from now on"।
 
+### ব্যাংকের স্টেটমেন্টে টিক (`on_statement`, `on_bill`)
+
+বিল মেলানোর পাতায় (`bill_check.html`, `#subs`) "Subscriptions on this bill": সেই বিলের সময়ে (`covers`) এই কার্ডে নিয়মিত কেনাকাটা থেকে লেখা কেনাকাটাগুলো (`repeats.on_bill(card, first, end)`, দিন অনুযায়ী) — প্রতিটার পাশে টিক বক্স, "2 / 3 ticked", "Tick all", "Save"।
+
+- POST `<pk>/bills/<day>/check/subs/` (`card_bill_subs`, `seen` = এন্ট্রির id-গুলো): শুধু এই বিলের এন্ট্রি; টিক দেওয়াগুলো `on_statement=True`, বাকিগুলো `False` (আগে write)। ফেরে `?subs=1#subs`-এ, message "All 3 ticked off — on the bank's statement." বা "1 isn't on the bank's statement — see below what to do."।
+- টিক না দেওয়া থাকলে (`?subs=1`) "Not on the bank's statement?": প্রতিটার জন্য "Take it off" (এন্ট্রি মোছা, নিশ্চিত করে, Recently deleted-এ যায়, এই পাতায় ফেরে) আর চালু থাকলে "Pause" (এই পাতায় ফেরে)।
+- "Charged on this card, not set up here": `likely` (নিচে) থেকে এই কার্ডেরগুলো (≤৪) — "Bought in 3 months — looks like it repeats." + "Add it as repeating" (ফর্ম ভরা)। আর সবসময় একটা লাইন: স্টেটমেন্টে প্রতি মাসে আসে এমন কিছু তালিকায় না থাকলে "Set it up as repeating" (`card_repeats?card=<id>#add`)। PDF পড়া হয় না — ব্যবহারকারী নিজে দেখে টিক দেন।
+- নিয়মিত কেনাকাটার সারিতে শেষ টিক দেওয়া দিন: "Seen on the bank's statement · 20 Nov" (সবুজ)।
+
 ### সাবস্ক্রিপশনের মতো দেখায় (`likely`)
 
 গত ৪ মাসে (`HINT_MONTHS`, এ মাসসহ) একই কার্ডে একই নোট (`norm_note`) অন্তত ৩ মাসে (`HINT_TIMES`), টাকা একে অপরের ১৫%-এর মধ্যে (`HINT_SPREAD`), নিয়মিত কেনাকাটা থেকে নয়, আর সেই নামে নিয়মিত কেনাকাটা নেই, "Not monthly" বলা হয়নি → প্রস্তাব: নাম, কার্ড, শেষ টাকা, মাঝামাঝি তারিখ। নিয়মিত কেনাকাটার পাতায় "These look like they repeat every month" (সর্বোচ্চ ৫টি: "Add it" / "Not monthly"), ড্যাশবোর্ডের "Every month"-এ প্রথমটি ("… — a subscription? Add it as repeating")। "Add it" ফর্ম ভরে দেয় (ডলারে কেনা হলে ডলারে, `Likely.usd`); এ মাসে কাটা হয়ে থাকলে "From" = পরের মাস। এক মাসে একাধিকবার (`Likely.per_month`, যেমন ৩টি ChatGPT অ্যাকাউন্ট) → "3 each month — one for each account? Add it, then “Add another account” for the rest."
@@ -234,7 +260,7 @@
 
 ## ব্যাকআপ
 
-`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`), `yearly_price`/`checked_on`/`share_with`/`share_me` আর `CardShare` (`cards.0016_repeat_yearly_check_share`), `manage_url` আর `RepeatPart` (`cards.0017_repeat_parts_cancel_link`), `day_fixed` আর `PlanAnswer` (`cards.0018_plan_answers_day_fixed`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
+`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`), `yearly_price`/`checked_on`/`share_with`/`share_me` আর `CardShare` (`cards.0016_repeat_yearly_check_share`), `manage_url` আর `RepeatPart` (`cards.0017_repeat_parts_cancel_link`), `day_fixed` আর `PlanAnswer` (`cards.0018_plan_answers_day_fixed`), `hold_until` আর `CardEntry.on_statement` (`cards.0019_hold_and_on_statement`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
 
 ## টেস্ট
 
@@ -245,3 +271,4 @@
 [apps/cards/tests/test_repeat_family_calendar.py](../../apps/cards/tests/test_repeat_family_calendar.py) — ফ্যামিলি প্ল্যান (ভাগ, হিসাব, বাকি, বছর, নতুন অঙ্কে আবার ভাগ, ফর্ম, ব্যাকআপ round trip), বছরে একবারে বাঁচানো ও বদলানো, এখনো ব্যবহার করছেন কিনা, ডলারের ফি, ক্যালেন্ডার ও বিল বন্ধের আগের পরামর্শ।
 [apps/cards/tests/test_repeat_split_price.py](../../apps/cards/tests/test_repeat_split_price.py) — শতাংশে ভাগ (হিসাব, ফর্ম ও তার ভুল, আবার দেখানো, `holder` থাকলে ভাগ নয়, ঠিক মেলা), এ বছরের দাম (বাড়া, ডলারে, বছরে-একবারে বদল), বাতিলের লিংক, কার সাবস্ক্রিপশনে কত, ফোনের ক্যালেন্ডারে কাটা ও মনে করানো, ব্যাকআপ round trip।
 [apps/cards/tests/test_repeat_answers_days.py](../../apps/cards/tests/test_repeat_answers_days.py) — পরিবারের সদস্যের লিংক (সাইন-ইন ছাড়া উত্তর, শুধু নিজের প্ল্যান, ভুল/পুরোনো লিংক, Referrer-Policy), আপনার দিকে দেখা/বাদ দেওয়া/রাখা, সতর্কতা, হিসাবের লেখায় প্রশ্ন; বেশি সময়ের দিন (প্রস্তাব, বদলানো, দুবার না লেখা, বদলানো যায় না); নবায়নের আগে; দাম বদলের সতর্কতা; মাসের সারাংশে দাম বাড়া আর ফ্যামিলি প্ল্যানের ভাগ; ব্যাকআপ round trip।
+[apps/cards/tests/test_repeat_hold_bill.py](../../apps/cards/tests/test_repeat_hold_bill.py) — কিছুদিনের বিরতি (মেনু, বাদ যাওয়া দিন, নিজে ফেরা, সতর্কতা, আরও লম্বা ও এখনই চালু, থামানো/চালুতে শেষ, শুধু প্রতি মাসের ও নির্দিষ্ট মাস), সব ট্রায়াল এক জায়গায়, বিলের সাবস্ক্রিপশনে টিক (শুধু সেই বিলের, না থাকলে কী করবেন, এখানে সেট না করা), এক চাপে কয়েক মাসের হিসাব আর ফ্যামিলি প্ল্যানের অগ্রিম, ড্যাশবোর্ডের টাইল ও "Next bill, so far", ব্যাকআপ round trip।

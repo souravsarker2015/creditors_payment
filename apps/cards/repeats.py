@@ -1117,3 +1117,98 @@ def family_plans(reps, today):
             m.answer = got.get((row.rep.pk, m.addon.pk))
     rows.sort(key=lambda row: (not row.noes, not row.stale, row.rep.name))
     return rows
+
+
+# ── A break: "Pause for 2 months", back on by itself ─────────────────────────
+
+HOLD_MONTHS = (1, 2, 3, 6)
+BACK_DAYS = 5          # a word this many days before a break ends
+
+
+def upcoming(rep, first, n):
+    """Its next `n` charge days from `first` on (by its plan — whatever's entered), fewer when it stops before."""
+    out = []
+    for y, m in _months(first, date(first.year + n * (rep.every or 1) // 12 + 2, 1, 1)):
+        d = on_day(rep, y, m)
+        if d >= first and charged_on(rep, d):
+            out.append(d)
+            if len(out) == n:
+                break
+        elif rep.until and d > rep.until:
+            break
+    return out
+
+
+def hold_plan(rep, today, months):
+    """A break of `months` charges: ([the days skipped], the first one charged again) — None when it can't (not
+    monthly, missed, or it stops before then)."""
+    if (rep.every or 1) != 1 or rep.missed_on or not rep.is_active:
+        return None
+    first = next_day(rep, today)
+    if first is None:
+        return None
+    days = upcoming(rep, first, months + 1)
+    return (days[:months], days[months]) if len(days) == months + 1 else None
+
+
+def hold(rep, today, months):
+    """Put it on a break: the next `months` charges aren't entered; it's back on by itself after. (skipped, back) or None."""
+    plan = hold_plan(rep, today, months)
+    if plan is None:
+        return None
+    skip, back = plan
+    rep.last_made, rep.hold_until = skip[-1], back
+    rep.save(update_fields=["last_made", "hold_until"])
+    return plan
+
+
+def end_hold(rep, today):
+    """Back from a break now: entered again from its next day (what was skipped stays skipped)."""
+    if rep.last_made and rep.last_made >= today:
+        rep.last_made = today - timedelta(days=1)
+    rep.hold_until = None
+    rep.save(update_fields=["last_made", "hold_until"])
+    return next_day(rep, today)
+
+
+def on_hold(rep, today):
+    return bool(rep.is_active and rep.hold_until and rep.hold_until > today and rep.last_made and rep.last_made < rep.hold_until)
+
+
+# ── Free trials, all in one place ────────────────────────────────────────────
+
+@dataclass
+class Trial:
+    rep: object
+    ends: date
+    days: int              # days left
+    length: int            # days from when it was added to its end (for the bar)
+
+    @property
+    def soon(self):
+        return self.days <= TRIAL_DAYS
+
+    @property
+    def pct(self):
+        """How much of the trial is gone, for the bar."""
+        return 100 if self.length <= 0 else max(0, min(100, int((self.length - self.days) * 100 / self.length)))
+
+
+def trials(reps, today):
+    """Every free trial still running: [Trial], the one that ends first first."""
+    out = []
+    for r in reps:
+        if r.is_active and r.card.is_active and r.trial_until and r.trial_until >= today:
+            added = r.created_at.date() if getattr(r, "created_at", None) else today
+            out.append(Trial(r, r.trial_until, (r.trial_until - today).days, (r.trial_until - added).days))
+    out.sort(key=lambda t: (t.ends, t.rep.name))
+    return out
+
+
+# ── On a bill: was each one charged? ─────────────────────────────────────────
+
+def on_bill(card, first, end):
+    """The repeating purchases entered on a card between `first` and `end` (a bill's days), to tick off against the
+    bank's statement. [CardEntry], by day."""
+    return list(CardEntry.objects.filter(card=card, kind=EntryKind.SPEND, repeat__isnull=False, date__gte=first, date__lte=end)
+                .select_related("repeat", "category").order_by("date", "id"))

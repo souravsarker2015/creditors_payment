@@ -73,6 +73,7 @@ Migration `0008_points_and_bill_checks` আর `0009_points_expiry` — দু�
   - ব্যাংক **কম** দেখালে (`less`): না লেখা পরিশোধ / refund / cashback, বা দুবার লেখা — "Record a refund / cashback" আর "Look through the records"।
   - ন্যূনতম পরিশোধ না মিললে ব্যাংকের % (`min_rate`) দেখিয়ে কার্ড এডিটে "Minimum payment" ঠিক করার পরামর্শ; শেষ তারিখ না মিললে "Pay-by day" বদলানোর পরামর্শ; ডলার অংশ না মিললে ডলারে কোনো এন্ট্রি বাদ পড়েছে বা টাকায় লেখা হয়েছে।
   - "Just match the bank (৳X)" (নিশ্চিত করতে বলে): POST `/cards/<pk>/bills/<day>/check/fix/` (`card_bill_check_fix`) — পার্থক্যটা `adjust` এন্ট্রি হিসেবে বিলের শেষ দিনে (আজকের পরে নয়), নোট "Matched to the bank's statement of 5 Dec 2026"। আগে কারণ খুঁজতে বলা হয় — correction কী ছিল তা বলে না।
+- একই পাতায় নিচে "Subscriptions on this bill": এই বিলের নিয়মিত কেনাকাটায় স্টেটমেন্ট দেখে টিক (`CardEntry.on_statement`, POST `card_bill_subs`), না থাকলে মুছুন/থামান, আর এই কার্ডে কাটা কিন্তু সেট না করা সাবস্ক্রিপশন — বিস্তারিত [split-repeat-summary.md](split-repeat-summary.md)-এর "ব্যাংকের স্টেটমেন্টে টিক"।
 - কার্ড পাতার বিল ট্যাবে প্রতিটা বিলে "Check against the bank's statement"; মেলানো হলে badge (সবুজ ✓ / হলুদ) আর "See the check"।
 - `services.bill_to_check(st, today, checks=None, wait=0)`: সবচেয়ে নতুন বিল, যদি শূন্য না হয়, এখনো মেলানো না হয়, আর `wait` থেকে `CHECK_WITHIN_DAYS` (২০) দিন আগে তৈরি।
 - কার্ড পাতায় callout (`to_check`, `wait=0`): "Got the bank's statement for 5 Dec? …" + "Check the bill"।

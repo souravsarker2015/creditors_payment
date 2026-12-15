@@ -94,7 +94,7 @@
   {% if st.shares %}
   <section class="card" id="shared" aria-labelledby="fs-shared">
     <div class="card-header"><div><h2 class="card-title" id="fs-shared">{% blocktranslate with n=a.name %}{{ n }}'s part of family plans{% endblocktranslate %}</h2>
-      <p class="card-subtitle">{% translate "Subscriptions on your cards shared with the family, split equally. Counted in the total above." %}</p></div></div>
+      <p class="card-subtitle">{% translate "Subscriptions on your cards shared with the family — their part of each. Counted in the total above." %}</p></div></div>
     <ul class="ledger">
       {% for x in st.shares %}
       <li class="ledger-row">
@@ -135,6 +135,79 @@
     </form>
     {% endif %}
     {% if owed is not None and owed > 0 and owed != st.left %}<p class="card-body help !pt-0">{% blocktranslate with n=a.name o=owed|money %}Over all months, {{ n }} has {{ o }} still to pay back.{% endblocktranslate %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if many or ahead or paid_ahead %}
+  <section class="card fs-many" id="settle-many" aria-labelledby="fs-many">
+    <div class="card-header"><div><h2 class="card-title" id="fs-many">{% include "partials/icon.html" with name="bolt" %}{% translate "Settle up in one tap" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with n=a.name %}{{ n }} paid you back for more than one month? Record it all at once.{% endblocktranslate %}</p></div></div>
+
+    {% if many %}
+    <form method="post" action="{% url 'card_addon_settle_many' a.pk %}" class="card-body fs-many-block" x-data="{ t: {{ many_total|floatformat:'2u' }} }"
+          data-confirm="{% blocktranslate with n=a.name %}Record that {{ n }} paid back the ticked months?{% endblocktranslate %}" data-confirm-tone="plain">
+      {% csrf_token %}
+      <h3 class="fs-many-h">{% translate "Every month still to settle" %}</h3>
+      <ul class="fs-picks" role="list">
+        {% for m, left in many %}
+        <li><label class="fs-month">
+          <input type="checkbox" name="month" value="{{ m|date:'Y-m' }}" checked @change="t = Math.round((t + ($event.target.checked ? 1 : -1) * {{ left|floatformat:'2u' }}) * 100) / 100">
+          <span class="fs-month-name">{{ m|date:"F Y" }}{% if m.year == today.year and m.month == today.month %} <span class="fs-tag">{% translate "so far" %}</span>{% endif %}</span>
+          <span class="fs-month-amt">{{ left|money }}</span></label></li>
+        {% endfor %}
+      </ul>
+      <div class="fs-many-row">
+        <label class="fs-field"><span>{% translate "Into" %}</span>
+          <select name="wallet" class="form-input">{% for v, l in form.fields.wallet.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="fs-field"><span>{% translate "Paid on" %}</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-input"></label>
+      </div>
+      <div class="fs-many-foot">
+        <p class="fs-many-total">{% translate "Paid back" %} <strong x-text="'৳' + t.toLocaleString('en-IN', {maximumFractionDigits: 2})">{{ many_total|money }}</strong></p>
+        <button type="submit" class="btn btn-primary" :disabled="t <= 0">{% include "partials/icon.html" with name="check" %}{% translate "Record what they paid" %}</button>
+      </div>
+    </form>
+    {% endif %}
+
+    {% if ahead %}
+    <form method="post" action="{% url 'card_addon_settle_many' a.pk %}" class="card-body fs-many-block" x-data="{ n: '3' }">
+      {% csrf_token %}
+      <h3 class="fs-many-h">{% translate "Paid ahead for family plans" %}</h3>
+      <p class="help">{% blocktranslate count c=plans|length with n=a.name p=plan_part|money %}{{ n }}'s part of {{ c }} family plan comes to {{ p }} a month.{% plural %}{{ n }}'s part of {{ c }} family plans comes to {{ p }} a month.{% endblocktranslate %}
+        {% for r, p in plans %}<span class="fs-tag">{{ r.label }} · {{ p|money }}</span>{% endfor %}</p>
+      <div class="fs-ahead" role="radiogroup" aria-label="{% translate 'How many months' %}">
+        {% for n, amt, last in ahead %}
+        <label class="fs-ahead-opt"><input type="radio" name="ahead" value="{{ n }}" x-model="n"{% if n == 3 %} checked{% endif %}>
+          <span class="fs-ahead-n">{% blocktranslate count n=n %}{{ n }} month{% plural %}{{ n }} months{% endblocktranslate %}</span>
+          <span class="fs-ahead-amt">{{ amt|money }}</span>
+          <span class="fs-ahead-to">{% if n == 1 %}{{ ahead_first|date:"M Y" }}{% else %}{{ ahead_first|date:"M" }} – {{ last|date:"M Y" }}{% endif %}</span></label>
+        {% endfor %}
+      </div>
+      <div class="fs-many-row">
+        <label class="fs-field"><span>{% translate "Into" %}</span>
+          <select name="wallet" class="form-input">{% for v, l in form.fields.wallet.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="fs-field"><span>{% translate "Paid on" %}</span><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-input"></label>
+      </div>
+      <p class="help">{% translate "Each month is marked paid for their part of the plans. If they buy something else on their card, that's still to settle." %}</p>
+      <button type="submit" class="btn btn-primary" data-confirm="{% blocktranslate with n=a.name %}Record that {{ n }} paid ahead for their family plans?{% endblocktranslate %}" data-confirm-tone="plain">{% include "partials/icon.html" with name="check" %}{% translate "Record paid ahead" %}</button>
+    </form>
+    {% endif %}
+
+    {% if paid_ahead %}
+    <div class="card-body !pb-0"><h3 class="fs-many-h">{% translate "Already paid ahead" %}</h3></div>
+    <ul class="ledger">
+      {% for x in paid_ahead %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="calendar" %}</span>
+        <div class="ledger-main"><p class="ledger-title">{{ x.month|date:"F Y" }} · {{ x.amount|money }}</p>
+          <p class="ledger-meta">{% blocktranslate with d=x.date|date:"j M Y" %}paid {{ d }}{% endblocktranslate %}{% if x.wallet %} · {% blocktranslate with w=x.wallet.name %}into {{ w }}{% endblocktranslate %}{% endif %}</p></div>
+        <div class="ledger-end">
+          <form method="post" action="{% url 'card_addon_settle_delete' x.pk %}" data-confirm="{% translate 'Delete this payment? You can undo it from Recently deleted.' %}">{% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% translate 'Delete' %}">{% include "partials/icon.html" with name="trash" %}</button></form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
   </section>
   {% endif %}
 

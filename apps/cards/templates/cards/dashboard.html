@@ -51,11 +51,11 @@
   </section>
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if next %}{% if next.to_pay.overdue %}critical{% elif next.to_pay.days <= 7 %}warn{% else %}info{% endif %}{% elif coming %}info{% else %}good{% endif %}">
-      <dt class="stat-label">{% if not next and coming %}{% translate "Next bill, so far" %}{% else %}{% translate "Next payment" %}{% endif %}</dt>
-      {% if not next and coming %}
-      <dd class="stat-value">{{ coming.next_new|money }}</dd>
-      <dd class="stat-hint">{% blocktranslate with c=coming.card.name b=coming.next_bill|date:"j M" d=coming.next_due|date:"j M" %}{{ c }} · bill on {{ b }}, pay by {{ d }}{% endblocktranslate %}</dd>
+    <div class="stat" data-tone="{% if next %}{% if next.to_pay.overdue %}critical{% elif next.to_pay.days <= 7 %}warn{% else %}info{% endif %}{% elif next_bill %}info{% else %}good{% endif %}">
+      <dt class="stat-label">{% if not next and next_bill %}{% translate "Next bill, so far" %}{% else %}{% translate "Next payment" %}{% endif %}</dt>
+      {% if not next and next_bill %}
+      <dd class="stat-value">{{ next_bill.next_new|money }}</dd>
+      <dd class="stat-hint">{% blocktranslate with c=next_bill.card.name b=next_bill.next_bill|date:"j M" d=next_bill.next_due|date:"j M" %}{{ c }} · bill on {{ b }}, pay by {{ d }}{% endblocktranslate %}</dd>
       {% elif next %}
       <dd class="stat-value{% if next.to_pay.overdue %} is-tone{% endif %}">{{ next.to_pay.left|money }}</dd>
       <dd class="stat-hint">{{ next.card.name }} · {% if next.to_pay.overdue %}{% blocktranslate with d=next.to_pay.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=next.to_pay.due|date:"j M" %}by {{ d }}{% endblocktranslate %}{% endif %}</dd>
@@ -79,6 +79,13 @@
       <dd class="stat-value">{{ emis|length }}</dd>
       <dd class="stat-hint">{% if emi_left %}{% blocktranslate with a=emi_left|money %}{{ a }} still to come{% endblocktranslate %}{% else %}{% translate "None" %}{% endif %}</dd>
     </div>
+    {% if subs %}
+    <div class="stat stat-link" data-tone="gold">
+      <dt class="stat-label">{% include "partials/icon.html" with name="repeat" %}{% translate "Subscriptions" %}</dt>
+      <dd class="stat-value">{{ subs.month|money }}<small class="stat-per">{% translate "a month" %}</small></dd>
+      <dd class="stat-hint"><a href="{% url 'card_repeats' %}" class="stat-a">{% blocktranslate count n=subs.n %}{{ n }} repeating purchase{% plural %}{{ n }} repeating purchases{% endblocktranslate %}{% if subs.trials %} · {% blocktranslate count n=subs.trials %}{{ n }} free trial{% plural %}{{ n }} free trials{% endblocktranslate %}{% endif %}{% if subs.breaks %} · {% blocktranslate count n=subs.breaks %}{{ n }} on a break{% plural %}{{ n }} on a break{% endblocktranslate %}{% endif %}</a></dd>
+    </div>
+    {% endif %}
   </dl>
 
   <section class="card ck-quick">

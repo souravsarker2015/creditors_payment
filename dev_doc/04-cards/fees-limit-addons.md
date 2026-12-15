@@ -136,6 +136,7 @@
 | `add-on/<id>/statement/?month=YYYY-MM` (`card_addon_statement`) | মাসের হিসাব। ভুল/ভবিষ্যৎ মাস → এ মাস (`_month`) |
 | `add-on/<id>/settle/` (`card_addon_settle`) | POST, `AddonSettleForm` (অঙ্ক, ওয়ালেট বা "Not into a wallet", তারিখ — ভবিষ্যৎ নয়, নোট) + hidden `month` |
 | `add-on/paid-back/<id>/delete/` (`card_addon_settle_delete`) | POST, Recently deleted-এ যায় |
+| `add-on/<id>/settle/many/` (`card_addon_settle_many`) | POST: এক চাপে কয়েক মাস (`month` = YYYY-MM, একাধিক) বা ফ্যামিলি প্ল্যানের অগ্রিম (`ahead` = ১–১২); সাথে `wallet`, `date` (ভবিষ্যৎ নয়) — নিচে "এক চাপে হিসাব মেটান" |
 
 `Statement`: `entries` (তাঁর `spend`/`merchant`/`refund`/`charge`, তারিখ অনুযায়ী), `shares` (ফ্যামিলি প্ল্যানে তাঁর ভাগ — `CardShare`, আপনার কার্ডের কেনাকাটা; নিচে দেখুন), `spent` (ভাগসহ), `refunds`, `net` = spent − refunds, `by_cat` (ধরন অনুযায়ী, বেশি থেকে কম; ধরন না দেওয়া থাকলে "Not given"), `caps` (`CapRow`), `settles`, `paid`, `left` = net − paid (০-এর নিচে নয়), `settled`, `prev`/`next` (প্রথম এন্ট্রির মাস থেকে এ মাস পর্যন্ত)।
 
@@ -145,6 +146,10 @@
 - মাস বদলের তীর; "What it was for" (ধরনের bar); ধরনের সীমা; কেনাকাটার তালিকা (`_entry_row.html`)।
 - **Share**: `text()` দিয়ে তৈরি সাদা লেখা (নাম, কার্ড, মাস, প্রতিটা কেনাকাটা "j M · কী · ৳", মোট, ফেরত, বাকি — `pays_back` বন্ধ হলে বাকির লাইন নেই) — বোতাম: WhatsApp (`watch.wa_link`: নম্বর থাকলে "Send to Rina", সরাসরি তাঁর চ্যাটে), ফোনের share (`navigator.share`, থাকলে), Copy। লেখাটা পাতায় দেখা যায়। কিছু বাইরে পাঠানো হয় না যতক্ষণ না ব্যবহারকারী নিজে পাঠান।
 - **Settle up**: "Paid back" ফর্ম, অঙ্ক আগে থেকে বাকি অঙ্কে বসানো; ফেরতের তালিকা, মুছার বোতাম। আগে কখনো ফেরত দিয়ে থাকলে, সব মাস মিলিয়ে বাকি (`watch.owed_by`) এই মাসের বাকির থেকে আলাদা হলে একই পাতায় "Over all months, Rina has ৳X still to pay back."।
+- **এক চাপে হিসাব মেটান** (`#settle-many`, `pays_back` চালু থাকলে):
+  - "Every month still to settle": বাকি থাকা সব মাস (`unsettled` + এ মাসের বাকি, "so far" ট্যাগ সহ), পুরোনো আগে, সব টিক দেওয়া; টিক বদলালে "Paid back ৳X" সাথে সাথে বদলায় (Alpine)। শুধু একাধিক মাস বাকি থাকলে দেখায়। "Record what they paid" (plain নিশ্চিত করা) → প্রতিটা টিক দেওয়া মাসের জন্য একটা `AddonSettle`, অঙ্ক = সেই মাসের বাকি (সার্ভারে আবার হিসাব; বাকি নেই, ভবিষ্যৎ বা ভুল মাস বাদ)। message "Rina paid back ৳1,500 for 2 months (Oct 2026 – Nov 2026). bKash goes up by ৳1,500."। কিছু না বাছলে "Pick at least one month."।
+  - "Paid ahead for family plans": তাঁর ফ্যামিলি প্ল্যানগুলোর মাসিক ভাগ (`repeats.plans_of`, "Rina's part of 1 family plan comes to ৳600 a month." + প্রতিটা প্ল্যানের ট্যাগ) — ১/২/৩/৬/১২ মাসের বোতাম, প্রতিটায় অঙ্ক আর কোন মাস থেকে কোন মাস। অগ্রিম শুরু হয় পরের মাস থেকে, বা আগে অগ্রিম দেওয়া শেষ মাসের পরের মাস থেকে (`watch.ahead_from`)। প্রতিটা মাসে একটা `AddonSettle` (অঙ্ক = মাসিক ভাগ, নোট "Paid ahead for family plans")। message "Rina paid ৳1,800 ahead for family plans: Jan 2027 – Mar 2027."। তাঁর নিজের কার্ডের অন্য কেনাকাটা আলাদা করে মেটাতে হয় (পাতায় বলা আছে)।
+  - "Already paid ahead": ভবিষ্যৎ মাসের `AddonSettle`-গুলো (মাস, অঙ্ক, কবে দিলেন, কোন ওয়ালেটে) — মুছার বোতাম (Recently deleted)। সেই মাস এলে statement-এ সেটা "paid" হিসেবে ধরা থাকে; `owed_by` সব ফেরত ধরে, তাই অগ্রিম দিলে মোট বাকি কমে।
 - ওয়ালেট দিলে ফেরতটা ওয়ালেটের ব্যালেন্সে (+amount) আর ইতিহাসে ("Paid back by Rina", লিংক এই পাতায়) — `services.wallet_moves` ও `wallet_querysets`।
 - কার্ডের পাতা ও ড্যাশবোর্ডে প্রতিজনের পাশে হিসাবের আইকন।
 
@@ -156,7 +161,7 @@
 
 নেটফ্লিক্স/ইউটিউব বাসার সবার জন্য, আপনার কার্ডে: নিয়মিত কেনাকাটায় "A family plan?" — কারা ভাগ করে (`CardRepeat.share_with`, অ্যাড-অন কার্ডধারী) আর "I pay a part too" (`share_me`)। প্রতিবার লেখা হলে প্রত্যেকের ভাগ (`repeats.share_entry`): সমান ভাগে (`amount / ভাগের সংখ্যা`, আপনি দিলে আপনিও একটা ভাগ), বা শতাংশে (`RepeatPart` — যেমন Abba ৫০%, Rina ২৫%, বাকিটা আপনার)। যিনি `holder` তাঁর কেনাকাটা ভাগ হয় না — পুরোটা তাঁরই, ফর্মও অন্যদের সাথে ভাগ করতে দেয় না। কেনাকাটা যেমন ছিল তেমনই থাকে (আপনার খরচ, আপনার ধরন); শুধু তাঁর হিসাবে ভাগটা যোগ হয়:
 
-- `statement`: `spent`, `by_cat` (কেনাকাটার ধরনে), `text()` ("Netflix — your part · ৳400"), পাতায় "Rina's part of family plans" অংশ আর উপরে "1 family plan"।
+- `statement`: `spent`, `by_cat` (কেনাকাটার ধরনে), `text()` ("Netflix — your part · ৳400"), পাতায় "Rina's part of family plans" অংশ (উপশিরোনাম "… — their part of each", সমান বা শতাংশে) আর উপরে "1 family plan"। "Paid ahead for family plans" দিয়ে কয়েক মাসের ভাগ আগেই নেওয়া যায় (উপরে)।
 - `owed_by`, `unsettled` (মাস অনুযায়ী), `family_year` (খরচ, সংখ্যা, মাস, ধরন), `family_years` — সবখানে ভাগ ধরা। তাই মনে করানো ও "Settle up"-এ এটাও আসে।
 - তাঁর অ্যাড-অন কার্ডের মাসিক সীমা (`AddonRow.month`) ও ধরনের সীমায় **ধরা হয় না** — ওগুলো তাঁর নিজের কার্ডের খরচ।
 - কেনাকাটা বদলালে (`entry_edit_view`) ভাগ থাকলে নতুন অঙ্কে আবার ভাগ; হাতে লেখা missed-টাও ভাগ হয়। কেনাকাটার পাতায় "Family plan": কে কত, আর "You"।

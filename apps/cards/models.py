@@ -373,6 +373,9 @@ class CardRepeat(models.Model):
     manage_url = models.URLField(_("Where to cancel it"), max_length=300, blank=True, default="")
     # the provider can't move its billing date: no "get more time to pay" suggestion for it (repeats.better_days)
     day_fixed = models.BooleanField(default=False)
+    # on a break ("Pause for 2 months"): the charges before this day are skipped (last_made is set past them), and this
+    # is the first one charged again. Only to say so — and to give a word a few days before it comes back.
+    hold_until = models.DateField(_("Back on"), null=True, blank=True)
     last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
     missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
     is_active = models.BooleanField(_("Still paying"), default=True)
@@ -417,6 +420,8 @@ class CardEntry(models.Model):
                                  verbose_name=_("Category"))
     # a bank charge the app found odd (services.fee_flags) and you said is right, or got back: no more warnings about it
     fee_checked = models.BooleanField(_("Checked"), default=False)
+    # ticked off against the bank's statement (the bill check): yes, the bank charged this one
+    on_statement = models.BooleanField(_("On the bank's statement"), default=False)
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
