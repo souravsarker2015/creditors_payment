@@ -20,11 +20,12 @@ from apps.core.templatetags.ui import dollars, money
 
 from . import services as sv
 from . import watch as wt
-from .models import CardEntry, CardRepeat
+from .models import CardEntry, CardRepeat, EntryKind
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
 LEVELS = {"critical": 0, "warn": 1, "info": 2}
+PRICE_DAYS = 40            # a new price is worth a word this long after the charge
 
 
 @dataclass
@@ -369,7 +370,42 @@ def build(user, today, states=None, merchants=None):
                 _("You set it to stop after %(d)s. If it isn't cancelled, %(card)s is charged %(a)s again on %(c)s. It stops here by itself.") % {
                     "d": _d(rep.until, "j M"), "card": rep.card, "a": price, "c": _d(c, "j M")},
                 reverse("card_repeats") + f"#rep-{rep.pk}", when=c))
-    ask = rp.to_check(list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card")), today)
+    live = list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card"))
+    for rep in live:                              # the last charge wasn't its price: the price changed
+        last = rep.entries.filter(kind=EntryKind.SPEND).order_by("-date", "-id").first()
+        new = rp.new_price(rep, last) if last else None
+        if new is None or (today - new.date).days > PRICE_DAYS:
+            continue
+        now, was = (new.usd, rep.usd) if rep.usd else (new.amount, rep.amount)
+        fmt = dollars if rep.usd else money
+        out.append(Alert(
+            f"price:{rep.pk}:{new.pk}", "info",
+            (_("%(name)s costs more now: %(a)s") if now > was else _("%(name)s costs less now: %(a)s")) % {"name": rep.label, "a": fmt(now)},
+            _("It's set at %(was)s, but the one on %(d)s was %(now)s. Use the new price, so your totals and caps see the right amount.") % {
+                "was": fmt(was), "d": _d(new.date), "now": fmt(now)},
+            reverse("card_repeats") + f"#rep-{rep.pk}", _("Use the new price"), reverse("card_repeats") + f"#rep-{rep.pk}", new.date))
+    for rep, on in rp.renewals(live, today):      # paid yearly (or every 6 months): renews soon — time to cancel if not wanted
+        days = (on - today).days
+        link = rp.cancel_link(rep)
+        out.append(Alert(
+            f"renew:{rep.pk}:{on.isoformat()}", "info",
+            _("%(name)s renews %(when)s: %(a)s") % {"name": rep.label, "when": _in_days(days, on), "a": dollars(rep.usd) if rep.usd else money(rep.amount)},
+            _("It's paid %(every)s on %(card)s. Keep it? Nothing to do. Don't want it? Cancel it with the provider before %(d)s.") % {
+                "every": rep.get_every_display().lower(), "card": rep.card, "d": _d(on)},
+            reverse("card_repeats") + f"#rep-{rep.pk}", _("How to cancel") if link else _("Have a look"),
+            link or reverse("card_repeats") + f"#rep-{rep.pk}", on))
+    from .models import PlanAnswer
+    for x in (PlanAnswer.objects.filter(repeat__card__user=user, repeat__is_active=True, repeat__card__is_active=True, uses=False)
+              .select_related("repeat", "addon")):
+        if not x.repeat.share_with.filter(pk=x.addon_id).exists():
+            continue                              # taken off already
+        out.append(Alert(
+            f"planno:{x.repeat_id}:{x.addon_id}:{x.on.isoformat()}", "info",
+            _("%(who)s doesn't use %(name)s any more") % {"who": x.addon.name, "name": x.repeat.label},
+            _("They said so on %(d)s, from the link you sent. Take them off the family plan, so they don't pay a part — or keep them on.") % {
+                "d": _d(x.on)},
+            reverse("card_repeats") + "#rp-family", _("Have a look"), reverse("card_repeats") + "#rp-family", x.on))
+    ask = rp.to_check(live, today)
     if ask:                                       # once a quarter: still using these?
         out.append(Alert(
             f"check:{today.year}-q{(today.month - 1) // 3 + 1}", "info",

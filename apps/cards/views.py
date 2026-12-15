@@ -400,9 +400,15 @@ def _ics_repeats(request, today, stamp, host):
     for r, d in rp.coming_charges(request.user, today):
         bill = sv.bill_for(r.card, d)
         a = dollars(r.usd) if r.usd else money(r.amount)
+        text = _("Repeating purchase — entered for you that day. It's on the bill of %(bill)s: pay by %(due)s.") % {
+            "bill": date_format(bill, "j M"), "due": date_format(sv.due_for(r.card, bill), "j M Y")}
+        alarms = ()
+        if (r.every or 1) >= 6:                  # renews: a word two weeks before, while there's time to cancel
+            link = rp.cancel_link(r)
+            text += ("\n" + _("Where to cancel it: %(url)s") % {"url": link}) if link else ""
+            alarms = (("-P14D", _("renews in 2 weeks")),)
         lines += event(f"rep-{r.pk}-{d:%Y%m%d}", d, _("%(name)s: %(amount)s on %(card)s") % {"name": r.label, "amount": a, "card": r.card.name},
-                       _("Repeating purchase — entered for you that day. It's on the bill of %(bill)s: pay by %(due)s.") % {
-                           "bill": date_format(bill, "j M"), "due": date_format(sv.due_for(r.card, bill), "j M Y")})
+                       text, alarms)
     warn = (("-P2D", _("in 2 days")), ("PT9H", _("today")))
     for r in CardRepeat.objects.filter(card__user=request.user, card__is_active=True, is_active=True).select_related("card"):
         link = rp.cancel_link(r)
@@ -1750,11 +1756,16 @@ def repeats_view(request, rep=None):
         r.share_each = r.plan[0][1] if r.shared and not r.by_pct else None
         r.hist = hist.get(r.pk)
         r.cancel_url = rp.cancel_link(r)
+        r.price = dollars(r.usd) if r.usd else money(r.amount or ZERO)
     profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
     month_total = sum((rp.per_month(r) for r in live if r.card.is_active), ZERO)
     went_up = [r for r in live if r.hist and r.hist.up]
     people = rp.per_person(reps)
+    renew = rp.renewals(reps, today)
+    for r, on in renew:
+        r.renews = on
+    plans = [] if obj else rp.family_plans(reps, today)
     return render(request, "cards/repeats.html", {
         "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
         "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
@@ -1773,10 +1784,99 @@ def repeats_view(request, rep=None):
         "went_up": went_up, "up_year": sum((r.hist.year_more for r in went_up), ZERO),
         "people": people if any(p.addon for p in people) else [],
         "stores": rp.STORE_LINKS,
+        "renewals": [r for r, _on in renew],
+        "day_tips": [] if obj else rp.better_days(reps, today)[:3],
+        "plans": plans, "asks": _plan_asks(request, plans),
         "likely": [] if obj else [(x, x.add_url(today)) for x in rp.likely(user, today, getattr(profile, "card_not_repeats", None) or ())][:5],
         "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
         "back": _next(request, reverse("card_dashboard")),
     })
+
+
+def _plan_asks(request, plans):
+    """For each family member in a family plan: a WhatsApp message asking if they still use them, with their link.
+    [(add-on card, WhatsApp link, the link itself)]"""
+    from . import repeats as rp
+
+    seen, out = set(), []
+    for row in plans:
+        for m in row.members:
+            a = m.addon
+            if a.pk in seen:
+                continue
+            seen.add(a.pk)
+            mine = rp.plans_of(a)
+            if mine:
+                url = request.build_absolute_uri(reverse("card_plan_ask", args=[rp.ask_token(a)]))
+                out.append((a, wt.wa_link(rp.ask_text(a, mine, url), a.phone), url))
+    return out
+
+
+def plan_ask_view(request, token):
+    """No sign-in — a family member opens it from the message you sent: do they still use each family plan they pay
+    a part of? The long signed code in the address is the key (it works for ASK_LINK_DAYS)."""
+    from . import repeats as rp
+
+    a = rp.addon_from(token)
+    if a is None:
+        return render(request, "cards/plan_ask.html", {"gone": True}, status=404)
+    today = _today()
+    plans = rp.plans_of(a)
+    if request.method == "POST":
+        r = next((r for r, _p in plans if str(r.pk) == request.POST.get("rep")), None)
+        said = request.POST.get("uses")
+        if r is not None and said in ("yes", "no"):
+            rp.answer(r, a, said == "yes", today)
+            return redirect(reverse("card_plan_ask", args=[token]) + f"?said={said}#plan-{r.pk}")
+        return redirect(reverse("card_plan_ask", args=[token]))
+    got = {x.repeat_id: x for x in a.plan_answers.filter(repeat__in=[r.pk for r, _p in plans])}
+    resp = render(request, "cards/plan_ask.html", {
+        "a": a, "today": today, "said": request.GET.get("said"),
+        "plans": [(r, part, got.get(r.pk)) for r, part in plans],
+    })
+    resp["X-Robots-Tag"] = "noindex, nofollow"
+    resp["Referrer-Policy"] = "same-origin"                 # the code in the address never goes to another site (a null Origin would fail the CSRF check)
+    return resp
+
+
+@login_required
+@require_POST
+def repeat_member_view(request, rep):
+    """A family member said they don't use a family plan any more: take them off it (`off`) — or keep them on."""
+    from .models import PlanAnswer, RepeatPart
+
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
+    a = get_object_or_404(AddonCard, pk=request.POST.get("addon") or 0, card__user=request.user)
+    PlanAnswer.objects.filter(repeat=x, addon=a).delete()
+    if request.POST.get("action") == "off":
+        x.share_with.remove(a)
+        RepeatPart.objects.filter(repeat=x, addon=a).delete()
+        messages.success(request, _("%(who)s is off %(name)s. From its next charge, they don't pay a part.") % {"who": a.name, "name": x.label})
+    else:
+        messages.success(request, _("%(who)s stays on %(name)s.") % {"who": a.name, "name": x.label})
+    return redirect(reverse("card_repeats") + "#rp-family")
+
+
+@login_required
+@require_POST
+def repeat_day_view(request, rep):
+    """More time to pay: you moved its billing date with the provider (`day`) — or it can't be moved (`fixed`)."""
+    from . import repeats as rp
+
+    x = get_object_or_404(CardRepeat.objects.select_related("card"), pk=rep, card__user=request.user, is_active=True)
+    today = _today()
+    if request.POST.get("action") == "fixed":
+        CardRepeat.objects.filter(pk=x.pk).update(day_fixed=True)
+        messages.success(request, _("Got it — %(name)s stays on day %(d)s, and won't be suggested again.") % {"name": x.label, "d": x.day})
+        return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+    raw = request.POST.get("day") or ""
+    if not raw.isdigit() or not 1 <= int(raw) <= 31 or x.missed_on:
+        return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+    nxt = rp.move_day(x, int(raw), today)
+    messages.success(request, (_("%(name)s is entered on day %(d)s from now on. Next: %(n)s.") if nxt else
+                               _("%(name)s is entered on day %(d)s from now on.")) % {
+        "name": x.label, "d": x.day, "n": date_format(nxt, "j M") if nxt else ""})
+    return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
 
 
 def _ai_presets(user):
@@ -2065,6 +2165,11 @@ def addon_statement_view(request, addon):
     form = AddonSettleForm(user=request.user, initial={"amount": st.left or None, "date": today})
     rows = wt.unsettled(a, today)
     share = st.text()
+    from . import repeats as rp
+
+    plans = rp.plans_of(a) if a.is_active else []
+    if plans:                     # their family plans: still using them? (they answer from the link)
+        share += "\n\n" + rp.ask_text(a, plans, request.build_absolute_uri(reverse("card_plan_ask", args=[rp.ask_token(a)])))
     return render(request, "cards/addon_statement.html", {
         "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": share, "wa": wt.wa_link(share, a.phone),
         "owes": wt.Owing(a, rows) if rows and not st.is_current and any(m == st.month for m, _l in rows) else None,

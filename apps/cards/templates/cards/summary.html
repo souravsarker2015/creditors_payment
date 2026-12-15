@@ -81,7 +81,7 @@
       <li class="ledger-row">
         <span class="ao-avatar" aria-hidden="true">{{ st.addon.name|slice:":1"|upper }}</span>
         <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_addon_statement' st.addon.pk %}?month={{ s.month|date:'Y-m' }}" class="cc-row-link">{{ st.addon.name }}</a></p>
-          <p class="ledger-meta">{{ st.addon.card.name }}{% if st.by_cat %} · {% for cat, a in st.by_cat|slice:":2" %}{% if cat %}{{ cat.name }}{% else %}{% translate "not given" %}{% endif %} {{ a|money }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p></div>
+          <p class="ledger-meta">{{ st.addon.card.name }}{% if st.share_total %} · <span class="rp-shared-inline">{% include "partials/icon.html" with name="users" %}{% blocktranslate with a=st.share_total|money %}{{ a }} family plans{% endblocktranslate %}</span>{% endif %}{% if st.by_cat %} · {% for cat, a in st.by_cat|slice:":2" %}{% if cat %}{{ cat.name }}{% else %}{% translate "not given" %}{% endif %} {{ a|money }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p></div>
         <div class="ledger-end"><span class="party-bal"><strong>{{ st.net|money }}</strong>{% if not st.addon.pays_back %}<span>{% translate "on you" %}</span>{% elif st.settled %}<span data-tone="good">{% translate "settled" %}</span>{% elif st.left %}<span data-tone="warn">{% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}</span>{% endif %}</span></div>
       </li>
       {% endfor %}
@@ -112,6 +112,10 @@
     <div class="card-header"><div><h2 class="card-title">{% translate "Repeats every month" %}</h2>
       <p class="card-subtitle">{% if s.repeats %}{% blocktranslate with a=s.repeats_total|money %}{{ a }} a month — entered for you on each day.{% endblocktranslate %}{% else %}{% translate "Netflix, a mobile package, the gym: add them once and they're entered for you." %}{% endif %}</p></div>
       <a href="{% url 'card_repeats' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="repeat" %}{% if s.repeats %}{% translate "All" %}{% else %}{% translate "Add one" %}{% endif %}</a></div>
+    {% if s.price_ups %}
+    <p class="rp-tip rp-up">{% include "partials/icon.html" with name="trend" %}<span>{% blocktranslate count n=s.price_ups|length with m=s.month|date:"F" a=s.price_up_year|money %}A price went up in {{ m }} — {{ a }} more a year:{% plural %}{{ n }} prices went up in {{ m }} — {{ a }} more a year:{% endblocktranslate %}
+      {% for h in s.price_ups %}<a href="{% url 'card_repeats' %}#rep-{{ h.rep.pk }}" class="link">{{ h.rep.label }}</a> {% if h.rep.usd %}{{ h.before|usd }} → {{ h.last|usd }}{% else %}{{ h.before|money }} → {{ h.last|money }}{% endif %} (+{{ h.month_pct }}%){% if not forloop.last %} · {% endif %}{% endfor %}</span></p>
+    {% endif %}
     {% if s.repeats %}
     <div class="card-body !pt-0 sm-repeats">
       {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.label }} <b>{{ r.taka|money }}</b><small>{% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %}</small></span>{% endfor %}

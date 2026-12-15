@@ -922,3 +922,198 @@ def coming_charges(user, today, months=12):
                 out.append((r, d))
     out.sort(key=lambda x: (x[1], x[0].name))
     return out
+
+
+# ── More time to pay: charged just after a bill closes ───────────────────────
+
+DAY_GAIN = 14          # suggest a new charge day when it gives at least this many more days to pay…
+SHORT_PAY = 30         # …to one with less than this many days to pay now (charged in a bill's last days)
+
+
+def pay_days(card, d):
+    """Days from a charge on `d` to the pay-by date of the bill it lands on."""
+    from . import services as sv
+
+    return (sv.due_for(card, sv.bill_for(card, d)) - d).days
+
+
+def best_date(card, d):
+    """In the month of `d`: the day after its bill closes — a charge then has the most time to pay. Kept to the 28th
+    at most (every month has it): else the 1st of the month after."""
+    from . import services as sv
+
+    first = sv.cutoff(card, sv.bill_on(card, d.year, d.month)) + timedelta(days=1)
+    return first if first.day <= 28 else (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+
+@dataclass
+class DayTip:
+    rep: object
+    on: date               # its next charge
+    days_now: int          # time to pay it now
+    day: int               # the better day of the month
+    days_then: int         # time to pay on that day
+
+    @property
+    def gain(self):
+        return self.days_then - self.days_now
+
+
+def better_days(reps, today):
+    """Repeating purchases charged just before a bill closes, that would get far more time to pay a few days later —
+    if the provider lets you change the billing date. [DayTip], most gained first."""
+    out = []
+    for r in reps:
+        if not r.is_active or not r.card.is_active or r.day_fixed or r.missed_on or (r.trial_until and r.trial_until >= today):
+            continue
+        on = next_day(r, today)
+        if on is None:
+            continue
+        b = best_date(r.card, on)
+        if b.day == r.day:
+            continue
+        tip = DayTip(r, on, pay_days(r.card, on), b.day, pay_days(r.card, b))
+        if tip.days_now < SHORT_PAY and tip.gain >= DAY_GAIN:
+            out.append(tip)
+    out.sort(key=lambda t: (-t.gain, -taka(t.rep)))
+    return out
+
+
+def move_day(rep, day, today):
+    """You changed its billing date with the provider: from now on it's charged on `day` — first on the first such day
+    after today (the provider sorts out the days between)."""
+    rep.day = day
+    rep.last_made = max(rep.last_made or today, today)
+    rep.day_fixed = False
+    rep.save(update_fields=["day", "last_made", "day_fixed"])
+    return next_day(rep, today + timedelta(days=1))
+
+
+# ── Paid every six months or yearly: renews soon ─────────────────────────────
+
+RENEW_DAYS = 14
+
+
+def renewals(reps, today):
+    """Paid every 6 or 12 months, charged again within RENEW_DAYS: [(CardRepeat, day)], soonest first. Not those on a
+    free trial or set to stop before then (they have their own word)."""
+    out = []
+    for r in reps:
+        if not r.is_active or not r.card.is_active or (r.every or 1) < 6 or r.missed_on or (r.trial_until and r.trial_until >= today):
+            continue
+        on = next_day(r, today)
+        if on is not None and (on - today).days <= RENEW_DAYS and not (r.until and r.until < on):
+            out.append((r, on))
+    out.sort(key=lambda x: x[1])
+    return out
+
+
+# ── Family plans: does each one still use it? (they say so from a link) ──────
+
+ASK_DAYS = 91          # a "yes" older than this: ask again
+ASK_SALT = "cards.family-plans"
+ASK_LINK_DAYS = 120    # how long the link you send works
+
+
+def ask_token(addon):
+    from django.core import signing
+
+    return signing.dumps(addon.pk, salt=ASK_SALT)
+
+
+def addon_from(token):
+    """The family member a link was made for — None when it's wrong, too old, or their card is gone."""
+    from django.core import signing
+
+    from .models import AddonCard
+
+    try:
+        pk = signing.loads(token, salt=ASK_SALT, max_age=timedelta(days=ASK_LINK_DAYS))
+    except (signing.BadSignature, ValueError, TypeError):
+        return None
+    return AddonCard.objects.filter(pk=pk, is_active=True, card__is_active=True).select_related("card").first()
+
+
+def plans_of(addon):
+    """The family plans a family member pays a part of, in use: [(CardRepeat, their part a month in taka)]."""
+    out = []
+    for r in (CardRepeat.objects.filter(share_with=addon, is_active=True, card__is_active=True).select_related("card")
+              .prefetch_related("share_with", "parts").order_by("name", "id")):
+        part = next((a for p, a in share_amounts(r, per_month(r)) if p.addon and p.addon.pk == addon.pk), None)
+        if part is not None:
+            out.append((r, part))
+    return out
+
+
+def answer(rep, addon, uses, today):
+    """Keep a family member's answer (the latest only). Written first, no read before (SQLite)."""
+    from django.db import IntegrityError
+
+    from .models import PlanAnswer
+
+    if not PlanAnswer.objects.filter(repeat=rep, addon=addon).update(uses=uses, on=today):
+        try:
+            PlanAnswer.objects.create(repeat=rep, addon=addon, uses=uses, on=today)
+        except IntegrityError:                     # sent twice at once: the other one is in
+            PlanAnswer.objects.filter(repeat=rep, addon=addon).update(uses=uses, on=today)
+
+
+def ask_text(addon, plans, url):
+    from django.utils.translation import ngettext
+
+    return ngettext("Hi %(name)s! Do you still use %(plans)s? It's a family plan we share. Tap to say yes or no: %(url)s",
+                    "Hi %(name)s! Do you still use %(plans)s? They're family plans we share. Tap to say yes or no for each: %(url)s",
+                    len(plans)) % {"name": addon.name, "plans": ", ".join(r.label for r, _a in plans), "url": url}
+
+
+@dataclass
+class Member:
+    addon: object
+    answer: object = None  # PlanAnswer or None
+    today: date = None
+
+    @property
+    def state(self):
+        """"yes" (said so lately) · "no" · "ask" (never asked, or long ago)."""
+        a = self.answer
+        if a is not None and not a.uses:
+            return "no"
+        if a is not None and (self.today - a.on).days <= ASK_DAYS:
+            return "yes"
+        return "ask"
+
+
+@dataclass
+class PlanRow:
+    rep: object
+    members: list          # Member
+
+    @property
+    def noes(self):
+        return [m for m in self.members if m.state == "no"]
+
+    @property
+    def stale(self):
+        """No one has said lately that they still use it."""
+        return not any(m.state == "yes" for m in self.members)
+
+
+def family_plans(reps, today):
+    """Every family plan in use, with what each family member last said. [PlanRow] — those someone left first."""
+    from .models import PlanAnswer
+
+    rows = []
+    for r in reps:
+        if not r.is_active or not r.card.is_active:
+            continue
+        who = [p.addon for p in share_plan(r) if p.addon is not None]
+        if who:
+            rows.append(PlanRow(r, [Member(a, None, today) for a in who]))
+    if not rows:
+        return []
+    got = {(x.repeat_id, x.addon_id): x for x in PlanAnswer.objects.filter(repeat__in=[row.rep.pk for row in rows])}
+    for row in rows:
+        for m in row.members:
+            m.answer = got.get((row.rep.pk, m.addon.pk))
+    rows.sort(key=lambda row: (not row.noes, not row.stale, row.rep.name))
+    return rows

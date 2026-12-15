@@ -45,6 +45,17 @@ class MonthSummary:
     owing: list = field(default_factory=list)       # watch.Owing — as of today
     repeats: list = field(default_factory=list)     # CardRepeat in use (with .taka)
     paid: Decimal = ZERO
+    price_ups: list = field(default_factory=list)   # repeats.PriceHistory: charged more this month than before
+
+    @property
+    def price_up_year(self):
+        """What this month's price rises come to over a year, in taka."""
+        return sum((h.rep_year_more for h in self.price_ups), ZERO)
+
+    @property
+    def family_plans(self):
+        """The family's parts of family plans this month, together."""
+        return sum((st.share_total for st in self.family), ZERO)
 
     @property
     def repeats_total(self):
@@ -124,7 +135,11 @@ def month_summary(user, month, today):
         s.caps = [wt.CapRow(c, wt._card_cat_spent(user, c.category_id, month.year, month.month))
                   for c in CardCap.objects.filter(user=user).select_related("category")]
     s.caps.sort(key=lambda c: (-c.pct, c.cap.category.name))
-    for a in AddonCard.objects.filter(card__user=user, entries__date__gte=month, entries__date__lte=end).distinct().select_related("card"):
+    from django.db.models import Q
+
+    for a in (AddonCard.objects.filter(card__user=user).filter(       # their own purchases — or only a part of a family plan
+            Q(entries__date__gte=month, entries__date__lte=end) | Q(shares__entry__date__gte=month, shares__entry__date__lte=end))
+              .distinct().select_related("card")):
         st = wt.statement(a, month, today)
         if st.net:
             s.family.append(st)
@@ -133,6 +148,13 @@ def month_summary(user, month, today):
     s.repeats = list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card", "category"))
     for r in s.repeats:
         r.taka = rp.taka(r)
+    for h in rp.price_histories(s.repeats, end).values():          # the price went up this month
+        if h.up and month <= h.steps[-1].on <= end and h.steps[-1].price > h.steps[-2].price:
+            h.before = h.steps[-2].price
+            h.rep_year_more = rp.to_taka(h.rep, h.steps[-1].price - h.before) * 12 / (h.rep.every or 1)
+            h.month_pct = int(((h.steps[-1].price - h.before) / h.before * 100).quantize(Decimal(1))) if h.before else 0
+            s.price_ups.append(h)
+    s.price_ups.sort(key=lambda h: -h.rep_year_more)
     return s
 
 

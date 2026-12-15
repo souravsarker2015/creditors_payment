@@ -371,6 +371,8 @@ class CardRepeat(models.Model):
     # where to cancel or manage it with the provider: shown by "Not any more" and the cancel reminders. Empty: a known
     # service's own page (repeats.cancel_link), when there is one
     manage_url = models.URLField(_("Where to cancel it"), max_length=300, blank=True, default="")
+    # the provider can't move its billing date: no "get more time to pay" suggestion for it (repeats.better_days)
+    day_fixed = models.BooleanField(default=False)
     last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
     missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
     is_active = models.BooleanField(_("Still paying"), default=True)
@@ -608,6 +610,22 @@ class RepeatPart(models.Model):
 
     def __str__(self):
         return f"{self.repeat_id} · {self.addon} · {self.percent}%"
+
+
+class PlanAnswer(models.Model):
+    """A family member's answer from the link you sent them: do they still use this family plan? The latest only."""
+    repeat = models.ForeignKey(CardRepeat, on_delete=models.CASCADE, related_name="answers")
+    addon = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="plan_answers", verbose_name=_("Family member"))
+    uses = models.BooleanField(_("Still uses it"))
+    on = models.DateField(_("Answered on"))
+
+    class Meta:
+        ordering = ["repeat", "id"]
+        constraints = [models.UniqueConstraint(fields=["repeat", "addon"], name="plan_answer_once")]
+        verbose_name = _("family member's answer")
+
+    def __str__(self):
+        return f"{self.repeat_id} · {self.addon} · {self.uses}"
 
 
 class CardSplit(models.Model):

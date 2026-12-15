@@ -516,6 +516,11 @@ class Statement:
         return self.spent - self.refunds
 
     @property
+    def share_total(self):
+        """Their parts of family plans this month (in `spent` already)."""
+        return sum((x.amount for x in self.shares or ()), ZERO)
+
+    @property
     def paid(self):
         return sum((x.amount for x in self.settles), ZERO)
 

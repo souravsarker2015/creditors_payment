@@ -1,0 +1,82 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <title>{% translate "Family plans" %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f5c50'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Georgia,serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #1b1e1a; --soft: #5b6259; --muted: #8a9086; --line: #e4e0d2; --paper: #fff; --bg: #f3f1ea;
+            --accent: #0f5c50; --accent-soft: #e3efec; --good: #2e7d4f; --good-soft: #e5f3ea; --warn: #9a6608; --warn-soft: #fbf1dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Inter", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 32rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    .hello { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .avatar { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 9999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 1.25rem; }
+    h1 { margin: 0; font-size: 1.375rem; line-height: 1.25; }
+    .sub { margin: 0.125rem 0 0; color: var(--soft); font-size: 0.9375rem; }
+    .thanks { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 0.875rem; background: var(--good-soft); color: var(--good); font-weight: 600; }
+    .plan { margin: 0 0 0.75rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+    .plan h2 { margin: 0; font-size: 1.0625rem; }
+    .part { margin: 0.125rem 0 0.75rem; color: var(--soft); font-size: 0.9375rem; }
+    .part b { color: var(--ink); }
+    .said { display: inline-block; margin: 0 0 0.75rem; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; }
+    .said.yes { background: var(--good-soft); color: var(--good); }
+    .said.no { background: var(--warn-soft); color: var(--warn); }
+    .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .ask form { margin: 0; }
+    button { width: 100%; min-height: 3rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; font: inherit; font-weight: 600; cursor: pointer; }
+    .yes-btn { border: 0; background: var(--accent); color: #fff; }
+    .no-btn { border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); }
+    .yes-btn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent-soft); }
+    .no-btn[aria-pressed="true"] { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .note { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.8125rem; text-align: center; }
+    .gone { margin-top: 20vh; text-align: center; }
+    .gone p { color: var(--soft); }
+  </style>
+</head>
+<body>
+<main>
+  {% if gone %}
+  <div class="gone">
+    <h1>{% translate "This link doesn't work any more" %}</h1>
+    <p>{% translate "It's too old, or it was mistyped. Ask the person who sent it for a new one." %}</p>
+  </div>
+  {% else %}
+  <div class="hello">
+    <span class="avatar" aria-hidden="true">{{ a.name|slice:":1"|upper }}</span>
+    <div>
+      <h1>{% blocktranslate with n=a.name %}Hi {{ n }}!{% endblocktranslate %}</h1>
+      <p class="sub">{% blocktranslate count k=plans|length %}You share this family plan. Do you still use it?{% plural %}You share these family plans. Do you still use each one?{% endblocktranslate %}</p>
+    </div>
+  </div>
+
+  {% if said %}<p class="thanks" role="status">{% if said == "yes" %}{% translate "Thank you — noted that you still use it." %}{% else %}{% translate "Thank you — noted that you don't use it any more." %}{% endif %}</p>{% endif %}
+
+  {% for r, part, ans in plans %}
+  <section class="plan" id="plan-{{ r.pk }}" aria-labelledby="plan-{{ r.pk }}-name">
+    <h2 id="plan-{{ r.pk }}-name">{{ r.label }}</h2>
+    <p class="part">{% blocktranslate with a=part|money %}Your part: <b>{{ a }}</b> a month{% endblocktranslate %}</p>
+    {% if ans %}<span class="said {% if ans.uses %}yes{% else %}no{% endif %}">{% if ans.uses %}{% blocktranslate with d=ans.on|date:"j M" %}You said you use it · {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=ans.on|date:"j M" %}You said you don't use it · {{ d }}{% endblocktranslate %}{% endif %}</span>{% endif %}
+    <div class="ask">
+      <form method="post">{% csrf_token %}<input type="hidden" name="rep" value="{{ r.pk }}"><input type="hidden" name="uses" value="yes">
+        <button type="submit" class="yes-btn" aria-pressed="{% if ans and ans.uses %}true{% else %}false{% endif %}">{% translate "Yes, I use it" %}</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="rep" value="{{ r.pk }}"><input type="hidden" name="uses" value="no">
+        <button type="submit" class="no-btn" aria-pressed="{% if ans and not ans.uses %}true{% else %}false{% endif %}">{% translate "Not any more" %}</button></form>
+    </div>
+  </section>
+  {% empty %}
+  <p class="sub">{% translate "You aren't sharing any family plan right now. Nothing to do!" %}</p>
+  {% endfor %}
+
+  <p class="note">{% translate "Your answer goes only to the person who pays the card. You can change it any time from this link." %}</p>
+  {% endif %}
+</main>
+</body>
+</html>

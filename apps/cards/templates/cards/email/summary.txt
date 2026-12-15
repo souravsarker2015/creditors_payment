@@ -13,12 +13,14 @@
 {% for k in s.caps %}  {{ k.cap.category.name }}: {{ k.spent|money }} / {{ k.limit|money }}{% if k.spent > k.limit %} · {% blocktranslate with o=k.over|money %}{{ o }} over{% endblocktranslate %}{% endif %}
 {% endfor %}{% endif %}{% if s.family or s.owing %}
 {% translate "The family's add-on cards" %}
-{% for st in s.family %}  {{ st.addon.name }} ({{ st.addon.card.name }}): {{ st.net|money }}{% if st.addon.pays_back %}{% if st.settled %} · {% translate "settled" %}{% elif st.left %} · {% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}{% endif %}{% endif %}
+{% for st in s.family %}  {{ st.addon.name }} ({{ st.addon.card.name }}): {{ st.net|money }}{% if st.share_total %} ({% blocktranslate with a=st.share_total|money %}{{ a }} family plans{% endblocktranslate %}){% endif %}{% if st.addon.pays_back %}{% if st.settled %} · {% translate "settled" %}{% elif st.left %} · {% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}{% endif %}{% endif %}
 {% endfor %}{% for o in s.owing %}  {% blocktranslate with n=o.addon.name %}{{ n }} still owes you{% endblocktranslate %}: {{ o.total|money }} — {% translate "Remind on WhatsApp" %}: {{ o.wa }}
 {% endfor %}{% endif %}{% if s.repeats %}
 {% translate "Repeats every month" %}
 {% for r in s.repeats %}  {{ r.label }}: {{ r.taka|money }} ({% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %})
-{% endfor %}{% endif %}
+{% endfor %}{% if s.price_ups %}{% blocktranslate count n=s.price_ups|length with m=s.month|date:"F" a=s.price_up_year|money %}A price went up in {{ m }} — {{ a }} more a year:{% plural %}{{ n }} prices went up in {{ m }} — {{ a }} more a year:{% endblocktranslate %}
+{% for h in s.price_ups %}  {{ h.rep.label }}: {% if h.rep.usd %}{{ h.before|usd }} → {{ h.last|usd }}{% else %}{{ h.before|money }} → {{ h.last|money }}{% endif %} (+{{ h.month_pct }}%)
+{% endfor %}{% endif %}{% endif %}
 {% if base %}{% translate "See the whole month" %}: {{ base }}{{ page }}
 {% endif %}
 {% translate "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”." %}

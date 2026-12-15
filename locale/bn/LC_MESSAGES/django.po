@@ -44024,3 +44024,177 @@ msgid "%(n)s subscription · %(m)s a month"
 msgid_plural "%(n)s subscriptions · %(m)s a month"
 msgstr[0] "%(n)sটি সাবস্ক্রিপশন · মাসে %(m)s"
 msgstr[1] "%(n)sটি সাবস্ক্রিপশন · মাসে %(m)s"
+
+msgid "%(who)s is off %(name)s. From its next charge, they don't pay a part."
+msgstr "%(who)s এখন %(name)s-এ নেই। পরের কাটা থেকে তাঁর কোনো ভাগ নেই।"
+
+msgid "%(who)s stays on %(name)s."
+msgstr "%(who)s %(name)s-এ থাকছেন।"
+
+msgid "Got it — %(name)s stays on day %(d)s, and won't be suggested again."
+msgstr "ঠিক আছে — %(name)s %(d)s তারিখেই থাকছে, আর প্রস্তাব করা হবে না।"
+
+msgid "%(name)s is entered on day %(d)s from now on. Next: %(n)s."
+msgstr "এখন থেকে %(name)s %(d)s তারিখে লেখা হবে। পরেরটা: %(n)s।"
+
+msgid "%(name)s is entered on day %(d)s from now on."
+msgstr "এখন থেকে %(name)s %(d)s তারিখে লেখা হবে।"
+
+msgid "renews in 2 weeks"
+msgstr "২ সপ্তাহ পরে নবায়ন"
+
+msgid "Use the new price"
+msgstr "নতুন দাম ধরুন"
+
+msgid "It's set at %(was)s, but the one on %(d)s was %(now)s. Use the new price, so your totals and caps see the right amount."
+msgstr "এটা %(was)s ধরা আছে, কিন্তু %(d)s-এরটা ছিল %(now)s। নতুন দাম ধরুন, যাতে মোট আর সীমায় ঠিক অঙ্ক আসে।"
+
+msgid "%(name)s renews %(when)s: %(a)s"
+msgstr "%(name)s নবায়ন হবে %(when)s: %(a)s"
+
+msgid "It's paid %(every)s on %(card)s. Keep it? Nothing to do. Don't want it? Cancel it with the provider before %(d)s."
+msgstr "%(card)s-এ এটা দেওয়া হয় %(every)s। রাখবেন? কিছু করতে হবে না। না চাইলে %(d)s-এর আগে সার্ভিসের কাছে বাতিল করুন।"
+
+msgid "%(who)s doesn't use %(name)s any more"
+msgstr "%(who)s আর %(name)s ব্যবহার করেন না"
+
+msgid "They said so on %(d)s, from the link you sent. Take them off the family plan, so they don't pay a part — or keep them on."
+msgstr "আপনার পাঠানো লিংক থেকে %(d)s-এ জানিয়েছেন। ফ্যামিলি প্ল্যান থেকে বাদ দিন, যাতে ভাগ দিতে না হয় — বা রেখে দিন।"
+
+msgid "%(name)s costs more now: %(a)s"
+msgstr "%(name)s-এর দাম বেড়েছে: %(a)s"
+
+msgid "%(name)s costs less now: %(a)s"
+msgstr "%(name)s-এর দাম কমেছে: %(a)s"
+
+msgid "Still uses it"
+msgstr "এখনো ব্যবহার করেন"
+
+msgid "Answered on"
+msgstr "উত্তরের দিন"
+
+msgid "family member's answer"
+msgstr "পরিবারের সদস্যের উত্তর"
+
+msgid "%(n)s renews today"
+msgstr "%(n)s আজ নবায়ন হবে"
+
+msgid "%(n)s renews on %(d)s"
+msgstr "%(n)s নবায়ন হবে %(d)s"
+
+msgid "%(a)s (%(e)s) on %(c)s. Keep it? Nothing to do. Don't want it? Cancel it with the provider before then, and pause it here."
+msgstr "%(c)s-এ %(a)s (%(e)s)। রাখবেন? কিছু করতে হবে না। না চাইলে তার আগে সার্ভিসের কাছে বাতিল করুন, আর এখানে থামিয়ে দিন।"
+
+msgid "More time to pay, same price"
+msgstr "একই দামে পরিশোধের বেশি সময়"
+
+msgid "These are charged just before a bill closes, so there's little time to pay. Charged a few days later, they land on the next bill — weeks more. Many services let you change the billing date in their settings."
+msgstr "এগুলো বিল বন্ধের ঠিক আগে কাটা হয়, তাই পরিশোধের সময় কম। কয়েক দিন পরে কাটা হলে পরের বিলে যায় — কয়েক সপ্তাহ বেশি সময়। অনেক সার্ভিসের সেটিংসে বিলিংয়ের তারিখ বদলানো যায়।"
+
+msgid "Day %(d)s on %(c)s now: %(n)s days to pay."
+msgstr "এখন %(c)s-এ %(d)s তারিখে: পরিশোধে %(n)s দিন।"
+
+msgid "On day %(d)s: %(n)s days."
+msgstr "%(d)s তারিখে হলে: %(n)s দিন।"
+
+msgid "Its billing settings"
+msgstr "এর বিলিং সেটিংস"
+
+msgid "Changed the billing date of %(n)s to day %(d)s with the provider? From now on it's entered here on day %(d)s."
+msgstr "সার্ভিসের কাছে %(n)s-এর বিলিংয়ের তারিখ %(d)s করেছেন? এখন থেকে এখানে %(d)s তারিখে লেখা হবে।"
+
+msgid "Moved it to day %(d)s"
+msgstr "%(d)s তারিখে নিয়েছি"
+
+msgid "Can't change it"
+msgstr "বদলানো যায় না"
+
+msgid "Family plans — still used?"
+msgstr "ফ্যামিলি প্ল্যান — এখনো ব্যবহার হয়?"
+
+msgid "Send each one their link: they tap yes or no for each plan, no sign-in needed. Their answer shows here."
+msgstr "প্রত্যেককে তাঁর লিংক পাঠান: প্রতিটি প্ল্যানে হ্যাঁ বা না চাপবেন, সাইন-ইন লাগবে না। উত্তর এখানে দেখাবে।"
+
+msgid "Not confirmed lately"
+msgstr "কিছুদিন কেউ জানায়নি"
+
+msgid "%(n)s uses it · %(d)s"
+msgstr "%(n)s ব্যবহার করেন · %(d)s"
+
+msgid "%(n)s: not any more"
+msgstr "%(n)s: আর না"
+
+msgid "%(n)s: not asked lately"
+msgstr "%(n)s: কিছুদিন জিজ্ঞেস করা হয়নি"
+
+msgid "%(n)s said on %(d)s that they don't use it any more."
+msgstr "%(n)s %(d)s-এ জানিয়েছেন, আর ব্যবহার করেন না।"
+
+msgid "Take %(n)s off %(p)s? From its next charge they don't pay a part — the others' parts (and yours) are worked out again."
+msgstr "%(p)s থেকে %(n)s-কে বাদ দেবেন? পরের কাটা থেকে তাঁর ভাগ নেই — বাকিদের (আর আপনার) ভাগ নতুন করে হিসাব হবে।"
+
+msgid "Take %(n)s off"
+msgstr "%(n)s-কে বাদ দিন"
+
+msgid "Keep them on"
+msgstr "রেখে দিন"
+
+msgid "Ask them on WhatsApp"
+msgstr "হোয়াটসঅ্যাপে জিজ্ঞেস করুন"
+
+msgid "Ask %(n)s"
+msgstr "%(n)s-কে জিজ্ঞেস করুন"
+
+msgid "Renews %(d)s"
+msgstr "নবায়ন %(d)s"
+
+msgid "Family plans"
+msgstr "ফ্যামিলি প্ল্যান"
+
+msgid "It's too old, or it was mistyped. Ask the person who sent it for a new one."
+msgstr "লিংকটা পুরোনো, বা ভুল লেখা। যিনি পাঠিয়েছেন তাঁর কাছে নতুন একটা চান।"
+
+msgid "Hi %(n)s!"
+msgstr "হ্যালো %(n)s!"
+
+msgid "Thank you — noted that you still use it."
+msgstr "ধন্যবাদ — লেখা হলো, আপনি এখনো ব্যবহার করেন।"
+
+msgid "Thank you — noted that you don't use it any more."
+msgstr "ধন্যবাদ — লেখা হলো, আপনি আর ব্যবহার করেন না।"
+
+msgid "Your part: <b>%(a)s</b> a month"
+msgstr "আপনার ভাগ: মাসে <b>%(a)s</b>"
+
+msgid "You said you use it · %(d)s"
+msgstr "আপনি বলেছেন ব্যবহার করেন · %(d)s"
+
+msgid "You said you don't use it · %(d)s"
+msgstr "আপনি বলেছেন ব্যবহার করেন না · %(d)s"
+
+msgid "Yes, I use it"
+msgstr "হ্যাঁ, ব্যবহার করি"
+
+msgid "You aren't sharing any family plan right now. Nothing to do!"
+msgstr "এখন আপনি কোনো ফ্যামিলি প্ল্যানে ভাগ নিচ্ছেন না। কিছু করার নেই!"
+
+msgid "Your answer goes only to the person who pays the card. You can change it any time from this link."
+msgstr "আপনার উত্তর শুধু কার্ডের বিল যিনি দেন তাঁর কাছে যায়। এই লিংক থেকে যেকোনো সময় বদলাতে পারবেন।"
+
+msgid "%(a)s family plans"
+msgstr "ফ্যামিলি প্ল্যানে %(a)s"
+
+msgid "Hi %(name)s! Do you still use %(plans)s? It's a family plan we share. Tap to say yes or no: %(url)s"
+msgid_plural "Hi %(name)s! Do you still use %(plans)s? They're family plans we share. Tap to say yes or no for each: %(url)s"
+msgstr[0] "হ্যালো %(name)s! আপনি কি এখনো %(plans)s ব্যবহার করেন? এটা আমাদের ভাগের ফ্যামিলি প্ল্যান। চেপে হ্যাঁ বা না বলুন: %(url)s"
+msgstr[1] "হ্যালো %(name)s! আপনি কি এখনো %(plans)s ব্যবহার করেন? এগুলো আমাদের ভাগের ফ্যামিলি প্ল্যান। প্রতিটিতে চেপে হ্যাঁ বা না বলুন: %(url)s"
+
+msgid "You share this family plan. Do you still use it?"
+msgid_plural "You share these family plans. Do you still use each one?"
+msgstr[0] "এই ফ্যামিলি প্ল্যানে আপনার ভাগ আছে। এখনো ব্যবহার করেন?"
+msgstr[1] "এই ফ্যামিলি প্ল্যানগুলোতে আপনার ভাগ আছে। প্রতিটি এখনো ব্যবহার করেন?"
+
+msgid "A price went up in %(m)s — %(a)s more a year:"
+msgid_plural "%(n)s prices went up in %(m)s — %(a)s more a year:"
+msgstr[0] "%(m)s-এ একটির দাম বেড়েছে — বছরে %(a)s বেশি:"
+msgstr[1] "%(m)s-এ %(n)sটির দাম বেড়েছে — বছরে %(a)s বেশি:"

@@ -44,7 +44,7 @@
 <tr><td style="padding:18px 22px 0;">
   <h2 style="margin:0 0 6px;font-size:16px;">{% translate "The family's add-on cards" %}</h2>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
-    {% for st in s.family %}<tr><td style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}"><strong>{{ st.addon.name }}</strong> <span style="color:#6b7280;">· {{ st.addon.card.name }}</span></td>
+    {% for st in s.family %}<tr><td style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}"><strong>{{ st.addon.name }}</strong> <span style="color:#6b7280;">· {{ st.addon.card.name }}{% if st.share_total %} · {% blocktranslate with a=st.share_total|money %}{{ a }} family plans{% endblocktranslate %}{% endif %}</span></td>
       <td align="right" style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}">{{ st.net|money }}{% if st.addon.pays_back %}{% if st.settled %} · <span style="color:#15803d;">{% translate "settled" %}</span>{% elif st.left %} · <span style="color:#b45309;">{% blocktranslate with a=st.left|money %}{{ a }} to settle{% endblocktranslate %}</span>{% endif %}{% endif %}</td></tr>{% endfor %}
     {% for o in s.owing %}<tr><td style="padding:8px 12px;border-top:{% if forloop.first and s.family %}2px solid #e5e7eb{% else %}1px solid #f1f1f1{% endif %};">{% blocktranslate with n=o.addon.name %}{{ n }} still owes you{% endblocktranslate %}</td>
       <td align="right" style="padding:8px 12px;border-top:{% if forloop.first and s.family %}2px solid #e5e7eb{% else %}1px solid #f1f1f1{% endif %};font-weight:bold;color:#b45309;">{{ o.total|money }} · <a href="{{ o.wa }}" style="color:#0f5c4d;">{% translate "Remind on WhatsApp" %}</a></td></tr>{% endfor %}
@@ -57,6 +57,8 @@
   <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Repeats every month" %}</h2>
   <p style="margin:0;font-size:13px;line-height:1.6;color:#374151;">{% for r in s.repeats %}{{ r.label }} {{ r.taka|money }} ({% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %}){% if not forloop.last %} · {% endif %}{% endfor %}<br>
     <b>{% blocktranslate with a=s.repeats_total|money %}{{ a }} a month — entered for you on each day.{% endblocktranslate %}</b></p>
+  {% if s.price_ups %}<p style="margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#fdf6e7;font-size:13px;line-height:1.6;color:#7c4a03;">{% blocktranslate count n=s.price_ups|length with m=s.month|date:"F" a=s.price_up_year|money %}A price went up in {{ m }} — {{ a }} more a year:{% plural %}{{ n }} prices went up in {{ m }} — {{ a }} more a year:{% endblocktranslate %}
+    {% for h in s.price_ups %}<b>{{ h.rep.label }}</b> {% if h.rep.usd %}{{ h.before|usd }} → {{ h.last|usd }}{% else %}{{ h.before|money }} → {{ h.last|money }}{% endif %} (+{{ h.month_pct }}%){% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 </td></tr>
 {% endif %}
 

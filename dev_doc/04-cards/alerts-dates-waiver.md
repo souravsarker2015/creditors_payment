@@ -24,6 +24,9 @@
 | ফ্রি ট্রায়াল শেষ হচ্ছে | `CardRepeat.trial_until` আজ থেকে ৫ দিনের মধ্যে (`repeats.TRIAL_DAYS`)। key = `trial:<id>:<দিন>` | হ্যাঁ (warn)। বোতাম: "Keep or cancel" → নিয়মিত কেনাকাটার পাতা |
 | বাতিল করার সময় | `CardRepeat.until` দেওয়া, পরের কাটার দিন (`repeats.cutoff`) ৭ দিনের মধ্যে (`STOP_DAYS`)। key = `stop:<id>:<দিন>` | হ্যাঁ (warn): "Cancel … with the provider in 6 days (…)" |
 | এখনো ব্যবহার করছেন? | চালু নিয়মিত কেনাকাটা ৯১ দিন দেখা হয়নি (`repeats.to_check`)। key = `check:YYYY-qN` (কোয়ার্টারে একবার) | হ্যাঁ (info)। বোতাম: "Have a look" → `repeats/#rp-check` |
+| দাম বদলেছে | শেষ কেনাকাটার দাম নিয়মিত কেনাকাটার দাম নয় (`repeats.new_price`), ৪০ দিনের মধ্যে (`PRICE_DAYS`)। key = `price:<id>:<entry id>` | হ্যাঁ (info): "Netflix costs more now: ৳1,200"। বোতাম: "Use the new price" → সেই সারি |
+| নবায়ন আসছে | `every` ≥ ৬, পরের কাটা ১৪ দিনের মধ্যে (`repeats.renewals`)। key = `renew:<id>:<দিন>` | হ্যাঁ (info): "Claude Pro renews in 8 days (…): ৳24,000"। বোতাম: "How to cancel" (বাতিলের পাতা) বা "Have a look" |
+| সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info)। বোতাম: "See the review" |
@@ -48,7 +51,7 @@
 
 আগামী ১২টি pay-by date, ৩ দিন আগে ও ওই দিন সকালে reminder। event-এর UID স্থায়ী (`card-<pk>-<date>`), তাই আবার import করলে দ্বিগুণ হয় না।
 
-নিয়মিত কেনাকাটাও আসে (`_ics_repeats`): আগামী ১২ মাসের প্রতিটি কাটা (কোন বিলে, কবে পরিশোধ), ফ্রি ট্রায়াল শেষের আগের দিন আর থামানো প্ল্যান আবার কাটার আগের দিন মনে করানো (বাতিলের লিংকসহ)। `?only=bills` → শুধু বিল। বিস্তারিত [split-repeat-summary.md](split-repeat-summary.md)-এর "ফোনের ক্যালেন্ডারে"।
+নিয়মিত কেনাকাটাও আসে (`_ics_repeats`): আগামী ১২ মাসের প্রতিটি কাটা (কোন বিলে, কবে পরিশোধ), ফ্রি ট্রায়াল শেষের আগের দিন আর থামানো প্ল্যান আবার কাটার আগের দিন মনে করানো (বাতিলের লিংকসহ)। বছরে/৬ মাসে একবারেরটার কাটায় ১৪ দিন আগে মনে করানো। `?only=bills` → শুধু বিল। বিস্তারিত [split-repeat-summary.md](split-repeat-summary.md)-এর "ফোনের ক্যালেন্ডারে"।
 
 ## Annual fee মওকুফ (`waiver()`)
 

@@ -160,6 +160,7 @@
 - `owed_by`, `unsettled` (মাস অনুযায়ী), `family_year` (খরচ, সংখ্যা, মাস, ধরন), `family_years` — সবখানে ভাগ ধরা। তাই মনে করানো ও "Settle up"-এ এটাও আসে।
 - তাঁর অ্যাড-অন কার্ডের মাসিক সীমা (`AddonRow.month`) ও ধরনের সীমায় **ধরা হয় না** — ওগুলো তাঁর নিজের কার্ডের খরচ।
 - কেনাকাটা বদলালে (`entry_edit_view`) ভাগ থাকলে নতুন অঙ্কে আবার ভাগ; হাতে লেখা missed-টাও ভাগ হয়। কেনাকাটার পাতায় "Family plan": কে কত, আর "You"।
+- সদস্য নিজেই জানাতে পারেন এখনো ব্যবহার করেন কিনা — সাইন-ইন ছাড়া লিংকে (`plans/<token>/`, `PlanAnswer`); "না" বললে আপনি "Take Rina off" করতে পারেন — বিস্তারিত [split-repeat-summary.md](split-repeat-summary.md)-এর "ফ্যামিলি প্ল্যান এখনো ব্যবহার হয়?"। তাঁর মাসিক হিসাবের WhatsApp লেখায়ও সেই প্রশ্ন আর লিংক।
 - কেনাকাটা মুছলে ভাগও যায় (CASCADE), ফিরিয়ে আনলে ফেরে। ব্যাকআপে `CardShare` আর `share_with` আসে (`test_repeat_family_calendar.FamilyPlanBackupTests` — আসল round trip)।
 
 ### মনে করানো (`watch.unsettled`, `Owing`, `wa_link`)

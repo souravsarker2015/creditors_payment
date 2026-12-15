@@ -4849,8 +4849,8 @@ a.tr-name:hover { color: var(--accent); }
 .rp-tip { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 1.25rem 1rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem;
   background: var(--accent-soft); font-size: 0.8125rem; line-height: 1.5; color: var(--text-primary); }
 .rp-tip > svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.15rem; color: var(--accent); }
-#rp-check, #rp-yearly, #rp-people { display: flex; align-items: center; gap: 0.375rem; }
-#rp-check svg, #rp-yearly svg, #rp-people svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+#rp-check, #rp-yearly, #rp-people, #rp-family, #rp-days { display: flex; align-items: center; gap: 0.375rem; }
+#rp-check svg, #rp-yearly svg, #rp-people svg, #rp-family svg, #rp-days svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
 .rp-save { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: var(--status-good-bg);
   color: var(--status-good); font-size: 0.6875rem; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .rp-good { color: var(--status-good); }
@@ -4958,3 +4958,17 @@ a.tr-name:hover { color: var(--accent); }
 .rp-person > details > summary { flex-wrap: nowrap; align-items: center; }
 .rp-person > details > summary > .ledger-main { flex: 1 1 auto; min-width: 0; }
 .rp-person > details > summary > .rp-end { width: auto; flex-direction: column; align-items: flex-end; padding-left: 0; }
+/* Repeating purchases: family answers, more time to pay, renewals */
+.rp-answers { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.375rem; }
+.rp-ans { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600;
+  line-height: 1.5; background: var(--surface-sunken); color: var(--text-muted); }
+.rp-ans svg { flex: none; width: 0.75rem; height: 0.75rem; }
+.rp-ans[data-state="yes"] { background: var(--status-good-bg); color: var(--status-good); }
+.rp-ans[data-state="no"] { background: var(--status-warn-bg); color: var(--status-warn); }
+.rp-left { flex-wrap: wrap; }
+.rp-left .rp-buttons { flex-basis: 100%; flex-wrap: wrap; }
+.rp-asks .chip-row { flex-wrap: wrap; }
+.rp-ask { color: var(--accent); font-weight: 600; }
+.rp-gain { background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; }
+.rp-shared-inline { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--accent); }
+.rp-shared-inline svg { width: 0.75rem; height: 0.75rem; }
