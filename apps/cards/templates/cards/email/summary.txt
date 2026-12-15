@@ -17,7 +17,7 @@
 {% endfor %}{% for o in s.owing %}  {% blocktranslate with n=o.addon.name %}{{ n }} still owes you{% endblocktranslate %}: {{ o.total|money }} — {% translate "Remind on WhatsApp" %}: {{ o.wa }}
 {% endfor %}{% endif %}{% if s.repeats %}
 {% translate "Repeats every month" %}
-{% for r in s.repeats %}  {{ r.label }}: {{ r.taka|money }} ({% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %})
+{% for r in s.repeats %}  {{ r.label }}: {{ r.taka|money }} ({% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %})
 {% endfor %}{% endif %}
 {% if base %}{% translate "See the whole month" %}: {{ base }}{{ page }}
 {% endif %}

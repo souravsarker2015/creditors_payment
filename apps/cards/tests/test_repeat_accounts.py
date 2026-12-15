@@ -67,7 +67,7 @@ class AccountTests(_Today):
             CardRepeat.objects.create(card=self.c, name="Claude Pro", account=a, usd=D("20"), day=8, start=date(2027, 1, 1))
         CardRepeat.objects.create(card=self.c, name="Netflix", amount=D("1100"), day=5, start=date(2027, 1, 1))
         g = rp.groups(list(CardRepeat.objects.select_related("card")))
-        self.assertEqual([(x.name, x.n, x.usd, x.taka, x.accounts, x.unnamed) for x in g],
+        self.assertEqual([(x.name, x.n, x.usd, x.taka, [a for a, _on in x.chips if a], x.unnamed) for x in g],
                          [("Claude Pro", 3, D("60"), D("7200.00"), ["Office", "Home"], 1)])
         page = self.client.get(reverse("card_repeats"))
         self.assertContains(page, "More than one account")
@@ -121,7 +121,7 @@ class DollarCheckTests(_Today):
 
     def test_more_than_the_cards_dollar_limit(self):
         d = rp.dollar_check(self.me, list(CardRepeat.objects.select_related("card")), TODAY)
-        self.assertEqual((d.month, d.over), (D("200"), [(self.c, D("200"))]))
+        self.assertEqual((d.month, [(o.card, o.usd) for o in d.over]), (D("200"), [(self.c, D("200"))]))
         self.assertIsNone(d.quota)
         page = self.client.get(reverse("card_repeats"))
         self.assertContains(page, "More dollars a month than EBL Visa allows")

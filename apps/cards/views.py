@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from apps.core.ledger_views import _build_pagination_window
@@ -61,7 +62,9 @@ def _make_repeats(request, today):
             "name": e.note, "amount": money(e.amount), "card": e.card.name, "d": date_format(e.date, "j M")})
     for rep in done.missed:
         if rep.new_miss:
-            messages.warning(request, _("%(name)s couldn't be entered on %(card)s: %(why)s") % {"name": rep.name, "card": rep.card.name, "why": rep.why})
+            messages.warning(request, _("%(name)s couldn't be entered on %(card)s: %(why)s") % {"name": rep.label, "card": rep.card.name, "why": rep.why})
+    for rep in done.ended:
+        messages.info(request, _("%(name)s has stopped, as you set — it's paused now. Make sure it's cancelled with the provider too.") % {"name": rep.label})
     return done
 
 
@@ -1646,7 +1649,7 @@ def repeats_view(request, rep=None):
             copy = CardRepeat.objects.filter(pk=src, card__user=user).first() if src.isdigit() else None
             if copy:                              # another account of the same thing: all but the account
                 initial = {"name": copy.name, "card": copy.card_id, "amount": copy.amount, "usd": copy.usd, "day": copy.day,
-                           "category": copy.category_id, "holder": copy.holder_id}
+                           "every": copy.every, "category": copy.category_id, "holder": copy.holder_id}
             for key in ("card", "category", "holder"):
                 if request.GET.get(key, "").isdigit():
                     initial[key] = request.GET[key]
@@ -1673,9 +1676,14 @@ def repeats_view(request, rep=None):
         r.coming = r.pk in soon
         r.new_price = rp.new_price(r) if r.n_entries else None
         r.after_next = rp.next_day(r, r.next_on + timedelta(days=1)) if r.next_on else None      # after "Skip the next one"
+        r.cutoff = rp.cutoff(r)                                   # set to stop: cancel with the provider before this
+        # its last one is past (or the next is near): cancel with the provider before the next
+        r.stop_soon = bool(r.is_active and r.cutoff and (r.until < today or (r.cutoff - today).days <= rp.STOP_DAYS))
+        r.on_trial = bool(r.trial_until and r.trial_until >= today)
+        r.trial_soon = r.is_active and r.on_trial and (r.trial_until - today).days <= rp.TRIAL_DAYS
     profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
-    month_total = sum((r.taka for r in live if r.card.is_active), ZERO)
+    month_total = sum((rp.per_month(r) for r in live if r.card.is_active), ZERO)
     return render(request, "cards/repeats.html", {
         "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
         "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
@@ -1687,6 +1695,8 @@ def repeats_view(request, rep=None):
         "coming_total": sum((r.taka for r in live if r.coming), ZERO),
         "coming_count": sum(1 for r in live if r.coming),
         "missed": [r for r in live if r.missed_on],
+        "trials": [r for r in live if r.trial_soon],
+        "spread": any(r.every != 1 for r in live),
         "likely": [] if obj else [(x, x.add_url(today)) for x in rp.likely(user, today, getattr(profile, "card_not_repeats", None) or ())][:5],
         "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
         "back": _next(request, reverse("card_dashboard")),
@@ -1721,18 +1731,94 @@ def _ai_presets(user):
 def repeat_pause_view(request, rep):
     """Pause it (cancelled, or a break) — or resume it, from the next time it's due."""
     x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
-    x.is_active = not x.is_active
-    if x.is_active:                       # back on: the months it was off aren't entered
-        yesterday = _today() - timedelta(days=1)            # today, if it's its day, is entered
+    ended = _set_on(x, not x.is_active, _today())
+    if x.is_active:
+        messages.success(request, (_("%(name)s is back on: entered for you from its next day. The stop date you set is gone.") if ended else
+                                   _("%(name)s is back on: entered for you from its next day.")) % {"name": x.label})
+        _make_repeats(request, _today())
+    else:
+        messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": x.label})
+    return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+
+
+def _set_on(x, on, today):
+    """Resume (`on`) or pause a repeating purchase. Back on: the months it was off aren't entered, and a stop date
+    that's passed is dropped (else it would stop again at once). True when that stop date was dropped."""
+    x.is_active, ended = on, False
+    if on:
+        yesterday = today - timedelta(days=1)            # today, if it's its day, is entered
         x.last_made, x.missed_on = max(x.last_made or yesterday, yesterday), None
-        messages.success(request, _("%(name)s is back on: entered for you from its next day.") % {"name": x.label})
+        if x.until and x.until < today:
+            x.until, ended = None, True
     else:
         x.missed_on = None
-        messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": x.label})
-    x.save(update_fields=["is_active", "last_made", "missed_on"])
-    if x.is_active:
-        _make_repeats(request, _today())
+    x.save(update_fields=["is_active", "last_made", "missed_on", "until"])
+    return ended
+
+
+@login_required
+@require_POST
+def repeat_group_view(request):
+    """Pause — or resume — every account of one service at once (all the ChatGPT Plus ones)."""
+    from .repeats import key_of
+
+    key, on = (request.POST.get("key") or "").strip(), request.POST.get("action") == "resume"
+    reps = [r for r in CardRepeat.objects.filter(card__user=request.user, card__is_active=True, is_active=not on) if key_of(r.name) == key]
+    today = _today()
+    for r in reps:
+        _set_on(r, on, today)
+    if reps:
+        name = reps[0].name
+        messages.success(request, (ngettext("%(name)s: %(n)s account is back on, entered for you from its next day.",
+                                            "%(name)s: %(n)s accounts are back on, entered for you from their next day.", len(reps)) if on else
+                                   ngettext("%(name)s: %(n)s account is paused. Resume it any time.",
+                                            "%(name)s: all %(n)s accounts are paused. Resume them any time.", len(reps))) % {"name": name, "n": len(reps)})
+        if on:
+            _make_repeats(request, today)
+    return redirect(reverse("card_repeats") + "#rp-groups")
+
+
+@login_required
+@require_POST
+def repeat_trial_view(request, rep):
+    """A free trial ending: keep it (it's charged from then on, no more word about the trial) — or you cancelled it (paused)."""
+    x = get_object_or_404(CardRepeat, pk=rep, card__user=request.user)
+    if request.POST.get("action") == "cancel":
+        _set_on(x, False, _today())
+        messages.success(request, _("%(name)s is paused — it won't be entered. Delete it if you won't use it again.") % {"name": x.label})
+    else:
+        when = x.trial_until
+        CardRepeat.objects.filter(pk=x.pk).update(trial_until=None)
+        messages.success(request, _("Keeping %(name)s: it's entered for you from %(d)s.") % {
+            "name": x.label, "d": date_format(when or x.start, "j M")})
     return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+
+
+@login_required
+@require_POST
+def repeat_move_view(request, rep):
+    """Charge it to another card from now on — one with dollar room, when its own has too many dollar subscriptions."""
+    from .repeats import key_of
+
+    x = get_object_or_404(CardRepeat.objects.select_related("card", "holder"), pk=rep, card__user=request.user)
+    to = Card.objects.filter(user=request.user, is_active=True, pk=request.POST.get("card") or 0).first()
+    back = reverse("card_repeats") + f"#rep-{x.pk}"
+    if to is None or to.pk == x.card_id:
+        return redirect(back)
+    if x.usd and not to.has_usd:
+        messages.error(request, _("%(card)s has no dollar part. Put the amount in taka, or pick a dual-currency card.") % {"card": to})
+        return redirect(back)
+    if any(key_of(r.name) == key_of(x.name) and r.account.lower() == x.account.lower() for r in CardRepeat.objects.filter(card=to)):
+        messages.error(request, _("%(name)s is already on %(card)s.") % {"name": x.label, "card": to})
+        return redirect(back)
+    old = x.card
+    x.card = to
+    if x.holder_id and x.holder.card_id != to.pk:          # a family member's add-on card is on the old card
+        x.holder = None
+    x.save(update_fields=["card", "holder"])
+    messages.success(request, _("%(name)s is on %(to)s now, instead of %(old)s. Change the card in its billing settings with the provider too, so the bank charges %(to)s.") % {
+        "name": x.label, "to": to.name, "old": old.name})
+    return redirect(back)
 
 
 @login_required

@@ -5,7 +5,7 @@ takes a card over its limit). If it can't be entered — no room on the card —
 you to record it by hand or skip it. Until its day comes, it counts against your caps as "coming".
 """
 from calendar import monthrange
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -15,11 +15,24 @@ from .models import CardEntry, CardRepeat, EntryKind
 
 ZERO = Decimal(0)
 CATCH_UP = 12          # at most this many months entered in one go (a long time away)
+TRIAL_DAYS = 5         # a free trial ending: a word this many days before
+STOP_DAYS = 7          # set to stop: a word to cancel it with the provider this many days before it would be charged again
 
 
 def on_day(rep, year, month):
     """Its day in that month: the 31st is the last day of a shorter month."""
     return date(year, month, min(rep.day, monthrange(year, month)[1]))
+
+
+def in_cycle(rep, year, month):
+    """Charged that month? Every month; or every 3, 6, 12 months counted from the month of its start."""
+    every = rep.every or 1
+    return every == 1 or (year * 12 + month - rep.start.year * 12 - rep.start.month) % every == 0
+
+
+def charged_on(rep, d):
+    """Is `d` (its day in that month) one it's charged on: in its cycle, from its start, not after its stop."""
+    return d >= rep.start and in_cycle(rep, d.year, d.month) and not (rep.until and d > rep.until)
 
 
 def _months(first, last):
@@ -36,7 +49,7 @@ def due_days(rep, today):
         first = rep.last_made + timedelta(days=1)
     if first > today:
         return []
-    return [d for d in (on_day(rep, y, m) for y, m in _months(first, today)) if first <= d <= today][:CATCH_UP]
+    return [d for d in (on_day(rep, y, m) for y, m in _months(first, today)) if first <= d <= today and charged_on(rep, d)][:CATCH_UP]
 
 
 def next_day(rep, today):
@@ -46,9 +59,37 @@ def next_day(rep, today):
         start = rep.last_made + timedelta(days=1)
     for y, m in _months(start, date(start.year + 1, start.month, 1)):
         d = on_day(rep, y, m)
-        if d >= start:
+        if d >= start and in_cycle(rep, y, m):
+            return None if rep.until and d > rep.until else d
+    return None
+
+
+def cutoff(rep):
+    """Set to stop: the day it would be charged next, after its last one — cancel with the provider before it. Else None."""
+    if not rep.until:
+        return None
+    first = max(rep.until + timedelta(days=1), rep.start)
+    for y, m in _months(first, date(first.year + 1, first.month, 1)):
+        d = on_day(rep, y, m)
+        if d >= first and in_cycle(rep, y, m):
             return d
     return None
+
+
+def per_month(rep, value=None):
+    """What it comes to a month, spread out (a yearly ৳12,000 is ৳1,000 a month). `value`: dollars, else taka."""
+    value = taka(rep) if value is None else value
+    every = rep.every or 1
+    return value if every == 1 else (value / every).quantize(Decimal("0.01"))
+
+
+def charges_in(rep, year, month):
+    """Charged in that month (by its plan — what's entered already or not)?"""
+    return charged_on(rep, on_day(rep, year, month))
+
+
+def next_months(today, n=12):
+    return list(_months(today, date(today.year + (today.month + n - 2) // 12, (today.month + n - 2) % 12 + 1, 1)))[:n]
 
 
 def taka(rep):
@@ -96,6 +137,18 @@ def make_one(rep, on, user, due=None):
 class Made:
     made: list           # CardEntry entered for you
     missed: list         # CardRepeat that couldn't be (missed_on is set; .why the reason, .new_miss: not said before)
+    ended: list = field(default_factory=list)    # CardRepeat set to stop, paused now: its last one is past
+
+
+def end_due(user, today):
+    """Paused by themselves: those set to stop whose next charge would be today or before. [CardRepeat]"""
+    out = []
+    for rep in CardRepeat.objects.filter(card__user=user, is_active=True, until__isnull=False, missed_on__isnull=True).select_related("card"):
+        c = cutoff(rep)
+        if (c is None or c <= today) and rep.until < today:
+            if CardRepeat.objects.filter(pk=rep.pk, is_active=True).update(is_active=False, missed_on=None):
+                out.append(rep)
+    return out
 
 
 def make_due(user, today):
@@ -120,7 +173,7 @@ def make_due(user, today):
                 break
             rep.missed_on = None
             made.append(entry)
-    return Made(made, missed)
+    return Made(made, missed, end_due(user, today))
 
 
 def coming(user, today, holder=False):
@@ -268,17 +321,26 @@ def key_of(name):
 
 @dataclass
 class Group:
-    """One service paid for more than one account: Claude Pro × 3."""
+    """One service paid for more than one account: Claude Pro × 3 (paused ones too)."""
     name: str
+    key: str
     reps: list
+
+    @property
+    def live(self):
+        return [r for r in self.reps if r.is_active]
 
     @property
     def n(self):
         return len(self.reps)
 
     @property
+    def n_live(self):
+        return len(self.live)
+
+    @property
     def usd(self):
-        return sum((r.usd for r in self.reps if r.usd), ZERO)
+        return sum((per_month(r, r.usd) for r in self.live if r.usd), ZERO)
 
     @property
     def all_usd(self):
@@ -286,15 +348,16 @@ class Group:
 
     @property
     def taka(self):
-        return sum((taka(r) for r in self.reps), ZERO)
+        return sum((per_month(r) for r in self.live), ZERO)
 
     @property
     def year(self):
         return self.taka * 12
 
     @property
-    def accounts(self):
-        return [r.account for r in self.reps if r.account]
+    def chips(self):
+        """(account or "", still paying) for each."""
+        return [(r.account, r.is_active) for r in self.reps]
 
     @property
     def unnamed(self):
@@ -302,12 +365,12 @@ class Group:
 
 
 def groups(reps):
-    """The services among `reps` (still paying) bought for more than one account — dearest first."""
+    """The services among `reps` bought for more than one account (on cards in use) — dearest first."""
     by = {}
     for r in reps:
-        if r.is_active and r.card.is_active:
+        if r.card.is_active:
             by.setdefault(key_of(r.name), []).append(r)
-    out = [Group(rs[0].name, rs) for rs in by.values() if len(rs) > 1]
+    out = [Group(rs[0].name, k, rs) for k, rs in by.items() if len(rs) > 1]
     out.sort(key=lambda g: (-g.taka, g.name))
     return out
 
@@ -317,19 +380,33 @@ def times_left(rep, today):
     n = 0
     for m in range(today.month, 13):
         d = on_day(rep, today.year, m)
-        if d >= today and d >= rep.start and not (rep.last_made and rep.last_made >= d):
+        if d >= today and charged_on(rep, d) and not (rep.last_made and rep.last_made >= d):
             n += 1
     return n
 
 
+def peak(reps, card, today, extra=None):
+    """The most dollars charged to `card` in one month of the next twelve (`extra`: one more repeat on it)."""
+    on = [r for r in reps if r.card_id == card.pk and r.usd] + ([extra] if extra is not None else [])
+    return max((sum((r.usd for r in on if charges_in(r, y, m)), ZERO) for y, m in next_months(today)), default=ZERO)
+
+
+@dataclass
+class Over:
+    card: object
+    usd: Decimal                # the most dollars in one month on it
+    move: object = None         # a repeat to move…
+    to: object = None           # …to this card, which has dollar room for it
+
+
 @dataclass
 class DollarCheck:
-    month: Decimal              # dollars a month, every card
-    over: list                  # [(card, dollars a month)]: more than the card's dollar limit
+    month: Decimal              # dollars a month, every card (yearly ones spread out)
+    over: list                  # [Over]: more in one month than the card's dollar limit
     quota: Decimal = None       # the yearly dollar quota (None: not set)
     left: Decimal = None        # of it, not used yet this year
     rest: Decimal = ZERO        # what repeats still take of it by 31 December
-    year_need: Decimal = ZERO   # a whole year of them
+    year_need: Decimal = ZERO   # the next twelve months of them
 
     @property
     def after(self):
@@ -348,21 +425,53 @@ class DollarCheck:
         return min(int(self.year_need * 100 / self.quota), 999) if self.quota else 0
 
 
+def _move(live, card, top, today, cards):
+    """The repeat on `card` best moved to another dollar card with room, so `card` fits its dollar limit: (rep, to) or (None, None)."""
+    need = top - card.usd_limit
+    mine = sorted((r for r in live if r.card_id == card.pk), key=lambda r: r.usd)
+    fits = []
+    for r in mine:
+        for to in cards:
+            if to.pk != card.pk and (not to.usd_limit or peak(live, to, today, extra=_on(r, to)) <= to.usd_limit):
+                fits.append((r, to))
+                break
+    for r, to in fits:                        # the smallest that's enough
+        if r.usd >= need:
+            return r, to
+    return fits[-1] if fits else (None, None)
+
+
+def _on(rep, card):
+    """A stand-in for `rep` charged to another card (not saved)."""
+    from copy import copy
+
+    x = copy(rep)
+    x.card_id = card.pk
+    return x
+
+
 def dollar_check(user, reps, today):
-    """Dollar subscriptions against each card's dollar limit (a month's worth) and the yearly dollar quota.
+    """Dollar subscriptions against each card's dollar limit (the dearest month ahead) and the yearly dollar quota.
     None when nothing repeats in dollars."""
+    from .models import Card
     from .services import quota_state
 
     live = [r for r in reps if r.usd and r.is_active and r.card.is_active]
     if not live:
         return None
-    per = {}
-    for r in live:
-        per[r.card] = per.get(r.card, ZERO) + r.usd
-    over = sorted(((c, v) for c, v in per.items() if c.usd_limit and v > c.usd_limit), key=lambda t: -t[1])
+    months = next_months(today)
+    cards = {r.card_id: r.card for r in live}
+    dollar_cards = [c for c in Card.objects.filter(user=user, is_active=True).order_by("id") if c.has_usd]
+    over = []
+    for card in cards.values():
+        top = peak(live, card, today)
+        if card.usd_limit and top > card.usd_limit:
+            r, to = _move(live, card, top, today, dollar_cards)
+            over.append(Over(card, top, r, to))
+    over.sort(key=lambda o: -o.usd)
+    month = sum((per_month(r, r.usd) for r in live), ZERO)
+    out = DollarCheck(month, over, year_need=sum((r.usd for r in live for y, m in months if charges_in(r, y, m)), ZERO))
     q = quota_state(user, today)
-    month = sum(per.values(), ZERO)
-    out = DollarCheck(month, over, year_need=month * 12)
     if q.limit:
         out.quota, out.left = q.limit, max(q.limit - q.spent, ZERO)
         out.rest = sum((r.usd * times_left(r, today) for r in live if not r.missed_on), ZERO)

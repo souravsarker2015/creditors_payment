@@ -24,6 +24,19 @@
   </div>
   {% endfor %}
 
+  {% for r in trials %}
+  <div class="callout rp-trial" data-tone="accent">{% include "partials/icon.html" with name="gift" %}
+    <div class="min-w-0">
+      <p class="callout-title">{% if r.trial_until == today %}{% blocktranslate with n=r.label %}Your free {{ n }} ends today{% endblocktranslate %}{% else %}{% blocktranslate with n=r.label d=r.trial_until|date:"D, j M" %}Your free {{ n }} ends {{ d }}{% endblocktranslate %}{% endif %}</p>
+      <p class="callout-text">{% if r.usd %}{% blocktranslate with a=r.usd|usd e=r.get_every_display|lower c=r.card.name %}After that it's {{ a }} ({{ e }}) on {{ c }}. Want to keep it? Nothing to do. Don't want it? Cancel it with the provider before then, and tell us here.{% endblocktranslate %}{% else %}{% blocktranslate with a=r.amount|money e=r.get_every_display|lower c=r.card.name %}After that it's {{ a }} ({{ e }}) on {{ c }}. Want to keep it? Nothing to do. Don't want it? Cancel it with the provider before then, and tell us here.{% endblocktranslate %}{% endif %}</p>
+      <div class="rp-actions">
+        <form method="post" action="{% url 'card_repeat_trial' r.pk %}">{% csrf_token %}<input type="hidden" name="action" value="keep"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Keep it" %}</button></form>
+        <form method="post" action="{% url 'card_repeat_trial' r.pk %}" data-confirm="{% blocktranslate with n=r.label %}Cancelled {{ n }}? It's paused here and won't be entered. Make sure the provider has cancelled it too.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button type="submit" class="btn btn-ghost btn-sm">{% translate "I cancelled it" %}</button></form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
   {% if reps %}
   <section class="tr-sum card">
     <div class="card-body tr-sum-body">
@@ -31,14 +44,20 @@
       <div><p class="tr-sum-label">{% blocktranslate with m=today|date:"F" %}Still to come in {{ m }}{% endblocktranslate %}</p><p class="tr-sum-amount is-muted">{{ coming_total|money }}</p></div>
       {% if coming_count %}<span class="tr-chip tr-chip-lg" data-dir="new">{% blocktranslate count n=coming_count %}{{ n }} to come{% plural %}{{ n }} to come{% endblocktranslate %}</span>{% endif %}
     </div>
-    <p class="rp-year">{% blocktranslate with a=year_total|money %}That's {{ a }} a year.{% endblocktranslate %}{% if dollars %} {% blocktranslate with d=dollars.month|usd y=dollars.year_need|usd %}{{ d }} a month of it is in dollars — {{ y }} a year.{% endblocktranslate %}{% endif %}</p>
+    <p class="rp-year">{% blocktranslate with a=year_total|money %}That's {{ a }} a year.{% endblocktranslate %}{% if dollars %} {% blocktranslate with d=dollars.month|usd y=dollars.year_need|usd %}{{ d }} a month of it is in dollars — {{ y }} a year.{% endblocktranslate %}{% endif %}{% if spread %} {% translate "Those paid every few months or yearly are spread over the months." %}{% endif %}</p>
   </section>
 
-  {% for c, v in dollars.over %}
+  {% for o in dollars.over %}
   <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
     <div class="min-w-0">
-      <p class="callout-title">{% blocktranslate with c=c.name %}More dollars a month than {{ c }} allows{% endblocktranslate %}</p>
-      <p class="callout-text">{% blocktranslate with v=v|usd l=c.usd_limit|usd %}The dollar subscriptions on it come to {{ v }} a month, but its dollar limit is {{ l }}. Some won't go through — move one to another dual-currency card, or ask the bank for a higher dollar limit.{% endblocktranslate %}</p>
+      <p class="callout-title">{% blocktranslate with c=o.card.name %}More dollars a month than {{ c }} allows{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with v=o.usd|usd l=o.card.usd_limit|usd %}The dollar subscriptions on it come to {{ v }} in a month, but its dollar limit is {{ l }}. Some won't go through — move one to another dual-currency card, or ask the bank for a higher dollar limit.{% endblocktranslate %}</p>
+      {% if o.move %}
+      <div class="rp-actions">
+        <form method="post" class="rp-move" action="{% url 'card_repeat_move' o.move.pk %}" data-confirm="{% blocktranslate with n=o.move.label a=o.card.name b=o.to.name %}Move {{ n }} from {{ a }} to {{ b }}? It's entered on {{ b }} from its next day. Change the card with the provider too — in its billing settings.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="card" value="{{ o.to.pk }}">
+          <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="swap" %}{% blocktranslate with n=o.move.label b=o.to.name a=o.move.usd|usd %}Move {{ n }} ({{ a }}) to {{ b }}{% endblocktranslate %}</button></form>
+      </div>
+      {% endif %}
     </div>
   </div>
   {% endfor %}
@@ -62,12 +81,23 @@
         <span class="rp-count" aria-hidden="true">×{{ g.n }}</span>
         <div class="ledger-main">
           <p class="ledger-title">{% blocktranslate count n=g.n with name=g.name %}{{ name }} · {{ n }} account{% plural %}{{ name }} · {{ n }} accounts{% endblocktranslate %}</p>
-          <p class="ledger-meta rp-accts">{% for a in g.accounts %}<span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ a }}</span>{% endfor %}{% if g.unnamed %}<span class="rp-acct is-blank">{% blocktranslate count n=g.unnamed %}{{ n }} not named{% plural %}{{ n }} not named{% endblocktranslate %}</span>{% endif %}</p>
-          <p class="ledger-meta">{% blocktranslate with a=g.year|money %}{{ a }} a year{% endblocktranslate %}</p>
+          <p class="ledger-meta rp-accts">{% for a, on in g.chips %}{% if a %}<span class="rp-acct{% if not on %} is-off{% endif %}">{% include "partials/icon.html" with name="key" %}{{ a }}{% if not on %} · {% translate "paused" %}{% endif %}</span>{% endif %}{% endfor %}{% if g.unnamed %}<span class="rp-acct is-blank">{% blocktranslate count n=g.unnamed %}{{ n }} not named{% plural %}{{ n }} not named{% endblocktranslate %}</span>{% endif %}</p>
+          <p class="ledger-meta">{% if g.n_live %}{% blocktranslate with a=g.year|money %}{{ a }} a year{% endblocktranslate %}{% if g.n_live < g.n %} · {% blocktranslate count k=g.n_live %}{{ k }} still paying{% plural %}{{ k }} still paying{% endblocktranslate %}{% endif %}{% else %}{% translate "All paused" %}{% endif %}</p>
         </div>
         <div class="ledger-end rp-end">
+          {% if g.n_live %}
           <span class="ledger-amount">{% if g.all_usd %}{{ g.usd|usd }}{% else %}{{ g.taka|money }}{% endif %}</span>
           <span class="rp-sub">{% if g.all_usd %}≈ {{ g.taka|money }} · {% endif %}{% translate "a month" %}</span>
+          {% endif %}
+          <div class="rp-buttons">
+            {% if g.n_live %}
+            <form method="post" action="{% url 'card_repeat_group' %}" data-confirm="{% blocktranslate count k=g.n_live with n=g.name %}Pause {{ n }}? It won't be entered from now on — what's already on the card stays. Resume it any time.{% plural %}Pause all {{ k }} {{ n }} accounts? None of them is entered from now on — what's already on the card stays. Resume them any time.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="key" value="{{ g.key }}"><input type="hidden" name="action" value="pause">
+              <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="pause" %}<span>{% translate "Pause all" %}</span></button></form>
+            {% else %}
+            <form method="post" action="{% url 'card_repeat_group' %}" data-confirm="{% blocktranslate count k=g.n with n=g.name %}Resume {{ n }}? It's entered again from its next day. The months it was paused aren't added.{% plural %}Resume all {{ k }} {{ n }} accounts? Each is entered again from its next day. The months they were paused aren't added.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="key" value="{{ g.key }}"><input type="hidden" name="action" value="resume">
+              <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="play" %}<span>{% translate "Resume all" %}</span></button></form>
+            {% endif %}
+          </div>
         </div>
       </li>
       {% endfor %}
@@ -83,20 +113,22 @@
       <li class="ledger-row rp-row{% if not r.is_active %} is-off{% endif %}" id="rep-{{ r.pk }}">
         <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
         <div class="ledger-main">
-          <p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}{% if not r.is_active %} <span class="tr-chip">{% translate "Paused" %}</span>{% elif r.missed_on %} <span class="tr-chip" data-dir="up">{% translate "Missed" %}</span>{% endif %}</p>
-          <p class="ledger-meta">{{ r.card.name }} · {% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% if r.category %} · <span class="ao-cattag">{{ r.category.label }}</span>{% endif %}{% if r.holder %} · <span class="ao-tag">{% include "partials/icon.html" with name="users" %}{{ r.holder.name }}</span>{% endif %}</p>
-          {% if r.next_on %}<p class="ledger-meta rp-next">{% if r.next_on == today %}{% translate "Due today" %}{% else %}{% blocktranslate with d=r.next_on|date:"D, j M" %}Next: {{ d }}{% endblocktranslate %}{% endif %}{% if r.last_made %} · {% blocktranslate with d=r.last_made|date:"j M" %}last entered {{ d }}{% endblocktranslate %}{% endif %}</p>{% elif not r.is_active %}<p class="ledger-meta rp-next">{% translate "Paused — not entered until you resume it." %}</p>{% endif %}
+          <p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}{% if not r.is_active %} <span class="tr-chip">{% translate "Paused" %}</span>{% elif r.missed_on %} <span class="tr-chip" data-dir="up">{% translate "Missed" %}</span>{% elif r.on_trial %} <span class="tr-chip" data-dir="new">{% blocktranslate with d=r.trial_until|date:"j M" %}Free until {{ d }}{% endblocktranslate %}</span>{% elif r.until %} <span class="tr-chip">{% blocktranslate with d=r.until|date:"j M" %}Ends {{ d }}{% endblocktranslate %}</span>{% endif %}</p>
+          <p class="ledger-meta">{{ r.card.name }} · {% if r.every == 1 %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% else %}{{ r.get_every_display }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.label }}</span>{% endif %}{% if r.holder %} · <span class="ao-tag">{% include "partials/icon.html" with name="users" %}{{ r.holder.name }}</span>{% endif %}</p>
+          {% if r.next_on %}<p class="ledger-meta rp-next">{% if r.next_on == today %}{% translate "Due today" %}{% elif r.next_on.year != today.year %}{% blocktranslate with d=r.next_on|date:"D, j M Y" %}Next: {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=r.next_on|date:"D, j M" %}Next: {{ d }}{% endblocktranslate %}{% endif %}{% if r.last_made %} · {% blocktranslate with d=r.last_made|date:"j M" %}last entered {{ d }}{% endblocktranslate %}{% endif %}</p>{% elif not r.is_active %}<p class="ledger-meta rp-next">{% translate "Paused — not entered until you resume it." %}</p>{% endif %}
+          {% if r.stop_soon %}<p class="rp-stop">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with d=r.cutoff|date:"j M" %}Cancel it with the provider before {{ d }} — or it's charged again.{% endblocktranslate %}</span></p>
+          {% elif r.until and r.is_active %}<p class="ledger-meta">{% blocktranslate with d=r.until|date:"j M Y" %}Last one on or before {{ d }}, then it stops by itself.{% endblocktranslate %}</p>{% endif %}
           {% if r.new_price %}
           <div class="rp-price">{% include "partials/icon.html" with name="alert" %}
             <span>{% if r.usd %}{% blocktranslate with old=r.usd|usd new=r.new_price.usd|usd %}Set at {{ old }}, but the last one was {{ new }}. Did the price change?{% endblocktranslate %}{% else %}{% blocktranslate with old=r.amount|money new=r.new_price.amount|money %}Set at {{ old }}, but the last one was {{ new }}. Did the price change?{% endblocktranslate %}{% endif %}</span>
             <form method="post" action="{% url 'card_repeat_price' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% if r.usd %}{% blocktranslate with a=r.new_price.usd|usd %}Use {{ a }} from now on{% endblocktranslate %}{% else %}{% blocktranslate with a=r.new_price.amount|money %}Use {{ a }} from now on{% endblocktranslate %}{% endif %}</button></form>
           </div>
           {% endif %}
-          {% if r.is_active %}<a href="?copy={{ r.pk }}#add" class="rp-more">{% include "partials/icon.html" with name="plus" %}{% translate "Add another account" %}</a>{% endif %}
+          {% if r.is_active and r.usd or r.is_active and r.account %}<a href="?copy={{ r.pk }}#add" class="rp-more">{% include "partials/icon.html" with name="plus" %}{% translate "Add another account" %}</a>{% endif %}
         </div>
         <div class="ledger-end rp-end">
           <span class="ledger-amount">{% if r.usd %}{{ r.usd|usd }}{% else %}{{ r.taka|money }}{% endif %}</span>
-          {% if r.usd %}<span class="rp-sub">≈ {{ r.taka|money }}</span>{% endif %}
+          {% if r.usd or r.every != 1 %}<span class="rp-sub">{% if r.usd %}≈ {{ r.taka|money }}{% endif %}{% if r.usd and r.every != 1 %} · {% endif %}{% if r.every != 1 %}{{ r.get_every_display|lower }}{% endif %}</span>{% endif %}
           <div class="rp-buttons">
             <a href="{% url 'card_repeat_edit' r.pk %}#add" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.label %}Change {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="edit" %}<span>{% translate "Change" %}</span></a>
             {% if r.is_active and not r.missed_on and r.next_on and r.after_next %}
@@ -177,7 +209,11 @@
     <form method="post" action="{% if obj %}{% url 'card_repeat_edit' obj.pk %}{% else %}{% url 'card_repeats' %}{% endif %}" class="card-body form-stack" novalidate>
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      {% for field in form.main_fields %}{% include "partials/field.html" %}{% endfor %}
+      <details class="rp-opts"{% if form.more_open %} open{% endif %}>
+        <summary>{% include "partials/icon.html" with name="gift" %}<span>{% translate "Free trial, or going to cancel it?" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="form-stack">{% for field in form.more_fields %}{% include "partials/field.html" %}{% endfor %}</div>
+      </details>
       <datalist id="rp-accounts">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
       <div class="flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% if obj %}{% translate "Save changes" %}{% else %}{% translate "Add it" %}{% endif %}</button>

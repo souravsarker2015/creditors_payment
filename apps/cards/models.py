@@ -335,6 +335,9 @@ class AddonSettle(models.Model):
         return f"{self.addon} · {self.month:%Y-%m} · {self.amount}"
 
 
+REPEAT_EVERY = [(1, _("Every month")), (3, _("Every 3 months")), (6, _("Every 6 months")), (12, _("Every year"))]
+
+
 class CardRepeat(models.Model):
     """A purchase the bank charges to a card every month — Netflix, a mobile package, the gym — entered for you on its
     day (repeats.make_due), and counted against your caps before it comes."""
@@ -346,10 +349,17 @@ class CardRepeat(models.Model):
     # charged in dollars: the taka is worked out at the card's rate on the day (with the bank's fee, if the card has one)
     usd = models.DecimalField(_("Dollars"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))])
     day = models.PositiveSmallIntegerField(_("Day of the month"), validators=[MinValueValidator(1), MaxValueValidator(31)])
+    # every this many months, counted from the month of `start`: 12 — a yearly plan
+    every = models.PositiveSmallIntegerField(_("How often"), choices=REPEAT_EVERY, default=1)
     category = models.ForeignKey("expense.ExpenseCategory", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                  verbose_name=_("What for?"))
     holder = models.ForeignKey(AddonCard, on_delete=models.SET_NULL, null=True, blank=True, related_name="repeats", verbose_name=_("Used by"))
     start = models.DateField(_("From"), default=date.today)
+    # a free trial: nothing is charged before this day (start is moved to it); you're reminded a few days before
+    trial_until = models.DateField(_("Free until"), null=True, blank=True)
+    # going to cancel it: the last day it's charged. You're reminded to cancel with the provider before the next one,
+    # and on that day it pauses itself (repeats.end_due)
+    until = models.DateField(_("Stop after"), null=True, blank=True)
     last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
     missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
     is_active = models.BooleanField(_("Still paying"), default=True)

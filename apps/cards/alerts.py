@@ -8,9 +8,10 @@ near (a new bill · a week · 3 days · tomorrow · today · missed), so each st
 is said once, and nothing else is repeated.
 """
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
+from django.db.models import Q
 from django.urls import reverse
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
@@ -19,7 +20,7 @@ from apps.core.templatetags.ui import dollars, money
 
 from . import services as sv
 from . import watch as wt
-from .models import CardEntry
+from .models import CardEntry, CardRepeat
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
@@ -347,6 +348,27 @@ def build(user, today, states=None, merchants=None):
             _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
               "If it was charged, record it once there's room; if not, skip this month.") % {"d": _d(rep.missed_on, "j M")},
             reverse("card_repeats"), _("Record it"), reverse("card_entry_new", args=["spend"]) + f"?repeat={rep.pk}", rep.missed_on))
+    from . import repeats as rp
+    for rep in CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).filter(
+            Q(trial_until__gte=today, trial_until__lte=today + timedelta(days=rp.TRIAL_DAYS)) | Q(until__isnull=False)).select_related("card"):
+        price = dollars(rep.usd) if rep.usd else money(rep.amount)
+        if rep.trial_until and today <= rep.trial_until <= today + timedelta(days=rp.TRIAL_DAYS):   # a free trial about to be paid
+            days = (rep.trial_until - today).days
+            out.append(Alert(
+                f"trial:{rep.pk}:{rep.trial_until.isoformat()}", "warn",
+                _("Your free %(name)s ends %(when)s") % {"name": rep.label, "when": _in_days(days, rep.trial_until)},
+                _("After that it's %(a)s (%(every)s) on %(card)s. Don't want it? Cancel it with the provider before then.") % {
+                    "a": price, "every": rep.get_every_display().lower(), "card": rep.card},
+                reverse("card_repeats") + f"#rep-{rep.pk}", _("Keep or cancel"), reverse("card_repeats") + f"#rep-{rep.pk}", rep.trial_until))
+        c = rp.cutoff(rep)
+        if c and rep.until < c and 0 <= (c - today).days <= rp.STOP_DAYS:        # set to stop: cancel it before the next one
+            days = (c - today).days
+            out.append(Alert(
+                f"stop:{rep.pk}:{c.isoformat()}", "warn",
+                _("Cancel %(name)s with the provider %(when)s") % {"name": rep.label, "when": _("by today") if days == 0 else _in_days(days, c)},
+                _("You set it to stop after %(d)s. If it isn't cancelled, %(card)s is charged %(a)s again on %(c)s. It stops here by itself.") % {
+                    "d": _d(rep.until, "j M"), "card": rep.card, "a": price, "c": _d(c, "j M")},
+                reverse("card_repeats") + f"#rep-{rep.pk}", when=c))
     if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
         out.append(Alert(                            # a new year: last year's card review is ready
             f"review:{today.year - 1}", "info",

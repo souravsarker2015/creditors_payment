@@ -55,7 +55,7 @@
 {% if s.repeats %}
 <tr><td style="padding:18px 22px 0;">
   <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Repeats every month" %}</h2>
-  <p style="margin:0;font-size:13px;line-height:1.6;color:#374151;">{% for r in s.repeats %}{{ r.label }} {{ r.taka|money }} ({% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}){% if not forloop.last %} · {% endif %}{% endfor %}<br>
+  <p style="margin:0;font-size:13px;line-height:1.6;color:#374151;">{% for r in s.repeats %}{{ r.label }} {{ r.taka|money }} ({% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %}){% if not forloop.last %} · {% endif %}{% endfor %}<br>
     <b>{% blocktranslate with a=s.repeats_total|money %}{{ a }} a month — entered for you on each day.{% endblocktranslate %}</b></p>
 </td></tr>
 {% endif %}

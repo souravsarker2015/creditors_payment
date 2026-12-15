@@ -43590,3 +43590,145 @@ msgstr "এক বছরে এগুলো আপনার ডলার কো�
 
 msgid "A whole year of them is %(y)s — more than the %(q)s quota, so next year they won't all fit."
 msgstr "পুরো এক বছরে এগুলো %(y)s — %(q)s কোটার চেয়ে বেশি, তাই আগামী বছর সব কুলাবে না।"
+
+msgid "Your free %(n)s ends today"
+msgstr "আপনার ফ্রি %(n)s আজ শেষ হচ্ছে"
+
+msgid "Your free %(n)s ends %(d)s"
+msgstr "আপনার ফ্রি %(n)s শেষ হবে %(d)s"
+
+msgid "After that it's %(a)s (%(e)s) on %(c)s. Want to keep it? Nothing to do. Don't want it? Cancel it with the provider before then, and tell us here."
+msgstr "এরপর %(c)s-এ %(a)s (%(e)s)। রাখতে চান? কিছু করতে হবে না। চান না? তার আগেই সার্ভিসের কাছে বাতিল করুন, আর এখানে জানান।"
+
+msgid "Keep it"
+msgstr "রাখব"
+
+msgid "Cancelled %(n)s? It's paused here and won't be entered. Make sure the provider has cancelled it too."
+msgstr "%(n)s বাতিল করেছেন? এখানে থামানো হবে, আর লেখা হবে না। সার্ভিসের দিকেও বাতিল হয়েছে কিনা নিশ্চিত হোন।"
+
+msgid "I cancelled it"
+msgstr "বাতিল করেছি"
+
+msgid "Those paid every few months or yearly are spread over the months."
+msgstr "কয়েক মাস পরপর বা বছরে একবার দেওয়াগুলো মাসে ভাগ করে ধরা হয়েছে।"
+
+msgid "The dollar subscriptions on it come to %(v)s in a month, but its dollar limit is %(l)s. Some won't go through — move one to another dual-currency card, or ask the bank for a higher dollar limit."
+msgstr "এতে এক মাসে ডলারের সাবস্ক্রিপশন %(v)s পর্যন্ত, কিন্তু এর ডলার সীমা %(l)s। কিছু কাটা যাবে না — একটি অন্য ডুয়াল-কারেন্সি কার্ডে নিন, বা ব্যাংকের কাছে বেশি ডলার সীমা চান।"
+
+msgid "Move %(n)s from %(a)s to %(b)s? It's entered on %(b)s from its next day. Change the card with the provider too — in its billing settings."
+msgstr "%(n)s %(a)s থেকে %(b)s-এ নেবেন? পরের দিন থেকে %(b)s-এ লেখা হবে। সার্ভিসের বিলিং সেটিংসেও কার্ড বদলে নিন।"
+
+msgid "Move %(n)s (%(a)s) to %(b)s"
+msgstr "%(n)s (%(a)s) %(b)s-এ নিন"
+
+msgid "All paused"
+msgstr "সবগুলো থামানো"
+
+msgid "Pause all"
+msgstr "সব থামান"
+
+msgid "Resume all"
+msgstr "সব আবার চালু"
+
+msgid "Free until %(d)s"
+msgstr "%(d)s পর্যন্ত ফ্রি"
+
+msgid "Ends %(d)s"
+msgstr "শেষ %(d)s"
+
+msgid "Cancel it with the provider before %(d)s — or it's charged again."
+msgstr "%(d)s-এর আগে সার্ভিসের কাছে বাতিল করুন — নইলে আবার কাটা হবে।"
+
+msgid "Last one on or before %(d)s, then it stops by itself."
+msgstr "শেষটা %(d)s বা তার আগে, তারপর নিজেই থেমে যাবে।"
+
+msgid "Free trial, or going to cancel it?"
+msgstr "ফ্রি ট্রায়াল, নাকি বাতিল করবেন?"
+
+msgid "Paid every few months or yearly? It's charged in the month of “From”, then every 3, 6 or 12 months."
+msgstr "কয়েক মাস পরপর বা বছরে একবার দেন? “থেকে”-র মাসে কাটা হয়, তারপর প্রতি ৩, ৬ বা ১২ মাসে।"
+
+msgid "Nothing is entered before this day. You're reminded a few days before, so you can cancel in time."
+msgstr "এই দিনের আগে কিছু লেখা হবে না। কয়েক দিন আগে মনে করিয়ে দেওয়া হবে, যাতে সময়মতো বাতিল করতে পারেন।"
+
+msgid "Going to cancel it? The last day you'll pay. You're reminded to cancel with the provider before the next one, and it stops here by itself."
+msgstr "বাতিল করবেন? যেদিন শেষবার দেবেন। পরেরটার আগে সার্ভিসের কাছে বাতিল করতে মনে করিয়ে দেওয়া হবে, আর এখানে নিজেই থেমে যাবে।"
+
+msgid "Free trial until"
+msgstr "ফ্রি ট্রায়াল যতদিন"
+
+msgid "Free until"
+msgstr "যতদিন ফ্রি"
+
+msgid "Stop after"
+msgstr "যেদিনের পর থামবে"
+
+msgid "That day has passed. Put the day the free trial ends — or leave it empty."
+msgstr "সেই দিন পার হয়ে গেছে। ফ্রি ট্রায়াল যেদিন শেষ হবে সেই দিন দিন — বা খালি রাখুন।"
+
+msgid "Which day of the month does the bank charge it?"
+msgstr "মাসের কোন তারিখে ব্যাংক এটা কাটে?"
+
+msgid "That's before it starts (%(d)s)."
+msgstr "এটা শুরুর আগে (%(d)s)।"
+
+msgid "%(name)s is on %(to)s now, instead of %(old)s. Change the card in its billing settings with the provider too, so the bank charges %(to)s."
+msgstr "%(name)s এখন %(old)s-এর বদলে %(to)s-এ। সার্ভিসের বিলিং সেটিংসেও কার্ড বদলান, যাতে ব্যাংক %(to)s থেকে কাটে।"
+
+msgid "%(name)s has stopped, as you set — it's paused now. Make sure it's cancelled with the provider too."
+msgstr "আপনার ঠিক করা মতো %(name)s থেমেছে — এখন থামানো। সার্ভিসের দিকেও বাতিল হয়েছে কিনা নিশ্চিত হোন।"
+
+msgid "%(name)s is paused — it won't be entered. Delete it if you won't use it again."
+msgstr "%(name)s থামানো হলো — লেখা হবে না। আর ব্যবহার না করলে মুছে ফেলুন।"
+
+msgid "Keeping %(name)s: it's entered for you from %(d)s."
+msgstr "%(name)s রাখছেন: %(d)s থেকে আপনার হয়ে লেখা হবে।"
+
+msgid "%(name)s is already on %(card)s."
+msgstr "%(name)s আগে থেকেই %(card)s-এ আছে।"
+
+msgid "%(name)s is back on: entered for you from its next day. The stop date you set is gone."
+msgstr "%(name)s আবার চালু: পরের দিন থেকে আপনার হয়ে লেখা হবে। আপনার দেওয়া থামার তারিখ মুছে গেছে।"
+
+msgid "Keep or cancel"
+msgstr "রাখবেন না বাতিল"
+
+msgid "Your free %(name)s ends %(when)s"
+msgstr "আপনার ফ্রি %(name)s শেষ হবে %(when)s"
+
+msgid "After that it's %(a)s (%(every)s) on %(card)s. Don't want it? Cancel it with the provider before then."
+msgstr "এরপর %(card)s-এ %(a)s (%(every)s)। চান না? তার আগেই সার্ভিসের কাছে বাতিল করুন।"
+
+msgid "Cancel %(name)s with the provider %(when)s"
+msgstr "%(name)s সার্ভিসের কাছে বাতিল করুন %(when)s"
+
+msgid "You set it to stop after %(d)s. If it isn't cancelled, %(card)s is charged %(a)s again on %(c)s. It stops here by itself."
+msgstr "আপনি %(d)s-এর পর থামাতে বলেছেন। বাতিল না হলে %(c)s তারিখে %(card)s থেকে আবার %(a)s কাটা হবে। এখানে নিজেই থেমে যাবে।"
+
+msgid "by today"
+msgstr "আজকের মধ্যে"
+
+msgid "%(k)s still paying"
+msgid_plural "%(k)s still paying"
+msgstr[0] "%(k)sটি চালু"
+msgstr[1] "%(k)sটি চালু"
+
+msgid "Pause %(n)s? It won't be entered from now on — what's already on the card stays. Resume it any time."
+msgid_plural "Pause all %(k)s %(n)s accounts? None of them is entered from now on — what's already on the card stays. Resume them any time."
+msgstr[0] "%(n)s থামাবেন? এখন থেকে লেখা হবে না — কার্ডে যা আছে তা থাকবে। যেকোনো সময় আবার চালু করুন।"
+msgstr[1] "%(n)s-এর %(k)sটি অ্যাকাউন্টই থামাবেন? এখন থেকে কোনোটাই লেখা হবে না — কার্ডে যা আছে তা থাকবে। যেকোনো সময় আবার চালু করুন।"
+
+msgid "Resume %(n)s? It's entered again from its next day. The months it was paused aren't added."
+msgid_plural "Resume all %(k)s %(n)s accounts? Each is entered again from its next day. The months they were paused aren't added."
+msgstr[0] "%(n)s আবার চালু করবেন? পরের দিন থেকে আবার লেখা হবে। থামানো মাসগুলো যোগ হবে না।"
+msgstr[1] "%(n)s-এর %(k)sটি অ্যাকাউন্টই আবার চালু করবেন? প্রতিটি নিজের পরের দিন থেকে লেখা হবে। থামানো মাসগুলো যোগ হবে না।"
+
+msgid "%(name)s: %(n)s account is back on, entered for you from its next day."
+msgid_plural "%(name)s: %(n)s accounts are back on, entered for you from their next day."
+msgstr[0] "%(name)s: %(n)sটি অ্যাকাউন্ট আবার চালু, পরের দিন থেকে লেখা হবে।"
+msgstr[1] "%(name)s: %(n)sটি অ্যাকাউন্ট আবার চালু, প্রতিটি নিজের পরের দিন থেকে লেখা হবে।"
+
+msgid "%(name)s: %(n)s account is paused. Resume it any time."
+msgid_plural "%(name)s: all %(n)s accounts are paused. Resume them any time."
+msgstr[0] "%(name)s: %(n)sটি অ্যাকাউন্ট থামানো। যেকোনো সময় আবার চালু করুন।"
+msgstr[1] "%(name)s: %(n)sটি অ্যাকাউন্টই থামানো। যেকোনো সময় আবার চালু করুন।"

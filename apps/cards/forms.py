@@ -5,6 +5,7 @@ from decimal import Decimal
 from django import forms
 from django.core.validators import MaxLengthValidator
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
@@ -851,7 +852,7 @@ class RepeatForm(forms.ModelForm):
 
     class Meta:
         model = CardRepeat
-        fields = ["name", "account", "card", "amount", "usd", "day", "category", "holder", "start"]
+        fields = ["name", "account", "card", "amount", "usd", "day", "every", "category", "holder", "start", "trial_until", "until"]
         widgets = {
             "name": _input(placeholder=_("e.g. Netflix, GP internet pack, gym"), autocomplete="off"),
             "account": _input(placeholder=_("e.g. Office, Personal, rafi@…"), autocomplete="off", list="rp-accounts"),
@@ -862,7 +863,21 @@ class RepeatForm(forms.ModelForm):
             "category": forms.Select(attrs={"class": "form-input"}),
             "holder": forms.Select(attrs={"class": "form-input"}),
             "start": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "every": forms.Select(attrs={"class": "form-input"}),
+            "trial_until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
         }
+
+    MORE = ("trial_until", "until")         # under "Free trial, or going to cancel?"
+
+    def main_fields(self):
+        return [f for f in self if f.name not in self.MORE]
+
+    def more_fields(self):
+        return [f for f in self if f.name in self.MORE]
+
+    def more_open(self):
+        return any(self[n].value() for n in self.MORE) or any(n in self.errors for n in self.MORE)
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -891,6 +906,17 @@ class RepeatForm(forms.ModelForm):
         self.fields["amount"].hide_optional = True
         self.fields["day"].label = _("Day of the month")
         self.fields["day"].help_text = _("The day the bank charges it. 31 means the last day of a shorter month.")
+        self.fields["day"].required = False                   # a free trial gives it
+        f = self.fields["every"]
+        f.required = False                                    # empty: every month
+        f.label = _("How often")
+        f.help_text = _("Paid every few months or yearly? It's charged in the month of “From”, then every 3, 6 or 12 months.")
+        f = self.fields["trial_until"]
+        f.label, f.hide_optional = _("Free trial until"), True
+        f.help_text = _("Nothing is entered before this day. You're reminded a few days before, so you can cancel in time.")
+        f = self.fields["until"]
+        f.label, f.hide_optional = _("Stop after"), True
+        f.help_text = _("Going to cancel it? The last day you'll pay. You're reminded to cancel with the provider before the next one, and it stops here by itself.")
         cats = ExpenseCategory.objects.filter(user=user, is_active=True)
         if self.instance.category_id:
             cats = (cats | ExpenseCategory.objects.filter(pk=self.instance.category_id)).distinct()
@@ -952,11 +978,30 @@ class RepeatForm(forms.ModelForm):
             self.add_error("holder", _("%(name)s's add-on card is on %(card)s — pick that card, or “Me”.") % {"name": holder.name, "card": holder.card})
         if amount is not None and amount <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
-        start = data.get("start")
-        if start and start > timezone.localdate().replace(day=1).replace(year=timezone.localdate().year + 1):
+        today = timezone.localdate()
+        data["every"] = data.get("every") or 1
+        start, trial, until = data.get("start"), data.get("trial_until"), data.get("until")
+        old = self.instance if self.instance.pk else None        # (compared with what's saved: "changed_data" needs the hidden initial)
+        if trial and trial < today and (old is None or trial != old.trial_until):
+            self.add_error("trial_until", _("That day has passed. Put the day the free trial ends — or leave it empty."))
+            trial = None
+        if trial and trial > today.replace(day=1).replace(year=today.year + 1):
+            self.add_error("trial_until", _("That's more than a year away."))
+            trial = None
+        if trial and start and start < trial:            # free till then: the first one is charged on the day it ends
+            data["start"] = start = trial
+        if not data.get("day") and "day" not in self.errors:
+            if trial:
+                data["day"] = trial.day
+            else:
+                self.add_error("day", _("Which day of the month does the bank charge it?"))
+        new_start = old is None or start != old.start
+        if start and new_start and start > today.replace(day=1).replace(year=today.year + 1):
             self.add_error("start", _("That's more than a year away."))
-        if start and start < timezone.localdate().replace(day=1).replace(year=timezone.localdate().year - 1):
+        if start and new_start and start < today.replace(day=1).replace(year=today.year - 1):
             self.add_error("start", _("Go back a year at most."))
+        if until and start and until < start:
+            self.add_error("until", _("That's before it starts (%(d)s).") % {"d": date_format(start, "j M Y")})
         return data
 
     def save(self, commit=True):

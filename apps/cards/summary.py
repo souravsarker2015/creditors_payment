@@ -48,7 +48,7 @@ class MonthSummary:
 
     @property
     def repeats_total(self):
-        return sum((r.taka for r in self.repeats), ZERO)
+        return sum((rp.per_month(r) for r in self.repeats), ZERO)       # yearly ones spread over the months
 
     @property
     def change(self):

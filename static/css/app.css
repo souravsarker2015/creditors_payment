@@ -4829,3 +4829,19 @@ a.tr-name:hover { color: var(--accent); }
 .rp-ai b { margin-left: 0.25rem; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
 .rp-many { display: flex; align-items: flex-start; gap: 0.3rem; margin-top: 0.25rem; color: var(--accent); }
 .rp-many svg { flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.2rem; }
+/* Repeating purchases: trials, stopping, more options */
+.rp-stop { display: flex; align-items: flex-start; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--status-warn); }
+.rp-stop svg { flex: none; width: 0.9375rem; height: 0.9375rem; margin-top: 0.15rem; }
+.rp-acct.is-off { background: var(--surface-sunken); color: var(--text-muted); }
+.rp-opts { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-sunken); }
+.rp-opts > summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0.875rem; cursor: pointer; list-style: none;
+  font-size: 0.875rem; font-weight: 600; color: var(--text-primary); }
+.rp-opts > summary::-webkit-details-marker { display: none; }
+.rp-opts > summary > svg { flex: none; width: 1rem; height: 1rem; color: var(--accent); }
+.rp-opts > summary > svg:last-child { margin-left: auto; color: var(--text-muted); transition: transform 0.15s ease; }
+.rp-opts[open] > summary > svg:last-child { transform: rotate(180deg); }
+.rp-opts > .form-stack { padding: 0 0.875rem 0.875rem; }
+.rp-group .rp-buttons { margin-top: 0.375rem; }
+.rp-move { min-width: 0; max-width: 100%; }
+.rp-move .btn { height: auto; min-height: 2rem; padding-top: 0.375rem; padding-bottom: 0.375rem; white-space: normal; text-align: left; line-height: 1.35; }
+.rp-move .btn svg { flex: none; }

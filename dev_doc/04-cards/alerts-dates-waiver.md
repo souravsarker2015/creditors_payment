@@ -21,6 +21,8 @@
 | পরিবারের মাসের হিসাব ও মনে করানো | মাসের ১–৭ তারিখ, যিনি টাকা ফেরত দেন (`pays_back`) তাঁর আগের মাসের টাকা বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "Remind on WhatsApp" — বাইরের লিংক (`Alert.external`) |
 | আপনার ধরন অনুযায়ী সীমা (সব কার্ড) | `CardCap`-এর ≥৮০% / পার। key = `cap:<id>:<YYYY-MM>:near/over`। ৮০%-এর নিচে কিন্তু এ মাসে বাকি নিয়মিত কেনাকাটা মিলে পার → `:coming` | হ্যাঁ (near/coming info, over warn) |
 | নিয়মিত কেনাকাটা লেখা যায়নি | কার্ডে জায়গা ছিল না (`CardRepeat.missed_on`)। key = `repeat:<id>:<দিন>` — দেখুন [split-repeat-summary.md](split-repeat-summary.md) | হ্যাঁ (warn)। বোতাম: "Record it" → `record/spend/?repeat=<id>` |
+| ফ্রি ট্রায়াল শেষ হচ্ছে | `CardRepeat.trial_until` আজ থেকে ৫ দিনের মধ্যে (`repeats.TRIAL_DAYS`)। key = `trial:<id>:<দিন>` | হ্যাঁ (warn)। বোতাম: "Keep or cancel" → নিয়মিত কেনাকাটার পাতা |
+| বাতিল করার সময় | `CardRepeat.until` দেওয়া, পরের কাটার দিন (`repeats.cutoff`) ৭ দিনের মধ্যে (`STOP_DAYS`)। key = `stop:<id>:<দিন>` | হ্যাঁ (warn): "Cancel … with the provider in 6 days (…)" |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info)। বোতাম: "See the review" |

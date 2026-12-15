@@ -48,7 +48,7 @@
 
 ### ডেটা
 
-`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
+`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
 
 `CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে।
 
@@ -56,12 +56,25 @@
 
 ### আপনার হয়ে লেখা (`make_due(user, today)`)
 
-- `due_days(rep, today)`: `start` (বা `last_made`-এর পরের দিন) থেকে আজ পর্যন্ত প্রতি মাসে তার দিন; একবারে সর্বোচ্চ ১২টি (`CATCH_UP`)। আগের `start` দিলে আগের মাসগুলোও লেখা হয়।
+- `due_days(rep, today)`: `start` (বা `last_made`-এর পরের দিন) থেকে আজ পর্যন্ত যে মাসে কাটা হয় (`charged_on`: `in_cycle` — `every` মাস পরপর, `start` থেকে নয় আগে, `until`-এর পরে নয়) সেই মাসের তার দিন; একবারে সর্বোচ্চ ১২টি (`CATCH_UP`)। আগের `start` দিলে আগের মাসগুলোও লেখা হয়। `next_day` একই নিয়মে (`until`-এর পরে হলে None)।
+- `per_month(rep)`: মাসে কত, ছড়িয়ে (বছরে ৳24,000 → মাসে ৳2,000) — পাতার "Every month" মোট, "More than one account", সংক্ষেপে মাসের "Repeats each month" এটা দিয়ে। এ মাসে বাকি (`coming`) আসল কাটা টাকা।
 - প্রতিটি দিনের জন্য **আগে দাবি** (`UPDATE … WHERE last_made = আগের মান`) — দুটি পাতা একসাথে খুললেও দুবার লেখা হয় না (SQLite-এ আগে write)।
 - লেখা হয় সাধারণ কেনাকাটার ফর্ম দিয়ে (`make_one` → `EntryForm`), তাই **limit যাচাই একই** (শিথিল করা হয়নি), ডলারের যাচাই ও ব্যাংকের ফি-ও। নোট = `label`।
 - নিজের দিনে জায়গা না থাকলে আর সেই দিন আজকের আগে হলে **আজকের তারিখে** চেষ্টা করে (নোট "Netflix (due 5 Dec)")। তাও না হলে: `last_made` আগের মতো, `missed_on` = সেই দিন; সতর্কতা আর পাতায় "Record it" / "Skip this month"। পরের বার পাতা খুললে আবার চেষ্টা করে (জায়গা হলে নিজেই লেখা হয়); message শুধু প্রথমবার (`new_miss`)।
 - কোথায় চলে: ড্যাশবোর্ড, কার্ডের পাতা, রেকর্ড, ধরনের পাতা, নিয়মিত কেনাকাটার পাতা, সংক্ষেপে মাস (`views._make_repeats` → message "Entered for you: Netflix, ৳1,200 on EBL Visa (5 Dec)."); দিনের প্রথম পাতার পরে ইমেইলের আগে (`email._after`); `send_card_alerts` কমান্ডে।
 - বন্ধ কার্ড বা বন্ধ (`is_active=False`) নিয়মিত কেনাকাটা লেখা হয় না।
+- শেষে `end_due`: `until` দেওয়া, চালু, missed নয়, আর পরের কাটার দিন (`cutoff`) আজ বা আগে → নিজেই থামে (`is_active=False`, conditional update); `Made.ended` → message "… has stopped, as you set — it's paused now. Make sure it's cancelled with the provider too."।
+
+### ফ্রি ট্রায়াল (`trial_until`)
+
+- ফর্মে "Free trial, or going to cancel it?" (`<details class="rp-opts">`, কিছু দেওয়া থাকলে বা ভুল হলে খোলা)। `trial_until` দিলে `start` = সেই দিন (আগে কিছু লেখা হয় না), দিন না দিলে `day` = ট্রায়ালের দিন। পার হয়ে যাওয়া দিন (নতুন বা বদলানো হলে) নেয় না।
+- শেষ হওয়ার ≤৫ দিন আগে (`TRIAL_DAYS`): পাতার উপরে callout "Your free … ends …" → "Keep it" (`trial_until` মুছে, যথারীতি লেখা হয়) / "I cancelled it" (নিশ্চিত করে, থামায়)। সারিতে "Free until 18 Dec" চিপ। সতর্কতা `trial:<id>:<date>` (warn, ইমেইলেও) "Your free … ends in 4 days (…)"।
+
+### থামানোর তারিখ (`until`, `cutoff`)
+
+- `cutoff(rep)`: `until`-এর পরে যেদিন আবার কাটা হতো — তার আগে সার্ভিসের কাছে বাতিল করতে হবে।
+- সারিতে "Ends 30 Nov" চিপ, "Last one on or before …, then it stops by itself."; cutoff ≤৭ দিন (`STOP_DAYS`) হলে "Cancel it with the provider before … — or it's charged again."। সতর্কতা `stop:<id>:<cutoff>` (warn) "Cancel … with the provider in 6 days (…)"।
+- থামার পরে আবার চালু করলে (`_set_on`) পার হয়ে যাওয়া `until` মুছে যায় ("The stop date you set is gone."), নইলে সাথে সাথে আবার থামত।
 
 ### হাতে লেখা (missed)
 
@@ -84,9 +97,12 @@
 | `repeats/<id>/skip/` (`card_repeat_skip`) | POST: missed থাকলে সেই দিনটা বাদ (`last_made` = সেই দিন); নইলে **পরেরটা বাদ** ("Skip next", নিশ্চিত করে, কবে আবার আসবে বলে) — `last_made` = পরের দিন |
 | `repeats/<id>/price/` (`card_repeat_price`) | POST: দাম বদলেছে — শেষ কেনাকাটার টাকা (ডলারে হলে ডলার) এখন থেকে |
 | `repeats/not/` (`card_repeat_not`) | POST (`key`, `name`): "Not monthly" — প্রস্তাবটা আর দেখাবে না (`UserProfile.card_not_repeats`, শেষ ৩০০টি) |
+| `repeats/all/` (`card_repeat_group`) | POST (`key` = `key_of(name)`, `action` = pause/resume): একটি সার্ভিসের সব অ্যাকাউন্ট একসাথে থামানো / চালু ("Pause all 3 ChatGPT Plus accounts?" — নিশ্চিত করে)। `offline.SKIP_NAMES`-এ |
+| `repeats/<id>/trial/` (`card_repeat_trial`) | POST `action` = keep / cancel: ট্রায়াল রাখা (`trial_until` মুছে) বা বাতিল (থামানো) |
+| `repeats/<id>/move/` (`card_repeat_move`) | POST `card`: অন্য কার্ডে নেওয়া (নিজের, চালু; ডলারেরটা শুধু ডলার-অংশের কার্ডে; সেখানে একই নাম+account থাকলে না)। অ্যাড-অন কার্ড আগের কার্ডের হলে `holder` মুছে যায়। message বলে সার্ভিসের বিলিং সেটিংসেও কার্ড বদলাতে |
 | `repeats/<id>/delete/` (`card_repeat_delete`) | POST, নিশ্চিত করে (আগে কয়টি লেখা হয়েছে তা বলে); Recently deleted-এ যায়। আগে লেখা এন্ট্রিগুলো কার্ডে থাকে (`repeat` → null) |
 
-`RepeatForm`: টাকা **বা** ডলার (ডলার শুধু ডুয়াল-কারেন্সি কার্ডে; দুটো একসাথে নয়), অ্যাড-অন কার্ড সেই কার্ডেরই হতে হবে, `start` এক বছর আগে থেকে এক বছর পরের মধ্যে। `start` বদলালে (আর তখনও কিছু লেখা না হলে) `last_made` মুছে যায়।
+`RepeatForm`: টাকা **বা** ডলার (ডলার শুধু ডুয়াল-কারেন্সি কার্ডে; দুটো একসাথে নয়), অ্যাড-অন কার্ড সেই কার্ডেরই হতে হবে, `start` এক বছর আগে থেকে এক বছর পরের মধ্যে — শুধু নতুন হলে বা `start` বদলালে (সংরক্ষিত মানের সাথে তুলনা; পুরোনোটা বদলানো যায়), `until` ≥ `start`, `every` খালি = প্রতি মাসে, `day` খালি চলে শুধু ট্রায়াল দিলে ("Which day of the month does the bank charge it?")। `start` বদলালে (আর তখনও কিছু লেখা না হলে) `last_made` মুছে যায়।
 
 রেকর্ডের সারিতে "every month" ট্যাগ; এন্ট্রির পাতায় "Repeats" → `card_repeats`। নিয়মিত কেনাকাটা থেকে না আসা কেনাকাটার পাতায় "Repeat every month" → ফর্ম ভরা (নাম, কার্ড, টাকা, তারিখ, ধরন, কে; এ মাসের হলে "From" = পরের মাসের ১ তারিখ, যাতে দুবার না হয়)।
 
@@ -94,12 +110,12 @@
 
 - প্রতিটি অ্যাকাউন্ট আলাদা `CardRepeat` (নিজের কার্ড, দিন, দাম); সারিতে account-এর চিপ (`.rp-acct`), আর "Add another account" (`?copy=<id>#add`)। ফর্মের account বাক্সে আগে ব্যবহার করা নাম (`<datalist id="rp-accounts">`)।
 - **একই জিনিস দুবার** (`RepeatForm.clean`): একই কার্ডে একই নাম (`repeats.key_of` = `norm_note`) আর একই account (বড়/ছোট হাতের অক্ষর এক) থাকলে ভুল — account ফাঁকা হলে "If this is another account, say which one under “Which account?”"; থামানোটা হলে "you can resume it instead"।
-- **"More than one account"** (`repeats.groups`): চালু আর সক্রিয় কার্ডের, একই নামের ২+টি → "Claude Pro · 3 accounts", account-এর চিপ ("1 not named"), মাসে (সব ডলারে হলে ডলারে, ≈ টাকা) আর বছরে।
+- **"More than one account"** (`repeats.groups`): সক্রিয় কার্ডের, একই নামের ২+টি (থামানোগুলোও) → "Claude Pro · 3 accounts", account-এর চিপ (থামানোটা "· paused", "1 not named"), চালুগুলোর মাসে (সব ডলারে হলে ডলারে, ≈ টাকা) আর বছরে, "2 still paying"; বোতাম "Pause all" (কোনোটা চালু থাকলে) / "Resume all" (সব থামানো হলে) → `card_repeat_group`।
 - সারাংশে "That's ৳… a year." আর ডলারে কত ("$… a month of it is in dollars — $… a year.")।
 
 ### ডলার: কার্ডের ডলার সীমা আর বার্ষিক কোটা (`dollar_check`)
 
-- এক কার্ডে মাসে ডলারের নিয়মিত কেনাকাটা > সেই কার্ডের `usd_limit` → callout "More dollars a month than … allows" (কিছু কাটা যাবে না — অন্য কার্ডে নিন বা সীমা বাড়ান)।
+- এক কার্ডে সামনের ১২ মাসের যেকোনো এক মাসে ডলারের নিয়মিত কেনাকাটা (`peak`, বছরে একবারেরটা তার মাসে) > সেই কার্ডের `usd_limit` → callout "More dollars a month than … allows"। সাথে **এক ট্যাপে সরানো** (`Over.move`/`Over.to`, `_move`): সেই কার্ডের যেটা সরালে সীমায় আসে (তার মধ্যে সবচেয়ে ছোট; না হলে সবচেয়ে বড় যেটা অন্য কোথাও আঁটে) আর যে ডলার-কার্ডে তা আঁটে → "Move ChatGPT Pro ($200) to City Amex" (নিশ্চিত করে) → `card_repeat_move`।
 - `UsdQuota` থাকলে: এ বছরে বাকি (`quota_state`) বনাম ৩১ ডিসেম্বর পর্যন্ত আর কতবার কাটা হবে (`times_left`: আজ থেকে, এখনো লেখা হয়নি এমন দিন; missed বাদ) × ডলার → "leaving $… for everything else", কম পড়লে warn "Your dollar quota won't last until the end of …" ("$… more than you have")। সাথে পুরো এক বছরে কোটার কত %।
 - শুধু জানায়; কোনো যাচাই শিথিল বা কড়া করে না।
 
@@ -136,10 +152,11 @@
 
 ## ব্যাকআপ
 
-`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
+`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
 
 ## টেস্ট
 
 [apps/cards/tests/test_split_repeat_summary.py](../../apps/cards/tests/test_split_repeat_summary.py) — ভাগ (সেভ, সব হিসাবে গোনা, ভুল ভাগ, এডিট, Record again), নিয়মিত কেনাকাটা (দিন, আগের মাস, জায়গা না থাকা, হাতে লেখা, বাদ, বন্ধ/চালু, সীমায় coming, পাতা, ডলারে), সংক্ষেপে মাস (হিসাব, পাতা, মাসে একবার ইমেইল)।
 [apps/cards/tests/test_repeat_extras.py](../../apps/cards/tests/test_repeat_extras.py) — দাম বদলানো, পরেরটা বাদ, থামানো/মোছার সতর্কতা, সাবস্ক্রিপশনের প্রস্তাব ও "Not monthly", কেনাকাটা থেকে "Repeat every month", ফেরতের ভাগ, সারাংশের নিজের সুইচ ও "Email it to me"।
 [apps/cards/tests/test_repeat_accounts.py](../../apps/cards/tests/test_repeat_accounts.py) — একাধিক অ্যাকাউন্ট (নোট, একই জিনিস দুবার, "Add another account", একসাথে যোগফল), AI presets, এক মাসে কয়েকবার/ডলারে প্রস্তাব, কার্ডের ডলার সীমা ও বার্ষিক কোটা।
+[apps/cards/tests/test_repeat_plans.py](../../apps/cards/tests/test_repeat_plans.py) — বছরে/৩ মাসে একবার (দিন, মোট ছড়ানো), ফ্রি ট্রায়াল (start ও দিন, মনে করানো, রাখা/বাতিল), থামানোর তারিখ (পরে লেখা হয় না, মনে করানো, নিজে থামা, আবার চালু), পুরোনোটা বদলানো, সব অ্যাকাউন্ট একসাথে থামানো/চালু, অন্য ডলার-কার্ডে সরানো।

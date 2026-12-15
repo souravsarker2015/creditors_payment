@@ -114,7 +114,7 @@
       <a href="{% url 'card_repeats' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="repeat" %}{% if s.repeats %}{% translate "All" %}{% else %}{% translate "Add one" %}{% endif %}</a></div>
     {% if s.repeats %}
     <div class="card-body !pt-0 sm-repeats">
-      {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.label }} <b>{{ r.taka|money }}</b><small>{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}</small></span>{% endfor %}
+      {% for r in s.repeats %}<span class="sm-rep">{% if r.category %}{{ r.category.badge }} {% endif %}{{ r.label }} <b>{{ r.taka|money }}</b><small>{% if r.every != 1 %}{{ r.get_every_display|lower }}{% else %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% endif %}</small></span>{% endfor %}
     </div>
     {% endif %}
   </section>
