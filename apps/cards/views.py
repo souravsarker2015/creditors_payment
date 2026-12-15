@@ -343,7 +343,7 @@ def _ics_fold(line):
 @login_required
 def calendar_view(request):
     """Every pay-by date of the next 12 months as a calendar file, for the phone's calendar: a reminder 3 days
-    before and on the morning of the day. The same date always has the same id, so adding the file again
+    before and on the morning of the day — and the repeating purchases (`?only=bills`: not those). The same date always has the same id, so adding the file again
     updates the dates instead of doubling them."""
     today = _today()
     stamp = timezone.now().strftime("%Y%m%dT%H%M%SZ")
@@ -373,10 +373,52 @@ def calendar_view(request):
             for trigger, say in (("-P3D", _("in 3 days")), ("PT9H", _("today"))):
                 lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
             lines.append("END:VEVENT")
+    if request.GET.get("only") != "bills":
+        lines += _ics_repeats(request, today, stamp, host)
     lines.append("END:VCALENDAR")
     resp = HttpResponse("\r\n".join(_ics_fold(x) for x in lines) + "\r\n", content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="card-bills.ics"'
     return resp
+
+
+def _ics_repeats(request, today, stamp, host):
+    """Repeating purchases in the calendar file: each charge of the next 12 months (no reminder — it's entered for
+    you) with the bill it lands on, and a reminder before a free trial ends or a plan you're stopping comes again."""
+    from . import repeats as rp
+
+    url = request.build_absolute_uri(reverse("card_repeats"))
+    lines = []
+
+    def event(uid, day, title, text, alarms=()):
+        out = ["BEGIN:VEVENT", f"UID:{uid}@{host}", f"DTSTAMP:{stamp}", f"DTSTART;VALUE=DATE:{day:%Y%m%d}",
+               f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}", "SUMMARY:" + _ics_text(title),
+               "DESCRIPTION:" + _ics_text(text + "\n" + url), "URL:" + url, "TRANSP:TRANSPARENT"]
+        for trigger, say in alarms:
+            out += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
+        return out + ["END:VEVENT"]
+
+    for r, d in rp.coming_charges(request.user, today):
+        bill = sv.bill_for(r.card, d)
+        a = dollars(r.usd) if r.usd else money(r.amount)
+        lines += event(f"rep-{r.pk}-{d:%Y%m%d}", d, _("%(name)s: %(amount)s on %(card)s") % {"name": r.label, "amount": a, "card": r.card.name},
+                       _("Repeating purchase — entered for you that day. It's on the bill of %(bill)s: pay by %(due)s.") % {
+                           "bill": date_format(bill, "j M"), "due": date_format(sv.due_for(r.card, bill), "j M Y")})
+    warn = (("-P2D", _("in 2 days")), ("PT9H", _("today")))
+    for r in CardRepeat.objects.filter(card__user=request.user, card__is_active=True, is_active=True).select_related("card"):
+        link = rp.cancel_link(r)
+        how = ("\n" + _("Where to cancel it: %(url)s") % {"url": link}) if link else ""
+        if r.trial_until and r.trial_until > today:
+            day = r.trial_until - timedelta(days=1)
+            lines += event(f"rep-{r.pk}-trial-{r.trial_until:%Y%m%d}", day, _("Free %(name)s ends tomorrow") % {"name": r.label},
+                           _("From %(d)s it's charged to %(card)s. Don't want it? Cancel it with the provider today.") % {
+                               "d": date_format(r.trial_until, "j M"), "card": r.card.name} + how, warn)
+        stop = rp.cutoff(r)
+        if stop and stop > today:
+            day = stop - timedelta(days=1)
+            lines += event(f"rep-{r.pk}-stop-{stop:%Y%m%d}", day, _("Cancel %(name)s with the provider") % {"name": r.label},
+                           _("You set it to stop. Cancel it before %(d)s, or %(card)s is charged again.") % {
+                               "d": date_format(stop, "j M"), "card": r.card.name} + how, warn)
+    return lines
 
 
 DATE_WEEKS = (8, 16)
@@ -1446,7 +1488,8 @@ def entry_detail_view(request, pk):
                          (e.date.year, e.date.month) == (today.year, today.month), e.usd if e.in_usd else None)
         repeat_url = hint.add_url(today)
     shares = list(e.shares.select_related("addon"))
-    share_mine = e.amount - sum((x.amount for x in shares), ZERO) if shares and e.repeat and e.repeat.share_me else None
+    share_mine = (e.amount - sum((x.amount for x in shares), ZERO)) if shares else None
+    share_mine = share_mine if share_mine and share_mine >= 1 else None     # all of it is theirs (a paisa of rounding left): no "You" line
     return render(request, "cards/entry_detail.html", {
         "shares": shares, "share_mine": share_mine,
         "rep_price": rep_price, "repeat_url": repeat_url,
@@ -1686,8 +1729,9 @@ def repeats_view(request, rep=None):
         form = RepeatForm(user=user, instance=obj, initial=initial)
         if copy:
             form.fields["account"].widget.attrs["autofocus"] = True
-    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").prefetch_related("share_with")
+    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").prefetch_related("share_with", "parts")
                 .annotate(n_entries=Count("entries")).order_by("day", "name", "id"))
+    hist = rp.price_histories([r for r in reps if r.n_entries > 1], today)
     soon = dict((r.pk, d) for r, d in rp.coming(user, today))
     for r in reps:
         r.taka = rp.taka(r)
@@ -1700,12 +1744,17 @@ def repeats_view(request, rep=None):
         r.stop_soon = bool(r.is_active and r.cutoff and (r.until < today or (r.cutoff - today).days <= rp.STOP_DAYS))
         r.on_trial = bool(r.trial_until and r.trial_until >= today)
         r.trial_soon = r.is_active and r.on_trial and (r.trial_until - today).days <= rp.TRIAL_DAYS
-        who, n = rp.share_parts(r)
-        r.shared = [a.name for a in who]
-        r.share_each = rp.share_of(r.taka, n) if who else None
+        r.plan = rp.share_amounts(r, r.taka)                     # a family plan: [(Part, taka)]
+        r.shared = [p.addon.name for p, _a in r.plan if p.addon]
+        r.by_pct = bool(r.shared) and rp.by_pct(r)
+        r.share_each = r.plan[0][1] if r.shared and not r.by_pct else None
+        r.hist = hist.get(r.pk)
+        r.cancel_url = rp.cancel_link(r)
     profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
     month_total = sum((rp.per_month(r) for r in live if r.card.is_active), ZERO)
+    went_up = [r for r in live if r.hist and r.hist.up]
+    people = rp.per_person(reps)
     return render(request, "cards/repeats.html", {
         "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
         "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
@@ -1721,6 +1770,9 @@ def repeats_view(request, rep=None):
         "spread": any(r.every != 1 for r in live),
         "checks": [] if obj else rp.to_check(reps, today)[:4],
         "savings": rp.savings(reps),
+        "went_up": went_up, "up_year": sum((r.hist.year_more for r in went_up), ZERO),
+        "people": people if any(p.addon for p in people) else [],
+        "stores": rp.STORE_LINKS,
         "likely": [] if obj else [(x, x.add_url(today)) for x in rp.likely(user, today, getattr(profile, "card_not_repeats", None) or ())][:5],
         "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
         "back": _next(request, reverse("card_dashboard")),
@@ -1992,8 +2044,13 @@ def family_view(request):
     today = _today()
     raw = request.GET.get("year", "").strip()
     year = int(raw) if raw.isdigit() and 2000 <= int(raw) <= today.year else today.year
+    from . import repeats as rp
+
+    reps = CardRepeat.objects.filter(card__user=request.user, is_active=True).select_related("card", "holder").prefetch_related("share_with", "parts")
+    people = rp.per_person(reps)
     return render(request, "cards/family_year.html", {
         "fy": wt.family_year(request.user, year, today), "today": today,
+        "people": people if any(p.addon for p in people) else [],
         "has_addons": AddonCard.objects.filter(card__user=request.user).exists(),
         "back": _next(request, reverse("card_dashboard")),
     })

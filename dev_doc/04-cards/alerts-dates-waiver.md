@@ -48,6 +48,8 @@
 
 আগামী ১২টি pay-by date, ৩ দিন আগে ও ওই দিন সকালে reminder। event-এর UID স্থায়ী (`card-<pk>-<date>`), তাই আবার import করলে দ্বিগুণ হয় না।
 
+নিয়মিত কেনাকাটাও আসে (`_ics_repeats`): আগামী ১২ মাসের প্রতিটি কাটা (কোন বিলে, কবে পরিশোধ), ফ্রি ট্রায়াল শেষের আগের দিন আর থামানো প্ল্যান আবার কাটার আগের দিন মনে করানো (বাতিলের লিংকসহ)। `?only=bills` → শুধু বিল। বিস্তারিত [split-repeat-summary.md](split-repeat-summary.md)-এর "ফোনের ক্যালেন্ডারে"।
+
 ## Annual fee মওকুফ (`waiver()`)
 
 শর্ত: `annual_fee`, `annual_fee_month` এবং `waive_count` বা `waive_spend`।

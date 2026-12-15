@@ -368,6 +368,9 @@ class CardRepeat(models.Model):
     # a family plan: these family members (add-on cards) each pay an equal part — on their statement (CardShare)
     share_with = models.ManyToManyField(AddonCard, blank=True, related_name="shared_repeats", verbose_name=_("Shared with"))
     share_me = models.BooleanField(_("I pay a part too"), default=True)
+    # where to cancel or manage it with the provider: shown by "Not any more" and the cancel reminders. Empty: a known
+    # service's own page (repeats.cancel_link), when there is one
+    manage_url = models.URLField(_("Where to cancel it"), max_length=300, blank=True, default="")
     last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
     missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
     is_active = models.BooleanField(_("Still paying"), default=True)
@@ -588,6 +591,23 @@ class CardShare(models.Model):
 
     def __str__(self):
         return f"{self.entry_id} · {self.addon} · {self.amount}"
+
+
+class RepeatPart(models.Model):
+    """A family plan split by percentage: this family member pays `percent` of each charge (you pay the rest).
+    None for a plan: equal parts. Only for those it's shared with (CardRepeat.share_with)."""
+    repeat = models.ForeignKey(CardRepeat, on_delete=models.CASCADE, related_name="parts")
+    addon = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="repeat_parts", verbose_name=_("Family member"))
+    percent = models.DecimalField(_("Part"), max_digits=5, decimal_places=2,
+                                  validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(100)])
+
+    class Meta:
+        ordering = ["repeat", "id"]
+        constraints = [models.UniqueConstraint(fields=["repeat", "addon"], name="repeat_part_once")]
+        verbose_name = _("family member's percentage")
+
+    def __str__(self):
+        return f"{self.repeat_id} · {self.addon} · {self.percent}%"
 
 
 class CardSplit(models.Model):

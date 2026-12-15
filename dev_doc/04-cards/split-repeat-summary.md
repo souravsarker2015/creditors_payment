@@ -48,9 +48,11 @@
 
 ### ডেটা
 
-`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `yearly_price` ("Yearly price, if they sell one" — নিজের মুদ্রায়), `checked_on` (শেষ কবে "এখনো ব্যবহার করি" বলেছেন), `share_with` (M2M → `AddonCard`, ফ্যামিলি প্ল্যান) ও `share_me` ("I pay a part too"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
+`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `yearly_price` ("Yearly price, if they sell one" — নিজের মুদ্রায়), `checked_on` (শেষ কবে "এখনো ব্যবহার করি" বলেছেন), `share_with` (M2M → `AddonCard`, ফ্যামিলি প্ল্যান) ও `share_me` ("I pay a part too"), `manage_url` ("Where to cancel it" — সার্ভিসের বাতিল/বদলানোর পাতার লিংক, ঐচ্ছিক), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
 
 `CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে।
+
+`RepeatPart`: `repeat` (CASCADE, related "parts"), `addon` (CASCADE, related "repeat_parts"), `percent` (০.০১–১০০); (`repeat`, `addon`) একবারই (`repeat_part_once`)। ফ্যামিলি প্ল্যান শতাংশে ভাগ হলে প্রত্যেকের শতাংশ; না থাকলে সমান ভাগ।
 
 `CardRepeat.label`: নাম, account থাকলে "Claude Pro — Office"। এন্ট্রির নোট, message, সতর্কতা, নিশ্চিত করার প্রশ্ন, সারাংশ (পাতা ও ইমেইল) সবখানে `label`।
 
@@ -115,7 +117,35 @@
 
 ### ফ্যামিলি প্ল্যান (`share_with`, `CardShare`)
 
-ফর্মে (অ্যাড-অন কার্ড থাকলে) "A family plan?" — নামের পিল টিক দিয়ে (`.rp-who`) আর "I pay a part too"। যিনি `holder` তাঁকে বাদ দেয়। সারিতে "Family plan with Abba, Rina · ৳400 each"। লেখার সময় `share_entry` প্রত্যেকের সমান ভাগ (`CardShare`) বানায় — বিস্তারিত [fees-limit-addons.md](fees-limit-addons.md)-এর "ফ্যামিলি প্ল্যানে ভাগ"।
+ফর্মে (অ্যাড-অন কার্ড থাকলে) "A family plan?" — নামের পিল টিক দিয়ে (`.rp-who`), তারপর "Equal parts" / "By percentage" (`share_how`, কেউ টিক থাকলে দেখায়)।
+
+- **সমান ভাগে**: "I pay a part too" (`share_me`) — দিলে আপনিও একটা ভাগ। সারিতে "Family plan with Abba, Rina · ৳400 each"।
+- **শতাংশে**: টিক দেওয়া প্রত্যেকের বাক্স `pct_<addon id>` (১–১০০); নিচে চলতে চলতে "You pay the rest: 25%" (Alpine `rpShare`; ১০০ পার হলে "More than all of it")। `RepeatForm._clean_share`: খালি/ভুল → "Put Rina's part, from 1 to 100%."; মোট > ১০০ → "Their parts come to 110% — more than all of it."; `share_me` = মোট < ১০০। `_save_parts` আগেরগুলো মুছে নতুন `RepeatPart`; "Equal parts"-এ ফিরলে সব মুছে যায়। সারিতে "Family plan: Abba ৳600 50% · Rina ৳300 25% · you ৳300 25%"।
+- **যিনি ব্যবহার করেন (`holder`) তিনি পুরোটা দেন** (তাঁর হিসাবে পুরো কেনাকাটাটাই ওঠে), তাই অন্যদের সাথে ভাগ চলে না: "Abba pays all of it — it's on their statement. To share it, set “Who uses it?” to “Me”." (শুধু তাঁকেই টিক দিলে চুপচাপ বাদ)। `share_plan` এমনটায় `[]` দেয় — আগে ভাগ ধরে দুবার হিসাব হতো।
+- `repeats.share_plan(rep)` → `[Part(addon, pct)]` (ওঁরা, তারপর আপনি `addon=None` — শতাংশে হলে বাকিটা, সমানে হলে `100/n`); `share_amounts(rep, amount)` → `[(Part, টাকা)]`, আপনার ভাগ = অঙ্ক − ওঁদের (যাতে মোট ঠিক মেলে: ৳1,000 তিনজনে = 333.33 + 333.33 + 333.34); `by_pct(rep)`।
+- লেখার সময় `share_entry` ওঁদের ভাগ (`CardShare`) বানায় — বিস্তারিত [fees-limit-addons.md](fees-limit-addons.md)-এর "ফ্যামিলি প্ল্যানে ভাগ"। কেনাকাটার পাতায় "You" = অঙ্ক − ওঁদের ভাগ (৳১-এর কম হলে দেখায় না)।
+
+### কার সাবস্ক্রিপশনে কত (`per_person`, `cards/_people.html`)
+
+"Subscriptions, person by person" — নিয়মিত কেনাকাটার পাতায় (ফ্যামিলির কেউ থাকলে) আর পরিবারের বছরের পাতায় (`card_family`)। চালু, চালু কার্ডের প্রতিটির বছরের টাকা (`per_month × 12`): `holder` থাকলে পুরোটা তাঁর ("all of it"), ফ্যামিলি প্ল্যান হলে প্রত্যেকের ভাগ ("25% of it"), নইলে আপনার। `PersonCost` (`addon` বা None = "You"; `items`, `year`, `month`, `bar` = সবচেয়ে বেশির %): আপনি আগে, তারপর বেশি খরচ আগে। সারিতে বছরে ও মাসে, bar; চাপলে খোলে — প্রতিটি সাবস্ক্রিপশন ও তাঁর অংশ।
+
+### এ বছরের দাম (`price_history`, `price_histories`)
+
+- প্রতিটির জন্য তার কেনাকাটা (`kind` spend, `date` ≥ `start` — বছরে-একবারে বদলালে নতুন `start` থেকে নতুন করে; ডলারেরটা ডলারে তুলনা, টাকারটা টাকায়, অন্য মুদ্রায় লেখা বাদ): গত ৩৬৫ দিনের আগের শেষটা শুরু, তারপর প্রতিবার দাম বদলের ধাপ (`PriceStep`)। দুই বা বেশি ধাপ হলে `PriceHistory` (`first`, `last`, `up`, `pct`, `year_more` = বদল × ১২/every, টাকায়)। পাতা একবারে গত ৪০০ দিনের এন্ট্রি আনে।
+- সারিতে "Price this year: ৳950 → ৳1,000 from May → ৳1,100 from Sep **+16%**" (বাড়লে হলুদ, কমলে সবুজ)।
+- সারাংশে, চালুগুলোর কোনোটা বাড়লে: "2 went up this year: ৳2,400 more a year than before. Netflix +16%, …" (সারির লিংক)।
+
+### কোথায় বাতিল করবেন (`cancel_link`, `CANCEL_LINKS`)
+
+- `cancel_link(rep)` = নিজের `manage_url`, নইলে পরিচিত সার্ভিসের পাতা (`known_link`: নামের শব্দে মেলে — Netflix, YouTube, Spotify, Claude, ChatGPT/OpenAI, Gemini/Google AI/Google One, Microsoft 365, GitHub, Canva, Adobe, Dropbox, Zoom, LinkedIn, Apple/iCloud, Google Play; লিংকগুলো ডিসেম্বর ২০২৬-এ দেখা)। ফর্মের "Free trial, yearly price, or going to cancel it?"-এর ভেতরে "Where to cancel it"।
+- "How to cancel" (নতুন ট্যাবে) দেখায়: "Still using these?"-এ "Not any more"-এর পাশে, ফ্রি ট্রায়াল শেষের callout-এ, আর "Cancel it with the provider before …" লাইনে। "Still using these?"-এ আরও: "Paid through your phone's app store? Cancel it there: Google Play · Apple" (`STORE_LINKS`)।
+
+### ফোনের ক্যালেন্ডারে (`calendar.ics`)
+
+`cards/calendar.ics`-এ বিলের তারিখের সাথে (`?only=bills` দিলে শুধু বিল) — `views._ics_repeats`:
+- প্রতিটি কাটা, আগামী ১২ মাস (`repeats.coming_charges`: চালু, missed নয়, এখনো লেখা হয়নি, থামানোর তারিখের পরে নয়): "Netflix: ৳1,100 on EBL Visa", বিবরণে "It's on the bill of 5 Jan: pay by 25 Jan 2027."; মনে করানো ছাড়া। UID `rep-<id>-<YYYYMMDD>`।
+- ফ্রি ট্রায়াল শেষের আগের দিন: "Free ChatGPT Plus ends tomorrow" (UID `rep-<id>-trial-…`), থামানোর তারিখ থাকলে পরের কাটার আগের দিন: "Cancel Gym with the provider" (`rep-<id>-stop-…`) — দুটোতেই ২ দিন আগে ও সেদিন সকালে মনে করানো, আর "Where to cancel it: <লিংক>"।
+- সাবস্ক্রিপশনের ক্যালেন্ডার পাতায় "Add to my phone's calendar" আর তার ব্যাখ্যা।
 
 ### বছরে একবার দিয়ে বাঁচান (`savings`, `yearly_offer`)
 
@@ -175,7 +205,7 @@
 
 ## ব্যাকআপ
 
-`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`), `yearly_price`/`checked_on`/`share_with`/`share_me` আর `CardShare` (`cards.0016_repeat_yearly_check_share`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
+`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`), `yearly_price`/`checked_on`/`share_with`/`share_me` আর `CardShare` (`cards.0016_repeat_yearly_check_share`), `manage_url` আর `RepeatPart` (`cards.0017_repeat_parts_cancel_link`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
 
 ## টেস্ট
 
@@ -184,3 +214,4 @@
 [apps/cards/tests/test_repeat_accounts.py](../../apps/cards/tests/test_repeat_accounts.py) — একাধিক অ্যাকাউন্ট (নোট, একই জিনিস দুবার, "Add another account", একসাথে যোগফল), AI presets, এক মাসে কয়েকবার/ডলারে প্রস্তাব, কার্ডের ডলার সীমা ও বার্ষিক কোটা।
 [apps/cards/tests/test_repeat_plans.py](../../apps/cards/tests/test_repeat_plans.py) — বছরে/৩ মাসে একবার (দিন, মোট ছড়ানো), ফ্রি ট্রায়াল (start ও দিন, মনে করানো, রাখা/বাতিল), থামানোর তারিখ (পরে লেখা হয় না, মনে করানো, নিজে থামা, আবার চালু), পুরোনোটা বদলানো, সব অ্যাকাউন্ট একসাথে থামানো/চালু, অন্য ডলার-কার্ডে সরানো।
 [apps/cards/tests/test_repeat_family_calendar.py](../../apps/cards/tests/test_repeat_family_calendar.py) — ফ্যামিলি প্ল্যান (ভাগ, হিসাব, বাকি, বছর, নতুন অঙ্কে আবার ভাগ, ফর্ম, ব্যাকআপ round trip), বছরে একবারে বাঁচানো ও বদলানো, এখনো ব্যবহার করছেন কিনা, ডলারের ফি, ক্যালেন্ডার ও বিল বন্ধের আগের পরামর্শ।
+[apps/cards/tests/test_repeat_split_price.py](../../apps/cards/tests/test_repeat_split_price.py) — শতাংশে ভাগ (হিসাব, ফর্ম ও তার ভুল, আবার দেখানো, `holder` থাকলে ভাগ নয়, ঠিক মেলা), এ বছরের দাম (বাড়া, ডলারে, বছরে-একবারে বদল), বাতিলের লিংক, কার সাবস্ক্রিপশনে কত, ফোনের ক্যালেন্ডারে কাটা ও মনে করানো, ব্যাকআপ round trip।

@@ -140,31 +140,68 @@ def make_one(rep, on, user, due=None):
     return entry, None
 
 
-# ── A family plan: each family member's equal part ──────────────────────────
+# ── A family plan: each family member's part (equal, or by percentage) ────────
 
-def share_parts(rep):
-    """([family members who pay a part], how many parts): you count as one when you pay a part too."""
-    who = [a for a in rep.share_with.all() if a.pk != rep.holder_id]
-    return who, len(who) + (1 if rep.share_me or not who else 0)
+HUNDRED = Decimal(100)
+CENT = Decimal("0.01")
 
 
-def share_of(amount, n):
-    return (amount / n).quantize(Decimal("0.01")) if n else ZERO
+@dataclass
+class Part:
+    """One person's part of a family plan: a family member (`addon`), or you (None)."""
+    addon: object
+    pct: Decimal           # of each charge (an equal part of three: 33.33…)
+
+    def of(self, amount):
+        return (amount * self.pct / HUNDRED).quantize(CENT)
+
+    @property
+    def pct_text(self):
+        """“50”, “33.3”: for the page."""
+        return f"{self.pct.quantize(Decimal('0.1')).normalize():f}"
+
+
+def share_plan(rep):
+    """Who pays what part of each charge: [Part] — the family members it's shared with, then you (when you pay a part).
+    Their percentages (RepeatPart) when set, else equal parts. [] when it isn't shared — or a family member uses it
+    (“Who uses it?”): then it's all on their statement already."""
+    if rep.holder_id:
+        return []
+    who = list(rep.share_with.all())
+    if not who:
+        return []
+    pct = {p.addon_id: p.percent for p in rep.parts.all()}
+    if pct:
+        out = [Part(a, pct[a.pk]) for a in who if pct.get(a.pk)]
+        rest = HUNDRED - sum((p.pct for p in out), ZERO)
+        return out + ([Part(None, rest)] if rest > 0 else [])
+    n = len(who) + (1 if rep.share_me else 0)
+    return [Part(a, HUNDRED / n) for a in who] + ([Part(None, HUNDRED / n)] if rep.share_me else [])
+
+
+def by_pct(rep):
+    """Split by percentage (not equal parts)?"""
+    return any(True for _p in rep.parts.all())
+
+
+def share_amounts(rep, amount):
+    """[(Part, amount)] of one charge: yours is what's left after theirs (so the parts add up to it exactly)."""
+    plan = share_plan(rep)
+    theirs = [(p, p.of(amount)) for p in plan if p.addon is not None]
+    mine = [(p, amount - sum((a for _p, a in theirs), ZERO)) for p in plan if p.addon is None]
+    return theirs + mine
 
 
 def share_entry(entry):
-    """A purchase of a family plan: each family member's equal part (CardShare), made anew (its amount may have changed)."""
+    """A purchase of a family plan: each family member's part (CardShare), made anew (its amount may have changed)."""
     from .models import CardShare
 
     entry.shares.all().delete()
     rep = entry.repeat
     if rep is None or entry.kind != EntryKind.SPEND:
         return []
-    who, n = share_parts(rep)
-    if not who:
-        return []
-    part = share_of(entry.amount, n)
-    return CardShare.objects.bulk_create([CardShare(entry=entry, addon=a, amount=part) for a in who])
+    parts = [(p, a) for p, a in share_amounts(rep, entry.amount) if p.addon is not None]
+    return CardShare.objects.bulk_create([CardShare(entry=entry, addon=p.addon, amount=a) for p, a in parts])
 
 
 @dataclass
@@ -711,3 +748,177 @@ def month_ok(month, today):
     """A month the calendar shows: eleven back to twelve ahead."""
     n = (month.year - today.year) * 12 + month.month - today.month
     return -11 <= n <= 12
+
+
+# ── Its price over the past year ─────────────────────────────────────────────
+
+@dataclass
+class PriceStep:
+    price: Decimal         # its own money (dollars, when it's in dollars)
+    on: date               # the first charge at this price
+
+
+@dataclass
+class PriceHistory:
+    rep: object
+    steps: list            # PriceStep, oldest first — at least two, each a different price
+
+    @property
+    def first(self):
+        return self.steps[0].price
+
+    @property
+    def last(self):
+        return self.steps[-1].price
+
+    @property
+    def change(self):
+        return self.last - self.first
+
+    @property
+    def up(self):
+        return self.change > 0
+
+    @property
+    def pct(self):
+        return int((abs(self.change) / self.first * 100).quantize(Decimal(1))) if self.first else 0
+
+    @property
+    def year_more(self):
+        """What the change comes to over a year, in taka (less, when it went down)."""
+        return to_taka(self.rep, self.change) * 12 / (self.rep.every or 1)
+
+
+def price_history(rep, entries, today):
+    """How its price changed over the past year, from what was entered for it (the one before the year gives where it
+    started). None when it stayed the same. `entries`: its purchases, oldest first."""
+    since = today - timedelta(days=365)
+    rows = []
+    for e in entries:
+        if e.kind != EntryKind.SPEND or e.date < rep.start or e.date > today:     # (a new start — a switch to yearly — starts afresh)
+            continue
+        if bool(rep.usd) != e.in_usd:
+            continue                                       # put in the other money: no price to compare
+        rows.append((e.date, e.usd if rep.usd else e.amount))
+    before = [x for x in rows if x[0] < since]
+    rows = before[-1:] + [x for x in rows if x[0] >= since]
+    steps = []
+    for d, price in rows:
+        if not steps or steps[-1].price != price:
+            steps.append(PriceStep(price, d))
+    return PriceHistory(rep, steps) if len(steps) > 1 else None
+
+
+def price_histories(reps, today):
+    """{repeat id: PriceHistory} for those whose price changed over the past year."""
+    by_rep = {}
+    since = today - timedelta(days=400)
+    for e in (CardEntry.objects.filter(repeat__in=[r.pk for r in reps], kind=EntryKind.SPEND, date__gte=since)
+              .only("id", "repeat_id", "kind", "date", "amount", "usd", "usd_rate").order_by("date", "id")):
+        by_rep.setdefault(e.repeat_id, []).append(e)
+    out = {}
+    for r in reps:
+        h = price_history(r, by_rep.get(r.pk, []), today)
+        if h:
+            out[r.pk] = h
+    return out
+
+
+# ── Where to cancel it ───────────────────────────────────────────────────────
+
+# A known service's own page to cancel or manage it (checked December 2026). Matched on the words of its name.
+CANCEL_LINKS = [
+    (("netflix",), "https://www.netflix.com/cancelplan"),
+    (("youtube",), "https://www.youtube.com/paid_memberships"),
+    (("spotify",), "https://support.spotify.com/article/cancel-premium/"),
+    (("claude",), "https://claude.ai/settings/billing"),
+    (("chatgpt", "openai"), "https://help.openai.com/en/articles/7232927-how-do-i-cancel-my-chatgpt-plus-subscription"),
+    (("gemini", "google ai", "google one"), "https://support.google.com/gemini/answer/14517446"),
+    (("microsoft 365", "office 365"), "https://account.microsoft.com/services"),
+    (("github",), "https://github.com/settings/copilot"),
+    (("canva",), "https://www.canva.com/settings/billing-and-plans"),
+    (("adobe", "photoshop", "lightroom", "acrobat"), "https://account.adobe.com/plans"),
+    (("dropbox",), "https://www.dropbox.com/account/plan"),
+    (("zoom",), "https://zoom.us/billing"),
+    (("linkedin",), "https://www.linkedin.com/premium/manage/"),
+    (("icloud", "apple"), "https://support.apple.com/en-us/118428"),
+    (("google play",), "https://play.google.com/store/account/subscriptions"),
+]
+# Bought in the phone's app store: cancelled there, not with the service
+STORE_LINKS = [("Google Play", "https://play.google.com/store/account/subscriptions"), ("Apple", "https://support.apple.com/en-us/118428")]
+
+
+def known_link(name):
+    words = f" {key_of(name or '')} "
+    for keys, url in CANCEL_LINKS:
+        if any(f" {k} " in words for k in keys):
+            return url
+    return ""
+
+
+def cancel_link(rep):
+    """Where to cancel it: the page you saved — or a known service's own page. "" when neither."""
+    return rep.manage_url or known_link(rep.name)
+
+
+# ── Who they're for: a year of subscriptions, person by person ───────────────
+
+@dataclass
+class PersonCost:
+    addon: object          # a family member (AddonCard) — or you (None)
+    items: list            # [(CardRepeat, their part of a year in taka, percent or None (all of it))], most first
+    bar: int = 0           # % of the one who pays most (for the bar)
+
+    @property
+    def year(self):
+        return sum((a for _r, a, _p in self.items), ZERO)
+
+    @property
+    def month(self):
+        return (self.year / 12).quantize(CENT)
+
+    @property
+    def key(self):
+        return f"p-{self.addon.pk}" if self.addon else "p-me"
+
+
+def per_person(reps):
+    """What each person's subscriptions cost a year — theirs (“Who uses it?”) and their parts of family plans. You
+    first, then the rest, most first. Those still paid only, on cards in use."""
+    people = {}
+    for r in reps:
+        if not r.is_active or not r.card.is_active:
+            continue
+        year = per_month(r) * 12
+        if r.holder_id:
+            parts = [(r.holder, year, None)]
+        else:
+            split = share_amounts(r, year)
+            parts = [(p.addon, a, p.pct) for p, a in split] if split else [(None, year, None)]
+        for who, amount, pct in parts:
+            key = who.pk if who else None
+            people.setdefault(key, PersonCost(who, [])).items.append((r, amount, pct))
+    out = list(people.values())
+    for p in out:
+        p.items.sort(key=lambda x: -x[1])
+    out.sort(key=lambda p: (p.addon is not None, -p.year))
+    top = max((p.year for p in out), default=ZERO)
+    for p in out:
+        p.bar = int(p.year / top * 100) if top > 0 else 0
+    return out
+
+
+# ── For the phone's calendar ─────────────────────────────────────────────────
+
+def coming_charges(user, today, months=12):
+    """Every charge of the next `months` months, not entered yet: [(CardRepeat, day)], soonest first. Paused ones,
+    missed ones (waiting on you) and those after their stop date aren't."""
+    reps = CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True, missed_on__isnull=True).select_related("card")
+    out = []
+    for r in reps:
+        for y, m in next_months(today, months + 1):
+            d = on_day(r, y, m)
+            if today <= d < today + timedelta(days=months * 365 // 12) and charged_on(r, d) and not (r.last_made and r.last_made >= d):
+                out.append((r, d))
+    out.sort(key=lambda x: (x[1], x[0].name))
+    return out

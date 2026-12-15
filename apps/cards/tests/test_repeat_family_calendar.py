@@ -62,9 +62,13 @@ class FamilyPlanTests(_Today):
         r = self.client.post(reverse("card_repeats"), {"name": "YouTube Premium", "card": self.c.pk, "amount": "600", "day": "9", "every": "1",
                                                        "start": "2026-12-14", "share_with": [self.rina.pk, self.abba.pk], "share_me": "on",
                                                        "holder": self.abba.pk}, follow=True)
-        self.assertContains(r, "YouTube Premium will be entered")
+        self.assertContains(r, "Abba pays all of it — it&#x27;s on their statement.")      # else it would be charged twice
+        self.assertFalse(CardRepeat.objects.filter(name="YouTube Premium").exists())
+        r = self.client.post(reverse("card_repeats"), {"name": "YouTube Premium", "card": self.c.pk, "amount": "600", "day": "9", "every": "1",
+                                                       "start": "2026-12-14", "share_with": [self.abba.pk], "share_me": "on",
+                                                       "holder": self.abba.pk}, follow=True)
         x = CardRepeat.objects.get(name="YouTube Premium")
-        self.assertEqual(list(x.share_with.all()), [self.rina])           # the one who uses it pays it all already
+        self.assertEqual(list(x.share_with.all()), [])                    # ticking only the one who uses it: nothing to share
 
 
 class YearlyTests(_Today):

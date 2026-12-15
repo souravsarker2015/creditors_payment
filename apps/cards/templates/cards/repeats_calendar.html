@@ -9,7 +9,9 @@
       <h1 class="page-title">{% translate "Subscription calendar" %}</h1>
       <p class="page-subtitle">{% translate "What's charged on which day, each card's bill day — and how long you get to pay each one." %}</p>
     </div>
+    <div class="page-actions"><a href="{% url 'card_calendar' %}" class="btn btn-secondary btn-sm" download aria-describedby="rc-ics">{% include "partials/icon.html" with name="download" %}{% translate "Add to my phone's calendar" %}</a></div>
   </header>
+  <p class="help" id="rc-ics">{% include "partials/icon.html" with name="bell" %} {% translate "The calendar file has every charge and pay-by date of the next 12 months — and a reminder before a free trial ends, or before a plan you're stopping comes again." %}</p>
 
   <section class="card">
     <div class="card-body rc-head">

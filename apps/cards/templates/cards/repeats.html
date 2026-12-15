@@ -33,6 +33,7 @@
       <div class="rp-actions">
         <form method="post" action="{% url 'card_repeat_trial' r.pk %}">{% csrf_token %}<input type="hidden" name="action" value="keep"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Keep it" %}</button></form>
         <form method="post" action="{% url 'card_repeat_trial' r.pk %}" data-confirm="{% blocktranslate with n=r.label %}Cancelled {{ n }}? It's paused here and won't be entered. Make sure the provider has cancelled it too.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button type="submit" class="btn btn-ghost btn-sm">{% translate "I cancelled it" %}</button></form>
+        {% if r.cancel_url %}<a href="{{ r.cancel_url }}" class="rp-cancel" target="_blank" rel="noopener noreferrer">{% include "partials/icon.html" with name="external" %}{% translate "How to cancel" %}</a>{% endif %}
       </div>
     </div>
   </div>
@@ -46,13 +47,15 @@
       {% if coming_count %}<span class="tr-chip tr-chip-lg" data-dir="new">{% blocktranslate count n=coming_count %}{{ n }} to come{% plural %}{{ n }} to come{% endblocktranslate %}</span>{% endif %}
     </div>
     <p class="rp-year">{% blocktranslate with a=year_total|money %}That's {{ a }} a year.{% endblocktranslate %}{% if dollars %} {% blocktranslate with d=dollars.month|usd y=dollars.year_need|usd %}{{ d }} a month of it is in dollars — {{ y }} a year.{% endblocktranslate %}{% endif %}{% if spread %} {% translate "Those paid every few months or yearly are spread over the months." %}{% endif %}{% if dollars.fee_year %} {% blocktranslate with f=dollars.fee_year|money %}The bank's fee on the dollar ones adds {{ f }} a year.{% endblocktranslate %}{% endif %}</p>
+    {% if went_up %}<p class="rp-tip rp-up">{% include "partials/icon.html" with name="trend" %}<span>{% blocktranslate count n=went_up|length with a=up_year|money %}Went up this year: {{ a }} more a year than before.{% plural %}{{ n }} went up this year: {{ a }} more a year than before.{% endblocktranslate %} {% for r in went_up %}<a href="#rep-{{ r.pk }}" class="link">{{ r.label }} +{{ r.hist.pct }}%</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></p>{% endif %}
     {% if dollars.fee_card %}<p class="rp-tip">{% include "partials/icon.html" with name="percent" %}<span>{% blocktranslate with c=dollars.fee_card.name r=dollars.fee_card.usd_fee_rate|default:0|floatformat:"-2" s=dollars.fee_save|money %}{{ c }} takes a lower fee on dollars ({{ r }}%). On it, the dollar subscriptions would cost about {{ s }} less a year — if it has the dollar room.{% endblocktranslate %}</span></p>{% endif %}
   </section>
 
   {% if checks %}
   <section class="card rp-check" aria-labelledby="rp-check">
     <div class="card-header"><div><h2 class="card-title" id="rp-check">{% include "partials/icon.html" with name="sparkles" %} {% translate "Still using these?" %}</h2>
-      <p class="card-subtitle">{% translate "A quick look every three months. Not using one? Pause it here — and cancel it with the provider." %}</p></div></div>
+      <p class="card-subtitle">{% translate "A quick look every three months. Not using one? Pause it here — and cancel it with the provider." %}
+        {% translate "Paid through your phone's app store? Cancel it there:" %} {% for n, url in stores %}<a href="{{ url }}" class="link" target="_blank" rel="noopener noreferrer">{{ n }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p></div></div>
     <ul class="ledger">
       {% for r in checks %}
       <li class="ledger-row rp-row">
@@ -64,7 +67,9 @@
             <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes" %}</button></form>
           <form method="post" action="{% url 'card_repeat_check' %}" data-confirm="{% blocktranslate with n=r.label %}Pause {{ n }}? It won't be entered from now on. Cancel it with the provider too, or they'll keep charging the card.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="rep" value="{{ r.pk }}"><input type="hidden" name="action" value="pause">
             <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="pause" %}{% translate "Not any more" %}</button></form>
-        </div></div>
+        </div>
+        {% if r.cancel_url %}<a href="{{ r.cancel_url }}" class="rp-cancel" target="_blank" rel="noopener noreferrer" aria-label="{% blocktranslate with n=r.label %}How to cancel {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="external" %}{% translate "How to cancel" %}</a>{% endif %}
+        </div>
       </li>
       {% endfor %}
     </ul>
@@ -159,6 +164,8 @@
   </section>
   {% endif %}
 
+  {% if people %}{% include "cards/_people.html" %}{% endif %}
+
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Your repeating purchases" %}</h2>
       <p class="card-subtitle">{% translate "Away for a month? Skip the next one. Cancelled it? Pause or delete it here, so it isn't entered again." %}</p></div></div>
@@ -169,9 +176,11 @@
         <div class="ledger-main">
           <p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}{% if not r.is_active %} <span class="tr-chip">{% translate "Paused" %}</span>{% elif r.missed_on %} <span class="tr-chip" data-dir="up">{% translate "Missed" %}</span>{% elif r.on_trial %} <span class="tr-chip" data-dir="new">{% blocktranslate with d=r.trial_until|date:"j M" %}Free until {{ d }}{% endblocktranslate %}</span>{% elif r.until %} <span class="tr-chip">{% blocktranslate with d=r.until|date:"j M" %}Ends {{ d }}{% endblocktranslate %}</span>{% endif %}</p>
           <p class="ledger-meta">{{ r.card.name }} · {% if r.every == 1 %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% else %}{{ r.get_every_display }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.label }}</span>{% endif %}{% if r.holder %} · <span class="ao-tag">{% include "partials/icon.html" with name="users" %}{{ r.holder.name }}</span>{% endif %}</p>
-          {% if r.shared %}<p class="ledger-meta rp-shared">{% include "partials/icon.html" with name="users" %}<span>{% blocktranslate with w=r.shared|join:", " a=r.share_each|money %}Family plan with {{ w }} · {{ a }} each{% endblocktranslate %}</span></p>{% endif %}
+          {% if r.by_pct %}<p class="ledger-meta rp-shared">{% include "partials/icon.html" with name="users" %}<span>{% translate "Family plan:" %} {% for p, a in r.plan %}<span class="rp-part">{% if p.addon %}{{ p.addon.name }}{% else %}{% translate "you" %}{% endif %} <b>{{ a|money }}</b> <small>{{ p.pct_text }}%</small></span>{% endfor %}</span></p>
+          {% elif r.shared %}<p class="ledger-meta rp-shared">{% include "partials/icon.html" with name="users" %}<span>{% blocktranslate with w=r.shared|join:", " a=r.share_each|money %}Family plan with {{ w }} · {{ a }} each{% endblocktranslate %}</span></p>{% endif %}
+          {% if r.hist %}<p class="ledger-meta rp-hist" data-dir="{% if r.hist.up %}up{% else %}down{% endif %}">{% include "partials/icon.html" with name="trend" %}<span>{% translate "Price this year:" %} {% for x in r.hist.steps %}{% if not forloop.first %}<span aria-hidden="true">→</span> {% endif %}<span class="rp-price-at">{% if r.usd %}{{ x.price|usd }}{% else %}{{ x.price|money }}{% endif %}{% if not forloop.first %} <small>{% blocktranslate with m=x.on|date:"M" %}from {{ m }}{% endblocktranslate %}</small>{% endif %}</span> {% endfor %}<b>{% if r.hist.up %}+{% else %}−{% endif %}{{ r.hist.pct }}%</b></span></p>{% endif %}
           {% if r.next_on %}<p class="ledger-meta rp-next">{% if r.next_on == today %}{% translate "Due today" %}{% elif r.next_on.year != today.year %}{% blocktranslate with d=r.next_on|date:"D, j M Y" %}Next: {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=r.next_on|date:"D, j M" %}Next: {{ d }}{% endblocktranslate %}{% endif %}{% if r.last_made %} · {% blocktranslate with d=r.last_made|date:"j M" %}last entered {{ d }}{% endblocktranslate %}{% endif %}</p>{% elif not r.is_active %}<p class="ledger-meta rp-next">{% translate "Paused — not entered until you resume it." %}</p>{% endif %}
-          {% if r.stop_soon %}<p class="rp-stop">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with d=r.cutoff|date:"j M" %}Cancel it with the provider before {{ d }} — or it's charged again.{% endblocktranslate %}</span></p>
+          {% if r.stop_soon %}<p class="rp-stop">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with d=r.cutoff|date:"j M" %}Cancel it with the provider before {{ d }} — or it's charged again.{% endblocktranslate %}{% if r.cancel_url %} <a href="{{ r.cancel_url }}" class="link" target="_blank" rel="noopener noreferrer">{% translate "How to cancel" %}</a>{% endif %}</span></p>
           {% elif r.until and r.is_active %}<p class="ledger-meta">{% blocktranslate with d=r.until|date:"j M Y" %}Last one on or before {{ d }}, then it stops by itself.{% endblocktranslate %}</p>{% endif %}
           {% if r.new_price %}
           <div class="rp-price">{% include "partials/icon.html" with name="alert" %}
@@ -266,11 +275,21 @@
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
       {% for field in form.main_fields %}{% include "partials/field.html" %}{% endfor %}
       {% if form.family_choices %}
-      <fieldset class="rp-family">
+      <fieldset class="rp-family" x-data="rpShare('{{ form.share_mode }}')" @input="sum()" @change="sum()">
         <legend class="label">{% include "partials/icon.html" with name="users" %}{% translate "A family plan?" %}</legend>
-        <p class="help">{% translate "Netflix or YouTube for the house: tick who shares it. Each pays an equal part — it shows on their statement, to settle up." %}</p>
-        <div class="rp-who">{% for a, on in form.family_choices %}<label class="rp-who-item"><input type="checkbox" name="share_with" value="{{ a.pk }}"{% if on %} checked{% endif %}><span>{{ a.name }}</span></label>{% endfor %}</div>
-        {% with field=form.share_me %}{% include "partials/field.html" %}{% endwith %}
+        <p class="help">{% translate "Netflix or YouTube for the house: tick who shares it. Their part shows on their statement, to settle up." %}</p>
+        <div class="rp-who">{% for a, on, pct in form.family_choices %}<label class="rp-who-item"><input type="checkbox" name="share_with" value="{{ a.pk }}"{% if on %} checked{% endif %}><span>{{ a.name }}</span></label>{% endfor %}</div>
+        <div class="rp-how" role="radiogroup" aria-label="{% translate 'How it is split' %}" x-show="any" x-cloak>
+          <label class="rp-how-item"><input type="radio" name="share_how" value="equal" x-model="how"{% if form.share_mode == "equal" %} checked{% endif %}><span>{% translate "Equal parts" %}</span></label>
+          <label class="rp-how-item"><input type="radio" name="share_how" value="pct" x-model="how"{% if form.share_mode == "pct" %} checked{% endif %}><span>{% translate "By percentage" %}</span></label>
+        </div>
+        <div class="rp-pcts" x-show="any && how === 'pct'" x-cloak>
+          {% for a, on, pct in form.family_choices %}
+          <label class="rp-pct" x-show="picked['{{ a.pk }}']"><span>{{ a.name }}</span><span class="rp-pct-in"><input type="number" name="pct_{{ a.pk }}" value="{{ pct }}" data-pct="{{ a.pk }}" min="1" max="100" step="0.01" inputmode="decimal" class="form-input" placeholder="50">%</span></label>
+          {% endfor %}
+          {% translate "More than all of it" as over_text %}<p class="rp-pct rp-pct-me" :class="over && 'is-over'"><span>{% translate "You pay the rest" %}</span><b x-text="over ? '{{ over_text|escapejs }}' : left + '%'"></b></p>
+        </div>
+        <div x-show="how !== 'pct'">{% with field=form.share_me %}{% include "partials/field.html" %}{% endwith %}</div>
         {% if form.share_with.errors %}<p class="field-error">{{ form.share_with.errors.0 }}</p>{% endif %}
       </fieldset>
       {% endif %}
@@ -289,4 +308,22 @@
   <p class="help">{% translate "Add a card first." %} <a href="{% url 'card_create' %}" class="link">{% translate "Add a card" %}</a></p>
   {% endif %}
 </div>
+<script>
+document.addEventListener("alpine:init", function () {
+  // A family plan: who's ticked, and what's left for you when it's split by percentage
+  Alpine.data("rpShare", function (how) {
+    return {
+      how: how, picked: {}, any: false, left: 100, over: false,
+      init: function () { this.sum(); },
+      sum: function () {
+        var root = this.$root, picked = {}, any = false, total = 0;
+        root.querySelectorAll('input[name="share_with"]').forEach(function (b) { picked[b.value] = b.checked; any = any || b.checked; });
+        root.querySelectorAll("[data-pct]").forEach(function (i) { if (picked[i.dataset.pct]) total += parseFloat(i.value) || 0; });
+        this.picked = picked; this.any = any;
+        this.left = Math.max(0, Math.round((100 - total) * 100) / 100); this.over = total > 100;
+      },
+    };
+  });
+});
+</script>
 {% endblock %}

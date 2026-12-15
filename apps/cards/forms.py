@@ -853,7 +853,7 @@ class RepeatForm(forms.ModelForm):
     class Meta:
         model = CardRepeat
         fields = ["name", "account", "card", "amount", "usd", "day", "every", "category", "holder", "share_with", "share_me", "start",
-                  "trial_until", "until", "yearly_price"]
+                  "trial_until", "until", "yearly_price", "manage_url"]
         widgets = {
             "name": _input(placeholder=_("e.g. Netflix, GP internet pack, gym"), autocomplete="off"),
             "account": _input(placeholder=_("e.g. Office, Personal, rafi@…"), autocomplete="off", list="rp-accounts"),
@@ -869,20 +869,35 @@ class RepeatForm(forms.ModelForm):
             "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "yearly_price": _num(**MONEY),
             "share_with": forms.CheckboxSelectMultiple,
+            "manage_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://…", "inputmode": "url", "autocomplete": "off"}),
         }
 
-    MORE = ("trial_until", "until", "yearly_price")         # under "Free trial, yearly price, or going to cancel?"
-    FAMILY = ("share_with", "share_me")                     # "A family plan?" (drawn by the page)
+    # a family plan: equal parts, or each one's percentage (pct_<add-on id>; you pay the rest)
+    share_how = forms.ChoiceField(choices=[("equal", _("Equal parts")), ("pct", _("By percentage"))], required=False,
+                                  widget=forms.RadioSelect)
+
+    MORE = ("trial_until", "until", "yearly_price", "manage_url")    # under "Free trial, yearly price, or going to cancel?"
+    FAMILY = ("share_with", "share_me", "share_how")        # "A family plan?" (drawn by the page)
 
     def main_fields(self):
         return [f for f in self if f.name not in self.MORE + self.FAMILY]
 
     def family_choices(self):
-        """[(add-on card, ticked)] for "Shared with"."""
+        """[(add-on card, ticked, their percentage as typed or saved)] for "Shared with"."""
         if "share_with" not in self.fields:
             return []
         picked = {str(v) for v in (self["share_with"].value() or [])}
-        return [(a, str(a.pk) in picked) for a in self.fields["share_with"].queryset]
+        if self.is_bound:
+            pct = {a.pk: self.data.get(f"pct_{a.pk}", "") for a in self.fields["share_with"].queryset}
+        else:
+            pct = {p.addon_id: f"{p.percent.normalize():f}" for p in self.instance.parts.all()} if self.instance.pk else {}
+        return [(a, str(a.pk) in picked, pct.get(a.pk, "")) for a in self.fields["share_with"].queryset]
+
+    def share_mode(self):
+        """"pct" — split by percentage — or "equal"."""
+        if self.is_bound:
+            return "pct" if self.data.get("share_how") == "pct" else "equal"
+        return "pct" if self.instance.pk and self.instance.parts.exists() else "equal"
 
     def more_fields(self):
         return [f for f in self if f.name in self.MORE]
@@ -957,6 +972,10 @@ class RepeatForm(forms.ModelForm):
             del self.fields["holder"]
             del self.fields["share_with"]
             del self.fields["share_me"]
+            del self.fields["share_how"]
+        f = self.fields["manage_url"]
+        f.label, f.hide_optional = _("Where to cancel it"), True
+        f.help_text = _("A link to the provider's page for it — opened when you stop it. Netflix, ChatGPT, Claude and other known ones have theirs already.")
         f = self.fields["yearly_price"]
         f.label, f.hide_optional = _("Yearly price, if they sell one"), True
         f.help_text = _("What a whole year costs — in dollars if it's charged in dollars. You're told what paying yearly would save.")
@@ -1023,11 +1042,49 @@ class RepeatForm(forms.ModelForm):
             self.add_error("start", _("That's more than a year away."))
         if start and new_start and start < today.replace(day=1).replace(year=today.year - 1):
             self.add_error("start", _("Go back a year at most."))
-        if data.get("share_with") is not None and data.get("holder") is not None:      # the one who uses it pays it all already
-            data["share_with"] = [a for a in data["share_with"] if a.pk != data["holder"].pk]
+        self._clean_share(data)
         if until and start and until < start:
             self.add_error("until", _("That's before it starts (%(d)s).") % {"d": date_format(start, "j M Y")})
         return data
+
+    def _clean_share(self, data):
+        """A family plan: not for one a family member uses (it's all on their statement); by percentage, each one's part
+        (1–100) — together at most all of it. You pay what's left."""
+        self.parts = {}
+        if "share_with" not in self.fields:
+            return
+        holder, shared = data.get("holder"), [a for a in (data.get("share_with") or [])]
+        if holder is not None:
+            shared = [a for a in shared if a.pk != holder.pk]
+            if shared:
+                self.add_error("share_with", _("%(name)s pays all of it — it's on their statement. To share it, set “Who uses it?” to “Me”.") % {
+                    "name": holder.name})
+        data["share_with"] = shared
+        if not shared or self.data.get("share_how") != "pct":
+            return
+        for a in shared:
+            try:
+                v = Decimal((self.data.get(f"pct_{a.pk}") or "").strip().rstrip("%").strip())
+            except ArithmeticError:
+                v = None
+            if v is None or not v.is_finite() or v <= 0 or v > 100:
+                self.add_error("share_with", _("Put %(name)s's part, from 1 to 100%%.") % {"name": a.name})
+                return
+            self.parts[a] = v.quantize(Decimal("0.01"))
+        total = sum(self.parts.values(), Decimal(0))
+        if total > 100:
+            self.add_error("share_with", _("Their parts come to %(t)s%% — more than all of it.") % {"t": f"{total.normalize():f}"})
+            self.parts = {}
+            return
+        data["share_me"] = total < 100                    # what's left is yours
+
+    def _save_parts(self, obj):
+        from .models import RepeatPart
+
+        if "share_with" not in self.fields:
+            return
+        obj.parts.all().delete()
+        RepeatPart.objects.bulk_create([RepeatPart(repeat=obj, addon=a, percent=v) for a, v in getattr(self, "parts", {}).items()])
 
     def save(self, commit=True):
         obj = super().save(commit=False)
@@ -1038,6 +1095,7 @@ class RepeatForm(forms.ModelForm):
         if commit:
             obj.save()
             self._save_m2m()                      # who shares it
+            self._save_parts(obj)
         return obj
 
 

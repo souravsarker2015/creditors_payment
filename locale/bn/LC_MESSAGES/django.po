@@ -43918,3 +43918,109 @@ msgstr[1] "%(n)sটি তিন মাস দেখা হয়নি — %(na
 
 msgid "Entered for you: %(name)s, %(n)s times from %(a)s to %(b)s — %(amount)s in all on %(card)s."
 msgstr "আপনার হয়ে লেখা হলো: %(name)s, %(a)s থেকে %(b)s পর্যন্ত %(n)s বার — %(card)s-এ মোট %(amount)s।"
+
+msgid "in 2 days"
+msgstr "২ দিন পরে"
+
+msgid "%(name)s: %(amount)s on %(card)s"
+msgstr "%(name)s: %(card)s-এ %(amount)s"
+
+msgid "Repeating purchase — entered for you that day. It's on the bill of %(bill)s: pay by %(due)s."
+msgstr "নিয়মিত কেনাকাটা — সেদিন আপনার হয়ে লেখা হবে। এটা %(bill)s-এর বিলে আসে: %(due)s-এর মধ্যে পরিশোধ করুন।"
+
+msgid "Where to cancel it: %(url)s"
+msgstr "কোথায় বাতিল করবেন: %(url)s"
+
+msgid "Free %(name)s ends tomorrow"
+msgstr "ফ্রি %(name)s কাল শেষ"
+
+msgid "Cancel %(name)s with the provider"
+msgstr "%(name)s সার্ভিসের কাছে বাতিল করুন"
+
+msgid "From %(d)s it's charged to %(card)s. Don't want it? Cancel it with the provider today."
+msgstr "%(d)s থেকে এটা %(card)s-এ কাটা হবে। না চাইলে আজই সার্ভিসের কাছে বাতিল করুন।"
+
+msgid "You set it to stop. Cancel it before %(d)s, or %(card)s is charged again."
+msgstr "আপনি এটা থামাতে বলেছেন। %(d)s-এর আগে বাতিল করুন, নইলে %(card)s-এ আবার কাটা হবে।"
+
+msgid "A link to the provider's page for it — opened when you stop it. Netflix, ChatGPT, Claude and other known ones have theirs already."
+msgstr "সার্ভিসের যে পাতায় এটা বাতিল বা বদলানো যায়, তার লিংক — থামানোর সময় খোলা যাবে। Netflix, ChatGPT, Claude আর পরিচিত অন্যগুলোর লিংক আগে থেকেই আছে।"
+
+msgid "Where to cancel it"
+msgstr "কোথায় বাতিল করবেন"
+
+msgid "Equal parts"
+msgstr "সমান ভাগে"
+
+msgid "By percentage"
+msgstr "শতাংশে"
+
+msgid "Their parts come to %(t)s%% — more than all of it."
+msgstr "ওঁদের ভাগ মিলে %(t)s%% — পুরোটার চেয়েও বেশি।"
+
+msgid "%(name)s pays all of it — it's on their statement. To share it, set “Who uses it?” to “Me”."
+msgstr "%(name)s পুরোটাই দেন — এটা ওঁর হিসাবে ওঠে। ভাগ করতে চাইলে “Who uses it?”-এ “Me” বাছুন।"
+
+msgid "Put %(name)s's part, from 1 to 100%%."
+msgstr "%(name)s-এর ভাগ দিন, ১ থেকে ১০০%%।"
+
+msgid "family member's percentage"
+msgstr "পরিবারের সদস্যের শতাংশ"
+
+msgid "How to cancel"
+msgstr "কীভাবে বাতিল করবেন"
+
+msgid "Paid through your phone's app store? Cancel it there:"
+msgstr "ফোনের অ্যাপ স্টোর দিয়ে কেনা? সেখানেই বাতিল করুন:"
+
+msgid "How to cancel %(n)s"
+msgstr "%(n)s কীভাবে বাতিল করবেন"
+
+msgid "Family plan:"
+msgstr "ফ্যামিলি প্ল্যান:"
+
+msgid "you"
+msgstr "আপনি"
+
+msgid "Price this year:"
+msgstr "এ বছরের দাম:"
+
+msgid "from %(m)s"
+msgstr "%(m)s থেকে"
+
+msgid "Netflix or YouTube for the house: tick who shares it. Their part shows on their statement, to settle up."
+msgstr "বাসার জন্য Netflix বা YouTube: কে কে ভাগ নেন টিক দিন। প্রত্যেকের ভাগ তাঁর হিসাবে ওঠে, মিটিয়ে নেওয়ার জন্য।"
+
+msgid "How it is split"
+msgstr "কীভাবে ভাগ হবে"
+
+msgid "More than all of it"
+msgstr "পুরোটার চেয়ে বেশি"
+
+msgid "You pay the rest"
+msgstr "বাকিটা আপনার"
+
+msgid "Subscriptions, person by person"
+msgstr "কার সাবস্ক্রিপশনে কত"
+
+msgid "What each one's subscriptions cost over a year — their own, and their part of family plans."
+msgstr "বছরে প্রত্যেকের সাবস্ক্রিপশনে কত লাগে — নিজেরগুলো, আর ফ্যামিলি প্ল্যানে তাঁর ভাগ।"
+
+msgid "%(p)s%% of it"
+msgstr "এর %(p)s%%"
+
+msgid "all of it"
+msgstr "পুরোটা"
+
+msgid "The calendar file has every charge and pay-by date of the next 12 months — and a reminder before a free trial ends, or before a plan you're stopping comes again."
+msgstr "ক্যালেন্ডার ফাইলে আগামী ১২ মাসের প্রতিটি কাটা আর পরিশোধের শেষ দিন থাকে — আর ফ্রি ট্রায়াল শেষ হওয়ার আগে, বা যেটা থামাচ্ছেন সেটা আবার কাটার আগে মনে করিয়ে দেয়।"
+
+msgid "Went up this year: %(a)s more a year than before."
+msgid_plural "%(n)s went up this year: %(a)s more a year than before."
+msgstr[0] "এ বছর দাম বেড়েছে: আগের চেয়ে বছরে %(a)s বেশি।"
+msgstr[1] "এ বছর %(n)sটির দাম বেড়েছে: আগের চেয়ে বছরে %(a)s বেশি।"
+
+msgid "%(n)s subscription · %(m)s a month"
+msgid_plural "%(n)s subscriptions · %(m)s a month"
+msgstr[0] "%(n)sটি সাবস্ক্রিপশন · মাসে %(m)s"
+msgstr[1] "%(n)sটি সাবস্ক্রিপশন · মাসে %(m)s"

@@ -83,7 +83,11 @@
   </section>
   {% endfor %}
 
-  {% else %}
+  {% endif %}
+
+  {% if people %}{% include "cards/_people.html" %}{% endif %}
+
+  {% if not fy.rows %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="users" %}</div>
     {% if has_addons %}

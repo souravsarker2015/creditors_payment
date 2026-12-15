@@ -1,0 +1,26 @@
+{% load i18n %}{% comment %}A year of subscriptions, person by person: `people` (repeats.PersonCost). Repeating purchases and Family cards.{% endcomment %}
+<section class="card rp-people" aria-labelledby="rp-people">
+  <div class="card-header"><div><h2 class="card-title" id="rp-people">{% include "partials/icon.html" with name="users" %} {% translate "Subscriptions, person by person" %}</h2>
+    <p class="card-subtitle">{% translate "What each one's subscriptions cost over a year — their own, and their part of family plans." %}</p></div></div>
+  <ul class="ledger">
+    {% for p in people %}
+    <li class="rp-person">
+      <details>
+        <summary class="ledger-row">
+          <span class="ao-avatar fs-avatar{% if not p.addon %} is-me{% endif %}" aria-hidden="true">{% if p.addon %}{{ p.addon.name|slice:":1"|upper }}{% else %}{% include "partials/icon.html" with name="key" %}{% endif %}</span>
+          <div class="ledger-main">
+            <p class="ledger-title">{% if p.addon %}{{ p.addon.name }}{% else %}{% translate "You" %}{% endif %}</p>
+            <p class="ledger-meta">{% blocktranslate count n=p.items|length with m=p.month|money %}{{ n }} subscription · {{ m }} a month{% plural %}{{ n }} subscriptions · {{ m }} a month{% endblocktranslate %}</p>
+            <span class="rp-bar" aria-hidden="true"><span style="width: {{ p.bar }}%"></span></span>
+          </div>
+          <div class="ledger-end rp-end"><span class="ledger-amount">{{ p.year|money }}</span><span class="rp-sub">{% translate "a year" %}</span></div>
+          {% include "partials/icon.html" with name="chevron-down" %}
+        </summary>
+        <ul class="rp-pitems">
+          {% for r, a, pct in p.items %}<li><span>{{ r.label }}{% if pct is not None %} <small>{% blocktranslate with p=pct|floatformat:"-1" %}{{ p }}% of it{% endblocktranslate %}</small>{% elif p.addon %} <small>{% translate "all of it" %}</small>{% endif %}</span><b>{{ a|money }}</b></li>{% endfor %}
+        </ul>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
