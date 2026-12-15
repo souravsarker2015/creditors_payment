@@ -369,6 +369,15 @@ def build(user, today, states=None, merchants=None):
                 _("You set it to stop after %(d)s. If it isn't cancelled, %(card)s is charged %(a)s again on %(c)s. It stops here by itself.") % {
                     "d": _d(rep.until, "j M"), "card": rep.card, "a": price, "c": _d(c, "j M")},
                 reverse("card_repeats") + f"#rep-{rep.pk}", when=c))
+    ask = rp.to_check(list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card")), today)
+    if ask:                                       # once a quarter: still using these?
+        out.append(Alert(
+            f"check:{today.year}-q{(today.month - 1) // 3 + 1}", "info",
+            _("Still using all your subscriptions?"),
+            ngettext("%(names)s hasn't been looked at for three months — %(a)s a month. Not using it? Pause it, and cancel it with the provider.",
+                     "%(n)s haven't been looked at for three months — %(names)s… together %(a)s a month. A quick look could save money.", len(ask)) % {
+                "n": len(ask), "names": ", ".join(r.label for r in ask[:2]), "a": money(sum((rp.per_month(r) for r in ask), ZERO))},
+            reverse("card_repeats") + "#rp-check", _("Have a look"), reverse("card_repeats") + "#rp-check", today))
     if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
         out.append(Alert(                            # a new year: last year's card review is ready
             f"review:{today.year - 1}", "info",

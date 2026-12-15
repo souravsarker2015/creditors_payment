@@ -23,6 +23,7 @@
 | নিয়মিত কেনাকাটা লেখা যায়নি | কার্ডে জায়গা ছিল না (`CardRepeat.missed_on`)। key = `repeat:<id>:<দিন>` — দেখুন [split-repeat-summary.md](split-repeat-summary.md) | হ্যাঁ (warn)। বোতাম: "Record it" → `record/spend/?repeat=<id>` |
 | ফ্রি ট্রায়াল শেষ হচ্ছে | `CardRepeat.trial_until` আজ থেকে ৫ দিনের মধ্যে (`repeats.TRIAL_DAYS`)। key = `trial:<id>:<দিন>` | হ্যাঁ (warn)। বোতাম: "Keep or cancel" → নিয়মিত কেনাকাটার পাতা |
 | বাতিল করার সময় | `CardRepeat.until` দেওয়া, পরের কাটার দিন (`repeats.cutoff`) ৭ দিনের মধ্যে (`STOP_DAYS`)। key = `stop:<id>:<দিন>` | হ্যাঁ (warn): "Cancel … with the provider in 6 days (…)" |
+| এখনো ব্যবহার করছেন? | চালু নিয়মিত কেনাকাটা ৯১ দিন দেখা হয়নি (`repeats.to_check`)। key = `check:YYYY-qN` (কোয়ার্টারে একবার) | হ্যাঁ (info)। বোতাম: "Have a look" → `repeats/#rp-check` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info)। বোতাম: "See the review" |

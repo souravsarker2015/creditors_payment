@@ -94,11 +94,16 @@ def next_months(today, n=12):
 
 def taka(rep):
     """What it comes to in taka: its amount — or its dollars at the card's rate (and the bank's fee on dollars)."""
-    if rep.usd:
-        rate = rep.card.usd_rate or ZERO
-        fee = (rep.card.usd_fee_rate or ZERO) / 100
-        return (rep.usd * rate * (1 + fee)).quantize(Decimal("0.01"))
-    return rep.amount or ZERO
+    return to_taka(rep, rep.usd) if rep.usd else rep.amount or ZERO
+
+
+def to_taka(rep, value):
+    """Its own money (dollars, when it's in dollars) in taka, with the bank's fee on dollars."""
+    if not rep.usd:
+        return value
+    rate = rep.card.usd_rate or ZERO
+    fee = (rep.card.usd_fee_rate or ZERO) / 100
+    return (value * rate * (1 + fee)).quantize(Decimal("0.01"))
 
 
 def entry_data(rep, on):
@@ -130,7 +135,36 @@ def make_one(rep, on, user, due=None):
     if not form.is_valid():
         errs = [str(e) for errors in form.errors.values() for e in errors]
         return None, (errs[0] if errs else _("It didn't fit."))
-    return form.save(), None
+    entry = form.save()
+    share_entry(entry)
+    return entry, None
+
+
+# ── A family plan: each family member's equal part ──────────────────────────
+
+def share_parts(rep):
+    """([family members who pay a part], how many parts): you count as one when you pay a part too."""
+    who = [a for a in rep.share_with.all() if a.pk != rep.holder_id]
+    return who, len(who) + (1 if rep.share_me or not who else 0)
+
+
+def share_of(amount, n):
+    return (amount / n).quantize(Decimal("0.01")) if n else ZERO
+
+
+def share_entry(entry):
+    """A purchase of a family plan: each family member's equal part (CardShare), made anew (its amount may have changed)."""
+    from .models import CardShare
+
+    entry.shares.all().delete()
+    rep = entry.repeat
+    if rep is None or entry.kind != EntryKind.SPEND:
+        return []
+    who, n = share_parts(rep)
+    if not who:
+        return []
+    part = share_of(entry.amount, n)
+    return CardShare.objects.bulk_create([CardShare(entry=entry, addon=a, amount=part) for a in who])
 
 
 @dataclass
@@ -407,6 +441,9 @@ class DollarCheck:
     left: Decimal = None        # of it, not used yet this year
     rest: Decimal = ZERO        # what repeats still take of it by 31 December
     year_need: Decimal = ZERO   # the next twelve months of them
+    fee_year: Decimal = ZERO    # the bank's fee on them over the next twelve months, in taka
+    fee_card: object = None     # a dollar card with a lower fee…
+    fee_save: Decimal = ZERO    # …and what moving them all there would save in a year, in taka
 
     @property
     def after(self):
@@ -471,8 +508,206 @@ def dollar_check(user, reps, today):
     over.sort(key=lambda o: -o.usd)
     month = sum((per_month(r, r.usd) for r in live), ZERO)
     out = DollarCheck(month, over, year_need=sum((r.usd for r in live for y, m in months if charges_in(r, y, m)), ZERO))
+
+    def fee(card):
+        return card.usd_fee_rate or ZERO
+
+    def fees(r, rate):        # its fee over the next twelve months at `rate` %, in taka at its card's rate
+        n = sum(1 for y, m in months if charges_in(r, y, m))
+        return r.usd * n * (r.card.usd_rate or ZERO) * rate / 100
+
+    out.fee_year = sum((fees(r, fee(r.card)) for r in live), ZERO).quantize(Decimal("1"))
+    best = min(dollar_cards, key=fee, default=None)
+    if best is not None:
+        save = sum((fees(r, fee(r.card) - fee(best)) for r in live if fee(r.card) > fee(best)), ZERO).quantize(Decimal("1"))
+        if save > 0:
+            out.fee_card, out.fee_save = best, save
     q = quota_state(user, today)
     if q.limit:
         out.quota, out.left = q.limit, max(q.limit - q.spent, ZERO)
         out.rest = sum((r.usd * times_left(r, today) for r in live if not r.missed_on), ZERO)
     return out
+
+
+# ── Pay yearly and save ──────────────────────────────────────────────────────
+
+@dataclass
+class Saving:
+    """A monthly plan that costs more over a year than its yearly price."""
+    rep: object
+    now: Decimal           # a year of it as it's paid now (dollars, when in dollars)
+    offer: Decimal         # the yearly price
+    from_other: bool       # the price is another account's yearly plan of the same thing
+
+    @property
+    def save(self):
+        return self.now - self.offer
+
+    @property
+    def save_taka(self):
+        return to_taka(self.rep, self.save)
+
+    @property
+    def pct(self):
+        return int(self.save * 100 / self.now) if self.now else 0
+
+
+def yearly_offer(rep, reps):
+    """(the yearly price, from another account?) — its own, or what another account of it pays yearly. (None, False)."""
+    if rep.yearly_price:
+        return rep.yearly_price, False
+    k = key_of(rep.name)
+    for r in reps:
+        if r.pk != rep.pk and r.every == 12 and key_of(r.name) == k and bool(r.usd) == bool(rep.usd) and (r.usd or r.amount):
+            return r.usd or r.amount, True
+    return None, False
+
+
+def savings(reps):
+    """Plans still paying monthly (or every 3 or 6 months) that a yearly price beats — most saved first."""
+    out = []
+    for r in reps:
+        if not r.is_active or not r.card.is_active or r.every == 12:
+            continue
+        offer, other = yearly_offer(r, reps)
+        now = (r.usd or r.amount or ZERO) * (12 // (r.every or 1))
+        if offer and now > offer:
+            out.append(Saving(r, now, offer, other))
+    out.sort(key=lambda x: -x.save_taka)
+    return out
+
+
+# ── Still using these? (once a quarter) ──────────────────────────────────────
+
+CHECK_DAYS = 91
+
+
+def to_check(reps, today):
+    """Repeating purchases not looked at for a quarter: still using them? Dearest first."""
+    out = []
+    for r in reps:
+        if not r.is_active or not r.card.is_active or (r.trial_until and r.trial_until >= today):
+            continue
+        since = r.checked_on or max(r.start, r.created_at.date())
+        if (today - since).days >= CHECK_DAYS:
+            out.append(r)
+    out.sort(key=lambda r: -per_month(r))
+    return out
+
+
+# ── The month, day by day ────────────────────────────────────────────────────
+
+LATE_DAYS = 7          # charged this close before a bill's last day: little time to pay
+
+
+@dataclass
+class CalCharge:
+    rep: object
+    on: date
+    taka: Decimal
+    pay_by: date           # the pay-by date of the bill it lands on
+    days: int              # days from the charge to that
+    done: bool             # entered already
+
+    @property
+    def short(self):
+        return self.days < 30
+
+
+@dataclass
+class CalDay:
+    on: date
+    charges: list
+    bills: list            # cards whose bill is made this day
+    in_month: bool
+    today: bool
+
+    @property
+    def total(self):
+        return sum((c.taka for c in self.charges), ZERO)
+
+    @property
+    def weekend(self):
+        return self.on.weekday() in (4, 5)          # Friday, Saturday
+
+
+@dataclass
+class CalTip:
+    """Charges in the last days before a card's bill closes: little time to pay. From the day after, much more."""
+    card: object
+    charges: list
+    closes: date           # the bill's last day
+    days_now: int          # about how long to pay them now (the least)
+    days_after: int        # charged the day after the bill's last day
+
+    @property
+    def total(self):
+        return sum((c.taka for c in self.charges), ZERO)
+
+
+@dataclass
+class MonthPlan:
+    month: date
+    weeks: list            # [[CalDay × 7]]
+    days: list             # CalDay with charges or a bill, in order
+    tips: list
+    prev: date = None
+    next: date = None
+
+    @property
+    def charges(self):
+        return [c for d in self.days for c in d.charges]
+
+    @property
+    def total(self):
+        return sum((c.taka for c in self.charges), ZERO)
+
+    @property
+    def busiest(self):
+        d = max(self.days, key=lambda d: d.total, default=None)
+        return d if d is not None and len(d.charges) > 1 else None
+
+
+def month_plan(user, month, today):
+    """What repeating purchases are charged on which day of `month` (its 1st), with each card's bill day — and where
+    they bunch up just before a bill closes."""
+    import calendar
+
+    from . import services as sv
+    from .models import Card
+
+    y, m = month.year, month.month
+    reps = list(CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card", "category", "holder"))
+    cards = list(Card.objects.filter(user=user, is_active=True))
+    by_day = {}
+    for r in reps:
+        d = on_day(r, y, m)
+        if not charged_on(r, d):
+            continue
+        bill = sv.bill_for(r.card, d)
+        pay_by = sv.due_for(r.card, bill)
+        by_day.setdefault(d, []).append(CalCharge(r, d, taka(r), pay_by, (pay_by - d).days, bool(r.last_made and r.last_made >= d)))
+    bills = {}
+    for c in cards:
+        bills.setdefault(sv.bill_on(c, y, m), []).append(c)
+    weeks = []
+    for week in calendar.Calendar(firstweekday=6).monthdatescalendar(y, m):
+        weeks.append([CalDay(d, sorted(by_day.get(d, []), key=lambda c: -c.taka) if d.month == m else [],
+                             bills.get(d, []) if d.month == m else [], d.month == m, d == today) for d in week])
+    days = [d for w in weeks for d in w if d.in_month and (d.charges or d.bills)]
+    tips = []
+    for c in cards:
+        late = [x for d in days for x in d.charges if x.rep.card_id == c.pk and 0 <= (sv.cutoff(c, sv.bill_for(c, x.on)) - x.on).days < LATE_DAYS]
+        if late:
+            closes = sv.cutoff(c, sv.bill_for(c, late[0].on))
+            after = closes + timedelta(days=1)
+            tips.append(CalTip(c, late, closes, min(x.days for x in late), (sv.due_for(c, sv.bill_for(c, after)) - after).days))
+    prev = (month - timedelta(days=1)).replace(day=1)
+    nxt = (month + timedelta(days=32)).replace(day=1)
+    return MonthPlan(month, weeks, days, tips, prev if month_ok(prev, today) else None, nxt if month_ok(nxt, today) else None)
+
+
+def month_ok(month, today):
+    """A month the calendar shows: eleven back to twelve ahead."""
+    n = (month.year - today.year) * 12 + month.month - today.month
+    return -11 <= n <= 12

@@ -43732,3 +43732,189 @@ msgid "%(name)s: %(n)s account is paused. Resume it any time."
 msgid_plural "%(name)s: all %(n)s accounts are paused. Resume them any time."
 msgstr[0] "%(name)s: %(n)sটি অ্যাকাউন্ট থামানো। যেকোনো সময় আবার চালু করুন।"
 msgstr[1] "%(name)s: %(n)sটি অ্যাকাউন্টই থামানো। যেকোনো সময় আবার চালু করুন।"
+
+msgid "The bank's fee on the dollar ones adds %(f)s a year."
+msgstr "ডলারেরগুলোর ওপর ব্যাংকের ফি বছরে আরও %(f)s।"
+
+msgid "%(c)s takes a lower fee on dollars (%(r)s%%). On it, the dollar subscriptions would cost about %(s)s less a year — if it has the dollar room."
+msgstr "%(c)s ডলারে কম ফি নেয় (%(r)s%%)। ওতে থাকলে ডলারের সাবস্ক্রিপশনে বছরে প্রায় %(s)s কম লাগত — যদি ওতে ডলারের জায়গা থাকে।"
+
+msgid "Still using these?"
+msgstr "এগুলো কি এখনো ব্যবহার করছেন?"
+
+msgid "A quick look every three months. Not using one? Pause it here — and cancel it with the provider."
+msgstr "প্রতি তিন মাসে একবার একটু দেখে নিন। কোনোটা ব্যবহার করছেন না? এখানে থামান — আর সার্ভিসের কাছে বাতিল করুন।"
+
+msgid "%(a)s %(e)s · %(c)s"
+msgstr "%(e)s %(a)s · %(c)s"
+
+msgid "Pause %(n)s? It won't be entered from now on. Cancel it with the provider too, or they'll keep charging the card."
+msgstr "%(n)s থামাবেন? এখন থেকে লেখা হবে না। সার্ভিসের কাছেও বাতিল করুন, নইলে তারা কার্ড থেকে কাটতেই থাকবে।"
+
+msgid "Not any more"
+msgstr "আর না"
+
+msgid "I use them all"
+msgstr "সবই ব্যবহার করি"
+
+msgid "Pay yearly and save"
+msgstr "বছরে একবার দিয়ে বাঁচান"
+
+msgid "These cost more paid month by month than their yearly price."
+msgstr "এগুলো মাসে মাসে দিলে বছরের দামের চেয়ে বেশি পড়ে।"
+
+msgid "%(a)s a year now · %(b)s paid yearly"
+msgstr "এখন বছরে %(a)s · বছরে একবার দিলে %(b)s"
+
+msgid "the price your other account pays"
+msgstr "আপনার অন্য অ্যাকাউন্ট যে দাম দেয়"
+
+msgid "save %(a)s"
+msgstr "%(a)s বাঁচবে"
+
+msgid "Pay %(n)s yearly? It's entered as %(a)s on %(d)s, then once a year. Change the plan with the provider first."
+msgstr "%(n)s বছরে একবার দেবেন? %(d)s তারিখে %(a)s লেখা হবে, তারপর বছরে একবার। আগে সার্ভিসের কাছে প্ল্যান বদলান।"
+
+msgid "Switch to yearly"
+msgstr "বছরে একবারে বদলান"
+
+msgid "Family plan with %(w)s · %(a)s each"
+msgstr "%(w)s-এর সাথে ফ্যামিলি প্ল্যান · প্রত্যেকে %(a)s"
+
+msgid "A family plan?"
+msgstr "ফ্যামিলি প্ল্যান?"
+
+msgid "Netflix or YouTube for the house: tick who shares it. Each pays an equal part — it shows on their statement, to settle up."
+msgstr "বাসার সবার জন্য নেটফ্লিক্স বা ইউটিউব: কারা ভাগ করে টিক দিন। প্রত্যেকে সমান ভাগ দেয় — তাঁদের হিসাবে দেখাবে, মিটিয়ে নেওয়ার জন্য।"
+
+msgid "Free trial, yearly price, or going to cancel it?"
+msgstr "ফ্রি ট্রায়াল, বছরের দাম, নাকি বাতিল করবেন?"
+
+msgid "Subscription calendar"
+msgstr "সাবস্ক্রিপশনের ক্যালেন্ডার"
+
+msgid "What's charged on which day, each card's bill day — and how long you get to pay each one."
+msgstr "কোন দিন কী কাটা হয়, প্রতিটি কার্ডের বিলের দিন — আর প্রতিটি শোধ করতে কত দিন পান।"
+
+msgid "Back to %(m)s"
+msgstr "%(m)s-এ ফিরুন"
+
+msgid "Nothing charged this month"
+msgstr "এ মাসে কিছু কাটা হবে না"
+
+msgid "On to %(m)s"
+msgstr "%(m)s-এ যান"
+
+msgid "%(c)s bill"
+msgstr "%(c)s বিল"
+
+msgid "bill"
+msgstr "বিল"
+
+msgid "to come"
+msgstr "আসবে"
+
+msgid "entered"
+msgstr "লেখা হয়েছে"
+
+msgid "a card's bill is made"
+msgstr "কার্ডের বিল তৈরি হয়"
+
+msgid "%(a)s lands on the bill that closes on %(d)s — about %(k)s days to pay it."
+msgstr "%(a)s পড়ে %(d)s-এ বন্ধ হওয়া বিলে — শোধ করতে প্রায় %(k)s দিন।"
+
+msgid "Charged after day %(d)s, the same would give you about %(m)s days. Some providers let you change the billing day."
+msgstr "%(d)s তারিখের পরে কাটা হলে একই টাকায় প্রায় %(m)s দিন পেতেন। কিছু সার্ভিস বিলিংয়ের দিন বদলাতে দেয়।"
+
+msgid "The busiest day is %(d)s: %(a)s."
+msgstr "সবচেয়ে বেশি %(d)s-এ: %(a)s।"
+
+msgid "%(c)s's bill is made today"
+msgstr "আজ %(c)s-এর বিল তৈরি হয়"
+
+msgid "Entered"
+msgstr "লেখা হয়েছে"
+
+msgid "pay by %(d)s — %(n)s days"
+msgstr "%(d)s-এর মধ্যে শোধ — %(n)s দিন"
+
+msgid "Nothing repeats this month"
+msgstr "এ মাসে কিছু নিয়মিত নেই"
+
+msgid "Add the things your cards pay each month, and they show here on their day."
+msgstr "আপনার কার্ড প্রতি মাসে যা দেয় তা যোগ করুন, তাদের দিনে এখানে দেখাবে।"
+
+msgid "%(n)s's part of family plans"
+msgstr "ফ্যামিলি প্ল্যানে %(n)s-এর ভাগ"
+
+msgid "Subscriptions on your cards shared with the family, split equally. Counted in the total above."
+msgstr "আপনার কার্ডের যে সাবস্ক্রিপশন পরিবারের সাথে ভাগ করা, সমান ভাগে। ওপরের মোটে ধরা আছে।"
+
+msgid "their part of %(a)s"
+msgstr "%(a)s-এর মধ্যে তাঁর ভাগ"
+
+msgid "Family plan"
+msgstr "ফ্যামিলি প্ল্যান"
+
+msgid "What a whole year costs — in dollars if it's charged in dollars. You're told what paying yearly would save."
+msgstr "পুরো এক বছরের দাম — ডলারে কাটা হলে ডলারে। বছরে একবার দিলে কত বাঁচত তা জানানো হবে।"
+
+msgid "I pay a part too"
+msgstr "আমিও একটা ভাগ দিই"
+
+msgid "Yearly price, if they sell one"
+msgstr "বছরের দাম, যদি থাকে"
+
+msgid "Shared with"
+msgstr "যাদের সাথে ভাগ"
+
+msgid "%(name)s is yearly now: %(a)s on %(d)s, then once a year. Switch the plan with the provider too."
+msgstr "%(name)s এখন বছরে একবার: %(d)s তারিখে %(a)s, তারপর বছরে একবার। সার্ভিসের কাছেও প্ল্যান বদলান।"
+
+msgid "Yearly price"
+msgstr "বছরের দাম"
+
+msgid "family member's part"
+msgstr "পরিবারের সদস্যের ভাগ"
+
+msgid "Still using all your subscriptions?"
+msgstr "সব সাবস্ক্রিপশন কি এখনো ব্যবহার করছেন?"
+
+msgid "Have a look"
+msgstr "দেখে নিন"
+
+msgid "%(what)s — your part"
+msgstr "%(what)s — আপনার ভাগ"
+
+msgid "%(a)s · %(n)s charge"
+msgid_plural "%(a)s · %(n)s charges"
+msgstr[0] "%(a)s · %(n)sটি"
+msgstr[1] "%(a)s · %(n)sটি"
+
+msgid "%(n)s charge, %(a)s"
+msgid_plural "%(n)s charges, %(a)s"
+msgstr[0] "%(n)sটি, %(a)s"
+msgstr[1] "%(n)sটি, %(a)s"
+
+msgid "%(n)s charged just before %(c)s's bill closes"
+msgid_plural "%(n)s charged just before %(c)s's bill closes"
+msgstr[0] "%(c)s-এর বিল বন্ধের ঠিক আগে %(n)sটি কাটা হয়"
+msgstr[1] "%(c)s-এর বিল বন্ধের ঠিক আগে %(n)sটি কাটা হয়"
+
+msgid "%(n)s family plan"
+msgid_plural "%(n)s family plans"
+msgstr[0] "%(n)sটি ফ্যামিলি প্ল্যান"
+msgstr[1] "%(n)sটি ফ্যামিলি প্ল্যান"
+
+msgid "Good — %(name)s stays. You'll be asked again in three months."
+msgid_plural "Good — all %(n)s stay. You'll be asked again in three months."
+msgstr[0] "ঠিক আছে — %(name)s থাকছে। তিন মাস পরে আবার জিজ্ঞেস করা হবে।"
+msgstr[1] "ঠিক আছে — %(n)sটিই থাকছে। তিন মাস পরে আবার জিজ্ঞেস করা হবে।"
+
+msgid "%(names)s hasn't been looked at for three months — %(a)s a month. Not using it? Pause it, and cancel it with the provider."
+msgid_plural "%(n)s haven't been looked at for three months — %(names)s… together %(a)s a month. A quick look could save money."
+msgstr[0] "%(names)s তিন মাস দেখা হয়নি — মাসে %(a)s। ব্যবহার করছেন না? থামান, আর সার্ভিসের কাছে বাতিল করুন।"
+msgstr[1] "%(n)sটি তিন মাস দেখা হয়নি — %(names)s… মিলিয়ে মাসে %(a)s। একটু দেখে নিলে টাকা বাঁচতে পারে।"
+
+msgid "Entered for you: %(name)s, %(n)s times from %(a)s to %(b)s — %(amount)s in all on %(card)s."
+msgstr "আপনার হয়ে লেখা হলো: %(name)s, %(a)s থেকে %(b)s পর্যন্ত %(n)s বার — %(card)s-এ মোট %(amount)s।"

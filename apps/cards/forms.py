@@ -852,7 +852,8 @@ class RepeatForm(forms.ModelForm):
 
     class Meta:
         model = CardRepeat
-        fields = ["name", "account", "card", "amount", "usd", "day", "every", "category", "holder", "start", "trial_until", "until"]
+        fields = ["name", "account", "card", "amount", "usd", "day", "every", "category", "holder", "share_with", "share_me", "start",
+                  "trial_until", "until", "yearly_price"]
         widgets = {
             "name": _input(placeholder=_("e.g. Netflix, GP internet pack, gym"), autocomplete="off"),
             "account": _input(placeholder=_("e.g. Office, Personal, rafi@…"), autocomplete="off", list="rp-accounts"),
@@ -866,12 +867,22 @@ class RepeatForm(forms.ModelForm):
             "every": forms.Select(attrs={"class": "form-input"}),
             "trial_until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "yearly_price": _num(**MONEY),
+            "share_with": forms.CheckboxSelectMultiple,
         }
 
-    MORE = ("trial_until", "until")         # under "Free trial, or going to cancel?"
+    MORE = ("trial_until", "until", "yearly_price")         # under "Free trial, yearly price, or going to cancel?"
+    FAMILY = ("share_with", "share_me")                     # "A family plan?" (drawn by the page)
 
     def main_fields(self):
-        return [f for f in self if f.name not in self.MORE]
+        return [f for f in self if f.name not in self.MORE + self.FAMILY]
+
+    def family_choices(self):
+        """[(add-on card, ticked)] for "Shared with"."""
+        if "share_with" not in self.fields:
+            return []
+        picked = {str(v) for v in (self["share_with"].value() or [])}
+        return [(a, str(a.pk) in picked) for a in self.fields["share_with"].queryset]
 
     def more_fields(self):
         return [f for f in self if f.name in self.MORE]
@@ -935,8 +946,20 @@ class RepeatForm(forms.ModelForm):
             f.label_from_instance = lambda a: f"{a.name} · {a.card.name}"
             f.hide_optional = True
             f.help_text = _("A family member's add-on card — it goes on their statement.")
+            shared = AddonCard.objects.filter(card__user=user, is_active=True)
+            if self.instance.pk:
+                shared = (shared | self.instance.share_with.all()).distinct()
+            f = self.fields["share_with"]
+            f.queryset, f.label, f.required = shared.select_related("card").order_by("name"), _("Shared with"), False
+            f = self.fields["share_me"]
+            f.label = _("I pay a part too")
         else:
             del self.fields["holder"]
+            del self.fields["share_with"]
+            del self.fields["share_me"]
+        f = self.fields["yearly_price"]
+        f.label, f.hide_optional = _("Yearly price, if they sell one"), True
+        f.help_text = _("What a whole year costs — in dollars if it's charged in dollars. You're told what paying yearly would save.")
         self.fields["start"].label = _("From")
         self.fields["start"].help_text = _("The first month it's charged. An earlier day enters the months gone by too.")
         if not self.instance.pk:
@@ -1000,6 +1023,8 @@ class RepeatForm(forms.ModelForm):
             self.add_error("start", _("That's more than a year away."))
         if start and new_start and start < today.replace(day=1).replace(year=today.year - 1):
             self.add_error("start", _("Go back a year at most."))
+        if data.get("share_with") is not None and data.get("holder") is not None:      # the one who uses it pays it all already
+            data["share_with"] = [a for a in data["share_with"] if a.pk != data["holder"].pk]
         if until and start and until < start:
             self.add_error("until", _("That's before it starts (%(d)s).") % {"d": date_format(start, "j M Y")})
         return data
@@ -1012,6 +1037,7 @@ class RepeatForm(forms.ModelForm):
                 obj.last_made = None
         if commit:
             obj.save()
+            self._save_m2m()                      # who shares it
         return obj
 
 

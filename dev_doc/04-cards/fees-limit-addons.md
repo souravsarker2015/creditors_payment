@@ -137,7 +137,7 @@
 | `add-on/<id>/settle/` (`card_addon_settle`) | POST, `AddonSettleForm` (অঙ্ক, ওয়ালেট বা "Not into a wallet", তারিখ — ভবিষ্যৎ নয়, নোট) + hidden `month` |
 | `add-on/paid-back/<id>/delete/` (`card_addon_settle_delete`) | POST, Recently deleted-এ যায় |
 
-`Statement`: `entries` (তাঁর `spend`/`merchant`/`refund`/`charge`, তারিখ অনুযায়ী), `spent`, `refunds`, `net` = spent − refunds, `by_cat` (ধরন অনুযায়ী, বেশি থেকে কম; ধরন না দেওয়া থাকলে "Not given"), `caps` (`CapRow`), `settles`, `paid`, `left` = net − paid (০-এর নিচে নয়), `settled`, `prev`/`next` (প্রথম এন্ট্রির মাস থেকে এ মাস পর্যন্ত)।
+`Statement`: `entries` (তাঁর `spend`/`merchant`/`refund`/`charge`, তারিখ অনুযায়ী), `shares` (ফ্যামিলি প্ল্যানে তাঁর ভাগ — `CardShare`, আপনার কার্ডের কেনাকাটা; নিচে দেখুন), `spent` (ভাগসহ), `refunds`, `net` = spent − refunds, `by_cat` (ধরন অনুযায়ী, বেশি থেকে কম; ধরন না দেওয়া থাকলে "Not given"), `caps` (`CapRow`), `settles`, `paid`, `left` = net − paid (০-এর নিচে নয়), `settled`, `prev`/`next` (প্রথম এন্ট্রির মাস থেকে এ মাস পর্যন্ত)।
 
 পাতা (`addon_statement.html`):
 
@@ -151,6 +151,16 @@
 - ফেরত Money report ও Home-এ **আয়** হিসেবে গোনা হয় (যে তারিখে দিলেন) — দেখুন [overview-home-networth.md](../03-personal-finance/overview-home-networth.md)। তাঁর কেনাকাটা আগের মতোই আপনার খরচ ("Family add-on cards" সারি)।
 
 - `pays_back` বন্ধ ("They pay me back" নয়): উপরে "Yours to pay — nothing to settle", Settle up অংশ নেই, বছরের পাতায় "to settle" নেই (`YearRow.left` = ০), মনে করানো নেই।
+
+### ফ্যামিলি প্ল্যানে ভাগ (`CardShare`)
+
+নেটফ্লিক্স/ইউটিউব বাসার সবার জন্য, আপনার কার্ডে: নিয়মিত কেনাকাটায় "A family plan?" — কারা ভাগ করে (`CardRepeat.share_with`, অ্যাড-অন কার্ডধারী) আর "I pay a part too" (`share_me`)। প্রতিবার লেখা হলে প্রত্যেকের সমান ভাগ (`repeats.share_entry`: `amount / ভাগের সংখ্যা`, আপনি দিলে আপনিও একটা ভাগ; যিনি `holder` তিনি বাদ — পুরোটা তাঁরই)। কেনাকাটা যেমন ছিল তেমনই থাকে (আপনার খরচ, আপনার ধরন); শুধু তাঁর হিসাবে ভাগটা যোগ হয়:
+
+- `statement`: `spent`, `by_cat` (কেনাকাটার ধরনে), `text()` ("Netflix — your part · ৳400"), পাতায় "Rina's part of family plans" অংশ আর উপরে "1 family plan"।
+- `owed_by`, `unsettled` (মাস অনুযায়ী), `family_year` (খরচ, সংখ্যা, মাস, ধরন), `family_years` — সবখানে ভাগ ধরা। তাই মনে করানো ও "Settle up"-এ এটাও আসে।
+- তাঁর অ্যাড-অন কার্ডের মাসিক সীমা (`AddonRow.month`) ও ধরনের সীমায় **ধরা হয় না** — ওগুলো তাঁর নিজের কার্ডের খরচ।
+- কেনাকাটা বদলালে (`entry_edit_view`) ভাগ থাকলে নতুন অঙ্কে আবার ভাগ; হাতে লেখা missed-টাও ভাগ হয়। কেনাকাটার পাতায় "Family plan": কে কত, আর "You"।
+- কেনাকাটা মুছলে ভাগও যায় (CASCADE), ফিরিয়ে আনলে ফেরে। ব্যাকআপে `CardShare` আর `share_with` আসে (`test_repeat_family_calendar.FamilyPlanBackupTests` — আসল round trip)।
 
 ### মনে করানো (`watch.unsettled`, `Owing`, `wa_link`)
 

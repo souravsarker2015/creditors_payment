@@ -509,6 +509,7 @@ class Statement:
     caps: list = None              # CapRow, for this month
     settles: list = None           # AddonSettle for this month
     first: date = None             # the earliest month with anything
+    shares: list = None            # CardShare: their part of a family plan on your card (Netflix for the house)
 
     @property
     def net(self):
@@ -549,6 +550,9 @@ class Statement:
             what = e.note or (e.category.name if e.category_id else e.title)
             sign = "−" if e.kind == EntryKind.REFUND else ""
             lines.append(f"{date_format(e.date, 'j M')} · {what} · {sign}{money(e.amount)}")
+        for x in self.shares or ():
+            what = x.entry.note or x.entry.title
+            lines.append(f"{date_format(x.entry.date, 'j M')} · " + _("%(what)s — your part") % {"what": what} + f" · {money(x.amount)}")
         lines += ["", _("Total: %(t)s") % {"t": money(self.net)}]
         if self.paid:
             lines.append(_("Paid back: %(p)s") % {"p": money(self.paid)})
@@ -568,17 +572,32 @@ def statement(addon, month, today):
             st.refunds += e.amount
         else:
             st.spent += e.amount
-    st.by_cat = with_categories(cat_sums(addon.entries.filter(date__gte=month, date__lt=end)))
+    st.shares = list(_shares(addon).filter(entry__date__gte=month, entry__date__lt=end)
+                     .select_related("entry", "entry__card", "entry__category").order_by("entry__date", "id"))
+    st.spent += sum((x.amount for x in st.shares), ZERO)
+    sums = cat_sums(addon.entries.filter(date__gte=month, date__lt=end))
+    for x in st.shares:
+        sums[x.entry.category_id] = sums.get(x.entry.category_id, ZERO) + x.amount
+    st.by_cat = with_categories(sums)
     st.caps = [CapRow(c, _cat_spent(addon, c.category_id, month.year, month.month)) for c in addon.caps.select_related("category")]
     st.settles = list(addon.settles.filter(month=month).select_related("wallet"))
-    first = addon.entries.order_by("date").values_list("date", flat=True).first()
+    first = min((d for d in (addon.entries.order_by("date").values_list("date", flat=True).first(),
+                             _shares(addon).order_by("entry__date").values_list("entry__date", flat=True).first()) if d), default=None)
     st.first = month_start(first) if first else month
     return st
+
+
+def _shares(addon):
+    """A family member's parts of family plans on your cards (CardShare), purchases only."""
+    from .models import CardShare
+
+    return CardShare.objects.filter(addon=addon, entry__kind=EntryKind.SPEND)
 
 
 def owed_by(addon, today):
     """What a family member hasn't paid back yet, over every month so far (what they spent less what they paid)."""
     spent = sum((_signed(k, a) for k, a in addon.entries.filter(kind__in=ADDON_KINDS, date__lte=today).values_list("kind", "amount")), ZERO)
+    spent += _shares(addon).filter(entry__date__lte=today).aggregate(t=Sum("amount"))["t"] or ZERO
     paid = addon.settles.aggregate(t=Sum("amount"))["t"] or ZERO
     return spent - paid
 
@@ -670,7 +689,10 @@ class FamilyYear:
 
 def family_years(user, today):
     """The years with anything on a family member's add-on card, newest first (this year always)."""
+    from .models import CardShare
+
     ys = {d.year for d in CardEntry.objects.filter(card__user=user, holder__isnull=False).dates("date", "year")}
+    ys |= {d.year for d in CardEntry.objects.filter(card__user=user, shares__isnull=False).dates("date", "year")}
     ys |= {d.year for d in AddonSettle.objects.filter(addon__card__user=user).dates("month", "year")}
     return sorted(ys | {today.year}, reverse=True)
 
@@ -693,6 +715,15 @@ def family_year(user, year, today):
             r.spent += e.amount
             r.count += e.kind != EntryKind.CHARGE
         r.months[e.date.month - 1]["amount"] += _signed(e.kind, e.amount)
+    from .models import CardShare
+
+    for x in CardShare.objects.filter(addon__card__user=user, entry__kind=EntryKind.SPEND, entry__date__gte=start, entry__date__lte=end).select_related("entry"):
+        r = rows[x.addon_id]                      # their part of a family plan
+        r.spent += x.amount
+        r.count += 1
+        r.months[x.entry.date.month - 1]["amount"] += x.amount
+        cats.setdefault(x.addon_id, {})
+        cats[x.addon_id][x.entry.category_id] = cats[x.addon_id].get(x.entry.category_id, ZERO) + x.amount
     for x in AddonSettle.objects.filter(addon__card__user=user, month__year=year):
         rows[x.addon_id].paid += x.amount
     out = []
@@ -784,6 +815,9 @@ def unsettled(addon, today):
               .values("m", "kind").annotate(t=Sum("amount"))):
         m = r["m"].date() if hasattr(r["m"], "date") else r["m"]
         spent[m] = spent.get(m, ZERO) + _signed(r["kind"], r["t"])
+    for r in _shares(addon).filter(entry__date__lt=this).annotate(m=TruncMonth("entry__date")).values("m").annotate(t=Sum("amount")):
+        m = r["m"].date() if hasattr(r["m"], "date") else r["m"]
+        spent[m] = spent.get(m, ZERO) + r["t"]
     paid = {r["month"]: r["t"] for r in addon.settles.filter(month__lt=this).values("month").annotate(t=Sum("amount"))}
     return sorted(((m, net - paid.get(m, ZERO)) for m, net in spent.items() if net - paid.get(m, ZERO) > 0), reverse=True)
 

@@ -9,6 +9,7 @@
       <h1 class="page-title">{% translate "Repeating purchases" %}</h1>
       <p class="page-subtitle">{% translate "Netflix, ChatGPT, a mobile package, the gym — charged to a card every month, even for more than one account. Each is entered for you on its day, and your caps count it before it comes." %}</p>
     </div>
+    {% if reps %}<div class="page-actions"><a href="{% url 'card_repeats_calendar' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="calendar" %}{% translate "Calendar" %}</a></div>{% endif %}
   </header>
 
   {% for r in missed %}
@@ -44,8 +45,61 @@
       <div><p class="tr-sum-label">{% blocktranslate with m=today|date:"F" %}Still to come in {{ m }}{% endblocktranslate %}</p><p class="tr-sum-amount is-muted">{{ coming_total|money }}</p></div>
       {% if coming_count %}<span class="tr-chip tr-chip-lg" data-dir="new">{% blocktranslate count n=coming_count %}{{ n }} to come{% plural %}{{ n }} to come{% endblocktranslate %}</span>{% endif %}
     </div>
-    <p class="rp-year">{% blocktranslate with a=year_total|money %}That's {{ a }} a year.{% endblocktranslate %}{% if dollars %} {% blocktranslate with d=dollars.month|usd y=dollars.year_need|usd %}{{ d }} a month of it is in dollars — {{ y }} a year.{% endblocktranslate %}{% endif %}{% if spread %} {% translate "Those paid every few months or yearly are spread over the months." %}{% endif %}</p>
+    <p class="rp-year">{% blocktranslate with a=year_total|money %}That's {{ a }} a year.{% endblocktranslate %}{% if dollars %} {% blocktranslate with d=dollars.month|usd y=dollars.year_need|usd %}{{ d }} a month of it is in dollars — {{ y }} a year.{% endblocktranslate %}{% endif %}{% if spread %} {% translate "Those paid every few months or yearly are spread over the months." %}{% endif %}{% if dollars.fee_year %} {% blocktranslate with f=dollars.fee_year|money %}The bank's fee on the dollar ones adds {{ f }} a year.{% endblocktranslate %}{% endif %}</p>
+    {% if dollars.fee_card %}<p class="rp-tip">{% include "partials/icon.html" with name="percent" %}<span>{% blocktranslate with c=dollars.fee_card.name r=dollars.fee_card.usd_fee_rate|default:0|floatformat:"-2" s=dollars.fee_save|money %}{{ c }} takes a lower fee on dollars ({{ r }}%). On it, the dollar subscriptions would cost about {{ s }} less a year — if it has the dollar room.{% endblocktranslate %}</span></p>{% endif %}
   </section>
+
+  {% if checks %}
+  <section class="card rp-check" aria-labelledby="rp-check">
+    <div class="card-header"><div><h2 class="card-title" id="rp-check">{% include "partials/icon.html" with name="sparkles" %} {% translate "Still using these?" %}</h2>
+      <p class="card-subtitle">{% translate "A quick look every three months. Not using one? Pause it here — and cancel it with the provider." %}</p></div></div>
+    <ul class="ledger">
+      {% for r in checks %}
+      <li class="ledger-row rp-row">
+        <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
+        <div class="ledger-main"><p class="ledger-title">{{ r.label }}</p>
+          <p class="ledger-meta">{% blocktranslate with a=r.taka|money e=r.get_every_display|lower c=r.card.name %}{{ a }} {{ e }} · {{ c }}{% endblocktranslate %}</p></div>
+        <div class="ledger-end rp-end"><div class="rp-buttons">
+          <form method="post" action="{% url 'card_repeat_check' %}">{% csrf_token %}<input type="hidden" name="rep" value="{{ r.pk }}"><input type="hidden" name="action" value="yes">
+            <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes" %}</button></form>
+          <form method="post" action="{% url 'card_repeat_check' %}" data-confirm="{% blocktranslate with n=r.label %}Pause {{ n }}? It won't be entered from now on. Cancel it with the provider too, or they'll keep charging the card.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="rep" value="{{ r.pk }}"><input type="hidden" name="action" value="pause">
+            <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="pause" %}{% translate "Not any more" %}</button></form>
+        </div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if checks|length > 1 %}
+    <form method="post" action="{% url 'card_repeat_check' %}" class="card-body !pt-0">{% csrf_token %}<input type="hidden" name="action" value="yes">{% for r in checks %}<input type="hidden" name="rep" value="{{ r.pk }}">{% endfor %}
+      <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "I use them all" %}</button></form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if savings %}
+  <section class="card" aria-labelledby="rp-yearly">
+    <div class="card-header"><div><h2 class="card-title" id="rp-yearly">{% include "partials/icon.html" with name="percent" %} {% translate "Pay yearly and save" %}</h2>
+      <p class="card-subtitle">{% translate "These cost more paid month by month than their yearly price." %}</p></div></div>
+    <ul class="ledger">
+      {% for x in savings %}
+      <li class="ledger-row rp-row">
+        <span class="rp-save" aria-hidden="true">−{{ x.pct }}%</span>
+        <div class="ledger-main"><p class="ledger-title">{{ x.rep.label }}</p>
+          <p class="ledger-meta">{% if x.rep.usd %}{% blocktranslate with a=x.now|usd b=x.offer|usd %}{{ a }} a year now · {{ b }} paid yearly{% endblocktranslate %}{% else %}{% blocktranslate with a=x.now|money b=x.offer|money %}{{ a }} a year now · {{ b }} paid yearly{% endblocktranslate %}{% endif %}{% if x.from_other %} · {% translate "the price your other account pays" %}{% endif %}</p></div>
+        <div class="ledger-end rp-end">
+          <span class="ledger-amount rp-good">{% if x.rep.usd %}{% blocktranslate with a=x.save|usd %}save {{ a }}{% endblocktranslate %}{% else %}{% blocktranslate with a=x.save|money %}save {{ a }}{% endblocktranslate %}{% endif %}</span>
+          {% if x.rep.usd %}<span class="rp-sub">≈ {{ x.save_taka|money }}</span>{% endif %}
+          {% if x.rep.next_on and not x.rep.missed_on %}
+          <div class="rp-buttons">
+            <form method="post" action="{% url 'card_repeat_yearly' x.rep.pk %}" data-confirm="{% if x.rep.usd %}{% blocktranslate with n=x.rep.label a=x.offer|usd d=x.rep.next_on|date:'j M Y' %}Pay {{ n }} yearly? It's entered as {{ a }} on {{ d }}, then once a year. Change the plan with the provider first.{% endblocktranslate %}{% else %}{% blocktranslate with n=x.rep.label a=x.offer|money d=x.rep.next_on|date:'j M Y' %}Pay {{ n }} yearly? It's entered as {{ a }} on {{ d }}, then once a year. Change the plan with the provider first.{% endblocktranslate %}{% endif %}">{% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="repeat" %}{% translate "Switch to yearly" %}</button></form>
+          </div>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   {% for o in dollars.over %}
   <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
@@ -115,6 +169,7 @@
         <div class="ledger-main">
           <p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}{% if not r.is_active %} <span class="tr-chip">{% translate "Paused" %}</span>{% elif r.missed_on %} <span class="tr-chip" data-dir="up">{% translate "Missed" %}</span>{% elif r.on_trial %} <span class="tr-chip" data-dir="new">{% blocktranslate with d=r.trial_until|date:"j M" %}Free until {{ d }}{% endblocktranslate %}</span>{% elif r.until %} <span class="tr-chip">{% blocktranslate with d=r.until|date:"j M" %}Ends {{ d }}{% endblocktranslate %}</span>{% endif %}</p>
           <p class="ledger-meta">{{ r.card.name }} · {% if r.every == 1 %}{% blocktranslate with d=r.day %}day {{ d }}{% endblocktranslate %}{% else %}{{ r.get_every_display }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.label }}</span>{% endif %}{% if r.holder %} · <span class="ao-tag">{% include "partials/icon.html" with name="users" %}{{ r.holder.name }}</span>{% endif %}</p>
+          {% if r.shared %}<p class="ledger-meta rp-shared">{% include "partials/icon.html" with name="users" %}<span>{% blocktranslate with w=r.shared|join:", " a=r.share_each|money %}Family plan with {{ w }} · {{ a }} each{% endblocktranslate %}</span></p>{% endif %}
           {% if r.next_on %}<p class="ledger-meta rp-next">{% if r.next_on == today %}{% translate "Due today" %}{% elif r.next_on.year != today.year %}{% blocktranslate with d=r.next_on|date:"D, j M Y" %}Next: {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=r.next_on|date:"D, j M" %}Next: {{ d }}{% endblocktranslate %}{% endif %}{% if r.last_made %} · {% blocktranslate with d=r.last_made|date:"j M" %}last entered {{ d }}{% endblocktranslate %}{% endif %}</p>{% elif not r.is_active %}<p class="ledger-meta rp-next">{% translate "Paused — not entered until you resume it." %}</p>{% endif %}
           {% if r.stop_soon %}<p class="rp-stop">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with d=r.cutoff|date:"j M" %}Cancel it with the provider before {{ d }} — or it's charged again.{% endblocktranslate %}</span></p>
           {% elif r.until and r.is_active %}<p class="ledger-meta">{% blocktranslate with d=r.until|date:"j M Y" %}Last one on or before {{ d }}, then it stops by itself.{% endblocktranslate %}</p>{% endif %}
@@ -210,8 +265,17 @@
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
       {% for field in form.main_fields %}{% include "partials/field.html" %}{% endfor %}
+      {% if form.family_choices %}
+      <fieldset class="rp-family">
+        <legend class="label">{% include "partials/icon.html" with name="users" %}{% translate "A family plan?" %}</legend>
+        <p class="help">{% translate "Netflix or YouTube for the house: tick who shares it. Each pays an equal part — it shows on their statement, to settle up." %}</p>
+        <div class="rp-who">{% for a, on in form.family_choices %}<label class="rp-who-item"><input type="checkbox" name="share_with" value="{{ a.pk }}"{% if on %} checked{% endif %}><span>{{ a.name }}</span></label>{% endfor %}</div>
+        {% with field=form.share_me %}{% include "partials/field.html" %}{% endwith %}
+        {% if form.share_with.errors %}<p class="field-error">{{ form.share_with.errors.0 }}</p>{% endif %}
+      </fieldset>
+      {% endif %}
       <details class="rp-opts"{% if form.more_open %} open{% endif %}>
-        <summary>{% include "partials/icon.html" with name="gift" %}<span>{% translate "Free trial, or going to cancel it?" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <summary>{% include "partials/icon.html" with name="gift" %}<span>{% translate "Free trial, yearly price, or going to cancel it?" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         <div class="form-stack">{% for field in form.more_fields %}{% include "partials/field.html" %}{% endfor %}</div>
       </details>
       <datalist id="rp-accounts">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>

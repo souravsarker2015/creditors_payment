@@ -360,6 +360,14 @@ class CardRepeat(models.Model):
     # going to cancel it: the last day it's charged. You're reminded to cancel with the provider before the next one,
     # and on that day it pauses itself (repeats.end_due)
     until = models.DateField(_("Stop after"), null=True, blank=True)
+    # what the provider charges for a whole year (dollars, if it's in dollars): "Pay yearly and save"
+    yearly_price = models.DecimalField(_("Yearly price"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                       validators=[MinValueValidator(Decimal("0.01"))])
+    # the last time you said you still use it ("Still using these?", once a quarter)
+    checked_on = models.DateField(null=True, blank=True)
+    # a family plan: these family members (add-on cards) each pay an equal part — on their statement (CardShare)
+    share_with = models.ManyToManyField(AddonCard, blank=True, related_name="shared_repeats", verbose_name=_("Shared with"))
+    share_me = models.BooleanField(_("I pay a part too"), default=True)
     last_made = models.DateField(null=True, blank=True)        # the last day it was due and dealt with (entered, or couldn't be)
     missed_on = models.DateField(null=True, blank=True)        # a day it couldn't be entered (no room on the card): to record by hand
     is_active = models.BooleanField(_("Still paying"), default=True)
@@ -565,6 +573,21 @@ class BillCheck(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.bill_date} · {self.total}"
+
+
+class CardShare(models.Model):
+    """A family member's part of a purchase on your card — a family plan (Netflix for the house) split equally. The
+    purchase stays as it is; their part shows on their statement, to settle up like their own spending."""
+    entry = models.ForeignKey(CardEntry, on_delete=models.CASCADE, related_name="shares")
+    addon = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="shares", verbose_name=_("Family member"))
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ["entry", "id"]
+        verbose_name = _("family member's part")
+
+    def __str__(self):
+        return f"{self.entry_id} · {self.addon} · {self.amount}"
 
 
 class CardSplit(models.Model):

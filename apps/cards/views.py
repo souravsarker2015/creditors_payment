@@ -57,9 +57,19 @@ def _make_repeats(request, today):
     from .repeats import make_due
 
     done = make_due(request.user, today)
+    by_rep = {}
     for e in done.made:
-        messages.info(request, _("Entered for you: %(name)s, %(amount)s on %(card)s (%(d)s).") % {
-            "name": e.note, "amount": money(e.amount), "card": e.card.name, "d": date_format(e.date, "j M")})
+        by_rep.setdefault(e.repeat_id, []).append(e)
+    for rows in by_rep.values():
+        e = rows[0]
+        if len(rows) > 2:                         # months caught up at once (an earlier "From"): one word, not one each
+            messages.info(request, _("Entered for you: %(name)s, %(n)s times from %(a)s to %(b)s — %(amount)s in all on %(card)s.") % {
+                "name": e.repeat.label if e.repeat else e.note, "n": len(rows), "a": date_format(rows[0].date, "j M"),
+                "b": date_format(rows[-1].date, "j M"), "amount": money(sum((x.amount for x in rows), ZERO)), "card": e.card.name})
+            continue
+        for e in rows:
+            messages.info(request, _("Entered for you: %(name)s, %(amount)s on %(card)s (%(d)s).") % {
+                "name": e.note, "amount": money(e.amount), "card": e.card.name, "d": date_format(e.date, "j M")})
     for rep in done.missed:
         if rep.new_miss:
             messages.warning(request, _("%(name)s couldn't be entered on %(card)s: %(why)s") % {"name": rep.label, "card": rep.card.name, "why": rep.why})
@@ -1294,6 +1304,8 @@ def entry_add_view(request, kind, pk=None):
             e = form.save()
             then = form.save_then(e) if "then" in form.fields else None
         if rep:                                  # the missed one is dealt with: it goes on from here
+            from .repeats import share_entry
+            share_entry(e)
             done = max(d for d in (rep.missed_on, rep.last_made, e.date if not rep.missed_on else None) if d)
             CardRepeat.objects.filter(pk=rep.pk).update(missed_on=None, last_made=done)
             messages.success(request, _("%(name)s is recorded — it's entered for you again from its next day.") % {"name": rep.label})
@@ -1373,6 +1385,9 @@ def entry_edit_view(request, pk):
     form = EntryForm(request.POST or None, user=request.user, kind=e.kind, instance=e)
     if request.method == "POST" and form.is_valid():
         e = form.save()
+        if e.repeat_id and e.shares.exists():        # a family plan's purchase: each one's part of the new amount
+            from .repeats import share_entry
+            share_entry(e)
         _after_save(request, e, False)
         _watch_notes(request, e)
         if e.repeat_id and e.kind == EntryKind.SPEND:      # a repeat's purchase at a new price: say so (its page offers the change)
@@ -1430,7 +1445,10 @@ def entry_detail_view(request, pk):
         hint = rp.Likely(e.card, "", (e.note or str(e.title))[:60], e.amount, e.date.day, 1, e.category_id, e.holder_id,
                          (e.date.year, e.date.month) == (today.year, today.month), e.usd if e.in_usd else None)
         repeat_url = hint.add_url(today)
+    shares = list(e.shares.select_related("addon"))
+    share_mine = e.amount - sum((x.amount for x in shares), ZERO) if shares and e.repeat and e.repeat.share_me else None
     return render(request, "cards/entry_detail.html", {
+        "shares": shares, "share_mine": share_mine,
         "rep_price": rep_price, "repeat_url": repeat_url,
         "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
         if e.kind == EntryKind.SPEND and e.card.is_active else "",
@@ -1668,7 +1686,8 @@ def repeats_view(request, rep=None):
         form = RepeatForm(user=user, instance=obj, initial=initial)
         if copy:
             form.fields["account"].widget.attrs["autofocus"] = True
-    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").annotate(n_entries=Count("entries")).order_by("day", "name", "id"))
+    reps = list(CardRepeat.objects.filter(card__user=user).select_related("card", "category", "holder").prefetch_related("share_with")
+                .annotate(n_entries=Count("entries")).order_by("day", "name", "id"))
     soon = dict((r.pk, d) for r, d in rp.coming(user, today))
     for r in reps:
         r.taka = rp.taka(r)
@@ -1681,6 +1700,9 @@ def repeats_view(request, rep=None):
         r.stop_soon = bool(r.is_active and r.cutoff and (r.until < today or (r.cutoff - today).days <= rp.STOP_DAYS))
         r.on_trial = bool(r.trial_until and r.trial_until >= today)
         r.trial_soon = r.is_active and r.on_trial and (r.trial_until - today).days <= rp.TRIAL_DAYS
+        who, n = rp.share_parts(r)
+        r.shared = [a.name for a in who]
+        r.share_each = rp.share_of(r.taka, n) if who else None
     profile = getattr(user, "profile", None)
     live = [r for r in reps if r.is_active]
     month_total = sum((rp.per_month(r) for r in live if r.card.is_active), ZERO)
@@ -1697,6 +1719,8 @@ def repeats_view(request, rep=None):
         "missed": [r for r in live if r.missed_on],
         "trials": [r for r in live if r.trial_soon],
         "spread": any(r.every != 1 for r in live),
+        "checks": [] if obj else rp.to_check(reps, today)[:4],
+        "savings": rp.savings(reps),
         "likely": [] if obj else [(x, x.add_url(today)) for x in rp.likely(user, today, getattr(profile, "card_not_repeats", None) or ())][:5],
         "has_cards": Card.objects.filter(user=user, is_active=True).exists(),
         "back": _next(request, reverse("card_dashboard")),
@@ -1739,6 +1763,72 @@ def repeat_pause_view(request, rep):
     else:
         messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": x.label})
     return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+
+
+@login_required
+@require_POST
+def repeat_check_view(request):
+    """"Still using these?": yes (asked again in a quarter) — or pause the ones you don't. `rep`: one or more."""
+    ids = [int(i) for i in request.POST.getlist("rep") if str(i).isdigit()]
+    reps = list(CardRepeat.objects.filter(card__user=request.user, pk__in=ids))
+    today = _today()
+    if request.POST.get("action") == "pause":
+        for x in reps:
+            _set_on(x, False, today)
+        if reps:
+            messages.success(request, _("%(name)s is paused. It stays in the list — resume it any time.") % {"name": reps[0].label})
+    else:
+        CardRepeat.objects.filter(pk__in=[x.pk for x in reps]).update(checked_on=today)
+        if reps:
+            messages.success(request, ngettext("Good — %(name)s stays. You'll be asked again in three months.",
+                                               "Good — all %(n)s stay. You'll be asked again in three months.", len(reps)) % {
+                "name": reps[0].label, "n": len(reps)})
+    return redirect(reverse("card_repeats") + "#rp-check")
+
+
+@login_required
+@require_POST
+def repeat_yearly_view(request, rep):
+    """Switch to paying yearly: its next charge is the yearly price, then once a year from that day."""
+    from . import repeats as rp
+
+    today = _today()
+    x = get_object_or_404(CardRepeat.objects.select_related("card"), pk=rep, card__user=request.user, is_active=True)
+    reps = list(CardRepeat.objects.filter(card__user=request.user).select_related("card"))
+    offer, _other = rp.yearly_offer(x, reps)
+    on = None if x.missed_on else rp.next_day(x, today)
+    if not offer or x.every == 12 or on is None:
+        return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+    if x.usd:
+        x.usd = offer
+    else:
+        x.amount = offer
+    x.every, x.start, x.yearly_price = 12, on, None
+    x.save(update_fields=["usd", "amount", "every", "start", "yearly_price"])
+    messages.success(request, _("%(name)s is yearly now: %(a)s on %(d)s, then once a year. Switch the plan with the provider too.") % {
+        "name": x.label, "a": dollars(offer) if x.usd else money(offer), "d": date_format(on, "j M Y")})
+    return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
+
+
+@login_required
+def repeats_calendar_view(request):
+    """The month, day by day: which repeating purchase is charged when, each card's bill day, and where they bunch up
+    just before a bill closes."""
+    from . import repeats as rp
+
+    today = _today()
+    _make_repeats(request, today)
+    first = today.replace(day=1)
+    try:
+        y, m = (int(v) for v in (request.GET.get("month") or "").split("-"))
+        month = date(y, m, 1)
+    except ValueError:
+        month = first
+    if not rp.month_ok(month, today):              # about a year back or ahead at most
+        month = first
+    plan = rp.month_plan(request.user, month, today)
+    return render(request, "cards/repeats_calendar.html", {"plan": plan, "today": today,
+                                                           "back": _next(request, reverse("card_repeats"))})
 
 
 def _set_on(x, on, today):

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Subscription calendar" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Repeating purchases" %}</a>
+      <h1 class="page-title">{% translate "Subscription calendar" %}</h1>
+      <p class="page-subtitle">{% translate "What's charged on which day, each card's bill day — and how long you get to pay each one." %}</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-body rc-head">
+      {% if plan.prev %}<a href="?month={{ plan.prev|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with m=plan.prev|date:'F Y' %}Back to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% else %}<span class="rc-gap"></span>{% endif %}
+      <div class="rc-title">
+        <p class="rc-month">{{ plan.month|date:"F Y" }}</p>
+        <p class="rc-sum">{% if plan.charges %}{% blocktranslate count n=plan.charges|length with a=plan.total|money %}{{ a }} · {{ n }} charge{% plural %}{{ a }} · {{ n }} charges{% endblocktranslate %}{% else %}{% translate "Nothing charged this month" %}{% endif %}</p>
+      </div>
+      {% if plan.next %}<a href="?month={{ plan.next|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with m=plan.next|date:'F Y' %}On to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span class="rc-gap"></span>{% endif %}
+    </div>
+    <div class="rc-grid" role="grid" aria-label="{{ plan.month|date:'F Y' }}">
+      <div class="rc-row rc-wd" role="row">{% for d in plan.weeks.0 %}<span role="columnheader">{{ d.on|date:"D" }}</span>{% endfor %}</div>
+      {% for week in plan.weeks %}
+      <div class="rc-row" role="row">
+        {% for d in week %}
+        {% if d.in_month and d.charges or d.in_month and d.bills %}
+        <a href="#rc-{{ d.on|date:'j' }}" role="gridcell" class="rc-cell has-any{% if d.today %} is-today{% endif %}{% if d.weekend %} is-weekend{% endif %}{% if d.bills %} has-bill{% endif %}{% if d.charges|length > 1 %} is-busy{% endif %}"
+           aria-label="{{ d.on|date:'l, j F' }}{% if d.charges %} · {% blocktranslate count n=d.charges|length with a=d.total|money %}{{ n }} charge, {{ a }}{% plural %}{{ n }} charges, {{ a }}{% endblocktranslate %}{% endif %}{% for c in d.bills %} · {% blocktranslate with c=c.name %}{{ c }} bill{% endblocktranslate %}{% endfor %}">
+          <span class="rc-num">{{ d.on|date:"j" }}</span>
+          {% if d.charges %}<span class="rc-dots" aria-hidden="true">{% for c in d.charges|slice:":3" %}<i{% if c.done %} class="is-done"{% endif %}></i>{% endfor %}{% if d.charges|length > 3 %}<b>+{{ d.charges|length|add:"-3" }}</b>{% endif %}</span>
+          <span class="rc-amt">{{ d.total|money }}</span>{% endif %}
+          {% if d.bills %}<span class="rc-bill" aria-hidden="true">{% translate "bill" %}</span>{% endif %}
+        </a>
+        {% else %}
+        <span role="gridcell" class="rc-cell{% if not d.in_month %} is-out{% endif %}{% if d.today %} is-today{% endif %}{% if d.weekend %} is-weekend{% endif %}"><span class="rc-num">{{ d.on|date:"j" }}</span></span>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="rc-key"><span><i></i>{% translate "to come" %}</span><span><i class="is-done"></i>{% translate "entered" %}</span><span><b class="rc-bill">{% translate "bill" %}</b>{% translate "a card's bill is made" %}</span></p>
+  </section>
+
+  {% for t in plan.tips %}
+  <div class="callout" data-tone="info">{% include "partials/icon.html" with name="clock" %}
+    <div class="min-w-0">
+      <p class="callout-title">{% blocktranslate count n=t.charges|length with c=t.card.name %}{{ n }} charged just before {{ c }}'s bill closes{% plural %}{{ n }} charged just before {{ c }}'s bill closes{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with a=t.total|money d=t.closes|date:"j M" k=t.days_now %}{{ a }} lands on the bill that closes on {{ d }} — about {{ k }} days to pay it.{% endblocktranslate %}
+        {% blocktranslate with d=t.closes|date:"j" m=t.days_after %}Charged after day {{ d }}, the same would give you about {{ m }} days. Some providers let you change the billing day.{% endblocktranslate %}</p>
+      <p class="rc-tip-names">{% for c in t.charges %}{{ c.rep.label }} ({{ c.on|date:"j M" }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if plan.days %}
+  <section class="card" aria-labelledby="rc-days">
+    <div class="card-header"><div><h2 class="card-title" id="rc-days">{% translate "Day by day" %}</h2>
+      {% if plan.busiest %}<p class="card-subtitle">{% blocktranslate with d=plan.busiest.on|date:"j F" a=plan.busiest.total|money %}The busiest day is {{ d }}: {{ a }}.{% endblocktranslate %}</p>{% endif %}</div></div>
+    <ol class="rc-days">
+      {% for d in plan.days %}
+      <li id="rc-{{ d.on|date:'j' }}" class="rc-day{% if d.today %} is-today{% endif %}">
+        <p class="rc-date"><span>{{ d.on|date:"D, j M" }}</span>{% if d.today %} <span class="tr-chip" data-dir="new">{% translate "today" %}</span>{% endif %}{% if d.charges|length > 1 %}<b>{{ d.total|money }}</b>{% endif %}</p>
+        {% for c in d.bills %}<p class="rc-billnote">{% include "partials/icon.html" with name="doc-check" %}{% blocktranslate with c=c.name %}{{ c }}'s bill is made today{% endblocktranslate %}</p>{% endfor %}
+        {% if d.charges %}
+        <ul class="ledger">
+          {% for c in d.charges %}
+          <li class="ledger-row rp-row">
+            <span class="ao-avatar" aria-hidden="true">{% if c.rep.category %}{{ c.rep.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
+            <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_repeats' %}#rep-{{ c.rep.pk }}" class="cc-row-link">{{ c.rep.label }}</a>{% if c.done %} <span class="tr-chip" data-dir="down">{% translate "Entered" %}</span>{% endif %}</p>
+              <p class="ledger-meta">{{ c.rep.card.name }} · <span class="rc-pay{% if c.short %} is-short{% endif %}">{% blocktranslate with d=c.pay_by|date:"j M" n=c.days %}pay by {{ d }} — {{ n }} days{% endblocktranslate %}</span></p></div>
+            <div class="ledger-end rp-end"><span class="ledger-amount">{% if c.rep.usd %}{{ c.rep.usd|usd }}{% else %}{{ c.taka|money }}{% endif %}</span>{% if c.rep.usd %}<span class="rp-sub">≈ {{ c.taka|money }}</span>{% endif %}</div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <p class="empty-title">{% translate "Nothing repeats this month" %}</p>
+    <p class="empty-text">{% translate "Add the things your cards pay each month, and they show here on their day." %}</p>
+    <a href="{% url 'card_repeats' %}#add" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a repeating purchase" %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

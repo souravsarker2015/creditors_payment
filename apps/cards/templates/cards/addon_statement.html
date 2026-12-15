@@ -26,13 +26,13 @@
   <section class="fs-hero" data-tone="{% if not a.pays_back %}info{% elif st.settled %}good{% elif st.left and not st.is_current %}warn{% else %}info{% endif %}">
     <p class="fs-hero-label">{% if st.is_current %}{% translate "Spent so far this month" %}{% else %}{% translate "Spent in the month" %}{% endif %}</p>
     <p class="fs-hero-amount">{{ st.net|money }}</p>
-    <p class="fs-hero-meta">{% blocktranslate count n=st.entries|length %}{{ n }} record{% plural %}{{ n }} records{% endblocktranslate %}{% if st.refunds %} · {% blocktranslate with r=st.refunds|money %}{{ r }} refunded{% endblocktranslate %}{% endif %}{% if a.month_cap and st.is_current %} · {% blocktranslate with c=a.month_cap|money %}cap {{ c }}{% endblocktranslate %}{% endif %}</p>
+    <p class="fs-hero-meta">{% blocktranslate count n=st.entries|length %}{{ n }} record{% plural %}{{ n }} records{% endblocktranslate %}{% if st.shares %} · {% blocktranslate count n=st.shares|length %}{{ n }} family plan{% plural %}{{ n }} family plans{% endblocktranslate %}{% endif %}{% if st.refunds %} · {% blocktranslate with r=st.refunds|money %}{{ r }} refunded{% endblocktranslate %}{% endif %}{% if a.month_cap and st.is_current %} · {% blocktranslate with c=a.month_cap|money %}cap {{ c }}{% endblocktranslate %}{% endif %}</p>
     {% if not a.pays_back %}
     <p class="fs-hero-status">{% include "partials/icon.html" with name="users" %}{% translate "Yours to pay — nothing to settle" %}</p>
     {% elif st.net > 0 %}
     <p class="fs-hero-status">{% if st.settled %}{% include "partials/icon.html" with name="check" %}{% translate "All settled" %}{% elif st.paid %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=st.paid|money l=st.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with l=st.left|money %}{{ l }} to settle{% endblocktranslate %}{% endif %}</p>
     {% endif %}
-    {% if st.entries %}
+    {% if st.entries or st.shares %}
     <div class="fs-share">
       <a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% if a.phone %}{% blocktranslate with n=a.name %}Send to {{ n }}{% endblocktranslate %}{% else %}{% translate "Send on WhatsApp" %}{% endif %}</a>
       {% if owes %}<a href="{{ owes.wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-btn">{% include "partials/icon.html" with name="bell" %}{% translate "Send a reminder" %}</a>{% endif %}
@@ -90,6 +90,23 @@
     <p class="card-body help">{% blocktranslate with n=a.name %}Nothing recorded for {{ n }} this month. When they buy something, pick their name under “Who used it?”.{% endblocktranslate %}</p>
     {% endif %}
   </section>
+
+  {% if st.shares %}
+  <section class="card" id="shared" aria-labelledby="fs-shared">
+    <div class="card-header"><div><h2 class="card-title" id="fs-shared">{% blocktranslate with n=a.name %}{{ n }}'s part of family plans{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% translate "Subscriptions on your cards shared with the family, split equally. Counted in the total above." %}</p></div></div>
+    <ul class="ledger">
+      {% for x in st.shares %}
+      <li class="ledger-row">
+        <span class="ao-avatar" aria-hidden="true">{% if x.entry.category %}{{ x.entry.category.badge }}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_entry_detail' x.entry.pk %}" class="cc-row-link">{{ x.entry.note|default:x.entry.title }}</a></p>
+          <p class="ledger-meta">{{ x.entry.date|date:"j M" }} · {{ x.entry.card.name }} · {% blocktranslate with a=x.entry.amount|money %}their part of {{ a }}{% endblocktranslate %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ x.amount|money }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   {% if a.pays_back and st.net > 0 or st.settles %}
   <section class="card" id="settle">

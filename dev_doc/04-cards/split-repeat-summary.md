@@ -48,7 +48,7 @@
 
 ### ডেটা
 
-`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
+`CardRepeat`: `card` (CASCADE, related "repeats"), `name` ("What is it?"), `account` ("Which account?" — একই সার্ভিস একাধিক লগইনের জন্য: "Office", "rafi@…"; ফাঁকা চলে), `amount` **বা** `usd` (একটাই), `day` (১–৩১; ছোট মাসে ৩১ মানে শেষ দিন), `every` ("How often": ১/৩/৬/১২ মাস, `REPEAT_EVERY`; `start`-এর মাস থেকে গোনা), `category`, `holder` (অ্যাড-অন কার্ড, ঐচ্ছিক), `start` ("From"), `trial_until` ("Free trial until"), `until` ("Stop after": শেষ যেদিন কাটা হবে), `yearly_price` ("Yearly price, if they sell one" — নিজের মুদ্রায়), `checked_on` (শেষ কবে "এখনো ব্যবহার করি" বলেছেন), `share_with` (M2M → `AddonCard`, ফ্যামিলি প্ল্যান) ও `share_me` ("I pay a part too"), `last_made` (শেষ যে দিনটা সামলানো হয়েছে), `missed_on` (যে দিনটা লেখা যায়নি), `is_active` ("Still paying"), `created_at`।
 
 `CardEntry.repeat` → `CardRepeat` (SET_NULL, related "entries"): কোন নিয়মিত কেনাকাটা থেকে এসেছে।
 
@@ -113,10 +113,33 @@
 - **"More than one account"** (`repeats.groups`): সক্রিয় কার্ডের, একই নামের ২+টি (থামানোগুলোও) → "Claude Pro · 3 accounts", account-এর চিপ (থামানোটা "· paused", "1 not named"), চালুগুলোর মাসে (সব ডলারে হলে ডলারে, ≈ টাকা) আর বছরে, "2 still paying"; বোতাম "Pause all" (কোনোটা চালু থাকলে) / "Resume all" (সব থামানো হলে) → `card_repeat_group`।
 - সারাংশে "That's ৳… a year." আর ডলারে কত ("$… a month of it is in dollars — $… a year.")।
 
+### ফ্যামিলি প্ল্যান (`share_with`, `CardShare`)
+
+ফর্মে (অ্যাড-অন কার্ড থাকলে) "A family plan?" — নামের পিল টিক দিয়ে (`.rp-who`) আর "I pay a part too"। যিনি `holder` তাঁকে বাদ দেয়। সারিতে "Family plan with Abba, Rina · ৳400 each"। লেখার সময় `share_entry` প্রত্যেকের সমান ভাগ (`CardShare`) বানায় — বিস্তারিত [fees-limit-addons.md](fees-limit-addons.md)-এর "ফ্যামিলি প্ল্যানে ভাগ"।
+
+### বছরে একবার দিয়ে বাঁচান (`savings`, `yearly_offer`)
+
+- বছরের দাম = নিজের `yearly_price`, নইলে একই নামের অন্য অ্যাকাউন্টের বছরে-একবারের দাম (একই মুদ্রা) — "the price your other account pays"।
+- মাসে/৩/৬ মাসে দেওয়া, চালু: এখন বছরে (`দাম × 12/every`) > বছরের দাম → "Pay yearly and save": "−16%", "$240 a year now · $200 paid yearly", "save $40" (≈ টাকা)।
+- **"Switch to yearly"** (`repeats/<id>/yearly/`, `card_repeat_yearly`, POST, নিশ্চিত করে): `every` = 12, দাম = বছরের দাম, `start` = পরের কাটার দিন, `yearly_price` মুছে। missed বা পরের দিন না থাকলে কিছু করে না। message বলে সার্ভিসের কাছেও প্ল্যান বদলাতে।
+
+### এখনো ব্যবহার করছেন? (`to_check`, `checked_on`)
+
+- চালু, ট্রায়ালে নয়, আর `checked_on` (না থাকলে `start`/তৈরির দিনের পরেরটা) থেকে ≥৯১ দিন (`CHECK_DAYS`) → "Still using these?" (দামি আগে, ৪টি পর্যন্ত): "Yes" (`checked_on` = আজ, তিন মাস পরে আবার), "Not any more" (নিশ্চিত করে, থামায়), কয়েকটা হলে "I use them all"। URL `repeats/check/` (`card_repeat_check`, POST `rep` এক বা একাধিক, `action` yes/pause; `offline.SKIP_NAMES`-এ)।
+- সতর্কতা কোয়ার্টারে একবার: key `check:YYYY-qN` (info) "Still using all your subscriptions?" → "Have a look"।
+
+### সাবস্ক্রিপশনের ক্যালেন্ডার (`month_plan`, `repeats/calendar/`)
+
+- URL `repeats/calendar/?month=YYYY-MM` (`card_repeats_calendar`), নিয়মিত কেনাকাটার পাতার উপরে "Calendar"। ১১ মাস আগে থেকে ১২ মাস পরে (`month_ok`), নইলে এ মাস।
+- মাসের ঘর (রবি থেকে; শুক্র-শনি ছায়া): কাটার দিনে বিন্দু (ভরা = আসবে, ফাঁপা = লেখা হয়েছে; বড় পর্দায় টাকাও), কার্ডের বিলের দিনে "bill"। ঘরে চাপলে নিচের "Day by day"-এর সেই দিনে।
+- প্রতিটি কাটা: কার্ড, "pay by 25 Dec — 23 days" (`services.due_for(bill_for(...))`; ৩০ দিনের কম হলে হলুদ)।
+- **বিল বন্ধের ঠিক আগে** (`CalTip`): বিলের শেষ দিনের (`services.cutoff`) ৭ দিনের মধ্যে কাটা (`LATE_DAYS`) → "1 charged just before EBL Visa's bill closes": কত টাকা, এখন কত দিন পান, পরের দিন থেকে কাটা হলে কত দিন পেতেন।
+
 ### ডলার: কার্ডের ডলার সীমা আর বার্ষিক কোটা (`dollar_check`)
 
 - এক কার্ডে সামনের ১২ মাসের যেকোনো এক মাসে ডলারের নিয়মিত কেনাকাটা (`peak`, বছরে একবারেরটা তার মাসে) > সেই কার্ডের `usd_limit` → callout "More dollars a month than … allows"। সাথে **এক ট্যাপে সরানো** (`Over.move`/`Over.to`, `_move`): সেই কার্ডের যেটা সরালে সীমায় আসে (তার মধ্যে সবচেয়ে ছোট; না হলে সবচেয়ে বড় যেটা অন্য কোথাও আঁটে) আর যে ডলার-কার্ডে তা আঁটে → "Move ChatGPT Pro ($200) to City Amex" (নিশ্চিত করে) → `card_repeat_move`।
 - `UsdQuota` থাকলে: এ বছরে বাকি (`quota_state`) বনাম ৩১ ডিসেম্বর পর্যন্ত আর কতবার কাটা হবে (`times_left`: আজ থেকে, এখনো লেখা হয়নি এমন দিন; missed বাদ) × ডলার → "leaving $… for everything else", কম পড়লে warn "Your dollar quota won't last until the end of …" ("$… more than you have")। সাথে পুরো এক বছরে কোটার কত %।
+- **ব্যাংকের ফি**: সামনের ১২ মাসে ডলারেরগুলোর ওপর ফি (`usd × কয়বার × কার্ডের রেট × usd_fee_rate%`) → সারাংশে "The bank's fee on the dollar ones adds ৳576 a year."। কম ফির ডলার-কার্ড থাকলে (`fee_card`, `fee_save`) "City Amex takes a lower fee on dollars (1%)… about ৳288 less a year — if it has the dollar room."।
 - শুধু জানায়; কোনো যাচাই শিথিল বা কড়া করে না।
 
 ### দাম বদলালে (`new_price`, `price_text`)
@@ -152,7 +175,7 @@
 
 ## ব্যাকআপ
 
-`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
+`CardSplit`, `CardRepeat`, `CardEntry.repeat` (মাইগ্রেশন `cards.0013_repeats_splits`), `CardRepeat.account` (`cards.0014_repeat_account`, `every`/`trial_until`/`until` (`cards.0015_repeat_every_trial_until`), `yearly_price`/`checked_on`/`share_with`/`share_me` আর `CardShare` (`cards.0016_repeat_yearly_check_share`)), `UserProfile.card_summary_email`, `card_not_repeats` (`accounts.0011_card_summary_email`) — সবই schema-only, ব্যাকআপ/ইমপোর্টে নিজে থেকেই আসে (`apps/core/tests/test_backup_coverage.py`)।
 
 ## টেস্ট
 
@@ -160,3 +183,4 @@
 [apps/cards/tests/test_repeat_extras.py](../../apps/cards/tests/test_repeat_extras.py) — দাম বদলানো, পরেরটা বাদ, থামানো/মোছার সতর্কতা, সাবস্ক্রিপশনের প্রস্তাব ও "Not monthly", কেনাকাটা থেকে "Repeat every month", ফেরতের ভাগ, সারাংশের নিজের সুইচ ও "Email it to me"।
 [apps/cards/tests/test_repeat_accounts.py](../../apps/cards/tests/test_repeat_accounts.py) — একাধিক অ্যাকাউন্ট (নোট, একই জিনিস দুবার, "Add another account", একসাথে যোগফল), AI presets, এক মাসে কয়েকবার/ডলারে প্রস্তাব, কার্ডের ডলার সীমা ও বার্ষিক কোটা।
 [apps/cards/tests/test_repeat_plans.py](../../apps/cards/tests/test_repeat_plans.py) — বছরে/৩ মাসে একবার (দিন, মোট ছড়ানো), ফ্রি ট্রায়াল (start ও দিন, মনে করানো, রাখা/বাতিল), থামানোর তারিখ (পরে লেখা হয় না, মনে করানো, নিজে থামা, আবার চালু), পুরোনোটা বদলানো, সব অ্যাকাউন্ট একসাথে থামানো/চালু, অন্য ডলার-কার্ডে সরানো।
+[apps/cards/tests/test_repeat_family_calendar.py](../../apps/cards/tests/test_repeat_family_calendar.py) — ফ্যামিলি প্ল্যান (ভাগ, হিসাব, বাকি, বছর, নতুন অঙ্কে আবার ভাগ, ফর্ম, ব্যাকআপ round trip), বছরে একবারে বাঁচানো ও বদলানো, এখনো ব্যবহার করছেন কিনা, ডলারের ফি, ক্যালেন্ডার ও বিল বন্ধের আগের পরামর্শ।
