@@ -53,6 +53,23 @@
     <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Card bills they paid" %}</dt><dd class="stat-value">{{ row.bills|money }}</dd></div>
   </dl>
 
+  {% if record %}
+  <section class="card mr-card" aria-labelledby="mr-h">
+    <div class="card-header"><div><h2 class="card-title" id="mr-h">{% include "partials/icon.html" with name="clock" %}{% translate "How they pay your bills" %}</h2>
+      <p class="card-subtitle">{% translate "Over the last year: did the bills they paid reach the bank by the pay-by date?" %}</p></div></div>
+    <div class="mr-body">
+      <p class="mr-score">
+        <span class="mr-pill" data-tone="good">{% include "partials/icon.html" with name="check" %}{% blocktranslate count n=record.on_time %}{{ n }} on time{% plural %}{{ n }} on time{% endblocktranslate %}</span>
+        <span class="mr-pill" data-tone="{% if record.late %}critical{% else %}good{% endif %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate count n=record.late|length %}{{ n }} late{% plural %}{{ n }} late{% endblocktranslate %}</span>
+      </p>
+      {% if record.late %}
+      <ul class="mr-late">{% for c, due, d in record.late|slice:":5" %}<li>{% blocktranslate count n=d with c=c.name due=due|date:"j M Y" %}{{ c }} bill due {{ due }} — {{ n }} day late{% plural %}{{ c }} bill due {{ due }} — {{ n }} days late{% endblocktranslate %}</li>{% endfor %}</ul>
+      {% endif %}
+      <p class="mr-note">{% if record.worst %}{% blocktranslate count n=record.lead with m=m.name %}So the pay plan asks {{ m }} {{ n }} day before a bill's pay-by date, not 2.{% plural %}So the pay plan asks {{ m }} {{ n }} days before a bill's pay-by date, not 2.{% endblocktranslate %}{% elif record.late %}{% translate "That was a while ago — the pay plan gives them the usual 2 days again." %}{% else %}{% translate "Always on time. The pay plan asks them 2 days before a bill's pay-by date." %}{% endif %}</p>
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "History" %}</h2><p class="card-subtitle">{% translate "Newest first, with what they owed you after each." %}</p></div></div>
     {% if row.moves %}

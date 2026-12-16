@@ -46,11 +46,24 @@ Optional: compact (the dashboard: the bar and the cheers only), since_opts (the 
   </div>
 
   {% if not compact %}
+  {% if pace %}{% include "cards/_plan_pace.html" %}{% endif %}
   <ul class="pp-facts">
     {% with g=p.next_goal %}{% if g %}<li class="pp-goal">{% include "partials/icon.html" with name="flag" %}<span>{% if g.0 == 100 %}{% blocktranslate with a=g.1|money %}{{ a }} more and every card is clear.{% endblocktranslate %}{% else %}{% blocktranslate with a=g.1|money n=g.0 %}{{ a }} less owed and you reach {{ n }}%.{% endblocktranslate %}{% endif %}</span></li>{% endif %}{% endwith %}
     {% if p.own >= 1 %}<li>{% include "partials/icon.html" with name="wallet" %}<span>{% blocktranslate with a=p.own|money %}{{ a }} of your own money went to the cards since then.{% endblocktranslate %}</span></li>{% endif %}
     {% if p.down <= -1 %}<li>{% include "partials/icon.html" with name="info" %}<span>{% translate "New spending, cash taken and merchants' cuts add to what's owed; paying from your own money takes it down." %}</span></li>{% endif %}
   </ul>
+  {% if wins %}
+  <details class="pp-wins"{% if wins|length <= 3 %} open{% endif %}>
+    <summary>{% include "partials/icon.html" with name="trophy" %}<span>{% blocktranslate count n=wins|length %}Your wins · {{ n }}{% plural %}Your wins · {{ n }}{% endblocktranslate %}</span></summary>
+    <ol class="pp-wins-list">
+      {% for d, kind, val in wins %}
+      <li data-kind="{{ kind }}"><span class="pp-win-ico" aria-hidden="true">{% if kind == "card" %}{% include "partials/icon.html" with name="cards" %}{% elif val == 100 %}{% include "partials/icon.html" with name="trophy" %}{% else %}{% include "partials/icon.html" with name="flag" %}{% endif %}</span>
+        <span class="pp-win-what">{% if kind == "card" %}{% blocktranslate with c=val.name %}{{ c }} cleared{% endblocktranslate %}{% elif val == 100 %}{% translate "Every card clear" %}{% else %}{% blocktranslate with n=val %}{{ n }}% paid off{% endblocktranslate %}{% endif %}</span>
+        <time class="pp-win-when" datetime="{{ d|date:'c' }}">{{ d|date:"j M Y" }}</time></li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
   {% if since_opts %}
   <form method="post" action="{% url 'card_plan' %}" class="pp-since" x-data>{% csrf_token %}
     <input type="hidden" name="action" value="since"><input type="hidden" name="to" value="progress">

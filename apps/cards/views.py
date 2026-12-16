@@ -630,6 +630,7 @@ def plan_view(request):
     return render(request, "cards/plan.html", {
         "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in data,
         "prog": prog, "cheers": pl.cheers(prog, data), "since_opts": _since_opts(since, today),
+        "wins": pl.wins(states, prog, today) if prog else [], "pace": pl.pace(plan, today) if "monthly" in data else None,
         "payday": setup.payday, "payday_hint": _payday_hint(request.user, setup.payday),
         "days": range(1, 32),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
@@ -717,6 +718,49 @@ def check_view(request):
                  "rate": format(rate.normalize(), "f") if rate else "0", "rates": {str(m.pk): format(Decimal(r).normalize(), "f") for m, r in merchants},
                  "keep": keep, "t_card": _("You get {a} in hand · their cut {c}"), "t_keep": _("{a} kept for your bills · their cut {c}"), "t_hand": _("Pay {a} by card · their cut {c}")},
     })
+
+
+@login_required
+def today_view(request):
+    """Today on your cards, at a glance — the one step to do now from the pay plan (a missed one first, then one whose
+    days are open, then this month's own money), what comes after it, and how far you've come. Small and quick: made
+    to be a shortcut on the phone's home screen (long-press the app icon → "Card step today")."""
+    from apps.accounts.models import UserProfile
+
+    today = _today()
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    states = sv.states(request.user, today)
+    plan = pl.simulate(pl.prepare(request.user, today, states), *pl.saved(profile, today)) if states else None
+    data = profile.card_plan or {}
+    prog = pl.progress(request.user, today, states, pl.since_from(data, today)) if plan and "monthly" in data else None
+    steps, nxt = _today_steps(plan, today) if plan else ([], [])
+    return render(request, "cards/today.html", {
+        "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data,
+        "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
+        "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
+        "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, None, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
+    })
+
+
+def _today_steps(plan, today):
+    """(steps to do now, steps coming) from this month's and next month's plan: [(PlanMonth, Glance, act)] — a missed
+    step first, then the ones whose days are open, this month's own money and merchants' money, what can't be paid;
+    coming: the ones whose days haven't begun, soonest first."""
+    m0 = plan.months[0] if plan.months else None
+    now, coming = [], []
+    for m in plan.months[:2]:
+        for g in m.glance:
+            this = m is m0
+            if g.kind == "roll":
+                (coming if g.start > today else now).append((m, g, this))
+            elif this:
+                now.append((m, g, True))
+            else:
+                coming.append((m, g, False))
+    rank = {"roll": 1, "merchant": 2, "own": 3, "short": 4}
+    now.sort(key=lambda x: (not x[1].missed, rank[x[1].kind], x[1].on or date.max))
+    coming.sort(key=lambda x: (x[1].start or x[1].on or date.max))
+    return now, coming
 
 
 PAYDAY_TO = ("own", "glance", "progress")
@@ -2870,6 +2914,7 @@ def merchant_detail_view(request, merchant):
     page = Paginator(row.moves, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
+        "record": pl.merchant_record(sv.states(request.user, today), today).get(m.pk),     # on time / late paying your bills
         "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),

@@ -35,6 +35,7 @@ SHORTCUTS = {
     "debtors": (gettext_lazy("Debtors"), "debtor_dashboard", "", "bank", "money", "personal"),
     "shops": (gettext_lazy("Shop Dues"), "shop_dashboard", "", "cart", "money", "personal"),
     "cards": (gettext_lazy("Credit cards"), "card_dashboard", "", "cards", "money", "personal"),
+    "card_today": (gettext_lazy("Card step today"), "card_today", "", "target", "money", "personal"),
     "people": (gettext_lazy("Both ways"), "people", "", "users", "money", "personal"),
     "expenses": (gettext_lazy("Expense"), "expense_dashboard", "", "banknotes", "money", "personal"),
     "income": (gettext_lazy("Income"), "income_dashboard", "", "trend", "money", "personal"),

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Card step today" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack td">
+  <header class="td-head">
+    <p class="td-date">{{ today|date:"l, j F" }}</p>
+    <h1 class="td-title">{% translate "Today on your cards" %}</h1>
+  </header>
+
+  {% if not has_cards %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div>
+    <h3 class="empty-title">{% translate "No card yet" %}</h3>
+    <p class="empty-text">{% translate "Add your cards first; the plan works itself out from their bills." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+  </div>
+  {% else %}
+
+  {% for a in tips %}
+  <div class="callout" data-tone="critical" role="alert">
+    {% include "partials/icon.html" with name="alert" %}
+    <div class="min-w-0"><p class="callout-title">{{ a.title }}</p>{% if a.action_url %}<p class="cc-alert-acts"><a href="{{ a.action_url }}" class="btn btn-secondary btn-sm">{{ a.action }}</a></p>{% endif %}</div>
+  </div>
+  {% endfor %}
+
+  <section class="td-now" aria-labelledby="td-now-h">
+    {% if first %}
+    <h2 class="td-label" id="td-now-h">{% if first.1.missed %}{% translate "Do this today" %}{% elif first.1.kind == "roll" %}{% translate "Do this now" %}{% else %}{% translate "This month" %}{% endif %}</h2>
+    <ol class="pg-steps td-step">{% with m=first.0 g=first.1 act=first.2 %}{% include "cards/_plan_step.html" %}{% endwith %}</ol>
+    {% else %}
+    <h2 class="td-label" id="td-now-h">{% translate "Do this now" %}</h2>
+    <div class="td-free">
+      <span class="td-free-ico" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</span>
+      <div><p class="td-free-title">{% translate "Nothing to do today" %}</p>
+        <p class="td-free-text">{% if next %}{% translate "Enjoy the day — the next step is below." %}{% elif plan.bills %}{% translate "Your own money covers what's coming." %}{% else %}{% translate "Nothing to pay on your cards." %}{% endif %}</p></div>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if also %}
+  <section aria-labelledby="td-also-h">
+    <h2 class="td-label" id="td-also-h">{% translate "Also this month" %}</h2>
+    <ol class="pg-steps">{% for m, g, act in also %}{% include "cards/_plan_step.html" %}{% endfor %}</ol>
+  </section>
+  {% endif %}
+
+  {% if next %}
+  <section aria-labelledby="td-next-h">
+    <h2 class="td-label" id="td-next-h">{% translate "Coming next" %}</h2>
+    <ul class="td-next">
+      {% for m, g, act in next %}
+      <li><time class="td-next-day" datetime="{{ g.start|default:g.on|date:'Y-m-d' }}"><b>{{ g.start|default:g.on|date:"j" }}</b><span>{{ g.start|default:g.on|date:"M" }}</span></time>
+        <span class="td-next-what">{% if g.kind == "roll" %}{% if g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}{{ c }}: pay {{ m }} {{ t }} by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name a=g.amount|money %}{{ c }}: pay {{ a }} of your bills from it{% endblocktranslate %}{% endif %}{% elif g.kind == "own" %}{% blocktranslate with a=g.amount|money %}{{ a }} from your own money{% endblocktranslate %}{% elif g.kind == "merchant" %}{% blocktranslate with m=g.merchant.name a=g.amount|money %}{{ a }} that {{ m }} still owes you{% endblocktranslate %}{% else %}{% blocktranslate with a=g.amount|money %}{{ a }} can't be paid — no card has room{% endblocktranslate %}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if pace %}<section class="card td-card">{% include "cards/_plan_pace.html" %}</section>{% endif %}
+  {% if prog %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True cheers=None %}</a>{% endif %}
+  {% if not set and plan.bills %}<p class="help"><a href="{% url 'card_plan' %}#own" class="link">{% translate "Tell the plan how much of your own money you can put in each month" %}</a></p>{% endif %}
+
+  <p class="td-links">
+    <a href="{% url 'card_plan' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="target" %}{% translate "Open the pay plan" %}</a>
+    <a href="{% url 'card_dashboard' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="cards" %}{% translate "Credit cards" %}</a>
+  </p>
+  <details class="td-pin">
+    <summary>{% include "partials/icon.html" with name="pin" %}<span>{% translate "Put this on your phone's home screen" %}</span></summary>
+    <ol>
+      <li>{% blocktranslate %}Install FinTrack (the browser's menu → “Install app” or “Add to Home screen”).{% endblocktranslate %}</li>
+      <li>{% translate "Choose “Card step today” as one of the app's shortcuts:" %} <a href="{% url 'launcher' %}" class="link">{% translate "All shortcuts" %}</a></li>
+      <li>{% translate "Long-press the FinTrack icon, then drag “Card step today” onto the home screen. One tap opens this page." %}</li>
+    </ol>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

@@ -27,6 +27,7 @@
     {% include "cards/_plan_progress.html" %}
   </section>
   {% endif %}
+  {% if pace and not prog %}<section class="card pace-card" id="pace">{% include "cards/_plan_pace.html" %}</section>{% endif %}
 
   <section class="card plan-own" id="own">
     <form method="post" class="plan-own-form">{% csrf_token %}
@@ -157,6 +158,12 @@
   </div>
   {% elif plan.way %}
   <p class="help">{% blocktranslate with m=plan.way.merchant.name r=plan.way.rate|floatformat:"-2" %}Through another card the plan uses {{ m }}, the cheapest merchant ({{ r }}% cut). Change a merchant's cut on their page.{% endblocktranslate %}</p>
+  {% if plan.way_late %}{% with w=plan.way_late.recent.0 %}
+  <div class="callout" data-tone="info">
+    {% include "partials/icon.html" with name="clock" %}
+    <div><p class="callout-text">{% blocktranslate count n=plan.lead with m=plan.way.merchant.name c=w.0.name d=w.1|date:"j M" %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} day before each pay-by date instead of 2.{% plural %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} days before each pay-by date instead of 2.{% endblocktranslate %} <a href="{% url 'card_merchant_detail' plan.way.merchant.pk %}" class="link">{% translate "See how they've done" %}</a></p></div>
+  </div>
+  {% endwith %}{% endif %}
   {% endif %}
   {% for c in plan.no_limit %}
   <div class="callout" data-tone="info">

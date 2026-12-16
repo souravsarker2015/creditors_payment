@@ -8,6 +8,7 @@ urlpatterns = [
     path("all/", views.card_list_view, name="card_list"),
     path("email-warnings/", views.card_alerts_view, name="card_alerts"),
     path("plan/", views.plan_view, name="card_plan"),
+    path("today/", views.today_view, name="card_today"),
     path("check/", views.check_view, name="card_check"),
     path("dates/", views.dates_view, name="card_dates"),
     path("review/", views.review_view, name="card_review"),

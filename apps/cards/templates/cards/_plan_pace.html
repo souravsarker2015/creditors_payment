@@ -1,0 +1,20 @@
+{% load i18n %}{% comment %}
+This month's own money against the plan (plan.Pace): "৳18,000 of ৳30,000 so far", what's still to go to which bill,
+and — in the last week, when some is still to go — a nudge with the button to pay it. Needs: pace, today. Optional: here.
+{% endcomment %}{% with pc=pace %}
+<div class="pace{% if pc.behind %} is-behind{% elif pc.done %} is-done{% endif %}">
+  <div class="pace-head">
+    <p class="pace-title">{% blocktranslate with m=pc.month|date:"F" %}{{ m }} so far{% endblocktranslate %}</p>
+    <p class="pace-nums">{% blocktranslate with a=pc.so_far|money b=pc.meant|money %}<strong>{{ a }}</strong> of {{ b }}{% endblocktranslate %}</p>
+  </div>
+  <div class="pace-track" role="img" aria-label="{% blocktranslate with a=pc.so_far|money b=pc.meant|money %}{{ a }} of {{ b }} paid this month{% endblocktranslate %}"><span style="width: {{ pc.pct|stringformat:'s' }}%"></span></div>
+  {% if pc.done %}
+  <p class="pace-say">{% include "partials/icon.html" with name="check" %}<span>{% if pc.kept >= 1 %}{% blocktranslate with a=pc.kept|money %}This month's bills have their share. Keep {{ a }} aside — it's for the next bills.{% endblocktranslate %}{% else %}{% translate "This month's share is in. Well done." %}{% endif %}</span></p>
+  {% else %}
+  <p class="pace-say">{% if pc.behind %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="calendar" %}{% endif %}<span>{% if pc.behind %}{% blocktranslate count n=pc.days_left with a=pc.left|money %}{{ a }} still to put in, and {{ n }} day left this month:{% plural %}{{ a }} still to put in, and {{ n }} days left this month:{% endblocktranslate %}{% else %}{% blocktranslate with a=pc.left|money %}Still to put in: {{ a }}{% endblocktranslate %}{% endif %}
+    {% for c, a, d in pc.bills %}<span class="pace-bill">{% blocktranslate with c=c.name a=a|money d=d|date:"j M" %}{{ c }} {{ a }} by {{ d }}{% endblocktranslate %}</span>{% endfor %}</span></p>
+  {% if pc.behind %}<p class="pace-acts">{% for c, a, d in pc.bills %}<a class="btn btn-primary btn-sm" href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ a|stringformat:'s' }}{% if here %}&amp;next={{ here|urlencode }}{% endif %}">{% blocktranslate with c=c.name a=a|money %}Pay {{ a }} on {{ c }}{% endblocktranslate %}</a>{% endfor %}
+    <a class="link" href="{% url 'card_plan' %}#m-{{ pc.key }}">{% translate "Less this month? Change it" %}</a></p>{% endif %}
+  {% endif %}
+</div>
+{% endwith %}

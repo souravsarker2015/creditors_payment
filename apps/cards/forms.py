@@ -185,7 +185,7 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
-    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "date", "note"],
+    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "then_date", "date", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
@@ -285,6 +285,8 @@ class EntryForm(forms.ModelForm):
                                          widget=forms.Select(attrs={"class": "form-input"}))
     then_amount = forms.DecimalField(label=_("How much"), max_digits=12, decimal_places=2, required=False,
                                      widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
+    then_date = forms.DateField(label=_("When did they do it?"), required=False,
+                                widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
     currency = forms.ChoiceField(label=_("In taka or dollars?"), choices=(("bdt", _("Taka")), ("usd", _("Dollars"))), required=False,
                                  initial="bdt", widget=forms.HiddenInput(attrs={"x-model": "cur"}))
     # Bought in dollars on a card with a fee on dollar purchases (Card.usd_fee_rate): add it, as its own bank charge
@@ -479,7 +481,7 @@ class EntryForm(forms.ModelForm):
         from apps.wallets.services import balances
 
         if self.instance.pk:
-            for name in ("then", "then_card", "then_wallet", "then_amount"):
+            for name in ("then", "then_card", "then_wallet", "then_amount", "then_date"):
                 del self.fields[name]
             return
         self.fields["then"].widget = forms.HiddenInput(attrs={"x-model": "then"})
@@ -501,6 +503,10 @@ class EntryForm(forms.ModelForm):
         self.fields["then_amount"].hide_optional = True
         self.fields["then_amount"].taka = True
         self.fields["then_amount"].help_text = _("All of it, unless they kept some for later.")
+        f = self.fields["then_date"]
+        f.hide_optional = True
+        f.help_text = _("Leave it empty if it was the same day. A day or more later? Put that day — if a bill was paid late, "
+                        "the pay plan asks them earlier next time.")
 
     def _usd_clean(self, data):
         """In dollars: the amount in taka is the dollars × the rate. In taka: no dollars saved."""
@@ -672,6 +678,11 @@ class EntryForm(forms.ModelForm):
                 self.add_error("then_amount", _("More than they owe you (%(most)s, with this). Record only what they paid.") % {"most": money(most)})
         if extra is not None and net is not None and 0 < net - extra < 1:
             data["fee"] = fee + (net - extra)                # the paisa they don't hand back: part of their cut
+        when, paid_on = data.get("then_date"), data.get("date")
+        if when and paid_on and when < paid_on:
+            self.add_error("then_date", _("That's before you paid them — pick that day or a later one."))
+        elif when and when > timezone.localdate():
+            self.add_error("then_date", _("This date is in the future."))
         if data["then"] == "bill":
             other = data.get("then_card")
             if other is None:
@@ -685,11 +696,12 @@ class EntryForm(forms.ModelForm):
         """Through a merchant: the payment or the money back they made with it, as its own record. None if later."""
         data = self.cleaned_data
         then = data.get("then")
+        when = max(data.get("then_date") or entry.date, entry.date)      # the day they did it: later if they took their time
         if then == "bill":
             return CardEntry.objects.create(card=data["then_card"], kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant=entry.merchant,
-                                            amount=data["then_amount"], date=entry.date)
+                                            amount=data["then_amount"], date=when)
         if then == "back":
-            return MerchantReturn.objects.create(merchant=entry.merchant, wallet=data["then_wallet"], amount=data["then_amount"], date=entry.date)
+            return MerchantReturn.objects.create(merchant=entry.merchant, wallet=data["then_wallet"], amount=data["then_amount"], date=when)
         return None
 
     def save(self, commit=True):

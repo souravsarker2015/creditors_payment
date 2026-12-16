@@ -138,7 +138,7 @@ def plan_steps(user, today, states, merchants, plan=None):
         if profile is None:
             return []
         plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
-    out = payday_step(today, plan)
+    out = payday_step(today, plan) or pace_step(today, plan)
     for m in plan.months[:2]:
         for g in m.glance:
             if g.kind != "roll" or not g.start <= today <= g.on:
@@ -193,6 +193,30 @@ def plan_steps(user, today, states, merchants, plan=None):
             out.append(Alert(key, level, title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
                              dashboard=False))
     return out
+
+
+def pace_step(today, plan):
+    """The last week of the month, when some of this month's bills still wait for your own money: "December:
+    ৳12,000 of your own money still to put in". Emailed once a month; on the dashboard until it's paid."""
+    from urllib.parse import urlencode
+
+    from . import plan as pl
+
+    pc = pl.pace(plan, today)
+    if pc is None or not pc.behind:
+        return []
+    each = " · ".join(_("%(c)s %(a)s by %(d)s") % {"c": c.name, "a": money(a), "d": _d(d)} for c, a, d in pc.bills)
+    title = _("%(m)s: %(a)s of your own money still to put in") % {"m": date_format(pc.month, "F"), "a": money(pc.left)}
+    text = (_("You planned %(meant)s this month; %(so_far)s is in so far.") % {"meant": money(pc.meant), "so_far": money(pc.so_far)}
+            + " " + each + ". " + _("Not this month? Change the month's amount on the pay plan — it works the rest out again."))
+    plan_url = reverse("card_plan") + "#own"
+    if len(pc.bills) == 1:
+        c, a, _d2 = pc.bills[0]
+        act, act_url = _("Pay %(a)s") % {"a": money(a)}, reverse("card_entry_add", args=[c.pk, "pay"]) + "?" + urlencode(
+            {"amount": f"{a:f}", "next": reverse("card_plan") + "#glance"})
+    else:
+        act, act_url = _("Open the pay plan"), reverse("card_plan") + "#glance"
+    return [Alert(f"plan:pace:{pc.month:%Y-%m}", "warn", title, text, plan_url, act, act_url, min(d for _c, _a, d in pc.bills))]
 
 
 PAYDAY_DAYS = 7          # the payday reminder stays on the dashboard this many days (while there's still something to pay)

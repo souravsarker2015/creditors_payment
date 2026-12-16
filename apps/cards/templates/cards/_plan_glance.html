@@ -13,41 +13,7 @@ This month's steps have "Mark as done": the record form, filled in (a step throu
     {% if rows %}
     <ol class="pg-steps">
       {% for g in rows %}
-      <li class="pg-step{% if g.missed %} is-missed{% endif %}" data-kind="{{ g.kind }}">
-        <span class="pg-ico" aria-hidden="true">{% if g.kind == "own" %}{% include "partials/icon.html" with name="wallet" %}{% elif g.kind == "merchant" %}{% include "partials/icon.html" with name="banknotes" %}{% elif g.kind == "roll" %}{% include "partials/icon.html" with name="cards" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}</span>
-        <div class="pg-body">
-          {% if g.missed %}<p class="pg-missed">{% include "partials/icon.html" with name="alert" %}<span><strong>{% if g.late %}{% blocktranslate with d=g.due|date:"j M" %}Late — it was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.due|date:"j M" %}Due {{ d }} — do it today{% endblocktranslate %}{% endif %}</strong> {% blocktranslate with d=g.planned|date:"j M" %}It was planned for {{ d }}. This is the safe way now:{% endblocktranslate %}</span></p>{% endif %}
-          {% if g.kind == "own" %}
-          <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> from your own money{% endblocktranslate %}</p>
-          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}</p>
-          {% if g.on %}<p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% if m.payday and today < m.payday and m.payday < g.on %}{% blocktranslate with a=m.payday|date:"j M" b=g.on|date:"j M" %}After payday ({{ a }}), by {{ b }}{% endblocktranslate %}{% elif g.on < today %}{% translate "Today — it's late" %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}By {{ d }}{% endblocktranslate %}{% endif %}</span></p>{% endif %}
-          {% elif g.kind == "merchant" %}
-          <p class="pg-main">{% blocktranslate with m=g.merchant.name a=g.amount|money %}<strong>{{ a }}</strong> that {{ m }} still owes you{% endblocktranslate %}</p>
-          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %} <span>{% translate "ask them to pay it, or hand it over" %}</span></p>
-          {% elif g.kind == "roll" and g.route == "card" %}
-          <p class="pg-main">{% blocktranslate with c=g.card.name a=g.amount|money %}Pay <strong>{{ a }}</strong> of the bill straight from <strong>{{ c }}</strong>{% endblocktranslate %}</p>
-          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}
-            <span>{% blocktranslate with t=g.charge|money f=g.cut|money %}{{ t }} on the card, fee {{ f }}{% endblocktranslate %}</span></p>
-          {% elif g.kind == "roll" %}
-          <p class="pg-main">{% if g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}<strong>{{ c }}</strong>: pay {{ m }} <strong>{{ t }}</strong> by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name t=g.charge|money %}<strong>{{ c }}</strong>: pay a merchant <strong>{{ t }}</strong> by card{% endblocktranslate %}{% endif %}</p>
-          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}they pay the {{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}
-            {% if g.cut %}<span>{% blocktranslate with f=g.cut|money %}cut {{ f }}{% endblocktranslate %}</span>{% endif %}</p>
-          {% endif %}
-          {% if g.kind == "roll" %}
-          <p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% for x in g.after %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}First pay the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endfor %}{% if g.on > today %}{% if g.start <= today %}<strong class="pg-now">{% translate "Now" %}</strong> {% blocktranslate with d=g.on|date:"j M" %}any day until {{ d }}{% endblocktranslate %}{% elif g.start < g.on %}{% blocktranslate with a=g.start|date:"j M" b=g.on|date:"j M" %}Between {{ a }} and {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}On {{ d }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Today" %}{% endif %}</span></p>
-          {% if g.missed and g.route != "card" %}<p class="pg-sub pg-hurry">{% blocktranslate with d=g.due|date:"j M" %}Tell them it has to reach the bank by {{ d }}.{% endblocktranslate %}</p>{% endif %}
-          <p class="pg-sub">{% blocktranslate with c=g.card.name d=g.back_by|date:"j M" %}Clear it with the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
-          {% elif g.kind == "short" %}
-          <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> can't be paid — no card has room{% endblocktranslate %}</p>
-          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">{% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %} <span>{% translate "Put in more of your own money, or ask the bank about EMI." %}</span></p>
-          {% endif %}
-          {% if act and g.kind != "short" %}{% if g.kind != "roll" or g.start <= today %}
-          <p class="pg-acts">{% for b, p in g.items %}<a class="pg-done" href="{% if g.kind == "own" %}{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ p.amount|stringformat:'s' }}{% elif g.kind == "merchant" %}{% url 'card_entry_add' b.card.pk 'pay' %}?source=merchant&amp;merchant={{ p.merchant.pk }}&amp;amount={{ p.amount|stringformat:'s' }}{% elif g.route == "card" %}{% url 'card_entry_add' b.card.pk 'pay' %}?source=card&amp;from_card={{ p.card.pk }}&amp;amount={{ p.amount|stringformat:'s' }}{% else %}{% url 'card_entry_add' p.card.pk 'merchant' %}?amount={{ p.charge|stringformat:'s' }}{% if p.merchant %}&amp;merchant={{ p.merchant.pk }}{% endif %}&amp;then=bill&amp;then_card={{ b.card.pk }}&amp;then_amount={{ p.amount|stringformat:'s' }}{% endif %}&amp;next={{ here|urlencode }}">{% include "partials/icon.html" with name="check" %}<span>{% if g.items|length > 1 %}{% blocktranslate with c=b.card.name %}Done: {{ c }}{% endblocktranslate %}{% else %}{% translate "Mark as done" %}{% endif %}</span></a>{% endfor %}
-            {% if g.missed %}{% for c, a in g.bills %}<a class="pg-other" href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ a|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% blocktranslate with c=c.name %}Paid the {{ c }} bill another way?{% endblocktranslate %}</a>{% endfor %}{% endif %}</p>
-          {% endif %}{% endif %}
-        </div>
-        {% if g.kind == "roll" %}<span class="pg-amt">{{ g.charge|money }}</span>{% elif g.kind != "short" %}<span class="pg-amt">{{ g.amount|money }}</span>{% endif %}
-      </li>
+      {% include "cards/_plan_step.html" %}
       {% endfor %}
     </ol>
     {% else %}

@@ -20,6 +20,13 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
   - ফেরত বা merchant-এর দেওয়া বিল পরে আলাদা করে লিখলেও একই: `keep_paisa(merchant, today)` — পাওনা ০-র বেশি কিন্তু ৳১-এর কম হলে তা merchant-এর শেষ কার্ড পেমেন্টের cut-এ যোগ হয় (কার্ডের দেনা বদলায় না)। ডাকা হয় এন্ট্রি যোগ/সম্পাদনা ও ফেরত সংরক্ষণের পরে। ৳১ বা বেশি হলে পাওনাই থাকে।
 - ধনাত্মক পাওনা Home-এর receivable ও যাকাতে ধরা হয়।
 
+### "তাঁরা কবে করেছেন?" (`then_date`) ও merchant-এর রেকর্ড (`plan.merchant_record`)
+
+- কার্ডে merchant-কে দেওয়ার ফর্মে, "Paid one of my card bills" / "Gave me the money" বাছলে **"When did they do it?"** (ঐচ্ছিক; ফাঁকা = একই দিন)। merchant-এর দেওয়া বিল (`PAY`, `route=MERCHANT`) বা ফেরত (`MerchantReturn`) সেই তারিখে লেখা হয় (`save_then`)। কার্ডে দেওয়ার দিনের আগে বা ভবিষ্যতে হলে ভুল দেখায়। নতুন field নয় — form-এর field, তারিখ রেকর্ডেই থাকে।
+- `merchant_record(states, today)` → `{merchant pk: MerchantRecord}` গত এক বছরের বিল থেকে: merchant-এর দেওয়া কোনো পেমেন্ট বিলের সময়ে (statement cutoff থেকে পরের cutoff) — pay-by date-এর মধ্যে হলে **on time**; বিলটা due-তে পুরো ঢাকা ছিল না আর তাঁরটা পরে এলে **late** (কত দিন পরে)। ইচ্ছে করে টাকা ধরে রাখা (পরে ফেরত) দেরি গোনা হয় না — শুধু বিল দেরিতে পৌঁছালে।
+- `worst` = শেষ `LATE_DAYS = 180` দিনের সবচেয়ে বেশি দেরি; `lead` = `LEAD (২) + worst`, সর্বোচ্চ `MAX_LEAD = 7`। পে প্ল্যান সেই merchant-কে ততদিন আগে বলে (দেখুন [pay-plan-and-check.md](pay-plan-and-check.md))। দুজন merchant সমান সস্তা হলে যিনি দেরি করেননি তিনি আগে (`_best_merchant`)।
+- Merchant-এর পাতায় "How they pay your bills": "5 on time · 1 late", শেষ ৫টি দেরি ("City Amex bill due 25 Dec 2026 — 2 days late"), আর প্ল্যান এখন কত দিন আগে বলে।
+
 ## মোবাইল ব্যাংকিং
 
 `MfsFees` (প্রতি ওয়ালেটে): `bill_rate` (সরাসরি বিল), `bank_rate` (ব্যাংকে পাঠানো), `pays_bills`।

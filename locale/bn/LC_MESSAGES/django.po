@@ -44867,3 +44867,162 @@ msgstr "আসে %(d)s তারিখে"
 
 msgid "Debt-free"
 msgstr "দেনামুক্ত"
+
+#, python-format
+msgid "%(m)s: %(a)s of your own money still to put in"
+msgstr "%(m)s: নিজের টাকা থেকে আর %(a)s দেওয়া বাকি"
+
+msgid "Not this month? Change the month's amount on the pay plan — it works the rest out again."
+msgstr "এ মাসে পারবেন না? পে প্ল্যানে মাসের টাকা বদলে দিন — বাকিটা আবার হিসাব হয়ে যাবে।"
+
+#, python-format
+msgid "You planned %(meant)s this month; %(so_far)s is in so far."
+msgstr "এ মাসে দেওয়ার কথা %(meant)s; এ পর্যন্ত দেওয়া হয়েছে %(so_far)s।"
+
+msgid "Leave it empty if it was the same day. A day or more later? Put that day — if a bill was paid late, the pay plan asks them earlier next time."
+msgstr "একই দিনে হলে ফাঁকা রাখুন। এক দিন বা তার পরে? সেই দিনটা দিন — বিল দেরিতে গেলে পে প্ল্যান পরের বার তাঁকে আগে বলবে।"
+
+msgid "When did they do it?"
+msgstr "তাঁরা কবে করেছেন?"
+
+msgid "That's before you paid them — pick that day or a later one."
+msgstr "এটা আপনি টাকা দেওয়ার আগের দিন — সেই দিন বা তার পরের দিন বেছে নিন।"
+
+msgid "Card step today"
+msgstr "আজকের কার্ডের কাজ"
+
+#, python-format
+msgid "%(c)s cleared"
+msgstr "%(c)s-এর দেনা শেষ"
+
+msgid "Every card clear"
+msgstr "সব কার্ডের দেনা শেষ"
+
+#, python-format
+msgid "%(m)s so far"
+msgstr "%(m)s এ পর্যন্ত"
+
+#, python-format
+msgid "<strong>%(a)s</strong> of %(b)s"
+msgstr "%(b)s-এর মধ্যে <strong>%(a)s</strong>"
+
+#, python-format
+msgid "%(a)s of %(b)s paid this month"
+msgstr "এ মাসে %(b)s-এর মধ্যে %(a)s দেওয়া হয়েছে"
+
+#, python-format
+msgid "This month's bills have their share. Keep %(a)s aside — it's for the next bills."
+msgstr "এ মাসের বিলের ভাগ দেওয়া হয়ে গেছে। %(a)s আলাদা করে রাখুন — এটা পরের বিলগুলোর জন্য।"
+
+msgid "This month's share is in. Well done."
+msgstr "এ মাসের ভাগ দেওয়া হয়ে গেছে। দারুণ!"
+
+#, python-format
+msgid "Still to put in: %(a)s"
+msgstr "আর দেওয়া বাকি: %(a)s"
+
+#, python-format
+msgid "Pay %(a)s on %(c)s"
+msgstr "%(c)s-এ %(a)s দিন"
+
+msgid "Less this month? Change it"
+msgstr "এ মাসে কম? বদলে দিন"
+
+msgid "Today on your cards"
+msgstr "আজ আপনার কার্ডে"
+
+msgid "Do this today"
+msgstr "আজই এটা করুন"
+
+msgid "Nothing to do today"
+msgstr "আজ কিছু করার নেই"
+
+msgid "Enjoy the day — the next step is below."
+msgstr "দিনটা উপভোগ করুন — পরের কাজ নিচে।"
+
+msgid "Your own money covers what's coming."
+msgstr "সামনে যা আসছে, আপনার নিজের টাকাতেই হয়ে যাবে।"
+
+msgid "Nothing to pay on your cards."
+msgstr "আপনার কার্ডে দেওয়ার কিছু নেই।"
+
+msgid "Also this month"
+msgstr "এ মাসে আরও"
+
+msgid "Coming next"
+msgstr "এরপর"
+
+#, python-format
+msgid "%(a)s from your own money"
+msgstr "নিজের টাকা থেকে %(a)s"
+
+#, python-format
+msgid "%(a)s that %(m)s still owes you"
+msgstr "%(m)s-এর কাছে আপনার পাওনা %(a)s"
+
+#, python-format
+msgid "%(a)s can't be paid — no card has room"
+msgstr "%(a)s দেওয়া যাবে না — কোনো কার্ডে জায়গা নেই"
+
+msgid "Put this on your phone's home screen"
+msgstr "এটা ফোনের হোম স্ক্রিনে রাখুন"
+
+msgid "Install FinTrack (the browser's menu → “Install app” or “Add to Home screen”)."
+msgstr "FinTrack ইনস্টল করুন (ব্রাউজারের মেনু → “Install app” বা “Add to Home screen”)।"
+
+msgid "Choose “Card step today” as one of the app's shortcuts:"
+msgstr "অ্যাপের শর্টকাটগুলোর একটা হিসেবে “আজকের কার্ডের কাজ” বেছে নিন:"
+
+msgid "Long-press the FinTrack icon, then drag “Card step today” onto the home screen. One tap opens this page."
+msgstr "FinTrack আইকনে চেপে ধরুন, তারপর “আজকের কার্ডের কাজ” টেনে হোম স্ক্রিনে রাখুন। এক ট্যাপে এই পাতা খুলবে।"
+
+msgid "See how they've done"
+msgstr "তাঁরা কেমন দিয়েছেন দেখুন"
+
+msgid "How they pay your bills"
+msgstr "তাঁরা আপনার বিল কেমন দেন"
+
+msgid "Over the last year: did the bills they paid reach the bank by the pay-by date?"
+msgstr "গত এক বছরে: তাঁদের দেওয়া বিলের টাকা কি শেষ তারিখের মধ্যে ব্যাংকে পৌঁছেছে?"
+
+msgid "That was a while ago — the pay plan gives them the usual 2 days again."
+msgstr "সেটা অনেক আগের কথা — পে প্ল্যান আবার তাঁদের আগের মতো ২ দিন দেয়।"
+
+msgid "Always on time. The pay plan asks them 2 days before a bill's pay-by date."
+msgstr "সবসময় সময়মতো। পে প্ল্যান বিলের শেষ তারিখের ২ দিন আগে তাঁদের বলে।"
+
+#, python-format
+msgid "Your wins · %(n)s"
+msgid_plural "Your wins · %(n)s"
+msgstr[0] "আপনার সাফল্য · %(n)s"
+msgstr[1] "আপনার সাফল্য · %(n)s"
+
+#, python-format
+msgid "%(a)s still to put in, and %(n)s day left this month:"
+msgid_plural "%(a)s still to put in, and %(n)s days left this month:"
+msgstr[0] "আর %(a)s দেওয়া বাকি, এ মাসের আর %(n)s দিন বাকি:"
+msgstr[1] "আর %(a)s দেওয়া বাকি, এ মাসের আর %(n)s দিন বাকি:"
+
+#, python-format
+msgid "%(m)s paid the %(c)s bill of %(d)s late, so the plan asks them %(n)s day before each pay-by date instead of 2."
+msgid_plural "%(m)s paid the %(c)s bill of %(d)s late, so the plan asks them %(n)s days before each pay-by date instead of 2."
+msgstr[0] "%(m)s %(d)s-এর %(c)s বিল দেরিতে দিয়েছেন, তাই প্ল্যান এখন প্রতিটি শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে তাঁকে বলে।"
+msgstr[1] "%(m)s %(d)s-এর %(c)s বিল দেরিতে দিয়েছেন, তাই প্ল্যান এখন প্রতিটি শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে তাঁকে বলে।"
+
+#, python-format
+msgid "%(n)s on time"
+msgid_plural "%(n)s on time"
+msgstr[0] "%(n)s বার সময়মতো"
+msgstr[1] "%(n)s বার সময়মতো"
+
+#, python-format
+msgid "%(c)s bill due %(due)s — %(n)s day late"
+msgid_plural "%(c)s bill due %(due)s — %(n)s days late"
+msgstr[0] "%(c)s বিল, শেষ তারিখ %(due)s — %(n)s দিন দেরি"
+msgstr[1] "%(c)s বিল, শেষ তারিখ %(due)s — %(n)s দিন দেরি"
+
+#, python-format
+msgid "So the pay plan asks %(m)s %(n)s day before a bill's pay-by date, not 2."
+msgid_plural "So the pay plan asks %(m)s %(n)s days before a bill's pay-by date, not 2."
+msgstr[0] "তাই পে প্ল্যান বিলের শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে %(m)s-কে বলে।"
+msgstr[1] "তাই পে প্ল্যান বিলের শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে %(m)s-কে বলে।"

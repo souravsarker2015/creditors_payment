@@ -188,7 +188,7 @@
         {% if plan.last_roll %}<span>{% if plan.own_from %}{% blocktranslate with d=plan.last_roll.start|date:"M Y" %}Need a merchant until {{ d }}{% endblocktranslate %}{% else %}{% translate "Needs a merchant for 3+ years at this amount" %}{% endif %}</span>{% endif %}
         {% if plan.free_by %}<span>{% blocktranslate with d=plan.free_by|date:"M Y" %}Cards clear by {{ d }}{% endblocktranslate %}</span>{% endif %}
       </p>
-      <p class="plan-next-facts"><a href="{% url 'card_plan' %}#try" class="link">{% translate "Thinking of buying something? Check it first" %}</a></p>
+      <p class="plan-next-facts"><a href="{% url 'card_plan' %}#try" class="link">{% translate "Thinking of buying something? Check it first" %}</a> <a href="{% url 'card_today' %}" class="link">{% translate "Card step today" %}</a></p>
     </div>
   </section>
   {% endwith %}{% endif %}
