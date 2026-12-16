@@ -173,6 +173,8 @@
   </section>
   {% endif %}
 
+  {% if asks %}{% include "cards/_merchant_ask.html" with here=request.get_full_path %}{% endif %}
+
   {% if plan.bills %}{% with b=plan.bills.0 %}
   <section class="card">
     <div class="card-header">

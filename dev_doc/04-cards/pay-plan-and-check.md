@@ -11,6 +11,7 @@
 | `payday` | মাসের কোন দিন নিজের টাকা আসে (১–৩১; ছোট মাসে শেষ দিন) — না থাকলে পুরো মাস হাতে ধরা হয় |
 | `since` | অগ্রগতি কোন দিন থেকে গোনা (ISO তারিখ) — প্রথমবার `monthly` সংরক্ষণে আজ; না থাকলে গত মাসের ১ তারিখ |
 | `cheered` | দেখা হয়ে গেছে এমন অভিনন্দন (`pct:50@2026-12-02`, `card:City Amex@…`, `all@…`; শেষ ৪০টি) — কার্ডের **নাম** দিয়ে, id নয়: অন্য জায়গায় backup restore করলে id বদলায় |
+| `asked` | "Did Rahim pay it?"-এর উত্তর দেওয়া হয়েছে এমন পেমেন্ট (`plan.ask_key`: `কার্ডের নাম|তারিখ|টাকা`, id নয়; শেষ `ASK_KEEP = 60`টি) |
 
 ### প্রতিটি বিল (due date ক্রমে) মেটানোর অগ্রাধিকার
 
@@ -85,6 +86,31 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 
 হোম স্ক্রিনের জন্য ছোট পাতা: দিন ও তারিখ; জরুরি সতর্কতা (critical, plan-এর বাদে, ২টি); **এখন করার একটা কাজ** — দিন পেরোনো ধাপ আগে, তারপর দিন খোলা অন্য-কার্ডের ধাপ, merchant-এর পাওনা, নিজের টাকা, যা দেওয়া যাচ্ছে না — "Mark as done"-সহ (একই [_plan_step.html](../../apps/cards/templates/cards/_plan_step.html), glance-এর সারি); "Also this month" (৩টি পর্যন্ত); "Coming next" (দিন শুরু হয়নি এমন, তারিখের ছোট ক্যালেন্ডারসহ); এ মাসের গতি; ছোট অগ্রগতি; প্ল্যান খোলার বোতাম; আর "Put this on your phone's home screen" — অ্যাপ ইনস্টল, "All shortcuts"-এ "Card step today" বাছাই (`launcher.SHORTCUTS["card_today"]`), তারপর আইকনে চেপে ধরে শর্টকাট হোম স্ক্রিনে টেনে রাখা। (ওয়েব অ্যাপ Android-এ আসল widget বানাতে পারে না; এটাই সবচেয়ে কাছের।) ড্যাশবোর্ডের Pay plan কার্ডে লিংক।
 
+### "Did Rahim pay it?" (`plan.merchant_asks`, `views.merchant_ask_view`, [_merchant_ask.html](../../apps/cards/templates/cards/_merchant_ask.html))
+
+- কাকে জিজ্ঞেস: merchant-এর দেওয়া বিল (`PAY`, `route=MERCHANT`, merchant আছে) যেটা **সেই দিনেই বা আগে** লেখা হয়েছিল (`localtime(created_at).date() ≤ date` — পরে লেখা মানে তখন জানাই ছিল), তারিখের **পরের দিন থেকে** `ASK_DAYS = 10` দিন, আর `card_plan["asked"]`-এ নেই। প্রতিটিতে `.due` = যে বিল মেটায় তার pay-by date (`due_for(bill_before(bill_for(date)))`)।
+- কোথায়: "Card step today" (`#asks`, সবার ওপরে), ড্যাশবোর্ড (Pay plan কার্ডের আগে), Plan পাতা (ওপরে)। লেখা: "Did Rahim pay the City Amex bill? ৳1,83,198 · marked paid 23 Dec · pay by 25 Dec"।
+- উত্তর (`POST cards/merchant-ask/<pk>/`, `answer=`; `next` দিয়ে ফেরত, নাহলে `card_today#asks`):
+  - `ontime` — যেমন আছে থাকে, `asked`-এ যোগ: "Good — Rahim paid on time."।
+  - `late` + `date` (তারিখের পরে, আজের পরে নয়; নাহলে ভুল দেখায়) — পেমেন্টের তারিখ সেই দিনে সরে, `asked`-এ **নতুন তারিখে** রাখা হয়। due পেরোলে: "That's after the pay-by date (25 Dec): from now on the plan asks Rahim a few days earlier." — `merchant_record` সেটা দেরি হিসেবে গোনে, `lead` বাড়ে।
+  - `notyet` (`data-confirm`) — পেমেন্টটা Recently deleted-এ যায় (`delete_with_undo`, Undo সহ): বিলে আবার বাকি দেখায়, merchant আবার পাওনা।
+- ইমেইল (`alerts.ask_steps`): key `ask:<pk>`, info, **ড্যাশবোর্ডে নয়** (সেখানে প্রশ্নটা নিজেই আছে), বোতাম "Answer" → `card_today#asks`।
+
+### আপনার বছর (`plan.YearJourney`, `year_journey()`, [_year_journey.html](../../apps/cards/templates/cards/_year_journey.html))
+
+Card review পাতায় (`#journey`, hero-র পরে): বছরের শুরুতে (১ জানুয়ারির আগের দিন শেষে) সব কার্ডে দেনা → বছরের শেষে (চলতি বছরে আজ); শোধ ও % বা "বেশি দেনা"; নিজের টাকা (`OWN_ROUTES`), merchant-দের cut (`MERCHANT`-এর `fee`), কার্ডের ফি (অন্য কার্ডে বিল দেওয়া + নগদ তোলার `fee`), ব্যাংকের চার্জ (`CHARGE`); এগুলোর যোগফল ("Moving the bills around cost ৳3,198 this year."); মাসে মাসে নিজের টাকার বার (সেরা মাস গাঢ়, hover-এ মাস ও টাকা); বছরের সাফল্য (`wins`, ১ জানুয়ারি থেকে `Progress` দিয়ে)। কিছু না থাকলে (`empty`) দেখায় না; ভবিষ্যৎ বছরে `None`। Plan পাতার অগ্রগতিতে "Your 2026 on the cards" লিংক। জানুয়ারির "card review is ready" সতর্কতার লেখার শুরুতে এক লাইন (`alerts.year_line`): "2027 on your cards: ৳2,13,198 paid off, 5 wins."।
+
+### কার্ড শেষ — এবার সঞ্চয় (`views._goal_offer`, `plan_goal_view`, [_plan_goal.html](../../apps/cards/templates/cards/_plan_goal.html))
+
+- কখন: `monthly` সংরক্ষিত, আর কোনো বিল নেই **অথবা** `free_by` আজ থেকে `GOAL_SOON = 92` দিনের মধ্যে। Plan পাতায় (glance-এর পরে বা "Nothing to pay" এর নিচে, `#goal`) ও "Card step today"-তে।
+- প্রস্তাব: "You've been putting ৳30,000 a month into the cards. Keep putting it aside — into savings this time. In six months that's ৳1,80,000…" — ফর্ম: নতুন লক্ষ্য (নাম "Emergency fund", লক্ষ্য = মাসিক × ৬) বা চলতি লক্ষ্য বাছাই, মাসে কত, প্রথম জমা (কার্ড শেষ হওয়ার পরের payday, payday না থাকলে পরের মাসের ১ তারিখ)।
+- `POST cards/plan/goal/`: `SavingsGoal` (নতুন হলে) + `AutoSave` (`update_or_create`, monthly, `next_run_date = start_date = প্রথম জমা`), `catch_up_autosaves`, তারপর লক্ষ্যের পাতা। প্রথম জমা আজের আগে বা লক্ষ্যের টাকা না দিলে ভুল দেখায়। নতুন model/field নয় — goals অ্যাপেরই, backup-এ আগে থেকেই আছে।
+- চালু AutoSave থাকলে প্রস্তাবের জায়গায় এক লাইন: "৳30,000 a month goes to “Emergency fund” · Next on 1 Jan"।
+
+### "Card step today"-তে "Thinking of buying something?"
+
+ভাঁজ করা বাক্স (`td-try`) — একই [_plan_try.html](../../apps/cards/templates/cards/_plan_try.html) (`bare=True`, `try_action=card_today`), হিসাব `views._try` (Plan পাতার সাথে ভাগ করা)। `?try_card=…&try_amount=…` থাকলে খোলা অবস্থায় ফলাফলসহ।
+
 ### মাসিক ইমেইলে পে প্ল্যান (`alerts.plan_digest`)
 
 মাসের শুরুর সারাংশ ইমেইলে (`email.send_summary`, plan সংরক্ষিত থাকলে): "Your pay plan for December" — অগ্রগতি ("4% paid off since 2 Dec · ৳2,13,198 → ৳2,03,198"), এ মাসের প্রতিটি ধাপ এক লাইনে (এ মাসে বিল না থাকলে পরের মাসের), মাসিক টাকা · payday · merchant কবে পর্যন্ত · কবে শেষ, আর "Open the pay plan"। ব্যর্থ হলে ইমেইল এটা ছাড়াই যায় (log হয়)।
@@ -130,6 +156,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 - [test_plan_sooner.py](../../apps/cards/tests/test_plan_sooner.py) — মাসে ৳১০,০০০ বেশি দিলে প্রতিটি মাস হাতে হিসাব করা; বেশি টাকায় কখনো খারাপ হয় না; স্লাইডারের লেখা; কোনো মাসে কম; "Mark as done" লিংক; দিন শুরু ও শেষ দিনের ইমেইল key; ক্যালেন্ডার ইভেন্ট।
 - [test_plan_progress.py](../../apps/cards/tests/test_plan_progress.py) — payday ২৬ ও ২০-এ বিলের নিজের টাকা/কার্ড ভাগ; payday সংরক্ষণ ও ভুল দিন; payday মনে করানো (১৯/২০/২৩ Dec, দেওয়ার পরে নেই) ও ক্যালেন্ডার; দিন পেরোনো ধাপ (২৩ নয়, ২৪-এ হ্যাঁ, পাতার লেখা, ইমেইল key একবার, late) ও তখন কার্ড-থেকে-সরাসরি পথ আগে; অগ্রগতি (১৪%, পরের লক্ষ্য ৳23,299.50), প্রথম সংরক্ষণে `since`, ভুল দিন, ৫০%-এর অভিনন্দন ও "Thanks!", সব শেষ; মাসিক ইমেইলে প্ল্যান।
 - [test_plan_pace_wins.py](../../apps/cards/tests/test_plan_pace_wins.py) — Rahim ২ দিন দেরিতে বিল দিলে রেকর্ড, lead ৪, প্রতিটি পরের ধাপ due − ৪, plan ও merchant পাতার লেখা; সময়মতো হলে lead ২; ১৮০ দিন পরে দেরি আর গোনা হয় না; "When did they do it?" আগের দিন হলে ভুল; এ মাসের গতি (১৬ Dec, ২৫ Dec-এ ৳18,000 দিয়ে পিছিয়ে, মনে করানো, পুরো দিলে শেষ); সাফল্যের তারিখ (২৫% ১৬ Dec … সব শেষ ২২ Dec) ও নতুন খরচেও থেকে যাওয়া; "Card step today"-এর কাজ, দিন পেরোনো ধাপ আগে, কার্ড ছাড়া, শর্টকাট।
+- [test_plan_year_goal.py](../../apps/cards/tests/test_plan_year_goal.py) — "Did Rahim pay it?": দিনেই নয়, পরের দিন থেকে (তিন পাতায় ও ইমেইলে), সময়মতো, পরে (তারিখ সরে, lead ৪; due-র আগে হলে বাড়তি কথা নেই; ভুল তারিখ), এখনো না (Recently deleted, merchant আবার পাওনা, বিল বাকি), পরে লেখা বা ১০ দিন পেরোলে জিজ্ঞেস নয়, অন্যের পেমেন্টে 404, শেষ ৬০টি; আপনার বছর (২০২৬-এ দেনা বেড়েছে আর cut, ২০২৭-এ পুরো শোধ ও ৫টি সাফল্য, পাতার লেখা, ভবিষ্যৎ বছর, জানুয়ারির লাইন, plan পাতার লিংক); সঞ্চয়ের প্রস্তাব (দেনা থাকলে নয়, ১০ Feb-এ শেষ হলে ১ Mar থেকে, সব শেষ হলে লক্ষ্য ও AutoSave তৈরি, payday-তে শুরু, চলতি লক্ষ্যে, ভুল তারিখ/লক্ষ্য); today পাতায় "Thinking of buying?"।
 - [test_plan_fuzz.py](../../apps/cards/tests/test_plan_fuzz.py) — ১০০০টি এলোমেলো সেটআপ: অংশের যোগফল = বিল, charge/cut/back_by, room পুনরায় চালিয়ে দেখা, সীমার প্রতিটি দিনে ও সবচেয়ে খারাপ অবস্থায় limit পার না হওয়া, `after`, glance-এর যোগফল, merchant-এর পাওনার বেশি না, নিজের টাকা বাজেটের বেশি না।
 
 ## Check (`cards/check/`, [check.py](../../apps/cards/check.py))

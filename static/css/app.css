@@ -5384,3 +5384,82 @@ a.tr-name:hover { color: var(--accent); }
 .td-pin > summary::-webkit-details-marker { display: none; }
 .td-pin > summary svg { width: 1rem; height: 1rem; }
 .td-pin ol { display: grid; gap: 0.375rem; margin-top: 0.5rem; padding-left: 1.25rem; list-style: decimal; }
+
+/* Your year of paying the cards off (cards/_year_journey.html, on the card review) */
+.yj .card-title { display: flex; align-items: center; gap: 0.375rem; }
+.yj .card-title svg { width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.yj-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem 0.75rem;
+  padding: 0.875rem 1rem; border-radius: var(--radius); background: var(--surface-sunken); }
+.yj-top small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.yj-top b { display: block; margin-top: 0.125rem; font-size: clamp(1.125rem, 4.5vw, 1.375rem); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.yj-to { text-align: right; }
+.yj-arrow { color: var(--text-muted); }
+.yj-arrow svg { width: 1.25rem; height: 1.25rem; }
+.yj-verdict { grid-column: 1 / -1; padding-top: 0.5rem; border-top: 1px dashed var(--border-soft); font-size: 0.9375rem; color: var(--text-secondary); text-align: center; }
+.yj-verdict[data-tone="good"] strong { color: var(--status-good); }
+.yj-verdict[data-tone="warn"] strong { color: var(--status-warn); }
+.yj-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+@media (min-width: 640px) { .yj-figs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.yj-figs > div { padding: 0.5rem 0.75rem; border: 1px solid var(--border-soft); border-radius: var(--radius); }
+.yj-figs dt { font-size: 0.75rem; color: var(--text-muted); }
+.yj-figs dd { margin-top: 0.125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.yj-note { display: flex; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.yj-note svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.125rem; color: var(--text-muted); }
+.yj-chart, .yj-wins { margin-top: 1rem; }
+.yj-chart-title { font-size: 0.875rem; font-weight: 650; color: var(--text-primary); }
+.yj-chart-title span { font-weight: 500; color: var(--text-muted); }
+.yj-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; align-items: end; margin-top: 0.5rem; }
+.yj-bar { display: grid; gap: 0.25rem; justify-items: center; }
+.yj-col { display: flex; align-items: flex-end; width: 100%; max-width: 1.75rem; height: 6rem; border-bottom: 1px solid var(--border-soft); }
+.yj-fill { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); transition: background 0.15s; }
+.yj-bar.is-best .yj-fill { background: var(--accent); }
+.yj-bar.is-zero .yj-fill { min-height: 0; }
+.yj-bar:hover .yj-fill { background: var(--accent); }
+.yj-m { font-size: 0.6875rem; color: var(--text-muted); }
+.yj-wins ul { display: grid; gap: 0.25rem; margin-top: 0.5rem; }
+.yj-wins li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.yj-wins time { font-size: 0.8125rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pp-year { display: inline-flex; align-items: center; gap: 0.125rem; margin-left: auto; font-size: 0.8125rem; font-weight: 600; }
+.pp-year svg { width: 0.875rem; height: 0.875rem; }
+
+/* "Did Rahim pay it?" (cards/_merchant_ask.html) */
+.ma { display: grid; gap: 0.625rem; padding: 1rem; border-radius: var(--radius-lg, 1rem); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-soft));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.ma-head { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.02em; color: var(--accent); }
+.ma-head svg { width: 1rem; height: 1rem; }
+.ma-q { display: grid; gap: 0.375rem; padding: 0.75rem; border-radius: var(--radius); background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+.ma-title { font-weight: 650; color: var(--text-primary); }
+.ma-sub { font-size: 0.8125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ma-acts, .ma-later { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.ma-acts form { display: contents; }
+.ma-later label { width: 100%; font-size: 0.8125rem; color: var(--text-secondary); }
+.ma-later .form-input { width: auto; padding-block: 0.375rem; }
+.ma-why { font-size: 0.75rem; color: var(--text-muted); }
+
+/* The cards are clear: keep the monthly money going, to savings (cards/_plan_goal.html) */
+.pg-goal { display: grid; gap: 0.625rem; padding: 1.25rem; border-radius: var(--radius-lg, 1rem); border: 1px solid color-mix(in srgb, var(--status-good) 35%, var(--border-soft));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--status-good) 12%, var(--surface)) 0%, var(--surface) 70%); }
+.pg-goal-ico { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: var(--status-good-bg); color: var(--status-good); }
+.pg-goal-ico svg { width: 1.25rem; height: 1.25rem; }
+.pg-goal-title { font-size: 1.125rem; font-weight: 700; color: var(--text-primary); }
+.pg-goal-text { font-size: 0.9375rem; color: var(--text-secondary); }
+.pg-goal-form { display: grid; gap: 0.75rem; margin-top: 0.25rem; }
+@media (min-width: 640px) { .pg-goal-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; } .pg-goal-form > .btn { justify-self: start; } }
+.pg-goal-note { font-size: 0.75rem; color: var(--text-muted); }
+.pg-goal-on { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--radius-lg, 1rem); border: 1px solid var(--border-soft);
+  background: var(--surface); color: inherit; }
+.pg-goal-on:hover { border-color: color-mix(in srgb, var(--status-good) 45%, var(--border-soft)); }
+.pg-goal-on .pg-goal-ico { flex: none; }
+.pg-goal-on b { display: block; color: var(--text-primary); }
+.pg-goal-on small { display: block; font-size: 0.8125rem; color: var(--text-muted); }
+.pg-goal-on > svg:last-child { flex: none; width: 1rem; height: 1rem; margin-left: auto; color: var(--text-muted); }
+
+/* "Thinking of buying something?" on the today page (cards/today.html) */
+.td-try { border: 1px solid var(--border-soft); border-radius: var(--radius-lg, 1rem); background: var(--surface); }
+.td-try > summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.875rem 1rem; cursor: pointer; list-style: none; font-weight: 650; color: var(--text-primary); }
+.td-try > summary::-webkit-details-marker { display: none; }
+.td-try > summary svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.td-try > summary svg:last-child { margin-left: auto; color: var(--text-muted); transition: transform 0.15s; }
+.td-try[open] > summary svg:last-child { transform: rotate(180deg); }
+.td-try-why { padding: 0 1rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.td-try .plan-try-bare { padding: 0.75rem 1rem 1rem; }

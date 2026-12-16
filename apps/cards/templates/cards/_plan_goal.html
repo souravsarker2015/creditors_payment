@@ -1,0 +1,46 @@
+{% load i18n %}{% comment %}
+The cards are clear (or nearly): keep the monthly money going — to a savings goal, with a monthly auto-save
+(views._goal_offer). Needs: goal, today.
+{% endcomment %}{% if goal.auto %}{% with a=goal.auto %}
+<a href="{% url 'goal_detail' a.goal.pk %}" class="pg-goal-on" id="goal">
+  <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="target" %}</span>
+  <span class="min-w-0"><b>{% blocktranslate with a=a.amount|money g=a.goal.name %}{{ a }} a month goes to “{{ g }}”{% endblocktranslate %}</b>
+    <small>{% if a.is_active %}{% blocktranslate with d=a.next_effective_date|date:"j M" %}Next on {{ d }} · your savings are growing{% endblocktranslate %}{% endif %}</small></span>
+  {% include "partials/icon.html" with name="chevron-right" %}
+</a>
+{% endwith %}{% else %}
+<section class="pg-goal" id="goal" aria-labelledby="pg-goal-h" x-data="{ pick: '' }">
+  <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="heart" %}</span>
+  <h2 class="pg-goal-title" id="pg-goal-h">{% if goal.free_by %}{% blocktranslate with d=goal.free_by|date:"j M" %}Your cards are clear by {{ d }} — what next?{% endblocktranslate %}{% else %}{% translate "Your cards are clear — keep the habit going" %}{% endif %}</h2>
+  <p class="pg-goal-text">{% blocktranslate with a=goal.amount|money t=goal.target|money %}You've been putting {{ a }} a month into the cards. Keep putting it aside — into savings this time. In six months that's {{ t }}: enough that a surprise never sends you back to a merchant.{% endblocktranslate %}</p>
+  <form method="post" action="{% url 'card_plan_goal' %}" class="pg-goal-form">{% csrf_token %}
+    {% if goal.goals %}
+    <div class="field">
+      <label class="label" for="pg-goal-pick">{% translate "Save into" %}</label>
+      <select id="pg-goal-pick" name="goal" class="form-input" x-model="pick">
+        <option value="">{% translate "A new goal" %}</option>
+        {% for g in goal.goals %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field" x-show="!pick">
+      <label class="label" for="pg-goal-name">{% translate "Goal" %}</label>
+      <input id="pg-goal-name" name="name" class="form-input" maxlength="120" value="{% translate 'Emergency fund' %}">
+    </div>
+    <div class="field" x-show="!pick">
+      <label class="label" for="pg-goal-target">{% translate "Target amount" %}</label>
+      <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-goal-target" name="target" class="form-input" inputmode="decimal" autocomplete="off" value="{{ goal.target|floatformat:'0' }}"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="pg-goal-amount">{% translate "Each month" %}</label>
+      <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-goal-amount" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ goal.amount|floatformat:'0' }}"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="pg-goal-start">{% translate "First deposit" %}</label>
+      <input type="date" id="pg-goal-start" name="start" class="form-input" required min="{{ today|date:'Y-m-d' }}" value="{{ goal.start|date:'Y-m-d' }}">
+    </div>
+    <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="target" %}{% translate "Start saving" %}</button>
+  </form>
+  <p class="pg-goal-note">{% translate "It's an auto-save on the savings goal: each month the money is set aside for you. Pause or change it any time on the goal." %}</p>
+</section>
+{% endif %}

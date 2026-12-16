@@ -70,6 +70,7 @@ Optional: compact (the dashboard: the bar and the cheers only), since_opts (the 
     <label for="pp-since">{% translate "Counting from" %}</label>
     <select id="pp-since" name="since" class="form-input" @change="$el.form.requestSubmit()">{% for v, label in since_opts %}<option value="{{ v }}"{% if v == p.since_iso %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <noscript><button type="submit" class="btn btn-ghost btn-sm">{% translate "Change" %}</button></noscript>
+    <a href="{% url 'card_review' %}#journey" class="pp-year link">{% blocktranslate with y=today.year %}Your {{ y }} on the cards{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-right" %}</a>
   </form>
   {% endif %}
   {% endif %}

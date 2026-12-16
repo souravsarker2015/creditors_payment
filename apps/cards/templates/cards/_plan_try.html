@@ -1,11 +1,12 @@
 {% load i18n %}{% comment %}
 Pay plan: "Thinking of buying something?" — the card and amount, and how the plan changes. Needs: try_cards, try_card,
-try_amount, whatif (plan.WhatIf or None).
-{% endcomment %}<section class="card plan-try" id="try">
-  <div class="card-header"><div><h2 class="card-title">{% translate "Thinking of buying something?" %}</h2>
-    <p class="card-subtitle">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %} <a class="link" href="{% url 'card_check' %}">{% translate "Paying a merchant for cash? Check it here" %}</a></p></div></div>
-  <div class="card-body">
-    <form method="get" action="{% url 'card_plan' %}#try" class="plan-try-form">
+try_amount, whatif (plan.WhatIf or None). Optional: try_action (where the form goes: the pay plan, else), bare (no
+card around it: inside the today page's box).
+{% endcomment %}<section class="{% if not bare %}card {% endif %}plan-try" id="try">
+  {% if not bare %}<div class="card-header"><div><h2 class="card-title">{% translate "Thinking of buying something?" %}</h2>
+    <p class="card-subtitle">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %} <a class="link" href="{% url 'card_check' %}">{% translate "Paying a merchant for cash? Check it here" %}</a></p></div></div>{% endif %}
+  <div class="{% if bare %}plan-try-bare{% else %}card-body{% endif %}">
+    <form method="get" action="{% if try_action %}{{ try_action }}{% else %}{% url 'card_plan' %}{% endif %}#try" class="plan-try-form">
       <div class="field">
         <label class="label" for="try-card">{% translate "Card" %}</label>
         <select id="try-card" name="try_card" class="form-input">

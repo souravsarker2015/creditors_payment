@@ -24,6 +24,8 @@
   </div>
   {% endfor %}
 
+  {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
+
   <section class="td-now" aria-labelledby="td-now-h">
     {% if first %}
     <h2 class="td-label" id="td-now-h">{% if first.1.missed %}{% translate "Do this today" %}{% elif first.1.kind == "roll" %}{% translate "Do this now" %}{% else %}{% translate "This month" %}{% endif %}</h2>
@@ -59,6 +61,14 @@
 
   {% if pace %}<section class="card td-card">{% include "cards/_plan_pace.html" %}</section>{% endif %}
   {% if prog %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True cheers=None %}</a>{% endif %}
+  {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
+  {% if try_cards %}
+  <details class="td-try"{% if try_card or try_amount %} open{% endif %}>
+    <summary>{% include "partials/icon.html" with name="cart" %}<span>{% translate "Thinking of buying something?" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <p class="td-try-why">{% translate "See before you buy: does it fit on the card, and how much longer you'd need merchants." %}</p>
+    {% include "cards/_plan_try.html" with bare=True %}
+  </details>
+  {% endif %}
   {% if not set and plan.bills %}<p class="help"><a href="{% url 'card_plan' %}#own" class="link">{% translate "Tell the plan how much of your own money you can put in each month" %}</a></p>{% endif %}
 
   <p class="td-links">

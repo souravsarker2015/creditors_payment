@@ -63,6 +63,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
   - মোট খরচ বা নিট ফেরত;
   - খরচ, নগদ, সুদ, পয়েন্টে ফেরত;
   - `Review.not_on_time` থাকলে সতর্কতা: "N bills weren't paid in full by their date — interest may be coming on them."।
+- hero-র পরে "2026: paying the cards off" (`#journey`, `plan.year_journey`) — বছরের শুরু ও শেষের দেনা, নিজের টাকা, merchant-দের cut, ফি, চার্জ, মাসে মাসে বার, সাফল্য। বিস্তারিত: [pay-plan-and-check.md](pay-plan-and-check.md)-এর "আপনার বছর"।
 - "Best card this year" / "Cost you the most" / "Not used" chip — কার্ডে নিয়ে যায় (`#rv-<pk>`)।
 - প্রতিটা কার্ডে:
   - রঙের বিন্দু, verdict badge;
@@ -80,7 +81,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 ### জানুয়ারির সতর্কতা
 
 ১–১৫ জানুয়ারি, যদি আগের বছরে কোনো এন্ট্রি থাকে:
-- লেখা: "Your 2026 card review is ready" (info, ইমেইলসহ)।
+- লেখা: "Your 2026 card review is ready" (info, ইমেইলসহ)। বর্ণনার শুরুতে বছরের এক লাইন (`alerts.year_line`), যেমন "2026 on your cards: ৳2,13,198 paid off, ৳3,198 to merchants, 4 wins." (দেনা না কমলে নিজের টাকা বা "more owed than in January")।
 - key: `review:<আগের বছর>` — বছরে একবার।
 - বোতাম: "See the review"।
 

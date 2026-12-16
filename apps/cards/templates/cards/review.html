@@ -40,6 +40,8 @@
     </dl>
   </section>
 
+  {% if j %}{% include "cards/_year_journey.html" %}{% endif %}
+
   {% if r.best or r.worst or r.idle %}
   <div class="rv-picks">
     {% if r.best %}<a href="#rv-{{ r.best.card.pk }}" class="rv-pick" data-tone="good"><span class="rv-pick-icon" aria-hidden="true">{% include "partials/icon.html" with name="trophy" %}</span>

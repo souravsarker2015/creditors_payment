@@ -145,7 +145,9 @@ def review_view(request):
         year = today.year
     if year not in years:
         year = years[0]
-    return render(request, "cards/review.html", {"r": rv.review(request.user, year, today), "today": today})
+    journey = pl.year_journey(request.user, year, today, sv.states(request.user, today))
+    return render(request, "cards/review.html", {"r": rv.review(request.user, year, today), "today": today,
+                                                 "j": journey if journey and not journey.empty else None})
 
 
 @login_required
@@ -240,6 +242,7 @@ def dashboard_view(request):
         # how far you've come since you started counting (the plan page has the details and the picker)
         "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
+        "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
         "recent": recent,
@@ -613,17 +616,7 @@ def plan_view(request):
         .aggregate(t=Sum("amount"))["t"] or ZERO
     wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
     active = [st for st in states if st.card.is_active]
-    # Thinking of buying something? — ?try_card=…&try_amount=…
-    whatif, try_card, try_amount = None, request.GET.get("try_card", ""), request.GET.get("try_amount", "")
-    if try_card or try_amount:
-        card = next((st.card for st in active if str(st.card.pk) == try_card), None)
-        amt = _amount(try_amount)
-        if card is None:
-            messages.error(request, _("Pick the card you'd buy it with."))
-        elif not amt:
-            messages.error(request, _("Enter an amount in taka, like 30000."))
-        else:
-            whatif = pl.what_if(setup, monthly, overrides, card, amt, sv.free_limit(card, today))
+    whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today)
     data = profile.card_plan or {}
     since = pl.since_from(data, today)
     prog = pl.progress(request.user, today, states, since)
@@ -639,9 +632,29 @@ def plan_view(request):
         "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, wallets, today),
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
-        "try_cards": [(st.card, None if st.available is None else max(st.available, ZERO)) for st in active],
+        "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data),
+        "goal": _goal_offer(request.user, plan, monthly, setup, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(),
     })
+
+
+def _try(request, setup, monthly, overrides, active, today):
+    """Thinking of buying something? — ?try_card=…&try_amount=…: (plan.WhatIf or None, the card asked, the amount asked)."""
+    whatif, try_card, try_amount = None, request.GET.get("try_card", ""), request.GET.get("try_amount", "")
+    if try_card or try_amount:
+        card = next((st.card for st in active if str(st.card.pk) == try_card), None)
+        amt = _amount(try_amount)
+        if card is None:
+            messages.error(request, _("Pick the card you'd buy it with."))
+        elif not amt:
+            messages.error(request, _("Enter an amount in taka, like 30000."))
+        else:
+            whatif = pl.what_if(setup, monthly, overrides, card, amt, sv.free_limit(card, today))
+    return whatif, try_card, try_amount
+
+
+def _try_cards(active):
+    return [(st.card, None if st.available is None else max(st.available, ZERO)) for st in active]
 
 
 @login_required
@@ -730,14 +743,22 @@ def today_view(request):
     today = _today()
     profile, _created = UserProfile.objects.get_or_create(user=request.user)
     states = sv.states(request.user, today)
-    plan = pl.simulate(pl.prepare(request.user, today, states), *pl.saved(profile, today)) if states else None
+    monthly, overrides = pl.saved(profile, today)
+    setup = pl.prepare(request.user, today, states) if states else None
+    plan = pl.simulate(setup, monthly, overrides) if states else None
     data = profile.card_plan or {}
     prog = pl.progress(request.user, today, states, pl.since_from(data, today)) if plan and "monthly" in data else None
     steps, nxt = _today_steps(plan, today) if plan else ([], [])
+    active = [st for st in states if st.card.is_active]
+    whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today) if plan else (None, "", "")
     return render(request, "cards/today.html", {
         "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data,
+        "goal": _goal_offer(request.user, plan, monthly, setup, today) if plan and "monthly" in data else None,
+        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active),
+        "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
+        "asks": pl.merchant_asks(request.user, today, data),
         "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, None, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
     })
 
@@ -761,6 +782,119 @@ def _today_steps(plan, today):
     now.sort(key=lambda x: (not x[1].missed, rank[x[1].kind], x[1].on or date.max))
     coming.sort(key=lambda x: (x[1].start or x[1].on or date.max))
     return now, coming
+
+
+@login_required
+@require_POST
+def merchant_ask_view(request, pk):
+    """The answer to "Did Rahim pay it?" (plan.merchant_asks): yes, on time (kept as it is) · yes, later (the payment
+    moves to the day they paid, so their record learns it) · not yet (the payment comes off — the bill shows unpaid
+    again and the merchant owes you the money; Undo puts it back)."""
+    from apps.accounts.models import UserProfile
+
+    e = get_object_or_404(CardEntry.objects.select_related("card", "merchant"), pk=pk, card__user=request.user,
+                          kind=EntryKind.PAY, route=PayRoute.MERCHANT)
+    today = _today()
+    back = _next(request, reverse("card_today") + "#asks")
+    who = e.merchant.name if e.merchant else _("The merchant")
+    answer = request.POST.get("answer")
+    if answer == "notyet":
+        text = _("Taken off: the %(card)s bill shows %(a)s unpaid again, and %(m)s owes you that. Record it when they pay.") % {
+            "card": e.card.name, "a": money(e.amount), "m": who}
+        delete_with_undo(request, e, text, label=f"{e.card} · {e.title} · {money(e.amount)}", back_url=back)
+        return redirect(back)
+    if answer == "late":
+        try:
+            d = date.fromisoformat(request.POST.get("date") or "")
+        except ValueError:
+            d = None
+        if d is None or d <= e.date or d > today:
+            messages.error(request, _("Pick the day they paid: after %(d)s and not after today.") % {"d": date_format(e.date, "j M")})
+            return redirect(back)
+        due = sv.due_for(e.card, sv.bill_before(e.card, sv.bill_for(e.card, e.date)))
+        CardEntry.objects.filter(pk=e.pk).update(date=d)
+        e.date = d                                   # the answer is kept under the day it shows on now
+        text = _("Got it — the payment now shows on %(d)s.") % {"d": date_format(d, "j M")}
+        if d > due:
+            text += " " + _("That's after the pay-by date (%(due)s): from now on the plan asks %(m)s a few days earlier.") % {
+                "due": date_format(due, "j M"), "m": who}
+        messages.success(request, text)
+    elif answer == "ontime":
+        messages.success(request, _("Good — %(m)s paid on time. Their record is updated.") % {"m": who})
+    else:
+        return redirect(back)
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    UserProfile.objects.filter(pk=profile.pk).update(card_plan=pl.remember_ask(profile.card_plan, e))
+    return redirect(back)
+
+
+GOAL_SOON = 92           # the cards clear within this many days: offer to keep the monthly money going — to savings
+
+
+def _goal_offer(user, plan, monthly, setup, today):
+    """Once the cards are clear (or clear within GOAL_SOON days): send the monthly own money to a savings goal instead.
+    {"auto": the AutoSave already running} — or {"start": first deposit day, "amount", "target", "goals": goals to pick}.
+    None while the cards still need it for longer, or with no monthly amount."""
+    from apps.goals.models import AutoSave, SavingsGoal
+
+    if monthly < 1 or plan.bills and (not plan.free_by or plan.free_by > today + timedelta(days=GOAL_SOON)):
+        return None
+    auto = AutoSave.objects.filter(goal__user=user, goal__is_active=True, is_active=True).select_related("goal").first()
+    if auto:
+        return {"auto": auto}
+    after = max(today, plan.free_by or today) + timedelta(days=1)
+    if setup.payday:
+        start = pl.payday_in(after, setup.payday)
+        if start < after:
+            nm = (after.replace(day=1) + timedelta(days=32)).replace(day=1)
+            start = pl.payday_in(nm, setup.payday)
+    else:
+        start = after if after.day == 1 else (after.replace(day=1) + timedelta(days=32)).replace(day=1)
+    return {"start": start, "amount": monthly, "target": monthly * 6, "free_by": plan.free_by if plan.bills else None,
+            "goals": list(SavingsGoal.objects.filter(user=user, is_active=True, reached_at__isnull=True).order_by("name"))}
+
+
+@login_required
+@require_POST
+def plan_goal_view(request):
+    """The cards are clear: keep putting the monthly money aside — into a new savings goal (an emergency fund…) or one
+    you have — with a monthly auto-save from the day given."""
+    from apps.accounts.models import UserProfile
+    from apps.goals.models import AutoSave, SavingsGoal
+    from apps.goals.views import catch_up_autosaves
+    from apps.income.models import RecurringFrequency
+
+    today = _today()
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    monthly, _overrides = pl.saved(profile, today)
+    back = reverse("card_plan") + "#goal"
+    amount = _amount(request.POST.get("amount")) or monthly
+    try:
+        start = date.fromisoformat(request.POST.get("start") or "")
+    except ValueError:
+        start = None
+    if not amount or amount < 1:
+        messages.error(request, _("Enter an amount in taka, like 30000."))
+        return redirect(back)
+    if start is None or start < today:
+        messages.error(request, _("Pick the day of the first deposit: today or later."))
+        return redirect(back)
+    pick = request.POST.get("goal") or ""
+    if pick:
+        goal = get_object_or_404(SavingsGoal, pk=pick, user=request.user, is_active=True)
+    else:
+        name = (request.POST.get("name") or "").strip()[:120] or _("Emergency fund")
+        target = _amount(request.POST.get("target"))
+        if not target or target < 1:
+            messages.error(request, _("Enter how much you want to save, like 180000."))
+            return redirect(back)
+        goal = SavingsGoal.objects.create(user=request.user, name=name, target_amount=target)
+    AutoSave.objects.update_or_create(goal=goal, defaults={
+        "amount": amount, "frequency": RecurringFrequency.MONTHLY, "next_run_date": start, "start_date": start, "is_active": True})
+    messages.success(request, _("Done: %(a)s goes to “%(g)s” every month from %(d)s. The money that paid your cards now builds your savings.") % {
+        "a": money(amount), "g": goal.name, "d": date_format(start, "j M Y")})
+    catch_up_autosaves(request)
+    return redirect("goal_detail", pk=goal.pk)
 
 
 PAYDAY_TO = ("own", "glance", "progress")

@@ -264,11 +264,29 @@ def payday_step(today, plan):
     return [Alert(f"plan:payday:{pd:%Y%m%d}", "info", title, text, plan_url, act, act_url, pd)]
 
 
+def ask_steps(user, today):
+    """A bill a merchant was to pay, marked done on its day: from the day after, "Did Rahim pay it?" — emailed once;
+    the dashboard, the plan and the today page ask it themselves (cards/_merchant_ask.html)."""
+    from apps.accounts.models import UserProfile
+
+    from . import plan as pl
+
+    profile = UserProfile.objects.filter(user=user).first()
+    url = reverse("card_today") + "#asks"
+    return [Alert(
+        f"ask:{e.pk}", "info",
+        _("Did %(m)s pay the %(card)s bill?") % {"m": e.merchant.name, "card": e.card.name},
+        _("%(a)s, marked paid on %(d)s — pay by %(due)s. One tap: on time, later or not yet. It keeps %(m)s's record right, so the plan knows how early to ask them.") % {
+            "a": money(e.amount), "d": _d(e.date), "due": _d(e.due), "m": e.merchant.name},
+        url, _("Answer"), url, e.date, dashboard=False)
+        for e in pl.merchant_asks(user, today, profile.card_plan if profile else None)]
+
+
 def build(user, today, states=None, merchants=None, plan=None):
     """Every warning for this person today, most urgent first. `plan`: the pay plan, if it's worked out already."""
     states = sv.states(user, today) if states is None else states
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
-    out = plan_steps(user, today, states, merchants, plan)
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today)
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -569,7 +587,8 @@ def build(user, today, states=None, merchants=None, plan=None):
         out.append(Alert(                            # a new year: last year's card review is ready
             f"review:{today.year - 1}", "info",
             _("Your %(y)s card review is ready") % {"y": today.year - 1},
-            _("What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."),
+            year_line(user, today.year - 1, today, states)
+            + _("What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."),
             reverse("card_review") + f"?year={today.year - 1}", _("See the review"), reverse("card_review") + f"?year={today.year - 1}",
             today))
     r = ready(user, today, states, merchants)
@@ -586,6 +605,30 @@ def build(user, today, states=None, merchants=None, plan=None):
             reverse("card_dashboard"), when=r.by))
     out.sort(key=lambda a: (LEVELS[a.level], a.when or today, a.title))
     return out
+
+
+def year_line(user, year, today, states):
+    """The year's journey in one line, for the January word: "2026 on your cards: ৳2,13,198 paid off, ৳6,953 to
+    merchants, 4 wins. " ("" when nothing was owed or paid)."""
+    from . import plan as pl
+
+    j = pl.year_journey(user, year, today, states)
+    if j is None or j.empty:
+        return ""
+    bits = []
+    if j.down >= 1:
+        bits.append(_("%(a)s paid off") % {"a": money(j.down)})
+    elif j.own >= 1:
+        bits.append(_("%(a)s of your own money in") % {"a": money(j.own)})
+    elif j.up >= 1:
+        bits.append(_("%(a)s more owed than in January") % {"a": money(j.up)})
+    if j.cut >= 1:
+        bits.append(_("%(a)s to merchants") % {"a": money(j.cut)})
+    if j.wins:
+        bits.append(ngettext("%(n)s win", "%(n)s wins", len(j.wins)) % {"n": len(j.wins)})
+    if not bits:
+        return ""
+    return _("%(y)s on your cards: %(what)s.") % {"y": year, "what": ", ".join(bits)} + " "
 
 
 def plan_digest(user, today, states=None):

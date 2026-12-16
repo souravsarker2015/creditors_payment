@@ -1,0 +1,57 @@
+{% load i18n %}{% comment %}
+Your year of paying the cards off (plan.YearJourney): what was owed when the year began against its end, your own
+money month by month, what the juggling cost and the steps won. Needs: j, today.
+{% endcomment %}
+<section class="card yj" id="journey" aria-labelledby="yj-title">
+  <div class="card-header">
+    <div class="min-w-0">
+      <h2 class="card-title" id="yj-title">{% include "partials/icon.html" with name="trend" %}{% blocktranslate with y=j.year %}{{ y }}: paying the cards off{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% if j.year == today.year %}{% blocktranslate with d=j.end|date:"j M" %}From 1 January to {{ d }}{% endblocktranslate %}{% else %}{% translate "From 1 January to 31 December" %}{% endif %}</p>
+    </div>
+  </div>
+  <div class="card-body !pt-0">
+    <div class="yj-top">
+      <div class="yj-from"><small>{% blocktranslate with y=j.year %}Owed on 1 Jan {{ y }}{% endblocktranslate %}</small><b>{{ j.then|money }}</b></div>
+      <span class="yj-arrow" aria-hidden="true">{% include "partials/icon.html" with name="arrow-right" %}</span>
+      <div class="yj-to"><small>{% if j.year == today.year %}{% translate "Owed now" %}{% else %}{% blocktranslate with y=j.year %}Owed on 31 Dec {{ y }}{% endblocktranslate %}{% endif %}</small><b>{{ j.now|money }}</b></div>
+      {% if j.down >= 1 %}<p class="yj-verdict" data-tone="good">{% blocktranslate with a=j.down|money n=j.pct %}<strong>{{ a }}</strong> paid off · {{ n }}%{% endblocktranslate %}</p>
+      {% elif j.up >= 1 %}<p class="yj-verdict" data-tone="warn">{% blocktranslate with a=j.up|money %}<strong>{{ a }}</strong> more owed than when the year began{% endblocktranslate %}</p>{% endif %}
+    </div>
+
+    <dl class="yj-figs">
+      <div><dt>{% translate "Your own money in" %}</dt><dd{% if j.own >= 1 %} class="tone-good"{% endif %}>{{ j.own|money }}</dd></div>
+      <div><dt>{% translate "Merchants' cut" %}</dt><dd{% if j.cut %} class="tone-warn"{% endif %}>{{ j.cut|money }}</dd></div>
+      <div><dt>{% translate "Card fees" %}</dt><dd{% if j.fees %} class="tone-warn"{% endif %}>{{ j.fees|money }}</dd></div>
+      <div><dt>{% translate "Bank charges" %}</dt><dd{% if j.charges %} class="tone-warn"{% endif %}>{{ j.charges|money }}</dd></div>
+    </dl>
+    {% if j.cost >= 1 %}<p class="yj-note">{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with a=j.cost|money %}Moving the bills around cost {{ a }} this year. Every taka of your own money that goes in early is a taka less of it.{% endblocktranslate %}</span></p>{% endif %}
+
+    {% if j.own >= 1 %}
+    <div class="yj-chart">
+      <p class="yj-chart-title">{% translate "Your own money, month by month" %}{% with b=j.best %}{% if b %} · <span>{% blocktranslate with m=b.0|date:"F" a=b.1|money %}best: {{ m }}, {{ a }}{% endblocktranslate %}</span>{% endif %}{% endwith %}</p>
+      <ol class="yj-bars" style="--n: {{ j.months|length }}">
+        {% for m, a, pct in j.bars %}
+        <li class="yj-bar{% if a == j.top and a >= 1 %} is-best{% endif %}{% if not a %} is-zero{% endif %}" title="{{ m|date:'F' }}: {{ a|money }}">
+          <span class="yj-col"><span class="yj-fill" style="height: {{ pct|stringformat:'s' }}%"></span></span>
+          <span class="yj-m" aria-hidden="true">{{ m|date:"M"|slice:":1" }}</span>
+          <span class="sr-only">{{ m|date:"F" }}: {{ a|money }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+
+    {% if j.wins %}
+    <div class="yj-wins">
+      <p class="yj-chart-title">{% blocktranslate count n=j.wins|length %}{{ n }} win this year{% plural %}{{ n }} wins this year{% endblocktranslate %}</p>
+      <ul>
+        {% for d, kind, val in j.wins %}
+        <li><span class="pp-win-ico" aria-hidden="true">{% if kind == "card" %}{% include "partials/icon.html" with name="cards" %}{% else %}{% include "partials/icon.html" with name="flag" %}{% endif %}</span>
+          <span>{% if kind == "card" %}{% blocktranslate with c=val.name %}{{ c }} cleared{% endblocktranslate %}{% elif val == 100 %}{% translate "Every card clear" %}{% else %}{% blocktranslate with n=val %}{{ n }}% paid off{% endblocktranslate %}{% endif %}</span>
+          <time datetime="{{ d|date:'Y-m-d' }}">{{ d|date:"j M" }}</time></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>

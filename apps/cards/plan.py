@@ -1123,3 +1123,124 @@ def wins(states, prog, today):
                 out.append((d, "pct", m))
     out.sort(key=lambda x: (x[0], x[1] == "pct", x[2] if x[1] == "pct" else 0), reverse=True)
     return out
+
+
+# ── Your year on the cards ───────────────────────────────────────────────────
+
+@dataclass
+class YearJourney:
+    """One calendar year of paying the cards off (the current one up to today): what was owed at its start and at its
+    end, your own money that went in (month by month), the merchants' cut and card fees paid on the way, and the
+    steps won (`wins`). For the card review page and a word in January."""
+    year: int
+    start: date
+    end: date
+    then: Decimal                # owed on all the cards when the year began
+    now: Decimal                 # …and at its end (today, this year)
+    own: Decimal                 # your own money paid to the cards in the year
+    cut: Decimal                 # merchants' cuts on money taken through them
+    fees: Decimal                # the card's fees for money taken out or a bill paid from another card
+    charges: Decimal             # the bank's charges (interest, late fee, annual fee…)
+    months: list                 # [(first of the month, own money paid)]
+    wins: list = field(default_factory=list)       # plan.wins within the year
+
+    @property
+    def down(self):
+        return self.then - self.now
+
+    @property
+    def up(self):
+        return max(self.now - self.then, ZERO)
+
+    @property
+    def pct(self):
+        return max(0, min(100, int(self.down * 100 / self.then))) if self.then > 0 else 0
+
+    @property
+    def best(self):
+        """The month the most of your own money went in: (month, amount), or None."""
+        m = max(self.months, key=lambda x: x[1], default=None)
+        return m if m and m[1] >= ONE else None
+
+    @property
+    def top(self):
+        return max((a for _m, a in self.months), default=ZERO)
+
+    @property
+    def bars(self):
+        """[(month, amount, % of the best month)] for the chart."""
+        top = self.top or ONE
+        return [(m, a, round(float(a * 100 / top), 1)) for m, a in self.months]
+
+    @property
+    def cost(self):
+        """What the year's card juggling cost: the merchants' cut, the card fees and the bank's charges."""
+        return self.cut + self.fees + self.charges
+
+    @property
+    def empty(self):
+        return self.then < ONE and self.own < ONE and self.now < ONE
+
+
+def year_journey(user, year, today, states):
+    """YearJourney for `year` (None for a year still to come)."""
+    from django.db.models import Sum
+
+    start, end = date(year, 1, 1), min(date(year, 12, 31), today)
+    if end < start:
+        return None
+    before = start - timedelta(days=1)
+    then = sum((max(sv._upto(st.events, before, "owed"), ZERO) for st in states), ZERO)
+    now = sum((max(sv._upto(st.events, end, "owed"), ZERO) for st in states), ZERO)
+    rows = CardEntry.objects.filter(card__user=user, date__gte=start, date__lte=end)
+    own_rows = rows.filter(kind=EntryKind.PAY, route__in=OWN_ROUTES)
+    own = own_rows.aggregate(t=Sum("amount"))["t"] or ZERO
+    cut = rows.filter(kind=EntryKind.MERCHANT).aggregate(t=Sum("fee"))["t"] or ZERO
+    fees = (rows.filter(kind=EntryKind.PAY, route=PayRoute.CARD).aggregate(t=Sum("fee"))["t"] or ZERO) + \
+        (rows.filter(kind=EntryKind.CASH).aggregate(t=Sum("fee"))["t"] or ZERO)
+    charges = rows.filter(kind=EntryKind.CHARGE).aggregate(t=Sum("amount"))["t"] or ZERO
+    by_month = {}
+    for d, a in own_rows.values_list("date", "amount"):
+        by_month[d.month] = by_month.get(d.month, ZERO) + a
+    months = [(date(year, k, 1), by_month.get(k, ZERO)) for k in range(1, end.month + 1)]
+    won = wins(states, Progress(start, then, now, own), end) if then >= ONE else []
+    return YearJourney(year, start, end, then, now, own, cut, fees, charges, months, won)
+
+
+# ── Was the merchant on time? ────────────────────────────────────────────────
+
+ASK_DAYS = 10            # a bill a merchant was to pay is asked about this long after its day
+ASK_KEEP = 60            # answers remembered (card_plan["asked"])
+
+
+def ask_key(entry):
+    """What an answer is saved under in card_plan["asked"]: the card's name, the day and the amount — not ids (a backup
+    restored elsewhere gets new ids)."""
+    return f"{entry.card.name}|{entry.date.isoformat()}|{entry.amount:f}"
+
+
+def merchant_asks(user, today, data):
+    """Bills a merchant was to pay, marked done on the day itself (or before it): from the day after, ask whether they
+    really did — on time, later (which day) or not yet. Answers fill in the merchant's record (merchant_record).
+    [CardEntry] oldest first, each with `.due` (the pay-by date of the bill it pays)."""
+    asked = set((data or {}).get("asked") or [])
+    rows = (CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant__isnull=False,
+                                     date__lt=today, date__gte=today - timedelta(days=ASK_DAYS))
+            .select_related("card", "merchant").order_by("date", "id"))
+    from django.utils.timezone import localtime
+
+    out = []
+    for e in rows:
+        if localtime(e.created_at).date() > e.date or ask_key(e) in asked:
+            continue                     # entered afterwards (they knew by then), or answered
+        e.due = sv.due_for(e.card, sv.bill_before(e.card, sv.bill_for(e.card, e.date)))
+        out.append(e)
+    return out
+
+
+def remember_ask(data, entry):
+    """card_plan with this answer kept (the last ASK_KEEP)."""
+    data = dict(data or {})
+    keys = [k for k in (data.get("asked") or []) if k != ask_key(entry)] + [ask_key(entry)]
+    data["asked"] = keys[-ASK_KEEP:]
+    return data

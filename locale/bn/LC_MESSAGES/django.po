@@ -45026,3 +45026,197 @@ msgid "So the pay plan asks %(m)s %(n)s day before a bill's pay-by date, not 2."
 msgid_plural "So the pay plan asks %(m)s %(n)s days before a bill's pay-by date, not 2."
 msgstr[0] "তাই পে প্ল্যান বিলের শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে %(m)s-কে বলে।"
 msgstr[1] "তাই পে প্ল্যান বিলের শেষ তারিখের ২ দিন নয়, %(n)s দিন আগে %(m)s-কে বলে।"
+
+#, python-format
+msgid "%(y)s: paying the cards off"
+msgstr "%(y)s: কার্ডের দেনা শোধ"
+
+#, python-format
+msgid "From 1 January to %(d)s"
+msgstr "১ জানুয়ারি থেকে %(d)s পর্যন্ত"
+
+msgid "From 1 January to 31 December"
+msgstr "১ জানুয়ারি থেকে ৩১ ডিসেম্বর পর্যন্ত"
+
+#, python-format
+msgid "Owed on 1 Jan %(y)s"
+msgstr "১ জানুয়ারি %(y)s-এ দেনা"
+
+msgid "Owed now"
+msgstr "এখন দেনা"
+
+#, python-format
+msgid "Owed on 31 Dec %(y)s"
+msgstr "৩১ ডিসেম্বর %(y)s-এ দেনা"
+
+#, python-format
+msgid "<strong>%(a)s</strong> paid off · %(n)s%%"
+msgstr "<strong>%(a)s</strong> শোধ হয়েছে · %(n)s%%"
+
+#, python-format
+msgid "<strong>%(a)s</strong> more owed than when the year began"
+msgstr "বছরের শুরুর চেয়ে <strong>%(a)s</strong> বেশি দেনা"
+
+msgid "Your own money in"
+msgstr "নিজের টাকা দিয়েছেন"
+
+msgid "Merchants' cut"
+msgstr "মার্চেন্টদের কাটা টাকা"
+
+msgid "Card fees"
+msgstr "কার্ডের ফি"
+
+msgid "Bank charges"
+msgstr "ব্যাংকের চার্জ"
+
+#, python-format
+msgid "Moving the bills around cost %(a)s this year. Every taka of your own money that goes in early is a taka less of it."
+msgstr "এ বছর বিল এদিক-ওদিক করতে খরচ হয়েছে %(a)s। নিজের টাকা যত আগে দেবেন, এই খরচ তত কমবে।"
+
+msgid "Your own money, month by month"
+msgstr "মাসে মাসে নিজের টাকা"
+
+#, python-format
+msgid "best: %(m)s, %(a)s"
+msgstr "সেরা: %(m)s, %(a)s"
+
+#, python-format
+msgid "Did %(m)s pay the %(c)s bill?"
+msgstr "%(m)s কি %(c)s-এর বিল দিয়েছেন?"
+
+#, python-format
+msgid "marked paid %(d)s"
+msgstr "%(d)s-এ দেওয়া হয়েছে বলে লেখা"
+
+msgid "Yes, on time"
+msgstr "হ্যাঁ, সময়মতো"
+
+msgid "Yes, later"
+msgstr "হ্যাঁ, পরে"
+
+#, python-format
+msgid "Take the payment off? The bill shows %(a)s unpaid again, and %(m)s owes you that until they pay."
+msgstr "পেমেন্টটা সরিয়ে দেবেন? বিলে আবার %(a)s বাকি দেখাবে, আর %(m)s সেটা না দেওয়া পর্যন্ত আপনার কাছে দেনা থাকবেন।"
+
+msgid "Which day did they pay?"
+msgstr "তাঁরা কোন দিন দিয়েছেন?"
+
+msgid "Your answers build each merchant's record: one who pays late is asked a few days earlier next time."
+msgstr "আপনার উত্তরে প্রতিটি মার্চেন্টের রেকর্ড তৈরি হয়: যিনি দেরিতে দেন, পরের বার তাঁকে কয়েক দিন আগে বলা হয়।"
+
+#, python-format
+msgid "%(a)s a month goes to “%(g)s”"
+msgstr "প্রতি মাসে %(a)s যাচ্ছে “%(g)s”-এ"
+
+#, python-format
+msgid "Next on %(d)s · your savings are growing"
+msgstr "পরের বার %(d)s · আপনার সঞ্চয় বাড়ছে"
+
+#, python-format
+msgid "Your cards are clear by %(d)s — what next?"
+msgstr "%(d)s-এর মধ্যে কার্ডের দেনা শেষ — এরপর কী?"
+
+msgid "Your cards are clear — keep the habit going"
+msgstr "কার্ডের দেনা শেষ — অভ্যাসটা চালিয়ে যান"
+
+#, python-format
+msgid "You've been putting %(a)s a month into the cards. Keep putting it aside — into savings this time. In six months that's %(t)s: enough that a surprise never sends you back to a merchant."
+msgstr "আপনি প্রতি মাসে কার্ডে %(a)s দিচ্ছিলেন। এটা আলাদা করে রাখা চালিয়ে যান — এবার সঞ্চয়ে। ছয় মাসে হবে %(t)s: হঠাৎ কোনো খরচে আর মার্চেন্টের কাছে যেতে হবে না।"
+
+msgid "Save into"
+msgstr "কোথায় জমাবেন"
+
+msgid "A new goal"
+msgstr "নতুন লক্ষ্য"
+
+msgid "Emergency fund"
+msgstr "জরুরি তহবিল"
+
+msgid "First deposit"
+msgstr "প্রথম জমা"
+
+msgid "Start saving"
+msgstr "জমানো শুরু করুন"
+
+msgid "It's an auto-save on the savings goal: each month the money is set aside for you. Pause or change it any time on the goal."
+msgstr "এটা সঞ্চয় লক্ষ্যের অটো-সেভ: প্রতি মাসে টাকাটা আপনার জন্য আলাদা হয়ে যাবে। লক্ষ্যের পাতায় যেকোনো সময় থামাতে বা বদলাতে পারবেন।"
+
+#, python-format
+msgid "Your %(y)s on the cards"
+msgstr "কার্ডে আপনার %(y)s"
+
+#, python-format
+msgid "Taken off: the %(card)s bill shows %(a)s unpaid again, and %(m)s owes you that. Record it when they pay."
+msgstr "সরানো হয়েছে: %(card)s-এর বিলে আবার %(a)s বাকি দেখাচ্ছে, আর %(m)s আপনার কাছে সেটা দেনা। তাঁরা দিলে লিখে রাখুন।"
+
+#, python-format
+msgid "Got it — the payment now shows on %(d)s."
+msgstr "ঠিক আছে — পেমেন্টটা এখন %(d)s-এ দেখাচ্ছে।"
+
+msgid "Pick the day of the first deposit: today or later."
+msgstr "প্রথম জমার দিন বেছে নিন: আজ বা তার পরে।"
+
+#, python-format
+msgid "Done: %(a)s goes to “%(g)s” every month from %(d)s. The money that paid your cards now builds your savings."
+msgstr "হয়ে গেছে: %(d)s থেকে প্রতি মাসে %(a)s যাবে “%(g)s”-এ। যে টাকা কার্ডের বিল দিত, তা এখন আপনার সঞ্চয় গড়বে।"
+
+msgid "Enter how much you want to save, like 180000."
+msgstr "কত জমাতে চান লিখুন, যেমন 180000।"
+
+#, python-format
+msgid "Pick the day they paid: after %(d)s and not after today."
+msgstr "তাঁরা যেদিন দিয়েছেন সেই দিন বেছে নিন: %(d)s-এর পরে, আজকের পরে নয়।"
+
+#, python-format
+msgid "That's after the pay-by date (%(due)s): from now on the plan asks %(m)s a few days earlier."
+msgstr "এটা শেষ তারিখের (%(due)s) পরে: এখন থেকে প্ল্যান %(m)s-কে কয়েক দিন আগে বলবে।"
+
+#, python-format
+msgid "Good — %(m)s paid on time. Their record is updated."
+msgstr "ভালো — %(m)s সময়মতো দিয়েছেন। তাঁর রেকর্ড আপডেট হয়েছে।"
+
+#, python-format
+msgid "%(y)s on your cards: %(what)s."
+msgstr "আপনার কার্ডে %(y)s: %(what)s।"
+
+#, python-format
+msgid "Did %(m)s pay the %(card)s bill?"
+msgstr "%(m)s কি %(card)s-এর বিল দিয়েছেন?"
+
+#, python-format
+msgid "%(a)s, marked paid on %(d)s — pay by %(due)s. One tap: on time, later or not yet. It keeps %(m)s's record right, so the plan knows how early to ask them."
+msgstr "%(a)s, %(d)s-এ দেওয়া হয়েছে বলে লেখা — শেষ তারিখ %(due)s। এক ট্যাপে জানান: সময়মতো, পরে, না এখনো না। এতে %(m)s-এর রেকর্ড ঠিক থাকে, আর প্ল্যান বোঝে তাঁকে কত আগে বলতে হবে।"
+
+#, python-format
+msgid "%(a)s paid off"
+msgstr "%(a)s শোধ"
+
+#, python-format
+msgid "%(a)s to merchants"
+msgstr "মার্চেন্টদের %(a)s"
+
+#, python-format
+msgid "%(a)s of your own money in"
+msgstr "নিজের টাকা থেকে %(a)s"
+
+#, python-format
+msgid "%(a)s more owed than in January"
+msgstr "জানুয়ারির চেয়ে %(a)s বেশি দেনা"
+
+#, python-format
+msgid "%(n)s win this year"
+msgid_plural "%(n)s wins this year"
+msgstr[0] "এ বছর %(n)sটি সাফল্য"
+msgstr[1] "এ বছর %(n)sটি সাফল্য"
+
+#, python-format
+msgid "A quick question"
+msgid_plural "%(n)s quick questions"
+msgstr[0] "ছোট একটা প্রশ্ন"
+msgstr[1] "%(n)sটি ছোট প্রশ্ন"
+
+#, python-format
+msgid "%(n)s win"
+msgid_plural "%(n)s wins"
+msgstr[0] "%(n)sটি সাফল্য"
+msgstr[1] "%(n)sটি সাফল্য"

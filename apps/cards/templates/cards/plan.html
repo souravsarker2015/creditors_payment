@@ -20,6 +20,8 @@
   </div>
   {% else %}
 
+  {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
+
   {% if prog and set %}
   <section class="card pp-card" id="progress" aria-labelledby="pp-h">
     <div class="card-header"><div><h2 class="card-title" id="pp-h">{% include "partials/icon.html" with name="trophy" %}{% translate "Your progress" %}</h2>
@@ -84,6 +86,7 @@
       <p class="card-subtitle">{% translate "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it." %}</p></div></div>
     {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" %}
   </section>
+  {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
 
   <dl class="stat-grid">
     <div class="stat" data-tone="accent">
@@ -268,6 +271,7 @@
     <h3 class="empty-title">{% translate "Nothing to pay on your cards" %}</h3>
     <p class="empty-text">{% translate "No bill is waiting and nothing is on the cards. When you use a card, the plan shows how to pay it back." %}</p>
   </div>
+  {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
   {% endif %}
   {% endif %}
 </div>
