@@ -138,7 +138,7 @@ def plan_steps(user, today, states, merchants, plan=None):
         if profile is None:
             return []
         plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
-    out = payday_step(today, plan) or pace_step(today, plan)
+    out = (payday_step(today, plan) or pace_step(today, plan)) + year_end_step(user, today, states, plan)
     for m in plan.months[:2]:
         for g in m.glance:
             if g.kind != "roll" or not g.start <= today <= g.on:
@@ -265,21 +265,31 @@ def payday_step(today, plan):
 
 
 def ask_steps(user, today):
-    """A bill a merchant was to pay, marked done on its day: from the day after, "Did Rahim pay it?" — emailed once;
-    the dashboard, the plan and the today page ask it themselves (cards/_merchant_ask.html)."""
+    """A bill a merchant was to pay, or cash they were to hand back, marked done on its day: from the day after, "Did
+    Rahim pay it?" — emailed once; the dashboard, the plan and the today page ask it themselves (_merchant_ask.html)."""
     from apps.accounts.models import UserProfile
 
     from . import plan as pl
 
     profile = UserProfile.objects.filter(user=user).first()
     url = reverse("card_today") + "#asks"
-    return [Alert(
-        f"ask:{e.pk}", "info",
-        _("Did %(m)s pay the %(card)s bill?") % {"m": e.merchant.name, "card": e.card.name},
-        _("%(a)s, marked paid on %(d)s — pay by %(due)s. One tap: on time, later or not yet. It keeps %(m)s's record right, so the plan knows how early to ask them.") % {
-            "a": money(e.amount), "d": _d(e.date), "due": _d(e.due), "m": e.merchant.name},
-        url, _("Answer"), url, e.date, dashboard=False)
-        for e in pl.merchant_asks(user, today, profile.card_plan if profile else None)]
+    out = []
+    for e in pl.merchant_asks(user, today, profile.card_plan if profile else None):
+        if e.ask == "back":
+            out.append(Alert(
+                f"askback:{e.pk}", "info",
+                _("Did %(m)s hand you the %(a)s?") % {"m": e.merchant.name, "a": money(e.amount)},
+                _("Marked received on %(d)s%(w)s. One tap: on time, later or not yet — so your wallet and %(m)s's record are right.") % {
+                    "d": _d(e.date), "w": (_(", into %(w)s") % {"w": e.wallet.name}) if e.wallet else "", "m": e.merchant.name},
+                url, _("Answer"), url, e.date, dashboard=False))
+        else:
+            out.append(Alert(
+                f"ask:{e.pk}", "info",
+                _("Did %(m)s pay the %(card)s bill?") % {"m": e.merchant.name, "card": e.card.name},
+                _("%(a)s, marked paid on %(d)s — pay by %(due)s. One tap: on time, later or not yet. It keeps %(m)s's record right, so the plan knows how early to ask them.") % {
+                    "a": money(e.amount), "d": _d(e.date), "due": _d(e.due), "m": e.merchant.name},
+                url, _("Answer"), url, e.date, dashboard=False))
+    return out
 
 
 def build(user, today, states=None, merchants=None, plan=None):
@@ -629,6 +639,46 @@ def year_line(user, year, today, states):
     if not bits:
         return ""
     return _("%(y)s on your cards: %(what)s.") % {"y": year, "what": ", ".join(bits)} + " "
+
+
+YEAR_END_DAY = 24          # from this day of December: the year so far, and a goal for the next one
+
+
+def next_year_goal(user, plan, today):
+    """One line for the year to come, from the pay plan: "2027 goal: every card clear by Jun 2027 — keep ৳30,000 a
+    month going in." Once the cards are clear: the savings it could be (or is, with an auto-save running)."""
+    from apps.goals.models import AutoSave
+
+    y, m = today.year + 1, plan.monthly
+    if not plan.bills:
+        auto = AutoSave.objects.filter(goal__user=user, goal__is_active=True, is_active=True).select_related("goal").first()
+        if auto:
+            return _("%(y)s goal: %(a)s into “%(g)s” — %(m)s a month.") % {"y": y, "a": money(auto.per_month * 12), "g": auto.goal.name,
+                                                                              "m": money(auto.per_month)}
+        if m >= 1:
+            return _("%(y)s goal: keep the cards clear, and put %(m)s a month into savings — %(a)s by the end of the year.") % {
+                "y": y, "m": money(m), "a": money(m * 12)}
+        return _("%(y)s goal: keep the cards clear.") % {"y": y}
+    if m < 1:
+        return _("%(y)s goal: tell the pay plan how much of your own money you can put in each month — it shows when the cards are clear.") % {"y": y}
+    if plan.free_by is None:
+        return _("%(y)s goal: put in more each month — at %(m)s the cards don't clear within 3 years.") % {"y": y, "m": money(m)}
+    if plan.free_by.year <= y:
+        return _("%(y)s goal: every card clear by %(d)s — keep %(m)s a month going in.") % {"y": y, "d": date_format(plan.free_by, "F Y"), "m": money(m)}
+    return _("%(y)s goal: keep %(m)s a month going in — the cards are clear by %(d)s.") % {"y": y, "m": money(m), "d": date_format(plan.free_by, "F Y")}
+
+
+def year_end_step(user, today, states, plan):
+    """The last week of December: the year on the cards so far and a goal for the next one — emailed once, on the
+    dashboard till the year ends. Key yearend:<year>."""
+    if today.month != 12 or today.day < YEAR_END_DAY:
+        return []
+    line = year_line(user, today.year, today, states)
+    if not line:
+        return []
+    url = reverse("card_review") + f"?year={today.year}#journey"
+    return [Alert(f"yearend:{today.year}", "info", _("Your %(y)s on the cards") % {"y": today.year},
+                  line + next_year_goal(user, plan, today), url, _("See your year"), url, today)]
 
 
 def plan_digest(user, today, states=None):

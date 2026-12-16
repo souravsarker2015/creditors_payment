@@ -37,6 +37,8 @@
 | মাসের শেষ সপ্তাহে নিজের টাকা বাকি | `pace_step()` (`plan.Pace.behind`: শেষ ৭ দিন, এ মাসের বিলে নিজের টাকার অংশ বাকি; payday-র মনে করানো না থাকলে)। key `plan:pace:YYYY-MM` | হ্যাঁ (warn), ড্যাশবোর্ডেও: "December: ৳12,000 of your own money still to put in" — বোতাম "Pay ৳12,000" বা "Open the pay plan" |
 | বেতনের দিন | `payday_step()` (`card_plan["payday"]` থাকলে): payday থেকে ৭ দিন, পরের payday-র আগে due বিলের নিজের-টাকার অংশ বাকি থাকলে। key `plan:payday:<তারিখ>` | হ্যাঁ (info), ড্যাশবোর্ডেও: "Payday: put ৳30,000 on City Amex" — বোতাম "Paid it" (ভরা pay ফর্ম) বা কয়েক কার্ডে "Open the pay plan" |
 | merchant কি বিল দিয়েছেন? | `ask_steps()` (`plan.merchant_asks`): merchant-এর দেওয়া বিল সেই দিনেই লেখা, তারিখের পরের দিন থেকে ১০ দিন, উত্তর দেওয়া হয়নি। key `ask:<pk>` | হ্যাঁ (info), **ড্যাশবোর্ডে নয়** (সেখানে প্রশ্নের বাক্স আছে): "Did Rahim pay the City Amex bill?" — বোতাম "Answer" → `card_today#asks` |
+| merchant কি টাকা ফেরত দিয়েছেন? | `ask_steps()`: `MerchantReturn` সেই দিনেই লেখা, পরের দিন থেকে ১০ দিন, উত্তর হয়নি। key `askback:<pk>` | হ্যাঁ (info), ড্যাশবোর্ডে নয়: "Did Rahim hand you the ৳2,10,000?" — বোতাম "Answer" |
+| ডিসেম্বরের শেষ সপ্তাহ | `year_end_step()` (plan_steps-এর ভেতরে): ২৪–৩১ Dec, বছরে কিছু থাকলে। key `yearend:<বছর>` | হ্যাঁ (info), ড্যাশবোর্ডেও: "Your 2026 on the cards" — বছরের লাইন + "2027 goal: …"; বোতাম "See your year" |
 
 প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
 

@@ -1,6 +1,7 @@
 {% load i18n %}{% comment %}
 Your year of paying the cards off (plan.YearJourney): what was owed when the year began against its end, your own
-money month by month, what the juggling cost and the steps won. Needs: j, today.
+money month by month, what the juggling cost and the steps won. Needs: j, today. Optional: next_goal (December:
+a line for the year to come).
 {% endcomment %}
 <section class="card yj" id="journey" aria-labelledby="yj-title">
   <div class="card-header">
@@ -39,6 +40,10 @@ money month by month, what the juggling cost and the steps won. Needs: j, today.
         {% endfor %}
       </ol>
     </div>
+    {% endif %}
+
+    {% if next_goal %}
+    <p class="yj-next">{% include "partials/icon.html" with name="flag" %}<span>{{ next_goal }}</span></p>
     {% endif %}
 
     {% if j.wins %}

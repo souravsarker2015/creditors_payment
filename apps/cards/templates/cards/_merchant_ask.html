@@ -1,23 +1,29 @@
 {% load i18n %}{% comment %}
-"Did Rahim pay it?" — bills a merchant was to pay, marked done on the day (plan.merchant_asks), asked from the day
-after: yes, on time · yes, later (which day) · not yet. Needs: asks, today. Optional: here (where to come back to).
+"Did Rahim pay it?" — bills a merchant was to pay, and cash they were to hand back, marked done on the day
+(plan.merchant_asks), asked from the day after: yes, on time · yes, later (which day) · not yet. Needs: asks, today.
+Optional: here (where to come back to).
 {% endcomment %}
 <section class="ma" id="asks" aria-labelledby="ma-h">
   <h2 class="ma-head" id="ma-h">{% include "partials/icon.html" with name="chat" %}<span>{% blocktranslate count n=asks|length %}A quick question{% plural %}{{ n }} quick questions{% endblocktranslate %}</span></h2>
-  {% for e in asks %}
-  <div class="ma-q" x-data="{ later: false }">
+  {% for e in asks %}{% if e.ask == "back" %}{% url 'card_merchant_ask_back' e.pk as act %}{% else %}{% url 'card_merchant_ask' e.pk as act %}{% endif %}
+  <div class="ma-q" data-ask="{{ e.ask }}" x-data="{ later: false }">
+    {% if e.ask == "back" %}
+    <p class="ma-title">{% blocktranslate with m=e.merchant.name a=e.amount|money %}Did {{ m }} hand you the {{ a }}?{% endblocktranslate %}</p>
+    <p class="ma-sub">{% if e.wallet %}{% blocktranslate with w=e.wallet.name %}into {{ w }}{% endblocktranslate %} · {% endif %}{% blocktranslate with d=e.date|date:"j M" %}marked received {{ d }}{% endblocktranslate %}</p>
+    {% else %}
     <p class="ma-title">{% blocktranslate with m=e.merchant.name c=e.card.name %}Did {{ m }} pay the {{ c }} bill?{% endblocktranslate %}</p>
     <p class="ma-sub"><b>{{ e.amount|money }}</b> · {% blocktranslate with d=e.date|date:"j M" %}marked paid {{ d }}{% endblocktranslate %} · {% blocktranslate with d=e.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}</p>
+    {% endif %}
     <div class="ma-acts" x-show="!later">
-      <form method="post" action="{% url 'card_merchant_ask' e.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="ontime">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="ontime">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes, on time" %}</button></form>
       <button type="button" class="btn btn-secondary btn-sm" @click="later = true; $nextTick(() => $refs.day.focus())">{% include "partials/icon.html" with name="clock" %}{% translate "Yes, later" %}</button>
-      <form method="post" action="{% url 'card_merchant_ask' e.pk %}" data-confirm="{% blocktranslate with m=e.merchant.name a=e.amount|money %}Take the payment off? The bill shows {{ a }} unpaid again, and {{ m }} owes you that until they pay.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="answer" value="notyet">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <form method="post" action="{{ act }}" data-confirm="{% if e.ask == "back" %}{% blocktranslate with m=e.merchant.name a=e.amount|money %}Take it off? {{ m }} owes you {{ a }} again until they hand it over.{% endblocktranslate %}{% else %}{% blocktranslate with m=e.merchant.name a=e.amount|money %}Take the payment off? The bill shows {{ a }} unpaid again, and {{ m }} owes you that until they pay.{% endblocktranslate %}{% endif %}">{% csrf_token %}<input type="hidden" name="answer" value="notyet">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-ghost btn-sm">{% translate "Not yet" %}</button></form>
     </div>
-    <form method="post" action="{% url 'card_merchant_ask' e.pk %}" class="ma-later" x-show="later" x-cloak>{% csrf_token %}<input type="hidden" name="answer" value="late">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
-      <label for="ma-d-{{ e.pk }}">{% translate "Which day did they pay?" %}</label>
-      <input type="date" id="ma-d-{{ e.pk }}" name="date" class="form-input" x-ref="day" required min="{{ e.date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}">
+    <form method="post" action="{{ act }}" class="ma-later" x-show="later" x-cloak>{% csrf_token %}<input type="hidden" name="answer" value="late">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <label for="ma-d-{{ e.ask }}-{{ e.pk }}">{% if e.ask == "back" %}{% translate "Which day did you get it?" %}{% else %}{% translate "Which day did they pay?" %}{% endif %}</label>
+      <input type="date" id="ma-d-{{ e.ask }}-{{ e.pk }}" name="date" class="form-input" x-ref="day" required min="{{ e.date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}">
       <button type="submit" class="btn btn-primary btn-sm">{% translate "Save" %}</button>
       <button type="button" class="btn btn-ghost btn-sm" @click="later = false">{% translate "Cancel" %}</button>
     </form>

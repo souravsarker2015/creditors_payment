@@ -221,7 +221,8 @@ class GoalTests(CycleBase):
         self.assertEqual((goal.name, goal.target_amount, a.amount, a.frequency, a.next_run_date, a.is_active),
                          ("Emergency fund", D("180000"), D("30000"), RecurringFrequency.MONTHLY, date(2027, 1, 1), True))
         page = self.client.get(reverse("card_plan")).content.decode()
-        self.assertIn("৳30,000 a month goes to “Emergency fund”", page)
+        self.assertIn("Your savings", page)
+        self.assertIn("৳30,000 goes in on 1 Jan", page)
         self.assertNotIn("keep the habit going", page)
 
     def test_on_payday(self):

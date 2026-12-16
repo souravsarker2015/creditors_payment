@@ -45220,3 +45220,147 @@ msgid "%(n)s win"
 msgid_plural "%(n)s wins"
 msgstr[0] "%(n)sটি সাফল্য"
 msgstr[1] "%(n)sটি সাফল্য"
+
+#, python-format
+msgid "Did %(m)s hand you the %(a)s?"
+msgstr "%(m)s কি আপনাকে %(a)s দিয়েছেন?"
+
+#, python-format
+msgid "marked received %(d)s"
+msgstr "%(d)s-এ পাওয়া হয়েছে বলে লেখা"
+
+#, python-format
+msgid "Take it off? %(m)s owes you %(a)s again until they hand it over."
+msgstr "সরিয়ে দেবেন? %(m)s না দেওয়া পর্যন্ত আবার আপনার কাছে %(a)s দেনা থাকবেন।"
+
+msgid "Which day did you get it?"
+msgstr "কোন দিন পেয়েছেন?"
+
+msgid "Your savings"
+msgstr "আপনার সঞ্চয়"
+
+#, python-format
+msgid "%(n)s%% saved"
+msgstr "%(n)s%% জমেছে"
+
+#, python-format
+msgid "<b>%(s)s</b> of %(t)s"
+msgstr "%(t)s-এর মধ্যে <b>%(s)s</b>"
+
+msgid "Reached — well done!"
+msgstr "লক্ষ্য পূরণ — দারুণ!"
+
+#, python-format
+msgid "%(a)s goes in on %(d)s"
+msgstr "%(d)s-এ %(a)s জমা হবে"
+
+#, python-format
+msgid "At this pace you get there by %(d)s."
+msgstr "এভাবে চললে %(d)s-এর মধ্যে পৌঁছে যাবেন।"
+
+#, python-format
+msgid "Cards clear by %(d)s — then save %(a)s a month?"
+msgstr "%(d)s-এর মধ্যে কার্ডের দেনা শেষ — তারপর মাসে %(a)s জমাবেন?"
+
+#, python-format
+msgid "Cards clear — save %(a)s a month now?"
+msgstr "কার্ডের দেনা শেষ — এবার মাসে %(a)s জমাবেন?"
+
+#, python-format
+msgid "%(t)s in six months. Set it up in one step."
+msgstr "ছয় মাসে %(t)s। এক ধাপেই চালু করুন।"
+
+msgid "Who pays on time"
+msgstr "কে সময়মতো দেন"
+
+msgid "Best pick"
+msgstr "সেরা পছন্দ"
+
+msgid "Nothing paid through them yet"
+msgstr "এখনো তাঁর মাধ্যমে কিছু দেওয়া হয়নি"
+
+msgid "Cash they handed back late"
+msgstr "দেরিতে ফেরত দেওয়া টাকা"
+
+#, python-format
+msgid "Taken off: %(m)s owes you %(a)s again. Record it when they hand it over."
+msgstr "সরানো হয়েছে: %(m)s আবার আপনার কাছে %(a)s দেনা। তাঁরা দিলে লিখে রাখুন।"
+
+#, python-format
+msgid "Good — %(m)s handed it over on time. Their record is updated."
+msgstr "ভালো — %(m)s সময়মতো দিয়েছেন। তাঁর রেকর্ড আপডেট হয়েছে।"
+
+#, python-format
+msgid "%(y)s goal: keep %(m)s a month going in — the cards are clear by %(d)s."
+msgstr "%(y)s-এর লক্ষ্য: মাসে %(m)s দিতে থাকুন — %(d)s-এর মধ্যে কার্ডের দেনা শেষ।"
+
+#, python-format
+msgid "%(y)s goal: keep the cards clear."
+msgstr "%(y)s-এর লক্ষ্য: কার্ডে দেনা না রাখা।"
+
+#, python-format
+msgid "%(y)s goal: tell the pay plan how much of your own money you can put in each month — it shows when the cards are clear."
+msgstr "%(y)s-এর লক্ষ্য: পে প্ল্যানে লিখুন প্রতি মাসে নিজের কত টাকা দিতে পারবেন — তাহলে দেখাবে কবে কার্ডের দেনা শেষ।"
+
+#, python-format
+msgid "%(y)s goal: put in more each month — at %(m)s the cards don't clear within 3 years."
+msgstr "%(y)s-এর লক্ষ্য: প্রতি মাসে আরও দিন — মাসে %(m)s দিলে ৩ বছরেও দেনা শেষ হয় না।"
+
+#, python-format
+msgid "%(y)s goal: every card clear by %(d)s — keep %(m)s a month going in."
+msgstr "%(y)s-এর লক্ষ্য: %(d)s-এর মধ্যে সব কার্ডের দেনা শেষ — মাসে %(m)s দিতে থাকুন।"
+
+msgid "See your year"
+msgstr "আপনার বছর দেখুন"
+
+#, python-format
+msgid "%(y)s goal: %(a)s into “%(g)s” — %(m)s a month."
+msgstr "%(y)s-এর লক্ষ্য: “%(g)s”-এ %(a)s — মাসে %(m)s।"
+
+#, python-format
+msgid "%(y)s goal: keep the cards clear, and put %(m)s a month into savings — %(a)s by the end of the year."
+msgstr "%(y)s-এর লক্ষ্য: কার্ডে দেনা না রাখা, আর মাসে %(m)s সঞ্চয়ে — বছর শেষে %(a)s।"
+
+#, python-format
+msgid "Marked received on %(d)s%(w)s. One tap: on time, later or not yet — so your wallet and %(m)s's record are right."
+msgstr "%(d)s-এ পাওয়া হয়েছে বলে লেখা%(w)s। এক ট্যাপে জানান: সময়মতো, পরে, না এখনো না — যাতে আপনার ওয়ালেট আর %(m)s-এর রেকর্ড ঠিক থাকে।"
+
+#, python-format
+msgid ", into %(w)s"
+msgstr ", %(w)s-এ"
+
+#, python-format
+msgid "Paid the %(c)s bill of %(d)s %(n)s day late"
+msgid_plural "Paid the %(c)s bill of %(d)s %(n)s days late"
+msgstr[0] "%(d)s-এর %(c)s বিল %(n)s দিন দেরিতে দিয়েছেন"
+msgstr[1] "%(d)s-এর %(c)s বিল %(n)s দিন দেরিতে দিয়েছেন"
+
+#, python-format
+msgid "Cash of %(d)s came %(n)s day late"
+msgid_plural "Cash of %(d)s came %(n)s days late"
+msgstr[0] "%(d)s-এর টাকা %(n)s দিন দেরিতে এসেছে"
+msgstr[1] "%(d)s-এর টাকা %(n)s দিন দেরিতে এসেছে"
+
+#, python-format
+msgid "%(n)s bill on time"
+msgid_plural "%(n)s bills on time"
+msgstr[0] "%(n)sটি বিল সময়মতো"
+msgstr[1] "%(n)sটি বিল সময়মতো"
+
+#, python-format
+msgid "cash back %(n)s time"
+msgid_plural "cash back %(n)s times"
+msgstr[0] "%(n)s বার টাকা ফেরত"
+msgstr[1] "%(n)s বার টাকা ফেরত"
+
+#, python-format
+msgid "Cash of %(d)s — %(n)s day late"
+msgid_plural "Cash of %(d)s — %(n)s days late"
+msgstr[0] "%(d)s-এর টাকা — %(n)s দিন দেরি"
+msgstr[1] "%(d)s-এর টাকা — %(n)s দিন দেরি"
+
+#, python-format
+msgid "%(m)s's record shows the cash came %(n)s day late."
+msgid_plural "%(m)s's record shows the cash came %(n)s days late."
+msgstr[0] "%(m)s-এর রেকর্ডে দেখাচ্ছে টাকা %(n)s দিন দেরিতে এসেছে।"
+msgstr[1] "%(m)s-এর রেকর্ডে দেখাচ্ছে টাকা %(n)s দিন দেরিতে এসেছে।"

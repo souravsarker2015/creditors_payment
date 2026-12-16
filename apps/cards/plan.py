@@ -1209,38 +1209,114 @@ def year_journey(user, year, today, states):
 
 # ── Was the merchant on time? ────────────────────────────────────────────────
 
-ASK_DAYS = 10            # a bill a merchant was to pay is asked about this long after its day
-ASK_KEEP = 60            # answers remembered (card_plan["asked"])
+ASK_DAYS = 10            # a bill a merchant was to pay (or cash to hand back) is asked about this long after its day
+ASK_KEEP = 60            # answers remembered (card_plan["asked"], card_plan["cash_late"])
 
 
-def ask_key(entry):
-    """What an answer is saved under in card_plan["asked"]: the card's name, the day and the amount — not ids (a backup
-    restored elsewhere gets new ids)."""
-    return f"{entry.card.name}|{entry.date.isoformat()}|{entry.amount:f}"
+def ask_key(x):
+    """What an answer is saved under in card_plan["asked"]: a bill paid by a merchant — the card's name, the day and
+    the amount; cash handed back (MerchantReturn) — "back", the merchant's name, the day and the amount. Not ids: a
+    backup restored elsewhere gets new ids."""
+    if isinstance(x, CardEntry):
+        return f"{x.card.name}|{x.date.isoformat()}|{x.amount:f}"
+    return f"back|{x.merchant.name}|{x.date.isoformat()}|{x.amount:f}"
 
 
 def merchant_asks(user, today, data):
-    """Bills a merchant was to pay, marked done on the day itself (or before it): from the day after, ask whether they
-    really did — on time, later (which day) or not yet. Answers fill in the merchant's record (merchant_record).
-    [CardEntry] oldest first, each with `.due` (the pay-by date of the bill it pays)."""
-    asked = set((data or {}).get("asked") or [])
-    rows = (CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant__isnull=False,
-                                     date__lt=today, date__gte=today - timedelta(days=ASK_DAYS))
-            .select_related("card", "merchant").order_by("date", "id"))
+    """What a merchant was to do, marked done on the day itself (or before it): from the day after, ask whether they
+    really did — on time, later (which day) or not yet. Oldest first:
+      · a bill they were to pay (CardEntry, `.ask = "bill"`, `.due` = the pay-by date of the bill it pays) — the answers
+        fill in their record (merchant_record);
+      · cash they were to hand back (MerchantReturn, `.ask = "back"`) — a late one is kept in card_plan["cash_late"]."""
     from django.utils.timezone import localtime
 
+    from .models import MerchantReturn
+
+    asked = set((data or {}).get("asked") or [])
+    since = today - timedelta(days=ASK_DAYS)
     out = []
-    for e in rows:
+    for e in (CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant__isnull=False,
+                                       date__lt=today, date__gte=since).select_related("card", "merchant")):
         if localtime(e.created_at).date() > e.date or ask_key(e) in asked:
             continue                     # entered afterwards (they knew by then), or answered
-        e.due = sv.due_for(e.card, sv.bill_before(e.card, sv.bill_for(e.card, e.date)))
+        e.ask, e.due = "bill", sv.due_for(e.card, sv.bill_before(e.card, sv.bill_for(e.card, e.date)))
         out.append(e)
+    for r in MerchantReturn.objects.filter(merchant__user=user, date__lt=today, date__gte=since, amount__gte=ONE) \
+            .select_related("merchant", "wallet"):
+        if localtime(r.created_at).date() > r.date or ask_key(r) in asked:
+            continue
+        r.ask = "back"
+        out.append(r)
+    out.sort(key=lambda x: (x.date, x.ask, x.pk))
     return out
 
 
-def remember_ask(data, entry):
-    """card_plan with this answer kept (the last ASK_KEEP)."""
+def remember_ask(data, x, late_days=0, was=None):
+    """card_plan with this answer kept (the last ASK_KEEP). Cash handed back `late_days` after the day it was marked
+    (`was`) is kept in card_plan["cash_late"]: [merchant's name, that day, days late]."""
     data = dict(data or {})
-    keys = [k for k in (data.get("asked") or []) if k != ask_key(entry)] + [ask_key(entry)]
+    keys = [k for k in (data.get("asked") or []) if k != ask_key(x)] + [ask_key(x)]
     data["asked"] = keys[-ASK_KEEP:]
+    if late_days > 0 and was is not None:
+        data["cash_late"] = ((data.get("cash_late") or []) + [[x.merchant.name, was.isoformat(), late_days]])[-ASK_KEEP:]
     return data
+
+
+def cash_late(data, name, today):
+    """[(the day the cash was marked, days late)] for the merchant called `name`, within LATE_DAYS, newest first."""
+    out = []
+    for row in (data or {}).get("cash_late") or []:
+        try:
+            n, d, days = row[0], date.fromisoformat(row[1]), int(row[2])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if n == name and d >= today - timedelta(days=LATE_DAYS):
+            out.append((d, days))
+    return sorted(out, reverse=True)
+
+
+# ── Who pays on time: the merchants side by side ─────────────────────────────
+
+@dataclass
+class BoardRow:
+    """One merchant on the check page's "Who pays on time": their cut, and how they've done (merchant_record, the
+    answers about cash handed back)."""
+    merchant: Merchant
+    rate: Decimal
+    on_time: int = 0             # bills paid by the pay-by date, the last year
+    late: list = field(default_factory=list)       # [(card, pay-by date, days late)] within LATE_DAYS
+    cash: int = 0                # cash handed back, the last year
+    cash_late: list = field(default_factory=list)  # [(day, days late)] within LATE_DAYS
+    best: bool = False
+
+    @property
+    def tone(self):
+        if self.late or self.cash_late:
+            return "warn"
+        return "good" if self.on_time or self.cash else "muted"
+
+    @property
+    def worst(self):
+        return max([d for _c, _due, d in self.late] + [d for _d, d in self.cash_late], default=0)
+
+
+def merchant_board(user, merchants, states, data, today):
+    """BoardRow for each merchant ([(Merchant, rate)]): never late first, then new ones, then those late lately — the
+    cheapest first within each. The cheapest never-late one with a record is the `best` pick."""
+    from django.db.models import Count
+
+    from .models import MerchantReturn
+
+    records = merchant_record(states, today)
+    cash = dict(MerchantReturn.objects.filter(merchant__user=user, date__gte=today - timedelta(days=365), date__lte=today)
+                .values_list("merchant").annotate(n=Count("id")).values_list("merchant", "n"))
+    rows = []
+    for m, rate in merchants:
+        r = records.get(m.pk)
+        rows.append(BoardRow(m, Decimal(rate), r.on_time if r else 0, r.recent if r else [], cash.get(m.pk, 0),
+                             cash_late(data, m.name, today)))
+    order = {"good": 0, "muted": 1, "warn": 2}
+    rows.sort(key=lambda x: (order[x.tone], x.rate, x.worst, -(x.on_time + x.cash), x.merchant.name))
+    if rows and rows[0].tone == "good" and len(rows) > 1:
+        rows[0].best = True
+    return rows

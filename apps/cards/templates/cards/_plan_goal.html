@@ -1,14 +1,26 @@
 {% load i18n %}{% comment %}
 The cards are clear (or nearly): keep the monthly money going — to a savings goal, with a monthly auto-save
-(views._goal_offer). Needs: goal, today.
-{% endcomment %}{% if goal.auto %}{% with a=goal.auto %}
-<a href="{% url 'goal_detail' a.goal.pk %}" class="pg-goal-on" id="goal">
-  <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="target" %}</span>
-  <span class="min-w-0"><b>{% blocktranslate with a=a.amount|money g=a.goal.name %}{{ a }} a month goes to “{{ g }}”{% endblocktranslate %}</b>
-    <small>{% if a.is_active %}{% blocktranslate with d=a.next_effective_date|date:"j M" %}Next on {{ d }} · your savings are growing{% endblocktranslate %}{% endif %}</small></span>
+(views._goal_offer). Needs: goal, today. Optional: compact (the dashboard: the offer as one line to the pay plan).
+{% endcomment %}{% if goal.auto %}{% with a=goal.auto p=goal.p %}
+<a href="{% url 'goal_detail' a.goal.pk %}" class="pg-save" id="goal" data-state="{{ p.state }}">
+  <span class="pg-save-top">
+    <span class="pg-goal-ico" aria-hidden="true">{% if p.state == "reached" %}{% include "partials/icon.html" with name="trophy" %}{% else %}{% include "partials/icon.html" with name="target" %}{% endif %}</span>
+    <span class="min-w-0"><small>{% translate "Your savings" %}</small><b>{{ a.goal.name }}</b></span>
+    <span class="pg-save-pct">{{ p.bar }}%</span>
+  </span>
+  <span class="pg-save-bar" role="img" aria-label="{% blocktranslate with n=p.bar %}{{ n }}% saved{% endblocktranslate %}"><span style="width: {{ p.bar|stringformat:'s' }}%"></span></span>
+  <span class="pg-save-line"><span>{% blocktranslate with s=p.saved|money t=p.target|money %}<b>{{ s }}</b> of {{ t }}{% endblocktranslate %}</span>
+    <span>{% if p.state == "reached" %}{% translate "Reached — well done!" %}{% elif a.is_active %}{% blocktranslate with a=a.amount|money d=a.next_effective_date|date:"j M" %}{{ a }} goes in on {{ d }}{% endblocktranslate %}{% endif %}</span></span>
+  {% if p.projected_date and p.state != "reached" %}<span class="pg-save-when">{% blocktranslate with d=p.projected_date|date:"F Y" %}At this pace you get there by {{ d }}.{% endblocktranslate %}</span>{% endif %}
+</a>
+{% endwith %}{% elif compact %}
+<a href="{% url 'card_plan' %}#goal" class="pg-goal-on" id="goal">
+  <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="heart" %}</span>
+  <span class="min-w-0"><b>{% if goal.free_by %}{% blocktranslate with d=goal.free_by|date:"j M" a=goal.amount|money %}Cards clear by {{ d }} — then save {{ a }} a month?{% endblocktranslate %}{% else %}{% blocktranslate with a=goal.amount|money %}Cards clear — save {{ a }} a month now?{% endblocktranslate %}{% endif %}</b>
+    <small>{% blocktranslate with t=goal.target|money %}{{ t }} in six months. Set it up in one step.{% endblocktranslate %}</small></span>
   {% include "partials/icon.html" with name="chevron-right" %}
 </a>
-{% endwith %}{% else %}
+{% else %}
 <section class="pg-goal" id="goal" aria-labelledby="pg-goal-h" x-data="{ pick: '' }">
   <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="heart" %}</span>
   <h2 class="pg-goal-title" id="pg-goal-h">{% if goal.free_by %}{% blocktranslate with d=goal.free_by|date:"j M" %}Your cards are clear by {{ d }} — what next?{% endblocktranslate %}{% else %}{% translate "Your cards are clear — keep the habit going" %}{% endif %}</h2>

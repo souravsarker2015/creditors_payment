@@ -145,9 +145,16 @@ def review_view(request):
         year = today.year
     if year not in years:
         year = years[0]
-    journey = pl.year_journey(request.user, year, today, sv.states(request.user, today))
+    states = sv.states(request.user, today)
+    journey = pl.year_journey(request.user, year, today, states)
+    goal = None
+    if journey and not journey.empty and year == today.year and today.month == 12 and states:   # December: a goal for next year
+        from apps.accounts.models import UserProfile
+
+        profile, _created = UserProfile.objects.get_or_create(user=request.user)
+        goal = al.next_year_goal(request.user, pl.simulate(pl.prepare(request.user, today, states), *pl.saved(profile, today)), today)
     return render(request, "cards/review.html", {"r": rv.review(request.user, year, today), "today": today,
-                                                 "j": journey if journey and not journey.empty else None})
+                                                 "j": journey if journey and not journey.empty else None, "next_goal": goal})
 
 
 @login_required
@@ -243,6 +250,7 @@ def dashboard_view(request):
         "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
+        "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
         "recent": recent,
@@ -633,7 +641,7 @@ def plan_view(request):
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data),
-        "goal": _goal_offer(request.user, plan, monthly, setup, today) if "monthly" in data else None,
+        "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(),
     })
 
@@ -669,12 +677,16 @@ def check_view(request):
     for m in Merchant.objects.filter(user=user, is_active=True):
         rate = sv.last_merchant_rate(m)
         merchants.append((m, m.fee_rate if rate is None else rate))
-    best = min(merchants, key=lambda x: x[1]) if merchants else None
+    from apps.accounts.models import UserProfile
+
+    profile = UserProfile.objects.filter(user=user).first()
+    # who pays on time: never late first, then new ones, then late ones — the cheapest first in each
+    board = pl.merchant_board(user, merchants, states, profile.card_plan if profile else None, today) if merchants else []
     g = request.GET
     mode = "hand" if g.get("mode") == "hand" else "card"
     merchant = next((m for m, _r in merchants if str(m.pk) == g.get("merchant")), None)
-    if merchant is None and "merchant" not in g and best:
-        merchant = best[0]
+    if merchant is None and "merchant" not in g and board:
+        merchant = board[0].merchant
     rate = _amount(g.get("rate")) if g.get("rate", "").strip() else None
     if rate is None or rate >= 100:
         if g.get("rate", "").strip():
@@ -683,9 +695,6 @@ def check_view(request):
     card_pk = int(g["card"]) if g.get("card", "").isdigit() and any(str(st.card.pk) == g["card"] for st in active) else None
     from datetime import date as _date
 
-    from apps.accounts.models import UserProfile
-
-    profile = UserProfile.objects.filter(user=user).first()
     saved_monthly = pl.saved(profile, today)[0]
     on = None                                        # optional: the day you'll pay (today if not given)
     try:
@@ -718,7 +727,8 @@ def check_view(request):
             days.append((d, st.card.name, sv.due_for(st.card, sv.bill_for(st.card, d))))
     days.sort()
     return render(request, "cards/check.html", {
-        "today": today, "active": active, "merchants": merchants, "merchant": merchant, "rate": rate, "mode": mode,
+        "today": today, "active": active, "merchants": merchants, "merchant": merchant,
+        "board": board if len(board) > 1 or any(b.tone != "muted" for b in board) else [], "rate": rate, "mode": mode,
         "amount": raw.strip(), "card_pk": card_pk, "ck": result, "safe": safe,
         "card_opts": [(st.card, sv.free_limit(st.card, today, today=today)) for st in active],
         "plan_set": "monthly" in ((profile.card_plan if profile else None) or {}), "monthly": saved_monthly if own is None else own,
@@ -753,7 +763,7 @@ def today_view(request):
     whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today) if plan else (None, "", "")
     return render(request, "cards/today.html", {
         "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data,
-        "goal": _goal_offer(request.user, plan, monthly, setup, today) if plan and "monthly" in data else None,
+        "goal": _goal_offer(request.user, plan, today) if plan and "monthly" in data else None,
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active),
         "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
@@ -790,64 +800,94 @@ def merchant_ask_view(request, pk):
     """The answer to "Did Rahim pay it?" (plan.merchant_asks): yes, on time (kept as it is) · yes, later (the payment
     moves to the day they paid, so their record learns it) · not yet (the payment comes off — the bill shows unpaid
     again and the merchant owes you the money; Undo puts it back)."""
-    from apps.accounts.models import UserProfile
-
     e = get_object_or_404(CardEntry.objects.select_related("card", "merchant"), pk=pk, card__user=request.user,
                           kind=EntryKind.PAY, route=PayRoute.MERCHANT)
+    return _ask_answer(request, e)
+
+
+@login_required
+@require_POST
+def merchant_ask_back_view(request, pk):
+    """The answer to "Did Rahim hand you the ৳2,10,000?" — the same three answers for cash a merchant was to hand back:
+    later moves it to that day (the wallet sees it then) and is kept in their record; not yet takes it off (they owe
+    it again; Undo puts it back)."""
+    r = get_object_or_404(MerchantReturn.objects.select_related("merchant", "wallet"), pk=pk, merchant__user=request.user)
+    return _ask_answer(request, r)
+
+
+def _ask_answer(request, x):
+    from apps.accounts.models import UserProfile
+
     today = _today()
     back = _next(request, reverse("card_today") + "#asks")
-    who = e.merchant.name if e.merchant else _("The merchant")
+    bill = isinstance(x, CardEntry)
+    who = x.merchant.name if x.merchant else _("The merchant")
     answer = request.POST.get("answer")
+    late, was = 0, x.date
     if answer == "notyet":
-        text = _("Taken off: the %(card)s bill shows %(a)s unpaid again, and %(m)s owes you that. Record it when they pay.") % {
-            "card": e.card.name, "a": money(e.amount), "m": who}
-        delete_with_undo(request, e, text, label=f"{e.card} · {e.title} · {money(e.amount)}", back_url=back)
+        if bill:
+            text = _("Taken off: the %(card)s bill shows %(a)s unpaid again, and %(m)s owes you that. Record it when they pay.") % {
+                "card": x.card.name, "a": money(x.amount), "m": who}
+            label = f"{x.card} · {x.title} · {money(x.amount)}"
+        else:
+            text = _("Taken off: %(m)s owes you %(a)s again. Record it when they hand it over.") % {"m": who, "a": money(x.amount)}
+            label = f"{x.merchant} · {money(x.amount)}"
+        delete_with_undo(request, x, text, label=label, back_url=back)
         return redirect(back)
     if answer == "late":
         try:
             d = date.fromisoformat(request.POST.get("date") or "")
         except ValueError:
             d = None
-        if d is None or d <= e.date or d > today:
-            messages.error(request, _("Pick the day they paid: after %(d)s and not after today.") % {"d": date_format(e.date, "j M")})
+        if d is None or d <= x.date or d > today:
+            messages.error(request, _("Pick the day they paid: after %(d)s and not after today.") % {"d": date_format(x.date, "j M")})
             return redirect(back)
-        due = sv.due_for(e.card, sv.bill_before(e.card, sv.bill_for(e.card, e.date)))
-        CardEntry.objects.filter(pk=e.pk).update(date=d)
-        e.date = d                                   # the answer is kept under the day it shows on now
+        type(x).objects.filter(pk=x.pk).update(date=d)
+        x.date = d                                   # the answer is kept under the day it shows on now
         text = _("Got it — the payment now shows on %(d)s.") % {"d": date_format(d, "j M")}
-        if d > due:
-            text += " " + _("That's after the pay-by date (%(due)s): from now on the plan asks %(m)s a few days earlier.") % {
-                "due": date_format(due, "j M"), "m": who}
+        if bill:
+            due = sv.due_for(x.card, sv.bill_before(x.card, sv.bill_for(x.card, was)))
+            if d > due:
+                text += " " + _("That's after the pay-by date (%(due)s): from now on the plan asks %(m)s a few days earlier.") % {
+                    "due": date_format(due, "j M"), "m": who}
+        else:
+            late = (d - was).days
+            text += " " + ngettext("%(m)s's record shows the cash came %(n)s day late.", "%(m)s's record shows the cash came %(n)s days late.",
+                                   late) % {"m": who, "n": late}
         messages.success(request, text)
     elif answer == "ontime":
-        messages.success(request, _("Good — %(m)s paid on time. Their record is updated.") % {"m": who})
+        messages.success(request, (_("Good — %(m)s paid on time. Their record is updated.") if bill else
+                                   _("Good — %(m)s handed it over on time. Their record is updated.")) % {"m": who})
     else:
         return redirect(back)
     profile, _created = UserProfile.objects.get_or_create(user=request.user)
-    UserProfile.objects.filter(pk=profile.pk).update(card_plan=pl.remember_ask(profile.card_plan, e))
+    UserProfile.objects.filter(pk=profile.pk).update(card_plan=pl.remember_ask(profile.card_plan, x, late, was))
     return redirect(back)
 
 
 GOAL_SOON = 92           # the cards clear within this many days: offer to keep the monthly money going — to savings
 
 
-def _goal_offer(user, plan, monthly, setup, today):
+def _goal_offer(user, plan, today):
     """Once the cards are clear (or clear within GOAL_SOON days): send the monthly own money to a savings goal instead.
-    {"auto": the AutoSave already running} — or {"start": first deposit day, "amount", "target", "goals": goals to pick}.
-    None while the cards still need it for longer, or with no monthly amount."""
+    {"auto": the AutoSave already running, "p": its goal's progress (goals.services.progress)} — or {"start": first
+    deposit day, "amount", "target", "goals": goals to pick}. None while the cards still need it for longer, or with no
+    monthly amount."""
     from apps.goals.models import AutoSave, SavingsGoal
+    from apps.goals.services import progress
 
+    monthly = plan.monthly
     if monthly < 1 or plan.bills and (not plan.free_by or plan.free_by > today + timedelta(days=GOAL_SOON)):
         return None
     auto = AutoSave.objects.filter(goal__user=user, goal__is_active=True, is_active=True).select_related("goal").first()
     if auto:
-        return {"auto": auto}
+        return {"auto": auto, "p": progress(auto.goal, today)}
     after = max(today, plan.free_by or today) + timedelta(days=1)
-    if setup.payday:
-        start = pl.payday_in(after, setup.payday)
+    if plan.payday:
+        start = pl.payday_in(after, plan.payday)
         if start < after:
             nm = (after.replace(day=1) + timedelta(days=32)).replace(day=1)
-            start = pl.payday_in(nm, setup.payday)
+            start = pl.payday_in(nm, plan.payday)
     else:
         start = after if after.day == 1 else (after.replace(day=1) + timedelta(days=32)).replace(day=1)
     return {"start": start, "amount": monthly, "target": monthly * 6, "free_by": plan.free_by if plan.bills else None,
@@ -3049,6 +3089,7 @@ def merchant_detail_view(request, merchant):
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
         "record": pl.merchant_record(sv.states(request.user, today), today).get(m.pk),     # on time / late paying your bills
+        "cash_late": pl.cash_late(getattr(getattr(request.user, "profile", None), "card_plan", None), m.name, today),   # cash handed back late
         "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),

@@ -60,7 +60,7 @@
   {% endif %}
 
   {% if pace %}<section class="card td-card">{% include "cards/_plan_pace.html" %}</section>{% endif %}
-  {% if prog %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True cheers=None %}</a>{% endif %}
+  {% if prog and not goal.auto %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True cheers=None %}</a>{% endif %}
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
   {% if try_cards %}
   <details class="td-try"{% if try_card or try_amount %} open{% endif %}>

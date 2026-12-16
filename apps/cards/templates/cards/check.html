@@ -43,6 +43,21 @@
           <div class="input-affix has-end"><input id="ck-rate" name="rate" class="form-input" inputmode="decimal" autocomplete="off" x-model="rate"><span class="affix affix-end" aria-hidden="true">%</span></div>
         </div>
       </div>
+      {% if board %}
+      <div class="ck-board" role="group" aria-labelledby="ck-board-h">
+        <p class="ck-board-h" id="ck-board-h">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Who pays on time" %}</span></p>
+        <ul>
+          {% for b in board %}
+          <li><button type="button" class="ck-board-row" data-tone="{{ b.tone }}" @click="merchant = '{{ b.merchant.pk }}'; rate = rates[merchant]" :aria-pressed="(merchant === '{{ b.merchant.pk }}').toString()">
+            <span class="ck-board-dot" aria-hidden="true">{% if b.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% elif b.tone == "warn" %}{% include "partials/icon.html" with name="clock" %}{% else %}{% include "partials/icon.html" with name="star" %}{% endif %}</span>
+            <span class="ck-board-who"><b>{{ b.merchant.name }}</b>{% if b.best %} <span class="badge" data-tone="good">{% translate "Best pick" %}</span>{% endif %}
+              <small>{% if b.late %}{% with x=b.late.0 %}{% blocktranslate count n=x.2 with c=x.0.name d=x.1|date:"j M" %}Paid the {{ c }} bill of {{ d }} {{ n }} day late{% plural %}Paid the {{ c }} bill of {{ d }} {{ n }} days late{% endblocktranslate %}{% endwith %}{% elif b.cash_late %}{% with x=b.cash_late.0 %}{% blocktranslate count n=x.1 with d=x.0|date:"j M" %}Cash of {{ d }} came {{ n }} day late{% plural %}Cash of {{ d }} came {{ n }} days late{% endblocktranslate %}{% endwith %}{% elif b.on_time or b.cash %}{% if b.on_time %}{% blocktranslate count n=b.on_time %}{{ n }} bill on time{% plural %}{{ n }} bills on time{% endblocktranslate %}{% endif %}{% if b.on_time and b.cash %} · {% endif %}{% if b.cash %}{% blocktranslate count n=b.cash %}cash back {{ n }} time{% plural %}cash back {{ n }} times{% endblocktranslate %}{% endif %}{% else %}{% translate "Nothing paid through them yet" %}{% endif %}</small></span>
+            <span class="ck-board-rate">{{ b.rate|floatformat:"-2" }}%</span>
+          </button></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
       <div class="field">
         <label class="label" for="ck-card">{% translate "Card" %}</label>
         <select id="ck-card" name="card" class="form-input">

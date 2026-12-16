@@ -10,6 +10,7 @@ urlpatterns = [
     path("plan/", views.plan_view, name="card_plan"),
     path("today/", views.today_view, name="card_today"),
     path("merchant-ask/<int:pk>/", views.merchant_ask_view, name="card_merchant_ask"),
+    path("merchant-ask-back/<int:pk>/", views.merchant_ask_back_view, name="card_merchant_ask_back"),
     path("plan/goal/", views.plan_goal_view, name="card_plan_goal"),
     path("check/", views.check_view, name="card_check"),
     path("dates/", views.dates_view, name="card_dates"),
