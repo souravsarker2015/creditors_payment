@@ -10,6 +10,9 @@ own money doesn't cover it (the pay plan needs a merchant again). Needs: guard.
       {% if g.needs_merchant %}{% translate "That's more than your own money covers — the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month." %}
       {% elif g.due %}{% blocktranslate with a=g.bills|money d=g.due|date:"j M" %}Pay {{ a }} in full by {{ d }} and they stay clear — no interest, no merchant's cut.{% endblocktranslate %}
       {% else %}{% translate "Pay each bill in full by its date and they stay clear — no interest, no merchant's cut." %}{% endif %}</p>
+    {% if g.family %}<ul class="cg-family" aria-label="{% translate "Add-on cards" %}">{% for name, a in g.family %}
+      <li><span class="cg-fam-dot" aria-hidden="true">{{ name|slice:":1"|upper }}</span>{% blocktranslate with a=a|money n=name %}<strong>{{ a }}</strong> of it on {{ n }}'s add-on card{% endblocktranslate %}</li>{% endfor %}
+    </ul>{% endif %}
     {% if g.needs_merchant %}<p class="cg-acts"><a href="{% url 'card_plan' %}#glance" class="btn btn-secondary btn-sm">{% translate "Open the pay plan" %}</a></p>{% endif %}
   </div>
 </section>

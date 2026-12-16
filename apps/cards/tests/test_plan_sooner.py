@@ -131,7 +131,7 @@ class DoneAndReminderTests(CycleBase):
             self.set_today(d)
             return al.plan_steps(self.me, d, sv.states(self.me, d), sv.merchant_rows(self.me, d))
 
-        self.assertEqual(steps(date(2026, 12, 19)), [])
+        self.assertEqual([a.key for a in steps(date(2026, 12, 19))], [f"tell:{self.ucb.pk}:{self.city.pk}:20261220"])   # the heads-up for Rahim
         first, = steps(date(2026, 12, 20))
         self.assertEqual(first.title, "UCB: pay Rahim ৳1,85,988 by card, any day until 23 Dec")
         self.assertIn("They pay the City Amex bill ৳1,83,198", first.text)

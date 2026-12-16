@@ -45455,3 +45455,157 @@ msgstr "যখনই তাঁকে কাজে লাগাতে যাব�
 
 msgid "e.g. weekdays only, bKash only, gives cash the same day"
 msgstr "যেমন শুধু কর্মদিবসে, শুধু বিকাশে, একই দিনে টাকা দেন"
+
+#, python-format
+msgid "In dollars: %(u)s at %(r)s for $1"
+msgstr "ডলারে: %(u)s, $1 = %(r)s দরে"
+
+#, python-format
+msgid "In dollars: %(u)s"
+msgstr "ডলারে: %(u)s"
+
+#, python-format
+msgid "Paid in dollars · %(u)s"
+msgstr "ডলারে দেওয়া · %(u)s"
+
+msgid "USD"
+msgstr "ডলার"
+
+msgid "Add-on cards"
+msgstr "অ্যাড-অন কার্ড"
+
+#, python-format
+msgid "<strong>%(a)s</strong> of it on %(n)s's add-on card"
+msgstr "এর মধ্যে <strong>%(a)s</strong> %(n)s-এর অ্যাড-অন কার্ডে"
+
+#, python-format
+msgid "Of it: %(list)s."
+msgstr "এর মধ্যে: %(list)s।"
+
+#, python-format
+msgid "%(a)s on %(n)s's add-on card"
+msgstr "%(n)s-এর অ্যাড-অন কার্ডে %(a)s"
+
+#, python-format
+msgid "Hi %(m)s, heads-up: I'll pay you %(t)s by card by %(on)s, for the %(c)s bill (%(a)s) due %(d)s. Please pay it the same day. Thanks!"
+msgstr "%(m)s ভাই, আগেই জানিয়ে রাখছি: %(on)s-এর মধ্যে কার্ডে আপনাকে %(t)s দেব, %(c)s-এর বিলের (%(a)s) জন্য — শেষ তারিখ %(d)s। একই দিনে বিলটা দিয়ে দেবেন। ধন্যবাদ!"
+
+#, python-format
+msgid "Hi %(m)s, heads-up: I'll pay you %(t)s by card by %(on)s, for these bills: %(list)s — the first is due %(d)s. Please pay them the same day. Thanks!"
+msgstr "%(m)s ভাই, আগেই জানিয়ে রাখছি: %(on)s-এর মধ্যে কার্ডে আপনাকে %(t)s দেব, এই বিলগুলোর জন্য: %(list)s — প্রথমটির শেষ তারিখ %(d)s। একই দিনে বিলগুলো দিয়ে দেবেন। ধন্যবাদ!"
+
+#, python-format
+msgid "Tell %(m)s it's coming tomorrow"
+msgstr "%(m)s-কে জানান, কাল টাকা যাচ্ছে"
+
+#, python-format
+msgid "Tell %(m)s on WhatsApp"
+msgstr "%(m)s-কে হোয়াটসঅ্যাপে জানান"
+
+msgid "A ready message: the amount, the bill and its date."
+msgstr "মেসেজ তৈরি: টাকার অঙ্ক, বিল আর তার তারিখ।"
+
+#, python-format
+msgid "Tomorrow: %(c)s → %(m)s — tell them it's coming"
+msgstr "কাল: %(c)s → %(m)s — তাঁকে আগেই জানান"
+
+#, python-format
+msgid "From tomorrow you pay %(m)s %(t)s by card for %(bills)s. A WhatsApp message now lets them get ready."
+msgstr "কাল থেকে %(bills)s-এর জন্য কার্ডে %(m)s-কে %(t)s দেবেন। এখন একটা হোয়াটসঅ্যাপ মেসেজ দিলে তিনি তৈরি থাকবেন।"
+
+#, python-format
+msgid "A quarter of “%(g)s” saved!"
+msgstr "“%(g)s”-এর এক-চতুর্থাংশ জমেছে!"
+
+#, python-format
+msgid "Halfway to “%(g)s”!"
+msgstr "“%(g)s”-এর অর্ধেক পথ পার!"
+
+#, python-format
+msgid "Three-quarters of “%(g)s” — the last stretch!"
+msgstr "“%(g)s”-এর তিন-চতুর্থাংশ — আর অল্প বাকি!"
+
+#, python-format
+msgid "%(s)s of %(t)s put away — money that used to go on interest and merchants' cuts."
+msgstr "%(t)s-এর মধ্যে %(s)s জমেছে — যে টাকা আগে সুদ আর মার্চেন্টের কাটায় যেত।"
+
+#, python-format
+msgid "Keep going and it's full by %(d)s."
+msgstr "এভাবে চললে %(d)s-এর মধ্যে পূর্ণ হবে।"
+
+msgid "New bills"
+msgstr "নতুন বিল"
+
+#, python-format
+msgid "Your %(c)s bill is ready: <strong>%(a)s</strong>"
+msgstr "আপনার %(c)s-এর বিল এসেছে: <strong>%(a)s</strong>"
+
+#, python-format
+msgid "Made %(m)s · pay by %(d)s — paid in full, no interest."
+msgstr "%(m)s-এ তৈরি · %(d)s-এর মধ্যে দিন — পুরোটা দিলে সুদ নেই।"
+
+msgid "Your plan covers it from your own money."
+msgstr "আপনার প্ল্যানে এটা নিজের টাকা থেকেই দেওয়া হবে।"
+
+msgid "Your plan pays it:"
+msgstr "আপনার প্ল্যানে যেভাবে দেওয়া হবে:"
+
+#, python-format
+msgid "<b>%(a)s</b> own money"
+msgstr "<b>%(a)s</b> নিজের টাকা"
+
+#, python-format
+msgid "<b>%(a)s</b> that %(m)s owes you"
+msgstr "%(m)s-এর কাছে পাওনা <b>%(a)s</b>"
+
+#, python-format
+msgid "<b>%(a)s</b> straight from %(c)s"
+msgstr "সরাসরি %(c)s থেকে <b>%(a)s</b>"
+
+#, python-format
+msgid "<b>%(a)s</b> via %(c)s + %(m)s, from %(d)s"
+msgstr "%(c)s + %(m)s হয়ে <b>%(a)s</b>, %(d)s থেকে"
+
+#, python-format
+msgid "<b>%(a)s</b> via %(c)s + a merchant, from %(d)s"
+msgstr "%(c)s + একজন মার্চেন্ট হয়ে <b>%(a)s</b>, %(d)s থেকে"
+
+#, python-format
+msgid "<b>%(a)s</b> not covered yet"
+msgstr "<b>%(a)s</b> এখনো জোগাড় হয়নি"
+
+msgid "Put in more of your own money each month, or ask the bank about EMI."
+msgstr "প্রতি মাসে নিজের টাকা আরও বেশি দিন, বা ব্যাংকে EMI-এর কথা জিজ্ঞেস করুন।"
+
+msgid "Paid it already?"
+msgstr "আগেই দিয়ে দিয়েছেন?"
+
+msgid "See the steps in the pay plan"
+msgstr "পে প্ল্যানে ধাপগুলো দেখুন"
+
+msgid "Your pay plan covers it from your own money."
+msgstr "আপনার পে প্ল্যানে এটা নিজের টাকা থেকেই দেওয়া হবে।"
+
+#, python-format
+msgid "%(a)s that %(m)s owes you"
+msgstr "%(m)s-এর কাছে পাওনা %(a)s"
+
+#, python-format
+msgid "%(a)s straight from %(c)s"
+msgstr "সরাসরি %(c)s থেকে %(a)s"
+
+#, python-format
+msgid "%(a)s through %(c)s and %(m)s, from %(d)s"
+msgstr "%(c)s আর %(m)s হয়ে %(a)s, %(d)s থেকে"
+
+#, python-format
+msgid "%(a)s through %(c)s and a merchant, from %(d)s"
+msgstr "%(c)s আর একজন মার্চেন্ট হয়ে %(a)s, %(d)s থেকে"
+
+#, python-format
+msgid "Your pay plan covers it: %(list)s."
+msgstr "আপনার পে প্ল্যানে এভাবে দেওয়া হবে: %(list)s।"
+
+#, python-format
+msgid "%(a)s isn't covered yet — put in more of your own money, or ask the bank about EMI."
+msgstr "%(a)s এখনো জোগাড় হয়নি — নিজের টাকা আরও দিন, বা ব্যাংকে EMI-এর কথা জিজ্ঞেস করুন।"

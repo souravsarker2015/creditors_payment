@@ -230,7 +230,7 @@
       <li class="ledger-row cc-row">
         {% include "cards/_entry_icon.html" with kind=e.kind %}
         <div class="ledger-main">
-          <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% elif e.ref %}<a href="{% url 'card_entry_detail' e.ref.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a></p>
+          <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% elif e.ref %}<a href="{% url 'card_entry_detail' e.ref.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a>{% if e.entry.in_usd %} {% include "cards/_usd_badge.html" with e=e.entry %}{% endif %}</p>
           <p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.detail %} · {{ e.detail }}{% endif %}</p>
         </div>
         <div class="ledger-end">

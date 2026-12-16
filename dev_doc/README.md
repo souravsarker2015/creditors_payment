@@ -45,9 +45,9 @@
 - [বিল চক্র ও limit](04-cards/billing-and-limits.md)
 - [EMI](04-cards/emi.md)
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
-- [Pay plan ও check](04-cards/pay-plan-and-check.md) — এ মাসে ও পরের মাসে কোন কার্ডে কত, কবে; "Mark as done"; আরও আগে মুক্তির স্লাইডার; কোনো মাসে আলাদা টাকা; আপনার অগ্রগতি (% শোধ, অভিনন্দন); বেতনের দিন ও মনে করানো; দিন পেরোলে আজকের নিরাপদ পথ; মাসিক ইমেইলে প্ল্যান; এ মাসের গতি; সাফল্যের তালিকা; দেরি করা merchant-কে আগে বলা; "Card step today" (হোম স্ক্রিন শর্টকাট, "Thinking of buying?"); "Did Rahim pay it?" (বিল ও ফেরত টাকা); "Who pays on time"; আপনার বছর ও পরের বছরের লক্ষ্য; কার্ড শেষ হলে সঞ্চয়ের লক্ষ্য ও অগ্রগতি (পূর্ণ হলে কী এরপর); WhatsApp-এ মনে করানো; merchant-এর note; আবার দেনা জমলে সতর্কতা
+- [Pay plan ও check](04-cards/pay-plan-and-check.md) — এ মাসে ও পরের মাসে কোন কার্ডে কত, কবে; "Mark as done"; আরও আগে মুক্তির স্লাইডার; কোনো মাসে আলাদা টাকা; আপনার অগ্রগতি (% শোধ, অভিনন্দন); বেতনের দিন ও মনে করানো; দিন পেরোলে আজকের নিরাপদ পথ; মাসিক ইমেইলে প্ল্যান; এ মাসের গতি; সাফল্যের তালিকা; দেরি করা merchant-কে আগে বলা; "Card step today" (হোম স্ক্রিন শর্টকাট, "Thinking of buying?"); "Did Rahim pay it?" (বিল ও ফেরত টাকা); "Who pays on time"; আপনার বছর ও পরের বছরের লক্ষ্য; কার্ড শেষ হলে সঞ্চয়ের লক্ষ্য ও অগ্রগতি (পূর্ণ হলে কী এরপর); WhatsApp-এ মনে করানো; merchant-এর note; আবার দেনা জমলে সতর্কতা (অ্যাড-অন কার্ডের অংশ); merchant-কে আগের দিন জানানো; সঞ্চয়ের মাইলফলক; নতুন বিল ও plan-এর ভাগ
 - [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
-- [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md)
+- [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md) — ডলারের রেকর্ডে নীল "$ USD" ব্যাজ
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)
 - [রিওয়ার্ড পয়েন্ট (মেয়াদসহ), স্টেটমেন্ট মেলানো ও মনে করানো, বিলের সাবস্ক্রিপশনে টিক, ডলারের জন্য কোন কার্ড, একই ব্যাংকের নিয়ম](04-cards/points-and-statement-check.md)
 - [বছরের কার্ড হিসাব-নিকাশ ও বড় কেনাকাটায় কোন কার্ড](04-cards/review-and-big-purchase.md)

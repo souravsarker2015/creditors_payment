@@ -109,7 +109,7 @@
         {% for e in subs %}
         <li><label class="bc-sub">
           <input type="checkbox" name="seen" value="{{ e.pk }}"{% if e.on_statement %} checked{% endif %} @change="k += $event.target.checked ? 1 : -1">
-          <span class="bc-sub-name">{{ e.repeat.label }}<small>{{ e.date|date:"j M" }}{% if e.in_usd %} · {{ e.usd|usd }}{% endif %}</small></span>
+          <span class="bc-sub-name">{{ e.repeat.label }}{% if e.in_usd %} {% include "cards/_usd_badge.html" %}{% endif %}<small>{{ e.date|date:"j M" }}{% if e.in_usd %} · {{ e.usd|usd }}{% endif %}</small></span>
           <span class="bc-sub-amt">{{ e.amount|money }}</span>
         </label></li>
         {% endfor %}

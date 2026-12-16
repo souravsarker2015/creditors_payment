@@ -16,7 +16,7 @@
 | `usd_opening` | `Card` | শুরুতে ডলারে দেনা; কার্ডের রেটে টাকায় শুরুর দেনার সাথে যোগ হয় (`usd_opening_taka`) |
 | `usd`, `usd_rate` | `CardEntry` | এন্ট্রি ডলারে হলে ডলার ও সেদিনের রেট; তখন `amount = usd × usd_rate` (টাকায়) |
 
-- `CardEntry.in_usd` — ডলারে লেখা কিনা।
+- `CardEntry.in_usd` — ডলারে লেখা কিনা। এমন রেকর্ডে নিজস্ব নীল রঙের **"$ USD" ব্যাজ** ([_usd_badge.html](../../apps/cards/templates/cards/_usd_badge.html), `.usd-badge`, `--usd` রং — টাকার সবুজ/হলুদ থেকে আলাদা, dark mode-এ হালকা নীল), যাতে এক নজরে চেনা যায়: records তালিকা ও ড্যাশবোর্ডের সাম্প্রতিক রেকর্ড (`_entry_row.html`), কার্ডের পাতার records, অ্যাড-অন স্টেটমেন্ট, bill check-এর subscription, repeats তালিকা ও ক্যালেন্ডার (`CardRepeat.usd` থাকলে)। ব্যাজের ওপর মাউস রাখলে "In dollars: $100 at ৳122 for $1"। রেকর্ডের নিজের পাতায় বড় ব্যাজ: "Paid in dollars · $100"। নতুন field নয়।
 - `CardEntry.usd_debt` — ডলার অংশে + (spend, charge) বা − (pay, refund)।
 - ডলারে লেখা যায়: `spend`, `charge`, `refund`, `pay`। Cash / merchant সবসময় টাকায়।
 - Migration: `0005_dollar_part` (শুধু ঘর যোগ, RunPython নেই — backup upgrader লাগে না)।

@@ -25,6 +25,7 @@
   {% endfor %}
 
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% if fresh %}{% include "cards/_fresh_bill.html" %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
@@ -55,7 +56,8 @@
     <ul class="td-next">
       {% for m, g, act in next %}
       <li><time class="td-next-day" datetime="{{ g.start|default:g.on|date:'Y-m-d' }}"><b>{{ g.start|default:g.on|date:"j" }}</b><span>{{ g.start|default:g.on|date:"M" }}</span></time>
-        <span class="td-next-what">{% if g.kind == "roll" %}{% if g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}{{ c }}: pay {{ m }} {{ t }} by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name a=g.amount|money %}{{ c }}: pay {{ a }} of your bills from it{% endblocktranslate %}{% endif %}{% elif g.kind == "own" %}{% blocktranslate with a=g.amount|money %}{{ a }} from your own money{% endblocktranslate %}{% elif g.kind == "merchant" %}{% blocktranslate with m=g.merchant.name a=g.amount|money %}{{ a }} that {{ m }} still owes you{% endblocktranslate %}{% else %}{% blocktranslate with a=g.amount|money %}{{ a }} can't be paid — no card has room{% endblocktranslate %}{% endif %}</span></li>
+        <span class="td-next-what">{% if g.kind == "roll" %}{% if g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}{{ c }}: pay {{ m }} {{ t }} by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name a=g.amount|money %}{{ c }}: pay {{ a }} of your bills from it{% endblocktranslate %}{% endif %}{% elif g.kind == "own" %}{% blocktranslate with a=g.amount|money %}{{ a }} from your own money{% endblocktranslate %}{% elif g.kind == "merchant" %}{% blocktranslate with m=g.merchant.name a=g.amount|money %}{{ a }} that {{ m }} still owes you{% endblocktranslate %}{% else %}{% blocktranslate with a=g.amount|money %}{{ a }} can't be paid — no card has room{% endblocktranslate %}{% endif %}
+          {% if g.tells and g.tell_from <= today %}<a class="pg-tell-link td-tell" href="{{ g.tell_link }}" target="_blank" rel="noopener">{% include "partials/icon.html" with name="chat" %}<span>{% blocktranslate with m=g.merchant.name %}Tell {{ m }} it's coming tomorrow{% endblocktranslate %}</span></a>{% endif %}</span></li>
       {% endfor %}
     </ul>
   </section>

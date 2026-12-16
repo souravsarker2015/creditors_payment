@@ -121,26 +121,73 @@ def ready(user, today, states, merchants):
     return r
 
 
+def pl_fresh(states, plan, today):
+    from . import plan as pl
+
+    return pl.fresh_bills(states, plan, today) if plan is not None else []
+
+
+def _plan_for(user, today, states, merchants):
+    """The pay plan worked out — None without a profile."""
+    from apps.accounts.models import UserProfile
+
+    from . import plan as pl
+
+    profile = UserProfile.objects.filter(user=user).first()
+    if profile is None:
+        return None
+    return pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
+
+
+def cover_line(f):
+    """How the pay plan pays a new bill (plan.FreshBill), in one sentence — "" without a plan."""
+    if f.bill is None:
+        return ""
+    if f.all_own:
+        return _("Your pay plan covers it from your own money.")
+    bits = []
+    if f.own >= 1:
+        bits.append(_("%(a)s from your own money") % {"a": money(f.own)})
+    for m, a in f.merchants:
+        bits.append(_("%(a)s that %(m)s owes you") % {"a": money(a), "m": m.name})
+    for p in f.rolls:
+        if p.route == "card":
+            bits.append(_("%(a)s straight from %(c)s") % {"a": money(p.amount), "c": p.card.name})
+        elif p.merchant:
+            bits.append(_("%(a)s through %(c)s and %(m)s, from %(d)s") % {"a": money(p.amount), "c": p.card.name, "m": p.merchant.name,
+                                                                            "d": _d(p.start)})
+        else:
+            bits.append(_("%(a)s through %(c)s and a merchant, from %(d)s") % {"a": money(p.amount), "c": p.card.name, "d": _d(p.start)})
+    line = _("Your pay plan covers it: %(list)s.") % {"list": ", ".join(bits)} if bits else ""
+    if f.short >= 1:
+        line = (line + " " if line else "") + _("%(a)s isn't covered yet — put in more of your own money, or ask the bank about EMI.") % {
+            "a": money(f.short)}
+    return line
+
+
 def plan_steps(user, today, states, merchants, plan=None):
     """The pay plan's "through another card" steps whose days have come: one email the day they open, and one more on
     the last day — "UCB: pay Rahim ৳1,85,988 by card, any day until 23 Dec". Only emailed: the dashboard's Pay plan
     shows them already."""
     from urllib.parse import urlencode
 
-    from apps.accounts.models import UserProfile
-
-    from . import plan as pl
-
     if not states:
         return []
     if plan is None:
-        profile = UserProfile.objects.filter(user=user).first()
-        if profile is None:
+        plan = _plan_for(user, today, states, merchants)
+        if plan is None:
             return []
-        plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
     out = (payday_step(today, plan) or pace_step(today, plan)) + year_end_step(user, today, states, plan) + guard_step(today, states, plan)
     for m in plan.months[:2]:
         for g in m.glance:
+            if g.tells and today == g.tell_from:
+                # the day before it opens: a ready WhatsApp heads-up, so the merchant expects the money and the bill
+                out.append(Alert(f"tell:{g.card.pk}:{'-'.join(str(c.pk) for c, _a in g.bills)}:{g.start:%Y%m%d}", "info",
+                                 _("Tomorrow: %(c)s → %(m)s — tell them it's coming") % {"c": g.card.name, "m": g.merchant.name},
+                                 _("From tomorrow you pay %(m)s %(t)s by card for %(bills)s. A WhatsApp message now lets them get ready.") % {
+                                     "m": g.merchant.name, "t": money(g.charge),
+                                     "bills": ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)},
+                                 reverse("card_plan") + "#glance", _("Send on WhatsApp"), g.tell_link, today, dashboard=False))
             if g.kind != "roll" or not g.start <= today <= g.on:
                 continue
             last = today == g.on
@@ -296,7 +343,10 @@ def build(user, today, states=None, merchants=None, plan=None):
     """Every warning for this person today, most urgent first. `plan`: the pay plan, if it's worked out already."""
     states = sv.states(user, today) if states is None else states
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
+    if plan is None and states:
+        plan = _plan_for(user, today, states, merchants)
     out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today)
+    fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -342,12 +392,16 @@ def build(user, today, states=None, merchants=None, plan=None):
                          "but interest is charged on the rest.") % values
                 if b.left <= b.min_due:
                     text = _("Pay %(left)s by %(due)s and there's no interest.") % values
+                if c.pk in fresh and cover_line(fresh[c.pk]):        # made in the last few days: how the plan pays it
+                    text += " " + cover_line(fresh[c.pk])
                 out.append(Alert(f"{key}:{step}", "critical" if b.days <= 1 else "warn", title, text, url, act, act_url, b.due))
             elif b.status == sv.OPEN:
+                cover = cover_line(fresh[c.pk]) if c.pk in fresh else ""
                 out.append(Alert(
                     f"{key}:new", "info",
                     _("New %(card)s bill: %(bill)s") % values,
-                    _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values,
+                    _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values
+                    + (" " + cover if cover else ""),
                     url, act, act_url, b.due, dashboard=False))     # the dashboard lists it under Bills to pay
         if c.is_active and s.used_pct is not None and s.used_pct >= 70 and not s.over:
             out.append(Alert(
@@ -652,8 +706,16 @@ def guard_step(today, states, plan):
     url = reverse("card_plan") + "#glance"
     return [Alert(f"guard:{g.cleared_on.isoformat()}", "warn", _("Card debt is building up again"),
                   _("%(a)s on your cards since you cleared them on %(d)s — more than your own money covers, so the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month.") % {
-                      "a": money(g.owed), "d": _d(g.cleared_on)},
+                      "a": money(g.owed), "d": _d(g.cleared_on)} + _family_line(g.family),
                   url, _("Open the pay plan"), url, today, dashboard=False)]
+
+
+def _family_line(family):
+    """ " Of it: ৳15,000 on Mitu's add-on card, ৳4,000 on Rafi's." — or "" with no add-on spending."""
+    if not family:
+        return ""
+    return " " + _("Of it: %(list)s.") % {"list": ", ".join(
+        _("%(a)s on %(n)s's add-on card") % {"a": money(a), "n": n} for n, a in family)}
 
 
 YEAR_END_DAY = 24          # from this day of December: the year so far, and a goal for the next one

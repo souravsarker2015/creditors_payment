@@ -252,6 +252,7 @@ def dashboard_view(request):
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
         "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear
+        "fresh": pl.fresh_bills(states, plan, today) if plan_set and plan else [],   # statement day: the new bill, and how it's paid
         "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
@@ -772,6 +773,7 @@ def today_view(request):
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
+        "fresh": pl.fresh_bills(states, plan, today) if plan else [],          # statement day: the new bill, and how it's paid
         "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, None, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
     })
 
@@ -901,10 +903,14 @@ GOAL_SOON = 92           # the cards clear within this many days: offer to keep 
 GOAL_CHEER_DAYS = 60     # a savings goal reached within this many days gets a cheer, and "what next?"
 
 
+SAVE_MILESTONES = (25, 50, 75)      # a savings goal's cheers on the way (reaching it has its own)
+
+
 def _goal_offer(user, plan, today):
     """Once the cards are clear (or clear within GOAL_SOON days): send the monthly own money to a savings goal instead.
     {"auto": the AutoSave already running, "p": its goal's progress (goals.services.progress)} — or {"start": first
-    deposit day, "amount", "target", "goals": goals to pick}. None while the cards still need it for longer, or with no
+    deposit day, "amount", "target", "goals": goals to pick}. With the AutoSave, once a quarter, half, three-quarters of
+    the goal is saved: "milestone" (25/50/75) and its "key" in card_plan["cheered"] — until "Thanks!". None while the cards still need it for longer, or with no
     monthly amount."""
     from apps.goals.models import AutoSave, SavingsGoal
     from apps.goals.services import progress
@@ -914,7 +920,14 @@ def _goal_offer(user, plan, today):
         return None
     auto = AutoSave.objects.filter(goal__user=user, goal__is_active=True, is_active=True).select_related("goal").first()
     if auto:
-        return {"auto": auto, "p": progress(auto.goal, today)}
+        out = {"auto": auto, "p": progress(auto.goal, today)}
+        pct = out["p"]["pct"]
+        if out["p"]["state"] != "reached" and pct >= SAVE_MILESTONES[0]:
+            ms = max(x for x in SAVE_MILESTONES if pct >= x)
+            key = f"save:{auto.goal.name}:{auto.goal.target_amount:f}@{ms}"
+            if key not in set((getattr(getattr(user, "profile", None), "card_plan", None) or {}).get("cheered") or []):
+                out.update(milestone=ms, key=key)
+        return out
     out = {}
     done = SavingsGoal.objects.filter(user=user, is_active=True, reached_at__gte=today - timedelta(days=GOAL_CHEER_DAYS)) \
         .order_by("-reached_at").first()

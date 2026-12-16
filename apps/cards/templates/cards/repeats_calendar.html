@@ -70,7 +70,7 @@
           {% for c in d.charges %}
           <li class="ledger-row rp-row">
             <span class="ao-avatar" aria-hidden="true">{% if c.rep.category %}{{ c.rep.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
-            <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_repeats' %}#rep-{{ c.rep.pk }}" class="cc-row-link">{{ c.rep.label }}</a>{% if c.done %} <span class="tr-chip" data-dir="down">{% translate "Entered" %}</span>{% endif %}</p>
+            <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_repeats' %}#rep-{{ c.rep.pk }}" class="cc-row-link">{{ c.rep.label }}</a>{% if c.rep.usd %} {% include "cards/_usd_badge.html" with e=c.rep %}{% endif %}{% if c.done %} <span class="tr-chip" data-dir="down">{% translate "Entered" %}</span>{% endif %}</p>
               <p class="ledger-meta">{{ c.rep.card.name }} · <span class="rc-pay{% if c.short %} is-short{% endif %}">{% blocktranslate with d=c.pay_by|date:"j M" n=c.days %}pay by {{ d }} — {{ n }} days{% endblocktranslate %}</span></p></div>
             <div class="ledger-end rp-end"><span class="ledger-amount">{% if c.rep.usd %}{{ c.rep.usd|usd }}{% else %}{{ c.taka|money }}{% endif %}</span>{% if c.rep.usd %}<span class="rp-sub">≈ {{ c.taka|money }}</span>{% endif %}</div>
           </li>

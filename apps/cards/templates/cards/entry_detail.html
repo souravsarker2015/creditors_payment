@@ -11,6 +11,7 @@
         <div class="min-w-0">
           <h1 class="page-title">{{ e.title }}</h1>
           <p class="page-subtitle"><a href="{% url 'card_detail' c.pk %}" class="link">{{ c.name }}</a> · {{ e.date|date:"l, j F Y" }}</p>
+          {% if e.in_usd %}<p class="mt-1">{% include "cards/_usd_badge.html" with big=True %}</p>{% endif %}
         </div>
       </div>
     </div>

@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}
+A record made in dollars, at a glance: a blue "$ USD" badge (a colour of its own — not the taka amounts' green or
+amber). Needs: e (a CardEntry in dollars, or a CardRepeat with usd). Optional: big (on the record's own page: the
+dollar amount in it too).
+{% endcomment %}<span class="badge usd-badge{% if big %} is-big{% endif %}" title="{% if e.usd_rate %}{% blocktranslate with u=e.usd|usd r=e.usd_rate|money %}In dollars: {{ u }} at {{ r }} for $1{% endblocktranslate %}{% else %}{% blocktranslate with u=e.usd|usd %}In dollars: {{ u }}{% endblocktranslate %}{% endif %}"><b aria-hidden="true">$</b>{% if big %}{% blocktranslate with u=e.usd|usd %}Paid in dollars · {{ u }}{% endblocktranslate %}{% else %}{% translate "USD" %}{% endif %}</span>

@@ -36,13 +36,22 @@ Once a goal is reached (goal.reached): a cheer, then raise its target or start a
   </div>
 </section>
 {% endwith %}{% elif goal.auto %}{% with a=goal.auto p=goal.p %}
+{% if goal.milestone %}<section class="pg-ms" data-m="{{ goal.milestone }}" aria-labelledby="pg-ms-h">
+  <span class="pg-ms-ring" aria-hidden="true" style="--p: {{ goal.milestone }}"><b>{{ goal.milestone }}%</b></span>
+  <div class="min-w-0">
+    <h2 class="pg-ms-title" id="pg-ms-h">{% if goal.milestone == 25 %}{% blocktranslate with g=a.goal.name %}A quarter of “{{ g }}” saved!{% endblocktranslate %}{% elif goal.milestone == 50 %}{% blocktranslate with g=a.goal.name %}Halfway to “{{ g }}”!{% endblocktranslate %}{% else %}{% blocktranslate with g=a.goal.name %}Three-quarters of “{{ g }}” — the last stretch!{% endblocktranslate %}{% endif %}</h2>
+    <p class="pg-ms-text">{% blocktranslate with s=p.saved|money t=p.target|money %}{{ s }} of {{ t }} put away — money that used to go on interest and merchants' cuts.{% endblocktranslate %}{% if p.projected_date %} {% blocktranslate with d=p.projected_date|date:"F Y" %}Keep going and it's full by {{ d }}.{% endblocktranslate %}{% endif %}</p>
+    <form method="post" action="{% url 'card_plan' %}" class="pg-ms-acts">{% csrf_token %}<input type="hidden" name="action" value="cheered"><input type="hidden" name="key" value="{{ goal.key }}"><input type="hidden" name="to" value="goal">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Thanks!" %}</button></form>
+  </div>
+</section>{% endif %}
 <a href="{% url 'goal_detail' a.goal.pk %}" class="pg-save" id="goal" data-state="{{ p.state }}">
   <span class="pg-save-top">
     <span class="pg-goal-ico" aria-hidden="true">{% if p.state == "reached" %}{% include "partials/icon.html" with name="trophy" %}{% else %}{% include "partials/icon.html" with name="target" %}{% endif %}</span>
     <span class="min-w-0"><small>{% translate "Your savings" %}</small><b>{{ a.goal.name }}</b></span>
     <span class="pg-save-pct">{{ p.bar }}%</span>
   </span>
-  <span class="pg-save-bar" role="img" aria-label="{% blocktranslate with n=p.bar %}{{ n }}% saved{% endblocktranslate %}"><span style="width: {{ p.bar|stringformat:'s' }}%"></span></span>
+  <span class="pg-save-bar" role="img" aria-label="{% blocktranslate with n=p.bar %}{{ n }}% saved{% endblocktranslate %}"><span style="width: {{ p.bar|stringformat:'s' }}%"></span><i class="pg-save-tick{% if p.bar >= 25 %} is-past{% endif %}" style="left: 25%"></i><i class="pg-save-tick{% if p.bar >= 50 %} is-past{% endif %}" style="left: 50%"></i><i class="pg-save-tick{% if p.bar >= 75 %} is-past{% endif %}" style="left: 75%"></i></span>
   <span class="pg-save-line"><span>{% blocktranslate with s=p.saved|money t=p.target|money %}<b>{{ s }}</b> of {{ t }}{% endblocktranslate %}</span>
     <span>{% if p.state == "reached" %}{% translate "Reached — well done!" %}{% elif a.is_active %}{% blocktranslate with a=a.amount|money d=a.next_effective_date|date:"j M" %}{{ a }} goes in on {{ d }}{% endblocktranslate %}{% endif %}</span></span>
   {% if p.projected_date and p.state != "reached" %}<span class="pg-save-when">{% blocktranslate with d=p.projected_date|date:"F Y" %}At this pace you get there by {{ d }}.{% endblocktranslate %}</span>{% endif %}

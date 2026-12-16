@@ -5545,3 +5545,82 @@ a.tr-name:hover { color: var(--accent); }
 .cg-text { margin-top: 0.125rem; font-size: 0.875rem; color: var(--text-secondary); }
 .cg-text strong { color: var(--text-primary); }
 .cg-acts { margin-top: 0.5rem; }
+
+/* A record made in dollars: a blue "$ USD" badge — its own colour, apart from the taka greens and ambers (cards/_usd_badge.html) */
+:root { --usd: #1f5fbf; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --usd: #8db6ff; } }
+:root[data-theme="dark"] { --usd: #8db6ff; }
+.usd-badge { --tone: var(--usd); --tone-bg: color-mix(in srgb, var(--usd) 13%, transparent); gap: 0.25rem; padding-inline: 0.4375rem 0.5rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--usd) 30%, transparent); vertical-align: 0.0625rem; font-size: 0.6875rem; letter-spacing: 0.02em; }
+.usd-badge b { display: grid; place-items: center; width: 0.9375rem; height: 0.9375rem; border-radius: 9999px; background: var(--usd); color: #fff;
+  font-size: 0.625rem; font-weight: 800; line-height: 1; }
+:root[data-theme="dark"] .usd-badge b { color: #0c1714; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .usd-badge b { color: #0c1714; } }
+.usd-badge.is-big { padding: 0.25rem 0.75rem 0.25rem 0.375rem; font-size: 0.8125rem; }
+.usd-badge.is-big b { width: 1.25rem; height: 1.25rem; font-size: 0.75rem; }
+@media (forced-colors: active) { .usd-badge { border: 1px solid CanvasText; } }
+
+/* The guard's family view: whose add-on card built the debt back (cards/_card_guard.html) */
+.cg-family { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; padding: 0; list-style: none; }
+.cg-family li { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem 0.1875rem 0.1875rem;
+  border-radius: 9999px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--border); font-size: 0.8125rem; color: var(--text-secondary); }
+.cg-family strong { color: var(--text-primary); font-weight: 700; }
+.cg-fam-dot { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 9999px; flex-shrink: 0;
+  background: var(--status-good-bg); color: var(--status-good); font-size: 0.6875rem; font-weight: 800; }
+.cg[data-tone="warn"] .cg-fam-dot { background: color-mix(in srgb, var(--status-warn) 18%, transparent); color: var(--status-warn); }
+
+/* A WhatsApp heads-up for the merchant, from the day before a step opens (cards/_plan_step.html) */
+.pg-tell { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; margin-top: 0.5rem; }
+.pg-tell-link { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0.25rem 0.875rem 0.25rem 0.625rem; border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, #25d366 45%, var(--border)); background: color-mix(in srgb, #25d366 9%, var(--surface-raised));
+  color: #128c4a; font-size: 0.8125rem; font-weight: 650; transition: background-color 0.15s, color 0.15s; }
+.pg-tell-link svg { width: 1rem; height: 1rem; flex: none; }
+.pg-tell-link:hover, .pg-tell-link:focus-visible { background: #1faa55; border-color: #1faa55; color: #fff; }
+.pg-tell-hint { font-size: 0.75rem; color: var(--text-tertiary, var(--text-secondary)); }
+:root[data-theme="dark"] .pg-tell-link { color: #5fe39a; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .pg-tell-link { color: #5fe39a; } }
+
+/* Savings goal milestones: a cheer at 25 / 50 / 75 %, and the marks on its bar (cards/_plan_goal.html) */
+.pg-save-bar { position: relative; }
+.pg-save-tick { position: absolute; top: 0.125rem; bottom: 0.125rem; width: 2px; margin-left: -1px; border-radius: 1px; background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.pg-save-tick.is-past { background: color-mix(in srgb, var(--surface-raised) 75%, transparent); }
+.pg-ms { display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--radius-lg, 1rem);
+  border: 1px solid color-mix(in srgb, var(--status-good) 35%, var(--border-soft)); background: linear-gradient(135deg, var(--status-good-bg), var(--surface-raised) 70%);
+  animation: pg-ms-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pg-ms-ring { flex: none; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 9999px;
+  background: radial-gradient(closest-side, var(--surface-raised) 74%, transparent 76%), conic-gradient(var(--status-good) calc(var(--p) * 1%), var(--surface-sunken) 0); }
+.pg-ms-ring b { font-size: 0.875rem; font-weight: 800; color: var(--status-good); font-variant-numeric: tabular-nums; }
+.pg-ms[data-m="75"] .pg-ms-ring { background: radial-gradient(closest-side, var(--surface-raised) 74%, transparent 76%), conic-gradient(var(--gold) calc(var(--p) * 1%), var(--surface-sunken) 0); }
+.pg-ms[data-m="75"] .pg-ms-ring b { color: var(--gold); }
+.pg-ms-title { font-weight: 700; color: var(--text-primary); }
+.pg-ms-text { margin-top: 0.125rem; font-size: 0.875rem; color: var(--text-secondary); }
+.pg-ms-acts { margin-top: 0.5rem; }
+@keyframes pg-ms-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .pg-ms { animation: none; } }
+
+/* Statement day: a new bill, and how the pay plan pays it (cards/_fresh_bill.html) */
+.fb-list { display: grid; gap: 0.625rem; }
+.fb { display: flex; gap: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--radius-lg, 1rem); border: 1px solid var(--border-soft); background: var(--surface-raised); }
+.fb-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.fb-ico svg { width: 1.125rem; height: 1.125rem; }
+.fb[data-tone="good"] .fb-ico { background: var(--status-good-bg); color: var(--status-good); }
+.fb[data-tone="warn"] { border-color: color-mix(in srgb, var(--status-warn) 40%, var(--border-soft)); }
+.fb[data-tone="warn"] .fb-ico { background: color-mix(in srgb, var(--status-warn) 18%, transparent); color: var(--status-warn); }
+.fb-title { font-weight: 650; color: var(--text-primary); }
+.fb-title strong { font-variant-numeric: tabular-nums; }
+.fb-sub { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.fb-ok { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--status-good); }
+.fb-ok svg { width: 1rem; height: 1rem; flex: none; }
+.fb-how-h { margin-top: 0.5rem; font-size: 0.75rem; font-weight: 650; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-muted); }
+.fb-how { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.25rem; padding: 0; list-style: none; }
+.fb-how li { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.1875rem 0.625rem; border-radius: 9999px; font-size: 0.8125rem;
+  background: var(--surface-sunken); color: var(--text-secondary); }
+.fb-how li svg { width: 0.9375rem; height: 0.9375rem; flex: none; }
+.fb-how li b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.fb-how li[data-kind="own"] { background: var(--status-good-bg); }
+.fb-how li[data-kind="own"] svg { color: var(--status-good); }
+.fb-how li[data-kind="short"] { background: color-mix(in srgb, var(--status-warn) 14%, transparent); }
+.fb-how li[data-kind="short"] svg { color: var(--status-warn); }
+.fb-acts { margin-top: 0.625rem; font-size: 0.875rem; }
+.td-next-what .td-tell { display: flex; width: fit-content; margin-top: 0.375rem; }
+.fb-how li { border-radius: 0.875rem; }

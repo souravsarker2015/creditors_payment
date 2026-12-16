@@ -230,6 +230,44 @@ class Glance:
     def late(self):
         return self.kind == "roll" and any(b.due < p.on for b, p in self.items)
 
+    # A heads-up for the merchant, a day before the step opens: they know the money (and the bill) is coming.
+
+    @property
+    def tells(self):
+        """Through a named merchant (not straight from the card)."""
+        return self.kind == "roll" and self.route != "card" and self.merchant is not None and self.start is not None
+
+    @property
+    def tell_from(self):
+        """The day before the step opens: from then until its last day, the plan offers the heads-up."""
+        return self.start - timedelta(days=1) if self.tells else None
+
+    @property
+    def tell_text(self):
+        """ "Hi Rahim, heads-up: I'll pay you ৳1,85,988 by card by 23 Dec, for the City Amex bill (৳1,83,198) due
+        25 Dec. Please pay it the same day. Thanks!" """
+        if not self.tells:
+            return ""
+        from django.utils.formats import date_format
+        from django.utils.translation import gettext as _
+
+        from apps.core.templatetags.ui import money
+
+        v = {"m": self.merchant.name, "t": money(self.charge), "on": date_format(self.on, "j M"), "d": date_format(self.due, "j M")}
+        if len(self.bills) == 1:
+            c, a = self.bills[0]
+            return _("Hi %(m)s, heads-up: I'll pay you %(t)s by card by %(on)s, for the %(c)s bill (%(a)s) due %(d)s. "
+                     "Please pay it the same day. Thanks!") % {**v, "c": c.name, "a": money(a)}
+        return _("Hi %(m)s, heads-up: I'll pay you %(t)s by card by %(on)s, for these bills: %(list)s — the first is due "
+                 "%(d)s. Please pay them the same day. Thanks!") % {
+            **v, "list": ", ".join(f"{c.name} {money(a)}" for c, a in self.bills)}
+
+    @property
+    def tell_link(self):
+        from .watch import wa_link
+
+        return wa_link(self.tell_text, self.merchant.phone) if self.tells else ""
+
 
 @dataclass
 class PlanMonth:
@@ -1331,12 +1369,14 @@ GUARD_DAYS = 365         # a clearing this long ago doesn't count any more
 class Guard:
     """Every card was clear on `cleared_on` (paid off — something was owed before), and `owed` is on them again now:
     "৳40,000 on your cards since you cleared them". `due` is the first pay-by date it has to be paid by, `bills` what
-    that comes to; `needs_merchant`: your own money doesn't cover it — the plan uses another card again."""
+    that comes to; `needs_merchant`: your own money doesn't cover it — the plan uses another card again. `family`: what
+    each add-on card holder spent since then (less their refunds), the most first — [(name, amount)]."""
     cleared_on: date
     owed: Decimal
     due: date = None
     bills: Decimal = ZERO
     needs_merchant: bool = False
+    family: list = field(default_factory=list)
 
     @property
     def tone(self):
@@ -1367,4 +1407,78 @@ def guard(states, today, plan=None):
         g.due = min(d for d, _a in dues)
         g.bills = sum((a for d, a in dues if d == g.due), ZERO)
     g.needs_merchant = bool(plan is not None and plan.last_roll)
+    g.family = family_since(states, cleared, today)
     return g
+
+
+def family_since(states, after, today):
+    """What each add-on card holder (CardEntry.holder) put on the cards after `after` up to today, less their refunds:
+    [(name, amount)], the most first — only those with something left."""
+    kinds = (EntryKind.SPEND, EntryKind.CASH, EntryKind.MERCHANT, EntryKind.REFUND)
+    sums = {}
+    for st in states:
+        for e in st.events:
+            x = e.entry
+            if (x is not None and x.holder_id and x.kind in kinds and e.kind != "pay_other" and after < e.date <= today
+                    and e.owed):
+                sums[x.holder.name] = sums.get(x.holder.name, ZERO) + e.owed
+    return sorted(((n, a) for n, a in sums.items() if a >= ONE), key=lambda r: (-r[1], r[0]))
+
+
+# ── A bill just made: what it is, and how the plan pays it ───────────────────
+
+FRESH_DAYS = 3           # a bill made this many days ago or fewer is "new" — the statement-day word
+
+
+@dataclass
+class FreshBill:
+    """A card's bill made in the last FRESH_DAYS days, still to pay: "Your City Amex bill is ready: ৳1,83,198, pay by
+    25 Dec — your plan covers it from your own money". `bill`: the plan's PlanBill for it (None without a plan)."""
+    card: object
+    made: date
+    due: date
+    amount: Decimal
+    bill: PlanBill = None
+
+    def _parts(self, kind):
+        return [p for p in (self.bill.parts if self.bill else []) if p.kind == kind]
+
+    @property
+    def own(self):
+        return sum((p.amount for p in self._parts("own")), ZERO)
+
+    @property
+    def merchants(self):
+        """[(Merchant, amount)] — money merchants owe you that pays it."""
+        return [(p.merchant, p.amount) for p in self._parts("merchant")]
+
+    @property
+    def rolls(self):
+        """[Part] — through another card."""
+        return self._parts("roll")
+
+    @property
+    def short(self):
+        return sum((p.amount for p in self._parts("short")), ZERO)
+
+    @property
+    def all_own(self):
+        return self.bill is not None and self.own >= ONE and not self.merchants and not self.rolls and self.short < ONE
+
+    @property
+    def tone(self):
+        if self.short >= ONE:
+            return "warn"
+        return "good" if self.all_own else "info"
+
+
+def fresh_bills(states, plan, today):
+    """FreshBill for each card whose bill was made in the last FRESH_DAYS days and isn't paid yet, soonest due first."""
+    out = []
+    for st in states:
+        b = st.to_pay
+        if b is None or b.left < ONE or not 0 <= (today - b.date).days <= FRESH_DAYS or b.due < today:
+            continue
+        pb = next((x for x in plan.bills if x.current and x.card.pk == st.card.pk and x.date == b.date), None) if plan else None
+        out.append(FreshBill(st.card, b.date, b.due, b.left, pb))
+    return sorted(out, key=lambda f: (f.due, f.card.name))

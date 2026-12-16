@@ -5,7 +5,7 @@
 | সতর্কতা | শর্ত | ইমেইল |
 |---|---|---|
 | limit পার | `over > 0` (সপ্তাহে একবার) | হ্যাঁ |
-| নতুন বিল / ৭ / ৩ / ১ দিন / আজ | বিল `open` | হ্যাঁ |
+| নতুন বিল / ৭ / ৩ / ১ দিন / আজ | বিল `open`। বিল শেষ ৩ দিনে তৈরি হলে লেখার শেষে plan কীভাবে দেবে (`cover_line`: "Your pay plan covers it from your own money." বা ভাগগুলো) | হ্যাঁ |
 | missed / partial | বিল | হ্যাঁ |
 | ≥৭০% ব্যবহার | — | না |
 | ডলার অংশ ≥৮০% ব্যবহার | `usd.used_pct >= 80` (key-তে সপ্তাহ নম্বর) | না; **পুরো ভরে গেলে** (`usd.free <= 0`) `warn` স্তরে, ইমেইলসহ। বোতাম: "Pay the dollar part" → `?currency=usd&usd=<owed>` |
@@ -39,7 +39,8 @@
 | merchant কি বিল দিয়েছেন? | `ask_steps()` (`plan.merchant_asks`): merchant-এর দেওয়া বিল সেই দিনেই লেখা, তারিখের পরের দিন থেকে ১০ দিন, উত্তর দেওয়া হয়নি। key `ask:<pk>` | হ্যাঁ (info), **ড্যাশবোর্ডে নয়** (সেখানে প্রশ্নের বাক্স আছে): "Did Rahim pay the City Amex bill?" — বোতাম "Answer" → `card_today#asks` |
 | merchant কি টাকা ফেরত দিয়েছেন? | `ask_steps()`: `MerchantReturn` সেই দিনেই লেখা, পরের দিন থেকে ১০ দিন, উত্তর হয়নি। key `askback:<pk>` | হ্যাঁ (info), ড্যাশবোর্ডে নয়: "Did Rahim hand you the ৳2,10,000?" — বোতাম "Answer" |
 | ডিসেম্বরের শেষ সপ্তাহ | `year_end_step()` (plan_steps-এর ভেতরে): ২৪–৩১ Dec, বছরে কিছু থাকলে। key `yearend:<বছর>` | হ্যাঁ (info), ড্যাশবোর্ডেও: "Your 2026 on the cards" — বছরের লাইন + "2027 goal: …"; বোতাম "See your year" |
-| সব কার্ড শেষ করার পর আবার দেনা, নিজের টাকায় কুলায় না | `guard_step()` (plan_steps-এর ভেতরে; `plan.guard` + `needs_merchant`)। key `guard:<যেদিন শেষ হয়েছিল>` | হ্যাঁ (warn), ড্যাশবোর্ডে নয় (সেখানে "Keep them clear" কার্ড): "Card debt is building up again" — বোতাম "Open the pay plan" |
+| Merchant-এর মাধ্যমে অন্য কার্ডের ধাপ কাল খুলবে | `plan_steps()`: `Glance.tells` আর আজ = `tell_from` (start − ১ দিন)। key `tell:<কার্ড>:<বিল>:<start>` | হ্যাঁ (info), ড্যাশবোর্ডে নয়: "Tomorrow: UCB → Rahim — tell them it's coming" — বোতাম "Send on WhatsApp" (তৈরি মেসেজসহ wa.me লিংক) |
+| সব কার্ড শেষ করার পর আবার দেনা, নিজের টাকায় কুলায় না | `guard_step()` (plan_steps-এর ভেতরে; `plan.guard` + `needs_merchant`)। key `guard:<যেদিন শেষ হয়েছিল>` | হ্যাঁ (warn), ড্যাশবোর্ডে নয় (সেখানে "Keep them clear" কার্ড): "Card debt is building up again" — বোতাম "Open the pay plan"; অ্যাড-অন কার্ডে খরচ থাকলে শেষে "Of it: ৳15,000 on Mitu's add-on card." |
 
 প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
 

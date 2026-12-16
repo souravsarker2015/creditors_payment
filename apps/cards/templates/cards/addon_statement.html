@@ -99,7 +99,7 @@
       {% for x in st.shares %}
       <li class="ledger-row">
         <span class="ao-avatar" aria-hidden="true">{% if x.entry.category %}{{ x.entry.category.badge }}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
-        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_entry_detail' x.entry.pk %}" class="cc-row-link">{{ x.entry.note|default:x.entry.title }}</a></p>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_entry_detail' x.entry.pk %}" class="cc-row-link">{{ x.entry.note|default:x.entry.title }}</a>{% if x.entry.in_usd %} {% include "cards/_usd_badge.html" with e=x.entry %}{% endif %}</p>
           <p class="ledger-meta">{{ x.entry.date|date:"j M" }} · {{ x.entry.card.name }} · {% blocktranslate with a=x.entry.amount|money %}their part of {{ a }}{% endblocktranslate %}</p></div>
         <div class="ledger-end"><span class="ledger-amount">{{ x.amount|money }}</span></div>
       </li>
