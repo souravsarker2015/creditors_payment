@@ -39,6 +39,7 @@
 | merchant কি বিল দিয়েছেন? | `ask_steps()` (`plan.merchant_asks`): merchant-এর দেওয়া বিল সেই দিনেই লেখা, তারিখের পরের দিন থেকে ১০ দিন, উত্তর দেওয়া হয়নি। key `ask:<pk>` | হ্যাঁ (info), **ড্যাশবোর্ডে নয়** (সেখানে প্রশ্নের বাক্স আছে): "Did Rahim pay the City Amex bill?" — বোতাম "Answer" → `card_today#asks` |
 | merchant কি টাকা ফেরত দিয়েছেন? | `ask_steps()`: `MerchantReturn` সেই দিনেই লেখা, পরের দিন থেকে ১০ দিন, উত্তর হয়নি। key `askback:<pk>` | হ্যাঁ (info), ড্যাশবোর্ডে নয়: "Did Rahim hand you the ৳2,10,000?" — বোতাম "Answer" |
 | ডিসেম্বরের শেষ সপ্তাহ | `year_end_step()` (plan_steps-এর ভেতরে): ২৪–৩১ Dec, বছরে কিছু থাকলে। key `yearend:<বছর>` | হ্যাঁ (info), ড্যাশবোর্ডেও: "Your 2026 on the cards" — বছরের লাইন + "2027 goal: …"; বোতাম "See your year" |
+| সব কার্ড শেষ করার পর আবার দেনা, নিজের টাকায় কুলায় না | `guard_step()` (plan_steps-এর ভেতরে; `plan.guard` + `needs_merchant`)। key `guard:<যেদিন শেষ হয়েছিল>` | হ্যাঁ (warn), ড্যাশবোর্ডে নয় (সেখানে "Keep them clear" কার্ড): "Card debt is building up again" — বোতাম "Open the pay plan" |
 
 প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
 

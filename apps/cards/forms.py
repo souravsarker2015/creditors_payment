@@ -1185,11 +1185,12 @@ class MerchantForm(forms.ModelForm):
             "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
             "fee_rate": _num(**RATE),
             "phone": _input(inputmode="tel", placeholder="01XXXXXXXXX", autocomplete="off"),
-            "note": _input(placeholder=_("e.g. near the bazar, gives cash the same day")),
+            "note": _input(placeholder=_("e.g. weekdays only, bKash only, gives cash the same day")),
         }
         help_texts = {
             "fee_rate": _("% they keep when they give you the money back (e.g. 1.5). 0 if they don't take any. You can change it each time."),
-            "phone": _("Optional — to call when the money is due."),
+            "phone": _("Optional — to call when the money is due, or to send a WhatsApp reminder."),
+            "note": _("Shown whenever you're about to use them: on the check page, the pay plan and its questions."),
         }
 
     def __init__(self, *args, user=None, **kwargs):

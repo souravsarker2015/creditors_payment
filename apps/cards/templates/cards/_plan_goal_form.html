@@ -1,0 +1,31 @@
+{% load i18n %}{% comment %}
+The form that starts a savings goal with a monthly auto-save (views.plan_goal_view). Needs: goal (views._goal_offer), today.
+{% endcomment %}
+  <form method="post" action="{% url 'card_plan_goal' %}" class="pg-goal-form" x-data="{ pick: '' }">{% csrf_token %}
+    {% if goal.goals %}
+    <div class="field">
+      <label class="label" for="pg-goal-pick">{% translate "Save into" %}</label>
+      <select id="pg-goal-pick" name="goal" class="form-input" x-model="pick">
+        <option value="">{% translate "A new goal" %}</option>
+        {% for g in goal.goals %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field" x-show="!pick">
+      <label class="label" for="pg-goal-name">{% translate "Goal" %}</label>
+      <input id="pg-goal-name" name="name" class="form-input" maxlength="120" {% if goal.reached %}required placeholder="{% translate 'e.g. a new laptop, Hajj, a trip' %}"{% else %}value="{% translate 'Emergency fund' %}"{% endif %}>
+    </div>
+    <div class="field" x-show="!pick">
+      <label class="label" for="pg-goal-target">{% translate "Target amount" %}</label>
+      <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-goal-target" name="target" class="form-input" inputmode="decimal" autocomplete="off" value="{{ goal.target|floatformat:'0' }}"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="pg-goal-amount">{% translate "Each month" %}</label>
+      <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-goal-amount" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ goal.amount|floatformat:'0' }}"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="pg-goal-start">{% translate "First deposit" %}</label>
+      <input type="date" id="pg-goal-start" name="start" class="form-input" required min="{{ today|date:'Y-m-d' }}" value="{{ goal.start|date:'Y-m-d' }}">
+    </div>
+    <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="target" %}{% translate "Start saving" %}</button>
+  </form>

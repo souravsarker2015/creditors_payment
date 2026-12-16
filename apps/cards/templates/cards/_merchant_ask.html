@@ -14,6 +14,7 @@ Optional: here (where to come back to).
     <p class="ma-title">{% blocktranslate with m=e.merchant.name c=e.card.name %}Did {{ m }} pay the {{ c }} bill?{% endblocktranslate %}</p>
     <p class="ma-sub"><b>{{ e.amount|money }}</b> · {% blocktranslate with d=e.date|date:"j M" %}marked paid {{ d }}{% endblocktranslate %} · {% blocktranslate with d=e.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}</p>
     {% endif %}
+    {% if e.merchant.note %}<p class="m-note">{% include "partials/icon.html" with name="note" %}<span>{{ e.merchant.note }}</span></p>{% endif %}
     <div class="ma-acts" x-show="!later">
       <form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="ontime">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes, on time" %}</button></form>

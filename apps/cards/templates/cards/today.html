@@ -24,6 +24,8 @@
   </div>
   {% endfor %}
 
+  {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   <section class="td-now" aria-labelledby="td-now-h">

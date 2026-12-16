@@ -23,6 +23,7 @@ Needs: g, m (its PlanMonth), today, here. Optional: act (this month: the done bu
     {% endif %}
     {% if g.kind == "roll" %}
     <p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% for x in g.after %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}First pay the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endfor %}{% if g.on > today %}{% if g.start <= today %}<strong class="pg-now">{% translate "Now" %}</strong> {% blocktranslate with d=g.on|date:"j M" %}any day until {{ d }}{% endblocktranslate %}{% elif g.start < g.on %}{% blocktranslate with a=g.start|date:"j M" b=g.on|date:"j M" %}Between {{ a }} and {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}On {{ d }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Today" %}{% endif %}</span></p>
+    {% if g.merchant.note %}<p class="m-note">{% include "partials/icon.html" with name="note" %}<span>{{ g.merchant.name }}: {{ g.merchant.note }}</span></p>{% endif %}
     {% if g.missed and g.route != "card" %}<p class="pg-sub pg-hurry">{% blocktranslate with d=g.due|date:"j M" %}Tell them it has to reach the bank by {{ d }}.{% endblocktranslate %}</p>{% endif %}
     <p class="pg-sub">{% blocktranslate with c=g.card.name d=g.back_by|date:"j M" %}Clear it with the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
     {% elif g.kind == "short" %}

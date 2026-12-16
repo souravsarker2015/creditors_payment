@@ -173,6 +173,8 @@
   </section>
   {% endif %}
 
+  {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" with here=request.get_full_path %}{% endif %}
   {% if goal %}{% include "cards/_plan_goal.html" with compact=True %}{% endif %}
 

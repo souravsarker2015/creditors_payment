@@ -38,11 +38,14 @@
     </div>
   </section>
 
+  {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+
   {% if m.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
     {% if has_cards %}<a href="{% url 'card_entry_new' 'merchant' %}?merchant={{ m.pk }}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Paid them by card" %}</span></a>{% endif %}
     <a href="{% url 'card_return_new' %}?merchant={{ m.pk }}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="arrow-down" %}<span>{% translate "Got money back" %}</span></a>
     {% if has_cards %}<a href="{% url 'card_entry_new' 'pay' %}?source=merchant&merchant={{ m.pk }}{% if row.owed > 0 %}&amount={{ row.owed|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "They paid a card bill" %}</span></a>{% endif %}
+    {% if nudge %}<a href="{{ nudge.link }}" target="_blank" rel="noopener" class="cc-action" data-tone="accent" title="{{ nudge.text }}">{% include "partials/icon.html" with name="chat" %}<span>{% translate "Remind on WhatsApp" %}</span></a>{% endif %}
   </nav>
   {% endif %}
 

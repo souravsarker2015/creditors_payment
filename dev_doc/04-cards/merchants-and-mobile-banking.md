@@ -26,6 +26,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 - `merchant_record(states, today)` → `{merchant pk: MerchantRecord}` গত এক বছরের বিল থেকে: merchant-এর দেওয়া কোনো পেমেন্ট বিলের সময়ে (statement cutoff থেকে পরের cutoff) — pay-by date-এর মধ্যে হলে **on time**; বিলটা due-তে পুরো ঢাকা ছিল না আর তাঁরটা পরে এলে **late** (কত দিন পরে)। ইচ্ছে করে টাকা ধরে রাখা (পরে ফেরত) দেরি গোনা হয় না — শুধু বিল দেরিতে পৌঁছালে।
 - `worst` = শেষ `LATE_DAYS = 180` দিনের সবচেয়ে বেশি দেরি; `lead` = `LEAD (২) + worst`, সর্বোচ্চ `MAX_LEAD = 7`। পে প্ল্যান সেই merchant-কে ততদিন আগে বলে (দেখুন [pay-plan-and-check.md](pay-plan-and-check.md))। দুজন merchant সমান সস্তা হলে যিনি দেরি করেননি তিনি আগে (`_best_merchant`)।
 - রেকর্ড নিজে থেকেই ভরে: পরের দিন অ্যাপ জিজ্ঞেস করে "Did Rahim pay the City Amex bill?" — Yes, on time / Yes, later (কোন দিন — পেমেন্ট সেই দিনে সরে) / Not yet (পেমেন্ট সরে, Undo সহ)। ফেরত টাকাতেও একই প্রশ্ন ("Did Rahim hand you the ৳2,10,000?"); দেরি হলে `card_plan["cash_late"]`-এ (নাম দিয়ে) থাকে, merchant পাতায় "Cash they handed back late" আর check পাতার "Who pays on time"-এ দেখায়। দেখুন [pay-plan-and-check.md](pay-plan-and-check.md)-এর "Did Rahim pay it?"।
+- Merchant-এর পাতায় তাঁরা পাওনা থাকলে "Remind on WhatsApp" (বার্তা: "Hi Rahim, you still have ৳1,83,198 of mine. Please send it by …")। `note` ফর্মে: "e.g. weekdays only, bKash only" — check পাতা, plan-এর ধাপ ও প্রশ্নে দেখায়।
 - Merchant-এর পাতায় "How they pay your bills": "5 on time · 1 late", শেষ ৫টি দেরি ("City Amex bill due 25 Dec 2026 — 2 days late"), আর প্ল্যান এখন কত দিন আগে বলে।
 
 ## মোবাইল ব্যাংকিং

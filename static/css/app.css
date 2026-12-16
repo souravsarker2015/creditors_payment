@@ -5506,3 +5506,42 @@ a.tr-name:hover { color: var(--accent); }
 .pg-save-when { font-size: 0.8125rem; color: var(--text-muted); }
 .pg-save[data-state="reached"] .pg-goal-ico { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .pg-save-bar > span { transition: none; } }
+
+/* A savings goal reached: a cheer, then raise it or start another (cards/_plan_goal.html) */
+.pg-won { position: relative; overflow: hidden; display: grid; gap: 0.625rem; padding: 1.25rem; border-radius: var(--radius-lg, 1rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border-soft));
+  background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--gold) 18%, var(--surface)) 0%, var(--surface) 70%); }
+.pg-won-ico { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 9999px; background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
+.pg-won-ico svg { width: 1.375rem; height: 1.375rem; }
+.pg-won-title { font-size: 1.1875rem; font-weight: 750; color: var(--text-primary); }
+.pg-won-text { font-size: 0.9375rem; color: var(--text-secondary); }
+.pg-won-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pg-won-acts form { display: contents; }
+.pg-goal-on.is-won { border-color: color-mix(in srgb, var(--gold) 45%, var(--border-soft)); }
+.pg-goal-on.is-won .pg-goal-ico { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+
+/* "Not yet" → a WhatsApp reminder, ready to send (cards/_merchant_remind.html) */
+.mrm { display: flex; gap: 0.75rem; padding: 1rem; border-radius: var(--radius-lg, 1rem); border: 1px solid color-mix(in srgb, #25d366 35%, var(--border-soft));
+  background: color-mix(in srgb, #25d366 7%, var(--surface)); }
+.mrm-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: color-mix(in srgb, #25d366 18%, transparent); color: #128c4a; }
+.mrm-ico svg { width: 1.125rem; height: 1.125rem; }
+.mrm-title { font-weight: 650; color: var(--text-primary); }
+.mrm-msg { margin-top: 0.25rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem 0.75rem 0.75rem 0.25rem; background: var(--surface); border: 1px solid var(--border-soft);
+  font-size: 0.875rem; color: var(--text-secondary); }
+.mrm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.625rem; }
+.mrm-phone { font-size: 0.8125rem; }
+
+/* A merchant's note ("weekdays only", "bKash only") wherever you're about to use them */
+.m-note { display: flex; align-items: flex-start; gap: 0.3125rem; margin-top: 0.25rem; font-size: 0.75rem; font-style: italic; color: var(--text-secondary); }
+.m-note svg { flex: none; width: 0.8125rem; height: 0.8125rem; margin-top: 0.125rem; color: var(--gold); }
+
+/* Keep them clear: card debt building up again after every card was clear (cards/_card_guard.html) */
+.cg { display: flex; gap: 0.75rem; padding: 0.875rem 1rem; border-radius: var(--radius-lg, 1rem); border: 1px solid var(--border-soft); background: var(--surface); }
+.cg-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: var(--status-good-bg); color: var(--status-good); }
+.cg-ico svg { width: 1.125rem; height: 1.125rem; }
+.cg[data-tone="warn"] { border-color: color-mix(in srgb, var(--status-warn) 40%, var(--border-soft)); background: color-mix(in srgb, var(--status-warn) 7%, var(--surface)); }
+.cg[data-tone="warn"] .cg-ico { background: color-mix(in srgb, var(--status-warn) 18%, transparent); color: var(--status-warn); }
+.cg-title { font-weight: 650; color: var(--text-primary); }
+.cg-text { margin-top: 0.125rem; font-size: 0.875rem; color: var(--text-secondary); }
+.cg-text strong { color: var(--text-primary); }
+.cg-acts { margin-top: 0.5rem; }

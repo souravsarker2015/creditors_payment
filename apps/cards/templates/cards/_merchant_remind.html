@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}
+After "Not yet" (views._remind, once): a WhatsApp message to the merchant, ready to send. Needs: remind.
+{% endcomment %}{% with m=remind.m %}
+<section class="mrm" role="status" aria-labelledby="mrm-h">
+  <span class="mrm-ico" aria-hidden="true">{% include "partials/icon.html" with name="chat" %}</span>
+  <div class="min-w-0">
+    <h2 class="mrm-title" id="mrm-h">{% blocktranslate with m=m.name %}Send {{ m }} a reminder?{% endblocktranslate %}</h2>
+    <p class="mrm-msg">“{{ remind.text }}”</p>
+    <p class="mrm-acts">
+      <a href="{{ remind.link }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="external" %}{% translate "Send on WhatsApp" %}</a>
+      {% if not m.phone %}<a href="{% url 'card_merchant_edit' m.pk %}" class="link mrm-phone">{% blocktranslate with m=m.name %}Add {{ m }}'s number — next time it goes straight to them{% endblocktranslate %}</a>{% endif %}
+    </p>
+  </div>
+</section>
+{% endwith %}

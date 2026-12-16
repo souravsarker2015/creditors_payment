@@ -20,6 +20,7 @@
   </div>
   {% else %}
 
+  {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   {% if prog and set %}

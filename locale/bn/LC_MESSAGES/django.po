@@ -45364,3 +45364,94 @@ msgid "%(m)s's record shows the cash came %(n)s day late."
 msgid_plural "%(m)s's record shows the cash came %(n)s days late."
 msgstr[0] "%(m)s-এর রেকর্ডে দেখাচ্ছে টাকা %(n)s দিন দেরিতে এসেছে।"
 msgstr[1] "%(m)s-এর রেকর্ডে দেখাচ্ছে টাকা %(n)s দিন দেরিতে এসেছে।"
+
+#, python-format
+msgid "Send %(m)s a reminder?"
+msgstr "%(m)s-কে মনে করিয়ে দেবেন?"
+
+#, python-format
+msgid "Add %(m)s's number — next time it goes straight to them"
+msgstr "%(m)s-এর নম্বর যোগ করুন — পরের বার সরাসরি তাঁর কাছে যাবে"
+
+msgid "Card debt is building up again"
+msgstr "কার্ডে আবার দেনা জমছে"
+
+msgid "Keep them clear"
+msgstr "দেনামুক্ত থাকুন"
+
+#, python-format
+msgid "<strong>%(a)s</strong> on your cards since you cleared them on %(d)s."
+msgstr "%(d)s-এ দেনা শেষ করার পর কার্ডে আবার <strong>%(a)s</strong>।"
+
+msgid "That's more than your own money covers — the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month."
+msgstr "এটা আপনার নিজের টাকার চেয়ে বেশি — পে প্ল্যানে আবার মার্চেন্ট লাগছে। কিছুদিন কার্ডে কম খরচ করুন, বা প্রতি মাসে বেশি দিন।"
+
+#, python-format
+msgid "Pay %(a)s in full by %(d)s and they stay clear — no interest, no merchant's cut."
+msgstr "%(d)s-এর মধ্যে পুরো %(a)s দিন, তাহলে দেনামুক্ত থাকবেন — সুদ নেই, মার্চেন্টের কাটা নেই।"
+
+msgid "Pay each bill in full by its date and they stay clear — no interest, no merchant's cut."
+msgstr "প্রতিটি বিল শেষ তারিখের মধ্যে পুরো দিন, তাহলে দেনামুক্ত থাকবেন — সুদ নেই, মার্চেন্টের কাটা নেই।"
+
+#, python-format
+msgid "You did it — “%(g)s” is full!"
+msgstr "পেরেছেন — “%(g)s” পূর্ণ!"
+
+msgid "Raise the target or start another goal — one step."
+msgstr "লক্ষ্য বাড়ান বা নতুন লক্ষ্য শুরু করুন — এক ধাপেই।"
+
+#, python-format
+msgid "%(a)s saved, reached on %(d)s — money that used to go on merchants' cuts. What next?"
+msgstr "%(a)s জমেছে, %(d)s-এ পূর্ণ হয়েছে — যে টাকা আগে মার্চেন্টের কাটায় যেত। এরপর কী?"
+
+msgid "Raise the target"
+msgstr "লক্ষ্য বাড়ান"
+
+msgid "Start a new goal"
+msgstr "নতুন লক্ষ্য শুরু করুন"
+
+msgid "New target"
+msgstr "নতুন লক্ষ্য"
+
+#, python-format
+msgid "Its auto-save starts again: %(a)s a month."
+msgstr "এর অটো-সেভ আবার চালু হবে: মাসে %(a)s।"
+
+msgid "Keep saving"
+msgstr "জমানো চালিয়ে যান"
+
+msgid "e.g. a new laptop, Hajj, a trip"
+msgstr "যেমন নতুন ল্যাপটপ, হজ, বেড়ানো"
+
+#, python-format
+msgid "Hi %(m)s, I haven't got the %(a)s yet. Please send it when you can. Thanks!"
+msgstr "%(m)s ভাই, %(a)s এখনো পাইনি। সুযোগমতো পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+#, python-format
+msgid "Hi %(m)s, the %(card)s bill (%(a)s) is due %(d)s and it hasn't reached the bank yet. Please pay it by then. Thanks!"
+msgstr "%(m)s ভাই, %(card)s-এর বিল (%(a)s) শেষ তারিখ %(d)s, এখনো ব্যাংকে পৌঁছায়নি। এর মধ্যে দিয়ে দেবেন। ধন্যবাদ!"
+
+#, python-format
+msgid "Hi %(m)s, you still have %(a)s of mine. Please send it by %(d)s. Thanks!"
+msgstr "%(m)s ভাই, আপনার কাছে এখনো আমার %(a)s আছে। %(d)s-এর মধ্যে পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+#, python-format
+msgid "Raised: “%(g)s” now aims for %(t)s — %(a)s goes in every month from %(d)s."
+msgstr "বাড়ানো হয়েছে: “%(g)s”-এর লক্ষ্য এখন %(t)s — %(d)s থেকে প্রতি মাসে %(a)s জমা হবে।"
+
+#, python-format
+msgid "The new target should be more than what's saved: %(a)s."
+msgstr "নতুন লক্ষ্য জমানো টাকার চেয়ে বেশি হতে হবে: %(a)s।"
+
+#, python-format
+msgid "%(a)s on your cards since you cleared them on %(d)s — more than your own money covers, so the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month."
+msgstr "%(d)s-এ দেনা শেষ করার পর কার্ডে আবার %(a)s — আপনার নিজের টাকার চেয়ে বেশি, তাই পে প্ল্যানে আবার মার্চেন্ট লাগছে। কিছুদিন কার্ডে কম খরচ করুন, বা প্রতি মাসে বেশি দিন।"
+
+msgid "Optional — to call when the money is due, or to send a WhatsApp reminder."
+msgstr "ঐচ্ছিক — টাকা দেওয়ার সময় হলে ফোন করতে, বা WhatsApp-এ মনে করিয়ে দিতে।"
+
+msgid "Shown whenever you're about to use them: on the check page, the pay plan and its questions."
+msgstr "যখনই তাঁকে কাজে লাগাতে যাবেন তখন দেখাবে: যাচাইয়ের পাতা, পে প্ল্যান আর তার প্রশ্নে।"
+
+msgid "e.g. weekdays only, bKash only, gives cash the same day"
+msgstr "যেমন শুধু কর্মদিবসে, শুধু বিকাশে, একই দিনে টাকা দেন"

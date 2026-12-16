@@ -250,6 +250,8 @@ def dashboard_view(request):
         "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
+        "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
+        "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear
         "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
@@ -640,7 +642,7 @@ def plan_view(request):
         "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, wallets, today),
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
-        "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data),
+        "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(),
     })
@@ -768,7 +770,8 @@ def today_view(request):
         "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
-        "asks": pl.merchant_asks(request.user, today, data),
+        "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
+        "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
         "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, None, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
     })
 
@@ -815,6 +818,32 @@ def merchant_ask_back_view(request, pk):
     return _ask_answer(request, r)
 
 
+def _remind_text(m, amount, card="", due=None):
+    """What to send a merchant who hasn't done it yet — a bill to pay (`card`, `due`) or money to hand back."""
+    if card:
+        return _("Hi %(m)s, the %(card)s bill (%(a)s) is due %(d)s and it hasn't reached the bank yet. Please pay it by then. Thanks!") % {
+            "m": m.name, "card": card, "a": money(amount), "d": date_format(due, "j M")}
+    if due:
+        return _("Hi %(m)s, you still have %(a)s of mine. Please send it by %(d)s. Thanks!") % {"m": m.name, "a": money(amount), "d": date_format(due, "j M")}
+    return _("Hi %(m)s, I haven't got the %(a)s yet. Please send it when you can. Thanks!") % {"m": m.name, "a": money(amount)}
+
+
+def _remind(request):
+    """The WhatsApp nudge after a "Not yet" (once): {"m": Merchant, "text", "link"} — or None."""
+    r = request.session.pop("card_remind", None)
+    if not r:
+        return None
+    m = Merchant.objects.filter(pk=r.get("m"), user=request.user).first()
+    if m is None:
+        return None
+    try:
+        amount, due = Decimal(r["a"]), date.fromisoformat(r["due"]) if r.get("due") else None
+    except (KeyError, ValueError, ArithmeticError):
+        return None
+    text = _remind_text(m, amount, r.get("card", ""), due)
+    return {"m": m, "text": text, "link": wt.wa_link(text, m.phone), "bill": bool(r.get("card"))}
+
+
 def _ask_answer(request, x):
     from apps.accounts.models import UserProfile
 
@@ -833,6 +862,9 @@ def _ask_answer(request, x):
             text = _("Taken off: %(m)s owes you %(a)s again. Record it when they hand it over.") % {"m": who, "a": money(x.amount)}
             label = f"{x.merchant} · {money(x.amount)}"
         delete_with_undo(request, x, text, label=label, back_url=back)
+        if x.merchant:                           # a WhatsApp nudge, ready to send, on the next page
+            request.session["card_remind"] = {"m": x.merchant.pk, "a": f"{x.amount:f}", "card": x.card.name if bill else "",
+                                              "due": sv.due_for(x.card, sv.bill_before(x.card, sv.bill_for(x.card, was))).isoformat() if bill else ""}
         return redirect(back)
     if answer == "late":
         try:
@@ -866,6 +898,7 @@ def _ask_answer(request, x):
 
 
 GOAL_SOON = 92           # the cards clear within this many days: offer to keep the monthly money going — to savings
+GOAL_CHEER_DAYS = 60     # a savings goal reached within this many days gets a cheer, and "what next?"
 
 
 def _goal_offer(user, plan, today):
@@ -882,6 +915,13 @@ def _goal_offer(user, plan, today):
     auto = AutoSave.objects.filter(goal__user=user, goal__is_active=True, is_active=True).select_related("goal").first()
     if auto:
         return {"auto": auto, "p": progress(auto.goal, today)}
+    out = {}
+    done = SavingsGoal.objects.filter(user=user, is_active=True, reached_at__gte=today - timedelta(days=GOAL_CHEER_DAYS)) \
+        .order_by("-reached_at").first()
+    if done:                                     # just reached: a cheer, and what next — more, or a new goal
+        key = f"goal:{done.name}@{done.reached_at.isoformat()}"
+        if key not in set((getattr(getattr(user, "profile", None), "card_plan", None) or {}).get("cheered") or []):
+            out = {"reached": done, "p": progress(done, today), "key": key, "more": done.target_amount + monthly * 6}
     after = max(today, plan.free_by or today) + timedelta(days=1)
     if plan.payday:
         start = pl.payday_in(after, plan.payday)
@@ -890,8 +930,42 @@ def _goal_offer(user, plan, today):
             start = pl.payday_in(nm, plan.payday)
     else:
         start = after if after.day == 1 else (after.replace(day=1) + timedelta(days=32)).replace(day=1)
-    return {"start": start, "amount": monthly, "target": monthly * 6, "free_by": plan.free_by if plan.bills else None,
+    return {**out, "start": start, "amount": monthly, "target": monthly * 6, "free_by": plan.free_by if plan.bills else None,
             "goals": list(SavingsGoal.objects.filter(user=user, is_active=True, reached_at__isnull=True).order_by("name"))}
+
+
+@login_required
+@require_POST
+def plan_goal_more_view(request, pk):
+    """A savings goal reached: raise its target, and its monthly auto-save goes on (from its next day, never back-filled)."""
+    from apps.goals.models import AutoSave, SavingsGoal
+    from apps.goals.services import saved_amount, sync_reached
+    from apps.income.models import RecurringFrequency
+
+    goal = get_object_or_404(SavingsGoal, pk=pk, user=request.user, is_active=True)
+    today = _today()
+    target = _amount(request.POST.get("target"))
+    saved = saved_amount(goal)
+    if not target or target <= saved:
+        messages.error(request, _("The new target should be more than what's saved: %(a)s.") % {"a": money(saved)})
+        return redirect(reverse("card_plan") + "#goal")
+    goal.target_amount = target
+    goal.save(update_fields=["target_amount", "updated_at"])
+    sync_reached(goal, today)
+    a = AutoSave.objects.filter(goal=goal).first()
+    if a is None:
+        from apps.accounts.models import UserProfile
+
+        monthly = pl.saved(UserProfile.objects.get_or_create(user=request.user)[0], today)[0]
+        a = AutoSave(goal=goal, amount=monthly if monthly >= 1 else target - saved, frequency=RecurringFrequency.MONTHLY,
+                     next_run_date=today, start_date=today)
+    while a.next_run_date and a.effective_date(a.next_run_date) < today:
+        a.next_run_date = a.advance(a.next_run_date)
+    a.is_active = True
+    a.save()
+    messages.success(request, _("Raised: “%(g)s” now aims for %(t)s — %(a)s goes in every month from %(d)s.") % {
+        "g": goal.name, "t": money(target), "a": money(a.amount), "d": date_format(a.next_effective_date, "j M")})
+    return redirect("goal_detail", pk=goal.pk)
 
 
 @login_required
@@ -937,7 +1011,7 @@ def plan_goal_view(request):
     return redirect("goal_detail", pk=goal.pk)
 
 
-PAYDAY_TO = ("own", "glance", "progress")
+PAYDAY_TO = ("own", "glance", "progress", "goal")
 
 
 def _plan_setting(request, profile, data, action, today, to):
@@ -983,7 +1057,7 @@ def _plan_setting(request, profile, data, action, today, to):
         data["cheered"] = cheered + [key] if key else cheered
     profile.card_plan = data
     UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
-    return redirect(reverse("card_plan") + (f"#{to}" if to in PAYDAY_TO else "#own" if action == "payday" else "#progress"))
+    return redirect(_next(request, reverse("card_plan") + (f"#{to}" if to in PAYDAY_TO else "#own" if action == "payday" else "#progress")))
 
 
 def _since_opts(since, today):
@@ -3089,6 +3163,8 @@ def merchant_detail_view(request, merchant):
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
         "record": pl.merchant_record(sv.states(request.user, today), today).get(m.pk),     # on time / late paying your bills
+        "nudge": (lambda t: {"text": t, "link": wt.wa_link(t, m.phone)})(_remind_text(m, row.owed, due=row.needed_by)) if row.owed >= 1 else None,
+        "remind": _remind(request),
         "cash_late": pl.cash_late(getattr(getattr(request.user, "profile", None), "card_plan", None), m.name, today),   # cash handed back late
         "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "days": (row.needed_by - today).days if row.needed_by else None,

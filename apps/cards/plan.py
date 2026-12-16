@@ -1320,3 +1320,51 @@ def merchant_board(user, merchants, states, data, today):
     if rows and rows[0].tone == "good" and len(rows) > 1:
         rows[0].best = True
     return rows
+
+
+# ── Keeping them clear: card debt that builds up again ───────────────────────
+
+GUARD_DAYS = 365         # a clearing this long ago doesn't count any more
+
+
+@dataclass
+class Guard:
+    """Every card was clear on `cleared_on` (paid off — something was owed before), and `owed` is on them again now:
+    "৳40,000 on your cards since you cleared them". `due` is the first pay-by date it has to be paid by, `bills` what
+    that comes to; `needs_merchant`: your own money doesn't cover it — the plan uses another card again."""
+    cleared_on: date
+    owed: Decimal
+    due: date = None
+    bills: Decimal = ZERO
+    needs_merchant: bool = False
+
+    @property
+    def tone(self):
+        return "warn" if self.needs_merchant else "info"
+
+
+def guard(states, today, plan=None):
+    """Guard — or None: never cleared (or not within GUARD_DAYS), or nothing owed again."""
+    evs = sorted(((e.date, e.owed) for st in states for e in st.events if e.date <= today), key=lambda x: x[0])
+    total, had, cleared = ZERO, False, None
+    i = 0
+    while i < len(evs):
+        d = evs[i][0]
+        while i < len(evs) and evs[i][0] == d:
+            total += evs[i][1]
+            i += 1
+        if total >= ONE:
+            had = True
+        elif had:
+            cleared = d                  # clear at the end of this day, after owing before
+    owed = sum((max(st.owed, ZERO) for st in states), ZERO)
+    if cleared is None or owed < ONE or (today - cleared).days > GUARD_DAYS:
+        return None
+    g = Guard(cleared, owed)
+    dues = [(st.to_pay.due, st.to_pay.left) for st in states if st.to_pay and st.to_pay.left >= ONE]
+    dues += [(st.next_due, st.next_new) for st in states if getattr(st, "next_new", ZERO) >= ONE and st.next_due]
+    if dues:
+        g.due = min(d for d, _a in dues)
+        g.bills = sum((a for d, a in dues if d == g.due), ZERO)
+    g.needs_merchant = bool(plan is not None and plan.last_roll)
+    return g

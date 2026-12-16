@@ -138,7 +138,7 @@ def plan_steps(user, today, states, merchants, plan=None):
         if profile is None:
             return []
         plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
-    out = (payday_step(today, plan) or pace_step(today, plan)) + year_end_step(user, today, states, plan)
+    out = (payday_step(today, plan) or pace_step(today, plan)) + year_end_step(user, today, states, plan) + guard_step(today, states, plan)
     for m in plan.months[:2]:
         for g in m.glance:
             if g.kind != "roll" or not g.start <= today <= g.on:
@@ -639,6 +639,21 @@ def year_line(user, year, today, states):
     if not bits:
         return ""
     return _("%(y)s on your cards: %(what)s.") % {"y": year, "what": ", ".join(bits)} + " "
+
+
+def guard_step(today, states, plan):
+    """Every card was clear, and the debt built up again past what your own money covers (plan.Guard.needs_merchant):
+    said once for each clearing, by email — the dashboard shows it already."""
+    from . import plan as pl
+
+    g = pl.guard(states, today, plan)
+    if g is None or not g.needs_merchant:
+        return []
+    url = reverse("card_plan") + "#glance"
+    return [Alert(f"guard:{g.cleared_on.isoformat()}", "warn", _("Card debt is building up again"),
+                  _("%(a)s on your cards since you cleared them on %(d)s — more than your own money covers, so the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month.") % {
+                      "a": money(g.owed), "d": _d(g.cleared_on)},
+                  url, _("Open the pay plan"), url, today, dashboard=False)]
 
 
 YEAR_END_DAY = 24          # from this day of December: the year so far, and a goal for the next one
