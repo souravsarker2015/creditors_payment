@@ -197,12 +197,35 @@ class Glance:
                 break
         else:
             self.bills.append((bill.card, p.amount))
+        if p.kind == "own":
+            self.on = bill.due if self.on is None else min(self.on, bill.due)     # pay it by this day
         if p.kind == "roll":
             self.start = p.start if self.start is None else max(self.start, p.start)
             self.on = p.on if self.on is None else min(self.on, p.on)
             self.back_by = p.back_by if self.back_by is None else max(self.back_by, p.back_by)
             if p.after is not None and p.after not in self.after:
                 self.after.append(p.after)
+
+    @property
+    def due(self):
+        """The earliest pay-by date of the bills it pays."""
+        return min((b.due for b, _p in self.items), default=None)
+
+    @property
+    def missed(self):
+        """Through another card, and the planned day has passed (LEAD days before the pay-by date — the merchant needs
+        a day): it's for today now, the bill is due within LEAD days or late. The plan has already found the safe way
+        for today (paying straight from a card first: _candidates)."""
+        return self.kind == "roll" and any(p.on > b.due - timedelta(days=LEAD) for b, p in self.items)
+
+    @property
+    def planned(self):
+        """The day it was planned for, before it was missed."""
+        return self.due - timedelta(days=LEAD) if self.due else None
+
+    @property
+    def late(self):
+        return self.kind == "roll" and any(b.due < p.on for b, p in self.items)
 
 
 @dataclass
@@ -216,6 +239,7 @@ class PlanMonth:
     left_after: Decimal = ZERO   # still to pay on all cards after this month
     rooms: list = field(default_factory=list)   # [(card, free after this month, over its limit)]
     paid: Decimal = ZERO         # this month: own money already paid to the cards — taken off `budget`
+    payday: date = None          # the day this month's own money comes (None: not set — there all month)
 
     @property
     def key(self):
@@ -298,6 +322,7 @@ class Plan:
     reserves: list = field(default_factory=list)   # [(card, EMI interest kept free on it)]
     fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
     emi_due: date = None         # the pay-by date of the bill with the last EMI installment
+    payday: int = None           # the day of the month your own money comes (None: not set)
 
     @property
     def shown(self):
@@ -359,6 +384,7 @@ class Setup:
     fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
     paid_now: Decimal = ZERO     # own money already paid to the cards this month (from a wallet: bank, cash, bKash…)
     emi_due: date = None         # the pay-by date of the bill with the last EMI installment still to come
+    payday: int = None           # the day of the month your own money comes (salary…); None: there all month
 
 
 OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK)
@@ -370,6 +396,29 @@ def paid_this_month(user, today):
 
     return CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route__in=OWN_ROUTES,
                                     date__gte=today.replace(day=1), date__lte=today).aggregate(t=Sum("amount"))["t"] or ZERO
+
+
+def payday_of(user):
+    """The day of the month your own money comes, as saved with the plan (card_plan["payday"]); None if not set."""
+    from apps.accounts.models import UserProfile
+
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    return payday_from(data)
+
+
+def payday_from(data):
+    try:
+        d = int((data or {}).get("payday") or 0)
+    except (TypeError, ValueError):
+        return None
+    return d if 1 <= d <= 31 else None
+
+
+def payday_in(d, payday):
+    """The payday in the month of `d` (the 31st is the last day of a shorter month)."""
+    import calendar
+
+    return date(d.year, d.month, min(payday, calendar.monthrange(d.year, d.month)[1]))
 
 
 def _best_merchant(user):
@@ -441,7 +490,7 @@ def prepare(user, today, states=None, merchant_rows=None):
     no_way = not any(ways.values())
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
                  sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
-                 paid_this_month(user, today), emi_due)
+                 paid_this_month(user, today), emi_due, payday_of(user))
 
 
 def _annual_fees(st, today, end):
@@ -485,6 +534,9 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     owed_back = [[m, amt, card_pk] for m, amt, card_pk in setup.merchants]
     end = _add_months(today, horizon)
     months = [PlanMonth(_add_months(today, k), *budget_for(month_key(_add_months(today, k)), monthly, overrides)) for k in range(horizon)]
+    if setup.payday:
+        for m in months:
+            m.payday = payday_in(m.start, setup.payday)
     if months and not months[0].custom and setup.paid_now > 0:
         # what you've paid to the cards from your own money this month is this month's money already: the rest of it
         # is what's left to put in (a month you set yourself is taken as what's left)
@@ -555,8 +607,11 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 b.parts.append(Part("merchant", take, merchant=row[0]))
                 row[1] -= take
                 left -= take
-        # 2. your own money: this month's and what's left from the months before
-        have = sum((m.budget for m in months[:k + 1]), ZERO) - used
+        # 2. your own money: what's left from the months before, and this month's once it has come — by the day before
+        #    the pay-by date (money that comes on the day itself is too late to be sure)
+        have = sum((m.budget for m in months[:k]), ZERO) - used
+        if month.payday is None or month.payday <= max(today, b.due - timedelta(days=1)):
+            have += month.budget
         take = min(left, max(have, ZERO))
         if take > 0:
             b.parts.append(Part("own", take))
@@ -612,12 +667,15 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=last if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
-                emi_due=setup.emi_due)
+                emi_due=setup.emi_due, payday=setup.payday)
     return plan
 
 
 def _candidates(setup, rooms, bill, on):
-    """The other cards that can pay part of `bill` on day `on`: cheapest first, then the longest time to pay back."""
+    """The other cards that can pay part of `bill` on day `on`: cheapest first, then the longest time to pay back.
+    Past the merchant's day (LEAD days before the pay-by date: the planned day was missed, or the bill is late),
+    paying the bill straight from a card comes first — it reaches the bank at once; a merchant may not make it."""
+    rush = on > bill.due - timedelta(days=LEAD)
     out = []
     for pk, room in rooms.items():
         if pk == bill.card.pk or room < ONE or not setup.ways.get(pk):
@@ -627,10 +685,10 @@ def _candidates(setup, rooms, bill, on):
         back_by = sv.due_for(card, s)
         if back_by <= bill.due:
             continue                                         # its own bill would come first: no time gained
-        way = min(setup.ways[pk], key=lambda w: w.rate)
-        out.append((way.rate, -(back_by - on).days, -room, pk, way, back_by))
-    out.sort(key=lambda x: x[:3])
-    return [(pk, way, rooms[pk], back_by) for _r, _d, _room, pk, way, back_by in out]
+        way = min(setup.ways[pk], key=lambda w: (rush and w.route != "card", w.rate))
+        out.append((rush and way.route != "card", way.rate, -(back_by - on).days, -room, pk, way, back_by))
+    out.sort(key=lambda x: x[:4])
+    return [(pk, way, rooms[pk], back_by) for _f, _r, _d, _room, pk, way, back_by in out]
 
 
 def needed_for(setup, months, overrides=None):
@@ -800,3 +858,106 @@ def saved(profile, today):
         except Exception:
             continue
     return max(monthly, ZERO), months
+
+
+# ── How far you've come ──────────────────────────────────────────────────────
+
+MILESTONES = (25, 50, 75, 100)
+
+
+@dataclass
+class Progress:
+    """What you owed on all the cards when you started counting (`since`, card_plan["since"]) against now — worked out
+    from what's recorded, so it's never out of date. Cards that owed then and owe nothing now are `cleared`."""
+    since: date
+    then: Decimal                # owed on all the cards at the start of `since` (EMIs still to come included)
+    now: Decimal
+    own: Decimal                 # your own money paid to the cards since then (from a wallet)
+    cleared: list = field(default_factory=list)   # cards that owed then and are clear now
+
+    @property
+    def down(self):
+        return self.then - self.now
+
+    @property
+    def up(self):
+        return max(self.now - self.then, ZERO)
+
+    @property
+    def since_iso(self):
+        return self.since.isoformat()
+
+    @property
+    def pct(self):
+        """How much of `then` is paid off, 0–100 (whole: a glance)."""
+        if self.then <= 0:
+            return 0
+        return max(0, min(100, int(self.down * 100 / self.then)))
+
+    @property
+    def milestone(self):
+        """The highest of 25 · 50 · 75 · 100 % reached (0: none yet)."""
+        return max((m for m in MILESTONES if self.pct >= m), default=0)
+
+    @property
+    def all_clear(self):
+        return self.then > 0 and self.now < ONE
+
+    @property
+    def next_goal(self):
+        """(the next of 25 · 50 · 75 · 100 %, how much less owed reaches it) — None once all is paid off."""
+        for m in MILESTONES:
+            if self.pct < m:
+                return m, max(self.now - q(self.then * (100 - m) / 100), ZERO)
+        return None
+
+
+def since_from(data, today):
+    """The day progress is counted from: card_plan["since"], else the first of last month."""
+    try:
+        d = date.fromisoformat((data or {}).get("since") or "")
+        if d <= today:
+            return d
+    except (TypeError, ValueError):
+        pass
+    y, m = sv._step(today.year, today.month, -1)
+    return date(y, m, 1)
+
+
+def progress(user, today, states, since):
+    """Progress from `since` (Progress). None when nothing was owed then — there's nothing to count against."""
+    from django.db.models import Sum
+
+    before = since - timedelta(days=1)
+    then = now = ZERO
+    cleared = []
+    for st in states:
+        t = max(sv._upto(st.events, before, "owed"), ZERO)
+        n = max(st.owed, ZERO)
+        then += t
+        now += n
+        if t >= ONE and n < ONE:
+            cleared.append(st.card)
+    if then < ONE:
+        return None
+    own = CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route__in=OWN_ROUTES,
+                                   date__gte=since, date__lte=today).aggregate(t=Sum("amount"))["t"] or ZERO
+    return Progress(since, then, now, own, cleared)
+
+
+def cheers(prog, data):
+    """What's worth a cheer that hasn't been dismissed (card_plan["cheered"]): [(key, kind, value)] — a card cleared
+    ("card", Card), every card clear ("all", None), a milestone reached ("pct", 25…75). Keys use the card's name and
+    the `since` day, not ids: a backup restored elsewhere gets new ids."""
+    if prog is None:
+        return []
+    done = set((data or {}).get("cheered") or [])
+    tag = prog.since.isoformat()
+    out = []
+    if prog.all_clear:
+        out.append((f"all@{tag}", "all", None))
+    else:
+        out += [(f"card:{c.name}@{tag}", "card", c) for c in prog.cleared]
+        if prog.milestone and prog.milestone < 100:
+            out.append((f"pct:{prog.milestone}@{tag}", "pct", prog.milestone))
+    return [x for x in out if x[0] not in done]

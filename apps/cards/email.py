@@ -8,7 +8,8 @@ ones marked. A day with nothing new sends nothing, and nothing is ever sent
 twice. The email is sent after the page has gone to the browser, so opening
 the app is never slowed down by it.
 
-Early each month a short summary of the month just ended goes out too (send_summary), once.
+Early each month a short summary of the month just ended goes out too (send_summary), once — with this
+month's pay plan in a few lines (alerts.plan_digest) when one is saved.
 
 People can turn it off (or send one now, to see it) on the Credit cards page.
 `manage.py send_card_alerts` does the same for everyone, for a scheduled task.
@@ -135,7 +136,13 @@ def send_summary(user, today=None, request=None, force=False, month=None):
             _mark_sent(profile, key, today)
             return "nothing"
         base = site_url(request)
-        ctx = {"user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today}
+        try:
+            plan = al.plan_digest(user, today)        # this month's pay plan, in a few lines
+        except Exception:  # noqa: BLE001 — the month's summary goes out without it
+            log.exception("pay plan for the card summary of user %s", user.pk)
+            plan = None
+        ctx = {"user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today,
+               "plan": plan, "plan_page": reverse("card_plan")}
         subj = (_("Your cards in %(m)s so far: %(a)s spent") if s.so_far else _("Your cards in %(m)s: %(a)s spent")) % {
             "m": date_format(month, "F"), "a": money(s.total)}
         msg = EmailMultiAlternatives(subj, render_to_string("cards/email/summary.txt", ctx), None, [user.email])

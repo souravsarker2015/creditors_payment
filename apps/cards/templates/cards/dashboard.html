@@ -181,6 +181,7 @@
       <a href="{% url 'card_plan' %}" class="btn btn-ghost btn-sm">{% translate "Open the plan" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
     </div>
     <div class="plan-next">
+      {% if prog %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True %}</a>{% endif %}
       {% if plan.months.0.bills %}{% include "cards/_plan_glance.html" with months=plan.months|slice:":1" compact=True %}{% else %}{% include "cards/_plan_glance.html" with months=plan.months|slice:":2" compact=True %}{% endif %}
       <p class="plan-next-facts">
         <span>{% if plan_set %}{% blocktranslate with a=plan.monthly|money %}Your own money: {{ a }} a month{% endblocktranslate %}{% else %}<a href="{% url 'card_plan' %}#own" class="link">{% translate "Tell the plan how much of your own money you can put in each month" %}</a>{% endif %}</span>

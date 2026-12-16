@@ -5206,3 +5206,100 @@ a.tr-name:hover { color: var(--accent); }
 .so-goals { padding-top: 0.875rem; border-top: 1px solid var(--border-soft); }
 .so-goals-h { font-size: 0.8125rem; color: var(--text-secondary); }
 @media (prefers-reduced-motion: reduce) { .so-bar { transition: none; } }
+
+/* Pay plan: your progress — % paid off since a day, 25 · 50 · 75 · Clear, a cheer for each step (cards/_plan_progress.html) */
+.pp { display: grid; gap: 0.875rem; padding: 0 1.25rem 1.25rem; }
+.pp.is-compact { gap: 0.5rem; padding: 0; }
+.pp-link { display: block; margin-bottom: 0.75rem; padding: 0.625rem 0.75rem 0.875rem; border-radius: var(--radius); background: var(--surface-sunken);
+  color: inherit; text-decoration: none; transition: background-color 0.15s; }
+.pp-link:hover, .pp-link:focus-visible { background: var(--surface-hover); }
+.pp-top { display: flex; align-items: center; gap: 0.875rem; }
+.pp-big { display: grid; justify-items: center; flex: none; min-width: 4.75rem; padding: 0.375rem 0.625rem; border-radius: var(--radius);
+  background: var(--status-good-bg); color: var(--status-good); line-height: 1.1; }
+.pp-big strong { font-family: var(--font-heading); font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pp-big span { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.pp.is-compact .pp-big { min-width: 3.75rem; padding: 0.25rem 0.5rem; }
+.pp.is-compact .pp-big strong { font-size: 1.25rem; }
+.pp-words { display: grid; gap: 0.125rem; min-width: 0; }
+.pp-title { font-size: 0.9375rem; font-weight: 700; color: var(--text-primary); }
+.pp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 0.875rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pp-line strong { color: var(--text-primary); }
+.pp-chip { padding: 0 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; line-height: 1.375rem; white-space: nowrap; }
+.pp-chip[data-tone="good"] { background: var(--status-good-bg); color: var(--status-good); }
+.pp-chip[data-tone="warn"] { background: var(--status-warn-bg); color: var(--status-warn); }
+.pp-track { position: relative; height: 0.625rem; margin: 0.25rem 0.75rem 1.125rem 0; border-radius: 9999px; background: var(--border-soft); }
+.pp-fill { position: absolute; inset: 0 auto 0 0; max-width: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--status-good) 70%, var(--accent)), var(--status-good));
+  transition: width 0.8s cubic-bezier(.2, .8, .2, 1); }
+.pp-stop { position: absolute; top: 50%; width: 0.875rem; height: 0.875rem; translate: -50% -50%; border-radius: 9999px;
+  border: 2px solid var(--border); background: var(--surface-raised); }
+.pp-stop.is-hit { border-color: var(--status-good); background: var(--status-good); }
+.pp-stop b { position: absolute; top: calc(100% + 0.25rem); left: 50%; translate: -50% 0; font-size: 0.6875rem; font-weight: 650; color: var(--text-muted); white-space: nowrap; }
+.pp-stop.is-hit b { color: var(--status-good); }
+.pp-stop.is-end b { left: auto; right: -0.25rem; translate: 0 0; }
+.pp-facts { display: grid; gap: 0.375rem; font-size: 0.875rem; color: var(--text-secondary); }
+.pp-facts li { display: flex; align-items: flex-start; gap: 0.4rem; }
+.pp-facts svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.15rem; color: var(--text-muted); }
+.pp-goal { font-weight: 600; color: var(--text-primary); }
+.pp-goal svg { color: var(--status-good); }
+.pp-since { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; padding-top: 0.75rem; border-top: 1px solid var(--border-soft);
+  font-size: 0.8125rem; color: var(--text-secondary); }
+.pp-since .form-input { width: auto; min-width: 9rem; padding-block: 0.375rem; font-size: 0.875rem; }
+.pp-cheer { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.75rem; padding: 0.875rem 1rem;
+  border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 14%, var(--surface-raised)), color-mix(in srgb, var(--status-good) 10%, var(--surface-raised))); }
+.pp.is-compact .pp-cheer { padding: 0.625rem 0.75rem; }
+.pp-cheer-ico { position: relative; display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 9999px;
+  background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); animation: pp-pop 0.6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.pp-cheer-ico svg { width: 1.25rem; height: 1.25rem; }
+.pp-cheer-body { position: relative; flex: 1 1 12rem; min-width: 0; }
+.pp-cheer-title { font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 800; color: var(--text-primary); }
+.pp-cheer-text { margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.45; color: var(--text-secondary); }
+.pp-cheer-ok { position: relative; margin-left: auto; }
+.pp-confetti { position: absolute; inset: 0; pointer-events: none; }
+.pp-confetti i { position: absolute; top: -0.75rem; width: 0.4375rem; height: 0.6875rem; border-radius: 2px; opacity: 0;
+  animation: pp-fall 2.4s cubic-bezier(.3, .6, .5, 1) 0.15s 2 both; }
+.pp-confetti i:nth-child(odd) { background: var(--gold); }
+.pp-confetti i:nth-child(even) { background: var(--status-good); }
+.pp-confetti i:nth-child(3n) { background: var(--accent); }
+.pp-confetti i:nth-child(1) { left: 6%; animation-delay: 0.1s; }
+.pp-confetti i:nth-child(2) { left: 15%; animation-delay: 0.5s; }
+.pp-confetti i:nth-child(3) { left: 26%; animation-delay: 0.25s; }
+.pp-confetti i:nth-child(4) { left: 37%; animation-delay: 0.8s; }
+.pp-confetti i:nth-child(5) { left: 48%; animation-delay: 0.05s; }
+.pp-confetti i:nth-child(6) { left: 58%; animation-delay: 0.6s; }
+.pp-confetti i:nth-child(7) { left: 68%; animation-delay: 0.35s; }
+.pp-confetti i:nth-child(8) { left: 78%; animation-delay: 0.9s; }
+.pp-confetti i:nth-child(9) { left: 87%; animation-delay: 0.2s; }
+.pp-confetti i:nth-child(10) { left: 95%; animation-delay: 0.7s; }
+@keyframes pp-fall {
+  0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(7rem) rotate(540deg); }
+}
+@keyframes pp-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pp-confetti { display: none; }
+  .pp-cheer-ico { animation: none; }
+  .pp-fill { transition: none; }
+}
+
+/* Pay plan: payday (in "Your own money for the cards each month") */
+.plan-payday { display: grid; gap: 0.375rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border-soft); }
+.plan-payday-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.625rem; }
+.plan-payday-label { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; font-weight: 600; color: var(--text-primary); }
+.plan-payday-label svg { width: 1rem; height: 1rem; color: var(--accent); }
+.plan-payday .form-input { width: auto; min-width: 10rem; }
+
+/* Pay plan summary: a step whose planned day has passed — the way for today (cards/_plan_glance.html) */
+.pg-step.is-missed { background: var(--status-critical-bg); box-shadow: inset 3px 0 0 var(--status-critical); }
+.pg-missed { display: flex; align-items: flex-start; gap: 0.375rem; margin-bottom: 0.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--status-critical); }
+.pg-missed svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.1rem; }
+.pg-missed strong { font-weight: 750; }
+.pg-hurry { font-weight: 600; color: var(--status-critical); }
+.pg-step.is-missed .pg-when-line { color: var(--status-critical); }
+.pg-other { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.25rem; font-size: 0.8125rem; font-weight: 600;
+  color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
+.pg-other:hover { color: var(--text-primary); }
+.pp-card .card-title { display: flex; align-items: center; gap: 0.375rem; }
+.pp-card .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--status-good); }

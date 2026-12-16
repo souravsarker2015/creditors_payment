@@ -138,13 +138,16 @@ def plan_steps(user, today, states, merchants, plan=None):
         if profile is None:
             return []
         plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
-    out = []
+    out = payday_step(today, plan)
     for m in plan.months[:2]:
         for g in m.glance:
             if g.kind != "roll" or not g.start <= today <= g.on:
                 continue
             last = today == g.on
             key = f"plan:{g.card.pk}:{'-'.join(str(c.pk) for c, _a in g.bills)}:{g.on:%Y%m%d}" + (":last" if last else "")
+            if g.missed:
+                # the planned day has passed: the plan has found the way for today — said once, not every day until it's done
+                key = f"plan:missed:{'-'.join(str(c.pk) for c, _a in g.bills)}:{g.due:%Y%m%d}"
             when = _("today") if last else _("any day until %(d)s") % {"d": _d(g.on)}
             bills = ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)
             back = _("Clear it with the %(c)s bill by %(d)s.") % {"c": g.card.name, "d": _d(g.back_by)}
@@ -173,9 +176,68 @@ def plan_steps(user, today, states, merchants, plan=None):
                     act, act_url = _("Done — they paid the bill"), reverse("card_entry_add", args=[p.card.pk, "merchant"]) + "?" + urlencode(q)
                 else:
                     act, act_url = _("Open the pay plan"), plan_url
-            out.append(Alert(key, "warn", title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
+            level = "warn"
+            if g.missed:
+                level = "critical"
+                v = {"b": ", ".join(c.name for c, _a in g.bills), "c": g.card.name, "d": _d(g.due),
+                     "due": (_("was due %(d)s") if g.late else _("due %(d)s")) % {"d": _d(g.due)}}
+                if g.route == "card":
+                    title = _("Missed the day — today: pay %(a)s of the %(b)s bill from %(c)s (%(due)s)") % {**v, "a": money(g.amount)}
+                else:
+                    title = _("Missed the day — today: %(c)s, pay %(m)s %(t)s by card for the %(b)s bill (%(due)s)") % {
+                        **v, "m": g.merchant.name if g.merchant else _("a merchant"), "t": money(g.charge)}
+                    text = _("They pay %(bills)s — or give you the cash for it.") % {"bills": bills}
+                hurry = (_("Ask them to pay it today — tell them it has to reach the bank by %(d)s.") % {"d": _d(g.due)}
+                         if g.route != "card" else _("Paying it straight from the card reaches the bank at once."))
+                text = _("It was planned for %(p)s.") % {"p": _d(g.planned)} + " " + text + " " + hurry
+            out.append(Alert(key, level, title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
                              dashboard=False))
     return out
+
+
+PAYDAY_DAYS = 7          # the payday reminder stays on the dashboard this many days (while there's still something to pay)
+
+
+def payday_step(today, plan):
+    """On payday (card_plan["payday"]): what to pay from the money that has just come — the plan's own money for the
+    bills due before the next payday. "Payday: put ৳30,000 on City Amex". Emailed once each payday; on the dashboard
+    for PAYDAY_DAYS days, until it's paid (what's paid comes off by itself: the plan counts it)."""
+    from urllib.parse import urlencode
+
+    from . import plan as pl
+
+    if not plan.months or not plan.payday:
+        return []
+    pd = pl.payday_in(today, plan.payday)
+    if pd > today:                                             # this month's hasn't come: the last one was last month's
+        pd = pl.payday_in(today.replace(day=1) - timedelta(days=1), plan.payday)
+    if (today - pd).days > PAYDAY_DAYS:
+        return []
+    nxt = next((m.payday for m in plan.months if m.payday and m.payday > pd), None)
+    pays = {}
+    for m in plan.months[:3]:
+        for b in m.bills:
+            if nxt is not None and b.due >= nxt:
+                continue
+            for p in b.parts:
+                if p.kind == "own" and p.amount >= 1:
+                    c, a, due = pays.get(b.card.pk, (b.card, ZERO, b.due))
+                    pays[b.card.pk] = (c, a + p.amount, min(due, b.due))
+    if not pays:
+        return []
+    rows = sorted(pays.values(), key=lambda x: x[2])
+    total = sum((a for _c, a, _d2 in rows), ZERO)
+    plan_url = reverse("card_plan") + "#glance"
+    if len(rows) == 1:
+        c, a, due = rows[0]
+        title = _("Payday: put %(a)s on %(c)s") % {"a": money(a), "c": c.name}
+        act, act_url = _("Paid it"), reverse("card_entry_add", args=[c.pk, "pay"]) + "?" + urlencode({"amount": f"{a:f}", "next": plan_url})
+    else:
+        title = _("Payday: %(a)s for your cards") % {"a": money(total)}
+        act, act_url = _("Open the pay plan"), plan_url
+    each = " · ".join(_("%(c)s %(a)s by %(d)s") % {"c": c.name, "a": money(a), "d": _d(due)} for c, a, due in rows)
+    text = each + ". " + _("That's your own money in the pay plan — paid now, no merchant's cut on it. What you've paid already isn't asked again.")
+    return [Alert(f"plan:payday:{pd:%Y%m%d}", "info", title, text, plan_url, act, act_url, pd)]
 
 
 def build(user, today, states=None, merchants=None, plan=None):
@@ -500,3 +562,47 @@ def build(user, today, states=None, merchants=None, plan=None):
             reverse("card_dashboard"), when=r.by))
     out.sort(key=lambda a: (LEVELS[a.level], a.when or today, a.title))
     return out
+
+
+def plan_digest(user, today, states=None):
+    """The pay plan in a few lines, for the monthly email: this month's steps (next month's if this one has none),
+    when the cards are clear and how far you've come. None without a saved plan or anything to pay."""
+    from apps.accounts.models import UserProfile
+
+    from . import plan as pl
+
+    profile = UserProfile.objects.filter(user=user).first()
+    data = (profile.card_plan if profile else None) or {}
+    if "monthly" not in data:
+        return None
+    states = sv.states(user, today) if states is None else states
+    if not states:
+        return None
+    plan = pl.simulate(pl.prepare(user, today, states), *pl.saved(profile, today))
+    if not plan.bills:
+        return None
+    month = next((m for m in plan.months[:2] if m.bills), plan.months[0])
+
+    def to(g):
+        return ", ".join(_("%(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)
+
+    lines = []
+    for g in month.glance:
+        if g.kind == "own":
+            lines.append(_("%(a)s from your own money → %(to)s, by %(d)s") % {"a": money(g.amount), "to": to(g), "d": _d(g.on)})
+        elif g.kind == "merchant":
+            lines.append(_("%(a)s that %(m)s still owes you → %(to)s") % {"a": money(g.amount), "m": g.merchant.name, "to": to(g)})
+        elif g.kind == "short":
+            lines.append(_("%(a)s can't be paid — no card has room (%(to)s)") % {"a": money(g.amount), "to": to(g)})
+        else:
+            when = (_("between %(a)s and %(b)s") % {"a": _d(max(g.start, today)), "b": _d(g.on)} if max(g.start, today) < g.on
+                    else _("on %(d)s") % {"d": _d(g.on)})
+            if g.route == "card":
+                lines.append(_("%(c)s: pay %(a)s of the bills from it, %(when)s → %(to)s") % {
+                    "c": g.card.name, "a": money(g.amount), "when": when, "to": to(g)})
+            else:
+                lines.append(_("%(c)s: pay %(m)s %(t)s by card, %(when)s → they pay the %(to)s") % {
+                    "c": g.card.name, "m": g.merchant.name if g.merchant else _("a merchant"), "t": money(g.charge), "when": when, "to": to(g)})
+    prog = pl.progress(user, today, states, pl.since_from(data, today))
+    return {"month": month.start, "this": month is plan.months[0], "lines": lines, "plan": plan, "prog": prog,
+            "monthly": plan.monthly, "payday": plan.payday}

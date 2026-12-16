@@ -44637,3 +44637,233 @@ msgid "%(n)s month sooner"
 msgid_plural "%(n)s months sooner"
 msgstr[0] "%(n)s মাস আগে"
 msgstr[1] "%(n)s মাস আগে"
+
+msgid "That's your own money in the pay plan — paid now, no merchant's cut on it. What you've paid already isn't asked again."
+msgstr "এটা পে প্ল্যানে আপনার নিজের টাকা — এখনই দিলে এতে মার্চেন্টের কোনো কাটা নেই। যা আগেই দিয়েছেন, তা আর চাওয়া হবে না।"
+
+#, python-format
+msgid "Payday: put %(a)s on %(c)s"
+msgstr "বেতনের দিন: %(c)s-এ %(a)s দিন"
+
+msgid "Paid it"
+msgstr "দিয়েছি"
+
+#, python-format
+msgid "Payday: %(a)s for your cards"
+msgstr "বেতনের দিন: কার্ডের জন্য %(a)s"
+
+#, python-format
+msgid "%(c)s %(a)s by %(d)s"
+msgstr "%(c)s %(a)s, %(d)s-এর মধ্যে"
+
+msgid "Paying it straight from the card reaches the bank at once."
+msgstr "সরাসরি কার্ড থেকে দিলে টাকা সঙ্গে সঙ্গে ব্যাংকে পৌঁছায়।"
+
+#, python-format
+msgid "%(a)s from your own money → %(to)s, by %(d)s"
+msgstr "নিজের টাকা থেকে %(a)s → %(to)s, %(d)s-এর মধ্যে"
+
+#, python-format
+msgid "Missed the day — today: pay %(a)s of the %(b)s bill from %(c)s (%(due)s)"
+msgstr "দিনটা পেরিয়ে গেছে — আজই: %(c)s থেকে %(b)s বিলের %(a)s দিন (%(due)s)"
+
+#, python-format
+msgid "Missed the day — today: %(c)s, pay %(m)s %(t)s by card for the %(b)s bill (%(due)s)"
+msgstr "দিনটা পেরিয়ে গেছে — আজই: %(c)s দিয়ে %(m)s-কে %(t)s দিন, %(b)s বিলের জন্য (%(due)s)"
+
+#, python-format
+msgid "They pay %(bills)s — or give you the cash for it."
+msgstr "তাঁরা দেবেন: %(bills)s — বা এর টাকা আপনাকে দেবেন।"
+
+#, python-format
+msgid "Ask them to pay it today — tell them it has to reach the bank by %(d)s."
+msgstr "আজই দিতে বলুন — জানিয়ে দিন, %(d)s-এর মধ্যে টাকা ব্যাংকে পৌঁছাতে হবে।"
+
+#, python-format
+msgid "%(a)s that %(m)s still owes you → %(to)s"
+msgstr "%(m)s-এর কাছে আপনার পাওনা %(a)s → %(to)s"
+
+#, python-format
+msgid "due %(d)s"
+msgstr "শেষ তারিখ %(d)s"
+
+#, python-format
+msgid "%(a)s can't be paid — no card has room (%(to)s)"
+msgstr "%(a)s দেওয়া যাবে না — কোনো কার্ডে জায়গা নেই (%(to)s)"
+
+#, python-format
+msgid "between %(a)s and %(b)s"
+msgstr "%(a)s থেকে %(b)s-এর মধ্যে"
+
+#, python-format
+msgid "on %(d)s"
+msgstr "%(d)s তারিখে"
+
+#, python-format
+msgid "%(c)s: pay %(a)s of the bills from it, %(when)s → %(to)s"
+msgstr "%(c)s: এটা থেকে বিলের %(a)s দিন, %(when)s → %(to)s"
+
+#, python-format
+msgid "%(c)s: pay %(m)s %(t)s by card, %(when)s → they pay the %(to)s"
+msgstr "%(c)s: কার্ডে %(m)s-কে %(t)s দিন, %(when)s → তাঁরা দেবেন %(to)s"
+
+#, python-format
+msgid "It was planned for %(p)s."
+msgstr "এটা %(p)s তারিখে করার কথা ছিল।"
+
+msgid "Payday removed. Your own money counts from the first of each month."
+msgstr "বেতনের দিন সরানো হলো। নিজের টাকা প্রতি মাসের ১ তারিখ থেকে ধরা হবে।"
+
+msgid "Pick a day from 1 to 31."
+msgstr "১ থেকে ৩১-এর মধ্যে একটা দিন বেছে নিন।"
+
+msgid "Pick a day from the list."
+msgstr "তালিকা থেকে একটা দিন বেছে নিন।"
+
+#, python-format
+msgid "Counting your progress from %(d)s."
+msgstr "আপনার অগ্রগতি গোনা হচ্ছে %(d)s থেকে।"
+
+#, python-format
+msgid "Saved: your money comes on day %(d)s. On that day you get a reminder of what to pay from it."
+msgstr "সংরক্ষিত: আপনার টাকা আসে %(d)s তারিখে। সেদিন মনে করিয়ে দেওয়া হবে, এ থেকে কী দিতে হবে।"
+
+msgid "Every card is clear!"
+msgstr "সব কার্ডের দেনা শেষ!"
+
+#, python-format
+msgid "You owed %(a)s on %(d)s. Now: nothing. That took real discipline — well done."
+msgstr "%(d)s তারিখে আপনার দেনা ছিল %(a)s। এখন: কিছুই না। এর জন্য সত্যিকারের নিয়মানুবর্তিতা লেগেছে — দারুণ!"
+
+#, python-format
+msgid "%(c)s is clear!"
+msgstr "%(c)s-এর দেনা শেষ!"
+
+msgid "Nothing owed on it now. One card fewer to think about — its room is free for the bills still to come."
+msgstr "এতে এখন কোনো দেনা নেই। ভাবার মতো একটা কার্ড কমল — সামনের বিলগুলোর জন্য এর পুরো জায়গা খালি।"
+
+msgid "Halfway there!"
+msgstr "অর্ধেক পথ পেরিয়েছেন!"
+
+#, python-format
+msgid "Half of what you owed on %(d)s is paid off. Keep going — the second half is quicker: less cut, more room."
+msgstr "%(d)s তারিখের দেনার অর্ধেক শোধ হয়ে গেছে। চালিয়ে যান — বাকি অর্ধেক আরও দ্রুত যায়: কাটা কম, জায়গা বেশি।"
+
+#, python-format
+msgid "%(n)s%% paid off!"
+msgstr "%(n)s%% শোধ হয়েছে!"
+
+msgid "A quarter of it is gone. The plan is working — keep to it."
+msgstr "চার ভাগের এক ভাগ শেষ। প্ল্যান কাজ করছে — এভাবেই চালিয়ে যান।"
+
+msgid "Three quarters done. The finish line is close."
+msgstr "চার ভাগের তিন ভাগ শেষ। লক্ষ্য একদম কাছে।"
+
+msgid "Thanks!"
+msgstr "ধন্যবাদ!"
+
+msgid "paid off"
+msgstr "শোধ"
+
+#, python-format
+msgid "Since %(d)s"
+msgstr "%(d)s থেকে"
+
+#, python-format
+msgid "Since %(d)s: not down yet"
+msgstr "%(d)s থেকে: এখনও কমেনি"
+
+#, python-format
+msgid "%(a)s then → <strong>%(b)s</strong> now"
+msgstr "তখন %(a)s → এখন <strong>%(b)s</strong>"
+
+#, python-format
+msgid "%(a)s more"
+msgstr "%(a)s বেশি"
+
+#, python-format
+msgid "%(n)s%% paid off"
+msgstr "%(n)s%% শোধ"
+
+#, python-format
+msgid "%(a)s more and every card is clear."
+msgstr "আর %(a)s দিলেই সব কার্ডের দেনা শেষ।"
+
+#, python-format
+msgid "%(a)s less owed and you reach %(n)s%%."
+msgstr "দেনা আর %(a)s কমলেই %(n)s%%-এ পৌঁছাবেন।"
+
+#, python-format
+msgid "%(a)s of your own money went to the cards since then."
+msgstr "তখন থেকে নিজের টাকা থেকে কার্ডে গেছে %(a)s।"
+
+msgid "New spending, cash taken and merchants' cuts add to what's owed; paying from your own money takes it down."
+msgstr "নতুন খরচ, তোলা টাকা আর মার্চেন্টদের কাটা অংশে দেনা বাড়ে; নিজের টাকা থেকে দিলে কমে।"
+
+msgid "Counting from"
+msgstr "গোনা শুরু"
+
+msgid "What you owed on all your cards then, against now — worked out from what you've recorded."
+msgstr "তখন সব কার্ডে কত দেনা ছিল, আর এখন কত — আপনার লেখা হিসাব থেকে বের করা।"
+
+msgid "Your money comes on"
+msgstr "আপনার টাকা আসে"
+
+msgid "Not set — any day of the month"
+msgstr "ঠিক করা নেই — মাসের যেকোনো দিন"
+
+msgid "On that day you get a reminder of what to pay from it. Bills due before it are paid from money you already have, or through a card."
+msgstr "সেদিন মনে করিয়ে দেওয়া হবে, এ থেকে কী দিতে হবে। এর আগের বিলগুলো দেওয়া হবে আপনার হাতে থাকা টাকা থেকে, বা কার্ডের মাধ্যমে।"
+
+msgid "Set it to get a payday reminder — “Put ৳30,000 on City Amex” — and so the plan never counts on money that hasn't come yet."
+msgstr "ঠিক করে দিলে বেতনের দিন মনে করিয়ে দেওয়া হবে — “City Amex-এ ৳৩০,০০০ দিন” — আর প্ল্যান কখনও এমন টাকা ধরবে না যা এখনও আসেনি।"
+
+#, python-format
+msgid "Your income “%(n)s” (%(a)s) comes on day %(d)s — use that"
+msgstr "আপনার আয় “%(n)s” (%(a)s) আসে %(d)s তারিখে — সেটাই ধরুন"
+
+#, python-format
+msgid "Late — it was due %(d)s"
+msgstr "দেরি হয়ে গেছে — শেষ তারিখ ছিল %(d)s"
+
+#, python-format
+msgid "Due %(d)s — do it today"
+msgstr "শেষ তারিখ %(d)s — আজই করুন"
+
+#, python-format
+msgid "It was planned for %(d)s. This is the safe way now:"
+msgstr "এটা %(d)s তারিখে করার কথা ছিল। এখন নিরাপদ উপায় এটা:"
+
+#, python-format
+msgid "After payday (%(a)s), by %(b)s"
+msgstr "বেতনের দিনের (%(a)s) পরে, %(b)s-এর মধ্যে"
+
+msgid "Today — it's late"
+msgstr "আজই — দেরি হয়ে গেছে"
+
+#, python-format
+msgid "Tell them it has to reach the bank by %(d)s."
+msgstr "জানিয়ে দিন, %(d)s-এর মধ্যে টাকা ব্যাংকে পৌঁছাতে হবে।"
+
+#, python-format
+msgid "Paid the %(c)s bill another way?"
+msgstr "%(c)s বিল অন্যভাবে দিয়েছেন?"
+
+#, python-format
+msgid "Your pay plan for %(m)s"
+msgstr "%(m)s মাসের পে প্ল্যান"
+
+#, python-format
+msgid "Your pay plan — next bills in %(m)s"
+msgstr "আপনার পে প্ল্যান — পরের বিল %(m)s মাসে"
+
+#, python-format
+msgid "%(n)s%% paid off since %(d)s"
+msgstr "%(d)s থেকে %(n)s%% শোধ"
+
+#, python-format
+msgid "comes on day %(d)s"
+msgstr "আসে %(d)s তারিখে"
+
+msgid "Debt-free"
+msgstr "দেনামুক্ত"

@@ -62,6 +62,18 @@
 </td></tr>
 {% endif %}
 
+{% if plan %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% if plan.this %}{% blocktranslate with m=plan.month|date:"F" %}Your pay plan for {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate with m=plan.month|date:"F" %}Your pay plan — next bills in {{ m }}{% endblocktranslate %}{% endif %}</h2>
+  {% if plan.prog and plan.prog.down > 0 %}<p style="margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#e2efe9;font-size:14px;line-height:1.5;color:#0f5c4d;"><b>{% blocktranslate with n=plan.prog.pct d=plan.prog.since|date:"j M" %}{{ n }}% paid off since {{ d }}{% endblocktranslate %}</b> · {{ plan.prog.then|money }} → {{ plan.prog.now|money }}</p>{% endif %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    {% for line in plan.lines %}<tr><td style="padding:8px 12px;{% if not forloop.first %}border-top:1px solid #f1f1f1;{% endif %}line-height:1.5;">{{ forloop.counter }}. {{ line }}</td></tr>{% endfor %}
+  </table>
+  <p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:#374151;">{% blocktranslate with a=plan.monthly|money %}Your own money: {{ a }} a month{% endblocktranslate %}{% if plan.payday %} · {% blocktranslate with d=plan.payday %}comes on day {{ d }}{% endblocktranslate %}{% endif %}{% if plan.plan.last_roll %} · {% if plan.plan.own_from %}{% blocktranslate with d=plan.plan.last_roll.start|date:"M Y" %}Need a merchant until {{ d }}{% endblocktranslate %}{% else %}{% translate "Needs a merchant for 3+ years at this amount" %}{% endif %}{% endif %}{% if plan.plan.free_by %} · <b>{% blocktranslate with d=plan.plan.free_by|date:"j M Y" %}Cards clear by {{ d }}{% endblocktranslate %}</b>{% endif %}</p>
+  {% if base %}<p style="margin:8px 0 0;font-size:13px;"><a href="{{ base }}{{ plan_page }}" style="color:#0f5c4d;font-weight:bold;">{% translate "Open the pay plan" %}</a></p>{% endif %}
+</td></tr>
+{% endif %}
+
 <tr><td style="padding:20px 22px 22px;">
   {% if base %}<a href="{{ base }}{{ page }}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-weight:bold;">{% translate "See the whole month" %}</a>{% endif %}
   <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#9ca3af;">{% translate "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”." %}</p>

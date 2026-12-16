@@ -256,7 +256,7 @@
 - সারাংশ পাতার নিচে "This summary by email" (`#sm-mail`): চালু/বন্ধ আর "Email <মাস> to me now" — POST `summary/email/` (`card_summary_email`, `action` = on/off/send, `month`); "send" যেকোনো মাস এখনই পাঠায় (`force`; চলতি মাস হলে বিষয় "… so far")। ড্যাশবোর্ডের "Email warnings" কার্ডে সারাংশের অবস্থা ও লিংক।
 - নিয়মিত কেনাকাটার অংশে (পাতা ও ইমেইল) সে মাসে দাম বেড়েছে এমনগুলো (`MonthSummary.price_ups`: `price_histories(…, end)`-এর শেষ ধাপ সে মাসে আর আগেরটার চেয়ে বেশি; `before`, `month_pct`, `rep_year_more`): "A price went up in November — ৳1,200 more a year: Netflix ৳1,100 → ৳1,200 (+9%)" (`price_up_year`)।
 - পরিবারের অংশে প্রতিজনের ফ্যামিলি প্ল্যানের ভাগ (`Statement.share_total`): "৳600 family plans"। শুধু ফ্যামিলি প্ল্যানের ভাগ আছে এমন সদস্যও এখন আসে (আগে শুধু নিজের কেনাকাটা থাকলে আসত)।
-- বিষয়: "Your cards in November: ৳9,000 spent"। টেমপ্লেট `cards/email/summary.html` / `.txt`: মোট, headline, প্রতিটি কার্ড ধরন অনুযায়ী, সীমা, পরিবার ও কার কাছে বাকি (হোয়াটসঅ্যাপ লিংক), নিয়মিত কেনাকাটা, "See the whole month"।
+- বিষয়: "Your cards in November: ৳9,000 spent"। টেমপ্লেট `cards/email/summary.html` / `.txt`: মোট, headline, প্রতিটি কার্ড ধরন অনুযায়ী, সীমা, পরিবার ও কার কাছে বাকি (হোয়াটসঅ্যাপ লিংক), নিয়মিত কেনাকাটা, এ মাসের পে প্ল্যান (plan সংরক্ষিত থাকলে — `alerts.plan_digest`, দেখুন [pay-plan-and-check.md](pay-plan-and-check.md)), "See the whole month"।
 
 ## ব্যাকআপ
 

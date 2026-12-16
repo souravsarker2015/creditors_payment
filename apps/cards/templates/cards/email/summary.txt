@@ -21,6 +21,13 @@
 {% endfor %}{% if s.price_ups %}{% blocktranslate count n=s.price_ups|length with m=s.month|date:"F" a=s.price_up_year|money %}A price went up in {{ m }} — {{ a }} more a year:{% plural %}{{ n }} prices went up in {{ m }} — {{ a }} more a year:{% endblocktranslate %}
 {% for h in s.price_ups %}  {{ h.rep.label }}: {% if h.rep.usd %}{{ h.before|usd }} → {{ h.last|usd }}{% else %}{{ h.before|money }} → {{ h.last|money }}{% endif %} (+{{ h.month_pct }}%)
 {% endfor %}{% endif %}{% endif %}
+{% if plan %}
+{% if plan.this %}{% blocktranslate with m=plan.month|date:"F" %}Your pay plan for {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate with m=plan.month|date:"F" %}Your pay plan — next bills in {{ m }}{% endblocktranslate %}{% endif %}
+{% if plan.prog and plan.prog.down > 0 %}{% blocktranslate with n=plan.prog.pct d=plan.prog.since|date:"j M" %}{{ n }}% paid off since {{ d }}{% endblocktranslate %} · {{ plan.prog.then|money }} → {{ plan.prog.now|money }}
+{% endif %}{% for line in plan.lines %}  {{ forloop.counter }}. {{ line }}
+{% endfor %}{% blocktranslate with a=plan.monthly|money %}Your own money: {{ a }} a month{% endblocktranslate %}{% if plan.payday %} · {% blocktranslate with d=plan.payday %}comes on day {{ d }}{% endblocktranslate %}{% endif %}{% if plan.plan.free_by %} · {% blocktranslate with d=plan.plan.free_by|date:"j M Y" %}Cards clear by {{ d }}{% endblocktranslate %}{% endif %}
+{% if base %}{% translate "Open the pay plan" %}: {{ base }}{{ plan_page }}
+{% endif %}{% endif %}
 {% if base %}{% translate "See the whole month" %}: {{ base }}{{ page }}
 {% endif %}
 {% translate "You get this once a month because credit card warnings are on. Turn them off on the Credit cards page, under “Email warnings”." %}

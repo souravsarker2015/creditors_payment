@@ -1,0 +1,64 @@
+{% load i18n %}{% comment %}
+How far you've come: what you owed on all the cards when you started counting, against now (plan.Progress), with
+25 · 50 · 75 · 100 % on the way, and a cheer for each card cleared and each step reached. Needs: prog, cheers, today.
+Optional: compact (the dashboard: the bar and the cheers only), since_opts (the "Counting from" picker), here.
+{% endcomment %}{% with p=prog %}
+<div class="pp{% if compact %} is-compact{% endif %}{% if p.pct >= 100 %} is-done{% endif %}">
+  {% for key, kind, val in cheers %}
+  <div class="pp-cheer" role="status">
+    <span class="pp-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="pp-cheer-ico" aria-hidden="true">{% if kind == "pct" %}{% include "partials/icon.html" with name="flag" %}{% else %}{% include "partials/icon.html" with name="trophy" %}{% endif %}</span>
+    <div class="pp-cheer-body">
+      {% if kind == "all" %}
+      <p class="pp-cheer-title">{% translate "Every card is clear!" %}</p>
+      <p class="pp-cheer-text">{% blocktranslate with d=p.since|date:"j M Y" a=p.then|money %}You owed {{ a }} on {{ d }}. Now: nothing. That took real discipline — well done.{% endblocktranslate %}</p>
+      {% elif kind == "card" %}
+      <p class="pp-cheer-title">{% blocktranslate with c=val.name %}{{ c }} is clear!{% endblocktranslate %}</p>
+      <p class="pp-cheer-text">{% translate "Nothing owed on it now. One card fewer to think about — its room is free for the bills still to come." %}</p>
+      {% elif val == 50 %}
+      <p class="pp-cheer-title">{% translate "Halfway there!" %}</p>
+      <p class="pp-cheer-text">{% blocktranslate with d=p.since|date:"j M" %}Half of what you owed on {{ d }} is paid off. Keep going — the second half is quicker: less cut, more room.{% endblocktranslate %}</p>
+      {% else %}
+      <p class="pp-cheer-title">{% blocktranslate with n=val %}{{ n }}% paid off!{% endblocktranslate %}</p>
+      <p class="pp-cheer-text">{% if val == 25 %}{% translate "A quarter of it is gone. The plan is working — keep to it." %}{% else %}{% translate "Three quarters done. The finish line is close." %}{% endif %}</p>
+      {% endif %}
+    </div>
+    {% if not compact %}<form method="post" action="{% url 'card_plan' %}" class="pp-cheer-ok">{% csrf_token %}<input type="hidden" name="action" value="cheered"><input type="hidden" name="key" value="{{ key }}"><input type="hidden" name="to" value="progress">
+      <button type="submit" class="btn btn-secondary btn-sm">{% translate "Thanks!" %}</button></form>{% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="pp-top">
+    <p class="pp-big"><strong>{{ p.pct }}%</strong><span>{% translate "paid off" %}</span></p>
+    <div class="pp-words">
+      <p class="pp-title">{% if p.down > 0 %}{% blocktranslate with d=p.since|date:"j M" %}Since {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=p.since|date:"j M" %}Since {{ d }}: not down yet{% endblocktranslate %}{% endif %}</p>
+      <p class="pp-line">{% blocktranslate with a=p.then|money b=p.now|money %}{{ a }} then → <strong>{{ b }}</strong> now{% endblocktranslate %}
+        {% if p.down >= 1 %}<span class="pp-chip" data-tone="good">{% blocktranslate with a=p.down|money %}{{ a }} less{% endblocktranslate %}</span>{% elif p.down <= -1 %}<span class="pp-chip" data-tone="warn">{% blocktranslate with a=p.up|money %}{{ a }} more{% endblocktranslate %}</span>{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="pp-track" role="img" aria-label="{% blocktranslate with n=p.pct %}{{ n }}% paid off{% endblocktranslate %}">
+    <span class="pp-fill" style="width: {{ p.pct|stringformat:'s' }}%"></span>
+    <span class="pp-stop{% if p.pct >= 25 %} is-hit{% endif %}" style="left: 25%"><b>25%</b></span>
+    <span class="pp-stop{% if p.pct >= 50 %} is-hit{% endif %}" style="left: 50%"><b>50%</b></span>
+    <span class="pp-stop{% if p.pct >= 75 %} is-hit{% endif %}" style="left: 75%"><b>75%</b></span>
+    <span class="pp-stop is-end{% if p.pct >= 100 %} is-hit{% endif %}" style="left: 100%"><b>{% translate "Debt-free" %}</b></span>
+  </div>
+
+  {% if not compact %}
+  <ul class="pp-facts">
+    {% with g=p.next_goal %}{% if g %}<li class="pp-goal">{% include "partials/icon.html" with name="flag" %}<span>{% if g.0 == 100 %}{% blocktranslate with a=g.1|money %}{{ a }} more and every card is clear.{% endblocktranslate %}{% else %}{% blocktranslate with a=g.1|money n=g.0 %}{{ a }} less owed and you reach {{ n }}%.{% endblocktranslate %}{% endif %}</span></li>{% endif %}{% endwith %}
+    {% if p.own >= 1 %}<li>{% include "partials/icon.html" with name="wallet" %}<span>{% blocktranslate with a=p.own|money %}{{ a }} of your own money went to the cards since then.{% endblocktranslate %}</span></li>{% endif %}
+    {% if p.down <= -1 %}<li>{% include "partials/icon.html" with name="info" %}<span>{% translate "New spending, cash taken and merchants' cuts add to what's owed; paying from your own money takes it down." %}</span></li>{% endif %}
+  </ul>
+  {% if since_opts %}
+  <form method="post" action="{% url 'card_plan' %}" class="pp-since" x-data>{% csrf_token %}
+    <input type="hidden" name="action" value="since"><input type="hidden" name="to" value="progress">
+    <label for="pp-since">{% translate "Counting from" %}</label>
+    <select id="pp-since" name="since" class="form-input" @change="$el.form.requestSubmit()">{% for v, label in since_opts %}<option value="{{ v }}"{% if v == p.since_iso %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <noscript><button type="submit" class="btn btn-ghost btn-sm">{% translate "Change" %}</button></noscript>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+{% endwith %}

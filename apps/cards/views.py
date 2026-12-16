@@ -236,7 +236,10 @@ def dashboard_view(request):
         "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
         "subs": _subs_tile(request.user, today) if active else None,     # "৳X a month in subscriptions"
         "plan": plan,
-        "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
+        "plan_set": (plan_set := "monthly" in (getattr(profile, "card_plan", None) or {})),
+        # how far you've come since you started counting (the plan page has the details and the picker)
+        "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
+        "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
         "recent": recent,
@@ -433,6 +436,18 @@ def _ics_plan(request, today, stamp, host):
             for trigger, say in alarms:
                 lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
             lines.append("END:VEVENT")
+    if plan.payday:                                  # the next payday: what to pay from the money that comes
+        pd = pl.payday_in(today, plan.payday)
+        if pd < today:
+            pd = pl.payday_in(pl._add_months(today, 1), plan.payday)
+        for a in al.payday_step(pd, plan):
+            lines += ["BEGIN:VEVENT", f"UID:plan-payday-{pd:%Y%m%d}@{host}", f"DTSTAMP:{stamp}",
+                      f"DTSTART;VALUE=DATE:{pd:%Y%m%d}", f"DTEND;VALUE=DATE:{pd + timedelta(days=1):%Y%m%d}",
+                      "SUMMARY:" + _ics_text(a.title),
+                      "DESCRIPTION:" + _ics_text(a.text + " " + _("As planned on %(d)s — the pay plan in the app has the latest.") % {
+                          "d": date_format(today, "j M")} + "\n" + url),
+                      "URL:" + url, "TRANSP:TRANSPARENT",
+                      "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT9H", "DESCRIPTION:" + _ics_text(a.title), "END:VALARM", "END:VEVENT"]
     return lines
 
 
@@ -556,6 +571,9 @@ def plan_view(request):
         data = dict(profile.card_plan or {})
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
+        to = request.POST.get("to", "")
+        if action in ("payday", "since", "cheered"):
+            return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
             messages.error(request, _("That month is over — change this month or a later one."))
@@ -569,6 +587,8 @@ def plan_view(request):
             months[key] = str(amount)
             messages.success(request, _("Saved for that month. The plan below is worked out again."))
         else:
+            if "monthly" not in data:
+                data.setdefault("since", today.isoformat())       # the first amount: progress is counted from today
             data["monthly"] = str(amount)
             messages.success(request, _("Saved: %(amount)s of your own money each month.") % {"amount": money(amount)})
         data["months"] = months
@@ -580,7 +600,6 @@ def plan_view(request):
             change = _impact(pl.simulate(setup, *before), pl.simulate(setup, *pl.saved(profile, today)))
             if change:
                 messages.info(request, change)
-        to = request.POST.get("to", "")
         return redirect(reverse("card_plan") + (f"#{to}" if to in ("glance", "own", "sooner") else f"#m-{key}" if key else ""))
     monthly, overrides = pl.saved(profile, today)
     states = sv.states(request.user, today)
@@ -605,8 +624,14 @@ def plan_view(request):
             messages.error(request, _("Enter an amount in taka, like 30000."))
         else:
             whatif = pl.what_if(setup, monthly, overrides, card, amt, sv.free_limit(card, today))
+    data = profile.card_plan or {}
+    since = pl.since_from(data, today)
+    prog = pl.progress(request.user, today, states, since)
     return render(request, "cards/plan.html", {
-        "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in (profile.card_plan or {}),
+        "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in data,
+        "prog": prog, "cheers": pl.cheers(prog, data), "since_opts": _since_opts(since, today),
+        "payday": setup.payday, "payday_hint": _payday_hint(request.user, setup.payday),
+        "days": range(1, 32),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
         "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
         "own_paid": own_paid, "wallets": wallets,
@@ -692,6 +717,81 @@ def check_view(request):
                  "rate": format(rate.normalize(), "f") if rate else "0", "rates": {str(m.pk): format(Decimal(r).normalize(), "f") for m, r in merchants},
                  "keep": keep, "t_card": _("You get {a} in hand · their cut {c}"), "t_keep": _("{a} kept for your bills · their cut {c}"), "t_hand": _("Pay {a} by card · their cut {c}")},
     })
+
+
+PAYDAY_TO = ("own", "glance", "progress")
+
+
+def _plan_setting(request, profile, data, action, today, to):
+    """The pay plan's other settings, kept with it in card_plan: the day your money comes ("payday"), the day progress
+    is counted from ("since"), and a cheer you've seen ("cheered")."""
+    from apps.accounts.models import UserProfile
+
+    p = request.POST
+    if action == "payday":
+        before = pl.payday_from(data)
+        day = p.get("payday", "").strip()
+        if day in ("", "0"):
+            data.pop("payday", None)
+            if before:
+                messages.success(request, _("Payday removed. Your own money counts from the first of each month."))
+        elif not day.isdigit() or not 1 <= int(day) <= 31:
+            messages.error(request, _("Pick a day from 1 to 31."))
+            return redirect(reverse("card_plan") + "#own")
+        else:
+            data["payday"] = int(day)
+            messages.success(request, _("Saved: your money comes on day %(d)s. On that day you get a reminder of what to pay from it.") % {
+                "d": int(day)})
+        if pl.payday_from(data) != before:
+            monthly, overrides = pl.saved(profile, today)
+            setup = pl.prepare(request.user, today)
+            old = pl.simulate(dataclasses.replace(setup, payday=before), monthly, overrides)
+            change = _impact(old, pl.simulate(dataclasses.replace(setup, payday=pl.payday_from(data)), monthly, overrides))
+            if change:
+                messages.info(request, change)
+    elif action == "since":
+        try:
+            d = date.fromisoformat(p.get("since", ""))
+        except ValueError:
+            d = None
+        if d is None or d > today or d.year < 2000:
+            messages.error(request, _("Pick a day from the list."))
+            return redirect(reverse("card_plan") + "#progress")
+        data["since"] = d.isoformat()
+        messages.success(request, _("Counting your progress from %(d)s.") % {"d": date_format(d, "j M Y")})
+    else:
+        key = p.get("key", "")[:120]
+        cheered = [k for k in (data.get("cheered") or []) if k != key][-40:]
+        data["cheered"] = cheered + [key] if key else cheered
+    profile.card_plan = data
+    UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+    return redirect(reverse("card_plan") + (f"#{to}" if to in PAYDAY_TO else "#own" if action == "payday" else "#progress"))
+
+
+def _since_opts(since, today):
+    """The days progress can be counted from: the first of this month and the five before it, the day it's counted
+    from now (if it's another), and today — [(iso, label)] newest first."""
+    days = {today}
+    y, m = today.year, today.month
+    for k in range(6):
+        yy, mm = sv._step(y, m, -k)
+        days.add(date(yy, mm, 1))
+    days.add(since)
+    return [(d.isoformat(), _("Today") if d == today else date_format(d, "j M Y")) for d in sorted(days, reverse=True)]
+
+
+def _payday_hint(user, payday):
+    """A monthly income schedule (Income › Recurring) whose day could be the payday: {"day", "name", "amount"}."""
+    from apps.income.models import RecurringFrequency, RecurringIncome
+
+    r = (RecurringIncome.objects.filter(source__user=user, is_active=True, frequency=RecurringFrequency.MONTHLY)
+         .select_related("source").order_by("-amount").first())
+    if r is None:
+        return None
+    day = (r.start_date or r.next_run_date).day
+    if day == payday:
+        return None
+    return {"day": day, "name": r.source.name, "amount": r.amount}
 
 
 def _months_apart(a, b):

@@ -2,13 +2,21 @@
 
 ## Pay plan (`cards/plan/`, [plan.py](../../apps/cards/plan.py))
 
-কোন টাকা দিয়ে কোন বিল দেওয়া হবে এবং কবে কার্ডগুলো পরিষ্কার হবে। সংরক্ষিত তথ্য কেবল **মাসে নিজের কত টাকা দিতে পারবেন** (`UserProfile.card_plan`: `monthly` ও নির্দিষ্ট মাসের override; পেরিয়ে যাওয়া মাস বাদ)।
+কোন টাকা দিয়ে কোন বিল দেওয়া হবে এবং কবে কার্ডগুলো পরিষ্কার হবে। সংরক্ষিত তথ্য কেবল `UserProfile.card_plan` (JSON — নতুন field নয়, backup-এ যেমন আছে তেমন যায়):
+
+| key | কী |
+|---|---|
+| `monthly` | মাসে নিজের কত টাকা |
+| `months` | `{"2027-01": টাকা}` — নির্দিষ্ট মাসের override; পেরিয়ে যাওয়া মাস বাদ |
+| `payday` | মাসের কোন দিন নিজের টাকা আসে (১–৩১; ছোট মাসে শেষ দিন) — না থাকলে পুরো মাস হাতে ধরা হয় |
+| `since` | অগ্রগতি কোন দিন থেকে গোনা (ISO তারিখ) — প্রথমবার `monthly` সংরক্ষণে আজ; না থাকলে গত মাসের ১ তারিখ |
+| `cheered` | দেখা হয়ে গেছে এমন অভিনন্দন (`pct:50@2026-12-02`, `card:City Amex@…`, `all@…`; শেষ ৪০টি) — কার্ডের **নাম** দিয়ে, id নয়: অন্য জায়গায় backup restore করলে id বদলায় |
 
 ### প্রতিটি বিল (due date ক্রমে) মেটানোর অগ্রাধিকার
 
 1. merchant-দের কাছে পাওনা টাকা (ওই কার্ডের জন্য যেটি, আগে)।
-2. নিজের টাকা (এ মাস + আগের মাসের উদ্বৃত্ত)।
-3. অন্য কার্ড — সস্তা পথ আগে, তারপর যেটিতে পরে শোধের সময় বেশি। **কখনো room-এর বেশি নয়।** সে কার্ডে নতুন বিল তৈরি হয়।
+2. নিজের টাকা (আগের মাসের উদ্বৃত্ত + এ মাসের টাকা — `payday` থাকলে এ মাসের টাকা কেবল যদি তা due-র **আগের দিনের মধ্যে** আসে: `payday ≤ max(আজ, due − 1)`)।
+3. অন্য কার্ড — সস্তা পথ আগে, তারপর যেটিতে পরে শোধের সময় বেশি। **কখনো room-এর বেশি নয়।** সে কার্ডে নতুন বিল তৈরি হয়। পরিকল্পিত দিন পেরিয়ে গেলে (`pay_on > due − LEAD`: merchant-এর এক দিন লাগে) **কার্ড থেকে সরাসরি বিল দেওয়ার পথ আগে** (`_candidates`-এর `rush`) — জানা থাকলে; সেটা সঙ্গে সঙ্গে ব্যাংকে পৌঁছায়।
 4. কিছুই না পারলে `short` — সুদ ও late fee সহ পরের বিলে।
 
 ### ধ্রুবক
@@ -40,6 +48,27 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 - দিন শুরু হয়ে গেলে "NOW · any day until 23 Dec"।
 - প্রতিটি মাসের নিচে **"More or less in January?"** — সেখানেই ওই মাসের টাকা বদলানো (`action=month`, `to=glance`), হাতে বসানো থাকলে "Use the usual amount"।
 - মনে করানো: ইমেইল ও ফোনের ক্যালেন্ডার — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) (`plan_steps`, `_ics_plan`)।
+
+- **দিন পেরিয়ে গেলে ("I missed the window")**: plan প্রতিদিন রেকর্ড থেকে নতুন করে হয় — না করা ধাপ পরদিন আজকের জন্য আবার আসে (pay_on = আজ), নিরাপদ পথসহ। `Glance.missed` (roll, `p.on > due − LEAD`), `planned` (= due − LEAD), `late` (due পেরিয়ে গেছে), `due`। সারি লাল (`is-missed`): "Due 25 Dec — do it today · It was planned for 23 Dec. This is the safe way now:", merchant পথে "Tell them it has to reach the bank by 25 Dec.", আর প্রতিটি বিলের জন্য "Paid the City Amex bill another way?" (`pay?amount=`)। ইমেইল একবারই (নিচে)।
+- নিজের টাকার সারিতে তারিখ: "By 25 Dec" (`Glance.on` = বিলগুলোর সবচেয়ে আগের due); payday সামনে থাকলে "After payday (20 Dec), by 25 Dec"; due পেরোলে "Today — it's late"।
+
+### বেতনের দিন (`payday`; `plan.payday_of/payday_from/payday_in`, `PlanMonth.payday`, `Plan.payday`)
+
+"Your own money for the cards each month" কার্ডে "Your money comes on [day 1–31]" (`action=payday`, ফাঁকা = সরানো); Income › Recurring-এ মাসিক আয় থাকলে "Your income “Acme” (৳50,000) comes on day 25 — use that" (`views._payday_hint`, সবচেয়ে বড়টা)। সংরক্ষণে `_impact` বার্তা (`dataclasses.replace(setup, payday=…)` দিয়ে আগে-পরে)।
+
+- **হিসাব:** বেতন ২৬ আর City বিল due ২৫ Dec → ডিসেম্বরের ৳৩০,০০০ ওই বিলে যায় না, পুরোটা কার্ড ঘুরে; সেই টাকা থাকে UCB-র ১০ Feb বিলের জন্য। বেতন ২০ হলে ১০ Feb-এর বিলে কেবল জানুয়ারির রাখা টাকা (৳৩০,০০০, ৳৬০,০০০ নয়) — ফেব্রুয়ারির টাকা আসে ২০ Feb।
+- **মনে করানো** (`alerts.payday_step`): payday-র দিন থেকে `PAYDAY_DAYS = 7` দিন, যতক্ষণ কিছু দেওয়ার বাকি — পরের payday-র আগে due এমন বিলের নিজের-টাকার অংশ: "Payday: put ৳30,000 on City Amex" (একটা কার্ড → "Paid it" = ভরা pay ফর্ম) বা "Payday: ৳45,000 for your cards" + প্রতিটি "City Amex ৳30,000 by 25 Dec"। key `plan:payday:YYYYMMDD` — ইমেইল একবার, ড্যাশবোর্ডেও (দেওয়া হলে `paid_this_month` বাজেট কমায়, তাই নিজে থেকে চলে যায়)। ফোনের ক্যালেন্ডারে পরের payday (`plan-payday-…`, সকাল ৯টায়)।
+
+### আপনার অগ্রগতি (`plan.Progress`, `progress()`, `cheers()`, [_plan_progress.html](../../apps/cards/templates/cards/_plan_progress.html))
+
+- `then` = `since`-এর আগের দিন শেষে সব কার্ডে দেনা (`sv._upto(st.events, since − 1, "owed")`, প্রতি কার্ড ≥ ০; EMI-র বাকি সহ), `now` = এখন (`st.owed`), `own` = তখন থেকে নিজের টাকায় দেওয়া (`OWN_ROUTES`)। সব রেকর্ড থেকে — কিছু জমা রাখা হয় না, কখনো পুরোনো হয় না। `then < ১` হলে কিছু দেখায় না।
+- `pct` = (then − now) / then, ০–১০০ (পূর্ণ সংখ্যা); `milestone` ২৫/৫০/৭৫/১০০; `next_goal` = (পরের ধাপ, আর কত কমলে) — "৳46,599 less owed and you reach 50%."; দেনা বাড়লে "৳X more" ও কেন বাড়ে।
+- Plan পাতার ওপরে `#progress` (plan সংরক্ষিত থাকলে): বড় %, "৳2,13,198 then → ৳1,53,198 now", ২৫·৫০·৭৫·Debt-free দাগসহ বার, "Counting from" (এ মাস ও আগের ৫ মাসের ১ তারিখ, আজ, বর্তমানটি; `action=since`, ভবিষ্যৎ নয়)। ড্যাশবোর্ডের Pay plan কার্ডে ছোট রূপ (লিংক → `#progress`)।
+- **অভিনন্দন** (`cheers`): সব কার্ড শেষ (`all`), কোনো কার্ড তখন দেনা ছিল আর এখন নেই (`card`), ২৫/৫০/৭৫% (`pct`) — confetti (reduced-motion-এ বন্ধ), "Thanks!" (`action=cheered`) দিলে আর দেখায় না। key-তে `since` থাকে: গোনার দিন বদলালে আবার নতুন করে।
+
+### মাসিক ইমেইলে পে প্ল্যান (`alerts.plan_digest`)
+
+মাসের শুরুর সারাংশ ইমেইলে (`email.send_summary`, plan সংরক্ষিত থাকলে): "Your pay plan for December" — অগ্রগতি ("4% paid off since 2 Dec · ৳2,13,198 → ৳2,03,198"), এ মাসের প্রতিটি ধাপ এক লাইনে (এ মাসে বিল না থাকলে পরের মাসের), মাসিক টাকা · payday · merchant কবে পর্যন্ত · কবে শেষ, আর "Open the pay plan"। ব্যর্থ হলে ইমেইল এটা ছাড়াই যায় (log হয়)।
 
 ### কোনো মাসে আলাদা টাকা ("One month different?")
 
@@ -80,6 +109,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 
 - [test_plan_cycle.py](../../apps/cards/tests/test_plan_cycle.py) — ৩ কার্ড (City Amex ৩ লাখ, EBL ২ লাখ, UCB ২ লাখ), Rahim ১.৫%, বেতন থেকে ৳৩০,০০০: ২,১৩,১৯৮ নেওয়া → মাসে মাসে হাতে হিসাব করা প্রতিটি অঙ্ক; plan মেনে চললে plan একই থাকে; কম বেতনের মাস; অপেক্ষার সীমা।
 - [test_plan_sooner.py](../../apps/cards/tests/test_plan_sooner.py) — মাসে ৳১০,০০০ বেশি দিলে প্রতিটি মাস হাতে হিসাব করা; বেশি টাকায় কখনো খারাপ হয় না; স্লাইডারের লেখা; কোনো মাসে কম; "Mark as done" লিংক; দিন শুরু ও শেষ দিনের ইমেইল key; ক্যালেন্ডার ইভেন্ট।
+- [test_plan_progress.py](../../apps/cards/tests/test_plan_progress.py) — payday ২৬ ও ২০-এ বিলের নিজের টাকা/কার্ড ভাগ; payday সংরক্ষণ ও ভুল দিন; payday মনে করানো (১৯/২০/২৩ Dec, দেওয়ার পরে নেই) ও ক্যালেন্ডার; দিন পেরোনো ধাপ (২৩ নয়, ২৪-এ হ্যাঁ, পাতার লেখা, ইমেইল key একবার, late) ও তখন কার্ড-থেকে-সরাসরি পথ আগে; অগ্রগতি (১৪%, পরের লক্ষ্য ৳23,299.50), প্রথম সংরক্ষণে `since`, ভুল দিন, ৫০%-এর অভিনন্দন ও "Thanks!", সব শেষ; মাসিক ইমেইলে প্ল্যান।
 - [test_plan_fuzz.py](../../apps/cards/tests/test_plan_fuzz.py) — ১০০০টি এলোমেলো সেটআপ: অংশের যোগফল = বিল, charge/cut/back_by, room পুনরায় চালিয়ে দেখা, সীমার প্রতিটি দিনে ও সবচেয়ে খারাপ অবস্থায় limit পার না হওয়া, `after`, glance-এর যোগফল, merchant-এর পাওনার বেশি না, নিজের টাকা বাজেটের বেশি না।
 
 ## Check (`cards/check/`, [check.py](../../apps/cards/check.py))

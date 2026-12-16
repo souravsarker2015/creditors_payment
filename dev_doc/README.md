@@ -45,7 +45,7 @@
 - [বিল চক্র ও limit](04-cards/billing-and-limits.md)
 - [EMI](04-cards/emi.md)
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
-- [Pay plan ও check](04-cards/pay-plan-and-check.md) — এ মাসে ও পরের মাসে কোন কার্ডে কত, কবে; "Mark as done"; আরও আগে মুক্তির স্লাইডার; কোনো মাসে আলাদা টাকা
+- [Pay plan ও check](04-cards/pay-plan-and-check.md) — এ মাসে ও পরের মাসে কোন কার্ডে কত, কবে; "Mark as done"; আরও আগে মুক্তির স্লাইডার; কোনো মাসে আলাদা টাকা; আপনার অগ্রগতি (% শোধ, অভিনন্দন); বেতনের দিন ও মনে করানো; দিন পেরোলে আজকের নিরাপদ পথ; মাসিক ইমেইলে প্ল্যান
 - [সতর্কতা, তারিখ, fee মওকুফ](04-cards/alerts-dates-waiver.md)
 - [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md)
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)
