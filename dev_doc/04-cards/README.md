@@ -10,8 +10,8 @@ URL: `/cards/`
 2. [billing-and-limits.md](billing-and-limits.md) — বিল চক্র, status, limit guard
 3. [emi.md](emi.md)
 4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)
-5. [pay-plan-and-check.md](pay-plan-and-check.md) — পরিশোধ পরিকল্পনা ও "নেওয়ার আগে যাচাই"; "এই মাসে ও পরের মাসে কী করবেন" (কোন কার্ডে কত, কবে), limit কখনো পার না করা তারিখের সীমা, এ মাসে আগেই দেওয়া নিজের টাকা, ১০০০ সেটআপের যাচাই
-6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ
+5. [pay-plan-and-check.md](pay-plan-and-check.md) — পরিশোধ পরিকল্পনা ও "নেওয়ার আগে যাচাই"; "এই মাসে ও পরের মাসে কী করবেন" (কোন কার্ডে কত, কবে, "Mark as done", দিন এলে ইমেইল ও ফোনের ক্যালেন্ডারে মনে করানো), "আরও আগে মুক্তি" স্লাইডার ও চার্ট, কোনো মাসে কম/বেশি/শূন্য, টাকা বদলালে কী বদলাল, limit কখনো পার না করা তারিখের সীমা, এ মাসে আগেই দেওয়া নিজের টাকা, ১০০০ সেটআপের যাচাই
+6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ; পে প্ল্যানের ধাপের দিন এলে ইমেইল ও ক্যালেন্ডারে মনে করানো
 7. [dollar-part.md](dollar-part.md) — ডলার অংশ (dual-currency কার্ড): ডলার লিমিট, কার্ডভিত্তিক রেট, রেটের পার্থক্য, যেকোনো কার্ডে "Currency conversion" (BDT → USD / USD → BDT), টাকার লিমিট আর ডলার লিমিট আলাদা, ডলার কেনাকাটার ফি, পড়ে থাকা ডলারের মনে করানো, বছরের ডলার কোটা
 8. [card-list.md](card-list.md) — "আমার কার্ড" পাতা (`/cards/all/`): বন্ধ কার্ডসহ সব কার্ড, খোঁজা, সাজানো; cash limit-এর live হিসাব
 9. [points-and-statement-check.md](points-and-statement-check.md) — রিওয়ার্ড পয়েন্ট (প্রতি কার্ডে নিয়ম, ব্যবহার → বিলে ক্রেডিট), ব্যাংকের মাসিক স্টেটমেন্টের সাথে বিল মেলানো, ডলারে কেনার সময় "কোন কার্ডে?" পরামর্শ; পয়েন্টের মেয়াদ ও যাওয়ার আগে সতর্কতা; নতুন কার্ডে একই ব্যাংকের নিয়ম এক চাপে; স্টেটমেন্ট মেলানোর মনে করানো; বিলের সাবস্ক্রিপশনে স্টেটমেন্ট দেখে টিক

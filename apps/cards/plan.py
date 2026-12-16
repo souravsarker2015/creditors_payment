@@ -184,8 +184,10 @@ class Glance:
     on: date = None              # …and by this one
     back_by: date = None         # roll: the pay-by date of the bill it lands on (the latest of them)
     after: list = field(default_factory=list)   # roll: that card's own bills to pay first (PlanBill)
+    items: list = field(default_factory=list)   # [(PlanBill, Part)] — each one recorded on its own ("Mark as done")
 
     def _add(self, bill, p):
+        self.items.append((bill, p))
         self.amount += p.amount
         self.charge += p.charge
         self.cut += p.cut
@@ -295,6 +297,7 @@ class Plan:
     owed_by_merchants: Decimal = ZERO
     reserves: list = field(default_factory=list)   # [(card, EMI interest kept free on it)]
     fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
+    emi_due: date = None         # the pay-by date of the bill with the last EMI installment
 
     @property
     def shown(self):
@@ -320,8 +323,8 @@ class Plan:
 
     @property
     def emis(self):
-        """EMI installments are what keeps the cards from clearing earlier."""
-        return self.free_by is not None and self.own_from is not None and self.own_from < self.free_by.replace(day=1)
+        """The cards are clear when the last EMI installment is paid: its bill is the last one."""
+        return self.free_by is not None and self.emi_due is not None and self.emi_due >= self.free_by
 
     @property
     def first_short(self):
@@ -355,6 +358,7 @@ class Setup:
     reserves: list = field(default_factory=list)   # [(card, EMI interest still to come, kept free for it)]
     fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
     paid_now: Decimal = ZERO     # own money already paid to the cards this month (from a wallet: bank, cash, bKash…)
+    emi_due: date = None         # the pay-by date of the bill with the last EMI installment still to come
 
 
 OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK)
@@ -390,7 +394,7 @@ def prepare(user, today, states=None, merchant_rows=None):
     end = _add_months(today, HORIZON)
     cards, bills, rooms, ways, no_limit, reserves, fees = {}, [], {}, {}, [], [], []
     best = _best_merchant(user)
-    beyond = False
+    beyond, emi_due = False, None
     for st in states:
         c = st.card
         cards[c.pk] = c
@@ -405,6 +409,7 @@ def prepare(user, today, states=None, merchant_rows=None):
         for e in st.events:
             if e.date <= today or e.kind not in ("emi_inst", "emi_close"):
                 continue
+            emi_due = max(emi_due or date.min, sv.due_for(c, sv.bill_for(c, e.date)))
             reserve += e.owed if e.kind == "emi_inst" else ZERO       # EMI interest still to come: it will take room
             if e.date <= sv.cutoff(c, st.next_bill):
                 continue                                              # already in next_new
@@ -436,7 +441,7 @@ def prepare(user, today, states=None, merchant_rows=None):
     no_way = not any(ways.values())
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
                  sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
-                 paid_this_month(user, today))
+                 paid_this_month(user, today), emi_due)
 
 
 def _annual_fees(st, today, end):
@@ -606,7 +611,8 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         months[i].kept_before = months[i - 1].kept
     plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=last if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
-                owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees)
+                owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
+                emi_due=setup.emi_due)
     return plan
 
 
@@ -665,6 +671,33 @@ def targets(setup, overrides=None):
         need = needed_for(setup, n, overrides)
         if need and (not out or need < out[-1][1]):
             out.append((n, need))
+    return out
+
+
+# ── Clear sooner: a bit more of your own money each month ──────────────────────
+
+SOONER = (1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000)
+
+
+def sooner(setup, monthly, overrides=None):
+    """The plan at the usual amount, and with each extra in SOONER on top of it (months set by hand stay as they are):
+    [(extra, Plan)] from 0. An extra that changes nothing the person sees (when merchants are needed until, when the
+    cards are clear, the cut) is left out, and it stops once a merchant is needed this month at most (more only makes
+    this month's step smaller) or the extra is more than all that's owed. Only the first entry when more money changes
+    nothing."""
+    if not setup.bills:
+        return []
+    out = [(ZERO, simulate(setup, monthly, overrides))]
+
+    def seen(p):
+        return (p.last_roll and p.last_roll.start, p.free_by, q(p.cost), q(p.short))
+
+    for x in SOONER:
+        p = simulate(setup, monthly + x, overrides)
+        if seen(p) != seen(out[-1][1]):
+            out.append((Decimal(x), p))
+        if p.last_roll is None or p.last_roll is p.months[0] or x >= setup.total:
+            break
     return out
 
 

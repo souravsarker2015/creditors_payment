@@ -36,6 +36,30 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 - `Glance` একই কার্ড/পথ/merchant/হারের roll জোড়া দেয় **কেবল তারিখের সীমা মিললে** (start = সবচেয়ে দেরি, on = সবচেয়ে আগে); প্রতিটি সারিতে কোন বিলে কত (`bills`), কার্ডে মোট কত (`charge`), cut, কবে, আর কোন বিলের সাথে শোধ (`back_by`)।
 - তথ্যের লাইন: নিজের টাকা, আগের মাসের উদ্বৃত্ত, এ মাসে আগেই দেওয়া, merchant-এর cut, পরের জন্য রাখা, এরপরও বাকি।
 
+- **"Mark as done"** (শুধু এ মাসের সারিতে, ড্যাশবোর্ডেও): `Glance.items` = [(PlanBill, Part)] — প্রতিটি বিলের জন্য ভরা ফর্ম: নিজের টাকা → `pay?amount=`; merchant-এর পাওনা → `pay?source=merchant&merchant=…`; কার্ড পথ → `pay?source=card&from_card=…`; merchant পথ → `<কার্ড>/record/merchant/?amount=<charge>&merchant=…&then=bill&then_card=<বিলের কার্ড>&then_amount=<amount>`। অন্য কার্ডের ধাপে বোতাম আসে কেবল `start ≤ আজ` হলে (তার আগে limit-এর জায়গা নিশ্চিত নয়)। কয়েক বিলের সারিতে প্রতিটি বিলের আলাদা বোতাম ("Done: City Amex")। সংরক্ষণ করে ফেরত আসে প্ল্যানে (`next`); প্ল্যান নিজে থেকে বদলায়।
+- দিন শুরু হয়ে গেলে "NOW · any day until 23 Dec"।
+- প্রতিটি মাসের নিচে **"More or less in January?"** — সেখানেই ওই মাসের টাকা বদলানো (`action=month`, `to=glance`), হাতে বসানো থাকলে "Use the usual amount"।
+- মনে করানো: ইমেইল ও ফোনের ক্যালেন্ডার — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) (`plan_steps`, `_ics_plan`)।
+
+### কোনো মাসে আলাদা টাকা ("One month different?")
+
+"Your own money for the cards each month" কার্ডে: মাস বাছাই (আগামী ১২ মাস, এখনকার টাকাসহ) + টাকা (০-ও চলে) → `action=month`, `to=own`। হাতে বসানো মাসগুলোর তালিকা, প্রতিটিতে "Use the usual amount"। পেরিয়ে যাওয়া মাস নেওয়া হয় না।
+
+### টাকা বদলালে কী বদলাল (`views._impact`)
+
+মাসিক টাকা, কোনো মাসের টাকা বা "usual"-এ ফেরার পরে বার্তা: "Merchants needed until Mar 2027 — was Jun 2027. Cards clear by 10 May 2027 — was 10 Aug 2027. Merchants' cut ৳4,971 — was ৳6,953." — যা বদলেছে শুধু সেটুকু; এই টাকায় কোনো বিল short হলে তা-ও। `to` (`glance` / `own` / `sooner`) থাকলে সেখানে ফেরত।
+
+### আরও আগে মুক্তি — স্লাইডার (`plan.sooner()`, `views._sooner`, [_plan_sooner.html](../../apps/cards/templates/cards/_plan_sooner.html))
+
+- `SOONER` = ১,০০০ … ২,০০,০০০ — মাসিক টাকার ওপর এত বেশি দিলে (হাতে বসানো মাস যেমন আছে) পুরো প্ল্যান আবার (`simulate`, ~১ ms)। যে ধাপে দেখার মতো কিছু বদলায় না (merchant কবে পর্যন্ত, কবে শেষ, cut, short) তা বাদ। থামে যখন merchant লাগে কেবল এ মাসে বা একদমই না (এরপর বেশি টাকা শুধু এ মাসের ধাপ ছোট করে), বা বাড়তি টাকা মোট দেনার বেশি।
+- প্রতিটি ধাপের সব লেখা ও টাকা server-এ তৈরি (`json_script`) — স্লাইডার কেবল একটা বেছে নেয়; ইন্টারনেট ছাড়াও চলে, বাংলাতেও। দেখায়: "+৳10,000 a month · ৳40,000 a month in all", merchant কবে পর্যন্ত / কার্ড কবে শেষ / cut — "3 months sooner", "৳1,982 less"।
+- চার্ট: প্রতি মাসের শেষে কার্ডে কত বাকি (`left_after`), সবচেয়ে উঁচু মাস = ১০০%; সর্বোচ্চ ২৪ মাস, আগে শেষ হওয়া প্ল্যানে বাকি মাস ০। স্লাইডার সরালে "As now" ড্যাশ দেওয়া রেখায় পেছনে। প্রতিটি বারে hover/focus-এ মাস ও টাকা।
+- "Use ৳40,000 a month" → `action=monthly`, `to=sooner`। নিচে আগের মতো ৩/৬/১২ মাসের লক্ষ্য (`targets`)।
+
+### "Cards clear by"-এর ব্যাখ্যা
+
+`Plan.emis` এখন সত্যি কেবল যখন শেষ বিলটাই শেষ EMI কিস্তির বিল (`Setup.emi_due` ≥ `free_by`) — তখন "The last EMI installment", নাহলে "The last bill paid"। (আগে EMI না থাকলেও merchant-এর শেষ ধাপ পরের মাসে শোধ হলে ভুল করে "EMI" দেখাত।)
+
 ### তারিখের সীমা কখনো limit পার করে না (`earliest()`, `Part.after`)
 
 "X থেকে Y-এর মধ্যে করুন" — সেই সীমার **যেকোনো দিনে** (এমনকি সব ধাপ সবচেয়ে আগের দিনে একসাথে করলেও) কোনো কার্ড limit পার হয় না।
@@ -55,6 +79,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 ### যাচাই (tests)
 
 - [test_plan_cycle.py](../../apps/cards/tests/test_plan_cycle.py) — ৩ কার্ড (City Amex ৩ লাখ, EBL ২ লাখ, UCB ২ লাখ), Rahim ১.৫%, বেতন থেকে ৳৩০,০০০: ২,১৩,১৯৮ নেওয়া → মাসে মাসে হাতে হিসাব করা প্রতিটি অঙ্ক; plan মেনে চললে plan একই থাকে; কম বেতনের মাস; অপেক্ষার সীমা।
+- [test_plan_sooner.py](../../apps/cards/tests/test_plan_sooner.py) — মাসে ৳১০,০০০ বেশি দিলে প্রতিটি মাস হাতে হিসাব করা; বেশি টাকায় কখনো খারাপ হয় না; স্লাইডারের লেখা; কোনো মাসে কম; "Mark as done" লিংক; দিন শুরু ও শেষ দিনের ইমেইল key; ক্যালেন্ডার ইভেন্ট।
 - [test_plan_fuzz.py](../../apps/cards/tests/test_plan_fuzz.py) — ১০০০টি এলোমেলো সেটআপ: অংশের যোগফল = বিল, charge/cut/back_by, room পুনরায় চালিয়ে দেখা, সীমার প্রতিটি দিনে ও সবচেয়ে খারাপ অবস্থায় limit পার না হওয়া, `after`, glance-এর যোগফল, merchant-এর পাওনার বেশি না, নিজের টাকা বাজেটের বেশি না।
 
 ## Check (`cards/check/`, [check.py](../../apps/cards/check.py))

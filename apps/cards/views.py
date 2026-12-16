@@ -1,4 +1,5 @@
 import json
+import math
 import dataclasses
 from datetime import date, timedelta
 from decimal import Decimal
@@ -220,7 +221,8 @@ def dashboard_view(request):
         "has_chart": any(any(series[k]) for k in ("taken", "spent", "paid", "fees")),
         "mfs": sv.mfs_rows(request.user, today),
         "cost": sv.borrowing_cost(states, today),
-        "tips": _tips(states, today, merchants, request.user),
+        "tips": _tips(states, today, merchants, request.user,
+                      plan := pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None),
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": (use := sv.use_today(states, today)[:4]),
         "buy_js": [u.js() for u in use],
@@ -233,7 +235,7 @@ def dashboard_view(request):
         "likely": _likely(request.user, today) if active else None,       # one that looks monthly, not set up yet
         "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
         "subs": _subs_tile(request.user, today) if active else None,     # "৳X a month in subscriptions"
-        "plan": pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None,
+        "plan": plan,
         "plan_set": "monthly" in (getattr(profile, "card_plan", None) or {}),
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
@@ -301,9 +303,9 @@ def _strip(items, today, n):
     return out
 
 
-def _tips(states, today, merchants=(), user=None):
+def _tips(states, today, merchants=(), user=None, plan=None):
     """The warnings for the dashboard (alerts.py — the same ones the email sends), most urgent first."""
-    return [a for a in al.build(user, today, states, list(merchants)) if a.dashboard]
+    return [a for a in al.build(user, today, states, list(merchants), plan) if a.dashboard]
 
 
 @login_required
@@ -387,12 +389,51 @@ def calendar_view(request):
             for trigger, say in (("-P3D", _("in 3 days")), ("PT9H", _("today"))):
                 lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
             lines.append("END:VEVENT")
+    lines += _ics_plan(request, today, stamp, host)
     if request.GET.get("only") != "bills":
         lines += _ics_repeats(request, today, stamp, host)
     lines.append("END:VCALENDAR")
     resp = HttpResponse("\r\n".join(_ics_fold(x) for x in lines) + "\r\n", content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="card-bills.ics"'
     return resp
+
+
+def _ics_plan(request, today, stamp, host):
+    """The pay plan's steps through another card, this month and next, as events over the days they're safe to do —
+    a reminder on the morning the days begin and on the last one. As planned today: the app has the latest."""
+    from apps.accounts.models import UserProfile
+
+    profile = UserProfile.objects.filter(user=request.user).first()
+    if profile is None:
+        return []
+    plan = pl.simulate(pl.prepare(request.user, today), *pl.saved(profile, today))
+    url = request.build_absolute_uri(reverse("card_plan") + "#glance")
+    lines = []
+    for m in plan.months[:2]:
+        for g in m.glance:
+            if g.kind != "roll" or g.on < today:
+                continue
+            bills = ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)
+            if g.route == "card":
+                title = _("%(c)s: pay %(a)s of your bills from it") % {"c": g.card.name, "a": money(g.amount)}
+            else:
+                title = _("%(c)s: pay %(m)s %(t)s by card") % {"c": g.card.name, "m": g.merchant.name if g.merchant else _("a merchant"),
+                                                                "t": money(g.charge)}
+            text = " ".join([_("It pays %(bills)s.") % {"bills": bills},
+                             _("Clear it with the %(c)s bill by %(d)s.") % {"c": g.card.name, "d": date_format(g.back_by, "j M")},
+                             _("As planned on %(d)s — the pay plan in the app has the latest.") % {"d": date_format(today, "j M")}])
+            start = max(g.start, today)
+            days = (g.on - start).days
+            lines += ["BEGIN:VEVENT", f"UID:plan-{g.card.pk}-{'-'.join(str(c.pk) for c, _a in g.bills)}-{g.on:%Y%m%d}@{host}", f"DTSTAMP:{stamp}",
+                      f"DTSTART;VALUE=DATE:{start:%Y%m%d}", f"DTEND;VALUE=DATE:{g.on + timedelta(days=1):%Y%m%d}",
+                      "SUMMARY:" + _ics_text(title), "DESCRIPTION:" + _ics_text(text + "\n" + url), "URL:" + url, "TRANSP:TRANSPARENT"]
+            alarms = [("PT9H", _("any day until %(d)s") % {"d": date_format(g.on, "j M")} if days else _("today"))]
+            if days:
+                alarms.append((f"P{days}DT9H", _("today is the last day")))
+            for trigger, say in alarms:
+                lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{trigger}", "DESCRIPTION:" + _ics_text(f"{title} — {say}"), "END:VALARM"]
+            lines.append("END:VEVENT")
+    return lines
 
 
 def _ics_repeats(request, today, stamp, host):
@@ -531,9 +572,16 @@ def plan_view(request):
             data["monthly"] = str(amount)
             messages.success(request, _("Saved: %(amount)s of your own money each month.") % {"amount": money(amount)})
         data["months"] = months
+        before = pl.saved(profile, today)
         profile.card_plan = data
         profile.save(update_fields=["card_plan"])
-        return redirect(reverse("card_plan") + (f"#m-{key}" if key else ""))
+        if action in ("month", "reset", "monthly") and (action == "reset" or amount is not None):
+            setup = pl.prepare(request.user, today)
+            change = _impact(pl.simulate(setup, *before), pl.simulate(setup, *pl.saved(profile, today)))
+            if change:
+                messages.info(request, change)
+        to = request.POST.get("to", "")
+        return redirect(reverse("card_plan") + (f"#{to}" if to in ("glance", "own", "sooner") else f"#m-{key}" if key else ""))
     monthly, overrides = pl.saved(profile, today)
     states = sv.states(request.user, today)
     merchants = sv.merchant_rows(request.user, today)
@@ -560,6 +608,7 @@ def plan_view(request):
     return render(request, "cards/plan.html", {
         "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in (profile.card_plan or {}),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
+        "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
         "own_paid": own_paid, "wallets": wallets,
         "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, wallets, today),
         "overs": [st for st in active if st.over > 0],
@@ -643,6 +692,75 @@ def check_view(request):
                  "rate": format(rate.normalize(), "f") if rate else "0", "rates": {str(m.pk): format(Decimal(r).normalize(), "f") for m, r in merchants},
                  "keep": keep, "t_card": _("You get {a} in hand · their cut {c}"), "t_keep": _("{a} kept for your bills · their cut {c}"), "t_hand": _("Pay {a} by card · their cut {c}")},
     })
+
+
+def _months_apart(a, b):
+    """Whole months from a to b (both firsts of the month or any day — only the month counts)."""
+    return (b.year - a.year) * 12 + b.month - a.month
+
+
+def _sooner(steps):
+    """"Be free of the cards sooner": each step of the slider (plan.sooner), worked out here in words and taka so the
+    page only swaps text — the bars are what's still on the cards at the end of each month, as % of the tallest."""
+    if len(steps) < 2:
+        return None
+    base = steps[0][1]
+    n = max((max((k for k, m in enumerate(p.months) if m.left_after > 0), default=-1) for _x, p in steps), default=-1) + 2
+    n = max(2, min(n, 24, len(base.months)))
+    top = max((m.left_after for _x, p in steps for m in p.months[:n]), default=ZERO) or 1
+    out = []
+    for x, p in steps:
+        last, last0 = p.last_roll, base.last_roll
+        if last is None:
+            until, until_d = _("Not needed"), (_("no merchant at all") if last0 else "")
+        else:
+            until = date_format(last.start, "M Y")
+            k = _months_apart(last.start, last0.start) if last0 else 0
+            until_d = ngettext("%(n)s month sooner", "%(n)s months sooner", k) % {"n": k} if k > 0 else ""
+        if p.free_by is None:
+            free, free_d = _("3+ years"), ""
+        else:
+            free = date_format(p.free_by, "j M Y")
+            k = _months_apart(p.free_by, base.free_by) if base.free_by else 0
+            free_d = (ngettext("%(n)s month sooner", "%(n)s months sooner", k) % {"n": k} if k > 0
+                      else (_("within 3 years") if base.free_by is None else ""))
+        save = base.cost - p.cost
+        total = p.monthly
+        out.append({
+            "monthly": f"{total:f}",
+            "label": _("+%(a)s a month") % {"a": money(x)} if x else _("As now"),
+            "total": _("%(a)s a month in all") % {"a": money(total)},
+            "use": _("Use %(a)s a month") % {"a": money(total)},
+            "until": until, "until_d": until_d, "free": free, "free_d": free_d,
+            "cost": money(p.cost), "cost_d": _("%(a)s less") % {"a": money(save)} if save >= 1 else "",
+            "short": _("%(a)s of the bills still can't be paid") % {"a": money(p.short)} if p.short >= 1 else "",
+            # a plan that's clear sooner has fewer months: nothing left on the cards in the rest
+            "bars": [round(float(m.left_after * 100 / top), 1) for m in p.months[:n]] + [0.0] * (n - len(p.months[:n])),
+            "tips": [money(m.left_after) for m in p.months[:n]] + [money(ZERO)] * (n - len(p.months[:n])),
+        })
+    stride = max(1, math.ceil(n / 6))
+    return {"steps": out, "months": [{"name": date_format(m.start, "F Y"), "short": date_format(m.start, "M y"), "show": k % stride == 0,
+                                      "tip": out[0]["tips"][k], "h": out[0]["bars"][k]} for k, m in enumerate(base.months[:n])]}
+
+
+def _impact(before, after):
+    """What a new amount changes, in a sentence or two: "Cards clear by 25 Jun 2027 — was 10 Aug 2027." """
+    def clear(p):
+        return date_format(p.free_by, "j M Y") if p.free_by else _("3+ years")
+
+    def until(p):
+        return date_format(p.last_roll.start, "M Y") if p.last_roll else _("not needed")
+
+    out = []
+    if until(before) != until(after):
+        out.append(_("Merchants needed until %(new)s — was %(old)s.") % {"new": until(after), "old": until(before)})
+    if clear(before) != clear(after):
+        out.append(_("Cards clear by %(new)s — was %(old)s.") % {"new": clear(after), "old": clear(before)})
+    if abs(before.cost - after.cost) >= 1:
+        out.append(_("Merchants' cut %(new)s — was %(old)s.") % {"new": money(after.cost), "old": money(before.cost)})
+    if after.short >= 1 and after.short > before.short:
+        out.append(_("At this amount %(a)s of the bills can't be paid — see the red note.") % {"a": money(after.short)})
+    return " ".join(out)
 
 
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):

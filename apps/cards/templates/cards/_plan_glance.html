@@ -1,8 +1,9 @@
 {% load i18n %}{% comment %}
 What to do this month and next, in short — which card, how much, when, and which bill it pays. Needs: months
 ([plan.PlanMonth], usually the first two), today. Optional: compact (the dashboard: the steps only, no money facts).
+This month's steps have "Mark as done": the record form, filled in (a step through another card once its days begin).
 {% endcomment %}<div class="pg{% if compact %} is-compact{% endif %}">
-  {% for m in months %}
+  {% for m in months %}{% with act=forloop.first here=request.get_full_path %}
   <section class="pg-month" aria-labelledby="pg-{{ m.key }}">
     <header class="pg-head">
       <h3 class="pg-title" id="pg-{{ m.key }}"><span class="pg-when">{% if forloop.first %}{% translate "This month" %}{% else %}{% translate "Next month" %}{% endif %}</span> {{ m.start|date:"F" }}</h3>
@@ -31,12 +32,15 @@ What to do this month and next, in short — which card, how much, when, and whi
             {% if g.cut %}<span>{% blocktranslate with f=g.cut|money %}cut {{ f }}{% endblocktranslate %}</span>{% endif %}</p>
           {% endif %}
           {% if g.kind == "roll" %}
-          <p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% for x in g.after %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}First pay the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endfor %}{% if g.on > today %}{% if g.start < g.on %}{% blocktranslate with a=g.start|date:"j M" b=g.on|date:"j M" %}Between {{ a }} and {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}On {{ d }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Today" %}{% endif %}</span></p>
+          <p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% for x in g.after %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}First pay the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endfor %}{% if g.on > today %}{% if g.start <= today %}<strong class="pg-now">{% translate "Now" %}</strong> {% blocktranslate with d=g.on|date:"j M" %}any day until {{ d }}{% endblocktranslate %}{% elif g.start < g.on %}{% blocktranslate with a=g.start|date:"j M" b=g.on|date:"j M" %}Between {{ a }} and {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}On {{ d }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Today" %}{% endif %}</span></p>
           <p class="pg-sub">{% blocktranslate with c=g.card.name d=g.back_by|date:"j M" %}Clear it with the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
           {% elif g.kind == "short" %}
           <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> can't be paid — no card has room{% endblocktranslate %}</p>
           <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">{% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %} <span>{% translate "Put in more of your own money, or ask the bank about EMI." %}</span></p>
           {% endif %}
+          {% if act and g.kind != "short" %}{% if g.kind != "roll" or g.start <= today %}
+          <p class="pg-acts">{% for b, p in g.items %}<a class="pg-done" href="{% if g.kind == "own" %}{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ p.amount|stringformat:'s' }}{% elif g.kind == "merchant" %}{% url 'card_entry_add' b.card.pk 'pay' %}?source=merchant&amp;merchant={{ p.merchant.pk }}&amp;amount={{ p.amount|stringformat:'s' }}{% elif g.route == "card" %}{% url 'card_entry_add' b.card.pk 'pay' %}?source=card&amp;from_card={{ p.card.pk }}&amp;amount={{ p.amount|stringformat:'s' }}{% else %}{% url 'card_entry_add' p.card.pk 'merchant' %}?amount={{ p.charge|stringformat:'s' }}{% if p.merchant %}&amp;merchant={{ p.merchant.pk }}{% endif %}&amp;then=bill&amp;then_card={{ b.card.pk }}&amp;then_amount={{ p.amount|stringformat:'s' }}{% endif %}&amp;next={{ here|urlencode }}">{% include "partials/icon.html" with name="check" %}<span>{% if g.items|length > 1 %}{% blocktranslate with c=b.card.name %}Done: {{ c }}{% endblocktranslate %}{% else %}{% translate "Mark as done" %}{% endif %}</span></a>{% endfor %}</p>
+          {% endif %}{% endif %}
         </div>
         {% if g.kind == "roll" %}<span class="pg-amt">{{ g.charge|money }}</span>{% elif g.kind != "short" %}<span class="pg-amt">{{ g.amount|money }}</span>{% endif %}
       </li>
@@ -52,8 +56,19 @@ What to do this month and next, in short — which card, how much, when, and whi
       {% if m.kept and m.bills %}<span>{% blocktranslate with a=m.kept|money %}{{ a }} kept for later{% endblocktranslate %}</span>{% endif %}
       <span>{% blocktranslate with a=m.left_after|money %}Still to pay after: {{ a }}{% endblocktranslate %}</span>
     </p>
+    <div class="pg-change" x-data="{ edit: false }">
+      <p x-show="!edit">{% if m.custom %}<span class="badge" data-tone="info">{% translate "Just this month" %}</span> {% endif %}<button type="button" class="link" @click="edit = true; $nextTick(() => $refs.amt.focus())">{% blocktranslate with m=m.start|date:"F" %}More or less in {{ m }}?{% endblocktranslate %}</button>
+        {% if m.custom %}<form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="glance"><button type="submit" class="link">{% translate "Use the usual amount" %}</button></form>{% endif %}</p>
+      <form method="post" class="plan-own-row" x-show="edit" x-cloak>{% csrf_token %}
+        <input type="hidden" name="action" value="month"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="glance">
+        <label class="pg-change-label" for="pg-own-{{ m.key }}">{% blocktranslate with m=m.start|date:"F" %}Your own money still to put in, {{ m }}{% endblocktranslate %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-own-{{ m.key }}" x-ref="amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ m.budget|floatformat:'-2' }}"></div>
+        <button type="submit" class="btn btn-primary btn-sm">{% translate "Save" %}</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="edit = false">{% translate "Cancel" %}</button>
+      </form>
+    </div>
     {% endif %}
     {% endwith %}
   </section>
-  {% endfor %}
+  {% endwith %}{% endfor %}
 </div>

@@ -121,11 +121,68 @@ def ready(user, today, states, merchants):
     return r
 
 
-def build(user, today, states=None, merchants=None):
-    """Every warning for this person today, most urgent first."""
+def plan_steps(user, today, states, merchants, plan=None):
+    """The pay plan's "through another card" steps whose days have come: one email the day they open, and one more on
+    the last day — "UCB: pay Rahim ৳1,85,988 by card, any day until 23 Dec". Only emailed: the dashboard's Pay plan
+    shows them already."""
+    from urllib.parse import urlencode
+
+    from apps.accounts.models import UserProfile
+
+    from . import plan as pl
+
+    if not states:
+        return []
+    if plan is None:
+        profile = UserProfile.objects.filter(user=user).first()
+        if profile is None:
+            return []
+        plan = pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
+    out = []
+    for m in plan.months[:2]:
+        for g in m.glance:
+            if g.kind != "roll" or not g.start <= today <= g.on:
+                continue
+            last = today == g.on
+            key = f"plan:{g.card.pk}:{'-'.join(str(c.pk) for c, _a in g.bills)}:{g.on:%Y%m%d}" + (":last" if last else "")
+            when = _("today") if last else _("any day until %(d)s") % {"d": _d(g.on)}
+            bills = ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)
+            back = _("Clear it with the %(c)s bill by %(d)s.") % {"c": g.card.name, "d": _d(g.back_by)}
+            first = " ".join(_("First pay the %(c)s bill due %(d)s.") % {"c": x.card.name, "d": _d(x.due)} for x in g.after)
+            plan_url = reverse("card_plan") + "#glance"
+            if g.route == "card":
+                title = _("%(c)s: pay %(a)s of your bills from it, %(when)s") % {"c": g.card.name, "a": money(g.amount), "when": when}
+                text = _("It pays %(bills)s straight from %(c)s; %(t)s goes on the card, fee %(f)s.") % {
+                    "bills": bills, "c": g.card.name, "t": money(g.charge), "f": money(g.cut)}
+                if len(g.items) == 1:
+                    b, p = g.items[0]
+                    act, act_url = _("Paid with %(c)s") % {"c": g.card.name}, reverse("card_entry_add", args=[b.card.pk, "pay"]) + "?" + urlencode(
+                        {"source": "card", "from_card": p.card.pk, "amount": f"{p.amount:f}", "next": plan_url})
+                else:
+                    act, act_url = _("Open the pay plan"), plan_url
+            else:
+                who = g.merchant.name if g.merchant else _("a merchant")
+                title = _("%(c)s: pay %(m)s %(t)s by card, %(when)s") % {"c": g.card.name, "m": who, "t": money(g.charge), "when": when}
+                text = _("They pay %(bills)s — or give you the cash for it. Any day until %(d)s keeps every card within its limit.") % {
+                    "bills": bills, "d": _d(g.on)}
+                if len(g.items) == 1:
+                    b, p = g.items[0]
+                    q = {"amount": f"{p.charge:f}", "then": "bill", "then_card": b.card.pk, "then_amount": f"{p.amount:f}", "next": plan_url}
+                    if p.merchant:
+                        q["merchant"] = p.merchant.pk
+                    act, act_url = _("Done — they paid the bill"), reverse("card_entry_add", args=[p.card.pk, "merchant"]) + "?" + urlencode(q)
+                else:
+                    act, act_url = _("Open the pay plan"), plan_url
+            out.append(Alert(key, "warn", title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
+                             dashboard=False))
+    return out
+
+
+def build(user, today, states=None, merchants=None, plan=None):
+    """Every warning for this person today, most urgent first. `plan`: the pay plan, if it's worked out already."""
     states = sv.states(user, today) if states is None else states
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
-    out = []
+    out = plan_steps(user, today, states, merchants, plan)
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])

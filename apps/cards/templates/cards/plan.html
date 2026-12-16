@@ -30,6 +30,21 @@
         <button type="submit" class="btn btn-primary">{% translate "Save and work it out" %}</button>
       </div>
     </form>
+    {% if plan.shown %}
+    <details class="plan-own-more"{% if overrides %} open{% endif %}>
+      <summary>{% include "partials/icon.html" with name="calendar" %}<span>{% translate "One month different? Less, more or nothing" %}</span></summary>
+      <form method="post" class="plan-own-month">{% csrf_token %}
+        <input type="hidden" name="action" value="month"><input type="hidden" name="to" value="own">
+        <div class="field"><label class="label" for="own-month">{% translate "Month" %}</label>
+          <select id="own-month" name="month" class="form-input">{% for m in plan.shown %}<option value="{{ m.key }}">{{ m.start|date:"F Y" }} · {% if m.custom %}{% blocktranslate with a=m.budget|money %}{{ a }}, set by you{% endblocktranslate %}{% else %}{{ m.budget|money }}{% endif %}</option>{% endfor %}</select></div>
+        <div class="field"><label class="label" for="own-month-amt">{% translate "You can put in" %}</label>
+          <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="own-month-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 10000 — or 0' %}" required></div></div>
+        <button type="submit" class="btn btn-secondary">{% translate "Save that month" %}</button>
+      </form>
+      {% if overrides %}<ul class="plan-own-set">{% for m in plan.shown %}{% if m.custom %}<li><span>{% blocktranslate with m=m.start|date:"F Y" a=m.budget|money %}{{ m }}: {{ a }}{% endblocktranslate %}</span>
+        <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="own"><button type="submit" class="link">{% translate "Use the usual amount" %}</button></form></li>{% endif %}{% endfor %}</ul>{% endif %}
+    </details>
+    {% endif %}
     <ul class="plan-own-facts">
       {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
       {% with m0=plan.months.0 %}{% if m0.paid %}<li>{% blocktranslate with a=m0.paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>
@@ -78,7 +93,8 @@
     </div>
   </dl>
 
-  {% if targets %}
+  {% if sooner %}{% include "cards/_plan_sooner.html" %}
+  {% elif targets %}
   <section class="callout" data-tone="info">
     {% include "partials/icon.html" with name="target" %}
     <div class="min-w-0">

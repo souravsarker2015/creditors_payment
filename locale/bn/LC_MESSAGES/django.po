@@ -44509,3 +44509,131 @@ msgstr "এই মাসে ও পরের মাসে কী করবেন
 
 msgid "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it."
 msgstr "কোন কার্ড, কত টাকা, কবে — আর সেটা কোন বিল মেটাবে। দেওয়া তারিখগুলোর যেকোনো দিনে করলেও প্রতিটা কার্ড লিমিটের ভেতরে থাকবে।"
+
+msgid "any day until %(d)s"
+msgstr "%(d)s পর্যন্ত যেকোনো দিন"
+
+msgid "Done: %(c)s"
+msgstr "হয়ে গেছে: %(c)s"
+
+msgid "More or less in %(m)s?"
+msgstr "%(m)s-এ কম বা বেশি দেবেন?"
+
+msgid "Your own money still to put in, %(m)s"
+msgstr "%(m)s-এ নিজের টাকা আর যা দেবেন"
+
+msgid "Be free of the cards sooner"
+msgstr "আরও আগে কার্ডের দেনা থেকে মুক্তি"
+
+msgid "Slide to see what a little more of your own money each month changes. Months you set yourself stay as they are."
+msgstr "প্রতি মাসে নিজের টাকা একটু বেশি দিলে কী বদলায় — স্লাইডার সরিয়ে দেখুন। যে মাসগুলো আপনি নিজে ঠিক করেছেন সেগুলো যেমন আছে তেমনই থাকবে।"
+
+msgid "More of your own money each month"
+msgstr "প্রতি মাসে নিজের আরও টাকা"
+
+msgid "As now"
+msgstr "এখন যেমন"
+
+msgid "Still on the cards at the end of each month"
+msgstr "প্রতি মাসের শেষে কার্ডে যা বাকি থাকবে"
+
+msgid "Move the slider to try a bigger amount."
+msgstr "বেশি টাকা দিয়ে দেখতে স্লাইডার সরান।"
+
+msgid "Or pick when to stop needing merchants:"
+msgstr "অথবা কবে থেকে মার্চেন্ট লাগবে না তা বেছে নিন:"
+
+msgid "One month different? Less, more or nothing"
+msgstr "কোনো মাসে আলাদা? কম, বেশি বা কিছুই না"
+
+msgid "%(a)s, set by you"
+msgstr "%(a)s, আপনার ঠিক করা"
+
+msgid "You can put in"
+msgstr "আপনি দিতে পারবেন"
+
+msgid "e.g. 10000 — or 0"
+msgstr "যেমন ১০০০০ — বা ০"
+
+msgid "Save that month"
+msgstr "ওই মাস সংরক্ষণ করুন"
+
+msgid "%(m)s: %(a)s"
+msgstr "%(m)s: %(a)s"
+
+msgid "not needed"
+msgstr "লাগবে না"
+
+msgid "Merchants needed until %(new)s — was %(old)s."
+msgstr "মার্চেন্ট লাগবে %(new)s পর্যন্ত — আগে ছিল %(old)s।"
+
+msgid "Cards clear by %(new)s — was %(old)s."
+msgstr "কার্ডের দেনা শেষ %(new)s — আগে ছিল %(old)s।"
+
+msgid "Merchants' cut %(new)s — was %(old)s."
+msgstr "মার্চেন্টদের কাটা অংশ %(new)s — আগে ছিল %(old)s।"
+
+msgid "At this amount %(a)s of the bills can't be paid — see the red note."
+msgstr "এই টাকায় বিলের %(a)s দেওয়া যাবে না — লাল নোটটা দেখুন।"
+
+msgid "%(c)s: pay %(a)s of your bills from it"
+msgstr "%(c)s: এটা থেকে আপনার বিলের %(a)s দিন"
+
+msgid "%(c)s: pay %(m)s %(t)s by card"
+msgstr "%(c)s: কার্ডে %(m)s-কে %(t)s দিন"
+
+msgid "no merchant at all"
+msgstr "মার্চেন্ট একদমই লাগবে না"
+
+msgid "within 3 years"
+msgstr "৩ বছরের মধ্যে"
+
+msgid "%(a)s a month in all"
+msgstr "মাসে মোট %(a)s"
+
+msgid "Use %(a)s a month"
+msgstr "মাসে %(a)s ধরুন"
+
+msgid "the %(c)s bill %(a)s"
+msgstr "%(c)s বিল %(a)s"
+
+msgid "It pays %(bills)s."
+msgstr "এতে দেওয়া হবে: %(bills)s।"
+
+msgid "As planned on %(d)s — the pay plan in the app has the latest."
+msgstr "%(d)s-এর প্ল্যান অনুযায়ী — সর্বশেষটা অ্যাপের পে প্ল্যানে।"
+
+msgid "today is the last day"
+msgstr "আজই শেষ দিন"
+
+msgid "+%(a)s a month"
+msgstr "মাসে +%(a)s"
+
+msgid "%(a)s less"
+msgstr "%(a)s কম"
+
+msgid "%(a)s of the bills still can't be paid"
+msgstr "বিলের %(a)s এখনও দেওয়া যাবে না"
+
+msgid "a merchant"
+msgstr "একজন মার্চেন্ট"
+
+msgid "%(c)s: pay %(a)s of your bills from it, %(when)s"
+msgstr "%(c)s: এটা থেকে আপনার বিলের %(a)s দিন, %(when)s"
+
+msgid "It pays %(bills)s straight from %(c)s; %(t)s goes on the card, fee %(f)s."
+msgstr "এতে সরাসরি %(c)s থেকে দেওয়া হবে: %(bills)s; কার্ডে যাবে %(t)s, ফি %(f)s।"
+
+msgid "%(c)s: pay %(m)s %(t)s by card, %(when)s"
+msgstr "%(c)s: কার্ডে %(m)s-কে %(t)s দিন, %(when)s"
+
+msgid "They pay %(bills)s — or give you the cash for it. Any day until %(d)s keeps every card within its limit."
+msgstr "তাঁরা দেবেন: %(bills)s — বা এর টাকা আপনাকে দেবেন। %(d)s পর্যন্ত যেকোনো দিনে করলে সব কার্ড লিমিটের ভেতরে থাকবে।"
+
+msgid "Open the pay plan"
+msgstr "পে প্ল্যান খুলুন"
+
+msgid "%(n)s month sooner"
+msgid_plural "%(n)s months sooner"
+msgstr[0] "%(n)s মাস আগে"
+msgstr[1] "%(n)s মাস আগে"
