@@ -670,6 +670,8 @@ class EntryForm(forms.ModelForm):
             if extra > most:
                 from apps.core.templatetags.ui import money
                 self.add_error("then_amount", _("More than they owe you (%(most)s, with this). Record only what they paid.") % {"most": money(most)})
+        if extra is not None and net is not None and 0 < net - extra < 1:
+            data["fee"] = fee + (net - extra)                # the paisa they don't hand back: part of their cut
         if data["then"] == "bill":
             other = data.get("then_card")
             if other is None:

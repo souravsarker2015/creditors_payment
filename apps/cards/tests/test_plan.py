@@ -63,18 +63,18 @@ class PlanTests(Base):
         bills = p.bills
         ucb = bills[0]
         self.assertEqual((ucb.card, ucb.due, ucb.amount, ucb.current), (self.ucb, date(2026, 3, 25), D("100000"), True))
-        self.assertEqual(self.parts(ucb), [("own", D("30000"), None, 0, 0), ("roll", D("70000"), "EBL", D("70708"), D("707.08"))])
+        self.assertEqual(self.parts(ucb), [("own", D("30000"), None, 0, 0), ("roll", D("70000"), "EBL", D("70708"), D("708"))])   # 70,708 − 1% = 70,000.92: the 92 paisa stay with Rahim
         roll = ucb.parts[1]
         self.assertEqual((roll.merchant, roll.on, roll.back_by, roll.free_after), (self.rahim, date(2026, 3, 23), date(2026, 5, 10), D("229292")))
         self.assertGreaterEqual(roll.get_back, roll.amount)                         # Rahim gives back at least what the bill needs
         ebl = bills[1]                                                             # the ৳70,708 lands on EBL's bill of 20 Apr
         self.assertEqual((ebl.card, ebl.date, ebl.due, ebl.amount), (self.ebl, date(2026, 4, 20), date(2026, 5, 10), D("70708")))
-        self.assertEqual(self.parts(ebl), [("own", D("60000"), None, 0, 0), ("roll", D("10708"), "UCB", D("10817"), D("108.17"))])
+        self.assertEqual(self.parts(ebl), [("own", D("60000"), None, 0, 0), ("roll", D("10708"), "UCB", D("10817"), D("109"))])
         last = bills[2]
         self.assertEqual((last.card, last.due, last.amount, self.parts(last)), (self.ucb, date(2026, 6, 25), D("10817"), [("own", D("10817"), None, 0, 0)]))
         self.assertEqual(len(bills), 3)
         self.assertEqual(p.free_by, date(2026, 6, 25))
-        self.assertEqual(p.cost, D("815.25"))
+        self.assertEqual(p.cost, D("817"))
         self.assertEqual((p.last_roll.start, p.own_from), (date(2026, 5, 1), date(2026, 6, 1)))
         self.assertEqual(p.months[1].kept, D("30000"))                              # April: no bill, kept for May
         self.assertEqual(p.months[2].kept_before, D("30000"))
@@ -259,7 +259,7 @@ class MoreTests(Base):
         self.assertEqual((w.bill, w.due), (date(2026, 4, 5), date(2026, 4, 25)))                 # UCB's next bill
         self.assertEqual(w.after.total, w.before.total + D("50000"))
         self.assertGreater(w.extra_cost, 0)
-        self.assertEqual(w.before.cost, D("815.25"))
+        self.assertEqual(w.before.cost, D("817"))
         self.assertIn(w.tone, ("warn", "critical"))
         too_much = pl.what_if(setup, D("30000"), {}, self.ucb, D("150000"), D("100000"))
         self.assertFalse(too_much.fits)
@@ -273,9 +273,9 @@ class MoreTests(Base):
         setup = pl.prepare(self.me, TODAY)
         plan = pl.simulate(setup, D("30000"))
         h = _wallet_hint(setup, plan, D("30000"), {}, D("50000"), TODAY)
-        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("50000"), D("80000"), D("202.03"), D("613.22")))
+        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("50000"), D("80000"), D("203"), D("614")))
         h = _wallet_hint(setup, plan, D("30000"), {}, D("200000"), TODAY)          # the least that saves it all
-        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("70000"), D("100000"), D("0"), D("815.25")))
+        self.assertEqual((h["extra"], h["amount"], h["after"], h["save"]), (D("70000"), D("100000"), D("0"), D("817")))
         self.assertIsNone(_wallet_hint(setup, plan, D("30000"), {}, D("50"), TODAY))
         self.assertIsNone(_wallet_hint(setup, pl.simulate(setup, D("100000")), D("100000"), {}, D("50000"), TODAY))
 

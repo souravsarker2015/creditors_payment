@@ -1,0 +1,59 @@
+{% load i18n %}{% comment %}
+What to do this month and next, in short — which card, how much, when, and which bill it pays. Needs: months
+([plan.PlanMonth], usually the first two), today. Optional: compact (the dashboard: the steps only, no money facts).
+{% endcomment %}<div class="pg{% if compact %} is-compact{% endif %}">
+  {% for m in months %}
+  <section class="pg-month" aria-labelledby="pg-{{ m.key }}">
+    <header class="pg-head">
+      <h3 class="pg-title" id="pg-{{ m.key }}"><span class="pg-when">{% if forloop.first %}{% translate "This month" %}{% else %}{% translate "Next month" %}{% endif %}</span> {{ m.start|date:"F" }}</h3>
+      {% if m.bills %}<span class="pg-total">{% blocktranslate with a=m.total|money %}Bills {{ a }}{% endblocktranslate %}</span>{% endif %}
+    </header>
+    {% with rows=m.glance %}
+    {% if rows %}
+    <ol class="pg-steps">
+      {% for g in rows %}
+      <li class="pg-step" data-kind="{{ g.kind }}">
+        <span class="pg-ico" aria-hidden="true">{% if g.kind == "own" %}{% include "partials/icon.html" with name="wallet" %}{% elif g.kind == "merchant" %}{% include "partials/icon.html" with name="banknotes" %}{% elif g.kind == "roll" %}{% include "partials/icon.html" with name="cards" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}</span>
+        <div class="pg-body">
+          {% if g.kind == "own" %}
+          <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> from your own money{% endblocktranslate %}</p>
+          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}</p>
+          {% elif g.kind == "merchant" %}
+          <p class="pg-main">{% blocktranslate with m=g.merchant.name a=g.amount|money %}<strong>{{ a }}</strong> that {{ m }} still owes you{% endblocktranslate %}</p>
+          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %} <span>{% translate "ask them to pay it, or hand it over" %}</span></p>
+          {% elif g.kind == "roll" and g.route == "card" %}
+          <p class="pg-main">{% blocktranslate with c=g.card.name a=g.amount|money %}Pay <strong>{{ a }}</strong> of the bill straight from <strong>{{ c }}</strong>{% endblocktranslate %}</p>
+          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}
+            <span>{% blocktranslate with t=g.charge|money f=g.cut|money %}{{ t }} on the card, fee {{ f }}{% endblocktranslate %}</span></p>
+          {% elif g.kind == "roll" %}
+          <p class="pg-main">{% if g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}<strong>{{ c }}</strong>: pay {{ m }} <strong>{{ t }}</strong> by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name t=g.charge|money %}<strong>{{ c }}</strong>: pay a merchant <strong>{{ t }}</strong> by card{% endblocktranslate %}{% endif %}</p>
+          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}they pay the {{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}
+            {% if g.cut %}<span>{% blocktranslate with f=g.cut|money %}cut {{ f }}{% endblocktranslate %}</span>{% endif %}</p>
+          {% endif %}
+          {% if g.kind == "roll" %}
+          <p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% for x in g.after %}{% blocktranslate with c=x.card.name d=x.due|date:"j M" %}First pay the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endfor %}{% if g.on > today %}{% if g.start < g.on %}{% blocktranslate with a=g.start|date:"j M" b=g.on|date:"j M" %}Between {{ a }} and {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}On {{ d }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Today" %}{% endif %}</span></p>
+          <p class="pg-sub">{% blocktranslate with c=g.card.name d=g.back_by|date:"j M" %}Clear it with the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
+          {% elif g.kind == "short" %}
+          <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> can't be paid — no card has room{% endblocktranslate %}</p>
+          <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">{% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %} <span>{% translate "Put in more of your own money, or ask the bank about EMI." %}</span></p>
+          {% endif %}
+        </div>
+        {% if g.kind == "roll" %}<span class="pg-amt">{{ g.charge|money }}</span>{% elif g.kind != "short" %}<span class="pg-amt">{{ g.amount|money }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="pg-none">{% include "partials/icon.html" with name="check" %}<span>{% if m.budget %}{% blocktranslate with a=m.budget|money %}No bill is due. Your {{ a }} is kept for the next bills.{% endblocktranslate %}{% else %}{% translate "No bill is due." %}{% endif %}</span></p>
+    {% endif %}
+    {% if not compact %}
+    <p class="pg-facts">
+      <span>{% blocktranslate with a=m.budget|money %}Your own money {{ a }}{% endblocktranslate %}{% if m.kept_before %} {% blocktranslate with a=m.kept_before|money %}+ {{ a }} from before{% endblocktranslate %}{% endif %}{% if m.paid %} · {% blocktranslate with a=m.paid|money %}{{ a }} already paid{% endblocktranslate %}{% endif %}</span>
+      {% if m.cut %}<span>{% blocktranslate with a=m.cut|money %}Merchants' cut {{ a }}{% endblocktranslate %}</span>{% endif %}
+      {% if m.kept and m.bills %}<span>{% blocktranslate with a=m.kept|money %}{{ a }} kept for later{% endblocktranslate %}</span>{% endif %}
+      <span>{% blocktranslate with a=m.left_after|money %}Still to pay after: {{ a }}{% endblocktranslate %}</span>
+    </p>
+    {% endif %}
+    {% endwith %}
+  </section>
+  {% endfor %}
+</div>

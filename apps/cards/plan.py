@@ -111,7 +111,9 @@ class Part:
     on: date = None              # roll: the day to do it
     back_by: date = None         # roll: the pay-by date of that card's bill it lands on
     free_after: Decimal = None   # roll: room left on that card after it
-    start: date = None           # roll: the first day it lands on the same bill of that card (before it: an earlier bill)
+    start: date = None           # roll: the first day it can be done — it lands on the same bill of that card, and the
+                                 # card has the room every day from then on (a payment it waits for comes first)
+    after: object = None         # roll: that card's own bill (PlanBill) to pay first — it frees the room this needs
 
     @property
     def get_back(self):
@@ -166,6 +168,42 @@ class PlanBill:
 
 
 @dataclass
+class Glance:
+    """One thing to do in a month, for the summary: "UCB → pay Rahim ৳1,85,988 between 20 and 23 Dec; they pay the
+    City bill". Parts of the month's bills done the same way are put together when one go can do them all."""
+    kind: str                    # merchant (money a merchant owes you) · own · roll (another card) · short
+    amount: Decimal = ZERO       # what reaches the bills
+    charge: Decimal = ZERO       # roll: what goes on the card
+    cut: Decimal = ZERO          # roll: the merchant's cut / the card's fee
+    card: object = None          # roll: the card used
+    route: str = ""
+    merchant: Merchant = None
+    rate: Decimal = ZERO
+    bills: list = field(default_factory=list)   # [(card whose bill it pays, how much of it)]
+    start: date = None           # roll: do it on or after this day…
+    on: date = None              # …and by this one
+    back_by: date = None         # roll: the pay-by date of the bill it lands on (the latest of them)
+    after: list = field(default_factory=list)   # roll: that card's own bills to pay first (PlanBill)
+
+    def _add(self, bill, p):
+        self.amount += p.amount
+        self.charge += p.charge
+        self.cut += p.cut
+        for i, (c, a) in enumerate(self.bills):
+            if c.pk == bill.card.pk:
+                self.bills[i] = (c, a + p.amount)
+                break
+        else:
+            self.bills.append((bill.card, p.amount))
+        if p.kind == "roll":
+            self.start = p.start if self.start is None else max(self.start, p.start)
+            self.on = p.on if self.on is None else min(self.on, p.on)
+            self.back_by = p.back_by if self.back_by is None else max(self.back_by, p.back_by)
+            if p.after is not None and p.after not in self.after:
+                self.after.append(p.after)
+
+
+@dataclass
 class PlanMonth:
     start: date
     budget: Decimal              # your own money for this month
@@ -175,6 +213,7 @@ class PlanMonth:
     kept_before: Decimal = ZERO  # own money kept from the months before, there to use this month
     left_after: Decimal = ZERO   # still to pay on all cards after this month
     rooms: list = field(default_factory=list)   # [(card, free after this month, over its limit)]
+    paid: Decimal = ZERO         # this month: own money already paid to the cards — taken off `budget`
 
     @property
     def key(self):
@@ -206,6 +245,29 @@ class PlanMonth:
     @property
     def short(self):
         return self._sum("short")
+
+    @property
+    def glance(self):
+        """What to do this month, in short: [Glance] — what merchants owe you, your own money, each card to use (how
+        much, when, for which bills), and what can't be paid. Steps through the same card the same way are one,
+        when their days meet (each step's days are safe however the others are done, so any day all allow is)."""
+        out = []
+        for b in self.bills:
+            for p in b.parts:
+                g = None
+                if p.kind == "roll":
+                    g = next((x for x in out if x.kind == "roll" and x.card.pk == p.card.pk and x.route == p.route
+                              and x.merchant == p.merchant and x.rate == p.rate and max(x.start, p.start) <= min(x.on, p.on)), None)
+                elif p.kind in ("own", "short"):
+                    g = next((x for x in out if x.kind == p.kind), None)
+                else:
+                    g = next((x for x in out if x.kind == "merchant" and x.merchant == p.merchant), None)
+                if g is None:
+                    g = Glance(p.kind, card=p.card, route=p.route, merchant=p.merchant, rate=p.rate)
+                    out.append(g)
+                g._add(b, p)
+        order = {"merchant": 0, "own": 1, "roll": 2, "short": 3}
+        return sorted(out, key=lambda g: (order[g.kind], g.on or date.min, -g.charge))
 
     @property
     def uses(self):
@@ -292,6 +354,18 @@ class Setup:
     beyond: bool = False         # an EMI runs past HORIZON months
     reserves: list = field(default_factory=list)   # [(card, EMI interest still to come, kept free for it)]
     fees: list = field(default_factory=list)       # [(card, bill date, annual fee)] the next expected one on each card
+    paid_now: Decimal = ZERO     # own money already paid to the cards this month (from a wallet: bank, cash, bKash…)
+
+
+OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK)
+
+
+def paid_this_month(user, today):
+    """Own money paid to the cards this month so far — from a wallet, not through a merchant or another card."""
+    from django.db.models import Sum
+
+    return CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route__in=OWN_ROUTES,
+                                    date__gte=today.replace(day=1), date__lte=today).aggregate(t=Sum("amount"))["t"] or ZERO
 
 
 def _best_merchant(user):
@@ -361,7 +435,8 @@ def prepare(user, today, states=None, merchant_rows=None):
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
     no_way = not any(ways.values())
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
-                 sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees)
+                 sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
+                 paid_this_month(user, today))
 
 
 def _annual_fees(st, today, end):
@@ -405,8 +480,30 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     owed_back = [[m, amt, card_pk] for m, amt, card_pk in setup.merchants]
     end = _add_months(today, horizon)
     months = [PlanMonth(_add_months(today, k), *budget_for(month_key(_add_months(today, k)), monthly, overrides)) for k in range(horizon)]
+    if months and not months[0].custom and setup.paid_now > 0:
+        # what you've paid to the cards from your own money this month is this month's money already: the rest of it
+        # is what's left to put in (a month you set yourself is taken as what's left)
+        months[0].paid = min(setup.paid_now, months[0].budget)
+        months[0].budget -= months[0].paid
     used = ZERO                                              # own money used so far
     heap, pending, n = [], {}, 0
+    moves = {pk: [] for pk in rooms}                         # pk → [(day, change in room)], in the order worked out
+
+    def earliest(pk, charge, first, on):
+        """(the first day from `first` on that `charge` can go on card `pk` and stay within its limit every day until
+        `on`, the bill of that card to pay first for it). Walking back from now: a payment to the card that freed the
+        room it needs must come first. What else goes on the card counts as done already — any other step may be done
+        early too, on the same day as this one, and together they must still fit."""
+        cur = rooms[pk]
+        for day, change, bill in reversed(moves[pk]):
+            if day < first:
+                break
+            if change <= 0:
+                continue                                       # another step (or the bank's interest): taken as done
+            if cur - change < charge:                          # before this payment, the room wasn't there yet
+                return max(day, first), bill
+            cur -= change
+        return first, None
 
     def push(b):
         nonlocal n
@@ -469,13 +566,14 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 charge = gross(net, way)
                 if charge > room:                            # rounding up to the taka: never over the room
                     continue
-                cut = charge - net if way.route == "card" else q(charge * way.rate / 100)
-                rooms[pk] = room - charge
+                cut = charge - net          # a card's fee, or the merchant's cut with the paisa they don't hand back
                 card = setup.cards[pk]
                 s = sv.bill_for(card, b.pay_on)
-                start = max(today, sv.covers(card, s)[0])
+                start, wait = earliest(pk, charge, max(today, sv.covers(card, s)[0]), b.pay_on)
+                rooms[pk] = room - charge
+                moves[pk].append((b.pay_on, -charge, None))
                 b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
-                                    cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start))
+                                    cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start, after=wait))
                 cost += cut
                 left -= net
                 push(PlanBill(card, s, sv.due_for(card, s), charge))
@@ -493,8 +591,10 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
             push(PlanBill(c, nxt, sv.due_for(c, nxt), left + extra, carried=left + extra))
             if c.pk in rooms:
                 rooms[c.pk] -= extra
+                moves[c.pk].append((b.pay_on, -extra, None))
         if b.card.pk in rooms:
             rooms[b.card.pk] += b.amount - left             # paying the bill frees that much room on its card
+            moves[b.card.pk].append((b.pay_on, b.amount - left, b))
         month.bills.append(b)
         last = b.due
     done = not heap and not setup.beyond

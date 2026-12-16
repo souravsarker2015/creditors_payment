@@ -1511,6 +1511,20 @@ def merchant_owed(merchant, today):
     return rows[0].owed if rows else ZERO
 
 
+def keep_paisa(merchant, today):
+    """When all a merchant still owes is under ৳1 — the paisa they keep when they hand back a round amount — it's part
+    of their cut: added to the cut on their latest card payment, so no "they owe you ৳0.03" is left. Only the cut moves
+    (what the card owes is the amount paid by card). Returns what was moved, or 0."""
+    left = merchant_owed(merchant, today)
+    if not ZERO < left < 1:
+        return ZERO
+    e = CardEntry.objects.filter(merchant=merchant, kind=EntryKind.MERCHANT, date__lte=today).order_by("-date", "-id").first()
+    if e is None:
+        return ZERO
+    CardEntry.objects.filter(pk=e.pk).update(fee=e.fee + left)
+    return left
+
+
 def last_merchant_rate(merchant):
     return CardEntry.objects.filter(merchant=merchant, kind=EntryKind.MERCHANT, fee_rate__isnull=False).order_by("-date", "-id") \
         .values_list("fee_rate", flat=True).first()

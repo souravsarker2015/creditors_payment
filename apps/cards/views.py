@@ -657,7 +657,8 @@ def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
     if hi <= 0:
         return None
     key = pl.month_key(today)
-    budget, _custom = pl.budget_for(key, monthly, overrides)
+    # what's left of this month's own money (after what's paid already): a month set by hand is taken as just that
+    budget = plan.months[0].budget if plan.months else pl.budget_for(key, monthly, overrides)[0]
 
     def cost(extra):
         return pl.simulate(setup, monthly, {**overrides, key: str(budget + extra)}).cost
@@ -1374,6 +1375,8 @@ def entry_add_view(request, kind, pk=None):
         with transaction.atomic():
             e = form.save()
             then = form.save_then(e) if "then" in form.fields else None
+            if e.merchant_id:                    # paisa they kept: their cut, not money owed
+                sv.keep_paisa(e.merchant, _today())
         if rep:                                  # the missed one is dealt with: it goes on from here
             from .repeats import share_entry
             share_entry(e)
@@ -1456,6 +1459,8 @@ def entry_edit_view(request, pk):
     form = EntryForm(request.POST or None, user=request.user, kind=e.kind, instance=e)
     if request.method == "POST" and form.is_valid():
         e = form.save()
+        if e.merchant_id:                            # paisa they kept: their cut, not money owed
+            sv.keep_paisa(e.merchant, _today())
         if e.repeat_id and e.shares.exists():        # a family plan's purchase: each one's part of the new amount
             from .repeats import share_entry
             share_entry(e)
@@ -2708,6 +2713,7 @@ def return_form_view(request, pk=None):
     form = MerchantReturnForm(request.POST or None, instance=obj, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         b = form.save()
+        sv.keep_paisa(b.merchant, today)             # a round amount back: the paisa they kept are their cut
         left = sv.merchant_owed(b.merchant, today)
         msg = _("%(amount)s from %(merchant)s into %(wallet)s.") % {"amount": money(b.amount), "merchant": b.merchant, "wallet": b.wallet}
         if left > 0:

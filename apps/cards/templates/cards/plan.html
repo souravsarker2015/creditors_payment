@@ -32,7 +32,8 @@
     </form>
     <ul class="plan-own-facts">
       {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
-      {% if own_paid %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" %}Already paid to cards from your wallets in {{ m }}: {{ a }}. If that was this month's money, set {{ m }} below to what's left.{% endblocktranslate %}</li>{% endif %}
+      {% with m0=plan.months.0 %}{% if m0.paid %}<li>{% blocktranslate with a=m0.paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>
+      {% elif own_paid and m0.custom %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" %}Already paid to the cards from your own money in {{ m }}: {{ a }}. You set {{ m }} yourself, so the plan takes that amount as what's still to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
       <li>{% blocktranslate with a=wallets|money %}In your wallets now: {{ a }}.{% endblocktranslate %}</li>
       {% for c, d, f in plan.fees %}<li>{% blocktranslate with c=c.name a=f|money d=d|date:"j M Y" %}{{ c }}'s annual fee, {{ a }}, is counted on its bill of {{ d }} — record it as a bank charge when it comes, or remove the fee from the card if the bank waives it.{% endblocktranslate %}</li>{% endfor %}
       {% for c, r in plan.reserves %}<li>{% blocktranslate with c=c.name a=r|money %}On {{ c }} the plan keeps {{ a }} free for the EMI interest still to come, so it never goes over its limit later.{% endblocktranslate %}</li>{% endfor %}
@@ -40,6 +41,12 @@
   </section>
 
   {% if plan.bills %}
+  <section class="card pg-card" id="glance" aria-labelledby="pg-h">
+    <div class="card-header"><div><h2 class="card-title" id="pg-h">{% include "partials/icon.html" with name="target" %}{% translate "What to do, this month and next" %}</h2>
+      <p class="card-subtitle">{% translate "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it." %}</p></div></div>
+    {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" %}
+  </section>
+
   <dl class="stat-grid">
     <div class="stat" data-tone="accent">
       <dt class="stat-label">{% translate "Still to pay on the cards" %}</dt>
