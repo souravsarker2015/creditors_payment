@@ -6,6 +6,8 @@
 
 নতুন হলে আগে পড়ুন: [overview](01-architecture/overview.md) → আপনার অংশের README।
 
+যা ঠিক হয়েছে কিন্তু এখনো বানানো হয়নি: [ভবিষ্যতের কাজ (backlog)](backlog.md)
+
 ## 01 — Architecture
 
 - [প্রকল্পের গঠন](01-architecture/overview.md)
