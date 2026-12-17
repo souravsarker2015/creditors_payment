@@ -45609,3 +45609,257 @@ msgstr "আপনার পে প্ল্যানে এভাবে দে�
 #, python-format
 msgid "%(a)s isn't covered yet — put in more of your own money, or ask the bank about EMI."
 msgstr "%(a)s এখনো জোগাড় হয়নি — নিজের টাকা আরও দিন, বা ব্যাংকে EMI-এর কথা জিজ্ঞেস করুন।"
+
+msgid "No time"
+msgstr "সময় নেই"
+
+#, python-format
+msgid "Hello, I paid my card bill in taka. Please adjust %(t)s of my payment of %(d)s to the USD part (%(u)s) of my card ending %(l)s."
+msgstr "আসসালামু আলাইকুম, আমি কার্ডের বিল টাকায় দিয়েছি। %(d)s-এর পেমেন্ট থেকে %(t)s আমার কার্ডের (শেষ ৪ সংখ্যা %(l)s) USD অংশে (%(u)s) অ্যাডজাস্ট করে দিন, প্লিজ।"
+
+#, python-format
+msgid "Hello, I paid my card bill in taka. Please adjust %(t)s of my payment of %(d)s to the USD part (%(u)s) of my card."
+msgstr "আসসালামু আলাইকুম, আমি কার্ডের বিল টাকায় দিয়েছি। %(d)s-এর পেমেন্ট থেকে %(t)s আমার কার্ডের USD অংশে (%(u)s) অ্যাডজাস্ট করে দিন, প্লিজ।"
+
+#, python-format
+msgid "Late: %(c)s's dollar part still shows unpaid — call the bank today"
+msgstr "দেরি হয়ে গেছে: %(c)s-এর ডলার অংশ এখনো অপরিশোধিত দেখাচ্ছে — আজই ব্যাংকে ফোন করুন"
+
+#, python-format
+msgid "%(left)s left: call the bank to move %(t)s to %(c)s's dollar part"
+msgstr "আর %(left)s বাকি: ব্যাংকে ফোন করে %(t)s %(c)s-এর ডলার অংশে নিতে বলুন"
+
+#, python-format
+msgid "%(h)s h %(m)s min"
+msgstr "%(h)s ঘণ্টা %(m)s মিনিট"
+
+#, python-format
+msgid "%(h)s h %(m)s min left"
+msgstr "আর %(h)s ঘণ্টা %(m)s মিনিট"
+
+#, python-format
+msgid "%(m)s min left"
+msgstr "আর %(m)s মিনিট"
+
+msgid "7 days"
+msgstr "৭ দিন"
+
+msgid "3 days"
+msgstr "৩ দিন"
+
+msgid "6 h"
+msgstr "৬ ঘণ্টা"
+
+msgid "3 h"
+msgstr "৩ ঘণ্টা"
+
+msgid "1 h"
+msgstr "১ ঘণ্টা"
+
+msgid "30 min"
+msgstr "৩০ মিনিট"
+
+msgid "15 min"
+msgstr "১৫ মিনিট"
+
+msgid "your bank's customer care"
+msgstr "আপনার ব্যাংকের কাস্টমার কেয়ার"
+
+#, python-format
+msgid "%(bank)s's customer care"
+msgstr "%(bank)s-এর কাস্টমার কেয়ার"
+
+#, python-format
+msgid "%(u)s of %(c)s's bill is in dollars. Call %(who)s and ask them to move %(t)s of your payment to the dollar part — until then the bank counts the dollars as unpaid. You'll get reminders until you tick it off on the card's page."
+msgstr "%(c)s-এর বিলের %(u)s ডলারে। %(who)s-এ ফোন করে আপনার পেমেন্টের %(t)s ডলার অংশে নিতে বলুন — ততক্ষণ ব্যাংক ডলারগুলো অপরিশোধিত ধরে। কার্ডের পাতায় টিক না দেওয়া পর্যন্ত মনে করিয়ে দেওয়া হবে।"
+
+#, python-format
+msgid "Done: %(u)s of your %(d)s payment now pays %(c)s's dollar part. What you paid and owe in taka stay the same."
+msgstr "হয়ে গেছে: %(d)s-এর পেমেন্টের %(u)s এখন %(c)s-এর ডলার অংশ শোধ করছে। টাকায় যা দিয়েছেন আর যা দেনা — একই থাকছে।"
+
+#, python-format
+msgid "Back in taka: %(a)s. The dollar part shows it as unpaid again."
+msgstr "আবার টাকায়: %(a)s। ডলার অংশে এটা আবার অপরিশোধিত দেখাবে।"
+
+msgid "Type a cap of ৳1 or more."
+msgstr "৳1 বা তার বেশি সীমা লিখুন।"
+
+#, python-format
+msgid "%(name)s's add-on card: up to %(cap)s a month. You'll get a word when they come near it."
+msgstr "%(name)s-এর অ্যাড-অন কার্ড: মাসে সর্বোচ্চ %(cap)s। কাছাকাছি গেলে জানিয়ে দেওয়া হবে।"
+
+#, python-format
+msgid "Nothing to move on %(c)s — its dollar part is paid."
+msgstr "%(c)s-এ সরানোর কিছু নেই — এর ডলার অংশ শোধ হয়ে গেছে।"
+
+#, python-format
+msgid "%(u)s more is still to move — tick it off again when the bank has moved it too."
+msgstr "আরও %(u)s সরানো বাকি — ব্যাংক সেটাও সরালে আবার টিক দিন।"
+
+msgid "৳ Taka"
+msgstr "৳ টাকা"
+
+msgid "$ Dollars"
+msgstr "$ ডলার"
+
+#, python-format
+msgid "Call %(b)s: move <strong>%(t)s</strong> to the dollar part"
+msgstr "%(b)s-এ ফোন করুন: <strong>%(t)s</strong> ডলার অংশে নিতে বলুন"
+
+#, python-format
+msgid "Call your bank: move <strong>%(t)s</strong> to the dollar part"
+msgstr "ব্যাংকে ফোন করুন: <strong>%(t)s</strong> ডলার অংশে নিতে বলুন"
+
+#, python-format
+msgid "on the next bill, pay by %(d)s"
+msgstr "পরের বিলে, দিতে হবে %(d)s-এর মধ্যে"
+
+#, python-format
+msgid "%(t)s left"
+msgstr "আর %(t)s"
+
+msgid "What the bank should do"
+msgstr "ব্যাংক যা করবে"
+
+#, python-format
+msgid "Your taka payment of %(d)s"
+msgstr "%(d)s-এ টাকায় দেওয়া পেমেন্ট"
+
+#, python-format
+msgid "The %(c)s bill was due on %(d)s, and its dollar part still shows %(u)s unpaid. Call today — and ask them to take off any late fee, since you paid on time in taka."
+msgstr "%(c)s-এর বিলের শেষ তারিখ ছিল %(d)s, আর এর ডলার অংশে এখনো %(u)s অপরিশোধিত দেখাচ্ছে। আজই ফোন করুন — আর লেট ফি লাগলে তা মাফ করতে বলুন, কারণ আপনি টাকায় সময়মতো দিয়েছেন।"
+
+#, python-format
+msgid "You paid the %(c)s bill in taka, but %(u)s of it is in dollars. The bank keeps your taka on the taka side and counts the dollars as unpaid — until customer care moves it. Then no late fee, no interest."
+msgstr "%(c)s-এর বিল আপনি টাকায় দিয়েছেন, কিন্তু এর %(u)s ডলারে। কাস্টমার কেয়ার সরিয়ে না দেওয়া পর্যন্ত ব্যাংক আপনার টাকা টাকার দিকেই রাখে আর ডলারগুলো অপরিশোধিত ধরে। সরিয়ে দিলে — লেট ফি নেই, সুদ নেই।"
+
+msgid "Call customer care — the number is on the back of your card."
+msgstr "কাস্টমার কেয়ারে ফোন করুন — নম্বর কার্ডের পেছনে আছে।"
+
+msgid "Say:"
+msgstr "বলুন:"
+
+msgid "When they've moved it, tick the box — the reminders stop."
+msgstr "তাঁরা সরিয়ে দিলে বক্সে টিক দিন — মনে করানো বন্ধ হবে।"
+
+#, python-format
+msgid "Has customer care moved %(t)s to the dollar part? The app then shows %(u)s as paid on %(c)s — what you owe in taka stays the same."
+msgstr "কাস্টমার কেয়ার কি %(t)s ডলার অংশে সরিয়ে দিয়েছে? তাহলে অ্যাপ %(c)s-এ %(u)s শোধ দেখাবে — টাকায় দেনা একই থাকবে।"
+
+msgid "Yes, it's moved"
+msgstr "হ্যাঁ, সরানো হয়েছে"
+
+msgid "Customer care moved it — the dollar part is paid"
+msgstr "কাস্টমার কেয়ার সরিয়ে দিয়েছে — ডলার অংশ শোধ"
+
+msgid "The bank moved a different amount?"
+msgstr "ব্যাংক অন্য অঙ্ক সরিয়েছে?"
+
+msgid "Dollars moved"
+msgstr "কত ডলার সরানো হয়েছে"
+
+msgid "Taka it took"
+msgstr "কত টাকা লেগেছে"
+
+msgid "From the bank's SMS. A different rate shows as a dollar rate difference."
+msgstr "ব্যাংকের SMS থেকে দেখে লিখুন। রেট আলাদা হলে তা ডলার রেটের পার্থক্য হিসেবে দেখাবে।"
+
+msgid "Save what they moved"
+msgstr "যা সরিয়েছে তা সংরক্ষণ করুন"
+
+msgid "Email reminders"
+msgstr "ইমেইলে মনে করানো"
+
+msgid "last day:"
+msgstr "শেষ দিন:"
+
+msgid "They go out when you open the app."
+msgstr "অ্যাপ খুললে পাঠানো হয়।"
+
+msgid "You paid a bill in taka that has a dollar part. The bank counts the dollars as unpaid until customer care moves your taka to the dollar part."
+msgstr "আপনি এমন একটা বিল টাকায় দিয়েছেন যার একটা অংশ ডলারে। কাস্টমার কেয়ার আপনার টাকা ডলার অংশে না সরানো পর্যন্ত ব্যাংক ডলারগুলো অপরিশোধিত ধরে।"
+
+#, python-format
+msgid "Call %(b)s: move %(t)s to the dollar part (%(u)s)"
+msgstr "%(b)s-এ ফোন করুন: %(t)s ডলার অংশে (%(u)s) নিতে বলুন"
+
+#, python-format
+msgid "Call your bank: move %(t)s to the dollar part (%(u)s)"
+msgstr "ব্যাংকে ফোন করুন: %(t)s ডলার অংশে (%(u)s) নিতে বলুন"
+
+#, python-format
+msgid "It was due on %(d)s. Call today — and ask them to take off any late fee, since you paid on time in taka."
+msgstr "শেষ তারিখ ছিল %(d)s। আজই ফোন করুন — আর লেট ফি লাগলে তা মাফ করতে বলুন, কারণ আপনি টাকায় সময়মতো দিয়েছেন।"
+
+#, python-format
+msgid "Pay-by date: %(d)s, until midnight. After that the bank may charge a late fee and interest on the dollars."
+msgstr "শেষ তারিখ: %(d)s, রাত ১২টা পর্যন্ত। এরপর ব্যাংক ডলারের ওপর লেট ফি আর সুদ নিতে পারে।"
+
+msgid "Done? Tick it off"
+msgstr "হয়ে গেছে? টিক দিন"
+
+msgid "Reminders come 7, 3 and 1 day before, then on the last day 6 h, 3 h, 1 h, 30 min and 15 min before midnight — whenever you open the app. Tick it off and they stop."
+msgstr "মনে করানো আসে ৭, ৩ আর ১ দিন আগে, তারপর শেষ দিনে রাত ১২টার ৬ ঘণ্টা, ৩ ঘণ্টা, ১ ঘণ্টা, ৩০ মিনিট আর ১৫ মিনিট আগে — যখন অ্যাপ খোলেন। টিক দিলে বন্ধ।"
+
+#, python-format
+msgid "Put this payment back in taka? %(a)s stays paid, but the dollar part shows %(u)s as unpaid again — use this if the bank never moved it."
+msgstr "এই পেমেন্ট আবার টাকায় ফেরাবেন? %(a)s দেওয়াই থাকবে, কিন্তু ডলার অংশে %(u)s আবার অপরিশোধিত দেখাবে — ব্যাংক আসলে না সরিয়ে থাকলে এটা করুন।"
+
+msgid "Put it back in taka"
+msgstr "আবার টাকায় ফেরান"
+
+msgid "Paid in taka, really?"
+msgstr "আসলে টাকায় দিয়েছিলেন?"
+
+#, python-format
+msgid "…but the bank still counts %(u)s in dollars as unpaid — call them"
+msgstr "…তবে ব্যাংক এখনো ডলারের %(u)s অপরিশোধিত ধরছে — ফোন করুন"
+
+msgid "Taka or dollars"
+msgstr "টাকা না ডলার"
+
+#, python-format
+msgid "Bought in %(m)s"
+msgstr "%(m)s-এ কেনা"
+
+msgid "Bought (these records)"
+msgstr "কেনা (এই রেকর্ডগুলোতে)"
+
+msgid "Paid back in dollars"
+msgstr "ডলারে শোধ"
+
+#, python-format
+msgid "Told %(m)s on %(d)s"
+msgstr "%(d)s-এ %(m)s-কে জানানো হয়েছে"
+
+#, python-format
+msgid "Told %(m)s today"
+msgstr "আজ %(m)s-কে জানানো হয়েছে"
+
+msgid "Send again"
+msgstr "আবার পাঠান"
+
+#, python-format
+msgid "Capped at %(c)s a month"
+msgstr "মাসে সর্বোচ্চ %(c)s"
+
+#, python-format
+msgid "Set %(n)s a monthly cap:"
+msgstr "%(n)s-এর মাসিক সীমা দিন:"
+
+msgid "Another amount"
+msgstr "অন্য অঙ্ক"
+
+#, python-format
+msgid "The bank's statement says %(t)s too — it matches."
+msgstr "ব্যাংকের স্টেটমেন্টেও %(t)s — মিলে গেছে।"
+
+#, python-format
+msgid "The bank's statement says %(t)s — it doesn't match."
+msgstr "ব্যাংকের স্টেটমেন্টে %(t)s — মিলছে না।"
+
+msgid "See why"
+msgstr "কেন, দেখুন"
+
+msgid "Got the bank's statement? Type its total:"
+msgstr "ব্যাংকের স্টেটমেন্ট এসেছে? মোট অঙ্কটা লিখুন:"

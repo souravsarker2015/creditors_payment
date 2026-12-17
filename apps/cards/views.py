@@ -30,6 +30,7 @@ from . import check as ck
 from . import plan as pl
 from . import review as rv
 from . import services as sv
+from . import usdfix as uf
 from . import watch as wt
 from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
@@ -253,6 +254,8 @@ def dashboard_view(request):
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
         "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear
         "fresh": pl.fresh_bills(states, plan, today) if plan_set and plan else [],   # statement day: the new bill, and how it's paid
+        "fixes": uf.fixes(request.user, today, states) if states else [],   # a dollar bill paid in taka: call the bank
+        "told": pl.told_from(profile.card_plan),
         "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
@@ -586,7 +589,7 @@ def plan_view(request):
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
         to = request.POST.get("to", "")
-        if action in ("payday", "since", "cheered"):
+        if action in ("payday", "since", "cheered", "told"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -636,6 +639,7 @@ def plan_view(request):
         "prog": prog, "cheers": pl.cheers(prog, data), "since_opts": _since_opts(since, today),
         "wins": pl.wins(states, prog, today) if prog else [], "pace": pl.pace(plan, today) if "monthly" in data else None,
         "payday": setup.payday, "payday_hint": _payday_hint(request.user, setup.payday),
+        "told": pl.told_from(data),
         "days": range(1, 32),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
         "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
@@ -774,6 +778,8 @@ def today_view(request):
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
         "fresh": pl.fresh_bills(states, plan, today) if plan else [],          # statement day: the new bill, and how it's paid
+        "fixes": uf.fixes(request.user, today, states),                     # a dollar bill paid in taka: call the bank
+        "told": pl.told_from(data),                                          # heads-ups sent to merchants
         "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, None, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
     })
 
@@ -1064,6 +1070,17 @@ def _plan_setting(request, profile, data, action, today, to):
             return redirect(reverse("card_plan") + "#progress")
         data["since"] = d.isoformat()
         messages.success(request, _("Counting your progress from %(d)s.") % {"d": date_format(d, "j M Y")})
+    elif action == "told":                      # the WhatsApp heads-up to a merchant: sent (pl.Glance.tell_key)
+        key = p.get("key", "")[:120]
+        keep = (today - timedelta(days=pl.TOLD_KEEP_DAYS)).isoformat()
+        told = {k: v for k, v in (data.get("told") or {}).items() if isinstance(v, str) and v >= keep}
+        if key:
+            told[key] = today.isoformat()
+        data["told"] = told
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+        if request.headers.get("X-FT-Told"):
+            return HttpResponse(status=204)
+        return redirect(_next(request, reverse("card_today")))
     else:
         key = p.get("key", "")[:120]
         cheered = [k for k in (data.get("cheered") or []) if k != key][-40:]
@@ -1312,6 +1329,7 @@ def card_detail_view(request, pk):
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
     merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
+        "fixes": [f] if (f := uf.fix_for(st, today)) else [],
         "c": c, "st": st, "today": today, "record": sv.pay_record([st], today), "next_covers": sv.covers(c, st.next_bill),
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
         "bills": bills.object_list, "bills_page": bills, "bills_window": _build_pagination_window(bills),
@@ -1770,11 +1788,63 @@ def _after_save(request, e, created):
         elif st.to_pay:
             msg += " " + _("%(left)s of the bill is still to pay.") % {"left": money(st.to_pay.left)}
         messages.success(request, msg)
-        if st.owed < 0:
+        fix = None if e.in_usd else uf.fix_for(st, _today())
+        if fix:                                  # a dollar bill paid in taka: the bank has to be told
+            messages.warning(request, _uf_said(fix))
+        elif st.owed < 0:
             messages.info(request, _("You've paid %(extra)s more than you owe — the bank keeps it as credit for your next bill.") % {"extra": money(-st.owed)})
         warn_if_short(request, e.wallet_id)
     else:
         messages.success(request, _("Saved: %(what)s, %(amount)s on %(card)s.") % {"what": e.title, "amount": money(e.amount), "card": c})
+
+
+def _uf_said(fix):
+    who = _("%(bank)s's customer care") % {"bank": fix.bank} if fix.bank else _("your bank's customer care")
+    return _("%(u)s of %(c)s's bill is in dollars. Call %(who)s and ask them to move %(t)s of your payment to the dollar part — "
+             "until then the bank counts the dollars as unpaid. You'll get reminders until you tick it off on the card's page.") % {
+        "u": dollars(fix.usd), "c": fix.card, "who": who, "t": money(fix.taka)}
+
+
+def _dec(raw):
+    try:
+        x = Decimal((raw or "").strip().replace(",", ""))
+    except ArithmeticError:
+        return None
+    return x if x.is_finite() and Decimal("0.01") <= x < Decimal("1e9") else None
+
+
+@login_required
+@require_POST
+def usd_fix_view(request, pk):
+    """"Customer care moved it": that much of the taka payment becomes a dollar payment (usdfix.apply)."""
+    c = _card(request, pk)
+    back = _next(request, reverse("card_detail", args=[c.pk]))
+    today = _today()
+    fix = uf.fix_for(sv.card_state(c, today), today)
+    if fix is None:
+        messages.info(request, _("Nothing to move on %(c)s — its dollar part is paid.") % {"c": c})
+        return redirect(back)
+    usd, taka = _dec(request.POST.get("usd")), _dec(request.POST.get("taka"))
+    if usd and usd > fix.usd:
+        usd = fix.usd
+    entry, moved = uf.apply(fix, usd=usd, taka=taka if usd else None)
+    messages.success(request, _("Done: %(u)s of your %(d)s payment now pays %(c)s's dollar part. What you paid and owe in taka stay the same.") % {
+        "u": dollars(moved), "d": date_format(entry.date, "j M"), "c": c})
+    rest = uf.fix_for(sv.card_state(c, today), today)
+    if rest:
+        messages.info(request, _("%(u)s more is still to move — tick it off again when the bank has moved it too.") % {"u": dollars(rest.usd)})
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def usd_unfix_view(request, pk):
+    """A dollar payment back in taka: it was really paid in taka, or ticked off by mistake (usdfix.unapply)."""
+    e = get_object_or_404(CardEntry, pk=pk, card__user=request.user, kind=EntryKind.PAY, usd__isnull=False)
+    amount = e.amount
+    back = uf.unapply(e)
+    messages.success(request, _("Back in taka: %(a)s. The dollar part shows it as unpaid again.") % {"a": money(amount)})
+    return redirect(_next(request, reverse("card_entry_detail", args=[back.pk])))
 
 
 def _waiver_note(request, e):
@@ -2118,6 +2188,23 @@ def addon_form_view(request, pk=None, addon=None):
         "caps": wt.cap_rows(a, _today()) if a else [],
         "cap_form": AddonCapForm(addon=a) if a else None,
     })
+
+
+@login_required
+@require_POST
+def addon_month_cap_view(request, addon):
+    """One tap from "Keep them clear": a monthly cap on a family member's add-on card (AddonCard.month_cap)."""
+    a = get_object_or_404(AddonCard, pk=addon, card__user=request.user)
+    cap = _dec(request.POST.get("month_cap"))
+    back = _next(request, reverse("card_addon_edit", args=[a.pk]))
+    if cap is None or cap < 1:
+        messages.error(request, _("Type a cap of ৳1 or more."))
+        return redirect(back)
+    a.month_cap = cap.quantize(Decimal("0.01"))
+    a.save(update_fields=["month_cap"])
+    messages.success(request, _("%(name)s's add-on card: up to %(cap)s a month. You'll get a word when they come near it.") % {
+        "name": a.name, "cap": money(a.month_cap)})
+    return redirect(back)
 
 
 @login_required
@@ -2920,7 +3007,13 @@ def records_view(request):
     user = request.user
     _make_repeats(request, _today())
     qs = CardEntry.objects.filter(card__user=user).select_related("card", "wallet", "merchant", "from_card", "holder", "category")
-    f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q", "holder", "category")}
+    f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q", "holder", "category", "cur")}
+    if f["cur"] == "usd":                      # made or paid in dollars (the blue $ USD badge)
+        qs = qs.filter(usd__isnull=False, usd_rate__isnull=False)
+    elif f["cur"] == "bdt":
+        qs = qs.filter(Q(usd__isnull=True) | Q(usd_rate__isnull=True))
+    else:
+        f["cur"] = ""
     if f["category"].isdigit():                # what it was for
         parts = CardSplit.objects.filter(category_id=f["category"]).values("entry")      # a split purchase with a part for it too
         qs = qs.filter(Q(category_id=f["category"]) | Q(pk__in=parts))
@@ -2951,7 +3044,25 @@ def records_view(request):
     query.pop("page", None)
     active = {k: v for k, v in f.items() if v}
     wallet_ids = set(CardEntry.objects.filter(card__user=user, wallet__isnull=False).values_list("wallet_id", flat=True))
+    any_usd = CardEntry.objects.filter(card__user=user, usd__isnull=False, usd_rate__isnull=False)
+    cur_links = []
+    if any_usd.exists() or f["cur"]:
+        for key, label in (("", _("All")), ("bdt", _("৳ Taka")), ("usd", _("$ Dollars"))):
+            q2 = query.copy()
+            q2.pop("cur", None)
+            if key:
+                q2["cur"] = key
+            cur_links.append((key, label, "?" + q2.urlencode() if q2 else request.path, f["cur"] == key))
+    usd_sums = None
+    if f["cur"] == "usd":
+        def by(kinds, rows):
+            return rows.filter(kind__in=kinds).aggregate(t=Sum("usd"))["t"] or ZERO
+        month = _today().replace(day=1)
+        mine = any_usd.filter(card_id=f["card"]) if f["card"].isdigit() else any_usd
+        usd_sums = {"bought": by((EntryKind.SPEND, EntryKind.CHARGE), own), "back": by((EntryKind.PAY, EntryKind.REFUND), own),
+                    "month": by((EntryKind.SPEND, EntryKind.CHARGE), mine.filter(date__gte=month, date__lte=_today())), "month_on": month}
     return render(request, "cards/records.html", {
+        "cur_links": cur_links, "usd_sums": usd_sums,
         "page_obj": page, "rows": page.object_list, "pagination_window": _build_pagination_window(page),
         "base_query_string": query.urlencode(), "f": f, "filtered": bool(active),
         "count": page.paginator.count,

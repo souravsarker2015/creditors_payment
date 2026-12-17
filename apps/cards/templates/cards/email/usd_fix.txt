@@ -1,0 +1,12 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with name=user.get_short_name|default:user.get_username %}Hello {{ name }},{% endblocktranslate %}
+
+{% translate "You paid a bill in taka that has a dollar part. The bank counts the dollars as unpaid until customer care moves your taka to the dollar part." %}
+{% for r in rows %}{% with f=r.f %}
+{% if r.late %}{% translate "Late" %}{% else %}{% blocktranslate with t=r.left %}{{ t }} left{% endblocktranslate %}{% endif %} · {{ f.card.name }}{% if f.card.last4 %} ••{{ f.card.last4 }}{% endif %}
+* {% if f.bank %}{% blocktranslate with b=f.bank t=f.taka|money u=f.usd|usd %}Call {{ b }}: move {{ t }} to the dollar part ({{ u }}){% endblocktranslate %}{% else %}{% blocktranslate with t=f.taka|money u=f.usd|usd %}Call your bank: move {{ t }} to the dollar part ({{ u }}){% endblocktranslate %}{% endif %}
+  {% if r.late %}{% blocktranslate with d=f.due|date:"j M" %}It was due on {{ d }}. Call today — and ask them to take off any late fee, since you paid on time in taka.{% endblocktranslate %}{% else %}{% blocktranslate with d=f.due|date:"j M" %}Pay-by date: {{ d }}, until midnight. After that the bank may charge a late fee and interest on the dollars.{% endblocktranslate %}{% endif %}
+  {% translate "Say:" %} "{{ f.say }}"{% if base %}
+  {% translate "Done? Tick it off" %}: {{ r.page }}{% endif %}
+{% endwith %}{% endfor %}
+{% translate "Reminders come 7, 3 and 1 day before, then on the last day 6 h, 3 h, 1 h, 30 min and 15 min before midnight — whenever you open the app. Tick it off and they stop." %}
+{% endautoescape %}

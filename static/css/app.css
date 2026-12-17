@@ -5624,3 +5624,122 @@ a.tr-name:hover { color: var(--accent); }
 .fb-acts { margin-top: 0.625rem; font-size: 0.875rem; }
 .td-next-what .td-tell { display: flex; width: fit-content; margin-top: 0.375rem; }
 .fb-how li { border-radius: 0.875rem; }
+
+/* A dollar bill paid in taka: call the bank (cards/_usd_fix.html) */
+.uf { --uf: var(--usd); position: relative; display: grid; gap: 0.75rem; padding: 1rem 1rem 0.875rem; border-radius: var(--radius-lg, 1rem);
+  border: 1px solid color-mix(in srgb, var(--uf) 30%, var(--border-soft)); background:
+  linear-gradient(135deg, color-mix(in srgb, var(--uf) 9%, var(--surface-raised)), var(--surface-raised) 60%); overflow: hidden; }
+.uf::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--uf); }
+.uf[data-tone="warn"] { --uf: var(--status-warn); }
+.uf[data-tone="critical"] { --uf: var(--status-critical); }
+.uf-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.uf-head > .min-w-0 { flex: 1; }
+.uf-ico { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: var(--uf); color: #fff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--uf) 16%, transparent); }
+.uf-ico svg { width: 1.25rem; height: 1.25rem; }
+.uf[data-tone="critical"] .uf-ico { animation: uf-ring 1.6s ease-in-out infinite; }
+@keyframes uf-ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-12deg); } 85% { transform: rotate(12deg); } }
+.uf-title { font-weight: 650; line-height: 1.35; color: var(--text-primary); }
+.uf-title strong { font-variant-numeric: tabular-nums; }
+.uf-sub { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.uf-left { flex: none; display: inline-flex; margin-top: 0.375rem; align-items: center; gap: 0.3125rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.8125rem;
+  font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--uf); background: color-mix(in srgb, var(--uf) 13%, transparent); }
+.uf-left svg { width: 0.9375rem; height: 0.9375rem; }
+.uf-flow { display: flex; align-items: stretch; gap: 0.5rem; }
+.uf-from, .uf-to { flex: 1; display: grid; gap: 0.125rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; min-width: 0; }
+.uf-from { background: var(--surface-sunken); }
+.uf-to { background: color-mix(in srgb, var(--usd) 12%, transparent); }
+.uf-from small, .uf-to small { font-size: 0.75rem; color: var(--text-secondary); }
+.uf-from b, .uf-to b { font-size: 1.0625rem; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.uf-to b { color: var(--usd); }
+.uf-arrow { align-self: center; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 9999px; color: var(--usd);
+  background: var(--surface-raised); border: 1px solid var(--border-soft); }
+.uf-arrow svg { width: 1rem; height: 1rem; }
+.uf-why { font-size: 0.875rem; color: var(--text-secondary); }
+.uf-steps { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; counter-reset: uf; font-size: 0.875rem; color: var(--text-primary); }
+.uf-steps li { counter-increment: uf; position: relative; padding-left: 1.875rem; }
+.uf-steps li::before { content: counter(uf); position: absolute; left: 0; top: 0.0625rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem;
+  border-radius: 9999px; font-size: 0.75rem; font-weight: 700; color: var(--uf); background: color-mix(in srgb, var(--uf) 14%, transparent); }
+.uf-say { display: block; margin-top: 0.25rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; font-style: italic; color: var(--text-secondary);
+  background: var(--surface-sunken); quotes: "“" "”"; }
+.uf-copy { display: inline-flex; align-items: center; gap: 0.3125rem; margin-top: 0.375rem; min-height: 2rem; padding: 0.125rem 0.75rem; border-radius: 9999px;
+  font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border-soft); background: var(--surface-raised); }
+.uf-copy svg { width: 0.9375rem; height: 0.9375rem; }
+.uf-copy:hover, .uf-copy:focus-visible { color: var(--text-primary); border-color: var(--usd); }
+.uf-form { display: grid; gap: 0.5rem; }
+.uf-tick { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0.625rem 0.875rem; border-radius: 0.875rem; text-align: left;
+  font-weight: 650; color: var(--text-primary); background: var(--surface-raised); border: 2px dashed color-mix(in srgb, var(--status-good) 55%, var(--border-soft));
+  transition: border-color 0.15s, background-color 0.15s; }
+.uf-box { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 0.4375rem; border: 2px solid var(--status-good); color: transparent;
+  transition: color 0.15s, background-color 0.15s; }
+.uf-box svg { width: 1rem; height: 1rem; }
+.uf-tick:hover, .uf-tick:focus-visible { border-style: solid; border-color: var(--status-good); background: var(--status-good-bg); }
+.uf-tick:hover .uf-box, .uf-tick:focus-visible .uf-box { color: var(--status-good); }
+.uf-tick:active .uf-box { background: var(--status-good); color: #fff; }
+.uf-more summary { width: fit-content; cursor: pointer; font-size: 0.8125rem; color: var(--text-secondary); }
+.uf-more-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; align-items: end; }
+.uf-more-in label { display: grid; gap: 0.25rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.uf-hint { grid-column: 1 / -1; font-size: 0.75rem; color: var(--text-muted); }
+.uf-more-in .btn { width: fit-content; }
+.uf-sched { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; padding-top: 0.625rem; border-top: 1px dashed var(--border-soft); font-size: 0.75rem; color: var(--text-muted); }
+.uf-sched-h { display: inline-flex; align-items: center; gap: 0.3125rem; font-weight: 650; color: var(--text-secondary); }
+.uf-sched-h svg { width: 0.875rem; height: 0.875rem; }
+.uf-sched ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.uf-sched li { padding: 0.0625rem 0.4375rem; border-radius: 9999px; border: 1px solid var(--border-soft); font-variant-numeric: tabular-nums; }
+.uf-sched li.is-gone { color: var(--uf); border-color: color-mix(in srgb, var(--uf) 40%, transparent); background: color-mix(in srgb, var(--uf) 10%, transparent); }
+.uf-sched li.uf-sched-sep { border: 0; padding-inline: 0.125rem; }
+.uf-sched-note { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .uf[data-tone="critical"] .uf-ico { animation: none; } }
+@media (forced-colors: active) { .uf::before { background: CanvasText; } .uf-box { border-color: CanvasText; } }
+
+/* All card records: taka or dollars (cards/records.html) */
+.rc-cur { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.rc-cur-chip { display: inline-flex; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0.25rem 0.875rem; border-radius: 9999px; font-size: 0.875rem;
+  font-weight: 600; color: var(--text-secondary); background: var(--surface-raised); border: 1px solid var(--border-soft); text-decoration: none; }
+.rc-cur-chip:hover, .rc-cur-chip:focus-visible { color: var(--text-primary); border-color: var(--text-muted); }
+.rc-cur-chip[aria-current] { color: var(--text-primary); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised)); }
+.rc-cur-chip b { display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 9999px; background: var(--usd); color: #fff; font-size: 0.6875rem; }
+.rc-cur-chip.is-usd[aria-current] { border-color: var(--usd); background: color-mix(in srgb, var(--usd) 12%, var(--surface-raised)); color: var(--usd); }
+.rc-usd { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 1rem; border-radius: var(--radius-lg, 1rem);
+  border: 1px solid color-mix(in srgb, var(--usd) 30%, var(--border-soft)); background: color-mix(in srgb, var(--usd) 7%, var(--surface-raised)); }
+.rc-usd-ico { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: var(--usd); color: #fff; font-weight: 800; font-size: 1.125rem; }
+.rc-usd-figs { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
+.rc-usd-figs dt { font-size: 0.75rem; color: var(--text-secondary); }
+.rc-usd-figs dd { margin: 0; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--usd); }
+.rc-usd-figs div:first-child dd { font-size: 1.375rem; }
+
+/* The merchant heads-up, once sent: "Told Rahim on 19 Dec ✓" (cards/_plan_tell.html) */
+.pg-told { display: inline-flex; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0.25rem 0.75rem 0.25rem 0.5rem; border-radius: 9999px;
+  font-size: 0.875rem; font-weight: 650; color: var(--status-good); background: var(--status-good-bg); }
+.pg-told svg { width: 1rem; height: 1rem; flex: none; }
+.pg-tell-link.is-told { min-height: 2rem; padding-block: 0.125rem; font-size: 0.8125rem; font-weight: 600; background: transparent; border-color: var(--border-soft);
+  color: var(--text-secondary); }
+.pg-tell-link.is-told:hover, .pg-tell-link.is-told:focus-visible { color: var(--text-primary); background: var(--surface-sunken); border-color: var(--text-muted); }
+.td-tell-row { margin-top: 0.375rem; }
+:root[data-theme="dark"] .pg-tell-link.is-told { color: var(--text-secondary); }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .pg-tell-link.is-told { color: var(--text-secondary); } }
+
+/* "Keep them clear": a one-tap monthly cap for an add-on card (cards/_card_guard.html) */
+.cg-family li:has(.cg-cap-form) { flex-basis: 100%; align-items: flex-start; padding: 0.4375rem 0.75rem 0.5rem 0.4375rem; border-radius: 0.875rem; }
+.cg-fam-main { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; }
+.cg-cap-on { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--status-good); }
+.cg-cap-on svg { width: 0.875rem; height: 0.875rem; }
+.cg-cap-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; width: 100%; margin-top: 0.125rem; }
+.cg-cap-q { font-size: 0.8125rem; color: var(--text-secondary); }
+.cg-cap-chip { min-height: 2rem; padding: 0.125rem 0.75rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 650; font-variant-numeric: tabular-nums;
+  color: var(--text-primary); background: var(--surface-raised); border: 1px solid var(--border-soft); }
+.cg-cap-chip:hover, .cg-cap-chip:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised)); }
+.cg-cap-other { font-size: 0.8125rem; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
+
+/* The new-bill card: check the bank's statement right there (cards/_fresh_bill.html) */
+.fb-check { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; margin-top: 0.625rem; padding: 0.5rem 0.625rem; border-radius: 0.75rem;
+  background: var(--surface-sunken); }
+.fb-check-l { flex-basis: 100%; font-size: 0.8125rem; color: var(--text-secondary); }
+.fb-check-in { display: inline-flex; align-items: center; gap: 0.25rem; flex: 1; min-width: 8rem; max-width: 13rem; padding: 0 0.625rem; border-radius: 0.625rem;
+  background: var(--surface-raised); border: 1px solid var(--border-soft); }
+.fb-check-in:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.fb-check-in span { color: var(--text-muted); font-weight: 600; }
+.fb-check-in input { width: 100%; min-height: 2.25rem; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.fb-checked { display: flex; align-items: flex-start; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--status-good); }
+.fb-checked[data-ok="0"] { color: var(--status-warn); }
+.fb-checked svg { width: 1rem; height: 1rem; flex: none; margin-top: 0.125rem; }

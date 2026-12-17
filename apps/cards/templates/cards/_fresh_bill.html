@@ -17,6 +17,12 @@ yet (amber). Needs: fresh. Optional: here.
         {% if f.short >= 1 %}<li data-kind="short">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=f.short|money %}<b>{{ a }}</b> not covered yet{% endblocktranslate %}</span></li>{% endif %}
       </ul>
       {% if f.short >= 1 %}<p class="fb-sub">{% translate "Put in more of your own money each month, or ask the bank about EMI." %}</p>{% endif %}{% endif %}
+      {% with last=f.checked %}{% if last %}<p class="fb-checked" data-ok="{{ last.ok|yesno:'1,0' }}">{% include "partials/icon.html" with name="doc-check" %}<span>{% if last.ok %}{% blocktranslate with t=last.total|money %}The bank's statement says {{ t }} too — it matches.{% endblocktranslate %}{% else %}{% blocktranslate with t=last.total|money %}The bank's statement says {{ t }} — it doesn't match.{% endblocktranslate %} <a class="link" href="{% url 'card_bill_check' f.card.pk f.made|date:'Y-m-d' %}?done=1">{% translate "See why" %}</a>{% endif %}</span></p>
+      {% else %}<form method="post" action="{% url 'card_bill_check' f.card.pk f.made|date:'Y-m-d' %}" class="fb-check">{% csrf_token %}
+        <label class="fb-check-l" for="fb-total-{{ f.card.pk }}">{% translate "Got the bank's statement? Type its total:" %}</label>
+        <span class="fb-check-in"><span aria-hidden="true">৳</span><input id="fb-total-{{ f.card.pk }}" type="number" name="total" step="0.01" min="0" inputmode="decimal" required></span>
+        <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check" %}</button>
+      </form>{% endif %}{% endwith %}
       <p class="fb-acts">{% if f.all_own %}<a class="pg-done" href="{% url 'card_entry_add' f.card.pk 'pay' %}?amount={{ f.amount|stringformat:'s' }}{% if here %}&amp;next={{ here|urlencode }}{% endif %}">{% include "partials/icon.html" with name="check" %}<span>{% translate "Paid it already?" %}</span></a>{% else %}<a class="link" href="{% url 'card_plan' %}#glance">{% translate "See the steps in the pay plan" %}</a>{% endif %}</p>
     </div>
   </article>{% endfor %}

@@ -51,6 +51,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 - প্রতিটি মাসের নিচে **"More or less in January?"** — সেখানেই ওই মাসের টাকা বদলানো (`action=month`, `to=glance`), হাতে বসানো থাকলে "Use the usual amount"।
 - মনে করানো: ইমেইল ও ফোনের ক্যালেন্ডার — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) (`plan_steps`, `_ics_plan`)।
 - **Merchant-কে আগেই জানানো** (`Glance.tells`, `tell_from`, `tell_text`, `tell_link`): merchant-এর মাধ্যমে অন্য কার্ডের ধাপে (সরাসরি কার্ড থেকে নয়, merchant জানা) — ধাপ খোলার আগের দিন থেকে শেষ দিন পর্যন্ত সবুজ WhatsApp বোতাম: আগের দিন "Tell Rahim it's coming tomorrow", পরে "Tell Rahim on WhatsApp"। লেখা তৈরি: "Hi Rahim, heads-up: I'll pay you ৳1,85,988 by card by 23 Dec, for the City Amex bill (৳1,83,198) due 25 Dec. Please pay it the same day. Thanks!" (কয়েকটা বিল হলে তালিকা)। নম্বর থাকলে সরাসরি তাঁর chat (`watch.wa_link`)। আগের দিনে একবার ইমেইলও — key `tell:<কার্ড>:<বিল>:<start>`, info, ড্যাশবোর্ডে নয়, বোতাম "Send on WhatsApp"।
+  - **পাঠানো মনে রাখা** ([_plan_tell.html](../../apps/cards/templates/cards/_plan_tell.html), plan পাতা ও "Card step today" দুই জায়গায় একই): বোতাম চাপলে WhatsApp খোলার সাথে পেছনে POST `card_plan` `action=told`, `key=Glance.tell_key` (header `X-FT-Told` → 204; script ছাড়া `card_today`-এ ফেরে)। `card_plan["told"]` = {"Rahim|2026-12-23": "2026-12-19"} — key-তে merchant-এর নাম আর ধাপের **শেষ দিন** (`on`; শুরুর দিন ধাপ খোলার পরে সরে যায়), pk নয়; `TOLD_KEEP_DAYS = 60` দিনের পুরনো মুছে যায়। এরপর সবুজ চিপ "✓ Told Rahim on 19 Dec" আর ছোট "Send again" — দুবার পাঠানোর ভুল হয় না। `plan.told_from(data)` → {key: date}, template-এ `told|lookup:g.tell_key` (`ui.lookup` filter)।
 
 - **দিন পেরিয়ে গেলে ("I missed the window")**: plan প্রতিদিন রেকর্ড থেকে নতুন করে হয় — না করা ধাপ পরদিন আজকের জন্য আবার আসে (pay_on = আজ), নিরাপদ পথসহ। `Glance.missed` (roll, `p.on > due − LEAD`), `planned` (= due − LEAD), `late` (due পেরিয়ে গেছে), `due`। সারি লাল (`is-missed`): "Due 25 Dec — do it today · It was planned for 23 Dec. This is the safe way now:", merchant পথে "Tell them it has to reach the bank by 25 Dec.", আর প্রতিটি বিলের জন্য "Paid the City Amex bill another way?" (`pay?amount=`)। ইমেইল একবারই (নিচে)।
 - নিজের টাকার সারিতে তারিখ: "By 25 Dec" (`Glance.on` = বিলগুলোর সবচেয়ে আগের due); payday সামনে থাকলে "After payday (20 Dec), by 25 Dec"; due পেরোলে "Today — it's late"।
@@ -121,12 +122,15 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 **পরিবারের অংশ** (`Guard.family`, `plan.family_since(states, after, today)`): `cleared_on`-এর পরে অ্যাড-অন কার্ডে (`CardEntry.holder`) যা কেনা/তোলা হয়েছে, তাঁদের রিফান্ড বাদে — [(নাম, টাকা)], বেশিটা আগে, ৳১-এর কম বাদ। কার্ডে ছোট গোল চিপ: "**৳15,000** of it on Mitu's add-on card"; ইমেইলের শেষে "Of it: ৳15,000 on Mitu's add-on card, …" (`alerts._family_line`)। নতুন field নয়।
 
+**এক চাপে মাসিক সীমা** (`Guard.family_cards`, `Guard.caps()`): যাঁর কার্ডে খরচ, সেই অ্যাড-অন কার্ডে (`AddonCard.month_cap`) সীমা না থাকলে চিপের নিচে "Set Mitu a monthly cap: [৳7,000] [৳11,000] · Another amount" — প্রস্তাব খরচের ৫০% আর ৭৫%, হাজারে নামিয়ে (অন্তত ৳1,000)। চাপলে POST `/cards/add-on/<addon>/month-cap/` (`card_addon_month_cap`, `month_cap`, `next`) → "Mitu's add-on card: up to ৳7,000 a month. You'll get a word when they come near it." (৮০%/পার হলে আগের অ্যাড-অন সতর্কতা)। "Another amount" → অ্যাড-অন ফর্মের `#id_month_cap`। সীমা থাকলে শুধু "Capped at ৳7,000 a month"।
+
 ### নতুন বিল এল — plan কীভাবে দেবে (`plan.FreshBill`, `fresh_bills()`, [_fresh_bill.html](../../apps/cards/templates/cards/_fresh_bill.html))
 
 কোনো কার্ডের বিল শেষ `FRESH_DAYS = 3` দিনের মধ্যে তৈরি, এখনো বাকি আর due পেরোয়নি → "Card step today" ও ড্যাশবোর্ডে (plan সংরক্ষিত থাকলে) একটি কার্ড: "Your City Amex bill is ready: **৳2,13,198** · Made 5 Dec · pay by 25 Dec — paid in full, no interest."। নিচে plan-এর ওই বিলের (`current` `PlanBill`) ভাগ:
 - পুরোটা নিজের টাকায় (`all_own`) → সবুজ "Your plan covers it from your own money." + "Paid it already?" (pay ফর্ম, টাকা বসানো)।
 - নইলে "Your plan pays it:" চিপ — "৳30,000 own money", "৳X that Rahim owes you", "৳1,83,198 via UCB + Rahim, from 20 Dec" (বা "straight from UCB"), আর জোগাড় না হলে হলুদ "৳X not covered yet" + EMI/বেশি টাকার পরামর্শ; লিংক "See the steps in the pay plan"।
 - ইমেইল: বিলের "new" (আর তখনো ৩ দিনের মধ্যে হলে "due in a week"-ও) সতর্কবার্তার শেষে একই কথা এক বাক্যে — `alerts.cover_line`: "Your pay plan covers it: ৳30,000 from your own money, ৳1,83,198 through UCB and Rahim, from 20 Dec."। `alerts.build` এখন plan একবারই হিসাব করে (`_plan_for`) আর `plan_steps`-কে দেয়।
+- **সেখানেই স্টেটমেন্ট মেলানো**: "Got the bank's statement? Type its total:" — ৳ ঘর + "Check" → POST `card_bill_check` (শুধু `total`), ফলাফল check পাতায় (`?done=1`)। এরপর বিল-কার্ডে `FreshBill.checked` (সর্বশেষ `BillCheck`, `ok` = ৳১-এর কম পার্থক্য): সবুজ "The bank's statement says ৳2,13,198 too — it matches." বা হলুদ "…— it doesn't match. See why"। `FreshBill.bill_total` = বিলের `closing`।
 
 ### "Card step today"-তে "Thinking of buying something?"
 
@@ -210,3 +214,4 @@ merchant-এ কার্ড দিয়ে দেওয়ার **আগে**
 - বিল দিন ১০ দিনের মধ্যে থাকলে "কয়েক দিন পরে দিলে এক মাস বেশি সময়" পরামর্শ।
 
 কার্ডের হিসাব বদলালে plan ও check দুটোই প্রভাবিত হয় — [tests](../../apps/cards/tests/) চালান।
+- [test_plan_told_caps.py](../../apps/cards/tests/test_plan_told_caps.py) — রেকর্ড পাতায় শুধু ডলার/টাকা ও এ মাসের ডলার, merchant-কে জানানো মনে রাখা ("Told Rahim on 19 Dec", পুরনো মোছা, script ছাড়া), guard থেকে এক চাপে সীমা (ভুল অঙ্ক, অন্যের কার্ড), নতুন বিল-কার্ডে স্টেটমেন্ট মেলানো (মিলেছে / মেলেনি)।

@@ -14,7 +14,7 @@
 
   {% if has_any %}
   <form method="get" class="card cc-records-filter" x-data="{ more: {% if f.wallet or f.start or f.end or f.holder or f.category %}true{% else %}false{% endif %} }">
-    <div class="card-body">
+    <div class="card-body">{% if f.cur %}<input type="hidden" name="cur" value="{{ f.cur }}">{% endif %}
       <div class="cc-filter-grid">
         <label class="field"><span class="label">{% translate "Search" %}</span>
           <input type="search" name="q" value="{{ f.q }}" class="form-input" placeholder="{% translate 'Note, card or wallet' %}"></label>
@@ -46,6 +46,17 @@
     </div>
   </form>
 
+  {% if cur_links %}<nav class="rc-cur" aria-label="{% translate "Taka or dollars" %}">{% for key, label, url, on in cur_links %}<a href="{{ url }}" class="rc-cur-chip{% if key == 'usd' %} is-usd{% endif %}"{% if on %} aria-current="true"{% endif %}>{% if key == 'usd' %}<b aria-hidden="true">$</b>{% endif %}{{ label }}</a>{% endfor %}</nav>{% endif %}
+  {% if usd_sums %}
+  <section class="rc-usd" aria-label="{% translate "In dollars" %}">
+    <span class="rc-usd-ico" aria-hidden="true">$</span>
+    <dl class="rc-usd-figs">
+      <div><dt>{% blocktranslate with m=usd_sums.month_on|date:"F" %}Bought in {{ m }}{% endblocktranslate %}</dt><dd>{{ usd_sums.month|usd }}</dd></div>
+      <div><dt>{% translate "Bought (these records)" %}</dt><dd>{{ usd_sums.bought|usd }}</dd></div>
+      <div><dt>{% translate "Paid back in dollars" %}</dt><dd>{{ usd_sums.back|usd }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
   <dl class="stat-grid">
     <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Taken out" %}</dt><dd class="stat-value">{{ totals.taken|money }}</dd></div>
     <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Bought" %}</dt><dd class="stat-value">{{ totals.spent|money }}</dd></div>

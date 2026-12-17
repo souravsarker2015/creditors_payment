@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+The WhatsApp heads-up for a merchant step (plan.Glance.tells): a green button with a ready message. Tapping it also
+remembers that you told them (card_plan["told"], POST action=told) — from then on it reads "Told Rahim on 19 Dec ✓",
+with "Send again". Needs: g, today, told. Optional: compact (the today page's Coming next row).
+{% endcomment %}{% with told_on=told|lookup:g.tell_key m=g.merchant.name %}
+<span class="pg-tell{% if compact %} td-tell-row{% endif %}" x-data="{ told: {{ told_on|yesno:'true,false' }} }">
+  <span class="pg-told" x-show="told"{% if not told_on %} x-cloak{% endif %}>{% include "partials/icon.html" with name="check" %}<span>{% if told_on %}{% blocktranslate with d=told_on|date:"j M" %}Told {{ m }} on {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate %}Told {{ m }} today{% endblocktranslate %}{% endif %}</span></span>
+  <a class="pg-tell-link" :class="told && 'is-told'" href="{{ g.tell_link }}" target="_blank" rel="noopener"
+     @click="if (!told) { told = true; fetch('{% url 'card_plan' %}', { method: 'POST', keepalive: true, headers: { 'X-CSRFToken': '{{ csrf_token }}', 'X-FT-Told': '1' }, body: new URLSearchParams({ action: 'told', key: $el.dataset.key }) }).catch(() => {}); }"
+     data-key="{{ g.tell_key }}">{% include "partials/icon.html" with name="chat" %}<span x-show="!told"{% if told_on %} x-cloak{% endif %}>{% if today == g.tell_from %}{% blocktranslate %}Tell {{ m }} it's coming tomorrow{% endblocktranslate %}{% else %}{% blocktranslate %}Tell {{ m }} on WhatsApp{% endblocktranslate %}{% endif %}</span><span x-show="told"{% if not told_on %} x-cloak{% endif %}>{% translate "Send again" %}</span></a>
+  {% if not compact %}<span class="pg-tell-hint" x-show="!told"{% if told_on %} x-cloak{% endif %}>{% translate "A ready message: the amount, the bill and its date." %}</span>{% endif %}
+</span>{% endwith %}

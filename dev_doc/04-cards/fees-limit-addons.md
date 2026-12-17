@@ -108,6 +108,8 @@
 
 সতর্কতা: সীমার ৮০%+ → key `addon:<id>:<YYYY-MM>:near` (info), পার → `:over` (warn) — মাসে একবার করে; বোতাম নেই, লিংক `card_records?holder=<id>`।
 
+মাসিক সীমা এক চাপে: সব কার্ড শেষ হওয়ার পরে আবার দেনা জমলে "Keep them clear" কার্ডে যাঁর অ্যাড-অন কার্ডে খরচ, সীমা না থাকলে প্রস্তাবিত অঙ্কের বোতাম — POST `card_addon_month_cap` (দেখুন [pay-plan-and-check.md](pay-plan-and-check.md))।
+
 ### ধরন অনুযায়ী সীমা (`AddonCap`, `watch.CapRow`)
 
 একজনের মোট সীমার পাশাপাশি নির্দিষ্ট ধরনে আলাদা সীমা — যেমন "Rina · Groceries ৳8,000 a month"। ধরনগুলো ব্যবহারকারীর খরচের ধরন (`expense.ExpenseCategory`, চালু ও নিজের), আলাদা তালিকা নেই।

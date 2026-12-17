@@ -1,0 +1,56 @@
+{% load i18n %}{% comment %}
+A dollar bill paid in taka (usdfix.UsdFix): call the bank to move the taka to the dollar part, then tick it off.
+Shows the time left (live on the last day), what to say, the email reminders, and the box to tick. Needs: fixes.
+Optional: here (where to come back to).
+{% endcomment %}{% blocktranslate with h="__H__" m="__M__" asvar hm_left %}{{ h }} h {{ m }} min left{% endblocktranslate %}{% blocktranslate with m="__M__" asvar m_left %}{{ m }} min left{% endblocktranslate %}{% for f in fixes %}
+<article class="uf" id="usd-fix{% if not forloop.first %}-{{ f.card.pk }}{% endif %}" data-tone="{% if f.is_late %}critical{% else %}{{ f.tone_now }}{% endif %}"
+         x-data="{ end: Date.parse('{{ f.deadline|date:'c' }}'), now: Date.now(), said: false,
+                   get left() { var s = Math.max(0, Math.floor((this.end - this.now) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+                     return s <= 0 ? '{{ _("Late")|escapejs }}' : h ? '{{ hm_left|escapejs }}'.replace('__H__', h).replace('__M__', m) : '{{ m_left|escapejs }}'.replace('__M__', Math.max(m, 1)); } }"
+         {% if f.last_day %}x-init="setInterval(() => now = Date.now(), 20000)"{% endif %}>
+  <header class="uf-head">
+    <span class="uf-ico" aria-hidden="true">{% include "partials/icon.html" with name="phone" %}</span>
+    <div class="min-w-0">
+      <h2 class="uf-title">{% if f.bank %}{% blocktranslate with b=f.bank t=f.taka|money %}Call {{ b }}: move <strong>{{ t }}</strong> to the dollar part{% endblocktranslate %}{% else %}{% blocktranslate with t=f.taka|money %}Call your bank: move <strong>{{ t }}</strong> to the dollar part{% endblocktranslate %}{% endif %}</h2>
+      <p class="uf-sub">{{ f.card.name }}{% if f.card.last4 %} ••{{ f.card.last4 }}{% endif %} · {% if f.billed %}{% blocktranslate with d=f.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=f.due|date:"j M" %}on the next bill, pay by {{ d }}{% endblocktranslate %}{% endif %}</p>
+      <span class="uf-left" role="timer">{% include "partials/icon.html" with name="clock" %}{% if f.is_late %}<span>{% translate "Late" %}</span>{% elif f.last_day %}<span x-text="left">{% blocktranslate with t=f.left_label %}{{ t }} left{% endblocktranslate %}</span>{% else %}<span>{% blocktranslate with t=f.left_label %}{{ t }} left{% endblocktranslate %}</span>{% endif %}</span>
+    </div>
+  </header>
+
+  <div class="uf-flow" aria-label="{% translate "What the bank should do" %}">
+    <span class="uf-from"><small>{% blocktranslate with d=f.source.date|date:"j M" %}Your taka payment of {{ d }}{% endblocktranslate %}</small><b>{{ f.taka|money }}</b></span>
+    <span class="uf-arrow" aria-hidden="true">{% include "partials/icon.html" with name="arrow-right" %}</span>
+    <span class="uf-to"><small>{% translate "The dollar part" %}</small><b>{{ f.usd|usd }}</b></span>
+  </div>
+
+  <p class="uf-why">{% if f.is_late %}{% blocktranslate with c=f.card.name u=f.usd|usd d=f.due|date:"j M" %}The {{ c }} bill was due on {{ d }}, and its dollar part still shows {{ u }} unpaid. Call today — and ask them to take off any late fee, since you paid on time in taka.{% endblocktranslate %}{% else %}{% blocktranslate with c=f.card.name u=f.usd|usd %}You paid the {{ c }} bill in taka, but {{ u }} of it is in dollars. The bank keeps your taka on the taka side and counts the dollars as unpaid — until customer care moves it. Then no late fee, no interest.{% endblocktranslate %}{% endif %}</p>
+
+  <ol class="uf-steps">
+    <li>{% translate "Call customer care — the number is on the back of your card." %}</li>
+    <li><span>{% translate "Say:" %}</span> <q class="uf-say">{{ f.say }}</q>
+      <button type="button" class="uf-copy" data-say="{{ f.say }}" @click="let t = $el.dataset.say; navigator.clipboard ? navigator.clipboard.writeText(t).then(() => { said = true; setTimeout(() => said = false, 2000) }, () => FT.showText(t)) : FT.showText(t)">{% include "partials/icon.html" with name="copy" %}<span x-show="!said">{% translate "Copy" %}</span><span x-show="said" x-cloak>{% translate "Copied" %}</span></button></li>
+    <li>{% translate "When they've moved it, tick the box — the reminders stop." %}</li>
+  </ol>
+
+  <form method="post" action="{% url 'card_usd_fix' f.card.pk %}" class="uf-form"
+        data-confirm="{% blocktranslate with t=f.taka|money u=f.usd|usd c=f.card.name %}Has customer care moved {{ t }} to the dollar part? The app then shows {{ u }} as paid on {{ c }} — what you owe in taka stays the same.{% endblocktranslate %}"
+        data-confirm-ok="{% translate "Yes, it's moved" %}" data-confirm-tone="plain">{% csrf_token %}
+    {% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+    <button type="submit" class="uf-tick"><span class="uf-box" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</span><span>{% translate "Customer care moved it — the dollar part is paid" %}</span></button>
+    <details class="uf-more">
+      <summary>{% translate "The bank moved a different amount?" %}</summary>
+      <div class="uf-more-in">
+        <label><span>{% translate "Dollars moved" %}</span><input type="number" name="usd" step="0.01" min="0.01" max="{{ f.usd|stringformat:'s' }}" value="{{ f.usd|stringformat:'s' }}" inputmode="decimal" class="input"></label>
+        <label><span>{% translate "Taka it took" %}</span><input type="number" name="taka" step="0.01" min="0.01" value="{{ f.taka|stringformat:'s' }}" inputmode="decimal" class="input"></label>
+        <p class="uf-hint">{% translate "From the bank's SMS. A different rate shows as a dollar rate difference." %}</p>
+        <button type="submit" class="btn btn-secondary btn-sm">{% translate "Save what they moved" %}</button>
+      </div>
+    </details>
+  </form>
+
+  <div class="uf-sched" aria-label="{% translate "Email reminders" %}">
+    <span class="uf-sched-h">{% include "partials/icon.html" with name="mail" %}{% translate "Email reminders" %}</span>
+    <ul>{% for label, at, gone, day in f.schedule %}{% if forloop.counter == 4 %}<li class="uf-sched-sep">{% translate "last day:" %}</li>{% endif %}<li{% if gone %} class="is-gone"{% endif %} title="{{ at|date:"j M, g:i A" }}">{{ label }}</li>{% endfor %}</ul>
+    <span class="uf-sched-note">{% translate "They go out when you open the app." %}</span>
+  </div>
+</article>{% endfor %}

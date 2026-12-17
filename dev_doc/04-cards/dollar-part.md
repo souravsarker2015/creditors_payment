@@ -151,3 +151,61 @@
 ## টেস্ট
 
 [apps/cards/tests/test_dollar.py](../../apps/cards/tests/test_dollar.py), নিজে রূপান্তর: [apps/cards/tests/test_convert.py](../../apps/cards/tests/test_convert.py), ফি / পড়ে থাকা ডলার / কোটা: [apps/cards/tests/test_dollar_extras.py](../../apps/cards/tests/test_dollar_extras.py)
+
+## টাকায় দেওয়া ডলারের বিল — কাস্টমার কেয়ারকে বলা ([usdfix.py](../../apps/cards/usdfix.py))
+
+ডুয়াল কারেন্সি কার্ডের বিলের দুই অংশ — টাকা আর ডলার। পুরো বিল টাকায় দিলে ব্যাংক ডলারের জন্য দেওয়া টাকাটা টাকার দিকে credit হিসেবে রাখে, আর ডলার অংশ অপরিশোধিতই দেখায় — যতক্ষণ না কাস্টমার কেয়ারে ফোন করে "BDT payment-টা USD part-এ adjust করে দিন" বলা হয়। ভুলে গেলে ডলার অংশে লেট ফি, সুদ।
+
+**কিছু সংরক্ষণ হয় না, নতুন field নেই** — রেকর্ড থেকে প্রতিবার হিসাব হয় (`usdfix.fix_for(state, today)` → `UsdFix` বা `None`):
+
+1. **বিলে আছে** (সর্বশেষ বিল `b`, `b.usd` > $0.01): বিলের শেষ দিন (`cutoff`) পর্যন্ত ডলার যে টাকার সমান (`booked`), বিলের পরে ডলারে শোধ (`usd < 0` ইভেন্ট) বাদে বাকি ডলার `left`; বিলের পরে **টাকায়** দেওয়া পেমেন্ট `paid`। টাকার অংশের বাড়তি = `paid − (b.closing − booked)`। এটা ≥ ৳১ আর `left` > 0 হলে — সরাতে হবে `min(বাড়তি, left × গড় রেট)`। শেষ তারিখ = `b.due`।
+   - বিল তৈরির **আগে** টাকায় দেওয়া হলেও ধরা পড়ে (`b.closing − booked` তখন ঋণাত্মক)।
+   - শুধু টাকার অংশ দিলে (ডলার একদমই দেননি) — এটা নয়; বিলে বাকি দেখায়, আগের সতর্কতাই যথেষ্ট।
+   - ডলারে শোধ করলে কিছু লাগে না।
+2. **এখনো বিলে নেই** (বিলের পরে ডলারে কেনা, আর টাকায় আগেই দেওয়া): এখনকার দেনা < ডলারের `booked` হলে — শেষ তারিখ পরের বিলের `next_due`, পাতায় "on the next bill, pay by …"।
+3. কোন পেমেন্ট থেকে সরানো হবে (`source`): শেষ ৭৫ দিনের (`SOURCE_DAYS`) টাকার PAY রেকর্ড, নতুনটা আগে — যেটায় পুরো অঙ্ক ধরে, নাহলে সবচেয়ে বড়টা।
+
+### পাতা ([_usd_fix.html](../../apps/cards/templates/cards/_usd_fix.html))
+
+ড্যাশবোর্ড, "Card step today" আর কার্ডের পাতায় (`#usd-fix`) নীল কার্ড (৩ দিনের মধ্যে হলুদ, শেষ ১ দিন ও দেরি হলে লাল, ফোন আইকন দোলে):
+
+- শিরোনাম: "Call City Bank: move **৳3,600** to the dollar part" (ব্যাংক না থাকলে "Call your bank…"), নিচে কার্ড ••1234 ও শেষ তারিখ।
+- ডানে সময়: "9 days left"; **শেষ দিনে live countdown** ("4 h 12 min left", প্রতি ২০ সেকেন্ডে Alpine); পেরোলে "Late"।
+- ছবির মতো: "Your taka payment of 10 Dec **৳3,600**" → "The dollar part **$30**"।
+- তিন ধাপ: কার্ডের পেছনের নম্বরে ফোন · কী বলবেন — তৈরি বাক্য ("Hello, I paid my card bill in taka. Please adjust ৳3,600 of my payment of 10 Dec to the USD part ($30) of my card ending 1234.", বাংলায় বাংলা) + "Copy" · সরানো হলে টিক।
+- **টিক বক্স**: "Customer care moved it — the dollar part is paid" (চেকবক্সের মতো বোতাম, `data-confirm` — "Yes, it's moved")।
+- "The bank moved a different amount?" — ডলার আর টাকা (ব্যাংকের SMS থেকে); রেট আলাদা হলে "Dollar rate difference" (`fx`) দেখায়।
+- নিচে ইমেইলে মনে করানোর সময়সূচি: 7 days · 3 days · 1 day · last day: 6 h · 3 h · 1 h · 30 min · 15 min (পেরোনোগুলো রঙিন), "They go out when you open the app."
+- দেরি হলে: "…Call today — and ask them to take off any late fee, since you paid on time in taka."
+- কার্ডের পাতায় "The bill of … is paid in full"-এর নিচে: "…but the bank still counts $30 in dollars as unpaid — call them" (`#usd-fix`-এ যায়)।
+- টাকায় পেমেন্ট সংরক্ষণের পরে (`_after_save`) সতর্কতা: "$30 of City Amex's bill is in dollars. Call City Bank's customer care and ask them to move ৳3,600 of your payment to the dollar part…"।
+
+### টিক দিলে (`usdfix.apply(fix, usd=None, taka=None)`)
+
+| URL | name | কী |
+|---|---|---|
+| `/cards/<pk>/dollars/moved/` | `card_usd_fix` | POST; ঐচ্ছিক `usd`, `taka`, `next` |
+| `/cards/entry/<pk>/back-in-taka/` | `card_usd_unfix` | POST; ডলারের পেমেন্ট আবার টাকায় |
+
+- টাকার পেমেন্ট রেকর্ডটা **দুই ভাগ** হয়: একই দিন, একই wallet/route/merchant — একটা টাকায় (বাকিটা, ফি এর সাথেই), একটা ডলারে (`usd`, `usd_rate`, `on_statement` বন্ধ, ফি ০)। পুরো পেমেন্টই ডলারের জন্য হলে রেকর্ডটাই ডলারে বদলায় (ভাগ হয় না)।
+- টাকার অঙ্ক = ডলারগুলো যে টাকায় খরচ হয়েছিল ঠিক সেটা (`usd_walk`-এর `booked`, পেমেন্টের দিন পর্যন্ত) — তাই **রেটের পার্থক্য ০**। ব্যাংক অন্য অঙ্ক বললে সেটাই।
+- মোট দেনা, মোট পেমেন্ট, wallet — টাকায় কিছু বদলায় না; শুধু ডলার দেনা কমে। কিছু ডলার বাকি থাকলে বার্তা: "$20 more is still to move — tick it off again…"।
+- **ফিরিয়ে আনা**: ডলারে যেকোনো পেমেন্টের রেকর্ডের পাতায় "Paid in taka, really?" (`data-confirm`) → `usdfix.unapply()`: একই দিন/route/wallet-এর টাকার পেমেন্ট থাকলে তাতে যোগ হয়ে এটা মুছে যায়, নাহলে রেকর্ডটাই টাকায় ফেরে।
+
+### ইমেইলে মনে করানো (সার্ভার টাইমার ছাড়া)
+
+`STEPS`: শেষ দিনের (due) রাত ১২টা = `deadline`। ধাপ: ৭, ৩, ১ দিন আগে (সেই দিনের শুরু থেকে), তারপর শেষ দিনে রাত ১২টার ৬ ঘণ্টা, ৩ ঘণ্টা, ১ ঘণ্টা, ৩০ মিনিট, ১৫ মিনিট আগে; পেরোলে একবার `late`। `UsdFix.step(now)` = এখন যে ধাপ চলছে।
+
+- **অ্যাপ খুললেই চেক** (`usdfix.EmailMiddleware`, settings-এ `CardAlertMiddleware`-এর পরে): যেকোনো GET HTML পাতায় (HTMX বাদ) — `card_alerts` চালু আর ইমেইল থাকলে। খরচ কম: cache-এ `usdfix-next:<user>` = পরের ধাপের সময় (কিছু না থাকলে রাত ১২টা); তার আগে কোনো হিসাবই হয় না। দুই ট্যাব একসাথে — `usdfix-lock:<user>` (৯০ সেকেন্ড)। হিসাব ও ইমেইল **response পাঠানোর পরে**।
+- কোনো `CardEntry` সংরক্ষণ/মুছলে (`apps.py`-র signal) `usdfix-next` মুছে যায় — নতুন পেমেন্টের পরের পাতাতেই আবার দেখা হয়।
+- প্রতিটি ধাপ একবারই (`card_alerts_sent`-এ key `usdfix:<card pk>:<due YYYYMMDD>:<ধাপ>`)। অ্যাপ না খোলায় যে ধাপগুলো ফসকে গেছে, সেগুলো পরে আলাদা করে যায় না — শুধু এখনকারটা (আগেরগুলোও sent ধরা হয়)।
+- ইমেইল (`cards/email/usd_fix.html` / `.txt`): বিষয় "7 days left: call the bank to move ৳3,600 to City Amex's dollar part" / "2 h 55 min left: …" / "Late: City Amex's dollar part still shows unpaid — call the bank today"; ভেতরে কী বলবেন, "Done? Tick it off" (কার্ডের পাতার `#usd-fix`)।
+- **ভবিষ্যতে VPS + Celery**: `python manage.py send_card_alerts` এখন এটাও চালায় (`usdfix.send` — কার্ড আর ইমেইল আছে, alert চালু এমন সবার জন্য)। Celery beat / cron দিয়ে প্রতি ৫ মিনিটে চালালে অ্যাপ না খুললেও ঠিক সময়ে যাবে; একই ধাপ দুবার যায় না।
+
+### টেস্ট
+
+[test_usd_fix.py](../../apps/cards/tests/test_usd_fix.py) — খোঁজা (পুরো বিল টাকায়, শুধু টাকার অংশ, আংশিক, ডলারে শোধ, বিলের আগে, বিলে নেই, ডলার ছাড়া কার্ড), ধাপ ও সময়ের লেখা, ইমেইল (প্রতিটি একবার, ফসকানো ধাপ পরে নয়, late, টিকের পরে নয়, alert বন্ধ), অ্যাপ খুললে পাঠানো ও পরের ধাপ পর্যন্ত না দেখা, নতুন পেমেন্টে আবার দেখা, scheduled command, টিক (ভাগ, পুরোটা ডলারে, অন্য রেট, আংশিক), "Paid in taka, really?", অন্যের কার্ড, তিন পাতায় দেখানো, শেষ দিনের countdown, দেরি, পেমেন্টের পরের সতর্কতা।
+
+## রেকর্ড পাতায় শুধু ডলার
+
+`cards/records/?cur=usd` (শুধু ডলারে লেখা) / `?cur=bdt` (শুধু টাকায়)। কোনো ডলারের রেকর্ড থাকলে filter-এর নিচে chip: "All · ৳ Taka · $ Dollars" (নীল "$")। ডলারে থাকলে নীল প্যানেল: "Bought in December $100" (এ মাসে ডলারে কেনা + চার্জ, কার্ড বাছা থাকলে সেই কার্ডের), "Bought (these records)", "Paid back in dollars"। Filter ফর্ম `cur` ধরে রাখে (hidden)।

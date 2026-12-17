@@ -78,6 +78,15 @@ def dollars(value, force_sign=False):
 
 
 @register.filter
+def lookup(mapping, key):
+    """mapping[key], or None: {{ told|lookup:g.tell_key }}."""
+    try:
+        return mapping.get(key)
+    except AttributeError:
+        return None
+
+
+@register.filter
 def usd(value):
     """A dollar amount: $1,234.50 (the dollar part of a credit card)."""
     return dollars(value)

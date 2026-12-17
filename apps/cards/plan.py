@@ -263,6 +263,12 @@ class Glance:
             **v, "list": ", ".join(f"{c.name} {money(a)}" for c, a in self.bills)}
 
     @property
+    def tell_key(self):
+        """Where card_plan["told"] remembers the heads-up was sent: the merchant's name and the step's last day (its
+        first day moves along once it's open)."""
+        return f"{self.merchant.name}|{self.on:%Y-%m-%d}" if self.tells else ""
+
+    @property
     def tell_link(self):
         from .watch import wa_link
 
@@ -1377,6 +1383,21 @@ class Guard:
     bills: Decimal = ZERO
     needs_merchant: bool = False
     family: list = field(default_factory=list)
+    family_cards: dict = field(default_factory=dict)       # {name: their add-on card} — for "Cap Mitu at ৳10,000 a month"
+
+    def caps(self):
+        """[(name, amount, add-on card, cap suggestions)] for the family rows."""
+        out = []
+        for name, a in self.family:
+            card = self.family_cards.get(name)
+            tips = []
+            if card is not None and card.month_cap is None:
+                for share in (Decimal("0.5"), Decimal("0.75")):
+                    x = max((a * share // 1000) * 1000, Decimal(1000))
+                    if x not in tips:
+                        tips.append(x)
+            out.append((name, a, card, tips))
+        return out
 
     @property
     def tone(self):
@@ -1407,21 +1428,27 @@ def guard(states, today, plan=None):
         g.due = min(d for d, _a in dues)
         g.bills = sum((a for d, a in dues if d == g.due), ZERO)
     g.needs_merchant = bool(plan is not None and plan.last_roll)
-    g.family = family_since(states, cleared, today)
+    g.family = family_since(states, cleared, today, g.family_cards)
     return g
 
 
-def family_since(states, after, today):
+def family_since(states, after, today, cards=None):
     """What each add-on card holder (CardEntry.holder) put on the cards after `after` up to today, less their refunds:
-    [(name, amount)], the most first — only those with something left."""
+    [(name, amount)], the most first — only those with something left. `cards`: a dict to fill with {name: the add-on
+    card they spent the most on} (to offer a monthly cap)."""
     kinds = (EntryKind.SPEND, EntryKind.CASH, EntryKind.MERCHANT, EntryKind.REFUND)
-    sums = {}
+    sums, by_card = {}, {}
     for st in states:
         for e in st.events:
             x = e.entry
             if (x is not None and x.holder_id and x.kind in kinds and e.kind != "pay_other" and after < e.date <= today
                     and e.owed):
                 sums[x.holder.name] = sums.get(x.holder.name, ZERO) + e.owed
+                by_card[x.holder] = by_card.get(x.holder, ZERO) + e.owed
+    if cards is not None:
+        for h, a in sorted(by_card.items(), key=lambda r: r[1]):
+            if h.is_active:
+                cards[h.name] = h
     return sorted(((n, a) for n, a in sums.items() if a >= ONE), key=lambda r: (-r[1], r[0]))
 
 
@@ -1439,6 +1466,17 @@ class FreshBill:
     due: date
     amount: Decimal
     bill: PlanBill = None
+    bill_total: Decimal = None       # the bill's own figure (what the bank's statement should say)
+
+    @property
+    def checked(self):
+        """The bank's statement typed in for it (the bill check), with `ok`: does it say the same? None if not yet."""
+        from .models import BillCheck
+
+        c = BillCheck.objects.filter(card=self.card, bill_date=self.made).order_by("-id").first()
+        if c is not None:
+            c.ok = self.bill_total is not None and abs(c.total - self.bill_total) < ONE
+        return c
 
     def _parts(self, kind):
         return [p for p in (self.bill.parts if self.bill else []) if p.kind == kind]
@@ -1480,5 +1518,20 @@ def fresh_bills(states, plan, today):
         if b is None or b.left < ONE or not 0 <= (today - b.date).days <= FRESH_DAYS or b.due < today:
             continue
         pb = next((x for x in plan.bills if x.current and x.card.pk == st.card.pk and x.date == b.date), None) if plan else None
-        out.append(FreshBill(st.card, b.date, b.due, b.left, pb))
+        out.append(FreshBill(st.card, b.date, b.due, b.left, pb, b.closing))
     return sorted(out, key=lambda f: (f.due, f.card.name))
+
+
+TOLD_KEEP_DAYS = 60       # a heads-up sent is remembered this long (card_plan["told"])
+
+
+def told_from(data):
+    """The heads-ups you've sent merchants: {Glance.tell_key: the day}."""
+    out = {}
+    for k, v in ((data or {}).get("told") or {}).items():
+        try:
+            out[k] = date.fromisoformat(v)
+        except (TypeError, ValueError):
+            continue
+    return out
+

@@ -10,8 +10,14 @@ own money doesn't cover it (the pay plan needs a merchant again). Needs: guard.
       {% if g.needs_merchant %}{% translate "That's more than your own money covers — the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month." %}
       {% elif g.due %}{% blocktranslate with a=g.bills|money d=g.due|date:"j M" %}Pay {{ a }} in full by {{ d }} and they stay clear — no interest, no merchant's cut.{% endblocktranslate %}
       {% else %}{% translate "Pay each bill in full by its date and they stay clear — no interest, no merchant's cut." %}{% endif %}</p>
-    {% if g.family %}<ul class="cg-family" aria-label="{% translate "Add-on cards" %}">{% for name, a in g.family %}
-      <li><span class="cg-fam-dot" aria-hidden="true">{{ name|slice:":1"|upper }}</span>{% blocktranslate with a=a|money n=name %}<strong>{{ a }}</strong> of it on {{ n }}'s add-on card{% endblocktranslate %}</li>{% endfor %}
+    {% if g.family %}<ul class="cg-family" aria-label="{% translate "Add-on cards" %}">{% for name, a, card, tips in g.caps %}
+      <li><span class="cg-fam-dot" aria-hidden="true">{{ name|slice:":1"|upper }}</span><span class="cg-fam-main"><span>{% blocktranslate with a=a|money n=name %}<strong>{{ a }}</strong> of it on {{ n }}'s add-on card{% endblocktranslate %}</span>
+        {% if card.month_cap %}<span class="cg-cap-on">{% include "partials/icon.html" with name="target" %}{% blocktranslate with c=card.month_cap|money %}Capped at {{ c }} a month{% endblocktranslate %}</span>
+        {% elif card %}<form method="post" action="{% url 'card_addon_month_cap' card.pk %}" class="cg-cap-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <span class="cg-cap-q">{% blocktranslate with n=name %}Set {{ n }} a monthly cap:{% endblocktranslate %}</span>
+          {% for t in tips %}<button type="submit" name="month_cap" value="{{ t|stringformat:'d' }}" class="cg-cap-chip">{{ t|money }}</button>{% endfor %}
+          <a class="cg-cap-other" href="{% url 'card_addon_edit' card.pk %}#id_month_cap">{% translate "Another amount" %}</a>
+        </form>{% endif %}</span></li>{% endfor %}
     </ul>{% endif %}
     {% if g.needs_merchant %}<p class="cg-acts"><a href="{% url 'card_plan' %}#glance" class="btn btn-secondary btn-sm">{% translate "Open the pay plan" %}</a></p>{% endif %}
   </div>

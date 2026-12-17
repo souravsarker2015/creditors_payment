@@ -138,6 +138,9 @@
     {% if copy_url and c.is_active %}<a href="{{ copy_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="copy" %}{% translate "Record again" %}</a>{% endif %}
     {% if refund_url %}<a href="{{ refund_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="arrow-down" %}{% translate "Money back for this" %}</a>{% endif %}
     {% if repeat_url %}<a href="{{ repeat_url }}" class="btn btn-ghost">{% include "partials/icon.html" with name="repeat" %}{% translate "Repeat every month" %}</a>{% endif %}
+    {% if e.kind == "pay" and e.in_usd %}<form method="post" action="{% url 'card_usd_unfix' e.pk %}" data-confirm="{% blocktranslate with a=e.amount|money u=e.usd|usd %}Put this payment back in taka? {{ a }} stays paid, but the dollar part shows {{ u }} as unpaid again — use this if the bank never moved it.{% endblocktranslate %}" data-confirm-ok="{% translate "Put it back in taka" %}" data-confirm-tone="plain">
+      {% csrf_token %}<button type="submit" class="btn btn-ghost">{% include "partials/icon.html" with name="undo" %}{% translate "Paid in taka, really?" %}</button>
+    </form>{% endif %}
     <form method="post" action="{% url 'card_entry_delete' e.pk %}" data-confirm="{% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
       {% csrf_token %}<input type="hidden" name="next" value="{{ back }}">
       <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button>

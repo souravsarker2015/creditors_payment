@@ -77,6 +77,7 @@
         <p class="cc-now-amount">{{ st.next_new|money }}</p>
         <p class="help">{% blocktranslate with d=st.next_bill|date:"j M" due=st.next_due|date:"j M" %}On the next bill so far. It's made on {{ d }}, to pay by {{ due }}.{% endblocktranslate %}</p>
         {% if st.bill and st.bill.status == "paid" %}<p class="help mt-2" style="color: var(--status-good);">{% blocktranslate with d=st.bill.date|date:"j M" %}The bill of {{ d }} is paid in full — no interest.{% endblocktranslate %}</p>{% endif %}
+        {% if fixes %}<p class="help mt-1"><a class="link" href="#usd-fix">{% blocktranslate with u=fixes.0.usd|usd %}…but the bank still counts {{ u }} in dollars as unpaid — call them{% endblocktranslate %}</a></p>{% endif %}
       </div>
       {% endif %}
       {% endwith %}
@@ -86,6 +87,7 @@
       </div>
     </section>
   </div>
+  {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
   {% include "cards/_fee_flags.html" with flags=fee_flags here=request.get_full_path %}
   {% if to_check %}
   <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}
