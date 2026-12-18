@@ -25,7 +25,7 @@ from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    JOB_FIELDS, MAIL_FIELDS, CodeForm, EmailChangeForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, BackupSettingsForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
@@ -451,6 +451,8 @@ def server_settings_view(request):
     s = ServerSettings.load()
     mail_form = MailSettingsForm(instance=s, prefix="mail")
     jobs_form = JobsSettingsForm(instance=s, prefix="jobs")
+    backup_form = BackupSettingsForm(instance=s, prefix="backup")
+    health_form = HealthSettingsForm(instance=s, prefix="health")
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "mail":
@@ -484,6 +486,35 @@ def server_settings_view(request):
                 else:
                     messages.warning(request, _("Saved, but the worker isn't running yet. Until it is, emails go out when pages open."))
                 return redirect(reverse("server_settings") + "#jobs")
+        elif action == "backup":
+            backup_form = BackupSettingsForm(request.POST, instance=s, prefix="backup")
+            if backup_form.is_valid():
+                obj = backup_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*BACKUP_FIELDS, "updated_at", "updated_by"])
+                if obj.backup_day is None:
+                    messages.success(request, _("Saved. Backups won't be emailed."))
+                else:
+                    messages.success(request, _("Saved. A backup will be emailed every %(day)s at %(time)s.") % {
+                        "day": obj.get_backup_day_display(), "time": obj.get_backup_hour_display()})
+                return redirect(reverse("server_settings") + "#backup")
+        elif action == "backup_now":
+            return _email_backup_now(request)
+        elif action == "health":
+            health_form = HealthSettingsForm(request.POST, instance=s, prefix="health")
+            if health_form.is_valid():
+                obj = health_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*HEALTH_FIELDS, "updated_at", "updated_by"])
+                if obj.ping_url and request.POST.get("then") == "test":
+                    return _test_ping(request, obj.ping_url)
+                messages.success(request, _("Saved. Send a test visit to see the service answer.") if obj.ping_url
+                                 else _("Saved: no health check."))
+                return redirect(reverse("server_settings") + "#health")
+        elif action == "ping_test":
+            if s.ping_url:
+                return _test_ping(request, s.ping_url)
+            return redirect(reverse("server_settings") + "#health")
         elif action == "test":
             return _send_test_email(request)
         elif action == "check_now":
@@ -492,17 +523,74 @@ def server_settings_view(request):
             else:
                 messages.error(request, _("The worker isn't running, so it can't be asked. The pages are sending meanwhile."))
             return redirect(reverse("server_settings") + "#jobs")
+    from apps.core import backup as bk
+    from apps.core import backup_mail
+
     smtp = mailer.smtp_config(s)
+    copies = [b for b in bk.server_backups() if b["name"].startswith(backup_mail.PREFIX + "-")]
     return render(request, "accounts/server.html", {
-        "mail_form": mail_form, "jobs_form": jobs_form, "s": s, "smtp": smtp,
+        "mail_form": mail_form, "jobs_form": jobs_form, "backup_form": backup_form, "health_form": health_form,
+        "s": s, "smtp": smtp,
         "unreadable": bool(s.smtp_host) and mailer.unlock(s.smtp_password) is None,
         "env_user": settings.EMAIL_HOST_USER if settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD else "",
-        "status": jobs.status(s), "stale_minutes": int(jobs.STALE.total_seconds() // 60),
+        "status": jobs.status(s), "stale_minutes": s.stale_minutes,
+        "quiet_now": s.use_celery and s.is_quiet(),
         "last_run": jobs.last_run() if s.use_celery else None, "recent": mailer.recent()[:12],
         "job_names": {"records": _("records entered"), "dollar reminders": _("dollar reminders"),
                       "card warnings": _("card emails"), "money reminders": _("money reminders"),
-                      "farm summaries": _("farm summaries"), "work emails": _("work emails")},
+                      "farm summaries": _("farm summaries"), "work emails": _("work emails"),
+                      "weekly backup": _("backup emailed")},
+        "backup_to": backup_mail.recipients(s), "backup_copies": copies[:s.backup_keep or 4],
+        "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),
+        "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,
+        "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
     })
+
+
+def _email_backup_now(request):
+    """"Email me a backup now": through the worker when it's running (a big file takes a while), else right here."""
+    from apps.core import backup_mail, jobs
+
+    back = reverse("server_settings") + "#backup"
+    if not backup_mail.recipients():
+        messages.error(request, _("No one to send it to. Add your email address (Account & security), or one under “Also send to”."))
+        return redirect(back)
+    if jobs.background():
+        try:
+            from apps.core.tasks import email_backup
+
+            email_backup.apply_async(retry=False)
+        except Exception:  # noqa: BLE001 — the queue is down: do it here instead
+            logger.exception("handing the backup email to the worker")
+        else:
+            messages.success(request, _("The worker is making the backup and will email it within a few minutes. It shows under Recent emails when it's gone."))
+            return redirect(back)
+    import smtplib
+
+    try:
+        r = backup_mail.send()
+    except smtplib.SMTPAuthenticationError:
+        messages.error(request, _("The mail server didn't accept the username or password. For Gmail, use an App Password."))
+    except Exception as exc:  # noqa: BLE001 — shown to the admin as is
+        logger.exception("emailing a backup")
+        messages.error(request, _("The backup was saved on the server, but the email couldn't go: %(error)s") % {
+            "error": str(exc)[:200] or exc.__class__.__name__})
+    else:
+        what = (_("Backup emailed to %(to)s (%(size)s). Look for it in your inbox.") if r.attached
+                else _("This backup is %(size)s — too big to attach, so %(to)s got a link to the copy on the server."))
+        messages.success(request, what % {"to": ", ".join(r.to), "size": backup_mail.size_text(r.size)})
+    return redirect(back)
+
+
+def _test_ping(request, url):
+    from apps.core import jobs
+
+    ok, error = jobs.ping(url)
+    if ok:
+        messages.success(request, _("The health check service answered. From now on the worker visits it by itself."))
+    else:
+        messages.error(request, _("The address didn't answer (%(error)s). Check it was copied whole.") % {"error": error})
+    return redirect(reverse("server_settings") + "#health")
 
 
 def _send_test_email(request):

@@ -187,10 +187,11 @@ def send_reminders(user, tasks, request=None, now=None):
     return sent
 
 
-def run(now=None):
-    """Everything due now. Returns counts for the command's report."""
+def run(now=None, briefs=True):
+    """Everything due now. Returns counts for the command's report. `briefs` False (quiet hours): only the task
+    reminders — "Your day" waits."""
     counts = {"briefs": 0, "quiet": 0, "reminders": 0, "failed": 0}
-    for user in briefs_due(now):
+    for user in (briefs_due(now) if briefs else []):
         result = send_brief(user, timezone.localtime(now).date())
         counts["briefs" if result == "sent" else "quiet" if result == "nothing" else "failed"] += 1
     for user, tasks in reminders_due(now).items():

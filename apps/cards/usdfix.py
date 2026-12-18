@@ -36,6 +36,7 @@ STEPS = (("d7", timedelta(days=8)), ("d3", timedelta(days=4)), ("d1", timedelta(
 LABELS = {"d7": _l("7 days"), "d3": _l("3 days"), "d1": _l("1 day"), "h6": _l("6 h"), "h3": _l("3 h"), "h1": _l("1 h"),
           "m30": _l("30 min"), "m15": _l("15 min")}
 _KEYS = [k for k, _b in STEPS] + ["late"]
+LAST_HOUR = ("h1", "m30", "m15")  # the steps quiet hours can let through (the admin's choice)
 NEXT_KEY = "usdfix-next:{}"       # when this person's cards need looking at again (cache)
 
 
@@ -285,10 +286,11 @@ def wanted(request):
     return cache.add(f"usdfix-lock:{user.pk}", 1, 90)           # two tabs at once: one looks
 
 
-def run_all(now=None, skip_waiting=False):
+def run_all(now=None, skip_waiting=False, quiet_until=None):
     """Everyone's dollar-move reminders whose step has come (`send_card_alerts` and the background worker).
     `skip_waiting`: pass over people whose next step, remembered in the cache, hasn't come yet — only safe when
-    that cache is shared with the pages (a new payment clears it there). Returns how many emails went."""
+    that cache is shared with the pages (a new payment clears it there). `quiet_until`: quiet hours until then —
+    only the last hour's steps go; the rest wait for the end. Returns how many emails went."""
     from django.contrib.auth import get_user_model
 
     moment = now or timezone.now()
@@ -299,13 +301,13 @@ def run_all(now=None, skip_waiting=False):
             nxt = cache.get(NEXT_KEY.format(user.pk))
             if nxt is not None and moment < nxt:
                 continue
-        sent += send(user, now) == "sent"
+        sent += send(user, now, quiet_until=quiet_until) == "sent"
     return sent
 
 
-def send(user, now=None, request=None):
+def send(user, now=None, request=None, quiet_until=None):
     """Email a reminder for each dollar move whose next step has come (each step once). Returns "sent", "nothing"
-    or "failed"; remembers when to look again."""
+    or "failed"; remembers when to look again. `quiet_until`: see run_all."""
     from django.core.mail import EmailMultiAlternatives
     from django.template.loader import render_to_string
     from django.urls import reverse
@@ -323,10 +325,15 @@ def send(user, now=None, request=None):
         found = fixes(user, today)
         nxt = [t for t in (f.next_step(now) for f in found) if t]
         midnight = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
-        cache.set(NEXT_KEY.format(user.pk), min(nxt + [midnight]), 60 * 60 * 25)
         sent = dict(profile.card_alerts_sent or {})
         todo = [(f, f.step(now)) for f in found]
         todo = [(f, s) for f, s in todo if s and f.key(s) not in sent]
+        if quiet_until is not None:
+            held = [(f, s) for f, s in todo if s not in LAST_HOUR]
+            todo = [(f, s) for f, s in todo if s in LAST_HOUR]
+            if held:                                          # look again when the quiet hours end
+                nxt.append(quiet_until)
+        cache.set(NEXT_KEY.format(user.pk), min(nxt + [midnight]), 60 * 60 * 25)
         if not todo or not user.email or not profile.card_alerts:
             return "nothing"
         base = site_url(request)

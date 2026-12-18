@@ -14,7 +14,8 @@ from .logs import LOGGING  # noqa: F401
 # Core
 # ──────────────────────────────────────────────
 DEBUG = False
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if not h.startswith(".")]
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]  # must be set in production
 
@@ -51,8 +52,12 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 X_FRAME_OPTIONS = "DENY"
+# HTTPS ends at nginx (deploy/nginx/fintrack.conf), which tells the app with X-Forwarded-Proto. Without this
+# Django sees plain http and the redirect below never stops. Safe because gunicorn only listens on 127.0.0.1.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "True") == "True"
-SECURE_HSTS_SECONDS = 31536000
+# An hour to begin with (a mistake undoes itself quickly); raise to 31536000 once https works.
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 

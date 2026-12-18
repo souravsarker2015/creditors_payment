@@ -10,8 +10,17 @@ the admin chose, whether anyone opens the app or not — and the page triggers s
 (password links, security notices, "Send one now") is handed to the worker too (core/mailer.py).
 
 The safety net: each tick leaves the time on ServerSettings.worker_seen_at. If the worker hasn't been seen for
-STALE, the app acts as if the switch were off — the pages send again — and admins see a warning on every page
-until it's back. No email waits on a stopped worker.
+a few minutes (the admin's choice, 5 to begin with), the app acts as if the switch were off — the pages send
+again — and admins see a warning on every page until it's back. No email waits on a stopped worker.
+
+Quiet hours (the admin's choice, 23:00–07:00 to begin with): the worker holds timed emails until they end —
+then they go. Through anyway, if the admin leaves them ticked: the last hour's dollar reminders, and task
+reminders at the time they were set for. Password links and security notices are never held. Records are
+still entered (no email in that).
+
+Also from the tick: the weekly backup email (core/backup_mail.py) and the outside health check — a visit to an
+address the admin pasted (healthchecks.io and the like), which emails them if the visits stop: the one failure
+the app can't report itself, because the server is the thing that's down.
 
 The beat keeps ticking while the switch is off (that's how the admin page knows the worker is there before
 turning it on); a tick then only leaves the time.
@@ -27,9 +36,10 @@ from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
-STALE = timedelta(minutes=5)          # no tick for this long: the worker counts as stopped
 CARDS_EVERY = 5                       # minutes between looks at the day's card warnings (after their hour)
 LAST_KEY = "jobs:last"                # what the last tick did, for the admin page
+PING_KEY = "jobs:ping"                # how the last health-check visit went
+PING_TIMEOUT = 10                     # seconds
 
 
 def installed():
@@ -48,9 +58,14 @@ def _settings():
     return ServerSettings.current()
 
 
+def stale(s):
+    """How long without a tick before the worker counts as stopped (the admin's choice)."""
+    return timedelta(minutes=s.stale_minutes or 5)
+
+
 def alive(s=None, now=None):
     s = s if s is not None else _settings()
-    return bool(s.worker_seen_at) and (now or timezone.now()) - s.worker_seen_at < STALE
+    return bool(s.worker_seen_at) and (now or timezone.now()) - s.worker_seen_at < stale(s)
 
 
 def background():
@@ -117,7 +132,7 @@ def _shared_cache():
 
 def tick(now=None):
     """Beat → worker, every minute: leave the time, then (switch on) send whatever is due. Each job on its own,
-    so one failing doesn't stop the others. Returns {job: result} for the log."""
+    so one failing doesn't stop the others. Then the health check's visit. Returns {job: result} for the log."""
     from apps.accounts.models import ServerSettings
 
     from . import mailer
@@ -125,18 +140,61 @@ def tick(now=None):
     now = timezone.localtime(now)
     s = ServerSettings.load()
     ServerSettings.objects.filter(pk=s.pk).update(worker_seen_at=timezone.now())
-    if not s.use_celery or not configured():
-        return {}
     done = {}
-    with mailer.direct():
-        for name, run in _due_jobs(s, now):
-            try:
-                done[name] = run()
-            except Exception:  # noqa: BLE001 — the next job, and the next tick, still run
-                log.exception("background job %s", name)
-                done[name] = "failed"
-    cache.set(LAST_KEY, {"at": timezone.now().isoformat(), "done": {k: _count(v) for k, v in done.items()}}, 60 * 60 * 24)
+    if s.use_celery and configured():
+        quiet = s.is_quiet(now)
+        with mailer.direct():
+            for name, run in _due_jobs(s, now, quiet):
+                try:
+                    done[name] = run()
+                except Exception:  # noqa: BLE001 — the next job, and the next tick, still run
+                    log.exception("background job %s", name)
+                    done[name] = "failed"
+        cache.set(LAST_KEY, {"at": timezone.now().isoformat(), "quiet": quiet,
+                             "done": {k: _count(v) for k, v in done.items()}}, 60 * 60 * 24)
+    if s.ping_url and (now.hour * 60 + now.minute) % max(s.ping_every or 1, 1) == 0:
+        ping(s.ping_url)
     return done
+
+
+# ── The outside health check ────────────────────────────────────────────────
+
+def ping(url):
+    """Visit the health check's address. Returns (ok, error text); remembers it for the admin page. Never raises."""
+    import urllib.error
+    import urllib.request
+
+    ok, error = False, ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "FinTrack-health-check"})
+        with urllib.request.urlopen(req, timeout=PING_TIMEOUT) as resp:   # noqa: S310 — an admin's http(s) address
+            ok = 200 <= resp.status < 400
+            error = "" if ok else f"HTTP {resp.status}"
+    except urllib.error.HTTPError as exc:
+        error = f"HTTP {exc.code}"
+    except Exception as exc:  # noqa: BLE001 — no answer, a bad name…
+        error = (getattr(exc, "reason", None) and str(exc.reason)) or exc.__class__.__name__
+    try:
+        cache.set(PING_KEY, {"at": timezone.now().isoformat(), "ok": ok, "error": str(error)[:200]}, 60 * 60 * 24 * 7)
+    except Exception:  # noqa: BLE001
+        log.exception("noting the health check")
+    if not ok:
+        log.warning("health check ping to %s failed: %s", url, error)
+    return ok, error
+
+
+@dataclass
+class LastPing:
+    at: object
+    ok: bool
+    error: str
+
+
+def last_ping():
+    from django.utils.dateparse import parse_datetime
+
+    data = cache.get(PING_KEY)
+    return LastPing(parse_datetime(data["at"]), data["ok"], data["error"]) if data else None
 
 
 def _count(result):
@@ -152,6 +210,7 @@ def _count(result):
 class LastRun:
     at: object
     done: dict
+    quiet: bool = False
 
     @property
     def busy(self):
@@ -168,7 +227,7 @@ def last_run():
     from django.utils.dateparse import parse_datetime
 
     data = cache.get(LAST_KEY)
-    return LastRun(parse_datetime(data["at"]), data["done"]) if data else None
+    return LastRun(parse_datetime(data["at"]), data["done"], data.get("quiet", False)) if data else None
 
 
 def check_now():
@@ -201,19 +260,31 @@ def keep_records(today):
     return entered
 
 
-def _due_jobs(s, now):
+def _due_jobs(s, now, quiet=False):
+    """The jobs to run this tick. In quiet hours only what the admin lets through (and records: no email)."""
     from apps.business.core import summary as farm
     from apps.cards import email as card_email
     from apps.cards import usdfix
     from apps.overview import reminders
     from apps.productivity import emails as work_emails
 
+    from . import backup_mail
+
     today = now.date()
     if cache.add(f"jobs:records:{today}:{now.hour}", 1, 60 * 70):
         yield "records", lambda: keep_records(today)
-    yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache())
+    if not quiet:
+        yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache())
+    elif s.quiet_urgent:
+        yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache(), quiet_until=s.quiet_end(now))
+    if quiet:
+        if s.quiet_tasks:
+            yield "work emails", lambda: work_emails.run(now, briefs=False)
+        return
     if now.hour >= s.card_alert_hour and cache.add(f"jobs:cards:{today}:{now.hour}:{now.minute // CARDS_EVERY}", 1, 60 * 10):
         yield "card warnings", lambda: card_email.run_daily(today)
     yield "money reminders", lambda: reminders.run_due(now)
     yield "farm summaries", lambda: farm.run_due(now)
     yield "work emails", lambda: work_emails.run(now)
+    if s.backup_due(now) and cache.add(f"jobs:backup:{today}:{now.hour}", 1, 60 * 70):    # a failure: again in an hour
+        yield "weekly backup", lambda: backup_mail.run_due(now)

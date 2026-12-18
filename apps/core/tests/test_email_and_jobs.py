@@ -297,9 +297,12 @@ class AdminPageTests(TestCase):
         self.admin = User.objects.create_superuser("root", "root@example.com", "pw")
         self.url = reverse("server_settings")
 
+    JOBS_DEFAULTS = {"jobs-quiet_hours": "on", "jobs-quiet_from": "23", "jobs-quiet_to": "7", "jobs-quiet_urgent": "on",
+                     "jobs-quiet_tasks": "on", "jobs-stale_minutes": "5"}
+
     def post(self, action, **data):
-        payload = {"action": action}
-        payload.update({(k if k.startswith(("mail-", "jobs-")) else k): v for k, v in data.items()})
+        payload = {"action": action, **(self.JOBS_DEFAULTS if action == "jobs" else {})}
+        payload.update(data)
         return self.client.post(self.url, payload)
 
     def test_only_admins(self):

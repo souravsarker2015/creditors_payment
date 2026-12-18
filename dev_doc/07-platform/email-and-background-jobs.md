@@ -1,6 +1,14 @@
 # ইমেইল ও ব্যাকগ্রাউন্ডের কাজ (SMTP, Celery beat + worker)
 
-Admin-এর পাতা: **Account & security → Email & background jobs** (`accounts/account/email-and-jobs/`, নাম `server_settings`)। শুধু superuser খুলতে পারেন। এখানে দুটো জিনিস ঠিক হয়: কোন SMTP সার্ভার দিয়ে ইমেইল যাবে, আর সময় ধরা ইমেইল কে পাঠাবে (পাতা নাকি Celery)।
+Admin-এর পাতা: **Account & security → Email & background jobs** (`accounts/account/email-and-jobs/`, নাম `server_settings`)। শুধু superuser খুলতে পারেন। এখানে যা ঠিক হয়:
+
+- কোন SMTP সার্ভার দিয়ে ইমেইল যাবে;
+- সময় ধরা ইমেইল কে পাঠাবে (পাতা নাকি Celery), কয়টায়;
+- রাতে চুপ থাকা (quiet hours);
+- সাপ্তাহিক backup ইমেইলে;
+- বাইরের health check।
+
+সব মান admin বদলাতে পারেন। কোডে বাঁধা কোনো সংখ্যা নেই।
 
 ## ডেটা: `ServerSettings` ([accounts/models.py](../../apps/accounts/models.py))
 
@@ -15,11 +23,19 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `smtp_password` | **এনক্রিপ্ট করা** (`mailer.lock`)। চাবি তৈরি হয় `SECRET_KEY` থেকে (Fernet, `cryptography` package)। |
 | `use_celery` | ব্যাকগ্রাউন্ডের কাজ চালু কিনা। ডিফল্ট **False** (আগের মতো চলা)। |
 | `card_alert_hour` (৮), `remind_hour` (৭), `summary_hour` (২০) | কয়টায় পাঠানো হবে। ০–২৩। |
+| `stale_minutes` (৫) | worker কত মিনিট সাড়া না দিলে "থেমে গেছে" ধরা হবে (৩/৫/১০/১৫/৩০)। |
+| `quiet_hours` (চালু), `quiet_from` (২৩), `quiet_to` (৭) | রাতে চুপ থাকার সময়। শুরু = শেষ হলে কখনো চুপ নয়। |
+| `quiet_urgent` (চালু), `quiet_tasks` (চালু) | চুপ থাকার সময়েও যা যাবে: শেষ ঘণ্টার ডলারের মনে করানো; task-এর নিজের সময়ের reminder। |
+| `backup_day` (ফাঁকা = বন্ধ, ০ = সোমবার … ৬ = রবিবার), `backup_hour` (৯) | সাপ্তাহিক backup ইমেইল কবে, কয়টায়। |
+| `backup_to` | admin-দের বাইরে আরও যে ঠিকানায় যাবে (কমা দিয়ে)। |
+| `backup_keep` (৪), `backup_max_mb` (১৮) | সার্ভারে কয়টা সাপ্তাহিক কপি থাকবে (১–৫২); সবচেয়ে বড় কত MB ফাইল attach হবে (১–১০০)। |
+| `backup_sent_at` | শেষ backup ইমেইল কখন গেছে। |
+| `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
 
 - Backup coverage test-এ এই টেবিল `SITE_WIDE` হিসেবে চিহ্নিত: এটা কারও ব্যক্তিগত ডেটা নয়, তাই "My data"-তে যায় না।
 - পুরো সিস্টেমের backup-এ টেবিলটা যায়, এনক্রিপ্ট করা পাসওয়ার্ডসহ। অন্য `SECRET_KEY`-ওয়ালা সার্ভারে restore করলে পাসওয়ার্ড পড়া যায় না (`unlock` → `None`)। তখন পাতায় "Type the password again" দেখায়, আর ততক্ষণ `.env` ব্যবহার হয়।
-- migration: `accounts/0012_server_settings` (RunPython নেই, তাই backup upgrader লাগে না)।
+- migration: `accounts/0012_server_settings` আর `0013_quiet_hours_backup_ping`। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
 
 ## কোন SMTP ([core/mailer.py](../../apps/core/mailer.py))
 
@@ -44,8 +60,9 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 
 **On:** শর্ত হলো `jobs.configured()` (Celery install করা আর `CELERY_BROKER_URL` দেওয়া) এবং admin-এর সুইচ চালু।
 - Celery beat প্রতি মিনিটে `fintrack.tick` পাঠায় ([config/celery.py](../../config/celery.py), `crontab()`, `expires=50`)। worker `jobs.tick()` চালায়:
-  1. `worker_seen_at`-এ সময় লেখে (heartbeat)। সুইচ বন্ধ থাকলে শুধু এটুকুই করে, যাতে admin পাতায় চালু করার আগেই worker দেখা যায়।
+  1. `worker_seen_at`-এ সময় লেখে (heartbeat)। সুইচ বন্ধ থাকলে কাজগুলো চালায় না, যাতে admin পাতায় চালু করার আগেই worker দেখা যায়।
   2. `mailer.direct()`-এর ভেতরে প্রতিটি কাজ আলাদা `try`-তে চালায়, যাতে একটা ভাঙলে বাকিগুলো থামে না।
+  3. `ping_url` থাকলে, আর মিনিটটা `ping_every` দিয়ে ভাগ গেলে, health check-এর ঠিকানায় যায় (সুইচ বন্ধ থাকলেও; এটা worker বেঁচে থাকার খবর)।
 - tick-এর কাজগুলো (`_due_jobs`):
 
 | কাজ | কখন | ফাংশন |
@@ -55,6 +72,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | সকালের টাকার মনে করানো | `remind_hour`-এর পর | `overview.reminders.run_due(now)` (এক ঘণ্টায় একবার চেষ্টা: `once_an_hour`) |
 | খামারের সন্ধ্যার সারাংশ | `summary_hour`-এর পর (তার আগে গতকালেরটা) | `business.core.summary.run_due(now)` |
 | কাজের ইমেইল (Your day, reminder) | প্রতি মিনিট | `productivity.emails.run(now)` |
+| সাপ্তাহিক backup ইমেইল | `backup_day`-এ, `backup_hour`-এর পর, দিনে একবার; ব্যর্থ হলে এক ঘণ্টা পরে আবার | `backup_mail.run_due(now)` |
 | রেকর্ড লেখা: নিয়মিত কার্ড কেনাকাটা আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য | `jobs.keep_records(today)`। এটা `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও প্ল্যান আর ইমেইল ঠিক থাকে। পাতা খুললেও আগের মতো চলে; একই দিন দুবার লেখা হয় না। |
 
 - On থাকলে পাতা খুলে পাঠানোর ব্যবস্থা **সরে দাঁড়ায়**: `email.wanted`, `usdfix.wanted`, `reminders.catch_up` আর `summary.send_due` তখন `jobs.background()` দেখে কিছু করে না।
@@ -63,9 +81,46 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 
 ### নিরাপত্তার জাল
 
-- `jobs.background()` সত্যি হয় শুধু তখন, যখন worker `STALE` (৫ মিনিট)-এর মধ্যে tick করেছে।
+- `jobs.background()` সত্যি হয় শুধু তখন, যখন worker `stale_minutes`-এর (admin-এর বাছাই, শুরুতে ৫) মধ্যে tick করেছে (`jobs.stale(s)`)।
 - worker থেমে গেলে অ্যাপ নিজে থেকে আবার পাতা খুলে পাঠানোয় ফিরে যায়, তাই কোনো ইমেইল হারায় না।
 - Admin-রা প্রতিটি পাতার উপরে হলুদ সতর্কতা দেখেন (`site_health.site_warnings` → `worker_warning`, localhost-এও), সঙ্গে "Check background jobs" লিংক। কারণ তিন রকম হতে পারে: broker দেওয়া নেই, worker কখনো শুরু হয়নি, বা `<সময়>` থেকে সাড়া নেই।
+
+## রাতে চুপ থাকা (quiet hours)
+
+worker চালু থাকলে আগে ৭/৩/১ দিনের ডলারের মনে করানো আর "late" ইমেইল **রাত ১২টায়** যেত। কারণ এই ধাপগুলোর সময় দিনের শুরু থেকে গোনা হয়। quiet hours এটা থামায়।
+
+- `ServerSettings.is_quiet(now)` / `in_quiet(hour)` / `quiet_end(now)`। ২৩ → ৭ মানে মাঝরাত পার হয়ে যায়।
+- `jobs._due_jobs(s, now, quiet)` চুপ থাকার সময়ে চালায় শুধু:
+  - রেকর্ড লেখা (ইমেইল নেই);
+  - `quiet_urgent` চালু থাকলে ডলারের মনে করানো, `usdfix.run_all(..., quiet_until=s.quiet_end(now))` দিয়ে। তখন শুধু `LAST_HOUR` ধাপ (`h1`, `m30`, `m15`) যায়। বাকিগুলো আটকে থাকে, আর cache-এর "পরের বার দেখো" সময় (`NEXT_KEY`) হয় `quiet_until`। ফলে ৭টা বাজলেই সেগুলো যায়।
+  - `quiet_tasks` চালু থাকলে `productivity.emails.run(now, briefs=False)`: task-এর reminder যায়, "Your day" অপেক্ষা করে।
+- কার্ডের সতর্কতা, সকালের মনে করানো, খামারের সারাংশ, সাপ্তাহিক backup: সব চুপ থাকার শেষে যায়। এদের "due" নিয়ম সময় পার হলেও পাঠায়।
+- এই কারণে ফর্ম মানে না যদি কোনো দৈনিক সময় (বা চালু থাকা backup-এর সময়) চুপ থাকার ভেতরে পড়ে। নইলে মাঝরাতের পরে দিন বদলে গিয়ে সেদিনের ইমেইল হারাত। ভুল বার্তাটা সময়টার নামসহ দেখায়।
+- পাসওয়ার্ডের লিংক, নিরাপত্তার নোটিশ, পরীক্ষার ইমেইল, "Send one now": এগুলো কখনো আটকায় না। এরা tick-এর বাইরে যায়।
+- worker বন্ধ থাকলে (পাতা পাঠায়) quiet hours লাগে না: ইমেইল তখনই যায় যখন আপনি পাতা খোলেন, মানে জেগে আছেন।
+- শেষ দেখা-তে (`jobs:last`-এর `quiet`) আর পাতার তালিকায় "Quiet hours now, until 07:00" দেখায়।
+
+## সাপ্তাহিক backup ইমেইলে ([core/backup_mail.py](../../apps/core/backup_mail.py))
+
+- `send()`:
+  1. পুরো সিস্টেমের backup বানায় (`backup.write_backup`, একই `.zip`);
+  2. সার্ভারে রাখে `weekly-backup-<সময়>.zip` নামে, নতুন `backup_keep`-টা রেখে বাকি মুছে দেয় (`backup.prune`);
+  3. প্রত্যেক প্রাপককে নিজের ভাষায় ইমেইল করে।
+- প্রাপক (`recipients()`): সব সক্রিয় admin যাদের ইমেইল আছে, তারপর `backup_to`-এর ঠিকানা। প্রতিটি ঠিকানা একবারই (বড়-ছোট হাতের অক্ষর মেলানো)। কেউ না থাকলে `NoOneToSend`।
+- ফাইল `backup_max_mb`-এর চেয়ে বড় হলে attach হয় না। বিষয়ে লেখা থাকে "(too big to attach)", আর ইমেইলে Backup & restore পাতার লিংক থাকে, যেখান থেকে সার্ভারের কপি নামানো যায়।
+- ইমেইল সবসময় `mailer.direct()`-এ যায়, যাতে বড় ফাইল কখনো Redis-এর queue দিয়ে না যায়।
+- পাঠানো শেষ হলে `backup_sent_at` লেখা হয়। মেইল ব্যর্থ হলেও সার্ভারের কপি থেকে যায়।
+- ইমেইল টেমপ্লেট: `templates/backup/email.txt` / `email.html`। তাতে থাকে কত রেকর্ড, কত ফাইল, কত বড়, "গোপন রাখুন", কীভাবে ফেরত আনবেন, আর দিন বদলানোর লিংক।
+- worker ছাড়া সার্ভারে (PythonAnywhere): `python manage.py email_backup --if-due` scheduled task হিসেবে, ঘণ্টায় একবার। `--if-due` ছাড়া চালালে তখনই পাঠায়।
+- **দেরির সতর্কতা** (`backup_mail.overdue`): চালু আছে কিন্তু ৮ দিনের বেশি যায়নি। কখনো না গেলে সেটা ধরা হয় শেষ সেভের সময় থেকে। তখন admin-রা প্রতিটি পাতায় হলুদ বার্তা দেখেন (`backup_warning`), সঙ্গে "Check the weekly backup" লিংক।
+- Backup & restore পাতার "Automatic backups" কার্ডে এর অবস্থা আর সেটিংয়ের লিংক দেখায়। সার্ভারের কপির তালিকায় এগুলোর পাশে লেখা থাকে "the weekly email's copy"।
+
+## বাইরের health check
+
+- worker প্রতি `ping_every` মিনিটে `ping_url`-এ একটা GET করে (`jobs.ping`, `User-Agent: FinTrack-health-check`, ১০ সেকেন্ড timeout)। এতে কোনো ব্যক্তিগত তথ্য যায় না।
+- ফল থাকে cache-এ (`jobs:ping`, ৭ দিন): সময়, সফল কিনা, ভুল হলে তার লেখা। ব্যর্থ হলেও tick থামে না।
+- সার্ভিস (healthchecks.io, Uptime Kuma, Better Stack…) একটা নির্দিষ্ট সময় পরপর এই visit আশা করে। না পেলে admin-কে ইমেইল করে। worker বা পুরো সার্ভার বন্ধ থাকলে অ্যাপ নিজে এটা জানাতে পারে না, তাই এই ব্যবস্থা।
+- পাতায় "Save and send a test visit" (`then=test`) আর "Send a test visit"-এর জন্য `action=ping_test`। দুটোই পাতার process থেকে তখনই যায় আর ফল দেখায়।
 
 ## কী গেল, কী গেল না
 
@@ -78,7 +133,11 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 
 ## Admin পাতা ([accounts/server.html](../../apps/accounts/templates/accounts/server.html))
 
-- **উপরের দুটো tile:** ইমেইল সার্ভার (এখানে দেওয়া / .env থেকে / নেই), আর সময় ধরা ইমেইল (পাতা খুললে / ব্যাকগ্রাউন্ড worker / worker বন্ধ)।
+- **উপরের চারটে tile:**
+  - ইমেইল সার্ভার (এখানে দেওয়া / .env থেকে / নেই);
+  - সময় ধরা ইমেইল (পাতা খুললে / ব্যাকগ্রাউন্ড worker / worker বন্ধ);
+  - সাপ্তাহিক backup ("Fridays at 09:00", শেষ কবে গেছে);
+  - health check (চালু/বন্ধ, শেষ উত্তর)।
 - **SMTP ফর্ম** (`MailSettingsForm`, `action=mail`):
   - Gmail / Outlook / Zoho চাপলে server, port আর নিরাপত্তা ভরে যায়।
   - পাসওয়ার্ড **আর কখনো দেখানো হয় না**। ফাঁকা রাখলে আগেরটাই থাকে।
@@ -93,7 +152,19 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
   - একটা তালিকায় তিনটে চেক দেখায়: Celery install, broker, worker শেষ কখন সাড়া দিয়েছে।
   - তিনটে সময় বাছা যায়।
   - সময় বাছার জায়গায় লেখা থাকে "(Bangladesh time)", আর অপ্রয়োজনীয় `*` চিহ্ন থাকে না।
+  - **Quiet hours** অংশ: চালু/বন্ধ (Alpine দিয়ে বাকিটা দেখায়/লুকায়), "From … until …", আর "Still let through"-এর দুটি টিক।
+  - "Count the worker as stopped after" (`stale_minutes`)।
   - নিচে "How to start the worker on the server": প্রতিটি command-এর পাশে **Copy** বোতাম (`accounts/_copy_cmd.html`)।
+- **Weekly backup by email** (`BackupSettingsForm`, `action=backup`):
+  - দিন (প্রথমটা "Off — don't email backups"), সময়, "Also send to", কপির সংখ্যা, সবচেয়ে বড় attach।
+  - উপরে দেখায় কবে, কাকে, শেষ কবে গেছে। কাউকে পাঠানোর না থাকলে, বা দেরি হলে, সতর্কতা দেখায়।
+  - worker না চললে Copy-যোগ্য `email_backup --if-due` command দেখায়।
+  - **"Email me a backup now"** (`action=backup_now`): worker চললে `tasks.email_backup`-এ দেয় (বড় ফাইলে সময় লাগে)। না চললে বা queue ভাঙলে তখনই পাতা থেকে পাঠায়, আর ফল দেখায় (কাকে, কত বড়, attach হলো কিনা)।
+  - নিচে সার্ভারের সাপ্তাহিক কপির তালিকা, Download লিংকসহ।
+- **Outside health check** (`HealthSettingsForm`, `action=health`):
+  - ঠিকানা আর কত মিনিট পরপর।
+  - শেষ visit-এর ফল দেখায়। worker না চললে বলে যে সার্ভিস "down" দেখাবে।
+  - "How to set it up" ধাপগুলো দেখায়। ঠিকানা না থাকলে ধাপগুলো খোলা থাকে।
 - সেভ করার সময় শুধু ফর্মের field লেখা হয় (`update_fields`), যাতে worker-এর `worker_seen_at` মুছে না যায়।
 - Account পাতায় যাওয়ার পথ: "On this page" chip আর Security settings-এর নিচের বোতাম।
 
@@ -115,6 +186,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 
 ## সতর্কতা
 
+- সাপ্তাহিক backup-এ সবার সব রেকর্ড থাকে। তাই এটা শুধু admin আর admin-এর দেওয়া ঠিকানায় যায়। ইমেইলেও "forward করবেন না" লেখা থাকে।
 - এক সার্ভারে **একটাই beat** চালাবেন, নইলে প্রতি মিনিটে tick দুবার হবে। ক্ষতি নেই, কারণ প্রতিটি ইমেইলের key একবারই পাঠানো হয়, কিন্তু কাজ দ্বিগুণ হয়।
 - worker-এর cache আলাদা (LocMem) হলে নতুন পেমেন্টের পর পাতা যে cache key মোছে, worker তা দেখে না। তাই সেক্ষেত্রে `skip_waiting` বন্ধ থাকে, আর প্রতি মিনিটে সবাইকে দেখা হয়। prod-এ Redis বা ফাইল cache দিন।
 - test-এ Django নিজের locmem backend বসায়, তাই `Backend`-এর test-এ `override_settings(EMAIL_BACKEND=…)` দিতে হয়।
@@ -130,3 +202,13 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 - পাতা সরে দাঁড়ানো, worker থামলে ফিরে আসা; admin-এর সময়।
 - Admin পাতা: শুধু admin; সেভ ও পাসওয়ার্ড রাখা; ভুল বার্তা; tick মুছে না যাওয়া; Celery/broker লাগে; পরীক্ষার ইমেইল ও তার ভুল।
 - দেখে বোঝা: সাম্প্রতিক ইমেইল (পাঠানো, ব্যর্থ, শেষ ৩০টা); শেষ দেখা আর Check now; সেভ করে পরীক্ষা; Copy-যোগ্য ধাপ; ঘণ্টায় রেকর্ড লেখা শুধু যাদের দরকার তাদের।
+
+[core/tests/test_safety_net.py](../../apps/core/tests/test_safety_net.py):
+
+- quiet hours: মাঝরাত পার হওয়া, একই দিনের ভেতরে, বন্ধ, শুরু = শেষ; রাতে শুধু অনুমতি দেওয়া কাজ; admin বন্ধ করলে কিছুই না; সকালে সব।
+- ফর্ম: দৈনিক সময় বা backup-এর সময় চুপ থাকার ভেতরে পড়লে মানে না; শুরু = শেষ মানে না।
+- backup: attach আর সার্ভারের কপি; বড় হলে লিংক; বাড়তি ঠিকানা একবার; শুধু নতুন কয়টা কপি থাকে; কেউ না থাকলে; দিন আর সময়, দিনে একবার; command; দেরির সতর্কতা; ফর্ম, পাতা, "Email me a backup now"।
+- health check: worker যায়; `ping_every`; ঠিকানা না থাকলে যায় না; ব্যর্থ হলে মনে রাখে, tick থামে না; ফর্ম ও পরীক্ষার বোতাম।
+- `stale_minutes` admin-এর বাছাই মানা হয়।
+
+[cards/tests/test_usd_fix.py](../../apps/cards/tests/test_usd_fix.py) `QuietHoursTests`: রাত ১২টার ধাপ সকালে যায়; শেষ ঘণ্টারটা রাতেই যায়; "late" সকালে।

@@ -46225,3 +46225,332 @@ msgstr "খামারের সারাংশ"
 
 msgid "work emails"
 msgstr "কাজের ইমেইল"
+
+msgid "1 minute"
+msgstr "১ মিনিট"
+
+msgid "2 minutes"
+msgstr "২ মিনিট"
+
+msgid "3 minutes"
+msgstr "৩ মিনিট"
+
+msgid "5 minutes"
+msgstr "৫ মিনিট"
+
+msgid "10 minutes"
+msgstr "১০ মিনিট"
+
+msgid "15 minutes"
+msgstr "১৫ মিনিট"
+
+msgid "30 minutes"
+msgstr "৩০ মিনিট"
+
+msgid "Quiet hours"
+msgstr "রাতে চুপ থাকা (Quiet hours)"
+
+msgid "Let the last hour's dollar reminders through (1 h, 30 min, 15 min)"
+msgstr "শেষ ঘণ্টার ডলারের মনে করানো যাবে (১ ঘ, ৩০ মি, ১৫ মি)"
+
+msgid "Let task reminders through at the time they're set for"
+msgstr "task-এর reminder তার নিজের সময়েই যাবে"
+
+msgid "Also send to"
+msgstr "আরও যাকে পাঠাবে"
+
+msgid "Copies kept on the server"
+msgstr "সার্ভারে কয়টা কপি থাকবে"
+
+msgid "Largest file to attach (MB)"
+msgstr "সবচেয়ে বড় কত MB ফাইল attach হবে"
+
+msgid "Ping address"
+msgstr "Ping-এর ঠিকানা"
+
+msgid "Ping every"
+msgstr "কত পরপর ping"
+
+msgid "Count the worker as stopped after"
+msgstr "worker কতক্ষণ সাড়া না দিলে থেমে গেছে ধরা হবে"
+
+msgid "Then the pages send the emails again, and admins see a warning, until it's back."
+msgstr "তখন worker ফিরে না আসা পর্যন্ত পাতাগুলো আবার ইমেইল পাঠায়, আর admin-রা সতর্কতা দেখেন।"
+
+msgid "Pick an end that's different from the start."
+msgstr "শুরুর সময় থেকে আলাদা একটা শেষের সময় বাছুন।"
+
+msgid "%(time)s is inside the quiet hours, so it would be held. Pick a time outside them."
+msgstr "%(time)s চুপ থাকার সময়ের ভেতরে পড়ে, তাই ইমেইল আটকে থাকবে। এর বাইরের একটা সময় বাছুন।"
+
+msgid "The weekly backup (%(time)s) would fall inside these quiet hours. Move one of them."
+msgstr "সাপ্তাহিক backup (%(time)s) এই চুপ থাকার সময়ের ভেতরে পড়বে। যেকোনো একটা সরিয়ে দিন।"
+
+msgid "Optional. Another inbox for a second copy; separate addresses with commas. Admins always get it."
+msgstr "না দিলেও চলে। দ্বিতীয় কপির জন্য আরেকটা inbox; একাধিক ঠিকানা কমা দিয়ে আলাদা করুন। admin-রা সবসময় পান।"
+
+msgid "The oldest are deleted as new ones come."
+msgstr "নতুন কপি এলে সবচেয়ে পুরোনোটা মুছে যায়।"
+
+msgid "Gmail takes up to 18. Bigger backups stay on the server, and the email links to them."
+msgstr "Gmail ১৮ পর্যন্ত নেয়। এর চেয়ে বড় backup সার্ভারে থাকে, ইমেইলে তার লিংক যায়।"
+
+msgid "Off — don't email backups"
+msgstr "বন্ধ — backup ইমেইল হবে না"
+
+msgid "Every week on"
+msgstr "প্রতি সপ্তাহের"
+
+msgid "At"
+msgstr "সময়"
+
+msgid "“%(address)s” isn't an email address."
+msgstr "“%(address)s” কোনো ইমেইল ঠিকানা নয়।"
+
+msgid "From 1 to 52."
+msgstr "১ থেকে ৫২-এর মধ্যে।"
+
+msgid "From 1 to 100."
+msgstr "১ থেকে ১০০-এর মধ্যে।"
+
+msgid "Empty: no health check."
+msgstr "ফাঁকা রাখলে: কোনো health check নেই।"
+
+msgid "Set the service to expect a visit this often, and to wait a few minutes more before it warns you."
+msgstr "সার্ভিসটিকে এত পরপর visit আশা করতে বলুন, আর সতর্ক করার আগে আরও কয়েক মিনিট অপেক্ষা করতে বলুন।"
+
+msgid "An address that starts with https://"
+msgstr "https:// দিয়ে শুরু হওয়া একটা ঠিকানা দিন"
+
+msgid "Saved. Backups won't be emailed."
+msgstr "সেভ হয়েছে। backup আর ইমেইল হবে না।"
+
+msgid "Saved. A backup will be emailed every %(day)s at %(time)s."
+msgstr "সেভ হয়েছে। প্রতি %(day)s %(time)s-এ একটা backup ইমেইল হবে।"
+
+msgid "Saved. Send a test visit to see the service answer."
+msgstr "সেভ হয়েছে। সার্ভিস সাড়া দেয় কিনা দেখতে একটা পরীক্ষার visit পাঠান।"
+
+msgid "Saved: no health check."
+msgstr "সেভ হয়েছে: কোনো health check নেই।"
+
+msgid "backup emailed"
+msgstr "backup ইমেইল হয়েছে"
+
+msgid "No one to send it to. Add your email address (Account & security), or one under “Also send to”."
+msgstr "পাঠানোর মতো কেউ নেই। নিজের ইমেইল ঠিকানা দিন (Account & security), অথবা “Also send to”-তে একটা ঠিকানা দিন।"
+
+msgid "The worker is making the backup and will email it within a few minutes. It shows under Recent emails when it's gone."
+msgstr "worker backup বানাচ্ছে, কয়েক মিনিটের মধ্যে ইমেইল করবে। চলে গেলে Recent emails-এ দেখাবে।"
+
+msgid "The backup was saved on the server, but the email couldn't go: %(error)s"
+msgstr "backup সার্ভারে সেভ হয়েছে, কিন্তু ইমেইল যায়নি: %(error)s"
+
+msgid "Backup emailed to %(to)s (%(size)s). Look for it in your inbox."
+msgstr "%(to)s-এ backup ইমেইল হয়েছে (%(size)s)। inbox-এ দেখুন।"
+
+msgid "This backup is %(size)s — too big to attach, so %(to)s got a link to the copy on the server."
+msgstr "এই backup %(size)s — attach করার জন্য বেশি বড়, তাই %(to)s সার্ভারের কপির লিংক পেয়েছে।"
+
+msgid "The health check service answered. From now on the worker visits it by itself."
+msgstr "health check সার্ভিস সাড়া দিয়েছে। এখন থেকে worker নিজেই সেখানে যাবে।"
+
+msgid "The address didn't answer (%(error)s). Check it was copied whole."
+msgstr "ঠিকানাটা সাড়া দেয়নি (%(error)s)। পুরোটা কপি হয়েছে কিনা দেখুন।"
+
+msgid "Weekly backup by email"
+msgstr "সাপ্তাহিক backup ইমেইলে"
+
+msgid "None sent yet"
+msgstr "এখনো একটাও যায়নি"
+
+msgid "Keeps a copy of everything off the server"
+msgstr "সবকিছুর একটা কপি সার্ভারের বাইরে রাখে"
+
+msgid "Outside health check"
+msgstr "বাইরের health check"
+
+msgid "Not visited yet"
+msgstr "এখনো যাওয়া হয়নি"
+
+msgid "An email if the server stops"
+msgstr "সার্ভার থামলে একটা ইমেইল"
+
+msgid "Don't send timed emails at night"
+msgstr "রাতে সময় ধরা ইমেইল পাঠাবে না"
+
+msgid "until"
+msgstr "শেষ"
+
+msgid "Quiet from"
+msgstr "শুরু"
+
+msgid "Anything that falls due meanwhile waits, and goes out as soon as the quiet hours end."
+msgstr "এর মধ্যে যা পাঠানোর সময় হয়, তা অপেক্ষা করে, আর চুপ থাকার সময় শেষ হলেই চলে যায়।"
+
+msgid "Still let through:"
+msgstr "তবু যা যাবে:"
+
+msgid "Password links and security notices are never held. With the app sending (background jobs off), emails only go when you open a page, so quiet hours aren't needed."
+msgstr "পাসওয়ার্ডের লিংক আর নিরাপত্তার নোটিশ কখনো আটকায় না। অ্যাপ নিজে পাঠালে (ব্যাকগ্রাউন্ডের কাজ বন্ধ) ইমেইল শুধু পাতা খুললেই যায়, তাই তখন quiet hours লাগে না।"
+
+msgid "A copy of everything lands in your inbox each week, so a lost server never means lost records."
+msgstr "প্রতি সপ্তাহে সবকিছুর একটা কপি আপনার inbox-এ আসে, তাই সার্ভার হারালেও রেকর্ড হারায় না।"
+
+msgid "Look under Recent emails for what went wrong, or press “Email me a backup now”."
+msgstr "কী ভুল হয়েছে Recent emails-এ দেখুন, অথবা “Email me a backup now” চাপুন।"
+
+msgid "No one to send it to"
+msgstr "পাঠানোর মতো কেউ নেই"
+
+msgid "Add your email address in Account & security, or an address under “Also send to” below."
+msgstr "Account & security-তে নিজের ইমেইল ঠিকানা দিন, অথবা নিচে “Also send to”-তে একটা ঠিকানা দিন।"
+
+msgid "Off: pick a day below to start"
+msgstr "বন্ধ: চালু করতে নিচে একটা দিন বাছুন"
+
+msgid "Goes to"
+msgstr "যায়"
+
+msgid "The background worker sends it, and it isn't running here. A server without it can send it from a scheduled task that runs every hour:"
+msgstr "এটা ব্যাকগ্রাউন্ডের worker পাঠায়, আর সেটা এখানে চলছে না। worker ছাড়া সার্ভারে ঘণ্টায় একবার চলা একটা scheduled task দিয়েও পাঠানো যায়:"
+
+msgid "Email me a backup now"
+msgstr "এখনই একটা backup ইমেইল করুন"
+
+msgid "Weekly copies on the server"
+msgstr "সার্ভারে সাপ্তাহিক কপি"
+
+msgid "A free service expects a visit from the worker every few minutes. When the visits stop (the server or the worker is down), it emails you. The app can't tell you that itself."
+msgstr "একটা ফ্রি সার্ভিস কয়েক মিনিট পরপর worker-এর visit আশা করে। visit থেমে গেলে (সার্ভার বা worker বন্ধ) সে আপনাকে ইমেইল করে। অ্যাপ নিজে এটা আপনাকে জানাতে পারে না।"
+
+msgid "Not visited yet. Send a test to check the address."
+msgstr "এখনো যাওয়া হয়নি। ঠিকানাটা পরীক্ষা করতে একটা test পাঠান।"
+
+msgid "Visits come from the background worker, which isn't running here, so the service will say it's down."
+msgstr "visit যায় ব্যাকগ্রাউন্ডের worker থেকে, আর সেটা এখানে চলছে না, তাই সার্ভিস একে বন্ধ দেখাবে।"
+
+msgid "Send a test visit"
+msgstr "পরীক্ষার visit পাঠান"
+
+msgid "From this page, right now, to see the service answer."
+msgstr "এই পাতা থেকে, এখনই, সার্ভিস সাড়া দেয় কিনা দেখতে।"
+
+msgid "How to set it up (free, about 2 minutes)"
+msgstr "কীভাবে চালু করবেন (ফ্রি, মোটামুটি ২ মিনিট)"
+
+msgid "Add a check. Set its period to the same as “Ping every” above, and its grace time to 10 minutes."
+msgstr "একটা check যোগ করুন। তার period উপরের “Ping every”-এর সমান দিন, আর grace time ১০ মিনিট।"
+
+msgid "Copy the check's ping address (it looks like https://hc-ping.com/…) and paste it above."
+msgstr "check-এর ping ঠিকানা (দেখতে https://hc-ping.com/…-এর মতো) কপি করে উপরে বসান।"
+
+msgid "Press “Save and send a test visit”: the check turns green. If the visits ever stop, the service emails you."
+msgstr "“Save and send a test visit” চাপুন: check সবুজ হয়ে যাবে। কখনো visit থেমে গেলে সার্ভিস আপনাকে ইমেইল করবে।"
+
+msgid "%(day)ss at %(time)s"
+msgstr "প্রতি %(day)s, %(time)s"
+
+msgid "Last sent %(when)s"
+msgstr "শেষ গেছে %(when)s"
+
+msgid "Answered at %(at)s"
+msgstr "%(at)s-এ সাড়া দিয়েছে"
+
+msgid "No answer at %(at)s"
+msgstr "%(at)s-এ সাড়া নেই"
+
+msgid "Quiet hours now, until %(until)s: timed emails wait till then."
+msgstr "এখন চুপ থাকার সময়, %(until)s পর্যন্ত: সময় ধরা ইমেইল ততক্ষণ অপেক্ষা করবে।"
+
+msgid "Every %(day)s at %(time)s"
+msgstr "প্রতি %(day)s %(time)s-এ"
+
+msgid "The file holds all your records, so it only goes to the addresses above. Over %(limit)s it isn't attached: the email links to the copy on the server."
+msgstr "ফাইলে আপনার সব রেকর্ড থাকে, তাই এটা শুধু উপরের ঠিকানাগুলোতে যায়। %(limit)s-এর বেশি হলে attach হয় না: ইমেইলে সার্ভারের কপির লিংক যায়।"
+
+msgid "The service answered at %(at)s"
+msgstr "সার্ভিস সাড়া দিয়েছে %(at)s-এ"
+
+msgid "No answer at %(at)s (%(error)s)"
+msgstr "%(at)s-এ সাড়া নেই (%(error)s)"
+
+msgid "Make a free account at <a href=\"https://healthchecks.io\" target=\"_blank\" rel=\"noopener\" class=\"link\">healthchecks.io</a>. Any “heartbeat” or “cron job” monitor works too (Uptime Kuma, Better Stack)."
+msgstr "<a href=\"https://healthchecks.io\" target=\"_blank\" rel=\"noopener\" class=\"link\">healthchecks.io</a>-তে একটা ফ্রি account খুলুন। যেকোনো “heartbeat” বা “cron job” monitor-ও চলে (Uptime Kuma, Better Stack)।"
+
+msgid "FinTrack backup — %(date)s"
+msgstr "FinTrack backup — %(date)s"
+
+msgid "FinTrack backup — %(date)s (too big to attach)"
+msgstr "FinTrack backup — %(date)s (attach করার জন্য বেশি বড়)"
+
+msgid "The weekly backup email hasn't gone out since %(when)s."
+msgstr "%(when)s-এর পর থেকে সাপ্তাহিক backup ইমেইল যায়নি।"
+
+msgid "The weekly backup email is on, but none has gone out yet."
+msgstr "সাপ্তাহিক backup ইমেইল চালু আছে, কিন্তু এখনো একটাও যায়নি।"
+
+msgid "the weekly email's copy"
+msgstr "সাপ্তাহিক ইমেইলের কপি"
+
+msgid "Off. Turn it on to get a copy in your inbox every week, away from this server."
+msgstr "বন্ধ। চালু করলে প্রতি সপ্তাহে একটা কপি আপনার inbox-এ আসবে, এই সার্ভার থেকে দূরে।"
+
+msgid "On: every %(day)s at %(time)s."
+msgstr "চালু: প্রতি %(day)s %(time)s-এ।"
+
+msgid "Last sent %(when)s."
+msgstr "শেষ গেছে %(when)s।"
+
+msgid "Hello,"
+msgstr "প্রিয় প্রাপক,"
+
+msgid "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records."
+msgstr "ফাইলটা এই সার্ভারের বাইরে কোথাও রাখুন — আপনার কম্পিউটার, Google Drive — যাতে সার্ভার হারালেও রেকর্ড না হারায়।"
+
+msgid "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it."
+msgstr "গোপন রাখুন: এতে আপনার সব রেকর্ড আর sign-in আছে (পাসওয়ার্ড এলোমেলো করা থাকে)। কাউকে forward করবেন না।"
+
+msgid "To bring it back: Backup & restore → Restore from a backup."
+msgstr "ফেরত আনতে: Backup & restore → Restore from a backup।"
+
+msgid "Change the day or turn it off:"
+msgstr "দিন বদলাতে বা বন্ধ করতে:"
+
+msgid "Your weekly FinTrack backup is attached (%(when)s): %(records)s records and %(files)s files, %(size)s."
+msgstr "আপনার সাপ্তাহিক FinTrack backup সঙ্গে দেওয়া হলো (%(when)s): %(records)sটি রেকর্ড আর %(files)sটি ফাইল, %(size)s।"
+
+msgid "This week's backup is %(size)s — too big to attach (email takes up to %(limit)s)."
+msgstr "এই সপ্তাহের backup %(size)s — attach করার জন্য বেশি বড় (ইমেইলে %(limit)s পর্যন্ত যায়)।"
+
+msgid "It's saved on the server as %(name)s. Download it from Backup & restore:"
+msgstr "এটা সার্ভারে %(name)s নামে সেভ আছে। Backup & restore থেকে নামিয়ে নিন:"
+
+msgid "The server also keeps the newest %(n)s weekly copy."
+msgid_plural "The server also keeps the newest %(n)s weekly copies."
+msgstr[0] "সার্ভারেও সবচেয়ে নতুন %(n)sটি সাপ্তাহিক কপি থাকে।"
+msgstr[1] "সার্ভারেও সবচেয়ে নতুন %(n)sটি সাপ্তাহিক কপি থাকে।"
+
+msgid "Your weekly backup"
+msgstr "আপনার সাপ্তাহিক backup"
+
+msgid "Your weekly backup is on the server"
+msgstr "আপনার সাপ্তাহিক backup সার্ভারে আছে"
+
+msgid "Download it"
+msgstr "নামিয়ে নিন"
+
+msgid "Change the day or turn it off"
+msgstr "দিন বদলান বা বন্ধ করুন"
+
+msgid "The backup of %(when)s is attached to this email."
+msgstr "%(when)s-এর backup এই ইমেইলের সঙ্গে দেওয়া আছে।"
+
+msgid "It's saved on the server as %(name)s."
+msgstr "এটা সার্ভারে %(name)s নামে সেভ আছে।"
+
+msgid "Check the weekly backup"
+msgstr "সাপ্তাহিক backup দেখুন"
+
+msgid "Save and send a test visit"
+msgstr "সেভ করে পরীক্ষার visit পাঠান"

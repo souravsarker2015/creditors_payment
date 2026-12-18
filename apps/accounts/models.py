@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext_lazy as _
 
 
@@ -130,6 +131,8 @@ class MailSecurity(models.TextChoices):
 
 
 HOURS = [(h, f"{h:02d}:00") for h in range(24)]
+PING_EVERY = [(1, _("1 minute")), (2, _("2 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes"))]
+STALE_CHOICES = [(3, _("3 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes"))]
 
 
 class ServerSettings(models.Model):
@@ -147,6 +150,23 @@ class ServerSettings(models.Model):
     card_alert_hour = models.PositiveSmallIntegerField(_("Credit card warnings"), choices=HOURS, default=8)
     remind_hour = models.PositiveSmallIntegerField(_("Morning money reminder"), choices=HOURS, default=7)
     summary_hour = models.PositiveSmallIntegerField(_("Farm's evening summary"), choices=HOURS, default=20)
+    # Quiet hours: the worker holds timed emails until they end (core/jobs.py). From == until: never quiet.
+    quiet_hours = models.BooleanField(_("Quiet hours"), default=True)
+    quiet_from = models.PositiveSmallIntegerField(_("From"), choices=HOURS, default=23)
+    quiet_to = models.PositiveSmallIntegerField(_("Until"), choices=HOURS, default=7)
+    quiet_urgent = models.BooleanField(_("Let the last hour's dollar reminders through (1 h, 30 min, 15 min)"), default=True)
+    quiet_tasks = models.BooleanField(_("Let task reminders through at the time they're set for"), default=True)
+    # The weekly backup by email (core/backup_mail.py). No day: off.
+    backup_day = models.PositiveSmallIntegerField(_("Day"), choices=sorted(WEEKDAYS.items()), null=True, blank=True)
+    backup_hour = models.PositiveSmallIntegerField(_("Time"), choices=HOURS, default=9)
+    backup_to = models.CharField(_("Also send to"), max_length=500, blank=True)       # addresses, besides the admins
+    backup_keep = models.PositiveSmallIntegerField(_("Copies kept on the server"), default=4)
+    backup_max_mb = models.PositiveSmallIntegerField(_("Largest file to attach (MB)"), default=18)
+    backup_sent_at = models.DateTimeField(null=True, blank=True, editable=False)   # the last one emailed
+    # The outside health check: the worker visits this address every few minutes (core/jobs.py).
+    ping_url = models.URLField(_("Ping address"), max_length=500, blank=True)
+    ping_every = models.PositiveSmallIntegerField(_("Ping every"), choices=PING_EVERY, default=1)
+    stale_minutes = models.PositiveSmallIntegerField(_("Count the worker as stopped after"), choices=STALE_CHOICES, default=5)
     worker_seen_at = models.DateTimeField(null=True, blank=True, editable=False)   # the worker's last tick
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
@@ -167,6 +187,41 @@ class ServerSettings(models.Model):
     def current(cls):
         """For reading: the saved row, or the defaults — never writes (the live site runs SQLite)."""
         return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    # ── Quiet hours ──
+    def is_quiet(self, now=None):
+        """Whether `now` (local time) is inside the quiet hours. 23 → 7 runs past midnight."""
+        return self.in_quiet(timezone.localtime(now).hour)
+
+    def quiet_end(self, now=None):
+        """When the quiet hours that `now` is in are over (local time)."""
+        from datetime import datetime, time, timedelta
+
+        now = timezone.localtime(now)
+        end = timezone.make_aware(datetime.combine(now.date(), time(self.quiet_to)))
+        return end if end > now else end + timedelta(days=1)
+
+    def in_quiet(self, hour):
+        """Whether an email set for this hour (a daily one) would fall inside the quiet hours."""
+        if not self.quiet_hours or self.quiet_from == self.quiet_to:
+            return False
+        if self.quiet_from < self.quiet_to:
+            return self.quiet_from <= hour < self.quiet_to
+        return hour >= self.quiet_from or hour < self.quiet_to
+
+    # ── The weekly backup ──
+    @property
+    def backup_on(self):
+        return self.backup_day is not None
+
+    def backup_due(self, now=None):
+        """This week's backup should have gone by now and hasn't: its day, from its hour on."""
+        if self.backup_day is None:
+            return False
+        now = timezone.localtime(now)
+        if now.weekday() != self.backup_day or now.hour < self.backup_hour:
+            return False
+        return self.backup_sent_at is None or timezone.localtime(self.backup_sent_at).date() < now.date()
 
 
 class TwoFactor(models.Model):

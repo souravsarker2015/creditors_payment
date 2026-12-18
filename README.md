@@ -168,7 +168,12 @@ virtualenv is older, make a new 3.12+ virtualenv first, point the Web tab at it,
 Email can be set from the app too (Account & security → *Email & background jobs*); `.env` is used when it's empty.
 Background jobs (Celery beat + worker) need a server where you can run Redis and long-running processes, e.g. a VPS —
 see `deploy/systemd/` and `dev_doc/07-platform/email-and-background-jobs.md`. On PythonAnywhere leave them off: the
-emails go out when pages open, as before.
+emails go out when pages open, as before. The weekly backup email can still go from a scheduled task there:
+`python manage.py email_backup --if-due` (hourly).
+
+Moving to your own server (gunicorn, nginx, PostgreSQL, Celery): `deploy/` has every file, and
+`dev_doc/07-platform/vps-setup.md` walks through it step by step (in Bangla), including moving the data across with
+the app's own Backup and Restore.
 
 If the browser says "too many redirects", add `DJANGO_SECURE_SSL_REDIRECT=False` to `.env`, turn on **Force HTTPS** in the
 Web tab, and reload.

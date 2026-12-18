@@ -1,0 +1,18 @@
+{% load i18n %}{% autoescape off %}{% if person.name %}{% blocktranslate with name=person.name %}Hello {{ name }},{% endblocktranslate %}{% else %}{% translate "Hello," %}{% endif %}
+
+{% if r.attached %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your weekly FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}
+
+{% translate "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records." %}{% else %}{% blocktranslate with size=size limit=limit %}This week's backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}
+
+{% blocktranslate with name=name %}It's saved on the server as {{ name }}. Download it from Backup & restore:{% endblocktranslate %}
+{{ backup_url }}{% endif %}
+
+{% translate "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it." %}
+
+{% translate "To bring it back: Backup & restore → Restore from a backup." %}
+{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} weekly copy.{% plural %}The server also keeps the newest {{ n }} weekly copies.{% endblocktranslate %}
+
+{% translate "Change the day or turn it off:" %} {{ settings_url }}
+
+— FinTrack
+{% endautoescape %}

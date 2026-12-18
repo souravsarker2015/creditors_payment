@@ -31,6 +31,12 @@ python manage.py backup_restore file.zip [--yes] [--no-copy]
 
 `--keep N` দৈনিক scheduled task-এর জন্য।
 
+**সাপ্তাহিক backup ইমেইলে:** admin একটা দিন আর সময় বাছলে worker প্রতি সপ্তাহে এই একই `.zip` admin-দের ইমেইল করে, আর সার্ভারে `weekly-backup-…zip` নামে রাখে। এতে সার্ভার হারালেও শেষ সপ্তাহের কপি inbox-এ থাকে। worker ছাড়া: `python manage.py email_backup --if-due`। বিস্তারিত: [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](email-and-background-jobs.md#সাপ্তাহিক-backup-ইমেইলে)।
+
+`server_backups()` প্রতিটি কপির সঙ্গে `automatic` (restore-এর আগে নিজে থেকে রাখা) আর `weekly` (সাপ্তাহিক ইমেইলের কপি) জানায়।
+
+নতুন সার্ভারে সরানো (SQLite → PostgreSQL), ধাপে ধাপে: [নিজের VPS-এ চালানো](vps-setup.md)।
+
 ## Migration ও পুরনো backup
 
 পুরনো backup restore হয় যদি পরের migration-গুলো কেবল **যোগ** করে। কোনো migration-এ `RunPython`/`RunSQL` থাকলে পুরনো backup **প্রত্যাখ্যাত** হবে, যদি না [backup_upgrades.UPGRADES](../../apps/core/backup_upgrades.py)-এ একই পরিবর্তন backup-এর row-তে করার ধাপ নিবন্ধিত থাকে।

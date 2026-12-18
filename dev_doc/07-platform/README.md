@@ -6,4 +6,5 @@
 | Recently deleted ও Undo | [trash-undo.md](trash-undo.md) |
 | Offline, PWA, freshness | [offline-pwa-freshness.md](offline-pwa-freshness.md) |
 | সাধারণ utility, search, রসিদ | [shared-utilities.md](shared-utilities.md) |
-| ইমেইল সার্ভার (SMTP) ও ব্যাকগ্রাউন্ডের কাজ (Celery beat + worker) | [email-and-background-jobs.md](email-and-background-jobs.md) |
+| ইমেইল সার্ভার (SMTP) ও ব্যাকগ্রাউন্ডের কাজ (Celery beat + worker), quiet hours, সাপ্তাহিক backup ইমেইলে, health check | [email-and-background-jobs.md](email-and-background-jobs.md) |
+| নিজের VPS-এ চালানো (gunicorn, nginx, PostgreSQL-এ সরানো) | [vps-setup.md](vps-setup.md) |

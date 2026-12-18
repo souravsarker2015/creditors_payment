@@ -199,6 +199,31 @@ class EmailTests(Base):
         self.assertTrue(any("1 day left" in m.subject for m in mail.outbox))
 
 
+class QuietHoursTests(Base):
+    """Quiet hours (the worker, at night): only the last hour's steps go; the rest wait for the morning."""
+
+    def setUp(self):
+        super().setUp()
+        self.bill_paid_in_taka()            # the last day: 25 Dec (it runs out at midnight)
+
+    def test_a_midnight_step_waits_for_the_morning(self):
+        night, morning = at(date(2026, 12, 24), 0, 5), at(date(2026, 12, 24), 7)
+        self.assertEqual(uf.send(self.me, night, quiet_until=morning), "nothing")          # "1 day left": held
+        self.assertEqual(cache.get(uf.NEXT_KEY.format(self.me.pk)), morning)               # …and looked at again at 7
+        self.assertEqual(uf.send(self.me, at(date(2026, 12, 24), 7, 1)), "sent")
+        self.assertIn("1 day left", mail.outbox[-1].subject)
+
+    def test_the_last_hour_comes_through(self):
+        self.assertEqual(uf.send(self.me, at(date(2026, 12, 25), 23, 5), quiet_until=at(date(2026, 12, 26), 7)), "sent")
+        self.assertIn("55 min left", mail.outbox[-1].subject)
+
+    def test_late_waits_too(self):
+        uf.send(self.me, at(date(2026, 12, 25), 23, 50))                                    # the last steps: done
+        self.assertEqual(uf.send(self.me, at(date(2026, 12, 26), 0, 5), quiet_until=at(date(2026, 12, 26), 7)), "nothing")
+        self.assertEqual(uf.send(self.me, at(date(2026, 12, 26), 7, 2)), "sent")
+        self.assertIn("Late:", mail.outbox[-1].subject)
+
+
 class TickTests(Base):
     def test_ticking_it_off_splits_the_payment(self):
         p = self.bill_paid_in_taka()

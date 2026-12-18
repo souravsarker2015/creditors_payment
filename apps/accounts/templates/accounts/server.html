@@ -31,6 +31,22 @@
         <span class="sv-tile-meta">{% if status.background %}{% translate "Sent on time, app open or not" %}{% elif status.stopped %}{% translate "Pages are sending meanwhile" %}{% else %}{% translate "As it has always worked" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#backup" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if backup_overdue %}warn{% elif s.backup_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="archive" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Weekly backup by email" %}</span>
+        <span class="sv-tile-value">{% if s.backup_on %}{% blocktranslate with day=s.get_backup_day_display time=s.get_backup_hour_display %}{{ day }}s at {{ time }}{% endblocktranslate %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if s.backup_sent_at %}{% blocktranslate with when=s.backup_sent_at|date:"j M, H:i" %}Last sent {{ when }}{% endblocktranslate %}{% elif s.backup_on %}{% translate "None sent yet" %}{% else %}{% translate "Keeps a copy of everything off the server" %}{% endif %}</span>
+      </span>
+    </a>
+    <a href="#health" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if last_ping and not last_ping.ok %}warn{% elif s.ping_url %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="heart" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Outside health check" %}</span>
+        <span class="sv-tile-value">{% if s.ping_url %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if last_ping %}{% if last_ping.ok %}{% blocktranslate with at=last_ping.at|time:"H:i" %}Answered at {{ at }}{% endblocktranslate %}{% else %}{% blocktranslate with at=last_ping.at|time:"H:i" %}No answer at {{ at }}{% endblocktranslate %}{% endif %}{% elif s.ping_url %}{% translate "Not visited yet" %}{% else %}{% translate "An email if the server stops" %}{% endif %}</span>
+      </span>
+    </a>
   </div>
 
   {# ── SMTP ── #}
@@ -117,6 +133,9 @@
         <li data-ok="{{ status.installed|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.installed|yesno:"check,x" %}<span>{% if status.installed %}{% translate "Celery is installed" %}{% else %}{% translate "Celery isn't installed" %}{% endif %}</span></li>
         <li data-ok="{{ status.configured|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.configured|yesno:"check,x" %}<span>{% if status.configured %}{% translate "A broker is set (CELERY_BROKER_URL)" %}{% else %}{% translate "No broker set (CELERY_BROKER_URL)" %}{% endif %}</span></li>
         <li data-ok="{{ status.alive|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.alive|yesno:"check,x" %}<span>{% if status.alive %}{% if status.seen_minutes < 1 %}{% translate "The worker checked in less than a minute ago" %}{% else %}{% blocktranslate with ago=status.seen_at|timesince %}The worker checked in {{ ago }} ago{% endblocktranslate %}{% endif %}{% elif status.seen_at %}{% blocktranslate with ago=status.seen_at|timesince %}The worker last checked in {{ ago }} ago{% endblocktranslate %}{% else %}{% translate "The worker hasn't checked in yet" %}{% endif %}</span></li>
+        {% if quiet_now %}
+        <li data-ok="1">{% include "partials/icon.html" with name="bell-off" %}<span>{% blocktranslate with until=s.get_quiet_to_display %}Quiet hours now, until {{ until }}: timed emails wait till then.{% endblocktranslate %}</span></li>
+        {% endif %}
         {% if last_run %}
         <li data-ok="{{ last_run.failed|yesno:'0,1' }}" class="sv-last">{% include "partials/icon.html" with name="history" %}<span>{% blocktranslate with at=last_run.at|time:"H:i" %}Last look at {{ at }}:{% endblocktranslate %}
           {% for name, n in last_run.busy %}{% if n == "failed" %}<span class="sv-bad">{{ job_names|lookup:name }} — {% translate "failed (see the server log)" %}</span>{% else %}{{ job_names|lookup:name }}: <strong>{{ n }}</strong>{% endif %}{% if not forloop.last %} · {% endif %}{% empty %}{% translate "nothing was due" %}{% endfor %}</span></li>
@@ -149,16 +168,41 @@
       <fieldset>
         <legend class="label">{% translate "When the daily emails go out (Bangladesh time)" %}</legend>
         <div class="form-grid sv-hours">
-          {% for field in jobs_form %}{% if field.name != "use_celery" %}
-          <div class="field">
+          {% for field in hour_fields %}
+          <div class="field{% if field.errors %} has-error{% endif %}">
             <label class="sv-hour-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
+            {% for e in field.errors %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
             <p class="help">{{ field.help_text }}</p>
           </div>
-          {% endif %}{% endfor %}
+          {% endfor %}
         </div>
         <p class="help mt-2">{% translate "Dollar reminders keep their own times (7, 3, 1 days; then 6 h to 15 min before the last day ends). Work emails follow each person's work day." %}</p>
       </fieldset>
+
+      <fieldset class="sv-quiet" x-data="{ on: {% if jobs_form.quiet_hours.value %}true{% else %}false{% endif %} }">
+        <legend class="label sv-legend">{% include "partials/icon.html" with name="bell-off" %}{% translate "Quiet hours" %}</legend>
+        <label class="choice sv-switch-row"><input type="checkbox" name="{{ jobs_form.quiet_hours.html_name }}" id="{{ jobs_form.quiet_hours.id_for_label }}" x-model="on" {% if jobs_form.quiet_hours.value %}checked{% endif %}>
+          <span>{% translate "Don't send timed emails at night" %}</span></label>
+        <div class="sv-quiet-body" x-show="on" x-cloak>
+          <div class="sv-quiet-range">
+            <label for="{{ jobs_form.quiet_from.id_for_label }}">{% translate "Quiet from" %}</label>{{ jobs_form.quiet_from }}
+            <label for="{{ jobs_form.quiet_to.id_for_label }}">{% translate "until" %}</label>{{ jobs_form.quiet_to }}
+          </div>
+          {% for e in jobs_form.quiet_to.errors %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+          <p class="help">{% translate "Anything that falls due meanwhile waits, and goes out as soon as the quiet hours end." %}</p>
+          <p class="sv-sub">{% translate "Still let through:" %}</p>
+          <label class="choice">{{ jobs_form.quiet_urgent }}<span>{{ jobs_form.quiet_urgent.label }}</span></label>
+          <label class="choice">{{ jobs_form.quiet_tasks }}<span>{{ jobs_form.quiet_tasks.label }}</span></label>
+          <p class="help">{% translate "Password links and security notices are never held. With the app sending (background jobs off), emails only go when you open a page, so quiet hours aren't needed." %}</p>
+        </div>
+      </fieldset>
+
+      <div class="field sv-stale{% if jobs_form.stale_minutes.errors %} has-error{% endif %}">
+        <label class="sv-hour-label" for="{{ jobs_form.stale_minutes.id_for_label }}">{{ jobs_form.stale_minutes.label }}</label>
+        {{ jobs_form.stale_minutes }}
+        <p class="help">{{ jobs_form.stale_minutes.help_text }}</p>
+      </div>
       <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>
     <details class="card-footer sv-how">
@@ -168,6 +212,104 @@
         <li>{% translate "Add these two lines to .env:" %}{% include "accounts/_copy_cmd.html" with cmd="CELERY_BROKER_URL=redis://127.0.0.1:6379/0" %}{% include "accounts/_copy_cmd.html" with cmd="REDIS_CACHE_URL=redis://127.0.0.1:6379/1" %}</li>
         <li>{% translate "Start the worker and beat (they come back by themselves after a restart):" %}{% include "accounts/_copy_cmd.html" with cmd="sudo cp deploy/systemd/fintrack-*.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now fintrack-worker fintrack-beat" %}</li>
         <li>{% translate "Wait a minute: the worker checks in above. Then choose “Celery beat and worker” and save." %}</li>
+      </ol>
+    </details>
+  </section>
+
+  {# ── Weekly backup ── #}
+  <section class="card" id="backup">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="archive" %}</span>{% translate "Weekly backup by email" %}</h2>
+        <p class="card-subtitle">{% translate "A copy of everything lands in your inbox each week, so a lost server never means lost records." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0 sv-status">
+      {% if backup_overdue %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-text">{{ backup_overdue }} {% translate "Look under Recent emails for what went wrong, or press “Email me a backup now”." %}</p></div></div>
+      {% endif %}
+      {% if not backup_to %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "No one to send it to" %}</p><p class="callout-text">{% translate "Add your email address in Account & security, or an address under “Also send to” below." %}</p></div></div>
+      {% endif %}
+      <ul class="sv-checks">
+        <li data-ok="{{ s.backup_on|yesno:'1,0' }}">{% include "partials/icon.html" with name=s.backup_on|yesno:"check,x" %}<span>{% if s.backup_on %}{% blocktranslate with day=s.get_backup_day_display time=s.get_backup_hour_display %}Every {{ day }} at {{ time }}{% endblocktranslate %}{% else %}{% translate "Off: pick a day below to start" %}{% endif %}</span></li>
+        {% if backup_to %}<li data-ok="1">{% include "partials/icon.html" with name="mail" %}<span>{% translate "Goes to" %} {% for p in backup_to %}<strong>{{ p.email }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endif %}
+        {% if s.backup_sent_at %}<li data-ok="1">{% include "partials/icon.html" with name="history" %}<span>{% blocktranslate with when=s.backup_sent_at|date:"j M Y, H:i" %}Last sent {{ when }}{% endblocktranslate %}</span></li>{% endif %}
+      </ul>
+      {% if s.backup_on and not status.background %}
+      <div class="sv-gmail">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><span>{% translate "The background worker sends it, and it isn't running here. A server without it can send it from a scheduled task that runs every hour:" %}</span>{% include "accounts/_copy_cmd.html" with cmd="python manage.py email_backup --if-due" %}</div></div>
+      {% endif %}
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="backup">
+      <div class="form-grid form-grid-2">
+        {% with field=backup_form.backup_day %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=backup_form.backup_hour %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      {% with field=backup_form.backup_to %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-grid form-grid-2">
+        {% with field=backup_form.backup_keep %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=backup_form.backup_max_mb %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+    <div class="card-footer sv-foot">
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="backup_now">
+        <button type="submit" class="btn btn-secondary btn-sm" {% if not backup_to %}disabled{% endif %}>{% include "partials/icon.html" with name="mail" %}{% translate "Email me a backup now" %}</button>
+      </form>
+      <p class="help sv-foot-note">{% blocktranslate with limit=backup_limit %}The file holds all your records, so it only goes to the addresses above. Over {{ limit }} it isn't attached: the email links to the copy on the server.{% endblocktranslate %}</p>
+      {% if backup_copies %}
+      <ul class="sv-copies" aria-label="{% translate 'Weekly copies on the server' %}">
+        {% for b in backup_copies %}
+        <li>{% include "partials/icon.html" with name="archive" %}<span class="min-w-0">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}</span><a href="{% url 'backup_file' b.name %}" class="link" download>{% translate "Download" %}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ── Outside health check ── #}
+  <section class="card" id="health">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="heart" %}</span>{% translate "Outside health check" %}</h2>
+        <p class="card-subtitle">{% translate "A free service expects a visit from the worker every few minutes. When the visits stop (the server or the worker is down), it emails you. The app can't tell you that itself." %}</p>
+      </div>
+    </div>
+    {% if s.ping_url %}
+    <div class="card-body !pb-0">
+      <ul class="sv-checks">
+        {% if last_ping %}
+        <li data-ok="{{ last_ping.ok|yesno:'1,0' }}">{% include "partials/icon.html" with name=last_ping.ok|yesno:"check,x" %}<span>{% if last_ping.ok %}{% blocktranslate with at=last_ping.at|date:"j M, H:i" %}The service answered at {{ at }}{% endblocktranslate %}{% else %}<span class="sv-bad">{% blocktranslate with at=last_ping.at|date:"j M, H:i" error=last_ping.error %}No answer at {{ at }} ({{ error }}){% endblocktranslate %}</span>{% endif %}</span></li>
+        {% else %}
+        <li data-ok="0">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Not visited yet. Send a test to check the address." %}</span></li>
+        {% endif %}
+        {% if not status.alive %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Visits come from the background worker, which isn't running here, so the service will say it's down." %}</span></li>{% endif %}
+      </ul>
+      <form method="post" class="sv-check-now mt-2">{% csrf_token %}<input type="hidden" name="action" value="ping_test">
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="play" %}{% translate "Send a test visit" %}</button>
+        <span class="help">{% translate "From this page, right now, to see the service answer." %}</span>
+      </form>
+    </div>
+    {% endif %}
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="health">
+      {% with field=health_form.ping_url %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=health_form.ping_every %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+        <button type="submit" name="then" value="test" class="btn btn-secondary">{% include "partials/icon.html" with name="heart" %}{% translate "Save and send a test visit" %}</button>
+      </div>
+    </form>
+    <details class="card-footer sv-how" {% if not s.ping_url %}open{% endif %}>
+      <summary>{% translate "How to set it up (free, about 2 minutes)" %}</summary>
+      <ol>
+        <li>{% blocktranslate %}Make a free account at <a href="https://healthchecks.io" target="_blank" rel="noopener" class="link">healthchecks.io</a>. Any “heartbeat” or “cron job” monitor works too (Uptime Kuma, Better Stack).{% endblocktranslate %}</li>
+        <li>{% translate "Add a check. Set its period to the same as “Ping every” above, and its grace time to 10 minutes." %}</li>
+        <li>{% translate "Copy the check's ping address (it looks like https://hc-ping.com/…) and paste it above." %}</li>
+        <li>{% translate "Press “Save and send a test visit”: the check turns green. If the visits ever stop, the service emails you." %}</li>
       </ol>
     </details>
   </section>

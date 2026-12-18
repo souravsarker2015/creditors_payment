@@ -179,6 +179,7 @@
 
         <main class="app-main" id="main" tabindex="-1">
             {% if worker_warning %}<div class="page mb-4"><div class="callout" data-tone="warn" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ worker_warning }} <a href="{% url 'server_settings' %}#jobs" class="link">{% translate "Check background jobs" %}</a></p></div></div>{% endif %}
+            {% if backup_warning %}<div class="page mb-4"><div class="callout" data-tone="warn" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ backup_warning }} <a href="{% url 'server_settings' %}#backup" class="link">{% translate "Check the weekly backup" %}</a></p></div></div>{% endif %}
             {% for warning in site_warnings %}<div class="page mb-4"><div class="callout" style="--tone: var(--status-critical);" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ warning }}</p></div></div>{% endfor %}
             {% if messages %}
             <div class="page mb-5 space-y-2.5" aria-live="polite">

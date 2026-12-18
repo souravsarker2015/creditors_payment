@@ -112,7 +112,7 @@
         <span class="ledger-icon">{% include "partials/icon.html" with name="archive" %}</span>
         <div class="ledger-main">
           <p class="ledger-title">{{ b.name }}</p>
-          <p class="ledger-meta">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}{% if b.automatic %} · {% translate "saved automatically before a restore" %}{% endif %}</p>
+          <p class="ledger-meta">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}{% if b.automatic %} · {% translate "saved automatically before a restore" %}{% elif b.weekly %} · {% translate "the weekly email's copy" %}{% endif %}</p>
         </div>
         <div class="ledger-end">
           <a href="{% url 'backup_file' b.name %}" class="icon-btn" download aria-label="{% translate 'Download' %}">{% include "partials/icon.html" with name="download" %}</a>
@@ -142,6 +142,14 @@
       </div>
     </div>
     <div class="card-body stack">
+      <a href="{% url 'server_settings' %}#backup" class="backup-weekly">
+        <span class="backup-icon" data-tone="{% if weekly.backup_on %}good{% else %}accent{% endif %}">{% include "partials/icon.html" with name="mail" %}</span>
+        <span class="min-w-0">
+          <strong>{% translate "Weekly backup by email" %}</strong>
+          <span>{% if weekly.backup_on %}{% blocktranslate with day=weekly.get_backup_day_display time=weekly.get_backup_hour_display %}On: every {{ day }} at {{ time }}.{% endblocktranslate %}{% if weekly.backup_sent_at %} {% blocktranslate with when=weekly.backup_sent_at|date:"j M" %}Last sent {{ when }}.{% endblocktranslate %}{% endif %}{% else %}{% translate "Off. Turn it on to get a copy in your inbox every week, away from this server." %}{% endif %}</span>
+        </span>
+        {% include "partials/icon.html" with name="chevron-right" %}
+      </a>
       <p class="help">{% translate "Add a daily scheduled task (on PythonAnywhere: the “Tasks” tab; on your own server: cron) that runs, in the project folder:" %}</p>
       <code class="backup-code">python manage.py backup_export --keep 14</code>
       <p class="help">{% translate "Each run saves a new backup here and deletes the ones older than the newest 14. Copies saved before a restore are never deleted by it. Download one now and then to keep somewhere other than this server." %}</p>

@@ -262,7 +262,10 @@ class SecuritySettingsForm(forms.ModelForm):
 
 # ── Admin: email and background jobs ──────────────────────────────────────
 MAIL_FIELDS = ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "smtp_password", "from_email")
-JOB_FIELDS = ("use_celery", "card_alert_hour", "remind_hour", "summary_hour")
+JOB_FIELDS = ("use_celery", "card_alert_hour", "remind_hour", "summary_hour", "quiet_hours", "quiet_from", "quiet_to",
+              "quiet_urgent", "quiet_tasks", "stale_minutes")
+BACKUP_FIELDS = ("backup_day", "backup_hour", "backup_to", "backup_keep", "backup_max_mb")
+HEALTH_FIELDS = ("ping_url", "ping_every")
 
 
 class MailSettingsForm(forms.ModelForm):
@@ -350,6 +353,7 @@ class JobsSettingsForm(forms.ModelForm):
             "card_alert_hour": _("With background jobs on. Off, they go when you open the first page of the day."),
             "remind_hour": _("What's late or due soon, on Home."),
             "summary_hour": _("Before this hour, yesterday's summary is the one owed."),
+            "stale_minutes": _("Then the pages send the emails again, and admins see a warning, until it's back."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -365,6 +369,126 @@ class JobsSettingsForm(forms.ModelForm):
         if on and not jobs.configured():
             raise forms.ValidationError(_("Set CELERY_BROKER_URL on the server first (e.g. redis://127.0.0.1:6379/0), then restart it."))
         return on
+
+    def clean(self):
+        from copy import copy
+
+        data = super().clean()
+        if not data.get("quiet_hours"):
+            return data
+        if data.get("quiet_from") == data.get("quiet_to"):
+            self.add_error("quiet_to", _("Pick an end that's different from the start."))
+            return data
+        probe = copy(self.instance)
+        probe.quiet_hours, probe.quiet_from, probe.quiet_to = True, data.get("quiet_from"), data.get("quiet_to")
+        for name in ("card_alert_hour", "remind_hour", "summary_hour"):
+            hour = data.get(name)
+            if hour is not None and probe.in_quiet(hour):
+                self.add_error(name, _("%(time)s is inside the quiet hours, so it would be held. Pick a time outside them.")
+                               % {"time": f"{hour:02d}:00"})
+        if self.instance.backup_on and probe.in_quiet(self.instance.backup_hour):
+            self.add_error("quiet_to", _("The weekly backup (%(time)s) would fall inside these quiet hours. Move one of them.")
+                           % {"time": f"{self.instance.backup_hour:02d}:00"})
+        return data
+
+
+class BackupSettingsForm(forms.ModelForm):
+    """The weekly backup by email (core/backup_mail.py): which day, what time, to whom, and how much to keep."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = BACKUP_FIELDS
+        widgets = {
+            "backup_to": forms.TextInput(attrs={"placeholder": "backup@example.com", "spellcheck": "false", "autocomplete": "off"}),
+            "backup_keep": forms.NumberInput(attrs={"min": 1, "max": 52, "inputmode": "numeric"}),
+            "backup_max_mb": forms.NumberInput(attrs={"min": 1, "max": 100, "inputmode": "numeric"}),
+        }
+        help_texts = {
+            "backup_to": _("Optional. Another inbox for a second copy; separate addresses with commas. Admins always get it."),
+            "backup_keep": _("The oldest are deleted as new ones come."),
+            "backup_max_mb": _("Gmail takes up to 18. Bigger backups stay on the server, and the email links to them."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        from django.utils.dates import WEEKDAYS
+
+        super().__init__(*args, **kwargs)
+        self.fields["backup_day"].choices = [("", _("Off — don't email backups"))] + sorted(WEEKDAYS.items())
+        self.fields["backup_day"].label = _("Every week on")
+        self.fields["backup_hour"].label = _("At")
+        for name in BACKUP_FIELDS:            # each has a value or says what empty means: no "*" or "(optional)"
+            self.fields[name].hide_optional = True
+            if name != "backup_to":
+                self.fields[name].required = False
+
+    def clean_backup_to(self):
+        from django.core.validators import validate_email
+
+        from apps.core.backup_mail import extra_addresses
+
+        found = extra_addresses(self.cleaned_data.get("backup_to"))
+        for a in found:
+            try:
+                validate_email(a)
+            except forms.ValidationError:
+                raise forms.ValidationError(_("“%(address)s” isn't an email address.") % {"address": a})
+        return ", ".join(found)
+
+    def clean_backup_hour(self):
+        hour = self.cleaned_data.get("backup_hour")
+        return 9 if hour in (None, "") else hour
+
+    def clean_backup_keep(self):
+        n = self.cleaned_data.get("backup_keep")
+        if n is None or not 1 <= n <= 52:
+            raise forms.ValidationError(_("From 1 to 52."))
+        return n
+
+    def clean_backup_max_mb(self):
+        n = self.cleaned_data.get("backup_max_mb")
+        if n is None or not 1 <= n <= 100:
+            raise forms.ValidationError(_("From 1 to 100."))
+        return n
+
+    def clean(self):
+        data = super().clean()
+        hour = data.get("backup_hour")
+        if data.get("backup_day") is not None and hour is not None and self.instance.in_quiet(hour):
+            self.add_error("backup_hour", _("%(time)s is inside the quiet hours, so it would be held. Pick a time outside them.")
+                           % {"time": f"{hour:02d}:00"})
+        return data
+
+
+class HealthSettingsForm(forms.ModelForm):
+    """The outside health check: an address the worker visits every few minutes (core/jobs.py)."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = HEALTH_FIELDS
+        widgets = {"ping_url": forms.URLInput(attrs={"placeholder": "https://hc-ping.com/…", "spellcheck": "false", "autocomplete": "off"})}
+        help_texts = {
+            "ping_url": _("Empty: no health check."),
+            "ping_every": _("Set the service to expect a visit this often, and to wait a few minutes more before it warns you."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in HEALTH_FIELDS:
+            self.fields[name].hide_optional = True
+        self.fields["ping_every"].required = False
+
+    def clean_ping_every(self):
+        return self.cleaned_data.get("ping_every") or 1
+
+    def clean_ping_url(self):
+        url = (self.cleaned_data.get("ping_url") or "").strip()
+        if url and not url.lower().startswith(("https://", "http://")):
+            raise forms.ValidationError(_("An address that starts with https://"))
+        return url
 
 
 # ── Admin: people who use this app ────────────────────────────────────────

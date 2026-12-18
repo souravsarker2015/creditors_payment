@@ -266,7 +266,7 @@ def server_backups():
     for p in sorted(backup_dir().glob("*.zip"), key=lambda p: p.stat().st_mtime, reverse=True):
         st = p.stat()
         out.append({"name": p.name, "size": st.st_size, "when": datetime.fromtimestamp(st.st_mtime, tz=timezone.get_current_timezone()),
-                    "automatic": p.name.startswith("before-restore")})
+                    "automatic": p.name.startswith("before-restore"), "weekly": p.name.startswith("weekly-backup-")})
     return out
 
 

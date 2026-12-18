@@ -22,3 +22,16 @@ def send_email(self, packed):
             mailer.send_now([mailer.unpack(p) for p in packed])
         except (OSError, smtplib.SMTPException) as exc:
             raise self.retry(exc=exc, countdown=60 * (self.request.retries + 1))
+
+
+@shared_task(name="fintrack.email_backup", ignore_result=True)
+def email_backup():
+    """"Email me a backup now" on the admin page, with background jobs on (core/backup_mail.py)."""
+    import logging
+
+    from . import backup_mail
+
+    try:
+        backup_mail.send()
+    except backup_mail.NoOneToSend:
+        logging.getLogger(__name__).warning("backup by email: no one to send it to")

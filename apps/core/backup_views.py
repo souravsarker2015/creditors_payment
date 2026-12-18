@@ -37,6 +37,8 @@ def site_admin_required(view):
 def backup_home_view(request):
     from django.utils import timezone
 
+    from apps.accounts.models import ServerSettings
+
     counts = bk.current_counts()
     copies = bk.server_backups()
     last = next((b for b in copies if not b["automatic"]), None)
@@ -47,6 +49,7 @@ def backup_home_view(request):
         "backup_dir": bk.backup_dir(),
         "last": last,
         "last_days": (timezone.now() - last["when"]).days if last else None,
+        "weekly": ServerSettings.current(),
     })
 
 
