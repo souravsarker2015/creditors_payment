@@ -11,8 +11,9 @@ Wants=redis-server.service
 User=ubuntu
 WorkingDirectory=/home/ubuntu/creditors_payment
 Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
-# One task at a time and a fresh process every 100 tasks: small and steady on a 1 GB server.
-ExecStart=/home/ubuntu/creditors_payment/.venv/bin/celery -A config worker --concurrency=1 --max-tasks-per-child=100 --without-gossip --without-mingle -l info
+# The "solo" pool: one process doing one task at a time — about 100 MB less than a pool with a child process,
+# which matters on a 1 GB server. MemoryMax below restarts it if it ever grows.
+ExecStart=/home/ubuntu/creditors_payment/.venv/bin/celery -A config worker --pool solo --without-gossip --without-mingle -l info
 Restart=always
 RestartSec=10
 MemoryMax=300M

@@ -38,9 +38,10 @@ Admin অ্যাপের ভেতর থেকেও SMTP দিতে প�
 
 ধাপে ধাপে বাংলায়: [নিজের VPS-এ চালানো](../07-platform/vps-setup.md)। ফাইলগুলো `deploy/`-এ:
 
-- `systemd/fintrack-web.service`: gunicorn, ২ process × ২ thread, শুধু `127.0.0.1:8000`, `MemoryMax=400M`।
-- `systemd/fintrack-worker.service`, `systemd/fintrack-beat.service`: Celery worker আর beat।
+- `systemd/fintrack-web.service`: gunicorn, ১ process × ৪ thread (একজনের জন্য যথেষ্ট, 1 GB-তে মেমরি বাঁচায়), শুধু `127.0.0.1:8000`, `MemoryMax=400M`।
+- `systemd/fintrack-worker.service` (`--pool solo`, একটাই process), `systemd/fintrack-beat.service`: Celery worker আর beat।
 - `nginx/fintrack.conf`: শুধু `/static/` সরাসরি দেয়; `/media/` 404 দেয় (রসিদ অ্যাপ নিজে দেখায়); upload ২০০ MB।
+- `nginx/fintrack-ip.conf`: ডোমেইন ছাড়া, IP-তে https (Let's Encrypt-এর ৬ দিনের IP certificate, snap-এর certbot ৫.৪+ দিয়ে, নিজে renew হয়)। port 80 শুধু যাচাই আর https-এ পাঠানোর জন্য।
 - `redis-small.conf`: Redis ছোট রাখার নিয়ম।
 - `update.sh`: পরে নতুন কোড আনার এক কমান্ড (backup → pull → package → migrate → collectstatic → restart)।
 

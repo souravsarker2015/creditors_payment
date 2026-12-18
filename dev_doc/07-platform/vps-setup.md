@@ -24,19 +24,25 @@ PythonAnywhere (SQLite) থেকে নিজের সার্ভারে �
 |---|---|
 | Ubuntu নিজে | ~১৫০ MB |
 | PostgreSQL | ~১০০ MB |
-| gunicorn (২টি process) | ~১৮০ MB |
-| Celery worker | ~১২০ MB |
-| Celery beat | ~৬০ MB |
+| gunicorn (১টি process, ৪ thread) | ~১২৫ MB |
+| Celery worker (`--pool solo`, একটাই process) | ~১২০ MB |
+| Celery beat | ~১১০ MB |
 | Redis ও nginx | ~২০ MB |
 | **মোট** | **~৬৫০ MB** |
 
-1 GB-তে এটা চলে। তবু হঠাৎ চাপের জন্য ২ GB swap রাখুন (ধাপ ১)।
+এই মাপ এই সার্ভারেই দেখা (Python 3.14, ১৮ ডিসেম্বর ২০২৬)। তখন প্রায় ২৯০ MB খালি থাকে।
+
+- gunicorn-এ ২টি process দিলে আরও ~১১০ MB লাগে। একজনের জন্য ১টি process আর ৪টি thread যথেষ্ট।
+- Celery-র সাধারণ pool-এ একটা বাড়তি child process থাকে (~১০০ MB)। তাই worker `--pool solo`-তে চলে।
+
+হঠাৎ চাপের জন্য ২ GB swap রাখুন (ধাপ ১)।
 
 ## ১. সার্ভার তৈরি
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y git python3-venv python3-dev build-essential postgresql redis-server nginx certbot python3-certbot-nginx
+sudo apt install -y git python3-venv python3-dev build-essential postgresql redis-server nginx
+sudo snap install --classic certbot && sudo ln -sf /snap/bin/certbot /usr/local/bin/certbot   # নতুন certbot (৫.৪+)
 sudo timedatectl set-timezone Asia/Dhaka
 
 # ২ GB swap
@@ -57,23 +63,28 @@ Oracle-এ পোর্ট 80 আর 443 **দুই জায়গায়** 
 2. **সার্ভারের ভেতরের iptables:** Oracle-এর Ubuntu image নিজে থেকে শুধু SSH (22) খোলা রাখে।
 
    ```bash
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+   sudo apt install -y iptables-persistent
+   n=$(sudo iptables -L INPUT --line-numbers | awk '/REJECT/ {print $1; exit}')     # REJECT লাইনের নম্বর
+   sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 443 -j ACCEPT
+   sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 80 -j ACCEPT
    sudo netfilter-persistent save
    ```
 
-   - `sudo iptables -L INPUT --line-numbers` দিয়ে দেখুন নতুন দুটি লাইন `REJECT` লাইনের **উপরে** আছে কিনা।
-   - `netfilter-persistent` না থাকলে আগে চালান: `sudo apt install -y iptables-persistent`।
+   - নতুন নিয়ম অবশ্যই `REJECT` লাইনের **উপরে** বসতে হবে। নিচে বসলে কোনো কাজ করে না।
+   - `REJECT` কোন লাইনে থাকে, তা image ভেদে বদলায়। এই সার্ভারে ছিল ৫ নম্বরে। তাই নম্বরটা আগে খুঁজে নেওয়া হয়।
+   - শেষে `sudo iptables -L INPUT --line-numbers` দিয়ে দেখে নিন।
 
 Port 25 Oracle বন্ধ রাখে। Gmail-এর 587 (STARTTLS) কাজ করে, তাই ইমেইলে সমস্যা নেই।
 
-## ৩. ডোমেইন
+## ৩. ডোমেইন (না থাকলেও চলে)
 
-https-এর জন্য একটা ডোমেইন লাগবে।
+অ্যাপ শুধু https-এ চলে। sign-in-এর cookie শুধু https-এ যায়, আর টাকার হিসাব খোলা ইন্টারনেটে এনক্রিপ্ট ছাড়া পাঠানো ঠিক নয়। https-এর জন্য দুটো পথ আছে:
 
-- ডোমেইনের DNS-এ একটা `A` record দিন, যেটা VM-এর public IP দেখায়।
-- নিজের ডোমেইন না থাকলে DuckDNS-এর মতো ফ্রি subdomain-ও চলে।
-- `ping আপনার-ডোমেইন` চালালে VM-এর IP দেখালে বুঝবেন হয়ে গেছে।
+- **ডোমেইন আছে:** ডোমেইনের DNS-এ একটা `A` record দিন, যেটা VM-এর public IP দেখায়। `ping আপনার-ডোমেইন` চালালে VM-এর IP দেখালে বুঝবেন হয়ে গেছে। পরে ধাপ ৮-এ `fintrack.conf` ব্যবহার করবেন।
+- **ডোমেইন নেই:** Let's Encrypt ২০২৬ সালের জানুয়ারি থেকে শুধু IP-র জন্যও certificate দেয়, তাই সাইট খুলবে `https://130.210.108.142`-এ। ধাপ ৮-এ `fintrack-ip.conf` ব্যবহার করবেন। এই সার্ভার এভাবেই চলছে।
+  - certificate মাত্র ~৬ দিনের, নিজে থেকে ~৪.৫ দিন পরপর renew হয়।
+  - এর জন্য certbot ৫.৪ বা নতুন লাগে। Ubuntu-র apt-এর certbot (৪.০) পুরোনো, তাই ধাপ ১-এ snap থেকে বসানো হয়েছে।
+  - পরে ডোমেইন নিলে শুধু ধাপ ৮-এর ডোমেইনের অংশটা করে নিন।
 
 ## ৪. PostgreSQL
 
@@ -162,6 +173,36 @@ systemctl status fintrack-web --no-pager
 
 ## ৮. nginx আর https
 
+### ডোমেইন ছাড়া (IP-তে https)
+
+```bash
+sudo chmod 711 /home/ubuntu                 # nginx যেন staticfiles পড়তে পারে
+sudo mkdir -p /var/www/letsencrypt
+# প্রথমে শুধু http config (fintrack.conf), তাতে Let's Encrypt-এর যাচাইয়ের পথ যোগ করে:
+sudo cp deploy/nginx/fintrack.conf /etc/nginx/sites-available/fintrack
+sudo sed -i "s/server_name example.com;/server_name 130.210.108.142 _;/" /etc/nginx/sites-available/fintrack
+sudo sed -i "s|    location /media/ {|    location /.well-known/acme-challenge/ {\n        root /var/www/letsencrypt;\n    }\n\n    location /media/ {|" /etc/nginx/sites-available/fintrack
+sudo ln -sf /etc/nginx/sites-available/fintrack /etc/nginx/sites-enabled/fintrack
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+# certificate (Let's Encrypt-এর কাছে আপনার ইমেইল পাঠানো হয় না):
+sudo certbot certonly --non-interactive --agree-tos --register-unsafely-without-email \
+  --webroot -w /var/www/letsencrypt --ip-address 130.210.108.142 --required-profile shortlived \
+  --cert-name fintrack --deploy-hook "systemctl reload nginx"
+# এবার https config:
+sudo cp deploy/nginx/fintrack-ip.conf /etc/nginx/sites-available/fintrack
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot renew --dry-run                # renew ঠিক চলবে কিনা (শুরুতে কয়েক মিনিট অপেক্ষা করে, সেটা স্বাভাবিক)
+```
+
+`.env`-এ দিন `DJANGO_ALLOWED_HOSTS=130.210.108.142` আর `SITE_URL=https://130.210.108.142`, তারপর `sudo systemctl restart fintrack-web fintrack-worker fintrack-beat`।
+
+- renew চালায় snap-এর নিজের timer (`snap.certbot.renew.timer`, দিনে দুবার)। renew হলে `--deploy-hook` nginx reload করে।
+- port 80 সবসময় খোলা রাখতে হবে, কারণ প্রতিটি renew-তে Let's Encrypt সেখানে যাচাই করে।
+- renew ৬ দিন ধরে ব্যর্থ হলে সাইট "not secure" দেখাবে। `sudo certbot certificates` দিয়ে মেয়াদ দেখুন।
+
+### ডোমেইন থাকলে
+
 ```bash
 sudo chmod 711 /home/ubuntu                 # nginx যেন staticfiles পড়তে পারে (ফোল্ডারের তালিকা দেখতে পারে না)
 sudo cp deploy/nginx/fintrack.conf /etc/nginx/sites-available/fintrack
@@ -169,7 +210,7 @@ sudo nano /etc/nginx/sites-available/fintrack     # server_name-এ আপনা
 sudo ln -s /etc/nginx/sites-available/fintrack /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d আপনার-ডোমেইন      # https যোগ করে, নিজে নিজে renew করে
+sudo certbot --nginx -d আপনার-ডোমেইন      # https যোগ করে, নিজে নিজে renew করে (snap-এর certbot-এ nginx plugin আছে)
 ```
 
 **সতর্কতা:** `/media/`-কে nginx দিয়ে কখনো খোলা রাখবেন না। রসিদ, মেমো, পুকুরের ছবি অ্যাপ নিজে দেখায়, শুধু যার দেখার অনুমতি আছে তাকে। config-এ `/media/` ইচ্ছে করেই 404 দেয়।
@@ -208,7 +249,9 @@ script-টি এক এক করে করে:
 | 502 Bad Gateway | gunicorn চলছে না | `journalctl -u fintrack-web -n 50` |
 | CSS নেই, পাতা ভাঙা | nginx `staticfiles` পড়তে পারছে না | `sudo chmod 711 /home/ubuntu`, `collectstatic` |
 | "Too many redirects" | https-এর খবর অ্যাপে পৌঁছাচ্ছে না | nginx-এ `X-Forwarded-Proto` আছে কিনা দেখুন (prod.py এটা পড়ে) |
-| 400 Bad Request | ডোমেইন `DJANGO_ALLOWED_HOSTS`-এ নেই | `.env` ঠিক করে web restart |
+| 400 Bad Request | ডোমেইন বা IP `DJANGO_ALLOWED_HOSTS`-এ নেই | `.env` ঠিক করে web restart |
+| "Your connection is not private" | IP-র certificate renew হয়নি | `sudo certbot renew`, `sudo certbot certificates`; port 80 খোলা আছে কিনা |
+| certbot বলে `--ip-address` চেনে না | apt-এর পুরোনো certbot | `sudo snap install --classic certbot` |
 | ইমেইল যায় না | SMTP | Email & background jobs → Recent emails-এ কারণ লেখা থাকে |
 | "worker hasn't checked in" | worker/beat বন্ধ | `journalctl -u fintrack-worker -u fintrack-beat -n 50` |
 | মেমরি শেষ | swap নেই | ধাপ ১-এর swap; `free -h` |

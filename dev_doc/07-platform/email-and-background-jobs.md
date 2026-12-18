@@ -180,7 +180,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 - `.env`-এ দুটো লাইন:
   - `CELERY_BROKER_URL=redis://127.0.0.1:6379/0`
   - `REDIS_CACHE_URL=redis://127.0.0.1:6379/1`। `prod.py` এটা থেকে cache হিসেবে Redis নেয়; না থাকলে `.cache/` ফাইল ব্যবহার হয়।
-- systemd: [deploy/systemd/fintrack-worker.service](../../deploy/systemd/fintrack-worker.service) (`--concurrency=1 --max-tasks-per-child=100`, `MemoryMax=300M`) আর [fintrack-beat.service](../../deploy/systemd/fintrack-beat.service) (একটাই beat)।
+- systemd: [deploy/systemd/fintrack-worker.service](../../deploy/systemd/fintrack-worker.service) (`--pool solo`: একটাই process, child নেই, তাই ~১০০ MB কম; `MemoryMax=300M`) আর [fintrack-beat.service](../../deploy/systemd/fintrack-beat.service) (একটাই beat)।
 - চালু করুন: `sudo systemctl enable --now fintrack-worker fintrack-beat`। এক মিনিট পরে admin পাতায় "The worker checked in…" দেখালে সুইচ চালু করুন।
 - Celery না থাকলেও (PythonAnywhere) অ্যাপ চলে: `config/__init__.py` import না পেলে `celery_app = None`। `jobs.installed()` False থাকে, তাই সুইচ বন্ধ থাকে।
 

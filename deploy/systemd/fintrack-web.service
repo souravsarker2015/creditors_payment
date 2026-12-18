@@ -12,10 +12,10 @@ Wants=postgresql.service
 User=ubuntu
 WorkingDirectory=/home/ubuntu/creditors_payment
 Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
-# Two processes with two threads each: enough for one person on a 1 GB server (about 90 MB each).
-# Only 127.0.0.1 — nginx is the one the internet talks to. 120 s for a big backup restore.
+# One process with four threads: plenty for one person, and ~110 MB less than two processes on a 1 GB server.
+# (More people using it? --workers 2.) Only 127.0.0.1 — nginx is the one the internet talks to. 120 s for a big restore.
 ExecStart=/home/ubuntu/creditors_payment/.venv/bin/gunicorn config.wsgi:application \
-    --workers 2 --threads 2 --bind 127.0.0.1:8000 --timeout 120 \
+    --workers 1 --threads 4 --bind 127.0.0.1:8000 --timeout 120 \
     --max-requests 1000 --max-requests-jitter 100 --worker-tmp-dir /dev/shm --access-logfile -
 Restart=always
 RestartSec=5
