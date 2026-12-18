@@ -28,7 +28,7 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 
 `debtors/dashboard/`, `debtors/debtors/` (লিস্ট), `add/`, `<pk>/` (বিস্তারিত), `edit/`, `statement/`, `toggle-active/`, `delete/`, `import/`, `categories/`, এবং `debtors/transactions/<pk>/edit|delete/`।
 
-ড্যাশবোর্ড, লিস্ট, ফিল্টার, CSV export/import, statement — সব আচরণ [পাওনাদার](creditors.md)-এর মতো। লিস্টের ডিফল্ট সাজানো "Still to collect first"।
+ড্যাশবোর্ড, লিস্ট, ফিল্টার, statement, CSV import — সব আচরণ [পাওনাদার](creditors.md)-এর মতো। লিস্ট একই engine-এ চলে ([core/party_list.py](../../apps/core/party_list.py), `debtors()`), তাই নিষ্ক্রিয়দের আলাদা রাখা/ধরা, নতুন ফিল্টার (কবে পাওনা, কত বাকি, কত দিন চুপ), cards/table, আর Excel/PDF/CSV download (মোটসহ) — সব [পাওনাদারের লিস্ট](creditors.md#লিস্ট-পাওনাদার-ও-দেনাদারের-একই-engine)-এ বর্ণিত। শব্দগুলো শুধু উল্টো: "Lent", "Collected", "still to collect"।
 
 ## অন্য ফিচারের সাথে সম্পর্ক
 

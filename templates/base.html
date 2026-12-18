@@ -48,6 +48,7 @@
     <script defer src="{% asset 'js/quicknote.js' %}"></script>
     <script defer src="{% asset 'js/menus.js' %}"></script>
     <script defer src="{% asset 'js/navcal.js' %}"></script>
+    <script defer src="{% asset 'js/bell.js' %}"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.5/dist/cdn.min.js"></script>
     {# HTMX: search boxes and filters update just the results, without reloading the page. #}
     <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
@@ -106,6 +107,7 @@
             </a>
 
             <div class="ml-auto flex items-center gap-2 sm:gap-3">
+                {% include "partials/bell.html" %}
                 <button type="button" class="calc-trigger" @click="$dispatch('open-search')" aria-keyshortcuts="Control+K"
                         data-tip="{% translate 'Search everything (Ctrl+K)' %}" aria-label="{% translate 'Search everything' %}">
                     {% include "partials/icon.html" with name="search" %}<span class="hidden xl:inline">{% translate "Search" %}</span>
@@ -180,6 +182,7 @@
         <main class="app-main" id="main" tabindex="-1">
             {% if worker_warning %}<div class="page mb-4"><div class="callout" data-tone="warn" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ worker_warning }} <a href="{% url 'server_settings' %}#jobs" class="link">{% translate "Check background jobs" %}</a></p></div></div>{% endif %}
             {% if backup_warning %}<div class="page mb-4"><div class="callout" data-tone="warn" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ backup_warning }} <a href="{% url 'server_settings' %}#backup" class="link">{% translate "Check the weekly backup" %}</a></p></div></div>{% endif %}
+            {% if often_warning %}<div class="page mb-4"><div class="callout" data-tone="warn" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ often_warning }} <a href="{% url 'server_settings' %}#often" class="link">{% translate "Check the regular backup" %}</a></p></div></div>{% endif %}
             {% for warning in site_warnings %}<div class="page mb-4"><div class="callout" style="--tone: var(--status-critical);" role="alert">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{{ warning }}</p></div></div>{% endfor %}
             {% if messages %}
             <div class="page mb-5 space-y-2.5" aria-live="polite">
@@ -235,7 +238,7 @@
     <script src="{% asset 'js/pickers.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tippy.js@6.3.7/dist/tippy-bundle.umd.min.js"></script>
-    {% if user.is_authenticated %}{% include "partials/calculator.html" %}{% include "partials/nav_calendar.html" %}{% if user|can_work %}{% include "partials/quick_note.html" %}{% endif %}{% include "partials/search_modal.html" %}{% include "partials/photo_shrink.html" %}{% include "partials/form_guard.html" %}{% endif %}
+    {% if user.is_authenticated %}{% include "partials/calculator.html" %}{% include "partials/nav_calendar.html" %}{% if bell %}{% include "notifications/_popover.html" %}{% endif %}{% if user|can_work %}{% include "partials/quick_note.html" %}{% endif %}{% include "partials/search_modal.html" %}{% include "partials/photo_shrink.html" %}{% include "partials/form_guard.html" %}{% endif %}
     {% include "partials/clamp.html" %}
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
     {% include "partials/ask.html" %}

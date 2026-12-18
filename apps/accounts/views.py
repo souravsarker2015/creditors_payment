@@ -18,14 +18,14 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.http import require_POST
 
 from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, AiSettingsForm, BackupSettingsForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
@@ -452,8 +452,11 @@ def server_settings_view(request):
     mail_form = MailSettingsForm(instance=s, prefix="mail")
     jobs_form = JobsSettingsForm(instance=s, prefix="jobs")
     backup_form = BackupSettingsForm(instance=s, prefix="backup")
+    often_form = OftenBackupForm(instance=s, prefix="often")
     health_form = HealthSettingsForm(instance=s, prefix="health")
     ai_form = AiSettingsForm(instance=s, prefix="ai")
+    notify_form = NotifySettingsForm(instance=s, prefix="notify")
+    status_form = StatusApiForm(instance=s, prefix="status")
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "ai":
@@ -472,6 +475,32 @@ def server_settings_view(request):
                 return redirect(reverse("server_settings") + "#ai")
         elif action == "ai_test":
             return _test_ai(request, s)
+        elif action == "notify":
+            notify_form = NotifySettingsForm(request.POST, instance=s, prefix="notify")
+            if notify_form.is_valid():
+                obj = notify_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save()
+                messages.success(request, _("Saved: notifications are on.") if obj.notify_on else _("Saved: notifications are off for everyone."))
+                return redirect(reverse("server_settings") + "#notify")
+        elif action == "status":
+            status_form = StatusApiForm(request.POST, instance=s, prefix="status")
+            if status_form.is_valid():
+                obj = status_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save()
+                if obj.status_api_on and not obj.status_token_hash:
+                    return _new_status_token(request, obj)
+                messages.success(request, _("Saved: the server status API is on.") if obj.status_api_on else _("Saved: the server status API is off."))
+                return redirect(reverse("server_settings") + "#status")
+        elif action == "status_token":
+            return _new_status_token(request, s)
+        elif action == "status_token_forget":
+            from apps.core.server_status import forget_token
+
+            forget_token(s, request.user)
+            messages.success(request, _("The token is removed: nothing can use it any more. Make a new one when you need it."))
+            return redirect(reverse("server_settings") + "#status")
         if action == "mail":
             mail_form = MailSettingsForm(request.POST, instance=s, prefix="mail")
             if mail_form.is_valid():
@@ -517,6 +546,22 @@ def server_settings_view(request):
                 return redirect(reverse("server_settings") + "#backup")
         elif action == "backup_now":
             return _email_backup_now(request)
+        elif action == "often":
+            often_form = OftenBackupForm(request.POST, instance=s, prefix="often")
+            if often_form.is_valid():
+                obj = often_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*OFTEN_FIELDS, "updated_at", "updated_by"])
+                if not obj.often_on:
+                    messages.success(request, _("Saved. The regular backup email is off."))
+                else:
+                    every = ngettext("every hour", "every %(n)s hours", obj.backup_often_hours) % {"n": obj.backup_often_hours}
+                    first = (_("The first one goes within a few minutes.") if jobs.background()
+                             else _("The background worker isn't running, so see “How it gets sent” below."))
+                    messages.success(request, _("Saved. A backup goes to %(to)s %(every)s.") % {"to": obj.backup_often_to, "every": every} + " " + first)
+                return redirect(reverse("server_settings") + "#often")
+        elif action == "often_now":
+            return _email_backup_now(request, often=True)
         elif action == "health":
             health_form = HealthSettingsForm(request.POST, instance=s, prefix="health")
             if health_form.is_valid():
@@ -544,9 +589,16 @@ def server_settings_view(request):
     from apps.core import backup_mail
 
     smtp = mailer.smtp_config(s)
-    copies = [b for b in bk.server_backups() if b["name"].startswith(backup_mail.PREFIX + "-")]
+    found = bk.server_backups()
+    copies = [b for b in found if b["name"].startswith(backup_mail.PREFIX + "-")]
+    often_copies = [b for b in found if b["name"].startswith(backup_mail.OFTEN_PREFIX + "-")][:s.backup_often_keep or 8]
     return render(request, "accounts/server.html", {
         "mail_form": mail_form, "jobs_form": jobs_form, "backup_form": backup_form, "health_form": health_form,
+        "often_form": often_form, "often_to": backup_mail.often_recipients(s), "often_copies": often_copies,
+        "often_overdue": backup_mail.overdue_often(s), **_often_next(s),
+        "often_disk": often_copies[0]["size"] * (s.backup_often_keep or 8) if often_copies else None,
+        "today": timezone.localtime(),
+        "often_unchanged": bool(s.backup_often_checked_at and s.backup_often_sent_at and s.backup_often_checked_at > s.backup_often_sent_at),
         "s": s, "smtp": smtp,
         "unreadable": bool(s.smtp_host) and mailer.unlock(s.smtp_password) is None,
         "env_user": settings.EMAIL_HOST_USER if settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD else "",
@@ -556,13 +608,42 @@ def server_settings_view(request):
         "job_names": {"records": _("records entered"), "dollar reminders": _("dollar reminders"),
                       "card warnings": _("card emails"), "money reminders": _("money reminders"),
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
-                      "weekly backup": _("backup emailed")},
+                      "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),
+                      "notifications": _("notifications"),
+                      "upkeep": _("old things tidied")},
         "backup_to": backup_mail.recipients(s), "backup_copies": copies[:s.backup_keep or 4],
         "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),
         "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
         "ai_form": ai_form, "ai": _ai_status(s),
+        "notify_form": notify_form, "status_form": status_form, "server": _server_now(),
+        "new_token": request.session.pop("status_token_once", None),
+        "api_base": request.build_absolute_uri("/api/"),
     })
+
+
+def _new_status_token(request, s):
+    """A new token for the status API, shown once on the next page (the session keeps it for that one view)."""
+    from apps.core.server_status import new_token
+
+    request.session["status_token_once"] = new_token(s, request.user)
+    messages.success(request, _("A new token is made. Copy it now: it won't be shown again. Any older token no longer works."))
+    return redirect(reverse("server_settings") + "#status")
+
+
+def _server_now():
+    """The server at a glance for the admin page: the same numbers the status API gives."""
+    from apps.core.server_status import snapshot
+
+    from datetime import timedelta
+
+    try:
+        data = snapshot()
+    except Exception:  # noqa: BLE001 — the settings page still opens
+        return None
+    up = (data.get("server") or {}).get("uptime_seconds")
+    data["booted"] = timezone.now() - timedelta(seconds=up) if up else None
+    return data
 
 
 def _ai_status(s):
@@ -595,19 +676,37 @@ def _test_ai(request, s, saved=False):
     return redirect(reverse("server_settings") + "#ai")
 
 
-def _email_backup_now(request):
-    """"Email me a backup now": through the worker when it's running (a big file takes a while), else right here."""
+def _often_next(s):
+    """When the regular backup looks next, as it will really happen: at once if this period's look is still to
+    come, and after the quiet hours if it would fall in them (unless the admin lets it through at night)."""
+    if not s.often_on:
+        return {"often_next": None}
+    now = timezone.now()
+    soon = s.often_due(now)
+    nxt = now if soon else s.often_next(now)
+    waits = s.is_quiet(nxt) and not s.backup_often_quiet
+    if waits:
+        nxt, soon = s.quiet_end(nxt), False
+    return {"often_next": nxt, "often_soon": soon, "often_waits": waits}
+
+
+def _email_backup_now(request, often=False):
+    """"Email me a backup now" (weekly) / "Send one now" (regular): through the worker when it's running (a big file
+    takes a while), else right here."""
     from apps.core import backup_mail, jobs
 
-    back = reverse("server_settings") + "#backup"
-    if not backup_mail.recipients():
+    back = reverse("server_settings") + ("#often" if often else "#backup")
+    if often and not backup_mail.often_recipients():
+        messages.error(request, _("Give an address under “Send to” and save first."))
+        return redirect(back)
+    if not often and not backup_mail.recipients():
         messages.error(request, _("No one to send it to. Add your email address (Account & security), or one under “Also send to”."))
         return redirect(back)
     if jobs.background():
         try:
             from apps.core.tasks import email_backup
 
-            email_backup.apply_async(retry=False)
+            email_backup.apply_async(kwargs={"often": often}, retry=False)
         except Exception:  # noqa: BLE001 — the queue is down: do it here instead
             logger.exception("handing the backup email to the worker")
         else:
@@ -616,7 +715,7 @@ def _email_backup_now(request):
     import smtplib
 
     try:
-        r = backup_mail.send()
+        r = backup_mail.send_often_now() if often else backup_mail.send()
     except smtplib.SMTPAuthenticationError:
         messages.error(request, _("The mail server didn't accept the username or password. For Gmail, use an App Password."))
     except Exception as exc:  # noqa: BLE001 — shown to the admin as is

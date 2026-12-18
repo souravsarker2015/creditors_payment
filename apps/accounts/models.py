@@ -1,4 +1,7 @@
+from datetime import datetime, timedelta
+
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -86,6 +89,7 @@ class UserProfile(models.Model):
     card_not_repeats = models.JSONField(default=list, blank=True, editable=False)
     # What a long press on the installed app's icon offers, in order (apps/core/launcher.py); empty = the usual ones.
     app_shortcuts = models.JSONField(_("App icon shortcuts"), default=list, blank=True)
+    notify_off = models.JSONField(_("Notifications turned off"), default=list, blank=True)   # [Kind] this person doesn't want
 
     def __str__(self):
         return f"Preferences for {self.user.username}"
@@ -141,6 +145,12 @@ AI_PROVIDERS = [
 ]
 AI_EFFORTS = [("low", _("Quick — fewest tokens")), ("medium", _("Normal")), ("high", _("Careful — more tokens"))]
 STALE_CHOICES = [(3, _("3 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes"))]
+NOTIFY_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days"))]
+NOTIFY_KEEP = [(14, _("2 weeks")), (30, _("1 month")), (60, _("2 months")), (90, _("3 months")), (180, _("6 months")), (365, _("1 year"))]
+NOTIFY_POLL = [(0, _("Never — only when a page opens")), (30, _("Every 30 seconds")), (60, _("Every minute")),
+               (120, _("Every 2 minutes")), (300, _("Every 5 minutes"))]
+STATUS_RATES = [(10, _("10 a minute")), (30, _("30 a minute")), (60, _("60 a minute")), (120, _("120 a minute"))]
+STATUS_WARN_PCT = [(70, "70%"), (80, "80%"), (85, "85%"), (90, "90%"), (95, "95%")]
 
 
 class ServerSettings(models.Model):
@@ -171,6 +181,20 @@ class ServerSettings(models.Model):
     backup_keep = models.PositiveSmallIntegerField(_("Copies kept on the server"), default=4)
     backup_max_mb = models.PositiveSmallIntegerField(_("Largest file to attach (MB)"), default=18)
     backup_sent_at = models.DateTimeField(null=True, blank=True, editable=False)   # the last one emailed
+    # The regular backup by email (core/backup_mail.py), besides the weekly one: every few hours — any number from 1 to
+    # 720 — to the address(es) the admin gives. No hours: off. Each period counts from midnight, so 6 hours means
+    # 00:00, 06:00, 12:00 and 18:00.
+    backup_often_hours = models.PositiveSmallIntegerField(_("Every how many hours"), null=True, blank=True,
+                                                          validators=[MinValueValidator(1), MaxValueValidator(720)])
+    backup_often_to = models.CharField(_("Send to"), max_length=500, blank=True)
+    backup_often_keep = models.PositiveSmallIntegerField(_("Copies kept on the server"), default=8,
+                                                         validators=[MinValueValidator(1), MaxValueValidator(100)])
+    backup_often_changes_only = models.BooleanField(_("Only when something has changed"), default=True)
+    backup_often_quiet = models.BooleanField(_("Also during quiet hours"), default=False)
+    backup_often_sent_at = models.DateTimeField(null=True, blank=True, editable=False)     # the last one emailed
+    backup_often_checked_at = models.DateTimeField(null=True, blank=True, editable=False)  # the last look that went fine: sent, or nothing had changed
+    backup_often_hash = models.CharField(max_length=64, blank=True, editable=False)        # what the records looked like then (backup_mail.fingerprint)
+    backup_often_error = models.CharField(max_length=300, blank=True, editable=False)      # why the last one didn't go ("" when it did)
     # The outside health check: the worker visits this address every few minutes (core/jobs.py).
     ping_url = models.URLField(_("Ping address"), max_length=500, blank=True)
     ping_every = models.PositiveSmallIntegerField(_("Ping every"), choices=PING_EVERY, default=1)
@@ -192,6 +216,22 @@ class ServerSettings(models.Model):
     ai_max_tokens = models.PositiveIntegerField(_("Longest answer (tokens)"), default=1500)
     ai_month_tokens = models.PositiveIntegerField(_("Tokens a month, for everyone"), default=300000)
     ai_day_asks = models.PositiveSmallIntegerField(_("Questions a day, per person"), default=20)
+    # ── Notifications (the bell): apps/notifications ──
+    notify_on = models.BooleanField(_("Turn on notifications"), default=True)
+    notify_due_days = models.PositiveSmallIntegerField(_("Warn about money due this many days ahead"), choices=NOTIFY_DAYS, default=3)
+    notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
+    notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)
+    # ── Server status API (apps/core/server_status.py): off until an admin turns it on ──
+    status_api_on = models.BooleanField(_("Turn on the server status API"), default=False)
+    status_token_hash = models.CharField(max_length=64, blank=True, editable=False)    # sha256 of the token: the token itself is shown once
+    status_token_hint = models.CharField(max_length=8, blank=True, editable=False)     # its last characters, to tell tokens apart
+    status_token_at = models.DateTimeField(null=True, blank=True, editable=False)
+    status_ips = models.CharField(_("Only from these addresses"), max_length=500, blank=True,
+                                  help_text=_("IP addresses, separated by commas or spaces. Leave empty to allow any address with the token."))
+    status_health_open = models.BooleanField(_("Let anyone check /api/health/ (no token, only ok or not)"), default=True)
+    status_rate = models.PositiveSmallIntegerField(_("Questions allowed from one address"), choices=STATUS_RATES, default=30)
+    status_disk_warn = models.PositiveSmallIntegerField(_("Warn when the disk is this full"), choices=STATUS_WARN_PCT, default=90)
+    status_memory_warn = models.PositiveSmallIntegerField(_("Warn when this much memory is used"), choices=STATUS_WARN_PCT, default=90)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
@@ -237,6 +277,29 @@ class ServerSettings(models.Model):
     @property
     def backup_on(self):
         return self.backup_day is not None
+
+    # ── The regular backup ──
+    OFTEN_FROM = datetime(2026, 1, 1)          # periods count from this midnight (local time)
+
+    @property
+    def often_on(self):
+        return bool(self.backup_often_hours)
+
+    def often_period(self, now=None):
+        """When the current period began: every N hours from midnight."""
+        now = timezone.localtime(now)
+        start = timezone.make_aware(self.OFTEN_FROM, now.tzinfo)
+        step = timedelta(hours=self.backup_often_hours or 24)
+        return start + ((now - start) // step) * step
+
+    def often_next(self, now=None):
+        return self.often_period(now) + timedelta(hours=self.backup_often_hours or 24)
+
+    def often_due(self, now=None):
+        """This period's look hasn't happened yet (sent, or found nothing changed)."""
+        if not self.often_on:
+            return False
+        return self.backup_often_checked_at is None or self.backup_often_checked_at < self.often_period(now)
 
     def backup_due(self, now=None):
         """This week's backup should have gone by now and hasn't: its day, from its hour on."""

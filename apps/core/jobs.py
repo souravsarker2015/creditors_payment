@@ -33,6 +33,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
+from django.utils.translation import gettext as _, ngettext
 
 log = logging.getLogger(__name__)
 
@@ -242,22 +243,106 @@ def check_now():
     return True
 
 
+def pages_do_it():
+    """Whether opening a page should enter what fell due (regular income and spending, card repeats, auto-saves):
+    yes, unless the worker is doing it (background jobs on and the worker ticking). The user's own actions — saving
+    a schedule that starts today — always enter it at once."""
+    return not background()
+
+
 def keep_records(today):
-    """Once an hour from the worker: repeating card purchases and goal auto-saves that fell due are entered for
-    everyone, so the emails and plans are right even when nobody opens the app. Pages still do it too (same claim,
-    never twice). Returns how many records were entered."""
+    """Once an hour from the worker: what fell due is entered for everyone — regular income and spending, repeating
+    card purchases, goal auto-saves — so the totals, plans and emails are right even when nobody opens the app. Each
+    person gets one notification per kind of thing entered. Pages do it too when the worker isn't running (same
+    claim on each date: never twice). Returns how many records were entered."""
     from django.contrib.auth import get_user_model
+    from django.urls import reverse
+    from django.utils import translation
 
     from apps.cards.repeats import make_due
+    from apps.expense.models import Expense, RecurringExpense, generate_due_recurring_expense
     from apps.goals.services import run_due_autosaves
+    from apps.income.models import IncomeTransaction, RecurringIncome, generate_due_recurring_income
+    from apps.notifications import services as notify
 
+    started = timezone.now()
     users = get_user_model().objects.filter(is_active=True)
     entered = 0
+
+    def told(user, rows, one, many, url):
+        """One notification for what was entered: the thing itself when it's one, else how many and how much."""
+        from apps.core.templatetags.ui import money
+
+        rows = list(rows)
+        if not rows:
+            return
+        with translation.override(notify._language(user)):
+            total = money(sum(r[1] for r in rows))
+            if len(rows) == 1:
+                notify.entered(user, one % {"name": rows[0][0], "amount": total}, _("Entered for you on its day."), url)
+            else:
+                notify.entered(user, many % {"n": len(rows), "amount": total}, ", ".join(sorted({str(r[0]) for r in rows}))[:400], url)
+
+    due_income = RecurringIncome.objects.filter(is_active=True, next_run_date__lte=today).values_list("source__user", flat=True)
+    for user in users.filter(pk__in=due_income):
+        n = generate_due_recurring_income(user)
+        entered += n
+        if n:
+            told(user, IncomeTransaction.objects.filter(source__user=user, recurring_source__isnull=False, created_at__gte=started)
+                 .values_list("source__name", "amount"),
+                 _("Income entered: %(name)s, %(amount)s"), _("%(n)s regular income entries entered: %(amount)s in all"),
+                 reverse("recurring_income_list"))
+    due_spend = RecurringExpense.objects.filter(is_active=True, next_run_date__lte=today).values_list("user", flat=True)
+    for user in users.filter(pk__in=due_spend):
+        n = generate_due_recurring_expense(user)
+        entered += n
+        if n:
+            told(user, Expense.objects.filter(user=user, recurring_source__isnull=False, created_at__gte=started)
+                 .values_list("category__name", "amount"),
+                 _("Spending entered: %(name)s, %(amount)s"), _("%(n)s regular spending entries entered: %(amount)s in all"),
+                 reverse("recurring_expense_list"))
     for user in users.filter(cards__repeats__is_active=True).distinct():
-        entered += len(make_due(user, today).made)
+        done = make_due(user, today)
+        entered += len(done.made)
+        told(user, [(e.note or (e.repeat.label if e.repeat else ""), e.amount) for e in done.made],
+             _("Card purchase entered: %(name)s, %(amount)s"), _("%(n)s repeating card purchases entered: %(amount)s in all"),
+             reverse("card_repeats"))
     for user in users.filter(savings_goals__autosave__is_active=True).distinct():
-        entered += run_due_autosaves(user, today)[0]
+        n, reached = run_due_autosaves(user, today)
+        entered += n
+        with translation.override(notify._language(user)):
+            if n:
+                notify.entered(user, ngettext("%(n)s auto-save deposit was added to your goals.",
+                                              "%(n)s auto-save deposits were added to your goals.", n) % {"n": n},
+                               _("Saved for you on its day."), reverse("goal_list"))
+            for name in reached:
+                notify.goal_reached(user, name, reverse("goal_list"))
     return entered
+
+
+def upkeep(now):
+    """Once a day from the worker: old things the app keeps are let go — notifications past the admin's days,
+    the recycle bin past its 30 days, note copies past their months, ended sign-in sessions. (Without the worker,
+    the pages that show them do it as before.) Returns how many were removed."""
+    from django.contrib.auth import get_user_model
+    from django.contrib.sessions.models import Session
+
+    from apps.notifications.services import prune
+    from apps.productivity.note_history import sweep
+    from apps.trash.services import purge_old
+
+    from .models import OfflineReceipt
+    from .offline import KEEP_DAYS
+
+    gone = prune(now=now)
+    purge_old()
+    from apps.productivity.models import Note
+
+    for user in get_user_model().objects.filter(is_active=True, pk__in=Note.objects.values("owner")):
+        gone += sweep(user)
+    gone += Session.objects.filter(expire_date__lt=now).delete()[0]
+    gone += OfflineReceipt.objects.filter(created_at__lt=now - timedelta(days=KEEP_DAYS)).delete()[0]
+    return gone
 
 
 def _due_jobs(s, now, quiet=False):
@@ -273,6 +358,15 @@ def _due_jobs(s, now, quiet=False):
     today = now.date()
     if cache.add(f"jobs:records:{today}:{now.hour}", 1, 60 * 70):
         yield "records", lambda: keep_records(today)
+    if s.notify_on and cache.add(f"jobs:notify:{today}:{now.hour}", 1, 60 * 70):
+        from apps.notifications.services import scan_all
+
+        yield "notifications", lambda: scan_all(today)
+    if cache.add(f"jobs:upkeep:{today}", 1, 60 * 60 * 25):
+        yield "upkeep", lambda: upkeep(now)
+    # the regular backup: at night only if the admin lets it; a failure is tried again the next hour
+    if s.often_due(now) and (not quiet or s.backup_often_quiet) and cache.add(f"jobs:often:{today}:{now.hour}", 1, 60 * 70):
+        yield "regular backup", lambda: backup_mail.run_often(now)
     if not quiet:
         yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache())
     elif s.quiet_urgent:

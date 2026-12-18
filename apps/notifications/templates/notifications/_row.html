@@ -1,0 +1,10 @@
+{% load i18n %}{# One notification: tapped, it's marked read and opens where it points. Needs: n (with .icon) #}
+<a href="{% url 'notification_open' n.pk %}" class="ntf-row{% if n.is_unread %} is-unread{% endif %}" data-level="{{ n.level }}">
+  <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name=n.icon %}</span>
+  <span class="ntf-text">
+    <span class="ntf-title">{{ n.title }}</span>
+    {% if n.body %}<span class="ntf-sub">{{ n.body }}</span>{% endif %}
+    <span class="ntf-time"><time datetime="{{ n.created_at|date:'c' }}" title="{{ n.created_at|date:'j M Y, H:i' }}">{% blocktranslate with t=n.created_at|timesince %}{{ t }} ago{% endblocktranslate %}</time> · {{ n.get_kind_display }}</span>
+  </span>
+  {% if n.is_unread %}<span class="ntf-dot"><span class="sr-only">{% translate "Unread" %}</span></span>{% endif %}
+</a>

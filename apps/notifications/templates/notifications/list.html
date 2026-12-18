@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Notifications" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page stack">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "Notifications" %}</h1>
+      <p class="page-subtitle">{% translate "Money that's due, card bills, budgets running over — and what was entered for you while you were away." %}</p>
+    </div>
+    <div class="page-actions">
+      {% if unread_total %}
+      <form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Mark all read" %}</button>
+      </form>
+      {% endif %}
+      {% if read_total %}
+      <form method="post" action="{% url 'notifications_clear' %}" data-confirm="{% blocktranslate count counter=read_total %}Remove the {{ counter }} notification you've read? Unread ones stay.{% plural %}Remove the {{ counter }} notifications you've read? Unread ones stay.{% endblocktranslate %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'notifications' %}">
+        <button type="submit" class="btn btn-ghost">{% include "partials/icon.html" with name="trash" %}{% translate "Remove read ones" %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if not settings.notify_on %}
+  <p class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="bell-off" %}<span>{% translate "Notifications are turned off for this site. A site admin can turn them on under Account → Email & background jobs." %}</span></p>
+  {% endif %}
+
+  <div class="ntf-toolbar">
+    <nav class="seg" aria-label="{% translate 'Show' %}">
+      <a href="{% query_with show='' page='' %}" class="seg-item{% if show == 'all' %} is-active{% endif %}"{% if show == 'all' %} aria-current="page"{% endif %}>{% translate "All" %}</a>
+      <a href="{% query_with show='unread' page='' %}" class="seg-item{% if show == 'unread' %} is-active{% endif %}"{% if show == 'unread' %} aria-current="page"{% endif %}>{% translate "Unread" %} <span class="seg-count">{{ unread_total }}</span></a>
+    </nav>
+    <div class="chip-row" aria-label="{% translate 'Kind' %}">
+      <a href="{% query_with kind='' page='' %}" class="chip ntf-chip{% if not kind %} is-active{% endif %}">{% translate "Every kind" %}</a>
+      {% for value, label, icon, count in kinds %}
+      <a href="{% query_with kind=value page='' %}" class="chip ntf-chip{% if kind == value %} is-active{% endif %}">{% include "partials/icon.html" with name=icon %}<span>{{ label }}</span>{% if count %}<b class="ntf-chip-n">{{ count }}</b>{% endif %}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if groups %}
+  <div class="card ntf-page">
+    <ol class="ntf-list" data-infinite-items>
+      {% for label, rows in groups %}
+      <li class="ntf-day" aria-hidden="true">{{ label }}</li>
+      {% for n in rows %}
+      <li class="ntf-item">
+        {% include "notifications/_row.html" %}
+        <form method="post" action="{% url 'notification_read' n.pk %}" class="ntf-toggle">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="icon-btn" data-tip="{% if n.is_unread %}{% translate 'Mark as read' %}{% else %}{% translate 'Mark as unread' %}{% endif %}" aria-label="{% if n.is_unread %}{% translate 'Mark as read' %}{% else %}{% translate 'Mark as unread' %}{% endif %}">{% if n.is_unread %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="undo" %}{% endif %}</button>
+        </form>
+      </li>
+      {% endfor %}
+      {% endfor %}
+    </ol>
+  </div>
+  {% include "partials/pagination.html" %}
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="bell" %}</div>
+    {% if show == "unread" or kind %}
+    <h3 class="empty-title">{% translate "Nothing here" %}</h3>
+    <p class="empty-text">{% translate "No notifications match. Try All, or every kind." %}</p>
+    <a href="{% url 'notifications' %}" class="btn btn-secondary">{% translate "Show all" %}</a>
+    {% else %}
+    <h3 class="empty-title">{% translate "You're all caught up" %}</h3>
+    <p class="empty-text">{% translate "You'll see it here when money is due, a card bill is near, a budget runs over, or something is entered for you." %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <section class="card" id="choose" x-data="ntfDevice()">
+    <header class="card-header">
+      <div>
+        <h2 class="card-title">{% translate "Choose what you get" %}</h2>
+        <p class="card-subtitle">{% if worker %}{% translate "Checked every hour by the background worker, even when the app is closed." %}{% else %}{% translate "Checked once an hour, when you open the app." %}{% endif %}
+          {% blocktranslate count counter=settings.notify_due_days %}Money due is shown {{ counter }} day ahead.{% plural %}Money due is shown {{ counter }} days ahead.{% endblocktranslate %}</p>
+      </div>
+    </header>
+    <form method="post" action="{% url 'notifications_settings' %}" class="card-body stack">{% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'notifications' %}#choose">
+      <div class="ntf-kinds">
+        {% for value, label, icon, count in kinds %}
+        <label class="choice choice-2line ntf-kind">
+          <input type="checkbox" name="kind" value="{{ value }}"{% if value not in off %} checked{% endif %}>
+          <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name=icon %}</span>
+          <span><b>{{ label }}</b>
+            <small>{% if value == "due" %}{% translate "Loans to pay back, money to collect, shop dues and installments — near their date, and when late." %}{% elif value == "card" %}{% translate "Card bills near their due date, and a repeating purchase that didn't fit on its card." %}{% elif value == "budget" %}{% translate "A budget nearing its limit, or over it." %}{% elif value == "short" %}{% translate "When your wallets won't cover what's due this week." %}{% elif value == "entered" %}{% translate "Regular income and spending, card repeats and auto-saves the app entered for you." %}{% elif value == "goal" %}{% translate "A savings goal reached." %}{% else %}{% translate "For site admins: the background worker stopped, the weekly backup email is late, or the server's disk or memory is nearly full." %}{% endif %}</small>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="ntf-device" x-show="supported" x-cloak>
+        <div>
+          <b>{% translate "Show them on this device too" %}</b>
+          <small x-show="state !== 'denied'">{% translate "A pop-up from your phone or computer when a new one comes in, while FinTrack is open in a tab or as the app." %}</small>
+          <small x-show="state === 'denied'" class="is-bad">{% translate "This browser has blocked notifications from FinTrack. Allow them in the site settings, then try again." %}</small>
+        </div>
+        <button type="button" class="btn btn-sm" :class="on ? 'btn-soft' : 'btn-secondary'" @click="toggle()" :aria-pressed="on.toString()">
+          <span x-show="on">{% translate "On for this device" %}</span><span x-show="!on">{% translate "Turn on" %}</span>
+        </button>
+      </div>
+      <div class="flex justify-end"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

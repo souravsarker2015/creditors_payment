@@ -5,6 +5,7 @@ from apps.core.templatetags.ui import plain_amount
 from django.http import HttpResponse
 import django.utils.timezone
 from django.contrib.auth.decorators import login_required
+from apps.core import jobs
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db import transaction
@@ -142,7 +143,7 @@ def _apply_category_filters(qs, selected_category_ids=None, filter_mode="include
 @login_required
 def dashboard_view(request):
     """Summary of all expenses for the user."""
-    generated = generate_due_recurring_expense(request.user)
+    generated = generate_due_recurring_expense(request.user) if jobs.pages_do_it() else 0   # Celery on: the worker enters them
     if generated:
         messages.info(request, ngettext(
             "%(count)s recurring expense entry was generated automatically.",
@@ -258,7 +259,8 @@ def dashboard_view(request):
 
 @login_required
 def expense_list_view(request):
-    generate_due_recurring_expense(request.user)
+    if jobs.pages_do_it():                                # Celery on: the worker enters them
+        generate_due_recurring_expense(request.user)
 
     filters = _get_expense_filters(request, request.user)
 
@@ -636,9 +638,17 @@ def category_import_view(request):
     return redirect("category_list")
 
 
+def _enter_now(request, schedule):
+    """A schedule just saved (or resumed) whose first date is today or past: entered now, not at the next hour."""
+    n = schedule.generate_due_transactions()
+    if n:
+        messages.info(request, ngettext("%(count)s recurring expense entry was generated automatically.",
+                                        "%(count)s recurring expense entries were generated automatically.", n) % {"count": n})
+
+
 @login_required
 def recurring_expense_list_view(request):
-    generated = generate_due_recurring_expense(request.user)
+    generated = generate_due_recurring_expense(request.user) if jobs.pages_do_it() else 0   # Celery on: the worker enters them
     if generated:
         messages.info(request, ngettext(
             "%(count)s recurring expense entry was generated automatically.",
@@ -659,6 +669,7 @@ def recurring_expense_create_view(request):
             schedule.user = request.user
             schedule.save()
             messages.success(request, _("Recurring expense scheduled."))
+            _enter_now(request, schedule)
             return redirect("recurring_expense_list")
     else:
         form = RecurringExpenseForm(user=request.user, initial={"next_run_date": django.utils.timezone.localdate()})
@@ -675,7 +686,7 @@ def recurring_expense_edit_view(request, pk):
     if request.method == "POST":
         form = RecurringExpenseForm(request.POST, request.FILES, instance=schedule, user=request.user)
         if form.is_valid():
-            form.save()
+            _enter_now(request, form.save())
             messages.success(request, _("Recurring expense schedule updated."))
             return redirect("recurring_expense_list")
     else:
@@ -695,6 +706,7 @@ def recurring_expense_toggle_view(request, pk):
     schedule.save(update_fields=["is_active", "updated_at"])
     if schedule.is_active:
         messages.success(request, _("Recurring expense resumed."))
+        _enter_now(request, schedule)
     else:
         messages.success(request, _("Recurring expense paused."))
     return redirect("recurring_expense_list")

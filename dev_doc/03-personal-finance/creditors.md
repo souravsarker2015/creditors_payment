@@ -79,11 +79,39 @@
 - ফিল্টার: `category` (একাধিক), `filter_type=include|exclude`, `inactive=1`।
 - দেখায়: মোট ধার / পরিশোধ / বাকি, ব্যক্তিভিত্তিক চার্ট, overdue ও due-soon তালিকা, সাম্প্রতিক ১০টি এন্ট্রি, গত ১২ মাসের trend, এবং `ledger_extras` (এ মাস বনাম গত মাস, ranking, পরিশোধের %)।
 
-### লিস্ট
+### লিস্ট (পাওনাদার ও দেনাদারের একই engine)
 
-- সার্চ (`q`): নাম, নোট, ফোন।
-- `payment_status=ALL|PAID|UNPAID`, `status`, `sort` (ডিফল্ট `open`: যাদের বাকি আছে তারা আগে)।
-- প্রতি পাতায় ৯টি। `?export=csv` ফিল্টার করা পুরো তালিকা দেয়।
+কোড: [core/party_list.py](../../apps/core/party_list.py) (`PartyList`, `creditors()` / `debtors()` শুধু শব্দ আর URL আলাদা করে), template [core/party_list.html](../../templates/core/party_list.html), ফিল্টার [partials/entity_filters.html](../../templates/partials/entity_filters.html)। পুরোনো `creditor_list.html` / `debtor_list.html` মুছে ফেলা হয়েছে।
+
+- **উপরের ৪টি সংখ্যা:** মোট ধার, পরিশোধ, বাকি (কতজনের এখনো বাকি), আর চতুর্থটা লিংক — দেরি হলে "N past the due date — show" (লাল), নইলে "N coming up — show" (৭ দিনের মধ্যে), কিছু না থাকলে "Nothing is past its due date"। **সব সংখ্যা ফিল্টার মেনে চলে।**
+- **নিষ্ক্রিয় (inactive):** Active / Inactive / All ট্যাব (`status`, `core/status.apply_status_filter`, প্রতিটিতে সংখ্যা)।
+  - Active (ডিফল্ট): নিষ্ক্রিয়রা তালিকাতেও নেই, মোটেও নেই। মোটের নিচে একটা লাইন বলে "N inactive one(s) set aside: ৳X not counted above", পাশে **Count them too** (All ট্যাবে যায়)।
+  - All: নিষ্ক্রিয়রাও মোটে ধরা, লাইনে "Includes N inactive (৳X)" আর **Leave them out**।
+  - Inactive: শুধু নিষ্ক্রিয়রা।
+- **ফিল্টার** (`more_filters`, "More filters"-এর ভেতরে):
+  - সার্চ `q`: নাম, ফোন, নোট।
+  - ক্যাটাগরি (একাধিক) + `filter_type=include|exclude`।
+  - `payment_status=ALL|PAID|UNPAID`।
+  - `due`: `late` (তারিখ পার) / `soon` (৭ দিনের মধ্যে) / `month` (এ মাসে) / `none` (তারিখ নেই)।
+  - `min` / `max`: কত টাকা এখনো বাকি (উল্টো দিলে নিজে থেকে অদলবদল হয়; ভুল লেখা উপেক্ষা)।
+  - `quiet=90|180|365`: বাকি আছে অথচ এত দিন কোনো দিকেই লেনদেন নেই — কার খোঁজ নেওয়া দরকার।
+  - চালু ফিল্টারগুলো chip হয়ে দেখায়, প্রতিটির ✕ শুধু সেটা সরায় (`chips()` সরানোর URL দেয়)।
+- **সাজানো** `sort`: `open` (ডিফল্ট: বাকি আগে), `name`, `-name`, `-remaining`, `remaining`, `due` (আগের তারিখ আগে), `-last` (সাম্প্রতিক লেনদেন), `progress` (সবচেয়ে কম শোধ আগে)।
+- **দেখার ধরন** `view=cards|table`: প্রতি তালিকার জন্য session-এ মনে রাখে (`list_view:{side}`)। cards-এ ১২টি, table-এ ২৫টি করে পাতা।
+  - Table: প্রথম কলাম (নাম) sticky, ফোনে পাশে সরানো যায়; শেষে `tfoot`-এ "Total of all N" — শুধু এই পাতার নয়, ফিল্টার করা সবার মোট।
+  - Card: শোধের %, দেরি/শিগগির ব্যাজ, অনেক দিন চুপ থাকলে "Quiet N days"।
+- প্রতিটি সারিতে DB-তেই গোনা হয় (`annotate`): `out_amt`, `back_amt`, `remaining_amt`, `last_date`; তারপর `pct`, `due_status`, `days_quiet`। N+1 query নেই।
+
+### Download (Excel, PDF, CSV)
+
+Toolbar-এর **Download** মেনু: `?export=xlsx|pdf|csv` + এখনকার সব ফিল্টার (`export_query`)। ফিল্টার যা দেখায় **তার সবটা** যায়, শুধু এই পাতা নয়। কোড: [core/exports.py](../../apps/core/exports.py) (`Report`, `Col`, `respond`)।
+
+- কলাম (১১টি): #, নাম, ক্যাটাগরি, ফোন, শেষ তারিখ, ধার/দেওয়া, শোধ/আদায়, বাকি, %, শেষ লেনদেন, অবস্থা।
+- **শেষে মোটের সারি** (আগে CSV-তে মোট ছিল না — এটাই ঠিক করা হয়েছে)। নিষ্ক্রিয় বাদ গেলে নিচে নোট: "Not counted: N inactive, ৳X …"।
+- **Excel** (`openpyxl`): শিরোনাম, কার জন্য, কখন তৈরি, কোন ফিল্টার; রঙিন header; একটা বাদে একটা সারি হালকা রং; অবস্থার কলামে রং (দেরি লাল, শিগগির হলুদ, শোধ সবুজ); লাখ-কোটির ধাঁচে সংখ্যা (`#,##,##0`); header জমানো (freeze), autofilter, landscape A4-এ প্রস্থে মানানো। লেখা সবসময় text হিসেবে বসে (`=` দিয়ে শুরু হলেও সূত্র হয় না)।
+- **PDF** (`fpdf2` + `uharfbuzz`): পেশাদার রিপোর্ট — উপরে ৳ চিহ্ন ও শিরোনাম, সারাংশের ৪টি বাক্স, পাতা ভাঙলে header আবার, মোট, নোট, নিচে "Page x of y"। **বাংলা ঠিকমতো জোড়া লাগে** (Noto Sans Bengali, text shaping চালু)। font রাখা আছে [core/fonts/](../../apps/core/fonts/) (OFL-1.1, ~১.৪ MB)।
+- **CSV:** BOM সহ (Excel-এ বাংলা ঠিক দেখায়), `safe_writer` (formula injection থেকে রক্ষা), শেষে মোটের সারি।
+- ফাইলের নাম: `creditors-YYYY-MM-DD.xlsx` ইত্যাদি।
 
 ### বিস্তারিত
 
@@ -104,4 +132,5 @@
 
 - সুদকে `remaining`-এ যোগ করবেন না; অন্য সব রিপোর্ট ধরে নেয় শুধু পোস্ট হওয়া সুদই দেনা।
 - সুদের কোনো ঘর যোগ করলে `INTEREST_TERMS` ও `CreditorForm.clean()` দুটোই আপডেট করুন।
-- টেস্ট: [apps/creditors/tests/](../../apps/creditors/tests/)
+- লিস্টে নতুন ফিল্টার যোগ করলে `PartyList`-এর `chips()`, `filter_words()` (রিপোর্টের "Showing: …" লাইন) আর `export_query` তিনটেই মেলান।
+- টেস্ট: [apps/creditors/tests/](../../apps/creditors/tests/), লিস্ট ও download: [core/tests/test_party_list.py](../../apps/core/tests/test_party_list.py)

@@ -17,7 +17,8 @@ def site_warnings(request):
     s = ServerSettings.current()
     worker = jobs.warning(s)          # background jobs on, but the worker isn't doing them (any server)
     backup = backup_mail.overdue(s)   # the weekly backup email is on, but hasn't gone for over a week
-    found = {k: v for k, v in (("worker_warning", worker), ("backup_warning", backup)) if v}
+    often = backup_mail.overdue_often(s)   # the regular backup email failed, or hasn't run for well over its period
+    found = {k: v for k, v in (("worker_warning", worker), ("backup_warning", backup), ("often_warning", often)) if v}
     if request.get_host().rsplit(":", 1)[0] in LOCAL:
         return found
     warnings = []

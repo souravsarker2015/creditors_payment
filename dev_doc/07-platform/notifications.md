@@ -1,0 +1,90 @@
+# Notification (উপরের বারের ঘণ্টা)
+
+উপরের বারে একটা ঘণ্টা (bell), লাল ব্যাজে না-পড়া সংখ্যা (৯৯-এর বেশি হলে "99+")। চাপলে ছোট একটা panel খোলে: ডেস্কটপে বোতামের নিচে, ফোনে নিচ থেকে ওঠা sheet। পুরো তালিকা আছে **Notifications** পাতায় (`/notifications/`, নাম `notifications`)।
+
+App: [apps/notifications/](../../apps/notifications/)। ব্যক্তিগত, ব্যবসা, productivity — তিন অংশের সব পাতাতেই ঘণ্টা দেখায় (`templates/base.html`)।
+
+## কী কী জানায় (`Kind`)
+
+| kind | কী | কোথা থেকে |
+|---|---|---|
+| `due` | ধার শোধ, টাকা আদায়, দোকানের বাকি, কিস্তি — তারিখের `notify_due_days` দিন আগে, আর তারিখ পার হলে | `overview.upcoming.forecast()` |
+| `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`) | `forecast()`-এর `bill`, `CardRepeat.missed_on` |
+| `budget` | বাজেট সীমার কাছে (warn) বা ছাড়িয়ে গেছে (critical) | `budgets.services.statuses` |
+| `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
+| `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |
+| `goal` | সঞ্চয়ের লক্ষ্য পূরণ (auto-save থেমেছে) | `services.goal_reached` |
+| `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার) | `services._for_admins`, `server_status.room` |
+
+মাত্রা (`Level`): `info`, `good` (সবুজ), `warn` (হলুদ), `critical` (লাল) — সারির বাঁ পাশের রং আর আইকনে দেখায়, শুধু রঙে নয়।
+
+## ডেটা: `Notification` ([notifications/models.py](../../apps/notifications/models.py))
+
+| field | কী |
+|---|---|
+| `user` (FK, `related_name="notifications"`) | কার |
+| `kind`, `level` | উপরের তালিকা |
+| `title` (২০০), `body` (৪০০), `url` (৩০০) | কী লেখা, চাপলে কোথায় যাবে |
+| `key` (১৫০, ফাঁকা হতে পারে) | একই জিনিস দুবার না আসার চাবি। `UniqueConstraint(user, key)`, শর্ত `key != ""` |
+| `created_at`, `read_at` | কখন এলো; কখন পড়া হলো (`null` = না-পড়া) |
+
+- index: `(user, read_at)` আর `(user, -created_at)`।
+- `UserProfile.notify_off` (JSON list): কোন kind-গুলো এই মানুষ চান না।
+- migration: `notifications/0001_initial`, `accounts/0015_notifications_and_status_api`। RunPython নেই, backup upgrader লাগে না।
+- Backup coverage: `Notification` সবার নিজের ডেটা, তাই "My data" আর পুরো backup দুটোতেই যায়।
+
+### key-এর নিয়ম
+
+- `due:{url}:{তারিখ}` / `late:{url}:{তারিখ}` — একই কিস্তি আগে "due" হিসেবে, তারিখ পেরোলে আবার "late" হিসেবে একবার আসে।
+- `short:{তারিখ}`, `budget-over:{pk}:{YYYY-MM}`, `budget-warn:{pk}:{YYYY-MM}`, `repeat-miss:{pk}:{তারিখ}`, `worker:…`, `backup-late:…`, `disk-full:{YYYY-Www}`, `memory-high:{YYYY-Www}`।
+- `add()` আগে key আছে কিনা দেখে, তারপর `bulk_create(ignore_conflicts=True)` (দুটো check একসাথে চললেও একটাই থাকে)। নতুন হলে `True` ফেরায়।
+- **নিজে থেকে পড়া হয়ে যাওয়া:** check-এর key (`CHECK_PREFIXES`) দিয়ে আসা কোনো না-পড়া notification যদি এখন আর সত্যি না থাকে (যেমন টাকা শোধ হয়ে গেছে, বাজেট নতুন মাসে), পরের check সেটাকে পড়া ধরে নেয়। তাই ঘণ্টার সংখ্যা সবসময় এখনকার অবস্থা বলে।
+
+## কে check করে
+
+- **Worker চালু থাকলে** (`jobs.background()`): `tick` ঘণ্টায় একবার `scan_all(today)` চালায় — সবার জন্য, অ্যাপ খোলা থাক বা না থাক। admin `notify_on` বন্ধ করলে চলে না।
+- **Worker না থাকলে** (`jobs.pages_do_it()`): `NotificationMiddleware` প্রতি মানুষের প্রতি ঘণ্টার প্রথম পাতার (২০০, HTML, GET; HTMX/prefetch/warm নয়) **উত্তর পাঠানোর পরে** (`response._resource_closers`, কার্ডের সতর্কতার মতো) `scan(user)` চালায়। `once_an_hour("notify-scan:{pk}:{তারিখ}:{ঘণ্টা}")`। কোনো পাতা অপেক্ষা করে না।
+- `scan()` প্রতিটি অংশ (due, budgets, card misses, admin) আলাদা `try`-তে চালায়: একটা ভাঙলে বাকিরা চলে। লেখা হয় সেই মানুষের ভাষায় (`translation.override`)।
+- **পুরোনো মোছা:** `prune()` — `notify_keep_days`-এর চেয়ে পুরোনো সব (পড়া হোক বা না হোক)। worker থাকলে দৈনিক `upkeep`-এ সবার জন্য; না থাকলে পাতার ঘণ্টার check-এ শুধু সেই মানুষের (`prune(user=…)`)। কোনো দেনা অনেক দিন দেরিতে থাকলে পুরোনো "late" মুছে যাওয়ার পর পরের check আবার একটা আনে — এটা ইচ্ছাকৃত, আবার মনে করানো।
+
+## পাতা ও URL ([notifications/views.py](../../apps/notifications/views.py))
+
+| URL | নাম | কী |
+|---|---|---|
+| `/notifications/` | `notifications` | পুরো তালিকা: All / Unread, kind-এর chip (প্রতিটিতে না-পড়া সংখ্যা), দিন অনুযায়ী ভাগ (Today, Yesterday, তারিখ), ৩০টা করে পাতা (infinite scroll) |
+| `/notifications/panel/` | `notifications_panel` | ঘণ্টার panel-এর HTML (সর্বশেষ ৮টা) |
+| `/notifications/count/` | `notifications_count` | JSON `{unread, latest}`; `?after=<id>` দিলে নতুনগুলোর `new: [{id, title, body, open}]` |
+| `/notifications/<pk>/` | `notification_open` | পড়া করে তার `url`-এ পাঠায় (নিরাপদ redirect; বাইরের ঠিকানা হলে তালিকায়) |
+| `/notifications/<pk>/read/` (POST) | `notification_read` | পড়া ⇄ না-পড়া; XHR হলে JSON |
+| `/notifications/read-all/` (POST) | `notifications_read_all` | সব পড়া (`kind` দিলে শুধু সেটা) |
+| `/notifications/clear/` (POST) | `notifications_clear` | পড়াগুলো মুছে ফেলে (`data-confirm`) |
+| `/notifications/settings/` (POST) | `notifications_settings` | "Choose what you get": কোন kind চান। বন্ধ করা kind-এর না-পড়াগুলো পড়া হয়ে যায়। `app` শুধু superuser দেখেন |
+
+- POST/প্যারামিটার ছাড়া URL-গুলো `offline.SKIP_NAMES`-এ আছে।
+- `context_processors.bell` প্রতিটি পাতায় `bell = {unread, poll}` দেয়; `notify_on` বন্ধ থাকলে `None`, তখন ঘণ্টাই দেখায় না।
+- খালি অবস্থা: "You're all caught up" আর কী কী এখানে আসবে তার ছোট ব্যাখ্যা। ফিল্টারে কিছু না মিললে আলাদা বার্তা।
+
+## ঘণ্টার JavaScript ([static/js/bell.js](../../static/js/bell.js))
+
+- template: [partials/bell.html](../../templates/partials/bell.html) (বোতাম, `popovertarget="ntf"`), [notifications/_popover.html](../../apps/notifications/templates/notifications/_popover.html) (`popover` dialog)।
+- খুললে `notifications_panel` লোড করে। "Mark all read" POST করে (`X-CSRFToken`), ব্যাজ শূন্য করে।
+- পাতা দেখা অবস্থায় (`visibilityState`) প্রতি `notify_poll` সেকেন্ডে `notifications_count` জিজ্ঞেস করে। ০ = শুধু পাতা খুললে। ট্যাব লুকানো থাকলে জিজ্ঞেস করে না।
+- অ্যাপ হিসেবে install থাকলে আইকনে সংখ্যা (`navigator.setAppBadge`)। শর্টকাট **Alt+B**।
+- **"Show them on this device too"**: ব্রাউজারের অনুমতি নিয়ে নতুন notification এলে ফোন/কম্পিউটারে pop-up (`registration.showNotification`)। চালু/বন্ধ প্রতিটি ডিভাইসে আলাদা (`localStorage ft-bell-device`)। এটা কাজ করে যতক্ষণ FinTrack কোনো ট্যাবে বা অ্যাপ হিসেবে খোলা; পুরো বন্ধ থাকলে পাঠাতে Web Push লাগবে — [backlog](../backlog.md)-এ আছে।
+
+## Admin (`ServerSettings`, পাতা `server_settings#notify`)
+
+| field | ডিফল্ট | কী |
+|---|---|---|
+| `notify_on` | চালু | পুরো সাইটে notification |
+| `notify_due_days` | ৩ | কত দিন আগে দেওয়া-পাওয়ার কথা জানাবে (১/২/৩/৫/৭) |
+| `notify_keep_days` | ৬০ | কত দিন রাখা হবে (১৪ … ৩৬৫) |
+| `notify_poll` | ৬০ | পাতা খোলা থাকলে কত সেকেন্ড পরপর দেখবে (০/৩০/৬০/১২০/৩০০) |
+
+ফর্ম `NotifySettingsForm`, `action=notify`। tile-এ দেখায় কে check করছে (worker ঘণ্টায় / পাতা খুললে)।
+
+## Test
+
+test-এ `server_status.room` সবসময় একটা শান্ত মান (`CALM`) দেয়, যাতে কোনো test এই মেশিনের ডিস্ক কতটা ভরা তার ওপর নির্ভর না করে।
+
+[notifications/tests/test_notifications.py](../../apps/notifications/tests/test_notifications.py): add ও key; বন্ধ kind; সাইট বন্ধ; due/late/short/budget/card miss; পুরোনো সত্যি না থাকলে পড়া; একটা অংশ ভাঙলেও বাকিরা; ভাষা; পাতা, panel, count, open (নিরাপদ redirect), read/unread, read-all, clear, settings; অন্যের notification ছোঁয়া যায় না; worker থাকলে পাতা সরে দাঁড়ায়, ঘণ্টায় একবার; worker না থাকলে পাতার check পুরোনোগুলো মোছে (শুধু নিজের); worker-এর লেখা আয়/খরচ/কার্ড/auto-save-এর notification।

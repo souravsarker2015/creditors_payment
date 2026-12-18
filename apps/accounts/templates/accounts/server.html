@@ -31,6 +31,14 @@
         <span class="sv-tile-meta">{% if status.background %}{% translate "Sent on time, app open or not" %}{% elif status.stopped %}{% translate "Pages are sending meanwhile" %}{% else %}{% translate "As it has always worked" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#often" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if often_overdue %}warn{% elif s.often_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="history" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Backup every few hours" %}</span>
+        <span class="sv-tile-value">{% if s.often_on %}{% blocktranslate count n=s.backup_often_hours %}Every hour{% plural %}Every {{ n }} hours{% endblocktranslate %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if often_overdue %}{% translate "Not going out — look here" %}{% elif s.backup_often_sent_at %}{% blocktranslate with when=s.backup_often_sent_at|date:"j M, H:i" %}Last sent {{ when }}{% endblocktranslate %}{% elif s.often_on %}{% translate "None sent yet" %}{% else %}{% translate "A fresh copy to your inbox, all day" %}{% endif %}</span>
+      </span>
+    </a>
     <a href="#backup" class="sv-tile">
       <span class="sv-tile-icon" data-tone="{% if backup_overdue %}warn{% elif s.backup_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="archive" %}</span>
       <span class="min-w-0">
@@ -53,6 +61,22 @@
         <span class="sv-tile-label">{% translate "AI helper" %}</span>
         <span class="sv-tile-value">{% if ai.ready %}{% translate "On" %}{% elif ai.on %}{% translate "No key yet" %}{% else %}{% translate "Off" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if ai.limit %}{% blocktranslate with used=ai.used|floatformat:"0g" limit=ai.limit|floatformat:"0g" %}{{ used }} of {{ limit }} tokens this month{% endblocktranslate %}{% else %}{% blocktranslate with used=ai.used|floatformat:"0g" %}{{ used }} tokens this month{% endblocktranslate %}{% endif %}</span>
+      </span>
+    </a>
+    <a href="#notify" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if s.notify_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="bell" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Notifications" %}</span>
+        <span class="sv-tile-value">{% if s.notify_on %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if status.background %}{% translate "Checked hourly by the worker" %}{% else %}{% translate "Checked when pages open" %}{% endif %}</span>
+      </span>
+    </a>
+    <a href="#status" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if server.warnings %}warn{% elif server %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="server" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Server" %}</span>
+        <span class="sv-tile-value">{% if server.warnings %}{% blocktranslate count counter=server.warnings|length %}{{ counter }} thing to look at{% plural %}{{ counter }} things to look at{% endblocktranslate %}{% else %}{% translate "All well" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if server.server.memory %}{% blocktranslate with mem=server.server.memory.used_pct disk=server.server.disk.used_pct %}Memory {{ mem }}% · disk {{ disk }}%{% endblocktranslate %}{% endif %}{% if s.status_api_on %} · API {% translate "on" %}{% endif %}</span>
       </span>
     </a>
   </div>
@@ -224,6 +248,66 @@
     </details>
   </section>
 
+  {# ── Backup every few hours (core/backup_mail.run_often) ── #}
+  <section class="card" id="often" x-data="{ every: '{{ often_form.every.value|default:'off' }}' }">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="history" %}</span>{% translate "Backup by email, every few hours" %}</h2>
+        <p class="card-subtitle">{% translate "For peace of mind: a fresh copy of everything goes to an inbox you choose, as often as you like — so at most a few hours of work could ever be lost. The weekly backup below keeps going too." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0 sv-status">
+      {% if often_overdue %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-text">{{ often_overdue }} {% translate "Look under Recent emails for what went wrong, or press “Send one now”." %}</p></div></div>
+      {% endif %}
+      <ul class="sv-checks">
+        <li data-ok="{{ s.often_on|yesno:'1,0' }}">{% include "partials/icon.html" with name=s.often_on|yesno:"check,x" %}<span>{% if s.often_on %}{% blocktranslate count n=s.backup_often_hours %}Every hour{% plural %}Every {{ n }} hours{% endblocktranslate %}{% if s.backup_often_changes_only %} · {% translate "only when something has changed" %}{% endif %}{% else %}{% translate "Off: choose how often below to start" %}{% endif %}</span></li>
+        {% if often_to %}<li data-ok="1">{% include "partials/icon.html" with name="mail" %}<span>{% translate "Goes to" %} {% for p in often_to %}<strong>{{ p.email }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endif %}
+        {% if often_next %}<li data-ok="1">{% include "partials/icon.html" with name="clock" %}<span>{% if often_soon %}{% translate "Next look within a few minutes" %}{% elif often_next|date:"Y-m-d" == today|date:"Y-m-d" %}{% blocktranslate with at=often_next|time:"H:i" %}Next look at {{ at }}{% endblocktranslate %}{% else %}{% blocktranslate with at=often_next|date:"j M, H:i" %}Next look on {{ at }}{% endblocktranslate %}{% endif %}{% if often_waits %} <span class="help">· {% translate "after the quiet hours" %}</span>{% endif %}</span></li>{% endif %}
+        {% if s.backup_often_sent_at %}<li data-ok="1">{% include "partials/icon.html" with name="history" %}<span>{% blocktranslate with when=s.backup_often_sent_at|date:"j M Y, H:i" %}Last sent {{ when }}{% endblocktranslate %}{% if often_unchanged %} · {% blocktranslate with at=s.backup_often_checked_at|time:"H:i" %}looked again at {{ at }}: nothing had changed, so no new email{% endblocktranslate %}{% endif %}</span></li>{% endif %}
+      </ul>
+      {% if s.often_on and not status.background %}
+      <div class="sv-gmail">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><span>{% translate "How it gets sent: the background worker sends it, and it isn't running here. A server without it can send it from a scheduled task that runs every hour:" %}</span>{% include "accounts/_copy_cmd.html" with cmd="python manage.py email_backup --if-due" %}</div></div>
+      {% endif %}
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="often">
+      <fieldset class="form-stack">
+        <legend class="label">{{ often_form.every.label }}</legend>
+        <div class="seg sv-often-pick" role="radiogroup" aria-label="{{ often_form.every.label }}">
+          {% for value, label in often_form.fields.every.choices %}
+          <label class="seg-item"><input type="radio" class="sr-only" name="{{ often_form.every.html_name }}" value="{{ value }}" x-model="every"{% if often_form.every.value == value %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div x-show="every === 'custom'" x-cloak>{% with field=often_form.backup_often_hours %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="form-stack" x-show="every !== 'off'" x-cloak>
+        {% with field=often_form.backup_often_to %}{% include "partials/field.html" %}{% endwith %}
+        <label class="choice choice-2line"><input type="checkbox" name="{{ often_form.backup_often_changes_only.html_name }}" {% if often_form.backup_often_changes_only.value %}checked{% endif %}><span><strong>{{ often_form.backup_often_changes_only.label }}</strong><small>{{ often_form.backup_often_changes_only.help_text }}</small></span></label>
+        <label class="choice choice-2line"><input type="checkbox" name="{{ often_form.backup_often_quiet.html_name }}" {% if often_form.backup_often_quiet.value %}checked{% endif %}><span><strong>{{ often_form.backup_often_quiet.label }}</strong><small>{% if s.quiet_hours %}{% blocktranslate with a=s.get_quiet_from_display b=s.get_quiet_to_display %}Quiet hours are {{ a }}–{{ b }}. Unticked, the night's backup waits for the morning.{% endblocktranslate %}{% else %}{{ often_form.backup_often_quiet.help_text }}{% endif %}</small></span></label>
+        <div class="form-grid form-grid-2">
+          {% with field=often_form.backup_often_keep %}{% include "partials/field.html" %}{% endwith %}
+          {% if often_disk %}<p class="help sv-often-disk">{% blocktranslate with size=often_disk|filesizeformat %}At today's size, the copies take about {{ size }} of the server's disk.{% endblocktranslate %}</p>{% endif %}
+        </div>
+      </div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+    <div class="card-footer sv-foot">
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="often_now">
+        <button type="submit" class="btn btn-secondary btn-sm" {% if not often_to %}disabled{% endif %}>{% include "partials/icon.html" with name="mail" %}{% translate "Send one now" %}</button>
+      </form>
+      <p class="help sv-foot-note">{% blocktranslate with limit=backup_limit %}It holds all your records, so send it only to an inbox you trust — ideally one only you use, with two-step sign-in on. Over {{ limit }} it isn't attached: the email links to the copy on the server.{% endblocktranslate %}</p>
+      {% if often_copies %}
+      <ul class="sv-copies" aria-label="{% translate 'Copies on the server' %}">
+        {% for b in often_copies %}
+        <li>{% include "partials/icon.html" with name="archive" %}<span class="min-w-0">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}</span><a href="{% url 'backup_file' b.name %}" class="link" download>{% translate "Download" %}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </section>
+
   {# ── Weekly backup ── #}
   <section class="card" id="backup">
     <div class="card-header">
@@ -383,6 +467,127 @@
   </section>
 
   {# ── Recent emails ── #}
+  {# ── Notifications (the bell) ── #}
+  <section class="card" id="notify">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="bell" %}</span>{% translate "Notifications" %}</h2>
+        <p class="card-subtitle">{% translate "The bell in the top bar: money due, card bills, budgets running over, money running short — and what the app entered for people while they were away. Each person picks the kinds they want on their Notifications page." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0">
+      <ul class="sv-checks">
+        <li data-ok="1">{% include "partials/icon.html" with name="clock" %}<span>{% if status.background %}{% translate "Checked every hour by the background worker, for everyone, app open or not." %}{% else %}{% translate "Checked once an hour for each person, after the first page they open (the worker isn't doing it)." %}{% endif %}</span></li>
+      </ul>
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="notify">
+      <label class="choice"><input type="checkbox" name="{{ notify_form.notify_on.html_name }}" {% if notify_form.notify_on.value %}checked{% endif %}><span>{{ notify_form.notify_on.label }}</span></label>
+      <div class="form-grid sv-hours">
+        {% with field=notify_form.notify_due_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.notify_keep_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.notify_poll %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      </div>
+    </form>
+  </section>
+
+  {# ── The server now, and its status API ── #}
+  <section class="card" id="status">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="server" %}</span>{% translate "Server status" %}</h2>
+        <p class="card-subtitle">{% translate "How the server is doing right now. Turn on the API to ask the same from a monitoring app, a phone widget or a script." %}</p>
+      </div>
+    </div>
+    {% if server %}
+    <div class="card-body !pb-0">
+      {% if server.warnings %}
+      <ul class="sv-checks sv-warn">
+        {% for w in server.warnings %}<li data-ok="0">{% include "partials/icon.html" with name="alert" %}<span class="sv-bad">{{ w }}</span></li>{% endfor %}
+      </ul>
+      {% endif %}
+      <div class="sv-meters">
+        {% with m=server.server.memory %}{% if m %}
+        <div class="sv-meter" data-tone="{% if m.used_pct >= s.status_memory_warn %}critical{% elif m.used_pct >= s.status_memory_warn|add:"-15" %}warn{% else %}good{% endif %}">
+          <div class="meter-row"><span>{% translate "Memory" %}</span><span class="num">{{ m.used_pct }}%</span></div>
+          <div class="meter"><span style="width: {{ m.used_pct }}%"></span></div>
+          <p class="help">{% blocktranslate with free=m.available|filesizeformat total=m.total|filesizeformat %}{{ free }} free of {{ total }}{% endblocktranslate %}{% if m.swap_total %} · {% blocktranslate with used=m.swap_used|filesizeformat %}swap {{ used }} used{% endblocktranslate %}{% endif %}</p>
+        </div>
+        {% endif %}{% endwith %}
+        {% with d=server.server.disk %}
+        <div class="sv-meter" data-tone="{% if d.used_pct >= s.status_disk_warn %}critical{% elif d.used_pct >= s.status_disk_warn|add:"-15" %}warn{% else %}good{% endif %}">
+          <div class="meter-row"><span>{% translate "Disk" %}</span><span class="num">{{ d.used_pct }}%</span></div>
+          <div class="meter"><span style="width: {{ d.used_pct }}%"></span></div>
+          <p class="help">{% blocktranslate with free=d.free|filesizeformat total=d.total|filesizeformat %}{{ free }} free of {{ total }}{% endblocktranslate %}</p>
+        </div>
+        {% endwith %}
+      </div>
+      <dl class="sv-facts">
+        {% if server.server.load %}<div><dt>{% translate "Load (1, 5, 15 min)" %}</dt><dd>{{ server.server.load|join:" · " }} <small>{% blocktranslate count counter=server.server.cpus %}on {{ counter }} CPU{% plural %}on {{ counter }} CPUs{% endblocktranslate %}</small></dd></div>{% endif %}
+        {% if server.booted %}<div><dt>{% translate "Up for" %}</dt><dd>{{ server.booted|timesince }}</dd></div>{% endif %}
+        <div><dt>{% translate "Database" %}</dt><dd>{% if server.database.ok %}{{ server.database.vendor }} · {{ server.database.ms }} ms{% if server.database.size %} · {{ server.database.size|filesizeformat }}{% endif %}{% if server.database.connections %} · {% blocktranslate count counter=server.database.connections %}{{ counter }} connection{% plural %}{{ counter }} connections{% endblocktranslate %}{% endif %}{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>
+        <div><dt>{% translate "Cache" %}</dt><dd>{% if server.cache.ok %}{{ server.cache.backend }} · {{ server.cache.ms }} ms{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>
+        {% if server.redis %}<div><dt>Redis</dt><dd>{% if server.redis.ok %}{{ server.redis.ms }} ms · {{ server.redis.used_memory|filesizeformat }} · {% blocktranslate count counter=server.redis.waiting_jobs %}{{ counter }} job waiting{% plural %}{{ counter }} jobs waiting{% endblocktranslate %}{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>{% endif %}
+        <div><dt>{% translate "This app" %}</dt><dd>{% if server.app.version %}{{ server.app.version }} · {% endif %}Django {{ server.app.django }} · Python {{ server.server.python }}{% if server.server.process_mb %} · {% blocktranslate with mb=server.server.process_mb %}{{ mb }} MB in use{% endblocktranslate %}{% endif %}</dd></div>
+        {% if server.usage.people is not None %}<div><dt>{% translate "People" %}</dt><dd>{% blocktranslate count counter=server.usage.people with week=server.usage.signed_in_last_7_days %}{{ counter }} account, {{ week }} active this week{% plural %}{{ counter }} accounts, {{ week }} active this week{% endblocktranslate %}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
+
+    {% if new_token %}
+    <div class="card-body !pb-0">
+      <div class="sv-token" x-data="{ copied: false }">
+        <p><b>{% translate "Your new token — copy it now, it won't be shown again:" %}</b></p>
+        <div class="sv-token-row"><code x-ref="t">{{ new_token }}</code>
+          <button type="button" class="btn btn-secondary btn-sm" @click="navigator.clipboard.writeText($refs.t.textContent).then(() => copied = true)">{% include "partials/icon.html" with name="copy" %}<span x-show="!copied">{% translate "Copy" %}</span><span x-show="copied" x-cloak>{% translate "Copied" %}</span></button></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="status">
+      <label class="choice"><input type="checkbox" name="{{ status_form.status_api_on.html_name }}" {% if status_form.status_api_on.value %}checked{% endif %}><span>{{ status_form.status_api_on.label }}</span></label>
+      {% with field=status_form.status_ips %}{% include "partials/field.html" %}{% endwith %}
+      <label class="choice"><input type="checkbox" name="{{ status_form.status_health_open.html_name }}" {% if status_form.status_health_open.value %}checked{% endif %}><span>{{ status_form.status_health_open.label }}</span></label>
+      <div class="form-grid sv-hours">
+        {% with field=status_form.status_disk_warn %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=status_form.status_memory_warn %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=status_form.status_rate %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      </div>
+    </form>
+    {% if s.status_api_on %}
+    <div class="card-body !pt-0">
+      <ul class="sv-checks">
+        <li data-ok="{{ s.status_token_hash|yesno:'1,0' }}">{% include "partials/icon.html" with name="key" %}<span>{% if s.status_token_hash %}{% blocktranslate with hint=s.status_token_hint when=s.status_token_at|date:"j M Y" %}A token ending in …{{ hint }}, made {{ when }}.{% endblocktranslate %}{% else %}{% translate "No token yet: only you, signed in here, can ask." %}{% endif %}</span></li>
+      </ul>
+      <div class="sv-foot mt-2">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="status_token">
+          <button type="submit" class="btn btn-secondary btn-sm"{% if s.status_token_hash %} data-confirm="{% translate 'Make a new token? The old one stops working at once.' %}"{% endif %}>{% include "partials/icon.html" with name="key" %}{% if s.status_token_hash %}{% translate "Make a new token" %}{% else %}{% translate "Make a token" %}{% endif %}</button></form>
+        {% if s.status_token_hash %}<form method="post" data-confirm="{% translate 'Remove the token? Anything using it stops working.' %}">{% csrf_token %}<input type="hidden" name="action" value="status_token_forget">
+          <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="trash" %}{% translate "Remove the token" %}</button></form>{% endif %}
+        <a href="{% url 'api_status' %}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="external" %}{% translate "See the JSON" %}</a>
+      </div>
+    </div>
+    {% endif %}
+    <details class="card-footer sv-how">
+      <summary>{% translate "How to use it" %}</summary>
+      <ol>
+        <li>{% translate "Tick “Turn on the server status API” and save. A token is made; copy it." %}</li>
+        <li>{% translate "Ask with the token in a header:" %} <code class="sv-code">curl -H "Authorization: Bearer &lt;token&gt;" {{ api_base }}status/</code></li>
+        <li>{% blocktranslate with url=api_base %}For an uptime monitor (Uptime Kuma, UptimeRobot, Better Stack): watch {{ url }}health/ — it answers 200 when all is well and 503 when the database or cache is down.{% endblocktranslate %}</li>
+        <li>{% translate "To keep it to your own computer or monitor, list their IP addresses above. 30 questions a minute per address; nothing secret or personal is ever in the answer." %}</li>
+      </ol>
+    </details>
+  </section>
+
   <section class="card" id="recent">
     <div class="card-header">
       <div>

@@ -42,7 +42,7 @@ def _sum(queryset):
 def networth_view(request):
     user = request.user
     from apps.goals.views import catch_up_autosaves
-    catch_up_autosaves(request)
+    catch_up_autosaves(request, page=True)
     _catch_up_reminders(request)
 
     # ── Balances: what would be settled if everyone paid up today ──

@@ -5,8 +5,10 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 - কোন SMTP সার্ভার দিয়ে ইমেইল যাবে;
 - সময় ধরা ইমেইল কে পাঠাবে (পাতা নাকি Celery), কয়টায়;
 - রাতে চুপ থাকা (quiet hours);
-- সাপ্তাহিক backup ইমেইলে;
-- বাইরের health check।
+- সাপ্তাহিক backup ইমেইলে, আর কয়েক ঘণ্টা পরপর backup নির্দিষ্ট ঠিকানায়;
+- বাইরের health check;
+- notification (ঘণ্টা) — দেখুন [Notification](notifications.md);
+- সার্ভারের অবস্থা ও status API — দেখুন [সার্ভারের অবস্থা](server-status-api.md)।
 
 সব মান admin বদলাতে পারেন। কোডে বাঁধা কোনো সংখ্যা নেই।
 
@@ -15,7 +17,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 পুরো সাইটের জন্য **একটাই সারি** (pk 1), `SecuritySettings`-এর মতো।
 
 - `load()`: সারি না থাকলে বানায়। শুধু admin পাতা আর worker-এর tick এটা ডাকে।
-- `current()`: শুধু পড়ার জন্য, **কখনো লেখে না**। সারি না থাকলে ডিফল্ট মান দেয়। live সাইট SQLite-এ চলে, তাই পড়ার জায়গায় এটাই ব্যবহার হয়।
+- `current()`: শুধু পড়ার জন্য, **কখনো লেখে না**। সারি না থাকলে ডিফল্ট মান দেয়। SQLite-এ (development) পড়তে গিয়ে লেখা "database is locked" ঘটায়, তাই পড়ার জায়গায় এটাই ব্যবহার হয়। (live সাইট এখন PostgreSQL-এ।)
 
 | field | কী |
 |---|---|
@@ -30,13 +32,16 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `backup_to` | admin-দের বাইরে আরও যে ঠিকানায় যাবে (কমা দিয়ে)। |
 | `backup_keep` (৪), `backup_max_mb` (১৮) | সার্ভারে কয়টা সাপ্তাহিক কপি থাকবে (১–৫২); সবচেয়ে বড় কত MB ফাইল attach হবে (১–১০০)। |
 | `backup_sent_at` | শেষ backup ইমেইল কখন গেছে। |
+| `backup_often_hours`, `backup_often_to`, `backup_often_keep`, `backup_often_changes_only`, `backup_often_quiet` (+ `_sent_at`, `_checked_at`, `_hash`, `_error`) | কয়েক ঘণ্টা পরপর backup — নিচে [আলাদা অংশ](#কয়েক-ঘণ্টা-পরপর-backup-ইমেইলে-often-corebackup_mailpy-run_often)। |
 | `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
+| `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
+| `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |
 | `ai_on`, `ai_provider`, `ai_base_url`, `ai_key` (এনক্রিপ্ট করা), `ai_key_for`, `ai_model`, `ai_fallback_model`, `ai_models`, `ai_effort`, `ai_max_tokens`, `ai_month_tokens`, `ai_day_asks` | AI সহকারী — বিস্তারিত [AI সহকারী](../04-cards/ai-helper.md)-তে। |
 
 - Backup coverage test-এ এই টেবিল `SITE_WIDE` হিসেবে চিহ্নিত: এটা কারও ব্যক্তিগত ডেটা নয়, তাই "My data"-তে যায় না।
 - পুরো সিস্টেমের backup-এ টেবিলটা যায়, এনক্রিপ্ট করা পাসওয়ার্ডসহ। অন্য `SECRET_KEY`-ওয়ালা সার্ভারে restore করলে পাসওয়ার্ড পড়া যায় না (`unlock` → `None`)। তখন পাতায় "Type the password again" দেখায়, আর ততক্ষণ `.env` ব্যবহার হয়।
-- migration: `accounts/0012_server_settings`, `0013_quiet_hours_backup_ping` আর `0014_ai_helper`। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
+- migration: `accounts/0012_server_settings`, `0013_quiet_hours_backup_ping`, `0014_ai_helper` আর `0015_notifications_status_and_backups` (notification, status API, কয়েক ঘণ্টা পরপর backup; সঙ্গে `UserProfile.notify_off`)। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
 
 ## কোন SMTP ([core/mailer.py](../../apps/core/mailer.py))
 
@@ -73,10 +78,14 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | সকালের টাকার মনে করানো | `remind_hour`-এর পর | `overview.reminders.run_due(now)` (এক ঘণ্টায় একবার চেষ্টা: `once_an_hour`) |
 | খামারের সন্ধ্যার সারাংশ | `summary_hour`-এর পর (তার আগে গতকালেরটা) | `business.core.summary.run_due(now)` |
 | কাজের ইমেইল (Your day, reminder) | প্রতি মিনিট | `productivity.emails.run(now)` |
+| কয়েক ঘণ্টা পরপর backup ("regular backup") | প্রতিটি সময়-ভাগে একবার; চুপ থাকার সময় শুধু admin অনুমতি দিলে; ব্যর্থ হলে পরের ঘণ্টায় | `backup_mail.run_often(now)` — নিচে আলাদা অংশ |
 | সাপ্তাহিক backup ইমেইল | `backup_day`-এ, `backup_hour`-এর পর, দিনে একবার; ব্যর্থ হলে এক ঘণ্টা পরে আবার | `backup_mail.run_due(now)` |
-| রেকর্ড লেখা: নিয়মিত কার্ড কেনাকাটা আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য | `jobs.keep_records(today)`। এটা `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও প্ল্যান আর ইমেইল ঠিক থাকে। পাতা খুললেও আগের মতো চলে; একই দিন দুবার লেখা হয় না। |
+| রেকর্ড লেখা: নিয়মিত আয়, নিয়মিত খরচ, নিয়মিত কার্ড কেনাকাটা আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য (রাতেও — এতে ইমেইল যায় না) | `jobs.keep_records(today)`। যাদের কিছু বকেয়া শুধু তাদের জন্য `generate_due_transactions`, `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও মোট, প্ল্যান আর ইমেইল ঠিক থাকে। প্রত্যেকে প্রতি ধরনে একটা `entered` notification পান। worker চললে পাতাগুলো এটা **আর করে না** (`jobs.pages_do_it()`), দেখুন [Recurring](../03-personal-finance/recurring-schedules.md)। |
+| notification-এর check | ঘণ্টায় একবার, সবার জন্য (`notify_on` থাকলে) | `notifications.services.scan_all(today)` — দেখুন [Notification](notifications.md)। worker না থাকলে প্রতি মানুষের ঘণ্টার প্রথম পাতার পরে। |
+| গোছানো (upkeep) | দিনে একবার | `jobs.upkeep(now)`: `notify_keep_days`-এর চেয়ে পুরোনো notification, ৩০ দিনের বেশি পুরোনো Recently deleted (`trash.purge_old`), note-এর পুরোনো কপি (`note_history.sweep`, যাদের note আছে), মেয়াদ শেষ sign-in session, পুরোনো offline রসিদ। worker না থাকলে যে পাতাগুলো এগুলো দেখায় সেগুলোই আগের মতো গোছায়। |
 
 - On থাকলে পাতা খুলে পাঠানোর ব্যবস্থা **সরে দাঁড়ায়**: `email.wanted`, `usdfix.wanted`, `reminders.catch_up` আর `summary.send_due` তখন `jobs.background()` দেখে কিছু করে না।
+- একইভাবে পাতা খোলায় যে ভারী কাজ হতো — recurring আয়/খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save লেখা, notification-এর check — সেগুলোও `jobs.pages_do_it()` দেখে সরে দাঁড়ায়। ফলে worker চালু থাকলে পাতা দ্রুত খোলে। ব্যবহারকারীর নিজের কাজ (সময়সূচি সেভ/resume) সবসময় সঙ্গে সঙ্গে লেখে।
 - বাকি সব ইমেইল (পাসওয়ার্ডের লিংক, নিরাপত্তার নোটিশ, "Send one now", progress ইমেইল) `Backend` থেকে worker-এর কাছে যায়: `mailer.pack` (JSON) → `tasks.send_email`। worker আবার `mailer.send_now` দিয়ে পাঠায়। মেইল সার্ভার বন্ধ থাকলে ১, ২, তারপর ৩ মিনিট পরে আবার চেষ্টা করে (`max_retries=3`)।
 - worker-এর কাছে দেওয়া না গেলে (Redis বন্ধ ইত্যাদি) ইমেইল **তখনই সরাসরি** যায়। broker-এর জন্য বেশি অপেক্ষা হয় না (`CELERY_BROKER_TRANSPORT_OPTIONS`: ১ বার retry, ২ সেকেন্ডে connect)।
 
@@ -116,6 +125,33 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 - **দেরির সতর্কতা** (`backup_mail.overdue`): চালু আছে কিন্তু ৮ দিনের বেশি যায়নি। কখনো না গেলে সেটা ধরা হয় শেষ সেভের সময় থেকে। তখন admin-রা প্রতিটি পাতায় হলুদ বার্তা দেখেন (`backup_warning`), সঙ্গে "Check the weekly backup" লিংক।
 - Backup & restore পাতার "Automatic backups" কার্ডে এর অবস্থা আর সেটিংয়ের লিংক দেখায়। সার্ভারের কপির তালিকায় এগুলোর পাশে লেখা থাকে "the weekly email's copy"।
 
+## কয়েক ঘণ্টা পরপর backup ইমেইলে (`#often`, [core/backup_mail.py](../../apps/core/backup_mail.py) `run_often`)
+
+সাপ্তাহিকটার **পাশাপাশি** (সেটা বদলায়নি)। লক্ষ্য: সার্ভার হারালেও বড়জোর কয়েক ঘণ্টার কাজ হারায়। admin ঠিক করেন:
+
+| field | ডিফল্ট | কী |
+|---|---|---|
+| `backup_often_hours` | ফাঁকা (বন্ধ) | কত ঘণ্টা পরপর: পাতায় বোতাম — Don't send / ৩ / ৬ / ১২ ঘণ্টা / দিনে একবার / Other… (Other-এ ১–৭২০ যেকোনো সংখ্যা) |
+| `backup_often_to` | — | কোথায় যাবে (এক বা কয়েকটা ঠিকানা, কমা দিয়ে)। **শুধু এখানেই যায়**, admin-দের কাছে নয়। চালু থাকলে লাগবেই। |
+| `backup_often_changes_only` | চালু | আগেরটার পর কিছু না বদলালে ইমেইল যায় না |
+| `backup_often_quiet` | বন্ধ | চুপ থাকার সময়েও যাবে কিনা; বন্ধ থাকলে রাতেরটা সকালে যায় |
+| `backup_often_keep` | ৮ | সার্ভারে কয়টা `auto-backup-….zip` থাকবে (১–১০০), সাপ্তাহিক কপির বাইরে |
+| `backup_often_sent_at`, `backup_often_checked_at`, `backup_often_hash`, `backup_often_error` | — | শেষ কবে গেল; শেষ কবে ঠিকঠাক দেখা হলো (পাঠানো বা "কিছু বদলায়নি"); তখন রেকর্ডগুলোর fingerprint; শেষ ব্যর্থতার কারণ |
+
+**কখন (`ServerSettings.often_period/often_next/often_due`):** সময় ভাগ হয় মাঝরাত (১ জানু ২০২৬, স্থানীয় সময়) থেকে, তাই ৬ ঘণ্টা মানে ০০:০০, ০৬:০০, ১২:০০, ১৮:০০; ৫ ঘণ্টার মতো সংখ্যাও কখনো সরে যায় না। প্রতিটি ভাগে একবার দেখা হয় (`backup_often_checked_at` সেই ভাগের শুরুর আগে হলে due)। প্রথমবার চালু করলে কয়েক মিনিটের মধ্যেই প্রথমটা যায়।
+
+**কে পাঠায়:** worker-এর tick (`jobs._due_jobs`, নাম "regular backup") — ঘণ্টায় একবারের বেশি চেষ্টা নয় (`jobs:often:{দিন}:{ঘণ্টা}`), তাই ব্যর্থ হলে পরের ঘণ্টায় আবার। worker ছাড়া: `python manage.py email_backup --if-due` ঘণ্টায় একবার (সাপ্তাহিকটাও একই command-এ)। `--regular` দিলে তখনই একটা।
+
+**"শুধু কিছু বদলালে" (`fingerprint()`):** backup-এর মতোই সব টেবিলের সারি পড়ে একটা SHA-256 বানায়, কিন্তু যা নিজে নিজে বদলায় তা বাদ দিয়ে — `FINGERPRINT_SKIP_MODELS` (ServerSettings — worker প্রতি মিনিটে লেখে; Notification; SignIn; OfflineReceipt) আর `FINGERPRINT_SKIP_FIELDS` (`last_login`, `card_alerts_checked_on`, two-step-এর `last_used_at`/`last_step`, API token-এর `used_at`)। আগের hash-এর সমান হলে ইমেইল যায় না, শুধু `checked_at` লেখা হয়; পাতায় দেখায় "looked again at 15:00: nothing had changed"। কোনো বাদ পড়া volatile field থাকলে ক্ষতি শুধু একটা বাড়তি backup — কখনো আসল বদল বাদ পড়ে না।
+
+**পাঠানো (`send(now, often=True)`, `send_often_now`):** সাপ্তাহিকটার মতোই `.zip`, `mailer.direct()`, `backup_max_mb`-এর বেশি হলে লিংক। পার্থক্য: প্রাপক `often_recipients()` (শুধু `backup_often_to`, ভাষা যে admin শেষ সেভ করেছেন তাঁর); বিষয়ে তারিখের সঙ্গে সময় ("FinTrack backup — 18 Dec 2026, 09:00"); ইমেইলে লেখা থাকে কত ঘণ্টা পরপর আসে আর লিংক যায় `#often`-এ; সার্ভারের কপি `auto-backup-` নামে। সফল হলে `sent_at`, `checked_at` (tick-এর সময়), `hash` লেখা হয়, `error` মোছে; ব্যর্থ হলে কারণ `backup_often_error`-এ।
+
+**দেরি বা ব্যর্থতা (`overdue_often`):** শেষ চেষ্টা ব্যর্থ হলে কারণসহ; নইলে শেষ ঠিকঠাক দেখার পর `২ × ঘণ্টা + ১` ঘণ্টার বেশি পেরোলে (চুপ থাকার সময় অপেক্ষা করলে সেই কয় ঘণ্টাও যোগ হয়)। দেখায়: admin-দের প্রতিটি পাতায় হলুদ বার্তা (`often_warning`, "Check the regular backup"); ঘণ্টায় notification (key `often-late:{দিন}`); admin পাতার tile আর section; status API-র `backups.regular_email.late` ও warnings।
+
+**Admin পাতা:** tile "Backup every few hours"; section-এ অবস্থা (কত ঘণ্টা পরপর, কোথায়, পরের বার কখন — চুপ থাকার সময় পড়লে তার শেষে, এখনই due হলে "within a few minutes"; শেষ কবে গেল), worker না থাকলে Copy-যোগ্য command, ফর্ম, আজকের আকারে কপিগুলো কত ডিস্ক নেবে, **Send one now** (`action=often_now`; worker থাকলে `tasks.email_backup(often=True)`), আর কপির তালিকা Download সহ। ফোনে বোতামগুলো তিন-তিন করে দুই সারিতে।
+
+**নিরাপত্তা:** ফাইলে সবার সব রেকর্ড থাকে। তাই শুধু admin-এর দেওয়া ঠিকানায় যায়, আর পাতায় বলা থাকে এমন inbox দিতে যা শুধু তিনি খোলেন, two-step sign-in চালু। (ফাইল পাসওয়ার্ড দিয়ে বন্ধ করা — [backlog](../backlog.md)।)
+
 ## বাইরের health check
 
 - worker প্রতি `ping_every` মিনিটে `ping_url`-এ একটা GET করে (`jobs.ping`, `User-Agent: FinTrack-health-check`, ১০ সেকেন্ড timeout)। এতে কোনো ব্যক্তিগত তথ্য যায় না।
@@ -134,12 +170,15 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 
 ## Admin পাতা ([accounts/server.html](../../apps/accounts/templates/accounts/server.html))
 
-- **উপরের পাঁচটি tile:**
+- **উপরের আটটি tile:**
   - ইমেইল সার্ভার (এখানে দেওয়া / .env থেকে / নেই);
   - সময় ধরা ইমেইল (পাতা খুললে / ব্যাকগ্রাউন্ড worker / worker বন্ধ);
+  - কয়েক ঘণ্টা পরপর backup ("Every 6 hours", শেষ কবে গেছে, না গেলে "Not going out — look here") — সেকশন `#often`;
   - সাপ্তাহিক backup ("Fridays at 09:00", শেষ কবে গেছে);
   - health check (চালু/বন্ধ, শেষ উত্তর);
   - AI সহকারী (চালু / key নেই / বন্ধ, এ মাসের টোকেন সীমার বিপরীতে) — সেকশন `#ai`, দেখুন [AI সহকারী](../04-cards/ai-helper.md)।
+  - Notification (worker ঘণ্টায় দেখে / পাতা খুললে দেখা হয় / বন্ধ) — সেকশন `#notify`;
+  - সার্ভারের অবস্থা ("All well" বা কয়টা বিষয় দেখার আছে, মেমরি ও ডিস্ক %) — সেকশন `#status`, দেখুন [সার্ভারের অবস্থা](server-status-api.md)।
 - **SMTP ফর্ম** (`MailSettingsForm`, `action=mail`):
   - Gmail / Outlook / Zoho চাপলে server, port আর নিরাপত্তা ভরে যায়।
   - পাসওয়ার্ড **আর কখনো দেখানো হয় না**। ফাঁকা রাখলে আগেরটাই থাকে।
@@ -200,6 +239,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 - কোন SMTP: কিছু না → লগ; `.env`; admin-এরটা অগ্রাধিকার পায়; পাসওয়ার্ড এনক্রিপ্ট হয়; অন্য key-তে `.env`-এ ফিরে যায়; sender।
 - সুইচ: broker না থাকলে বন্ধ; tick না থাকলে বা stale হলে বন্ধ; admin-এর সতর্কতা।
 - পাতা থেকে worker-এ যাওয়া: pack/unpack (alternative, attachment, header); queue ভাঙলে সরাসরি; worker-এর ভেতরে সরাসরি; retry।
+- রেকর্ড লেখা: আয়, খরচ, কার্ড, auto-save; notification; পাতা সরে দাঁড়ায় ([notifications/tests](../../apps/notifications/tests/test_notifications.py) `RecordsTests`, `WhoChecksTests`)।
 - tick: বন্ধ থাকলে শুধু heartbeat; সব কাজ চলে; কার্ডের সময় আর ৫ মিনিট; একটা ভাঙলেও বাকিরা চলে; আসল সকালের মনে করানো worker থেকে, দিনে একবার।
 - পাতা সরে দাঁড়ানো, worker থামলে ফিরে আসা; admin-এর সময়।
 - Admin পাতা: শুধু admin; সেভ ও পাসওয়ার্ড রাখা; ভুল বার্তা; tick মুছে না যাওয়া; Celery/broker লাগে; পরীক্ষার ইমেইল ও তার ভুল।
@@ -212,5 +252,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 - backup: attach আর সার্ভারের কপি; বড় হলে লিংক; বাড়তি ঠিকানা একবার; শুধু নতুন কয়টা কপি থাকে; কেউ না থাকলে; দিন আর সময়, দিনে একবার; command; দেরির সতর্কতা; ফর্ম, পাতা, "Email me a backup now"।
 - health check: worker যায়; `ping_every`; ঠিকানা না থাকলে যায় না; ব্যর্থ হলে মনে রাখে, tick থামে না; ফর্ম ও পরীক্ষার বোতাম।
 - `stale_minutes` admin-এর বাছাই মানা হয়।
+
+[core/tests/test_backup_often.py](../../apps/core/tests/test_backup_often.py): মাঝরাত থেকে ভাগ, যেকোনো সংখ্যা, ভাগে একবার; শুধু নিজের ঠিকানায় (admin নয়), বিষয় ও লেখা; কিছু না বদলালে যায় না (worker-এর heartbeat, notification, sign-in বদল নয়), আসল বদলে যায়; সবসময় পাঠানো; নিজের কপি আর তার সংখ্যা; ব্যর্থতা মনে রাখা — পাতার বার্তা, ঘণ্টা, আবার গেলে ঠিক; worker থামলে দেরি, রাতের অপেক্ষা; worker পাঠায়; রাতে অপেক্ষা বা অনুমতি; ব্যর্থ হলে পরের ঘণ্টায়; command (`--if-due`, `--regular`); ফর্ম (বোতাম, যেকোনো সংখ্যা, ১–৭২০, ঠিকানা লাগবে, ভুল ঠিকানা, বন্ধ); পাতা (সেভ, Send one now, ঠিকানা ছাড়া নয়, শুধু admin)।
 
 [cards/tests/test_usd_fix.py](../../apps/cards/tests/test_usd_fix.py) `QuietHoursTests`: রাত ১২টার ধাপ সকালে যায়; শেষ ঘণ্টারটা রাতেই যায়; "late" সকালে।

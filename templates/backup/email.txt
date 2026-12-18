@@ -1,8 +1,8 @@
 {% load i18n %}{% autoescape off %}{% if person.name %}{% blocktranslate with name=person.name %}Hello {{ name }},{% endblocktranslate %}{% else %}{% translate "Hello," %}{% endif %}
 
-{% if r.attached %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your weekly FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}
+{% if r.attached %}{% if often %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}{% else %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your weekly FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}{% endif %}
 
-{% translate "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records." %}{% else %}{% blocktranslate with size=size limit=limit %}This week's backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}
+{% translate "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records." %}{% else %}{% if often %}{% blocktranslate with size=size limit=limit %}This backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% else %}{% blocktranslate with size=size limit=limit %}This week's backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% endif %}
 
 {% blocktranslate with name=name %}It's saved on the server as {{ name }}. Download it from Backup & restore:{% endblocktranslate %}
 {{ backup_url }}{% endif %}
@@ -10,9 +10,12 @@
 {% translate "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it." %}
 
 {% translate "To bring it back: Backup & restore → Restore from a backup." %}
-{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} weekly copy.{% plural %}The server also keeps the newest {{ n }} weekly copies.{% endblocktranslate %}
+{% if often %}{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} of these copies.{% plural %}The server also keeps the newest {{ n }} of these copies.{% endblocktranslate %}
+{% if changes_only %}{% blocktranslate count n=hours %}A new one comes every hour when something has changed — so the newest email is always the latest copy.{% plural %}A new one comes every {{ n }} hours when something has changed — so the newest email is always the latest copy.{% endblocktranslate %}{% else %}{% blocktranslate count n=hours %}A new one comes every hour.{% plural %}A new one comes every {{ n }} hours.{% endblocktranslate %}{% endif %}
 
-{% translate "Change the day or turn it off:" %} {{ settings_url }}
+{% translate "Change how often, or turn it off:" %} {{ settings_url }}{% else %}{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} weekly copy.{% plural %}The server also keeps the newest {{ n }} weekly copies.{% endblocktranslate %}
+
+{% translate "Change the day or turn it off:" %} {{ settings_url }}{% endif %}
 
 — FinTrack
 {% endautoescape %}

@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+The bell's drop-down (static/js/bell.js): a <dialog popover> like the calendar — a panel under the bell on a
+computer, a sheet from the bottom on a phone. Its rows are fetched when it opens; the number on the bell is asked
+again every few seconds while a page is open (the admin's choice).
+{% endcomment %}
+<dialog id="ntf" class="ncal ntf" popover aria-labelledby="ntf-title" data-no-ptr
+        data-panel="{% url 'notifications_panel' %}" data-count="{% url 'notifications_count' %}" data-read-all="{% url 'notifications_read_all' %}"
+        data-poll="{{ bell.poll }}" data-loading="{% translate 'Loading…' %}" data-failed="{% translate 'Couldn’t load — check your connection and try again.' %}">
+    <header class="ncal-head">
+        <h2 id="ntf-title" class="ncal-title">{% include "partials/icon.html" with name="bell" %}{% translate "Notifications" %}<span class="ntf-pill" data-bell-pill data-text="{% translate '{n} new' %}"{% if not bell.unread %} hidden{% endif %}>{% blocktranslate with n=bell.unread %}{{ n }} new{% endblocktranslate %}</span></h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-bell-read-all{% if not bell.unread %} hidden{% endif %}>{% include "partials/icon.html" with name="check" %}{% translate "Mark all read" %}</button>
+        <button type="button" class="icon-btn" popovertarget="ntf" popovertargetaction="hide" aria-label="{% translate 'Close (Esc)' %}">{% include "partials/icon.html" with name="x" %}</button>
+    </header>
+    <div class="ntf-body" data-bell-body aria-live="polite"></div>
+    <footer class="ntf-foot">
+        <a href="{% url 'notifications' %}" class="btn btn-secondary btn-sm">{% translate "See all" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+        <a href="{% url 'notifications' %}#choose" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="bell-off" %}{% translate "Choose what you get" %}</a>
+    </footer>
+</dialog>

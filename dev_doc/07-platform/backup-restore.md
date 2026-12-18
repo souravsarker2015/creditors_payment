@@ -33,7 +33,9 @@ python manage.py backup_restore file.zip [--yes] [--no-copy]
 
 **সাপ্তাহিক backup ইমেইলে:** admin একটা দিন আর সময় বাছলে worker প্রতি সপ্তাহে এই একই `.zip` admin-দের ইমেইল করে, আর সার্ভারে `weekly-backup-…zip` নামে রাখে। এতে সার্ভার হারালেও শেষ সপ্তাহের কপি inbox-এ থাকে। worker ছাড়া: `python manage.py email_backup --if-due`। বিস্তারিত: [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](email-and-background-jobs.md#সাপ্তাহিক-backup-ইমেইলে)।
 
-`server_backups()` প্রতিটি কপির সঙ্গে `automatic` (restore-এর আগে নিজে থেকে রাখা) আর `weekly` (সাপ্তাহিক ইমেইলের কপি) জানায়।
+**কয়েক ঘণ্টা পরপর backup ইমেইলে:** admin ৩/৬/১২/২৪ বা যেকোনো ঘণ্টা আর একটা ঠিকানা দিলে worker সেই ঠিকানায় একই `.zip` পাঠায় (ডিফল্টে শুধু কিছু বদলালে), আর সার্ভারে `auto-backup-…zip` নামে রাখে। বিস্তারিত: [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](email-and-background-jobs.md)।
+
+`server_backups()` প্রতিটি কপির সঙ্গে `automatic` (restore-এর আগে নিজে থেকে রাখা), `weekly` (সাপ্তাহিক ইমেইলের কপি) আর `regular` (কয়েক ঘণ্টা পরপরের কপি, তালিকায় "the regular email's copy") জানায়।
 
 নতুন সার্ভারে সরানো (SQLite → PostgreSQL), ধাপে ধাপে: [নিজের VPS-এ চালানো](vps-setup.md)।
 

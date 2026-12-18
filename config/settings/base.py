@@ -75,6 +75,7 @@ LOCAL_APPS = [
     "apps.plans",
     "apps.zakat",
     "apps.cards",
+    "apps.notifications",  # the bell in the top bar
     # ── Productivity (time tracker, tasks, notes…; admins and people they allow) ──
     "apps.productivity",
     # ── Business module (fully separate; see apps/business/) ──
@@ -120,6 +121,7 @@ MIDDLEWARE = [
     "apps.business.core.middleware.DashboardMiddleware",  # business module: dashboard access
     "apps.cards.email.CardAlertMiddleware",  # first page of the day: credit card warnings by email (sent after the page)
     "apps.cards.usdfix.EmailMiddleware",  # a dollar bill paid in taka: reminders to call the bank, on any page (sent after it)
+    "apps.notifications.middleware.NotificationMiddleware",  # the bell: what needs you, checked after the first page each hour (Celery off)
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.bad_input.BadInputMiddleware",  # ?year=99999 is a page not found, not a crash
 ]
@@ -148,6 +150,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.accounts.context_processors.user_preferences",
                 "apps.core.site_health.site_warnings",  # debug mode left on a public site
+                "apps.notifications.context_processors.bell",  # the bell's unread number
                 "apps.business.core.context_processors.dashboards",  # business module
             ],
             "builtins": ["apps.core.templatetags.ui"],

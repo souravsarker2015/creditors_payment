@@ -55,10 +55,15 @@ def _today():
     return timezone.localdate()
 
 
-def _make_repeats(request, today):
-    """Repeating purchases that are due: entered now, with a word about each (and about one that didn't fit)."""
-    from .repeats import make_due
+def _make_repeats(request, today, page=False):
+    """Repeating purchases that are due: entered now, with a word about each (and about one that didn't fit).
+    `page`: only opening a page — with Celery on the worker enters them each hour, so the page doesn't."""
+    from apps.core import jobs
 
+    from .repeats import Made, make_due
+
+    if page and not jobs.pages_do_it():
+        return Made([], [], [])
     done = make_due(request.user, today)
     by_rep = {}
     for e in done.made:
@@ -187,7 +192,7 @@ def _subs_tile(user, today):
 @login_required
 def dashboard_view(request):
     today = _today()
-    _make_repeats(request, today)
+    _make_repeats(request, today, page=True)
     states = sv.states(request.user, today)
     active = [s for s in states if s.card.is_active]
     owed = sum((max(s.owed, ZERO) for s in states), ZERO)
@@ -1343,7 +1348,7 @@ def card_form_view(request, pk=None):
 def card_detail_view(request, pk):
     c = _card(request, pk)
     today = _today()
-    _make_repeats(request, today)
+    _make_repeats(request, today, page=True)
     st = sv.card_state(c, today)
     pay_amount = st.to_pay.left if st.to_pay else (st.billable if st.billable > 0 else ZERO)
     rows = sv.ledger(st, today)
@@ -2325,7 +2330,7 @@ def addon_cap_delete_view(request, cap):
 def categories_view(request):
     """Card spending by category this month against the same days last month, and your monthly caps."""
     today = _today()
-    _make_repeats(request, today)
+    _make_repeats(request, today, page=True)
     user = request.user
     raw = request.GET.get("category", "")
     existing = CardCap.objects.filter(user=user, category_id=raw).first() if raw.isdigit() else None
@@ -2375,7 +2380,7 @@ def summary_view(request):
     from . import summary as sm
 
     today = _today()
-    _make_repeats(request, today)
+    _make_repeats(request, today, page=True)
     raw = request.GET.get("month", "")
     month = _month(raw, today) if raw else sm.default_month(today)
     s = sm.month_summary(request.user, month, today)
@@ -2437,7 +2442,7 @@ def repeats_view(request, rep=None):
             _make_repeats(request, today)
             return redirect(reverse("card_repeats") + f"#rep-{x.pk}")
     else:
-        _make_repeats(request, today)
+        _make_repeats(request, today, page=True)
         initial = {}
         if not obj:
             src = request.GET.get("copy", "")
@@ -2808,7 +2813,7 @@ def repeats_calendar_view(request):
     from . import repeats as rp
 
     today = _today()
-    _make_repeats(request, today)
+    _make_repeats(request, today, page=True)
     first = today.replace(day=1)
     try:
         y, m = (int(v) for v in (request.GET.get("month") or "").split("-"))
@@ -3095,7 +3100,7 @@ def _used_categories(user):
 def records_view(request):
     """Every record on every card, with filters: card, kind, wallet, dates and words in the note."""
     user = request.user
-    _make_repeats(request, _today())
+    _make_repeats(request, _today(), page=True)
     qs = CardEntry.objects.filter(card__user=user).select_related("card", "wallet", "merchant", "from_card", "holder", "category")
     f = {k: (request.GET.get(k) or "").strip() for k in ("card", "kind", "wallet", "start", "end", "q", "holder", "category", "cur")}
     if f["cur"] == "usd":                      # made or paid in dollars (the blue $ USD badge)

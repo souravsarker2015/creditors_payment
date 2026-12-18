@@ -1,0 +1,239 @@
+"""Where the bell's notifications come from.
+
+What needs you — the check (scan), for one person:
+  * money due within the admin's days, or late: the same list as Upcoming and the morning email (loans to pay
+    back, money to collect, shop dues, installments, card bills);
+  * the wallets running short this week;
+  * a budget near or over its limit this month;
+  * a repeating card purchase that couldn't be entered (no room on the card);
+  * for site admins: the background worker stopped, the weekly backup email late.
+  Each is said once (its key). When it's put right — paid, collected, a new month — an unread one is marked read
+  by itself, so the bell only counts what still needs you.
+
+What the app did without you — events, from the background worker (Celery on): regular income and spending
+entered, card repeats entered, auto-saves, a goal reached. When a page does that work instead (Celery off), the
+page itself says so as you open it, so no notification is made.
+
+Who runs the check: with background jobs on, the worker, every hour for everyone (core/jobs.py). Otherwise the
+first page each hour, after it has been sent (NotificationMiddleware) — the same as before Celery.
+"""
+import logging
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone, translation
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
+
+from .models import Kind, Level, Notification
+
+log = logging.getLogger(__name__)
+
+# The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
+DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
+
+
+def _settings():
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current()
+
+
+def muted(user):
+    from apps.accounts.models import UserProfile
+
+    off = UserProfile.objects.filter(user=user).values_list("notify_off", flat=True).first()
+    return set(off or ())
+
+
+def _language(user):
+    from apps.accounts.models import UserProfile
+
+    return UserProfile.objects.filter(user=user).values_list("language", flat=True).first() or "en"
+
+
+def add(user, kind, title, *, body="", url="", level=Level.INFO, key="", s=None, off=None):
+    """One notification, unless notifications are off, this person turned the kind off, or the key was said
+    before. Returns whether it was written (False too when the key was there already)."""
+    s = s if s is not None else _settings()
+    if not s.notify_on:
+        return False
+    if kind in (off if off is not None else muted(user)):
+        return False
+    key = key[:150]
+    if key and Notification.objects.filter(user=user, key=key).exists():
+        return False
+    Notification.objects.bulk_create([Notification(          # two at once: the key keeps it to one
+        user=user, kind=kind, level=level, title=str(title)[:200], body=str(body)[:400], url=url[:300], key=key)],
+        ignore_conflicts=True)
+    return True
+
+
+def unread(user):
+    return Notification.objects.filter(user=user, read_at__isnull=True).count()
+
+
+def mark_read(qs):
+    return qs.filter(read_at__isnull=True).update(read_at=timezone.now())
+
+
+# ── The check ───────────────────────────────────────────────────────────────
+
+def _when(item, today):
+    if item.late:
+        return _("Late since %(d)s") % {"d": date_format(item.date, "j M")}
+    days = (item.date - today).days
+    if days == 0:
+        return _("Due today")
+    if days == 1:
+        return _("Due tomorrow")
+    return ngettext("Due on %(d)s (in %(n)s day)", "Due on %(d)s (in %(n)s days)", days) % {
+        "d": date_format(item.date, "j M"), "n": days}
+
+
+def _due(user, today, days):
+    """[(kind, level, title, body, url, key)] of money due within `days`, or late."""
+    from apps.core.templatetags.ui import money
+    from apps.overview.upcoming import forecast
+
+    f = forecast(user, today, days)
+    out = []
+    for item in f.items:
+        if item.kind not in DUE_KINDS:
+            continue
+        kind = Kind.CARD if item.kind == "bill" else Kind.DUE
+        level = Level.CRITICAL if item.late else (Level.WARN if item.date <= today else Level.INFO)
+        title = _("%(what)s: %(name)s — %(amount)s") % {"what": item.detail, "name": item.title, "amount": money(abs(item.amount))}
+        key = f"{'late' if item.late else 'due'}:{item.url}:{item.date.isoformat()}"
+        out.append((kind, level, title, _when(item, today), item.url, key))
+    if f.short:
+        day, amount = f.short
+        out.append((Kind.SHORT, Level.WARN, _("Money runs short on %(d)s") % {"d": date_format(day.date, "j M")},
+                    _("After what's due, your wallets would be %(amount)s short. Move money in, or ask for more time.") % {"amount": money(amount)},
+                    reverse("upcoming"), f"short:{day.date.isoformat()}"))
+    return out
+
+
+def _budgets(user, today):
+    from apps.budgets.services import statuses
+    from apps.core.templatetags.ui import money
+
+    out, month = [], today.strftime("%Y-%m")
+    url = reverse("budget_list")
+    for st in statuses(user, today=today):
+        b = st["budget"]
+        if st["state"] == "over":
+            out.append((Kind.BUDGET, Level.CRITICAL, _("%(name)s is over budget") % {"name": b.label},
+                        _("%(spent)s spent of %(limit)s this month.") % {"spent": money(st["spent"]), "limit": money(st["limit"])},
+                        url, f"budget-over:{b.pk}:{month}"))
+        elif st["state"] == "warn":
+            body = (_("%(pct)s%% used — %(left)s left for %(days)s more days.") % {"pct": st["pct"], "left": money(st["remaining"]), "days": st["days_left"]}
+                    if st["pct"] >= b.alert_at else
+                    _("At this pace it would end the month near %(projected)s, over its %(limit)s.") % {
+                        "projected": money(st["projected"]), "limit": money(st["limit"])})
+            out.append((Kind.BUDGET, Level.WARN, _("%(name)s is close to its limit") % {"name": b.label}, body, url, f"budget-warn:{b.pk}:{month}"))
+    return out
+
+
+def _card_misses(user):
+    from apps.cards.models import CardRepeat
+
+    url = reverse("card_repeats")
+    return [(Kind.CARD, Level.WARN, _("%(name)s couldn't be entered on %(card)s") % {"name": r.label, "card": r.card.name},
+             _("There wasn't room on the card on %(d)s. Record it by hand, or skip it this month.") % {"d": date_format(r.missed_on, "j M")},
+             url, f"repeat-miss:{r.pk}:{r.missed_on.isoformat()}")
+            for r in CardRepeat.objects.filter(card__user=user, is_active=True, missed_on__isnull=False).select_related("card")]
+
+
+def _for_admins(user, s):
+    if not user.is_superuser:
+        return []
+    from apps.core import backup_mail, jobs
+
+    out = []
+    worker = jobs.warning(s)
+    if worker and s.worker_seen_at:
+        out.append((Kind.APP, Level.CRITICAL, _("The background worker has stopped"), worker,
+                    reverse("server_settings") + "#jobs", f"worker:{timezone.localtime(s.worker_seen_at):%Y-%m-%dT%H}"))
+    late = backup_mail.overdue(s)
+    if late:
+        out.append((Kind.APP, Level.WARN, _("The weekly backup email is late"), late,
+                    reverse("server_settings") + "#backup", f"backup-late:{s.backup_sent_at.date().isoformat() if s.backup_sent_at else 'never'}"))
+    often = backup_mail.overdue_often(s)
+    if often:
+        out.append((Kind.APP, Level.CRITICAL if s.backup_often_error else Level.WARN, _("The regular backup email isn't going out"), often,
+                    reverse("server_settings") + "#often", f"often-late:{timezone.localdate().isoformat()}"))
+    from apps.core.server_status import room
+
+    r, week = room(s), "{0}-W{1:02d}".format(*timezone.localdate().isocalendar())    # at most once a week each
+    if r["disk_high"]:
+        out.append((Kind.APP, Level.CRITICAL, _("The server's disk is %(pct)s%% full") % {"pct": r["disk_pct"]},
+                    _("When it's full, nothing can be saved. Remove old backups or logs, or make the disk bigger."),
+                    reverse("server_settings") + "#status", f"disk-full:{week}"))
+    if r["memory_high"]:
+        out.append((Kind.APP, Level.WARN, _("The server is using %(pct)s%% of its memory") % {"pct": r["memory_pct"]},
+                    _("Pages may slow down. Restarting the app, or fewer background jobs, frees some."),
+                    reverse("server_settings") + "#status", f"memory-high:{week}"))
+    return out
+
+
+def scan(user, today=None, s=None):
+    """Look at what needs this person now: new ones are added, those put right are marked read.
+    Returns how many were added. Never raises (a page or the worker goes on)."""
+    s = s if s is not None else _settings()
+    if not s.notify_on:
+        return 0
+    today = today or timezone.localdate()
+    off = muted(user)
+    found = []
+    with translation.override(_language(user)):
+        for part, run in (("due", lambda: _due(user, today, s.notify_due_days)), ("budgets", lambda: _budgets(user, today)),
+                          ("cards", lambda: _card_misses(user)), ("admin", lambda: _for_admins(user, s))):
+            try:
+                found += run()
+            except Exception:  # noqa: BLE001 — one part failing leaves the others
+                log.exception("notifications: %s for user %s", part, user.pk)
+    added = 0
+    current = set()
+    for kind, level, title, body, url, key in found:
+        current.add(key)
+        if kind in off:
+            continue
+        added += add(user, kind, title, body=body, url=url, level=level, key=key, s=s, off=off)
+    stale = Notification.objects.filter(user=user, read_at__isnull=True).exclude(key="").exclude(key__in=current)
+    stale_ids = [pk for pk, key in stale.values_list("pk", "key") if key.startswith(CHECK_PREFIXES)]
+    if stale_ids:
+        mark_read(Notification.objects.filter(pk__in=stale_ids))
+    return added
+
+
+def scan_all(today=None):
+    """From the worker: the check for everyone who can sign in. Returns how many were added."""
+    s = _settings()
+    if not s.notify_on:
+        return 0
+    return sum(scan(user, today, s) for user in get_user_model().objects.filter(is_active=True))
+
+
+def prune(s=None, now=None, user=None):
+    """Forget notifications older than the admin's choice — everyone's (the worker's daily upkeep) or one
+    person's (the hourly page check, when the worker isn't running). Returns how many."""
+    s = s if s is not None else _settings()
+    now = now or timezone.now()
+    old = Notification.objects.filter(created_at__lt=now - timedelta(days=s.notify_keep_days or 60))
+    if user is not None:
+        old = old.filter(user=user)
+    return old.delete()[0]
+
+
+# ── What the worker did without you ─────────────────────────────────────────
+
+def entered(user, title, body, url, key="", s=None):
+    return add(user, Kind.ENTERED, title, body=body, url=url, level=Level.GOOD, key=key, s=s)
+
+
+def goal_reached(user, name, url, s=None):
+    return add(user, Kind.GOAL, _("Goal reached: %(name)s!") % {"name": name},
+               body=_("Its auto-save has stopped. Well done!"), url=url, level=Level.GOOD, key=f"goal:{name}:{timezone.localdate():%Y-%m}", s=s)

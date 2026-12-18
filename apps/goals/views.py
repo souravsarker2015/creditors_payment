@@ -25,7 +25,7 @@ def _next(request, fallback):
 
 @login_required
 def goal_list_view(request):
-    catch_up_autosaves(request)
+    catch_up_autosaves(request, page=True)
     status = request.GET.get("status", "active")
     if status not in STATUSES:
         status = "active"
@@ -39,8 +39,13 @@ def goal_list_view(request):
     })
 
 
-def catch_up_autosaves(request):
-    """Post any auto-save deposits that fell due since the last visit."""
+def catch_up_autosaves(request, page=False):
+    """Post any auto-save deposits that fell due since the last visit.
+    `page`: only opening a page — with Celery on the worker posts them each hour, so the page doesn't."""
+    from apps.core import jobs
+
+    if page and not jobs.pages_do_it():
+        return
     created, reached = run_due_autosaves(request.user)
     if created:
         from django.utils.translation import ngettext
@@ -76,7 +81,7 @@ def goal_edit_view(request, pk):
 
 @login_required
 def goal_detail_view(request, pk):
-    catch_up_autosaves(request)
+    catch_up_autosaves(request, page=True)
     goal = get_object_or_404(SavingsGoal, pk=pk, user=request.user)
     form = EntryForm(goal=goal)
     if request.method == "POST":

@@ -8,17 +8,28 @@
 | `RecurringExpense` ([expense/models.py](../../apps/expense/models.py)) | `Expense` |
 | `AutoSave` ([goals/models.py](../../apps/goals/models.py)) | `GoalEntry` (DEPOSIT) |
 
-## কোনো cron নেই
+## কে বকেয়া এন্ট্রি লেখে
 
-পাতা খোলার সময় বকেয়া এন্ট্রি তৈরি হয় ("catch up"):
+দুই অবস্থা, `jobs.pages_do_it()` (= `not jobs.background()`) দিয়ে ঠিক হয় — দেখুন [ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md):
+
+**Worker চালু (admin-এর সুইচ + worker সাড়া দিচ্ছে):** `jobs.keep_records(today)` ঘণ্টায় একবার **সবার জন্য** লেখে: recurring income, recurring expense, কার্ডের নিয়মিত কেনাকাটা, goal-এর auto-save। পাতা খোলায় কিছু লেখা হয় না, তাই পাতা দ্রুত খোলে। প্রত্যেকে প্রতি ধরনের জন্য একটা ঘণ্টার notification পান ("Income entered: Salary, ৳50,000" বা "3 regular spending entries entered: ৳4,500 in all"; লক্ষ্য পূরণ হলে "Goal reached")।
+
+**Worker নেই বা থেমে গেছে (ডিফল্ট):** আগের মতোই পাতা খোলার সময় ("catch up"):
 
 | কোন পাতা | কী চলে |
 |---|---|
 | আয় ড্যাশবোর্ড, উৎস লিস্ট, recurring লিস্ট | recurring income |
 | খরচ ড্যাশবোর্ড, লিস্ট, recurring লিস্ট | recurring expense |
-| লক্ষ্য লিস্ট/বিস্তারিত, Home | auto-save |
+| লক্ষ্য লিস্ট/বিস্তারিত, Net worth | auto-save (`catch_up_autosaves(request, page=True)`) |
+| কার্ডের ড্যাশবোর্ড, বিস্তারিত, ক্যাটাগরি, সারাংশ, নিয়মিত কেনাকাটা, ক্যালেন্ডার, রেকর্ড | কার্ডের নিয়মিত কেনাকাটা (`_make_repeats(request, today, page=True)`) |
 | Upcoming ([overview/upcoming.py](../../apps/overview/upcoming.py)) | আয় ও খরচ |
 | Money reminders | `reminders.catch_up` |
+
+worker থেমে গেলে (`stale_minutes`) অ্যাপ নিজে থেকেই আবার পাতায় ফিরে যায় — কোনো এন্ট্রি হারায় না।
+
+**ব্যবহারকারীর নিজের কাজে সবসময় তখনই:** নতুন সময়সূচি সেভ, edit বা resume করলে, যা আজ বা আগে পড়েছে তা সঙ্গে সঙ্গে লেখা হয় (`income/expense views._enter_now`, worker থাকুক বা না থাকুক), সঙ্গে "N entries entered" বার্তা। নইলে worker-এর পরের ঘণ্টা পর্যন্ত অপেক্ষা করতে হতো।
+
+দুই পথই একই `generate_due_transactions()` / `make_due` / `run_due_autosaves` চালায়, আর একই তারিখ দাবি করার নিয়ম মানে (নিচে ৫ নম্বর), তাই একসাথে চললেও একই এন্ট্রি দুবার হয় না।
 
 ## ঘরগুলো
 

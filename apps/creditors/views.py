@@ -369,124 +369,19 @@ def creditor_statement_view(request, pk):
 
 @login_required
 def creditor_list_view(request):
-    valid_filter_types = {"include", "exclude"}
-    filter_type = request.GET.get("filter_type", "include").strip().lower()
-    if filter_type not in valid_filter_types:
-        filter_type = "include"
+    """The list: filters, Active/Inactive tabs, cards or a table, and downloads (apps/core/party_list.py)."""
+    from apps.core.exports import FORMATS, respond
+    from apps.core.party_list import PartyList, creditors
 
-    pc.ensure_starters(CreditorCategory, request.user, request.user.creditors.all())
-    selected_categories = pc.selected(request, CreditorCategory, request.user)   # ids; an old ?category=FAMILY link still works
-
-    valid_payment_statuses = {"ALL", "PAID", "UNPAID"}
-    payment_status = request.GET.get("payment_status", "ALL").strip().upper()
-    if payment_status not in valid_payment_statuses:
-        payment_status = "ALL"
-
-    search_query = request.GET.get("q", "").strip()
-
-    creditors_base_qs = request.user.creditors.select_related("category")
-    if selected_categories:
-        if filter_type == "exclude":
-            creditors_base_qs = creditors_base_qs.exclude(category_id__in=selected_categories)
-        else:
-            creditors_base_qs = creditors_base_qs.filter(category_id__in=selected_categories)
-
-    creditors_base_qs = party_search(creditors_base_qs, search_query)
-
-    status, creditors_base_qs, status_counts = apply_status_filter(request, creditors_base_qs)
-
-    creditors_qs = creditors_base_qs.annotate(
-        total_borrowed_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.BORROW)),
-            Value(0, output_field=DecimalField()),
-        ),
-        total_paid_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.REPAY)),
-            Value(0, output_field=DecimalField()),
-        ),
-    )
-
-    if payment_status == "PAID":
-        creditors_qs = creditors_qs.filter(total_borrowed_amt__lte=F("total_paid_amt"))
-    elif payment_status == "UNPAID":
-        creditors_qs = creditors_qs.filter(total_borrowed_amt__gt=F("total_paid_amt"))
-
-    sort = request.GET.get("sort", "open")
-    if sort not in SORT_FIELDS:
-        sort = "open"
-    creditors_qs = creditors_qs.annotate(
-        remaining_amt=F("total_borrowed_amt") - F("total_paid_amt")
-    ).order_by(*SORT_FIELDS[sort])
-
-    stats = creditors_qs.aggregate(
-        total_borrowed=Coalesce(Sum("total_borrowed_amt"), Value(0, output_field=DecimalField())),
-        total_paid=Coalesce(Sum("total_paid_amt"), Value(0, output_field=DecimalField())),
-    )
-    remaining = stats["total_borrowed"] - stats["total_paid"]
-
-    if request.GET.get("export") == "csv":
-        rows = [
-            (
-                cr.name,
-                cr.get_category_display(),
-                cr.phone,
-                cr.due_date.isoformat() if cr.due_date else "",
-                cr.total_borrowed_amt,
-                cr.total_paid_amt,
-                cr.total_borrowed_amt - cr.total_paid_amt,
-                _("Paid Completely") if cr.total_borrowed_amt <= cr.total_paid_amt else _("Unpaid"),
-            )
-            for cr in creditors_qs
-        ]
-        return _csv_response(
-            "creditors.csv",
-            [_("Creditor"), _("Category"), _("Phone"), _("Due date"), _("Total Borrowed"), _("Total Paid"), _("Remaining Debt"), _("Status")],
-            rows,
-        )
-
-    paginator = Paginator(creditors_qs, 9)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    # Calculate progress percentage manually to avoid complex template logic
-    today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    for cr in page_obj:
-        if cr.total_borrowed_amt > 0:
-            cr.payment_percent = min(100, int((cr.total_paid_amt / cr.total_borrowed_amt) * 100))
-        else:
-            cr.payment_percent = 0
-
-        cr.due_status = None
-        if cr.due_date and cr.remaining_amt > 0:
-            if cr.due_date < today:
-                cr.due_status = "overdue"
-            elif cr.due_date <= due_soon_cutoff:
-                cr.due_status = "due_soon"
-
-    base_query = request.GET.copy()
-    base_query.pop("page", None)
-    base_query_string = base_query.urlencode()
-
-    context = {
-        "page_obj": page_obj,
-        "pagination_window": _build_pagination_window(page_obj),
-        "total_borrowed": stats["total_borrowed"],
-        "total_paid": stats["total_paid"],
-        "remaining": remaining,
-        "selected_categories": selected_categories,
-        "category_choices": pc.choices(CreditorCategory, request.user),
-        "filter_type": filter_type,
-        "payment_status": payment_status,
-        "search_query": search_query,
-        "status": status,
-        "status_counts": status_counts,
-        "sort": sort,
-        "sort_options": SORT_OPTIONS,
-        "base_query_string": base_query_string,
-    }
-    return render(request, "creditors/creditor_list.html", context)
-
+    pl = PartyList(request, creditors())
+    fmt = request.GET.get("export", "")
+    if fmt in FORMATS:
+        return respond(pl.report(), fmt)
+    context = pl.context()
+    t = pl.totals
+    context.update({"total_borrowed": t.out, "total_paid": t.back, "remaining": t.left})   # the names the page used before
+    context.update({"dashboard_url": "dashboard", "dashboard_label": _("Creditors Overview"), "page_title": _("Manage Creditors"), "import_url": "creditor_import", "import_template_url": "creditor_import_template", "categories_url": "creditor_categories", "new_label": _("New Creditor"), "first_label": _("Add Your First Creditor"), "empty_title": _("No creditors yet"), "empty_text": _("Add the first person or bank you've borrowed from to start tracking repayments."), "nomatch_title": _("No creditors match your filters"), "search_placeholder": _("Name, phone or note")})
+    return render(request, "core/party_list.html", context)
 
 @login_required
 def creditor_import_template_view(request):

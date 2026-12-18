@@ -224,6 +224,8 @@ sudo certbot --nginx -d আপনার-ডোমেইন      # https যো�
 3. **Quiet hours:** শুরু থেকেই চালু (রাত ১১টা থেকে সকাল ৭টা)। দরকার হলে সময় বদলান।
 4. **Weekly backup by email:** একটা দিন বেছে নিন। এরপর সার্ভার হারালেও শেষ সপ্তাহের কপি inbox-এ থাকে।
 5. **Outside health check:** healthchecks.io-তে একটা ফ্রি check বানিয়ে তার ঠিকানা দিন। worker বা পুরো সার্ভার থামলে সেই সার্ভিস আপনাকে ইমেইল করবে।
+6. **Notifications:** শুরু থেকেই চালু। কত দিন আগে জানাবে, কত দিন রাখবে, পাতা খোলা থাকলে কত ঘনঘন দেখবে — দরকার হলে বদলান। দেখুন [Notification](notifications.md)।
+7. **Server status:** সার্ভারের মেমরি, ডিস্ক আর সতর্কতা এখানে দেখা যায়। বাইরের monitor বা script থেকে জানতে চাইলে API চালু করুন (token একবারই দেখায়)। দেখুন [সার্ভারের অবস্থা](server-status-api.md)।
 
 ## পরে নতুন কোড আনা
 
@@ -240,6 +242,16 @@ script-টি এক এক করে করে:
 5. web, worker আর beat restart করে।
 
 কোনো ধাপ ব্যর্থ হলে সেখানেই থেমে যায়।
+
+**`deploy/` ফোল্ডার নিজে বসে না।** `deploy/nginx/*.conf` বা `deploy/systemd/*.service` বদলালে script সেগুলো install করে না, হাতে করতে হয়:
+
+```bash
+# nginx (ডোমেইন ছাড়া IP-তে চললে fintrack-ip.conf, ডোমেইন থাকলে fintrack.conf — আগের মতোই server_name বসিয়ে)
+sudo cp deploy/nginx/fintrack-ip.conf /etc/nginx/sites-available/fintrack
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+- ১৮ ডিসেম্বর ২০২৬: দুটো conf-এ `proxy_set_header X-Real-IP $remote_addr;` যোগ হয়েছে। এটা না থাকলে অ্যাপ সবাইকে 127.0.0.1 মনে করে। তখন sign-in-এর সীমা, status API-র address তালিকা আর প্রশ্নের সীমা ঠিকমতো কাজ করে না, আর কেউ নিজে header বানিয়ে পাঠাতে পারে।
 
 ## কিছু না চললে
 

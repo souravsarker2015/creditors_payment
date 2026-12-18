@@ -46970,3 +46970,858 @@ msgstr "এ মাসে %(limit)s-এর মধ্যে %(used)s টোকে�
 
 msgid "%(used)s tokens used this month (no limit)"
 msgstr "এ মাসে %(used)s টোকেন ব্যবহার হয়েছে (কোনো সীমা নেই)"
+
+msgid "Money running short"
+msgstr "টাকা কম পড়ছে"
+
+msgid "Entered for you"
+msgstr "আপনার হয়ে লেখা হয়েছে"
+
+msgid "Savings goals"
+msgstr "সঞ্চয়ের লক্ষ্য"
+
+msgid "From the app"
+msgstr "অ্যাপ থেকে"
+
+msgid "Good news"
+msgstr "সুখবর"
+
+msgid "Heads-up"
+msgstr "খেয়াল রাখুন"
+
+msgid "Needs you"
+msgstr "আপনার কাজ আছে"
+
+msgid "Late since %(d)s"
+msgstr "%(d)s থেকে দেরি"
+
+msgid "%(what)s: %(name)s — %(amount)s"
+msgstr "%(what)s: %(name)s — %(amount)s"
+
+msgid "Money runs short on %(d)s"
+msgstr "%(d)s তারিখে টাকা কম পড়বে"
+
+msgid "After what's due, your wallets would be %(amount)s short. Move money in, or ask for more time."
+msgstr "বাকিগুলো দেওয়ার পর আপনার ওয়ালেটে %(amount)s কম পড়বে। টাকা আনুন, অথবা আরও সময় চেয়ে নিন।"
+
+msgid "%(name)s is over budget"
+msgstr "%(name)s বাজেট ছাড়িয়ে গেছে"
+
+msgid "%(spent)s spent of %(limit)s this month."
+msgstr "এ মাসে %(limit)s-এর মধ্যে %(spent)s খরচ হয়েছে।"
+
+msgid "%(pct)s%% used — %(left)s left for %(days)s more days."
+msgstr "%(pct)s%% খরচ হয়েছে — বাকি %(days)s দিনের জন্য %(left)s আছে।"
+
+msgid "At this pace it would end the month near %(projected)s, over its %(limit)s."
+msgstr "এই গতিতে মাস শেষে প্রায় %(projected)s হবে, যা %(limit)s সীমার বেশি।"
+
+msgid "%(name)s is close to its limit"
+msgstr "%(name)s সীমার কাছে চলে এসেছে"
+
+msgid "There wasn't room on the card on %(d)s. Record it by hand, or skip it this month."
+msgstr "%(d)s তারিখে কার্ডে জায়গা ছিল না। নিজে লিখে নিন, অথবা এ মাসে বাদ দিন।"
+
+msgid "The background worker has stopped"
+msgstr "ব্যাকগ্রাউন্ড worker থেমে গেছে"
+
+msgid "The weekly backup email is late"
+msgstr "সাপ্তাহিক backup ইমেইল দেরি করছে"
+
+msgid "Goal reached: %(name)s!"
+msgstr "লক্ষ্য পূরণ: %(name)s!"
+
+msgid "Its auto-save has stopped. Well done!"
+msgstr "এর auto-save থেমে গেছে। দারুণ!"
+
+msgid "Due on %(d)s (in %(n)s day)"
+msgid_plural "Due on %(d)s (in %(n)s days)"
+msgstr[0] "%(d)s তারিখে (আর %(n)s দিন)"
+msgstr[1] "%(d)s তারিখে (আর %(n)s দিন)"
+
+msgid "There were no read notifications to remove."
+msgstr "সরানোর মতো পড়া কোনো notification ছিল না।"
+
+msgid "Saved. You'll get the kinds you ticked."
+msgstr "সেভ হয়েছে। টিক দেওয়া ধরনগুলোই পাবেন।"
+
+msgid "%(n)s notification marked as read."
+msgid_plural "%(n)s notifications marked as read."
+msgstr[0] "%(n)sটি notification পড়া হিসেবে চিহ্নিত হয়েছে।"
+msgstr[1] "%(n)sটি notification পড়া হিসেবে চিহ্নিত হয়েছে।"
+
+msgid "%(n)s read notification removed."
+msgid_plural "%(n)s read notifications removed."
+msgstr[0] "পড়া %(n)sটি notification সরানো হয়েছে।"
+msgstr[1] "পড়া %(n)sটি notification সরানো হয়েছে।"
+
+msgid "Money that's due, card bills, budgets running over — and what was entered for you while you were away."
+msgstr "যে টাকা দেওয়ার বা পাওয়ার সময় হয়েছে, কার্ডের বিল, সীমা ছাড়ানো বাজেট — আর আপনি না থাকার সময় অ্যাপ যা লিখে রেখেছে।"
+
+msgid "Mark all read"
+msgstr "সব পড়া হয়েছে"
+
+msgid "Remove read ones"
+msgstr "পড়াগুলো সরান"
+
+msgid "Notifications are turned off for this site. A site admin can turn them on under Account → Email & background jobs."
+msgstr "এই সাইটে notification বন্ধ আছে। একজন সাইট অ্যাডমিন Account → Email & background jobs থেকে চালু করতে পারেন।"
+
+msgid "Unread"
+msgstr "পড়া হয়নি"
+
+msgid "Every kind"
+msgstr "সব ধরন"
+
+msgid "Mark as read"
+msgstr "পড়া হয়েছে"
+
+msgid "Mark as unread"
+msgstr "আবার না-পড়া করুন"
+
+msgid "No notifications match. Try All, or every kind."
+msgstr "কোনো notification মেলেনি। All বা সব ধরন দেখে নিন।"
+
+msgid "You're all caught up"
+msgstr "সব দেখা হয়ে গেছে"
+
+msgid "You'll see it here when money is due, a card bill is near, a budget runs over, or something is entered for you."
+msgstr "টাকা দেওয়া বা পাওয়ার সময় হলে, কার্ডের বিলের দিন কাছে এলে, বাজেট ছাড়ালে বা অ্যাপ আপনার হয়ে কিছু লিখলে এখানে দেখবেন।"
+
+msgid "Choose what you get"
+msgstr "কী কী পাবেন, বেছে নিন"
+
+msgid "Checked every hour by the background worker, even when the app is closed."
+msgstr "অ্যাপ বন্ধ থাকলেও ব্যাকগ্রাউন্ড worker প্রতি ঘণ্টায় দেখে।"
+
+msgid "Checked once an hour, when you open the app."
+msgstr "অ্যাপ খুললে ঘণ্টায় একবার দেখা হয়।"
+
+msgid "Loans to pay back, money to collect, shop dues and installments — near their date, and when late."
+msgstr "শোধ করার ধার, আদায়ের টাকা, দোকানের বাকি আর কিস্তি — তারিখ কাছে এলে, আর দেরি হলে।"
+
+msgid "Card bills near their due date, and a repeating purchase that didn't fit on its card."
+msgstr "শেষ তারিখ কাছে আসা কার্ডের বিল, আর যে নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি।"
+
+msgid "A budget nearing its limit, or over it."
+msgstr "কোনো বাজেট সীমার কাছে গেলে, বা ছাড়িয়ে গেলে।"
+
+msgid "When your wallets won't cover what's due this week."
+msgstr "এ সপ্তাহের বাকি দেওয়ার মতো টাকা ওয়ালেটে না থাকলে।"
+
+msgid "Regular income and spending, card repeats and auto-saves the app entered for you."
+msgstr "নিয়মিত আয়-খরচ, কার্ডের নিয়মিত কেনাকাটা আর auto-save — যা অ্যাপ আপনার হয়ে লিখেছে।"
+
+msgid "A savings goal reached."
+msgstr "কোনো সঞ্চয়ের লক্ষ্য পূরণ হলে।"
+
+msgid "For site admins: the background worker stopped, or the weekly backup email is late."
+msgstr "সাইট অ্যাডমিনদের জন্য: ব্যাকগ্রাউন্ড worker থেমে গেলে, বা সাপ্তাহিক backup ইমেইল দেরি করলে।"
+
+msgid "Show them on this device too"
+msgstr "এই ডিভাইসেও দেখান"
+
+msgid "A pop-up from your phone or computer when a new one comes in, while FinTrack is open in a tab or as the app."
+msgstr "নতুন কিছু এলে ফোন বা কম্পিউটারে একটি pop-up — যতক্ষণ FinTrack কোনো ট্যাবে বা অ্যাপ হিসেবে খোলা থাকে।"
+
+msgid "This browser has blocked notifications from FinTrack. Allow them in the site settings, then try again."
+msgstr "এই browser FinTrack-এর notification বন্ধ করে রেখেছে। সাইটের settings থেকে অনুমতি দিয়ে আবার চেষ্টা করুন।"
+
+msgid "On for this device"
+msgstr "এই ডিভাইসে চালু"
+
+msgid "Remove the %(counter)s notification you've read? Unread ones stay."
+msgid_plural "Remove the %(counter)s notifications you've read? Unread ones stay."
+msgstr[0] "পড়া %(counter)sটি notification সরাবেন? না-পড়াগুলো থেকে যাবে।"
+msgstr[1] "পড়া %(counter)sটি notification সরাবেন? না-পড়াগুলো থেকে যাবে।"
+
+msgid "Money due is shown %(counter)s day ahead."
+msgid_plural "Money due is shown %(counter)s days ahead."
+msgstr[0] "টাকা দেওয়া-পাওয়ার কথা %(counter)s দিন আগে দেখানো হয়।"
+msgstr[1] "টাকা দেওয়া-পাওয়ার কথা %(counter)s দিন আগে দেখানো হয়।"
+
+msgid "%(counter)s more on the notifications page"
+msgid_plural "%(counter)s more on the notifications page"
+msgstr[0] "notification পাতায় আরও %(counter)sটি"
+msgstr[1] "notification পাতায় আরও %(counter)sটি"
+
+msgid "Couldn’t load — check your connection and try again."
+msgstr "লোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+
+msgid "{n} new"
+msgstr "{n}টি নতুন"
+
+msgid "See all"
+msgstr "সব দেখুন"
+
+msgid "Notifications (Alt+B)"
+msgstr "Notification (Alt+B)"
+
+msgid "Alerts"
+msgstr "সতর্কতা"
+
+msgid "Due within 7 days"
+msgstr "৭ দিনের মধ্যে"
+
+msgid "Nothing is past its due date"
+msgstr "কোনোটিরই তারিখ পার হয়নি"
+
+msgid "Count them too"
+msgstr "এগুলোও ধরুন"
+
+msgid "Excel"
+msgstr "Excel"
+
+msgid "A sheet you can sort and sum"
+msgstr "সাজানো ও যোগ করা যায় এমন শিট"
+
+msgid "PDF report"
+msgstr "PDF রিপোর্ট"
+
+msgid "To print, or send on WhatsApp"
+msgstr "প্রিন্ট করতে, বা WhatsApp-এ পাঠাতে"
+
+msgid "For other apps"
+msgstr "অন্য অ্যাপের জন্য"
+
+msgid "Last activity"
+msgstr "শেষ লেনদেন"
+
+msgid "No money has moved either way for a while. Time to follow up?"
+msgstr "অনেক দিন কোনো দিকেই টাকা নড়েনি। একবার খোঁজ নেবেন?"
+
+msgid "%(counter)s still open"
+msgid_plural "%(counter)s still open"
+msgstr[0] "%(counter)sটি এখনো বাকি"
+msgstr[1] "%(counter)sটি এখনো বাকি"
+
+msgid "%(counter)s past the due date — show"
+msgid_plural "%(counter)s past the due date — show"
+msgstr[0] "%(counter)sটির তারিখ পার — দেখুন"
+msgstr[1] "%(counter)sটির তারিখ পার — দেখুন"
+
+msgid "%(counter)s coming up — show"
+msgid_plural "%(counter)s coming up — show"
+msgstr[0] "%(counter)sটি সামনে — দেখুন"
+msgstr[1] "%(counter)sটি সামনে — দেখুন"
+
+msgid "%(counter)s inactive one is set aside: %(amount)s %(what)s is not counted above."
+msgid_plural "%(counter)s inactive ones are set aside: %(amount)s %(what)s is not counted above."
+msgstr[0] "%(counter)sটি নিষ্ক্রিয় আলাদা রাখা আছে: %(amount)s %(what)s উপরের হিসাবে ধরা হয়নি।"
+msgstr[1] "%(counter)sটি নিষ্ক্রিয় আলাদা রাখা আছে: %(amount)s %(what)s উপরের হিসাবে ধরা হয়নি।"
+
+msgid "Includes %(counter)s inactive one (%(amount)s)."
+msgid_plural "Includes %(counter)s inactive ones (%(amount)s)."
+msgstr[0] "%(counter)sটি নিষ্ক্রিয়ও ধরা হয়েছে (%(amount)s)।"
+msgstr[1] "%(counter)sটি নিষ্ক্রিয়ও ধরা হয়েছে (%(amount)s)।"
+
+msgid "%(counter)s shown"
+msgid_plural "%(counter)s shown"
+msgstr[0] "%(counter)sটি দেখানো হচ্ছে"
+msgstr[1] "%(counter)sটি দেখানো হচ্ছে"
+
+msgid "All %(counter)s shown, with totals"
+msgid_plural "All %(counter)s shown, with totals"
+msgstr[0] "দেখানো %(counter)sটিই, মোটসহ"
+msgstr[1] "দেখানো %(counter)sটিই, মোটসহ"
+
+msgid "Late since %(date)s"
+msgstr "%(date)s থেকে দেরি"
+
+msgid "Nothing moved for %(counter)s day"
+msgid_plural "Nothing moved for %(counter)s days"
+msgstr[0] "%(counter)s দিন কোনো লেনদেন নেই"
+msgstr[1] "%(counter)s দিন কোনো লেনদেন নেই"
+
+msgid "Total of all %(counter)s"
+msgid_plural "Total of all %(counter)s"
+msgstr[0] "%(counter)sটির মোট"
+msgstr[1] "%(counter)sটির মোট"
+
+msgid "Quiet %(counter)s day"
+msgid_plural "Quiet %(counter)s days"
+msgstr[0] "%(counter)s দিন চুপ"
+msgstr[1] "%(counter)s দিন চুপ"
+
+msgid "Only those with this much still open. Leave a box empty for no limit."
+msgstr "যাদের এতটা এখনো বাকি, শুধু তারা। সীমা না চাইলে ঘর খালি রাখুন।"
+
+msgid "From ৳"
+msgstr "থেকে ৳"
+
+msgid "From (taka)"
+msgstr "থেকে (টাকা)"
+
+msgid "To ৳"
+msgstr "পর্যন্ত ৳"
+
+msgid "To (taka)"
+msgstr "পর্যন্ত (টাকা)"
+
+msgid "Find the ones to follow up: money still open, and nothing paid or given either way for a while."
+msgstr "যাদের খোঁজ নেওয়া দরকার: টাকা এখনো বাকি, অথচ অনেক দিন কোনো দিকেই লেনদেন নেই।"
+
+msgid "Any time"
+msgstr "যেকোনো সময়"
+
+msgid "Due this month"
+msgstr "এ মাসে দেওয়ার"
+
+msgid "Nothing moved for 3+ months"
+msgstr "৩ মাসের বেশি লেনদেন নেই"
+
+msgid "Nothing moved for 6+ months"
+msgstr "৬ মাসের বেশি লেনদেন নেই"
+
+msgid "Nothing moved for a year+"
+msgstr "এক বছরের বেশি লেনদেন নেই"
+
+msgid "Still open first"
+msgstr "বাকি থাকাগুলো আগে"
+
+msgid "Due date (soonest first)"
+msgstr "শেষ তারিখ (আগেরটা আগে)"
+
+msgid "Latest activity first"
+msgstr "সাম্প্রতিক লেনদেন আগে"
+
+msgid "Least paid back first"
+msgstr "সবচেয়ে কম শোধ আগে"
+
+msgid "still owed"
+msgstr "এখনো দেনা"
+
+msgid "still to collect"
+msgstr "এখনো আদায় বাকি"
+
+msgid "at least %(a)s"
+msgstr "অন্তত %(a)s"
+
+msgid "up to %(a)s"
+msgstr "%(a)s পর্যন্ত"
+
+msgid "Active and inactive"
+msgstr "সক্রিয় ও নিষ্ক্রিয়"
+
+msgid "Sorted: %(how)s"
+msgstr "সাজানো: %(how)s"
+
+msgid "Collected"
+msgstr "আদায়"
+
+msgid "Total (%(n)s)"
+msgstr "মোট (%(n)s)"
+
+msgid "Not counted: %(n)s inactive, %(amount)s %(what)s."
+msgstr "ধরা হয়নি: %(n)sটি নিষ্ক্রিয়, %(amount)s %(what)s।"
+
+msgid "Showing: %(what)s"
+msgstr "দেখানো হচ্ছে: %(what)s"
+
+msgid "Showing: everything"
+msgstr "দেখানো হচ্ছে: সব"
+
+msgid "Prepared for %(who)s"
+msgstr "%(who)s-এর জন্য তৈরি"
+
+msgid "Made %(when)s"
+msgstr "তৈরি %(when)s"
+
+msgid "Page %(n)s of %(total)s"
+msgstr "পাতা %(n)s / %(total)s"
+
+msgid "The disk is %(pct)s%% full."
+msgstr "ডিস্ক %(pct)s%% ভরে গেছে।"
+
+msgid "Memory is %(pct)s%% used."
+msgstr "মেমরি %(pct)s%% ব্যবহার হচ্ছে।"
+
+msgid "The database doesn't answer."
+msgstr "ডেটাবেস সাড়া দিচ্ছে না।"
+
+msgid "The cache doesn't answer."
+msgstr "ক্যাশ সাড়া দিচ্ছে না।"
+
+msgid "Redis doesn't answer."
+msgstr "Redis সাড়া দিচ্ছে না।"
+
+msgid "Background jobs are on, but the worker isn't running."
+msgstr "ব্যাকগ্রাউন্ডের কাজ চালু, কিন্তু worker চলছে না।"
+
+msgid "The weekly backup email is late."
+msgstr "সাপ্তাহিক backup ইমেইল দেরি করছে।"
+
+msgid "Debug mode is on."
+msgstr "Debug mode চালু আছে।"
+
+msgid "Entered for you on its day."
+msgstr "তার দিনে আপনার হয়ে লেখা হয়েছে।"
+
+msgid "Income entered: %(name)s, %(amount)s"
+msgstr "আয় লেখা হয়েছে: %(name)s, %(amount)s"
+
+msgid "%(n)s regular income entries entered: %(amount)s in all"
+msgstr "নিয়মিত আয়ের %(n)sটি এন্ট্রি লেখা হয়েছে: মোট %(amount)s"
+
+msgid "Spending entered: %(name)s, %(amount)s"
+msgstr "খরচ লেখা হয়েছে: %(name)s, %(amount)s"
+
+msgid "%(n)s regular spending entries entered: %(amount)s in all"
+msgstr "নিয়মিত খরচের %(n)sটি এন্ট্রি লেখা হয়েছে: মোট %(amount)s"
+
+msgid "Card purchase entered: %(name)s, %(amount)s"
+msgstr "কার্ডের কেনাকাটা লেখা হয়েছে: %(name)s, %(amount)s"
+
+msgid "%(n)s repeating card purchases entered: %(amount)s in all"
+msgstr "কার্ডের %(n)sটি নিয়মিত কেনাকাটা লেখা হয়েছে: মোট %(amount)s"
+
+msgid "Saved for you on its day."
+msgstr "তার দিনে আপনার হয়ে জমা হয়েছে।"
+
+msgid "%(n)s auto-save deposit was added to your goals."
+msgid_plural "%(n)s auto-save deposits were added to your goals."
+msgstr[0] "আপনার লক্ষ্যে %(n)sটি auto-save জমা হয়েছে।"
+msgstr[1] "আপনার লক্ষ্যে %(n)sটি auto-save জমা হয়েছে।"
+
+msgid "Loans, collections, shop dues, installments and card bills show up this many days before their date — and again when late."
+msgstr "ধার, আদায়, দোকানের বাকি, কিস্তি আর কার্ডের বিল তারিখের এত দিন আগে দেখায় — আর দেরি হলে আবার।"
+
+msgid "Older ones are removed by themselves, read or not."
+msgstr "এর চেয়ে পুরোনোগুলো নিজে থেকেই সরে যায়, পড়া হোক বা না হোক।"
+
+msgid "Each check is one tiny question to the server. Less often: a little less work for a small server."
+msgstr "প্রতিবার সার্ভারকে ছোট্ট একটি প্রশ্ন। কম ঘনঘন হলে ছোট সার্ভারের কাজ একটু কমে।"
+
+msgid "That isn't a list of IP addresses. Write them like 203.0.113.7, or 198.51.100.0/24 for a range."
+msgstr "এটি IP address-এর তালিকা নয়। এভাবে লিখুন: 203.0.113.7, অথবা একটি পরিসরের জন্য 198.51.100.0/24।"
+
+msgid "Notifications turned off"
+msgstr "বন্ধ করা notification"
+
+msgid "2 days"
+msgstr "২ দিন"
+
+msgid "5 days"
+msgstr "৫ দিন"
+
+msgid "1 month"
+msgstr "১ মাস"
+
+msgid "2 months"
+msgstr "২ মাস"
+
+msgid "Never — only when a page opens"
+msgstr "কখনো না — শুধু পাতা খুললে"
+
+msgid "Every 30 seconds"
+msgstr "প্রতি ৩০ সেকেন্ডে"
+
+msgid "Every 2 minutes"
+msgstr "প্রতি ২ মিনিটে"
+
+msgid "Every 5 minutes"
+msgstr "প্রতি ৫ মিনিটে"
+
+msgid "Turn on notifications"
+msgstr "notification চালু করুন"
+
+msgid "Warn about money due this many days ahead"
+msgstr "টাকা দেওয়া-পাওয়ার কত দিন আগে জানাবে"
+
+msgid "Keep notifications for"
+msgstr "notification কত দিন রাখা হবে"
+
+msgid "Check for new ones while a page is open"
+msgstr "পাতা খোলা থাকলে নতুন কিছু কত ঘনঘন দেখবে"
+
+msgid "Turn on the server status API"
+msgstr "সার্ভার status API চালু করুন"
+
+msgid "Only from these addresses"
+msgstr "শুধু এই address থেকে"
+
+msgid "IP addresses, separated by commas or spaces. Leave empty to allow any address with the token."
+msgstr "IP address, কমা বা স্পেস দিয়ে আলাদা করে। token থাকলে যেকোনো address থেকে দিতে চাইলে খালি রাখুন।"
+
+msgid "Let anyone check /api/health/ (no token, only ok or not)"
+msgstr "/api/health/ যে কেউ দেখতে পারবে (token ছাড়া, শুধু ঠিক আছে কি না)"
+
+msgid "Saved: notifications are on."
+msgstr "সেভ হয়েছে: notification চালু।"
+
+msgid "Saved: notifications are off for everyone."
+msgstr "সেভ হয়েছে: সবার জন্য notification বন্ধ।"
+
+msgid "Saved: the server status API is on."
+msgstr "সেভ হয়েছে: সার্ভার status API চালু।"
+
+msgid "Saved: the server status API is off."
+msgstr "সেভ হয়েছে: সার্ভার status API বন্ধ।"
+
+msgid "The token is removed: nothing can use it any more. Make a new one when you need it."
+msgstr "token সরানো হয়েছে: আর কিছুই এটি ব্যবহার করতে পারবে না। দরকার হলে নতুন একটি বানান।"
+
+msgid "notifications"
+msgstr "notification"
+
+msgid "old things tidied"
+msgstr "পুরোনো জিনিস গোছানো"
+
+msgid "A new token is made. Copy it now: it won't be shown again. Any older token no longer works."
+msgstr "নতুন token তৈরি হয়েছে। এখনই কপি করুন: আর দেখানো হবে না। আগের কোনো token আর কাজ করবে না।"
+
+msgid "Checked hourly by the worker"
+msgstr "worker ঘণ্টায় একবার দেখে"
+
+msgid "Checked when pages open"
+msgstr "পাতা খুললে দেখা হয়"
+
+msgid "All well"
+msgstr "সব ঠিক আছে"
+
+msgid "on"
+msgstr "চালু"
+
+msgid "The bell in the top bar: money due, card bills, budgets running over, money running short — and what the app entered for people while they were away. Each person picks the kinds they want on their Notifications page."
+msgstr "উপরের বারের ঘণ্টা: দেওয়া-পাওয়ার টাকা, কার্ডের বিল, সীমা ছাড়ানো বাজেট, টাকা কম পড়া — আর মানুষ না থাকার সময় অ্যাপ যা লিখেছে। কে কোন ধরন পাবেন, তা প্রত্যেকে নিজের Notifications পাতায় বাছেন।"
+
+msgid "Checked every hour by the background worker, for everyone, app open or not."
+msgstr "ব্যাকগ্রাউন্ড worker প্রতি ঘণ্টায় সবার জন্য দেখে, অ্যাপ খোলা থাকুক বা না থাকুক।"
+
+msgid "Checked once an hour for each person, after the first page they open (the worker isn't doing it)."
+msgstr "প্রত্যেকের জন্য ঘণ্টায় একবার, তাঁর খোলা প্রথম পাতার পরে দেখা হয় (worker এখন কাজটি করছে না)।"
+
+msgid "Server status"
+msgstr "সার্ভারের অবস্থা"
+
+msgid "How the server is doing right now. Turn on the API to ask the same from a monitoring app, a phone widget or a script."
+msgstr "সার্ভার এই মুহূর্তে কেমন আছে। monitoring অ্যাপ, ফোনের widget বা script থেকে একই তথ্য জানতে API চালু করুন।"
+
+msgid "Memory"
+msgstr "মেমরি"
+
+msgid "Disk"
+msgstr "ডিস্ক"
+
+msgid "Load (1, 5, 15 min)"
+msgstr "চাপ (১, ৫, ১৫ মিনিট)"
+
+msgid "Up for"
+msgstr "চালু আছে"
+
+msgid "Not answering"
+msgstr "সাড়া দিচ্ছে না"
+
+msgid "This app"
+msgstr "এই অ্যাপ"
+
+msgid "Your new token — copy it now, it won't be shown again:"
+msgstr "আপনার নতুন token — এখনই কপি করুন, আর দেখানো হবে না:"
+
+msgid "No token yet: only you, signed in here, can ask."
+msgstr "এখনো কোনো token নেই: শুধু আপনি, এখানে সাইন ইন করা অবস্থায়, দেখতে পারবেন।"
+
+msgid "Make a new token? The old one stops working at once."
+msgstr "নতুন token বানাবেন? পুরোনোটি সঙ্গে সঙ্গে কাজ বন্ধ করবে।"
+
+msgid "Remove the token? Anything using it stops working."
+msgstr "token সরাবেন? যা কিছু এটি ব্যবহার করছে, সব বন্ধ হয়ে যাবে।"
+
+msgid "Remove the token"
+msgstr "token সরান"
+
+msgid "See the JSON"
+msgstr "JSON দেখুন"
+
+msgid "How to use it"
+msgstr "কীভাবে ব্যবহার করবেন"
+
+msgid "Tick “Turn on the server status API” and save. A token is made; copy it."
+msgstr "“Turn on the server status API”-তে টিক দিয়ে সেভ করুন। একটি token তৈরি হবে; সেটি কপি করুন।"
+
+msgid "Ask with the token in a header:"
+msgstr "header-এ token দিয়ে জিজ্ঞেস করুন:"
+
+msgid "To keep it to your own computer or monitor, list their IP addresses above. 30 questions a minute per address; nothing secret or personal is ever in the answer."
+msgstr "শুধু নিজের কম্পিউটার বা monitor-এর জন্য রাখতে চাইলে উপরে তাদের IP address লিখুন। প্রতি address থেকে মিনিটে ৩০টি প্রশ্ন; উত্তরে কখনো গোপন বা ব্যক্তিগত কিছু থাকে না।"
+
+msgid "%(counter)s thing to look at"
+msgid_plural "%(counter)s things to look at"
+msgstr[0] "%(counter)sটি বিষয় দেখার আছে"
+msgstr[1] "%(counter)sটি বিষয় দেখার আছে"
+
+msgid "Memory %(mem)s%% · disk %(disk)s%%"
+msgstr "মেমরি %(mem)s%% · ডিস্ক %(disk)s%%"
+
+msgid "%(free)s free of %(total)s"
+msgstr "%(total)s-এর মধ্যে %(free)s খালি"
+
+msgid "swap %(used)s used"
+msgstr "swap %(used)s ব্যবহৃত"
+
+msgid "on %(counter)s CPU"
+msgid_plural "on %(counter)s CPUs"
+msgstr[0] "%(counter)sটি CPU-তে"
+msgstr[1] "%(counter)sটি CPU-তে"
+
+msgid "%(counter)s connection"
+msgid_plural "%(counter)s connections"
+msgstr[0] "%(counter)sটি connection"
+msgstr[1] "%(counter)sটি connection"
+
+msgid "%(counter)s job waiting"
+msgid_plural "%(counter)s jobs waiting"
+msgstr[0] "%(counter)sটি কাজ অপেক্ষায়"
+msgstr[1] "%(counter)sটি কাজ অপেক্ষায়"
+
+msgid "%(mb)s MB in use"
+msgstr "%(mb)s MB ব্যবহার হচ্ছে"
+
+msgid "%(counter)s account, %(week)s active this week"
+msgid_plural "%(counter)s accounts, %(week)s active this week"
+msgstr[0] "%(counter)sটি অ্যাকাউন্ট, এ সপ্তাহে সক্রিয় %(week)s"
+msgstr[1] "%(counter)sটি অ্যাকাউন্ট, এ সপ্তাহে সক্রিয় %(week)s"
+
+msgid "A token ending in …%(hint)s, made %(when)s."
+msgstr "…%(hint)s দিয়ে শেষ হওয়া একটি token, তৈরি %(when)s।"
+
+msgid "For an uptime monitor (Uptime Kuma, UptimeRobot, Better Stack): watch %(url)shealth/ — it answers 200 when all is well and 503 when the database or cache is down."
+msgstr "uptime monitor-এর জন্য (Uptime Kuma, UptimeRobot, Better Stack): %(url)shealth/ দেখুন — সব ঠিক থাকলে 200, আর ডেটাবেস বা ক্যাশ বন্ধ থাকলে 503 উত্তর দেয়।"
+
+msgid "The server's disk is %(pct)s%% full"
+msgstr "সার্ভারের ডিস্ক %(pct)s%% ভরে গেছে"
+
+msgid "When it's full, nothing can be saved. Remove old backups or logs, or make the disk bigger."
+msgstr "পুরো ভরে গেলে কিছুই সেভ হবে না। পুরোনো backup বা log মুছুন, অথবা ডিস্ক বড় করুন।"
+
+msgid "The server is using %(pct)s%% of its memory"
+msgstr "সার্ভার তার মেমরির %(pct)s%% ব্যবহার করছে"
+
+msgid "Pages may slow down. Restarting the app, or fewer background jobs, frees some."
+msgstr "পাতা ধীর হতে পারে। অ্যাপ restart করলে, বা ব্যাকগ্রাউন্ডের কাজ কমালে কিছুটা খালি হয়।"
+
+msgid "Per minute. More than this and the caller is asked to wait (429)."
+msgstr "প্রতি মিনিটে। এর বেশি হলে অপেক্ষা করতে বলা হয় (429)।"
+
+msgid "Shown on this page, in the API's warnings and to admins in the bell."
+msgstr "এই পাতায়, API-র সতর্কতায় আর admin-দের ঘণ্টায় দেখায়।"
+
+msgid "A small server often runs close to full. Lower this to be told sooner."
+msgstr "ছোট সার্ভারে মেমরি প্রায়ই ভরা থাকে। আগে জানতে চাইলে এটা কমান।"
+
+msgid "10 a minute"
+msgstr "মিনিটে ১০টি"
+
+msgid "30 a minute"
+msgstr "মিনিটে ৩০টি"
+
+msgid "60 a minute"
+msgstr "মিনিটে ৬০টি"
+
+msgid "120 a minute"
+msgstr "মিনিটে ১২০টি"
+
+msgid "Questions allowed from one address"
+msgstr "এক address থেকে কতগুলো প্রশ্ন"
+
+msgid "Warn when the disk is this full"
+msgstr "ডিস্ক এতটা ভরলে সতর্ক করুন"
+
+msgid "Warn when this much memory is used"
+msgstr "মেমরি এতটা ব্যবহার হলে সতর্ক করুন"
+
+msgid "For site admins: the background worker stopped, the weekly backup email is late, or the server's disk or memory is nearly full."
+msgstr "সাইট অ্যাডমিনদের জন্য: ব্যাকগ্রাউন্ড worker থেমে গেলে, সাপ্তাহিক backup ইমেইল দেরি করলে, বা সার্ভারের ডিস্ক বা মেমরি প্রায় ভরে গেলে।"
+
+msgid "Every how many hours"
+msgstr "কত ঘণ্টা পরপর"
+
+msgid "Send to"
+msgstr "যেখানে যাবে"
+
+msgid "Only when something has changed"
+msgstr "শুধু কিছু বদলালে"
+
+msgid "Also during quiet hours"
+msgstr "চুপ থাকার সময়েও"
+
+msgid "Every 3 hours"
+msgstr "৩ ঘণ্টা পরপর"
+
+msgid "Every 6 hours"
+msgstr "৬ ঘণ্টা পরপর"
+
+msgid "Every 12 hours"
+msgstr "১২ ঘণ্টা পরপর"
+
+msgid "Once a day"
+msgstr "দিনে একবার"
+
+msgid "Any number from 1 to 720 (30 days). Counted from midnight: 8 means 00:00, 08:00 and 16:00."
+msgstr "১ থেকে ৭২০ (৩০ দিন) পর্যন্ত যেকোনো সংখ্যা। গোনা হয় মাঝরাত থেকে: ৮ মানে ০০:০০, ০৮:০০ আর ১৬:০০।"
+
+msgid "Only these get it — admins don't, unless their address is here. Pick an inbox only you can open; several are fine, with commas."
+msgstr "শুধু এই ঠিকানাগুলোতেই যায় — admin-রা পান না, যদি না তাঁদের ঠিকানা এখানে থাকে। এমন inbox দিন যা শুধু আপনি খুলতে পারেন; কমা দিয়ে কয়েকটাও দেওয়া যায়।"
+
+msgid "Besides the weekly copies. The oldest are deleted as new ones come."
+msgstr "সাপ্তাহিক কপির বাইরে। নতুন এলে সবচেয়ে পুরোনোটা মুছে যায়।"
+
+msgid "No email when nothing was added, changed or deleted since the last one — your inbox stays tidy and the newest copy is always the right one."
+msgstr "আগেরটার পর কিছু যোগ, বদল বা মোছা না হলে ইমেইল যায় না — inbox গোছানো থাকে, আর সবচেয়ে নতুন কপিটাই সবসময় ঠিক কপি।"
+
+msgid "Otherwise it waits for the morning (the quiet hours are under Background jobs)."
+msgstr "নইলে সকাল পর্যন্ত অপেক্ষা করে (চুপ থাকার সময় Background jobs-এ ঠিক করা)।"
+
+msgid "How many hours? Any number from 1 to 720."
+msgstr "কত ঘণ্টা? ১ থেকে ৭২০-এর মধ্যে যেকোনো সংখ্যা।"
+
+msgid "Where should it go? Give an email address."
+msgstr "কোথায় যাবে? একটা ইমেইল ঠিকানা দিন।"
+
+msgid "Saved. The regular backup email is off."
+msgstr "সেভ হয়েছে। নিয়মিত backup ইমেইল বন্ধ।"
+
+msgid "The first one goes within a few minutes."
+msgstr "প্রথমটা কয়েক মিনিটের মধ্যে যাবে।"
+
+msgid "The background worker isn't running, so see “How it gets sent” below."
+msgstr "ব্যাকগ্রাউন্ড worker চলছে না, তাই নিচে “How it gets sent” দেখুন।"
+
+msgid "Saved. A backup goes to %(to)s %(every)s."
+msgstr "সেভ হয়েছে। %(to)s-এ %(every)s একটা backup যাবে।"
+
+msgid "regular backup emailed"
+msgstr "নিয়মিত backup ইমেইলে গেছে"
+
+msgid "Give an address under “Send to” and save first."
+msgstr "আগে “Send to”-তে একটা ঠিকানা দিয়ে সেভ করুন।"
+
+msgid "every hour"
+msgid_plural "every %(n)s hours"
+msgstr[0] "প্রতি ঘণ্টায়"
+msgstr[1] "প্রতি %(n)s ঘণ্টায়"
+
+msgid "Backup every few hours"
+msgstr "কয়েক ঘণ্টা পরপর backup"
+
+msgid "Not going out — look here"
+msgstr "যাচ্ছে না — এখানে দেখুন"
+
+msgid "A fresh copy to your inbox, all day"
+msgstr "সারাদিন inbox-এ নতুন কপি"
+
+msgid "Backup by email, every few hours"
+msgstr "কয়েক ঘণ্টা পরপর ইমেইলে backup"
+
+msgid "For peace of mind: a fresh copy of everything goes to an inbox you choose, as often as you like — so at most a few hours of work could ever be lost. The weekly backup below keeps going too."
+msgstr "নিশ্চিন্ত থাকার জন্য: সবকিছুর নতুন একটা কপি আপনার বাছা inbox-এ যায়, যত ঘনঘন চান — তাই কখনো হারালেও বড়জোর কয়েক ঘণ্টার কাজ। নিচের সাপ্তাহিক backup-ও চলতে থাকে।"
+
+msgid "Look under Recent emails for what went wrong, or press “Send one now”."
+msgstr "কী ভুল হলো Recent emails-এ দেখুন, অথবা “Send one now” চাপুন।"
+
+msgid "only when something has changed"
+msgstr "শুধু কিছু বদলালে"
+
+msgid "Off: choose how often below to start"
+msgstr "বন্ধ: চালু করতে নিচে কত ঘনঘন বাছুন"
+
+msgid "waits out the quiet hours"
+msgstr "চুপ থাকার সময় পার হলে যায়"
+
+msgid "How it gets sent: the background worker sends it, and it isn't running here. A server without it can send it from a scheduled task that runs every hour:"
+msgstr "কীভাবে যায়: ব্যাকগ্রাউন্ড worker পাঠায়, আর এখানে সেটা চলছে না। worker ছাড়া সার্ভারে প্রতি ঘণ্টায় চলা একটা scheduled task দিয়ে পাঠানো যায়:"
+
+msgid "Copies on the server"
+msgstr "সার্ভারে রাখা কপি"
+
+msgid "Next look at %(at)s"
+msgstr "পরের বার দেখা %(at)s-এ"
+
+msgid "Next look on %(at)s"
+msgstr "পরের বার দেখা %(at)s"
+
+msgid "looked again at %(at)s: nothing had changed, so no new email"
+msgstr "%(at)s-এ আবার দেখা হয়েছে: কিছু বদলায়নি, তাই নতুন ইমেইল যায়নি"
+
+msgid "Quiet hours are %(a)s–%(b)s. Unticked, the night's backup waits for the morning."
+msgstr "চুপ থাকার সময় %(a)s–%(b)s। টিক না দিলে রাতের backup সকাল পর্যন্ত অপেক্ষা করে।"
+
+msgid "At today's size, the copies take about %(size)s of the server's disk."
+msgstr "আজকের আকারে কপিগুলো সার্ভারের ডিস্কে প্রায় %(size)s জায়গা নেয়।"
+
+msgid "It holds all your records, so send it only to an inbox you trust — ideally one only you use, with two-step sign-in on. Over %(limit)s it isn't attached: the email links to the copy on the server."
+msgstr "এতে আপনার সব রেকর্ড থাকে, তাই শুধু বিশ্বস্ত inbox-এ পাঠান — ভালো হয় যেটা শুধু আপনি ব্যবহার করেন, আর two-step sign-in চালু। %(limit)s-এর বেশি হলে attach হয় না: ইমেইলে সার্ভারের কপির লিংক থাকে।"
+
+msgid "There's no address to send it to."
+msgstr "পাঠানোর মতো কোনো ঠিকানা নেই।"
+
+msgid "The last regular backup email didn't go: %(error)s"
+msgstr "শেষ নিয়মিত backup ইমেইল যায়নি: %(error)s"
+
+msgid "The regular backup hasn't run since %(when)s."
+msgstr "%(when)s-এর পর নিয়মিত backup আর চলেনি।"
+
+msgid "The regular backup is on, but none has gone out yet."
+msgstr "নিয়মিত backup চালু, কিন্তু এখনো একটাও যায়নি।"
+
+msgid "The regular backup email isn't going out."
+msgstr "নিয়মিত backup ইমেইল যাচ্ছে না।"
+
+msgid "The regular backup email isn't going out"
+msgstr "নিয়মিত backup ইমেইল যাচ্ছে না"
+
+msgid "Check the regular backup"
+msgstr "নিয়মিত backup দেখুন"
+
+msgid "Change how often, or turn it off:"
+msgstr "কত ঘনঘন বদলান, বা বন্ধ করুন:"
+
+msgid "Your FinTrack backup is attached (%(when)s): %(records)s records and %(files)s files, %(size)s."
+msgstr "আপনার FinTrack backup সংযুক্ত (%(when)s): %(records)sটি রেকর্ড আর %(files)sটি ফাইল, %(size)s।"
+
+msgid "This backup is %(size)s — too big to attach (email takes up to %(limit)s)."
+msgstr "এই backup %(size)s — attach করার জন্য বেশি বড় (ইমেইলে %(limit)s পর্যন্ত যায়)।"
+
+msgid "The server also keeps the newest %(n)s of these copies."
+msgid_plural "The server also keeps the newest %(n)s of these copies."
+msgstr[0] "সার্ভারেও এর সবচেয়ে নতুন %(n)sটি কপি থাকে।"
+msgstr[1] "সার্ভারেও এর সবচেয়ে নতুন %(n)sটি কপি থাকে।"
+
+msgid "A new one comes every hour when something has changed — so the newest email is always the latest copy."
+msgid_plural "A new one comes every %(n)s hours when something has changed — so the newest email is always the latest copy."
+msgstr[0] "কিছু বদলালে প্রতি ঘণ্টায় নতুন একটা আসে — তাই সবচেয়ে নতুন ইমেইলটাই সবসময় সর্বশেষ কপি।"
+msgstr[1] "কিছু বদলালে প্রতি %(n)s ঘণ্টায় নতুন একটা আসে — তাই সবচেয়ে নতুন ইমেইলটাই সবসময় সর্বশেষ কপি।"
+
+msgid "A new one comes every hour."
+msgid_plural "A new one comes every %(n)s hours."
+msgstr[0] "প্রতি ঘণ্টায় নতুন একটা আসে।"
+msgstr[1] "প্রতি %(n)s ঘণ্টায় নতুন একটা আসে।"
+
+msgid "Your backup"
+msgstr "আপনার backup"
+
+msgid "Your backup is on the server"
+msgstr "আপনার backup সার্ভারে আছে"
+
+msgid "Change how often, or turn it off"
+msgstr "কত ঘনঘন বদলান, বা বন্ধ করুন"
+
+msgid "the regular email's copy"
+msgstr "নিয়মিত ইমেইলের কপি"
+
+msgid "And every hour to %(to)s."
+msgid_plural "And every %(n)s hours to %(to)s."
+msgstr[0] "আর প্রতি ঘণ্টায় %(to)s-এ।"
+msgstr[1] "আর প্রতি %(n)s ঘণ্টায় %(to)s-এ।"
+
+msgid "Next look within a few minutes"
+msgstr "কয়েক মিনিটের মধ্যে পরের বার দেখা"
+
+msgid "after the quiet hours"
+msgstr "চুপ থাকার সময়ের পরে"
+
+msgid "How often to send it"
+msgstr "কত ঘনঘন পাঠাবে"
+
+msgid "Don't send"
+msgstr "পাঠাবে না"

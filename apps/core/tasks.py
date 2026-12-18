@@ -25,13 +25,13 @@ def send_email(self, packed):
 
 
 @shared_task(name="fintrack.email_backup", ignore_result=True)
-def email_backup():
-    """"Email me a backup now" on the admin page, with background jobs on (core/backup_mail.py)."""
+def email_backup(often=False):
+    """"Email me a backup now" / "Send one now" on the admin page, with background jobs on (core/backup_mail.py)."""
     import logging
 
     from . import backup_mail
 
     try:
-        backup_mail.send()
+        backup_mail.send_often_now() if often else backup_mail.send()
     except backup_mail.NoOneToSend:
         logging.getLogger(__name__).warning("backup by email: no one to send it to")

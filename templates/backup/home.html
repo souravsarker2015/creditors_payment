@@ -112,7 +112,7 @@
         <span class="ledger-icon">{% include "partials/icon.html" with name="archive" %}</span>
         <div class="ledger-main">
           <p class="ledger-title">{{ b.name }}</p>
-          <p class="ledger-meta">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}{% if b.automatic %} · {% translate "saved automatically before a restore" %}{% elif b.weekly %} · {% translate "the weekly email's copy" %}{% endif %}</p>
+          <p class="ledger-meta">{{ b.when|date:"j M Y, H:i" }} · {{ b.size|filesizeformat }}{% if b.automatic %} · {% translate "saved automatically before a restore" %}{% elif b.weekly %} · {% translate "the weekly email's copy" %}{% elif b.regular %} · {% translate "the regular email's copy" %}{% endif %}</p>
         </div>
         <div class="ledger-end">
           <a href="{% url 'backup_file' b.name %}" class="icon-btn" download aria-label="{% translate 'Download' %}">{% include "partials/icon.html" with name="download" %}</a>
@@ -146,7 +146,7 @@
         <span class="backup-icon" data-tone="{% if weekly.backup_on %}good{% else %}accent{% endif %}">{% include "partials/icon.html" with name="mail" %}</span>
         <span class="min-w-0">
           <strong>{% translate "Weekly backup by email" %}</strong>
-          <span>{% if weekly.backup_on %}{% blocktranslate with day=weekly.get_backup_day_display time=weekly.get_backup_hour_display %}On: every {{ day }} at {{ time }}.{% endblocktranslate %}{% if weekly.backup_sent_at %} {% blocktranslate with when=weekly.backup_sent_at|date:"j M" %}Last sent {{ when }}.{% endblocktranslate %}{% endif %}{% else %}{% translate "Off. Turn it on to get a copy in your inbox every week, away from this server." %}{% endif %}</span>
+          <span>{% if weekly.backup_on %}{% blocktranslate with day=weekly.get_backup_day_display time=weekly.get_backup_hour_display %}On: every {{ day }} at {{ time }}.{% endblocktranslate %}{% if weekly.backup_sent_at %} {% blocktranslate with when=weekly.backup_sent_at|date:"j M" %}Last sent {{ when }}.{% endblocktranslate %}{% endif %}{% else %}{% translate "Off. Turn it on to get a copy in your inbox every week, away from this server." %}{% endif %}{% if weekly.often_on %} {% blocktranslate count n=weekly.backup_often_hours with to=weekly.backup_often_to %}And every hour to {{ to }}.{% plural %}And every {{ n }} hours to {{ to }}.{% endblocktranslate %}{% endif %}</span>
         </span>
         {% include "partials/icon.html" with name="chevron-right" %}
       </a>

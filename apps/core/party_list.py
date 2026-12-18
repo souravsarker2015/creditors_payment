@@ -1,0 +1,337 @@
+"""The Creditors and Debtors lists: one engine for both (the same page, different words).
+
+Filters: a search (name, phone, note), categories (include or leave out), paid or still open, when it's due
+(late / within 7 days / this month / no date), how much is still open (from–to), and nothing moved for months.
+Active / Inactive / All tabs: inactive people are set aside — not in the list and not in the totals — and the line
+under the totals says how many and how much, with a link to count them too. Every total follows what's shown.
+
+Shown as cards or as a table (remembered for each list); sorted by what's still open, name, amount, due date,
+latest activity or how much has come back. Downloads (apps/core/exports.py): Excel, PDF and CSV of everything the
+filters show — not only this page — with the totals.
+"""
+from dataclasses import dataclass, field
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+
+from django.core.paginator import Paginator
+from django.db.models import DecimalField, F, Max, Q, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, gettext_lazy
+
+from . import people_categories as pc
+from .ledger_views import _build_pagination_window, party_search
+from .status import STATUS_ACTIVE, STATUS_ALL, apply_status_filter
+
+ZERO = Decimal(0)
+DUE_SOON = 7
+PER_PAGE = {"cards": 12, "table": 25}
+DUE_CHOICES = [("", gettext_lazy("Any time")), ("late", gettext_lazy("Late")), ("soon", gettext_lazy("Due within 7 days")),
+               ("month", gettext_lazy("Due this month")), ("none", gettext_lazy("No due date"))]
+QUIET_CHOICES = [("", gettext_lazy("Any")), ("90", gettext_lazy("Nothing moved for 3+ months")),
+                 ("180", gettext_lazy("Nothing moved for 6+ months")), ("365", gettext_lazy("Nothing moved for a year+"))]
+SORT_OPTIONS = [
+    ("open", gettext_lazy("Still open first")),
+    ("name", gettext_lazy("Name (A–Z)")),
+    ("-name", gettext_lazy("Name (Z–A)")),
+    ("-remaining", gettext_lazy("Remaining (High to Low)")),
+    ("remaining", gettext_lazy("Remaining (Low to High)")),
+    ("due", gettext_lazy("Due date (soonest first)")),
+    ("-last", gettext_lazy("Latest activity first")),
+    ("progress", gettext_lazy("Least paid back first")),
+]
+
+
+@dataclass(frozen=True)
+class Side:
+    key: str                  # "creditors" | "debtors"
+    model: type
+    category_model: type
+    out_type: str             # BORROW / LEND
+    back_type: str            # REPAY / RECEIVE
+    words: dict               # see creditors() / debtors()
+    urls: dict
+
+
+def creditors():
+    from apps.creditors.models import Creditor, CreditorCategory, Transaction
+
+    return Side("creditors", Creditor, CreditorCategory, Transaction.BORROW, Transaction.REPAY, {
+        "title": _("Creditors"), "one": _("Creditor"),
+        "subtitle": _("People and institutions you have borrowed from, and how much of it you've paid back."),
+        "out": _("Borrowed"), "back": _("Repaid"), "left": _("Still owed"),
+        "total_out": _("Total Borrowed"), "total_back": _("Total Paid"), "total_left": _("Remaining Debt"),
+        "settled": _("Paid Completely"), "open": _("Unpaid"), "progress": _("Repayment Progress"),
+        "set_aside": _("still owed"),
+    }, {"list": "creditor_list", "detail": "creditor_detail", "edit": "creditor_edit", "toggle": "creditor_toggle_active",
+        "create": "creditor_create", "record": "REPAY"})
+
+
+def debtors():
+    from apps.debtors.models import Debtor, DebtorCategory, Transaction
+
+    return Side("debtors", Debtor, DebtorCategory, Transaction.LEND, Transaction.RECEIVE, {
+        "title": _("Debtors"), "one": _("Debtor"),
+        "subtitle": _("People who owe you money, and how much of it you have collected so far."),
+        "out": _("Lent"), "back": _("Received"), "left": _("Still to collect"),
+        "total_out": _("Total Lent"), "total_back": _("Total Received"), "total_left": _("Remaining to Collect"),
+        "settled": _("Fully Collected"), "open": _("Unpaid"), "progress": _("Collection Progress"),
+        "set_aside": _("still to collect"),
+    }, {"list": "debtor_list", "detail": "debtor_detail", "edit": "debtor_edit", "toggle": "debtor_toggle_active",
+        "create": "debtor_create", "record": "RECEIVE"})
+
+
+def _amount(raw):
+    raw = (raw or "").replace(",", "").replace("৳", "").strip()
+    try:
+        value = Decimal(raw)
+    except (InvalidOperation, ValueError):
+        return None
+    return value if value >= 0 else None
+
+
+@dataclass
+class Totals:
+    out: Decimal = ZERO
+    back: Decimal = ZERO
+    left: Decimal = ZERO
+    count: int = 0
+    open_count: int = 0
+    late_count: int = 0
+    late_amount: Decimal = ZERO
+    soon_count: int = 0
+    soon_amount: Decimal = ZERO
+
+    @property
+    def pct(self):
+        return min(100, int(self.back / self.out * 100)) if self.out > 0 else 0
+
+
+@dataclass
+class PartyList:
+    request: object
+    side: Side
+    today: object = field(default_factory=timezone.localdate)
+
+    def __post_init__(self):
+        r, user = self.request, self.request.user
+        g = r.GET
+        self.filter_type = g.get("filter_type", "include").strip().lower()
+        if self.filter_type not in ("include", "exclude"):
+            self.filter_type = "include"
+        pc.ensure_starters(self.side.category_model, user, self.side.model.objects.filter(user=user))
+        self.categories = pc.selected(r, self.side.category_model, user)
+        self.payment = g.get("payment_status", "ALL").strip().upper()
+        if self.payment not in ("ALL", "PAID", "UNPAID"):
+            self.payment = "ALL"
+        self.q = g.get("q", "").strip()
+        self.due = g.get("due", "")
+        if self.due not in dict(DUE_CHOICES):
+            self.due = ""
+        self.quiet = g.get("quiet", "")
+        if self.quiet not in dict(QUIET_CHOICES):
+            self.quiet = ""
+        self.min, self.max = _amount(g.get("min")), _amount(g.get("max"))
+        if self.min is not None and self.max is not None and self.min > self.max:
+            self.min, self.max = self.max, self.min
+        self.sort = g.get("sort", "open")
+        if self.sort not in dict(SORT_OPTIONS):
+            self.sort = "open"
+        key = f"list_view:{self.side.key}"
+        view = g.get("view", "")
+        if view in PER_PAGE:
+            r.session[key] = view
+        self.view = view if view in PER_PAGE else r.session.get(key, "cards")
+        if self.view not in PER_PAGE:
+            self.view = "cards"
+
+        base = self.side.model.objects.filter(user=user).select_related("category")
+        if self.categories:
+            base = base.exclude(category_id__in=self.categories) if self.filter_type == "exclude" else base.filter(category_id__in=self.categories)
+        base = party_search(base, self.q)
+        self.status, shown, self.status_counts = apply_status_filter(r, base)
+        self.rows = self._rows(shown)
+        self.totals = self._totals(self.rows)
+        # inactive ones left out (Active tab), or counted (All tab): said under the totals
+        self.set_aside = self.counted_inactive = None
+        if self.status in (STATUS_ACTIVE, STATUS_ALL) and self.status_counts["inactive"]:
+            idle = [p for p in (self.rows if self.status == STATUS_ALL else self._rows(base.filter(is_active=False))) if not p.is_active]
+            if idle:
+                info = {"count": len(idle), "amount": sum((p.remaining_amt for p in idle), ZERO)}
+                if self.status == STATUS_ACTIVE:
+                    self.set_aside = info
+                else:
+                    self.counted_inactive = info
+
+    # ── the rows ──
+    def _rows(self, qs):
+        zero = Value(0, output_field=DecimalField())
+        s = self.side
+        qs = qs.annotate(
+            out_amt=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=s.out_type)), zero),
+            back_amt=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=s.back_type)), zero),
+            last_date=Max("transactions__date"),
+        ).annotate(remaining_amt=F("out_amt") - F("back_amt"))
+        if self.payment == "PAID":
+            qs = qs.filter(remaining_amt__lte=0)
+        elif self.payment == "UNPAID":
+            qs = qs.filter(remaining_amt__gt=0)
+        if self.min is not None:
+            qs = qs.filter(remaining_amt__gte=self.min)
+        if self.max is not None:
+            qs = qs.filter(remaining_amt__lte=self.max)
+        t = self.today
+        if self.due == "late":
+            qs = qs.filter(due_date__lt=t, remaining_amt__gt=0)
+        elif self.due == "soon":
+            qs = qs.filter(due_date__gte=t, due_date__lte=t + timedelta(days=DUE_SOON), remaining_amt__gt=0)
+        elif self.due == "month":
+            qs = qs.filter(due_date__year=t.year, due_date__month=t.month)
+        elif self.due == "none":
+            qs = qs.filter(due_date__isnull=True)
+        if self.quiet:
+            qs = qs.filter(Q(last_date__lt=t - timedelta(days=int(self.quiet))) | Q(last_date__isnull=True), remaining_amt__gt=0)
+        rows = list(qs.order_by("name", "pk"))
+        for p in rows:
+            p.pct = min(100, max(0, int(p.back_amt / p.out_amt * 100))) if p.out_amt > 0 else 0
+            p.due_status = None
+            if p.due_date and p.remaining_amt > 0:
+                if p.due_date < t:
+                    p.due_status = "overdue"
+                elif p.due_date <= t + timedelta(days=DUE_SOON):
+                    p.due_status = "due_soon"
+            p.days_quiet = (t - p.last_date).days if p.last_date else None
+        return self._sorted(rows)
+
+    def _sorted(self, rows):
+        far = self.today + timedelta(days=365 * 100)
+        keys = {
+            "open": lambda p: (p.remaining_amt <= 0, p.name.lower()),
+            "name": lambda p: p.name.lower(),
+            "-name": lambda p: p.name.lower(),
+            "remaining": lambda p: (p.remaining_amt, p.name.lower()),
+            "-remaining": lambda p: (-p.remaining_amt, p.name.lower()),
+            "due": lambda p: (p.due_date is None, p.due_date or far, p.name.lower()),
+            "-last": lambda p: (p.last_date is None, -(p.last_date.toordinal() if p.last_date else 0), p.name.lower()),
+            "progress": lambda p: (p.remaining_amt <= 0, p.pct, p.name.lower()),
+        }
+        return sorted(rows, key=keys[self.sort], reverse=self.sort == "-name")
+
+    def _totals(self, rows):
+        t = Totals(count=len(rows))
+        for p in rows:
+            t.out += p.out_amt
+            t.back += p.back_amt
+            if p.remaining_amt > 0:
+                t.open_count += 1
+            if p.due_status == "overdue":
+                t.late_count += 1
+                t.late_amount += p.remaining_amt
+            elif p.due_status == "due_soon":
+                t.soon_count += 1
+                t.soon_amount += p.remaining_amt
+        t.left = t.out - t.back
+        return t
+
+    # ── for the page ──
+    @property
+    def filtered(self):
+        """Whether any filter (not the tab) narrows the list."""
+        return bool(self.q or self.categories or self.payment != "ALL" or self.due or self.quiet or self.min is not None or self.max is not None)
+
+    def chips(self):
+        """[(label, value text, the address without it)] for the filters in use."""
+        out = []
+        if self.q:
+            out.append((_("Search"), f"“{self.q}”", {"q": ""}))
+        if self.payment != "ALL":
+            out.append((_("Status"), _("Paid") if self.payment == "PAID" else _("Unpaid"), {"payment_status": ""}))
+        if self.categories:
+            names = dict(pc.choices(self.side.category_model, self.request.user))
+            label = _("Excluding") if self.filter_type == "exclude" else _("Categories")
+            out.append((label, ", ".join(str(names.get(c, c)) for c in self.categories), {"category": "", "filter_type": ""}))
+        if self.due:
+            out.append((_("Due"), dict(DUE_CHOICES)[self.due], {"due": ""}))
+        if self.min is not None or self.max is not None:
+            from .templatetags.ui import money
+
+            text = (f"{money(self.min)} – {money(self.max)}" if self.min is not None and self.max is not None else
+                    _("at least %(a)s") % {"a": money(self.min)} if self.min is not None else _("up to %(a)s") % {"a": money(self.max)})
+            out.append((self.side.words["left"], text, {"min": "", "max": ""}))
+        if self.quiet:
+            out.append((_("Activity"), dict(QUIET_CHOICES)[self.quiet], {"quiet": ""}))
+        chips = []
+        for label, value, drop in out:
+            params = self.request.GET.copy()
+            for k in ("page", "export", *drop):
+                params.pop(k, None)
+            chips.append((label, value, "?" + params.urlencode()))
+        return chips
+
+    def context(self):
+        r = self.request
+        page = Paginator(self.rows, PER_PAGE[self.view]).get_page(r.GET.get("page"))
+        query = r.GET.copy()
+        query.pop("page", None)
+        query.pop("export", None)
+        export_query = query.copy()
+        return {
+            "side": self.side, "words": self.side.words, "urls": self.side.urls, "pl": self,
+            "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": query.urlencode(),
+            "export_query": export_query.urlencode(),
+            "totals": self.totals, "set_aside": self.set_aside, "counted_inactive": self.counted_inactive,
+            "selected_categories": self.categories, "category_choices": pc.choices(self.side.category_model, r.user),
+            "filter_type": self.filter_type, "payment_status": self.payment, "search_query": self.q,
+            "status": self.status, "status_counts": self.status_counts, "sort": self.sort, "sort_options": SORT_OPTIONS,
+            "due": self.due, "due_choices": DUE_CHOICES, "quiet": self.quiet, "quiet_choices": QUIET_CHOICES,
+            "min_amount": "" if self.min is None else f"{self.min:f}".rstrip("0").rstrip("."),
+            "max_amount": "" if self.max is None else f"{self.max:f}".rstrip("0").rstrip("."),
+            "view": self.view, "filtered": self.filtered, "chips": self.chips(),
+        }
+
+    # ── the download ──
+    def filter_words(self):
+        words = [{"active": _("Active"), "inactive": _("Inactive"), "all": _("Active and inactive")}[self.status]]
+        words += [f"{label}: {value}" for label, value, _url in self.chips()]
+        words.append(_("Sorted: %(how)s") % {"how": dict(SORT_OPTIONS)[self.sort]})
+        return words
+
+    def report(self):
+        from .exports import Col, Report
+        from .templatetags.ui import money
+
+        w, t = self.side.words, self.totals
+        cols = [Col("#", "int", 0.45), Col(w["one"], "text", 2.4), Col(_("Category"), "text", 1.3), Col(_("Phone"), "text", 1.25),
+                Col(_("Due date"), "date", 1.05), Col(w["out"], "money", 1.3), Col(w["back"], "money", 1.3), Col(w["left"], "money", 1.3),
+                Col(_("Paid back") if self.side.key == "creditors" else _("Collected"), "pct", 0.8),
+                Col(_("Last activity"), "date", 1.05), Col(_("Status"), "text", 1.25)]
+        rows, tones = [], []
+        for i, p in enumerate(self.rows, 1):
+            if p.remaining_amt <= 0:
+                status, tone = w["settled"], "good"
+            elif p.due_status == "overdue":
+                status, tone = _("Late since %(d)s") % {"d": date_format(p.due_date, "j M")}, "critical"
+            elif p.due_status == "due_soon":
+                status, tone = _("Due soon"), "warn"
+            else:
+                status, tone = w["open"], None
+            if not p.is_active:
+                status, tone = f"{status} · {_('Inactive')}", tone or "muted"
+            rows.append([i, p.name, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
+                         p.pct, p.last_date, status])
+            tones.append(tone)
+        totals = [_("Total (%(n)s)") % {"n": t.count}, "", "", "", None, t.out, t.back, t.left, t.pct, None, ""]
+        summary = [(w["total_left"], money(t.left), "critical" if self.side.key == "creditors" and t.left > 0 else None),
+                   (w["total_out"], money(t.out), None), (w["total_back"], money(t.back), "good")]
+        if t.late_count:
+            summary.append((_("Late"), f"{money(t.late_amount)} · {t.late_count}", "critical"))
+        else:
+            summary.append((_("People"), str(t.count), None))
+        note = ""
+        if self.set_aside:
+            note = _("Not counted: %(n)s inactive, %(amount)s %(what)s.") % {
+                "n": self.set_aside["count"], "amount": money(self.set_aside["amount"]), "what": w["set_aside"]}
+        return Report(title=w["title"], filename=self.side.key, columns=cols, rows=rows, totals=totals, subtitle=w["subtitle"],
+                      filters=self.filter_words(), summary=summary, tones=tones,
+                      prepared_for=self.request.user.get_full_name() or self.request.user.username, note=note)

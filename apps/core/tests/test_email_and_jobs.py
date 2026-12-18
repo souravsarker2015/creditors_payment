@@ -412,10 +412,11 @@ class SeeingItWorkTests(TestCase):
 
     @BROKER
     def test_the_last_look_and_check_now(self):
-        save(use_celery=True)
+        save(use_celery=True, quiet_hours=False, card_alert_hour=0)   # runs at the real clock: any hour of the day or night
         with mock.patch("apps.cards.usdfix.run_all", return_value=2), mock.patch("apps.cards.email.run_daily", return_value={"sent": 1, "summaries": 0}), \
                 mock.patch("apps.overview.reminders.run_due", return_value=0), mock.patch("apps.business.core.summary.run_due", side_effect=RuntimeError), \
-                mock.patch("apps.productivity.emails.run", return_value={"briefs": 0, "reminders": 0}), mock.patch.object(jobs, "keep_records", return_value=3):
+                mock.patch("apps.productivity.emails.run", return_value={"briefs": 0, "reminders": 0}), mock.patch.object(jobs, "keep_records", return_value=3), \
+                mock.patch("apps.notifications.services.scan_all", return_value=0):     # nothing new (not this machine's disk)
             jobs.tick()
         run = jobs.last_run()
         self.assertEqual(dict(run.busy), {"records": 3, "dollar reminders": 2, "card warnings": 1, "farm summaries": "failed"})
@@ -457,7 +458,8 @@ class KeepRecordsTests(TestCase):
         CardRepeat.objects.create(card=card, name="Netflix", amount=D("1200"), day=8)
         goal = SavingsGoal.objects.create(user=user, name="Laptop", target_amount=D("100000"))
         AutoSave.objects.create(goal=goal, amount=D("5000"), next_run_date=timezone.localdate())
-        with mock.patch("apps.cards.repeats.make_due", return_value=mock.Mock(made=[1])) as make, \
+        made = mock.Mock(note="Netflix", amount=D("1200"), repeat=None)
+        with mock.patch("apps.cards.repeats.make_due", return_value=mock.Mock(made=[made])) as make, \
                 mock.patch("apps.goals.services.run_due_autosaves", return_value=(2, [])) as autosave:
             self.assertEqual(jobs.keep_records(timezone.localdate()), 3)
         self.assertEqual([c.args[0] for c in make.call_args_list], [user])

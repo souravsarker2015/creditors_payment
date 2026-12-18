@@ -1,0 +1,14 @@
+{% load i18n %}{# The drop-down under the bell (filled in when it opens): the newest few. #}
+<div data-bell-unread="{{ unread }}" hidden></div>
+{% if rows %}
+<div class="ntf-list">
+  {% for n in rows %}{% include "notifications/_row.html" %}{% endfor %}
+</div>
+{% if more %}<p class="ntf-more">{% blocktranslate count counter=more %}{{ counter }} more on the notifications page{% plural %}{{ counter }} more on the notifications page{% endblocktranslate %}</p>{% endif %}
+{% else %}
+<div class="ntf-empty">
+  <span class="ntf-empty-icon">{% include "partials/icon.html" with name="bell" %}</span>
+  <p class="ntf-empty-title">{% translate "You're all caught up" %}</p>
+  <p class="ntf-empty-text">{% translate "You'll see it here when money is due, a card bill is near, a budget runs over, or something is entered for you." %}</p>
+</div>
+{% endif %}

@@ -333,124 +333,19 @@ def debtor_statement_view(request, pk):
 
 @login_required
 def debtor_list_view(request):
-    valid_filter_types = {"include", "exclude"}
-    filter_type = request.GET.get("filter_type", "include").strip().lower()
-    if filter_type not in valid_filter_types:
-        filter_type = "include"
+    """The list: filters, Active/Inactive tabs, cards or a table, and downloads (apps/core/party_list.py)."""
+    from apps.core.exports import FORMATS, respond
+    from apps.core.party_list import PartyList, debtors
 
-    pc.ensure_starters(DebtorCategory, request.user, request.user.debtors.all())
-    selected_categories = pc.selected(request, DebtorCategory, request.user)   # ids; an old ?category=FAMILY link still works
-
-    valid_payment_statuses = {"ALL", "PAID", "UNPAID"}
-    payment_status = request.GET.get("payment_status", "ALL").strip().upper()
-    if payment_status not in valid_payment_statuses:
-        payment_status = "ALL"
-
-    search_query = request.GET.get("q", "").strip()
-
-    debtors_base_qs = request.user.debtors.select_related("category")
-    if selected_categories:
-        if filter_type == "exclude":
-            debtors_base_qs = debtors_base_qs.exclude(category_id__in=selected_categories)
-        else:
-            debtors_base_qs = debtors_base_qs.filter(category_id__in=selected_categories)
-
-    debtors_base_qs = party_search(debtors_base_qs, search_query)
-
-    status, debtors_base_qs, status_counts = apply_status_filter(request, debtors_base_qs)
-
-    debtors_qs = debtors_base_qs.annotate(
-        total_lent_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.LEND)),
-            Value(0, output_field=DecimalField()),
-        ),
-        total_received_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.RECEIVE)),
-            Value(0, output_field=DecimalField()),
-        ),
-    )
-
-    if payment_status == "PAID":
-        debtors_qs = debtors_qs.filter(total_lent_amt__lte=F("total_received_amt"))
-    elif payment_status == "UNPAID":
-        debtors_qs = debtors_qs.filter(total_lent_amt__gt=F("total_received_amt"))
-
-    sort = request.GET.get("sort", "open")
-    if sort not in SORT_FIELDS:
-        sort = "open"
-    debtors_qs = debtors_qs.annotate(
-        remaining_amt=F("total_lent_amt") - F("total_received_amt")
-    ).order_by(*SORT_FIELDS[sort])
-
-    stats = debtors_qs.aggregate(
-        total_lent=Coalesce(Sum("total_lent_amt"), Value(0, output_field=DecimalField())),
-        total_received=Coalesce(Sum("total_received_amt"), Value(0, output_field=DecimalField())),
-    )
-    remaining = stats["total_lent"] - stats["total_received"]
-
-    if request.GET.get("export") == "csv":
-        rows = [
-            (
-                dr.name,
-                dr.get_category_display(),
-                dr.phone,
-                dr.due_date.isoformat() if dr.due_date else "",
-                dr.total_lent_amt,
-                dr.total_received_amt,
-                dr.total_lent_amt - dr.total_received_amt,
-                _("Fully Collected") if dr.total_lent_amt <= dr.total_received_amt else _("Unpaid"),
-            )
-            for dr in debtors_qs
-        ]
-        return _csv_response(
-            "debtors.csv",
-            [_("Debtor"), _("Category"), _("Phone"), _("Due date"), _("Total Lent"), _("Total Received"), _("Remaining to Collect"), _("Status")],
-            rows,
-        )
-
-    paginator = Paginator(debtors_qs, 9)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    # Calculate progress percentage
-    today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    for dr in page_obj:
-        if dr.total_lent_amt > 0:
-            dr.received_percent = min(100, int((dr.total_received_amt / dr.total_lent_amt) * 100))
-        else:
-            dr.received_percent = 0
-
-        dr.due_status = None
-        if dr.due_date and dr.remaining_amt > 0:
-            if dr.due_date < today:
-                dr.due_status = "overdue"
-            elif dr.due_date <= due_soon_cutoff:
-                dr.due_status = "due_soon"
-
-    base_query = request.GET.copy()
-    base_query.pop("page", None)
-    base_query_string = base_query.urlencode()
-
-    context = {
-        "page_obj": page_obj,
-        "pagination_window": _build_pagination_window(page_obj),
-        "total_lent": stats["total_lent"],
-        "total_received": stats["total_received"],
-        "remaining": remaining,
-        "selected_categories": selected_categories,
-        "category_choices": pc.choices(DebtorCategory, request.user),
-        "filter_type": filter_type,
-        "payment_status": payment_status,
-        "search_query": search_query,
-        "status": status,
-        "status_counts": status_counts,
-        "sort": sort,
-        "sort_options": SORT_OPTIONS,
-        "base_query_string": base_query_string,
-    }
-    return render(request, "debtors/debtor_list.html", context)
-
+    pl = PartyList(request, debtors())
+    fmt = request.GET.get("export", "")
+    if fmt in FORMATS:
+        return respond(pl.report(), fmt)
+    context = pl.context()
+    t = pl.totals
+    context.update({"total_lent": t.out, "total_received": t.back, "remaining": t.left})   # the names the page used before
+    context.update({"dashboard_url": "debtor_dashboard", "dashboard_label": _("Debtors Overview"), "page_title": _("Manage Debtors"), "import_url": "debtor_import", "import_template_url": "debtor_import_template", "categories_url": "debtor_categories", "new_label": _("New Debtor"), "first_label": _("Add Your First Debtor"), "empty_title": _("No debtors yet"), "empty_text": _("Add someone you have lent money to and track what they pay back."), "nomatch_title": _("No debtors match your filters"), "search_placeholder": _("Name, phone or note")})
+    return render(request, "core/party_list.html", context)
 
 @login_required
 def debtor_import_template_view(request):

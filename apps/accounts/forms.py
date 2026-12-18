@@ -265,6 +265,8 @@ class SecuritySettingsForm(forms.ModelForm):
 MAIL_FIELDS = ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "smtp_password", "from_email")
 JOB_FIELDS = ("use_celery", "card_alert_hour", "remind_hour", "summary_hour", "quiet_hours", "quiet_from", "quiet_to",
               "quiet_urgent", "quiet_tasks", "stale_minutes")
+OFTEN_FIELDS = ("backup_often_hours", "backup_often_to", "backup_often_keep", "backup_often_changes_only", "backup_often_quiet")
+OFTEN_PRESETS = (3, 6, 12, 24)
 BACKUP_FIELDS = ("backup_day", "backup_hour", "backup_to", "backup_keep", "backup_max_mb")
 HEALTH_FIELDS = ("ping_url", "ping_every")
 AI_FIELDS = ("ai_on", "ai_provider", "ai_base_url", "ai_key", "ai_key_for", "ai_model", "ai_fallback_model", "ai_effort",
@@ -392,6 +394,71 @@ class JobsSettingsForm(forms.ModelForm):
         if self.instance.backup_on and probe.in_quiet(self.instance.backup_hour):
             self.add_error("quiet_to", _("The weekly backup (%(time)s) would fall inside these quiet hours. Move one of them.")
                            % {"time": f"{self.instance.backup_hour:02d}:00"})
+        return data
+
+
+class OftenBackupForm(forms.ModelForm):
+    """The regular backup by email (core/backup_mail.py): how often — a few presets or any number of hours — where to,
+    and how many copies the server keeps."""
+
+    every = forms.ChoiceField(label=_("How often to send it"), required=False, widget=forms.RadioSelect, choices=[
+        ("off", _("Don't send")), ("3", _("Every 3 hours")), ("6", _("Every 6 hours")), ("12", _("Every 12 hours")),
+        ("24", _("Once a day")), ("custom", _("Other…"))])
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = OFTEN_FIELDS
+        widgets = {
+            "backup_often_hours": forms.NumberInput(attrs={"min": 1, "max": 720, "inputmode": "numeric", "placeholder": "8"}),
+            "backup_often_to": forms.TextInput(attrs={"placeholder": "my.backups@gmail.com", "spellcheck": "false", "autocomplete": "off", "inputmode": "email"}),
+            "backup_often_keep": forms.NumberInput(attrs={"min": 1, "max": 100, "inputmode": "numeric"}),
+        }
+        help_texts = {
+            "backup_often_hours": _("Any number from 1 to 720 (30 days). Counted from midnight: 8 means 00:00, 08:00 and 16:00."),
+            "backup_often_to": _("Only these get it — admins don't, unless their address is here. Pick an inbox only you can open; several are fine, with commas."),
+            "backup_often_keep": _("Besides the weekly copies. The oldest are deleted as new ones come."),
+            "backup_often_changes_only": _("No email when nothing was added, changed or deleted since the last one — your inbox stays tidy and the newest copy is always the right one."),
+            "backup_often_quiet": _("Otherwise it waits for the morning (the quiet hours are under Background jobs)."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        hours = self.instance.backup_often_hours
+        self.fields["every"].initial = "off" if not hours else (str(hours) if hours in OFTEN_PRESETS else "custom")
+        for name in OFTEN_FIELDS:            # each has a value or says what empty means: no "*" or "(optional)"
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+
+    def clean_backup_often_to(self):
+        from django.core.validators import validate_email
+
+        from apps.core.backup_mail import extra_addresses
+
+        found = extra_addresses(self.cleaned_data.get("backup_often_to"))
+        for a in found:
+            try:
+                validate_email(a)
+            except forms.ValidationError:
+                raise forms.ValidationError(_("“%(address)s” isn't an email address.") % {"address": a})
+        return ", ".join(found)
+
+    def clean(self):
+        from apps.core.backup_mail import extra_addresses
+
+        data = super().clean()
+        every = data.get("every") or "off"
+        if every == "off":
+            data["backup_often_hours"] = None
+        elif every != "custom":
+            data["backup_often_hours"] = int(every)
+        elif not data.get("backup_often_hours"):
+            self.add_error("backup_often_hours", _("How many hours? Any number from 1 to 720."))
+        if data.get("backup_often_hours") and not extra_addresses(data.get("backup_often_to")) and "backup_often_to" not in self.errors:
+            self.add_error("backup_often_to", _("Where should it go? Give an email address."))
+        if not data.get("backup_often_keep"):
+            data["backup_often_keep"] = self.instance.backup_often_keep or 8
         return data
 
 
@@ -605,6 +672,80 @@ class AiSettingsForm(forms.ModelForm):
         if commit:
             obj.save()
         return obj
+
+
+def _keep_saved(form, names):
+    """A choice left out of the post keeps its saved value (they're never empty in the page)."""
+    data = super(type(form), form).clean()
+    for name in names:
+        if data.get(name) in (None, ""):
+            data[name] = getattr(form.instance, name)
+    return data
+
+
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll")
+STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
+
+
+class NotifySettingsForm(forms.ModelForm):
+    """The bell (apps/notifications): on or off for everyone, how far ahead money due is shown, how long they're kept,
+    and how often an open page asks for new ones."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = NOTIFY_FIELDS
+        help_texts = {
+            "notify_due_days": _("Loans, collections, shop dues, installments and card bills show up this many days before their date — and again when late."),
+            "notify_keep_days": _("Older ones are removed by themselves, read or not."),
+            "notify_poll": _("Each check is one tiny question to the server. Less often: a little less work for a small server."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in NOTIFY_FIELDS:            # each always has a value: no "*" or "(optional)"
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+
+    def clean(self):
+        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll"))
+
+
+class StatusApiForm(forms.ModelForm):
+    """The server status API (apps/core/server_status.py): on or off, which addresses may ask, and whether /api/health/
+    is open to an uptime monitor."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = STATUS_FIELDS
+        widgets = {"status_ips": forms.TextInput(attrs={"placeholder": "203.0.113.7, 198.51.100.0/24", "spellcheck": "false", "autocomplete": "off"})}
+        help_texts = {
+            "status_rate": _("Per minute. More than this and the caller is asked to wait (429)."),
+            "status_disk_warn": _("Shown on this page, in the API's warnings and to admins in the bell."),
+            "status_memory_warn": _("A small server often runs close to full. Lower this to be told sooner."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in STATUS_FIELDS:
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+
+    def clean(self):
+        return _keep_saved(self, ("status_rate", "status_disk_warn", "status_memory_warn"))
+
+    def clean_status_ips(self):
+        from apps.core.server_status import parse_ips
+
+        text = (self.cleaned_data.get("status_ips") or "").strip()
+        try:
+            nets = parse_ips(text)
+        except ValueError:
+            raise forms.ValidationError(_("That isn't a list of IP addresses. Write them like 203.0.113.7, or 198.51.100.0/24 for a range."))
+        return ", ".join(str(n) if n.num_addresses > 1 else str(n.network_address) for n in nets)
 
 
 # ── Admin: people who use this app ────────────────────────────────────────

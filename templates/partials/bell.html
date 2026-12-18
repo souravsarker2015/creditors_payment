@@ -1,0 +1,7 @@
+{% load i18n %}{# The bell in the top bar (apps/notifications): the number of unread ones; opens the drop-down. #}
+{% if bell %}
+<button type="button" class="calc-trigger bell-trigger" popovertarget="ntf" aria-keyshortcuts="Alt+B"
+        data-tip="{% translate 'Notifications (Alt+B)' %}" aria-label="{% translate 'Notifications' %}">
+    <span class="bell-ico">{% include "partials/icon.html" with name="bell" %}<b class="bell-count" data-bell-count{% if not bell.unread %} hidden{% endif %}>{% if bell.unread > 99 %}99+{% else %}{{ bell.unread }}{% endif %}</b></span><span class="hidden xl:inline">{% translate "Alerts" %}</span>
+</button>
+{% endif %}

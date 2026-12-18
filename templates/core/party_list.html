@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+The Creditors and Debtors lists (apps/core/party_list.py): filters, Active/Inactive tabs whose totals follow,
+cards or a table, and Excel / PDF / CSV downloads of everything the filters show, with the totals.
+{% endcomment %}
+
+{% block title %}{{ page_title }} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url dashboard_url %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ dashboard_label }}</a>
+      <h1 class="page-title">{{ page_title }}</h1>
+      <p class="page-subtitle">{{ words.subtitle }}</p>
+    </div>
+    <div class="page-actions">
+      <form method="post" action="{% url import_url %}" enctype="multipart/form-data" x-data>
+        {% csrf_token %}
+        <input type="file" id="party-import-file" name="csv_file" accept=".csv,text/csv" class="hidden" @change="$el.form.submit()">
+        <label for="party-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload a .csv file to add many at once. Download the Sample CSV to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import CSV" %}</label>
+      </form>
+      <a href="{% url categories_url %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
+      <a href="{% url import_template_url %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample CSV with the expected columns.' %}">{% translate "Sample CSV" %}</a>
+      <a href="{% url urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{{ new_label }}</a>
+    </div>
+  </header>
+
+  {% url urls.list as reset_url %}
+  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder show_payment=True more_filters=True exports=True %}
+
+  <div id="results" class="stack">
+  {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
+
+  <dl class="stat-grid">
+    <div class="stat" data-tone="{% if side.key == 'creditors' %}warn{% else %}info{% endif %}">
+      <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, filters and the Active/Inactive tab below." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
+      <dd class="stat-value">{{ totals.left|money }}</dd>
+      <dd class="pl-stat-sub">{% blocktranslate count counter=totals.open_count %}{{ counter }} still open{% plural %}{{ counter }} still open{% endblocktranslate %}</dd>
+    </div>
+    <div class="stat" data-tone="{% if side.key == 'creditors' %}critical{% else %}accent{% endif %}">
+      <dt class="stat-label">{{ words.total_out }}</dt>
+      <dd class="stat-value">{{ totals.out|money }}</dd>
+    </div>
+    <div class="stat" data-tone="good">
+      <dt class="stat-label">{{ words.total_back }}</dt>
+      <dd class="stat-value">{{ totals.back|money }}</dd>
+      <dd class="pl-stat-sub"><span class="pl-mini-meter"><span style="width: {{ totals.pct }}%"></span></span>{{ totals.pct }}%</dd>
+    </div>
+    {% if totals.late_count %}
+    <a href="{% query_with due='late' page='' %}" class="stat pl-stat-link" data-tone="critical">
+      <dt class="stat-label">{% translate "Late" %}</dt>
+      <dd class="stat-value">{{ totals.late_amount|money }}</dd>
+      <dd class="pl-stat-sub">{% blocktranslate count counter=totals.late_count %}{{ counter }} past the due date — show{% plural %}{{ counter }} past the due date — show{% endblocktranslate %}</dd>
+    </a>
+    {% elif totals.soon_count %}
+    <a href="{% query_with due='soon' page='' %}" class="stat pl-stat-link" data-tone="warn">
+      <dt class="stat-label">{% translate "Due within 7 days" %}</dt>
+      <dd class="stat-value">{{ totals.soon_amount|money }}</dd>
+      <dd class="pl-stat-sub">{% blocktranslate count counter=totals.soon_count %}{{ counter }} coming up — show{% plural %}{{ counter }} coming up — show{% endblocktranslate %}</dd>
+    </a>
+    {% else %}
+    <div class="stat" data-tone="good">
+      <dt class="stat-label">{% translate "Late" %}</dt>
+      <dd class="stat-value">{{ 0|money }}</dd>
+      <dd class="pl-stat-sub">{% translate "Nothing is past its due date" %}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  {% if set_aside %}
+  <p class="pl-aside">{% include "partials/icon.html" with name="archive" %}<span>{% blocktranslate count counter=set_aside.count with amount=set_aside.amount|money what=words.set_aside %}{{ counter }} inactive one is set aside: {{ amount }} {{ what }} is not counted above.{% plural %}{{ counter }} inactive ones are set aside: {{ amount }} {{ what }} is not counted above.{% endblocktranslate %}</span>
+    <a href="{% query_with status='all' page='' %}">{% translate "Count them too" %}</a></p>
+  {% elif counted_inactive %}
+  <p class="pl-aside">{% include "partials/icon.html" with name="archive" %}<span>{% blocktranslate count counter=counted_inactive.count with amount=counted_inactive.amount|money %}Includes {{ counter }} inactive one ({{ amount }}).{% plural %}Includes {{ counter }} inactive ones ({{ amount }}).{% endblocktranslate %}</span>
+    <a href="{% query_with status='' page='' %}">{% translate "Leave them out" %}</a></p>
+  {% endif %}
+
+  <div class="pl-toolbar">
+    {% include "partials/status_tabs.html" with status_sets_aside=True %}
+    <div class="pl-toolbar-end">
+      <p class="text-xs" style="color: var(--text-muted);">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} shown{% plural %}{{ counter }} shown{% endblocktranslate %}</p>
+      <nav class="seg seg-sm" aria-label="{% translate 'Show as' %}">
+        <a href="{% query_with view='cards' page='' %}" class="seg-item{% if view == 'cards' %} is-active{% endif %}" data-tip="{% translate 'Cards' %}" aria-label="{% translate 'Cards' %}"{% if view == 'cards' %} aria-current="true"{% endif %}>{% include "partials/icon.html" with name="grid" %}</a>
+        <a href="{% query_with view='table' page='' %}" class="seg-item{% if view == 'table' %} is-active{% endif %}" data-tip="{% translate 'Table' %}" aria-label="{% translate 'Table' %}"{% if view == 'table' %} aria-current="true"{% endif %}>{% include "partials/icon.html" with name="list" %}</a>
+      </nav>
+      <div class="menu-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+        <button type="button" class="btn btn-secondary btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="true">{% include "partials/icon.html" with name="download" %}{% translate "Download" %}{% include "partials/icon.html" with name="chevron-down" %}</button>
+        <div class="menu pl-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
+          <p class="menu-label">{% blocktranslate count counter=page_obj.paginator.count %}All {{ counter }} shown, with totals{% plural %}All {{ counter }} shown, with totals{% endblocktranslate %}</p>
+          <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}<span><b>{% translate "Excel" %}</b><small>{% translate "A sheet you can sort and sum" %}</small></span></a>
+          <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "PDF report" %}</b><small>{% translate "To print, or send on WhatsApp" %}</small></span></a>
+          <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=csv" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="list" %}<span><b>CSV</b><small>{% translate "For other apps" %}</small></span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if page_obj.object_list %}
+  {% if view == "table" %}
+  <div class="card pl-table-wrap">
+    <table class="pl-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ words.one }}</th>
+          <th scope="col">{% translate "Due" %}</th>
+          <th scope="col" class="num">{{ words.out }}</th>
+          <th scope="col" class="num">{{ words.back }}</th>
+          <th scope="col" class="num">{{ words.left }}</th>
+          <th scope="col">{% translate "Progress" %}</th>
+          <th scope="col">{% translate "Last activity" %}</th>
+          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+        </tr>
+      </thead>
+      <tbody data-infinite-items>
+        {% for p in page_obj %}
+        {% url urls.detail p.pk as detail_url %}
+        <tr class="{% if not p.is_active %}is-inactive{% endif %}{% if p.remaining_amt <= 0 %} is-settled{% endif %}">
+          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b><small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a></td>
+          <td>{% if p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
+          <td class="num">{{ p.out_amt|money }}</td>
+          <td class="num pl-good">{{ p.back_amt|money }}</td>
+          <td class="num"><b class="{% if p.remaining_amt > 0 %}{% if side.key == 'creditors' %}pl-bad{% else %}pl-info{% endif %}{% else %}pl-good{% endif %}">{{ p.remaining_amt|money }}</b></td>
+          <td><span class="pl-progress"><span class="pl-mini-meter"><span style="width: {{ p.pct }}%"></span></span><span class="num">{{ p.pct }}%</span></span></td>
+          <td>{% if p.last_date %}<span{% if p.days_quiet > 90 and p.remaining_amt > 0 %} class="pl-quiet" data-tip="{% blocktranslate count counter=p.days_quiet %}Nothing moved for {{ counter }} day{% plural %}Nothing moved for {{ counter }} days{% endblocktranslate %}"{% endif %}>{{ p.last_date|date:"j M Y" }}</span>{% else %}<span class="pl-muted">—</span>{% endif %}</td>
+          <td class="pl-actions">
+            {% if p.remaining_amt > 0 and p.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="icon-btn" data-no-prefetch data-tip="{% if side.key == 'creditors' %}{% translate 'Paid back' %}{% else %}{% translate 'Got money back' %}{% endif %}" aria-label="{% if side.key == 'creditors' %}{% translate 'Paid back' %}{% else %}{% translate 'Got money back' %}{% endif %}">{% include "partials/icon.html" with name="check" %}</a>{% endif %}
+            {% url urls.edit p.pk as edit_url %}{% url urls.toggle p.pk as toggle_url %}
+            {% include "partials/entity_menu.html" with edit_url=edit_url toggle_url=toggle_url active=p.is_active detail_url=detail_url %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">{% blocktranslate count counter=totals.count %}Total of all {{ counter }}{% plural %}Total of all {{ counter }}{% endblocktranslate %}</th>
+          <td></td>
+          <td class="num">{{ totals.out|money }}</td>
+          <td class="num">{{ totals.back|money }}</td>
+          <td class="num">{{ totals.left|money }}</td>
+          <td><span class="pl-progress"><span class="pl-mini-meter"><span style="width: {{ totals.pct }}%"></span></span><span class="num">{{ totals.pct }}%</span></span></td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-grid card-grid-3" data-infinite-items>
+    {% for cr in page_obj %}
+    {% url urls.detail cr.pk as detail_url %}
+    <article class="card entity {% if not cr.is_active %}is-inactive{% endif %}{% if cr.remaining_amt <= 0 %} is-settled{% endif %}">
+      <div class="entity-head">
+        <a href="{{ detail_url }}" class="avatar">{{ cr.name|first }}</a>
+        <div class="min-w-0 flex-1">
+          <h3 class="entity-name"><a href="{{ detail_url }}">{{ cr.name }}</a></h3>
+          <p class="entity-meta">{% with c=cr.get_category_display %}{{ c }}{% if cr.phone %}{% if c %} · {% endif %}{{ cr.phone }}{% endif %}{% endwith %}</p>
+        </div>
+        {% url urls.edit cr.pk as edit_url %}{% url urls.toggle cr.pk as toggle_url %}
+        {% include "partials/entity_menu.html" with edit_url=edit_url toggle_url=toggle_url active=cr.is_active %}
+      </div>
+
+      <div class="entity-badges">
+        {% if cr.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% endif %}
+        {% if cr.due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Overdue since {{ date }}{% endblocktranslate %}</span>
+        {% elif cr.due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
+        {% if cr.remaining_amt > 0 and cr.days_quiet and cr.days_quiet > 90 %}<span class="badge" data-tone="muted" data-tip="{% translate 'No money has moved either way for a while. Time to follow up?' %}">{% include "partials/icon.html" with name="history" %}{% blocktranslate count counter=cr.days_quiet %}Quiet {{ counter }} day{% plural %}Quiet {{ counter }} days{% endblocktranslate %}</span>{% endif %}
+        {% if not cr.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
+      </div>
+
+      <div>
+        <p class="entity-figure-label">{{ words.left }}</p>
+        <p class="entity-figure" data-tone="{% if cr.remaining_amt > 0 %}{% if side.key == 'creditors' %}critical{% else %}info{% endif %}{% else %}good{% endif %}">{{ cr.remaining_amt|money }}</p>
+      </div>
+
+      <div class="entity-progress">
+        <div class="meter-row"><span>{{ words.progress }}</span><span class="num">{{ cr.pct }}%</span></div>
+        <div class="meter" data-tone="good"><span style="width: {{ cr.pct }}%"></span></div>
+      </div>
+
+      <dl class="mini-stats">
+        <div><dt>{{ words.out }}</dt><dd>{{ cr.out_amt|money }}</dd></div>
+        <div class="text-right"><dt>{{ words.back }}</dt><dd style="color: var(--status-good);">{{ cr.back_amt|money }}</dd></div>
+      </dl>
+
+      <div class="entity-foot">
+        {% if cr.remaining_amt > 0 and cr.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% if side.key == 'creditors' %}{% translate "Paid back" %}{% else %}{% translate "Got money back" %}{% endif %}</a>{% endif %}
+        <a href="{{ detail_url }}" class="btn btn-secondary btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% include "partials/pagination.html" %}
+
+  {% elif filtered or status != "active" %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="search" %}</div>
+    <h3 class="empty-title">{{ nomatch_title }}</h3>
+    <p class="empty-text">{% translate "Try a different name, or reset the filters to see everyone." %}</p>
+    <a href="{% url urls.list %}" class="btn btn-secondary">{% translate "Reset Filters" %}</a>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="users" %}</div>
+    <h3 class="empty-title">{{ empty_title }}</h3>
+    <p class="empty-text">{{ empty_text }}</p>
+    <a href="{% url urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{{ first_label }}</a>
+  </div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    FT.multiSelect('category', '{% translate "Select categories..." %}');
+  });
+</script>
+{% endblock %}

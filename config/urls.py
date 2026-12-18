@@ -12,6 +12,7 @@ from django.conf.urls.static import static
 from apps.core.pwa import manifest_view, offline_view, service_worker_view
 from apps.core.receipts import receipt_view
 from apps.core.search import search_view
+from apps.core.server_status import health_api_view, status_api_view
 from apps.accounts import views as account_views
 from apps.overview import people as overview_people
 from apps.overview import report as overview_report
@@ -49,6 +50,9 @@ urlpatterns = [
     path("wallets/", include("apps.wallets.urls")),
     path("plans/", include("apps.plans.urls")),
     path("zakat/", include("apps.zakat.urls")),
+    path("notifications/", include("apps.notifications.urls")),  # the bell in the top bar
+    path("api/status/", status_api_view, name="api_status"),  # server status for admins (off until turned on)
+    path("api/health/", health_api_view, name="api_health"),  # up or not, for an uptime monitor
     path("cards/", include("apps.cards.urls")),  # credit cards, and the bKash/Nagad/Rocket money that goes through them
     path("search/", search_view, name="search"),
     path("receipts/<slug:kind>/<int:pk>/", receipt_view, name="receipt_view"),

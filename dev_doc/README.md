@@ -24,14 +24,14 @@
 ## 03 — ব্যক্তিগত ও ঘরের হিসাব
 
 - [খাতার সাধারণ নিয়ম](03-personal-finance/00-shared-ledger-rules.md)
-- [পাওনাদার (creditors)](03-personal-finance/creditors.md)
+- [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF/CSV download মোটসহ
 - [দেনাদার (debtors)](03-personal-finance/debtors.md)
 - [দোকানের বাকি](03-personal-finance/shops.md)
 - [Contributors](03-personal-finance/contributors.md)
 - [Wallets](03-personal-finance/wallets.md)
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
-- [Recurring](03-personal-finance/recurring-schedules.md)
+- [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে
 - [Budget](03-personal-finance/budgets.md)
 - [Goal](03-personal-finance/goals.md)
 - [ঘরের সদস্য](03-personal-finance/household.md)
@@ -97,5 +97,7 @@
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
 - [সাধারণ utility](07-platform/shared-utilities.md)
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
-- [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত কেনাকাটা আর auto-save লেখে; রাতে চুপ থাকা (quiet hours); সাপ্তাহিক backup ইমেইলে; বাইরের health check
+- [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত আয়, খরচ, কার্ড কেনাকাটা আর auto-save লেখে (তখন পাতা এগুলো করে না), notification দেখে, দিনে একবার পুরোনো জিনিস গোছায়; রাতে চুপ থাকা (quiet hours); সাপ্তাহিক backup ইমেইলে; কয়েক ঘণ্টা পরপর (৩/৬/১২/২৪ বা যেকোনো ঘণ্টা) backup নির্দিষ্ট ঠিকানায়, শুধু কিছু বদলালে; বাইরের health check
+- [Notification (ঘণ্টা)](07-platform/notifications.md) — দেওয়া-পাওয়ার টাকা, কার্ডের বিল, বাজেট, টাকা কম পড়া, অ্যাপ যা আপনার হয়ে লিখেছে, লক্ষ্য পূরণ, admin-এর সতর্কতা; worker ঘণ্টায় দেখে, না থাকলে পাতা; panel ও পুরো পাতা, কী পাবেন বাছা, ডিভাইসে pop-up
+- [সার্ভারের অবস্থা ও status API](07-platform/server-status-api.md) — admin পাতায় মেমরি/ডিস্ক/ডেটাবেস/Redis; চালু করলে `/api/status/` (token, IP তালিকা, প্রশ্নের সীমা) আর `/api/health/` uptime monitor-এর জন্য
 - [নিজের VPS-এ চালানো](07-platform/vps-setup.md) — Oracle-এর ফ্রি VM-এ gunicorn + nginx + PostgreSQL + Celery, দুটি firewall, SQLite থেকে অ্যাপের Backup/Restore দিয়ে সরানো, `deploy/update.sh`

@@ -3,3 +3,8 @@ Django>=6.1.4,<6.2
 cryptography>=51.0.1
 # The AI helper with Claude (apps/core/ai.py). Groq, OpenAI and the like need nothing extra.
 anthropic>=2.22.0
+# Excel downloads of the creditor and debtor lists (apps/core/exports.py)
+openpyxl>=3.1.5
+# PDF reports (apps/core/exports.py); uharfbuzz shapes Bangla text correctly
+fpdf2>=2.9.0
+uharfbuzz>=0.57.0

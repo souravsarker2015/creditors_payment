@@ -6,6 +6,7 @@ from apps.core.templatetags.ui import plain_amount
 from django.http import HttpResponse
 import django.utils.timezone
 from django.contrib.auth.decorators import login_required
+from apps.core import jobs
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
@@ -113,7 +114,7 @@ MONTH_CHOICES = [(i, date_cls(2000, i, 1)) for i in range(1, 13)]
 @login_required
 def dashboard_view(request):
     """Summary of all income for the user."""
-    generated = generate_due_recurring_income(request.user)
+    generated = generate_due_recurring_income(request.user) if jobs.pages_do_it() else 0   # Celery on: the worker enters them
     if generated:
         messages.info(request, ngettext(
             "%(count)s recurring income entry was generated automatically.",
@@ -207,7 +208,8 @@ def dashboard_view(request):
 
 @login_required
 def income_source_list_view(request):
-    generate_due_recurring_income(request.user)
+    if jobs.pages_do_it():                                # Celery on: the worker enters them
+        generate_due_recurring_income(request.user)
 
     filters = _get_income_filters(request, request.user)
     status, filtered_sources, status_counts = apply_status_filter(request, filters["filtered_sources"])
@@ -560,9 +562,17 @@ def transaction_delete_view(request, pk):
     return redirect("income_source_detail", pk=source.pk)
 
 
+def _enter_now(request, schedule):
+    """A schedule just saved (or resumed) whose first date is today or past: entered now, not at the next hour."""
+    n = schedule.generate_due_transactions()
+    if n:
+        messages.info(request, ngettext("%(count)s recurring income entry was generated automatically.",
+                                        "%(count)s recurring income entries were generated automatically.", n) % {"count": n})
+
+
 @login_required
 def recurring_income_list_view(request):
-    generated = generate_due_recurring_income(request.user)
+    generated = generate_due_recurring_income(request.user) if jobs.pages_do_it() else 0   # Celery on: the worker enters them
     if generated:
         messages.info(request, ngettext(
             "%(count)s recurring income entry was generated automatically.",
@@ -581,6 +591,7 @@ def recurring_income_create_view(request):
         if form.is_valid():
             schedule = form.save()
             messages.success(request, _("Recurring income '%(name)s' scheduled.") % {"name": schedule.source.name})
+            _enter_now(request, schedule)
             return redirect("recurring_income_list")
     else:
         form = RecurringIncomeForm(user=request.user, initial={"next_run_date": django.utils.timezone.localdate()})
@@ -597,7 +608,7 @@ def recurring_income_edit_view(request, pk):
     if request.method == "POST":
         form = RecurringIncomeForm(request.POST, instance=schedule, user=request.user)
         if form.is_valid():
-            form.save()
+            _enter_now(request, form.save())
             messages.success(request, _("Recurring income schedule updated."))
             return redirect("recurring_income_list")
     else:
@@ -617,6 +628,7 @@ def recurring_income_toggle_view(request, pk):
     schedule.save(update_fields=["is_active", "updated_at"])
     if schedule.is_active:
         messages.success(request, _("Recurring income for '%(name)s' resumed.") % {"name": schedule.source.name})
+        _enter_now(request, schedule)
     else:
         messages.success(request, _("Recurring income for '%(name)s' paused.") % {"name": schedule.source.name})
     return redirect("recurring_income_list")

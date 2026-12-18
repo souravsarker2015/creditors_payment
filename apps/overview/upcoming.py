@@ -100,8 +100,12 @@ def forecast(user, today, days):
 
     # Regular income and spending that's due is written down first (as their
     # own pages do), so it's in the wallets rather than counted as late.
-    generate_due_recurring_income(user)
-    generate_due_recurring_expense(user)
+    # (Celery on: the worker has written them down already, each hour.)
+    from apps.core import jobs
+
+    if jobs.pages_do_it():
+        generate_due_recurring_income(user)
+        generate_due_recurring_expense(user)
     wallets = holding(user)
     now = sum((w.balance for w in wallets), ZERO)
     until = today + timedelta(days=days)

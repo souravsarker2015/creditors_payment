@@ -1,5 +1,12 @@
-"""The weekly backup by email: a whole-system backup (backup.py) sent to every admin, so a copy lives outside
-the server — if the server is lost (a free VM reclaimed, a disk gone), the latest week is in the inbox.
+"""Backups by email: a whole-system backup (backup.py) sent away from the server, so a copy lives outside it — if
+the server is lost (a free VM reclaimed, a disk gone), the latest copy is in an inbox. Two kinds:
+
+    weekly    every admin (plus "Also send to"), on the day and hour chosen.
+    regular   every few hours — 3, 6, 12, 24 or any number the admin sets — to the address(es) the admin gives,
+              by default only when something has changed since the last one (fingerprint()).
+              Its copies on the server are auto-backup-….zip, the newest few. See run_often().
+
+The rest of this note is about the weekly one; the regular one works the same way.
 
 When
     The day and hour an admin chose (Account → Email & background jobs; no day: off). The background worker
@@ -28,6 +35,14 @@ from . import mailer
 log = logging.getLogger(__name__)
 
 PREFIX = "weekly-backup"
+OFTEN_PREFIX = "auto-backup"
+# What changes without anyone touching their records: left out of the fingerprint, so the worker's own minute-by-
+# minute bookkeeping never counts as "something changed". (A field missed here only means a backup too many.)
+FINGERPRINT_SKIP_MODELS = {"accounts.serversettings", "notifications.notification", "accounts.signin", "core.offlinereceipt"}
+FINGERPRINT_SKIP_FIELDS = {"accounts.user": {"last_login"}, "auth.user": {"last_login"},
+                           "accounts.userprofile": {"card_alerts_checked_on"},
+                           "accounts.twofactor": {"last_used_at", "last_step"},
+                           "productivity.worksettings": {"api_token_used_at"}}
 
 
 class NoOneToSend(Exception):
@@ -85,28 +100,63 @@ def recipients(s=None):
     return out
 
 
+def often_recipients(s=None):
+    """[To]: only the addresses the admin gave for the regular backup, in the language of whoever set it up."""
+    s = s if s is not None else _settings()
+    language = getattr(getattr(s.updated_by, "profile", None), "language", None) if s.updated_by_id else None
+    out, seen = [], set()
+    for a in extra_addresses(s.backup_often_to):
+        if a.lower() not in seen:
+            seen.add(a.lower())
+            out.append(To(a, "", language or settings.LANGUAGE_CODE))
+    return out
+
+
 def size_text(size):
     from django.template.defaultfilters import filesizeformat
 
     return filesizeformat(size)
 
 
-def _write(keep):
-    """The backup, saved on the server under PREFIX; only the newest `keep` of them stay. Returns (path, manifest)."""
-    path = bk.backup_dir() / bk.backup_filename(PREFIX)
+def _write(keep, prefix=PREFIX):
+    """The backup, saved on the server under `prefix`; only the newest `keep` of them stay. Returns (path, manifest)."""
+    path = bk.backup_dir() / bk.backup_filename(prefix)
     tmp = path.with_suffix(".part")
     try:
         manifest = bk.write_backup(tmp)
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)
-    bk.prune(keep, PREFIX)
+    bk.prune(keep, prefix)
     return path, manifest
 
 
-def send(now=None):
-    """Make a backup and email it to the admins. Returns Sent. Raises NoOneToSend, or the mail server's error
-    (the copy on the server stays either way)."""
+def fingerprint():
+    """A short hash of everyone's records (the same rows a backup holds, less what changes by itself): equal
+    fingerprints mean nothing was added, changed or deleted in between."""
+    import hashlib
+    import json
+
+    from django.db import transaction
+
+    h = hashlib.sha256()
+    with transaction.atomic():
+        for model in bk.backup_models():
+            label = model._meta.label_lower
+            if label in FINGERPRINT_SKIP_MODELS:
+                continue
+            skip = FINGERPRINT_SKIP_FIELDS.get(label, ())
+            h.update(label.encode())
+            for o in bk.serialize_rows(model, model._base_manager.order_by("pk")):
+                for name in skip:
+                    o["fields"].pop(name, None)
+                h.update(json.dumps(o, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8"))
+    return h.hexdigest()
+
+
+def send(now=None, often=False):
+    """Make a backup and email it — the weekly one to the admins, or (often) the regular one to its addresses.
+    Returns Sent. Raises NoOneToSend, or the mail server's error (the copy on the server stays either way)."""
     from django.core.mail import EmailMultiAlternatives
     from django.template.loader import render_to_string
     from django.urls import reverse
@@ -118,12 +168,12 @@ def send(now=None):
     from apps.business.core.summary import site_url
 
     s = ServerSettings.current()
-    people = recipients(s)
+    people = often_recipients(s) if often else recipients(s)
     if not people:
         raise NoOneToSend
     now = timezone.localtime(now)
-    keep = max(s.backup_keep or 0, 1)
-    path, manifest = _write(keep)
+    keep = max((s.backup_often_keep if often else s.backup_keep) or 0, 1)
+    path, manifest = _write(keep, OFTEN_PREFIX if often else PREFIX)
     size = path.stat().st_size
     limit = max_bytes(s)
     attached = size <= limit
@@ -133,11 +183,14 @@ def send(now=None):
     for person in people:
         with translation.override(person.language):
             ctx = {"person": person, "r": result, "size": size_text(size), "limit": size_text(limit), "keep": keep,
-                   "name": path.name, "when": date_format(now, "j F Y"),
-                   "backup_url": base + reverse("backup_home"), "settings_url": base + reverse("server_settings") + "#backup"}
-            subject = _("FinTrack backup — %(date)s") % {"date": date_format(now, "j M Y")}
+                   "name": path.name, "when": date_format(now, "j F Y, H:i" if often else "j F Y"),
+                   "often": often, "hours": s.backup_often_hours, "changes_only": s.backup_often_changes_only,
+                   "backup_url": base + reverse("backup_home"),
+                   "settings_url": base + reverse("server_settings") + ("#often" if often else "#backup")}
+            day = date_format(now, "j M Y, H:i" if often else "j M Y")
+            subject = _("FinTrack backup — %(date)s") % {"date": day}
             if not attached:
-                subject = _("FinTrack backup — %(date)s (too big to attach)") % {"date": date_format(now, "j M Y")}
+                subject = _("FinTrack backup — %(date)s (too big to attach)") % {"date": day}
             msg = EmailMultiAlternatives(subject, render_to_string("backup/email.txt", ctx), None, [person.email])
             msg.attach_alternative(render_to_string("backup/email.html", ctx), "text/html")
         if attached:
@@ -145,8 +198,79 @@ def send(now=None):
         with mailer.direct():           # straight to the mail server: a big file never goes through the queue
             msg.send()
     ServerSettings.load()
-    ServerSettings.objects.filter(pk=1).update(backup_sent_at=timezone.now())
+    # the regular one counts from the tick's own time (its periods follow it); the weekly one from the moment it went
+    ServerSettings.objects.filter(pk=1).update(**{"backup_often_sent_at": now} if often else {"backup_sent_at": timezone.now()})
     return result
+
+
+def send_often_now(now=None, fp=None):
+    """The regular backup, now (its time has come, or "Send one now"): sent, then remembered — when, and what the
+    records looked like — so the next one can tell whether anything changed. A failure is remembered too, for the
+    admin to see, and raised."""
+    from apps.accounts.models import ServerSettings
+
+    fp = fp or fingerprint()
+    try:
+        result = send(now, often=True)
+    except Exception as exc:
+        reason = _no_one() if isinstance(exc, NoOneToSend) else (str(exc)[:250] or exc.__class__.__name__)
+        ServerSettings.objects.filter(pk=1).update(backup_often_error=reason)
+        raise
+    ServerSettings.objects.filter(pk=1).update(backup_often_checked_at=result_time(now), backup_often_hash=fp, backup_often_error="")
+    return result
+
+
+def result_time(now=None):
+    return now if now is not None else timezone.now()
+
+
+def _no_one():
+    from django.utils.translation import gettext as _
+
+    return _("There's no address to send it to.")
+
+
+def run_often(now=None):
+    """The worker (and `email_backup --if-due`): this period's regular backup, if it hasn't been looked at yet.
+    With "only when something has changed", an unchanged fingerprint sends nothing — the look still counts.
+    Returns 1 when one went, 0 when nothing was due or nothing had changed."""
+    from apps.accounts.models import ServerSettings
+
+    s = ServerSettings.current()
+    if not s.often_due(now):
+        return 0
+    ServerSettings.load()
+    fp = fingerprint()
+    if s.backup_often_changes_only and s.backup_often_sent_at and fp == s.backup_often_hash:
+        ServerSettings.objects.filter(pk=1).update(backup_often_checked_at=result_time(now), backup_often_error="")
+        return 0
+    send_often_now(now, fp)
+    return 1
+
+
+def overdue_often(s, now=None):
+    """For admins, on every page: the regular backup is on but its last look failed, or none has happened for well
+    over its period (the worker's down…). None when all is well."""
+    from datetime import timedelta
+
+    from django.utils.formats import date_format
+    from django.utils.translation import gettext as _
+
+    if not s.often_on:
+        return None
+    if s.backup_often_error:
+        return _("The last regular backup email didn't go: %(error)s") % {"error": s.backup_often_error}
+    now = now or timezone.now()
+    allow = timedelta(hours=2 * s.backup_often_hours + 1)
+    if s.quiet_hours and not s.backup_often_quiet:          # it waits out the night
+        allow += timedelta(hours=(s.quiet_to - s.quiet_from) % 24)
+    since = s.backup_often_checked_at or s.updated_at
+    if since is None or now - since < allow:
+        return None
+    if s.backup_often_checked_at:
+        return _("The regular backup hasn't run since %(when)s.") % {
+            "when": date_format(timezone.localtime(s.backup_often_checked_at), "j M, H:i")}
+    return _("The regular backup is on, but none has gone out yet.")
 
 
 def run_due(now=None):
