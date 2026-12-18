@@ -44,6 +44,7 @@ Admin অ্যাপের ভেতর থেকেও SMTP দিতে প�
 - `nginx/fintrack-ip.conf`: ডোমেইন ছাড়া, IP-তে https (Let's Encrypt-এর ৬ দিনের IP certificate, snap-এর certbot ৫.৪+ দিয়ে, নিজে renew হয়)। port 80 শুধু যাচাই আর https-এ পাঠানোর জন্য।
 - `redis-small.conf`: Redis ছোট রাখার নিয়ম।
 - `update.sh`: পরে নতুন কোড আনার এক কমান্ড (backup → pull → package → migrate → collectstatic → restart)।
+- `staticfiles/` (`STATIC_ROOT`) সার্ভারে `collectstatic` দিয়ে তৈরি হয়; `.gitignore`-এ আছে, তাই কখনো commit হয় না।
 
 `prod.py`-এর নিয়ম:
 

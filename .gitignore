@@ -212,6 +212,9 @@ __marimo__/
 # Whole-system backups (Backup & restore) — they hold everyone's data
 /backups/
 
+# collectstatic output — built on the server by deploy/update.sh, never committed
+/staticfiles/
+
 # Uploaded photos and receipts stay on the server, out of this public repository
 media/*
 !media/.gitkeep
