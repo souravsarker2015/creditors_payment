@@ -6,6 +6,7 @@ from apps.core.status import active_or_current
 from .models import HouseholdCategory, HouseholdMember, Purchase, Settlement
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.wallets.forms import WalletFieldMixin
+from apps.cards.paid_by_card import PaidWithMixin
 
 
 class HouseholdCategoryForm(forms.ModelForm):
@@ -50,8 +51,9 @@ class HouseholdMemberForm(UniqueNameMixin, forms.ModelForm):
         self.fields["color"].help_text = _("Shown with their name in the bazar list. One is picked for you; change it if you like.")
 
 
-class PurchaseForm(WalletFieldMixin, forms.ModelForm):
+class PurchaseForm(PaidWithMixin, WalletFieldMixin, forms.ModelForm):
     wallet_help = _("The wallet you paid from. Leave it when someone else paid — you'll owe them instead.")
+    member_field, paid_after = "buyer", "category"
 
     class Meta:
         model = Purchase
@@ -87,9 +89,18 @@ class PurchaseForm(WalletFieldMixin, forms.ModelForm):
                 HouseholdMember.objects.filter(user=user), self.instance.buyer_id
             )
         attach_viewer(self, "bazar")
+        if user:
+            self.add_paid_with(user)
+            if "paid_with" in self.fields:
+                self.fields["buyer"].label = _("Who paid?")
+                self.fields["buyer"].empty_label = _("Choose the family member")
+                if "wallet" in self.fields:
+                    self.fields["wallet"].help_text = _("The wallet you paid from.")
 
     def clean(self):
         data = super().clean()
+        if hasattr(self, "card_entry"):
+            self.check_paid_with(data)
         if data.get("buyer"):
             data["wallet"] = None   # a member fronted it: your wallet didn't move
         return data

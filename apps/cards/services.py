@@ -1689,9 +1689,11 @@ def due_items(user, today):
 
 
 def money_out_querysets(user):
-    """What counts as money spent: things bought on a card, bank charges (amount) and every fee (fee)."""
+    """What counts as money spent: things bought on a card, bank charges (amount) and every fee (fee). A purchase
+    written down as bazar or as an expense and paid by card (paid_by_card.py) is spent there — counted once, not here too."""
     base = CardEntry.objects.filter(card__user=user)
-    return base.filter(kind__in=[EntryKind.SPEND, EntryKind.CHARGE]), base.filter(fee__gt=0)
+    return (base.filter(kind__in=[EntryKind.SPEND, EntryKind.CHARGE], bazar__isnull=True, expense__isnull=True),
+            base.filter(fee__gt=0))
 
 
 def money_in_querysets(user):
@@ -1882,3 +1884,34 @@ def last_checks(card):
     for c in card.bill_checks.all():          # newest first
         out.setdefault(c.bill_date, c)
     return out
+
+
+# ── An expense category merged into another ──────────────────────────────────
+
+def move_category(user, source, into):
+    """Expense categories are the cards' "What for?" too: when `source` is merged into `into` (None: General), the card
+    records, their split parts and repeating purchases move with it, and so do the caps on it — yours (CardCap) and each
+    family member's (AddonCap) — unless `into` already has its own, which is kept (the same rule as budgets)."""
+    from collections import defaultdict
+
+    from .models import AddonCap, CardCap, CardRepeat, CardSplit
+
+    CardEntry.objects.filter(card__user=user, category=source).update(category=into)
+    CardRepeat.objects.filter(card__user=user, category=source).update(category=into)
+    CardSplit.objects.filter(entry__card__user=user, category=source).update(category=into)
+    parts = defaultdict(list)                  # a split with both categories in it: one part now, their amounts added
+    for s in CardSplit.objects.filter(entry__card__user=user, category=into).order_by("id"):
+        parts[s.entry_id].append(s)
+    for rows in parts.values():
+        if len(rows) > 1:
+            rows[0].amount = sum((r.amount for r in rows), ZERO)
+            rows[0].save(update_fields=["amount"])
+            CardSplit.objects.filter(pk__in=[r.pk for r in rows[1:]]).delete()
+    if into is None:
+        return                                 # General has no caps: theirs go with the category
+    if not CardCap.objects.filter(user=user, category=into).exists():
+        CardCap.objects.filter(user=user, category=source).update(category=into)
+    for cap in AddonCap.objects.filter(addon__card__user=user, category=source):
+        if not AddonCap.objects.filter(addon=cap.addon_id, category=into).exists():
+            cap.category = into
+            cap.save(update_fields=["category"])

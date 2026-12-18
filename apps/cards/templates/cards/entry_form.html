@@ -18,6 +18,13 @@
   </div>
   {% endif %}
 
+  {% if kind == "spend" and not obj %}
+  <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="cart" %}
+    <p class="callout-text !mt-0">{% translate "Bazar or an everyday expense? Write it there and pick “Card” under “Paid with” — it comes onto the card by itself, and is counted once." %}
+      {% now "Y" as y %}{% now "n" as m %}<a href="{% url 'household_month_detail' y m %}#record" class="link">{% translate "Bazar" %}</a> · <a href="{% url 'expense_create' %}" class="link">{% translate "Expense" %}</a></p>
+  </div>
+  {% endif %}
+
   {% if kind == "cash" and not has_mobile %}
   <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="info" %}
     <p class="callout-text !mt-0">{% translate "Add bKash, Nagad or Rocket as a wallet so its balance goes up when you send money to it." %} <a href="{% url 'card_mfs_add' %}" class="link">{% translate "Add mobile banking" %}</a></p>

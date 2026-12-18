@@ -186,6 +186,15 @@ def undo_id(message):
 
 
 @register.filter
+def go_url(message):
+    """A page on this site a message points to (extra_tags "go:/cards/entry/12/"): shown as a "Show me" button, or ""."""
+    for tag in (getattr(message, "extra_tags", "") or "").split():
+        if tag.startswith("go:/") and not tag.startswith("go://"):
+            return tag[3:]
+    return ""
+
+
+@register.filter
 def by_month(items, attr="date"):
     """Rows (newest first) in month groups: [{"month": date, "items": [...]}].
     `attr` is the date's attribute name, or its index for tuples."""

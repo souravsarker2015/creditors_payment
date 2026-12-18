@@ -19,6 +19,33 @@
 
   {% if fee_flags %}{% include "cards/_fee_flags.html" with flags=fee_flags own=True here=request.get_full_path %}{% endif %}
 
+  {% if source %}
+  <div class="callout pbc-from" data-tone="info">{% if e.bazar_id %}{% include "partials/icon.html" with name="cart" %}{% else %}{% include "partials/icon.html" with name="banknotes" %}{% endif %}
+    <div class="min-w-0">
+      <p class="callout-title">{% if e.bazar_id %}{% translate "Written down in your bazar log" %}{% else %}{% translate "Written down in your expenses" %}{% endif %}</p>
+      <p class="callout-text">{% blocktranslate with where=where %}It's counted as spent once, there. Change or delete it in your {{ where }} — this record on the card follows.{% endblocktranslate %}</p>
+      <p class="rp-actions"><a href="{{ e.source_url }}?next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Open it" %}</a></p>
+    </div>
+  </div>
+  {% elif twins %}
+  <div class="callout pbc-twins" data-tone="warn">{% include "partials/icon.html" with name="link" %}
+    <div class="min-w-0">
+      <p class="callout-title">{% translate "Written down twice?" %}</p>
+      <p class="callout-text">{% blocktranslate count n=twins|length %}This looks like a purchase you also wrote down elsewhere. If it's the same one, link them — it's then counted as spent once, and changed in one place.{% plural %}These look like the same purchase, written down elsewhere too. If one of them is, link it — it's then counted as spent once, and changed in one place.{% endblocktranslate %}</p>
+      <ul class="pbc-list">
+        {% for t in twins %}
+        <li>
+          <span class="pbc-what">{% if t.kind == "bazar" %}{% include "partials/icon.html" with name="cart" %}{% translate "Bazar" %}{% if t.r.category %} · {{ t.r.category.name }}{% endif %}{% else %}{% include "partials/icon.html" with name="banknotes" %}{% translate "Expense" %}{% if t.r.category %} · {{ t.r.category.name }}{% endif %}{% endif %}
+            <span class="pbc-sub">{{ t.r.date|date:"j M" }} · {{ t.r.amount|money }}{% if t.r.wallet %} · {% blocktranslate with w=t.r.wallet.name %}from {{ w }}{% endblocktranslate %}{% endif %}{% if t.r.description %} · {{ t.r.description|truncatechars:40 }}{% elif t.r.note %} · {{ t.r.note|truncatechars:40 }}{% endif %}</span></span>
+          <form method="post" action="{% url 'card_entry_link' e.pk %}">{% csrf_token %}<input type="hidden" name="record" value="{{ t.key }}">
+            <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="link" %}{% translate "Same purchase — link" %}</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
   <section class="card">
     <div class="card-body">
       <p class="stat-label">{% if e.kind == "cash" %}{% translate "Money received" %}{% elif e.kind == "merchant" %}{% translate "Paid by card" %}{% elif e.kind == "pay" %}{% translate "Paid to the card" %}{% else %}{% translate "Amount" %}{% endif %}</p>
@@ -134,14 +161,15 @@
   {% endif %}
 
   <div class="cc-detail-actions">
-    {% if can_edit %}<a href="{% url 'card_entry_edit' e.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>{% endif %}
+    {% if source %}<a href="{{ e.source_url }}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
+    {% elif can_edit %}<a href="{% url 'card_entry_edit' e.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>{% endif %}
     {% if copy_url and c.is_active %}<a href="{{ copy_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="copy" %}{% translate "Record again" %}</a>{% endif %}
     {% if refund_url %}<a href="{{ refund_url }}" class="btn btn-secondary">{% include "partials/icon.html" with name="arrow-down" %}{% translate "Money back for this" %}</a>{% endif %}
     {% if repeat_url %}<a href="{{ repeat_url }}" class="btn btn-ghost">{% include "partials/icon.html" with name="repeat" %}{% translate "Repeat every month" %}</a>{% endif %}
     {% if e.kind == "pay" and e.in_usd %}<form method="post" action="{% url 'card_usd_unfix' e.pk %}" data-confirm="{% blocktranslate with a=e.amount|money u=e.usd|usd %}Put this payment back in taka? {{ a }} stays paid, but the dollar part shows {{ u }} as unpaid again — use this if the bank never moved it.{% endblocktranslate %}" data-confirm-ok="{% translate "Put it back in taka" %}" data-confirm-tone="plain">
       {% csrf_token %}<button type="submit" class="btn btn-ghost">{% include "partials/icon.html" with name="undo" %}{% translate "Paid in taka, really?" %}</button>
     </form>{% endif %}
-    <form method="post" action="{% url 'card_entry_delete' e.pk %}" data-confirm="{% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
+    <form method="post" action="{% url 'card_entry_delete' e.pk %}" data-confirm="{% if e.bazar_id %}{% translate "Delete this purchase? It goes from your bazar log and from the card. You can undo it from Recently deleted." %}{% elif e.expense_id %}{% translate "Delete this purchase? It goes from your expenses and from the card. You can undo it from Recently deleted." %}{% else %}{% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." %}{% endif %}" data-confirm-after="back">
       {% csrf_token %}<input type="hidden" name="next" value="{{ back }}">
       <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button>
     </form>

@@ -422,6 +422,12 @@ class CardEntry(models.Model):
     fee_checked = models.BooleanField(_("Checked"), default=False)
     # ticked off against the bank's statement (the bill check): yes, the bank charged this one
     on_statement = models.BooleanField(_("On the bank's statement"), default=False)
+    # Written down elsewhere and paid with this card (paid_by_card.py): a bazar purchase or an expense. That record is
+    # the one you change; this one follows it, and goes with it. It is spent once — as bazar / the expense, not here too.
+    bazar = models.OneToOneField("household.Purchase", on_delete=models.CASCADE, null=True, blank=True, related_name="card_entry",
+                                 verbose_name=_("Bazar purchase"))
+    expense = models.OneToOneField("expense.Expense", on_delete=models.CASCADE, null=True, blank=True, related_name="card_entry",
+                                   verbose_name=_("Expense"))
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -466,6 +472,26 @@ class CardEntry(models.Model):
     def total(self):
         """Amount plus fee: what reached the card from a wallet (a payment), or what the card owes (money taken out)."""
         return self.amount + self.fee
+
+    @property
+    def linked(self):
+        """Written down as a bazar purchase or an expense: changed and deleted there."""
+        return bool(self.bazar_id or self.expense_id)
+
+    @property
+    def source_label(self):
+        return _("Bazar") if self.bazar_id else _("Expense") if self.expense_id else ""
+
+    @property
+    def source_url(self):
+        """Where it was written down, to change it (this record follows)."""
+        from django.urls import reverse
+
+        if self.bazar_id:
+            return reverse("household_purchase_edit", args=[self.bazar_id])
+        if self.expense_id:
+            return reverse("expense_edit", args=[self.expense_id])
+        return ""
 
     @property
     def title(self):

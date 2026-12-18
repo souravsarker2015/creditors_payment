@@ -35,7 +35,9 @@
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 
-`CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.repeat`: কোন নিয়মিত কেনাকাটা থেকে লেখা ([split-repeat-summary.md](split-repeat-summary.md))। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
+`CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না; খরচের ক্যাটাগরি merge করলে কার্ডের দিকও সরে — `services.move_category`), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.repeat`: কোন নিয়মিত কেনাকাটা থেকে লেখা ([split-repeat-summary.md](split-repeat-summary.md))। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
+
+`CardEntry.bazar`, `CardEntry.expense` (OneToOne, CASCADE): বাজার বা খরচ লেখার সময় "Paid with → Card" বাছলে তৈরি হওয়া রেকর্ড — সেখানেই বদলায় ও মোছে, আর খরচ হিসেবে একবারই গোনা হয় ([paid-by-card.md](paid-by-card.md))।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 

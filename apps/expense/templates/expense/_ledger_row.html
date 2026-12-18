@@ -2,7 +2,7 @@
   {% include "expense/_cat_icon.html" with cat=ex.category %}
   <div class="ledger-main">
     <p class="ledger-title">{% if ex.category %}{{ ex.category.name }}{% else %}{% translate "General" %}{% endif %}{% if ex.recurring_source_id %} <span class="badge badge-outline ml-1 !text-[0.6875rem]" data-tip="{% translate 'Created automatically by a recurring schedule.' %}">{% translate "Recurring" %}</span>{% endif %}</p>
-    <p class="ledger-meta">{% if show_date %}{{ ex.date|date:"j M Y" }}{% endif %}{% if ex.wallet %}{% if show_date %} · {% endif %}{{ ex.wallet.name }}{% endif %}{% if ex.note %}{% if show_date or ex.wallet %} · {% endif %}{{ ex.note }}{% endif %}{% if ex.receipt %} · <a href="{% url 'receipt_view' 'expense' ex.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p>
+    <p class="ledger-meta">{% if show_date %}{{ ex.date|date:"j M Y" }}{% endif %}{% if ex.wallet %}{% if show_date %} · {% endif %}{{ ex.wallet.name }}{% endif %}{% include "partials/paid_by_card.html" with r=ex lead=show_date %}{% if ex.note %}{% if show_date or ex.wallet or ex.card_entry %} · {% endif %}{{ ex.note }}{% endif %}{% if ex.receipt %} · <a href="{% url 'receipt_view' 'expense' ex.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p>
   </div>
   <div class="ledger-end">
     <span class="ledger-amount">{{ ex.amount|money }}</span>

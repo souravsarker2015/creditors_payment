@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q, Sum, Count, DecimalField, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -110,7 +111,7 @@ def dashboard_view(request):
     category_labels = [row["category__name"] or _("Uncategorized") for row in category_totals if row["total"] > 0]
     category_data = [float(row["total"]) for row in category_totals if row["total"] > 0]
 
-    recent_purchases = purchases.select_related("buyer", "category").order_by("-date", "-created_at")[:10]
+    recent_purchases = purchases.select_related("buyer", "category", "card_entry__card").order_by("-date", "-created_at")[:10]
 
     # Rolling 12-month spending trend.
     month_starts = _last_12_month_starts()
@@ -266,7 +267,7 @@ def purchase_all_view(request):
 
     categories = user.household_categories.order_by("name")
     members = user.household_members.order_by("name")
-    purchases = user.household_purchases.select_related("buyer", "category", "wallet")
+    purchases = user.household_purchases.select_related("buyer", "category", "wallet", "card_entry__card")
     if q:
         purchases = purchases.filter(Q(description__icontains=q) | Q(category__name__icontains=q) | Q(buyer__name__icontains=q))
     if category == "none":
@@ -290,10 +291,10 @@ def purchase_all_view(request):
     if request.GET.get("export") == "csv":
         rows = [
             (p.date.isoformat(), p.category.name if p.category else "", p.buyer.name if p.buyer else _("Me"),
-             p.wallet.name if p.wallet else "", p.amount, p.description)
+             p.wallet.name if p.wallet else "", p.card_entry.card.name if getattr(p, "card_entry", None) else "", p.amount, p.description)
             for p in purchases
         ]
-        return _csv_response("bazar_purchases.csv", [_("Date"), _("Category"), _("Paid by"), _("Wallet"), _("Amount"), _("Description")], rows)
+        return _csv_response("bazar_purchases.csv", [_("Date"), _("Category"), _("Paid by"), _("Wallet"), _("Credit card"), _("Amount"), _("Description")], rows)
 
     summary = purchases.aggregate(total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField())), count=Count("id"))
     page_obj = Paginator(purchases, ALL_PURCHASES_PAGE_SIZE).get_page(request.GET.get("page"))
@@ -334,10 +335,14 @@ def month_detail_view(request, year, month):
     if request.method == "POST":
         form = PurchaseForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
-            purchase = form.save(commit=False)
-            purchase.user = request.user
-            purchase.save()
+            with transaction.atomic():
+                purchase = form.save(commit=False)
+                purchase.user = request.user
+                purchase.save()
+                form.save_m2m()
+                form.save_card(purchase)
             messages.success(request, _("Purchase of ৳%(amount)s recorded.") % {"amount": plain_amount(purchase.amount)})
+            form.card_messages(request)
             _budget_alert(request, purchase)
             if not purchase.buyer_id:
                 warn_if_short(request, purchase.wallet_id)
@@ -351,7 +356,7 @@ def month_detail_view(request, year, month):
 
     purchases = (
         request.user.household_purchases.filter(date__year=year, date__month=month)
-        .select_related("buyer", "category")
+        .select_related("buyer", "category", "card_entry__card")
         .order_by("-date", "-created_at")
     )
     total_spent = purchases.aggregate(
@@ -384,8 +389,11 @@ def purchase_edit_view(request, pk):
     if request.method == "POST":
         form = PurchaseForm(request.POST, request.FILES, instance=purchase, user=request.user)
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
+                form.save_card(form.instance)
             messages.success(request, _("Purchase updated."))
+            form.card_messages(request)
             _budget_alert(request, form.instance)
             if not form.instance.buyer_id:
                 warn_if_short(request, form.instance.wallet_id)

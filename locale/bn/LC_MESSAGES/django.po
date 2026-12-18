@@ -46554,3 +46554,122 @@ msgstr "সাপ্তাহিক backup দেখুন"
 
 msgid "Save and send a test visit"
 msgstr "সেভ করে পরীক্ষার visit পাঠান"
+
+msgid "I paid"
+msgstr "আমি দিয়েছি"
+
+msgid "Paid with"
+msgstr "কী দিয়ে দিলেন"
+
+msgid "Which card?"
+msgstr "কোন কার্ড?"
+
+msgid "It goes on the card too, as a purchase — on its bill and its limit. Change or delete it here; the card follows."
+msgstr "কার্ডেও কেনাকাটা হিসেবে উঠবে — তার বিলে আর লিমিটে। এখানেই বদলান বা মুছুন; কার্ডেরটা নিজে থেকে মিলে যাবে।"
+
+msgid "Pick who paid."
+msgstr "কে দিয়েছেন, বাছুন।"
+
+msgid "A card purchase can't be in the future — pick today or an earlier day."
+msgstr "কার্ডে কেনা ভবিষ্যতের তারিখে হয় না — আজ বা আগের কোনো দিন বাছুন।"
+
+msgid "It's on %(card)s too."
+msgstr "%(card)s-এও উঠেছে।"
+
+msgid "%(free)s is free on it now."
+msgstr "এখন তাতে %(free)s খালি।"
+
+msgid "It's off the card now."
+msgstr "কার্ড থেকে সরে গেছে।"
+
+msgid "Bazar purchase"
+msgstr "বাজারের কেনাকাটা"
+
+msgid "This purchase is in your %(where)s. Change it there — the card's record follows."
+msgstr "এই কেনাকাটা আপনার %(where)s লেখা। সেখানেই বদলান — কার্ডের রেকর্ড নিজে থেকে মিলে যাবে।"
+
+msgid "bazar purchase"
+msgstr "বাজারের কেনাকাটা"
+
+msgid "expense"
+msgstr "খরচ"
+
+msgid "Deleted the %(what)s of %(amount)s, and its record on %(card)s."
+msgstr "%(amount)s-এর %(what)s মুছে গেছে, সাথে %(card)s-এর রেকর্ডও।"
+
+msgid "bazar log"
+msgstr "বাজারের খাতায়"
+
+msgid "expenses"
+msgstr "খরচের তালিকায়"
+
+msgid "Those two can't be linked any more — one of them changed. Look again."
+msgstr "এ দুটো আর জোড়া দেওয়া যাচ্ছে না — একটা বদলে গেছে। আবার দেখুন।"
+
+msgid "Linked: it's one purchase now, counted once — as %(what)s, and on %(card)s."
+msgstr "জোড়া লাগল: এখন এটা একটাই কেনাকাটা, একবারই গোনা — %(what)s হিসেবে, আর %(card)s-এ।"
+
+msgid "bazar"
+msgstr "বাজার"
+
+msgid "an expense"
+msgstr "খরচ"
+
+msgid "It no longer comes out of %(wallet)s: the card paid it."
+msgstr "এটা আর %(wallet)s থেকে কাটা হয় না: কার্ড দিয়েছে।"
+
+msgid "Who paid?"
+msgstr "কে দিয়েছেন?"
+
+msgid "Choose the family member"
+msgstr "পরিবারের সদস্য বাছুন"
+
+msgid "The wallet you paid from."
+msgstr "যে ওয়ালেট থেকে দিয়েছেন।"
+
+msgid "Spent, on %(card)s"
+msgstr "খরচ, %(card)s-এ"
+
+msgid "Bazar, on %(card)s"
+msgstr "বাজার, %(card)s-এ"
+
+msgid "Written down in your bazar log"
+msgstr "আপনার বাজারের খাতায় লেখা"
+
+msgid "Written down in your expenses"
+msgstr "আপনার খরচের তালিকায় লেখা"
+
+msgid "Written down twice?"
+msgstr "দুবার লেখা হয়েছে?"
+
+msgid "Same purchase — link"
+msgstr "একই কেনাকাটা — জোড়া দিন"
+
+msgid "Delete this purchase? It goes from your bazar log and from the card. You can undo it from Recently deleted."
+msgstr "এই কেনাকাটা মুছবেন? বাজারের খাতা আর কার্ড — দুই জায়গা থেকেই যাবে। Recently deleted থেকে ফিরিয়ে আনা যাবে।"
+
+msgid "Delete this purchase? It goes from your expenses and from the card. You can undo it from Recently deleted."
+msgstr "এই কেনাকাটা মুছবেন? খরচের তালিকা আর কার্ড — দুই জায়গা থেকেই যাবে। Recently deleted থেকে ফিরিয়ে আনা যাবে।"
+
+msgid "It's counted as spent once, there. Change or delete it in your %(where)s — this record on the card follows."
+msgstr "খরচ হিসেবে একবারই গোনা হয়, সেখানে। আপনার %(where)s গিয়ে বদলান বা মুছুন — কার্ডের এই রেকর্ড নিজে থেকে মিলে যাবে।"
+
+msgid "This looks like a purchase you also wrote down elsewhere. If it's the same one, link them — it's then counted as spent once, and changed in one place."
+msgid_plural "These look like the same purchase, written down elsewhere too. If one of them is, link it — it's then counted as spent once, and changed in one place."
+msgstr[0] "মনে হচ্ছে এই কেনাকাটা অন্য জায়গাতেও লিখেছেন। একই হলে জোড়া দিন — তখন খরচ একবারই গোনা হবে, আর বদলাতে হবে এক জায়গায়।"
+msgstr[1] "মনে হচ্ছে এই কেনাকাটা অন্য জায়গাতেও লেখা আছে। এর কোনোটা একই হলে জোড়া দিন — তখন খরচ একবারই গোনা হবে, আর বদলাতে হবে এক জায়গায়।"
+
+msgid "Bazar or an everyday expense? Write it there and pick “Credit card” — it comes onto the card by itself, and is counted once."
+msgstr "বাজার বা দৈনন্দিন খরচ? সেখানে লিখে “Credit card” বাছুন — কার্ডে নিজে থেকে উঠবে, আর খরচ একবারই গোনা হবে।"
+
+msgid "Paid with a credit card — open the card's record"
+msgstr "ক্রেডিট কার্ডে দেওয়া — কার্ডের রেকর্ড খুলুন"
+
+msgid "on %(c)s"
+msgstr "%(c)s-এ"
+
+msgid "Show me"
+msgstr "দেখান"
+
+msgid "Bazar or an everyday expense? Write it there and pick “Card” under “Paid with” — it comes onto the card by itself, and is counted once."
+msgstr "বাজার বা দৈনন্দিন খরচ? সেখানে লিখে “Paid with”-এ “Card” বাছুন — কার্ডে নিজে থেকে উঠবে, আর খরচ একবারই গোনা হবে।"

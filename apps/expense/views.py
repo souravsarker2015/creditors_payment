@@ -177,7 +177,7 @@ def dashboard_view(request):
     category_labels = [row["category__name"] or _("General") for row in category_totals if row["total"] > 0]
     category_data = [float(row["total"]) for row in category_totals if row["total"] > 0]
 
-    recent_expenses = filtered_expenses.select_related("category").order_by(
+    recent_expenses = filtered_expenses.select_related("category", "card_entry__card").order_by(
         "-date", "-created_at"
     )[:10]
 
@@ -278,7 +278,7 @@ def expense_list_view(request):
     sort = request.GET.get("sort", "-date")
     if sort not in SORT_FIELDS:
         sort = "-date"
-    filtered_expenses = filtered_expenses.select_related("category", "wallet").order_by(*SORT_FIELDS[sort])
+    filtered_expenses = filtered_expenses.select_related("category", "wallet", "card_entry__card").order_by(*SORT_FIELDS[sort])
 
     total_spent = filtered_expenses.aggregate(
         total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField()))
@@ -289,12 +289,12 @@ def expense_list_view(request):
     if request.GET.get("export") == "csv":
         rows = [
             (ex.date.isoformat(), ex.category.name if ex.category else _("General"), ex.amount,
-             ex.wallet.name if ex.wallet else "", ex.note)
+             ex.wallet.name if ex.wallet else "", ex.note, ex.card_entry.card.name if getattr(ex, "card_entry", None) else "")
             for ex in filtered_expenses
         ]
         return _csv_response(
             "expenses.csv",
-            [_("Date"), _("Category"), _("Amount"), _("Wallet"), _("Note")],
+            [_("Date"), _("Category"), _("Amount"), _("Wallet"), _("Note"), _("Credit card")],
             rows,
         )
 
@@ -368,10 +368,14 @@ def expense_create_view(request, copy_of=None):
     if request.method == "POST":
         form = ExpenseForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
-            expense = form.save(commit=False)
-            expense.user = request.user
-            expense.save()
+            with transaction.atomic():
+                expense = form.save(commit=False)
+                expense.user = request.user
+                expense.save()
+                form.save_m2m()
+                form.save_card(expense)
             messages.success(request, _("Expense of ৳%(amount)s recorded.") % {"amount": plain_amount(expense.amount)})
+            form.card_messages(request)
             _budget_alert(request, expense)
             warn_if_short(request, expense.wallet_id)
             return redirect("expense_list")
@@ -380,6 +384,9 @@ def expense_create_view(request, copy_of=None):
         if copy_of:
             src = get_object_or_404(Expense, pk=copy_of, user=request.user)
             initial.update(category=src.category_id, amount=src.amount, wallet=src.wallet_id, note=src.note)
+            paid = getattr(src, "card_entry", None)
+            if paid is not None and paid.card.is_active:      # paid by card: the copy goes on the same card
+                initial.update(paid_with="card", card=paid.card_id)
         form = ExpenseForm(user=request.user, initial=initial)
     return render(request, "expense/expense_form.html", {"form": form, "title": _("Add New Expense")})
 
@@ -445,8 +452,11 @@ def expense_edit_view(request, pk):
     if request.method == "POST":
         form = ExpenseForm(request.POST, request.FILES, instance=expense, user=request.user)
         if form.is_valid():
-            expense = form.save()
+            with transaction.atomic():
+                expense = form.save()
+                form.save_card(expense)
             messages.success(request, _("Expense updated."))
+            form.card_messages(request)
             _budget_alert(request, expense)
             warn_if_short(request, expense.wallet_id)
             return redirect(safe_next(request, reverse("expense_list")))
@@ -532,6 +542,9 @@ def category_merge_view(request, pk):
     with transaction.atomic():
         moved = source.expenses.update(category=into)
         source.recurring_expenses.update(category=into)
+        from apps.cards.services import move_category
+
+        move_category(request.user, source, into)      # the cards' "What for?", their split parts, repeats and caps
         budget = Budget.objects.filter(user=request.user, category=source).first()
         if budget:
             if into and not Budget.objects.filter(user=request.user, category=into).exists():

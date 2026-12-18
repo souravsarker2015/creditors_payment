@@ -3,6 +3,7 @@ import math
 import dataclasses
 from datetime import date, timedelta
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -2046,6 +2047,9 @@ def sv_kinds():
 @login_required
 def entry_edit_view(request, pk):
     e = get_object_or_404(CardEntry, pk=pk, card__user=request.user)
+    if e.linked:                                     # written down as bazar / an expense: changed there, and this follows
+        messages.info(request, _("This purchase is in your %(where)s. Change it there — the card's record follows.") % {"where": _where(e)})
+        return redirect(e.source_url + "?" + urlencode({"next": reverse("card_entry_detail", args=[e.pk])}))
     if e.kind == EntryKind.ADJUST:
         messages.info(request, _("A correction can't be edited — delete it and correct the balance again."))
         return redirect("card_detail", pk=e.card_id)
@@ -2073,6 +2077,14 @@ def entry_edit_view(request, pk):
 def entry_delete_view(request, pk):
     e = get_object_or_404(CardEntry, pk=pk, card__user=request.user)
     card_id = e.card_id
+    if e.linked:                                     # one purchase: the bazar / expense goes, and this with it (Undo brings both)
+        record = e.bazar or e.expense
+        what = _("bazar purchase") if e.bazar_id else _("expense")
+        delete_with_undo(request, record, _("Deleted the %(what)s of %(amount)s, and its record on %(card)s.") % {
+            "what": what, "amount": money(e.amount), "card": e.card},
+            label=f"{e.card} · {e.source_label} · {money(e.amount)}", back_url=reverse("card_detail", args=[card_id]))
+        back = _next(request, reverse("card_detail", args=[card_id]) + "?tab=records")
+        return redirect(reverse("card_detail", args=[card_id]) + "?tab=records" if f"/entry/{pk}/" in back else back)
     text = _("Deleted: %(what)s of %(amount)s.") % {"what": e.title, "amount": money(e.amount)}
     pm = PointsMove.objects.filter(credit=e).first()
     if pm:                                       # a bill credit paid with points: the points come back with it
@@ -2085,10 +2097,48 @@ def entry_delete_view(request, pk):
     return redirect(back)
 
 
+def pbc_twins(e):
+    from .paid_by_card import twins
+
+    return twins(e)
+
+
+def _where(e):
+    return _("bazar log") if e.bazar_id else _("expenses")
+
+
+@login_required
+@require_POST
+def entry_link_view(request, pk):
+    """“Yes, the same purchase”: this card record and a bazar purchase / expense written down for it are one — linked,
+    counted once (paid_by_card.link)."""
+    from apps.expense.models import Expense
+    from apps.household.models import Purchase
+
+    from . import paid_by_card as pbc
+
+    e = get_object_or_404(CardEntry, pk=pk, card__user=request.user, kind=EntryKind.SPEND)
+    kind, _sep, rid = (request.POST.get("record") or "").partition(":")
+    model = {"bazar": Purchase, "expense": Expense}.get(kind)
+    record = get_object_or_404(model, pk=rid, user=request.user) if model and rid.isdigit() else None
+    if record is None or e.linked or not any(r.pk == record.pk and k == kind for k, r in pbc.twins(e)):
+        messages.error(request, _("Those two can't be linked any more — one of them changed. Look again."))
+        return redirect("card_entry_detail", pk=e.pk)
+    had_wallet = record.wallet
+    pbc.link(e, record)
+    text = _("Linked: it's one purchase now, counted once — as %(what)s, and on %(card)s.") % {
+        "what": _("bazar") if kind == "bazar" else _("an expense"), "card": e.card}
+    if had_wallet:
+        text += " " + _("It no longer comes out of %(wallet)s: the card paid it.") % {"wallet": had_wallet}
+    messages.success(request, text)
+    return redirect("card_entry_detail", pk=e.pk)
+
+
 @login_required
 def entry_detail_view(request, pk):
     """Everything about one record: what it was, what it did to the card and the wallet, and which bill it's on."""
-    e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "wallet", "merchant", "from_card", "holder", "category"), pk=pk, card__user=request.user)
+    e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "wallet", "merchant", "from_card", "holder", "category",
+                                                           "bazar", "bazar__category", "expense", "expense__category"), pk=pk, card__user=request.user)
     today = _today()
     st = sv.card_state(e.card, today)
     on_bill = next((b for b in st.bills if any(x.entry is not None and x.entry.pk == e.pk for x in b.events)), None)
@@ -2110,7 +2160,7 @@ def entry_detail_view(request, pk):
         if latest and latest.pk == e.pk and rp.new_price(e.repeat, last=e):
             rep_price = rp.price_text(e.repeat, e)
     repeat_url = ""
-    if e.kind == EntryKind.SPEND and not e.repeat_id and e.card.is_active:       # "Repeat every month" from this one
+    if e.kind == EntryKind.SPEND and not e.repeat_id and not e.linked and e.card.is_active:       # "Repeat every month" from this one
         hint = rp.Likely(e.card, "", (e.note or str(e.title))[:60], e.amount, e.date.day, 1, e.category_id, e.holder_id,
                          (e.date.year, e.date.month) == (today.year, today.month), e.usd if e.in_usd else None)
         repeat_url = hint.add_url(today)
@@ -2133,7 +2183,9 @@ def entry_detail_view(request, pk):
         "merchant_change": (e.amount - e.fee if e.kind == EntryKind.MERCHANT else -e.amount if e.route == PayRoute.MERCHANT else None) if e.merchant_id else None,
         "fee_flags": [f] if (f := wt.flag_for(e, today, st)) else [],    # a bank charge that looks wrong: what's odd, what to do
         "can_edit": e.kind != EntryKind.ADJUST,
-        "copy_url": reverse("card_entry_new", args=[e.kind]) + f"?copy={e.pk}" if e.kind in sv_kinds() else "",
+        "copy_url": reverse("card_entry_new", args=[e.kind]) + f"?copy={e.pk}" if e.kind in sv_kinds() and not e.linked else "",
+        "source": e.bazar or e.expense, "where": _where(e) if e.linked else "",
+        "twins": [{"kind": k, "r": r, "key": f"{k}:{r.pk}"} for k, r in pbc_twins(e)],
         "back": _next(request, reverse("card_detail", args=[e.card_id]) + "?tab=records"),
     })
 

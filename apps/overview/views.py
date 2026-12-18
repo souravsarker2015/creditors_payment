@@ -245,8 +245,13 @@ def _recent_entries(user, limit=6):
         for o in qs.order_by("-date", "-created_at")[:limit]:
             rows.append((o.date, o.created_at, *make(o)))
 
-    add(Expense.objects.filter(user=user).select_related("category"),
-        lambda e: (e.category.name if e.category_id else _("General"), _("Spent"), -e.amount, "critical", reverse("expense_list")))
+    def on_card(r):          # paid with a credit card (CardEntry.expense / .bazar): its name, else None
+        ce = getattr(r, "card_entry", None)
+        return ce.card.name if ce else None
+
+    add(Expense.objects.filter(user=user).select_related("category", "card_entry__card"),
+        lambda e: (e.category.name if e.category_id else _("General"),
+                   _("Spent, on %(card)s") % {"card": on_card(e)} if on_card(e) else _("Spent"), -e.amount, "critical", reverse("expense_list")))
     add(IncomeTransaction.objects.filter(source__user=user).select_related("source"),
         lambda t: (t.source.name, _("Money in"), t.amount, "good", reverse("income_source_detail", args=[t.source_id])))
 
@@ -270,10 +275,11 @@ def _recent_entries(user, limit=6):
     add(ShopTransaction.objects.filter(shop__user=user).select_related("shop"), shop_row)
 
     def bazar_row(p):
-        kind = _("Bazar, paid by %(name)s") % {"name": p.buyer.name} if p.buyer_id else _("Bazar")
+        kind = (_("Bazar, paid by %(name)s") % {"name": p.buyer.name} if p.buyer_id else
+                _("Bazar, on %(card)s") % {"card": on_card(p)} if on_card(p) else _("Bazar"))
         return (p.category.name if p.category_id else _("Bazar"), kind, -p.amount, "warn" if p.buyer_id else "critical",
                 reverse("household_month_detail", kwargs={"year": p.date.year, "month": p.date.month}))
-    add(Purchase.objects.filter(user=user).select_related("category", "buyer"), bazar_row)
+    add(Purchase.objects.filter(user=user).select_related("category", "buyer", "card_entry__card"), bazar_row)
     add(Settlement.objects.filter(member__user=user).select_related("member"),
         lambda s: (s.member.name, _("Paid back"), -s.amount, "critical", reverse("household_member_detail", args=[s.member_id])))
     add(Contribution.objects.filter(contributor__user=user).select_related("contributor"),

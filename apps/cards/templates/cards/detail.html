@@ -233,7 +233,7 @@
         {% include "cards/_entry_icon.html" with kind=e.kind %}
         <div class="ledger-main">
           <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% elif e.ref %}<a href="{% url 'card_entry_detail' e.ref.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a>{% if e.entry.in_usd %} {% include "cards/_usd_badge.html" with e=e.entry %}{% endif %}</p>
-          <p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.detail %} · {{ e.detail }}{% endif %}</p>
+          <p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.entry.bazar_id %} · <span class="ao-tag pbc-tag">{% include "partials/icon.html" with name="cart" %}{% translate "Bazar" %}</span>{% elif e.entry.expense_id %} · <span class="ao-tag pbc-tag">{% include "partials/icon.html" with name="banknotes" %}{% translate "Expense" %}</span>{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</p>
         </div>
         <div class="ledger-end">
           <span class="party-bal"><strong class="{% if e.owed < 0 %}tone-good{% endif %}">{% if e.owed %}{{ e.owed|signed_money }}{% else %}{{ e.billable|signed_money }}{% endif %}</strong><span>{{ e.balance|money }}</span></span>
@@ -242,6 +242,9 @@
           {% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." as confirm_text %}
           {% if e.kind == "pay_other" %}{% url 'card_entry_edit' e.entry.pk as edit_url %}
           {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url copy_url="" delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
+          {% elif e.entry.linked %}{% url 'card_entry_edit' e.entry.pk as edit_url %}{# changed in the bazar log / expenses #}
+          {% if e.entry.bazar_id %}{% translate "Delete this purchase? It goes from your bazar log and from the card. You can undo it from Recently deleted." as linked_confirm %}{% else %}{% translate "Delete this purchase? It goes from your expenses and from the card. You can undo it from Recently deleted." as linked_confirm %}{% endif %}
+          {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url copy_url="" delete_url=delete_url confirm=linked_confirm next=here up=forloop.last %}
           {% elif e.kind != "adjust" %}{% url 'card_entry_edit' e.entry.pk as edit_url %}{% url 'card_entry_add' c.pk e.kind as copy_url %}
           {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url copy_url=copy_url copy_id=e.entry.pk delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}
           {% else %}{% include "cards/_menu.html" with detail_url=detail_url edit_url="" copy_url="" delete_url=delete_url confirm=confirm_text next=here up=forloop.last %}{% endif %}

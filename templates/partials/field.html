@@ -5,7 +5,7 @@ selects with only a couple of choices render as a segmented toggle.
 {% endcomment %}
 {% if field.is_hidden %}{{ field }}{% else %}
 {% if field.field.quick_add %}{% quick_add_popup field.field.quick_add as qa %}{% endif %}
-<div class="field{% if field.errors %} has-error{% endif %}"{% if qa %} x-data="quickAdd('{{ qa.url }}', '{{ field.id_for_label }}')"{% endif %}>
+<div class="field{% if field.errors %} has-error{% endif %}"{% if qa %} x-data="quickAdd('{{ qa.url }}', '{{ field.id_for_label }}')"{% endif %}{% if field.field.show_when %} x-show="{{ field.field.show_when }}"{% if not field.errors %} x-cloak{% endif %}{% endif %}>
   {% if field.field.widget.input_type == "checkbox" %}
     <label class="check" for="{{ field.id_for_label }}">
       {{ field }}
@@ -22,6 +22,18 @@ selects with only a couple of choices render as a segmented toggle.
       <label class="goal-color" data-goal="{{ value }}" title="{{ label }}">
         <input type="radio" class="sr-only" name="{{ field.html_name }}" value="{{ value }}" aria-label="{{ label }}" {% if field.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}>
         <span aria-hidden="true"></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% elif field.field.seg %}
+    {# a short choice that shows or hides other fields ("Paid with": me · credit card · family member) — they read field.seg #}
+    <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>
+    <div class="seg seg-block pw-seg" role="radiogroup" aria-labelledby="{{ field.auto_id }}_label">
+      {% for value, label in field.field.choices %}
+      <label class="seg-item">
+        <input type="radio" class="sr-only" name="{{ field.html_name }}" value="{{ value }}" x-model="{{ field.field.seg }}" {% if field.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}>
+        {% if value == "card" %}{% include "partials/icon.html" with name="cards" %}{% elif value == "member" %}{% include "partials/icon.html" with name="users" %}{% elif value == "me" %}{% include "partials/icon.html" with name="wallet" %}{% endif %}<span class="truncate">{{ label }}</span>
       </label>
       {% endfor %}
     </div>

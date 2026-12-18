@@ -37,7 +37,7 @@
           <span class="ledger-icon" data-tone="gold">{{ p.date|date:"j" }}</span>
           <div class="ledger-main">
             <p class="ledger-title">{% if p.category %}{{ p.category.name }}{% else %}{% translate "Uncategorized" %}{% endif %}{% if p.buyer %} {% include "household/_member_chip.html" with m=p.buyer %}{% endif %}</p>
-            <p class="ledger-meta">{{ p.date|date:"j M" }}{% if p.description %} · {{ p.description }}{% endif %}{% if p.receipt %} · <a href="{% url 'receipt_view' 'bazar' p.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p>
+            <p class="ledger-meta">{{ p.date|date:"j M" }}{% include "partials/paid_by_card.html" with r=p lead=True %}{% if p.description %} · {{ p.description }}{% endif %}{% if p.receipt %} · <a href="{% url 'receipt_view' 'bazar' p.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p>
           </div>
           <div class="ledger-end">
             <span class="ledger-amount">{{ p.amount|money }}</span>
@@ -61,7 +61,7 @@
         </button>
         <div class="collapse-body" :class="open && 'is-open'">
           <div class="card-header hidden lg:flex"><h2 class="card-title">{% translate "Log a Purchase" %}</h2></div>
-          <form method="post" class="card-body form-stack" enctype="multipart/form-data">
+          <form method="post" class="card-body form-stack" enctype="multipart/form-data"{% if form.alpine %} x-data="{{ form.alpine }}"{% endif %}>
             {% csrf_token %}
             {% for field in form %}{% include "partials/field.html" %}{% endfor %}
             <button type="submit" class="btn btn-primary btn-lg btn-block">{% translate "Save Purchase" %}</button>

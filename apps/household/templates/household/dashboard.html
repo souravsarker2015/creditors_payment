@@ -119,7 +119,7 @@
             <span class="ledger-icon" data-tone="gold">{% include "partials/icon.html" with name="cart" %}</span>
             <div class="ledger-main">
               <p class="ledger-title">{% if p.category %}{{ p.category.name }}{% else %}{% translate "Uncategorized" %}{% endif %}{% if p.buyer %} {% include "household/_member_chip.html" with m=p.buyer plain=True %}{% endif %}</p>
-              <p class="ledger-meta">{{ p.date|date:"j M Y" }}</p>
+              <p class="ledger-meta">{{ p.date|date:"j M Y" }}{% include "partials/paid_by_card.html" with r=p lead=True %}</p>
             </div>
             <span class="ledger-amount">{{ p.amount|money }}</span>
           </a>

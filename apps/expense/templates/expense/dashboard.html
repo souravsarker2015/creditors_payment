@@ -150,7 +150,7 @@
           {% include "expense/_cat_icon.html" with cat=ex.category %}
           <div class="ledger-main">
             <p class="ledger-title">{% if ex.category %}{{ ex.category.name }}{% else %}{% translate "General" %}{% endif %}</p>
-            <p class="ledger-meta">{{ ex.date|date:"j M Y" }}{% if ex.note %} · {{ ex.note }}{% endif %}</p>
+            <p class="ledger-meta">{{ ex.date|date:"j M Y" }}{% include "partials/paid_by_card.html" with r=ex lead=True %}{% if ex.note %} · {{ ex.note }}{% endif %}</p>
           </div>
           <span class="ledger-amount">{{ ex.amount|money }}</span>
         </li>

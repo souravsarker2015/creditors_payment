@@ -5,6 +5,7 @@ from .models import RecurringFrequency, ExpenseCategory, Expense, RecurringExpen
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.core.schedule_forms import ScheduleDatesMixin
 from apps.wallets.forms import WalletFieldMixin
+from apps.cards.paid_by_card import PaidWithMixin
 
 
 class ExpenseCategoryForm(forms.ModelForm):
@@ -51,7 +52,9 @@ class CategoryForm(forms.ModelForm):
         return self.cleaned_data["icon"].strip()
 
 
-class ExpenseForm(WalletFieldMixin, forms.ModelForm):
+class ExpenseForm(PaidWithMixin, WalletFieldMixin, forms.ModelForm):
+    paid_after = "category"
+
     class Meta:
         model = Expense
         fields = ["amount", "category", "wallet", "date", "note", "receipt"]  # the amount first, like every other entry form: it is what a person has in mind
@@ -75,6 +78,14 @@ class ExpenseForm(WalletFieldMixin, forms.ModelForm):
         self.fields["category"].quick_add = "expense_category"
         attach_viewer(self, "expense")
         self.fields["category"].help_text = _("Missing one? Use + to add a category without leaving this form.")
+        if user:
+            self.add_paid_with(user)
+
+    def clean(self):
+        data = super().clean()
+        if hasattr(self, "card_entry"):
+            self.check_paid_with(data)
+        return data
 
 
 class RecurringExpenseForm(ScheduleDatesMixin, WalletFieldMixin, forms.ModelForm):

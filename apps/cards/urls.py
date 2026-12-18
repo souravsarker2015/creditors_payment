@@ -46,6 +46,7 @@ urlpatterns = [
     path("entry/<int:pk>/", views.entry_detail_view, name="card_entry_detail"),
     path("entry/<int:pk>/edit/", views.entry_edit_view, name="card_entry_edit"),
     path("entry/<int:pk>/delete/", views.entry_delete_view, name="card_entry_delete"),
+    path("entry/<int:pk>/link/", views.entry_link_view, name="card_entry_link"),
     path("entry/<int:pk>/fee-ok/", views.fee_ok_view, name="card_fee_ok"),
     path("<int:pk>/higher-limit/", views.limit_nudge_view, name="card_limit_nudge"),
     path("<int:pk>/add-on/", views.addon_form_view, name="card_addon_add"),

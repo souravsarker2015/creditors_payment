@@ -200,6 +200,7 @@
                         <button type="submit" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="restore" %}{% translate "Undo" %}</button>
                     </form>
                     {% endif %}{% endwith %}
+                    {% with go=message|go_url %}{% if go %}<a href="{{ go }}" class="btn btn-soft btn-sm flash-undo">{% translate "Show me" %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}{% endwith %}
                     <button type="button" class="icon-btn" @click="show = false" aria-label="{% translate 'Dismiss' %}">
                         <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
