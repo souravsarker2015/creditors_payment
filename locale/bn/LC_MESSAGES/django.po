@@ -46673,3 +46673,300 @@ msgstr "দেখান"
 
 msgid "Bazar or an everyday expense? Write it there and pick “Card” under “Paid with” — it comes onto the card by itself, and is counted once."
 msgstr "বাজার বা দৈনন্দিন খরচ? সেখানে লিখে “Paid with”-এ “Card” বাছুন — কার্ডে নিজে থেকে উঠবে, আর খরচ একবারই গোনা হবে।"
+
+msgid "Another OpenAI-compatible service"
+msgstr "OpenAI-র মতো API-র অন্য কোনো সেবা"
+
+msgid "The AI helper is off. An admin can turn it on."
+msgstr "AI সহকারী বন্ধ আছে। একজন অ্যাডমিন চালু করতে পারেন।"
+
+msgid "The AI helper has no API key yet. An admin can add one."
+msgstr "AI সহকারীর এখনো কোনো API key নেই। একজন অ্যাডমিন যোগ করতে পারেন।"
+
+msgid "The AI helper has used this month's tokens. It's back on the 1st — or an admin can raise the limit."
+msgstr "এ মাসের টোকেন শেষ। আগামী মাসের ১ তারিখে আবার চালু হবে — অথবা একজন অ্যাডমিন সীমা বাড়াতে পারেন।"
+
+msgid "That's today's %(n)s questions. Ask again tomorrow."
+msgstr "আজকের %(n)sটি প্রশ্ন শেষ। কাল আবার জিজ্ঞেস করুন।"
+
+msgid "The AI ran out of room before answering. An admin can raise “Longest answer” under AI helper."
+msgstr "উত্তর দেওয়ার আগেই AI-এর জায়গা ফুরিয়ে গেছে। একজন অ্যাডমিন AI helper-এ “Longest answer” বাড়াতে পারেন।"
+
+msgid "(Cut short: the answer reached its length limit.)"
+msgstr "(সংক্ষেপে থেমেছে: উত্তর তার দৈর্ঘ্যের সীমায় পৌঁছেছে।)"
+
+msgid "Couldn't reach the AI service. Check the server's internet, then try again."
+msgstr "AI সেবায় পৌঁছানো যায়নি। সার্ভারের ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+
+msgid "The API key didn't work. An admin can check it under AI helper."
+msgstr "API key কাজ করেনি। একজন অ্যাডমিন AI helper-এ দেখে নিতে পারেন।"
+
+msgid "This API key can't use that model. An admin can pick another under AI helper."
+msgstr "এই API key দিয়ে ওই মডেল ব্যবহার করা যায় না। একজন অ্যাডমিন AI helper-এ অন্যটি বাছতে পারেন।"
+
+msgid "That model isn't available. An admin can pick another under AI helper."
+msgstr "ওই মডেলটি পাওয়া যাচ্ছে না। একজন অ্যাডমিন AI helper-এ অন্যটি বাছতে পারেন।"
+
+msgid "The AI service is busy or at its free limit right now. Try again in a minute."
+msgstr "AI সেবা এখন ব্যস্ত, বা ফ্রি সীমায় পৌঁছেছে। এক মিনিট পরে আবার চেষ্টা করুন।"
+
+msgid "The AI service's account is out of credit. An admin can add some, or switch to another service."
+msgstr "AI সেবার অ্যাকাউন্টে ক্রেডিট নেই। একজন অ্যাডমিন ক্রেডিট যোগ করতে পারেন, বা অন্য সেবায় যেতে পারেন।"
+
+msgid "The AI service had a problem on its side. Try again in a minute."
+msgstr "AI সেবার দিকে সমস্যা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।"
+
+msgid "The AI couldn't take that question. Try asking it another way."
+msgstr "AI প্রশ্নটি নিতে পারেনি। অন্যভাবে জিজ্ঞেস করে দেখুন।"
+
+msgid "The AI took too many steps. Try a simpler question."
+msgstr "AI অনেক বেশি ধাপ নিয়েছে। আরেকটু সহজ প্রশ্ন করে দেখুন।"
+
+msgid "Claude's package isn't installed on the server. Run the update, or pick another service."
+msgstr "সার্ভারে Claude-এর প্যাকেজ বসানো নেই। আপডেট চালান, বা অন্য সেবা বাছুন।"
+
+msgid "The AI didn't answer that one. Try asking it another way."
+msgstr "AI এই প্রশ্নের উত্তর দেয়নি। অন্যভাবে জিজ্ঞেস করে দেখুন।"
+
+msgid "There's no API key to test. Add one first."
+msgstr "পরীক্ষা করার মতো API key নেই। আগে একটি যোগ করুন।"
+
+msgid "Type the service's address first."
+msgstr "আগে সেবার ঠিকানা লিখুন।"
+
+msgid "The key works, but this service has no model called %(m)s. Pick one from the list."
+msgstr "Key কাজ করছে, কিন্তু এই সেবায় %(m)s নামে কোনো মডেল নেই। তালিকা থেকে একটি বাছুন।"
+
+msgid "The API key didn't work. Check it, and paste it again."
+msgstr "API key কাজ করেনি। দেখে নিয়ে আবার paste করুন।"
+
+msgid "Couldn't reach the AI service. Check the server's internet."
+msgstr "AI সেবায় পৌঁছানো যায়নি। সার্ভারের ইন্টারনেট দেখুন।"
+
+msgid "What should I pay this month and next month, from which card?"
+msgstr "এ মাসে আর পরের মাসে কোন কার্ড থেকে কত দেব?"
+
+msgid "When will my cards be clear, and how can I get there sooner?"
+msgstr "কার্ডগুলো কবে শোধ হবে, আর কীভাবে আরও আগে হতে পারে?"
+
+msgid "Which card is best for a ৳50,000 purchase now?"
+msgstr "এখন ৳50,000-এর কেনাকাটা কোন কার্ডে করা ভালো?"
+
+msgid "What if I put in ৳10,000 more each month?"
+msgstr "প্রতি মাসে ৳10,000 বেশি দিলে কী হবে?"
+
+msgid "Type a question first."
+msgstr "আগে একটি প্রশ্ন লিখুন।"
+
+msgid "Quick — fewest tokens"
+msgstr "দ্রুত — সবচেয়ে কম টোকেন"
+
+msgid "Normal"
+msgstr "স্বাভাবিক"
+
+msgid "Careful — more tokens"
+msgstr "মনোযোগ দিয়ে — বেশি টোকেন"
+
+msgid "Turn on the AI helper"
+msgstr "AI সহকারী চালু করুন"
+
+msgid "AI service"
+msgstr "AI সেবা"
+
+msgid "Service address"
+msgstr "সেবার ঠিকানা"
+
+msgid "API key"
+msgstr "API key"
+
+msgid "Model"
+msgstr "মডেল"
+
+msgid "Backup model"
+msgstr "বিকল্প মডেল"
+
+msgid "How hard it thinks"
+msgstr "কতটা ভেবে উত্তর দেবে"
+
+msgid "Longest answer (tokens)"
+msgstr "সবচেয়ে বড় উত্তর (টোকেন)"
+
+msgid "Tokens a month, for everyone"
+msgstr "মাসে টোকেন, সবার জন্য মিলিয়ে"
+
+msgid "Questions a day, per person"
+msgstr "দিনে প্রশ্ন, প্রতিজনের"
+
+msgid "Remove the saved key"
+msgstr "সংরক্ষিত key মুছে ফেলুন"
+
+msgid "Shows “Ask the AI helper” on the pay plan, for everyone who uses this app."
+msgstr "Pay plan পাতায় “Ask the AI helper” দেখায় — এই অ্যাপ যাঁরা ব্যবহার করেন সবার জন্য।"
+
+msgid "Groq has a free tier. Any service that speaks OpenAI's API works too."
+msgstr "Groq-এ ফ্রি ব্যবহারের সুযোগ আছে। OpenAI-র API বোঝে এমন যেকোনো সেবাও চলবে।"
+
+msgid "The address its API answers at, ending in /v1 (where /chat/completions is)."
+msgstr "যে ঠিকানায় এর API উত্তর দেয়, শেষে /v1 (যেখানে /chat/completions আছে)।"
+
+msgid "Pick from the list (the models your key can use, after a test) or type one."
+msgstr "তালিকা থেকে বাছুন (পরীক্ষার পরে, আপনার key যেসব মডেল ব্যবহার করতে পারে) বা নিজে লিখুন।"
+
+msgid "Used once when the main model is busy or at its free limit. Empty: none."
+msgstr "মূল মডেল ব্যস্ত থাকলে বা ফ্রি সীমায় পৌঁছালে একবার এটি চেষ্টা করা হয়। ফাঁকা: কোনোটি নয়।"
+
+msgid "Quick is enough for questions about a plan the app has already worked out."
+msgstr "অ্যাপ যে plan আগেই হিসাব করে রেখেছে, তা নিয়ে প্রশ্নের জন্য “দ্রুত”-ই যথেষ্ট।"
+
+msgid "The thinking and the answer together. 1,500 is plenty; a cut-short answer says so."
+msgstr "ভাবনা আর উত্তর মিলিয়ে। 1,500 যথেষ্ট; উত্তর মাঝপথে থামলে তা বলে দেয়।"
+
+msgid "Questions stop when it's reached, until the 1st. 0: no limit."
+msgstr "এ সীমায় পৌঁছালে আগামী মাসের ১ তারিখ পর্যন্ত প্রশ্ন বন্ধ। 0: কোনো সীমা নেই।"
+
+msgid "A question answered before (same plan) doesn't count. 0: no limit."
+msgstr "আগে উত্তর দেওয়া প্রশ্ন (একই plan) গোনা হয় না। 0: কোনো সীমা নেই।"
+
+msgid "Using the key in the server's .env. Paste one here to use it instead."
+msgstr "সার্ভারের .env-এর key ব্যবহার হচ্ছে। এর বদলে অন্যটি চাইলে এখানে paste করুন।"
+
+msgid "Saved encrypted; never shown again."
+msgstr "এনক্রিপ্ট করে রাখা হয়; আর কখনো দেখানো হয় না।"
+
+msgid "A number from 200 to 16,000."
+msgstr "200 থেকে 16,000-এর মধ্যে একটি সংখ্যা।"
+
+msgid "At most 1,000."
+msgstr "সর্বোচ্চ 1,000।"
+
+msgid "A %(service)s key starts with “%(prefix)s”."
+msgstr "%(service)s-এর key “%(prefix)s” দিয়ে শুরু হয়।"
+
+msgid "Type the service's address."
+msgstr "সেবার ঠিকানা লিখুন।"
+
+msgid "Pick a model."
+msgstr "একটি মডেল বাছুন।"
+
+msgid "Paste the %(service)s API key to turn the helper on."
+msgstr "সহকারী চালু করতে %(service)s-এর API key paste করুন।"
+
+msgid "Saved. “Ask the AI helper” is on the pay plan."
+msgstr "সংরক্ষিত। “Ask the AI helper” এখন Pay plan পাতায়।"
+
+msgid "Saved. The AI helper is off."
+msgstr "সংরক্ষিত। AI সহকারী বন্ধ।"
+
+msgid "Saved, but: %(why)s"
+msgstr "সংরক্ষিত, তবে: %(why)s"
+
+msgid "The key works with %(service)s — %(model)s is ready."
+msgstr "Key %(service)s-এ কাজ করছে — %(model)s তৈরি।"
+
+msgid "question to the AI helper"
+msgstr "AI সহকারীকে প্রশ্ন"
+
+msgid "An AI helper can explain this plan in plain words and answer questions about your cards — the numbers still come from the app."
+msgstr "একটি AI সহকারী এই plan সহজ ভাষায় বুঝিয়ে দিতে আর আপনার কার্ড নিয়ে প্রশ্নের উত্তর দিতে পারে — হিসাব তবুও অ্যাপই করে।"
+
+msgid "Turn it on (admins)"
+msgstr "চালু করুন (অ্যাডমিন)"
+
+msgid "Ask the AI helper"
+msgstr "AI সহকারীকে জিজ্ঞেস করুন"
+
+msgid "Ask in your own words. The app works out every number; the AI only explains it."
+msgstr "নিজের ভাষায় জিজ্ঞেস করুন। প্রতিটি হিসাব অ্যাপ করে; AI শুধু বুঝিয়ে বলে।"
+
+msgid "Answered before about this same plan — no new tokens."
+msgstr "এই একই plan নিয়ে আগেই উত্তর দেওয়া — নতুন টোকেন লাগেনি।"
+
+msgid "Check the steps above before you act."
+msgstr "কিছু করার আগে ওপরের ধাপগুলো মিলিয়ে নিন।"
+
+msgid "Your question"
+msgstr "আপনার প্রশ্ন"
+
+msgid "e.g. Can I buy a ৳40,000 fridge on UCB next month?"
+msgstr "যেমন: পরের মাসে UCB দিয়ে ৳40,000-এর ফ্রিজ কিনতে পারব?"
+
+msgid "Questions to tap"
+msgstr "চাপলেই জিজ্ঞেস হবে এমন প্রশ্ন"
+
+msgid "Ask"
+msgstr "জিজ্ঞেস করুন"
+
+msgid "Thinking… a few seconds"
+msgstr "ভাবছে… কয়েক সেকেন্ড"
+
+msgid "Asked before"
+msgstr "আগে জিজ্ঞেস করা"
+
+msgid "Answered %(d)s."
+msgstr "উত্তর %(d)s।"
+
+msgid "AI helper"
+msgstr "AI সহকারী"
+
+msgid "No key yet"
+msgstr "এখনো key নেই"
+
+msgid "Explains the card pay plan in plain words and answers questions about the cards, in English or Bangla. The app works out every number; the AI only explains — so it can't get a sum wrong."
+msgstr "কার্ডের pay plan সহজ ভাষায় বুঝিয়ে দেয় আর কার্ড নিয়ে প্রশ্নের উত্তর দেয়, বাংলায় বা ইংরেজিতে। প্রতিটি হিসাব অ্যাপ করে; AI শুধু বুঝিয়ে বলে — তাই হিসাবে ভুল হতে পারে না।"
+
+msgid "The saved key can't be read (the server's secret key changed). Paste it again."
+msgstr "সংরক্ষিত key পড়া যাচ্ছে না (সার্ভারের secret key বদলেছে)। আবার paste করুন।"
+
+msgid "Test the key"
+msgstr "Key পরীক্ষা করুন"
+
+msgid "Free: it asks the service which models your key can use."
+msgstr "বিনা খরচে: সেবাকে জিজ্ঞেস করে আপনার key কোন কোন মডেল ব্যবহার করতে পারে।"
+
+msgid "Make a key at"
+msgstr "Key বানান এখানে:"
+
+msgid "Save and test the key"
+msgstr "সংরক্ষণ করে key পরীক্ষা করুন"
+
+msgid "Which model? And how it keeps tokens down"
+msgstr "কোন মডেল? আর টোকেন কম রাখা হয় কীভাবে"
+
+msgid "Groq, free: openai/gpt-oss-120b answers best (it calls the app's sums reliably and writes good Bangla); openai/gpt-oss-20b is a fast backup."
+msgstr "Groq, ফ্রি: openai/gpt-oss-120b সবচেয়ে ভালো উত্তর দেয় (অ্যাপের হিসাব ঠিকমতো চায়, বাংলাও ভালো লেখে); openai/gpt-oss-20b দ্রুত বিকল্প।"
+
+msgid "Claude: claude-opus-5-5 is the best of all; claude-haiku-5-5 is the cheapest."
+msgstr "Claude: claude-opus-5-5 সবচেয়ে ভালো; claude-haiku-5-5 সবচেয়ে সস্তা।"
+
+msgid "The model must be able to call tools (“function calling”) — that's how it gets exact numbers from the app."
+msgstr "মডেলটিকে tool ব্যবহার করতে পারতে হবে (“function calling”) — এভাবেই সে অ্যাপ থেকে ঠিক সংখ্যা পায়।"
+
+msgid "It sends a short sheet of numbers the app has already worked out — never your records."
+msgstr "অ্যাপের আগেই হিসাব করা সংখ্যার একটি ছোট তালিকা পাঠায় — আপনার রেকর্ড কখনো নয়।"
+
+msgid "The same question about the same plan is answered from before, with no new tokens."
+msgstr "একই plan নিয়ে একই প্রশ্নের উত্তর আগেরটা থেকেই দেওয়া হয়, নতুন টোকেন ছাড়া।"
+
+msgid "Answers are capped in length, and the limits above stop it for the month or the day. Nothing is sent until someone presses “Ask”."
+msgstr "উত্তরের দৈর্ঘ্য বাঁধা, আর ওপরের সীমাগুলো মাস বা দিনের জন্য থামিয়ে দেয়। কেউ “Ask” না চাপা পর্যন্ত কিছুই পাঠানো হয় না।"
+
+msgid "%(used)s of %(limit)s tokens this month"
+msgstr "এ মাসে %(limit)s-এর মধ্যে %(used)s টোকেন"
+
+msgid "%(used)s tokens this month"
+msgstr "এ মাসে %(used)s টোকেন"
+
+msgid "%(service)s key saved here"
+msgstr "%(service)s-এর key এখানে সংরক্ষিত"
+
+msgid "%(service)s key from the server's .env"
+msgstr "%(service)s-এর key সার্ভারের .env থেকে"
+
+msgid "No %(service)s key yet"
+msgstr "এখনো %(service)s-এর key নেই"
+
+msgid "%(used)s of %(limit)s tokens used this month (%(pct)s%%)"
+msgstr "এ মাসে %(limit)s-এর মধ্যে %(used)s টোকেন ব্যবহার হয়েছে (%(pct)s%%)"
+
+msgid "%(used)s tokens used this month (no limit)"
+msgstr "এ মাসে %(used)s টোকেন ব্যবহার হয়েছে (কোনো সীমা নেই)"

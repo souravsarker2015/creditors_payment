@@ -132,6 +132,14 @@ class MailSecurity(models.TextChoices):
 
 HOURS = [(h, f"{h:02d}:00") for h in range(24)]
 PING_EVERY = [(1, _("1 minute")), (2, _("2 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes"))]
+AI_PROVIDERS = [
+    ("groq", "Groq"),
+    ("anthropic", "Claude (Anthropic)"),
+    ("openai", "OpenAI"),
+    ("openrouter", "OpenRouter"),
+    ("custom", _("Another OpenAI-compatible service")),
+]
+AI_EFFORTS = [("low", _("Quick — fewest tokens")), ("medium", _("Normal")), ("high", _("Careful — more tokens"))]
 STALE_CHOICES = [(3, _("3 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes"))]
 
 
@@ -168,6 +176,22 @@ class ServerSettings(models.Model):
     ping_every = models.PositiveSmallIntegerField(_("Ping every"), choices=PING_EVERY, default=1)
     stale_minutes = models.PositiveSmallIntegerField(_("Count the worker as stopped after"), choices=STALE_CHOICES, default=5)
     worker_seen_at = models.DateTimeField(null=True, blank=True, editable=False)   # the worker's last tick
+    # The AI helper (core/ai.py): off until an admin turns it on. Any service: Groq, Claude, OpenAI, OpenRouter or another
+    # that speaks OpenAI's API. The key is encrypted like the SMTP password, and kept for the service it was pasted for
+    # (`ai_key_for`); without one, the server's .env (GROQ_API_KEY, ANTHROPIC_API_KEY…). The AI only explains — every
+    # number comes from the app's own sums.
+    ai_on = models.BooleanField(_("Turn on the AI helper"), default=False)
+    ai_provider = models.CharField(_("AI service"), max_length=20, choices=AI_PROVIDERS, default="groq")
+    ai_base_url = models.URLField(_("Service address"), max_length=300, blank=True)
+    ai_key = models.TextField(_("API key"), blank=True)                  # encrypted: core.mailer.lock / unlock
+    ai_key_for = models.CharField(max_length=20, blank=True, editable=False)  # the service the saved key belongs to
+    ai_model = models.CharField(_("Model"), max_length=100, default="openai/gpt-oss-120b")
+    ai_fallback_model = models.CharField(_("Backup model"), max_length=100, blank=True, default="openai/gpt-oss-20b")
+    ai_models = models.JSONField(default=list, blank=True, editable=False)    # what the key can use, from the last test
+    ai_effort = models.CharField(_("How hard it thinks"), max_length=8, choices=AI_EFFORTS, default="low")
+    ai_max_tokens = models.PositiveIntegerField(_("Longest answer (tokens)"), default=1500)
+    ai_month_tokens = models.PositiveIntegerField(_("Tokens a month, for everyone"), default=300000)
+    ai_day_asks = models.PositiveSmallIntegerField(_("Questions a day, per person"), default=20)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

@@ -1,3 +1,5 @@
 Django>=6.1.4,<6.2
 # Encrypts the SMTP password an admin saves in the app (apps/core/mailer.py)
 cryptography>=51.0.1
+# The AI helper with Claude (apps/core/ai.py). Groq, OpenAI and the like need nothing extra.
+anthropic>=2.22.0

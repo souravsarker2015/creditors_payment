@@ -78,6 +78,7 @@
 
   <p class="td-links">
     <a href="{% url 'card_plan' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="target" %}{% translate "Open the pay plan" %}</a>
+    {% if ai_ready %}<a href="{% url 'card_plan' %}#ai" class="btn btn-ghost">{% include "partials/icon.html" with name="sparkles" %}{% translate "Ask the AI helper" %}</a>{% endif %}
     <a href="{% url 'card_dashboard' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="cards" %}{% translate "Credit cards" %}</a>
   </p>
   <details class="td-pin">

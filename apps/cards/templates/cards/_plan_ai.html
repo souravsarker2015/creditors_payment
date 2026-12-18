@@ -1,0 +1,52 @@
+{% load i18n ui %}{% comment %}
+Pay plan: "Ask the AI helper" (cards/ai.py, views._ai_box). Needs: ai — {off} for an admin when it's off, else answer
+(CardAsk or None), saved, past, presets, q, why (a reason a new question can't be asked now, or None).
+{% endcomment %}{% if ai.off %}
+<aside class="ai-off" id="ai">
+  {% include "partials/icon.html" with name="sparkles" %}
+  <p>{% translate "An AI helper can explain this plan in plain words and answer questions about your cards — the numbers still come from the app." %}
+    <a class="link" href="{% url 'server_settings' %}#ai">{% translate "Turn it on (admins)" %}</a></p>
+</aside>
+{% else %}
+<section class="card ai-card" id="ai" aria-labelledby="ai-h" x-data="{ busy: false, q: '{{ ai.q|escapejs }}' }">
+  <div class="card-header"><div>
+    <h2 class="card-title" id="ai-h">{% include "partials/icon.html" with name="sparkles" %}{% translate "Ask the AI helper" %}</h2>
+    <p class="card-subtitle">{% translate "Ask in your own words. The app works out every number; the AI only explains it." %}</p>
+  </div></div>
+  <div class="card-body">
+    {% if ai.answer %}
+    <article class="ai-answer" aria-live="polite">
+      <p class="ai-q">{% include "partials/icon.html" with name="chat" %}<span>{{ ai.answer.question }}</span></p>
+      <div class="ai-a">{{ ai.answer.answer|ai_text }}</div>
+      <p class="ai-meta">{% if ai.saved %}{% translate "Answered before about this same plan — no new tokens." %}{% else %}{% blocktranslate with d=ai.answer.created_at|date:"j M, H:i" %}Answered {{ d }}.{% endblocktranslate %}{% endif %}
+        {% translate "Check the steps above before you act." %}</p>
+    </article>
+    {% endif %}
+
+    <form method="post" action="{% url 'card_plan_ai' %}" class="ai-form" @submit="busy = true">{% csrf_token %}
+      <label class="sr-only" for="ai-question">{% translate "Your question" %}</label>
+      <textarea id="ai-question" name="question" rows="2" maxlength="500" class="form-input" x-model="q" required
+                placeholder="{% translate 'e.g. Can I buy a ৳40,000 fridge on UCB next month?' %}"></textarea>
+      <div class="ai-chips" role="group" aria-label="{% translate 'Questions to tap' %}">
+        {% for p in ai.presets %}<button type="button" class="chip ai-chip" @click="q = '{{ p|escapejs }}'; $nextTick(() => $refs.ask.click())">{{ p }}</button>{% endfor %}
+      </div>
+      {% if ai.why %}<p class="help ai-why">{{ ai.why }}</p>{% endif %}
+      <div class="ai-go">
+        <button type="submit" class="btn btn-primary" x-ref="ask" :disabled="{% if ai.why %}true{% else %}busy || q.trim().length < 3{% endif %}">
+          <span x-show="!busy">{% include "partials/icon.html" with name="sparkles" %}{% translate "Ask" %}</span>
+          <span x-show="busy" x-cloak class="ai-busy">{% translate "Thinking… a few seconds" %}</span>
+        </button>
+      </div>
+    </form>
+
+    {% if ai.past %}
+    <details class="ai-past">
+      <summary>{% include "partials/icon.html" with name="history" %}<span>{% translate "Asked before" %}</span></summary>
+      <ul>
+        {% for a in ai.past %}<li><a class="link" href="{% url 'card_plan' %}?ai={{ a.pk }}#ai">{{ a.question }}</a> <span class="ai-when">{{ a.created_at|date:"j M" }}</span></li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

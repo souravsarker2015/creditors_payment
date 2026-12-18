@@ -31,6 +31,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.dates import MONTHS as MONTH_NAMES
 from django.utils.translation import gettext_lazy as _
 
@@ -673,3 +674,27 @@ class CardSplit(models.Model):
 
     def __str__(self):
         return f"{self.entry_id} · {self.category} · {self.amount}"
+
+
+class CardAsk(models.Model):
+    """One question to the AI helper about the cards, and its answer (cards/ai.py). Kept so the same question about
+    the same plan is answered again without asking the AI (no new tokens), and so the month's tokens add up."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_asks")
+    question = models.CharField(_("Question"), max_length=500)
+    answer = models.TextField(_("Answer"))
+    key = models.CharField(max_length=64, db_index=True)       # the question + the plan's facts + language + model, hashed
+    model = models.CharField(_("Model"), max_length=40)
+    tokens_in = models.PositiveIntegerField(default=0)
+    tokens_out = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(_("Asked at"), default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = _("question to the AI helper")
+
+    def __str__(self):
+        return f"{self.user_id} · {self.question[:40]}"
+
+    @property
+    def tokens(self):
+        return self.tokens_in + self.tokens_out

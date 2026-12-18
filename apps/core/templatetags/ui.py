@@ -216,3 +216,47 @@ def sum_attr(items, attr):
         if value is not None:
             total += Decimal(value)
     return total
+
+
+@register.filter
+def ai_text(text):
+    """The AI helper's answer as safe HTML: everything escaped, then only paragraphs, "- " / "1. " lists and **bold**."""
+    import re
+
+    from django.utils.html import escape
+    from django.utils.safestring import mark_safe
+
+    out, items, kind = [], [], None
+
+    def close():
+        nonlocal items, kind
+        if items:
+            out.append(f"<{kind}>" + "".join(f"<li>{i}</li>" for i in items) + f"</{kind}>")
+        items, kind = [], None
+
+    def inline(s):
+        return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escape(s.strip()))
+
+    para = []
+    for line in str(text or "").splitlines() + [""]:
+        bullet = re.match(r"^\s*[-•*]\s+(.*)", line)
+        number = re.match(r"^\s*\d+[.)]\s+(.*)", line)
+        if bullet or number:
+            if para:
+                out.append("<p>" + "<br>".join(para) + "</p>")
+                para = []
+            k = "ul" if bullet else "ol"
+            if kind != k:
+                close()
+                kind = k
+            items.append(inline((bullet or number).group(1)))
+        elif line.strip():
+            close()
+            para.append(inline(re.sub(r"^#+\s*", "", line)))
+        else:
+            close()
+            if para:
+                out.append("<p>" + "<br>".join(para) + "</p>")
+                para = []
+    close()
+    return mark_safe("".join(out))

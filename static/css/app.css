@@ -5835,3 +5835,37 @@ a.tr-name:hover { color: var(--accent); }
 .pbc-what { display: grid; gap: 0.125rem; min-width: 0; font-weight: 600; font-size: 0.875rem; color: var(--text-primary); }
 .pbc-what > svg { display: none; }
 .pbc-sub { font-weight: 500; font-size: 0.75rem; color: var(--text-muted); }
+
+/* ── Round 31: the AI helper on the pay plan (cards/_plan_ai.html) ── */
+.ai-card .card-title { display: flex; align-items: center; gap: 0.5rem; }
+.ai-card .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.ai-answer { margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: var(--radius); background: var(--surface-sunken); border: 1px solid var(--border-soft); border-left: 4px solid var(--accent, #7c3aed); }
+.ai-q { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 600; margin-bottom: 0.5rem; }
+.ai-q svg { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.15rem; color: var(--text-muted); }
+.ai-a { line-height: 1.6; }
+.ai-a p + p, .ai-a p + ol, .ai-a p + ul, .ai-a ol + p, .ai-a ul + p { margin-top: 0.5rem; }
+.ai-a ol { list-style: decimal; padding-left: 1.25rem; }
+.ai-a ul { list-style: disc; padding-left: 1.25rem; }
+.ai-a ol + ul, .ai-a li ul { padding-left: 2rem; }
+.ai-a li + li { margin-top: 0.25rem; }
+.ai-meta { margin-top: 0.625rem; font-size: 0.75rem; color: var(--text-muted); }
+.ai-form { display: grid; gap: 0.625rem; }
+.ai-form textarea { resize: vertical; min-height: 3.25rem; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ai-chip { cursor: pointer; text-align: left; white-space: normal; line-height: 1.35; height: auto; min-height: 2rem; padding: 0.375rem 0.875rem; }
+.ai-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ai-go .btn svg { width: 1rem; height: 1rem; }
+.ai-go .btn > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.ai-go { display: flex; justify-content: flex-end; }
+.ai-busy { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ai-busy::before { content: ""; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ai-spin 0.8s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-busy::before { animation: none; } }
+.ai-why { color: var(--status-warn-text, var(--text-muted)); }
+.ai-past { margin-top: 1rem; }
+.ai-past summary { display: inline-flex; gap: 0.375rem; align-items: center; cursor: pointer; font-size: 0.875rem; color: var(--text-muted); }
+.ai-past summary svg { width: 1rem; height: 1rem; }
+.ai-past ul { margin-top: 0.5rem; display: grid; gap: 0.375rem; font-size: 0.875rem; }
+.ai-when { color: var(--text-muted); font-size: 0.75rem; }
+.ai-off { display: flex; gap: 0.625rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: var(--radius); border: 1px dashed var(--border-soft); font-size: 0.875rem; color: var(--text-muted); }
+.ai-off svg { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.1rem; }

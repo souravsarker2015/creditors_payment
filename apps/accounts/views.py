@@ -25,7 +25,7 @@ from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, BackupSettingsForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, AiSettingsForm, BackupSettingsForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
@@ -453,8 +453,25 @@ def server_settings_view(request):
     jobs_form = JobsSettingsForm(instance=s, prefix="jobs")
     backup_form = BackupSettingsForm(instance=s, prefix="backup")
     health_form = HealthSettingsForm(instance=s, prefix="health")
+    ai_form = AiSettingsForm(instance=s, prefix="ai")
     if request.method == "POST":
         action = request.POST.get("action")
+        if action == "ai":
+            was = s.ai_provider
+            ai_form = AiSettingsForm(request.POST, instance=s, prefix="ai")
+            if ai_form.is_valid():
+                obj = ai_form.save(commit=False)
+                obj.updated_by = request.user
+                if obj.ai_provider != was:
+                    obj.ai_models = []                          # that list was another service's
+                obj.save(update_fields=[*AI_FIELDS, "ai_models", "updated_at", "updated_by"])
+                if request.POST.get("then") == "test" or (obj.ai_on and (ai_form.cleaned_data.get("new_key") or obj.ai_provider != was)):
+                    return _test_ai(request, obj, saved=True)
+                messages.success(request, _("Saved. “Ask the AI helper” is on the pay plan.") if obj.ai_on
+                                 else _("Saved. The AI helper is off."))
+                return redirect(reverse("server_settings") + "#ai")
+        elif action == "ai_test":
+            return _test_ai(request, s)
         if action == "mail":
             mail_form = MailSettingsForm(request.POST, instance=s, prefix="mail")
             if mail_form.is_valid():
@@ -544,7 +561,38 @@ def server_settings_view(request):
         "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),
         "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
+        "ai_form": ai_form, "ai": _ai_status(s),
     })
+
+
+def _ai_status(s):
+    """The AI helper at a glance: on, the service, where the key comes from, this month's tokens against the limit."""
+    from apps.core import ai
+
+    used = ai.month_used()
+    limit = s.ai_month_tokens or 0
+    p = ai.provider(s)
+    return {"on": s.ai_on, "ready": ai.ready(s), "source": ai.key_source(s), "used": used, "limit": limit,
+            "pct": min(100, used * 100 // limit) if limit else None, "service": p.label, "keys_at": p.keys_at,
+            "unreadable": bool(s.ai_key) and s.ai_key_for == s.ai_provider and ai.key_source(s) != "app",
+            "models": ai.suggestions(s), "tested": bool(s.ai_models),
+            "presets": {k: {"models": list(v.models), "keys_at": v.keys_at, "prefix": v.prefix} for k, v in ai.PROVIDERS.items()}}
+
+
+def _test_ai(request, s, saved=False):
+    """Does the key work? Free: it only asks the service which models the key can use — kept for the model boxes."""
+    from apps.core import ai
+
+    why, ids = ai.test(s)
+    if ids:
+        s.ai_models = ids
+        s.save(update_fields=["ai_models"])
+    if why:
+        messages.error(request, (_("Saved, but: %(why)s") % {"why": why}) if saved else why)
+    else:
+        messages.success(request, _("The key works with %(service)s — %(model)s is ready.") % {
+            "service": ai.provider(s).label, "model": s.ai_model})
+    return redirect(reverse("server_settings") + "#ai")
 
 
 def _email_backup_now(request):

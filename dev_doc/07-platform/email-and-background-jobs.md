@@ -32,10 +32,11 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `backup_sent_at` | শেষ backup ইমেইল কখন গেছে। |
 | `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
+| `ai_on`, `ai_provider`, `ai_base_url`, `ai_key` (এনক্রিপ্ট করা), `ai_key_for`, `ai_model`, `ai_fallback_model`, `ai_models`, `ai_effort`, `ai_max_tokens`, `ai_month_tokens`, `ai_day_asks` | AI সহকারী — বিস্তারিত [AI সহকারী](../04-cards/ai-helper.md)-তে। |
 
 - Backup coverage test-এ এই টেবিল `SITE_WIDE` হিসেবে চিহ্নিত: এটা কারও ব্যক্তিগত ডেটা নয়, তাই "My data"-তে যায় না।
 - পুরো সিস্টেমের backup-এ টেবিলটা যায়, এনক্রিপ্ট করা পাসওয়ার্ডসহ। অন্য `SECRET_KEY`-ওয়ালা সার্ভারে restore করলে পাসওয়ার্ড পড়া যায় না (`unlock` → `None`)। তখন পাতায় "Type the password again" দেখায়, আর ততক্ষণ `.env` ব্যবহার হয়।
-- migration: `accounts/0012_server_settings` আর `0013_quiet_hours_backup_ping`। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
+- migration: `accounts/0012_server_settings`, `0013_quiet_hours_backup_ping` আর `0014_ai_helper`। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
 
 ## কোন SMTP ([core/mailer.py](../../apps/core/mailer.py))
 
@@ -133,11 +134,12 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 
 ## Admin পাতা ([accounts/server.html](../../apps/accounts/templates/accounts/server.html))
 
-- **উপরের চারটে tile:**
+- **উপরের পাঁচটি tile:**
   - ইমেইল সার্ভার (এখানে দেওয়া / .env থেকে / নেই);
   - সময় ধরা ইমেইল (পাতা খুললে / ব্যাকগ্রাউন্ড worker / worker বন্ধ);
   - সাপ্তাহিক backup ("Fridays at 09:00", শেষ কবে গেছে);
-  - health check (চালু/বন্ধ, শেষ উত্তর)।
+  - health check (চালু/বন্ধ, শেষ উত্তর);
+  - AI সহকারী (চালু / key নেই / বন্ধ, এ মাসের টোকেন সীমার বিপরীতে) — সেকশন `#ai`, দেখুন [AI সহকারী](../04-cards/ai-helper.md)।
 - **SMTP ফর্ম** (`MailSettingsForm`, `action=mail`):
   - Gmail / Outlook / Zoho চাপলে server, port আর নিরাপত্তা ভরে যায়।
   - পাসওয়ার্ড **আর কখনো দেখানো হয় না**। ফাঁকা রাখলে আগেরটাই থাকে।

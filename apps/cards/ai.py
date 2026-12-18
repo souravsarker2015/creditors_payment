@@ -1,0 +1,446 @@
+"""The AI helper for the cards: ask in your own words — "Which card should I pay this month?", "Can I buy a ৳50,000 phone
+on UCB?" — and get a short answer in plain language.
+
+The AI never works a number out. The app does every sum (plan.py), and the AI gets:
+    * `facts()` — a short sheet: the cards, the bills, the plan's steps this month and the next two, when it's all clear;
+    * three tools that run the app's own sums: `try_purchase` (plan.what_if), `try_own_money` (plan.simulate with
+      another amount) and `month_steps` (a later month's steps).
+Few tokens: a sheet of a few hundred words instead of the records, a short fixed system prompt, a capped answer, and the
+same question about the same plan answered from before (CardAsk.key) without asking the AI again.
+"""
+import hashlib
+import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from django.utils import translation
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
+
+from apps.core import ai as core_ai
+from apps.core.templatetags.ui import money
+
+from . import plan as pl
+from . import services as sv
+from .models import CardAsk
+
+ZERO = Decimal(0)
+FACT_MONTHS = 3          # months of steps on the sheet: this month and the next two (a tool gives later ones)
+KEEP = 8                 # questions shown under the box
+
+SYSTEM = """You are the credit-card helper inside FinTrack, a personal money app used in Bangladesh. One person asks about \
+their own credit cards. They often pay a bill by paying a merchant by card (the merchant's QR): the merchant pays the \
+other card's bill, or hands the cash back to their bank account or bKash, keeping a small cut. Their own money (salary) \
+goes to the bills each month; the amount can change month to month.
+
+The app has already worked everything out. FACTS below is exact and complete for today.
+
+Rules:
+- Every number you write must be copied exactly from FACTS or from a tool result. Never add, subtract, multiply, \
+divide, round or estimate a number yourself. If you need a number that isn't there, call a tool. If no tool gives it, \
+say where in the app to look ("Pay plan", "Card step today", "Check before paying a merchant").
+- Buying something is a CHARGE on a card, never a payment. Paying a merchant's QR with a card is also a CHARGE on \
+that card; the merchant then PAYS another card's bill. Say it that way: "charge UCB ৳10,153 at Rahim's QR; he pays \
+৳10,000 into your DBBL bill".
+- For a question about buying something, use CHECKED FOR THIS QUESTION if it's there, else call try_purchase. Never \
+judge a purchase from the free limit alone.
+- Never make up a step. The only steps are those in FACTS and in tool results.
+- Never suggest going over a card's limit, skipping a bill, or paying less than the minimum.
+- Keep it short and warm: at most about 150 words. Lead with the answer. Use a short numbered list for steps, each \
+with the card, the amount and the day. No tables, no headings.
+- If FACTS shows money that can't be paid ("not covered"), say so kindly and suggest the app's options: put in more \
+own money that month, or an EMI.
+- Write in the language asked for. Copy numbers digit for digit as written (৳ and English digits) and card and \
+merchant names exactly as in FACTS, even in Bangla."""
+
+TOOLS = [
+    {
+        "name": "try_purchase",
+        "description": "Buying something on one card today: does it fit the card's free limit, and how the pay plan "
+                       "changes (clear-by date, merchants' cuts, anything not covered). Use for 'can I buy…', 'which "
+                       "card for…'. Call it once per card to compare cards.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "card": {"type": "string", "description": "The card's name, as in FACTS."},
+                "amount": {"type": "number", "description": "The price in taka."},
+            },
+            "required": ["card", "amount"],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "name": "try_own_money",
+        "description": "A different amount of own money for the cards: every month from now (month empty) or one month "
+                       "only (month as YYYY-MM). Gives the plan's clear-by date, total cuts, anything not covered, and "
+                       "that month's steps. Use for 'what if I pay more/less'.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "amount": {"type": "number", "description": "Own money in taka."},
+                "month": {"type": "string", "description": "YYYY-MM for one month only; empty for every month."},
+            },
+            "required": ["amount", "month"],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "name": "month_steps",
+        "description": "The plan's steps for a later month than FACTS shows.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"month": {"type": "string", "description": "YYYY-MM"}},
+            "required": ["month"],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+]
+
+
+def _d(d):
+    return date_format(d, "j M Y") if d else "—"
+
+
+def _month_name(start):
+    return date_format(start, "F Y")
+
+
+@dataclass
+class Context:
+    """What one question is answered from: read once from the records."""
+    user: object
+    today: date
+    states: list
+    setup: pl.Setup
+    monthly: Decimal
+    overrides: dict
+    plan: pl.Plan
+
+
+def context(user, today):
+    from apps.accounts.models import UserProfile
+
+    profile = UserProfile.objects.filter(user=user).first()
+    monthly, overrides = pl.saved(profile, today)
+    states = sv.states(user, today)
+    setup = pl.prepare(user, today, states)
+    return Context(user, today, states, setup, monthly, overrides, pl.simulate(setup, monthly, overrides))
+
+
+def _step_lines(m):
+    """Each step as an action, spelling out which card is CHARGED and which bill is PAID — a small model mixes them up."""
+    out = []
+    for g in m.glance:
+        bills = " and ".join(f"the {c.name} bill ({money(a)})" for c, a in g.bills)
+        if g.kind == "own":
+            out.append(f"- PAY {money(g.amount)} of own money into {bills}, by {_d(g.on)}.")
+        elif g.kind == "merchant":
+            out.append(f"- {g.merchant.name} still owes you {money(g.amount)}: it goes into {bills}.")
+        elif g.kind == "short":
+            out.append(f"- NOT COVERED: {money(g.amount)} of {bills} can't be paid with the money planned "
+                       f"(interest and a late fee follow).")
+        elif g.route == "card":
+            out.append(f"- PAY {bills} straight from the {g.card.name} card, between {_d(g.start)} and {_d(g.on)}: "
+                       f"{money(g.charge)} is CHARGED on {g.card.name} (its fee {money(g.cut)} included). That charge is "
+                       f"paid back with {g.card.name}'s bill due {_d(g.back_by)}.")
+        else:
+            who = g.merchant.name if g.merchant else "a merchant"
+            out.append(f"- PAY {bills} through {who}, between {_d(g.start)} and {_d(g.on)}: scan {who}'s QR with the "
+                       f"{g.card.name} card for {money(g.charge)} — a CHARGE on {g.card.name}, not a payment to it. {who} "
+                       f"pays {money(g.amount)} into {bills} and keeps {money(g.cut)}. That charge is paid back with "
+                       f"{g.card.name}'s bill due {_d(g.back_by)}.")
+    return out
+
+
+def _month_block(m):
+    head = f"{_month_name(m.start)} (own money {money(m.budget + m.paid)}{', changed for this month' if m.custom else ''}"
+    if m.paid:
+        head += f", {money(m.paid)} of it already paid"
+    head += "):"
+    tag = date_format(m.start, "M Y")
+    lines = [f"- [{tag}] {x[2:]}" for x in _step_lines(m)] or [f"- [{tag}] No bills to pay."]
+    if m.kept:
+        lines.append(f"- Own money kept for later bills: {money(m.kept)}.")
+    lines.append(f"- Owed on all cards at the end of the month, with these steps done (new purchases not counted): {money(m.left_after)}.")
+    return "\n".join([head, *lines])
+
+
+def facts(c):
+    """The sheet the AI reads, in English (it answers in the person's language). Exact: worked out by the app."""
+    with translation.override("en"):
+        p, setup = c.plan, c.setup
+        lines = [f"Today: {date_format(c.today, 'l j M Y')}."]
+        own = f"Own money for the cards: {money(c.monthly)} a month"
+        changed = [f"{_month_name(date(int(k[:4]), int(k[5:]), 1))}: {money(v)}" for k, v in sorted(c.overrides.items())]
+        if changed:
+            own += f" (changed: {'; '.join(changed)})"
+        if setup.payday:
+            own += f"; it comes on day {setup.payday} of the month"
+        lines.append(own + ".")
+        if not c.monthly and not c.overrides:
+            lines.append("They haven't set their monthly own money in the Pay plan yet (0 is used).")
+        lines.append("Cards (limit · owed now · free now · bill to pay · next bill):")
+        for st in c.states:
+            card = st.card
+            if not card.is_active and st.owed <= 0:
+                continue
+            limit = money(card.limit) if card.limit is not None else "no limit"
+            free = money(max(st.available, ZERO)) if st.available is not None else "—"
+            if st.over > 0:
+                free = f"0 (over the limit by {money(st.over)})"
+            b = st.to_pay
+            bill = (f"{money(b.left)} left of the bill made {_d(b.date)}, pay by {_d(b.due)} (minimum {money(max(b.min_due - b.paid, ZERO))})"
+                    + (" — LATE" if b.due < c.today else "")) if b else "none"
+            nxt = f"{money(st.next_new)} so far, bill on {_d(st.next_bill)}, pay by {_d(st.next_due)}"
+            stopped = "" if card.is_active else " (stopped)"
+            lines.append(f"- {card.name}{stopped}: {limit} · {money(st.owed)} · {free} · {bill} · {nxt}.")
+        if setup.merchants:
+            lines.append("Merchants who still owe you money: " + "; ".join(
+                f"{m.name} {money(a)}" for m, a, _c in setup.merchants) + ".")
+        if setup.way and setup.way.merchant:
+            lines.append(f"The merchant the plan uses: {setup.way.merchant.name}, cut {setup.way.rate}%.")
+        elif setup.no_way:
+            lines.append("No merchant is saved, so the plan can't use one card to pay another.")
+        if not setup.bills:
+            lines.append("Nothing to pay on any card.")
+            return "\n".join(lines)
+        clear = f"all cards clear by {_d(p.free_by)}" if p.free_by else "not clear within 3 years at this amount"
+        lines.append(f"The plan: everything owed {money(p.total)}; {clear}; merchants' cuts on the way {money(p.cost)}"
+                     + (f"; NOT COVERED in all {money(p.short)}" if p.short else "") + ".")
+        if p.own_from:
+            lines.append(f"From {_month_name(p.own_from)}, own money alone pays every bill (no more merchant steps).")
+        tg = pl.targets(setup, c.overrides)
+        if tg:
+            lines.append("Own money a month to stop using merchants within: " + "; ".join(
+                f"{n} months {money(v)}" for n, v in tg) + ".")
+        lines.append("Steps, month by month:")
+        for m in p.months[:FACT_MONTHS]:
+            lines.append(_month_block(m))
+        if len(p.months) > FACT_MONTHS:
+            lines.append(f"(Later months: use month_steps. The plan runs to {_month_name(p.months[-1].start)}.)")
+        return "\n".join(lines)
+
+
+# ── The tools: the app's own sums ────────────────────────────────────────────
+
+def _card(c, name):
+    name = str(name or "").strip().lower()
+    cards = [st.card for st in c.states if st.card.is_active]
+    for card in cards:
+        if card.name.lower() == name:
+            return card
+    hits = [card for card in cards if name and (name in card.name.lower() or card.name.lower() in name)]
+    if len(hits) == 1:
+        return hits[0]
+    raise ValueError("No card by that name. The cards are: " + ", ".join(card.name for card in cards) + ".")
+
+
+def _amount(v):
+    try:
+        a = Decimal(str(v)).quantize(Decimal("0.01"))
+    except Exception:
+        raise ValueError("That isn't an amount in taka.")
+    if a <= 0 or a >= Decimal("1e10"):
+        raise ValueError("The amount must be above zero.")
+    return a
+
+
+def _month(c, key):
+    key = str(key or "").strip()
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key):
+        raise ValueError("A month is written YYYY-MM.")
+    if key < pl.month_key(c.today):
+        raise ValueError("That month is over.")
+    return key
+
+
+def _summary(p):
+    out = [f"Clear by: {_d(p.free_by) if p.free_by else 'not within 3 years'}.", f"Merchants' cuts in all: {money(p.cost)}."]
+    if p.short:
+        out.append(f"NOT COVERED: {money(p.short)}.")
+    if p.own_from:
+        out.append(f"Own money alone pays every bill from {_month_name(p.own_from)}.")
+    return out
+
+
+def try_purchase(c, card, amount):
+    card, amount = _card(c, card), _amount(amount)
+    free = sv.free_limit(card, c.today)
+    w = pl.what_if(c.setup, c.monthly, c.overrides, card, amount, free)
+    out = [f"PURCHASE CHECK: {money(amount)} on {card.name}, bought today."]
+    if not w.fits:
+        out.append(f"- Fits: NO. {card.name} has only {money(max(free, ZERO))} free; it would go over the limit. "
+                   f"Don't buy it on {card.name}.")
+        return "\n".join(out)
+    if free is not None:
+        out.append(f"- Fits: yes. Free on {card.name}: {money(max(free, ZERO))} now, {money(w.free_after)} after it.")
+    out.append(f"- It is an ordinary purchase on {card.name} (no merchant). It goes on {card.name}'s bill of {_d(w.bill)}, "
+               f"to pay by {_d(w.due)}.")
+    b, a = w.before, w.after
+    effect = []
+    if a.free_by != b.free_by:
+        effect.append(f"all clear by {_d(a.free_by) if a.free_by else 'not within 3 years'} instead of {_d(b.free_by) if b.free_by else 'not within 3 years'}")
+    else:
+        effect.append(f"still all clear by {_d(a.free_by) if a.free_by else 'not within 3 years'}")
+    if w.extra_cost >= 1:
+        effect.append(f"merchants' cuts {money(a.cost)} instead of {money(b.cost)} ({money(w.extra_cost)} more)")
+    if w.months_later:
+        effect.append(f"merchant steps go on {w.months_later} month(s) longer")
+    if w.short:
+        effect.append("some bills can't be paid with the money planned")
+    out.append("- Effect on the plan: " + "; ".join(effect) + ".")
+    verdict = {"good": "Fine — the plan works the same way.",
+               "warn": f"Possible, but it costs {money(w.extra_cost)} more in merchants' cuts or takes longer." if w.extra_cost >= 1
+               else "Possible, but it takes longer.",
+               "critical": "Not a good idea now."}[w.tone]
+    out.append(f"- Verdict: {verdict}")
+    out.append("- The month's steps in FACTS don't include it; the pay plan works them out again once it's recorded.")
+    return "\n".join(out)
+
+
+def try_own_money(c, amount, month=""):
+    try:
+        amount = Decimal(str(amount if amount not in (None, "") else 0)).quantize(Decimal("0.01"))
+    except Exception:
+        raise ValueError("That isn't an amount in taka.")
+    if not 0 <= amount < Decimal("1e10"):
+        raise ValueError("The amount can't be below zero.")
+    month = str(month or "").strip()
+    if month:
+        key = _month(c, month)
+        overrides, monthly = {**c.overrides, key: amount}, c.monthly
+        what = f"{money(amount)} of own money in {key} only (other months as now)"
+    else:
+        key = pl.month_key(c.today)
+        overrides, monthly = {}, amount
+        what = f"{money(amount)} of own money every month from now"
+    p = pl.simulate(c.setup, monthly, overrides)
+    out = [f"With {what}:", *_summary(p), f"Now (as saved): {' '.join(_summary(c.plan))}"]
+    m = next((m for m in p.months if m.key == key), None)
+    if m is not None:
+        out.append(_month_block(m))
+    return "\n".join(out)
+
+
+def month_steps(c, month):
+    key = _month(c, month)
+    m = next((m for m in c.plan.months if m.key == key), None)
+    if m is None:
+        return "No bills in that month: the cards are clear by then." if c.plan.free_by else "That month is past the plan's 3 years."
+    return _month_block(m)
+
+
+def call_tool(c):
+    def run(name, data):
+        with translation.override("en"):
+            if name == "try_purchase":
+                return try_purchase(c, data.get("card"), data.get("amount"))
+            if name == "try_own_money":
+                return try_own_money(c, data.get("amount"), data.get("month", ""))
+            if name == "month_steps":
+                return month_steps(c, data.get("month"))
+        raise ValueError("No such tool.")
+    return run
+
+
+# ── Checked before asking: an amount in the question ─────────────────────────
+
+BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(k\b|thousand|hajar|hazar|হাজার|lakh|lac|lak\b|lacs|lakhs|লাখ|লক্ষ)?", re.I)
+BUY = re.compile(r"buy|purchase|spend|afford|kin|কিন|কেন|খরচ|order|phone|fridge|tv|laptop", re.I)
+
+
+def amounts(question):
+    """Taka amounts in a question: "50,000", "50k", "৫০ হাজার", "1.5 lakh" → [50000, …] (at least ৳100)."""
+    text = (question or "").translate(BN_DIGITS)
+    out = []
+    for num, unit in AMOUNT.findall(text):
+        try:
+            v = Decimal(num.replace(",", ""))
+        except Exception:
+            continue
+        u = (unit or "").lower()
+        if not u and "," not in num and 1900 <= v <= 2100:
+            continue                                    # a year, not taka
+        if u in ("k", "thousand", "hajar", "hazar", "হাজার"):
+            v *= 1000
+        elif u:
+            v *= 100000
+        if 100 <= v < Decimal("1e9") and v not in out:
+            out.append(v)
+    return out[:2]
+
+
+def checked(c, question):
+    """A purchase in the question, checked by the app before the AI sees it: on the card named, else on each card —
+    so the answer doesn't hang on the model calling a tool, and it takes one call less."""
+    found = amounts(question)
+    if not found or not BUY.search(question or "") and not any(st.card.name.lower() in (question or "").lower() for st in c.states):
+        return ""
+    q = (question or "").lower()
+    cards = [st.card for st in c.states if st.card.is_active]
+    named = [card for card in cards if card.name.lower() in q]
+    with translation.override("en"):
+        return "\n".join(try_purchase(c, card.name, a) for a in found for card in (named or cards))
+
+
+# ── Asking ───────────────────────────────────────────────────────────────────
+
+def presets():
+    """Questions to tap, so nothing has to be typed."""
+    return [
+        _("What should I pay this month and next month, from which card?"),
+        _("When will my cards be clear, and how can I get there sooner?"),
+        _("Which card is best for a ৳50,000 purchase now?"),
+        _("What if I put in ৳10,000 more each month?"),
+    ]
+
+
+def _language():
+    return "Bangla (বাংলা)" if (translation.get_language() or "").startswith("bn") else "English"
+
+
+def _key(question, sheet, lang, model):
+    norm = " ".join(question.lower().split())
+    return hashlib.sha256("\x1f".join([model, lang, norm, sheet]).encode()).hexdigest()
+
+
+@dataclass
+class Answer:
+    ask: CardAsk
+    saved: bool                  # answered from before: no new tokens
+
+
+def ask(user, question, today):
+    """Answer `question` about the user's cards: the same one about the same plan from before, else the AI. Raises
+    core.ai.AiError (a message for the person)."""
+    question = " ".join(str(question or "").split())[:500]
+    if len(question) < 3:
+        raise core_ai.AiError(_("Type a question first."))
+    s = core_ai.server()
+    c = context(user, today)
+    sheet = facts(c)
+    lang = _language()
+    key = _key(question, sheet, lang, s.ai_model)
+    old = CardAsk.objects.filter(user=user, key=key).first()
+    if old is not None:
+        return Answer(old, True)
+    why = core_ai.room(user, s)
+    if why:
+        raise core_ai.AiError(why)
+    extra = checked(c, question)
+    if extra:
+        sheet += f"\n\nCHECKED FOR THIS QUESTION (the app's own what-if, exact):\n{extra}"
+    prompt = f"FACTS (worked out by the app — exact):\n{sheet}\n\nQUESTION: {question}\n\nAnswer in {lang}."
+    r = core_ai.run(SYSTEM, prompt, TOOLS, call_tool(c), s)
+    a = CardAsk.objects.create(user=user, question=question, answer=r.text, key=key, model=r.model,
+                               tokens_in=r.tokens_in, tokens_out=r.tokens_out)
+    return Answer(a, False)
+
+
+def recent(user):
+    return list(CardAsk.objects.filter(user=user)[:KEEP])

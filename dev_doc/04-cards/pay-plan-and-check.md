@@ -38,6 +38,10 @@
 
 **What-if:** `with_purchase()` + `what_if()` — একটি কেনা করলে plan কীভাবে বদলায়। `simulate()` pure ফাংশন; database ছোঁয় না।
 
+### AI সহকারী (`#ai`)
+
+"What to do, this month and next"-এর পরে "Ask the AI helper": নিজের ভাষায় প্রশ্ন, AI এই plan-এর সংখ্যাগুলোই বুঝিয়ে বলে, নিজে কোনো হিসাব করে না। দেখুন [ai-helper.md](ai-helper.md)।
+
 ### "এই মাসে ও পরের মাসে কী করবেন" (`PlanMonth.glance`, [_plan_glance.html](../../apps/cards/templates/cards/_plan_glance.html))
 
 Plan পাতার ওপরে (`#glance`) এ মাস ও পরের মাস পাশাপাশি (ফোনে একটার নিচে আরেকটা); কার্ড ড্যাশবোর্ডের Pay plan কার্ডে ছোট রূপ (`compact`) — এ মাসে বিল না থাকলে দুই মাস।

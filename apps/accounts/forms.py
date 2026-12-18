@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.core.cache import cache
@@ -266,6 +267,8 @@ JOB_FIELDS = ("use_celery", "card_alert_hour", "remind_hour", "summary_hour", "q
               "quiet_urgent", "quiet_tasks", "stale_minutes")
 BACKUP_FIELDS = ("backup_day", "backup_hour", "backup_to", "backup_keep", "backup_max_mb")
 HEALTH_FIELDS = ("ping_url", "ping_every")
+AI_FIELDS = ("ai_on", "ai_provider", "ai_base_url", "ai_key", "ai_key_for", "ai_model", "ai_fallback_model", "ai_effort",
+             "ai_max_tokens", "ai_month_tokens", "ai_day_asks")
 
 
 class MailSettingsForm(forms.ModelForm):
@@ -489,6 +492,119 @@ class HealthSettingsForm(forms.ModelForm):
         if url and not url.lower().startswith(("https://", "http://")):
             raise forms.ValidationError(_("An address that starts with https://"))
         return url
+
+
+class AiSettingsForm(forms.ModelForm):
+    """The AI helper (core/ai.py): on or off, the service, its key (never shown again: empty keeps the saved one), the
+    models, and the limits that keep its tokens down."""
+
+    new_key = forms.CharField(label=_("API key"), required=False, strip=True,
+                              widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off", "spellcheck": "false"}))
+    clear_key = forms.BooleanField(label=_("Remove the saved key"), required=False)
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = ("ai_on", "ai_provider", "ai_base_url", "ai_model", "ai_fallback_model", "ai_effort", "ai_max_tokens",
+                  "ai_month_tokens", "ai_day_asks")
+        widgets = {
+            "ai_provider": forms.Select(attrs={"x-model": "provider", "@change": "pick()"}),
+            "ai_base_url": forms.URLInput(attrs={"placeholder": "http://localhost:11434/v1", "spellcheck": "false", "autocomplete": "off"}),
+            "ai_model": forms.TextInput(attrs={"list": "ai-models", "x-model": "model", "spellcheck": "false", "autocomplete": "off"}),
+            "ai_fallback_model": forms.TextInput(attrs={"list": "ai-models", "x-model": "backup", "spellcheck": "false", "autocomplete": "off"}),
+            "ai_effort": forms.RadioSelect,
+            "ai_max_tokens": forms.NumberInput(attrs={"min": 200, "max": 16000, "step": 100}),
+            "ai_month_tokens": forms.NumberInput(attrs={"min": 0, "step": 10000}),
+            "ai_day_asks": forms.NumberInput(attrs={"min": 0, "max": 1000}),
+        }
+        help_texts = {
+            "ai_on": _("Shows “Ask the AI helper” on the pay plan, for everyone who uses this app."),
+            "ai_provider": _("Groq has a free tier. Any service that speaks OpenAI's API works too."),
+            "ai_base_url": _("The address its API answers at, ending in /v1 (where /chat/completions is)."),
+            "ai_model": _("Pick from the list (the models your key can use, after a test) or type one."),
+            "ai_fallback_model": _("Used once when the main model is busy or at its free limit. Empty: none."),
+            "ai_effort": _("Quick is enough for questions about a plan the app has already worked out."),
+            "ai_max_tokens": _("The thinking and the answer together. 1,500 is plenty; a cut-short answer says so."),
+            "ai_month_tokens": _("Questions stop when it's reached, until the 1st. 0: no limit."),
+            "ai_day_asks": _("A question answered before (same plan) doesn't count. 0: no limit."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        from apps.core import ai
+
+        super().__init__(*args, **kwargs)
+        self.source = ai.key_source(self.instance)
+        self.saved_for = self.instance.ai_key_for if self.instance.ai_key else ""
+        self.fields["ai_base_url"].show_when = "provider === 'custom'"
+        self.fields["new_key"].help_text = (
+            _("Saved. Leave it empty to keep it.") if self.source == "app"
+            else _("Using the key in the server's .env. Paste one here to use it instead.") if self.source == "env"
+            else _("Saved encrypted; never shown again."))
+        for name in ("ai_base_url", "ai_fallback_model", "ai_max_tokens", "ai_month_tokens", "ai_day_asks"):
+            self.fields[name].hide_optional = True
+        self.fields["ai_model"].required = False
+        self.fields["ai_model"].hide_optional = True
+
+    def clean_ai_model(self):
+        return (self.cleaned_data.get("ai_model") or "").strip()
+
+    def clean_ai_fallback_model(self):
+        return (self.cleaned_data.get("ai_fallback_model") or "").strip()
+
+    def clean_ai_max_tokens(self):
+        v = self.cleaned_data.get("ai_max_tokens")
+        if v is None or not 200 <= v <= 16000:
+            raise forms.ValidationError(_("A number from 200 to 16,000."))
+        return v
+
+    def clean_ai_month_tokens(self):
+        v = self.cleaned_data.get("ai_month_tokens")
+        return 0 if v is None else v
+
+    def clean_ai_day_asks(self):
+        v = self.cleaned_data.get("ai_day_asks")
+        if v is not None and v > 1000:
+            raise forms.ValidationError(_("At most 1,000."))
+        return 0 if v is None else v
+
+    def clean_new_key(self):
+        return "".join((self.cleaned_data.get("new_key") or "").split())
+
+    def clean(self):
+        from apps.core import ai
+
+        data = super().clean()
+        name = data.get("ai_provider") or "groq"
+        p = ai.PROVIDERS.get(name)
+        new = data.get("new_key")
+        if p and new and p.prefix and not new.startswith(p.prefix):
+            self.add_error("new_key", _("A %(service)s key starts with “%(prefix)s”.") % {"service": p.label, "prefix": p.prefix})
+        if name == "custom" and not data.get("ai_base_url"):
+            self.add_error("ai_base_url", _("Type the service's address."))
+        if data.get("ai_on"):
+            if not data.get("ai_model"):
+                self.add_error("ai_model", _("Pick a model."))
+            env = (getattr(settings, "AI_ENV_KEYS", {}) or {}).get(p.env if p else "", "")
+            kept = self.saved_for == name and not data.get("clear_key")
+            if not (new or kept or env):
+                self.add_error("new_key", _("Paste the %(service)s API key to turn the helper on.") % {"service": p.label if p else name})
+        return data
+
+    def save(self, commit=True):
+        from apps.core import mailer
+
+        obj = super().save(commit=False)
+        if self.cleaned_data.get("new_key"):
+            obj.ai_key = mailer.lock(self.cleaned_data["new_key"])
+            obj.ai_key_for = obj.ai_provider
+        elif self.cleaned_data.get("clear_key"):
+            obj.ai_key, obj.ai_key_for = "", ""
+        if obj.ai_provider != "custom":
+            obj.ai_base_url = ""
+        if commit:
+            obj.save()
+        return obj
 
 
 # ── Admin: people who use this app ────────────────────────────────────────

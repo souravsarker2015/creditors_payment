@@ -88,6 +88,7 @@
     {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" %}
   </section>
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
+  {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
 
   <dl class="stat-grid">
     <div class="stat" data-tone="accent">
@@ -273,6 +274,7 @@
     <p class="empty-text">{% translate "No bill is waiting and nothing is on the cards. When you use a card, the plan shows how to pay it back." %}</p>
   </div>
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
+  {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
   {% endif %}
   {% endif %}
 </div>

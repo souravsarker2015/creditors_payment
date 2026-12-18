@@ -231,6 +231,9 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"FinTrack <{EMAIL_HOS
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # The site's own address, for links in emails sent by scheduled tasks (no request to read it from).
 SITE_URL = os.environ.get("SITE_URL", "")
+# The AI helper's keys, when an admin hasn't saved one in the app (Email & background jobs → AI helper): one per service.
+AI_ENV_KEYS = {name: os.environ.get(name, "") for name in
+               ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "AI_API_KEY")}
 
 # ──────────────────────────────────────────────
 # Background jobs — Celery beat + worker (optional; apps/core/jobs.py, config/celery.py).

@@ -650,8 +650,44 @@ def plan_view(request):
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
-        "has_cards": bool(states), "here": request.get_full_path(),
+        "has_cards": bool(states), "here": request.get_full_path(), "ai": _ai_box(request) if states else None,
     })
+
+
+@login_required
+@require_POST
+def plan_ai_view(request):
+    """Ask the AI helper about the cards (cards/ai.py) — then back to the pay plan, where the answer shows (#ai)."""
+    from apps.core.ai import AiError
+
+    from . import ai
+
+    question = request.POST.get("question", "")
+    back = reverse("card_plan")
+    try:
+        a = ai.ask(request.user, question, _today())
+    except AiError as e:
+        messages.error(request, str(e))
+        return redirect(back + "?" + urlencode({"q": " ".join(question.split())[:500]}) + "#ai")
+    return redirect(back + "?" + urlencode({"ai": a.ask.pk, **({"saved": 1} if a.saved else {})}) + "#ai")
+
+
+def _ai_box(request):
+    """The AI helper's card on the pay plan: None when it's off (for an admin, a word on where to turn it on)."""
+    from apps.core import ai as core_ai
+
+    from . import ai
+    from .models import CardAsk
+
+    s = core_ai.server()
+    if not core_ai.ready(s):
+        return {"off": True} if request.user.is_superuser else None
+    shown = None
+    if request.GET.get("ai", "").isdigit():
+        shown = CardAsk.objects.filter(user=request.user, pk=int(request.GET["ai"])).first()
+    past = [a for a in ai.recent(request.user) if shown is None or a.pk != shown.pk]
+    return {"answer": shown, "saved": request.GET.get("saved") == "1", "past": past[:5], "presets": ai.presets(),
+            "q": request.GET.get("q", "")[:500], "why": core_ai.room(request.user, s)}
 
 
 def _try(request, setup, monthly, overrides, active, today):
@@ -769,8 +805,10 @@ def today_view(request):
     steps, nxt = _today_steps(plan, today) if plan else ([], [])
     active = [st for st in states if st.card.is_active]
     whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today) if plan else (None, "", "")
+    from apps.core import ai as core_ai
+
     return render(request, "cards/today.html", {
-        "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data,
+        "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data, "ai_ready": core_ai.ready(),
         "goal": _goal_offer(request.user, plan, today) if plan and "monthly" in data else None,
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active),
         "try_action": reverse("card_today"),

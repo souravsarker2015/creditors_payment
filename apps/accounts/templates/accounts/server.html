@@ -47,6 +47,14 @@
         <span class="sv-tile-meta">{% if last_ping %}{% if last_ping.ok %}{% blocktranslate with at=last_ping.at|time:"H:i" %}Answered at {{ at }}{% endblocktranslate %}{% else %}{% blocktranslate with at=last_ping.at|time:"H:i" %}No answer at {{ at }}{% endblocktranslate %}{% endif %}{% elif s.ping_url %}{% translate "Not visited yet" %}{% else %}{% translate "An email if the server stops" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#ai" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if ai.ready %}good{% elif ai.on %}warn{% else %}muted{% endif %}">{% include "partials/icon.html" with name="sparkles" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "AI helper" %}</span>
+        <span class="sv-tile-value">{% if ai.ready %}{% translate "On" %}{% elif ai.on %}{% translate "No key yet" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if ai.limit %}{% blocktranslate with used=ai.used|floatformat:"0g" limit=ai.limit|floatformat:"0g" %}{{ used }} of {{ limit }} tokens this month{% endblocktranslate %}{% else %}{% blocktranslate with used=ai.used|floatformat:"0g" %}{{ used }} tokens this month{% endblocktranslate %}{% endif %}</span>
+      </span>
+    </a>
   </div>
 
   {# ── SMTP ── #}
@@ -311,6 +319,66 @@
         <li>{% translate "Copy the check's ping address (it looks like https://hc-ping.com/…) and paste it above." %}</li>
         <li>{% translate "Press “Save and send a test visit”: the check turns green. If the visits ever stop, the service emails you." %}</li>
       </ol>
+    </details>
+  </section>
+
+  {# ── The AI helper ── #}
+  <section class="card" id="ai">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="sparkles" %}</span>{% translate "AI helper" %}</h2>
+        <p class="card-subtitle">{% translate "Explains the card pay plan in plain words and answers questions about the cards, in English or Bangla. The app works out every number; the AI only explains — so it can't get a sum wrong." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0">
+      <ul class="sv-checks">
+        <li data-ok="{{ ai.source|yesno:'1,0' }}">{% include "partials/icon.html" with name=ai.source|yesno:"check,x" %}<span>{% if ai.source == "app" %}{% blocktranslate with service=ai.service %}{{ service }} key saved here{% endblocktranslate %}{% elif ai.source == "env" %}{% blocktranslate with service=ai.service %}{{ service }} key from the server's .env{% endblocktranslate %}{% else %}{% blocktranslate with service=ai.service %}No {{ service }} key yet{% endblocktranslate %}{% endif %}</span></li>
+        {% if ai.unreadable %}<li data-ok="0">{% include "partials/icon.html" with name="alert" %}<span class="sv-bad">{% translate "The saved key can't be read (the server's secret key changed). Paste it again." %}</span></li>{% endif %}
+        <li data-ok="1">{% include "partials/icon.html" with name="chart" %}<span>{% if ai.limit %}{% blocktranslate with used=ai.used|floatformat:"0g" limit=ai.limit|floatformat:"0g" pct=ai.pct %}{{ used }} of {{ limit }} tokens used this month ({{ pct }}%){% endblocktranslate %}{% else %}{% blocktranslate with used=ai.used|floatformat:"0g" %}{{ used }} tokens used this month (no limit){% endblocktranslate %}{% endif %}</span></li>
+      </ul>
+      {% if ai.source %}
+      <form method="post" class="sv-check-now mt-2">{% csrf_token %}<input type="hidden" name="action" value="ai_test">
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="play" %}{% translate "Test the key" %}</button>
+        <span class="help">{% translate "Free: it asks the service which models your key can use." %}</span>
+      </form>
+      {% endif %}
+    </div>
+    {{ ai.presets|json_script:"ai-presets" }}{{ ai.models|json_script:"ai-tested" }}
+    <form method="post" class="card-body form-stack" novalidate
+          x-data="{ provider: '{{ ai_form.ai_provider.value|escapejs }}', saved: '{{ s.ai_provider|escapejs }}', model: '{{ ai_form.ai_model.value|default_if_none:''|escapejs }}', backup: '{{ ai_form.ai_fallback_model.value|default_if_none:''|escapejs }}',
+                    presets: JSON.parse(document.getElementById('ai-presets').textContent), tested: JSON.parse(document.getElementById('ai-tested').textContent),
+                    list() { return this.provider === this.saved && this.tested.length ? this.tested : ((this.presets[this.provider] || {}).models || []); },
+                    pick() { const m = (this.presets[this.provider] || {}).models || []; if (m.length && !m.includes(this.model)) { this.model = m[0]; this.backup = m[1] || ''; } } }">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ai">
+      {% with field=ai_form.ai_on %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_provider %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_base_url %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.new_key %}{% include "partials/field.html" %}{% endwith %}
+      <p class="help" x-show="(presets[provider] || {}).keys_at" x-cloak>{% translate "Make a key at" %} <a class="link" target="_blank" rel="noopener" :href="(presets[provider] || {}).keys_at" x-text="((presets[provider] || {}).keys_at || '').replace('https://', '')"></a></p>
+      {% if ai.source == "app" %}{% with field=ai_form.clear_key %}{% include "partials/field.html" %}{% endwith %}{% endif %}
+      <datalist id="ai-models"><template x-for="m in list()" :key="m"><option :value="m"></option></template></datalist>
+      {% with field=ai_form.ai_model %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_fallback_model %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_effort %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_max_tokens %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_month_tokens %}{% include "partials/field.html" %}{% endwith %}
+      {% with field=ai_form.ai_day_asks %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+        <button type="submit" name="then" value="test" class="btn btn-secondary">{% include "partials/icon.html" with name="play" %}{% translate "Save and test the key" %}</button>
+      </div>
+    </form>
+    <details class="card-footer sv-how">
+      <summary>{% translate "Which model? And how it keeps tokens down" %}</summary>
+      <ul>
+        <li>{% translate "Groq, free: openai/gpt-oss-120b answers best (it calls the app's sums reliably and writes good Bangla); openai/gpt-oss-20b is a fast backup." %}</li>
+        <li>{% translate "Claude: claude-opus-5-5 is the best of all; claude-haiku-5-5 is the cheapest." %}</li>
+        <li>{% translate "The model must be able to call tools (“function calling”) — that's how it gets exact numbers from the app." %}</li>
+        <li>{% translate "It sends a short sheet of numbers the app has already worked out — never your records." %}</li>
+        <li>{% translate "The same question about the same plan is answered from before, with no new tokens." %}</li>
+        <li>{% translate "Answers are capped in length, and the limits above stop it for the month or the day. Nothing is sent until someone presses “Ask”." %}</li>
+      </ul>
     </details>
   </section>
 
