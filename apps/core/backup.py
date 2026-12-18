@@ -85,11 +85,18 @@ def _file_fields(model):
     return [f.attname for f in model._meta.concrete_fields if isinstance(f, models.FileField)]
 
 
+def own_field(f):
+    """A field that belongs to the row itself: a column, or a many-to-many declared on this model (not the
+    reverse side of someone else's). Django 6.1 stopped calling many-to-many fields "concrete" (they have no
+    column), so `f.concrete` alone would leave every many-to-many link out of a backup or restore."""
+    return getattr(f, "concrete", False) or (getattr(f, "many_to_many", False) and not f.auto_created)
+
+
 def _ref_fields(model):
     """Fields that point at a content type or permission: stored by name, mapped back on restore."""
     out = {}
     for f in model._meta.get_fields():
-        if f.is_relation and f.concrete and f.related_model in (ContentType, Permission):
+        if f.is_relation and own_field(f) and f.related_model in (ContentType, Permission):
             out[f.name] = "contenttype" if f.related_model is ContentType else "permission"
     return out
 

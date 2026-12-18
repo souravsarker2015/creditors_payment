@@ -121,10 +121,29 @@ def send(user, today=None, request=None, force=False):
     return "sent"
 
 
+def remind_hour():
+    """The hour the morning reminder goes out: an admin's choice (Email & background jobs), REMIND_HOUR by default."""
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().remind_hour
+
+
 def due(now=None):
     """Whether this morning's reminders should have gone out by now."""
-    now = now or timezone.localtime()
-    return now.hour >= REMIND_HOUR
+    now = timezone.localtime(now)
+    return now.hour >= remind_hour()
+
+
+def run_due(now=None):
+    """Everyone's morning reminder that's due and hasn't gone (the background worker). Returns how many went."""
+    now = timezone.localtime(now)
+    if not due(now):
+        return 0
+    today, sent = now.date(), 0
+    for user in pending(today):
+        if once_an_hour(f"reminder:{user.pk}:{today}"):    # a mail outage: tried again in an hour, not every minute
+            sent += send(user, today) == "sent"
+    return sent
 
 
 def pending(today=None):
@@ -142,6 +161,10 @@ def catch_up(request):
     profile = getattr(user, "profile", None)
     today = timezone.localdate()
     if profile is None or not profile.money_reminders or not user.email or not due():
+        return None
+    from apps.core import jobs
+
+    if jobs.background():           # the worker sends it at the hour
         return None
     if profile.reminders_sent_on and profile.reminders_sent_on >= today:
         return None

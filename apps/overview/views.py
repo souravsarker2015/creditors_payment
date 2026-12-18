@@ -22,7 +22,7 @@ from apps.goals.services import goal_rows, totals as goal_totals
 from apps.core.stats import change, last_n_month_starts, month_start, monthly_series, trend_summary
 
 from .insights import jumps
-from .reminders import REMIND_HOUR
+from .reminders import remind_hour
 from .report import Ledger
 
 logger = logging.getLogger(__name__)
@@ -477,7 +477,7 @@ def upcoming_view(request):
     days = window(request)
     return render(request, "overview/upcoming.html", {
         "f": forecast(request.user, timezone.localdate(), days), "days": days, "periods": PERIODS,
-        "remind": request.user.profile, "remind_hour": time(REMIND_HOUR),
+        "remind": request.user.profile, "remind_hour": time(remind_hour()),
     })
 
 

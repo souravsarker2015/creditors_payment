@@ -1330,7 +1330,7 @@ def restore(user, rows, media=None):
     from django.core.files.base import ContentFile
     from django.core.files.storage import default_storage
 
-    from apps.core.backup import _file_fields
+    from apps.core.backup import _file_fields, own_field
     from apps.core.relink import relink
 
     from .exam import category_in
@@ -1375,7 +1375,7 @@ def restore(user, rows, media=None):
         old_pk = row.get("pk")
         m2m = {}
         for f in model._meta.get_fields():
-            if not getattr(f, "concrete", False) or f.name not in fields:
+            if not own_field(f) or f.name not in fields:
                 continue
             if f.many_to_many and f.related_model is model:     # task → task (blocked by): after all tasks are in
                 later.append((name, old_pk, f.name, fields.pop(f.name) or []))

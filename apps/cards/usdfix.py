@@ -275,10 +275,32 @@ def wanted(request):
     profile = getattr(user, "profile", None)
     if profile is None or not profile.card_alerts:
         return False
+    from apps.core import jobs
+
+    if jobs.background():           # the worker looks every minute
+        return False
     nxt = cache.get(NEXT_KEY.format(user.pk))
     if nxt is not None and timezone.now() < nxt:
         return False
     return cache.add(f"usdfix-lock:{user.pk}", 1, 90)           # two tabs at once: one looks
+
+
+def run_all(now=None, skip_waiting=False):
+    """Everyone's dollar-move reminders whose step has come (`send_card_alerts` and the background worker).
+    `skip_waiting`: pass over people whose next step, remembered in the cache, hasn't come yet — only safe when
+    that cache is shared with the pages (a new payment clears it there). Returns how many emails went."""
+    from django.contrib.auth import get_user_model
+
+    moment = now or timezone.now()
+    sent = 0
+    for user in (get_user_model().objects.filter(is_active=True, profile__card_alerts=True, cards__isnull=False)
+                 .exclude(email="").distinct()):
+        if skip_waiting:
+            nxt = cache.get(NEXT_KEY.format(user.pk))
+            if nxt is not None and moment < nxt:
+                continue
+        sent += send(user, now) == "sent"
+    return sent
 
 
 def send(user, now=None, request=None):

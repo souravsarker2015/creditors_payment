@@ -32,7 +32,7 @@ from .. import personal_backup as pb
 from ..backup_testing import differences, fill_every_table, fingerprint
 
 # Personal-app tables that aren't one person's: one row for the whole site.
-SITE_WIDE = {"accounts.securitysettings"}
+SITE_WIDE = {"accounts.securitysettings", "accounts.serversettings"}
 
 
 class CoverageBase(TestCase):

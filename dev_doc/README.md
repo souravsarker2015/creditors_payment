@@ -95,3 +95,4 @@
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
 - [সাধারণ utility](07-platform/shared-utilities.md)
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
+- [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত কেনাকাটা আর auto-save লেখে

@@ -44,3 +44,5 @@
 ## টেস্ট
 
 [apps/goals/tests/](../../apps/goals/tests/)
+
+- **ব্যাকগ্রাউন্ডের কাজ চালু থাকলে** worker ঘণ্টায় একবার সবার due auto-save লিখে দেয় (`core.jobs.keep_records` → `run_due_autosaves`), অ্যাপ না খুললেও। পাতা খুললে আগের মতোই catch-up হয়। দেখুন [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)।

@@ -25,10 +25,13 @@ from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    CodeForm, EmailChangeForm, LoginForm, PasswordAndCodeForm, ProfileForm, SecuritySettingsForm, SignupForm,
-    ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm, UserCreateForm, signup_counted, signup_limited,
+    JOB_FIELDS, MAIL_FIELDS, CodeForm, EmailChangeForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    UserCreateForm, signup_counted, signup_limited,
 )
-from .models import AccentTheme, BackgroundTheme, Language, SecuritySettings, ThemeMode, TwoFactor, UserProfile, ViewMode
+from .models import (
+    AccentTheme, BackgroundTheme, Language, SecuritySettings, ServerSettings, ThemeMode, TwoFactor, UserProfile, ViewMode,
+)
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -437,6 +440,96 @@ def user_edit_view(request, pk):
         "form": form, "password_form": password_form, "person": person, "creating": False,
         "tf": twofactor.enabled_for(person), "is_self": person.pk == request.user.pk,
     })
+
+
+# ── Admin: email server and background jobs ──────────────────────────────
+@_admin_only
+def server_settings_view(request):
+    """The SMTP server (else the .env's) and who sends the timed emails — the pages or Celery (core/jobs.py)."""
+    from apps.core import jobs, mailer
+
+    s = ServerSettings.load()
+    mail_form = MailSettingsForm(instance=s, prefix="mail")
+    jobs_form = JobsSettingsForm(instance=s, prefix="jobs")
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "mail":
+            mail_form = MailSettingsForm(request.POST, instance=s, prefix="mail")
+            if mail_form.is_valid():
+                obj = mail_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*MAIL_FIELDS, "updated_at", "updated_by"])     # never the worker's tick
+                if request.POST.get("then") == "test":
+                    return _send_test_email(request)
+                messages.success(request, _("Email server saved. Send yourself a test email to be sure it works.") if obj.smtp_host
+                                 else _("Saved: emails use the server's .env settings."))
+                return redirect(reverse("server_settings") + "#mail")
+        elif action == "mail_clear":
+            for name in MAIL_FIELDS:
+                setattr(s, name, ServerSettings._meta.get_field(name).get_default())
+            s.updated_by = request.user
+            s.save(update_fields=[*MAIL_FIELDS, "updated_at", "updated_by"])
+            messages.success(request, _("Removed: emails use the server's .env settings again."))
+            return redirect(reverse("server_settings") + "#mail")
+        elif action == "jobs":
+            jobs_form = JobsSettingsForm(request.POST, instance=s, prefix="jobs")
+            if jobs_form.is_valid():
+                obj = jobs_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*JOB_FIELDS, "updated_at", "updated_by"])
+                if not obj.use_celery:
+                    messages.success(request, _("Saved. Emails go out when pages open, as before."))
+                elif jobs.alive(obj):
+                    messages.success(request, _("Saved. The background worker sends the timed emails from now on."))
+                else:
+                    messages.warning(request, _("Saved, but the worker isn't running yet. Until it is, emails go out when pages open."))
+                return redirect(reverse("server_settings") + "#jobs")
+        elif action == "test":
+            return _send_test_email(request)
+        elif action == "check_now":
+            if jobs.background() and jobs.check_now():
+                messages.success(request, _("Asked the worker to look now. Refresh in a few seconds to see what it did."))
+            else:
+                messages.error(request, _("The worker isn't running, so it can't be asked. The pages are sending meanwhile."))
+            return redirect(reverse("server_settings") + "#jobs")
+    smtp = mailer.smtp_config(s)
+    return render(request, "accounts/server.html", {
+        "mail_form": mail_form, "jobs_form": jobs_form, "s": s, "smtp": smtp,
+        "unreadable": bool(s.smtp_host) and mailer.unlock(s.smtp_password) is None,
+        "env_user": settings.EMAIL_HOST_USER if settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD else "",
+        "status": jobs.status(s), "stale_minutes": int(jobs.STALE.total_seconds() // 60),
+        "last_run": jobs.last_run() if s.use_celery else None, "recent": mailer.recent()[:12],
+        "job_names": {"records": _("records entered"), "dollar reminders": _("dollar reminders"),
+                      "card warnings": _("card emails"), "money reminders": _("money reminders"),
+                      "farm summaries": _("farm summaries"), "work emails": _("work emails")},
+    })
+
+
+def _send_test_email(request):
+    import smtplib
+
+    from django.core.mail import EmailMessage
+
+    from apps.core import jobs
+
+    back = reverse("server_settings") + "#mail"
+    to = request.user.email
+    if not to:
+        messages.error(request, _("Add your own email first (Account & security), so the test has somewhere to go."))
+        return redirect(back)
+    queued = jobs.background()
+    body = _("This is a test from FinTrack. If you're reading it, email works.") + "\n\n" + (
+        _("It went through the background worker.") if queued else _("It was sent straight from the app."))
+    try:
+        EmailMessage(subject=_("FinTrack: test email"), body=body, to=[to]).send()
+    except smtplib.SMTPAuthenticationError:
+        messages.error(request, _("The mail server didn't accept the username or password. For Gmail, use an App Password."))
+    except Exception as exc:  # noqa: BLE001 — shown to the admin as is
+        messages.error(request, _("Couldn't send it: %(error)s") % {"error": str(exc)[:200] or exc.__class__.__name__})
+    else:
+        messages.success(request, (_("Handed to the background worker: it should reach %(email)s within a minute.") if queued
+                                   else _("Sent to %(email)s. Not there in a minute? Look in spam.")) % {"email": to})
+    return redirect(back)
 
 
 def admin_login_redirect(request):

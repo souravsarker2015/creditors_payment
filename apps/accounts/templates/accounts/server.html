@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Email & background jobs" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}#policy" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% translate "Email & background jobs" %}</h1>
+      <p class="page-subtitle">{% translate "How FinTrack sends email, and who sends the timed ones. For everyone who uses this app." %}</p>
+    </div>
+  </header>
+
+  {# ── At a glance ── #}
+  <div class="sv-glance">
+    <a href="#mail" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if smtp %}good{% else %}warn{% endif %}">{% include "partials/icon.html" with name="mail" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Email server" %}</span>
+        <span class="sv-tile-value">{% if smtp.source == "admin" %}{% translate "Set here" %}{% elif smtp.source == "env" %}{% translate "From the server's .env" %}{% else %}{% translate "Not set" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if smtp %}{{ smtp.host }} · {{ smtp.user|default:"—" }}{% else %}{% translate "Emails are only written to the server log" %}{% endif %}</span>
+      </span>
+    </a>
+    <a href="#jobs" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if status.background %}good{% elif status.stopped %}warn{% else %}muted{% endif %}">{% include "partials/icon.html" with name="clock" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Timed emails" %}</span>
+        <span class="sv-tile-value">{% if status.background %}{% translate "Background worker" %}{% elif status.stopped %}{% translate "Worker stopped" %}{% else %}{% translate "When a page opens" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if status.background %}{% translate "Sent on time, app open or not" %}{% elif status.stopped %}{% translate "Pages are sending meanwhile" %}{% else %}{% translate "As it has always worked" %}{% endif %}</span>
+      </span>
+    </a>
+  </div>
+
+  {# ── SMTP ── #}
+  <section class="card" id="mail">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="mail" %}</span>{% translate "Email server (SMTP)" %}</h2>
+        <p class="card-subtitle">{% translate "Leave it empty to keep using the server's .env file." %}</p>
+      </div>
+    </div>
+    {% if unreadable or smtp.source != "admin" %}
+    <div class="card-body !pb-0">
+      {% if unreadable %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "Type the password again" %}</p><p class="callout-text">{% translate "The saved password was locked on another server (its secret key is different), so it can't be read here. Until you type it again, the .env settings are used." %}</p></div></div>
+      {% elif smtp.source == "env" %}
+      <div class="callout" data-tone="info">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><p class="callout-text">{% blocktranslate with user=env_user %}Right now emails go through the server's .env settings ({{ user }}). Fill this in to use another account instead.{% endblocktranslate %}</p></div></div>
+      {% elif not smtp %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "No email server yet" %}</p><p class="callout-text">{% translate "Password links, card warnings and reminders are only written to the server log until one is set here or in .env." %}</p></div></div>
+      {% endif %}
+    </div>
+    {% endif %}
+    <form method="post" class="card-body form-stack" novalidate x-data>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="mail">
+      {% if mail_form.non_field_errors %}<div class="form-errors">{% for e in mail_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="sv-presets">
+        <span class="help">{% translate "Fill in for:" %}</span>
+        <button type="button" class="chip" @click="$refs.host.value = 'smtp.gmail.com'; $refs.port.value = '587'; $el.closest('form').querySelector('[name=mail-smtp_security][value=tls]').checked = true">Gmail</button>
+        <button type="button" class="chip" @click="$refs.host.value = 'smtp.office365.com'; $refs.port.value = '587'; $el.closest('form').querySelector('[name=mail-smtp_security][value=tls]').checked = true">Outlook</button>
+        <button type="button" class="chip" @click="$refs.host.value = 'smtp.zoho.com'; $refs.port.value = '465'; $el.closest('form').querySelector('[name=mail-smtp_security][value=ssl]').checked = true">Zoho</button>
+      </div>
+      <div class="sv-host-row">
+        <div class="field{% if mail_form.smtp_host.errors %} has-error{% endif %}">
+          <label class="label" for="{{ mail_form.smtp_host.id_for_label }}">{{ mail_form.smtp_host.label }}</label>
+          <input type="text" name="{{ mail_form.smtp_host.html_name }}" id="{{ mail_form.smtp_host.id_for_label }}" value="{{ mail_form.smtp_host.value|default:'' }}" placeholder="smtp.gmail.com" autocomplete="off" spellcheck="false" x-ref="host">
+          {% for e in mail_form.smtp_host.errors %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+        </div>
+        <div class="field{% if mail_form.smtp_port.errors %} has-error{% endif %}">
+          <label class="label" for="{{ mail_form.smtp_port.id_for_label }}">{{ mail_form.smtp_port.label }}</label>
+          <input type="number" name="{{ mail_form.smtp_port.html_name }}" id="{{ mail_form.smtp_port.id_for_label }}" value="{{ mail_form.smtp_port.value|default_if_none:'' }}" placeholder="587" min="1" max="65535" inputmode="numeric" x-ref="port">
+          {% for e in mail_form.smtp_port.errors %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+      <fieldset>
+        <legend class="label">{{ mail_form.smtp_security.label }}</legend>
+        <div class="sv-seg">
+          {% for radio in mail_form.smtp_security %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="form-grid form-grid-2">
+        {% with field=mail_form.smtp_user %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=mail_form.new_password %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <p class="help sv-gmail">{% include "partials/icon.html" with name="key" %}<span>{% translate "Gmail: turn on 2-step verification, then make an App Password for “Mail”." %} <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="link">{% translate "Make one" %}</a></span></p>
+      {% with field=mail_form.from_email %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+        {% if user.email %}<button type="submit" name="then" value="test" class="btn btn-secondary">{% include "partials/icon.html" with name="mail" %}{% translate "Save and send a test" %}</button>{% endif %}
+      </div>
+    </form>
+    <div class="card-footer sv-foot">
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="test">
+        <button type="submit" class="btn btn-secondary btn-sm" {% if not user.email %}disabled data-tip="{% translate 'Add your own email first' %}"{% endif %}>{% include "partials/icon.html" with name="mail" %}{% translate "Send me a test email" %}</button>
+      </form>
+      {% if s.smtp_host %}
+      <form method="post" data-confirm="{% translate 'Remove the server saved here? Emails then use the .env settings.' %}">{% csrf_token %}<input type="hidden" name="action" value="mail_clear">
+        <button type="submit" class="btn btn-ghost btn-sm">{% translate "Use the .env instead" %}</button>
+      </form>
+      {% endif %}
+      {% if user.email %}<p class="help sv-foot-note">{% blocktranslate with email=user.email %}The test goes to {{ email }}, with the settings as saved.{% endblocktranslate %}</p>{% endif %}
+    </div>
+  </section>
+
+  {# ── Background jobs ── #}
+  <section class="card" id="jobs">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="clock" %}</span>{% translate "Background jobs" %}</h2>
+        <p class="card-subtitle">{% translate "Card warnings, the dollar reminders, the morning money reminder, the farm's evening summary and work emails." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0 sv-status">
+      <ul class="sv-checks" aria-label="{% translate 'On this server' %}">
+        <li data-ok="{{ status.installed|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.installed|yesno:"check,x" %}<span>{% if status.installed %}{% translate "Celery is installed" %}{% else %}{% translate "Celery isn't installed" %}{% endif %}</span></li>
+        <li data-ok="{{ status.configured|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.configured|yesno:"check,x" %}<span>{% if status.configured %}{% translate "A broker is set (CELERY_BROKER_URL)" %}{% else %}{% translate "No broker set (CELERY_BROKER_URL)" %}{% endif %}</span></li>
+        <li data-ok="{{ status.alive|yesno:'1,0' }}">{% include "partials/icon.html" with name=status.alive|yesno:"check,x" %}<span>{% if status.alive %}{% if status.seen_minutes < 1 %}{% translate "The worker checked in less than a minute ago" %}{% else %}{% blocktranslate with ago=status.seen_at|timesince %}The worker checked in {{ ago }} ago{% endblocktranslate %}{% endif %}{% elif status.seen_at %}{% blocktranslate with ago=status.seen_at|timesince %}The worker last checked in {{ ago }} ago{% endblocktranslate %}{% else %}{% translate "The worker hasn't checked in yet" %}{% endif %}</span></li>
+        {% if last_run %}
+        <li data-ok="{{ last_run.failed|yesno:'0,1' }}" class="sv-last">{% include "partials/icon.html" with name="history" %}<span>{% blocktranslate with at=last_run.at|time:"H:i" %}Last look at {{ at }}:{% endblocktranslate %}
+          {% for name, n in last_run.busy %}{% if n == "failed" %}<span class="sv-bad">{{ job_names|lookup:name }} — {% translate "failed (see the server log)" %}</span>{% else %}{{ job_names|lookup:name }}: <strong>{{ n }}</strong>{% endif %}{% if not forloop.last %} · {% endif %}{% empty %}{% translate "nothing was due" %}{% endfor %}</span></li>
+        {% endif %}
+      </ul>
+      {% if status.background %}
+      <form method="post" class="sv-check-now">{% csrf_token %}<input type="hidden" name="action" value="check_now">
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="play" %}{% translate "Check now" %}</button>
+        <span class="help">{% translate "The worker looks for anything due right away, instead of at the next minute." %}</span>
+      </form>
+      {% elif status.on %}
+      <p class="help">{% blocktranslate count n=stale_minutes %}When the worker doesn't check in for {{ n }} minute, the pages send the emails again, so nothing is missed.{% plural %}When the worker doesn't check in for {{ n }} minutes, the pages send the emails again, so nothing is missed.{% endblocktranslate %}</p>
+      {% endif %}
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="jobs">
+      <fieldset>
+        <legend class="label">{{ jobs_form.use_celery.label }}</legend>
+        <div class="choice-list">
+          {% for radio in jobs_form.use_celery %}
+          <label class="choice choice-2line">{{ radio.tag }}<span><strong>{{ radio.choice_label }}</strong>
+            <small>{% if radio.data.value == "1" %}{% translate "Every minute the worker looks for what's due and sends it on time, whether anyone opens the app or not. Every other email goes through it too, so pages never wait for the mail server." %}{% else %}{% translate "How it has always worked: the first page of the day sends the card warnings, any page sends a dollar reminder whose time has come. Nothing else to run." %}{% endif %}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+        {% for e in jobs_form.use_celery.errors %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+      </fieldset>
+
+      <fieldset>
+        <legend class="label">{% translate "When the daily emails go out (Bangladesh time)" %}</legend>
+        <div class="form-grid sv-hours">
+          {% for field in jobs_form %}{% if field.name != "use_celery" %}
+          <div class="field">
+            <label class="sv-hour-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            <p class="help">{{ field.help_text }}</p>
+          </div>
+          {% endif %}{% endfor %}
+        </div>
+        <p class="help mt-2">{% translate "Dollar reminders keep their own times (7, 3, 1 days; then 6 h to 15 min before the last day ends). Work emails follow each person's work day." %}</p>
+      </fieldset>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+    <details class="card-footer sv-how">
+      <summary>{% translate "How to start the worker on the server" %}</summary>
+      <ol>
+        <li>{% translate "Install Redis and the packages:" %}{% include "accounts/_copy_cmd.html" with cmd="sudo apt install redis-server && pip install -r requirements/prod.txt" %}</li>
+        <li>{% translate "Add these two lines to .env:" %}{% include "accounts/_copy_cmd.html" with cmd="CELERY_BROKER_URL=redis://127.0.0.1:6379/0" %}{% include "accounts/_copy_cmd.html" with cmd="REDIS_CACHE_URL=redis://127.0.0.1:6379/1" %}</li>
+        <li>{% translate "Start the worker and beat (they come back by themselves after a restart):" %}{% include "accounts/_copy_cmd.html" with cmd="sudo cp deploy/systemd/fintrack-*.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now fintrack-worker fintrack-beat" %}</li>
+        <li>{% translate "Wait a minute: the worker checks in above. Then choose “Celery beat and worker” and save." %}</li>
+      </ol>
+    </details>
+  </section>
+
+  {# ── Recent emails ── #}
+  <section class="card" id="recent">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="history" %}</span>{% translate "Recent emails" %}</h2>
+        <p class="card-subtitle">{% translate "What went out lately, and anything that didn't. The last 30, for 14 days." %}</p>
+      </div>
+    </div>
+    {% if recent %}
+    <ul class="sv-mails">
+      {% for m in recent %}
+      <li data-status="{{ m.status }}">
+        <span class="sv-mail-dot" aria-hidden="true">{% if m.status == "failed" %}{% include "partials/icon.html" with name="x" %}{% elif m.status == "queued" %}{% include "partials/icon.html" with name="clock" %}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+        <span class="min-w-0">
+          <span class="sv-mail-subject">{{ m.subject }}</span>
+          <span class="sv-mail-meta">{{ m.to }} · {{ m.at|date:"j M, H:i" }} ·
+            {% if m.status == "sent" %}{% if m.via == "worker" %}{% translate "sent by the worker" %}{% else %}{% translate "sent by the app" %}{% endif %}{% elif m.status == "queued" %}{% translate "handed to the worker" %}{% elif m.status == "logged" %}{% translate "only written to the log (no email server)" %}{% else %}{% translate "not sent" %}{% endif %}</span>
+          {% if m.error %}<span class="sv-mail-error">{{ m.error }}</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card-body"><p class="help">{% translate "Nothing yet. Emails show here as they go out (after a restart the list starts again)." %}</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

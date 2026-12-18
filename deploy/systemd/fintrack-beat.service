@@ -1,0 +1,18 @@
+# Celery beat for FinTrack: starts the worker's tick every minute (config/celery.py).
+# Run exactly one beat. See fintrack-worker.service for how to install.
+[Unit]
+Description=FinTrack Celery beat
+After=network.target redis-server.service
+Wants=redis-server.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/creditors_payment
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+ExecStart=/home/ubuntu/creditors_payment/.venv/bin/celery -A config beat -l info -s /home/ubuntu/creditors_payment/.cache/celerybeat-schedule
+Restart=always
+RestartSec=10
+MemoryMax=150M
+
+[Install]
+WantedBy=multi-user.target

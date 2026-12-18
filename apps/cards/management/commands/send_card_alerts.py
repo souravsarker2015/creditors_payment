@@ -17,24 +17,11 @@ class Command(BaseCommand):
         parser.add_argument("--date", help="The day to check (YYYY-MM-DD). Default: today.")
 
     def handle(self, *args, **opts):
-        today = date.fromisoformat(opts["date"]) if opts.get("date") else None
-        counts = {"sent": 0, "nothing": 0, "failed": 0}
-        from apps.cards.repeats import make_due
-        from django.utils import timezone
-
-        summaries = 0
-        for user in email.pending(today):
-            make_due(user, today or timezone.localdate())       # repeating purchases due: entered first
-            if user.profile.card_alerts:
-                counts[email.send(user, today)] += 1
-            summaries += email.send_summary(user, today) == "sent"
-        from django.contrib.auth import get_user_model
-
         from apps.cards import usdfix
 
-        moves = 0
-        for user in (get_user_model().objects.filter(is_active=True, profile__card_alerts=True, cards__isnull=False)
-                     .exclude(email="").distinct()):
-            moves += usdfix.send(user) == "sent"                 # dollar bills paid in taka: call the bank
+        today = date.fromisoformat(opts["date"]) if opts.get("date") else None
+        counts = email.run_daily(today)
+        moves = usdfix.run_all()             # dollar bills paid in taka: call the bank
         self.stdout.write(self.style.SUCCESS(
-            f"sent {counts['sent']}, nothing new {counts['nothing']}, month summaries {summaries}, dollar reminders {moves}") + (f", {counts['failed']} failed" if counts["failed"] else ""))
+            f"sent {counts['sent']}, nothing new {counts['nothing']}, month summaries {counts['summaries']}, dollar reminders {moves}")
+            + (f", {counts['failed']} failed" if counts["failed"] else ""))

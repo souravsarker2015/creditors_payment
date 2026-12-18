@@ -1,5 +1,7 @@
 -r base.txt
 
-gunicorn>=22.0,<23.0
-psycopg2-binary>=2.9,<3.0
-django-environ>=0.11,<1.0
+gunicorn>=27.0.1
+psycopg[binary]>=3.3.10,<4
+django-environ>=0.14.0
+# Background jobs (optional: off until an admin turns them on). Needs a Redis server.
+celery[redis]>=5.7.0,<6

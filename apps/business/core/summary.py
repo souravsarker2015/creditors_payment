@@ -201,10 +201,17 @@ def build(business, day=None, show_money=True, with_weather=True):
 
 # ── Sending ─────────────────────────────────────────────────────────────────
 
+def summary_hour():
+    """The hour the evening summary goes out: an admin's choice (Email & background jobs), SUMMARY_HOUR by default."""
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().summary_hour
+
+
 def due_day(now=None):
     """The day whose summary should have gone out by now."""
-    now = now or timezone.localtime()
-    return now.date() if now.hour >= SUMMARY_HOUR else now.date() - timedelta(days=1)
+    now = timezone.localtime(now)
+    return now.date() if now.hour >= summary_hour() else now.date() - timedelta(days=1)
 
 
 def _language(user):
@@ -253,9 +260,23 @@ def pending(business=None, day=None):
 def send_due(business, request=None):
     """Catch-up from a page visit: anyone in this business still owed today's
     (or, before SUMMARY_HOUR, yesterday's) summary gets it now."""
+    from apps.core import jobs
+
+    if jobs.background():           # the worker sends them at the hour
+        return 0
     day = due_day()
     sent = 0
     for m in pending(business, day):
         if m.user.is_active and once_an_hour(f"summary:{m.pk}:{day}"):
             sent += send(m, day, request)
+    return sent
+
+
+def run_due(now=None):
+    """Every farm's evening summary that's due and hasn't gone (the background worker). Returns how many went."""
+    day = due_day(now)
+    sent = 0
+    for m in pending(day=day):
+        if m.user.is_active and once_an_hour(f"summary:{m.pk}:{day}"):
+            sent += send(m, day)
     return sent

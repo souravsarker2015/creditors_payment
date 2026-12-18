@@ -162,6 +162,14 @@ python manage.py collectstatic --noinput --settings=config.settings.live
 
 Then reload the web app. Skip `pip install` only when `requirements/` hasn't changed.
 
+FinTrack runs on **Django 6.1, which needs Python 3.12 or newer**. If the web app (Web tab → Python version) or its
+virtualenv is older, make a new 3.12+ virtualenv first, point the Web tab at it, then run the steps above.
+
+Email can be set from the app too (Account & security → *Email & background jobs*); `.env` is used when it's empty.
+Background jobs (Celery beat + worker) need a server where you can run Redis and long-running processes, e.g. a VPS —
+see `deploy/systemd/` and `dev_doc/07-platform/email-and-background-jobs.md`. On PythonAnywhere leave them off: the
+emails go out when pages open, as before.
+
 If the browser says "too many redirects", add `DJANGO_SECURE_SSL_REDIRECT=False` to `.env`, turn on **Force HTTPS** in the
 Web tab, and reload.
 

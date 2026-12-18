@@ -33,6 +33,17 @@ DATABASES = {
 }
 
 # ──────────────────────────────────────────────
+# Cache — one for every web process and the Celery worker: Redis when REDIS_CACHE_URL is set
+# (e.g. redis://127.0.0.1:6379/1), else files in .cache/ (like the live site).
+# ──────────────────────────────────────────────
+_REDIS_CACHE_URL = os.environ.get("REDIS_CACHE_URL", "")
+CACHES = {"default": (
+    {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": _REDIS_CACHE_URL}
+    if _REDIS_CACHE_URL else
+    {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache", "LOCATION": BASE_DIR / ".cache"}  # noqa: F405
+)}
+
+# ──────────────────────────────────────────────
 # Security
 # ──────────────────────────────────────────────
 SECURE_BROWSER_XSS_FILTER = True

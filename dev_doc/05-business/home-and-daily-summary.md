@@ -27,7 +27,7 @@
 
 - পাতা সব সদস্য দেখেন; টাকা কেবল `view_finance`।
 - ইমেইল: `Membership.daily_summary` চালু ও ইমেইল থাকলে।
-- পাঠানোর সময় রাত ৮টা (`SUMMARY_HOUR`)। `send_farm_summaries` command, অথবা server-এ scheduler না থাকলে ৮টার পর প্রথম কেউ Home খুললে (catch-up)। দিনে একবারই (`summary_sent_on`)।
+- পাঠানোর সময় রাত ৮টা। admin বদলাতে পারেন (`ServerSettings.summary_hour`, `summary.summary_hour()`; ডিফল্ট `SUMMARY_HOUR`)। ব্যাকগ্রাউন্ডের কাজ চালু থাকলে catch-up না, worker পাঠায় (`summary.run_due`)। `send_farm_summaries` command, অথবা server-এ scheduler না থাকলে ৮টার পর প্রথম কেউ Home খুললে (catch-up)। দিনে একবারই (`summary_sent_on`)।
 - ইমেইল প্রাপকের ভাষায়।
 - ইমেইল বা আবহাওয়ার ত্রুটি কখনো পাতা আটকাবে না।
 

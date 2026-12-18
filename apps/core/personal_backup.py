@@ -351,7 +351,7 @@ def restore(user, backup, keep_copy=True):
                         fields = {k: v for k, v in row["fields"].items() if k not in SKIP_FIELDS.get(label, ())}
                         m2m, waiting = {}, []
                         for f in model._meta.get_fields():
-                            if not getattr(f, "concrete", False) or not f.is_relation or f.name not in fields:
+                            if not bk.own_field(f) or not f.is_relation or f.name not in fields:
                                 continue
                             value = fields[f.name]
                             target = f.related_model

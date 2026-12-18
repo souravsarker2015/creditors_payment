@@ -45863,3 +45863,365 @@ msgstr "কেন, দেখুন"
 
 msgid "Got the bank's statement? Type its total:"
 msgstr "ব্যাংকের স্টেটমেন্ট এসেছে? মোট অঙ্কটা লিখুন:"
+
+msgid "Email & background jobs"
+msgstr "ইমেইল ও ব্যাকগ্রাউন্ডের কাজ"
+
+msgid "How FinTrack sends email, and who sends the timed ones. For everyone who uses this app."
+msgstr "FinTrack কীভাবে ইমেইল পাঠায়, আর সময় ধরা ইমেইলগুলো কে পাঠায়। এই অ্যাপের সবার জন্য।"
+
+msgid "Email server"
+msgstr "ইমেইল সার্ভার"
+
+msgid "Set here"
+msgstr "এখানে দেওয়া"
+
+msgid "From the server's .env"
+msgstr "সার্ভারের .env থেকে"
+
+msgid "Emails are only written to the server log"
+msgstr "ইমেইল শুধু সার্ভারের লগে লেখা হয়"
+
+msgid "Timed emails"
+msgstr "সময় ধরা ইমেইল"
+
+msgid "Background worker"
+msgstr "ব্যাকগ্রাউন্ড worker"
+
+msgid "Worker stopped"
+msgstr "Worker বন্ধ"
+
+msgid "When a page opens"
+msgstr "পাতা খুললে"
+
+msgid "Sent on time, app open or not"
+msgstr "ঠিক সময়ে যায়, অ্যাপ খোলা থাকুক বা না থাকুক"
+
+msgid "Pages are sending meanwhile"
+msgstr "ততক্ষণ পাতা খুললে যাচ্ছে"
+
+msgid "As it has always worked"
+msgstr "যেমন সবসময় চলে এসেছে"
+
+msgid "Email server (SMTP)"
+msgstr "ইমেইল সার্ভার (SMTP)"
+
+msgid "Leave it empty to keep using the server's .env file."
+msgstr "ফাঁকা রাখলে সার্ভারের .env ফাইলই ব্যবহার হবে।"
+
+msgid "Type the password again"
+msgstr "পাসওয়ার্ডটা আবার লিখুন"
+
+msgid "The saved password was locked on another server (its secret key is different), so it can't be read here. Until you type it again, the .env settings are used."
+msgstr "সেভ করা পাসওয়ার্ডটা অন্য সার্ভারে তালাবদ্ধ হয়েছিল (তার secret key আলাদা), তাই এখানে পড়া যাচ্ছে না। আবার না লেখা পর্যন্ত .env-এর সেটিং ব্যবহার হবে।"
+
+msgid "No email server yet"
+msgstr "এখনো কোনো ইমেইল সার্ভার নেই"
+
+msgid "Password links, card warnings and reminders are only written to the server log until one is set here or in .env."
+msgstr "এখানে বা .env-এ সার্ভার না দেওয়া পর্যন্ত পাসওয়ার্ডের লিংক, কার্ডের সতর্কতা আর মনে করানো শুধু সার্ভারের লগে লেখা হবে।"
+
+msgid "Fill in for:"
+msgstr "ভরে দিন:"
+
+msgid "Add your own email first"
+msgstr "আগে নিজের ইমেইল যোগ করুন"
+
+msgid "Send me a test email"
+msgstr "আমাকে একটা পরীক্ষার ইমেইল পাঠান"
+
+msgid "Remove the server saved here? Emails then use the .env settings."
+msgstr "এখানে সেভ করা সার্ভার মুছবেন? তখন ইমেইল .env-এর সেটিং দিয়ে যাবে।"
+
+msgid "Use the .env instead"
+msgstr "বরং .env ব্যবহার করুন"
+
+msgid "Background jobs"
+msgstr "ব্যাকগ্রাউন্ডের কাজ"
+
+msgid "Card warnings, the dollar reminders, the morning money reminder, the farm's evening summary and work emails."
+msgstr "কার্ডের সতর্কতা, ডলারের মনে করানো, সকালের টাকার মনে করানো, খামারের সন্ধ্যার সারাংশ আর কাজের ইমেইল।"
+
+msgid "Every minute the worker looks for what's due and sends it on time, whether anyone opens the app or not. Every other email goes through it too, so pages never wait for the mail server."
+msgstr "প্রতি মিনিটে worker দেখে কী পাঠানোর সময় হয়েছে, আর ঠিক সময়ে পাঠায়, কেউ অ্যাপ খুলুক বা না খুলুক। বাকি সব ইমেইলও তার মাধ্যমে যায়, তাই পাতাকে কখনো মেইল সার্ভারের জন্য অপেক্ষা করতে হয় না।"
+
+msgid "How it has always worked: the first page of the day sends the card warnings, any page sends a dollar reminder whose time has come. Nothing else to run."
+msgstr "যেমন সবসময় চলে এসেছে: দিনের প্রথম পাতা কার্ডের সতর্কতা পাঠায়, আর যেকোনো পাতা সময় হওয়া ডলারের মনে করানো পাঠায়। আলাদা কিছু চালাতে হয় না।"
+
+msgid "On this server"
+msgstr "এই সার্ভারে"
+
+msgid "Celery is installed"
+msgstr "Celery install করা আছে"
+
+msgid "Celery isn't installed"
+msgstr "Celery install করা নেই"
+
+msgid "A broker is set (CELERY_BROKER_URL)"
+msgstr "Broker দেওয়া আছে (CELERY_BROKER_URL)"
+
+msgid "No broker set (CELERY_BROKER_URL)"
+msgstr "কোনো broker দেওয়া নেই (CELERY_BROKER_URL)"
+
+msgid "The worker checked in less than a minute ago"
+msgstr "Worker এক মিনিটেরও কম আগে সাড়া দিয়েছে"
+
+msgid "The worker hasn't checked in yet"
+msgstr "Worker এখনো সাড়া দেয়নি"
+
+msgid "Send at"
+msgstr "পাঠানোর সময়"
+
+msgid "Dollar reminders keep their own times (7, 3, 1 days; then 6 h to 15 min before the last day ends). Work emails follow each person's work day."
+msgstr "ডলারের মনে করানো নিজের সময়ে যায় (৭, ৩, ১ দিন আগে; তারপর শেষ দিন ফুরোনোর ৬ ঘণ্টা থেকে ১৫ মিনিট আগে)। কাজের ইমেইল যায় প্রত্যেকের কাজের দিন অনুযায়ী।"
+
+msgid "How to start the worker on the server"
+msgstr "সার্ভারে worker কীভাবে চালু করবেন"
+
+msgid "Install Redis and Celery: sudo apt install redis-server, then pip install -r requirements/prod.txt."
+msgstr "Redis আর Celery install করুন: sudo apt install redis-server, তারপর pip install -r requirements/prod.txt।"
+
+msgid "In .env: CELERY_BROKER_URL=redis://127.0.0.1:6379/0 and REDIS_CACHE_URL=redis://127.0.0.1:6379/1."
+msgstr ".env-এ লিখুন: CELERY_BROKER_URL=redis://127.0.0.1:6379/0 আর REDIS_CACHE_URL=redis://127.0.0.1:6379/1।"
+
+msgid "Copy deploy/systemd/fintrack-worker.service and fintrack-beat.service to /etc/systemd/system/, then: sudo systemctl enable --now fintrack-worker fintrack-beat."
+msgstr "deploy/systemd/fintrack-worker.service আর fintrack-beat.service কপি করুন /etc/systemd/system/-এ, তারপর: sudo systemctl enable --now fintrack-worker fintrack-beat।"
+
+msgid "Wait a minute: the worker checks in above. Then choose “Celery beat and worker” and save."
+msgstr "এক মিনিট অপেক্ষা করুন: উপরে worker-এর সাড়া দেখাবে। তারপর “Celery beat ও worker” বেছে সেভ করুন।"
+
+msgid "Right now emails go through the server's .env settings (%(user)s). Fill this in to use another account instead."
+msgstr "এখন ইমেইল যাচ্ছে সার্ভারের .env-এর সেটিং দিয়ে (%(user)s)। অন্য অ্যাকাউন্ট ব্যবহার করতে এটা পূরণ করুন।"
+
+msgid "The test goes to %(email)s, with the settings as saved."
+msgstr "পরীক্ষার ইমেইল যাবে %(email)s-এ, সেভ করা সেটিং দিয়ে।"
+
+msgid "The worker checked in %(ago)s ago"
+msgstr "Worker %(ago)s আগে সাড়া দিয়েছে"
+
+msgid "The worker last checked in %(ago)s ago"
+msgstr "Worker শেষ সাড়া দিয়েছে %(ago)s আগে"
+
+msgid "When the worker doesn't check in for %(n)s minute, the pages send the emails again, so nothing is missed."
+msgid_plural "When the worker doesn't check in for %(n)s minutes, the pages send the emails again, so nothing is missed."
+msgstr[0] "Worker %(n)s মিনিট সাড়া না দিলে আবার পাতা খুললেই ইমেইল যায়, তাই কিছুই বাদ পড়ে না।"
+msgstr[1] "Worker %(n)s মিনিট সাড়া না দিলে আবার পাতা খুললেই ইমেইল যায়, তাই কিছুই বাদ পড়ে না।"
+
+msgid "Check background jobs"
+msgstr "ব্যাকগ্রাউন্ডের কাজ দেখুন"
+
+msgid "Empty: the usual one for the security below."
+msgstr "ফাঁকা থাকলে: নিচের নিরাপত্তার সাধারণ port।"
+
+msgid "Usually your full email address."
+msgstr "সাধারণত আপনার পুরো ইমেইল ঠিকানা।"
+
+msgid "Empty: FinTrack, from the username’s address. Gmail only sends as your own address."
+msgstr "ফাঁকা থাকলে: FinTrack নামে, username-এর ঠিকানা থেকে। Gmail শুধু আপনার নিজের ঠিকানা থেকেই পাঠায়।"
+
+msgid "Saved. Leave it empty to keep it."
+msgstr "সেভ করা আছে। একই রাখতে ফাঁকা রাখুন।"
+
+msgid "For Gmail: an App Password (16 letters), not your Google password."
+msgstr "Gmail-এর জন্য: App Password (১৬ অক্ষর), Google-এর পাসওয়ার্ড নয়।"
+
+msgid "A port is a number from 1 to 65535."
+msgstr "Port হলো ১ থেকে ৬৫৫৩৫-এর মধ্যে একটা সংখ্যা।"
+
+msgid "An email address, e.g. “FinTrack <you@gmail.com>” or just you@gmail.com."
+msgstr "একটা ইমেইল ঠিকানা, যেমন “FinTrack <you@gmail.com>” বা শুধু you@gmail.com।"
+
+msgid "Fill in the server, e.g. smtp.gmail.com."
+msgstr "সার্ভার লিখুন, যেমন smtp.gmail.com।"
+
+msgid "Type the password for this username."
+msgstr "এই username-এর পাসওয়ার্ড লিখুন।"
+
+msgid "Who sends the timed emails"
+msgstr "সময় ধরা ইমেইল কে পাঠাবে"
+
+msgid "The app, when a page opens"
+msgstr "অ্যাপ নিজে, পাতা খুললে"
+
+msgid "Celery beat and worker, in the background"
+msgstr "Celery beat ও worker, ব্যাকগ্রাউন্ডে"
+
+msgid "With background jobs on. Off, they go when you open the first page of the day."
+msgstr "ব্যাকগ্রাউন্ডের কাজ চালু থাকলে। বন্ধ থাকলে দিনের প্রথম পাতা খুললে যায়।"
+
+msgid "What's late or due soon, on Home."
+msgstr "Home-এ যা দেরি বা শিগগির দিতে হবে।"
+
+msgid "Before this hour, yesterday's summary is the one owed."
+msgstr "এই সময়ের আগে গতকালের সারাংশটাই পাঠানো বাকি ধরা হয়।"
+
+msgid "Celery isn't installed on this server, so this can't be turned on here."
+msgstr "এই সার্ভারে Celery install করা নেই, তাই এখানে এটা চালু করা যাবে না।"
+
+msgid "Set CELERY_BROKER_URL on the server first (e.g. redis://127.0.0.1:6379/0), then restart it."
+msgstr "আগে সার্ভারে CELERY_BROKER_URL দিন (যেমন redis://127.0.0.1:6379/0), তারপর সার্ভার restart করুন।"
+
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (সাধারণত port 587)"
+
+msgid "SSL/TLS (usually port 465)"
+msgstr "SSL/TLS (সাধারণত port 465)"
+
+msgid "SMTP server"
+msgstr "SMTP সার্ভার"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Send as"
+msgstr "যে নামে যাবে"
+
+msgid "Run emails and timed jobs in the background (Celery)"
+msgstr "ইমেইল ও সময় ধরা কাজ ব্যাকগ্রাউন্ডে চালান (Celery)"
+
+msgid "Credit card warnings"
+msgstr "ক্রেডিট কার্ডের সতর্কতা"
+
+msgid "Morning money reminder"
+msgstr "সকালের টাকার মনে করানো"
+
+msgid "Farm's evening summary"
+msgstr "খামারের সন্ধ্যার সারাংশ"
+
+msgid "Email server saved. Send yourself a test email to be sure it works."
+msgstr "ইমেইল সার্ভার সেভ হয়েছে। কাজ করছে কিনা নিশ্চিত হতে নিজেকে একটা পরীক্ষার ইমেইল পাঠান।"
+
+msgid "Saved: emails use the server's .env settings."
+msgstr "সেভ হয়েছে: ইমেইল সার্ভারের .env-এর সেটিং দিয়ে যাবে।"
+
+msgid "Removed: emails use the server's .env settings again."
+msgstr "মুছে ফেলা হয়েছে: ইমেইল আবার সার্ভারের .env-এর সেটিং দিয়ে যাবে।"
+
+msgid "Saved. Emails go out when pages open, as before."
+msgstr "সেভ হয়েছে। আগের মতো পাতা খুললে ইমেইল যাবে।"
+
+msgid "Saved. The background worker sends the timed emails from now on."
+msgstr "সেভ হয়েছে। এখন থেকে সময় ধরা ইমেইল ব্যাকগ্রাউন্ড worker পাঠাবে।"
+
+msgid "Saved, but the worker isn't running yet. Until it is, emails go out when pages open."
+msgstr "সেভ হয়েছে, কিন্তু worker এখনো চলছে না। চালু না হওয়া পর্যন্ত পাতা খুললে ইমেইল যাবে।"
+
+msgid "Add your own email first (Account & security), so the test has somewhere to go."
+msgstr "আগে নিজের ইমেইল যোগ করুন (Account & security), যাতে পরীক্ষার ইমেইল কোথাও যেতে পারে।"
+
+msgid "This is a test from FinTrack. If you're reading it, email works."
+msgstr "এটা FinTrack-এর একটা পরীক্ষার ইমেইল। পড়তে পারলে বুঝবেন ইমেইল কাজ করছে।"
+
+msgid "It went through the background worker."
+msgstr "এটা ব্যাকগ্রাউন্ড worker দিয়ে গেছে।"
+
+msgid "It was sent straight from the app."
+msgstr "এটা সরাসরি অ্যাপ থেকে পাঠানো হয়েছে।"
+
+msgid "FinTrack: test email"
+msgstr "FinTrack: পরীক্ষার ইমেইল"
+
+msgid "The mail server didn't accept the username or password. For Gmail, use an App Password."
+msgstr "মেইল সার্ভার username বা পাসওয়ার্ড মানেনি। Gmail-এর জন্য App Password ব্যবহার করুন।"
+
+msgid "Couldn't send it: %(error)s"
+msgstr "পাঠানো গেল না: %(error)s"
+
+msgid "Handed to the background worker: it should reach %(email)s within a minute."
+msgstr "ব্যাকগ্রাউন্ড worker-কে দেওয়া হয়েছে: এক মিনিটের মধ্যে %(email)s-এ পৌঁছানোর কথা।"
+
+msgid "Sent to %(email)s. Not there in a minute? Look in spam."
+msgstr "%(email)s-এ পাঠানো হয়েছে। এক মিনিটে না পেলে spam-এ দেখুন।"
+
+msgid "Background jobs are on, but CELERY_BROKER_URL isn't set on the server. Emails are going out when pages open until it is."
+msgstr "ব্যাকগ্রাউন্ডের কাজ চালু, কিন্তু সার্ভারে CELERY_BROKER_URL দেওয়া নেই। দেওয়া না হওয়া পর্যন্ত পাতা খুললে ইমেইল যাচ্ছে।"
+
+msgid "The background worker hasn't checked in since %(when)s. Emails are going out when pages open until it's back."
+msgstr "ব্যাকগ্রাউন্ড worker %(when)s থেকে সাড়া দেয়নি। আবার চালু না হওয়া পর্যন্ত পাতা খুললে ইমেইল যাচ্ছে।"
+
+msgid "Background jobs are on, but the worker hasn't started yet. Emails are going out when pages open until it does."
+msgstr "ব্যাকগ্রাউন্ডের কাজ চালু, কিন্তু worker এখনো শুরু হয়নি। শুরু না হওয়া পর্যন্ত পাতা খুললে ইমেইল যাচ্ছে।"
+
+msgid "Gmail: turn on 2-step verification, then make an App Password for “Mail”."
+msgstr "Gmail: আগে 2-step verification চালু করুন, তারপর “Mail”-এর জন্য একটা App Password বানান।"
+
+msgid "Make one"
+msgstr "বানান"
+
+msgid "Save and send a test"
+msgstr "সেভ করে পরীক্ষার ইমেইল পাঠান"
+
+msgid "failed (see the server log)"
+msgstr "ব্যর্থ (সার্ভারের লগ দেখুন)"
+
+msgid "nothing was due"
+msgstr "পাঠানোর মতো কিছু ছিল না"
+
+msgid "Check now"
+msgstr "এখনই দেখুক"
+
+msgid "The worker looks for anything due right away, instead of at the next minute."
+msgstr "পরের মিনিটের অপেক্ষা না করে worker এখনই দেখবে কিছু পাঠানোর আছে কিনা।"
+
+msgid "When the daily emails go out (Bangladesh time)"
+msgstr "দৈনিক ইমেইল কখন যাবে (বাংলাদেশ সময়)"
+
+msgid "Install Redis and the packages:"
+msgstr "Redis আর package-গুলো install করুন:"
+
+msgid "Add these two lines to .env:"
+msgstr ".env-এ এই দুটো লাইন যোগ করুন:"
+
+msgid "Start the worker and beat (they come back by themselves after a restart):"
+msgstr "worker আর beat চালু করুন (সার্ভার restart হলে নিজেরাই আবার চালু হয়):"
+
+msgid "Recent emails"
+msgstr "সাম্প্রতিক ইমেইল"
+
+msgid "What went out lately, and anything that didn't. The last 30, for 14 days."
+msgstr "সম্প্রতি কী গেছে, আর কী যায়নি। শেষ ৩০টা, ১৪ দিন পর্যন্ত।"
+
+msgid "sent by the worker"
+msgstr "worker পাঠিয়েছে"
+
+msgid "sent by the app"
+msgstr "অ্যাপ পাঠিয়েছে"
+
+msgid "handed to the worker"
+msgstr "worker-কে দেওয়া হয়েছে"
+
+msgid "only written to the log (no email server)"
+msgstr "শুধু লগে লেখা হয়েছে (ইমেইল সার্ভার নেই)"
+
+msgid "not sent"
+msgstr "যায়নি"
+
+msgid "Nothing yet. Emails show here as they go out (after a restart the list starts again)."
+msgstr "এখনো কিছু নেই। ইমেইল যেতে যেতে এখানে দেখাবে (restart-এর পর তালিকা আবার শুরু হয়)।"
+
+msgid "Last look at %(at)s:"
+msgstr "শেষ দেখা %(at)s-এ:"
+
+msgid "Asked the worker to look now. Refresh in a few seconds to see what it did."
+msgstr "worker-কে এখনই দেখতে বলা হয়েছে। কী করল দেখতে কয়েক সেকেন্ড পর পাতা refresh করুন।"
+
+msgid "The worker isn't running, so it can't be asked. The pages are sending meanwhile."
+msgstr "worker চলছে না, তাই তাকে বলা গেল না। ততক্ষণ পাতা খুললে ইমেইল যাচ্ছে।"
+
+msgid "records entered"
+msgstr "রেকর্ড লেখা হয়েছে"
+
+msgid "dollar reminders"
+msgstr "ডলারের মনে করানো"
+
+msgid "card emails"
+msgstr "কার্ডের ইমেইল"
+
+msgid "money reminders"
+msgstr "টাকার মনে করানো"
+
+msgid "farm summaries"
+msgstr "খামারের সারাংশ"
+
+msgid "work emails"
+msgstr "কাজের ইমেইল"

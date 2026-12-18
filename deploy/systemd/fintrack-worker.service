@@ -1,0 +1,21 @@
+# Celery worker for FinTrack: sends the emails (apps/core/jobs.py, apps/core/mailer.py).
+# Change User and the paths if the project lives elsewhere, then:
+#   sudo cp deploy/systemd/fintrack-*.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now fintrack-worker fintrack-beat
+[Unit]
+Description=FinTrack Celery worker
+After=network.target redis-server.service postgresql.service
+Wants=redis-server.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/creditors_payment
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+# One task at a time and a fresh process every 100 tasks: small and steady on a 1 GB server.
+ExecStart=/home/ubuntu/creditors_payment/.venv/bin/celery -A config worker --concurrency=1 --max-tasks-per-child=100 --without-gossip --without-mingle -l info
+Restart=always
+RestartSec=10
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

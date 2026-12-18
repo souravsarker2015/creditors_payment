@@ -223,15 +223,28 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True") == "True"
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 15
-EMAIL_BACKEND = (
-    "django.core.mail.backends.smtp.EmailBackend"
-    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
-    else "django.core.mail.backends.console.EmailBackend"
-)
+# Picks the SMTP server per message: what an admin saved in the app (Account → Email & background jobs), else
+# the EMAIL_* values here (.env), else none — printed to the console. Hands messages to the Celery worker when
+# background jobs are on (apps/core/mailer.py).
+EMAIL_BACKEND = "apps.core.mailer.Backend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"FinTrack <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "FinTrack <noreply@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # The site's own address, for links in emails sent by scheduled tasks (no request to read it from).
 SITE_URL = os.environ.get("SITE_URL", "")
+
+# ──────────────────────────────────────────────
+# Background jobs — Celery beat + worker (optional; apps/core/jobs.py, config/celery.py).
+# Off until an admin turns them on in the app, and only offered where Celery is installed and a broker is set.
+# ──────────────────────────────────────────────
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "")        # e.g. redis://127.0.0.1:6379/0
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# A page handing an email over never waits long for a broker that's down: it sends the email itself instead.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1, "interval_start": 0, "interval_step": 0.2, "interval_max": 0.5,
+                                   "socket_connect_timeout": 2, "socket_timeout": 5}
 
 # Widgets render with the project's own template settings, so a custom
 # widget template (templates/partials/receipt_input.html) is found.

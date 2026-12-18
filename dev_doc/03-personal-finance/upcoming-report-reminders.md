@@ -36,7 +36,7 @@
 ## Morning reminder ইমেইল
 
 - Upcoming পাতা থেকে চালু করতে হয় (`UserProfile.money_reminders`); ইমেইল ঠিকানা লাগে।
-- দিনে সর্বোচ্চ একবার (`reminders_sent_on`), সকাল ৭টার (`REMIND_HOUR`) পরে।
+- দিনে সর্বোচ্চ একবার (`reminders_sent_on`), সকাল ৭টার পরে। সময়টা admin বদলাতে পারেন (`ServerSettings.remind_hour`, `reminders.remind_hour()`; ডিফল্ট `REMIND_HOUR`)। ব্যাকগ্রাউন্ডের কাজ চালু থাকলে Home-এর catch-up না, worker পাঠায় (`reminders.run_due`)। দেখুন [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)।
 - পাঠানো হয় কেবল যদি বলার মতো কিছু থাকে: বকেয়া/আজ/৩ দিনের মধ্যে due বা কিস্তি, অথবা টাকা ফুরোবে। শুধু recurring এন্ট্রি কারণ নয়।
 - ৭ দিন সামনে দেখে; ব্যবহারকারীর ভাষায় লেখা হয়।
 

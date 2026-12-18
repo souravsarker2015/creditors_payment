@@ -123,6 +123,52 @@ class SecuritySettings(models.Model):
         return self.two_factor == TwoFactorPolicy.ADMINS and user.is_superuser
 
 
+class MailSecurity(models.TextChoices):
+    TLS = "tls", _("STARTTLS (usually port 587)")
+    SSL = "ssl", _("SSL/TLS (usually port 465)")
+    NONE = "none", _("None")
+
+
+HOURS = [(h, f"{h:02d}:00") for h in range(24)]
+
+
+class ServerSettings(models.Model):
+    """Site-wide email and background-job choices, set by an admin (Account → Email & background jobs). One row.
+    SMTP left empty: the server's .env is used, as before (core/mailer.py). Background jobs start off: emails go
+    out when pages open; on, Celery beat and a worker do it all (core/jobs.py)."""
+
+    smtp_host = models.CharField(_("SMTP server"), max_length=200, blank=True)
+    smtp_port = models.PositiveIntegerField(_("Port"), null=True, blank=True)
+    smtp_security = models.CharField(_("Security"), max_length=4, choices=MailSecurity.choices, default=MailSecurity.TLS)
+    smtp_user = models.CharField(_("Username"), max_length=254, blank=True)
+    smtp_password = models.TextField(_("Password"), blank=True)          # encrypted: core.mailer.lock / unlock
+    from_email = models.CharField(_("Send as"), max_length=254, blank=True)
+    use_celery = models.BooleanField(_("Run emails and timed jobs in the background (Celery)"), default=False)
+    card_alert_hour = models.PositiveSmallIntegerField(_("Credit card warnings"), choices=HOURS, default=8)
+    remind_hour = models.PositiveSmallIntegerField(_("Morning money reminder"), choices=HOURS, default=7)
+    summary_hour = models.PositiveSmallIntegerField(_("Farm's evening summary"), choices=HOURS, default=20)
+    worker_seen_at = models.DateTimeField(null=True, blank=True, editable=False)   # the worker's last tick
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = _("Email & background jobs")
+        verbose_name_plural = _("Email & background jobs")
+
+    def __str__(self):
+        return "Email & background jobs"
+
+    @classmethod
+    def load(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @classmethod
+    def current(cls):
+        """For reading: the saved row, or the defaults — never writes (the live site runs SQLite)."""
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+
 class TwoFactor(models.Model):
     """Two-step sign-in with an authenticator app (see totp.py)."""
 

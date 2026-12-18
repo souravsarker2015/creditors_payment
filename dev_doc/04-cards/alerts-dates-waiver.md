@@ -46,6 +46,7 @@
 
 ## ইমেইল ([email.py](../../apps/cards/email.py))
 
+- **ব্যাকগ্রাউন্ডের কাজ চালু থাকলে** (admin, [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)) নিচের দুই middleware সরে দাঁড়ায়। তখন Celery worker পাঠায়: কার্ডের সতর্কতা `card_alert_hour`-এর পরে (`email.run_daily`), আর ডলারের মনে করানো প্রতি মিনিটে (`usdfix.run_all`)। worker ৫ মিনিট সাড়া না দিলে আবার নিচের নিয়মে চলে।
 - `CardAlertMiddleware`: দিনের প্রথম GET HTML পাতায় যাচাই; **response পাঠানোর পরে** ইমেইল যায়, তাই পাতা ধীর হয় না। HTMX/infinite-scroll request বাদ।
 - নতুন key থাকলেই ইমেইল; আজকের সব সতর্কতা থাকে, নতুনগুলো চিহ্নিত।
 - পাঠানো key ১২০ দিন মনে রাখা হয় (`UserProfile.card_alerts_sent`)।

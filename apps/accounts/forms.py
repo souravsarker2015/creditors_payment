@@ -260,6 +260,113 @@ class SecuritySettingsForm(forms.ModelForm):
         widgets = {"two_factor": forms.RadioSelect}
 
 
+# ── Admin: email and background jobs ──────────────────────────────────────
+MAIL_FIELDS = ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "smtp_password", "from_email")
+JOB_FIELDS = ("use_celery", "card_alert_hour", "remind_hour", "summary_hour")
+
+
+class MailSettingsForm(forms.ModelForm):
+    """The SMTP server, saved in the app. The password is never shown again: empty keeps the saved one."""
+
+    new_password = forms.CharField(label=_("Password"), required=False, strip=False,
+                                   widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}))
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = ("smtp_host", "smtp_port", "smtp_security", "smtp_user", "from_email")
+        widgets = {
+            "smtp_host": forms.TextInput(attrs={"placeholder": "smtp.gmail.com", "autocomplete": "off", "spellcheck": "false"}),
+            "smtp_port": forms.NumberInput(attrs={"placeholder": "587", "min": 1, "max": 65535}),
+            "smtp_security": forms.RadioSelect,
+            "smtp_user": forms.TextInput(attrs={"placeholder": "you@gmail.com", "autocomplete": "off", "spellcheck": "false"}),
+            "from_email": forms.TextInput(attrs={"placeholder": "FinTrack <you@gmail.com>", "spellcheck": "false"}),
+        }
+        help_texts = {
+            "smtp_port": _("Empty: the usual one for the security below."),
+            "smtp_user": _("Usually your full email address."),
+            "from_email": _("Empty: FinTrack, from the username’s address. Gmail only sends as your own address."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.has_password = bool(self.instance.smtp_password)
+        self.fields["new_password"].help_text = (
+            _("Saved. Leave it empty to keep it.") if self.has_password
+            else _("For Gmail: an App Password (16 letters), not your Google password."))
+
+    def clean_smtp_port(self):
+        port = self.cleaned_data.get("smtp_port")
+        if port is not None and not 1 <= port <= 65535:
+            raise forms.ValidationError(_("A port is a number from 1 to 65535."))
+        return port
+
+    def clean_from_email(self):
+        from email.utils import parseaddr
+
+        value = (self.cleaned_data.get("from_email") or "").strip()
+        if value and "@" not in parseaddr(value)[1]:
+            raise forms.ValidationError(_("An email address, e.g. “FinTrack <you@gmail.com>” or just you@gmail.com."))
+        return value
+
+    def clean(self):
+        data = super().clean()
+        host = (data.get("smtp_host") or "").strip()
+        data["smtp_host"] = host
+        if not host:
+            if any(data.get(k) for k in ("smtp_user", "new_password", "from_email")):
+                self.add_error("smtp_host", _("Fill in the server, e.g. smtp.gmail.com."))
+        elif data.get("smtp_user") and not data.get("new_password") and not self.has_password:
+            self.add_error("new_password", _("Type the password for this username."))
+        return data
+
+    def save(self, commit=True):
+        from apps.core import mailer
+
+        obj = super().save(commit=False)
+        if self.cleaned_data.get("new_password"):
+            obj.smtp_password = mailer.lock(self.cleaned_data["new_password"])
+        if not obj.smtp_host:
+            obj.smtp_password = ""
+        if commit:
+            obj.save()
+        return obj
+
+
+class JobsSettingsForm(forms.ModelForm):
+    """Who sends the timed emails — the pages or the Celery worker — and at what hours."""
+
+    use_celery = forms.TypedChoiceField(
+        label=_("Who sends the timed emails"), widget=forms.RadioSelect, coerce=lambda v: v == "1",
+        choices=[("0", _("The app, when a page opens")), ("1", _("Celery beat and worker, in the background"))])
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = JOB_FIELDS
+        help_texts = {
+            "card_alert_hour": _("With background jobs on. Off, they go when you open the first page of the day."),
+            "remind_hour": _("What's late or due soon, on Home."),
+            "summary_hour": _("Before this hour, yesterday's summary is the one owed."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["use_celery"] = "1" if self.instance.use_celery else "0"
+
+    def clean_use_celery(self):
+        from apps.core import jobs
+
+        on = self.cleaned_data.get("use_celery")
+        if on and not jobs.installed():
+            raise forms.ValidationError(_("Celery isn't installed on this server, so this can't be turned on here."))
+        if on and not jobs.configured():
+            raise forms.ValidationError(_("Set CELERY_BROKER_URL on the server first (e.g. redis://127.0.0.1:6379/0), then restart it."))
+        return on
+
+
 # ── Admin: people who use this app ────────────────────────────────────────
 def dashboard_choices():
     from apps.business.core.models import Dashboard

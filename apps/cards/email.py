@@ -163,6 +163,22 @@ def _mark_sent(profile, key, today):
     UserProfile.objects.filter(pk=profile.pk).update(card_alerts_sent=sent)
 
 
+def run_daily(today=None):
+    """For everyone whose cards weren't checked today: repeating purchases due are entered, then today's warnings
+    (switch on), then early in a month the summary of the month just ended. `send_card_alerts` and the background
+    worker (core/jobs.py) both use it. Returns counts."""
+    from .repeats import make_due
+
+    today = today or timezone.localdate()
+    counts = {"sent": 0, "nothing": 0, "failed": 0, "summaries": 0}
+    for user in pending(today):
+        make_due(user, today)       # repeating purchases due: entered first
+        if user.profile.card_alerts:
+            counts[send(user, today)] += 1
+        counts["summaries"] += send_summary(user, today) == "sent"
+    return counts
+
+
 def pending(today=None):
     """People whose cards haven't been checked today."""
     from django.db.models import Q
@@ -178,6 +194,10 @@ def wanted(request):
     """Whether this page visit should check (and maybe email) this person's card warnings — cheap, no card maths."""
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated or not user.email or request.method != "GET":
+        return False
+    from apps.core import jobs
+
+    if jobs.background():           # the worker sends them at the hour the admin chose
         return False
     profile = getattr(user, "profile", None)
     today = timezone.localdate()

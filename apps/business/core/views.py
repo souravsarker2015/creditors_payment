@@ -716,5 +716,5 @@ def day_summary_view(request):
     s = summary.build(request.business, day, show_money=can(m, "view_finance"))
     return render(request, "business/summary/day.html", {
         "s": s, "today": today, "prev": day - timedelta(days=1), "next": day + timedelta(days=1) if day < today else None,
-        "membership": m, "email": request.user.email, "hour": summary.SUMMARY_HOUR,
+        "membership": m, "email": request.user.email, "hour": summary.summary_hour(),
     })

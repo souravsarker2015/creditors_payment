@@ -21,7 +21,7 @@
     <a href="#password" class="chip">{% translate "Password" %}</a>
     <a href="#two-factor" class="chip">{% translate "Two-step sign-in" %}</a>
     <a href="#sign-ins" class="chip">{% translate "Where you're signed in" %}</a>
-    {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a>{% endif %}
+    {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a><a href="{% url 'server_settings' %}" class="chip">{% translate "Email & background jobs" %}</a>{% endif %}
   </nav>
 
   {% if not user.email %}
@@ -202,7 +202,10 @@
       <div class="form-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>
     <div class="card-body !pt-0">
-      <a href="{% url 'user_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="users" %}{% translate "People & access" %}</a>
+      <div class="tfa-actions">
+        <a href="{% url 'user_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="users" %}{% translate "People & access" %}</a>
+        <a href="{% url 'server_settings' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="mail" %}{% translate "Email & background jobs" %}</a>
+      </div>
     </div>
   </section>
   {% endif %}
