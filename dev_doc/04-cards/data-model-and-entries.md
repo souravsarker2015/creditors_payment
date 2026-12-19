@@ -5,7 +5,7 @@
 | মডেল | কাজ |
 |---|---|
 | `Card` | একটি কার্ড |
-| `CardBank`, `CardNetwork` | ব্যবহারকারীর নিজের তালিকা (প্রথমবার Visa, Mastercard, Amex, UnionPay, JCB, Diners যোগ হয়) |
+| `CardBank`, `CardNetwork` | ব্যবহারকারীর নিজের তালিকা (প্রথমবার Visa, Mastercard, Amex, UnionPay, JCB, Diners যোগ হয়)। `CardBank.hotline` — ব্যাংকের কাস্টমার কেয়ার নম্বর (নিচে দেখুন) |
 | `CardEntry` | কার্ডে ঘটা একটি ঘটনা |
 | `AddonCard` | পরিবারের কারও অ্যাড-অন কার্ড (একই লিমিট ও বিল) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `AddonCap`, `AddonSettle` | অ্যাড-অন কার্ডধারীর ধরন অনুযায়ী মাসিক সীমা; মাসের খরচ ফেরত দেওয়া (ওয়ালেটে যায়) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
@@ -97,3 +97,15 @@
 সব কার্ডের সব এন্ট্রি; ফিল্টার card, kind, wallet, তারিখ, শব্দ, টাকা/ডলার (`?cur=usd|bdt` — chip "All · ৳ Taka · $ Dollars", ডলারে এ মাসের মোট; দেখুন [dollar-part.md](dollar-part.md)); প্রতি পাতায় ৪০; মোট তোলা / কেনা / পরিশোধ / খরচ। কোনো কার্ড বাছলে সে কার্ড দিয়ে অন্য কার্ডের যে বিল দেওয়া হয়েছে তা "তোলা টাকা" হিসেবে গোনা হয়।
 
 `?category=<id>` ফিল্টারে সেই ধরনের অংশ থাকা ভাগ করা কেনাকাটাও আসে (মোটে পুরো কেনাকাটার টাকা); ফিল্টারের ধরনের তালিকায় অংশের ধরনও। ভাগ করা কেনাকাটার সারিতে অংশগুলোর ধরন, নিয়মিত কেনাকাটা থেকে লেখা হলে "every month" ট্যাগ — দেখুন [split-repeat-summary.md](split-repeat-summary.md)।
+
+## ব্যাংকের কাস্টমার কেয়ার নম্বর (`CardBank.hotline`)
+
+অ্যাপ অনেক জায়গায় "ব্যাংকে কল করুন" বলে। নম্বরটা একবার রাখলে সেখানে এক ট্যাপের "Call UCB" (`tel:`) বোতাম দেখায়।
+
+- ঘর: `CardBank.hotline` (CharField ৩০, ফাঁকা হতে পারে), migration `cards/0023_bank_hotline` (শুধু AddField)। `CardBank.tel` = `tel:`-এর জন্য শুধু অঙ্ক, শুরুর `+` থাকলে রাখে; বাংলা অঙ্ক (১৬২৩৬) ইংরেজিতে বদলায়।
+- রাখা/বদলানো: **Banks & card types** পাতা (`cards/lists/`, `views.lists_view`)। ব্যাংক যোগ করার সময় পাশে ঐচ্ছিক নম্বরের ঘর; প্রতিটি ব্যাংকের সারিতে "16419 · Call" chip, না থাকলে "+ Add the customer care number" (চাপলে নাম ও নম্বরের ফর্ম খোলে)। Edit ফর্মে নাম আর নম্বর একসাথে (`action=rename`, `hotline`)। শুধু ব্যাংকের তালিকায় `hotline` পড়া হয়, card type-এ নয়।
+- `#bank-<pk>` দিয়ে খুললে সেই ব্যাংকের ফর্ম খোলা অবস্থায় আসে ও নম্বরের ঘরে focus যায়। `?next=` থাকলে (নিরাপদ, `_next`/`back_to`) save-এর পর সেখানে ফেরে; নইলে `cards/lists/#bank-<pk>`।
+- বার্তা: "Saved UCB's number: 16419. “Call now” buttons use it." / "Removed UCB's number." / কিছু না বদলালে "Nothing changed."
+- বোতাম: [_call_bank.html](../../apps/cards/templates/cards/_call_bank.html) (`c` = কার্ড; ঐচ্ছিক `tone`, `here`)। নম্বর থাকলে "Call UCB 16419"; ব্যাংক আছে কিন্তু নম্বর নেই — "Save UCB's customer care number — then call with one tap" (lists পাতায়, ফিরে আসার `next`সহ); ব্যাংকই বাছা নেই — কার্ড এডিটে যাওয়ার লিংক।
+- যেখানে দেখায়: ডলার বিল ঠিক করার "Call your bank" কার্ড (`_usd_fix.html`, ধাপ ১); লিমিট বাড়ানোর পরামর্শ (`_limit_nudge.html`; নম্বর না থাকলে নিচে রাখার লিংক); ভুল চার্জের সতর্কতা (`_fee_flags.html`, নম্বর থাকলে); কার্ডের পাতার header-এ "Call UCB" (ফোনে শুধু আইকন, `aria-label` সহ); কার্ডের Details-এ "Customer care" সারি (নম্বর ও "Change", না থাকলে রাখার লিংক)।
+- Backup / CSV: নতুন ঘর বিদ্যমান মডেলে, তাই backup coverage test নিজেই ধরে; পুরনো backup-এ ফাঁকা বসে।

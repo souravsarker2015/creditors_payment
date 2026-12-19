@@ -1212,3 +1212,41 @@ def on_bill(card, first, end):
     bank's statement. [CardEntry], by day."""
     return list(CardEntry.objects.filter(card=card, kind=EntryKind.SPEND, repeat__isnull=False, date__gte=first, date__lte=end)
                 .select_related("repeat", "category").order_by("date", "id"))
+
+
+# ── Still to come before a bill closes: on its bill day too ──────────────────
+
+@dataclass
+class Coming:
+    """A repeating purchase the bank charges before the card's next bill closes."""
+    rep: CardRepeat
+    day: date
+    amount: Decimal                # in taka (dollars at the card's rate, with the bank's fee)
+
+    @property
+    def name(self):
+        return self.rep.label
+
+
+def before_bill(card, today, end, reps=None):
+    """The repeating purchases still to be charged on `card` from `today` to `end` (the last day of its next bill), not
+    entered yet: [Coming], soonest first. Missed ones (waiting on you) and paused ones aren't counted. `reps`: the card's
+    repeating purchases, when read already."""
+    if not card.is_active or end is None or end < today:
+        return []
+    reps = list(card.repeats.filter(is_active=True)) if reps is None else reps
+    out = []
+    for r in reps:
+        if not r.is_active or r.missed_on or r.card_id != card.pk:
+            continue
+        r.card = card                                     # its rate and fee, without reading the card again
+        for d in upcoming(r, today, 3):
+            if d > end:
+                break
+            if r.last_made and r.last_made >= d:
+                continue                                  # entered already (or skipped on a break): it's in what's owed
+            a = taka(r)
+            if a > 0:
+                out.append(Coming(r, d, a))
+    out.sort(key=lambda x: (x.day, x.rep.name))
+    return out

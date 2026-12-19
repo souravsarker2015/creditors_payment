@@ -15,6 +15,13 @@ What goes on another card lands on that card's bill, which the plan pays the sam
 Paying a bill frees that much room on its card for the bills after it. A card is never planned over its limit.
 If no card has room, what's left is "short": the bank adds interest (and a late fee below the minimum) and it
 moves to that card's next bill.
+
+Healthy use (Setup.healthy, when you turn it on): the bank reports what a card owes on its bill day, and owing more
+than its healthy level (CardState.target, 30% of the limit as usual) can lower your credit score. So:
+    · the own money for a bill goes in before its bill day when it's there by then — as much as brings the bill under the
+      level (the rest by the pay-by date as usual). Same money, just sooner: it costs nothing;
+    · another card is used up to its healthy level first, spread across the cards, and only then up to its limit.
+Every coming bill says what its bill day will show (PlanBill.shows).
 """
 import dataclasses
 import heapq
@@ -117,6 +124,7 @@ class Part:
                                  # card has the room every day from then on (a payment it waits for comes first)
     after: object = None         # roll: that card's own bill (PlanBill) to pay first — it frees the room this needs
     lead: int = LEAD             # roll: days before the pay-by date it was planned for (more for a merchant who was late)
+    before: date = None          # own: paid before this day, the bill (statement) day — so the bill shows less of the limit
 
     @property
     def get_back(self):
@@ -137,6 +145,12 @@ class PlanBill:
     annual: Decimal = ZERO       # the card's annual fee, expected on this bill (not recorded yet)
     pay_on: date = None
     parts: list = field(default_factory=list)
+    # healthy use — a bill still to be made: the share of the limit its bill day shows (with the money paid before it),
+    # and the card's level. None: made already, or the card has no limit.
+    shows: int = None
+    level: int = None
+    shows_before: int = None     # …what it would show without the money paid before the bill day
+    over_by: Decimal = ZERO      # what more, paid before the bill day, would bring it under the level (whole ৳100s)
 
     def _sum(self, kind):
         return sum((p.amount for p in self.parts if p.kind == kind), ZERO)
@@ -169,6 +183,26 @@ class PlanBill:
     def below_min(self):
         return self.short > 0 and self.min_due is not None and self.paid < self.min_due
 
+    @property
+    def early(self):
+        """Own money paid before the bill day (healthy use)."""
+        return sum((p.amount for p in self.parts if p.kind == "own" and p.before), ZERO)
+
+    @property
+    def early_by(self):
+        """The last day to pay it: the day before the bill day."""
+        return self.date - timedelta(days=1)
+
+    @property
+    def healthy(self):
+        return None if self.shows is None else self.shows <= self.level
+
+    @property
+    def tone(self):
+        if self.shows is None:
+            return None
+        return "good" if self.healthy else "critical" if self.shows > max(sv.USE_HIGH, self.level) else "warn"
+
 
 @dataclass
 class Glance:
@@ -188,6 +222,7 @@ class Glance:
     back_by: date = None         # roll: the pay-by date of the bill it lands on (the latest of them)
     after: list = field(default_factory=list)   # roll: that card's own bills to pay first (PlanBill)
     items: list = field(default_factory=list)   # [(PlanBill, Part)] — each one recorded on its own ("Mark as done")
+    before: date = None          # own: before this bill day (healthy use) — `on` is the day before it
 
     def _add(self, bill, p):
         self.items.append((bill, p))
@@ -201,7 +236,8 @@ class Glance:
         else:
             self.bills.append((bill.card, p.amount))
         if p.kind == "own":
-            self.on = bill.due if self.on is None else min(self.on, bill.due)     # pay it by this day
+            by = p.before - timedelta(days=1) if p.before else bill.due
+            self.on = by if self.on is None else min(self.on, by)                 # pay it by this day
         if p.kind == "roll":
             self.start = p.start if self.start is None else max(self.start, p.start)
             self.on = p.on if self.on is None else min(self.on, p.on)
@@ -331,12 +367,14 @@ class PlanMonth:
                 if p.kind == "roll":
                     g = next((x for x in out if x.kind == "roll" and x.card.pk == p.card.pk and x.route == p.route
                               and x.merchant == p.merchant and x.rate == p.rate and max(x.start, p.start) <= min(x.on, p.on)), None)
-                elif p.kind in ("own", "short"):
+                elif p.kind == "own":
+                    g = next((x for x in out if x.kind == "own" and x.before == p.before and (p.before is None or x.card == b.card)), None)
+                elif p.kind == "short":
                     g = next((x for x in out if x.kind == p.kind), None)
                 else:
                     g = next((x for x in out if x.kind == "merchant" and x.merchant == p.merchant), None)
                 if g is None:
-                    g = Glance(p.kind, card=p.card, route=p.route, merchant=p.merchant, rate=p.rate)
+                    g = Glance(p.kind, card=b.card if p.before else p.card, route=p.route, merchant=p.merchant, rate=p.rate, before=p.before)
                     out.append(g)
                 g._add(b, p)
         order = {"merchant": 0, "own": 1, "roll": 2, "short": 3}
@@ -373,6 +411,7 @@ class Plan:
     lead: int = LEAD             # days before a pay-by date the steps through another card are planned
     way_late: object = None      # MerchantRecord of the merchant used, when they paid a bill late lately
     paid_now: Decimal = ZERO     # own money already paid to the cards this month
+    healthy: bool = False        # kept each card under its healthy level on its bill days, where it could
 
     @property
     def shown(self):
@@ -415,6 +454,24 @@ class Plan:
     def bills(self):
         return [b for m in self.months for b in m.bills]
 
+    # ── Healthy use: the bill days ahead ──
+    @property
+    def bill_days(self):
+        """The coming bills of cards with a limit, by their bill day, in the months shown."""
+        return sorted((b for m in self.shown for b in m.bills if b.shows is not None), key=lambda b: (b.date, b.card.name.lower()))
+
+    @property
+    def days_ok(self):
+        return sum(1 for b in self.bill_days if b.healthy)
+
+    @property
+    def days_over(self):
+        return [b for b in self.bill_days if not b.healthy]
+
+    @property
+    def early_total(self):
+        return sum((b.early for b in self.bill_days), ZERO)
+
 
 @dataclass
 class Setup:
@@ -437,6 +494,10 @@ class Setup:
     payday: int = None           # the day of the month your own money comes (salary…); None: there all month
     lead: int = LEAD             # days before a pay-by date to use another card (more for a merchant who was late)
     way_late: object = None      # MerchantRecord of `way`'s merchant, when they paid a bill late lately
+    healthy: bool = False        # keep each card under its healthy level on its bill days (card_plan["healthy"])
+    levels: dict = field(default_factory=dict)  # pk → (limit, healthy amount, level %) — cards in use with a limit
+    emis: dict = field(default_factory=dict)    # pk → [(day, amount)] EMI installments still to come: owed until billed
+    coming: dict = field(default_factory=dict)  # pk → (next bill day, repeating purchases still to come before it)
 
 
 OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK)
@@ -545,10 +606,21 @@ def _card_way(card):
     return None if rate is None else Way("card", Decimal(rate))
 
 
+def healthy_from(data):
+    """Keep the cards healthy on their bill days? Off until you turn it on (card_plan["healthy"]): it changes how the
+    plan splits the steps through other cards, and may cost a little more in cuts — the plan page shows what it changes
+    first."""
+    return bool((data or {}).get("healthy", False))
+
+
 def prepare(user, today, states=None, merchant_rows=None):
+    from apps.accounts.models import UserProfile
+
     states = sv.states(user, today) if states is None else states
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
     end = _add_months(today, HORIZON)
     cards, bills, rooms, ways, no_limit, reserves, fees = {}, [], {}, {}, [], [], []
+    levels, emis, coming = {}, {}, {}
     records = merchant_record(states, today)
     best = _best_merchant(user, records)
     beyond, emi_due = False, None
@@ -566,6 +638,8 @@ def prepare(user, today, states=None, merchant_rows=None):
         for e in st.events:
             if e.date <= today or e.kind not in ("emi_inst", "emi_close"):
                 continue
+            if e.billable > 0:
+                emis.setdefault(c.pk, []).append((e.date, e.billable))
             emi_due = max(emi_due or date.min, sv.due_for(c, sv.bill_for(c, e.date)))
             reserve += e.owed if e.kind == "emi_inst" else ZERO       # EMI interest still to come: it will take room
             if e.date <= sv.cutoff(c, st.next_bill):
@@ -590,6 +664,9 @@ def prepare(user, today, states=None, merchant_rows=None):
             else:
                 # below 0 when over the limit: paying it frees less. The annual fees to come take room too.
                 rooms[c.pk] = (st.available or ZERO) - reserve - sum(annual.values(), ZERO)
+                levels[c.pk] = (c.limit, st.target_amount, st.target)
+                if st.coming:
+                    coming[c.pk] = (st.next_bill, st.coming_sum)
                 if reserve > 0:
                     reserves.append((c, reserve))
                 ways[c.pk] = [w for w in (best, _card_way(c)) if w is not None]
@@ -598,9 +675,10 @@ def prepare(user, today, states=None, merchant_rows=None):
     no_way = not any(ways.values())
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
                  sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
-                 paid_this_month(user, today), emi_due, payday_of(user),
+                 paid_this_month(user, today), emi_due, payday_from(data),
                  *((records[best.merchant.pk].lead, records[best.merchant.pk]) if best and best.merchant.pk in records
-                   and records[best.merchant.pk].worst else (LEAD, None)))
+                   and records[best.merchant.pk].worst else (LEAD, None)),
+                 healthy=healthy_from(data), levels=levels, emis=emis, coming=coming)
 
 
 def _annual_fees(st, today, end):
@@ -723,18 +801,37 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         if month.payday is None or month.payday <= max(today, b.due - timedelta(days=1)):
             have += month.budget
         take = min(left, max(have, ZERO))
+        # healthy use: a bill still to be made shows what's owed on its bill day — part of the own money goes in before
+        # that day, when it's there by then, to bring it under the card's level
+        lv = setup.levels.get(b.card.pk)
+        early = ZERO
+        if lv and not b.current and b.date >= today:
+            shown = b.amount + _owed_besides(setup, b.card, b.date)
+            over = shown - lv[1]
+            if setup.healthy and over > 0 and take > 0 and b.date > today:
+                early = min(take, Decimal(math.ceil(over / 100) * 100), max(own_by(months, b.date - timedelta(days=1), today) - used, ZERO))
+                early = early if early >= ONE else ZERO
+            b.level, b.shows_before, b.shows = lv[2], _pct(shown, lv), _pct(shown - early, lv)
+            rest = shown - early - lv[1]
+            b.over_by = Decimal(math.ceil(rest / 100) * 100) if rest > 0 else ZERO
         if take > 0:
-            b.parts.append(Part("own", take))
+            if early > 0:
+                b.parts.append(Part("own", early, before=b.date))
+            if take > early:
+                b.parts.append(Part("own", take - early))
             used += take
             left -= take
-        # 3. through another card, never past its room
-        if left > 0:
+        # 3. through another card, never past its room — keeping each under its healthy level first, when asked to
+        for full in ((False, True) if setup.healthy else (True,)):
+            if left <= 0:
+                break
             for pk, way, room, back_by in _candidates(setup, rooms, b, b.pay_on):
-                net = min(left, most_net(room, way))
+                cap = room if full else room - _keep_free(setup, pk)
+                net = min(left, most_net(cap, way))
                 if net < ONE:
                     continue
                 charge = gross(net, way)
-                if charge > room:                            # rounding up to the taka: never over the room
+                if charge > cap:                             # rounding up to the taka: never over the room
                     continue
                 cut = charge - net          # a card's fee, or the merchant's cut with the paisa they don't hand back
                 card = setup.cards[pk]
@@ -742,9 +839,19 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 start, wait = earliest(pk, charge, max(today, sv.covers(card, s)[0]), b.pay_on)
                 rooms[pk] = room - charge
                 moves[pk].append((b.pay_on, -charge, None))
-                b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
-                                    cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start, after=wait,
-                                    lead=setup.lead))
+                same = next((x for x in b.parts if x.kind == "roll" and x.card.pk == pk and x.route == way.route
+                             and x.merchant == way.merchant and x.rate == way.rate), None)
+                if same:                                     # the same card again, past its healthy level: one step
+                    same.amount += net
+                    same.charge += charge
+                    same.cut += cut
+                    same.free_after = rooms[pk]
+                    same.start = max(same.start, start)
+                    same.after = same.after or wait
+                else:
+                    b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
+                                        cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start, after=wait,
+                                        lead=setup.lead))
                 cost += cut
                 left -= net
                 push(PlanBill(card, s, sv.due_for(card, s), charge))
@@ -779,8 +886,44 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
                 emi_due=setup.emi_due, payday=setup.payday, lead=setup.lead, way_late=setup.way_late,
-                paid_now=setup.paid_now)
+                paid_now=setup.paid_now, healthy=setup.healthy)
     return plan
+
+
+# ── Healthy use in the plan ──────────────────────────────────────────────────
+
+def _owed_besides(setup, card, s):
+    """On the card on bill day `s` besides what the plan has on that bill: the EMI installments still to be billed after
+    it (they take room on the limit until then), and — on the next bill — the repeating purchases still to come."""
+    end = sv.cutoff(card, s)
+    out = sum((a for d, a in setup.emis.get(card.pk, ()) if d > end), ZERO)
+    nxt, extra = setup.coming.get(card.pk, (None, ZERO))
+    return out + (extra if nxt == s else ZERO)
+
+
+def _keep_free(setup, pk):
+    """What must stay free on a card for it to stay at its healthy level (the limit less the healthy amount)."""
+    lv = setup.levels.get(pk)
+    return lv[0] - lv[1] if lv else ZERO
+
+
+def _pct(amount, lv):
+    """`amount` as a share of the limit — rounded up when over the healthy level (like CardState.use_pct)."""
+    limit, healthy, _level = lv
+    x = max(amount, ZERO) * 100 / limit
+    return max(0, min(100, math.ceil(x) if amount > healthy else int(x)))
+
+
+def own_by(months, day, today):
+    """Own money there by `day` (from the months of the plan): every month before its month, and its month's once
+    payday has come (no payday: there all month)."""
+    k = _month_index(day, today)
+    if k < 0:
+        return ZERO
+    out = sum((m.budget for m in months[:k]), ZERO)
+    if k < len(months) and (months[k].payday is None or months[k].payday <= day):
+        out += months[k].budget
+    return out
 
 
 def _candidates(setup, rooms, bill, on):

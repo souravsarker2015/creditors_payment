@@ -1,0 +1,61 @@
+{% load i18n %}{% comment %}
+The pay plan: each card's coming bill days and what each will show against the limit — the figure the bank reports —
+and the switch that makes the plan keep them under each card's healthy level (plan.Setup.healthy), with what turning it
+on or off changes. Needs: plan, health (views._health_offer), here.
+{% endcomment %}{% with days=plan.bill_days n=plan.bill_days|length %}
+<section class="card ph" id="healthy" aria-labelledby="ph-title">
+  <div class="card-header">
+    <div class="min-w-0">
+      <h2 class="card-title" id="ph-title">{% include "partials/icon.html" with name="heart" %}{% translate "Your bill days ahead" %}</h2>
+      <p class="card-subtitle">{% translate "On each bill day the bank reports what you owe. Under each card's healthy level is good for your credit score." %}</p>
+    </div>
+    <span class="badge" data-tone="{% if plan.days_ok == n %}good{% elif plan.days_ok %}warn{% else %}critical{% endif %}">{% if plan.days_ok == n %}{% include "partials/icon.html" with name="check" %}{% endif %}{% blocktranslate with a=plan.days_ok %}{{ a }} of {{ n }} healthy{% endblocktranslate %}</span>
+  </div>
+  <div class="card-body">
+    <form method="post" class="ph-switch-row{% if plan.healthy %} is-on{% endif %}">{% csrf_token %}
+      <input type="hidden" name="action" value="healthy"><input type="hidden" name="to" value="healthy">
+      <input type="hidden" name="on" value="{% if plan.healthy %}0{% else %}1{% endif %}">
+      <button type="submit" class="ph-switch" role="switch" aria-checked="{{ plan.healthy|yesno:'true,false' }}" aria-labelledby="ph-sw-label" aria-describedby="ph-sw-what"><span class="ph-knob" aria-hidden="true"></span></button>
+      <div class="min-w-0">
+        <p class="ph-sw-label" id="ph-sw-label">{% translate "Keep my cards healthy on their bill days" %}</p>
+        <p class="ph-sw-what" id="ph-sw-what">{% translate "Part of your own money goes in before the bill day when it's there by then, and other cards are used up to their healthy level first — spread across them — before going higher. Never over a limit." %}</p>
+        {% if health.more or health.cost %}
+        <p class="ph-impact">
+          {% if plan.healthy %}{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate count n=health.more with t=n %}On: {{ n }} more bill day healthy (of {{ t }}){% plural %}On: {{ n }} more bill days healthy (of {{ t }}){% endblocktranslate %}{% if health.cost > 0 %} · {% blocktranslate with a=health.cost|money %}{{ a }} more in merchants' cuts{% endblocktranslate %}{% elif health.cost < 0 %} · {% translate "and it even costs less" %}{% endif %}</span>
+          {% else %}{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate count n=health.more with t=n %}Turn it on: {{ n }} more bill day healthy (of {{ t }}){% plural %}Turn it on: {{ n }} more bill days healthy (of {{ t }}){% endblocktranslate %}{% if health.cost > 0 %} · {% blocktranslate with a=health.cost|money %}about {{ a }} more in merchants' cuts{% endblocktranslate %}{% elif health.cost <= 0 %} · {% translate "at no extra cost" %}{% endif %}</span>{% endif %}
+        </p>
+        {% elif not plan.healthy and health.early %}
+        <p class="ph-impact">{% include "partials/icon.html" with name="info" %}<span>{% translate "Turn it on and the plan says which own-money payments to make before a bill day." %}</span></p>
+        {% endif %}
+      </div>
+    </form>
+
+    <ol class="ph-days">
+      {% for b in days|slice:":8" %}
+      <li class="ph-day" data-tone="{{ b.tone }}">
+        <span class="ph-date" aria-hidden="true"><b>{{ b.date|date:"j" }}</b><small>{{ b.date|date:"M" }}</small></span>
+        <div class="ph-main">
+          <p class="ph-card"><a href="{% url 'card_detail' b.card.pk %}#use">{{ b.card.name }}</a><span class="sr-only">, {% blocktranslate with d=b.date|date:"j M" %}bill day {{ d }}{% endblocktranslate %}</span>
+            <b class="ph-pct">{{ b.shows }}%</b></p>
+          {% include "cards/_use_meter.html" with pct=b.shows target=b.level tone=b.tone %}
+          <p class="ph-note">{% if b.early %}<span class="ph-early">{% include "partials/icon.html" with name="wallet" %}{% blocktranslate with a=b.early|money d=b.early_by|date:"j M" %}Pay {{ a }} of your own money by {{ d }}{% endblocktranslate %}</span> {% blocktranslate with x=b.shows_before y=b.shows %}— {{ x }}% becomes {{ y }}%{% endblocktranslate %}{% if b.over_by %} · {% blocktranslate with a=b.over_by|money %}{{ a }} more would make it healthy{% endblocktranslate %}{% endif %}
+            {% elif b.healthy %}{% blocktranslate with t=b.level %}Under your {{ t }}% — healthy{% endblocktranslate %}
+            {% else %}{% blocktranslate with t=b.level a=b.over_by|money d=b.date|date:"j M" %}Over your {{ t }}%: {{ a }} more paid before {{ d }} would bring it under{% endblocktranslate %}{% endif %}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if n > 8 %}<p class="help ph-more">{% blocktranslate count n=n|add:"-8" %}…and {{ n }} more bill day in the months below.{% plural %}…and {{ n }} more bill days in the months below.{% endblocktranslate %}</p>{% endif %}
+
+    <details class="use-why">
+      <summary>{% include "partials/icon.html" with name="info" %}{% translate "How does this work?" %}</summary>
+      <ul>
+        <li>{% translate "A bill's figure is what you owe on its bill (statement) day. Money paid before that day lowers it; money paid by the pay-by day doesn't." %}</li>
+        <li>{% translate "Paying your own money a little earlier costs nothing — it's the same money, just before the bill day instead of after." %}</li>
+        <li>{% translate "Using another card through a merchant moves what you owe there. Spread across your cards, each can stay under its level." %}</li>
+        <li>{% translate "Repeating purchases still to come before the next bill day are counted in. Each card's level is set when you edit it." %}</li>
+      </ul>
+    </details>
+  </div>
+</section>
+{% endwith %}

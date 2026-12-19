@@ -23,6 +23,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 | `on_time`, `not_on_time` | যে বিলের শেষ তারিখ এই বছরে: `paid` = সময়মতো; `late`/`partial`/`missed` = নয় (খোলা, এখনো তারিখ আসেনি এমন বিল গোনা হয় না) |
 | `waiver` | চলতি বছর আর চালু কার্ড হলে `services.waiver()` |
 | `family` | কেনার মধ্যে প্রতিটি অ্যাড-অন কার্ডধারীর অংশ (নাম → কেনা − ফেরত) — পাতায় "Of what was spent: Rina ৳X" |
+| `use`, `target` | সুস্থ ব্যবহার: বছরের প্রতিটি বিল (বিলের দিন এই বছরে) লিমিটের কত % দেখিয়েছে (`services.UseBill`; আজকের লিমিট ও কার্ডের আজকের সীমা দিয়ে), আর কার্ডের সীমা। লিমিট না থাকলে ফাঁকা |
 | `flagged` | এই বছরের ভুল হতে পারে এমন ব্যাংক চার্জ (`watch.fee_flags`) — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 
 - `net = back − cost`।
@@ -35,6 +36,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 - সাজানো: `costs` আগে, তারপর `late`, `idle`, `pays`, `free`; একই ধরনে বেশি খরচ আগে।
 - কোন কার্ড আসে: সেই বছরে কোনো ঘটনা বা বিল আছে, অথবা চলতি বছরে চালু কার্ড। বন্ধ, কাজ নেই এমন কার্ড বাদ।
 - `Review`-এ মোট `spent`, `cash`, `cost`, `interest`, `back`, `net`; `best` (একাধিক ব্যবহৃত কার্ড থাকলে সবচেয়ে ভালো `net`); `worst` (সবচেয়ে কম `net`, যদি ০-এর নিচে আর একাধিক কার্ড থাকে); `idle`।
+- সুস্থ ব্যবহার: `CardYear.use_avg` (বিলগুলোর গড় %), `use_ok` (সীমার মধ্যে কয়টা), `use_tone`, `use_months` (জানু–ডিসে, প্রতি মাসের বিল বা `None`), `use_scale` / `use_line` (strip-এর উচ্চতা: সবচেয়ে বড় বিল ও সীমার দ্বিগুণের ১০% ওপরে)। `Review.use_cards` (বিল আছে এমন কার্ড, কম গড় আগে), `use_bills`, `use_ok`, `use_avg`, `use_tone`, `use_best` (একাধিক থাকলে সবচেয়ে কম রাখা কার্ড)।
 - `years(user, today)`: প্রথম এন্ট্রির বছর থেকে চলতি বছর, নতুনটা আগে। তালিকার বাইরের বা ভুল `?year=` → চলতি বছর।
 
 ### টিপস (`_tips`) — যেটা থাকলে
@@ -55,7 +57,8 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
    - বার্ষিক ফি থাকলে → মওকুফ চাওয়া বা কার্ড বন্ধ;
    - না থাকলে → "রাখতে খরচ নেই"।
 9. খরচ হয়েছে কিন্তু পয়েন্টের নিয়ম বসানো নেই → কার্ড এডিটের points অংশ।
-10. সব বিল সময়মতো, সুদ নেই → "Well done!"।
+10. বিলের গড় ব্যবহার কার্ডের সীমার বেশি → "Its bills averaged 45% of the limit — over your 30%. Paying some before each bill day…" + কার্ডের পাতা `#use`। নইলে ৩+ বিল সবগুলো সীমার মধ্যে → "Every bill stayed under your 30% of the limit — just what lenders like to see."।
+11. সব বিল সময়মতো, সুদ নেই → "Well done!"।
 
 ### পাতা
 
@@ -65,10 +68,12 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
   - `Review.not_on_time` থাকলে সতর্কতা: "N bills weren't paid in full by their date — interest may be coming on them."।
 - hero-র পরে "2026: paying the cards off" (`#journey`, `plan.year_journey`) — বছরের শুরু ও শেষের দেনা, নিজের টাকা, merchant-দের cut, ফি, চার্জ, মাসে মাসে বার, সাফল্য। বিস্তারিত: [pay-plan-and-check.md](pay-plan-and-check.md)-এর "আপনার বছর"।
 - "Best card this year" / "Cost you the most" / "Not used" chip — কার্ডে নিয়ে যায় (`#rv-<pk>`)।
+- **"Healthy card use this year"** (`#rv-use`, [_review_use.html](../../apps/cards/templates/cards/_review_use.html), লিমিটওয়ালা কার্ডের বিল থাকলে): গোল ring-এ কত % বিল সুস্থ, "11 of your 12 bills stayed under their level", গড় আর সবচেয়ে কম রাখা কার্ড। প্রতিটি কার্ডে জানু–ডিসের ১২ ঘরের ছোট কলাম-strip (সবুজ = সীমার মধ্যে, হলুদ = বাইরে, ধূসর = বিল নেই; সীমার ড্যাশ দাগ; hover/focus-এ "Bill of 5 Mar: ৳X — 50% of the limit"), ডানে "avg 24%" আর "5/6 under 30%"। নিচে রঙের চাবি। ফোনে strip নিচের সারিতে যায়।
 - প্রতিটা কার্ডে:
   - রঙের বিন্দু, verdict badge;
   - চারটা অঙ্ক;
   - "X of Y bills paid in full on time"-এর meter;
+  - "N of M bills under 30% of the limit · avg 24%" আর সীমার দাগসহ meter (`use` থাকলে);
   - "What it cost, line by line" (`_costs.html`, ভাঁজ করা);
   - annual fee লক্ষ্য (`_waiver.html`);
   - টিপস।

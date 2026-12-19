@@ -48064,3 +48064,259 @@ msgstr "ক্রেডিট কার্ডে দেওয়া"
 
 msgid "Only pick someone if they paid with their own money — you'll owe it back to them. With a card: pick them if it was their card or they pay its bill; leave it empty if you do."
 msgstr "শুধু তখনই কাউকে বাছুন যদি তিনি নিজের টাকায় দিয়ে থাকেন — টাকাটা আপনি তাঁকে ফেরত দেবেন। কার্ডে হলে: কার্ডটা তাঁর হলে বা বিলটা তিনি দিলে তাঁকে বাছুন; বিল আপনি দিলে ফাঁকা রাখুন।"
+
+msgid "Pick this card's bank, then save its number for one-tap calls"
+msgstr "এই কার্ডের ব্যাংক বেছে নিন, তারপর এক ট্যাপে কলের জন্য তার নম্বর রাখুন"
+
+msgid "Call %(b)s"
+msgstr "%(b)s-এ কল করুন"
+
+msgid "Save %(b)s's customer care number — then call with one tap"
+msgstr "%(b)s-এর কাস্টমার কেয়ার নম্বর রাখুন — তারপর এক ট্যাপেই কল"
+
+msgid "Call customer care:"
+msgstr "কাস্টমার কেয়ারে কল করুন:"
+
+msgid "Customer care"
+msgstr "কাস্টমার কেয়ার"
+
+msgid "Call %(b)s customer care · %(n)s"
+msgstr "%(b)s কাস্টমার কেয়ারে কল · %(n)s"
+
+msgid "Each bank can keep its customer care number for one-tap calls."
+msgstr "প্রতিটি ব্যাংকের কাস্টমার কেয়ার নম্বর রাখা যায় — এক ট্যাপে কলের জন্য।"
+
+msgid "Customer care, e.g. 16236"
+msgstr "কাস্টমার কেয়ার, যেমন ১৬২৩৬"
+
+msgid "Customer care number (optional)"
+msgstr "কাস্টমার কেয়ার নম্বর (ইচ্ছা হলে)"
+
+msgid "Save each bank's customer care number once — it's on the back of the card. Then a “Call now” button shows wherever the app asks you to call the bank."
+msgstr "প্রতিটি ব্যাংকের কাস্টমার কেয়ার নম্বর একবার রাখুন — কার্ডের পেছনে লেখা থাকে। এরপর অ্যাপ যেখানেই ব্যাংকে কল করতে বলে, সেখানে “এখনই কল করুন” বোতাম দেখাবে।"
+
+msgid "Add the customer care number"
+msgstr "কাস্টমার কেয়ার নম্বর যোগ করুন"
+
+msgid "Customer care number"
+msgstr "কাস্টমার কেয়ার নম্বর"
+
+msgid "Name and number"
+msgstr "নাম ও নম্বর"
+
+msgid "still healthy"
+msgstr "এখনও সুস্থ"
+
+msgid "The repeating purchases above are counted in."
+msgstr "ওপরের নিয়মিত কেনাকাটাগুলোও ধরা হয়েছে।"
+
+msgid "Repeating purchases still to come before the bill of %(d)s"
+msgstr "%(d)s-এর বিলের আগে আরও যে নিয়মিত কেনাকাটা আসছে"
+
+msgid "With these %(a)s, the bill shows about <b>%(p)s%%</b>"
+msgstr "এই %(a)s সহ বিলে দেখাবে প্রায় <b>%(p)s%%</b>"
+
+msgid "It's under your %(t)s%% now, but the repeating purchases above would take the bill over it."
+msgstr "এখন আপনার %(t)s%%-এর নিচে, কিন্তু ওপরের নিয়মিত কেনাকাটাগুলো বিলটাকে এর ওপরে নিয়ে যাবে।"
+
+msgid "a repeating purchase takes it over %(t)s%%"
+msgid_plural "repeating purchases take it over %(t)s%%"
+msgstr[0] "একটি নিয়মিত কেনাকাটা একে %(t)s%%-এর ওপরে নেয়"
+msgstr[1] "নিয়মিত কেনাকাটাগুলো একে %(t)s%%-এর ওপরে নেয়"
+
+msgid "After this: %%(p)s%% of the limit used — with %%(c)s of repeating purchases still to come, the bill of %%(d)s would be over your %%(t)s%%. Pay %%(a)s before then."
+msgstr "এরপর: লিমিটের %%(p)s%% ব্যবহার — আরও %%(c)s-এর নিয়মিত কেনাকাটা আসছে, তাতে %%(d)s-এর বিল আপনার %%(t)s%%-এর ওপরে যাবে। তার আগে %%(a)s পরিশোধ করুন।"
+
+msgid "After this payment: %%(p)s%% of the limit used — but with %%(c)s of repeating purchases still to come, %%(a)s more before %%(d)s keeps the bill under %%(t)s%%."
+msgstr "এই পেমেন্টের পর: লিমিটের %%(p)s%% ব্যবহার — তবে আরও %%(c)s-এর নিয়মিত কেনাকাটা আসছে; %%(d)s-এর আগে আরও %%(a)s দিলে বিল %%(t)s%%-এর নিচে থাকবে।"
+
+msgid "Your bill days ahead"
+msgstr "সামনের বিল-দিনগুলো"
+
+msgid "On each bill day the bank reports what you owe. Under each card's healthy level is good for your credit score."
+msgstr "প্রতিটি বিল-দিনে ব্যাংক জানায় আপনার কত বাকি। প্রতিটি কার্ড তার সুস্থ সীমার নিচে থাকলে ক্রেডিট স্কোরের জন্য ভালো।"
+
+msgid "Keep my cards healthy on their bill days"
+msgstr "বিল-দিনে আমার কার্ডগুলো সুস্থ রাখুন"
+
+msgid "Part of your own money goes in before the bill day when it's there by then, and other cards are used up to their healthy level first — spread across them — before going higher. Never over a limit."
+msgstr "নিজের টাকা হাতে থাকলে তার একটা অংশ বিল-দিনের আগেই জমা হয়, আর অন্য কার্ডগুলো আগে তাদের সুস্থ সীমা পর্যন্ত — কয়েকটা কার্ডে ভাগ করে — ব্যবহার হয়, তারপর বেশি। কখনও লিমিটের ওপরে নয়।"
+
+msgid "and it even costs less"
+msgstr "আর খরচও কম"
+
+msgid "at no extra cost"
+msgstr "বাড়তি খরচ ছাড়াই"
+
+msgid "Turn it on and the plan says which own-money payments to make before a bill day."
+msgstr "চালু করলে প্ল্যান বলে দেবে নিজের টাকার কোন পেমেন্টগুলো বিল-দিনের আগে করতে হবে।"
+
+msgid "How does this work?"
+msgstr "এটা কীভাবে কাজ করে?"
+
+msgid "A bill's figure is what you owe on its bill (statement) day. Money paid before that day lowers it; money paid by the pay-by day doesn't."
+msgstr "বিলের অঙ্ক হলো বিল (স্টেটমেন্ট) দিনে আপনার যত বাকি। সেই দিনের আগে দেওয়া টাকায় তা কমে; পরিশোধের শেষ দিনে দেওয়া টাকায় কমে না।"
+
+msgid "Paying your own money a little earlier costs nothing — it's the same money, just before the bill day instead of after."
+msgstr "নিজের টাকা একটু আগে দিলে কোনো খরচ নেই — একই টাকা, শুধু বিল-দিনের পরে না দিয়ে আগে।"
+
+msgid "Using another card through a merchant moves what you owe there. Spread across your cards, each can stay under its level."
+msgstr "মার্চেন্টের মাধ্যমে অন্য কার্ড ব্যবহার করলে বাকিটা সেখানে সরে যায়। কয়েকটা কার্ডে ভাগ করলে প্রতিটি তার সীমার নিচে থাকতে পারে।"
+
+msgid "Repeating purchases still to come before the next bill day are counted in. Each card's level is set when you edit it."
+msgstr "পরের বিল-দিনের আগে আরও যে নিয়মিত কেনাকাটা আসছে, সেগুলোও ধরা হয়। প্রতিটি কার্ডের সীমা কার্ড এডিট করার সময় ঠিক করা যায়।"
+
+msgid "%(a)s of %(n)s healthy"
+msgstr "%(n)s-এর মধ্যে %(a)sটি সুস্থ"
+
+msgid "On: %(n)s more bill day healthy (of %(t)s)"
+msgid_plural "On: %(n)s more bill days healthy (of %(t)s)"
+msgstr[0] "চালু: আরও %(n)sটি বিল-দিন সুস্থ (%(t)sটির মধ্যে)"
+msgstr[1] "চালু: আরও %(n)sটি বিল-দিন সুস্থ (%(t)sটির মধ্যে)"
+
+msgid "%(a)s more in merchants' cuts"
+msgstr "মার্চেন্টের কাটে আরও %(a)s"
+
+msgid "Turn it on: %(n)s more bill day healthy (of %(t)s)"
+msgid_plural "Turn it on: %(n)s more bill days healthy (of %(t)s)"
+msgstr[0] "চালু করুন: আরও %(n)sটি বিল-দিন সুস্থ হবে (%(t)sটির মধ্যে)"
+msgstr[1] "চালু করুন: আরও %(n)sটি বিল-দিন সুস্থ হবে (%(t)sটির মধ্যে)"
+
+msgid "about %(a)s more in merchants' cuts"
+msgstr "মার্চেন্টের কাটে প্রায় %(a)s বেশি"
+
+msgid "bill day %(d)s"
+msgstr "বিল-দিন %(d)s"
+
+msgid "Pay %(a)s of your own money by %(d)s"
+msgstr "%(d)s-এর মধ্যে নিজের টাকা থেকে %(a)s দিন"
+
+msgid "— %(x)s%% becomes %(y)s%%"
+msgstr "— %(x)s%% থেকে %(y)s%% হবে"
+
+msgid "%(a)s more would make it healthy"
+msgstr "আরও %(a)s দিলে সুস্থ হবে"
+
+msgid "Under your %(t)s%% — healthy"
+msgstr "আপনার %(t)s%%-এর নিচে — সুস্থ"
+
+msgid "Over your %(t)s%%: %(a)s more paid before %(d)s would bring it under"
+msgstr "আপনার %(t)s%%-এর ওপরে: %(d)s-এর আগে আরও %(a)s দিলে নিচে নামবে"
+
+msgid "…and %(n)s more bill day in the months below."
+msgid_plural "…and %(n)s more bill days in the months below."
+msgstr[0] "…আর নিচের মাসগুলোতে আরও %(n)sটি বিল-দিন।"
+msgstr[1] "…আর নিচের মাসগুলোতে আরও %(n)sটি বিল-দিন।"
+
+msgid "Bill day %(d)s: about %(p)s%% of the limit — your level is %(t)s%%"
+msgstr "বিল-দিন %(d)s: লিমিটের প্রায় %(p)s%% — আপনার সীমা %(t)s%%"
+
+msgid "bill day %(p)s%%"
+msgstr "বিল-দিনে %(p)s%%"
+
+msgid "<strong>%(a)s</strong> from your own money, <strong>by %(d)s</strong> — before the bill day."
+msgstr "নিজের টাকা থেকে <strong>%(a)s</strong>, <strong>%(d)s-এর মধ্যে</strong> — বিল-দিনের আগে।"
+
+msgid "The bank then sees about %(y)s%% of the limit, not %(x)s%% — your level is %(t)s%%. It's the same money, just sooner."
+msgstr "তাহলে ব্যাংক দেখবে লিমিটের প্রায় %(y)s%%, %(x)s%% নয় — আপনার সীমা %(t)s%%। একই টাকা, শুধু আগে।"
+
+msgid "own money %(a)s by %(d)s, before the bill day"
+msgstr "নিজের টাকা %(a)s, %(d)s-এর মধ্যে, বিল-দিনের আগে"
+
+msgid "before the bill day"
+msgstr "বিল-দিনের আগে"
+
+msgid "<b>%(a)s of %(n)s</b> bill under %(t)s%% of the limit"
+msgid_plural "<b>%(a)s of %(n)s</b> bills under %(t)s%% of the limit"
+msgstr[0] "<b>%(n)sটির মধ্যে %(a)sটি</b> বিল লিমিটের %(t)s%%-এর নিচে"
+msgstr[1] "<b>%(n)sটির মধ্যে %(a)sটি</b> বিল লিমিটের %(t)s%%-এর নিচে"
+
+msgid "avg %(p)s%%"
+msgstr "গড় %(p)s%%"
+
+msgid "Healthy card use this year"
+msgstr "এ বছরে কার্ডের সুস্থ ব্যবহার"
+
+msgid "What each bill showed against the limit — the figure the bank reports. Lower is better for your credit score."
+msgstr "প্রতিটি বিলে লিমিটের কতটা দেখিয়েছে — যে অঙ্ক ব্যাংক জানায়। যত কম, ক্রেডিট স্কোরের জন্য তত ভালো।"
+
+msgid "healthy"
+msgstr "সুস্থ"
+
+msgid "Every one healthy — well done, keep it up."
+msgstr "সবগুলোই সুস্থ — দারুণ, এভাবেই চালিয়ে যান।"
+
+msgid "under its level"
+msgstr "সীমার নিচে"
+
+msgid "over it"
+msgstr "সীমার ওপরে"
+
+msgid "no bill"
+msgstr "বিল নেই"
+
+msgid "%(a)s of %(n)s bills under their level"
+msgstr "%(n)sটি বিলের মধ্যে %(a)sটি সীমার নিচে"
+
+msgid "%(a)s of your %(n)s bill stayed under its level"
+msgid_plural "%(a)s of your %(n)s bills stayed under their level"
+msgstr[0] "আপনার %(n)sটি বিলের মধ্যে %(a)sটি সীমার নিচে ছিল"
+msgstr[1] "আপনার %(n)sটি বিলের মধ্যে %(a)sটি সীমার নিচে ছিল"
+
+msgid "On average, a bill showed %(p)s%% of its card's limit."
+msgstr "গড়ে একটি বিলে কার্ডের লিমিটের %(p)s%% দেখিয়েছে।"
+
+msgid "%(c)s was kept lowest, at %(p)s%% on average."
+msgstr "%(c)s সবচেয়ে কম রাখা হয়েছে, গড়ে %(p)s%%।"
+
+msgid "%(c)s: each month's bill"
+msgstr "%(c)s: প্রতি মাসের বিল"
+
+msgid "%(a)s/%(n)s under %(t)s%%"
+msgstr "%(a)s/%(n)s, %(t)s%%-এর নিচে"
+
+msgid "Done: the plan keeps your cards healthy on their bill days where it can."
+msgstr "হয়ে গেছে: যেখানে সম্ভব, প্ল্যান বিল-দিনে আপনার কার্ডগুলো সুস্থ রাখবে।"
+
+msgid "Done: the plan no longer plans around the bill days."
+msgstr "হয়ে গেছে: প্ল্যান আর বিল-দিন ধরে হিসাব করবে না।"
+
+msgid "Healthy bill days: %(new)s of %(n)s — was %(old)s."
+msgstr "সুস্থ বিল-দিন: %(n)sটির মধ্যে %(new)sটি — আগে ছিল %(old)sটি।"
+
+msgid "Saved %(name)s's number: %(n)s. “Call now” buttons use it."
+msgstr "%(name)s-এর নম্বর রাখা হলো: %(n)s। “এখনই কল করুন” বোতাম এটাই ব্যবহার করবে।"
+
+msgid "Removed %(name)s's number."
+msgstr "%(name)s-এর নম্বর মুছে ফেলা হলো।"
+
+msgid "Nothing changed."
+msgstr "কিছুই বদলায়নি।"
+
+msgid "%(name)s %(a)s on %(d)s"
+msgstr "%(d)s-এ %(name)s %(a)s"
+
+msgid "%(list)s and %(last)s"
+msgstr "%(list)s এবং %(last)s"
+
+msgid "It's under %(t)s%% now, but with %(coming)s still to come, the bill would show about %(bd)s%%."
+msgstr "এখন %(t)s%%-এর নিচে, কিন্তু %(coming)s আসছে বলে বিলে প্রায় %(bd)s%% দেখাবে।"
+
+msgid "Counted in: %(coming)s, still to come before then."
+msgstr "ধরা হয়েছে: %(coming)s, যা তার আগে আসছে।"
+
+msgid "%(card)s's next bill will be over your %(t)s%%"
+msgstr "%(card)s-এর পরের বিল আপনার %(t)s%%-এর ওপরে যাবে"
+
+msgid "%(n)s more"
+msgid_plural "%(n)s more"
+msgstr[0] "আরও %(n)sটি"
+msgstr[1] "আরও %(n)sটি"
+
+msgid "Every bill stayed under your %(t)s%% of the limit — just what lenders like to see."
+msgstr "প্রতিটি বিল লিমিটের %(t)s%%-এর নিচে ছিল — ঋণদাতারা ঠিক এটাই দেখতে চান।"
+
+msgid "Its bill averaged %(p)s%% of the limit — over your %(t)s%%. Paying some before the bill day (not just by the pay-by day) brings what the bank reports down; the card page shows how much."
+msgid_plural "Its bills averaged %(p)s%% of the limit — over your %(t)s%%. Paying some before each bill day (not just by the pay-by day) brings what the bank reports down; the card page shows how much."
+msgstr[0] "এর বিলে গড়ে লিমিটের %(p)s%% — আপনার %(t)s%%-এর ওপরে। বিল-দিনের আগে কিছু দিলে (শুধু পরিশোধের শেষ দিনে নয়) ব্যাংক যা জানায় তা কমে; কতটা দিতে হবে কার্ডের পাতায় দেখায়।"
+msgstr[1] "এর বিলগুলোতে গড়ে লিমিটের %(p)s%% — আপনার %(t)s%%-এর ওপরে। প্রতিটি বিল-দিনের আগে কিছু দিলে (শুধু পরিশোধের শেষ দিনে নয়) ব্যাংক যা জানায় তা কমে; কতটা দিতে হবে কার্ডের পাতায় দেখায়।"

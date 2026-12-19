@@ -160,7 +160,7 @@ def _card_use(user, today, s):
                  _("%(card)s: pay %(a)s by tomorrow to keep the bill under %(t)s%%") if st.bill_in == 1 else
                  _("%(card)s: pay %(a)s before %(day)s to keep the bill under %(t)s%%")) % w
         body = _("%(pct)s%% of the limit is used. The bank reports what you owe on the bill day — under %(t)s%% is better for "
-                 "your credit score.") % w
+                 "your credit score.") % w + al.coming_line(st, w)
         out.append((Kind.CARD, Level.WARN, title, body, reverse("card_detail", args=[st.card.pk]) + "#use",
                     f"card-use:{st.card.pk}:{st.next_bill.isoformat()}"))
     return out

@@ -13,9 +13,9 @@ Needs: use (services.UseTotal).{% endcomment %}
       <span class="ledger-icon" data-tone="{{ s.use_tone }}">{% include "partials/icon.html" with name="cards" %}</span>
       <div class="ledger-main">
         <p class="ledger-title">{{ s.card.name }} {% include "cards/_use_level.html" with st=s %}</p>
-        {% include "cards/_use_meter.html" with pct=s.use_pct target=s.target tone=s.use_tone %}
+        {% include "cards/_use_meter.html" with pct=s.use_pct target=s.target tone=s.use_tone soon=s.bill_day_pct %}
         <p class="ledger-meta">{% if s.over %}<span class="tone-critical">{% blocktranslate with a=s.over|money %}Over the limit by {{ a }}{% endblocktranslate %}</span>
-          {% elif s.to_healthy %}{% blocktranslate with a=s.to_healthy|money d=s.next_bill|date:"j M" %}Pay {{ a }} before {{ d }}{% endblocktranslate %} · {% blocktranslate with t=s.target %}your level {{ t }}%{% endblocktranslate %}
+          {% elif s.to_healthy %}{% blocktranslate with a=s.to_healthy|money d=s.next_bill|date:"j M" %}Pay {{ a }} before {{ d }}{% endblocktranslate %} · {% if s.coming_pushes %}{% blocktranslate count n=s.coming|length with t=s.target %}a repeating purchase takes it over {{ t }}%{% plural %}repeating purchases take it over {{ t }}%{% endblocktranslate %}{% else %}{% blocktranslate with t=s.target %}your level {{ t }}%{% endblocktranslate %}{% endif %}
           {% else %}{% blocktranslate with a=s.use_room|money t=s.target %}{{ a }} more and still under {{ t }}%{% endblocktranslate %}{% endif %}</p>
       </div>
       <div class="ledger-end"><span class="party-bal"><strong>{{ s.use_pct }}%</strong><span>{% translate "used" %}</span></span></div>

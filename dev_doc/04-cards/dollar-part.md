@@ -210,3 +210,7 @@
 ## রেকর্ড পাতায় শুধু ডলার
 
 `cards/records/?cur=usd` (শুধু ডলারে লেখা) / `?cur=bdt` (শুধু টাকায়)। কোনো ডলারের রেকর্ড থাকলে filter-এর নিচে chip: "All · ৳ Taka · $ Dollars" (নীল "$")। ডলারে থাকলে নীল প্যানেল: "Bought in December $100" (এ মাসে ডলারে কেনা + চার্জ, কার্ড বাছা থাকলে সেই কার্ডের), "Bought (these records)", "Paid back in dollars"। Filter ফর্ম `cur` ধরে রাখে (hidden)।
+
+## ব্যাংকে এক ট্যাপে কল
+
+"Call your bank: move ৳X to the dollar part" কার্ডের প্রথম ধাপে, ব্যাংকের নম্বর (`CardBank.hotline`) রাখা থাকলে "Call customer care: [Call UCB 16419]" বোতাম দেখায়; না থাকলে আগের লেখার নিচে নম্বর রাখার লিংক। দেখুন [ডেটা মডেল](data-model-and-entries.md) → "ব্যাংকের কাস্টমার কেয়ার নম্বর"।

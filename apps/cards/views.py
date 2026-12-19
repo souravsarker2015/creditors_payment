@@ -596,7 +596,7 @@ def plan_view(request):
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
         to = request.POST.get("to", "")
-        if action in ("payday", "since", "cheered", "told"):
+        if action in ("payday", "since", "cheered", "told", "healthy"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -657,6 +657,7 @@ def plan_view(request):
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(), "ai": _ai_box(request) if states else None,
+        "health": _health_offer(setup, plan, monthly, overrides),
     })
 
 
@@ -1075,7 +1076,7 @@ def plan_goal_view(request):
     return redirect("goal_detail", pk=goal.pk)
 
 
-PAYDAY_TO = ("own", "glance", "progress", "goal")
+PAYDAY_TO = ("own", "glance", "progress", "goal", "healthy")
 
 
 def _plan_setting(request, profile, data, action, today, to):
@@ -1103,6 +1104,19 @@ def _plan_setting(request, profile, data, action, today, to):
             setup = pl.prepare(request.user, today)
             old = pl.simulate(dataclasses.replace(setup, payday=before), monthly, overrides)
             change = _impact(old, pl.simulate(dataclasses.replace(setup, payday=pl.payday_from(data)), monthly, overrides))
+            if change:
+                messages.info(request, change)
+    elif action == "healthy":                   # keep the cards healthy on their bill days (plan.Setup.healthy)
+        on = p.get("on") == "1"
+        if on != pl.healthy_from(data):
+            monthly, overrides = pl.saved(profile, today)
+            setup = pl.prepare(request.user, today)
+            old = pl.simulate(dataclasses.replace(setup, healthy=not on), monthly, overrides)
+            new = pl.simulate(dataclasses.replace(setup, healthy=on), monthly, overrides)
+            data["healthy"] = on
+            messages.success(request, _("Done: the plan keeps your cards healthy on their bill days where it can.") if on else
+                             _("Done: the plan no longer plans around the bill days."))
+            change = _health_impact(old, new)
             if change:
                 messages.info(request, change)
     elif action == "since":
@@ -1228,6 +1242,29 @@ def _impact(before, after):
     if after.short >= 1 and after.short > before.short:
         out.append(_("At this amount %(a)s of the bills can't be paid — see the red note.") % {"a": money(after.short)})
     return " ".join(out)
+
+
+def _health_impact(before, after):
+    """What keeping the cards healthy changes, in a sentence: "Healthy bill days: 5 of 6 — was 2. Merchants' cut
+    ৳3,290 — was ৳3,274." """
+    out = []
+    n = len(after.bill_days)
+    if n and before.days_ok != after.days_ok:
+        out.append(_("Healthy bill days: %(new)s of %(n)s — was %(old)s.") % {"new": after.days_ok, "n": n, "old": before.days_ok})
+    if abs(before.cost - after.cost) >= 1:
+        out.append(_("Merchants' cut %(new)s — was %(old)s.") % {"new": money(after.cost), "old": money(before.cost)})
+    return " ".join(out)
+
+
+def _health_offer(setup, plan, monthly, overrides):
+    """The plan's bill days, and what the other choice (healthy on / off) would make of them: {"other": Plan, "more":
+    healthy bill days it gains, "cost": what it adds to the cut (− saves)}. None without bill days to show."""
+    if not plan.bill_days:
+        return None
+    other = pl.simulate(dataclasses.replace(setup, healthy=not setup.healthy), monthly, overrides)
+    on, off = (plan, other) if setup.healthy else (other, plan)
+    return {"other": other, "on": on, "off": off, "more": on.days_ok - off.days_ok, "cost": on.cost - off.cost,
+            "early": on.early_total}
 
 
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
@@ -1719,7 +1756,7 @@ def _entry_page(request, form, kind, card, obj=None):
         for c in cards.filter(is_active=True, limit__gt=0):
             st = sv.card_state(c, _today(), exclude=skip, target=target)
             health[str(c.pk)] = {"limit": float(c.limit), "used": float(st.used), "target": st.target,
-                                 "bill": date_format(st.next_bill, "j M")}
+                                 "bill": date_format(st.next_bill, "j M"), "coming": float(st.coming_sum)}
     usd = {}
     if "currency" in form.fields:              # dual-currency cards: the rate, and the dollars owed and free on each
         for c in cards.filter(usd_rate__isnull=False):
@@ -3501,19 +3538,31 @@ def lists_view(request):
         mine = model.objects.filter(user=request.user)
         action, name = request.POST.get("action"), (request.POST.get("name") or "").strip()[:80]
         obj = mine.filter(pk=request.POST.get("pk")).first() if request.POST.get("pk", "").isdigit() else None
+        # a bank's customer care number, sent with its name (banks only)
+        hotline = " ".join((request.POST.get("hotline") or "").split())[:30] if model is sv.CardBank and "hotline" in request.POST else None
         if action == "add" and name:
             if mine.filter(name__iexact=name).exists():
                 messages.info(request, _("“%(name)s” is already in the list.") % {"name": name})
             else:
-                model.objects.create(user=request.user, name=name)
+                model.objects.create(user=request.user, name=name, **({"hotline": hotline} if hotline else {}))
                 messages.success(request, _("Added %(name)s.") % {"name": name})
         elif action == "rename" and obj and name:
             if mine.filter(name__iexact=name).exclude(pk=obj.pk).exists():
                 messages.error(request, _("“%(name)s” is already in the list.") % {"name": name})
             else:
+                renamed, fields = obj.name != name, ["name"]
                 obj.name = name
-                obj.save(update_fields=["name"])
-                messages.success(request, _("Renamed to %(name)s. Every card using it shows the new name.") % {"name": name})
+                if hotline is not None and hotline != obj.hotline:
+                    obj.hotline = hotline
+                    fields.append("hotline")
+                obj.save(update_fields=fields)
+                if renamed:
+                    messages.success(request, _("Renamed to %(name)s. Every card using it shows the new name.") % {"name": name})
+                elif "hotline" in fields:
+                    messages.success(request, (_("Saved %(name)s's number: %(n)s. “Call now” buttons use it.") if obj.hotline else
+                                               _("Removed %(name)s's number.")) % {"name": name, "n": obj.hotline})
+                else:
+                    messages.info(request, _("Nothing changed."))
         elif action == "toggle" and obj:
             obj.is_active = not obj.is_active
             obj.save(update_fields=["is_active"])
@@ -3524,10 +3573,12 @@ def lists_view(request):
             else:
                 obj.delete()
                 messages.success(request, _("Deleted %(name)s.") % {"name": obj.name})
-        return redirect(request.POST.get("next") or "card_lists")
+        back = _next(request, "")
+        return redirect(back or (reverse("card_lists") + (f"#bank-{obj.pk}" if obj and model is sv.CardBank else "")))
     from django.db.models import Count
 
     return render(request, "cards/lists.html", {
+        "back": _next(request, ""),
         "lists": [
             ("bank", _("Banks"), _("e.g. UCB, EBL, DBBL, City Bank"), sv.CardBank.objects.filter(user=request.user).annotate(n=Count("cards")).prefetch_related("cards")),
             ("network", _("Card types"), _("e.g. Visa, Mastercard, Amex"), sv.CardNetwork.objects.filter(user=request.user).annotate(n=Count("cards")).prefetch_related("cards")),

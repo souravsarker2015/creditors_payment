@@ -202,6 +202,10 @@ def facts(c):
             if card.limit and card.is_active:
                 use = (f" · {st.use_pct}% used, over its healthy {st.target}% — pay {money(st.to_healthy)} before {_d(st.next_bill)} to get under"
                        if st.to_healthy > 0 else f" · {st.use_pct}% used, healthy (under {st.target}%)")
+                if st.coming:
+                    use += (" (repeating purchases still to come before that bill: "
+                            + ", ".join(f"{x.name} {money(x.amount)} on {_d(x.day)}" for x in st.coming)
+                            + f" — the bill would show about {st.bill_day_pct}%)")
             lines.append(f"- {card.name}{stopped}: {limit} · {money(st.owed)} · {free} · {bill} · {nxt}{use}.")
         if setup.merchants:
             lines.append("Merchants who still owe you money: " + "; ".join(

@@ -15,7 +15,16 @@ to get back there, and its last bills. Needs: st (CardState), hist (services.Use
         <p>{% blocktranslate with a=st.target_amount|money t=st.target %}Healthy: up to {{ a }} ({{ t }}%){% endblocktranslate %}</p>
       </div>
     </div>
-    {% include "cards/_use_meter.html" with pct=st.use_pct target=st.target tone=st.use_tone big=True %}
+    {% include "cards/_use_meter.html" with pct=st.use_pct target=st.target tone=st.use_tone big=True soon=st.bill_day_pct %}
+    {% if st.coming and not st.over %}
+    <div class="use-coming" data-tone="{% if st.bill_day_used > st.target_amount %}warn{% else %}good{% endif %}">
+      <p class="use-coming-title">{% include "partials/icon.html" with name="repeat" %}<span>{% blocktranslate with d=st.next_bill|date:"j M" %}Repeating purchases still to come before the bill of {{ d }}{% endblocktranslate %}</span></p>
+      <ul class="use-coming-list">
+        {% for x in st.coming %}<li><span class="use-coming-name">{{ x.name }}</span><small>{{ x.day|date:"j M" }}</small><b>{{ x.amount|money }}</b></li>{% endfor %}
+      </ul>
+      <p class="use-coming-sum">{% blocktranslate with a=st.coming_sum|money p=st.bill_day_pct %}With these {{ a }}, the bill shows about <b>{{ p }}%</b>{% endblocktranslate %}{% if st.coming_pushes %} — <span class="tone-warn">{% blocktranslate with t=st.target %}over your {{ t }}%{% endblocktranslate %}</span>{% elif st.bill_day_used <= st.target_amount %} — <span class="tone-good">{% translate "still healthy" %}</span>{% endif %}</p>
+    </div>
+    {% endif %}
     {% if st.over %}
     <p class="use-note" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=st.over|money %}It's over the limit itself — pay {{ a }} first (see above).{% endblocktranslate %}</span></p>
     {% elif st.to_healthy %}
@@ -24,7 +33,7 @@ to get back there, and its last bills. Needs: st (CardState), hist (services.Use
       <div class="min-w-0">
         <p class="use-todo-title">{% blocktranslate with a=st.to_healthy|money d=st.next_bill|date:"l, j M" %}Pay {{ a }} before {{ d }}{% endblocktranslate %}
           <span class="use-todo-when">{% if st.bill_in <= 0 %}{% translate "today" %}{% else %}{% blocktranslate count n=st.bill_in %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</span></p>
-        <p class="help">{% blocktranslate with p=st.healthy_after t=st.target %}Then this bill shows about {{ p }}% — under your {{ t }}%. Paying by the pay-by day is too late for this: the bank reports the bill day's figure.{% endblocktranslate %}{% if b and b.left >= st.to_healthy %} {% blocktranslate with d=b.date|date:"j M" %}Paying the bill of {{ d }} does it too.{% endblocktranslate %}{% endif %}</p>
+        <p class="help">{% if st.coming_pushes %}{% blocktranslate with t=st.target %}It's under your {{ t }}% now, but the repeating purchases above would take the bill over it.{% endblocktranslate %} {% elif st.coming %}{% translate "The repeating purchases above are counted in." %} {% endif %}{% blocktranslate with p=st.healthy_after t=st.target %}Then this bill shows about {{ p }}% — under your {{ t }}%. Paying by the pay-by day is too late for this: the bank reports the bill day's figure.{% endblocktranslate %}{% if b and b.left >= st.to_healthy %} {% blocktranslate with d=b.date|date:"j M" %}Paying the bill of {{ d }} does it too.{% endblocktranslate %}{% endif %}</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ st.to_healthy|stringformat:'s' }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=st.to_healthy|money %}Pay {{ a }}{% endblocktranslate %}</a>
           {% if b and b.left > st.to_healthy %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-secondary btn-sm">{% blocktranslate with a=b.left|money %}Pay the whole bill, {{ a }}{% endblocktranslate %}</a>{% endif %}

@@ -26,7 +26,7 @@ Optional: here (where to come back to).
   <p class="uf-why">{% if f.is_late %}{% blocktranslate with c=f.card.name u=f.usd|usd d=f.due|date:"j M" %}The {{ c }} bill was due on {{ d }}, and its dollar part still shows {{ u }} unpaid. Call today — and ask them to take off any late fee, since you paid on time in taka.{% endblocktranslate %}{% else %}{% blocktranslate with c=f.card.name u=f.usd|usd %}You paid the {{ c }} bill in taka, but {{ u }} of it is in dollars. The bank keeps your taka on the taka side and counts the dollars as unpaid — until customer care moves it. Then no late fee, no interest.{% endblocktranslate %}{% endif %}</p>
 
   <ol class="uf-steps">
-    <li>{% translate "Call customer care — the number is on the back of your card." %}</li>
+    <li>{% if f.card.bank.tel %}<span>{% translate "Call customer care:" %}</span> {% include "cards/_call_bank.html" with c=f.card tone="primary" %}{% else %}{% translate "Call customer care — the number is on the back of your card." %}<span class="uf-call-add">{% include "cards/_call_bank.html" with c=f.card %}</span>{% endif %}</li>
     <li><span>{% translate "Say:" %}</span> <q class="uf-say">{{ f.say }}</q>
       <button type="button" class="uf-copy" data-say="{{ f.say }}" @click="let t = $el.dataset.say; navigator.clipboard ? navigator.clipboard.writeText(t).then(() => { said = true; setTimeout(() => said = false, 2000) }, () => FT.showText(t)) : FT.showText(t)">{% include "partials/icon.html" with name="copy" %}<span x-show="!said">{% translate "Copy" %}</span><span x-show="said" x-cloak>{% translate "Copied" %}</span></button></li>
     <li>{% translate "When they've moved it, tick the box — the reminders stop." %}</li>

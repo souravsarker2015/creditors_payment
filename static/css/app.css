@@ -6092,3 +6092,115 @@ a.pl-stat-link .pl-stat-sub { color: var(--tone); font-weight: 600; }
 .cc-use-preview { margin-top: 0.25rem; max-width: 28rem; }
 .cc-use-preview .use-fill { opacity: .55; }
 .bp-use { color: var(--tone); font-weight: 500; }
+
+/* ==========================================================================
+   Healthy use, round 2: repeating purchases still to come before the bill day, the pay plan's bill days,
+   the year review's trend, and one-tap calls to the bank
+   (cards/_use_panel.html, _plan_health.html, _review_use.html, _call_bank.html, lists.html)
+   ========================================================================== */
+/* the striped part of a meter: what the repeating purchases still to come add by the bill day */
+.use-soon { position: absolute; inset: 0 auto 0 0; width: var(--soon); max-width: 100%; border-radius: inherit;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--status-warn) 55%, transparent) 0 4px, transparent 4px 8px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-warn) 40%, transparent); }
+.use-coming { margin-top: 1rem; padding: 0.75rem 0.875rem; border-radius: 0.75rem; background: var(--surface-sunken); border: 1px dashed color-mix(in srgb, var(--tone, var(--border)) 45%, var(--border)); }
+.use-coming-title { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); }
+.use-coming-title svg { width: 1rem; height: 1rem; color: var(--tone); }
+.use-coming-list { margin-top: 0.5rem; display: grid; gap: 0.25rem; }
+.use-coming-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: baseline; font-size: 0.875rem; }
+.use-coming-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.use-coming-list small { color: var(--text-muted); font-size: 0.75rem; }
+.use-coming-list b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.use-coming-sum { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-secondary); }
+.use-coming-sum b { color: var(--text-primary); }
+
+/* the pay plan: bill days ahead, and the switch that keeps them healthy */
+.ph-switch-row { display: flex; gap: 0.875rem; align-items: flex-start; padding: 0.875rem 1rem; border-radius: 0.875rem; background: var(--surface-sunken); border: 1px solid var(--border); transition: background .2s, border-color .2s; }
+.ph-switch-row.is-on { background: var(--status-good-bg); border-color: color-mix(in srgb, var(--status-good) 30%, transparent); }
+.ph-switch { flex: none; position: relative; width: 2.75rem; height: 1.5rem; margin-top: 0.125rem; border-radius: 9999px; background: var(--border-strong, #c8c8c8); cursor: pointer; transition: background .2s; }
+.ph-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ph-knob { position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 9999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.ph-switch[aria-checked="true"] { background: var(--status-good); }
+.ph-switch[aria-checked="true"] .ph-knob { transform: translateX(1.25rem); }
+.ph-sw-label { font-weight: 600; color: var(--text-primary); }
+.ph-sw-what { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.5; }
+.ph-impact { display: flex; gap: 0.375rem; align-items: flex-start; margin-top: 0.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--status-good); }
+.ph-impact svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.0625rem; }
+.ph-days { margin-top: 1rem; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.ph-day { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--border); background: var(--surface); border-left: 3px solid var(--tone, var(--border)); }
+.ph-date { flex: none; display: grid; place-items: center; width: 2.75rem; padding: 0.25rem 0; border-radius: 0.5rem; background: var(--tone-bg, var(--surface-sunken)); color: var(--tone, var(--text-primary)); line-height: 1.1; }
+.ph-date b { font-size: 1.125rem; font-weight: 700; }
+.ph-date small { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.ph-main { flex: 1; min-width: 0; }
+.ph-card { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-weight: 600; font-size: 0.9375rem; }
+.ph-card a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.ph-card a:hover { color: var(--accent); }
+.ph-pct { color: var(--tone); font-variant-numeric: tabular-nums; }
+.ph-day .use-meter { margin: 0.375rem 0 0.375rem; }
+.ph-note { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.45; }
+.ph-early { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; color: var(--status-good); }
+.ph-early svg { width: 0.875rem; height: 0.875rem; }
+.ph-more { margin-top: 0.5rem; }
+.plan-bill-end { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.plan-bill-use { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.6875rem; font-weight: 600; padding: 0.0625rem 0.5rem; border-radius: 9999px; background: var(--tone-bg); color: var(--tone); white-space: nowrap; }
+.plan-bill-use svg { width: 0.75rem; height: 0.75rem; }
+.pg-early { gap: 0.25rem; vertical-align: middle; }
+.pg-early svg { width: 0.75rem; height: 0.75rem; }
+
+/* the year review: healthy use across the year */
+.ru-sum { display: flex; gap: 1rem; align-items: center; }
+.ru-ring { --deg: calc(var(--p, 0) * 3.6deg); flex: none; display: grid; place-items: center; align-content: center; width: 5.5rem; height: 5.5rem; border-radius: 9999px;
+  background: radial-gradient(closest-side, var(--surface) 76%, transparent 77%), conic-gradient(var(--tone, var(--status-good)) var(--deg), var(--surface-sunken) 0); }
+.ru-ring b { font-size: 1.375rem; font-weight: 700; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ru-ring b small { font-size: 0.75rem; font-weight: 600; }
+.ru-ring span { font-size: 0.6875rem; color: var(--text-muted); margin-top: 0.125rem; }
+.ru-sum-big { font-weight: 600; color: var(--text-primary); font-size: 1rem; }
+.ru-sum-text .help { margin-top: 0.25rem; }
+.ru-list { margin-top: 1.25rem; display: grid; gap: 0.25rem; }
+.ru-row { display: grid; grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--border); }
+.ru-row:first-child { border-top: 0; }
+.ru-name { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 600; font-size: 0.875rem; color: var(--text-primary); }
+.ru-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ru-name:hover { color: var(--accent); }
+.ru-strip { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.1875rem; align-items: end; height: 3.25rem; padding-bottom: 0.875rem; }
+.ru-strip::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(0.875rem + (100% - 0.875rem) * var(--line-n, 0)); border-top: 1px dashed var(--text-muted); opacity: .7; pointer-events: none; }
+.ru-m { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; outline: none; }
+.ru-m i { display: block; width: 100%; max-width: 1.25rem; height: var(--h, 0%); min-height: 3px; border-radius: 3px 3px 1px 1px; background: var(--status-good); }
+.ru-m[data-ok="0"] i { background: var(--status-warn); }
+.ru-m.is-none i { height: 3px; background: var(--surface-sunken); }
+.ru-m small { position: absolute; bottom: -0.875rem; font-size: 0.5625rem; line-height: 1; color: var(--text-muted); }
+.ru-m:focus-visible i, .ru-m:hover i { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--accent); }
+.ru-figs { display: grid; justify-items: end; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+.ru-figs b { font-size: 0.9375rem; color: var(--tone); font-variant-numeric: tabular-nums; }
+.ru-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.75rem; font-size: 0.6875rem; color: var(--text-muted); }
+.ru-key span { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 2px; margin-right: -0.5rem; vertical-align: middle; background: var(--status-good); }
+.ru-key span[data-ok="0"] { background: var(--status-warn); }
+.ru-key span.is-none { background: var(--surface-sunken); border: 1px solid var(--border); }
+.rv-use .use-meter { margin-top: 0.375rem; }
+@media (max-width: 30rem) {
+  .ru-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ru-strip { grid-column: 1 / -1; grid-row: 2; }
+  .ru-sum { align-items: flex-start; }
+  .ru-ring { width: 4.5rem; height: 4.5rem; }
+}
+
+/* one-tap calls to the bank */
+.call-now { gap: 0.375rem; }
+.call-now small { font-weight: 500; opacity: .8; font-variant-numeric: tabular-nums; }
+.call-add { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--accent); }
+.call-add svg { flex: none; width: 0.9375rem; height: 0.9375rem; }
+.call-add:hover span { text-decoration: underline; }
+.uf-call-add { display: block; margin-top: 0.25rem; }
+.ln-call-add { margin-top: 0.75rem; }
+.bank-call { display: inline-flex; align-items: center; gap: 0.375rem; margin-top: 0.375rem; padding: 0.1875rem 0.625rem 0.1875rem 0.5rem; border-radius: 9999px; background: var(--status-good-bg); color: var(--status-good); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bank-call svg { width: 0.875rem; height: 0.875rem; }
+.bank-call small { font-weight: 500; opacity: .8; }
+.bank-call:hover { filter: brightness(.97); }
+.bank-add-tel { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+.bank-add-tel svg { width: 0.875rem; height: 0.875rem; }
+.bank-name-in { flex: 1 1 10rem; min-width: 0; }
+.bank-tel-in { flex: 1 1 9rem; min-width: 0; }
+.bank-help { display: flex; gap: 0.375rem; align-items: flex-start; padding: 0 1.25rem 0.5rem; }
+.bank-help svg { flex: none; width: 0.9375rem; height: 0.9375rem; margin-top: 0.125rem; }
+@media (max-width: 30rem) { .call-now-top span { display: none; } }
+.ph .card-title, .ru .card-title { display: flex; align-items: center; gap: 0.375rem; }
+.ph .card-title svg, .ru .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--status-good); }

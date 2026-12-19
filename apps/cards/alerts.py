@@ -292,8 +292,9 @@ def payday_step(today, plan):
                 continue
             for p in b.parts:
                 if p.kind == "own" and p.amount >= 1:
-                    c, a, due = pays.get(b.card.pk, (b.card, ZERO, b.due))
-                    pays[b.card.pk] = (c, a + p.amount, min(due, b.due))
+                    by = b.early_by if p.before else b.due          # before the bill day (healthy use), else its pay-by date
+                    c, a, due = pays.get(b.card.pk, (b.card, ZERO, by))
+                    pays[b.card.pk] = (c, a + p.amount, min(due, by))
     if not pays:
         return []
     rows = sorted(pays.values(), key=lambda x: x[2])
@@ -350,7 +351,28 @@ def use_words(s, today):
     days = (s.next_bill - today).days
     return {"card": s.card, "pct": s.use_pct, "t": s.target, "a": money(s.to_healthy), "after": s.healthy_after,
             "used": money(s.used), "limit": money(s.card.limit), "day": _d(s.next_bill, "D, j M"),
-            "when": _("today") if days <= 0 else _("tomorrow") if days == 1 else ngettext("in %(n)s day", "in %(n)s days", days) % {"n": days}}
+            "when": _("today") if days <= 0 else _("tomorrow") if days == 1 else ngettext("in %(n)s day", "in %(n)s days", days) % {"n": days},
+            "bd": s.bill_day_pct, "coming": coming_words(s)}
+
+
+def coming_words(s):
+    """The repeating purchases still to come before the bill day, in a few words: "Netflix ৳1,200 on 22 Dec and Mobile
+    ৳500 on 25 Dec" ("" when none)."""
+    parts = [_("%(name)s %(a)s on %(d)s") % {"name": x.name, "a": money(x.amount), "d": _d(x.day)} for x in s.coming[:3]]
+    if len(s.coming) > 3:
+        parts.append(ngettext("%(n)s more", "%(n)s more", len(s.coming) - 3) % {"n": len(s.coming) - 3})
+    if not parts:
+        return ""
+    return parts[0] if len(parts) == 1 else _("%(list)s and %(last)s") % {"list": ", ".join(parts[:-1]), "last": parts[-1]}
+
+
+def coming_line(s, w):
+    """A sentence about them for a healthy-use reminder ("" when none)."""
+    if not s.coming:
+        return ""
+    if s.coming_pushes:
+        return " " + _("It's under %(t)s%% now, but with %(coming)s still to come, the bill would show about %(bd)s%%.") % w
+    return " " + _("Counted in: %(coming)s, still to come before then.") % w
 
 
 def use_alert(s, today, lead, url, pay):
@@ -366,9 +388,9 @@ def use_alert(s, today, lead, url, pay):
     if days > lead:
         return Alert(
             f"use:{c.pk}:{s.next_bill.isoformat()}:early", "info",
-            _("%(card)s is %(pct)s%% used — over your %(t)s%%") % w,
+            (_("%(card)s's next bill will be over your %(t)s%%") if s.coming_pushes else _("%(card)s is %(pct)s%% used — over your %(t)s%%")) % w,
             _("Pay %(a)s before its bill day, %(day)s (%(when)s), and the bill shows about %(after)s%% — better for your credit "
-              "score.") % w + also,
+              "score.") % w + coming_line(s, w) + also,
             url + "#use", act, act_url, s.next_bill, email=False)
     step = "last" if days <= 1 else "soon"
     title = (_("%(card)s: pay %(a)s today to keep the bill under %(t)s%%") if days <= 0 else
@@ -376,7 +398,7 @@ def use_alert(s, today, lead, url, pay):
              _("%(card)s: pay %(a)s before %(day)s to keep the bill under %(t)s%%")) % w
     text = _("It's %(pct)s%% used now (%(used)s of %(limit)s). On the bill day, %(day)s, the bank reports what you owe — owing "
              "more than %(t)s%% of the limit can lower your credit score and make a loan harder to get. Pay %(a)s before then "
-             "and it shows about %(after)s%%.") % w + also
+             "and it shows about %(after)s%%.") % w + coming_line(s, w) + also
     return Alert(f"use:{c.pk}:{s.next_bill.isoformat()}:{step}", "warn", title, text, url + "#use", act, act_url, s.next_bill)
 
 

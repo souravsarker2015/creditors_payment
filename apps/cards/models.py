@@ -25,6 +25,7 @@ paid from a wallet takes the payment and its fee out of it. A bill paid from
 another card moves the debt there (with its fee); a card never goes over its
 limit (forms.py checks every day from the entry on).
 """
+import unicodedata
 from datetime import date
 from decimal import Decimal
 
@@ -61,9 +62,17 @@ class CardBank(_Named):
     """UCB, EBL, DBBL, City Bank… — the banks your cards are from."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_banks")
+    # customer care (16236, +880 9612 016236…): saved once, then "Call now" wherever the app says to call the bank
+    hotline = models.CharField(_("Customer care number"), max_length=30, blank=True, default="")
 
     class Meta(_Named.Meta):
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_bank_unique_per_user")]
+
+    @property
+    def tel(self):
+        """The number for a tel: link — plain digits, with a leading + kept. Empty when there's no number."""
+        n = "".join(str(unicodedata.digit(ch)) for ch in self.hotline if ch.isdigit())      # ১৬২৩৬ → 16236
+        return ("+" + n if self.hotline.strip().startswith("+") else n) if n else ""
 
 
 class CardNetwork(_Named):

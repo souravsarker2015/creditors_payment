@@ -14,6 +14,7 @@
       <p class="page-subtitle">{% if c.bank %}{{ c.bank }} · {% endif %}{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}{% if c.masked %} · {{ c.masked }}{% endif %}</p>
     </div>
     <div class="page-actions">
+      {% if c.bank.tel %}{% blocktranslate with b=c.bank.name n=c.bank.hotline asvar call_tip %}Call {{ b }} customer care · {{ n }}{% endblocktranslate %}<a href="tel:{{ c.bank.tel }}" class="btn btn-secondary call-now-top" data-tip="{{ call_tip }}" aria-label="{{ call_tip }}">{% include "partials/icon.html" with name="phone" %}<span>{% blocktranslate with b=c.bank.name %}Call {{ b }}{% endblocktranslate %}</span></a>{% endif %}
       <a href="{% url 'card_edit' c.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a>
       {% url 'card_toggle' c.pk as toggle_url %}{% url 'card_delete' c.pk as delete_url %}
       {% translate "Delete this card with everything recorded on it? You can undo this from Recently deleted." as confirm_text %}
@@ -295,7 +296,8 @@
         <div class="card-header"><h2 class="card-title">{% translate "Card details" %}</h2><a href="{% url 'card_edit' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a></div>
         <div class="card-body !pt-2">
           <dl>
-            {% if c.bank %}<div class="kv"><dt class="kv-label">{% translate "Bank" %}</dt><dd class="kv-value">{{ c.bank }}</dd></div>{% endif %}
+            {% if c.bank %}<div class="kv"><dt class="kv-label">{% translate "Bank" %}</dt><dd class="kv-value">{{ c.bank }}</dd></div>
+            <div class="kv"><dt class="kv-label">{% translate "Customer care" %}</dt><dd class="kv-value">{% if c.bank.tel %}<a href="tel:{{ c.bank.tel }}" class="link" dir="ltr">{{ c.bank.hotline }}</a> · <a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ c.bank.pk }}" class="link">{% translate "Change" %}</a>{% else %}{% include "cards/_call_bank.html" %}{% endif %}</dd></div>{% endif %}
             {% if c.network %}<div class="kv"><dt class="kv-label">{% translate "Card type" %}</dt><dd class="kv-value">{{ c.network }}</dd></div>{% endif %}
             {% if c.last4 %}<div class="kv"><dt class="kv-label">{% translate "Number" %}</dt><dd class="kv-value">{{ c.masked }}</dd></div>{% endif %}
             {% if c.expiry %}<div class="kv"><dt class="kv-label">{% translate "Expires" %}</dt><dd class="kv-value">{{ c.expiry }}</dd></div>{% endif %}

@@ -16,6 +16,7 @@ back to), own (on the charge's own page: no link to it).
     <p class="ff-item-title">{{ f.title }}</p>
     <p class="ff-item-text">{{ f.text }}</p>
     <div class="ff-actions">
+      {% if f.entry.card.bank.tel %}{% include "cards/_call_bank.html" with c=f.entry.card %}{% endif %}
       <a href="{% url 'card_entry_add' f.entry.card_id 'refund' %}?fee={{ f.entry.pk }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% blocktranslate with a=f.back|money %}Got {{ a }} back{% endblocktranslate %}</a>
       <form method="post" action="{% url 'card_fee_ok' f.entry.pk %}">{% csrf_token %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "It's right" %}</button></form>

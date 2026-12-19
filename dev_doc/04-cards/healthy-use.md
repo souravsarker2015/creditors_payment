@@ -24,10 +24,13 @@
 | মান | অর্থ |
 |---|---|
 | `target_amount` | limit × target ÷ ১০০ — এর বেশি দেনা মানে সীমার বাইরে |
-| `use_room` | সীমার মধ্যে থেকে আর কত ব্যবহার করা যায় (বাইরে হলে ০) |
-| `to_healthy` | বিলের দিনের আগে কত দিলে সীমায় ফেরে। পরের ৳১০০-এ উপরে গোল করা, তবে দেনার বেশি নয় |
+| `coming` | বিলের দিনের আগে আরও যে নিয়মিত কেনাকাটা কাটবে: `[repeats.Coming(rep, day, amount)]` (নিচে দেখুন) |
+| `coming_sum`, `bill_day_used`, `bill_day_pct` | তাদের যোগফল; `used + coming_sum` = বিলের দিনে কত দেখাবে; তার % (সীমার বাইরে হলে উপরে গোল) |
+| `coming_pushes` | এখন সীমার মধ্যে, কিন্তু আসন্ন নিয়মিত কেনাকাটা বিলটাকে সীমার বাইরে নেবে |
+| `use_room` | সীমার মধ্যে থেকে আর কত ব্যবহার করা যায় — আসন্ন নিয়মিত কেনাকাটা বাদ দিয়ে (বাইরে হলে ০) |
+| `to_healthy` | বিলের দিনের আগে কত দিলে সীমায় ফেরে — আসন্ন নিয়মিত কেনাকাটাসহ। পরের ৳১০০-এ উপরে গোল করা, তবে এখনকার দেনার বেশি নয় |
 | `use_pct` | ব্যবহারের %। সীমার বাইরে হলে উপরে গোল, নইলে নিচে (৩০.৪% দেখায় "31%", যাতে "30%" ঠিক আছে মনে না হয়) |
-| `healthy_after` | `to_healthy` দিলে কত % হবে |
+| `healthy_after` | `to_healthy` দিলে বিলের দিনে কত % হবে (আসন্ন নিয়মিত কেনাকাটাসহ) |
 | `use_level` | `great` (≤১০%, যখন সীমা ১০-এর বেশি) · `healthy` (≤ সীমা) · `high` · `very_high` (limit পার, বা `max(70, সীমা)`%-এর বেশি) |
 | `use_tone` | great/healthy → good, high → warn, very_high → critical |
 | `use_nudge` | মনে করানোর মতো কিনা: সীমার বাইরে, কার্ড চালু, মনে করানো চালু, limit পার নয় (তার নিজের কড়া সতর্কতা আছে)। তবে খোলা বিল পুরো দিলেই যদি সীমায় ফেরে, তাহলে না, কারণ বিলের নিজের মনে করানো সেটাই বলে আর তার শেষ তারিখ পরের বিলের দিনের আগে |
@@ -55,6 +58,27 @@
 | বিল পরিশোধ ফর্ম | "After this payment: 18% … under your 30% for the bill of 5 Jan" বা "still over … ৳X more before 5 Jan brings it under."। সীমার বাইরে থাকলে অঙ্কের নিচে একটা দ্রুত বোতাম: **"Down to 30% ৳32,300"** — চাপলে ঠিক ততটা বসে যায় |
 | AI সহকারী ([ai.py](../../apps/cards/ai.py) `facts`) | প্রতিটি কার্ডের লাইনের শেষে "· 47% used, over its healthy 30% — pay ৳32,300 before 23 Dec to get under" বা "· 13% used, healthy (under 20%)" — যাতে "৩০%-এর নিচে নামাতে কত দেব?" প্রশ্নের উত্তর অ্যাপের হিসাবেই হয় |
 
+## বিলের দিনের আগে আসা নিয়মিত কেনাকাটা
+
+নেটফ্লিক্স, মোবাইল প্যাকেজের মতো নিয়মিত কেনাকাটা (`CardRepeat`) যদি পরের বিল বন্ধ হওয়ার আগে কাটে, তাহলে সেটাও বিলের দিনের অঙ্কে থাকবে। তাই "কত দিতে হবে"-র হিসাবে এগুলো ধরা হয়।
+
+- [repeats.py](../../apps/cards/repeats.py) → `before_bill(card, today, end, reps=None)` → `[Coming]`। `end` = `cutoff(card, next_bill)`, মানে পরের বিলের শেষ দিন।
+- ধরা হয় না: যেটা আগেই লেখা হয়ে গেছে (`last_made` ≥ সেই দিন), missed (`missed_on`), বন্ধ (`is_active` false), থামানোর তারিখের পরেরটা (`until`), বিরতির মধ্যেরটা (`last_made` বিরতির পরে সরানো থাকে)। ডলারের হলে কার্ডের রেট ও ব্যাংকের ফি দিয়ে টাকায় (`taka()`)।
+- `CardState.coming` lazy: প্রথমবার চাইলে পড়ে। `states()` সব কার্ডের repeats একটা query-তে পড়ে `st.reps`-এ দিয়ে রাখে।
+- কার্ডের পাতা (`_use_panel.html`): meter-এ ডোরাকাটা অংশ (`_use_meter.html` → `soon`, `.use-soon`) — আসন্নগুলো বিলের দিনে কতটা যোগ করবে। নিচে তালিকা: "Repeating purchases still to come before the bill of 24 Dec" — নাম, দিন, অঙ্ক — আর "With these ৳1,999, the bill shows about 31% — over your 30%" বা "— still healthy"। এখন সীমায় থেকেও আসন্নগুলোর জন্য বাইরে গেলে to-do বলে "It's under your 30% now, but the repeating purchases above would take the bill over it."
+- ড্যাশবোর্ডের Healthy card use সারিতে একই ডোরাকাটা meter, আর "repeating purchases take it over 30%"।
+- কেনা ও পরিশোধ ফর্ম: `guide.health[card].coming`। JS `useCalc` বিলের দিনের হিসাবে `over` ঠিক করে; এখন সীমায় থেকে শুধু আসন্নগুলোর জন্য বাইরে গেলে আলাদা লাইন: "After this: 29% of the limit used — with ৳1,999 of repeating purchases still to come, the bill of 24 Dec would be over your 30%. Pay ৳1,300 before then."
+- মনে করানো (`use_words` → `bd`, `coming`; `coming_words()`, `coming_line()`): "It's under 30% now, but with Netflix ৳1,200 on 22 Dec still to come, the bill would show about 31%." early সতর্কতার শিরোনাম তখন "City Amex's next bill will be over your 30%"। Bell-এর লেখাতেও একই বাক্য যোগ হয়।
+- AI facts: "(repeating purchases still to come before that bill: Netflix ৳1,200 on 22 Dec — the bill would show about 31%)"।
+
+## Pay plan-এ বিল-দিন
+
+বিস্তারিত: [Pay plan](pay-plan-and-check.md) → "বিল-দিনে সুস্থ রাখা"। সংক্ষেপে: plan-এর প্রতিটি আসন্ন বিল বলে তার বিলের দিনে লিমিটের কত % দেখাবে। চালু করলে নিজের টাকার একটা অংশ বিলের দিনের আগে যায়, আর অন্য কার্ড আগে তাদের সীমা পর্যন্ত ব্যবহার হয়।
+
+## বছরের হিসাব-নিকাশে প্রবণতা
+
+বিস্তারিত: [Card review](review-and-big-purchase.md) → "সুস্থ ব্যবহার"। প্রতিটি কার্ডের বছরের প্রতিটি বিল লিমিটের কত %, গড়, কয়টা সীমার মধ্যে।
+
 ## মনে করানো
 
 [alerts.py](../../apps/cards/alerts.py) → `use_alert()`। শর্ত `st.use_nudge`।
@@ -79,10 +103,15 @@ Bell ([notifications/services.py](../../apps/notifications/services.py) → `_ca
 
 `accounts/views.server_settings_view` → action `carduse`, ফর্ম `CardUseSettingsForm` (`CARD_USE_FIELDS`)। ফাঁকা পাঠালে আগের মান থাকে (`_keep_saved`)।
 
+## লিমিট বাড়ানোর পরামর্শ ও অন্যান্য জায়গায় ব্যাংকে কল
+
+ব্যাংকের কাস্টমার কেয়ার নম্বর (`CardBank.hotline`) রাখা থাকলে লিমিট বাড়ানোর কার্ডে "Call UCB" বোতাম দেখায়। বিস্তারিত: [ডেটা মডেল](data-model-and-entries.md) → "ব্যাংকের কাস্টমার কেয়ার নম্বর"।
+
 ## Backup
 
-নতুন ঘর পুরনো মডেলেই (`Card`, `ServerSettings`), শুধু AddField migration (`cards/0022_healthy_use`, `accounts/0016_healthy_use`), RunPython নেই। তাই backup upgrader লাগে না। পুরনো backup-এ এগুলো না থাকলে default বসে।
+নতুন ঘর পুরনো মডেলেই (`Card`, `ServerSettings`, `CardBank`), শুধু AddField migration (`cards/0022_healthy_use`, `accounts/0016_healthy_use`, `cards/0023_bank_hotline`), RunPython নেই। তাই backup upgrader লাগে না। পুরনো backup-এ এগুলো না থাকলে default বসে। Plan-এর "healthy" পছন্দ `UserProfile.card_plan` JSON-এর ভেতরে, তাই সেটাও backup-এ যায়।
 
 ## টেস্ট
 
-[tests/test_healthy_use.py](../../apps/cards/tests/test_healthy_use.py)
+- [tests/test_healthy_use.py](../../apps/cards/tests/test_healthy_use.py)
+- [tests/test_healthy_more.py](../../apps/cards/tests/test_healthy_more.py) — আসন্ন নিয়মিত কেনাকাটা, plan-এর বিল-দিন ও switch, বছরের প্রবণতা, ব্যাংকের নম্বর, বাংলা পাতা

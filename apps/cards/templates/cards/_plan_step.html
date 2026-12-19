@@ -6,7 +6,7 @@ Needs: g, m (its PlanMonth), today, here. Optional: act (this month: the done bu
   <div class="pg-body">
     {% if g.missed %}<p class="pg-missed">{% include "partials/icon.html" with name="alert" %}<span><strong>{% if g.late %}{% blocktranslate with d=g.due|date:"j M" %}Late — it was due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=g.due|date:"j M" %}Due {{ d }} — do it today{% endblocktranslate %}{% endif %}</strong> {% blocktranslate with d=g.planned|date:"j M" %}It was planned for {{ d }}. This is the safe way now:{% endblocktranslate %}</span></p>{% endif %}
     {% if g.kind == "own" %}
-    <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> from your own money{% endblocktranslate %}</p>
+    <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> from your own money{% endblocktranslate %}{% if g.before %} <span class="badge pg-early" data-tone="good">{% include "partials/icon.html" with name="heart" %}{% translate "before the bill day" %}</span>{% endif %}</p>
     <p class="pg-sub">{% for c, a in g.bills %}<span class="pg-to">→ {% blocktranslate with c=c.name a=a|money %}{{ c }} bill {{ a }}{% endblocktranslate %}</span>{% endfor %}</p>
     {% if g.on %}<p class="pg-when-line">{% include "partials/icon.html" with name="calendar" %}<span>{% if m.payday and today < m.payday and m.payday < g.on %}{% blocktranslate with a=m.payday|date:"j M" b=g.on|date:"j M" %}After payday ({{ a }}), by {{ b }}{% endblocktranslate %}{% elif g.on < today %}{% translate "Today — it's late" %}{% else %}{% blocktranslate with d=g.on|date:"j M" %}By {{ d }}{% endblocktranslate %}{% endif %}</span></p>{% endif %}
     {% elif g.kind == "merchant" %}

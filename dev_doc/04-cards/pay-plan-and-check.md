@@ -12,6 +12,7 @@
 | `since` | অগ্রগতি কোন দিন থেকে গোনা (ISO তারিখ) — প্রথমবার `monthly` সংরক্ষণে আজ; না থাকলে গত মাসের ১ তারিখ |
 | `cheered` | দেখা হয়ে গেছে এমন অভিনন্দন (`pct:50@2026-12-02`, `card:City Amex@…`, `all@…`; শেষ ৪০টি) — কার্ডের **নাম** দিয়ে, id নয়: অন্য জায়গায় backup restore করলে id বদলায় |
 | `asked` | "Did Rahim pay it?"-এর উত্তর দেওয়া হয়েছে এমন পেমেন্ট ও ফেরত টাকা (`plan.ask_key`: বিল — `কার্ডের নাম|তারিখ|টাকা`, ফেরত — `back|merchant-এর নাম|তারিখ|টাকা`; id নয়; শেষ `ASK_KEEP = 60`টি) |
+| `healthy` | `true` হলে plan কার্ডগুলোকে বিল-দিনে সুস্থ সীমার মধ্যে রাখার চেষ্টা করে (নিচে "বিল-দিনে সুস্থ রাখা")। না থাকলে বন্ধ (`plan.healthy_from`) |
 | `cash_late` | merchant দেরিতে টাকা ফেরত দিলে: `[merchant-এর নাম, যে দিন পাওয়ার কথা, কত দিন দেরি]` (শেষ ৬০টি; `plan.cash_late` শুধু শেষ `LATE_DAYS = 180` দিনের গোনে) |
 
 ### প্রতিটি বিল (due date ক্রমে) মেটানোর অগ্রাধিকার
@@ -20,6 +21,28 @@
 2. নিজের টাকা (আগের মাসের উদ্বৃত্ত + এ মাসের টাকা — `payday` থাকলে এ মাসের টাকা কেবল যদি তা due-র **আগের দিনের মধ্যে** আসে: `payday ≤ max(আজ, due − 1)`)।
 3. অন্য কার্ড — সস্তা পথ আগে, তারপর যেটিতে পরে শোধের সময় বেশি। **কখনো room-এর বেশি নয়।** সে কার্ডে নতুন বিল তৈরি হয়। পরিকল্পিত দিন পেরিয়ে গেলে (`pay_on > due − LEAD`: merchant-এর এক দিন লাগে) **কার্ড থেকে সরাসরি বিল দেওয়ার পথ আগে** (`_candidates`-এর `rush`) — জানা থাকলে; সেটা সঙ্গে সঙ্গে ব্যাংকে পৌঁছায়।
 4. কিছুই না পারলে `short` — সুদ ও late fee সহ পরের বিলে।
+
+### বিল-দিনে সুস্থ রাখা (`Setup.healthy`, `PlanBill.shows`, [_plan_health.html](../../apps/cards/templates/cards/_plan_health.html))
+
+ব্যাংক বিলের দিনে (statement day) যত দেনা থাকে সেটাই জানায় — দেখুন [কার্ডের সুস্থ ব্যবহার](healthy-use.md)। Plan এখন প্রতিটি আসন্ন বিলের জন্য সেটা হিসাব করে।
+
+**সবসময় (চালু হোক বা না হোক):** যে বিল এখনো তৈরি হয়নি (`not current`, `date ≥ আজ`), লিমিটওয়ালা চালু কার্ডের, তার জন্য:
+
+- `shown` = বিলের অঙ্ক + `_owed_besides()`: পরে বিলে আসবে এমন EMI কিস্তি (`Setup.emis`, limit আটকে রাখে), আর পরের বিলের জন্য বিলের দিনের আগে আসন্ন নিয়মিত কেনাকাটা (`Setup.coming`)।
+- `PlanBill.shows` / `shows_before` (লিমিটের %, সীমার বাইরে উপরে গোল — `_pct`), `level` (কার্ডের সীমা %), `healthy`, `tone`, `over_by` (বিলের দিনের আগে আরও কত দিলে সীমায় আসে, ৳১০০-এ গোল)।
+- `Plan.bill_days` (দেখানো মাসগুলোর, বিলের দিন ক্রমে), `days_ok`, `days_over`, `early_total`।
+
+**চালু থাকলে (`card_plan["healthy"]`, `Setup.healthy`):**
+
+1. নিজের টাকা: বিলের ভাগের নিজের টাকা থেকে `early = min(নিজের ভাগ, সীমার বাইরের অংশ ৳১০০-এ গোল, বিলের আগের দিনের মধ্যে আসা টাকা − এ পর্যন্ত খরচ)` বিলের দিনের **আগে** যায় — `Part("own", early, before=বিলের দিন)`। বাকি আগের মতো শেষ তারিখে। একই টাকা, শুধু আগে, তাই খরচ নেই। `own_by(months, day, today)` বলে কোন দিনের মধ্যে কত নিজের টাকা হাতে (payday মেনে)। হিসাব সাবধানী: পরে খরচ হবে এমন টাকাও বাদ ধরা হয়, তাই কোনো বিল কখনো টাকা হারায় না। বিলের দিন আজ হলে আগে দেওয়া যায় না।
+2. অন্য কার্ড: দুই ধাপে। প্রথমে প্রতিটি কার্ড শুধু তার সুস্থ সীমা পর্যন্ত (`room − _keep_free()`, যেখানে `_keep_free` = limit − সুস্থ অঙ্ক), কয়েকটা কার্ডে ভাগ করে; তারপর বাকিটা আগের মতো পুরো room পর্যন্ত। একই কার্ড দুই ধাপেই এলে একটা ধাপে মিলিয়ে যায়। **limit কখনো পার হয় না** — নিয়ম আগের মতোই।
+   - মূল্য: বেশি কার্ডে ভাগ হওয়ায় merchant-এর cut কিছুটা বাড়তে পারে। তাই এটা নিজে থেকে চালু হয় না; পাতায় আগে দেখায় কী বদলাবে।
+
+**পাতা (`#healthy`, "What to do"-এর পরে):** "Your bill days ahead" — ব্যাজ "4 of 5 healthy"; switch "Keep my cards healthy on their bill days" (`role="switch"`, POST `action=healthy`, `on=1|0`); প্রভাবের লাইন (`views._health_offer` অন্য পছন্দে আরেকবার `simulate` করে): "Turn it on: 2 more bill days healthy (of 6) · about ৳1,600 more in merchants' cuts" বা "On: …"। তারপর প্রথম ৮টি বিল-দিনের টাইল: তারিখ, কার্ড, %, সীমার দাগসহ meter, আর "Pay ৳32,300 of your own money by 22 Dec — 47% becomes 30%" / "Under your 30% — healthy" / "Over your 30%: ৳800 more paid before 24 Dec would bring it under"। "How does this work?" ভাঁজ করা ব্যাখ্যা।
+
+**অন্য জায়গায়:** প্রতিটি বিলের কার্ডে (`_plan_bill.html`) ডানে "✓ bill day 30%" chip, আর আগের টাকার ধাপ "৳32,300 from your own money, by 22 Dec — before the bill day. The bank then sees about 30% of the limit, not 47%…" ("Record the payment" বোতামসহ)। মাসের সারির chip-এ "own money ৳X by 22 Dec, before the bill day"। "What to do" (`Glance`)-এ আগের টাকা আলাদা ধাপ (কার্ড প্রতি, `Glance.before`), "By 22 Dec" আর "before the bill day" ব্যাজ। বেতনের দিনের মনে করানো (`payday_alert`) সেই কার্ডের জন্য আগের তারিখটা বলে।
+
+সেটিং বদলালে বার্তা: "Done: the plan keeps your cards healthy…" আর `_health_impact`: "Healthy bill days: 5 of 6 — was 2. Merchants' cut ৳… — was ৳…"।
 
 ### ধ্রুবক
 

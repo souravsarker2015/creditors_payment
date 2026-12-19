@@ -1,0 +1,41 @@
+{% load i18n %}{% comment %}
+The year review: healthy use across the year — for each card, what every bill showed against the limit (a strip of the
+12 months), its average, and how many bills stayed under its level. Needs: r (review.Review).
+{% endcomment %}
+<section class="card ru" id="rv-use" aria-labelledby="ru-title">
+  <div class="card-header">
+    <div class="min-w-0">
+      <h2 class="card-title" id="ru-title">{% include "partials/icon.html" with name="heart" %}{% translate "Healthy card use this year" %}</h2>
+      <p class="card-subtitle">{% translate "What each bill showed against the limit — the figure the bank reports. Lower is better for your credit score." %}</p>
+    </div>
+    <span class="badge" data-tone="{{ r.use_tone }}">{% if r.use_ok == r.use_bills %}{% include "partials/icon.html" with name="check" %}{% endif %}{% blocktranslate with a=r.use_ok n=r.use_bills %}{{ a }} of {{ n }} healthy{% endblocktranslate %}</span>
+  </div>
+  <div class="card-body">
+    <div class="ru-sum">
+      <div class="ru-ring" data-tone="{{ r.use_tone }}" style="--p: {% widthratio r.use_ok r.use_bills 100 %}" role="img"
+           aria-label="{% blocktranslate with a=r.use_ok n=r.use_bills %}{{ a }} of {{ n }} bills under their level{% endblocktranslate %}">
+        <b>{% widthratio r.use_ok r.use_bills 100 %}<small>%</small></b><span>{% translate "healthy" %}</span>
+      </div>
+      <div class="ru-sum-text">
+        <p class="ru-sum-big">{% blocktranslate count n=r.use_bills with a=r.use_ok %}{{ a }} of your {{ n }} bill stayed under its level{% plural %}{{ a }} of your {{ n }} bills stayed under their level{% endblocktranslate %}</p>
+        <p class="help">{% blocktranslate with p=r.use_avg %}On average, a bill showed {{ p }}% of its card's limit.{% endblocktranslate %}
+          {% if r.use_ok == r.use_bills %}{% translate "Every one healthy — well done, keep it up." %}{% elif r.use_best %}{% blocktranslate with c=r.use_best.card.name p=r.use_best.use_avg %}{{ c }} was kept lowest, at {{ p }}% on average.{% endblocktranslate %}{% endif %}</p>
+      </div>
+    </div>
+
+    <ul class="ru-list">
+      {% for cy in r.use_cards %}
+      <li class="ru-row">
+        <a href="{% url 'card_detail' cy.card.pk %}#use" class="ru-name"><span class="rv-dot" data-color="{{ cy.card.color }}" aria-hidden="true"></span><span>{{ cy.card.name }}</span></a>
+        <div class="ru-strip" style="--line-n: calc({{ cy.use_line }} / 100)" role="list" aria-label="{% blocktranslate with c=cy.card.name %}{{ c }}: each month's bill{% endblocktranslate %}">
+          {% for m, u in cy.use_months %}{% if u %}<span class="ru-m" role="listitem" data-ok="{{ u.ok|yesno:'1,0' }}" style="--h: {% widthratio u.pct cy.use_scale 100 %}%" tabindex="0"
+            title="{% blocktranslate with d=u.date|date:'j M' p=u.pct a=u.closing|money %}Bill of {{ d }}: {{ a }} — {{ p }}% of the limit{% endblocktranslate %}"><i></i><small aria-hidden="true">{{ m|date:"M"|slice:":1" }}</small><span class="sr-only">{% blocktranslate with d=u.date|date:'j M' p=u.pct a=u.closing|money %}Bill of {{ d }}: {{ a }} — {{ p }}% of the limit{% endblocktranslate %}</span></span>{% else %}<span class="ru-m is-none" aria-hidden="true"><i></i><small>{{ m|date:"M"|slice:":1" }}</small></span>{% endif %}{% endfor %}
+        </div>
+        <p class="ru-figs"><b data-tone="{% if cy.use_avg <= cy.target %}good{% else %}warn{% endif %}">{% blocktranslate with p=cy.use_avg %}avg {{ p }}%{% endblocktranslate %}</b>
+          <span>{% blocktranslate with a=cy.use_ok n=cy.use|length t=cy.target %}{{ a }}/{{ n }} under {{ t }}%{% endblocktranslate %}</span></p>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="ru-key" aria-hidden="true"><span data-ok="1"></span>{% translate "under its level" %} <span data-ok="0"></span>{% translate "over it" %} <span class="is-none"></span>{% translate "no bill" %}</p>
+  </div>
+</section>

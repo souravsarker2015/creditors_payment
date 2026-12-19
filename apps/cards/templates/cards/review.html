@@ -53,6 +53,8 @@
   </div>
   {% endif %}
 
+  {% if r.use_cards %}{% include "cards/_review_use.html" %}{% endif %}
+
   {% for cy in r.cards %}{% with v=cy.verdict %}
   <section class="card rv-card" id="rv-{{ cy.card.pk }}" aria-labelledby="rv-t-{{ cy.card.pk }}">
     <div class="card-header">
@@ -75,6 +77,13 @@
       <div class="rv-bills">
         <div class="rv-bills-row"><span>{% blocktranslate with a=cy.on_time b=cy.bills %}<b>{{ a }} of {{ b }}</b> bills paid in full on time{% endblocktranslate %}</span><b>{{ cy.on_time_pct }}%</b></div>
         <div class="meter" data-tone="{% if cy.on_time_pct == 100 %}good{% elif cy.on_time_pct >= 75 %}warn{% else %}critical{% endif %}" role="progressbar" aria-valuenow="{{ cy.on_time_pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ cy.on_time_pct }}%"></span></div>
+      </div>
+      {% endif %}
+
+      {% if cy.use %}
+      <div class="rv-bills rv-use">
+        <div class="rv-bills-row"><span>{% blocktranslate count n=cy.use|length with a=cy.use_ok t=cy.target %}<b>{{ a }} of {{ n }}</b> bill under {{ t }}% of the limit{% plural %}<b>{{ a }} of {{ n }}</b> bills under {{ t }}% of the limit{% endblocktranslate %}</span><b>{% blocktranslate with p=cy.use_avg %}avg {{ p }}%{% endblocktranslate %}</b></div>
+        {% include "cards/_use_meter.html" with pct=cy.use_avg target=cy.target tone=cy.use_tone %}
       </div>
       {% endif %}
 

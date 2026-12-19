@@ -22,10 +22,12 @@
   <p class="ln-cap">{% translate "How much of the limit your biggest recent bill took." %}</p>
   <p class="ln-note">{% translate "The same spending is a smaller share of a higher limit — under 30% is best for your credit record. Only ask if you won't spend more because of it." %}</p>
   <div class="ln-actions">
+    {% if c.bank.tel %}{% include "cards/_call_bank.html" with tone="primary" %}{% endif %}
     <form method="post" action="{% url 'card_limit_nudge' c.pk %}">{% csrf_token %}<input type="hidden" name="did" value="asked">
       <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "I asked" %}</button></form>
     <form method="post" action="{% url 'card_limit_nudge' c.pk %}">{% csrf_token %}<input type="hidden" name="did" value="later">
       <button type="submit" class="btn btn-ghost btn-sm">{% translate "Not now" %}</button></form>
     <a href="{% url 'card_edit' c.pk %}" class="link text-sm">{% translate "Limit raised? Change it" %}</a>
   </div>
+  {% if not c.bank.tel %}<p class="ln-call-add">{% include "cards/_call_bank.html" %}</p>{% endif %}
 </section>

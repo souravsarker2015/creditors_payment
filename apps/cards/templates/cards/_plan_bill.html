@@ -11,7 +11,10 @@ One bill in the pay plan and how it gets paid, step by step. Needs: b (plan.Plan
       </p>
       <p class="plan-bill-meta">{% if b.late %}{% blocktranslate with d=b.due|date:"j M" %}was due {{ d }} — pay it now{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"j M Y" %}pay by {{ d }}{% endblocktranslate %}{% endif %}{% if not b.current %} · {% blocktranslate with d=b.date|date:"j M" %}bill of {{ d }}{% endblocktranslate %}{% endif %}{% if b.carried %} · {% blocktranslate with a=b.carried|money %}{{ a }} carried from the last bill{% endblocktranslate %}{% endif %}</p>
     </div>
-    <p class="plan-bill-amount">{{ b.amount|money }}</p>
+    <div class="plan-bill-end">
+      <p class="plan-bill-amount">{{ b.amount|money }}</p>
+      {% if b.shows is not None %}<span class="plan-bill-use" data-tone="{{ b.tone }}" title="{% blocktranslate with d=b.date|date:'j M' p=b.shows t=b.level %}Bill day {{ d }}: about {{ p }}% of the limit — your level is {{ t }}%{% endblocktranslate %}">{% if b.healthy %}{% include "partials/icon.html" with name="check" %}{% endif %}{% blocktranslate with p=b.shows %}bill day {{ p }}%{% endblocktranslate %}</span>{% endif %}
+    </div>
   </header>
   <ol class="plan-steps">
     {% for p in b.parts %}
@@ -20,6 +23,10 @@ One bill in the pay plan and how it gets paid, step by step. Needs: b (plan.Plan
       <p class="plan-step-text">{% blocktranslate with m=p.merchant.name a=p.amount|money %}<strong>{{ a }}</strong> that {{ m }} still owes you — ask them to pay this bill, or to hand it over.{% endblocktranslate %}</p>
       {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?source=merchant&amp;merchant={{ p.merchant.pk }}&amp;amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% blocktranslate with m=p.merchant.name %}{{ m }} paid it{% endblocktranslate %}</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'card_return_new' %}?merchant={{ p.merchant.pk }}&amp;next={{ here|urlencode }}">{% translate "Got it back" %}</a></p>{% endif %}
+      {% elif p.kind == "own" and p.before %}
+      <p class="plan-step-text">{% blocktranslate with a=p.amount|money d=b.early_by|date:"j M" %}<strong>{{ a }}</strong> from your own money, <strong>by {{ d }}</strong> — before the bill day.{% endblocktranslate %}
+        <span class="plan-step-meta">{% blocktranslate with x=b.shows_before y=b.shows t=b.level %}The bank then sees about {{ y }}% of the limit, not {{ x }}% — your level is {{ t }}%. It's the same money, just sooner.{% endblocktranslate %}</span></p>
+      {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% translate "Record the payment" %}</a></p>{% endif %}
       {% elif p.kind == "own" %}
       <p class="plan-step-text">{% blocktranslate with a=p.amount|money %}<strong>{{ a }}</strong> from your own money.{% endblocktranslate %}</p>
       {% if act %}<p class="plan-step-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ p.amount|stringformat:'s' }}&amp;next={{ here|urlencode }}">{% translate "Record the payment" %}</a></p>{% endif %}

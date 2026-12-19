@@ -7,7 +7,7 @@
     <div>
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
       <h1 class="page-title">{% translate "Banks & card types" %}</h1>
-      <p class="page-subtitle">{% translate "The lists you pick from when adding a card. You can also add to them with the + beside each dropdown." %}</p>
+      <p class="page-subtitle">{% translate "The lists you pick from when adding a card. You can also add to them with the + beside each dropdown." %} {% translate "Each bank can keep its customer care number for one-tap calls." %}</p>
     </div>
   </header>
 
@@ -15,26 +15,31 @@
     {% for key, title, placeholder, rows in lists %}
     <section class="card">
       <div class="card-header"><h2 class="card-title">{{ title }}</h2></div>
-      <form method="post" class="card-body !pb-2 flex gap-2">
+      <form method="post" class="card-body !pb-2 flex flex-wrap gap-2">
         {% csrf_token %}<input type="hidden" name="list" value="{{ key }}"><input type="hidden" name="action" value="add">
-        <input type="text" name="name" class="form-input" placeholder="{{ placeholder }}" maxlength="80" required aria-label="{{ title }}">
+        <input type="text" name="name" class="form-input bank-name-in" placeholder="{{ placeholder }}" maxlength="80" required aria-label="{{ title }}">
+        {% if key == "bank" %}<input type="tel" name="hotline" class="form-input bank-tel-in" inputmode="tel" autocomplete="off" maxlength="30" placeholder="{% translate 'Customer care, e.g. 16236' %}" aria-label="{% translate 'Customer care number (optional)' %}">{% endif %}
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add" %}</button>
       </form>
+      {% if key == "bank" %}<p class="help bank-help">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Save each bank's customer care number once — it's on the back of the card. Then a “Call now” button shows wherever the app asks you to call the bank." %}</span></p>{% endif %}
       {% if rows %}
       <ul class="ledger">
         {% for r in rows %}
-        <li class="ledger-row cc-list-row{% if not r.is_active %} is-off{% endif %}" x-data="{ edit: false }">
+        <li class="ledger-row cc-list-row{% if not r.is_active %} is-off{% endif %}" id="{{ key }}-{{ r.pk }}" x-data="{ edit: false }"{% if key == "bank" %} x-init="edit = location.hash === '#bank-{{ r.pk }}'; edit && $nextTick(() => $refs.tel.focus())"{% endif %}>
           <div class="ledger-main" x-show="!edit">
             <p class="ledger-title">{{ r.name }}{% if not r.is_active %} <span class="badge" data-tone="muted">{% translate "Hidden" %}</span>{% endif %}</p>
             <p class="ledger-meta">{% if r.n %}{% for c in r.cards.all %}<a href="{% url 'card_detail' c.pk %}" class="link">{{ c.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "No card uses it yet" %}{% endif %}</p>
+            {% if key == "bank" %}{% if r.tel %}<a href="tel:{{ r.tel }}" class="bank-call">{% include "partials/icon.html" with name="phone" %}<span>{{ r.hotline }}</span><small>{% translate "Call" %}</small></a>
+            {% else %}<button type="button" class="bank-add-tel" @click="edit = true; $nextTick(() => $refs.tel.focus())">{% include "partials/icon.html" with name="plus" %}{% translate "Add the customer care number" %}</button>{% endif %}{% endif %}
           </div>
-          <form method="post" class="ledger-main flex gap-2" x-show="edit" x-cloak>
-            {% csrf_token %}<input type="hidden" name="list" value="{{ key }}"><input type="hidden" name="action" value="rename"><input type="hidden" name="pk" value="{{ r.pk }}">
-            <input type="text" name="name" value="{{ r.name }}" class="form-input" maxlength="80" required aria-label="{% translate 'New name' %}">
+          <form method="post" class="ledger-main flex flex-wrap gap-2" x-show="edit" x-cloak>
+            {% csrf_token %}<input type="hidden" name="list" value="{{ key }}"><input type="hidden" name="action" value="rename"><input type="hidden" name="pk" value="{{ r.pk }}">{% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+            <input type="text" name="name" value="{{ r.name }}" class="form-input bank-name-in" maxlength="80" required aria-label="{% translate 'New name' %}">
+            {% if key == "bank" %}<input type="tel" name="hotline" value="{{ r.hotline }}" x-ref="tel" class="form-input bank-tel-in" inputmode="tel" autocomplete="off" maxlength="30" placeholder="{% translate 'Customer care, e.g. 16236' %}" aria-label="{% translate 'Customer care number' %}">{% endif %}
             <button type="submit" class="btn btn-primary btn-sm">{% translate "Save" %}</button>
           </form>
           <div class="ledger-end gap-1">
-            <button type="button" class="btn btn-ghost btn-sm" @click="edit = !edit" :aria-pressed="edit.toString()" aria-label="{% translate 'Rename' %}" data-tip="{% translate 'Rename' %}">{% include "partials/icon.html" with name="edit" %}</button>
+            <button type="button" class="btn btn-ghost btn-sm" @click="edit = !edit" :aria-pressed="edit.toString()" aria-label="{% if key == 'bank' %}{% translate 'Edit' %}{% else %}{% translate 'Rename' %}{% endif %}" data-tip="{% if key == 'bank' %}{% translate 'Name and number' %}{% else %}{% translate 'Rename' %}{% endif %}">{% include "partials/icon.html" with name="edit" %}</button>
             <form method="post">{% csrf_token %}<input type="hidden" name="list" value="{{ key }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="pk" value="{{ r.pk }}">
               <button type="submit" class="btn btn-ghost btn-sm" aria-label="{% if r.is_active %}{% translate 'Hide' %}{% else %}{% translate 'Show' %}{% endif %}" data-tip="{% if r.is_active %}{% translate 'Hide from the list' %}{% else %}{% translate 'Offer it again' %}{% endif %}">{% if r.is_active %}{% include "partials/icon.html" with name="pause" %}{% else %}{% include "partials/icon.html" with name="play" %}{% endif %}</button></form>
             {% if not r.n %}<form method="post" data-confirm-after="gone" data-confirm="{% blocktranslate with name=r.name %}Delete {{ name }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="list" value="{{ key }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ r.pk }}">

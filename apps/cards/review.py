@@ -2,7 +2,8 @@
 bills were paid and how it was used — and, in plain words, whether it's worth keeping and what would save money.
 
 A calendar year at a time (the current one up to today). Everything comes from the same numbers as the card pages:
-CardState.events for the costs (services.costs), the bills for how they were paid, earns_points for the points.
+CardState.events for the costs (services.costs), the bills for how they were paid and how much of the limit each showed
+(healthy use, against the card's level today), earns_points for the points.
 """
 from dataclasses import dataclass, field
 from datetime import date
@@ -37,6 +38,8 @@ class CardYear:
     tips: list = field(default_factory=list)   # (text, link) — the ways it would cost less, most worth it first
     family: dict = field(default_factory=dict)  # of what was spent, each family member's add-on card: name → amount
     flagged: list = field(default_factory=list) # bank charges this year that may be a mistake (watch.fee_flags)
+    use: list = field(default_factory=list)     # healthy use: each bill of the year against the limit (services.UseBill)
+    target: int = sv.USE_DEFAULT                # …and the card's healthy level
 
     @property
     def cost(self):
@@ -67,6 +70,40 @@ class CardYear:
     @property
     def on_time_pct(self):
         return int(self.on_time * 100 / self.bills) if self.bills else None
+
+    # ── Healthy use: what each bill of the year showed against the limit ──
+    @property
+    def use_avg(self):
+        return round(sum(u.pct for u in self.use) / len(self.use)) if self.use else None
+
+    @property
+    def use_ok(self):
+        return sum(1 for u in self.use if u.ok)
+
+    @property
+    def use_tone(self):
+        if not self.use:
+            return None
+        if self.use_ok == len(self.use):
+            return "good"
+        return "warn" if self.use_ok * 2 >= len(self.use) else "critical"
+
+    @property
+    def use_scale(self):
+        """The % of the limit the top of its strip stands for: room above the highest bill and the level."""
+        top = max([self.target * 2, 20] + [u.pct for u in self.use])
+        return min(100, -(-top * 11 // 10))
+
+    @property
+    def use_line(self):
+        """The level's height on the strip, %."""
+        return round(self.target * 100 / self.use_scale)
+
+    @property
+    def use_months(self):
+        """Jan … Dec: the bill made that month (UseBill), or None — for a strip of 12."""
+        by = {u.date.month: u for u in self.use}
+        return [(date(self.year, m, 1), by.get(m)) for m in range(1, 13)]
 
     @property
     def verdict(self):
@@ -138,6 +175,39 @@ class Review:
     def not_on_time(self):
         return sum(c.not_on_time for c in self.cards)
 
+    # ── Healthy use across the cards ──
+    @property
+    def use_cards(self):
+        """The cards with a limit that had bills this year, the lowest average first."""
+        return sorted((c for c in self.cards if c.use), key=lambda c: (c.use_avg, c.card.name.lower()))
+
+    @property
+    def use_bills(self):
+        return sum(len(c.use) for c in self.cards)
+
+    @property
+    def use_ok(self):
+        return sum(c.use_ok for c in self.cards)
+
+    @property
+    def use_avg(self):
+        """The average share of the limit the year's bills showed, every bill of every card counted once."""
+        n = self.use_bills
+        return round(sum(u.pct for c in self.cards for u in c.use) / n) if n else None
+
+    @property
+    def use_tone(self):
+        n = self.use_bills
+        if not n:
+            return None
+        return "good" if self.use_ok == n else "warn" if self.use_ok * 2 >= n else "critical"
+
+    @property
+    def use_best(self):
+        """The card kept lowest (when there's more than one to compare)."""
+        cards = self.use_cards
+        return cards[0] if len(cards) > 1 else None
+
 
 def years(user, today):
     first = CardEntry.objects.filter(card__user=user, date__lte=today).order_by("date").values_list("date", flat=True).first()
@@ -190,6 +260,14 @@ def _tips(cy, today):
     if cy.used and c.points_per is None and cy.spent > 0:
         out.append((_("Does this card give reward points? Put the bank's rule under Edit card and the app counts them — "
                       "and what they're worth."), edit + "#points_per-group"))
+    if cy.use and cy.use_avg > cy.target:
+        out.append((ngettext("Its bill averaged %(p)s%% of the limit — over your %(t)s%%. Paying some before the bill day (not "
+                             "just by the pay-by day) brings what the bank reports down; the card page shows how much.",
+                             "Its bills averaged %(p)s%% of the limit — over your %(t)s%%. Paying some before each bill day (not "
+                             "just by the pay-by day) brings what the bank reports down; the card page shows how much.",
+                             len(cy.use)) % {"p": cy.use_avg, "t": cy.target}, reverse("card_detail", args=[c.pk]) + "#use"))
+    elif len(cy.use) >= 3 and cy.use_ok == len(cy.use):
+        out.append((_("Every bill stayed under your %(t)s%% of the limit — just what lenders like to see.") % {"t": cy.target}, ""))
     if cy.used and cy.bills and not cy.not_on_time and not cy.interest:
         out.append((_("Every bill paid in full on time — no interest at all. Well done!"), ""))
     return out
@@ -236,6 +314,10 @@ def review(user, year, today):
             cy.waiver = sv.waiver(c, today)
         if not (any_event or cy.bills or (year == today.year and c.is_active)):
             continue                  # a card not around that year
+        if c.limit:
+            cy.target, t = st.target, st.target_amount
+            cy.use = [sv.UseBill(b.date, b.closing, max(0, min(100, int(max(b.closing, ZERO) * 100 / c.limit))), b.closing <= t)
+                      for b in st.bills if start <= b.date <= end]
         cy.spent = max(cy.spent, ZERO)
         cy.family = {k: v for k, v in sorted(cy.family.items(), key=lambda t: -t[1]) if v > 0}
         cy.flagged = [f for f in wt.fee_flags(st, today) if start <= f.entry.date <= end]

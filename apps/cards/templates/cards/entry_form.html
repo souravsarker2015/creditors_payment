@@ -91,9 +91,9 @@
             <span x-show="!over(card)"><span x-text="taka(free(card))"></span> {% translate "free on this card" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(free(card) - need())"></b></span></span>
             <span x-show="over(card)">{% translate "Over the limit by" %} <b x-text="taka(need() - free(card))"></b> — {% translate "use less, or another card." %}</span>
           </p>
-          {% translate "After this: %(p)s% of the limit used — under your %(t)s%." as t_use_ok %}{% translate "After this: %(p)s% of the limit used — over your %(t)s%. Pay %(a)s before the bill day, %(d)s, to bring it back under." as t_use_over %}
+          {% translate "After this: %(p)s% of the limit used — under your %(t)s%." as t_use_ok %}{% translate "After this: %(p)s% of the limit used — over your %(t)s%. Pay %(a)s before the bill day, %(d)s, to bring it back under." as t_use_over %}{% translate "After this: %(p)s% of the limit used — with %(c)s of repeating purchases still to come, the bill of %(d)s would be over your %(t)s%. Pay %(a)s before then." as t_use_soon %}
           <p class="cc-free use-after" x-show="need() > 0 && !over(card) && useCalc(card, need())" x-cloak aria-live="polite" :data-tone="useCalc(card, need()) && useCalc(card, need()).over ? 'warn' : 'good'"
-             x-text="useLine(useCalc(card, need()), '{{ t_use_ok|escapejs }}', '{{ t_use_over|escapejs }}')"></p>
+             x-text="useLine(useCalc(card, need()), '{{ t_use_ok|escapejs }}', '{{ t_use_over|escapejs }}', '{{ t_use_soon|escapejs }}')"></p>
           {% if kind == "cash" %}
           <p class="cc-free" x-show="cashLeft() !== null" x-cloak aria-live="polite" :data-tone="cashOver() ? 'warn' : 'good'">
             <span x-show="!cashOver()"><span x-text="taka(Math.max(cashLeft(), 0))"></span> {% translate "left of the cash / transfer limit until the next bill" %}<span x-show="need() > 0"> · {% translate "after this:" %} <b x-text="taka(cashLeft() - need())"></b></span></span>
@@ -278,9 +278,9 @@
         <p x-show="src === 'merchant' && merchant && num(amount) - mOwed() >= 0.005" class="cc-sum-warn">{% translate "That's more than they owe you — you'd owe them" %} <b x-text="taka(num(amount) - mOwed())"></b></p>
         <p x-show="payState() === 'full'" class="cc-sum-good">{% include "partials/icon.html" with name="check" %}<span>{% translate "That pays the bill in full — no interest." %}</span></p>
         <p x-show="payState() === 'part'" class="cc-sum-warn"><span x-text="taka(owe().bill - num(amount))"></span> {% translate "of the bill stays unpaid." %}<span x-show="owe().rate > 0"> {% translate "Interest: about" %} <b x-text="taka((owe().bill - num(amount)) * owe().rate / 1200)"></b> {% translate "a month until it's paid." %}</span> <span x-show="owe().due">{% translate "Pay it all by" %} <b x-text="owe().due"></b> {% translate "to pay none." %}</span></p>
-        {% translate "After this payment: %(p)s% of the limit used — under your %(t)s% for the bill of %(d)s." as t_paid_ok %}{% translate "After this payment: %(p)s% of the limit used — still over your %(t)s%. %(a)s more before %(d)s brings it under." as t_paid_over %}
+        {% translate "After this payment: %(p)s% of the limit used — under your %(t)s% for the bill of %(d)s." as t_paid_ok %}{% translate "After this payment: %(p)s% of the limit used — still over your %(t)s%. %(a)s more before %(d)s brings it under." as t_paid_over %}{% translate "After this payment: %(p)s% of the limit used — but with %(c)s of repeating purchases still to come, %(a)s more before %(d)s keeps the bill under %(t)s%." as t_paid_soon %}
         <p class="cc-free use-after" x-show="num(amount) > 0 && useCalc(card, -num(amount))" x-cloak aria-live="polite" :data-tone="useCalc(card, -num(amount)) && useCalc(card, -num(amount)).over ? 'warn' : 'good'"
-           x-text="useLine(useCalc(card, -num(amount)), '{{ t_paid_ok|escapejs }}', '{{ t_paid_over|escapejs }}')"></p>
+           x-text="useLine(useCalc(card, -num(amount)), '{{ t_paid_ok|escapejs }}', '{{ t_paid_over|escapejs }}', '{{ t_paid_soon|escapejs }}')"></p>
         <p x-show="payState() === 'low'" class="cc-sum-warn">{% translate "The minimum is" %} <b x-text="taka(owe().min)"></b> — {% translate "less than that and the bank adds a late fee" %}<span x-show="owe().late > 0"> (<b x-text="taka(owe().late)"></b>)</span> {% translate "and interest too." %}</p>
         <p x-show="owe().all !== undefined && !owe().emi && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps the extra as credit for the next bill." %}</p>
         <p x-show="owe().all !== undefined && owe().emi > 0 && num(amount) - owe().all >= 0.005" class="cc-sum-warn">{% translate "More than the card owes outside its EMIs by" %} <b x-text="taka(num(amount) - owe().all)"></b> — {% translate "the bank keeps it as credit for the next bills; it doesn't pay the EMI off early." %}</p>
@@ -430,16 +430,19 @@ document.addEventListener("alpine:init", function () {
       mOwed: function () { var m = g.merchants[this.merchant]; return m ? m.owed : 0; },
       free: function (id) { var f = g.free[id]; return f === undefined ? null : f; },
       // healthy use: the share of the card's limit used after this, against its level (CardState.use_pct, to_healthy)
+      // (the repeating purchases still to come before the bill day are on that bill too: `coming`)
       useCalc: function (id, delta) {
         var h = (g.health || {})[id];
         if (!h || !h.limit) return null;
-        var u = Math.max(h.used + delta, 0), x = u * 100 / h.limit, healthy = h.limit * h.target / 100, over = u > healthy + 0.005;
-        return { pct: Math.min(100, over ? Math.ceil(x) : Math.floor(x)), over: over, t: h.target, d: h.bill,
-                 a: over ? Math.min(Math.ceil((u - healthy) / 100) * 100, u) : 0 };
+        var c = h.coming || 0, u = Math.max(h.used + delta, 0), b = u + c, x = u * 100 / h.limit, healthy = h.limit * h.target / 100,
+            now = u > healthy + 0.005, over = b > healthy + 0.005;
+        return { pct: Math.min(100, now ? Math.ceil(x) : Math.floor(x)), over: over, soon: over && !now, t: h.target, d: h.bill, c: c,
+                 a: over ? Math.min(Math.ceil((b - healthy) / 100) * 100, u) : 0 };
       },
-      useLine: function (r, ok, over) {
+      useLine: function (r, ok, over, soon) {
         if (!r) return "";
-        return (r.over ? over : ok).replace("%(p)s", r.pct).replace("%(t)s", r.t).replace("%(d)s", r.d).replace("%(a)s", this.taka(r.a));
+        return (r.soon && soon ? soon : r.over ? over : ok).replace("%(p)s", r.pct).replace("%(t)s", r.t).replace("%(d)s", r.d)
+          .replace("%(a)s", this.taka(r.a)).replace("%(c)s", this.taka(r.c));
       },
       need: function () {   // what this adds to the card it goes on
         if (this.kind === "cash" || (this.kind === "pay" && this.src === "card")) return this.num(this.amount) + this.num(this.fee);

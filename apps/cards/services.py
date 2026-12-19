@@ -55,7 +55,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import dollars, money
 
-from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
+from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
                      MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota)
 
 ZERO = Decimal(0)
@@ -505,6 +505,8 @@ class CardState:
     held: Decimal = ZERO       # a card you convert on: taka set aside for dollars converted and not spent yet
     target: int = USE_DEFAULT  # healthy use, % of the limit (the card's own, or the site's default)
     day: date = None           # the day it was worked out for
+    reps: list = None          # the card's repeating purchases, when read already (states()); None: read when needed
+    _coming: list = None
 
     @property
     def bill(self):
@@ -542,19 +544,55 @@ class CardState:
         return q(self.card.limit * self.target / 100) if self.card.limit else None
 
     @property
-    def use_room(self):
-        """What can still go on the card and keep it at the healthy level (0 when it's over it)."""
+    def coming(self):
+        """Repeating purchases (Netflix, a mobile package…) the bank still charges before the next bill closes — they're
+        on that bill too, so the bill day's figure counts them: [Coming], soonest first."""
+        if self._coming is None:
+            from . import repeats as rp
+
+            self._coming = rp.before_bill(self.card, self.day, cutoff(self.card, self.next_bill), self.reps) if self.day else []
+        return self._coming
+
+    @property
+    def coming_sum(self):
+        return sum((x.amount for x in self.coming), ZERO)
+
+    @property
+    def bill_day_used(self):
+        """What the bill day will show if nothing else is spent or paid: what's used now and the repeating purchases still
+        to come before it closes."""
+        return self.used + self.coming_sum
+
+    @property
+    def bill_day_pct(self):
+        """bill_day_used as a share of the limit (rounded up when over the healthy level, like use_pct)."""
+        lim = self.card.limit
+        if not lim:
+            return None
+        x = max(self.bill_day_used, ZERO) * 100 / lim
+        return max(0, min(100, math.ceil(x) if self.bill_day_used > self.target_amount else int(x)))
+
+    @property
+    def coming_pushes(self):
+        """Under the healthy level now, but the repeating purchases still to come take the bill over it."""
         t = self.target_amount
-        return None if t is None else max(t - self.used, ZERO)
+        return t is not None and self.used <= t < self.bill_day_used
+
+    @property
+    def use_room(self):
+        """What can still go on the card and keep its next bill at the healthy level (0 when it's over it) — the
+        repeating purchases still to come before the bill day take their share first."""
+        t = self.target_amount
+        return None if t is None else max(t - self.bill_day_used, ZERO)
 
     @property
     def to_healthy(self):
-        """What to pay before the bill day to bring it back to the healthy level — rounded up to the next ৳100, never
-        more than is owed. 0 when it's there already."""
+        """What to pay before the bill day to bring it back to the healthy level — the repeating purchases still to come
+        before it counted in — rounded up to the next ৳100, never more than is owed now. 0 when it's there already."""
         t = self.target_amount
-        if t is None or self.used <= t:
+        if t is None or self.bill_day_used <= t:
             return ZERO
-        return min(Decimal(math.ceil((self.used - t) / 100) * 100), q(self.used))
+        return min(Decimal(math.ceil((self.bill_day_used - t) / 100) * 100), q(max(self.used, ZERO)))
 
     @property
     def use_pct(self):
@@ -574,7 +612,10 @@ class CardState:
 
     @property
     def healthy_after(self):
-        return self.pct_after(self.to_healthy)
+        """The share of the limit the bill shows after paying to_healthy (the repeating purchases to come counted in)."""
+        if not self.card.limit:
+            return None
+        return max(0, min(100, int(max(self.bill_day_used - self.to_healthy, ZERO) * 100 / self.card.limit)))
 
     @property
     def use_level(self):
@@ -1060,7 +1101,15 @@ def user_cards(user, include_stopped=True):
 
 def states(user, today):
     target = use_default()
-    out = [card_state(c, today, target=target) for c in user_cards(user)]
+    cards = list(user_cards(user))
+    reps = {}
+    for r in CardRepeat.objects.filter(card__in=cards, is_active=True):       # one query for every card's coming ones
+        reps.setdefault(r.card_id, []).append(r)
+    out = []
+    for c in cards:
+        st = card_state(c, today, target=target)
+        st.reps = reps.get(c.pk, [])
+        out.append(st)
     return [s for s in out if s.card.is_active or s.owed or s.to_pay]
 
 

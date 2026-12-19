@@ -56,6 +56,7 @@
 `LimitNudge`: `streak`, `milestone` (৬, ১২, ১৮…), `used_pct`, `peak_pct`, `new_limit` (উদাহরণ: লিমিট × ১.৫), `peak_after`, `used_after`।
 
 - কার্ডের পাতা: `_limit_nudge.html` (`#limit-nudge`) — "এখন" বনাম "৳X হলে" দুটো meter, "৩০%-এর নিচে ভালো, কিন্তু বেশি খরচের জন্য চাইবেন না"। বোতাম:
+  - ব্যাংকের নম্বর (`CardBank.hotline`) রাখা থাকলে প্রথমে "Call UCB 16419" (`_call_bank.html`); না থাকলে কার্ডের নিচে নম্বর রাখার লিংক;
   - "I asked" / "Not now" → POST `card_limit_nudge` (`<pk>/higher-limit/`), `did=asked|later`: `limit_nudged = আজ`;
   - "Limit raised? Change it" → কার্ড এডিট।
 - সতর্কতা: key `limit:<card>:<milestone>`, info, ইমেইলসহ — প্রতি ৬ বিলে একবার।
