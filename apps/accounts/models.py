@@ -151,6 +151,7 @@ NOTIFY_POLL = [(0, _("Never — only when a page opens")), (30, _("Every 30 seco
                (120, _("Every 2 minutes")), (300, _("Every 5 minutes"))]
 STATUS_RATES = [(10, _("10 a minute")), (30, _("30 a minute")), (60, _("60 a minute")), (120, _("120 a minute"))]
 STATUS_WARN_PCT = [(70, "70%"), (80, "80%"), (85, "85%"), (90, "90%"), (95, "95%")]
+CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
 class ServerSettings(models.Model):
@@ -232,6 +233,10 @@ class ServerSettings(models.Model):
     status_rate = models.PositiveSmallIntegerField(_("Questions allowed from one address"), choices=STATUS_RATES, default=30)
     status_disk_warn = models.PositiveSmallIntegerField(_("Warn when the disk is this full"), choices=STATUS_WARN_PCT, default=90)
     status_memory_warn = models.PositiveSmallIntegerField(_("Warn when this much memory is used"), choices=STATUS_WARN_PCT, default=90)
+    # ── Credit card use (apps/cards): how much of a limit is healthy to owe on the bill day ──
+    card_use_target = models.PositiveSmallIntegerField(_("Healthy use for a card, unless it sets its own"), default=30,
+                                                       validators=[MinValueValidator(1), MaxValueValidator(100)])
+    card_use_days = models.PositiveSmallIntegerField(_("Remind this many days before the bill day"), choices=CARD_USE_DAYS, default=5)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

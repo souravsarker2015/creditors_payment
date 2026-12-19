@@ -113,12 +113,10 @@ class OtherWarningsTests(Fixed):
         self.assertEqual((r.short, r.spare), (D("0"), D("50000")))
         self.assertFalse([a for a in al.build(self.me, date(2026, 3, 20)) if a.key.startswith("short:")])
 
-    def test_used_a_lot_is_only_for_the_dashboard(self):
-        a = [a for a in al.build(self.me, date(2026, 2, 12)) if a.key.startswith("used:")]
-        self.assertEqual(a, [])                                       # 50% used
-        CardEntry.objects.create(card=self.ucb, kind="spend", amount=D("50000"), date=date(2026, 2, 11))
-        a = [a for a in al.build(self.me, date(2026, 2, 12)) if a.key.startswith("used:")][0]
-        self.assertFalse(a.email)
+    def test_over_the_healthy_level_far_from_the_bill_day_is_only_for_the_dashboard(self):
+        a = [a for a in al.build(self.me, date(2026, 2, 12)) if a.key.startswith("use:")][0]     # 50% used, the bill day weeks away
+        self.assertFalse(a.email)                                     # emailed only near the bill day (test_healthy_use.py)
+        self.assertFalse([a for a in al.build(self.me, date(2026, 2, 12)) if a.key.startswith("used:")])
 
     def test_annual_fee_and_expiry(self):
         Card.objects.filter(pk=self.ucb.pk).update(annual_fee=D("2000"), annual_fee_month=4, expiry="05/26")

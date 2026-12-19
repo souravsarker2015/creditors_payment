@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}The cards dashboard: each card in use against its healthy level, the ones over it first.
+Needs: use (services.UseTotal).{% endcomment %}
+<section class="card use-panel" id="use" aria-labelledby="use-all-title">
+  <div class="card-header">
+    <div class="min-w-0"><h2 class="card-title" id="use-all-title">{% translate "Healthy card use" %}</h2>
+      <p class="card-subtitle">{% translate "Owing a small part of each limit on its bill day is good for your credit score. Over it? Pay some before that day." %}</p></div>
+    {% if use.over %}<span class="badge" data-tone="warn">{% blocktranslate count n=use.over|length %}{{ n }} card over{% plural %}{{ n }} cards over{% endblocktranslate %}</span>
+    {% else %}<span class="badge" data-tone="good">{% include "partials/icon.html" with name="check" %}{% translate "All healthy" %}</span>{% endif %}
+  </div>
+  <ul class="ledger">
+    {% for s in use.cards %}
+    <li><a href="{% url 'card_detail' s.card.pk %}#use" class="ledger-row use-row">
+      <span class="ledger-icon" data-tone="{{ s.use_tone }}">{% include "partials/icon.html" with name="cards" %}</span>
+      <div class="ledger-main">
+        <p class="ledger-title">{{ s.card.name }} {% include "cards/_use_level.html" with st=s %}</p>
+        {% include "cards/_use_meter.html" with pct=s.use_pct target=s.target tone=s.use_tone %}
+        <p class="ledger-meta">{% if s.over %}<span class="tone-critical">{% blocktranslate with a=s.over|money %}Over the limit by {{ a }}{% endblocktranslate %}</span>
+          {% elif s.to_healthy %}{% blocktranslate with a=s.to_healthy|money d=s.next_bill|date:"j M" %}Pay {{ a }} before {{ d }}{% endblocktranslate %} · {% blocktranslate with t=s.target %}your level {{ t }}%{% endblocktranslate %}
+          {% else %}{% blocktranslate with a=s.use_room|money t=s.target %}{{ a }} more and still under {{ t }}%{% endblocktranslate %}{% endif %}</p>
+      </div>
+      <div class="ledger-end"><span class="party-bal"><strong>{{ s.use_pct }}%</strong><span>{% translate "used" %}</span></span></div>
+    </a></li>
+    {% endfor %}
+  </ul>
+  <div class="card-footer use-foot">
+    <span>{% blocktranslate with p=use.pct u=use.used|money l=use.limit|money %}All cards: {{ p }}% · {{ u }} of {{ l }}{% endblocktranslate %}</span>
+    {% if use.to_healthy %}<span class="tone-warn">{% blocktranslate with a=use.to_healthy|money %}{{ a }} to pay before the bill days{% endblocktranslate %}</span>{% endif %}
+  </div>
+</section>

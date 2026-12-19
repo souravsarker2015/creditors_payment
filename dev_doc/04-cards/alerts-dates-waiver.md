@@ -7,7 +7,7 @@
 | limit পার | `over > 0` (সপ্তাহে একবার) | হ্যাঁ |
 | নতুন বিল / ৭ / ৩ / ১ দিন / আজ | বিল `open`। বিল শেষ ৩ দিনে তৈরি হলে লেখার শেষে plan কীভাবে দেবে (`cover_line`: "Your pay plan covers it from your own money." বা ভাগগুলো) | হ্যাঁ |
 | missed / partial | বিল | হ্যাঁ |
-| ≥৭০% ব্যবহার | — | না |
+| লিমিটের সুস্থ সীমার বাইরে (সাধারণ ৩০%, প্রতিটি কার্ডে নিজের) | `CardState.use_nudge` — দেখুন [healthy-use.md](healthy-use.md)। key = `use:<card>:<বিলের দিন>:early/soon/last` | `early` না (শুধু ড্যাশবোর্ড); বিলের দিনের `card_use_days` (৫) দিনের মধ্যে `soon` আর আগের দিন `last` — warn, ইমেইলসহ। বোতাম: "Pay ৳X" |
 | ডলার অংশ ≥৮০% ব্যবহার | `usd.used_pct >= 80` (key-তে সপ্তাহ নম্বর) | না; **পুরো ভরে গেলে** (`usd.free <= 0`) `warn` স্তরে, ইমেইলসহ। বোতাম: "Pay the dollar part" → `?currency=usd&usd=<owed>` |
 | রূপান্তর করা ডলার পড়ে আছে | `services.idle_usd()`: convert কার্ডে খরচ না হওয়া ডলার, আর শেষ ডলার-কাজ (রূপান্তর বা ডলারে এন্ট্রি) `IDLE_USD_DAYS` (১৪) দিন বা আগে। key = `idle:<card>:<শেষ কাজের তারিখ>` | হ্যাঁ (info)। বোতাম: "Convert $X back" → `?direction=to_bdt&usd=X` |
 | বছরের ডলার কোটা ≥৮০% / শেষ | `quota_state()`, কোটা দেওয়া থাকলে। key = `quota:<বছর>:near/full` | হ্যাঁ; শেষ হলে `warn` |
@@ -15,7 +15,7 @@
 | বিল ব্যাংকের স্টেটমেন্টের সাথে মেলানো হয়নি | `bill_to_check(wait=3)`: সবচেয়ে নতুন বিল ৩–২০ দিন আগের, শূন্য নয়, চালু কার্ড। key = `stmt:<card>:<বিলের তারিখ>` | হ্যাঁ (info)। বোতাম: "Check the bill" |
 | রিওয়ার্ড পয়েন্ট শিগগির যাবে | `points_state().soon`, ৩০ দিনের মধ্যে। key = `points:<card>:<শেষ দিন>:30` (৮–৩০ দিন, info) আর `:7` (শেষ সপ্তাহ, warn) | হ্যাঁ। বোতাম: "Use points" → `?points=N` |
 | ব্যাংক চার্জ ভুল হতে পারে | `watch.fee_flags()`: সময়মতো শোধের পরে লেট ফি/সুদ, মওকুফ হওয়ার কথা বা বেশি বার্ষিক ফি, একই চার্জ দুবার। key = `fee:<entry>` | হ্যাঁ (warn)। বোতাম: "Got it back" → refund `?fee=<entry>` |
-| লিমিট বাড়াতে বলুন | `watch.limit_nudge()`: টানা ৬, ১২, ১৮… বিল সময়মতো, ব্যবহার ≥৩০%, ৬ মাসে "I asked"/"Not now" চাপা হয়নি। key = `limit:<card>:<৬-এর গুণিতক>` | হ্যাঁ (info) |
+| লিমিট বাড়াতে বলুন | `watch.limit_nudge()`: টানা ৬, ১২, ১৮… বিল সময়মতো, ব্যবহার ≥ কার্ডের সুস্থ সীমা (সাধারণ ৩০%), ৬ মাসে "I asked"/"Not now" চাপা হয়নি। key = `limit:<card>:<৬-এর গুণিতক>` | হ্যাঁ (info) |
 | অ্যাড-অন কার্ডের মাসিক সীমা | সীমার ≥৮০% / পার। key = `addon:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | অ্যাড-অন কার্ডের ধরন অনুযায়ী সীমা | `AddonCap`-এর ≥৮০% / পার। key = `addoncat:<cap>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | পরিবারের মাসের হিসাব ও মনে করানো | মাসের ১–৭ তারিখ, যিনি টাকা ফেরত দেন (`pays_back`) তাঁর আগের মাসের টাকা বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "Remind on WhatsApp" — বাইরের লিংক (`Alert.external`) |

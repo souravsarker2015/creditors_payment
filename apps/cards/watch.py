@@ -223,7 +223,7 @@ def flag_for(entry, today, st=None):
 
 LIMIT_STREAK = 6           # bills in a row paid in full on time
 LIMIT_REST_DAYS = 182      # after "I asked" / "Not now"
-LIMIT_USED_PCT = 30        # a card never used more than this much of its limit doesn't need more
+# a card never used more than its healthy level (CardState.target, 30% unless set) doesn't need more
 LIMIT_RAISE = Decimal("1.5")   # banks usually raise by about half
 
 
@@ -259,7 +259,7 @@ def limit_nudge(st, today):
         return None
     done = sorted((b for b in st.bills if b.status == sv.PAID and b.due < today), key=lambda b: b.due)[-r.streak:]
     peak = max([int(b.closing * 100 / c.limit) for b in done] + [st.used_pct or 0])
-    if peak < LIMIT_USED_PCT:
+    if peak < st.target:
         return None
     return LimitNudge(c, r.streak, st.used_pct or 0, peak, sv.q(c.limit * LIMIT_RAISE))
 

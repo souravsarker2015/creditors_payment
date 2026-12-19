@@ -339,6 +339,47 @@ def ask_steps(user, today):
     return out
 
 
+def _use_days():
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().card_use_days
+
+
+def use_words(s, today):
+    """The numbers a healthy-use reminder speaks of (an alert, the bell)."""
+    days = (s.next_bill - today).days
+    return {"card": s.card, "pct": s.use_pct, "t": s.target, "a": money(s.to_healthy), "after": s.healthy_after,
+            "used": money(s.used), "limit": money(s.card.limit), "day": _d(s.next_bill, "D, j M"),
+            "when": _("today") if days <= 0 else _("tomorrow") if days == 1 else ngettext("in %(n)s day", "in %(n)s days", days) % {"n": days}}
+
+
+def use_alert(s, today, lead, url, pay):
+    """A card owing more than its healthy level. Within `lead` days of its bill day — when the bank reports what's owed
+    — it's emailed (once at the start, once more the day before); earlier, it's only on the dashboard."""
+    c, b = s.card, s.to_pay
+    days = (s.next_bill - today).days
+    w = use_words(s, today)
+    act, act_url = _("Pay %(a)s") % w, f"{pay}?amount={s.to_healthy}"
+    also = ""
+    if b and b.left >= s.to_healthy:
+        also = " " + _("Paying the bill of %(made)s does it too.") % {"made": _d(b.date)}
+    if days > lead:
+        return Alert(
+            f"use:{c.pk}:{s.next_bill.isoformat()}:early", "info",
+            _("%(card)s is %(pct)s%% used — over your %(t)s%%") % w,
+            _("Pay %(a)s before its bill day, %(day)s (%(when)s), and the bill shows about %(after)s%% — better for your credit "
+              "score.") % w + also,
+            url + "#use", act, act_url, s.next_bill, email=False)
+    step = "last" if days <= 1 else "soon"
+    title = (_("%(card)s: pay %(a)s today to keep the bill under %(t)s%%") if days <= 0 else
+             _("%(card)s: pay %(a)s by tomorrow to keep the bill under %(t)s%%") if days == 1 else
+             _("%(card)s: pay %(a)s before %(day)s to keep the bill under %(t)s%%")) % w
+    text = _("It's %(pct)s%% used now (%(used)s of %(limit)s). On the bill day, %(day)s, the bank reports what you owe — owing "
+             "more than %(t)s%% of the limit can lower your credit score and make a loan harder to get. Pay %(a)s before then "
+             "and it shows about %(after)s%%.") % w + also
+    return Alert(f"use:{c.pk}:{s.next_bill.isoformat()}:{step}", "warn", title, text, url + "#use", act, act_url, s.next_bill)
+
+
 def build(user, today, states=None, merchants=None, plan=None):
     """Every warning for this person today, most urgent first. `plan`: the pay plan, if it's worked out already."""
     states = sv.states(user, today) if states is None else states
@@ -347,6 +388,7 @@ def build(user, today, states=None, merchants=None, plan=None):
         plan = _plan_for(user, today, states, merchants)
     out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
+    lead = _use_days()
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -403,12 +445,8 @@ def build(user, today, states=None, merchants=None, plan=None):
                     _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values
                     + (" " + cover if cover else ""),
                     url, act, act_url, b.due, dashboard=False))     # the dashboard lists it under Bills to pay
-        if c.is_active and s.used_pct is not None and s.used_pct >= 70 and not s.over:
-            out.append(Alert(
-                f"used:{c.pk}", "info",
-                _("%(card)s is %(pct)s%% used") % {"card": c, "pct": s.used_pct},
-                _("%(free)s left to use. Keeping a card under 30%% used is better for your credit record.") % {"free": money(s.available)},
-                url, when=today, email=False))
+        if s.use_nudge:
+            out.append(use_alert(s, today, lead, url, pay))
         u = s.usd
         if c.is_active and u and u.limit and u.used_pct is not None and u.used_pct >= 80:
             full = u.free is not None and u.free <= 0

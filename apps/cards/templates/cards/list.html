@@ -126,7 +126,7 @@
         {% endif %}
 
         <dl class="cl-facts">
-          {% if c.limit %}<div class="kv"><dt class="kv-label">{% translate "Limit" %}</dt><dd class="kv-value">{{ c.limit|money }}{% if st.used_pct is not None %} <span class="cl-dim">· {% blocktranslate with p=st.used_pct %}{{ p }}% used{% endblocktranslate %}</span>{% endif %}</dd></div>{% endif %}
+          {% if c.limit %}<div class="kv"><dt class="kv-label">{% translate "Limit" %}</dt><dd class="kv-value">{{ c.limit|money }}{% if st.use_pct is not None %} <span class="cl-dim">· </span><span class="cl-use" data-tone="{{ st.use_tone }}">{% blocktranslate with p=st.use_pct %}{{ p }}% used{% endblocktranslate %}</span>{% if c.is_active and st.to_healthy %} <span class="cl-dim">({% blocktranslate with t=st.target %}over your {{ t }}%{% endblocktranslate %})</span>{% endif %}{% endif %}</dd></div>{% endif %}
           {% if r.cash_left is not None %}<div class="kv"><dt class="kv-label">{% translate "Cash / transfer left" %}</dt><dd class="kv-value"{% if r.cash_left <= 0 %} data-tone="warn"{% endif %}>{% blocktranslate with a=r.cash_left|money l=c.cash_limit|money %}{{ a }} of {{ l }}{% endblocktranslate %}</dd></div>{% endif %}
           {% if st.usd and st.usd.limit %}<div class="kv"><dt class="kv-label">{% translate "Dollar part" %}</dt><dd class="kv-value">{% blocktranslate with o=st.usd.owed|usd l=st.usd.limit|usd %}{{ o }} of {{ l }} used{% endblocktranslate %}</dd></div>{% endif %}
           {% if st.emi_left > 0 %}<div class="kv"><dt class="kv-label">{% translate "EMIs" %}</dt><dd class="kv-value">{% blocktranslate with a=st.emi_left|money %}{{ a }} still to come{% endblocktranslate %}</dd></div>{% endif %}

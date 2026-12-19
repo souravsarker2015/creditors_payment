@@ -9,7 +9,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | kind | কী | কোথা থেকে |
 |---|---|---|
 | `due` | ধার শোধ, টাকা আদায়, দোকানের বাকি, কিস্তি — তারিখের `notify_due_days` দিন আগে, আর তারিখ পার হলে | `overview.upcoming.forecast()` |
-| `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`) | `forecast()`-এর `bill`, `CardRepeat.missed_on` |
+| `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`); কার্ড সুস্থ ব্যবহারের সীমার বাইরে আর বিলের দিন `card_use_days`-এর মধ্যে ([healthy-use.md](../04-cards/healthy-use.md)) | `forecast()`-এর `bill`, `CardRepeat.missed_on`, `cards.services.use_due` |
 | `budget` | বাজেট সীমার কাছে (warn) বা ছাড়িয়ে গেছে (critical) | `budgets.services.statuses` |
 | `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
 | `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |
@@ -36,7 +36,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 ### key-এর নিয়ম
 
 - `due:{url}:{তারিখ}` / `late:{url}:{তারিখ}` — একই কিস্তি আগে "due" হিসেবে, তারিখ পেরোলে আবার "late" হিসেবে একবার আসে।
-- `short:{তারিখ}`, `budget-over:{pk}:{YYYY-MM}`, `budget-warn:{pk}:{YYYY-MM}`, `repeat-miss:{pk}:{তারিখ}`, `worker:…`, `backup-late:…`, `disk-full:{YYYY-Www}`, `memory-high:{YYYY-Www}`।
+- `short:{তারিখ}`, `budget-over:{pk}:{YYYY-MM}`, `budget-warn:{pk}:{YYYY-MM}`, `repeat-miss:{pk}:{তারিখ}`, `card-use:{card}:{বিলের দিন}`, `worker:…`, `backup-late:…`, `disk-full:{YYYY-Www}`, `memory-high:{YYYY-Www}`।
 - `add()` আগে key আছে কিনা দেখে, তারপর `bulk_create(ignore_conflicts=True)` (দুটো check একসাথে চললেও একটাই থাকে)। নতুন হলে `True` ফেরায়।
 - **নিজে থেকে পড়া হয়ে যাওয়া:** check-এর key (`CHECK_PREFIXES`) দিয়ে আসা কোনো না-পড়া notification যদি এখন আর সত্যি না থাকে (যেমন টাকা শোধ হয়ে গেছে, বাজেট নতুন মাসে), পরের check সেটাকে পড়া ধরে নেয়। তাই ঘণ্টার সংখ্যা সবসময় এখনকার অবস্থা বলে।
 

@@ -183,7 +183,8 @@ def facts(c):
         lines.append(own + ".")
         if not c.monthly and not c.overrides:
             lines.append("They haven't set their monthly own money in the Pay plan yet (0 is used).")
-        lines.append("Cards (limit · owed now · free now · bill to pay · next bill):")
+        lines.append("Cards (limit · owed now · free now · bill to pay · next bill · use of the limit — owing under the card's healthy "
+                     "level on its bill day is better for the credit score):")
         for st in c.states:
             card = st.card
             if not card.is_active and st.owed <= 0:
@@ -197,7 +198,11 @@ def facts(c):
                     + (" — LATE" if b.due < c.today else "")) if b else "none"
             nxt = f"{money(st.next_new)} so far, bill on {_d(st.next_bill)}, pay by {_d(st.next_due)}"
             stopped = "" if card.is_active else " (stopped)"
-            lines.append(f"- {card.name}{stopped}: {limit} · {money(st.owed)} · {free} · {bill} · {nxt}.")
+            use = ""
+            if card.limit and card.is_active:
+                use = (f" · {st.use_pct}% used, over its healthy {st.target}% — pay {money(st.to_healthy)} before {_d(st.next_bill)} to get under"
+                       if st.to_healthy > 0 else f" · {st.use_pct}% used, healthy (under {st.target}%)")
+            lines.append(f"- {card.name}{stopped}: {limit} · {money(st.owed)} · {free} · {bill} · {nxt}{use}.")
         if setup.merchants:
             lines.append("Merchants who still owe you money: " + "; ".join(
                 f"{m.name} {money(a)}" for m, a, _c in setup.merchants) + ".")

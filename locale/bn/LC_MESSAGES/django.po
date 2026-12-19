@@ -47825,3 +47825,236 @@ msgstr "কত ঘনঘন পাঠাবে"
 
 msgid "Don't send"
 msgstr "পাঠাবে না"
+
+msgid "Paying the bill of %(made)s does it too."
+msgstr "%(made)s-এর বিল শোধ করলেও হয়ে যায়।"
+
+msgid "%(card)s is %(pct)s%% used — over your %(t)s%%"
+msgstr "%(card)s-এর %(pct)s%% ব্যবহার হয়েছে — আপনার %(t)s%%-এর বেশি"
+
+msgid "%(card)s: pay %(a)s today to keep the bill under %(t)s%%"
+msgstr "%(card)s: বিল %(t)s%%-এর নিচে রাখতে আজই %(a)s দিন"
+
+msgid "%(card)s: pay %(a)s by tomorrow to keep the bill under %(t)s%%"
+msgstr "%(card)s: বিল %(t)s%%-এর নিচে রাখতে কালকের মধ্যে %(a)s দিন"
+
+msgid "%(card)s: pay %(a)s before %(day)s to keep the bill under %(t)s%%"
+msgstr "%(card)s: বিল %(t)s%%-এর নিচে রাখতে %(day)s-এর আগে %(a)s দিন"
+
+msgid "Pay %(a)s before its bill day, %(day)s (%(when)s), and the bill shows about %(after)s%% — better for your credit score."
+msgstr "বিলের দিন %(day)s (%(when)s)-এর আগে %(a)s দিলে বিলে দেখাবে প্রায় %(after)s%% — আপনার ক্রেডিট স্কোরের জন্য ভালো।"
+
+msgid "It's %(pct)s%% used now (%(used)s of %(limit)s). On the bill day, %(day)s, the bank reports what you owe — owing more than %(t)s%% of the limit can lower your credit score and make a loan harder to get. Pay %(a)s before then and it shows about %(after)s%%."
+msgstr "এখন %(pct)s%% ব্যবহার হয়েছে (%(limit)s-এর মধ্যে %(used)s)। বিলের দিন, %(day)s, ব্যাংক আপনার দেনা জানায় — লিমিটের %(t)s%%-এর বেশি দেনা থাকলে ক্রেডিট স্কোর কমতে পারে, লোন পাওয়া কঠিন হয়। তার আগে %(a)s দিলে দেখাবে প্রায় %(after)s%%।"
+
+msgid "%(pct)s%% of the limit is used. The bank reports what you owe on the bill day — under %(t)s%% is better for your credit score."
+msgstr "লিমিটের %(pct)s%% ব্যবহার হয়েছে। বিলের দিন ব্যাংক আপনার দেনা জানায় — %(t)s%%-এর নিচে থাকলে ক্রেডিট স্কোরের জন্য ভালো।"
+
+msgid "Healthy use"
+msgstr "সুস্থ ব্যবহার"
+
+msgid "Banks report what you owe on the bill day. Owing under about 30% of the limit then is good for your credit score; more can make a loan harder to get. Each bank's card can have its own level."
+msgstr "বিলের দিন আপনার যত দেনা থাকে, ব্যাংক সেটাই জানায়। তখন লিমিটের মোটামুটি ৩০%-এর কম দেনা ক্রেডিট স্কোরের জন্য ভালো; বেশি হলে লোন পাওয়া কঠিন হতে পারে। প্রতিটি ব্যাংকের কার্ডে আলাদা সীমা দিতে পারেন।"
+
+msgid "By email and in the bell, a few days before the bill day — with how much to pay to get back under."
+msgstr "ইমেইলে আর ঘণ্টায়, বিলের দিনের কয়েক দিন আগে — সীমায় ফিরতে কত দিতে হবে সহ।"
+
+msgid "Empty: the usual %(t)s%%. Lower is better for your score — 10%% is excellent."
+msgstr "ফাঁকা রাখলে সাধারণ %(t)s%%। যত কম, স্কোরের জন্য তত ভালো — ১০%% খুব ভালো।"
+
+msgid "Keep use under (%)"
+msgstr "ব্যবহার রাখুন এর নিচে (%)"
+
+msgid "Remind me before the bill day when it's over"
+msgstr "সীমা পার হলে বিলের দিনের আগে মনে করিয়ে দিন"
+
+msgid "10 days"
+msgstr "১০ দিন"
+
+msgid "14 days"
+msgstr "১৪ দিন"
+
+msgid "Healthy use for a card, unless it sets its own"
+msgstr "কার্ডের সুস্থ ব্যবহারের সীমা (কার্ড নিজে না দিলে)"
+
+msgid "Remind this many days before the bill day"
+msgstr "বিলের দিনের এত দিন আগে মনে করানো"
+
+msgid "Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."
+msgstr "কার্ডের লিমিটের কত %, বিলের দিনের দেনা হিসেবে। সাধারণ পরামর্শ ৩০%; ১০% খুব ভালো। কার্ড এডিট করে প্রতিটির নিজের সীমা দেওয়া যায়।"
+
+msgid "By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."
+msgstr "ইমেইলে আর ঘণ্টায়, কত দিতে হবে সহ। কার্ডের ড্যাশবোর্ডে আরও আগে থেকেই দেখায়।"
+
+msgid "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s day before the bill day."
+msgid_plural "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s days before the bill day."
+msgstr[0] "সেভ হয়েছে: লিমিটের %(t)s%% পর্যন্ত সুস্থ, বিলের দিনের %(n)s দিন আগে মনে করানো।"
+msgstr[1] "সেভ হয়েছে: লিমিটের %(t)s%% পর্যন্ত সুস্থ, বিলের দিনের %(n)s দিন আগে মনে করানো।"
+
+msgid "%(p)s%% of the limit used — healthy is up to %(t)s%%"
+msgstr "লিমিটের %(p)s%% ব্যবহার — %(t)s%% পর্যন্ত সুস্থ"
+
+msgid "Excellent"
+msgstr "খুব ভালো"
+
+msgid "Healthy"
+msgstr "সুস্থ"
+
+msgid "Very high"
+msgstr "অনেক বেশি"
+
+msgid "Above your %(t)s%%"
+msgstr "আপনার %(t)s%%-এর বেশি"
+
+msgid "How much of the limit you're using"
+msgstr "লিমিটের কতটা ব্যবহার করছেন"
+
+msgid "Your last bills"
+msgstr "আপনার শেষ বিলগুলো"
+
+msgid "Why does this matter?"
+msgstr "এটা কেন জরুরি?"
+
+msgid "Lenders look at how much of your limits you use. Owing a small part shows you aren't stretched; owing most of it can lower your credit score and make a loan or a higher limit harder to get."
+msgstr "ঋণদাতারা দেখেন আপনি লিমিটের কতটা ব্যবহার করেন। অল্প দেনা মানে আপনি চাপে নেই; বেশিরভাগ দেনা থাকলে ক্রেডিট স্কোর কমতে পারে, লোন বা বড় লিমিট পাওয়া কঠিন হয়।"
+
+msgid "What counts is what you owe on the bill (statement) day — that's the figure the bank reports. Pay some before that day, not only by the pay-by day."
+msgstr "গোনা হয় বিলের (স্টেটমেন্টের) দিনের দেনা — ব্যাংক সেটাই জানায়। তাই শুধু শোধের শেষ দিনে নয়, তার আগেই কিছু দিন।"
+
+msgid "Under 30%% is widely seen as healthy, under 10%% as excellent. Pick your own level for each card when you edit it."
+msgstr "৩০%%-এর নিচে সাধারণত সুস্থ, ১০%%-এর নিচে খুব ভালো ধরা হয়। প্রতিটি কার্ড এডিট করে নিজের সীমা বেছে নিন।"
+
+msgid "Spending more and paying it off before the bill day keeps it low too — the bill only shows what's left."
+msgstr "বেশি খরচ করে বিলের দিনের আগে শোধ করলেও কম থাকে — বিলে শুধু বাকিটা দেখায়।"
+
+msgid "the usual"
+msgstr "সাধারণ"
+
+msgid "reminders on"
+msgstr "মনে করানো চালু"
+
+msgid "reminders off"
+msgstr "মনে করানো বন্ধ"
+
+msgid "The bank reports what you owe on the bill day. Keeping it under %(t)s%% of the limit is good for your credit score."
+msgstr "বিলের দিন আপনার দেনা ব্যাংক জানায়। লিমিটের %(t)s%%-এর নিচে রাখলে ক্রেডিট স্কোরের জন্য ভালো।"
+
+msgid "<b>%(u)s</b> of %(l)s used"
+msgstr "%(l)s-এর মধ্যে <b>%(u)s</b> ব্যবহার"
+
+msgid "Healthy: up to %(a)s (%(t)s%%)"
+msgstr "সুস্থ: %(a)s পর্যন্ত (%(t)s%%)"
+
+msgid "It's over the limit itself — pay %(a)s first (see above)."
+msgstr "লিমিটই পার হয়ে গেছে — আগে %(a)s দিন (উপরে দেখুন)।"
+
+msgid "Pay %(a)s before %(d)s"
+msgstr "%(d)s-এর আগে %(a)s দিন"
+
+msgid "Then this bill shows about %(p)s%% — under your %(t)s%%. Paying by the pay-by day is too late for this: the bank reports the bill day's figure."
+msgstr "তাহলে এই বিলে দেখাবে প্রায় %(p)s%% — আপনার %(t)s%%-এর নিচে। শোধের শেষ দিনে দিলে এর জন্য দেরি হয়ে যায়: ব্যাংক বিলের দিনের অঙ্কটাই জানায়।"
+
+msgid "Paying the bill of %(d)s does it too."
+msgstr "%(d)s-এর বিল শোধ করলেও হয়ে যায়।"
+
+msgid "Pay the whole bill, %(a)s"
+msgstr "পুরো বিল দিন, %(a)s"
+
+msgid "Excellent — under 10%% is what lenders like best. %(r)s more still keeps it healthy."
+msgstr "খুব ভালো — ১০%%-এর নিচে ঋণদাতাদের সবচেয়ে পছন্দ। আরও %(r)s ব্যবহারেও সুস্থ থাকবে।"
+
+msgid "You can use %(r)s more and still be under %(t)s%% on the bill of %(d)s."
+msgstr "আরও %(r)s ব্যবহার করেও %(d)s-এর বিলে %(t)s%%-এর নিচে থাকবেন।"
+
+msgid "%(n)s bill in a row under %(t)s%%"
+msgid_plural "%(n)s bills in a row under %(t)s%%"
+msgstr[0] "টানা %(n)sটি বিল %(t)s%%-এর নিচে"
+msgstr[1] "টানা %(n)sটি বিল %(t)s%%-এর নিচে"
+
+msgid "%(n)s of %(m)s under %(t)s%%"
+msgstr "%(m)sটির মধ্যে %(n)sটি %(t)s%%-এর নিচে"
+
+msgid "Bill of %(d)s: %(a)s — %(p)s%% of the limit"
+msgstr "%(d)s-এর বিল: %(a)s — লিমিটের %(p)s%%"
+
+msgid "Your level: %(t)s%%"
+msgstr "আপনার সীমা: %(t)s%%"
+
+msgid "Healthy card use"
+msgstr "কার্ডের সুস্থ ব্যবহার"
+
+msgid "Owing a small part of each limit on its bill day is good for your credit score. Over it? Pay some before that day."
+msgstr "বিলের দিনে প্রতিটি লিমিটের অল্প অংশ দেনা থাকলে ক্রেডিট স্কোরের জন্য ভালো। বেশি? সেই দিনের আগে কিছু দিন।"
+
+msgid "All healthy"
+msgstr "সব সুস্থ"
+
+msgid "used"
+msgstr "ব্যবহৃত"
+
+msgid "%(n)s card over"
+msgid_plural "%(n)s cards over"
+msgstr[0] "%(n)sটি কার্ড সীমার বাইরে"
+msgstr[1] "%(n)sটি কার্ড সীমার বাইরে"
+
+msgid "your level %(t)s%%"
+msgstr "আপনার সীমা %(t)s%%"
+
+msgid "%(a)s more and still under %(t)s%%"
+msgstr "আরও %(a)s, তবুও %(t)s%%-এর নিচে"
+
+msgid "All cards: %(p)s%% · %(u)s of %(l)s"
+msgstr "সব কার্ড: %(p)s%% · %(l)s-এর মধ্যে %(u)s"
+
+msgid "%(a)s to pay before the bill days"
+msgstr "বিলের দিনগুলোর আগে দিতে হবে %(a)s"
+
+msgid "%(pct)s%% of the limit used — healthy is up to %(t)s%%"
+msgstr "লিমিটের %(pct)s%% ব্যবহার — %(t)s%% পর্যন্ত সুস্থ"
+
+msgid "Then %%(p)s%% used — over its healthy %%(t)s%%"
+msgstr "তাহলে %%(p)s%% ব্যবহার — সুস্থ %%(t)s%%-এর বেশি"
+
+msgid "Then %%(p)s%% used — still healthy"
+msgstr "তাহলে %%(p)s%% ব্যবহার — তবুও সুস্থ"
+
+msgid "over the healthy %(t)s%%"
+msgstr "সুস্থ %(t)s%%-এর বেশি"
+
+msgid "healthy — under %(t)s%%"
+msgstr "সুস্থ — %(t)s%%-এর নিচে"
+
+msgid "%(p)s%% used — over its %(t)s%%"
+msgstr "%(p)s%% ব্যবহার — তার %(t)s%%-এর বেশি"
+
+msgid "over your %(t)s%%"
+msgstr "আপনার %(t)s%%-এর বেশি"
+
+msgid "Healthy: owe up to %%(a)s of the %%(l)s limit on the bill day."
+msgstr "সুস্থ: বিলের দিনে %%(l)s লিমিটের মধ্যে %%(a)s পর্যন্ত দেনা।"
+
+msgid "After this: %%(p)s%% of the limit used — under your %%(t)s%%."
+msgstr "এরপর: লিমিটের %%(p)s%% ব্যবহার — আপনার %%(t)s%%-এর নিচে।"
+
+msgid "After this: %%(p)s%% of the limit used — over your %%(t)s%%. Pay %%(a)s before the bill day, %%(d)s, to bring it back under."
+msgstr "এরপর: লিমিটের %%(p)s%% ব্যবহার — আপনার %%(t)s%%-এর বেশি। সীমায় ফিরতে বিলের দিন %%(d)s-এর আগে %%(a)s দিন।"
+
+msgid "After this payment: %%(p)s%% of the limit used — under your %%(t)s%% for the bill of %%(d)s."
+msgstr "এই পরিশোধের পর: লিমিটের %%(p)s%% ব্যবহার — %%(d)s-এর বিলে আপনার %%(t)s%%-এর নিচে।"
+
+msgid "After this payment: %%(p)s%% of the limit used — still over your %%(t)s%%. %%(a)s more before %%(d)s brings it under."
+msgstr "এই পরিশোধের পর: লিমিটের %%(p)s%% ব্যবহার — এখনো আপনার %%(t)s%%-এর বেশি। %%(d)s-এর আগে আরও %%(a)s দিলে নিচে নামবে।"
+
+msgid "Credit card use"
+msgstr "ক্রেডিট কার্ডের ব্যবহার"
+
+msgid "How much of a card's limit is healthy to owe on its bill day — the figure the bank reports. Over it, people are reminded to pay some before that day."
+msgstr "বিলের দিনে কার্ডের লিমিটের কতটা দেনা সুস্থ — ব্যাংক এই অঙ্কটাই জানায়। এর বেশি হলে সেই দিনের আগে কিছু দিতে মনে করানো হয়।"
+
+msgid "Down to %%(t)s%%"
+msgstr "%%(t)s%%-এ নামাতে"
+
+msgid "%(n)s card over its level"
+msgid_plural "%(n)s cards over their level"
+msgstr[0] "%(n)sটি কার্ড তার সীমার বাইরে"
+msgstr[1] "%(n)sটি কার্ড তাদের সীমার বাইরে"

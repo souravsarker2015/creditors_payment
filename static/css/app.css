@@ -6026,3 +6026,69 @@ a.pl-stat-link .pl-stat-sub { color: var(--tone); font-weight: 600; }
     .sv-often-pick .seg-item { justify-content: center; }
 }
 .sv-often-disk { align-self: end; margin: 0 0 0.5rem; }
+
+/* ==========================================================================
+   Healthy card use: how much of a limit is used, against the card's level
+   (cards/_use_meter.html, _use_panel.html, _use_cards.html)
+   ========================================================================== */
+.use-meter { position: relative; height: 0.5rem; border-radius: 9999px; background: var(--surface-sunken); margin-top: 0.375rem; }
+.use-meter.is-big { height: 0.875rem; margin-top: 1.5rem; }
+.use-fill { position: absolute; inset: 0 auto 0 0; width: var(--use); max-width: 100%; border-radius: inherit; background: var(--tone, var(--status-good)); transition: width .5s ease; }
+.use-mark { position: absolute; top: -0.25rem; bottom: -0.25rem; left: var(--target); width: 2px; margin-left: -1px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface); }
+.use-mark i { position: absolute; bottom: calc(100% + 0.25rem); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 0.6875rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.use-head { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.use-big { font-size: 2.5rem; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: var(--tone, var(--text-primary)); font-variant-numeric: tabular-nums; }
+.use-big small { font-size: 1.25rem; font-weight: 600; margin-left: 0.125rem; }
+.use-of { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.45; padding-bottom: 0.125rem; }
+.use-of b { color: var(--text-primary); }
+.use-badge { gap: 0.25rem; }
+.use-badge svg { width: 0.875rem; height: 0.875rem; }
+.use-note { display: flex; gap: 0.5rem; align-items: flex-start; margin-top: 1rem; font-size: 0.875rem; color: var(--text-secondary); }
+.use-note > svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.0625rem; color: var(--tone); }
+.use-todo { display: flex; gap: 0.75rem; margin-top: 1rem; padding: 0.875rem 1rem; border-radius: 0.75rem; background: var(--status-warn-bg); border: 1px solid color-mix(in srgb, var(--status-warn) 25%, transparent); }
+.use-todo-icon { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: var(--surface); color: var(--status-warn); }
+.use-todo-icon svg { width: 1.125rem; height: 1.125rem; }
+.use-todo-title { font-weight: 600; color: var(--text-primary); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; }
+.use-todo-when { font-size: 0.75rem; font-weight: 600; color: var(--status-warn); background: var(--surface); padding: 0.0625rem 0.5rem; border-radius: 9999px; }
+.use-hist { margin-top: 1.5rem; }
+.use-hist-title { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; }
+.use-hist-sub { font-weight: 500; color: var(--text-muted); }
+.use-streak { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--status-good); }
+.use-streak svg { width: 0.9375rem; height: 0.9375rem; }
+.use-plot, .use-labels { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 0.5rem; }
+.use-plot { position: relative; height: 6rem; border-bottom: 1px solid var(--border); }
+.use-chart { padding-right: 2.25rem; }
+.use-line { position: absolute; left: 0; right: 0; bottom: calc(var(--line) * 0.8333); border-top: 1.5px dashed var(--text-muted); pointer-events: none; }
+.use-line i { position: absolute; left: calc(100% + 0.25rem); top: -0.5rem; font-style: normal; font-size: 0.625rem; font-weight: 600; color: var(--text-muted); background: var(--surface); padding: 0 0.25rem; border-radius: 0.25rem; }
+.use-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; outline: none; }
+.use-col > span:not(.sr-only) { display: block; width: min(100%, 2.25rem); border-radius: 4px 4px 0 0; background: var(--status-good); transition: filter .15s; }
+.use-col[data-ok="0"] > span:not(.sr-only) { background: var(--status-warn); }
+.use-col b { font-size: 0.625rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.125rem; font-variant-numeric: tabular-nums; }
+.use-col:hover > span:not(.sr-only), .use-col:focus-visible > span:not(.sr-only) { filter: brightness(1.12); }
+.use-col:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 4px; }
+.use-labels { margin-top: 0.25rem; }
+.use-labels small { text-align: center; font-size: 0.6875rem; color: var(--text-muted); }
+.use-why { margin-top: 1.25rem; font-size: 0.875rem; }
+.use-why summary { display: inline-flex; align-items: center; gap: 0.375rem; cursor: pointer; font-weight: 600; color: var(--accent); }
+.use-why summary svg { width: 1rem; height: 1rem; }
+.use-why ul { margin-top: 0.5rem; padding-left: 1.125rem; list-style: disc; color: var(--text-secondary); display: grid; gap: 0.375rem; }
+.use-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8125rem; color: var(--text-secondary); }
+.use-row .ledger-main { min-width: 0; }
+.use-row .use-meter { margin: 0.375rem 0 0.25rem; max-width: 22rem; }
+/* the card picture: its meter shows the level too, and turns amber / red over it */
+.ccard-meter { position: relative; overflow: visible; }
+.ccard-meter > span { max-width: 100%; }
+.ccard-meter[data-tone="warn"] > span { background: #fde68a; }
+.ccard-meter[data-tone="critical"] > span { background: #fca5a5; }
+.ccard-meter > i { position: absolute; top: -0.1875rem; bottom: -0.1875rem; width: 2px; margin-left: -1px; border-radius: 2px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+/* the hero's meter on the cards dashboard: the level of all cards together */
+.hero-progress .use-meter { background: rgba(255,255,255,.22); }
+.hero-progress .use-mark { background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.2); }
+.hero-progress .use-mark i { color: rgba(255,255,255,.85); }
+/* "after this": the share of the limit a purchase or payment leaves */
+.cc-free.use-after b { font-variant-numeric: tabular-nums; }
+.cl-use { color: var(--tone); font-weight: 600; }
+.hero-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.45); text-underline-offset: 2px; }
+.cc-use-preview { margin-top: 0.25rem; max-width: 28rem; }
+.cc-use-preview .use-fill { opacity: .55; }
+.bp-use { color: var(--tone); font-weight: 500; }

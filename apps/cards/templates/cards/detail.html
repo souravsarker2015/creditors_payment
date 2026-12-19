@@ -88,6 +88,7 @@
     </section>
   </div>
   {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
+  {% if c.limit and c.is_active %}{% include "cards/_use_panel.html" with hist=use_hist %}{% endif %}
   {% include "cards/_fee_flags.html" with flags=fee_flags here=request.get_full_path %}
   {% if to_check %}
   <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}

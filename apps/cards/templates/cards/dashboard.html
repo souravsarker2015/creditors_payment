@@ -40,11 +40,11 @@
         <p class="hero-sub">{% blocktranslate with a=billed|money %}{{ a }} on bills to pay now{% endblocktranslate %}{% if emi_left %} · {% blocktranslate with b=emi_left|money %}{{ b }} in EMIs to come{% endblocktranslate %}{% endif %}</p>
         {% include "cards/_record.html" with rec=record on_ink=True %}
       </div>
-      {% if used_pct is not None %}
+      {% if use.pct is not None %}
       <div class="hero-progress">
-        <div class="hero-progress-row"><span>{% blocktranslate with limit=limit|money %}Used of {{ limit }}{% endblocktranslate %}</span><strong>{{ used_pct }}%</strong></div>
-        <div class="meter" data-tone="{% if used_pct >= 70 %}critical{% elif used_pct >= 30 %}warn{% else %}good{% endif %}" role="progressbar" aria-valuenow="{{ used_pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ used_pct }}%"></span></div>
-        <p class="hero-sub">{% blocktranslate with a=available|money %}{{ a }} available{% endblocktranslate %}</p>
+        <div class="hero-progress-row"><span>{% blocktranslate with limit=use.limit|money %}Used of {{ limit }}{% endblocktranslate %}</span><strong>{{ use.pct }}%</strong></div>
+        {% include "cards/_use_meter.html" with pct=use.pct target=use.target tone=use.tone big=True %}
+        <p class="hero-sub">{% blocktranslate with a=available|money %}{{ a }} available{% endblocktranslate %} · <a href="#use" class="hero-link">{% if use.tone != "good" %}{% blocktranslate with t=use.target %}over the healthy {{ t }}%{% endblocktranslate %}{% else %}{% blocktranslate with t=use.target %}healthy — under {{ t }}%{% endblocktranslate %}{% if use.over %} · {% blocktranslate count n=use.over|length %}{{ n }} card over its level{% plural %}{{ n }} cards over their level{% endblocktranslate %}{% endif %}{% endif %}</a></p>
       </div>
       {% endif %}
     </div>
@@ -230,11 +230,13 @@
     {% endif %}
   </section>
 
+  {% if use.cards %}{% include "cards/_use_cards.html" %}{% endif %}
+
   {% if strip %}{% include "cards/_dates_strip.html" %}{% endif %}
 
   {% if use_today %}
   {{ buy_js|json_script:"bp-data" }}
-  {% translate "No room for it — %(a)s free" as t_noroom %}{% translate "e.g. 80000" as t_ph %}
+  {% translate "No room for it — %(a)s free" as t_noroom %}{% translate "e.g. 80000" as t_ph %}{% translate "Then %(p)s% used — over its healthy %(t)s%" as t_use_over %}{% translate "Then %(p)s% used — still healthy" as t_use_ok %}
   <section class="card" x-data="buyPick" id="bp-title-wrap">
     <div class="card-header"><div><h2 class="card-title" id="bp-title">{% if use_today|length > 1 %}{% translate "Which card to use today?" %}{% else %}{% translate "Using your card today" %}{% endif %}</h2>
       <p class="card-subtitle">{% translate "Spend on the top card today and you get the longest time to pay it back. Pay that bill in full by its date and there's no interest." %}</p></div></div>
@@ -248,8 +250,10 @@
         <span class="ledger-icon" data-tone="{% if u.late %}critical{% elif forloop.first %}good{% else %}muted{% endif %}" :data-tone="tone({{ forloop.counter0 }})">{% include "partials/icon.html" with name="cards" %}</span>
         <div class="ledger-main">
           <p class="ledger-title">{{ u.state.card.name }}{% if not u.late %} <span class="badge" data-tone="good"{% if not forloop.first %} x-cloak{% endif %} x-show="best() === {{ forloop.counter0 }}"><span x-show="!num(amount)">{% translate "Best today" %}</span><span x-show="num(amount)" x-cloak>{% translate "Best for this" %}</span></span>{% endif %}</p>
-          <p class="ledger-meta">{% if u.late %}<span style="color: var(--status-critical);">{% translate "Its bill is late — pay that first" %}</span> · {% endif %}{% blocktranslate with b=u.bill|date:"j M" d=u.due|date:"j M" %}goes on the bill of {{ b }} · pay by {{ d }}{% endblocktranslate %}{% if u.free is not None %} · {% blocktranslate with a=u.free|money %}{{ a }} free{% endblocktranslate %}{% endif %}</p>
+          <p class="ledger-meta">{% if u.late %}<span style="color: var(--status-critical);">{% translate "Its bill is late — pay that first" %}</span> · {% endif %}{% blocktranslate with b=u.bill|date:"j M" d=u.due|date:"j M" %}goes on the bill of {{ b }} · pay by {{ d }}{% endblocktranslate %}{% if u.free is not None %} · {% blocktranslate with a=u.free|money %}{{ a }} free{% endblocktranslate %}{% endif %}{% if u.state.to_healthy %} · <span class="tone-warn">{% blocktranslate with p=u.state.use_pct t=u.state.target %}{{ p }}% used — over its {{ t }}%{% endblocktranslate %}</span>{% endif %}</p>
           <p class="ledger-meta bp-noroom" x-show="!fits({{ forloop.counter0 }})" x-cloak x-text="'{{ t_noroom|escapejs }}'.replace('%(a)s', '{{ u.free|money|escapejs }}')"></p>
+          <p class="ledger-meta bp-use" x-show="fits({{ forloop.counter0 }}) && after({{ forloop.counter0 }})" x-cloak :data-tone="after({{ forloop.counter0 }}) && after({{ forloop.counter0 }}).over ? 'warn' : 'good'"
+             x-text="after({{ forloop.counter0 }}) ? (after({{ forloop.counter0 }}).over ? '{{ t_use_over|escapejs }}' : '{{ t_use_ok|escapejs }}').replace('%(p)s', after({{ forloop.counter0 }}).pct).replace('%(t)s', after({{ forloop.counter0 }}).t) : ''"></p>
           {% if u.wait and not u.late %}<p class="bp-wait">{% include "partials/icon.html" with name="clock" %}<span>{% blocktranslate count n=u.wait.days with on=u.wait.on|date:"j M" d=u.wait.due|date:"j M" more=u.wait.more %}Can it wait {{ n }} day? Buy on {{ on }} and pay by {{ d }} — {{ more }} more days.{% plural %}Can it wait {{ n }} days? Buy on {{ on }} and pay by {{ d }} — {{ more }} more days.{% endblocktranslate %}</span></p>{% endif %}
         </div>
         <div class="ledger-end"><span class="party-bal"><strong>{% blocktranslate count n=u.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}</strong><span>{% translate "to pay back" %}</span></span></div>
@@ -542,8 +546,18 @@ document.addEventListener("alpine:init", function () {
       amount: "",
       num: function (v) { v = parseFloat(String(v || "").replace(/,/g, "")); return isNaN(v) ? 0 : v; },
       fits: function (i) { var r = rows[i], a = this.num(this.amount); return !a || r.free === null || r.free >= a; },
-      best: function () {                 // rows come longest-to-pay first, late ones last
-        for (var i = 0; i < rows.length; i++) if (!rows[i].late && this.fits(i)) return i;
+      // healthy use: still under the card's level after the purchase (no limit: always)
+      healthy: function (i) { var r = rows[i], a = this.num(this.amount); return r.room === null || (a ? r.room >= a : r.room > 0); },
+      after: function (i) {
+        var r = rows[i], a = this.num(this.amount);
+        if (!a || !r.limit) return null;
+        var u = r.used + a, x = u * 100 / r.limit, over = u > r.limit * r.target / 100 + 0.005;
+        return { pct: Math.min(100, over ? Math.ceil(x) : Math.floor(x)), over: over, t: r.target };
+      },
+      best: function () {                 // rows come longest-to-pay first, late ones last; one that stays healthy wins
+        var i;
+        for (i = 0; i < rows.length; i++) if (!rows[i].late && this.fits(i) && this.healthy(i)) return i;
+        for (i = 0; i < rows.length; i++) if (!rows[i].late && this.fits(i)) return i;
         return -1;
       },
       tone: function (i) { return rows[i].late ? "critical" : !this.fits(i) ? "muted" : this.best() === i ? "good" : "muted"; },

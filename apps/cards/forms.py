@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota)
+from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
 
 MONEY = {"inputmode": "decimal", "step": "0.01", "placeholder": "0.00"}
@@ -32,6 +33,9 @@ class CardForm(forms.ModelForm):
         (_("Bill and pay-by dates"), ("statement_day", "due_day", "bill_covers"),
          _("Printed on your card bill (statement). Pay it in full by the pay-by day and there's no interest."), False),
         (_("Limit and fee"), ("limit", "transfer_fee_rate"), "", False),
+        (_("Healthy use"), ("use_target", "use_alerts"),
+         _("Banks report what you owe on the bill day. Owing under about 30% of the limit then is good for your credit score; "
+           "more can make a loan harder to get. Each bank's card can have its own level."), False),
         (_("What you owe today"), ("opening_balance", "opening_date"),
          _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
         (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening"),
@@ -51,7 +55,7 @@ class CardForm(forms.ModelForm):
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
                   "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
-                  "opening_balance", "opening_date", "note"]
+                  "opening_balance", "opening_date", "use_target", "use_alerts", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -61,6 +65,7 @@ class CardForm(forms.ModelForm):
             "expiry": _input(inputmode="numeric", maxlength=5, placeholder="08/28", autocomplete="off"),
             "limit": _num(**MONEY),
             "cash_limit": _num(**MONEY),
+            "use_target": _num(min=1, max=100, step=1, inputmode="numeric"),
             "statement_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 5")),   # "5" alone looked already filled in
             "due_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 25")),
             "bill_covers": forms.RadioSelect,
@@ -87,6 +92,7 @@ class CardForm(forms.ModelForm):
         }
         help_texts = {
             "last4": _("Optional. Only the last 4."),
+            "use_alerts": _("By email and in the bell, a few days before the bill day — with how much to pay to get back under."),
             "expiry": _("Optional. For a reminder before it runs out."),
             "cash_limit": _("Optional. How much of the limit can go to bKash / Nagad or cash."),
             "statement_day": _("The day of the month the bill is made, 1–31."),
@@ -135,8 +141,12 @@ class CardForm(forms.ModelForm):
         for name in ("usd_limit", "usd_opening"):
             self.fields[name].dollar = True
         self.fields["usd_rate"].taka = True
-        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate", "usd_fee_rate"):
+        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate", "usd_fee_rate", "use_target"):
             self.fields[name].percent = True
+        usual = sv.use_default()                   # the site's level (the admin's): what an empty box means
+        self.use_usual = usual
+        self.fields["use_target"].widget.attrs["placeholder"] = str(usual)
+        self.fields["use_target"].help_text = _("Empty: the usual %(t)s%%. Lower is better for your score — 10%% is excellent.") % {"t": usual}
         for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "opening_balance"):
             self.fields[name].taka = True
 

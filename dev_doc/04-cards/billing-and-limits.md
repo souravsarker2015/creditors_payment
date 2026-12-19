@@ -41,6 +41,7 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 | `available` | limit − owed |
 | `over` | limit-এর বেশি হলে কত (চার্জ বা সংশোধনে ঘটতে পারে) |
 | `used_pct` | ব্যবহার % |
+| `target`, `target_amount`, `use_pct`, `use_room`, `to_healthy`, `use_level`, `use_tone`, `use_nudge` | সুস্থ ব্যবহারের হিসাব — দেখুন [healthy-use.md](healthy-use.md) |
 | `tone` | critical (বকেয়া বা over) / warn (৭ দিনে due বা ≥৭০%) / good |
 | `usd` | dual-currency কার্ডে `UsdState` (ডলার দেনা, খালি ডলার) |
 

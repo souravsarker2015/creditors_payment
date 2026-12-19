@@ -204,13 +204,13 @@ class CardFormTests(Base):
     def test_the_optional_parts_fold_but_open_on_an_error(self):
         r = self.client.get(reverse("card_create"))
         groups = r.context["form"].groups()
-        self.assertEqual([g[3] for g in groups], [False, False, False, False, True, True, True, True, True, True])   # + reward points (folded)
-        self.assertFalse(groups[4][4])                                       # the dollar part: only for a dual-currency card
-        self.assertFalse(groups[5][4])
-        self.assertFalse(groups[7][4])                                       # reward points: only once the card counts them
+        self.assertEqual([g[3] for g in groups], [False, False, False, False, False, True, True, True, True, True, True])   # + reward points (folded); healthy use (open)
+        self.assertFalse(groups[5][4])                                       # the dollar part: only for a dual-currency card
+        self.assertFalse(groups[6][4])
+        self.assertFalse(groups[8][4])                                       # reward points: only once the card counts them
         r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
                                                       "opening_date": "2026-01-01", "last4": "12"})
-        self.assertTrue(r.context["form"].groups()[5][4])                    # "Look and number" opens to show the error
+        self.assertTrue(r.context["form"].groups()[6][4])                    # "Look and number" opens to show the error
         r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
                                                       "opening_date": "2026-01-01", "waive_count": "12"})
-        self.assertTrue(r.context["form"].groups()[8][4])                    # "Annual fee": a target needs the fee
+        self.assertTrue(r.context["form"].groups()[9][4])                    # "Annual fee": a target needs the fee

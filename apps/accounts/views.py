@@ -25,7 +25,7 @@ from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
@@ -456,6 +456,7 @@ def server_settings_view(request):
     health_form = HealthSettingsForm(instance=s, prefix="health")
     ai_form = AiSettingsForm(instance=s, prefix="ai")
     notify_form = NotifySettingsForm(instance=s, prefix="notify")
+    card_use_form = CardUseSettingsForm(instance=s, prefix="carduse")
     status_form = StatusApiForm(instance=s, prefix="status")
     if request.method == "POST":
         action = request.POST.get("action")
@@ -483,6 +484,17 @@ def server_settings_view(request):
                 obj.save()
                 messages.success(request, _("Saved: notifications are on.") if obj.notify_on else _("Saved: notifications are off for everyone."))
                 return redirect(reverse("server_settings") + "#notify")
+        elif action == "carduse":
+            card_use_form = CardUseSettingsForm(request.POST, instance=s, prefix="carduse")
+            if card_use_form.is_valid():
+                obj = card_use_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save()
+                messages.success(request, ngettext(
+                    "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s day before the bill day.",
+                    "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s days before the bill day.",
+                    obj.card_use_days) % {"t": obj.card_use_target, "n": obj.card_use_days})
+                return redirect(reverse("server_settings") + "#carduse")
         elif action == "status":
             status_form = StatusApiForm(request.POST, instance=s, prefix="status")
             if status_form.is_valid():
@@ -616,7 +628,7 @@ def server_settings_view(request):
         "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
         "ai_form": ai_form, "ai": _ai_status(s),
-        "notify_form": notify_form, "status_form": status_form, "server": _server_now(),
+        "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(),
         "new_token": request.session.pop("status_token_once", None),
         "api_base": request.build_absolute_uri("/api/"),
     })

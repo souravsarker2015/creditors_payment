@@ -221,6 +221,7 @@ def dashboard_view(request):
         "states": states, "active": active, "today": today,
         "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
         "used_pct": max(0, min(100, int(sum((s.used for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
+        "use": sv.use_total(active),                                    # healthy use: each card against its level
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
         # no bill waiting: the one coming next (what's on it so far)
@@ -1374,6 +1375,7 @@ def card_detail_view(request, pk):
     merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
         "fixes": [f] if (f := uf.fix_for(st, today)) else [],
+        "use_hist": sv.use_history(st) if c.limit else None,           # the last bills against the healthy level
         "c": c, "st": st, "today": today, "record": sv.pay_record([st], today), "next_covers": sv.covers(c, st.next_bill),
         "tab": tab if tab in ("overview", "bills", "records", "emis", "details") else "overview",
         "bills": bills.object_list, "bills_page": bills, "bills_window": _build_pagination_window(bills),
@@ -1711,6 +1713,13 @@ def _entry_page(request, form, kind, card, obj=None):
             used, left = sv.cash_used(c, _today(), exclude=skip)
             if used is not None:
                 cash[str(c.pk)] = {"limit": float(c.cash_limit), "left": float(left)}
+    health = {}
+    if kind in (EntryKind.SPEND, EntryKind.CASH, EntryKind.MERCHANT, EntryKind.PAY):   # "after this: 34% of the limit used"
+        target = sv.use_default()
+        for c in cards.filter(is_active=True, limit__gt=0):
+            st = sv.card_state(c, _today(), exclude=skip, target=target)
+            health[str(c.pk)] = {"limit": float(c.limit), "used": float(st.used), "target": st.target,
+                                 "bill": date_format(st.next_bill, "j M")}
     usd = {}
     if "currency" in form.fields:              # dual-currency cards: the rate, and the dollars owed and free on each
         for c in cards.filter(usd_rate__isnull=False):
@@ -1763,7 +1772,7 @@ def _entry_page(request, form, kind, card, obj=None):
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": ({"rates": rates, "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash,
+        "guide": ({"rates": rates, "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
                    "free": {str(k): (float(v) if v is not None else None) for k, v in getattr(form, "free", {}).items()},
                    "src": str(form["source"].value() or "wallet") if "source" in form.fields else "",
                    "fromCard": str(form["from_card"].value() or "") if "from_card" in form.fields else "",

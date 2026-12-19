@@ -495,6 +495,26 @@
     </form>
   </section>
 
+  <section class="card" id="carduse">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="cards" %}</span>{% translate "Credit card use" %}</h2>
+        <p class="card-subtitle">{% translate "How much of a card's limit is healthy to owe on its bill day — the figure the bank reports. Over it, people are reminded to pay some before that day." %}</p>
+      </div>
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="carduse">
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.card_use_target %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.card_use_days %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      </div>
+    </form>
+  </section>
+
   {# ── The server now, and its status API ── #}
   <section class="card" id="status">
     <div class="card-header">

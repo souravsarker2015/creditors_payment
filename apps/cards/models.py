@@ -152,6 +152,11 @@ class Card(models.Model):
                                                             validators=[MinValueValidator(1), MaxValueValidator(120)])
     # "Ask the bank for a higher limit": when you said you asked (or not now) — the nudge rests for half a year after.
     limit_nudged = models.DateField(_("Asked for a higher limit on"), null=True, blank=True)
+    # How much of the limit is healthy to owe on the bill day (the day the bank reports it). Empty: the site's
+    # default (ServerSettings.card_use_target, 30% unless the admin changed it). Above it, a reminder before the bill day.
+    use_target = models.PositiveSmallIntegerField(_("Keep use under (%)"), null=True, blank=True,
+                                                  validators=[MinValueValidator(1), MaxValueValidator(100)])
+    use_alerts = models.BooleanField(_("Remind me before the bill day when it's over"), default=True)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)

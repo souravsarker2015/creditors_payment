@@ -36,12 +36,13 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
 | `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
+| `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |
 | `ai_on`, `ai_provider`, `ai_base_url`, `ai_key` (এনক্রিপ্ট করা), `ai_key_for`, `ai_model`, `ai_fallback_model`, `ai_models`, `ai_effort`, `ai_max_tokens`, `ai_month_tokens`, `ai_day_asks` | AI সহকারী — বিস্তারিত [AI সহকারী](../04-cards/ai-helper.md)-তে। |
 
 - Backup coverage test-এ এই টেবিল `SITE_WIDE` হিসেবে চিহ্নিত: এটা কারও ব্যক্তিগত ডেটা নয়, তাই "My data"-তে যায় না।
 - পুরো সিস্টেমের backup-এ টেবিলটা যায়, এনক্রিপ্ট করা পাসওয়ার্ডসহ। অন্য `SECRET_KEY`-ওয়ালা সার্ভারে restore করলে পাসওয়ার্ড পড়া যায় না (`unlock` → `None`)। তখন পাতায় "Type the password again" দেখায়, আর ততক্ষণ `.env` ব্যবহার হয়।
-- migration: `accounts/0012_server_settings`, `0013_quiet_hours_backup_ping`, `0014_ai_helper` আর `0015_notifications_status_and_backups` (notification, status API, কয়েক ঘণ্টা পরপর backup; সঙ্গে `UserProfile.notify_off`)। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
+- migration: `accounts/0012_server_settings`, `0013_quiet_hours_backup_ping`, `0014_ai_helper` আর `0015_notifications_status_and_backups` (notification, status API, কয়েক ঘণ্টা পরপর backup; সঙ্গে `UserProfile.notify_off`) আর `0016_healthy_use` (কার্ডের সুস্থ ব্যবহার)। কোনোটাতেই RunPython নেই, তাই backup upgrader লাগে না। পুরোনো backup restore করলে নতুন field-গুলো ডিফল্ট মান পায়।
 
 ## কোন SMTP ([core/mailer.py](../../apps/core/mailer.py))
 
@@ -179,6 +180,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - AI সহকারী (চালু / key নেই / বন্ধ, এ মাসের টোকেন সীমার বিপরীতে) — সেকশন `#ai`, দেখুন [AI সহকারী](../04-cards/ai-helper.md)।
   - Notification (worker ঘণ্টায় দেখে / পাতা খুললে দেখা হয় / বন্ধ) — সেকশন `#notify`;
   - সার্ভারের অবস্থা ("All well" বা কয়টা বিষয় দেখার আছে, মেমরি ও ডিস্ক %) — সেকশন `#status`, দেখুন [সার্ভারের অবস্থা](server-status-api.md)।
+- **Credit card use** (`#carduse`, `CardUseSettingsForm`, `action=carduse`): সাধারণ সীমা (১–১০০%) আর মনে করানোর দিন। ফাঁকা পাঠালে আগের মান থাকে। দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)।
 - **SMTP ফর্ম** (`MailSettingsForm`, `action=mail`):
   - Gmail / Outlook / Zoho চাপলে server, port আর নিরাপত্তা ভরে যায়।
   - পাসওয়ার্ড **আর কখনো দেখানো হয় না**। ফাঁকা রাখলে আগেরটাই থাকে।

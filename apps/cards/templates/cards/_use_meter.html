@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}How much of a limit is used, against the healthy level (a mark on the bar).
+Needs: pct, target, tone. Optional: big (taller, the level's % written over its mark).{% endcomment %}
+<div class="use-meter{% if big %} is-big{% endif %}" data-tone="{{ tone|default:'good' }}" style="--use: {{ pct|default:0 }}%; --target: {{ target }}%"
+     role="meter" aria-valuenow="{{ pct|default:0 }}" aria-valuemin="0" aria-valuemax="100"
+     aria-label="{% blocktranslate with p=pct|default:0 t=target %}{{ p }}% of the limit used — healthy is up to {{ t }}%{% endblocktranslate %}">
+  <span class="use-fill"></span>
+  <span class="use-mark" aria-hidden="true">{% if big %}<i>{{ target }}%</i>{% endif %}</span>
+</div>

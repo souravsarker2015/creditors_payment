@@ -41,6 +41,7 @@ The dollar part (a dual-currency card, Card.usd_rate / usd_limit):
     unused part of it is "held" (CardState.held) — set aside, not free.
 """
 import calendar
+import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
@@ -60,6 +61,9 @@ from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
 SOON_DAYS = 7
+USE_DEFAULT = 30           # healthy use of a limit, when the admin hasn't set one (ServerSettings.card_use_target)
+USE_GREAT = 10             # owing under this much of the limit on the bill day: excellent
+USE_HIGH = 70              # over this (or the card's own level, if higher): very high
 
 
 def q(x):
@@ -499,6 +503,8 @@ class CardState:
     paid: Decimal = ZERO
     usd: "UsdState" = None     # the dollar part, on a dual-currency card
     held: Decimal = ZERO       # a card you convert on: taka set aside for dollars converted and not spent yet
+    target: int = USE_DEFAULT  # healthy use, % of the limit (the card's own, or the site's default)
+    day: date = None           # the day it was worked out for
 
     @property
     def bill(self):
@@ -529,6 +535,76 @@ class CardState:
             return None
         return max(0, min(100, int(self.used * 100 / self.card.limit)))
 
+    # ── Healthy use: how much of the limit is owed on the bill day — the figure the bank reports ──
+    @property
+    def target_amount(self):
+        """The most that can be owed and stay at the healthy level. None: the card has no limit."""
+        return q(self.card.limit * self.target / 100) if self.card.limit else None
+
+    @property
+    def use_room(self):
+        """What can still go on the card and keep it at the healthy level (0 when it's over it)."""
+        t = self.target_amount
+        return None if t is None else max(t - self.used, ZERO)
+
+    @property
+    def to_healthy(self):
+        """What to pay before the bill day to bring it back to the healthy level — rounded up to the next ৳100, never
+        more than is owed. 0 when it's there already."""
+        t = self.target_amount
+        if t is None or self.used <= t:
+            return ZERO
+        return min(Decimal(math.ceil((self.used - t) / 100) * 100), q(self.used))
+
+    @property
+    def use_pct(self):
+        """The share of the limit used, for showing next to the healthy level: rounded up when it's over that level
+        (30.4% reads "31%", not a "30%" that looks fine), down otherwise."""
+        lim = self.card.limit
+        if not lim:
+            return None
+        x = max(self.used, ZERO) * 100 / lim
+        return max(0, min(100, math.ceil(x) if self.used > self.target_amount else int(x)))
+
+    def pct_after(self, paid):
+        """The share of the limit used after paying `paid` (spending, when negative)."""
+        if not self.card.limit:
+            return None
+        return max(0, min(100, int(max(self.used - paid, ZERO) * 100 / self.card.limit)))
+
+    @property
+    def healthy_after(self):
+        return self.pct_after(self.to_healthy)
+
+    @property
+    def use_level(self):
+        """great · healthy · high · very_high — None when the card has no limit."""
+        lim = self.card.limit
+        if not lim:
+            return None
+        if self.used <= self.target_amount:
+            return "great" if self.target > USE_GREAT and self.used * 100 <= lim * USE_GREAT else "healthy"
+        return "very_high" if self.over or self.used * 100 > lim * max(USE_HIGH, self.target) else "high"
+
+    @property
+    def use_tone(self):
+        return {"great": "good", "healthy": "good", "high": "warn", "very_high": "critical"}.get(self.use_level)
+
+    @property
+    def use_nudge(self):
+        """Worth a reminder to pay some before the bill day: over its healthy level, in use, reminders on — and not
+        over the limit itself (that has its own, sharper warning), nor with an open bill whose payment fixes it (the
+        bill's own reminders already ask for that, and it's due before the next bill day)."""
+        c, b = self.card, self.to_pay
+        if not (c.is_active and c.use_alerts and c.limit) or self.over or self.to_healthy <= 0:
+            return False
+        return not (b and b.left >= self.to_healthy)
+
+    @property
+    def bill_in(self):
+        """Days to the next bill day (when what's owed is reported)."""
+        return (self.next_bill - self.day).days if self.day else None
+
     @property
     def to_pay(self):
         """The bill to pay now, if there is one."""
@@ -553,8 +629,16 @@ class CardState:
         return "good"
 
 
-def card_state(card, today, exclude=None):
-    """`exclude`: the pk of an entry being edited — the card as it would be without it."""
+def use_default():
+    """The site's healthy use, for cards that don't set their own (the admin's choice)."""
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().card_use_target or USE_DEFAULT
+
+
+def card_state(card, today, exclude=None, target=None):
+    """`exclude`: the pk of an entry being edited — the card as it would be without it.
+    `target`: the site's healthy use, when the caller has read it already (states())."""
     entries = [x for x in _entries(card) if x.pk != exclude]
     plans = list(card.emis.all())
     others = [x for x in _paid_for(card) if x.pk != exclude]
@@ -578,6 +662,7 @@ def card_state(card, today, exclude=None):
         spent=sum((x.amount for x in entries if x.kind == EntryKind.SPEND and x.date <= today), ZERO),
         paid=sum((x.amount for x in entries if x.kind == EntryKind.PAY and x.date <= today), ZERO),
         usd=u, held=held_now(card, today, u) if u else ZERO,
+        target=card.use_target or target or use_default(), day=today,
     )
 
 
@@ -974,8 +1059,114 @@ def user_cards(user, include_stopped=True):
 
 
 def states(user, today):
-    out = [card_state(c, today) for c in user_cards(user)]
+    target = use_default()
+    out = [card_state(c, today, target=target) for c in user_cards(user)]
     return [s for s in out if s.card.is_active or s.owed or s.to_pay]
+
+
+# ── Healthy use, across the cards ────────────────────────────────────────────
+
+@dataclass
+class UseBill:
+    """One bill: what it showed against the limit — what the bank reported that day."""
+    date: date
+    closing: Decimal
+    pct: int
+    ok: bool                  # at or under the healthy level
+    height: int = 0           # its bar, % of the chart's height (UseHistory.scale)
+
+
+@dataclass
+class UseHistory:
+    bills: list               # UseBill, oldest first
+    streak: int               # the latest bills in a row at or under the healthy level
+    target: int
+    scale: int = 100          # the % of the limit the chart's top stands for: room above the highest bar and the level
+
+    @property
+    def ok_count(self):
+        return sum(1 for b in self.bills if b.ok)
+
+    @property
+    def line(self):
+        """Where the healthy level's line is, % of the chart's height."""
+        return round(self.target * 100 / self.scale, 1)
+
+
+def use_history(st, n=6):
+    """The card's last `n` bills against its healthy level — None without a limit or a bill yet."""
+    c = st.card
+    if not c.limit or not st.bills:
+        return None
+    t = st.target_amount
+    rows = [UseBill(b.date, b.closing, max(0, int(max(b.closing, ZERO) * 100 / c.limit)), b.closing <= t) for b in st.bills[-n:]]
+    scale = min(100, math.ceil(max([st.target + 10, 40] + [r.pct for r in rows]) * 1.15 / 10) * 10)
+    for r in rows:
+        r.height = max(2, min(100, round(r.pct * 100 / scale)))
+    streak = 0
+    for b in reversed(st.bills):
+        if b.closing > t:
+            break
+        streak += 1
+    return UseHistory(rows, streak, st.target, scale)
+
+
+@dataclass
+class UseTotal:
+    """All cards in use that have a limit, together: lenders look at the total too."""
+    limit: Decimal = ZERO
+    used: Decimal = ZERO
+    healthy: Decimal = ZERO   # the sum of each card's healthy amount
+    cards: list = field(default_factory=list)     # CardStates, the most used first
+
+    @property
+    def pct(self):
+        return max(0, min(100, int(self.used * 100 / self.limit))) if self.limit else None
+
+    @property
+    def target(self):
+        """The healthy level of all of them together (each card's weighed by its limit)."""
+        return int(self.healthy * 100 / self.limit) if self.limit else USE_DEFAULT
+
+    @property
+    def tone(self):
+        if not self.limit:
+            return None
+        if self.used <= self.healthy:
+            return "good"
+        return "critical" if self.used * 100 > self.limit * max(USE_HIGH, self.target) else "warn"
+
+    @property
+    def room(self):
+        return max(self.healthy - self.used, ZERO)
+
+    @property
+    def over(self):
+        """The cards over their healthy level."""
+        return [s for s in self.cards if s.to_healthy > 0]
+
+    @property
+    def to_healthy(self):
+        return sum((s.to_healthy for s in self.over), ZERO)
+
+
+def use_total(sts):
+    t = UseTotal()
+    for s in sts:
+        if s.card.is_active and s.card.limit:
+            t.limit += s.card.limit
+            t.used += s.used
+            t.healthy += s.target_amount
+            t.cards.append(s)
+    t.cards.sort(key=lambda s: (-(s.to_healthy > 0), -(s.used / s.card.limit), s.card.name.lower()))
+    return t
+
+
+def use_due(sts, today, days):
+    """Cards over their healthy level whose bill day is within `days` days — time to pay some of it first
+    (CardState.use_nudge says which are worth it)."""
+    out = [s for s in sts if s.use_nudge and (s.next_bill - today).days <= days]
+    return sorted(out, key=lambda s: (s.next_bill, -s.to_healthy))
 
 
 @dataclass
@@ -999,8 +1190,12 @@ class UseToday:
     def js(self):
         """For the pages that weigh a purchase by its price (the dashboard, the purchase form)."""
         w = self.wait
-        return {"id": self.state.card.pk, "name": self.state.card.name, "days": self.days, "due": date_format(self.due, "j M"),
+        st = self.state
+        return {"id": st.card.pk, "name": st.card.name, "days": self.days, "due": date_format(self.due, "j M"),
                 "free": float(self.free) if self.free is not None else None, "late": self.late,
+                # healthy use: the limit, what's used, and what can still go on it and stay at the card's level
+                "limit": float(st.card.limit) if st.card.limit else None, "used": float(st.used), "target": st.target,
+                "room": float(st.use_room) if st.use_room is not None else None, "bill": date_format(st.next_bill, "j M"),
                 "wait": {"days": w["days"], "on": date_format(w["on"], "j M"), "due": date_format(w["due"], "j M"),
                          "more": w["more"]} if w else None}
 

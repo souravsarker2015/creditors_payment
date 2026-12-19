@@ -684,6 +684,7 @@ def _keep_saved(form, names):
 
 
 NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll")
+CARD_USE_FIELDS = ("card_use_target", "card_use_days")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
 
 
@@ -710,6 +711,32 @@ class NotifySettingsForm(forms.ModelForm):
 
     def clean(self):
         return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll"))
+
+
+class CardUseSettingsForm(forms.ModelForm):
+    """Healthy credit card use (apps/cards): the level for cards that don't set their own, and how early the reminder
+    to pay some before the bill day comes."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = CARD_USE_FIELDS
+        widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"})}
+        help_texts = {
+            "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
+            "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in CARD_USE_FIELDS:
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+        self.fields["card_use_target"].percent = True
+
+    def clean(self):
+        return _keep_saved(self, CARD_USE_FIELDS)
 
 
 class StatusApiForm(forms.ModelForm):

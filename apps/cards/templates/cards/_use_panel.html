@@ -1,0 +1,70 @@
+{% load i18n %}{% comment %}A card's page: how much of its limit is used against its healthy level, what to pay before the bill day
+to get back there, and its last bills. Needs: st (CardState), hist (services.UseHistory or None).{% endcomment %}
+{% with c=st.card b=st.to_pay %}
+<section class="card use-panel" id="use" aria-labelledby="use-title">
+  <div class="card-header">
+    <div class="min-w-0"><h2 class="card-title" id="use-title">{% translate "How much of the limit you're using" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with t=st.target %}The bank reports what you owe on the bill day. Keeping it under {{ t }}% of the limit is good for your credit score.{% endblocktranslate %}</p></div>
+    {% include "cards/_use_level.html" %}
+  </div>
+  <div class="card-body">
+    <div class="use-head">
+      <p class="use-big" data-tone="{{ st.use_tone }}">{{ st.use_pct }}<small>%</small></p>
+      <div class="use-of">
+        <p>{% blocktranslate with u=st.used|money l=c.limit|money %}<b>{{ u }}</b> of {{ l }} used{% endblocktranslate %}</p>
+        <p>{% blocktranslate with a=st.target_amount|money t=st.target %}Healthy: up to {{ a }} ({{ t }}%){% endblocktranslate %}</p>
+      </div>
+    </div>
+    {% include "cards/_use_meter.html" with pct=st.use_pct target=st.target tone=st.use_tone big=True %}
+    {% if st.over %}
+    <p class="use-note" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=st.over|money %}It's over the limit itself — pay {{ a }} first (see above).{% endblocktranslate %}</span></p>
+    {% elif st.to_healthy %}
+    <div class="use-todo">
+      <span class="use-todo-icon" aria-hidden="true">{% include "partials/icon.html" with name="calendar" %}</span>
+      <div class="min-w-0">
+        <p class="use-todo-title">{% blocktranslate with a=st.to_healthy|money d=st.next_bill|date:"l, j M" %}Pay {{ a }} before {{ d }}{% endblocktranslate %}
+          <span class="use-todo-when">{% if st.bill_in <= 0 %}{% translate "today" %}{% else %}{% blocktranslate count n=st.bill_in %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</span></p>
+        <p class="help">{% blocktranslate with p=st.healthy_after t=st.target %}Then this bill shows about {{ p }}% — under your {{ t }}%. Paying by the pay-by day is too late for this: the bank reports the bill day's figure.{% endblocktranslate %}{% if b and b.left >= st.to_healthy %} {% blocktranslate with d=b.date|date:"j M" %}Paying the bill of {{ d }} does it too.{% endblocktranslate %}{% endif %}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ st.to_healthy|stringformat:'s' }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=st.to_healthy|money %}Pay {{ a }}{% endblocktranslate %}</a>
+          {% if b and b.left > st.to_healthy %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-secondary btn-sm">{% blocktranslate with a=b.left|money %}Pay the whole bill, {{ a }}{% endblocktranslate %}</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% elif st.use_level == "great" %}
+    <p class="use-note" data-tone="good">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with r=st.use_room|money %}Excellent — under 10% is what lenders like best. {{ r }} more still keeps it healthy.{% endblocktranslate %}</span></p>
+    {% else %}
+    <p class="use-note" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with r=st.use_room|money t=st.target d=st.next_bill|date:"j M" %}You can use {{ r }} more and still be under {{ t }}% on the bill of {{ d }}.{% endblocktranslate %}</span></p>
+    {% endif %}
+
+    {% if hist %}
+    <div class="use-hist">
+      <p class="use-hist-title"><span>{% translate "Your last bills" %}</span>
+        {% if hist.streak >= 2 %}<span class="use-streak">{% include "partials/icon.html" with name="flame" %}{% blocktranslate count n=hist.streak with t=hist.target %}{{ n }} bill in a row under {{ t }}%{% plural %}{{ n }} bills in a row under {{ t }}%{% endblocktranslate %}</span>
+        {% else %}<span class="use-hist-sub">{% blocktranslate with n=hist.ok_count m=hist.bills|length t=hist.target %}{{ n }} of {{ m }} under {{ t }}%{% endblocktranslate %}</span>{% endif %}</p>
+      <div class="use-chart" style="--n: {{ hist.bills|length }}">
+        <div class="use-plot" style="--line: {{ hist.line|stringformat:'s' }}%">
+          <span class="use-line" aria-hidden="true"><i>{{ hist.target }}%</i></span>
+          {% for u in hist.bills %}<span class="use-col" data-ok="{{ u.ok|yesno:'1,0' }}" tabindex="0" title="{% blocktranslate with d=u.date|date:'j M Y' p=u.pct a=u.closing|money %}Bill of {{ d }}: {{ a }} — {{ p }}% of the limit{% endblocktranslate %}"><b>{{ u.pct }}%</b><span style="height: calc({{ u.height }}% * 0.8333)"></span><span class="sr-only">{% blocktranslate with d=u.date|date:'j M Y' p=u.pct a=u.closing|money %}Bill of {{ d }}: {{ a }} — {{ p }}% of the limit{% endblocktranslate %}</span></span>{% endfor %}
+        </div>
+        <div class="use-labels" aria-hidden="true">{% for u in hist.bills %}<small>{{ u.date|date:"M" }}</small>{% endfor %}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <details class="use-why">
+      <summary>{% include "partials/icon.html" with name="info" %}{% translate "Why does this matter?" %}</summary>
+      <ul>
+        <li>{% translate "Lenders look at how much of your limits you use. Owing a small part shows you aren't stretched; owing most of it can lower your credit score and make a loan or a higher limit harder to get." %}</li>
+        <li>{% translate "What counts is what you owe on the bill (statement) day — that's the figure the bank reports. Pay some before that day, not only by the pay-by day." %}</li>
+        <li>{% translate "Under 30% is widely seen as healthy, under 10% as excellent. Pick your own level for each card when you edit it." %}</li>
+        <li>{% translate "Spending more and paying it off before the bill day keeps it low too — the bill only shows what's left." %}</li>
+      </ul>
+    </details>
+  </div>
+  <div class="card-footer use-foot">
+    <span>{% blocktranslate with t=st.target %}Your level: {{ t }}%{% endblocktranslate %}{% if not c.use_target %} <small>({% translate "the usual" %})</small>{% endif %} · {% if c.use_alerts %}{% translate "reminders on" %}{% else %}{% translate "reminders off" %}{% endif %}</span>
+    <a href="{% url 'card_edit' c.pk %}#use_target" class="link">{% translate "Change" %}</a>
+  </div>
+</section>
+{% endwith %}

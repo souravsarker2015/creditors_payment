@@ -6,6 +6,7 @@ What needs you — the check (scan), for one person:
   * the wallets running short this week;
   * a budget near or over its limit this month;
   * a repeating card purchase that couldn't be entered (no room on the card);
+  * a card owing more than its healthy level (30% of the limit, or its own) a few days before its bill day;
   * for site admins: the background worker stopped, the weekly backup email late.
   Each is said once (its key). When it's put right — paid, collected, a new month — an unread one is marked read
   by itself, so the bell only counts what still needs you.
@@ -31,7 +32,7 @@ from .models import Kind, Level, Notification
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -147,6 +148,24 @@ def _card_misses(user):
             for r in CardRepeat.objects.filter(card__user=user, is_active=True, missed_on__isnull=False).select_related("card")]
 
 
+def _card_use(user, today, s):
+    """A card owing more than its healthy level, its bill day near: pay some first (cards/alerts.use_alert says the same
+    on the dashboard and by email). Paid down, it's marked read by itself."""
+    from apps.cards import alerts as al, services as sv
+
+    out = []
+    for st in sv.use_due(sv.states(user, today), today, s.card_use_days):
+        w = al.use_words(st, today)
+        title = (_("%(card)s: pay %(a)s today to keep the bill under %(t)s%%") if st.bill_in <= 0 else
+                 _("%(card)s: pay %(a)s by tomorrow to keep the bill under %(t)s%%") if st.bill_in == 1 else
+                 _("%(card)s: pay %(a)s before %(day)s to keep the bill under %(t)s%%")) % w
+        body = _("%(pct)s%% of the limit is used. The bank reports what you owe on the bill day — under %(t)s%% is better for "
+                 "your credit score.") % w
+        out.append((Kind.CARD, Level.WARN, title, body, reverse("card_detail", args=[st.card.pk]) + "#use",
+                    f"card-use:{st.card.pk}:{st.next_bill.isoformat()}"))
+    return out
+
+
 def _for_admins(user, s):
     if not user.is_superuser:
         return []
@@ -190,7 +209,8 @@ def scan(user, today=None, s=None):
     found = []
     with translation.override(_language(user)):
         for part, run in (("due", lambda: _due(user, today, s.notify_due_days)), ("budgets", lambda: _budgets(user, today)),
-                          ("cards", lambda: _card_misses(user)), ("admin", lambda: _for_admins(user, s))):
+                          ("cards", lambda: _card_misses(user)), ("card-use", lambda: _card_use(user, today, s)),
+                          ("admin", lambda: _for_admins(user, s))):
             try:
                 found += run()
             except Exception:  # noqa: BLE001 — one part failing leaves the others

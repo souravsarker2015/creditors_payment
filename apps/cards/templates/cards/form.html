@@ -38,6 +38,13 @@
         {% if help %}<p class="help -mt-1 mb-1">{{ help }}</p>{% endif %}
         {% if forloop.first %}<p class="help -mt-1 mb-1"><a href="{% url 'card_lists' %}" class="link">{% translate "Manage banks & card types" %}</a></p>{% endif %}
         <div class="cc-group-fields{% if fields|length > 1 %} is-two{% endif %}">{% for field in fields %}{% if field.name == "bill_covers" %}{% include "cards/_bill_covers.html" %}{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div>
+        {% if fields.0.name == "use_target" %}
+        {% translate "Healthy: owe up to %(a)s of the %(l)s limit on the bill day." as t_use_line %}
+        <div class="cc-use-preview" x-show="limit > 0" x-cloak aria-live="polite">
+          <div class="use-meter is-big" data-tone="good" :style="'--use: ' + useT() + '%; --target: ' + useT() + '%'" aria-hidden="true"><span class="use-fill"></span><span class="use-mark"><i x-text="useT() + '%'"></i></span></div>
+          <p class="help mt-2" x-text="'{{ t_use_line|escapejs }}'.replace('%(a)s', taka(limit * useT() / 100)).replace('%(l)s', taka(limit))"></p>
+        </div>
+        {% endif %}
         {% if forloop.first and same_bank %}
         {% translate "Same bank as your %(card)s" as t_same %}{% translate "Filled in from %(card)s — look them over in the parts below before saving." as t_filled %}
         <div class="cc-same" x-show="sameN > 0 && !filled" x-cloak aria-live="polite">
@@ -66,6 +73,9 @@ document.addEventListener("alpine:init", function () {
     var same = JSON.parse(document.getElementById("cc-same-bank").textContent);
     return {
       name: "", bank: "", network: "", color: "blue", last4: "", expiry: "", bill: "", due: "", covers: "before", cycle: null,
+      limit: 0, useTarget: "", useUsual: {{ form.use_usual }},
+      useT: function () { var t = parseInt(this.useTarget, 10); return t >= 1 && t <= 100 ? t : this.useUsual; },
+      taka: function (v) { return "৳" + Math.round(v).toLocaleString("en-IN"); },
       bankId: "", sameN: 0, filled: "",
       init: function () { this.read(); },
       // Another card of the same bank: its fees, interest, dollar and points rules, to copy onto this one in a tap.
@@ -96,6 +106,7 @@ document.addEventListener("alpine:init", function () {
         function v(n) { var el = f.namedItem(n); return el ? (el.value || "").trim() : ""; }
         function picked(n) { var el = f.namedItem(n); var o = el && el.selectedOptions && el.selectedOptions[0]; return o && o.value ? o.text.trim() : ""; }
         this.name = v("name"); this.bank = picked("bank"); this.network = picked("network");
+        this.limit = parseFloat(v("limit").replace(/,/g, "")) || 0; this.useTarget = v("use_target");
         this.color = v("color") || "blue"; this.expiry = v("expiry"); this.bill = v("statement_day"); this.due = v("due_day");
         var d = v("last4").replace(/\D/g, ""); this.last4 = d.length === 4 ? d : "";
         var c = f.namedItem("bill_covers"); this.covers = (c && c.value) || "before";

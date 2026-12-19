@@ -14,6 +14,6 @@
     {% else %}<div class="text-right"><span>{% translate "Available" %}</span><b>{{ st.available|money }}</b></div>{% endif %}
     {% elif c.expiry %}<div class="text-right"><span>{% translate "Expires" %}</span><b>{{ c.expiry }}</b></div>{% endif %}
   </div>
-  {% if st.used_pct is not None %}<div class="ccard-meter" title="{% blocktranslate with pct=st.used_pct %}{{ pct }}% of the limit used{% endblocktranslate %}"><span style="width: {{ st.used_pct }}%"></span></div>{% endif %}
+  {% if st.use_pct is not None %}<div class="ccard-meter" data-tone="{{ st.use_tone }}" title="{% blocktranslate with pct=st.use_pct t=st.target %}{{ pct }}% of the limit used — healthy is up to {{ t }}%{% endblocktranslate %}"><span style="width: {{ st.use_pct }}%"></span><i style="left: {{ st.target }}%" aria-hidden="true"></i></div>{% endif %}
 </{% if link is False %}div{% else %}a{% endif %}>
 {% endwith %}
