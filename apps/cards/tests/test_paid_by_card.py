@@ -117,6 +117,27 @@ class BazarOnCardTests(Base):
         self.bazar(paid_with="me", buyer=mum.pk)                         # "I paid": a member left picked doesn't count
         self.assertIsNone(Purchase.objects.latest("id").buyer)
 
+    def test_a_card_with_who_paid_counts_in_the_members_total(self):
+        mum = HouseholdMember.objects.create(user=self.me, name="Mum")
+        r = self.client.get(self.month)
+        self.assertContains(r, "paid === &#x27;member&#x27; || paid === &#x27;card&#x27;")      # "Who paid?" shows with a card too
+        self.bazar(buyer=mum.pk)                                         # her card, or she pays its bill
+        p = Purchase.objects.get()
+        self.assertEqual((p.buyer, p.wallet, p.card_entry.card), (mum, None, self.card))
+        self.assertEqual(self.owed(self.card), D("2500"))
+        mum = HouseholdMember.objects.with_totals().get(pk=mum.pk) if hasattr(HouseholdMember.objects, "with_totals") else mum
+        self.assertEqual(mum.total_spent, D("2500"))
+        self.bazar(buyer="")                                             # left empty: you paid the card — no one's total
+        self.assertIsNone(Purchase.objects.latest("id").buyer)
+
+    def test_the_dashboard_row_has_no_link_inside_its_link(self):
+        self.bazar()
+        r = self.client.get(reverse("household_dashboard"))
+        self.assertContains(r, '<span class="pbc-chip"')                # the row is a link: the chip isn't one too
+        self.assertNotContains(r, 'class="pbc-chip" title="Paid with a credit card — open')
+        r = self.client.get(self.month)
+        self.assertContains(r, '<a href="%s" class="pbc-chip"' % reverse("card_entry_detail", args=[Purchase.objects.get().card_entry.pk]))
+
     def test_an_older_page_without_paid_with_still_works(self):
         mum = HouseholdMember.objects.create(user=self.me, name="Mum")
         self.client.post(self.month, {"amount": "100", "date": self.today.isoformat(), "buyer": mum.pk})

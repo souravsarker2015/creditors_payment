@@ -153,7 +153,7 @@ class SendTests(Dirs):
             scan(self.admin)
         self.assertTrue(self.admin.notifications.filter(key__startswith="often-late:").exists())
         backup_mail.run_often(at(DAY, 10))                                  # it goes: all well again
-        self.assertIsNone(backup_mail.overdue_often(ServerSettings.current()))
+        self.assertIsNone(backup_mail.overdue_often(ServerSettings.current(), at(DAY, 11)))   # the test's day, not today's clock
 
     def test_late_when_the_worker_stops(self):
         s = save(backup_often_hours=3, backup_often_to="safe@example.com", quiet_hours=False)

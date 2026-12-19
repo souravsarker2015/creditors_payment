@@ -48058,3 +48058,9 @@ msgid "%(n)s card over its level"
 msgid_plural "%(n)s cards over their level"
 msgstr[0] "%(n)sটি কার্ড তার সীমার বাইরে"
 msgstr[1] "%(n)sটি কার্ড তাদের সীমার বাইরে"
+
+msgid "Paid with a credit card"
+msgstr "ক্রেডিট কার্ডে দেওয়া"
+
+msgid "Only pick someone if they paid with their own money — you'll owe it back to them. With a card: pick them if it was their card or they pay its bill; leave it empty if you do."
+msgstr "শুধু তখনই কাউকে বাছুন যদি তিনি নিজের টাকায় দিয়ে থাকেন — টাকাটা আপনি তাঁকে ফেরত দেবেন। কার্ডে হলে: কার্ডটা তাঁর হলে বা বিলটা তিনি দিলে তাঁকে বাছুন; বিল আপনি দিলে ফাঁকা রাখুন।"

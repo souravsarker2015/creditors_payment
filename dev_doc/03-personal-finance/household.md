@@ -29,7 +29,7 @@
 
 এতে একই টাকা দুবার গোনা হয় না।
 
-ফর্মে "Paid with": **I paid** (Wallet দেখায়) · **Card** (চালু কার্ড থাকলে; "Which card?") · **Family** ("Who paid?")। কার্ড বাছলে wallet ও `buyer` ফাঁকা হয়, আর কার্ডে নিজে থেকে "Bought with the card" রেকর্ড ওঠে (`purchase.card_entry`) — খরচ হিসেবে গোনা হয় বাজারেই, একবার; লিমিট যাচাই হয়। বিস্তারিত: [../04-cards/paid-by-card.md](../04-cards/paid-by-card.md)। তালিকায় " · on UCB Visa" চিপ; CSV-তে "Credit card" কলাম।
+ফর্মে "Paid with": **I paid** (Wallet দেখায়) · **Card** (চালু কার্ড থাকলে; "Which card?") · **Family** ("Who paid?")। কার্ড বাছলে wallet ফাঁকা হয়; "Who paid?" তখনও দেখায়, ঐচ্ছিক — কার্ডটা সদস্যের হলে বা বিল তিনি দিলে তাঁকে বাছুন, তাহলে তাঁর মোট ও পাওনায় গোনা হয় (ফাঁকা = বিল আপনি দেন), আর কার্ডে নিজে থেকে "Bought with the card" রেকর্ড ওঠে (`purchase.card_entry`) — খরচ হিসেবে গোনা হয় বাজারেই, একবার; লিমিট যাচাই হয়। বিস্তারিত: [../04-cards/paid-by-card.md](../04-cards/paid-by-card.md)। তালিকায় " · on UCB Visa" চিপ; CSV-তে "Credit card" কলাম।
 
 - মোট "owed" হিসাবে প্রতি সদস্যের শুধু **ধনাত্মক** ব্যালেন্স যোগ হয়; বেশি ফেরত পাওয়া সদস্য অন্যের দেনা কমায় না।
 - বেশি ফেরত দিলে সতর্কতা (`warn_if_overpaid`)।

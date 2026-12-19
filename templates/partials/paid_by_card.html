@@ -1,5 +1,5 @@
 {% load i18n %}{% comment %}
 " · on UCB Visa": a bazar purchase or an expense paid with a credit card (CardEntry.bazar / .expense) — a tap opens the
 card's record. Needs: r (the Purchase / Expense; select_related("card_entry__card") keeps it to one query). Optional: lead
-(write " · " before it).
-{% endcomment %}{% with ce=r.card_entry %}{% if ce %}{% if lead %} · {% endif %}<a href="{% url 'card_entry_detail' ce.pk %}" class="pbc-chip" title="{% translate "Paid with a credit card — open the card's record" %}">{% include "partials/icon.html" with name="cards" %}{% blocktranslate with c=ce.card.name %}on {{ c }}{% endblocktranslate %}</a>{% endif %}{% endwith %}
+(write " · " before it), nolink (a plain chip, for a row that is a link itself — a link inside a link breaks the row apart).
+{% endcomment %}{% with ce=r.card_entry %}{% if ce %}{% if lead %} · {% endif %}{% if nolink %}<span class="pbc-chip" title="{% translate "Paid with a credit card" %}">{% include "partials/icon.html" with name="cards" %}{% blocktranslate with c=ce.card.name %}on {{ c }}{% endblocktranslate %}</span>{% else %}<a href="{% url 'card_entry_detail' ce.pk %}" class="pbc-chip" title="{% translate "Paid with a credit card — open the card's record" %}">{% include "partials/icon.html" with name="cards" %}{% blocktranslate with c=ce.card.name %}on {{ c }}{% endblocktranslate %}</a>{% endif %}{% endif %}{% endwith %}

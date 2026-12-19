@@ -54,6 +54,7 @@ class HouseholdMemberForm(UniqueNameMixin, forms.ModelForm):
 class PurchaseForm(PaidWithMixin, WalletFieldMixin, forms.ModelForm):
     wallet_help = _("The wallet you paid from. Leave it when someone else paid — you'll owe them instead.")
     member_field, paid_after = "buyer", "category"
+    member_with_card = True        # "Who paid?" stays with a card: their card, or they pay its bill — it counts in their total
 
     class Meta:
         model = Purchase
@@ -94,6 +95,9 @@ class PurchaseForm(PaidWithMixin, WalletFieldMixin, forms.ModelForm):
             if "paid_with" in self.fields:
                 self.fields["buyer"].label = _("Who paid?")
                 self.fields["buyer"].empty_label = _("Choose the family member")
+                if "card" in self.fields:           # a card can be named with the member too: it counts in their total
+                    self.fields["buyer"].help_text = _("Only pick someone if they paid with their own money — you'll owe it back to them. "
+                                                       "With a card: pick them if it was their card or they pay its bill; leave it empty if you do.")
                 if "wallet" in self.fields:
                     self.fields["wallet"].help_text = _("The wallet you paid from.")
 

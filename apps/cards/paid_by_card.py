@@ -122,6 +122,7 @@ class PaidWithMixin:
     at the end of __init__, `check_paid_with(data)` in clean, and `save_card(record)` once the record is saved."""
 
     member_field = None            # "buyer" on the bazar form: a family member fronted it
+    member_with_card = False       # …and may be named with a card too (it was their card, or they pay its bill)
 
     def add_paid_with(self, user):
         from .forms import card_choices
@@ -171,7 +172,7 @@ class PaidWithMixin:
         if "wallet" in self.fields:
             self.fields["wallet"].show_when = "paid === 'me'"
         if self.member_field and self.member_field in self.fields:
-            self.fields[self.member_field].show_when = "paid === 'member'"
+            self.fields[self.member_field].show_when = "paid === 'member' || paid === 'card'" if self.member_with_card else "paid === 'member'"
             self.fields[self.member_field].hide_optional = True
         if self.is_bound:
             now = self.data.get(self.add_prefix("paid_with")) or now
@@ -209,7 +210,7 @@ class PaidWithMixin:
             return data
         card = data.get("card")
         data["wallet"] = None                # the card paid: no wallet moved
-        if self.member_field:
+        if self.member_field and not self.member_with_card:
             data[self.member_field] = None
         if card is None:
             self.add_error("card", _("Pick the card you paid with."))
