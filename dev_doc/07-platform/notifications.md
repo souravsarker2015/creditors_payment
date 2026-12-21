@@ -9,7 +9,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | kind | কী | কোথা থেকে |
 |---|---|---|
 | `due` | ধার শোধ, টাকা আদায়, দোকানের বাকি, কিস্তি — তারিখের `notify_due_days` দিন আগে, আর তারিখ পার হলে | `overview.upcoming.forecast()` |
-| `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`); কার্ড সুস্থ ব্যবহারের সীমার বাইরে আর বিলের দিন `card_use_days`-এর মধ্যে ([healthy-use.md](../04-cards/healthy-use.md)) | `forecast()`-এর `bill`, `CardRepeat.missed_on`, `cards.services.use_due` |
+| `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`); কার্ড সুস্থ ব্যবহারের সীমার বাইরে আর বিলের দিন `card_use_days`-এর মধ্যে ([healthy-use.md](../04-cards/healthy-use.md)); annual fee মওকুফের মনে করানো, পিছিয়ে থাকা আর সুখবর (`card-waive:`, স্তর `good`-সহ — [alerts-dates-waiver.md](../04-cards/alerts-dates-waiver.md)) | `forecast()`-এর `bill`, `CardRepeat.missed_on`, `cards.services.use_due` |
 | `budget` | বাজেট সীমার কাছে (warn) বা ছাড়িয়ে গেছে (critical) | `budgets.services.statuses` |
 | `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
 | `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |

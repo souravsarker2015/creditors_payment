@@ -14,10 +14,10 @@
 
 {% for a in alerts %}
 <tr><td style="padding:12px 22px 0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:{% if a.level == 'critical' %}#fdecea{% elif a.level == 'warn' %}#fef6e4{% else %}#eef4fb{% endif %};border-left:5px solid {% if a.level == 'critical' %}#dc2626{% elif a.level == 'warn' %}#d97706{% else %}#2563eb{% endif %};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:{% if a.level == 'critical' %}#fdecea{% elif a.level == 'warn' %}#fef6e4{% elif a.level == 'good' %}#e8f6ee{% else %}#eef4fb{% endif %};border-left:5px solid {% if a.level == 'critical' %}#dc2626{% elif a.level == 'warn' %}#d97706{% elif a.level == 'good' %}#16a34a{% else %}#2563eb{% endif %};">
   <tr><td style="padding:12px 14px;">
-    <p style="margin:0 0 4px;font-size:11px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:{% if a.level == 'critical' %}#b91c1c{% elif a.level == 'warn' %}#b45309{% else %}#1d4ed8{% endif %};">
-      {% if a.level == 'critical' %}{% translate "Do this now" %}{% elif a.level == 'warn' %}{% translate "Coming up" %}{% else %}{% translate "Good to know" %}{% endif %}{% if a.new %} · <span style="color:#0f5c4d;">{% translate "New" %}</span>{% endif %}</p>
+    <p style="margin:0 0 4px;font-size:11px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:{% if a.level == 'critical' %}#b91c1c{% elif a.level == 'warn' %}#b45309{% elif a.level == 'good' %}#15803d{% else %}#1d4ed8{% endif %};">
+      {% if a.level == 'critical' %}{% translate "Do this now" %}{% elif a.level == 'warn' %}{% translate "Coming up" %}{% elif a.level == 'good' %}{% translate "Good news" %}{% else %}{% translate "Good to know" %}{% endif %}{% if a.new %} · <span style="color:#0f5c4d;">{% translate "New" %}</span>{% endif %}</p>
     <p style="margin:0;font-size:16px;font-weight:bold;line-height:1.35;color:#111827;">{{ a.title }}</p>
     <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#374151;">{{ a.text }}</p>
     {% if base and a.action %}<p style="margin:10px 0 0;"><a href="{% if not a.external %}{{ base }}{% endif %}{{ a.action_url }}" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;">{{ a.action }}</a>

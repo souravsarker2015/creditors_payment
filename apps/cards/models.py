@@ -98,6 +98,11 @@ class CardColor(models.TextChoices):
     BLACK = "black", _("Black")
 
 
+class WaiveRule(models.TextChoices):
+    ANY = "any", _("Either one is enough")
+    ALL = "all", _("Both are needed")
+
+
 class BillCovers(models.TextChoices):
     """Which day a bill is counted up to. Most banks make the bill on the morning of the bill day (it comes by email /
     SMS) and count only up to the day before — something bought on the bill day goes on next month's bill. Some count
@@ -133,6 +138,12 @@ class Card(models.Model):
                                                    validators=[MinValueValidator(1), MaxValueValidator(1000)])
     waive_spend = models.DecimalField(_("Spending a year that skips it"), max_digits=12, decimal_places=2, null=True, blank=True,
                                       validators=[MinValueValidator(1)])
+    # With both targets: most banks in Bangladesh skip the fee when either is reached ("18 purchases or ৳3 lakh");
+    # some ask for both. "all" stays the stored default (cards saved before this kept that meaning); a new card's
+    # form starts on "any". And some banks count only purchases of at least so much (e.g. ৳500 each).
+    waive_rule = models.CharField(_("With both targets"), max_length=3, choices=WaiveRule.choices, default=WaiveRule.ALL)
+    waive_min = models.DecimalField(_("Smallest purchase that counts"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                    validators=[MinValueValidator(1)])
     # The dollar (USD) part of a dual-currency card: part of the same limit. What you spend in dollars × the card's
     # rate comes off the taka limit too (services.usd_state); each record keeps the rate it was made at.
     usd_limit = models.DecimalField(_("Dollar limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])

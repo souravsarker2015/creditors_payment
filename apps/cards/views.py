@@ -243,7 +243,8 @@ def dashboard_view(request):
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": (use := sv.use_today(states, today)[:4]),
         "buy_js": [u.js() for u in use],
-        "waivers": sv.waivers(request.user, today),
+        "waivers": (ws := sv.waivers(request.user, today)),
+        "waive_won": (wt_ := sv.waive_totals(ws))[0], "waive_left": wt_[1],
         "quota": _quota_panel(request.user, today, active),
         "points": sv.points_states(request.user, today),
         "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
@@ -1944,6 +1945,11 @@ def _waiver_note(request, e):
         return
     w = sv.waiver(e.card, _today())
     if not w or not (w.start <= e.date <= min(w.end, w.today)):
+        return
+    if e.card.waive_min and e.amount < e.card.waive_min:
+        if not w.done:
+            messages.info(request, _("This one doesn't count towards skipping the annual fee: the bank counts purchases of %(m)s or more.")
+                          % {"m": money(e.card.waive_min)})
         return
     if not w.done:
         messages.info(request, w.text)

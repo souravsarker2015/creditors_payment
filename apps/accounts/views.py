@@ -493,7 +493,9 @@ def server_settings_view(request):
                 messages.success(request, ngettext(
                     "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s day before the bill day.",
                     "Saved: cards are healthy up to %(t)s%% of their limit, with a reminder %(n)s days before the bill day.",
-                    obj.card_use_days) % {"t": obj.card_use_target, "n": obj.card_use_days})
+                    obj.card_use_days) % {"t": obj.card_use_target, "n": obj.card_use_days}
+                    + " " + (_("Annual fee reminders: %(days)s days before the fee bill.") % {"days": obj.card_waive_days}
+                             if obj.card_waive_days else _("No annual fee reminders, only the good news.")))
                 return redirect(reverse("server_settings") + "#carduse")
         elif action == "status":
             status_form = StatusApiForm(request.POST, instance=s, prefix="status")

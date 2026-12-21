@@ -684,7 +684,7 @@ def _keep_saved(form, names):
 
 
 NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll")
-CARD_USE_FIELDS = ("card_use_target", "card_use_days")
+CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
 
 
@@ -722,11 +722,16 @@ class CardUseSettingsForm(forms.ModelForm):
 
         model = ServerSettings
         fields = CARD_USE_FIELDS
-        widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"})}
         help_texts = {
             "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
             "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
+            "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
+                                 "the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when "
+                                 "the target is reached always comes."),
+            "card_waive_pace": _("Before those days: one word a month when a card is well behind an even pace."),
         }
+        widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
+                   "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -735,8 +740,16 @@ class CardUseSettingsForm(forms.ModelForm):
             self.fields[name].required = False
         self.fields["card_use_target"].percent = True
 
+    def clean_card_waive_days(self):
+        """Tidied: "60,30, 14" → "60, 30, 14" (largest first)."""
+        from .models import day_list, validate_days
+
+        value = self.cleaned_data.get("card_waive_days") or ""
+        validate_days(value)                      # a clear message for "60, abc" or 400
+        return ", ".join(str(d) for d in day_list(value))
+
     def clean(self):
-        return _keep_saved(self, CARD_USE_FIELDS)
+        return _keep_saved(self, ("card_use_target", "card_use_days"))
 
 
 class StatusApiForm(forms.ModelForm):

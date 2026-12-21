@@ -48320,3 +48320,178 @@ msgid "Its bill averaged %(p)s%% of the limit — over your %(t)s%%. Paying some
 msgid_plural "Its bills averaged %(p)s%% of the limit — over your %(t)s%%. Paying some before each bill day (not just by the pay-by day) brings what the bank reports down; the card page shows how much."
 msgstr[0] "এর বিলে গড়ে লিমিটের %(p)s%% — আপনার %(t)s%%-এর ওপরে। বিল-দিনের আগে কিছু দিলে (শুধু পরিশোধের শেষ দিনে নয়) ব্যাংক যা জানায় তা কমে; কতটা দিতে হবে কার্ডের পাতায় দেখায়।"
 msgstr[1] "এর বিলগুলোতে গড়ে লিমিটের %(p)s%% — আপনার %(t)s%%-এর ওপরে। প্রতিটি বিল-দিনের আগে কিছু দিলে (শুধু পরিশোধের শেষ দিনে নয়) ব্যাংক যা জানায় তা কমে; কতটা দিতে হবে কার্ডের পাতায় দেখায়।"
+
+msgid "Target reached — well done."
+msgstr "লক্ষ্য পূরণ — দারুণ!"
+
+msgid "Your regular charges reach it by themselves."
+msgstr "নিয়মিত কেনাকাটাগুলোই আপনাআপনি লক্ষ্যে পৌঁছে দেবে।"
+
+msgid "Ahead of an even pace."
+msgstr "সমান গতির চেয়ে এগিয়ে।"
+
+msgid "On pace."
+msgstr "ঠিক গতিতে চলছে।"
+
+msgid "Behind an even pace — a few more purchases a month catch up."
+msgstr "সমান গতির চেয়ে পিছিয়ে — মাসে আর কয়েকটা কেনাকাটা করলেই ধরে ফেলবেন।"
+
+msgid " or "
+msgstr " অথবা "
+
+#, python-format
+msgid "Your regular charges (%(names)s) get it there by themselves."
+msgstr "আপনার নিয়মিত কেনাকাটাগুলো (%(names)s) নিজেরাই লক্ষ্যে পৌঁছে দেবে।"
+
+#, python-format
+msgid "Your regular charges (%(names)s) add %(n)s of them by then."
+msgid_plural "Your regular charges (%(names)s) add %(n)s of them by then."
+msgstr[0] "আপনার নিয়মিত কেনাকাটাগুলো (%(names)s) ততদিনে এর %(n)sটি যোগ করবে।"
+msgstr[1] "আপনার নিয়মিত কেনাকাটাগুলো (%(names)s) ততদিনে এর %(n)sটি যোগ করবে।"
+
+msgid "Either one is enough"
+msgstr "যেকোনো একটি হলেই চলবে"
+
+msgid "Both are needed"
+msgstr "দুটোই লাগবে"
+
+msgid "With both targets"
+msgstr "দুটো লক্ষ্য দিলে"
+
+msgid "Smallest purchase that counts"
+msgstr "গোনা হয় এমন সবচেয়ে ছোট কেনাকাটা"
+
+msgid "Remind this many days before the fee bill"
+msgstr "ফি-র বিলের এত দিন আগে মনে করানো"
+
+msgid "Also once a month when a card falls behind"
+msgstr "কোনো কার্ড পিছিয়ে পড়লে মাসে একবারও জানানো"
+
+msgid "At most 10 reminders."
+msgstr "সর্বোচ্চ ১০টি মনে করানো।"
+
+msgid "Type whole days from 1 to 365, separated by commas — e.g. 60, 30, 14, 7, 3."
+msgstr "১ থেকে ৩৬৫-এর মধ্যে পূর্ণ দিন লিখুন, কমা দিয়ে আলাদা করে — যেমন 60, 30, 14, 7, 3।"
+
+msgid "For a card whose bank skips the annual fee after enough use: a reminder on each of these days before the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when the target is reached always comes."
+msgstr "যে কার্ডের ব্যাংক যথেষ্ট ব্যবহারে annual fee মওকুফ করে: লক্ষ্য পূরণ না হওয়া পর্যন্ত ফি-র বিলের আগে এই দিনগুলোর প্রতিটিতে একবার মনে করানো — যেমন 60, 30, 14, 7, 3। ফাঁকা রাখলে মনে করানো যাবে না। লক্ষ্য পূরণের সুখবর সবসময় আসবে।"
+
+msgid "Before those days: one word a month when a card is well behind an even pace."
+msgstr "ওই দিনগুলোর আগে: কোনো কার্ড সমান গতির চেয়ে বেশ পিছিয়ে থাকলে মাসে একবার জানানো।"
+
+msgid "No annual fee reminders, only the good news."
+msgstr "annual fee-র মনে করানো বন্ধ, শুধু সুখবর আসবে।"
+
+#, python-format
+msgid "Annual fee reminders: %(days)s days before the fee bill."
+msgstr "annual fee-র মনে করানো: ফি-র বিলের %(days)s দিন আগে।"
+
+msgid "Skipping the annual fee"
+msgstr "annual fee মওকুফ"
+
+#, python-format
+msgid "%(card)s: target reached — no %(fee)s annual fee this year"
+msgstr "%(card)s: লক্ষ্য পূরণ — এ বছর %(fee)s annual fee লাগবে না"
+
+#, python-format
+msgid "%(have)s since %(start)s. The bank should skip the fee on the %(bill)s bill. If it's charged anyway, the app points it out — call the bank and ask for it back."
+msgstr "%(start)s থেকে %(have)s। %(bill)s-এর বিলে ব্যাংকের ফি নেওয়ার কথা নয়। তবু নিলে অ্যাপ দেখিয়ে দেবে — ব্যাংকে ফোন করে ফেরত চান।"
+
+#, python-format
+msgid "%(card)s: %(left)s by %(date)s skips the %(fee)s fee"
+msgstr "%(card)s: %(date)s-এর মধ্যে %(left)s হলে %(fee)s ফি লাগবে না"
+
+#, python-format
+msgid "%(card)s: a little behind on skipping the %(fee)s fee"
+msgstr "%(card)s: %(fee)s ফি মওকুফে একটু পিছিয়ে"
+
+#, python-format
+msgid "%(c)s of %(n)s purchase"
+msgid_plural "%(c)s of %(n)s purchases"
+msgstr[0] "%(n)sটির মধ্যে %(c)sটি কেনাকাটা"
+msgstr[1] "%(n)sটির মধ্যে %(c)sটি কেনাকাটা"
+
+#, python-format
+msgid "%(a)s of %(b)s spent"
+msgstr "%(b)s-এর মধ্যে %(a)s খরচ"
+
+#, python-format
+msgid "So far: %(have)s."
+msgstr "এখন পর্যন্ত: %(have)s।"
+
+#, python-format
+msgid "So far: %(have)s, with %(m)s months to go."
+msgstr "এখন পর্যন্ত: %(have)s, হাতে আছে %(m)s মাস।"
+
+msgid "Call the bank and ask if it can be waived — many banks waive it after enough card use. If yours does, put its target on the card and the app keeps count."
+msgstr "ব্যাংকে ফোন করে জিজ্ঞেস করুন মওকুফ হয় কি না — অনেক ব্যাংক যথেষ্ট ব্যবহারে মওকুফ করে। আপনার ব্যাংক করলে কার্ডে লক্ষ্যটা দিন, অ্যাপ গুনে রাখবে।"
+
+msgid "Many banks skip the annual fee if you use the card enough in the year before it — e.g. 18 purchases a year. Put in the bank's target and the app counts it for you, and reminds you by email before the fee bill."
+msgstr "অনেক ব্যাংক বছরে যথেষ্ট ব্যবহার করলে annual fee মওকুফ করে — যেমন বছরে ১৮টি কেনাকাটা। ব্যাংকের লক্ষ্যটা দিন, অ্যাপ গুনে রাখবে আর ফি-র বিলের আগে ইমেইলে মনে করাবে।"
+
+msgid "Purchases and merchant (QR / POS) payments count — not cash, bKash / Nagad, fees or EMI."
+msgstr "কেনাকাটা আর merchant (QR / POS) পেমেন্ট গোনা হয় — নগদ, bKash / Nagad, ফি বা EMI নয়।"
+
+msgid "Fill in one or both, as the bank says."
+msgstr "ব্যাংক যেমন বলে — একটি বা দুটোই দিন।"
+
+msgid "Only matters when both are filled in. Most banks say “18 purchases or ৳3 lakh” — either one is enough."
+msgstr "দুটোই দিলে তবেই কাজে লাগে। বেশির ভাগ ব্যাংক বলে “১৮টি কেনাকাটা অথবা ৳৩ লাখ” — যেকোনো একটি হলেই চলে।"
+
+msgid "Optional. Some banks count only purchases of at least this much (e.g. ৳500). Empty: every purchase counts."
+msgstr "ঐচ্ছিক। কিছু ব্যাংক অন্তত এত টাকার কেনাকাটাই গোনে (যেমন ৳500)। ফাঁকা রাখলে সব কেনাকাটা গোনা হবে।"
+
+#, python-format
+msgid "This one doesn't count towards skipping the annual fee: the bank counts purchases of %(m)s or more."
+msgstr "এটি annual fee মওকুফে গোনা হবে না: ব্যাংক %(m)s বা তার বেশি কেনাকাটা গোনে।"
+
+msgid "On its way by itself"
+msgstr "আপনাআপনি পৌঁছে যাবে"
+
+msgid "Ahead of pace"
+msgstr "গতির চেয়ে এগিয়ে"
+
+msgid "Behind pace"
+msgstr "গতির চেয়ে পিছিয়ে"
+
+msgid "On pace"
+msgstr "ঠিক গতিতে"
+
+msgid "No annual fee this year"
+msgstr "এ বছর annual fee নেই"
+
+msgid "A regular charge still to come"
+msgstr "আসছে এমন একটি নিয়মিত কেনাকাটা"
+
+msgid "Where an even pace would be today"
+msgstr "সমান গতিতে চললে আজ যেখানে থাকার কথা"
+
+#, python-format
+msgid "%(f)s fee · %(d)s bill"
+msgstr "%(f)s ফি · %(d)s-এর বিল"
+
+#, python-format
+msgid "You've saved %(f)s — plus its VAT."
+msgstr "আপনার %(f)s বাঁচল — সাথে তার VAT-ও।"
+
+#, python-format
+msgid "%(c)s of %(n)s purchases"
+msgstr "%(n)sটির মধ্যে %(c)sটি কেনাকাটা"
+
+#, python-format
+msgid "%(n)s regular charge still to come counts too: %(names)s"
+msgid_plural "%(n)s regular charges still to come count too: %(names)s"
+msgstr[0] "আসছে এমন %(n)sটি নিয়মিত কেনাকাটাও গোনা হবে: %(names)s"
+msgstr[1] "আসছে এমন %(n)sটি নিয়মিত কেনাকাটাও গোনা হবে: %(names)s"
+
+#, python-format
+msgid "Each of at least %(m)s."
+msgstr "প্রতিটি অন্তত %(m)s।"
+
+#, python-format
+msgid "%(a)s skipped"
+msgstr "%(a)s মওকুফ"
+
+#, python-format
+msgid "%(a)s still to win"
+msgstr "আরও %(a)s বাঁচানো যায়"

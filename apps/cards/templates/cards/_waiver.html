@@ -1,14 +1,45 @@
-{% load i18n %}{# One card's progress to the bank's target for skipping its annual fee. `w`: services.Waiver; `named`: show the card's name #}
-<div class="cc-waiver" data-tone="{{ w.tone }}">
+{% load i18n ui %}{# One card's progress to the bank's target for skipping its annual fee. `w`: services.Waiver; `named`: show the card's name #}
+<div class="cc-waiver" data-tone="{{ w.tone }}" data-pace="{{ w.pace }}">
   <div class="cc-waiver-head">
     {% if named %}<a href="{% url 'card_detail' w.card.pk %}" class="cc-waiver-card">{{ w.card.name }}</a>{% endif %}
-    <span class="badge" data-tone="{{ w.tone }}">{% if w.done %}{% translate "Target reached" %}{% else %}{% blocktranslate count n=w.days_left %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktranslate %}{% endif %}</span>
+    <span class="wv-fee">{% blocktranslate with f=w.fee_text d=w.bill|date:"j M" %}{{ f }} fee · {{ d }} bill{% endblocktranslate %}</span>
+    <span class="badge" data-tone="{{ w.tone }}" title="{{ w.pace_text }}">{% if w.pace == "done" %}{% include "partials/icon.html" with name="check" %}{% translate "Target reached" %}{% elif w.pace == "will" %}{% translate "On its way by itself" %}{% elif w.pace == "ahead" %}{% translate "Ahead of pace" %}{% elif w.pace == "behind" %}{% translate "Behind pace" %}{% else %}{% translate "On pace" %}{% endif %}</span>
   </div>
-  <div class="meter meter-lg" role="progressbar" aria-valuenow="{{ w.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ w.pct }}%"></span></div>
+
+  {% if w.done %}
+  <div class="wv-won">
+    <span class="wv-won-icon">{% include "partials/icon.html" with name="check" %}</span>
+    <p><b>{% translate "No annual fee this year" %}</b>
+      <small>{% blocktranslate with f=w.fee_text %}You've saved {{ f }} — plus its VAT.{% endblocktranslate %}</small></p>
+  </div>
+  {% endif %}
+
+  {% with dots=w.dots %}
+  {% if dots %}
+  <ol class="wv-dots" aria-label="{% blocktranslate with c=w.count n=w.need_count %}{{ c }} of {{ n }} purchases{% endblocktranslate %}">
+    {% for d in dots %}<li data-s="{{ d }}"{% if d == "soon" %} title="{% translate 'A regular charge still to come' %}"{% endif %}></li>{% endfor %}
+  </ol>
+  {% else %}
+  <div class="wv-bar" role="progressbar" aria-valuenow="{{ w.pct }}" aria-valuemin="0" aria-valuemax="100" style="--wv-pct: {{ w.pct }}%; --wv-soon: {{ w.coming_pct }}%; --wv-time: {{ w.time_pct }}%">
+    <span class="wv-bar-fill"></span>{% if w.coming_pct %}<span class="wv-bar-soon"></span>{% endif %}
+    {% if not w.done %}<i class="wv-bar-time" title="{% translate 'Where an even pace would be today' %}"></i>{% endif %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
   <p class="cc-waiver-facts">
     {% if w.need_count %}<span>{% blocktranslate with c=w.count count n=w.need_count %}<b>{{ c }}</b> of {{ n }} purchase{% plural %}<b>{{ c }}</b> of {{ n }} purchases{% endblocktranslate %}</span>{% endif %}
+    {% if w.need_count and w.need_spend %}<span class="wv-join">{% if w.either %}{% translate "or" %}{% else %}{% translate "and" %}{% endif %}</span>{% endif %}
     {% if w.need_spend %}<span>{% blocktranslate with a=w.spent|money b=w.need_spend|money %}<b>{{ a }}</b> of {{ b }} spent{% endblocktranslate %}</span>{% endif %}
+    {% if not w.done %}<span class="wv-days">{% blocktranslate count n=w.days_left %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktranslate %}</span>{% endif %}
   </p>
   <p class="cc-waiver-text">{{ w.text }}</p>
-  <p class="cc-waiver-from">{% blocktranslate with a=w.start|date:"j M Y" b=w.end|date:"j M Y" %}Counting {{ a }} – {{ b }}: purchases and merchant payments.{% endblocktranslate %}</p>
+  {% if w.coming and not w.done %}
+  <p class="wv-coming">{% include "partials/icon.html" with name="repeat" %}<span>{% blocktranslate count n=w.coming_count with names=w.coming_names %}{{ n }} regular charge still to come counts too: {{ names }}{% plural %}{{ n }} regular charges still to come count too: {{ names }}{% endblocktranslate %}</span></p>
+  {% endif %}
+
+  <div class="wv-foot">
+    <p class="cc-waiver-from">{% blocktranslate with a=w.start|date:"j M Y" b=w.end|date:"j M Y" %}Counting {{ a }} – {{ b }}: purchases and merchant payments.{% endblocktranslate %}{% if w.card.waive_min %} {% blocktranslate with m=w.card.waive_min|money %}Each of at least {{ m }}.{% endblocktranslate %}{% endif %}</p>
+    {% if not w.done and w.card.is_active %}<a href="{% url 'card_entry_add' w.card.pk 'spend' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Record a purchase" %}</a>{% endif %}
+  </div>
 </div>

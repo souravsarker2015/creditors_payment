@@ -129,8 +129,9 @@ def smtp_config(s=None):
     return None
 
 
-def connection(cfg, fail_silently=False):
-    """A Django mail connection for this server (the console one when there's none)."""
+def connection(cfg, fail_silently=False, timeout=None):
+    """A Django mail connection for this server (the console one when there's none). `timeout`: how long to wait for
+    the mail server, in seconds (EMAIL_TIMEOUT when not given)."""
     if cfg is None:
         from django.core.mail.backends.console import EmailBackend as Console
 
@@ -138,7 +139,15 @@ def connection(cfg, fail_silently=False):
     from django.core.mail.backends.smtp import EmailBackend as Smtp_
 
     return Smtp_(host=cfg.host, port=cfg.port, username=cfg.user or None, password=cfg.password or None,
-                 use_tls=cfg.use_tls, use_ssl=cfg.use_ssl, timeout=settings.EMAIL_TIMEOUT, fail_silently=fail_silently)
+                 use_tls=cfg.use_tls, use_ssl=cfg.use_ssl, timeout=timeout or settings.EMAIL_TIMEOUT, fail_silently=fail_silently)
+
+
+def timeout_for(messages):
+    """A file attached (the backup): the mail server takes a while to check it before it says "got it" — wait longer,
+    or the mail arrives while the app reports it as failed."""
+    if any(getattr(m, "attachments", None) for m in messages):
+        return max(settings.EMAIL_ATTACHMENT_TIMEOUT, settings.EMAIL_TIMEOUT)
+    return settings.EMAIL_TIMEOUT
 
 
 def send_now(messages, fail_silently=False):
@@ -150,7 +159,7 @@ def send_now(messages, fail_silently=False):
                 m.from_email = cfg.from_email
     via = "worker" if _DIRECT.get() else "app"
     try:
-        sent = connection(cfg, fail_silently).send_messages(messages) or 0
+        sent = connection(cfg, fail_silently, timeout_for(messages)).send_messages(messages) or 0
     except Exception as exc:
         note(messages, "failed", via, exc.__class__.__name__ + (f": {exc}" if str(exc) else ""))
         raise

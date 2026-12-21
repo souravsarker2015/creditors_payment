@@ -24,14 +24,14 @@ from .models import CardEntry, CardRepeat, EntryKind
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
-LEVELS = {"critical": 0, "warn": 1, "info": 2}
+LEVELS = {"critical": 0, "warn": 1, "info": 2, "good": 3}
 PRICE_DAYS = 40            # a new price is worth a word this long after the charge
 
 
 @dataclass
 class Alert:
     key: str               # one email per key
-    level: str             # critical · warn · info
+    level: str             # critical · warn · info · good (good news: a target reached)
     title: str             # the headline: what's wrong
     text: str              # what it means, and what to do
     url: str
@@ -346,6 +346,71 @@ def _use_days():
     return ServerSettings.current().card_use_days
 
 
+def waive_settings():
+    """(the days before the fee bill to remind on, largest first; a monthly word when behind?) — set by an admin."""
+    from apps.accounts.models import ServerSettings, day_list
+
+    st = ServerSettings.current()
+    try:
+        days = day_list(st.card_waive_days)
+    except ValueError:
+        days = []
+    return days, st.card_waive_pace
+
+
+PACE_AFTER = 60       # the monthly "behind" word waits this many days into the card's year
+
+
+def waive_alert(w, today, settings, url):
+    """The one reminder for a card's annual-fee target today, or None.
+
+    * reached: good news, once a year (the fee should be skipped — and what to do if it's charged anyway);
+    * short of it, the fee bill within one of the admin's days (60, 30, 14, 7, 3…): how many more by when, once
+      for each of those days (warn from 14 days);
+    * short of it before those, well behind an even pace: once a month (if the admin keeps it on).
+    Not when the regular charges still to come reach it by themselves."""
+    days, pace = settings
+    c = w.card
+    fee, end = money(c.annual_fee), _d(w.end)
+    url = url + "#waiver"
+    if w.done:
+        return Alert(
+            f"waived:{c.pk}:{w.bill.isoformat()}", "good",
+            _("%(card)s: target reached — no %(fee)s annual fee this year") % {"card": c, "fee": fee},
+            _("%(have)s since %(start)s. The bank should skip the fee on the %(bill)s bill. If it's charged anyway, the app "
+              "points it out — call the bank and ask for it back.") % {
+                "have": _have(w), "start": _d(w.start), "bill": _d(w.bill)},
+            url, when=w.end)
+    if w.will_do:
+        return None
+    action, action_url = _("Record a purchase"), reverse("card_entry_add", args=[c.pk, "spend"])
+    near = [m for m in days if w.days_left <= m]
+    if near:
+        m = min(near)
+        return Alert(
+            f"waive:{c.pk}:{w.bill.isoformat()}:{m}", "warn" if m <= 14 else "info",
+            _("%(card)s: %(left)s by %(date)s skips the %(fee)s fee") % {"card": c, "left": w.left_text, "date": end, "fee": fee},
+            _("So far: %(have)s.") % {"have": _have(w)} + " " + w.text,
+            url, action, action_url, w.end)
+    if pace and w.pace == "behind" and (today - w.start).days >= PACE_AFTER:
+        return Alert(
+            f"waivepace:{c.pk}:{today:%Y-%m}", "info",
+            _("%(card)s: a little behind on skipping the %(fee)s fee") % {"card": c, "fee": fee},
+            _("So far: %(have)s, with %(m)s months to go.") % {"have": _have(w), "m": w.months_left} + " " + w.text,
+            url, action, action_url, w.end, dashboard=False)
+    return None
+
+
+def _have(w):
+    """"7 of 18 purchases and ৳42,000 of ৳3,00,000" — where it stands."""
+    parts = []
+    if w.need_count:
+        parts.append(ngettext("%(c)s of %(n)s purchase", "%(c)s of %(n)s purchases", w.need_count) % {"c": w.count, "n": w.need_count})
+    if w.need_spend:
+        parts.append(_("%(a)s of %(b)s spent") % {"a": money(w.spent), "b": money(w.need_spend)})
+    return (_(" or ") if w.either else _(" and ")).join(parts)
+
+
 def use_words(s, today):
     """The numbers a healthy-use reminder speaks of (an alert, the bell)."""
     days = (s.next_bill - today).days
@@ -411,6 +476,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
+    waive = waive_settings()
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -491,13 +557,18 @@ def build(user, today, states=None, merchants=None, plan=None):
                   "dollars soon? Convert it back to taka to free the limit.") % {"since": _d(idle["since"]), "taka": money(idle["taka"])},
                 url, _("Convert %(usd)s back") % {"usd": dollars(idle["usd"])},
                 reverse("card_usd_move", args=[c.pk]) + f"?direction=to_bdt&usd={idle['usd']}", today))
-        if c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
+        w = sv.waiver(c, today) if c.is_active else None
+        if w:                                        # the bank's target for skipping the annual fee: reminders on the way
+            a = waive_alert(w, today, waive, url)
+            if a:
+                out.append(a)
+        elif c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
             yr = today.year + (1 if c.annual_fee_month < today.month else 0)
-            w = sv.waiver(c, today)
             out.append(Alert(
                 f"annual:{c.pk}:{yr}", "info",
                 _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()},
-                w.text if w else _("Call the bank and ask if it can be waived — many banks waive it after enough card use."),
+                _("Call the bank and ask if it can be waived — many banks waive it after enough card use. If yours does, put "
+                  "its target on the card and the app keeps count."),
                 url, when=date(yr, c.annual_fee_month, 1)))
         chk = sv.bill_to_check(s, today, wait=sv.STATEMENT_WAIT_DAYS) if c.is_active else None
         if chk:                                      # the bank's statement has come by now: a minute to check it

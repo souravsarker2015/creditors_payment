@@ -464,3 +464,22 @@ class KeepRecordsTests(TestCase):
             self.assertEqual(jobs.keep_records(timezone.localdate()), 3)
         self.assertEqual([c.args[0] for c in make.call_args_list], [user])
         self.assertEqual([c.args[0] for c in autosave.call_args_list], [user])
+
+
+class AttachmentTimeoutTests(TestCase):
+    """A backup (a file attached) waits longer for the mail server's "got it" than a plain message: Gmail checks the
+    file first, and a 15-second wait gave up while the mail was still arriving ("not sent", yet it came)."""
+
+    def test_a_file_waits_longer(self):
+        from django.core.mail import EmailMessage
+
+        from apps.core import mailer
+
+        plain = EmailMessage("Hi", "Text", None, ["a@example.com"])
+        backup = EmailMessage("Backup", "Text", None, ["a@example.com"])
+        backup.attach("b.zip", b"PK", "application/zip")
+        self.assertEqual(mailer.timeout_for([plain]), 15)
+        self.assertEqual(mailer.timeout_for([plain, backup]), 120)
+        cfg = mailer.Smtp("env", "smtp.example.com", 587, "u", "p", True, False, "x@example.com")
+        self.assertEqual(mailer.connection(cfg, timeout=120).timeout, 120)
+        self.assertEqual(mailer.connection(cfg).timeout, 15)

@@ -144,11 +144,7 @@ def waiver_at(card, d, today):
     bills = [sv.bill_on(card, y, card.annual_fee_month) for y in (d.year - 1, d.year, d.year + 1)]
     end = min(bills, key=lambda b: abs((sv.cutoff(card, b) - d).days))
     start = sv.cutoff(card, sv.bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
-    w = sv.Waiver(card, start, sv.cutoff(card, end), today, bill=end)
-    agg = card.entries.filter(kind__in=sv.WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(w.end, today)).aggregate(
-        n=sv.models.Count("id"), s=Sum("amount"))
-    w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
-    return w
+    return sv._counts(sv.Waiver(card, start, sv.cutoff(card, end), today, bill=end))
 
 
 def _flag(st, e, why, about, vat):

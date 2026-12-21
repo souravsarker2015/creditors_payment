@@ -1436,7 +1436,8 @@ WAIVER_KINDS = (EntryKind.SPEND, EntryKind.MERCHANT)   # what banks count as car
 @dataclass
 class Waiver:
     """How far a card is towards the bank's target for skipping its next annual fee: the purchases and spending
-    from the day after last year's fee bill up to the bill the next fee goes on."""
+    from the day after last year's fee bill up to the bill the next fee goes on. With both a count and a spending
+    target, the card says whether either one is enough (most banks) or both are needed."""
     card: Card
     start: date             # the first day that counts
     end: date               # the last day that counts: the day of the bill the fee goes on (or the day before it)
@@ -1444,6 +1445,7 @@ class Waiver:
     count: int = 0
     spent: Decimal = ZERO
     bill: date = None       # the bill the fee goes on
+    coming: list = field(default_factory=list)   # repeats.Coming: regular charges still to come before `end` — they count too
 
     @property
     def need_count(self):
@@ -1454,6 +1456,11 @@ class Waiver:
         return self.card.waive_spend
 
     @property
+    def either(self):
+        """Both targets set, and reaching one is enough."""
+        return bool(self.need_count and self.need_spend and self.card.waive_rule == "any")
+
+    @property
     def count_left(self):
         return max(self.need_count - self.count, 0) if self.need_count else 0
 
@@ -1461,9 +1468,43 @@ class Waiver:
     def spend_left(self):
         return max(self.need_spend - self.spent, ZERO) if self.need_spend else ZERO
 
+    def _reached(self, count, spent):
+        c = bool(self.need_count) and count >= self.need_count
+        s = bool(self.need_spend) and spent >= self.need_spend
+        if self.either:
+            return c or s
+        return (c or not self.need_count) and (s or not self.need_spend)
+
     @property
     def done(self):
-        return not self.count_left and not self.spend_left
+        return self._reached(self.count, self.spent)
+
+    @property
+    def coming_count(self):
+        return len(self.coming)
+
+    @property
+    def coming_sum(self):
+        return sum((c.amount for c in self.coming), ZERO)
+
+    @property
+    def coming_names(self):
+        """The regular charges still to come, each name once: "Netflix, Robi"."""
+        return ", ".join(dict.fromkeys(c.name for c in self.coming))
+
+    @property
+    def will_do(self):
+        """Not reached yet, but the regular charges still to come reach it by themselves."""
+        return not self.done and bool(self.coming) and self._reached(self.count + self.coming_count, self.spent + self.coming_sum)
+
+    @property
+    def self_left(self):
+        """The purchases still to make yourself: what's left, less the regular charges that come anyway."""
+        return max(self.count_left - self.coming_count, 0)
+
+    @property
+    def self_spend_left(self):
+        return max(self.spend_left - self.coming_sum, ZERO)
 
     @property
     def count_pct(self):
@@ -1474,9 +1515,53 @@ class Waiver:
         return min(100, int(self.spent * 100 / self.need_spend)) if self.need_spend else None
 
     @property
+    def coming_pct(self):
+        """The striped part after the bar: what the regular charges still to come add (by the same measure as `pct`)."""
+        if not self.coming or self.done:
+            return 0
+        parts = [p for p in ((min(100, (self.count + self.coming_count) * 100 // self.need_count) if self.need_count else None),
+                             (min(100, int((self.spent + self.coming_sum) * 100 / self.need_spend)) if self.need_spend else None))
+                 if p is not None]
+        return max(0, (max(parts) if self.either else min(parts)) - self.pct)
+
+    @property
     def pct(self):
-        """The bar: the part that's furthest behind, so it fills only when everything is reached."""
-        return min(p for p in (self.count_pct, self.spend_pct) if p is not None)
+        """The bar: with "both are needed", the part that's furthest behind (it fills only when everything is reached);
+        with "either one", the part that's furthest ahead."""
+        parts = [p for p in (self.count_pct, self.spend_pct) if p is not None]
+        return max(parts) if self.either else min(parts)
+
+    @property
+    def days_total(self):
+        return max((self.end - self.start).days + 1, 1)
+
+    @property
+    def time_pct(self):
+        """How much of the year has gone by: where the bar would be at an even pace (the mark on it)."""
+        gone = (min(self.today, self.end) - self.start).days + 1
+        return max(0, min(100, gone * 100 // self.days_total))
+
+    @property
+    def pace(self):
+        """done · will (the regular charges reach it) · ahead · on · behind (well behind an even pace)."""
+        if self.done:
+            return "done"
+        if self.will_do:
+            return "will"
+        if self.pct + self.coming_pct >= self.time_pct + 10:
+            return "ahead"
+        return "behind" if self.pct + self.coming_pct + 10 < self.time_pct else "on"
+
+    @property
+    def dots(self):
+        """For a purchase-count target up to 36: one dot each — "done", "soon" (a regular charge to come) or "" —
+        so the target reads at a glance. [] for bigger targets or spending only (the bar is used)."""
+        n = self.need_count
+        if not n or n > 36 or (self.either and self.spend_pct is not None and self.spend_pct > (self.count_pct or 0)):
+            return []
+        made = min(self.count, n)
+        soon = 0 if self.done else min(self.coming_count, n - made)
+        return ["done"] * made + ["soon"] * soon + [""] * (n - made - soon)
 
     @property
     def days_left(self):
@@ -1488,36 +1573,78 @@ class Waiver:
 
     @property
     def per_month(self):
-        """About how many purchases a month still reach the target in time."""
-        return -(-self.count_left // self.months_left) if self.count_left else 0
+        """About how many purchases a month (of your own, besides the regular charges) still reach the target in time."""
+        return -(-self.self_left // self.months_left) if self.self_left else 0
 
     @property
     def spend_per_month(self):
-        return q(self.spend_left / self.months_left) if self.spend_left else ZERO
+        return q(self.self_spend_left / self.months_left) if self.self_spend_left else ZERO
 
     @property
-    def text(self):
-        """Where it stands, in a sentence (the card page and the annual-fee warning)."""
-        fee = money(self.card.annual_fee)
-        if self.done:
-            return _("You've reached the bank's target, so it should skip the %(fee)s fee. If it's charged anyway, call the bank "
-                     "and ask for it back.") % {"fee": fee}
+    def fee_text(self):
+        return money(self.card.annual_fee)
+
+    @property
+    def left_text(self):
+        """"5 more purchases or ৳20,000 more spending" — what's still to go."""
         left = []
         if self.count_left:
             left.append(ngettext("%(n)s more purchase", "%(n)s more purchases", self.count_left) % {"n": self.count_left})
         if self.spend_left:
             left.append(_("%(a)s more spending") % {"a": money(self.spend_left)})
+        return (_(" or ") if self.either else _(" and ")).join(left)
+
+    @property
+    def text(self):
+        """Where it stands, in a sentence (the card page and the annual-fee warning)."""
+        fee = self.fee_text
+        if self.done:
+            return _("You've reached the bank's target, so it should skip the %(fee)s fee. If it's charged anyway, call the bank "
+                     "and ask for it back.") % {"fee": fee}
         out = _("%(left)s on it by %(date)s and the bank skips the %(fee)s fee.") % {
-            "left": _(" and ").join(left), "date": date_format(self.end, "j M"), "fee": fee}
-        if self.count_left and self.per_month < self.count_left:      # spread over the months left
+            "left": self.left_text, "date": date_format(self.end, "j M"), "fee": fee}
+        if self.will_do:
+            return out + " " + _("Your regular charges (%(names)s) get it there by themselves.") % {"names": self.coming_names}
+        if self.coming and self.count_left:
+            out += " " + ngettext("Your regular charges (%(names)s) add %(n)s of them by then.",
+                                  "Your regular charges (%(names)s) add %(n)s of them by then.", self.coming_count) % {
+                "names": self.coming_names, "n": self.coming_count}
+        if self.self_left and self.per_month < self.self_left:      # spread over the months left
             out += " " + _("That's about %(n)s a month.") % {"n": self.per_month}
         return out
 
     @property
+    def pace_text(self):
+        """A friendly word on the pace, for the badge's title and the reminders."""
+        return {
+            "done": _("Target reached — well done."),
+            "will": _("Your regular charges reach it by themselves."),
+            "ahead": _("Ahead of an even pace."),
+            "on": _("On pace."),
+            "behind": _("Behind an even pace — a few more purchases a month catch up."),
+        }[self.pace]
+
+    @property
     def tone(self):
-        if self.done:
+        if self.done or self.will_do:
             return "good"
-        return "warn" if self.days_left <= 60 else "info"
+        return "warn" if self.days_left <= 60 or self.pace == "behind" else "info"
+
+
+def _counts(w):
+    """Fill in a Waiver's purchases and spending so far (purchases and merchant payments, each at least the card's
+    smallest amount that counts), and the regular charges still to come in it."""
+    c = w.card
+    entries = c.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=w.start, date__lte=min(w.end, w.today))
+    if c.waive_min:
+        entries = entries.filter(amount__gte=c.waive_min)
+    agg = entries.aggregate(n=models.Count("id"), s=Sum("amount"))
+    w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
+    if c.is_active and w.today <= w.end:
+        from . import repeats as rp
+
+        w.coming = [x for x in rp.before_bill(c, w.today, w.end, n=60) if not c.waive_min or x.amount >= c.waive_min]
+    return w
 
 
 def waiver(card, today):
@@ -1528,11 +1655,7 @@ def waiver(card, today):
     if cutoff(card, end) < today:
         end = bill_on(card, today.year + 1, card.annual_fee_month)
     start = cutoff(card, bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
-    w = Waiver(card, start, cutoff(card, end), today, bill=end)
-    agg = card.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=start, date__lte=min(w.end, today)).aggregate(
-        n=models.Count("id"), s=Sum("amount"))
-    w.count, w.spent = agg["n"] or 0, agg["s"] or ZERO
-    return w
+    return _counts(Waiver(card, start, cutoff(card, end), today, bill=end))
 
 
 def waivers(user, today):
@@ -1540,6 +1663,12 @@ def waivers(user, today):
     out = [w for w in (waiver(c, today) for c in user_cards(user, include_stopped=False)) if w]
     out.sort(key=lambda w: (w.done, w.end))
     return out
+
+
+def waive_totals(ws):
+    """(the fees skipped this year — targets reached, the fees still to win) for the dashboard's heading."""
+    won = sum((Decimal(w.card.annual_fee) for w in ws if w.done), ZERO)
+    return won, sum((Decimal(w.card.annual_fee) for w in ws if not w.done), ZERO)
 
 
 def total_owed(user, today):

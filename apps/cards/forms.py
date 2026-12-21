@@ -45,8 +45,9 @@ class CardForm(forms.ModelForm):
          _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
         (_("Reward points"), ("points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr"),
          _("If the card gives points on purchases: the app counts them for you, and what they're worth."), True),
-        (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend"),
-         _("Many banks skip the annual fee if you use the card enough in the year before it. Put in the bank's target and the app counts it for you."), True),
+        (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend", "waive_rule", "waive_min"),
+         _("Many banks skip the annual fee if you use the card enough in the year before it — e.g. 18 purchases a year. Put in the bank's "
+           "target and the app counts it for you, and reminds you by email before the fee bill."), True),
         (_("Note"), ("note",), "", True),
     )
 
@@ -54,7 +55,7 @@ class CardForm(forms.ModelForm):
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
+                  "waive_count", "waive_spend", "waive_rule", "waive_min", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
                   "opening_balance", "opening_date", "use_target", "use_alerts", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
@@ -69,6 +70,7 @@ class CardForm(forms.ModelForm):
             "statement_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 5")),   # "5" alone looked already filled in
             "due_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 25")),
             "bill_covers": forms.RadioSelect,
+            "waive_rule": forms.RadioSelect,
             "transfer_fee_rate": _num(**RATE),
             "interest_rate": _num(**{**RATE, "placeholder": _("e.g. 25")}),
             "min_due_rate": _num(**RATE),
@@ -78,6 +80,7 @@ class CardForm(forms.ModelForm):
             "annual_fee_month": forms.Select(attrs={"class": "form-input"}),
             "waive_count": _num(min=1, max=1000, inputmode="numeric", placeholder=_("e.g. 12")),
             "waive_spend": _num(**MONEY),
+            "waive_min": _num(**{**MONEY, "placeholder": _("e.g. 500")}),
             "opening_balance": _num(**MONEY),
             "opening_date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "note": forms.Textarea(attrs={"class": "form-input", "rows": 2}),
@@ -103,8 +106,10 @@ class CardForm(forms.ModelForm):
             "min_due_floor": _("The smallest minimum payment, e.g. ৳500."),
             "late_fee": _("Charged if not even the minimum is paid in time."),
             "annual_fee_month": _("The month it comes on the bill."),
-            "waive_count": _("Purchases and merchant (QR / POS) payments count."),
-            "waive_spend": _("Fill in one or both. With both, both must be reached."),
+            "waive_count": _("Purchases and merchant (QR / POS) payments count — not cash, bKash / Nagad, fees or EMI."),
+            "waive_spend": _("Fill in one or both, as the bank says."),
+            "waive_rule": _("Only matters when both are filled in. Most banks say “18 purchases or ৳3 lakh” — either one is enough."),
+            "waive_min": _("Optional. Some banks count only purchases of at least this much (e.g. ৳500). Empty: every purchase counts."),
             "usd_limit": _("The most you can spend in dollars, as the bank set it (e.g. $500). If you convert yourself: the most the bank lets you convert — empty if there's no cap."),
             "usd_rate": _("What the bank counts for $1 on this card. Change it when the bank's rate changes — what you already recorded keeps its own rate."),
             "usd_opening": _("Dollars owed on it today, shown apart in the bank app. 0 if none."),
@@ -147,7 +152,11 @@ class CardForm(forms.ModelForm):
         self.use_usual = usual
         self.fields["use_target"].widget.attrs["placeholder"] = str(usual)
         self.fields["use_target"].help_text = _("Empty: the usual %(t)s%%. Lower is better for your score — 10%% is excellent.") % {"t": usual}
-        for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "opening_balance"):
+        if not self.instance.pk:                   # a new card: most banks need only one of the two
+            self.fields["waive_rule"].initial = "any"
+        self.fields["waive_rule"].required = False
+        self.fields["waive_rule"].hide_optional = True
+        for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "waive_min", "opening_balance"):
             self.fields[name].taka = True
 
     def groups(self):
@@ -169,6 +178,10 @@ class CardForm(forms.ModelForm):
     def clean_bill_covers(self):
         """Not sent (an old page, a form saved while offline): keep what the card has, or the usual way for a new card."""
         return self.cleaned_data.get("bill_covers") or self.instance.bill_covers or BillCovers.DAY_BEFORE
+
+    def clean_waive_rule(self):
+        """Not sent (an old page): keep what the card has."""
+        return self.cleaned_data.get("waive_rule") or self.instance.waive_rule or "all"
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()

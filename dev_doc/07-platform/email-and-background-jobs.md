@@ -36,6 +36,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
 | `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
+| `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |
 | `ai_on`, `ai_provider`, `ai_base_url`, `ai_key` (এনক্রিপ্ট করা), `ai_key_for`, `ai_model`, `ai_fallback_model`, `ai_models`, `ai_effort`, `ai_max_tokens`, `ai_month_tokens`, `ai_day_asks` | AI সহকারী — বিস্তারিত [AI সহকারী](../04-cards/ai-helper.md)-তে। |
@@ -166,6 +167,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - অবস্থা চার রকম: `sent` (worker বা অ্যাপ পাঠিয়েছে), `queued` (worker-কে দেওয়া), `failed` (কারণসহ, যেমন `SMTPAuthenticationError`), `logged` (সার্ভার নেই, শুধু লগে লেখা)।
   - শেষ ৩০টা, ১৪ দিন। থাকে **cache-এ** (`mail:recent`), ডেটাবেসে নয়, তাই কোনো নতুন টেবিল বা backup-এর বিষয় নেই। সার্ভারে Redis বা ফাইল cache থাকলে worker-এরটাও পাতায় দেখা যায়; restart-এর পর তালিকা নতুন করে শুরু হয়।
   - worker-এ retry হলে আগে `failed`, পরে `sent` দেখায়।
+  - **ফাইলসহ ইমেইল (backup) বেশি অপেক্ষা করে:** `mailer.timeout_for()` — attachment থাকলে `EMAIL_ATTACHMENT_TIMEOUT` (সাধারণ ১২০ সেকেন্ড, `.env` দিয়ে বদলানো যায়), নাহলে `EMAIL_TIMEOUT` (১৫)। কারণ: Gmail ~২ MB zip পরীক্ষা করে তবে "পেয়েছি" বলে; ১৫ সেকেন্ডে অ্যাপ হাল ছেড়ে `SMTPServerDisconnected: … The read operation timed out` লিখত, অথচ মেইল প্রায়ই পৌঁছে যেত (২১ ডিসেম্বর ২০২৬, ০১:০০-এর backup)।
 - **শেষ দেখা** (`jobs.last_run()`, cache `jobs:last`): প্রতিটি tick কী করেছে, যেমন "Last look at 22:03: records entered: 1 · dollar reminders: 1"। কোনো কাজ ভাঙলে লাল করে "failed (see the server log)" দেখায়। `_count` প্রতিটি কাজের ফল একটা সংখ্যায় আনে।
 - **Check now** (`action=check_now`, `jobs.check_now()`): worker চালু থাকলে এখনই একটা tick পাঠায়। না থাকলে বলে যে worker চলছে না।
 

@@ -1,7 +1,7 @@
 """The Dashboard (every part of the app over 7, 30 or 90 days, beside the days before), its progress email (every 3
 days, when the Dashboard is opened — once, however many tabs), and what the whole site shows of Productivity: the
 quick note in the top bar and the floating clock."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -22,7 +22,8 @@ class Base(TestCase):
         self.today = timezone.localdate()
 
     def work(self, back, minutes, kind="timer"):
-        start = timezone.now() - timedelta(days=back, hours=1)
+        # 10 in the morning that day: "now − 1 day − 1 hour" was two days back when run just after midnight
+        start = timezone.make_aware(datetime.combine(self.today - timedelta(days=back), time(10)))
         TimeEntry.objects.create(owner=self.me, started_at=start, ended_at=start + timedelta(minutes=minutes), kind=kind)
 
 

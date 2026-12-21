@@ -28,6 +28,7 @@
 | `min_due_rate`, `min_due_floor` | ন্যূনতম পরিশোধ (ডিফল্ট ৫%, অন্তত ৳৫০০) |
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
+| `waive_rule` (`any`/`all`, DB default `all`, নতুন কার্ডের ফর্মে `any`), `waive_min` | দুটো লক্ষ্যের যেকোনো একটি না দুটোই; সবচেয়ে ছোট কেনাকাটা যা গোনা হয় — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
 | `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
 | `points_per`, `points_value`, `points_opening`, `points_on_qr`, `points_expire_months` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |

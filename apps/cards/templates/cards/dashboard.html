@@ -120,7 +120,7 @@
   <section class="cc-alerts" x-data="{ more: false }" aria-label="{% translate 'Needs your attention' %}">
     {% for a in tips %}
     <div class="callout cc-alert" data-tone="{{ a.level }}" role="{% if a.level == 'critical' %}alert{% else %}status{% endif %}"{% if forloop.counter > 3 %} x-show="more" x-cloak{% endif %}>
-      {% if a.level == "info" %}{% include "partials/icon.html" with name="info" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+      {% if a.level == "info" %}{% include "partials/icon.html" with name="info" %}{% elif a.level == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
       <div class="cc-alert-main">
         <p class="callout-title">{{ a.title }}</p>
         <p class="callout-text">{{ a.text }}</p>
@@ -308,7 +308,11 @@
   {% if waivers %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>
-      <p class="card-subtitle">{% translate "Your bank skips a card's yearly fee if you use it enough before the fee is due. Here's how close you are." %}</p></div></div>
+      <p class="card-subtitle">{% translate "Your bank skips a card's yearly fee if you use it enough before the fee is due. Here's how close you are." %}</p></div>
+      <div class="wv-sums">
+        {% if waive_won %}<span class="badge" data-tone="good">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=waive_won|money %}{{ a }} skipped{% endblocktranslate %}</span>{% endif %}
+        {% if waive_left %}<span class="badge" data-tone="info">{% blocktranslate with a=waive_left|money %}{{ a }} still to win{% endblocktranslate %}</span>{% endif %}
+      </div></div>
     <div class="card-body cc-waivers">
       {% for w in waivers %}{% include "cards/_waiver.html" with named=True %}{% endfor %}
     </div>

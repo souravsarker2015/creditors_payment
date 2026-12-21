@@ -1228,7 +1228,7 @@ class Coming:
         return self.rep.label
 
 
-def before_bill(card, today, end, reps=None):
+def before_bill(card, today, end, reps=None, n=3):
     """The repeating purchases still to be charged on `card` from `today` to `end` (the last day of its next bill), not
     entered yet: [Coming], soonest first. Missed ones (waiting on you) and paused ones aren't counted. `reps`: the card's
     repeating purchases, when read already."""
@@ -1240,7 +1240,7 @@ def before_bill(card, today, end, reps=None):
         if not r.is_active or r.missed_on or r.card_id != card.pk:
             continue
         r.card = card                                     # its rate and fee, without reading the card again
-        for d in upcoming(r, today, 3):
+        for d in upcoming(r, today, n):
             if d > end:
                 break
             if r.last_made and r.last_made >= d:

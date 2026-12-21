@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.signals import post_save
@@ -151,6 +152,27 @@ NOTIFY_POLL = [(0, _("Never — only when a page opens")), (30, _("Every 30 seco
                (120, _("Every 2 minutes")), (300, _("Every 5 minutes"))]
 STATUS_RATES = [(10, _("10 a minute")), (30, _("30 a minute")), (60, _("60 a minute")), (120, _("120 a minute"))]
 STATUS_WARN_PCT = [(70, "70%"), (80, "80%"), (85, "85%"), (90, "90%"), (95, "95%")]
+def day_list(value):
+    """"60, 30, 14" → [60, 30, 14]: the days, largest first, without repeats (1–365 each)."""
+    out = set()
+    for part in str(value or "").replace(";", ",").replace(" ", ",").split(","):
+        if part.strip():
+            n = int(part)                     # ValueError for anything else
+            if not 1 <= n <= 365:
+                raise ValueError(n)
+            out.add(n)
+    return sorted(out, reverse=True)
+
+
+def validate_days(value):
+    try:
+        days = day_list(value)
+    except ValueError:
+        raise ValidationError(_("Type whole days from 1 to 365, separated by commas — e.g. 60, 30, 14, 7, 3."))
+    if len(days) > 10:
+        raise ValidationError(_("At most 10 reminders."))
+
+
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
@@ -237,6 +259,10 @@ class ServerSettings(models.Model):
     card_use_target = models.PositiveSmallIntegerField(_("Healthy use for a card, unless it sets its own"), default=30,
                                                        validators=[MinValueValidator(1), MaxValueValidator(100)])
     card_use_days = models.PositiveSmallIntegerField(_("Remind this many days before the bill day"), choices=CARD_USE_DAYS, default=5)
+    # ── The bank's target for skipping a card's annual fee (cards/alerts.waive_alerts): when to remind ──
+    card_waive_days = models.CharField(_("Remind this many days before the fee bill"), max_length=60, default="60, 30, 14, 7, 3", blank=True,
+                                       validators=[validate_days])
+    card_waive_pace = models.BooleanField(_("Also once a month when a card falls behind"), default=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

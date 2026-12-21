@@ -32,7 +32,7 @@ from .models import Kind, Level, Notification
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -166,6 +166,20 @@ def _card_use(user, today, s):
     return out
 
 
+def _card_waive(user, today):
+    """A card's target for skipping its annual fee: the same reminders as the dashboard and email (cards/alerts.waive_alert)
+    — how many more purchases by when, a monthly word when behind, and the good news when it's reached."""
+    from apps.cards import alerts as al, services as sv
+
+    settings, out = al.waive_settings(), []
+    levels = {"warn": Level.WARN, "good": Level.GOOD}
+    for w in sv.waivers(user, today):
+        a = al.waive_alert(w, today, settings, reverse("card_detail", args=[w.card.pk]))
+        if a:
+            out.append((Kind.CARD, levels.get(a.level, Level.INFO), a.title, a.text, a.url, "card-waive:" + a.key))
+    return out
+
+
 def _for_admins(user, s):
     if not user.is_superuser:
         return []
@@ -210,6 +224,7 @@ def scan(user, today=None, s=None):
     with translation.override(_language(user)):
         for part, run in (("due", lambda: _due(user, today, s.notify_due_days)), ("budgets", lambda: _budgets(user, today)),
                           ("cards", lambda: _card_misses(user)), ("card-use", lambda: _card_use(user, today, s)),
+                          ("card-waive", lambda: _card_waive(user, today)),
                           ("admin", lambda: _for_admins(user, s))):
             try:
                 found += run()

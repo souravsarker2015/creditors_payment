@@ -226,6 +226,9 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True") == "True"
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 15
+# A message with a file (the backup, ~2 MB): Gmail scans it before it answers, which can take longer than 15 s —
+# then the mail often arrives but the app had already given up and showed "not sent" (apps/core/mailer.py).
+EMAIL_ATTACHMENT_TIMEOUT = int(os.environ.get("EMAIL_ATTACHMENT_TIMEOUT", "120"))
 # Picks the SMTP server per message: what an admin saved in the app (Account → Email & background jobs), else
 # the EMAIL_* values here (.env), else none — printed to the console. Hands messages to the Celery worker when
 # background jobs are on (apps/core/mailer.py).

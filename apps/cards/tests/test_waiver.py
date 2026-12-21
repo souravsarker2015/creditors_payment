@@ -40,7 +40,7 @@ class WaiverTests(TestCase):
         self.assertEqual((w.start, w.end), (date(2026, 4, 6), date(2027, 4, 5)))
         self.assertEqual((w.count, w.spent), (2, D("21000")))
         self.assertEqual((w.count_left, w.done, w.pct, w.days_left), (10, False, 16, 115))
-        self.assertEqual((w.months_left, w.per_month, w.tone), (4, 3, "info"))
+        self.assertEqual((w.months_left, w.per_month, w.tone, w.pace), (4, 3, "warn", "behind"))   # 2 of 12 with most of the year gone
         self.assertEqual(w.text, "10 more purchases on it by 5 Apr and the bank skips the ৳3,450 fee. That's about 3 a month.")
 
     def test_the_usual_way_counts_from_the_bill_day_to_the_day_before_the_next(self):
@@ -97,12 +97,16 @@ class WaiverTests(TestCase):
         self.assertEqual((c.waive_count, c.waive_spend), (12, D("100000")))
 
     def test_the_annual_fee_warning_says_how_far_to_go(self):
-        a = next(a for a in al.build(self.me, date(2027, 3, 10)) if a.key.startswith("annual:"))
-        self.assertEqual(a.text, "9 more purchases on it by 5 Apr and the bank skips the ৳3,450 fee.")   # 20 Dec's counts now
+        alerts = al.build(self.me, date(2027, 3, 10))
+        self.assertFalse([a for a in alerts if a.key.startswith("annual:")])         # the target's reminder takes its place
+        a = next(a for a in alerts if a.key.startswith("waive:"))
+        self.assertEqual(a.key, f"waive:{self.ucb.pk}:2027-04-05:30")                # 26 days left: the 30-day reminder
+        self.assertEqual(a.title, "UCB: 9 more purchases by 5 Apr skips the ৳3,450 fee")
+        self.assertEqual(a.text, "So far: 3 of 12 purchases. 9 more purchases on it by 5 Apr and the bank skips the ৳3,450 fee.")
         self.ucb.waive_count = 3
         self.ucb.save()
-        a = next(a for a in al.build(self.me, date(2027, 3, 10)) if a.key.startswith("annual:"))
-        self.assertIn("You've reached the bank's target", a.text)
+        a = next(a for a in al.build(self.me, date(2027, 3, 10)) if a.key.startswith("waived:"))
+        self.assertEqual((a.level, a.title), ("good", "UCB: target reached — no ৳3,450 annual fee this year"))
 
 
 class WaiverPlanTests(TestCase):
