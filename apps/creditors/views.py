@@ -252,7 +252,7 @@ def creditor_detail_view(request, pk):
 
     transactions = attach_running_balance(transactions.select_related("wallet"), all_transactions, Transaction.BORROW)
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (tx.date.isoformat(), tx.get_transaction_type_display(), tx.amount, tx.note, tx.wallet.name if tx.wallet else "", tx.balance_after)
             for tx in transactions
@@ -330,6 +330,13 @@ def creditor_statement_view(request, pk):
     all_transactions = creditor.transactions.all()
 
     selected_year, selected_month = _parse_year_month(request)
+    if request.GET.get("export") in ("pdf", "xlsx"):              # the statement as a file (apps/core/statements.py)
+        from apps.core.party_list import creditors
+        from apps.core.statements import respond_statement
+
+        return respond_statement(request, request.GET["export"], person=creditor, side=creditors().words, transactions=all_transactions,
+                                 out_type=Transaction.BORROW, year=selected_year, month=selected_month,
+                                 period_label=_period_label(selected_year, selected_month))
     transactions = all_transactions
     if selected_year:
         transactions = transactions.filter(date__year=selected_year)
@@ -354,7 +361,7 @@ def creditor_statement_view(request, pk):
         request,
         entity_label=_("Creditor"),
         entity_name=creditor.name,
-        entity_meta=[(_("Phone"), creditor.phone), (_("Category"), creditor.get_category_display())],
+        entity_meta=[(_("Name in Bangla"), creditor.name_bn), (_("Phone"), creditor.phone), (_("Category"), creditor.get_category_display())],
         period_label=period_label,
         summary_rows=[
             (_("Total Borrowed"), bd_number(stats['borrowed']), ""),
@@ -364,6 +371,7 @@ def creditor_statement_view(request, pk):
         columns=[_("Date"), _("Type"), _("Note"), _("Amount (৳)")],
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/creditors/{creditor.pk}/",
+        downloads=True,
     )
 
 
@@ -376,7 +384,7 @@ def creditor_list_view(request):
     pl = PartyList(request, creditors())
     fmt = request.GET.get("export", "")
     if fmt in FORMATS:
-        return respond(pl.report(), fmt)
+        return respond(pl.report(), fmt, request)
     context = pl.context()
     t = pl.totals
     context.update({"total_borrowed": t.out, "total_paid": t.back, "remaining": t.left})   # the names the page used before
@@ -385,10 +393,10 @@ def creditor_list_view(request):
 
 @login_required
 def creditor_import_template_view(request):
-    rows = [(_("Karim Uddin"), "01711000000", _("Friend"), _("Borrowed for shop setup"), "5000", "2025-01-15", "")]
+    rows = [(_("Karim Uddin"), "করিম উদ্দিন", "01711000000", _("Friend"), _("Borrowed for shop setup"), "5000", "2025-01-15", "")]
     return _csv_response(
-        "creditor_import_template.csv",
-        [_("Name"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
+        "creditor_import_template.xlsx",
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
         rows,
     )
 
@@ -420,7 +428,8 @@ def creditor_import_view(request):
         opening_balance = rows.amount(row, line, "opening balance", "opening_balance")
         since = rows.date(row, line, "date", "opening date")
         creditor = Creditor.objects.create(
-            user=request.user, name=name, phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
+            user=request.user, name=name, name_bn=" ".join(rows.value(row, "name in bangla", "name_bn", "bangla name").split())[:200],
+            phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
         if opening_balance:

@@ -42,8 +42,7 @@
 মূল feature-এর ডক: [স্টেটমেন্ট মেলানো](04-cards/points-and-statement-check.md)
 
 1. **ব্যাংকের PDF স্টেটমেন্ট নিজে পড়া।** বাংলাদেশের ব্যাংকগুলো পাসওয়ার্ড দেওয়া PDF স্টেটমেন্ট পাঠায়। অ্যাপ সেটা পড়ে "check against the bank's statement" পাতা নিজেই পূরণ করবে।
-   - এর জন্য দুটি নতুন package লাগবে: `pypdf` ও `cryptography`।
-   - package যোগ করার আগে মালিকের অনুমতি নিতে হবে।
+   - এর জন্য দুটি নতুন package লাগবে: `pypdf` ও `cryptography` — মালিক অনুমতি দিয়েছেন (২২ ডিসেম্বর ২০২৬), এখনো যোগ করা হয়নি।
 
 ## Platform
 
@@ -52,11 +51,11 @@
 মূল feature-এর ডক: [Notification](07-platform/notifications.md), [পাওনাদারের লিস্ট](03-personal-finance/creditors.md)
 
 1. **অ্যাপ বন্ধ থাকলেও ফোনে notification (Web Push)।** এখন pop-up আসে শুধু FinTrack কোনো ট্যাবে বা অ্যাপ হিসেবে খোলা থাকলে। পুরো বন্ধ অবস্থায় পাঠাতে Web Push লাগবে: VAPID key (admin পাতায়), প্রতিটি ডিভাইসের subscription-এর জন্য নতুন টেবিল, worker থেকে পাঠানো।
-   - এর জন্য নতুন package লাগবে (`pywebpush`)। যোগ করার আগে মালিকের অনুমতি নিতে হবে।
+   - এর জন্য নতুন package লাগবে (`pywebpush`)। মালিক এখনো অনুমতি দেননি (২২ ডিসেম্বর ২০২৬) — রাখা আছে।
    - নতুন টেবিল হলে backup coverage test আর import/export দুটোই হালনাগাদ করতে হবে।
-2. **অন্য তালিকাতেও Excel/PDF।** দোকানের বাকি, Contributors, খরচ, আয় আর কার্ডের তালিকায় একই `core/exports.py` দিয়ে মোটসহ Excel ও PDF। এখন এগুলোতে শুধু CSV আছে।
+2. **অন্য তালিকাতেও PDF ও সারাংশসহ Excel।** সব download এখন Excel (২২ ডিসেম্বর ২০২৬)। বাকি: দোকানের বাকি, Contributors, খরচ, আয় আর কার্ডের তালিকায় পাওনাদারের মতো `core/exports.py` দিয়ে সারাংশের বাক্সসহ Excel আর PDF।
 3. **ইমেইলে notification-এর সারাংশ।** যারা অ্যাপ কম খোলেন, তাদের জন্য সকালের ইমেইলে না-পড়া জরুরিগুলো (late, short)। worker থাকলে তবেই।
-4. **একজনের হিসাব PDF-এ।** পাওনাদার/দেনাদারের statement পাতা এখন ব্রাউজার দিয়ে প্রিন্ট হয়; একই `as_pdf` দিয়ে বাংলাসহ সরাসরি PDF download।
+4. **দোকান ও Contributors-এর বিবরণী PDF।** পাওনাদার/দেনাদারের বিবরণী এখন সরাসরি PDF/Excel হয় (`core/statements.py`); দোকান ও Contributors-এর statement পাতা এখনো শুধু ব্রাউজারে প্রিন্ট হয়।
 
 ### Backup ইমেইল — রাখা হয়েছে ১৮ ডিসেম্বর ২০২৬
 

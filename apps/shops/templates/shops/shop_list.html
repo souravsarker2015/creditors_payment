@@ -14,11 +14,11 @@
     <div class="page-actions">
       <form method="post" action="{% url 'shop_import' %}" enctype="multipart/form-data" x-data>
         {% csrf_token %}
-        <input type="file" id="shop-import-file" name="csv_file" accept=".csv,text/csv" class="hidden" @change="$el.form.submit()">
-        <label for="shop-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload a .csv file to add many at once. Download the Sample CSV to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import CSV" %}</label>
+        <input type="file" id="shop-import-file" name="csv_file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="$el.form.submit()">
+        <label for="shop-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'shop_categories' %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
-      <a href="{% url 'shop_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample CSV with the expected columns.' %}">{% translate "Sample CSV" %}</a>
+      <a href="{% url 'shop_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
       <a href="{% url 'shop_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "New Shop" %}</a>
     </div>
   </header>

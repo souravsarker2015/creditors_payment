@@ -1,0 +1,11 @@
+{% load i18n %}{# A note with coloured parts (core/colornote.py). The box shows the colours; the hidden textarea keeps the text with its markers — what's saved. #}
+<div class="cn-editor" x-data="colorNote" data-placeholder="{{ widget.attrs.placeholder|default:'' }}">
+  <div class="cn-tools" role="toolbar" aria-label="{% translate 'Colour the selected words' %}">
+    <span class="cn-hint">{% translate "Select words, then a colour:" %}</span>
+    {% for key, label in widget.colors %}<button type="button" class="cn-swatch cn-bg-{{ key }}" @mousedown.prevent="paint('{{ key }}')" @keydown.enter.prevent="paint('{{ key }}')" title="{{ label }}" aria-label="{{ label }}"></button>{% endfor %}
+    <button type="button" class="cn-plain" @mousedown.prevent="paint('')" @keydown.enter.prevent="paint('')" title="{% translate 'No colour' %}" aria-label="{% translate 'No colour' %}">A</button>
+  </div>
+  <div class="form-input cn-area" contenteditable="true" role="textbox" aria-multiline="true" x-ref="area" id="{{ widget.attrs.id }}-box"
+       @input="sync()" @paste.prevent="pastePlain($event)" @blur="sync()"></div>
+  <textarea name="{{ widget.name }}" x-ref="store" id="{{ widget.attrs.id }}" class="cn-store" hidden>{% if widget.value %}{{ widget.value }}{% endif %}</textarea>
+</div>

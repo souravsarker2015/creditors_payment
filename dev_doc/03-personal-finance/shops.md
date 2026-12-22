@@ -30,9 +30,9 @@ Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Baker
 
 `_parse_balance_summary_filter` আলাদা ফিল্টার দেয়: `due_year`, `due_month` (একাধিক), `due_date_from`, `due_date_to`। এর যেকোনো একটি সেট থাকলে এটি Transaction History-র সাধারণ year/month ফিল্টারের **জায়গা নেয়**। from > to হলে দুটো অদলবদল হয়।
 
-## CSV
+## Excel
 
-ড্যাশবোর্ড/লিস্ট/import আচরণ পাওনাদারের মতো; opening balance হলে `PURCHASE` এন্ট্রি হয়।
+ড্যাশবোর্ড/লিস্ট/Excel download ও import আচরণ পাওনাদারের মতো; opening balance হলে `PURCHASE` এন্ট্রি হয়।
 
 ## টেস্ট
 

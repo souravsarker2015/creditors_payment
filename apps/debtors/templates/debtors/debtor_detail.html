@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load plans i18n %}
+{% load ui %}
 
 {% block title %}{{ debtor.name }} | FinTrack{% endblock %}
 
@@ -11,7 +12,7 @@
       <div class="flex items-start gap-3">
         <span class="avatar avatar-lg">{{ debtor.name|first }}</span>
         <div class="min-w-0">
-          <h1 class="page-title">{{ debtor.name }}</h1>
+          <h1 class="page-title">{{ debtor.name }}</h1>{% if debtor.name_bn %}<p class="pl-bn-title" lang="bn">{{ debtor.name_bn }}</p>{% endif %}
           <div class="mt-1 flex flex-wrap gap-1.5">
             {% if due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
@@ -24,7 +25,7 @@
         {% if debtor.category_id %}<span class="meta-item">{% include "partials/icon.html" with name="tag" %}{{ debtor.get_category_display }}</span>{% endif %}
         {% if debtor.phone %}<a href="tel:{{ debtor.phone }}" class="meta-item">{% include "partials/icon.html" with name="phone" %}{{ debtor.phone }}</a>{% endif %}
         {% if debtor.due_date %}<span class="meta-item" {% if due_status == 'overdue' %}style="color: var(--status-critical);"{% endif %}>{% include "partials/icon.html" with name="calendar" %}{% blocktranslate with date=debtor.due_date|date:"j M Y" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
-        {% if debtor.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="2">{{ debtor.note }}</span></span>{% endif %}
+        {% if debtor.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ debtor.note|colornote }}</span></span>{% endif %}
       </div>
     </div>
     <div class="page-actions">

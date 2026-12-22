@@ -137,9 +137,9 @@ class LiveSearchTests(TestCase):
         self.assertIn("No creditors match your filters", block)
 
     def test_export_still_downloads_a_file(self):
-        r = self.client.get(reverse("creditor_list"), {"export": "csv"})
+        r = self.client.get(reverse("creditor_list"), {"export": "xlsx"})
         self.assertEqual(r.status_code, 200)
-        self.assertIn("text/csv", r["Content-Type"])
+        self.assertIn("spreadsheetml", r["Content-Type"])
 
 
 class AppViewTests(TestCase):

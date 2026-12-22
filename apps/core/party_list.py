@@ -6,8 +6,9 @@ Active / Inactive / All tabs: inactive people are set aside — not in the list 
 under the totals says how many and how much, with a link to count them too. Every total follows what's shown.
 
 Shown as cards or as a table (remembered for each list); sorted by what's still open, name, amount, due date,
-latest activity or how much has come back. Downloads (apps/core/exports.py): Excel, PDF and CSV of everything the
-filters show — not only this page — with the totals.
+latest activity or how much has come back. Downloads (apps/core/exports.py): Excel and PDF of everything the
+filters show — not only this page — with the totals, the Bangla names, the notes in their colours, and (if asked
+for) a signature block at the end.
 """
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -276,10 +277,14 @@ class PartyList:
         query.pop("page", None)
         query.pop("export", None)
         export_query = query.copy()
+        for key in ("sign", "sign_name", "sign_title", "sign_second", "sign_date"):
+            export_query.pop(key, None)
         return {
             "side": self.side, "words": self.side.words, "urls": self.side.urls, "pl": self,
             "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": query.urlencode(),
             "export_query": export_query.urlencode(),
+            "export_pairs": [(k, v) for k, values in export_query.lists() for v in values],
+            "sign_name": r.user.get_full_name() or r.user.username,
             "totals": self.totals, "set_aside": self.set_aside, "counted_inactive": self.counted_inactive,
             "selected_categories": self.categories, "category_choices": pc.choices(self.side.category_model, r.user),
             "filter_type": self.filter_type, "payment_status": self.payment, "search_query": self.q,
@@ -302,12 +307,18 @@ class PartyList:
         from .templatetags.ui import money
 
         w, t = self.side.words, self.totals
-        cols = [Col("#", "int", 0.45), Col(w["one"], "text", 2.4), Col(_("Category"), "text", 1.3), Col(_("Phone"), "text", 1.25),
-                Col(_("Due date"), "date", 1.05), Col(w["out"], "money", 1.3), Col(w["back"], "money", 1.3), Col(w["left"], "money", 1.3),
+        people = list(self.rows)
+        with_bn = any(getattr(p, "name_bn", "") for p in people)
+        with_note = any((p.note or "").strip() for p in people)
+        cols = [Col("#", "int", 0.45), Col(w["one"], "text", 2.4, only="xlsx" if with_bn else ""),
+                *([Col(w["one"], "text", 2.4, only="pdf"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx")] if with_bn else []),
+                Col(_("Category"), "text", 1.3), Col(_("Phone"), "text", 1.25),
+                Col(_("Due date"), "date", 1.3), Col(w["out"], "money", 1.3), Col(w["back"], "money", 1.3), Col(w["left"], "money", 1.3),
                 Col(_("Paid back") if self.side.key == "creditors" else _("Collected"), "pct", 0.8),
-                Col(_("Last activity"), "date", 1.05), Col(_("Status"), "text", 1.25)]
+                Col(_("Last activity"), "date", 1.3), Col(_("Status"), "text", 1.45, tone=True),
+                *([Col(_("Note"), "note", 3.2)] if with_note else [])]
         rows, tones = [], []
-        for i, p in enumerate(self.rows, 1):
+        for i, p in enumerate(people, 1):
             if p.remaining_amt <= 0:
                 status, tone = w["settled"], "good"
             elif p.due_status == "overdue":
@@ -318,10 +329,14 @@ class PartyList:
                 status, tone = w["open"], None
             if not p.is_active:
                 status, tone = f"{status} · {_('Inactive')}", tone or "muted"
-            rows.append([i, p.name, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
-                         p.pct, p.last_date, status])
+            bn = getattr(p, "name_bn", "")
+            names = [p.name, *([f"{p.name}\n{bn}" if bn else p.name, bn] if with_bn else [])]
+            rows.append([i, *names, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
+                         p.pct, p.last_date, status, *([(p.note or "").strip()] if with_note else [])])
             tones.append(tone)
-        totals = [_("Total (%(n)s)") % {"n": t.count}, "", "", "", None, t.out, t.back, t.left, t.pct, None, ""]
+        blank = [""] * (3 if with_bn else 1)
+        totals = [_("Total (%(n)s)") % {"n": t.count}, *blank, "", "", None, t.out, t.back, t.left, t.pct, None, "",
+                  *([""] if with_note else [])]
         summary = [(w["total_left"], money(t.left), "critical" if self.side.key == "creditors" and t.left > 0 else None),
                    (w["total_out"], money(t.out), None), (w["total_back"], money(t.back), "good")]
         if t.late_count:

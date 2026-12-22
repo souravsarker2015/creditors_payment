@@ -1,8 +1,6 @@
-"""Expenses from a spreadsheet or a bank / bKash statement saved as CSV, as Wallet and Monarch
+"""Expenses from an Excel sheet or a bank / bKash statement (Excel or CSV), as Wallet and Monarch
 take them in. Columns are found by their usual names, dates in the usual ways, and a file
 brought in twice doesn't count anything twice."""
-import csv
-import io
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -67,12 +65,13 @@ def read(user, uploaded):
     """Brings the rows in. Returns a summary: added, new categories, and what was left out and why."""
     result = {"added": 0, "categories": 0, "duplicate": 0, "bad_date": 0, "bad_amount": 0, "income": 0,
               "unknown_wallet": 0, "error": None}
+    from apps.core import sheets
+
     try:
-        text = uploaded.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
+        reader = sheets.dict_reader(uploaded)
+    except sheets.Unreadable:
         result["error"] = "encoding"
         return result
-    reader = csv.DictReader(io.StringIO(text))
     cols = _columns(reader.fieldnames or [])
     if "date" not in cols or "amount" not in cols:
         result["error"] = "columns"

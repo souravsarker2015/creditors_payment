@@ -479,7 +479,14 @@ def prep_import_view(request):
             if f.size > 5 * 1024 * 1024:
                 messages.error(request, _("That file is too big (over 5 MB)."))
                 return redirect("work:prep_import")
-            text = f.read().decode("utf-8-sig", errors="replace")
+            from apps.core import sheets
+
+            data = f.read()
+            try:
+                text = sheets.text_from(data, "\t", "<br>") or data.decode("utf-8-sig", errors="replace")
+            except sheets.Unreadable:
+                messages.error(request, _("That Excel file couldn't be opened."))
+                return redirect("work:prep_import")
         text = text.strip()
         try:
             items = prep.parse_any(text)

@@ -4,7 +4,7 @@ Filter panel for record lists (creditors, debtors, shops, contributors).
 Needs: reset_url, search_placeholder, category_choices, selected_categories, filter_type,
 sort, sort_options, search_query, status. Optional: show_payment (+ payment_status);
 more_filters (+ due, due_choices, quiet, quiet_choices, min_amount, max_amount, words, chips — apps/core/party_list.py);
-exports: the page has its own Download menu, so no Export CSV button here.
+exports: the page has its own Download menu, so no Export Excel button here.
 Phones get a search bar + Filters button; the full panel is always open from lg up.
 {% endcomment %}
 <form method="get" class="card" {% include "partials/live_search.html" %} x-data="{ open: false, filterType: '{{ filter_type|default:"include" }}', paymentStatus: '{{ payment_status|default:"ALL" }}' }">
@@ -90,7 +90,7 @@ Phones get a search bar + Filters button; the full panel is always open from lg 
         </div>
       </div>
       <div class="filter-foot">
-        {% if not exports %}<button type="submit" name="export" value="csv" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export CSV" %}</button>{% endif %}
+        {% if not exports %}<button type="submit" name="export" value="xlsx" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export Excel" %}</button>{% endif %}
         <span class="spacer"></span>
         <a href="{{ reset_url }}" class="btn btn-secondary btn-sm">{% translate "Reset" %}</a>
         <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Apply Filters" %}</button>

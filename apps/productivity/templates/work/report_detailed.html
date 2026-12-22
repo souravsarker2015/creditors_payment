@@ -16,7 +16,7 @@
 </form>
 
 <p class="wrx-sum">{% blocktranslate count counter=d.count with t=d.total|hm %}{{ counter }} entry · {{ t }}{% plural %}{{ counter }} entries · {{ t }}{% endblocktranslate %}{% if d.billable %} · {% blocktranslate with t=d.billable|hm %}{{ t }} billable{% endblocktranslate %}{% endif %}
-  {% if d.more %}<span class="help">{% translate "Showing the newest 1,000. Pick a shorter period or narrow it down to see the rest, or export the CSV." %}</span>{% endif %}</p>
+  {% if d.more %}<span class="help">{% translate "Showing the newest 1,000. Pick a shorter period or narrow it down to see the rest, or export to Excel." %}</span>{% endif %}</p>
 
 {% if d.days %}
 <section class="card wrx-list">

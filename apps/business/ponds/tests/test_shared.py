@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core import sheets
 from apps.business.assets.models import Equipment, Service
 from apps.business.core.models import Unit
 from apps.business.core.testing import make_farm
@@ -115,7 +116,7 @@ class ShareTests(SharedBase):
             r = self.client.get(reverse("business:report", args=[kind]) + "?period=all")
             self.assertContains(r, "data-share-note")
             self.assertContains(r, "৳3,000 of whole-farm costs")
-        csv = self.client.get(reverse("business:report", args=["pond"]) + "?period=all&export=csv").content.decode()
+        csv = sheets.as_text(self.client.get(reverse("business:report", args=["pond"]) + "?period=all&export=xlsx").content)
         self.assertIn("Of which farm share", csv)
 
     def test_setting_on_the_business_details_page(self):

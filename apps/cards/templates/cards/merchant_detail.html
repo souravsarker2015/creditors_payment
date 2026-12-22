@@ -56,6 +56,8 @@
     <div class="stat" data-tone="good"><dt class="stat-label">{% translate "Card bills they paid" %}</dt><dd class="stat-value">{{ row.bills|money }}</dd></div>
   </dl>
 
+  {% if open %}{% include "cards/_merchant_mail.html" %}{% endif %}
+
   {% if record or cash_late %}
   <section class="card mr-card" aria-labelledby="mr-h">
     <div class="card-header"><div><h2 class="card-title" id="mr-h">{% include "partials/icon.html" with name="clock" %}{% translate "How they pay your bills" %}</h2>

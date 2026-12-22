@@ -89,6 +89,7 @@ urlpatterns = [
     path("merchants/<int:merchant>/", views.merchant_detail_view, name="card_merchant_detail"),
     path("merchants/<int:merchant>/edit/", views.merchant_form_view, name="card_merchant_edit"),
     path("merchants/<int:merchant>/toggle/", views.merchant_toggle_view, name="card_merchant_toggle"),
+    path("merchants/<int:merchant>/remind/", views.merchant_mail_view, name="card_merchant_mail"),
     path("merchants/<int:merchant>/delete/", views.merchant_delete_view, name="card_merchant_delete"),
     path("money-back/", views.return_form_view, name="card_return_new"),
     path("money-back/<int:pk>/edit/", views.return_form_view, name="card_return_edit"),

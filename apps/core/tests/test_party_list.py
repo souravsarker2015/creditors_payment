@@ -112,31 +112,42 @@ class DownloadTests(Base):
         self.assertEqual(r.status_code, 200)
         return r
 
-    def test_csv_has_the_totals_row(self):
-        body = self.get("csv").content.decode("utf-8-sig").splitlines()
-        self.assertTrue(body[0].startswith("#,Creditor,Category,Phone,Due date"))
-        self.assertEqual(len(body), 1 + 3 + 1)
-        self.assertTrue(body[-1].startswith("Total (3)"))
-        self.assertIn("18000", body[-1])
-        self.assertIn("11000", body[-1])
-
-    def test_excel_is_a_real_sheet_with_totals(self):
+    def sheet(self, **params):
         from openpyxl import load_workbook
 
+        ws = load_workbook(io.BytesIO(self.get("xlsx", **params).content)).active
+        head = next(r for r in range(1, 20) if ws.cell(row=r, column=1).value == "#")
+        return ws, head
+
+    def test_no_csv_any_more(self):
+        r = self.client.get(reverse("creditor_list"), {"export": "csv"})
+        self.assertIn("text/html", r["Content-Type"])          # the list itself — CSV is gone, Excel and PDF stay
+
+    def test_excel_has_the_totals_row(self):
+        ws, head = self.sheet()
+        self.assertEqual([ws.cell(row=head, column=c).value for c in range(1, 6)], ["#", "Creditor", "Category", "Phone", "Due date"])
+        total = head + 3 + 1
+        self.assertEqual(ws.cell(row=total, column=1).value, "Total (3)")
+        self.assertEqual(ws.cell(row=total, column=6).value, 18000)
+        self.assertEqual(ws.cell(row=total, column=8).value, 11000)          # still owed
+
+    def test_excel_is_a_real_sheet_with_totals(self):
         r = self.get("xlsx", due="late")
         self.assertIn("spreadsheetml", r["Content-Type"])
         self.assertIn(".xlsx", r["Content-Disposition"])
-        ws = load_workbook(io.BytesIO(r.content)).active
+        ws, head = self.sheet(due="late")
         self.assertEqual(ws["A1"].value, "Creditors")
         self.assertIn("Prepared for Rina Akter", ws["A2"].value)
         self.assertIn("Due: Late", ws["A3"].value)
-        self.assertEqual(ws["B5"].value, "Creditor")
-        self.assertEqual(ws["B6"].value, "Karim")
-        self.assertEqual(ws["F6"].value, 10000)                 # a number, so Excel sums it
-        self.assertEqual(ws["H6"].value, 6000)
-        self.assertEqual(ws["A7"].value, "Total (1)")
-        self.assertEqual(ws["H7"].value, 6000)
-        self.assertEqual(ws.freeze_panes, "A6")
+        self.assertEqual(ws["A5"].value, "REMAINING DEBT")                # the summary boxes, as on the PDF
+        self.assertEqual(ws.cell(row=head, column=2).value, "Creditor")
+        self.assertEqual(ws.cell(row=head + 1, column=2).value, "Karim")
+        self.assertEqual(ws.cell(row=head + 1, column=6).value, 10000)    # a number, so Excel sums it
+        self.assertEqual(ws.cell(row=head + 1, column=8).value, 6000)
+        self.assertEqual(ws.cell(row=head + 2, column=1).value, "Total (1)")
+        self.assertEqual(ws.cell(row=head + 2, column=8).value, 6000)
+        self.assertEqual(ws.freeze_panes, f"A{head + 1}")
+        self.assertGreaterEqual(ws.column_dimensions["E"].width, 13)      # dates never show ####
 
     def test_excel_never_runs_a_formula_from_a_name(self):
         from openpyxl import load_workbook
@@ -164,8 +175,8 @@ class DownloadTests(Base):
     def test_downloads_carry_everything_not_one_page(self):
         for i in range(30):
             self.lender(f"Person {i:02d}", "100")
-        body = self.get("csv").content.decode("utf-8-sig").splitlines()
-        self.assertEqual(len(body), 1 + 33 + 1)
+        ws, head = self.sheet()
+        self.assertEqual(ws.cell(row=head + 33 + 1, column=1).value, "Total (33)")
 
 
 class DebtorTests(TestCase):
@@ -191,8 +202,9 @@ class DebtorTests(TestCase):
         from openpyxl import load_workbook
 
         ws = load_workbook(io.BytesIO(self.client.get(reverse("debtor_list"), {"export": "xlsx"}).content)).active
+        head = next(r for r in range(1, 20) if ws.cell(row=r, column=1).value == "#")
         self.assertEqual(ws["A1"].value, "Debtors")
-        self.assertEqual(ws["F5"].value, "Lent")
-        self.assertEqual(ws["A7"].value, "Total (1)")
+        self.assertEqual(ws.cell(row=head, column=6).value, "Lent")
+        self.assertEqual(ws.cell(row=head + 2, column=1).value, "Total (1)")
         r = self.client.get(reverse("debtor_list"), {"export": "pdf", "view": "table"})
         self.assertTrue(r.content.startswith(b"%PDF"))

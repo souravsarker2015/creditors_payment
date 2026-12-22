@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import sheets
 from .. import reports, services
 from ..models import EntryKind, Project, Status, Tag, Task, TimeEntry, WorkSettings
 
@@ -86,7 +87,7 @@ class ReportTabsTests(TestCase):
         self.assertEqual(w["total"], 208 * 60)
         r = self.client.get(reverse("work:report_week"))
         self.assertContains(r, "Timesheet")
-        csv = self.client.get(reverse("work:report_week"), {"export": "csv"}).content.decode()
+        csv = sheets.as_text(self.client.get(reverse("work:report_week"), {"export": "xlsx"}).content)
         self.assertIn("Website,Fix login,1.97", csv)
 
     # ── Detailed ──
@@ -98,7 +99,7 @@ class ReportTabsTests(TestCase):
         self.assertEqual(self.client.get(reverse("work:report_detailed"), {"range": "30", "q": "deep"}).context["d"]["count"], 1)  # a tag
         html = r.content.decode()
         self.assertIn(reverse("work:entry", args=[TimeEntry.objects.filter(description="Email").get().pk]), html)
-        csv = self.client.get(reverse("work:report_detailed"), {"range": "30", "q": "email", "export": "csv"}).content.decode()
+        csv = sheets.as_text(self.client.get(reverse("work:report_detailed"), {"range": "30", "q": "email", "export": "xlsx"}).content)
         self.assertIn("Email", csv)
         self.assertNotIn("Standup", csv)
 

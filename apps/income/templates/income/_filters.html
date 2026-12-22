@@ -63,7 +63,7 @@
         {% endif %}
       </div>
       <div class="filter-foot">
-        {% if show_export %}<button type="submit" name="export" value="csv" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export CSV" %}</button>{% endif %}
+        {% if show_export %}<button type="submit" name="export" value="xlsx" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export Excel" %}</button>{% endif %}
         <span class="spacer"></span>
         <a href="{{ reset_url }}" class="btn btn-secondary btn-sm">{% translate "Reset" %}</a>
         <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Apply Filters" %}</button>

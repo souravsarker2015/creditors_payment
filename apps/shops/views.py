@@ -311,7 +311,7 @@ def shop_detail_view(request, pk):
 
     transactions = attach_running_balance(transactions.select_related("wallet"), all_transactions, Transaction.PURCHASE)
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (tx.date.isoformat(), tx.get_transaction_type_display(), tx.amount, tx.note, tx.wallet.name if tx.wallet else "", tx.balance_after)
             for tx in transactions
@@ -452,7 +452,7 @@ def shop_list_view(request):
     )
     remaining = stats["total_due"] - stats["total_paid"]
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (
                 sh.name,

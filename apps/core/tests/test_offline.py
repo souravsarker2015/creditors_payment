@@ -86,7 +86,7 @@ class KeptPagesTests(TestCase):
     def test_pages_are_marked_safe_to_keep_but_not_sign_in_or_downloads(self):
         self.assertEqual(self.client.get(reverse("home"))["X-FT-Offline"], "1")
         self.assertEqual(self.client.get(reverse("expense_list"), HTTP_HX_REQUEST="true").get("X-FT-Offline"), "1")
-        self.assertIsNone(self.client.get(reverse("expense_list"), {"export": "csv"}).get("X-FT-Offline"))
+        self.assertIsNone(self.client.get(reverse("expense_list"), {"export": "xlsx"}).get("X-FT-Offline"))
         self.client.logout()
         self.assertIsNone(self.client.get(reverse("login")).get("X-FT-Offline"))
 

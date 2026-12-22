@@ -1,4 +1,6 @@
 from django import forms
+
+from apps.core import colornote
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
@@ -39,11 +41,11 @@ class CreditorForm(UniqueNameMixin, forms.ModelForm):
     )
     post_old_interest = forms.BooleanField(required=False, initial=True)
 
-    field_order = ["name", "category", "phone", "due_date", *INTEREST_TERMS, "interest_from", "post_old_interest", "note"]
+    field_order = ["name", "name_bn", "category", "phone", "due_date", *INTEREST_TERMS, "interest_from", "post_old_interest", "note"]
 
     class Meta:
         model = Creditor
-        fields = ["name", "category", "phone", "due_date", "interest_type", "interest_basis", "interest_rate", "interest_fixed_amount", "note"]
+        fields = ["name", "name_bn", "category", "phone", "due_date", "interest_type", "interest_basis", "interest_rate", "interest_fixed_amount", "note"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "class": "form-input",
@@ -80,11 +82,12 @@ class CreditorForm(UniqueNameMixin, forms.ModelForm):
                 "step": "0.01",
                 "min": "0",
             }),
-            "note": forms.Textarea(attrs={
-                "class": "form-input",
-                "placeholder": _("Add any additional details..."),
-                "rows": 3
-            }),
+            "name_bn": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. রহিম উদ্দিন (optional)"), "lang": "bn"}),
+            "note": colornote.widget(placeholder=_("Add any additional details...")),
+        }
+        help_texts = {
+            "name_bn": _("Optional. Shown under the name, found by search, and in the Excel sheet and PDF."),
+            "note": _("Colour any part of it — it shows the same in the Excel sheet and the PDF."),
         }
 
     def __init__(self, *args, **kwargs):

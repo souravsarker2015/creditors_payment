@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core import sheets
 from apps.business.core.models import Role, Unit
 from apps.business.core.testing import make_farm
 from apps.business.credit.models import Direction, PartyPayment
@@ -217,22 +218,22 @@ class ReportPageTests(ReportBase):
                 r = self.client.get(reverse("business:report", args=[kind]) + "?period=year")
                 self.assertEqual(r.status_code, 200)
 
-    def test_every_report_exports_a_csv(self):
+    def test_every_report_exports_an_excel_sheet(self):
         for kind, *_rest in __import__("apps.business.reports.views", fromlist=["REPORTS"]).REPORTS:
             with self.subTest(kind=kind):
-                r = self.client.get(reverse("business:report", args=[kind]) + "?period=year&export=csv")
-                self.assertEqual(r["Content-Type"], "text/csv")
+                r = self.client.get(reverse("business:report", args=[kind]) + "?period=year&export=xlsx")
+                self.assertIn("spreadsheetml", r["Content-Type"])
                 self.assertIn("attachment", r["Content-Disposition"])
-                body = r.content.decode("utf-8-sig")
-                self.assertIn(self.b.name, body)
+                self.assertIn(".xlsx", r["Content-Disposition"])
+                self.assertIn(self.b.name, sheets.as_text(r.content))
 
-    def test_csv_starts_with_the_excel_bom(self):
+    def test_an_old_csv_link_gets_the_excel_sheet(self):
         r = self.client.get(reverse("business:report", args=["pond"]) + "?export=csv")
-        self.assertTrue(r.content.startswith(b"\xef\xbb\xbf"))
+        self.assertTrue(r.content.startswith(b"PK"))
 
-    def test_pond_csv_has_the_figures(self):
-        r = self.client.get(reverse("business:report", args=["pond"]) + "?period=year&export=csv")
-        body = r.content.decode("utf-8-sig")
+    def test_pond_sheet_has_the_figures(self):
+        r = self.client.get(reverse("business:report", args=["pond"]) + "?period=year&export=xlsx")
+        body = sheets.as_text(r.content)
         self.assertIn("East", body)
         self.assertIn("50000", body)
 

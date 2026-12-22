@@ -176,7 +176,25 @@ def run_daily(today=None):
         if user.profile.card_alerts:
             counts[send(user, today)] += 1
         counts["summaries"] += send_summary(user, today) == "sent"
+    counts["merchants"] = run_merchants(today)
     return counts
+
+
+def run_merchants(today=None):
+    """Reminders to merchants who still hold someone's money (merchant_mail), whatever that person's own email
+    switches say — each one goes once, so running it again the same day sends nothing new."""
+    from . import merchant_mail
+
+    today = today or timezone.localdate()
+    users = get_user_model().objects.filter(is_active=True, card_merchants__is_active=True, card_merchants__mail_on=True) \
+        .exclude(card_merchants__email="").distinct()
+    n = 0
+    for user in users:
+        try:
+            n += merchant_mail.run(user, today)
+        except Exception:  # noqa: BLE001 — one person's trouble leaves the others
+            log.exception("merchant reminders for user %s", user.pk)
+    return n
 
 
 def pending(today=None):
@@ -247,5 +265,8 @@ def _after(user, base):
         if profile.card_alerts:
             send(user, request=_Base(base))
         send_summary(user, request=_Base(base))
+        from . import merchant_mail
+
+        merchant_mail.run(user)                     # merchants holding your money: their reminders, if today is a day
     except Exception:  # noqa: BLE001 — never break the page
         log.exception("card warnings to user %s", user.pk)

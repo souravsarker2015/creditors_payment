@@ -1,0 +1,48 @@
+{% load i18n ui %}{% comment %}
+The merchant's page: the money they still hold, payment by payment, by when each is needed (the card's own bill and
+pay-by dates), and their email reminders. Needs: m, row, open (services.merchant_open), mail (views._merchant_mail).
+{% endcomment %}
+<section class="card mm-card" id="reminders" aria-labelledby="mm-h">
+  <div class="card-header"><div>
+    <h2 class="card-title" id="mm-h">{% include "partials/icon.html" with name="calendar" %}{% translate "What they hold, and by when" %}</h2>
+    <p class="card-subtitle">{% translate "Each payment is on a card bill — the money is needed back by that bill's pay-by date. Each card has its own dates." %}</p>
+  </div></div>
+  <div class="card-body">
+    <ol class="mm-list">
+      {% for o in open %}
+      <li class="mm-row" data-tone="{{ o.tone }}">
+        <span class="mm-when"><b>{{ o.entry.date|date:"j M" }}</b><small>{% translate "paid" %}</small></span>
+        <span class="mm-track" aria-hidden="true"><i></i></span>
+        <span class="mm-main">
+          <b>{{ o.left|money }}</b>
+          <small>{% blocktranslate with c=o.card.name b=o.bill|date:"j M" count n=o.days %}{{ c }} · bill {{ b }} · {{ n }} day to give it back{% plural %}{{ c }} · bill {{ b }} · {{ n }} days to give it back{% endblocktranslate %}</small>
+        </span>
+        <span class="mm-when mm-due"><b>{{ o.needed_by|date:"j M" }}</b><small>{% if o.left_days < 0 %}{% blocktranslate count n=o.late_days %}{{ n }} day late{% plural %}{{ n }} days late{% endblocktranslate %}{% elif o.left_days == 0 %}{% translate "today" %}{% else %}{% blocktranslate count n=o.left_days %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</small></span>
+      </li>
+      {% endfor %}
+    </ol>
+
+    <div class="mm-mail" data-on="{% if mail.on %}1{% else %}0{% endif %}">
+      <span class="mm-mail-ico">{% include "partials/icon.html" with name="mail" %}</span>
+      <div class="min-w-0">
+        {% if mail.on %}
+          <p><b>{% translate "Email reminders are on" %}</b> <span class="mm-to">{{ m.email }}</span></p>
+          <p class="mm-sub">{% if mail.plan %}{{ mail.plan }}{% else %}{% translate "No more reminders are due before the day." %}{% endif %}{% if mail.last %} {% blocktranslate with d=mail.last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %}</p>
+        {% elif m.email %}
+          <p><b>{% translate "Email reminders are off for them" %}</b></p>
+          <p class="mm-sub">{% translate "Turn them on under Edit — they'd hear a couple of days before the money is needed." %}</p>
+        {% else %}
+          <p><b>{% blocktranslate with m=m.name %}Add {{ m }}'s email and they're reminded by themselves{% endblocktranslate %}</b></p>
+          <p class="mm-sub">{% translate "A polite email in Bangla and English, a couple of days before the money is needed — you get a copy." %}</p>
+        {% endif %}
+      </div>
+      <div class="mm-acts">
+        {% if m.email %}
+        <form method="post" action="{% url 'card_merchant_mail' m.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Email a reminder now" %}</button></form>
+        {% endif %}
+        <a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}%23reminders" class="btn btn-ghost btn-sm">{% if m.email %}{% translate "Change" %}{% else %}{% translate "Add email" %}{% endif %}</a>
+      </div>
+    </div>
+  </div>
+</section>

@@ -58,7 +58,7 @@ Migration: `cards/0020_paid_by_card` (শুধু AddField, RunPython নেই
 
 - তালিকায় " · on UCB Visa" চিপ (`partials/paid_by_card.html`) — চাপলে কার্ডের রেকর্ড; `select_related("card_entry__card")` দিয়ে query বাড়ে না।
 - Home-এর "সম্প্রতি লেখা": "Bazar, on UCB Visa" / "Spent, on UCB Visa"।
-- CSV export-এ "Credit card" কলাম (বাজার: Wallet-এর পরে; খরচ: শেষে — import শুধু চেনা কলাম পড়ে)।
+- Excel export-এ "Credit card" কলাম (বাজার: Wallet-এর পরে; খরচ: শেষে — import শুধু চেনা কলাম পড়ে)।
 
 ## আগে দুবার লেখা থাকলে ("Written down twice?")
 

@@ -6,8 +6,6 @@ here now reaches every one of them.
 The "party" helpers further down are for the three ledgers kept per person or
 shop with a running balance: creditors, debtors and shop dues.
 """
-import csv
-import io
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -19,7 +17,6 @@ from django.utils import dateformat, timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, ngettext
 
-from .csvsafe import safe_writer
 
 
 # ── Lists, statements and CSV ───────────────────────────────────────────────
@@ -45,13 +42,10 @@ def _build_pagination_window(page_obj, window=2):
 
 
 def _csv_response(filename, header, rows):
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    response.write("﻿")  # UTF-8 BOM so Excel renders Bangla text correctly
-    writer = safe_writer(response)
-    writer.writerow(header)
-    writer.writerows(rows)
-    return response
+    """A table as an Excel download (.xlsx — the name's ".csv" becomes ".xlsx"); see apps/core/sheets.py."""
+    from . import sheets
+
+    return sheets.response(filename, header, rows)
 
 
 def _row_value(row, fieldnames, key):
@@ -84,8 +78,15 @@ def _period_label(selected_year, selected_month):
     return _("All Time")
 
 
-def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url):
+def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url, downloads=False):
+    """The printable statement page. downloads: offer it as a PDF / Excel file too (?export=pdf|xlsx on the same URL)."""
+    query = request.GET.copy()
+    for key in ("export", "sign", "sign_name", "sign_title", "sign_second", "sign_date"):
+        query.pop(key, None)
     return render(request, "statement.html", {
+        "downloads": downloads, "export_query": query.urlencode(),
+        "export_pairs": [(k, v) for k, values in query.lists() for v in values],
+        "sign_name": request.user.get_full_name() or request.user.username,
         "entity_label": entity_label,
         "entity_name": entity_name,
         "entity_meta": entity_meta,
@@ -125,6 +126,8 @@ def party_search(qs, query):
     if not query:
         return qs
     condition = Q(name__icontains=query) | Q(note__icontains=query)
+    if any(f.name == "name_bn" for f in qs.model._meta.get_fields()):      # creditors and debtors: the name in Bangla too
+        condition |= Q(name_bn__icontains=query)
     digits = "".join(ch for ch in query if ch.isdigit())
     if digits:
         condition |= Q(phone__icontains=digits) | Q(phone__icontains=query)
@@ -233,22 +236,23 @@ class ImportRows:
 
     @classmethod
     def open(cls, request, required="name"):
-        csv_file = request.FILES.get("csv_file")
-        if not csv_file:
-            messages.error(request, _("Please choose a CSV file to import."))
+        from . import sheets
+
+        upload = request.FILES.get("csv_file")
+        if not upload:
+            messages.error(request, _("Please choose an Excel file to import."))
             return None
         try:
-            decoded = csv_file.read().decode("utf-8-sig")
-        except UnicodeDecodeError:
-            messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+            reader = sheets.dict_reader(upload)
+        except sheets.Unreadable:
+            messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
             return None
-        reader = csv.DictReader(io.StringIO(decoded))
         if not reader.fieldnames:
-            messages.error(request, _("The CSV file appears to be empty."))
+            messages.error(request, _("The file appears to be empty."))
             return None
-        fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+        fieldnames = sheets.header_map(reader.fieldnames)
         if required not in fieldnames:
-            messages.error(request, _("The CSV must have a 'Name' column."))
+            messages.error(request, _("The sheet must have a 'Name' column."))
             return None
         return cls(reader, fieldnames)
 

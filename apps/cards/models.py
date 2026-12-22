@@ -226,6 +226,11 @@ class Merchant(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_merchants")
     name = models.CharField(_("Name"), max_length=80)
     phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+    # Reminders by email before the money they hold is needed (cards/merchant_mail.py): the days come from the admin
+    # (ServerSettings.merchant_mail_*); each one goes once — `mail_sent` keeps {"<needed by>:<step>": day sent}.
+    email = models.EmailField(_("Email"), blank=True, default="")
+    mail_on = models.BooleanField(_("Email them a reminder before the money is needed"), default=True)
+    mail_sent = models.JSONField(default=dict, blank=True, editable=False)
     fee_rate = models.DecimalField(_("Their cut"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")

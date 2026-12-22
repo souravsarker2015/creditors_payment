@@ -6,7 +6,7 @@
     {% include "partials/icon.html" with name="search" %}
     <label for="expense-q" class="sr-only">{% translate "Search notes, categories or an amount" %}</label>
     <input type="search" id="expense-q" name="q" value="{{ search_query }}" placeholder="{% translate 'Search notes, categories or an amount…' %}" data-ph-short="{% translate 'Note, category or amount' %}" autocomplete="off" class="form-input" enterkeyhint="search">
-    {# first in the form, so Enter searches (and doesn't press Export CSV further down) #}
+    {# first in the form, so Enter searches (and doesn't press Export Excel further down) #}
     <button type="submit" class="sr-only">{% translate "Search" %}</button>
   </div>
   <button type="button" class="filter-head" @click="open = !open" :aria-expanded="open.toString()">
@@ -70,7 +70,7 @@
         {% endif %}
       </div>
       <div class="filter-foot">
-        {% if show_export %}<button type="submit" name="export" value="csv" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export CSV" %}</button>{% endif %}
+        {% if show_export %}<button type="submit" name="export" value="xlsx" class="btn btn-ghost btn-sm" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export Excel" %}</button>{% endif %}
         <span class="spacer"></span>
         <a href="{{ reset_url }}" class="btn btn-secondary btn-sm">{% translate "Reset" %}</a>
         <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Apply Filters" %}</button>

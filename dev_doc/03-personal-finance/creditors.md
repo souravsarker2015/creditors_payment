@@ -13,7 +13,9 @@
 | ঘর | অর্থ |
 |---|---|
 | `user` | মালিক |
-| `name`, `phone`, `note` | পরিচয় |
+| `name`, `phone` | পরিচয় |
+| `name_bn` | **বাংলায় নাম** (ঐচ্ছিক, "Name in Bangla")। নামের নিচে দেখায়, সার্চে ধরা পড়ে, Excel-এ আলাদা কলাম, PDF-এ নামের নিচে |
+| `note` | নোট — **অংশে অংশে রং** দেওয়া যায় ([রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote)); পাতায়, Excel-এ ও PDF-এ একই রং |
 | `category` | `CreditorCategory` (SET_NULL) |
 | `due_date` | পরবর্তী পরিশোধের তারিখ (ঐচ্ছিক) |
 | `interest_type` | ফাঁকা (সুদ নেই), `FIXED`, `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `YEARLY` |
@@ -68,9 +70,9 @@
 | `creditors/` | লিস্ট |
 | `creditors/add/`, `<pk>/edit/` | যোগ / সম্পাদনা |
 | `creditors/<pk>/` | বিস্তারিত + নতুন এন্ট্রি |
-| `creditors/<pk>/statement/` | প্রিন্ট/PDF বিবরণী |
+| `creditors/<pk>/statement/` | প্রিন্ট বিবরণী; `?export=pdf|xlsx` (+ `sign=1…`) সরাসরি PDF/Excel ফাইল |
 | `creditors/<pk>/toggle-active/`, `delete/` | সরিয়ে রাখা / মোছা |
-| `creditors/import/`, `import/template/` | CSV |
+| `creditors/import/`, `import/template/` | Excel থেকে আনা / নমুনা Excel শিট |
 | `creditors/categories/` | ক্যাটাগরি |
 | `transactions/<pk>/edit/`, `delete/` | এন্ট্রি |
 
@@ -102,15 +104,18 @@
   - Card: শোধের %, দেরি/শিগগির ব্যাজ, অনেক দিন চুপ থাকলে "Quiet N days"।
 - প্রতিটি সারিতে DB-তেই গোনা হয় (`annotate`): `out_amt`, `back_amt`, `remaining_amt`, `last_date`; তারপর `pct`, `due_status`, `days_quiet`। N+1 query নেই।
 
-### Download (Excel, PDF, CSV)
+### Download (Excel, PDF)
 
-Toolbar-এর **Download** মেনু: `?export=xlsx|pdf|csv` + এখনকার সব ফিল্টার (`export_query`)। ফিল্টার যা দেখায় **তার সবটা** যায়, শুধু এই পাতা নয়। কোড: [core/exports.py](../../apps/core/exports.py) (`Report`, `Col`, `respond`)।
+Toolbar-এর **Download** মেনু: `?export=xlsx|pdf` + এখনকার সব ফিল্টার (`export_query`)। ফিল্টার যা দেখায় **তার সবটা** যায়, শুধু এই পাতা নয়। কোড: [core/exports.py](../../apps/core/exports.py) (`Report`, `Col`, `Signature`, `respond`)। CSV আর নেই (মালিকের সিদ্ধান্ত, ২২ ডিসেম্বর ২০২৬) — পুরোনো `?export=csv` লিংক এখন কিছু নামায় না, তালিকাই খোলে।
 
-- কলাম (১১টি): #, নাম, ক্যাটাগরি, ফোন, শেষ তারিখ, ধার/দেওয়া, শোধ/আদায়, বাকি, %, শেষ লেনদেন, অবস্থা।
-- **শেষে মোটের সারি** (আগে CSV-তে মোট ছিল না — এটাই ঠিক করা হয়েছে)। নিষ্ক্রিয় বাদ গেলে নিচে নোট: "Not counted: N inactive, ৳X …"।
-- **Excel** (`openpyxl`): শিরোনাম, কার জন্য, কখন তৈরি, কোন ফিল্টার; রঙিন header; একটা বাদে একটা সারি হালকা রং; অবস্থার কলামে রং (দেরি লাল, শিগগির হলুদ, শোধ সবুজ); লাখ-কোটির ধাঁচে সংখ্যা (`#,##,##0`); header জমানো (freeze), autofilter, landscape A4-এ প্রস্থে মানানো। লেখা সবসময় text হিসেবে বসে (`=` দিয়ে শুরু হলেও সূত্র হয় না)।
-- **PDF** (`fpdf2` + `uharfbuzz`): পেশাদার রিপোর্ট — উপরে ৳ চিহ্ন ও শিরোনাম, সারাংশের ৪টি বাক্স, পাতা ভাঙলে header আবার, মোট, নোট, নিচে "Page x of y"। **বাংলা ঠিকমতো জোড়া লাগে** (Noto Sans Bengali, text shaping চালু)। font রাখা আছে [core/fonts/](../../apps/core/fonts/) (OFL-1.1, ~১.৪ MB)।
-- **CSV:** BOM সহ (Excel-এ বাংলা ঠিক দেখায়), `safe_writer` (formula injection থেকে রক্ষা), শেষে মোটের সারি।
+- কলাম: #, নাম, (বাংলায় নাম), ক্যাটাগরি, ফোন, শেষ তারিখ, ধার/দেওয়া, শোধ/আদায়, বাকি, %, শেষ লেনদেন, অবস্থা, (নোট)।
+  - **বাংলায় নাম** শুধু তখনই আসে যখন অন্তত একজনের আছে। Excel-এ আলাদা কলাম (সাজানো/ফিল্টার করা যায়); PDF-এ নামের নিচে দ্বিতীয় লাইনে (`Col.only="xlsx"|"pdf"`)।
+  - **নোট** কলাম শুধু তখনই, যখন অন্তত একজনের নোট আছে; `Col(kind="note")` — রঙিন অংশ রঙেই যায়।
+  - অবস্থার কলাম `Col(tone=True)` — সারির রং (দেরি লাল, শিগগির হলুদ, শোধ সবুজ) এই কলামেই বসে।
+- **শেষে মোটের সারি**। নিষ্ক্রিয় বাদ গেলে নিচে নোট: "Not counted: N inactive, ৳X …"।
+- **Excel** (`openpyxl`): শিরোনাম, কার জন্য, কখন তৈরি, কোন ফিল্টার; PDF-এর মতো **সারাংশের বাক্স** (ছোট লেবেল, বড় রঙিন অঙ্ক); রঙিন header; একটা বাদে একটা সারি হালকা রং; লাখ-কোটির ধাঁচে সংখ্যা; **কলামের চওড়া লেখার মাপে** (`_xlsx_widths` — তারিখ/টাকা কখনো `####` হয় না); নোট wrap হয় আর সারির উচ্চতা লেখা অনুযায়ী (`_lines`); রঙিন নোট = **rich text** (`CellRichText`, প্রতিটি অংশের নিজের রং, bold)। header জমানো, autofilter, grid line বন্ধ, landscape A4-এ প্রস্থে মানানো, প্রিন্টে নিচে "FinTrack · শিরোনাম" ও "Page x of y"। লেখা সবসময় text হিসেবে বসে (`=` দিয়ে শুরু হলেও সূত্র হয় না)।
+- **PDF** (`fpdf2` + `uharfbuzz`): উপরে ৳ চিহ্ন ও শিরোনাম, সারাংশের বাক্স, পাতা ভাঙলে header আবার, মোট, নোট, নিচে "Page x of y"। **বাংলা ঠিকমতো জোড়া লাগে** (Noto Sans Bengali, text shaping)। রঙিন নোট: নোটের লেখায় রঙের অংশ দুটি private-use অক্ষরে (`CN_OPEN` U+E000, `CN_CLOSE` U+E001) মোড়ানো হয়, আর `ReportPDF._parse_chars` সেই অংশে `text_color` বদলায়। ফলে শুধু নোটের ঘরেই রং হয় — কেউ নামে `[[red]]` লিখলে সেটা যেমন লেখা তেমনই থাকে।
+- **সই করার জায়গা** ("With a place to sign…"): Download মেনুর ভেতরে ছোট ফর্ম — প্রস্তুতকারীর নাম (ডিফল্ট নিজের নাম), পদবি (ঐচ্ছিক), দ্বিতীয় জন (ঐচ্ছিক; Receiver / Checked by / Witness / Creditor সাজেশন), তারিখের লাইন (টিক)। তারপর PDF বা Excel। প্যারামিটার: `sign=1&sign_name=&sign_title=&sign_second=&sign_date=1` (`exports.signature_from`, প্রতিটি ৮০ অক্ষরে কাটা)। PDF-এ টেবিলের পরে বাঁয়ে "PREPARED BY", সই করার ফাঁকা জায়গা, লাইন, নাম, পদবি, "Date: ____"; দ্বিতীয় জন থাকলে ডানে একই রকম। জায়গা না থাকলে নতুন পাতায়। Excel-এ শেষে একই লাইনগুলো।
 - ফাইলের নাম: `creditors-YYYY-MM-DD.xlsx` ইত্যাদি।
 
 ### বিস্তারিত
@@ -118,11 +123,12 @@ Toolbar-এর **Download** মেনু: `?export=xlsx|pdf|csv` + এখনক�
 - সর্বকালের মোট কখনো period-ফিল্টার হয় না; `year`/`month` শুধু তালিকা ও "এই সময়ের" অঙ্ক বদলায়।
 - POST-এ `TransactionForm`; সেভের পর অতিরিক্ত পরিশোধ সতর্কতা, `REPAY` হলে ওয়ালেট সতর্কতা।
 - একই ব্যক্তি দেনাদারেও থাকলে `both_ways` বক্স দেখায় — [set-off](overview-home-networth.md)।
-- `?export=csv` এ "Balance after" কলাম থাকে।
+- লেনদেনের তালিকার Excel (`?export=xlsx`, period ফিল্টারের পাশের বাটন) — "Balance after" কলামসহ।
+- **বিবরণী ফাইল** (`creditors/<pk>/statement/?export=pdf|xlsx`): [core/statements.py](../../apps/core/statements.py) — প্রতিটি এন্ট্রি ও তার পরের বাকি, period বাছলে শুরুতে "Brought forward" (আগের বাকি), সারাংশের বাক্স, ব্যক্তির রঙিন নোট নিচে, আর চাইলে সই করার জায়গা। বিবরণী পাতার উপরের বারে "PDF" / "Excel" / "With a place to sign…"।
 
-## CSV import
+## Excel থেকে আনা (import)
 
-কলাম: `Name, Phone, Category, Note, Opening Balance, Date, Due date`। Opening balance থাকলে একটি `BORROW` এন্ট্রি "Opening balance (imported)" হয়; তারিখ ভবিষ্যতের হলে আজ ধরা হয়। অচেনা ক্যাটাগরি নাম নতুন ক্যাটাগরি হয়।
+**Import from Excel** একটি `.xlsx` নেয় (পুরোনো `.csv`-ও চুপচাপ চলে) — [core/sheets.py](../../apps/core/sheets.py) `dict_reader`। **Sample sheet** একটি সাজানো Excel নমুনা নামায়। কলাম: `Name, Name in Bangla, Phone, Category, Note, Opening Balance, Date, Due date`। Opening balance থাকলে একটি `BORROW` এন্ট্রি "Opening balance (imported)" হয়; তারিখ ভবিষ্যতের হলে আজ ধরা হয়। অচেনা ক্যাটাগরি নাম নতুন ক্যাটাগরি হয়।
 
 ## ওয়ালেটে প্রভাব
 

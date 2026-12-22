@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import sheets
 from apps.plans.models import InstallmentPlan
 from apps.wallets.models import Wallet
 
@@ -151,8 +152,8 @@ class CreditorPageTests(TestCase):
     def test_the_list_export_carries_phone_and_due_date(self):
         self.karim.due_date = date(2026, 12, 31)
         self.karim.save()
-        body = self.client.get(reverse("creditor_list") + "?export=csv").content.decode("utf-8-sig")
-        self.assertIn("Phone,Due date", body.splitlines()[0])
+        body = sheets.as_text(self.client.get(reverse("creditor_list") + "?export=xlsx").content)
+        self.assertIn("Phone,Due date", next(line for line in body.splitlines() if line.startswith("#,")))
         self.assertIn("01711000000,2026-12-31", body)
 
     def test_import_reads_dates_and_says_which_amounts_it_could_not_read(self):
@@ -174,7 +175,7 @@ class CreditorPageTests(TestCase):
         self.assertEqual(Creditor.objects.get(user=self.user, name="Joy").transactions.get().date, self.today)
 
     def test_the_import_template_shows_the_new_columns(self):
-        header = self.client.get(reverse("creditor_import_template")).content.decode("utf-8-sig").splitlines()[0]
+        header = sheets.as_text(self.client.get(reverse("creditor_import_template")).content).splitlines()[0]
         self.assertTrue(header.endswith("Opening Balance,Date,Due date"))
 
 

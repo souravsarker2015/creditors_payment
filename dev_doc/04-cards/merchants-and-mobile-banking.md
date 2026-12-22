@@ -50,3 +50,23 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 ## খরচ হিসাবে কী ধরা হয় (`money_out_querysets`)
 
 `spend` ও `charge`-এর amount, এবং সব এন্ট্রির fee। `cash` তোলা ঋণ (খরচ ওয়ালেট থেকে পরে হবে) এবং বিল পরিশোধ ঋণ শোধ — কোনোটিই খরচ নয়।
+
+
+## merchant-কে ইমেইলে মনে করানো ([merchant_mail.py](../../apps/cards/merchant_mail.py))
+
+কার্ডে merchant-কে দেওয়া টাকা একটা কার্ড-বিলে যায়, তাই সেই বিলের pay-by date-এর মধ্যে ফেরত লাগবে। উদাহরণ: বিলের দিন ৬, pay-by ২০ — ৭ ডিসেম্বর দেওয়া টাকা ৬ জানুয়ারির বিলে, লাগবে ২০ জানুয়ারির মধ্যে (৪৪ দিন)। প্রতিটি কার্ডের নিজের তারিখ থেকে হিসাব (`services.merchant_open`) — ফেরত আসা টাকা আগে সবচেয়ে পুরোনোটা শোধ করে।
+
+| ঘর | মানে |
+|---|---|
+| `Merchant.email` | ঐচ্ছিক। থাকলে মনে করানো তাঁর কাছে যায় |
+| `Merchant.mail_on` | তাঁকে ইমেইলে মনে করানো (চালু, default) |
+| `Merchant.mail_sent` | `{"<needed by>:<ধাপ>": পাঠানোর দিন}` — প্রতিটি ধাপ একবার, ২০০ দিন মনে রাখা |
+
+- **কবে** (admin, `ServerSettings`, `/accounts/account/email-and-jobs/#carduse` → "Merchants who hold your money"):
+  - `merchant_mail_days` ("2, 1") — টাকা লাগার এত দিন আগে; key `…:d2`, `…:d1`।
+  - `merchant_mail_today` — সেই দিনে (`…:d0`)।
+  - `merchant_mail_late` (০ = কখনো না, ১/২/৩/৭) — দেরি হলে প্রথম দিন, তারপর প্রতি n দিনে (`…:late0`, `…:late1`…)।
+- **ইমেইল:** বাংলায়, নিচে ইংরেজিতে (`email/merchant.html`, `merchant_part.html/.txt`)। কত ফেরত দিতে হবে, কবে, প্রতিটি পেমেন্ট (দিন, অঙ্ক, তাঁর কমিশন, এখনো তাঁর কাছে, কবে লাগবে), আগে কত ফেরত দিয়েছেন। Bcc-তে আপনি, Reply-To আপনার ইমেইল।
+- **চলে:** `email.run_merchants()` (worker-এর দৈনিক `run_daily`, আপনার নিজের ইমেইল-সুইচ যা-ই হোক) আর দিনের প্রথম পাতা (`_after`)।
+- **আপনার নিজের সতর্কতা** একই দিনে: `alerts.merchant_step()` — ৭ দিন আগে, admin-এর দিনগুলোতে, সেই দিনে, দেরি হলে। লেখায় "Rahim Store is reminded by email too." (ইমেইল থাকলে)।
+- **merchant-এর পাতা** (`#reminders`, `_merchant_mail.html`): "What they hold, and by when" — প্রতিটি পেমেন্ট দিন → কবে লাগবে, কোন কার্ড ও বিল, কত দিন সময়, কত দিন বাকি/দেরি (লাল/হলুদ); নিচে ইমেইল-মনে-করানোর অবস্থা ("Rahim gets a reminder at … on 18 Jan, 19 Jan, 20 Jan — you get a copy.", শেষটি কবে), "Email a reminder now" (`card_merchant_mail`, POST; key `…:now<দিন>`), আর ইমেইল যোগ/বদল।

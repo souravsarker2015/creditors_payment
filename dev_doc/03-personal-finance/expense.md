@@ -29,7 +29,9 @@
 
 ড্যাশবোর্ড: মোট, ক্যাটাগরিভিত্তিক ভাগ ও ranking, সাম্প্রতিক ১০, ১২ মাসের trend, আগামী recurring, বাজেটের অবস্থা (বাজার-বাজেট বাদে)।
 
-## CSV / ব্যাংক statement import (`importing.py`)
+## Excel / ব্যাংক statement import (`importing.py`)
+
+Excel শিট (`.xlsx`) বা ব্যাংক/bKash-এর statement (Excel বা CSV) — `sheets.dict_reader` দুটোই পড়ে।
 
 - কলাম চেনা হয় প্রচলিত নাম থেকে, বাংলাসহ: তারিখ (`date`, `transaction date`, `তারিখ` ...), পরিমাণ (`amount`, `debit`, `withdrawal`, `টাকা` ...), `credit`/`deposit`, category, wallet, note।
 - `date` ও `amount` ধরনের কলাম বাধ্যতামূলক।
@@ -40,7 +42,7 @@
 - **ডুপ্লিকেট:** `(date, amount, note, category)` আগে থাকলে বা একই ফাইলে আবার এলে skip — তাই একই ফাইল দুবার দিলে দ্বিগুণ হয় না। (একই দিনে হুবহু একই দুটি আসল খরচ থাকলে দ্বিতীয়টিও বাদ পড়বে।)
 - সর্বোচ্চ ৫,০০০ সারি, এক transaction।
 
-ক্যাটাগরির আলাদা CSV import আছে (`Name` কলাম)।
+ক্যাটাগরির আলাদা Excel import আছে (`Name` কলাম)।
 
 ## টেস্ট
 

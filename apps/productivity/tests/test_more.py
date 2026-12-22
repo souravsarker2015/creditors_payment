@@ -11,6 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import sheets
 from .. import copying, importer, invoices, services
 from ..models import Priority, Project, Status, Task, TaskTemplate, TimeEntry, WorkSettings
 
@@ -145,7 +146,7 @@ class InvoiceTests(Base):
         self.assertEqual(r.context["inv"].lines, [])
         self.assertEqual(r.context["inv"].already_billed, 2)
         self.assertEqual(len(self.client.get(url + "&billed=1").context["inv"].lines), 1)
-        csv = self.client.get(url + "&billed=1&export=csv").content.decode()
+        csv = sheets.as_text(self.client.get(url + "&billed=1&export=xlsx").content)
         self.assertIn("Build", csv)
 
     def test_currency(self):

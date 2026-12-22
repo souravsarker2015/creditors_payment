@@ -32,7 +32,7 @@
 | বিরতি শেষ হচ্ছে | নির্দিষ্ট সময়ের বিরতিতে (`repeats.on_hold`), ফেরার দিন ৫ দিনের মধ্যে (`BACK_DAYS`)। key = `back:<id>:<ফেরার দিন>` | হ্যাঁ (info): "Gym starts again in 3 days (Thu, 28 Jan)"। বোতাম: "Pause it longer" → সেই সারি |
 | সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
-| merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by` | হ্যাঁ |
+| merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by`; ধাপ `merchant_step()` — ৭ দিন আগে, admin-এর `merchant_mail_days` (২, ১), সেদিন, দেরি। merchant-কেও ইমেইল যায় — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info), লেখার শুরুতে বছরের এক লাইন (`year_line`: "2026 on your cards: ৳2,13,198 paid off, 4 wins.")। বোতাম: "See the review" |
 | সপ্তাহের বিলের টাকা কম | ওয়ালেট + merchant পাওনা < due | হ্যাঁ |
 | পে প্ল্যানের ধাপের দিন এসেছে | `plan_steps()`: এ মাস ও পরের মাসের "অন্য কার্ড দিয়ে" ধাপ (`PlanMonth.glance`, `roll`), `start ≤ আজ ≤ on`। key = `plan:<কার্ড>:<যে কার্ডগুলোর বিল>:<on>` (দিন শুরু হলে একবার) আর শেষ দিনে `…:last` | হ্যাঁ (warn), **ড্যাশবোর্ডে নয়** (`dashboard=False` — Pay plan কার্ডেই দেখা যায়): "UCB: pay Rahim ৳1,85,988 by card, any day until 23 Dec"। বোতাম: এক বিলের ধাপ হলে "Done — they paid the bill" / "Paid with X" (ফর্ম ভরা), নাহলে "Open the pay plan" |

@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import sheets
 from apps.budgets.models import Budget
 from apps.expense.importing import parse_amount, parse_date
 from apps.expense.models import Expense, ExpenseCategory, RecurringExpense
@@ -105,7 +106,7 @@ class LedgerTests(TestCase):
         self.assertEqual(found(wallet=self.bkash.pk), ["Fresh hilsa"])
         self.assertEqual(found(wallet="none"), ["bus fare"])
         self.assertEqual(len(found(wallet="99999")), 2)                         # not theirs: ignored
-        csv = self.client.get(reverse("expense_list"), {"export": "csv", "wallet": self.bkash.pk}).content.decode()
+        csv = sheets.as_text(self.client.get(reverse("expense_list"), {"export": "xlsx", "wallet": self.bkash.pk}).content)
         self.assertIn("bKash", csv)
         self.assertNotIn("bus fare", csv)
 
@@ -167,4 +168,4 @@ class ImportTests(TestCase):
         r = self.upload("Name,Price\nx,1\n")
         self.assertIn("needs a Date and an Amount", r.content.decode())
         self.assertFalse(Expense.objects.exists())
-        self.assertIn("Date,Amount,Category", self.client.get(reverse("expense_import_template")).content.decode())
+        self.assertIn("Date,Amount,Category", sheets.as_text(self.client.get(reverse("expense_import_template")).content))

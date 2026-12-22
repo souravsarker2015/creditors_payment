@@ -19,6 +19,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from . import services as sv
+from . import merchant_mail as mmail
 from . import watch as wt
 from .models import CardEntry, CardRepeat, EntryKind
 
@@ -73,6 +74,19 @@ class Ready:
 
 def _d(d, fmt="j M"):
     return date_format(d, fmt)
+
+
+def merchant_step(days, mdays):
+    """A merchant's money coming due: emailed a week before, on each of the admin's days for merchants (2, 1…), on the
+    day and once late — the same days the merchant hears (merchant_mail)."""
+    if days < 0:
+        return "late"
+    if days == 0:
+        return "today"
+    near = [d for d in mdays if days <= d]
+    if near:
+        return str(min(near))
+    return "7" if days <= SOON else "new"
 
 
 def _step(days):
@@ -650,25 +664,27 @@ def build(user, today, states=None, merchants=None, plan=None):
                     _("%(card)s runs out at the end of %(expiry)s") % {"card": c, "expiry": c.expiry},
                     _("Check the bank has sent the new card. Then change the date under Edit card."),
                     url, _("Edit card"), reverse("card_edit", args=[c.pk]), when=today))
+    mconf = mmail.settings()
     for m in merchants:
         if m.owed <= 0 or not m.needed_by:
             continue
-        step = _step(m.days)
+        step = merchant_step(m.days, mconf[0])
         if step == "new":
             continue
         values = {"merchant": m.merchant, "owed": money(m.owed), "card": m.needed_card, "due": _d(m.needed_by, "D, j M")}
+        told = (" " + _("%(merchant)s is reminded by email too.") % values) if mmail.can_email(m.merchant) else ""
         back = reverse("card_return_new") + f"?merchant={m.merchant.pk}"
         if m.days < 0:
             out.append(Alert(
                 f"merchant:{m.merchant.pk}:{m.needed_by.isoformat()}:late", "critical",
                 _("%(merchant)s still owes you %(owed)s") % values,
-                _("The %(card)s bill this money was for was due %(due)s. Ask for it now — or pay the bill another way.") % values,
+                _("The %(card)s bill this money was for was due %(due)s. Ask for it now — or pay the bill another way.") % values + told,
                 reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
         else:
             out.append(Alert(
                 f"merchant:{m.merchant.pk}:{m.needed_by.isoformat()}:{step}", "warn",
                 _("%(merchant)s owes you %(owed)s — needed %(when)s") % {**values, "when": _in_days(m.days, m.needed_by)},
-                _("It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay that bill for you, before then.") % values,
+                _("It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay that bill for you, before then.") % values + told,
                 reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
     q = sv.quota_state(user, today)
     if q.limit is not None and (q.used_pct or 0) >= 80:            # the yearly dollar quota on the passport, all cards

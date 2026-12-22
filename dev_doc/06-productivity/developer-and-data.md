@@ -44,7 +44,7 @@ JSON, JWT, Base64, URL, timestamp, regex, cron, UUID, hash, diff, naming case, Y
 
 ## Import
 
-- Task: Todoist, Trello, Jira, Asana, ClickUp বা যেকোনো CSV ([importer.py](../../apps/productivity/importer.py)); কলাম নাম থেকে চেনা; আগে preview; সর্বোচ্চ ২০০০ row।
+- Task: Todoist, Trello, Jira, Asana, ClickUp বা যেকোনো CSV / Excel শিট ([importer.py](../../apps/productivity/importer.py)); কলাম নাম থেকে চেনা; আগে preview; সর্বোচ্চ ২০০০ row।
 
 ## Export ও restore — `export/`
 

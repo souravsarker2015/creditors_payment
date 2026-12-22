@@ -1,5 +1,3 @@
-import csv
-import io
 from decimal import Decimal, InvalidOperation
 from datetime import date as date_cls
 from django.shortcuts import render, get_object_or_404, redirect
@@ -164,7 +162,7 @@ def contributor_list(request):
         total_contribution_amount / total_contributors if total_contributors > 0 else 0
     )
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [(c.name, c.get_category_display(), c.total_amount) for c in contributors]
         return _csv_response(
             "contributors.csv",
@@ -216,23 +214,23 @@ def contributor_import_view(request):
 
     csv_file = request.FILES.get("csv_file")
     if not csv_file:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("contributor_list")
+
+    from apps.core import sheets
 
     try:
-        decoded = csv_file.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        reader = sheets.dict_reader(csv_file)
+    except sheets.Unreadable:
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("contributor_list")
-
-    reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        messages.error(request, _("The CSV file appears to be empty."))
+        messages.error(request, _("The file appears to be empty."))
         return redirect("contributor_list")
 
-    fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+    fieldnames = sheets.header_map(reader.fieldnames)
     if "name" not in fieldnames:
-        messages.error(request, _("The CSV must have a 'Name' column."))
+        messages.error(request, _("The sheet must have a 'Name' column."))
         return redirect("contributor_list")
 
     pc.ensure_starters(ContributorCategory, request.user, request.user.contributors.all())

@@ -143,11 +143,18 @@ class Parsed:
 
 
 def read(data, today=None):
-    """Parsed rows from CSV bytes (any of the common encodings, comma or semicolon)."""
+    """Parsed rows from an Excel sheet or CSV bytes (any of the common encodings, comma or semicolon)."""
     from django.utils.translation import gettext as _
+
+    from apps.core import sheets
 
     out = Parsed()
     text = None
+    try:
+        data = sheets.text_from(data).encode("utf-8") if sheets.is_xlsx(data) else data      # an Excel sheet: read as CSV
+    except sheets.Unreadable:
+        out.error = _("That Excel file couldn't be opened.")
+        return out
     for enc in ("utf-8-sig", "utf-16", "cp1252"):
         try:
             text = data.decode(enc)

@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import translation
 
+from apps.core import sheets
 from apps.core.people_categories import ensure_starters
 
 from ..models import Creditor, CreditorCategory, DefaultCreditorCategory, Transaction
@@ -203,5 +204,5 @@ class CsvImportTests(TestCase):
     def test_the_export_writes_the_name(self):
         ensure_starters(CreditorCategory, self.user, Creditor.objects.none())
         Creditor.objects.create(user=self.user, name="Karim", category=CreditorCategory.objects.create(user=self.user, name="Neighbour"))
-        body = self.client.get(reverse("creditor_list"), {"export": "csv"}).content.decode("utf-8-sig")
+        body = sheets.as_text(self.client.get(reverse("creditor_list"), {"export": "xlsx"}).content)
         self.assertIn("Karim,Neighbour", body)

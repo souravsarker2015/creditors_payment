@@ -48495,3 +48495,301 @@ msgstr "%(a)s মওকুফ"
 #, python-format
 msgid "%(a)s still to win"
 msgstr "আরও %(a)s বাঁচানো যায়"
+
+#, python-format
+msgid "Reminder: %(a)s needed by %(d)s"
+msgstr "মনে করিয়ে দেওয়া: %(d)s-এর মধ্যে %(a)s লাগবে"
+
+#, python-format
+msgid "%(m)s gets a reminder at %(e)s on %(days)s — you get a copy."
+msgstr "%(m)s %(e)s-এ মনে করানো ইমেইল পাবেন %(days)s তারিখে — আপনি একটা কপি পাবেন।"
+
+#, python-format
+msgid "Overdue: %(a)s was needed by %(d)s"
+msgstr "সময় পেরিয়ে গেছে: %(a)s লাগত %(d)s-এর মধ্যে"
+
+#, python-format
+msgid "Today: %(a)s is needed"
+msgstr "আজই: %(a)s লাগবে"
+
+msgid "Late — reminders after the day are off (admin)."
+msgstr "দেরি হয়েছে — দিনের পরের মনে করানো বন্ধ (admin)।"
+
+#, python-format
+msgid "Late: %(m)s is reminded at %(e)s every %(n)s days until it's back."
+msgstr "দেরি হয়েছে: টাকা ফেরত না আসা পর্যন্ত প্রতি %(n)s দিনে %(m)s-কে %(e)s-এ মনে করানো হবে।"
+
+msgid "Email them a reminder before the money is needed"
+msgstr "টাকা লাগার আগে তাঁকে ইমেইলে মনে করানো"
+
+msgid "Email the merchant this many days before the money is needed"
+msgstr "টাকা লাগার এত দিন আগে merchant-কে ইমেইল"
+
+msgid "And on the day itself"
+msgstr "আর সেই দিনেও"
+
+msgid "Once it's late, again every"
+msgstr "দেরি হলে, আবার প্রতি"
+
+msgid "A merchant with an email gets a polite reminder on each of these days before the money they hold is needed (the pay-by date of the card bill it's on) — e.g. 2, 1. You get a copy, and your own warning on the same days. Empty: none before the day."
+msgstr "যে merchant-এর ইমেইল দেওয়া আছে, তাঁর কাছে থাকা টাকা লাগার আগে (যে কার্ড-বিলে আছে তার পরিশোধের শেষ দিন) এই দিনগুলোর প্রতিটিতে তিনি একটি ভদ্র মনে করানো পাবেন — যেমন 2, 1। আপনি কপি পাবেন, আর একই দিনে আপনার নিজের সতর্কতাও। ফাঁকা রাখলে দিনের আগে কিছু যাবে না।"
+
+msgid "One more on the day the money is needed."
+msgstr "যেদিন টাকা লাগবে, সেদিন আরও একটি।"
+
+msgid "While it's late, until it's back."
+msgstr "দেরি হলে, টাকা ফেরত না আসা পর্যন্ত।"
+
+msgid "Merchants: no reminders before the day."
+msgstr "Merchant: দিনের আগে কোনো মনে করানো নয়।"
+
+#, python-format
+msgid "Merchants: %(days)s days before."
+msgstr "Merchant: %(days)s দিন আগে।"
+
+msgid "Merchants who hold your money"
+msgstr "যে merchant-দের কাছে আপনার টাকা আছে"
+
+#, python-format
+msgid "%(merchant)s is reminded by email too."
+msgstr "%(merchant)s-কেও ইমেইলে মনে করানো হচ্ছে।"
+
+msgid "Optional — they get a polite reminder (Bangla and English) a couple of days before your money is needed back, and you get a copy."
+msgstr "ঐচ্ছিক — আপনার টাকা লাগার দু-এক দিন আগে তিনি একটি ভদ্র মনে করানো (বাংলা ও ইংরেজিতে) পাবেন, আর আপনি পাবেন একটি কপি।"
+
+msgid "The days are set by the admin (usually 2 days and 1 day before, on the day, and again if it's late)."
+msgstr "দিনগুলো admin ঠিক করেন (সাধারণত ২ দিন ও ১ দিন আগে, সেই দিনে, আর দেরি হলে আবার)।"
+
+#, python-format
+msgid "Emailed %(m)s at %(e)s — you got a copy."
+msgstr "%(m)s-কে %(e)s-এ ইমেইল পাঠানো হয়েছে — আপনি কপি পেয়েছেন।"
+
+#, python-format
+msgid "%(m)s doesn't hold any of your money now — nothing to remind them of."
+msgstr "%(m)s-এর কাছে এখন আপনার কোনো টাকা নেই — মনে করানোর কিছু নেই।"
+
+msgid "The email couldn't be sent just now. Try again in a little while."
+msgstr "ইমেইলটি এখন পাঠানো গেল না। একটু পরে আবার চেষ্টা করুন।"
+
+#, python-format
+msgid "Add %(m)s's email first."
+msgstr "আগে %(m)s-এর ইমেইল দিন।"
+
+msgid "What they hold, and by when"
+msgstr "তাঁর কাছে কত আছে, কবে লাগবে"
+
+msgid "Each payment is on a card bill — the money is needed back by that bill's pay-by date. Each card has its own dates."
+msgstr "প্রতিটি পেমেন্ট একটি কার্ড-বিলে যায় — সেই বিলের পরিশোধের শেষ দিনের মধ্যে টাকা ফেরত লাগবে। প্রতিটি কার্ডের নিজের তারিখ।"
+
+msgid "Email reminders are on"
+msgstr "ইমেইলে মনে করানো চালু"
+
+msgid "No more reminders are due before the day."
+msgstr "দিনের আগে আর কোনো মনে করানো বাকি নেই।"
+
+msgid "Email reminders are off for them"
+msgstr "তাঁর জন্য ইমেইলে মনে করানো বন্ধ"
+
+msgid "Turn them on under Edit — they'd hear a couple of days before the money is needed."
+msgstr "Edit-এ গিয়ে চালু করুন — টাকা লাগার দু-এক দিন আগে তিনি জানবেন।"
+
+msgid "A polite email in Bangla and English, a couple of days before the money is needed — you get a copy."
+msgstr "টাকা লাগার দু-এক দিন আগে বাংলা ও ইংরেজিতে একটি ভদ্র ইমেইল — আপনি কপি পাবেন।"
+
+msgid "Email a reminder now"
+msgstr "এখনই ইমেইলে মনে করান"
+
+#, python-format
+msgid "%(c)s · bill %(b)s · %(n)s day to give it back"
+msgid_plural "%(c)s · bill %(b)s · %(n)s days to give it back"
+msgstr[0] "%(c)s · বিল %(b)s · ফেরত দেওয়ার সময় %(n)s দিন"
+msgstr[1] "%(c)s · বিল %(b)s · ফেরত দেওয়ার সময় %(n)s দিন"
+
+#, python-format
+msgid "%(n)s day late"
+msgid_plural "%(n)s days late"
+msgstr[0] "%(n)s দিন দেরি"
+msgstr[1] "%(n)s দিন দেরি"
+
+#, python-format
+msgid "Last one: %(d)s."
+msgstr "শেষটি: %(d)s।"
+
+#, python-format
+msgid "Add %(m)s's email and they're reminded by themselves"
+msgstr "%(m)s-এর ইমেইল দিন, তিনি নিজে থেকেই মনে করানো পাবেন"
+
+msgid "To give back"
+msgstr "ফেরত দিতে হবে"
+
+msgid "Paid to you"
+msgstr "আপনাকে দেওয়া"
+
+msgid "Still with you"
+msgstr "এখনো আপনার কাছে"
+
+msgid "Needed by"
+msgstr "যে দিনের মধ্যে লাগবে"
+
+msgid "Thank you,"
+msgstr "ধন্যবাদ,"
+
+#, python-format
+msgid "Dear %(m)s,"
+msgstr "প্রিয় %(m)s,"
+
+#, python-format
+msgid "%(who)s still hasn't received %(a)s. It was needed by %(d)s — %(n)s day ago."
+msgid_plural "%(who)s still hasn't received %(a)s. It was needed by %(d)s — %(n)s days ago."
+msgstr[0] "%(who)s এখনো %(a)s পাননি। এটি লাগত %(d)s-এর মধ্যে — %(n)s দিন আগে।"
+msgstr[1] "%(who)s এখনো %(a)s পাননি। এটি লাগত %(d)s-এর মধ্যে — %(n)s দিন আগে।"
+
+#, python-format
+msgid "A friendly reminder: %(who)s needs the %(a)s back today."
+msgstr "একটি বিনীত মনে করানো: %(who)s-এর আজই %(a)s ফেরত লাগবে।"
+
+#, python-format
+msgid "A friendly reminder: %(who)s needs the %(a)s back by %(d)s."
+msgstr "একটি বিনীত মনে করানো: %(d)s-এর মধ্যে %(who)s-এর %(a)s ফেরত লাগবে।"
+
+#, python-format
+msgid "your cut %(f)s"
+msgstr "আপনার কমিশন %(f)s"
+
+#, python-format
+msgid "Already given back: %(a)s — thank you."
+msgstr "ইতিমধ্যে ফেরত দিয়েছেন: %(a)s — ধন্যবাদ।"
+
+#, python-format
+msgid "It's for a credit card bill, so it can't wait past that day. Cash, bKash or a bank transfer — whatever is easiest. If you've already sent it, please reply to let %(who)s know."
+msgstr "এটি একটি ক্রেডিট কার্ডের বিলের জন্য, তাই ওই দিনের পরে অপেক্ষা করা যাবে না। নগদ, bKash বা ব্যাংক ট্রান্সফার — যেটা সুবিধা। ইতিমধ্যে পাঠিয়ে থাকলে উত্তর দিয়ে %(who)s-কে জানিয়ে দিন।"
+
+msgid "Loan schedule"
+msgstr "ঋণের সূচি"
+
+msgid "Repayment schedule"
+msgstr "কিস্তির সূচি"
+
+msgid "Upload an Excel sheet to add many at once. Download the sample sheet to see the columns."
+msgstr "একসাথে অনেকগুলো যোগ করতে একটি Excel শিট আপলোড করুন। কোন কলাম লাগবে দেখতে নমুনা শিটটি নামিয়ে নিন।"
+
+msgid "Import from Excel"
+msgstr "Excel থেকে আনুন"
+
+msgid "Download a sample Excel sheet with the expected columns."
+msgstr "দরকারি কলামসহ একটি নমুনা Excel শিট নামিয়ে নিন।"
+
+msgid "Sample sheet"
+msgstr "নমুনা শিট"
+
+msgid "Please choose an Excel file to import."
+msgstr "আনার জন্য একটি Excel ফাইল বেছে নিন।"
+
+msgid "The file appears to be empty."
+msgstr "ফাইলটি মনে হচ্ছে খালি।"
+
+msgid "The sheet must have a 'Name' column."
+msgstr "শিটে একটি 'Name' কলাম থাকতে হবে।"
+
+msgid "Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."
+msgstr "ফাইলটি পড়া গেল না। Excel শিট (.xlsx) আপলোড করুন — নমুনা শিট থেকে শুরু করলে সহজ হবে।"
+
+msgid "Prepared by"
+msgstr "প্রস্তুতকারী"
+
+msgid "Colour the selected words"
+msgstr "বাছাই করা শব্দে রং দিন"
+
+msgid "Select words, then a colour:"
+msgstr "শব্দ বাছাই করে রং বেছে নিন:"
+
+msgid "Optional. Shown under the name, found by search, and in the Excel sheet and PDF."
+msgstr "ঐচ্ছিক। নামের নিচে দেখাবে, খুঁজলে পাওয়া যাবে, আর Excel শিট ও PDF-এ থাকবে।"
+
+msgid "Colour any part of it — it shows the same in the Excel sheet and the PDF."
+msgstr "যেকোনো অংশে রং দিতে পারেন — Excel শিট ও PDF-এও একই রঙে দেখাবে।"
+
+msgid "e.g. রহিম উদ্দিন (optional)"
+msgstr "যেমন রহিম উদ্দিন (ঐচ্ছিক)"
+
+msgid "Every expense you've logged, by day. Search, filter, sort, or bring in and export an Excel sheet."
+msgstr "যত খরচ লিখেছেন, দিন অনুযায়ী। খুঁজুন, ফিল্টার করুন, সাজান, অথবা Excel শিট আনুন ও নামান।"
+
+msgid "Bring in expenses from an Excel sheet or a bank statement (Excel or CSV): a Date and an Amount (or Debit) column, and if you like Category, Wallet and Note. Rows already recorded are skipped."
+msgstr "Excel শিট বা ব্যাংক স্টেটমেন্ট (Excel বা CSV) থেকে খরচ আনুন: একটি Date ও একটি Amount (বা Debit) কলাম, চাইলে Category, Wallet ও Note। আগে লেখা সারিগুলো বাদ যাবে।"
+
+msgid "Export Excel"
+msgstr "Excel নামান"
+
+msgid "The sheet needs a Date and an Amount column (or Debit / Withdrawal). Download the sample to see the columns."
+msgstr "শিটে একটি Date ও একটি Amount কলাম (বা Debit / Withdrawal) লাগবে। কলামগুলো দেখতে নমুনা শিটটি নামিয়ে নিন।"
+
+msgid "In short"
+msgstr "সংক্ষেপে"
+
+msgid "That Excel file couldn't be opened."
+msgstr "Excel ফাইলটি খোলা গেল না।"
+
+msgid "any Excel sheet or CSV with a Title (or Name / Task) column; Due, Priority, Project, Tags, Status and Notes columns are used when there."
+msgstr "Title (বা Name / Task) কলামসহ যেকোনো Excel শিট বা CSV; Due, Priority, Project, Tags, Status ও Notes কলাম থাকলে সেগুলোও নেওয়া হয়।"
+
+msgid "Paste or upload questions in the Markdown format below, a JSON file exported from here, or a table: Anki and Quizlet exports (question, a tab, then the answer) and spreadsheets (Excel or CSV) with a header row. You'll see them before they're added."
+msgstr "নিচের Markdown ধরনে প্রশ্ন paste বা আপলোড করুন, এখান থেকে নামানো JSON ফাইল, অথবা একটি টেবিল: Anki ও Quizlet export (প্রশ্ন, একটি tab, তারপর উত্তর) আর প্রথম সারিতে কলামের নামসহ spreadsheet (Excel বা CSV)। যোগ হওয়ার আগে সেগুলো দেখে নিতে পারবেন।"
+
+msgid "A spreadsheet (Excel or CSV) needs a first row naming its columns — question and answer, and if you like topic, difficulty, type, key points, hints, explanation, language."
+msgstr "Spreadsheet (Excel বা CSV)-এর প্রথম সারিতে কলামের নাম লাগবে — question ও answer, চাইলে topic, difficulty, type, key points, hints, explanation, language।"
+
+msgid "Showing the newest 1,000. Pick a shorter period or narrow it down to see the rest, or export to Excel."
+msgstr "সবচেয়ে নতুন ১,০০০টি দেখাচ্ছে। বাকিগুলো দেখতে ছোট সময় বা আরও ফিল্টার বেছে নিন, অথবা Excel-এ নামান।"
+
+msgid "Spreadsheet (Excel)"
+msgstr "Spreadsheet (Excel)"
+
+msgid "This year's time (Excel)"
+msgstr "এ বছরের সময় (Excel)"
+
+msgid "From Todoist, Trello, Jira, Asana or a spreadsheet (Excel or CSV)"
+msgstr "Todoist, Trello, Jira, Asana বা spreadsheet (Excel বা CSV) থেকে"
+
+msgid "With a place to sign…"
+msgstr "সই করার জায়গাসহ…"
+
+msgid "Lines at the end for you and one more person"
+msgstr "শেষে আপনার ও আরেকজনের সইয়ের লাইন"
+
+msgid "Your title (optional)"
+msgstr "আপনার পদবি (ঐচ্ছিক)"
+
+msgid "e.g. Owner"
+msgstr "যেমন মালিক"
+
+msgid "Second person to sign (optional)"
+msgstr "দ্বিতীয় যিনি সই করবেন (ঐচ্ছিক)"
+
+msgid "e.g. Receiver"
+msgstr "যেমন গ্রহণকারী"
+
+msgid "Receiver"
+msgstr "গ্রহণকারী"
+
+msgid "Checked by"
+msgstr "যাচাইকারী"
+
+msgid "Witness"
+msgstr "সাক্ষী"
+
+msgid "A line for the date"
+msgstr "তারিখের জন্য একটি লাইন"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Export this period as Excel"
+msgstr "এই সময়ের হিসাব Excel-এ নামান"
+
+#, python-format
+msgid "Due %(d)s"
+msgstr "শেষ তারিখ %(d)s"
+
+msgid "This period"
+msgstr "এই সময়ে"

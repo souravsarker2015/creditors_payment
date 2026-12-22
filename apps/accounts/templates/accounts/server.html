@@ -514,6 +514,12 @@
         {% with field=card_use_form.card_waive_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.card_waive_pace %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub">{% translate "Merchants who hold your money" %}</h3>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.merchant_mail_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.merchant_mail_late %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.merchant_mail_today %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
       </div>

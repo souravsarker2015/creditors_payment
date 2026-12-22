@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.business.core.models import Dashboard, UserDashboardAccess
+from apps.core import sheets
 
 from .. import services
 from ..models import (
@@ -89,9 +90,9 @@ class PagesTests(TestCase):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_reports_csv(self):
-        r = self.client.get(reverse("work:reports") + "?export=csv")
-        self.assertEqual(r["Content-Type"], "text/csv; charset=utf-8")
-        self.assertIn("Write tests", r.content.decode())
+        r = self.client.get(reverse("work:reports") + "?export=xlsx")
+        self.assertEqual(r["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertIn("Write tests", sheets.as_text(r.content))
 
     def test_standup(self):
         r = self.client.get(reverse("work:journal"))
@@ -787,9 +788,13 @@ class DayPlannerTests(TestCase):
         self.assertIn("Deep work on caching", body)
 
     def test_today_shows_the_next_block(self):
-        Task.objects.create(owner=self.user, title="Pair with Rahim", my_day=self.today,
-                            scheduled_at=timezone.now() + timedelta(minutes=5))
-        r = self.client.get(reverse("work:today"))
+        from unittest import mock
+
+        # 10 in the morning: "now + 5 minutes" was tomorrow when run just before midnight
+        ten = timezone.make_aware(datetime.combine(self.today, datetime.min.time().replace(hour=10)))
+        Task.objects.create(owner=self.user, title="Pair with Rahim", my_day=self.today, scheduled_at=ten + timedelta(minutes=5))
+        with mock.patch("django.utils.timezone.now", return_value=ten):
+            r = self.client.get(reverse("work:today"))
         self.assertContains(r, "Pair with Rahim")
         self.assertIsNotNone(r.context["next_block"])
 

@@ -24,9 +24,9 @@
 
 `contributors/` (ড্যাশবোর্ড), `list/`, `add/`, `<pk>/`, `<pk>/edit/`, `<pk>/delete/` (GET-এ নিশ্চিতকরণ পাতা, POST-এ মোছা), `<pk>/statement/`, `contribution/<pk>/edit|delete/`, `categories/`, `import/`।
 
-লিস্টে সার্চ, ক্যাটাগরি, status, sort, `?export=csv`।
+লিস্টে সার্চ, ক্যাটাগরি, status, sort, `?export=xlsx` (Excel)।
 
-## CSV import
+## Excel import
 
 কলাম: `Name, Phone, Category, Note, Opening Contribution`।
 

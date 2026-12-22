@@ -42,11 +42,11 @@
 | URL | কাজ |
 |---|---|
 | `""` | ড্যাশবোর্ড: মোট, ফেরত দেওয়া, সদস্যদের পাওনা, এ মাস, ১২ মাসের trend |
-| `purchases/` | মাসভিত্তিক লিস্ট (প্রতি পাতায় ৯), CSV |
+| `purchases/` | মাসভিত্তিক লিস্ট (প্রতি পাতায় ৯), Excel |
 | `purchases/all/` | সব কেনা এক তালিকায়, প্রতি পাতায় ২০; ফিল্টার `q`, `category` (`none` সহ), `paid` (`me` বা সদস্য id), তারিখ, sort; CSV |
 | `purchases/<year>/<month>/` | মাসের বিস্তারিত + নতুন কেনা (বছর ১৯০০–২২০০, নাহলে 404) |
-| `members/...` | সদস্য, বিবরণী, settlement, CSV import |
-| `categories/...` | ক্যাটাগরি, CSV import |
+| `members/...` | সদস্য, বিবরণী, settlement, Excel import |
+| `categories/...` | ক্যাটাগরি, Excel import |
 
 Edit/delete-এর পর `next` প্যারামিটারে (একই সাইটের হলে) ফেরত যায়।
 

@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import sheets
 from .. import roadmap as rmp
 from ..models import (
     Goal, GoalStep, Health, Roadmap, RoadmapItem, RoadmapLane, RoadmapStatus, RoadmapUpdate, Status, Task, TimeEntry,
@@ -197,7 +198,7 @@ class PagesTests(Base):
         self.assertEqual([i["title"] for i in data["items"]], ["Payments"])
         self.assertEqual(len(data["momentum"]), rmp.MOMENTUM_WEEKS)
         self.assertIn('id="roadmap-text"', html)
-        csv = self.client.get(reverse("work:roadmap_export", args=[self.rm.pk])).content.decode("utf-8-sig")
+        csv = sheets.as_text(self.client.get(reverse("work:roadmap_export", args=[self.rm.pk])).content)
         self.assertIn("Payments,Piece of work,Features,In progress", csv)
 
     def test_copy_archive_and_delete(self):
@@ -263,7 +264,7 @@ class PlanAndSlipTests(Base):
         self.api(it, action="save", end=(self.today + timedelta(days=14)).isoformat())
         row = self.row(it)
         self.assertEqual((row["planEnd"], row["end"]), ((self.today + timedelta(days=9)).isoformat(), (self.today + timedelta(days=14)).isoformat()))
-        csv = self.client.get(reverse("work:roadmap_export", args=[self.rm.pk])).content.decode("utf-8-sig")
+        csv = sheets.as_text(self.client.get(reverse("work:roadmap_export", args=[self.rm.pk])).content)
         self.assertIn("Planned end", csv)
         self.assertIn((self.today + timedelta(days=9)).isoformat(), csv)
         self.rm.refresh_from_db()

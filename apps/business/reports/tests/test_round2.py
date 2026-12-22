@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core import sheets
 from apps.business.assets.models import Equipment
 from apps.business.core.models import Membership, Role, Unit
 from apps.business.core.periods import fy_end, fy_label, fy_start, last_fy
@@ -93,7 +94,7 @@ class WorthTests(Base):
     def test_page_print_and_csv_for_money_people_only(self):
         r = self.client.get(reverse("business:worth"))
         self.assertContains(r, "What the farm owns")
-        self.assertEqual(self.client.get(reverse("business:worth") + "?export=csv")["Content-Type"], "text/csv")
+        self.assertIn("spreadsheetml", self.client.get(reverse("business:worth") + "?export=xlsx")["Content-Type"])
         self.assertContains(self.client.get(reverse("business:reports")), reverse("business:worth"))
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(reverse("business:worth")).status_code, 403)

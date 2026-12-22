@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core import sheets
 from ..models import HouseholdCategory, HouseholdMember, Purchase, Settlement
 
 
@@ -197,9 +198,9 @@ class AllPurchasesTests(TestCase):
         self.assertEqual(r.context["count"], 45)
 
     def test_csv_of_what_is_filtered(self):
-        r = self.client.get(self.url, {"category": self.fish.pk, "export": "csv"})
-        self.assertEqual(r["Content-Type"], "text/csv")
-        self.assertEqual(len(r.content.decode().strip().splitlines()), 23)   # header + 22
+        r = self.client.get(self.url, {"category": self.fish.pk, "export": "xlsx"})
+        self.assertEqual(r["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertEqual(len(sheets.as_text(r.content).splitlines()), 23)   # header + 22
 
     def test_edit_and_delete_come_back_to_the_list(self):
         back = self.url + "?paid=me&page=2"

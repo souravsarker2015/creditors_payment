@@ -60,7 +60,7 @@
           <div class="flex gap-1">
             <button type="button" class="icon-btn" @click="more = !more" title="{% translate 'Date Range' %}" aria-label="{% translate 'Date Range' %}">{% include "partials/icon.html" with name="calendar" %}</button>
             {% if selected_year or selected_month or date_from or date_to %}<a href="{% url 'income_source_detail' source.pk %}" class="btn btn-ghost btn-sm">{% translate "Reset" %}</a>{% endif %}
-            <button type="submit" name="export" value="csv" class="icon-btn" title="{% translate 'Export CSV' %}" aria-label="{% translate 'Export CSV' %}">{% include "partials/icon.html" with name="download" %}</button>
+            <button type="submit" name="export" value="xlsx" class="icon-btn" title="{% translate 'Export Excel' %}" aria-label="{% translate 'Export Excel' %}">{% include "partials/icon.html" with name="download" %}</button>
             <a href="{% url 'income_source_statement' source.pk %}?{{ request.GET.urlencode }}" class="icon-btn" title="{% translate 'Statement' %}" aria-label="{% translate 'Printable statement' %}">{% include "partials/icon.html" with name="printer" %}</a>
           </div>
           <div class="flex w-full gap-2" x-show="more" x-cloak>

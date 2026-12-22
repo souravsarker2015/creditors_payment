@@ -173,6 +173,7 @@ def validate_days(value):
         raise ValidationError(_("At most 10 reminders."))
 
 
+MERCHANT_LATE = [(0, _("Never")), (1, _("Day")), (2, _("2 days")), (3, _("3 days")), (7, _("Week"))]
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
@@ -263,6 +264,11 @@ class ServerSettings(models.Model):
     card_waive_days = models.CharField(_("Remind this many days before the fee bill"), max_length=60, default="60, 30, 14, 7, 3", blank=True,
                                        validators=[validate_days])
     card_waive_pace = models.BooleanField(_("Also once a month when a card falls behind"), default=True)
+    # ── Merchants who still hold your money (cards/merchant_mail.py): when they (and you) are reminded by email ──
+    merchant_mail_days = models.CharField(_("Email the merchant this many days before the money is needed"), max_length=60,
+                                          default="2, 1", blank=True, validators=[validate_days])
+    merchant_mail_today = models.BooleanField(_("And on the day itself"), default=True)
+    merchant_mail_late = models.PositiveSmallIntegerField(_("Once it's late, again every"), choices=MERCHANT_LATE, default=3)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

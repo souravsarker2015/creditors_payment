@@ -3441,7 +3441,52 @@ def merchant_detail_view(request, merchant):
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "here": reverse("card_merchant_detail", args=[m.pk]),
+        "open": _open_money(row, today), "mail": _merchant_mail(row, today),
     })
+
+
+def _open_money(row, today):
+    """The payments a merchant still holds money of, with how near each is ([OpenMoney] + left_days, tone)."""
+    out = sv.merchant_open(row) if row.owed > 0 else []
+    for o in out:
+        o.left_days = (o.needed_by - today).days
+        o.late_days = -o.left_days
+        o.tone = "critical" if o.left_days < 0 else "warn" if o.left_days <= 3 else "info"
+    return out
+
+
+def _merchant_mail(row, today):
+    from . import merchant_mail as mm
+
+    m = row.merchant
+    return {"on": mm.can_email(m), "plan": mm.plan_text(row, today), "last": _iso(mm.last_sent(m))}
+
+
+def _iso(s):
+    try:
+        return date.fromisoformat(s) if s else None
+    except ValueError:
+        return None
+
+
+@login_required
+@require_POST
+def merchant_mail_view(request, merchant):
+    """"Email a reminder now": the same email the merchant gets on the days before, sent this minute."""
+    from . import merchant_mail as mm
+
+    m = _merchant(request, merchant)
+    row = sv.merchant_rows(request.user, _today(), only=m)[0]
+    result = mm.send_now(request.user, row, _today())
+    if result == "sent":
+        messages.success(request, _("Emailed %(m)s at %(e)s — you got a copy.") % {"m": m.name, "e": m.email})
+    elif result == "nothing":
+        messages.info(request, _("%(m)s doesn't hold any of your money now — nothing to remind them of.") % {"m": m.name})
+    elif result == "no-email":
+        messages.error(request, _("Add %(m)s's email first.") % {"m": m.name})
+    else:
+        messages.error(request, _("The email couldn't be sent just now. Try again in a little while."))
+    return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
 
 
 @login_required

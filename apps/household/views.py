@@ -1,6 +1,4 @@
 import calendar
-import csv
-import io
 from datetime import date
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -178,7 +176,7 @@ def purchase_list_view(request):
         .order_by(*PURCHASE_LIST_SORT_FIELDS[sort])
     )
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [(row["month"].strftime("%Y-%m"), row["count"], row["total"]) for row in monthly]
         return _csv_response(
             "bazar_log.csv",
@@ -288,7 +286,7 @@ def purchase_all_view(request):
         purchases = purchases.filter(date__lte=date_to)
     purchases = purchases.order_by(*ALL_PURCHASES_SORT_FIELDS[sort])
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (p.date.isoformat(), p.category.name if p.category else "", p.buyer.name if p.buyer else _("Me"),
              p.wallet.name if p.wallet else "", p.card_entry.card.name if getattr(p, "card_entry", None) else "", p.amount, p.description)
@@ -434,7 +432,7 @@ def member_list_view(request):
         spent = m.total_spent
         m.settle_percent = min(100, int((m.total_settled / spent) * 100)) if spent > 0 else 0
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (
                 m.name,
@@ -506,23 +504,23 @@ def member_import_view(request):
 
     csv_file = request.FILES.get("csv_file")
     if not csv_file:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("household_member_list")
+
+    from apps.core import sheets
 
     try:
-        decoded = csv_file.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        reader = sheets.dict_reader(csv_file)
+    except sheets.Unreadable:
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("household_member_list")
-
-    reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        messages.error(request, _("The CSV file appears to be empty."))
+        messages.error(request, _("The file appears to be empty."))
         return redirect("household_member_list")
 
-    fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+    fieldnames = sheets.header_map(reader.fieldnames)
     if "name" not in fieldnames:
-        messages.error(request, _("The CSV must have a 'Name' column."))
+        messages.error(request, _("The sheet must have a 'Name' column."))
         return redirect("household_member_list")
 
     existing_names = {n.lower() for n in request.user.household_members.values_list("name", flat=True)}
@@ -651,7 +649,7 @@ def member_detail_view(request, pk):
         reverse=True,
     )
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (
                 item.date.isoformat(),
@@ -818,7 +816,7 @@ def category_list_view(request):
 
     year_options = list(all_purchases.values_list("date__year", flat=True).distinct().order_by("-date__year"))
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [(c["name"], c["total_amt"], c["percent"]) for c in categories]
         return _csv_response(
             "bazar_categories.csv",
@@ -884,23 +882,23 @@ def category_import_view(request):
 
     csv_file = request.FILES.get("csv_file")
     if not csv_file:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("household_category_list")
+
+    from apps.core import sheets
 
     try:
-        decoded = csv_file.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        reader = sheets.dict_reader(csv_file)
+    except sheets.Unreadable:
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("household_category_list")
-
-    reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        messages.error(request, _("The CSV file appears to be empty."))
+        messages.error(request, _("The file appears to be empty."))
         return redirect("household_category_list")
 
-    fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+    fieldnames = sheets.header_map(reader.fieldnames)
     if "name" not in fieldnames:
-        messages.error(request, _("The CSV must have a 'Name' column."))
+        messages.error(request, _("The sheet must have a 'Name' column."))
         return redirect("household_category_list")
 
     existing_names = {n.lower() for n in request.user.household_categories.values_list("name", flat=True)}

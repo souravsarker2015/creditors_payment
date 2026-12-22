@@ -684,7 +684,7 @@ def _keep_saved(form, names):
 
 
 NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll")
-CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace")
+CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
 
 
@@ -729,9 +729,15 @@ class CardUseSettingsForm(forms.ModelForm):
                                  "the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when "
                                  "the target is reached always comes."),
             "card_waive_pace": _("Before those days: one word a month when a card is well behind an even pace."),
+            "merchant_mail_days": _("A merchant with an email gets a polite reminder on each of these days before the money they hold is "
+                                    "needed (the pay-by date of the card bill it's on) — e.g. 2, 1. You get a copy, and your own "
+                                    "warning on the same days. Empty: none before the day."),
+            "merchant_mail_today": _("One more on the day the money is needed."),
+            "merchant_mail_late": _("While it's late, until it's back."),
         }
         widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
-                   "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"})}
+                   "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
+                   "merchant_mail_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "2, 1"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -748,8 +754,15 @@ class CardUseSettingsForm(forms.ModelForm):
         validate_days(value)                      # a clear message for "60, abc" or 400
         return ", ".join(str(d) for d in day_list(value))
 
+    def clean_merchant_mail_days(self):
+        from .models import day_list, validate_days
+
+        value = self.cleaned_data.get("merchant_mail_days") or ""
+        validate_days(value)
+        return ", ".join(str(d) for d in day_list(value))
+
     def clean(self):
-        return _keep_saved(self, ("card_use_target", "card_use_days"))
+        return _keep_saved(self, ("card_use_target", "card_use_days", "merchant_mail_late"))
 
 
 class StatusApiForm(forms.ModelForm):

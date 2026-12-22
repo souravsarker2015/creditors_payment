@@ -88,12 +88,14 @@ class Creditor(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="creditors")
 
     name = models.CharField(max_length=200, verbose_name=_("Name"))
+    # The name written in Bangla ("রহিম উদ্দিন"): shown under the name, searched, and in the Excel sheet and the PDF
+    name_bn = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Name in Bangla"))
     category = models.ForeignKey(
         CreditorCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="creditors",
         verbose_name=_("Category"),
     )
     phone = models.CharField(max_length=20, blank=True, default="", verbose_name=_("Phone"))
-    note = models.TextField(blank=True, default="", verbose_name=_("Note"))
+    note = models.TextField(blank=True, default="", verbose_name=_("Note"))   # may colour parts of it: core/colornote.py
     due_date = models.DateField(
         null=True, blank=True, help_text=_("Next payment due date (optional)."),
         verbose_name=_("Due date"),

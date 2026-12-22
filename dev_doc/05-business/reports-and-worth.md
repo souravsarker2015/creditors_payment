@@ -9,7 +9,7 @@ URL: `/business/insights/` — কোড: [apps/business/reports/](../../apps/bu
 | URL | অনুমতি |
 |---|---|
 | `""` dashboard | `view_reports` |
-| `reports/`, `reports/<kind>/` (CSV সহ) | `view_reports` |
+| `reports/`, `reports/<kind>/` (Excel সহ, `?export=xlsx`) | `view_reports` |
 | `worth/` | `view_finance` |
 
 রিপোর্ট: pond, cycle, species, market, feed, fingerling (hatchery অনুযায়ী বেঁচে থাকা ও বৃদ্ধি), dues (বাকি), money (আয়-ব্যয়)। সময়: এ মাস, গত মাস, অর্থবছর ইত্যাদি।

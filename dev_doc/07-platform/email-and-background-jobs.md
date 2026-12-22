@@ -36,6 +36,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `ping_url`, `ping_every` (১) | health check-এর ঠিকানা (http/https); কত মিনিট পরপর যাওয়া হবে (১/২/৫/১০/১৫/৩০)। |
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
 | `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
+| `merchant_mail_days` ("2, 1"), `merchant_mail_today` (চালু), `merchant_mail_late` (৩) | merchant-কে ইমেইলে মনে করানো: টাকা লাগার কত দিন আগে, সেদিন, দেরি হলে প্রতি কত দিনে — দেখুন [merchant](../04-cards/merchants-and-mobile-banking.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |

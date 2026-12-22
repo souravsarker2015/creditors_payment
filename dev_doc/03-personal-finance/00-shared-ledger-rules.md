@@ -6,14 +6,14 @@
 
 | কাজ | ফাইল |
 |---|---|
-| pagination, CSV, statement, running balance, সার্চ, ডুপ্লিকেট নাম, CSV import | [apps/core/ledger_views.py](../../apps/core/ledger_views.py) |
+| pagination, Excel download, statement, running balance, সার্চ, ডুপ্লিকেট নাম, Excel import | [apps/core/ledger_views.py](../../apps/core/ledger_views.py) |
 | Active / Inactive, মোট থেকে বাদ দেওয়া, ডিলিট | [apps/core/status.py](../../apps/core/status.py) |
 | ব্যক্তিভিত্তিক ক্যাটাগরি (পাওনাদার, দেনাদার, দোকান, অবদানকারী) | [apps/core/people_categories.py](../../apps/core/people_categories.py) |
 | "টাকা রেকর্ড করুন" শর্টকাট, অতিরিক্ত পেমেন্ট সতর্কতা | [apps/core/flow.py](../../apps/core/flow.py) |
 | ড্যাশবোর্ডের পরিসংখ্যান (মাস তুলনা, ranking) | [apps/core/stats.py](../../apps/core/stats.py) |
 | টাকার ঘরের validator | [apps/core/validators.py](../../apps/core/validators.py) |
 | রিসিট ছবি | [apps/core/receipts.py](../../apps/core/receipts.py) |
-| নিরাপদ CSV | [apps/core/csvsafe.py](../../apps/core/csvsafe.py) |
+| Excel download ও import | [apps/core/sheets.py](../../apps/core/sheets.py) |
 
 ## মূল নীতি
 
@@ -61,10 +61,12 @@
 
 `UniqueNameMixin` একই ব্যবহারকারীর একই নামের দ্বিতীয় রেকর্ড আটকায় (বড়-ছোট হাতের অক্ষর ও অতিরিক্ত ফাঁকা উপেক্ষা করে), কারণ একজনের দুটি রেকর্ড ব্যালেন্সকে দুই ভাগ করে ফেলে। Quick-add popup `allow_same_name=True` দিয়ে এটি বন্ধ রাখে এবং বিদ্যমান রেকর্ডটিই বেছে নেয়।
 
-## CSV export / import
+## Excel export / import
 
-- Export: `_csv_response` UTF-8 BOM যোগ করে (Excel-এ বাংলা ঠিক দেখাতে), আর `safe_writer` `= + - @` দিয়ে শুরু লেখার আগে `'` বসায় (CSV formula injection ঠেকাতে)। সাধারণ সংখ্যা ও ফোন নম্বর অপরিবর্তিত থাকে।
-- Import (`ImportRows`): কলামের নাম case-insensitive; `name` কলাম বাধ্যতামূলক; টাকায় `,` ও `৳` বাদ যায়; তারিখ `2025-01-31` বা `31/01/2025`। ভুল মান থাকলেও ব্যক্তি যোগ হয়, ভুল অংশটি বাদ যায় এবং সারি নম্বরসহ জানানো হয়। ডুপ্লিকেট ও ফাঁকা নাম skip হয়।
+২২ ডিসেম্বর ২০২৬ থেকে সব download ও import Excel (`.xlsx`) — বিস্তারিত [shared-utilities](../07-platform/shared-utilities.md#excel-download-ও-import-sheetspy)।
+
+- Export: `_csv_response` এখন একটি সাজানো Excel শিট পাঠায় (নাম `.csv` → `.xlsx`): সংখ্যা আসল সংখ্যা, ফোন নম্বর text, লেখা কখনো সূত্র হয় না। `?export=xlsx` (পুরোনো `?export=csv`-ও একই ফাইল দেয়)।
+- Import (`ImportRows`): `.xlsx` (পুরোনো `.csv`-ও চলে, `sheets.dict_reader`); কলামের নাম case-insensitive, আর **বাংলা কলামের নামও চলে** (`sheets.header_map` — বাংলায় নামানো নমুনা শিটের "নাম", "ফোন" ইংরেজির মতোই পড়া হয়); `name` কলাম বাধ্যতামূলক; টাকায় `,` ও `৳` বাদ যায়; তারিখ `2025-01-31` বা `31/01/2025`। ভুল মান থাকলেও ব্যক্তি যোগ হয়, ভুল অংশটি বাদ যায় এবং সারি নম্বরসহ জানানো হয়। ডুপ্লিকেট ও ফাঁকা নাম skip হয়।
 
 ## "টাকা রেকর্ড করুন" শর্টকাট
 

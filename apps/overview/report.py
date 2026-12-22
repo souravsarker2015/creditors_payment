@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from django.contrib.auth.decorators import login_required
 from django.db.models import DecimalField, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
-from django.http import HttpResponse
+
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,7 +24,6 @@ from django.utils.translation import gettext as _
 
 from apps.cards.models import AddonCard
 from apps.contributors.models import Contribution
-from apps.core.csvsafe import safe_writer
 from apps.core.stats import change, ranked
 from apps.creditors.models import Transaction as CreditorTx
 from apps.debtors.models import Transaction as DebtorTx
@@ -236,7 +235,7 @@ def report_view(request):
     today = timezone.localdate()
     kind, start, end, label = _period(request, today)
     data = build(request.user, kind, start, end, today)
-    if request.GET.get("format") == "csv":
+    if request.GET.get("format") in ("xlsx", "csv"):
         return _csv(kind, start, label, data)
     prev, nxt = _shift(kind, start, -1), _shift(kind, start, 1)
     first_year = min((d.year for d in (
@@ -256,39 +255,41 @@ def report_view(request):
         "is_current": start <= today <= end,
         "switch_url": _query("year" if kind == "month" else "month", start if kind == "month" else
                              (today.replace(day=1) if start.year == today.year else date(start.year, 12, 1))),
-        "csv_url": _query(kind, start) + "&format=csv",
+        "csv_url": _query(kind, start) + "&format=xlsx",
         "years": list(range(today.year, min(first_year, today.year) - 1, -1)),
         "month_value": f"{start:%Y-%m}",
     })
 
 
 def _csv(kind, start, label, data):
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    """The report as an Excel sheet (apps/core/sheets.py): the totals, where money came from and went, by month."""
+    from apps.core import sheets
+
     name = f"money-report-{start.year}" + ("" if kind == "year" else f"-{start.month:02d}")
-    response["Content-Disposition"] = f'attachment; filename="{name}.csv"'
-    response.write("﻿")
-    w = safe_writer(response)
-    w.writerow([_("Money report"), label])
+    w = sheets.Writer(_("Money report"))
+    w.title(_("Money report"), label)
     w.writerow([])
+    w.header([_("In short"), _("Amount")])
     w.writerow([_("Money in"), data["in_total"]])
     w.writerow([_("Money out"), data["out_total"]])
-    w.writerow([_("Saved"), data["net"]])
+    w.total([_("Saved"), data["net"]])
     w.writerow([])
-    w.writerow([_("Where it came from"), _("Amount")])
+    w.header([_("Where it came from"), _("Amount")])
     for name_, value, _url in data["in_rows"]:
         w.writerow([name_, value])
     w.writerow([])
-    w.writerow([_("Where it went"), _("Amount")])
+    w.header([_("Where it went"), _("Amount")])
     for name_, value, _url in data["out_rows"]:
         w.writerow([name_, value])
     if data["months"]:
         w.writerow([])
-        w.writerow([_("Month"), _("Money in"), _("Money out"), _("Saved")])
+        w.header([_("Month"), _("Money in"), _("Money out"), _("Saved")])
         for m in data["months"]:
             w.writerow([date_format(m["start"], "F Y"), m["in"], m["out"], m["net"]])
     if data["has_loans"]:
         w.writerow([])
+        w.header([_("Loans"), _("Amount")])
         loans = data["loans"]
         for key, title in (("borrowed", _("Borrowed")), ("repaid", _("Paid back")), ("lent", _("Lent")), ("got_back", _("Got back"))):
             w.writerow([title, loans[key]])
-    return response
+    return w.response(f"{name}.xlsx")

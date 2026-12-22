@@ -11,7 +11,6 @@ from django.http import Http404, HttpResponse, HttpResponseNotModified, JsonResp
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from apps.core.csvsafe import safe_writer
 from apps.core.dates import parse_date
 from django.utils.formats import date_format
 from django.utils.http import content_disposition_header, http_date, parse_http_date_safe
@@ -1545,17 +1544,17 @@ def _earned(by_project):
 
 
 def _time_csv(entries, start, end, name="time"):
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="{name}-{start}-{end}.csv"'
-    response.write("\ufeff")
-    w = safe_writer(response)
+    """The time entries as an Excel sheet (apps/core/sheets.py)."""
+    from apps.core import sheets
+
+    w = sheets.Writer(_("Time"))
     w.writerow([_("Date"), _("Start"), _("End"), _("Hours"), _("Project"), _("Task"), _("Description"), _("Tags"), _("Billable"), _("Kind")])
     for e in entries:
         st, en = timezone.localtime(e.started_at), timezone.localtime(e.ended_at) if e.ended_at else None
         w.writerow([st.date().isoformat(), st.strftime("%H:%M"), en.strftime("%H:%M") if en else "", f"{e.seconds / 3600:.2f}",
                     e.project.name if e.project_id else "", e.task.title if e.task_id else "", e.description,
                     " ".join(tg.name for tg in e.tags.all()), "yes" if e.billable else "", e.kind])
-    return response
+    return w.response(f"{name}-{start}-{end}.xlsx")
 
 
 def _report_common(request, user, flt, **extra):
@@ -1579,7 +1578,7 @@ def reports_view(request):
     start, end, preset = _report_range(request, s, today)
     flt = reports.Filter.from_request(request)
     t = services.totals(user, start, end, flt)
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         return _time_csv(t.entries, start, end)
     peak = max(t.by_day.values(), default=0) or 1
     work_days = sum(1 for i in range(t.days) if s.is_work_day(start + timedelta(days=i)))
@@ -1631,18 +1630,17 @@ def report_week_view(request):
     first, _last = s.week_of(_day(request, "week", today))
     flt = reports.Filter.from_request(request)
     w = reports.week_report(user, first, s, today, flt)
-    if request.GET.get("export") == "csv":
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="timesheet-{first}.csv"'
-        response.write("\ufeff")
-        out = safe_writer(response)
+    if request.GET.get("export") in ("xlsx", "csv"):
+        from apps.core import sheets
+
+        out = sheets.Writer(_("Timesheet"))
         out.writerow([_("Project"), _("Task")] + [d["day"].isoformat() for d in w["days"]] + [_("Total")])
         for g in w["groups"]:
             for r in g["rows"]:
                 out.writerow([g["project"].name if g["project"] else _("No project"), r["label"]]
                              + [f"{v / 3600:.2f}" for v in r["days"]] + [f"{r['total'] / 3600:.2f}"])
         out.writerow([_("Total"), ""] + [f"{d['secs'] / 3600:.2f}" for d in w["days"]] + [f"{w['total'] / 3600:.2f}"])
-        return response
+        return out.response(f"timesheet-{first}.xlsx")
     return render_work(request, "work/report_week.html", _report_common(request, user, flt,
         tab="week", w=w, today=today, work_days=sum(1 for x in w["days"] if x["target"] and not x["future"]),
         met_days=sum(1 for x in w["days"] if x["met"]), prev=first - timedelta(days=7), next=first + timedelta(days=7) if first + timedelta(days=6) < today else None))
@@ -1656,7 +1654,7 @@ def report_detailed_view(request):
     start, end, preset = _report_range(request, s, today)
     flt = reports.Filter.from_request(request)
     q = " ".join((request.GET.get("q") or "").split())[:100]
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         d = reports.detailed(user, start, end, flt, q)
         return _time_csv([r["e"] for day in reversed(d["days"]) for r in reversed(day["rows"])], start, end)
     return render_work(request, "work/report_detailed.html", _report_common(request, user, flt,
@@ -2382,16 +2380,15 @@ def invoice_view(request):
         n = invoices.mark_billed(user, inv.entry_ids)
         messages.success(request, _("%(n)s time entries marked as billed — they won't go on another invoice.") % {"n": n})
         return redirect(request.get_full_path())
-    if request.GET.get("export") == "csv":
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="invoice-{start}-{end}.csv"'
-        response.write("﻿")
-        w = safe_writer(response)
+    if request.GET.get("export") in ("xlsx", "csv"):
+        from apps.core import sheets
+
+        w = sheets.Writer(_("Invoice"))
         w.writerow([_("Project"), _("Work"), _("Hours"), _("Rate"), _("Amount")])
         for line in inv.lines:
             w.writerow([line.project.name if line.project else "", line.label, line.hours, line.rate or "", line.amount if line.amount is not None else ""])
         w.writerow(["", _("Total"), inv.hours, "", inv.total])
-        return response
+        return w.response(f"invoice-{start}-{end}.xlsx")
     number = f"INV-{end:%Y%m%d}-{(project.pk if project else 0):03d}"
     return render_work(request, "work/invoice.html", {
         "inv": inv, "start": start, "end": end, "project": project, "client": client or (project.client if project else ""),

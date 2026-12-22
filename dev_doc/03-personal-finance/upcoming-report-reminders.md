@@ -25,7 +25,7 @@
 
 ## Money report (`report/`)
 
-`?month=YYYY-MM` বা `?year=YYYY`; `?format=csv`।
+`?month=YYYY-MM` বা `?year=YYYY`; `?format=xlsx` — Excel (সংক্ষেপে, আয়ের উৎস, খরচের খাত, মাস অনুযায়ী, ঋণ — প্রতিটি আলাদা অংশে)।
 
 - আয়-খরচের নিয়ম [Home](overview-home-networth.md)-এর মতো (`Ledger`)।
 - আগের সময়ের সাথে তুলনা **সমান দিন সংখ্যায়** (অর্ধেক মাস বনাম গত মাসের অর্ধেক)।

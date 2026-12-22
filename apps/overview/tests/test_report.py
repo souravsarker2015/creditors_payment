@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core import sheets
 from apps.contributors.models import Contribution, Contributor
 from apps.creditors.models import Creditor, Transaction as CreditorTx
 from apps.expense.models import Expense, ExpenseCategory
@@ -62,10 +63,11 @@ class MoneyReportTests(TestCase):
         self.assertEqual(c["months"][3]["net"], D("50000"))
         self.assertEqual(c["in_total"], D("105000"))
 
-    def test_csv(self):
-        r = self.client.get(reverse("money_report"), {"month": "2025-03", "format": "csv"})
-        self.assertEqual(r["Content-Type"], "text/csv; charset=utf-8")
-        body = r.content.decode("utf-8-sig")
+    def test_excel(self):
+        r = self.client.get(reverse("money_report"), {"month": "2025-03", "format": "xlsx"})
+        self.assertEqual(r["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertIn("money-report-2025-03.xlsx", r["Content-Disposition"])
+        body = sheets.as_text(r.content)
         self.assertIn("Rent,15000", body)
         self.assertIn("Salary,50000", body)
 

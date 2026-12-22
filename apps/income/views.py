@@ -1,5 +1,3 @@
-import csv
-import io
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from apps.core.templatetags.ui import plain_amount
@@ -255,7 +253,7 @@ def income_source_list_view(request):
         .order_by("-date__year")
     )
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [(src.name, src.total_amt) for src in sources]
         return _csv_response(
             "income_sources.csv",
@@ -311,23 +309,23 @@ def income_source_import_view(request):
 
     csv_file = request.FILES.get("csv_file")
     if not csv_file:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("income_source_list")
+
+    from apps.core import sheets
 
     try:
-        decoded = csv_file.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        reader = sheets.dict_reader(csv_file)
+    except sheets.Unreadable:
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("income_source_list")
-
-    reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        messages.error(request, _("The CSV file appears to be empty."))
+        messages.error(request, _("The file appears to be empty."))
         return redirect("income_source_list")
 
-    fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+    fieldnames = sheets.header_map(reader.fieldnames)
     if "name" not in fieldnames:
-        messages.error(request, _("The CSV must have a 'Name' column."))
+        messages.error(request, _("The sheet must have a 'Name' column."))
         return redirect("income_source_list")
 
     existing_names = {n.lower() for n in request.user.income_sources.values_list("name", flat=True)}
@@ -459,7 +457,7 @@ def income_source_detail_view(request, pk):
         .order_by("-date__year")
     )
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [(tx.date.isoformat(), tx.amount, tx.note) for tx in transactions]
         return _csv_response(
             f"{source.name}_transactions.csv",

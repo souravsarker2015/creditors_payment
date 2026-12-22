@@ -260,3 +260,19 @@ def ai_text(text):
                 para = []
     close()
     return mark_safe("".join(out))
+
+
+@register.filter
+def colornote(text):
+    """A note with coloured parts (core/colornote.py), as safe HTML."""
+    from apps.core.colornote import to_html
+
+    return to_html(text)
+
+
+@register.filter
+def plainnote(text):
+    """A note without its colour markers."""
+    from apps.core.colornote import plain
+
+    return plain(text)

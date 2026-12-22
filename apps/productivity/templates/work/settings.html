@@ -121,8 +121,8 @@
   <section class="card" id="data"><header class="card-header"><div><h2 class="card-title">{% translate "Your data" %}</h2><p class="card-subtitle">{% translate "Everything in your tracker as one .zip — every record, with its pictures and attached files — plus notes, snippets and journal days as plain files you can open anywhere." %}</p></div></header>
     <div class="card-body !pt-0 flex flex-wrap gap-2">
       <a href="{% url 'work:export' %}" class="btn btn-secondary">{% icon "download" %}{% translate "Download everything (.zip)" %}</a>
-      <a href="{% url 'work:reports' %}?range=year&export=csv" class="btn btn-ghost">{% icon "download" %}{% translate "This year's time (CSV)" %}</a>
-      <a href="{% url 'work:import' %}" class="btn btn-ghost" data-tip="{% translate 'From Todoist, Trello, Jira, Asana or a spreadsheet (CSV)' %}">{% icon "upload" %}{% translate "Import tasks" %}</a>
+      <a href="{% url 'work:reports' %}?range=year&export=xlsx" class="btn btn-ghost">{% icon "download" %}{% translate "This year's time (Excel)" %}</a>
+      <a href="{% url 'work:import' %}" class="btn btn-ghost" data-tip="{% translate 'From Todoist, Trello, Jira, Asana or a spreadsheet (Excel or CSV)' %}">{% icon "upload" %}{% translate "Import tasks" %}</a>
     </div>
     <form method="post" enctype="multipart/form-data" class="card-body !pt-0 ws-restore" x-data="{ name: '' }">{% csrf_token %}<input type="hidden" name="action" value="restore">
       <p class="label">{% translate "Restore from a backup" %}</p>

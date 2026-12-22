@@ -12,7 +12,6 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from apps.core.csvsafe import safe_writer
 from apps.trash.services import trash
 
 from . import roadmap as rmp
@@ -127,14 +126,13 @@ def roadmap_view(request, pk):
 @work_required
 def roadmap_export_view(request, pk):
     rm = get_object_or_404(Roadmap, pk=pk, owner=request.user)
-    resp = HttpResponse(content_type="text/csv; charset=utf-8")
-    resp["Content-Disposition"] = content_disposition_header(True, f"roadmap-{rm.pk}.csv")
-    resp.write("﻿")
-    w = safe_writer(resp)
-    w.writerow(rmp.CSV_HEAD)
+    from apps.core import sheets
+
+    w = sheets.Writer(rm.title[:31] or _("Roadmap"))
+    w.header(rmp.CSV_HEAD)
     for row in rmp.csv_rows(rm, _today()):
         w.writerow(row)
-    return resp
+    return w.response(f"roadmap-{rm.pk}.xlsx")
 
 
 @work_required

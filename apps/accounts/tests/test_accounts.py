@@ -40,7 +40,7 @@ class BanglaTranslationTests(TestCase):
         self.client.post(reverse("update_preferences"), {"language": "bn"})
         response = self.client.get(reverse("creditor_list"))
         # data-tip tooltip, ⓘ explainer, and a background option label
-        self.assertContains(response, "একসাথে অনেকগুলো যোগ করতে একটি .csv ফাইল আপলোড করুন।")
+        self.assertContains(response, "একসাথে অনেকগুলো যোগ করতে একটি Excel শিট আপলোড করুন।")
         self.assertContains(response, "এই মোট হিসাব আপনার অনুসন্ধান")
         self.assertContains(response, "নোটপ্যাড হলুদ")
         # module-level sort labels are lazy, so they follow the language too

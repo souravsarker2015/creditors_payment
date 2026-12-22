@@ -1,0 +1,9 @@
+{% load i18n %}<!doctype html>{# A merchant's reminder (cards/merchant_mail.py): `bn` and `en` — the same part in Bangla, then English #}
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:16px;background:#f5f3ee;font-family:Arial,Helvetica,'Noto Sans Bengali',sans-serif;color:#1f2a24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;">
+{{ bn }}
+<tr><td style="padding:8px 22px;"><hr style="border:0;border-top:1px dashed #d8d4c4;margin:8px 0;"><p style="margin:0;font-size:12px;color:#9ca3af;">In English</p></td></tr>
+{{ en }}
+<tr><td style="padding:14px 22px 20px;"><p style="margin:0;font-size:12px;line-height:1.5;color:#9ca3af;">Sent for {{ who }} by FinTrack. Reply to this email to answer {{ who }}.</p></td></tr>
+</table></body></html>

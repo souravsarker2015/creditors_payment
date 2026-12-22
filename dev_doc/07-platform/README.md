@@ -5,7 +5,7 @@
 | Backup, restore, My data, export | [backup-restore.md](backup-restore.md) |
 | Recently deleted ও Undo | [trash-undo.md](trash-undo.md) |
 | Offline, PWA, freshness | [offline-pwa-freshness.md](offline-pwa-freshness.md) |
-| সাধারণ utility, search, রসিদ | [shared-utilities.md](shared-utilities.md) |
+| সাধারণ utility, search, রসিদ, Excel download/import, রঙিন নোট | [shared-utilities.md](shared-utilities.md) |
 | ইমেইল সার্ভার (SMTP) ও ব্যাকগ্রাউন্ডের কাজ (Celery beat + worker), quiet hours, সাপ্তাহিক ও কয়েক ঘণ্টা পরপর backup ইমেইলে, health check | [email-and-background-jobs.md](email-and-background-jobs.md) |
 | Notification: উপরের বারের ঘণ্টা, panel, পুরো তালিকা, কী কী পাবেন, ডিভাইসে pop-up | [notifications.md](notifications.md) |
 | সার্ভারের অবস্থা (মেমরি, ডিস্ক, সতর্কতা) ও status API (token, IP, health) | [server-status-api.md](server-status-api.md) |

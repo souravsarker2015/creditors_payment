@@ -1874,6 +1874,40 @@ def merchant_rows(user, today, only=None, exclude=None):
     return sorted(rows.values(), key=lambda r: (not r.merchant.is_active and r.owed <= 0, -r.owed, r.merchant.name.lower()))
 
 
+@dataclass
+class OpenMoney:
+    """Money paid to a merchant by card that hasn't come back yet: what's left of one payment, and by when you need it."""
+    entry: CardEntry
+    left: Decimal           # what's still with them of it (after their cut, and after what came back — oldest first)
+    needed_by: date         # the pay-by date of the card bill it's on
+    bill: date              # that bill
+
+    @property
+    def card(self):
+        return self.entry.card
+
+    @property
+    def days(self):
+        """From the day they got it to the day it's needed (the card's interest-free time for it)."""
+        return (self.needed_by - self.entry.date).days
+
+
+def merchant_open(row):
+    """The payments a merchant still holds money of, oldest first ([OpenMoney]). `row`: a MerchantRow."""
+    left = row.back
+    out = []
+    for when, _at, _amount, kind, x in sorted(((m["date"], m["obj"].created_at, m["amount"], m["kind"], m["obj"]) for m in row.moves
+                                                if m["kind"] == "card"), key=lambda t: (t[0], t[4].pk)):
+        due = x.amount - x.fee
+        if left >= due:
+            left -= due
+            continue
+        bill = bill_for(x.card, x.date)
+        out.append(OpenMoney(x, due - left, due_for(x.card, bill), bill))
+        left = ZERO
+    return out
+
+
 def merchants_owed(user, today):
     """What merchants still owe you back (for Home and Zakat)."""
     return sum((max(r.owed, ZERO) for r in merchant_rows(user, today)), ZERO)

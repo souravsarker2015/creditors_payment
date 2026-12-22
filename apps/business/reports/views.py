@@ -3,13 +3,12 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy as _lazy
 
-from apps.core.csvsafe import safe_writer
 from apps.business.core.periods import fy_start, last_fy
 from apps.business.core.decorators import business_access_required
 
@@ -114,13 +113,13 @@ def worth_view(request):
     w = farm_worth(b, today)
     title = _("What the farm is worth")
     period = Period("today", _("On %(date)s") % {"date": date_format(today, "j M Y")}, today, today)
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [[_("Owns"), l.label, _n(l.amount), l.detail] for l in w.owns] + [[_("Owes"), l.label, _n(l.amount), l.detail] for l in w.owes]
         report = {"title": title, "columns": [_("Owns or owes"), _("What"), _("Amount"), _("Details")], "rows": rows,
                   "total": [_("Worth"), "", _n(w.net)]}
-        return _csv(f"farm-worth-{today:%Y%m%d}.csv", report, b, period)
+        return _csv(f"farm-worth-{today:%Y%m%d}.xlsx", report, b, period)
     return render(request, "business/reports/worth.html", {
-        "w": w, "title": title, "period": period, "today": today, "export_url": "?export=csv",
+        "w": w, "title": title, "period": period, "today": today, "export_url": "?export=xlsx",
         "subtitle": _("Everything the farm owns, less everything it owes, today. Handy for partners and for a bank loan."),
     })
 
@@ -136,34 +135,33 @@ def report_view(request, kind):
         raise Http404
     build = _BUILDERS.get(kind)
     report = build(b, period, request)
-    if request.GET.get("export") == "csv":
-        return _csv(f"{kind}-{period.start:%Y%m%d}-{period.end:%Y%m%d}.csv", report, b, period)
+    if request.GET.get("export") in ("xlsx", "csv"):
+        return _csv(f"{kind}-{period.start:%Y%m%d}-{period.end:%Y%m%d}.xlsx", report, b, period)
     return render(request, report.get("template", "business/reports/report.html"), {
         "kind": kind, "title": spec[1], "subtitle": spec[2], "icon": spec[3],
         "period": period, "periods": choices, "r": report, "today": date.today(),
-        "export_url": f"?{period.query}&export=csv",
+        "export_url": f"?{period.query}&export=xlsx",
     })
 
 
 def _csv(filename, report, business, period):
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    response.write("﻿")  # so Excel shows Bangla properly
-    writer = safe_writer(response)
-    writer.writerow([business.name])
-    writer.writerow([report["title"], period.label])
-    writer.writerow([])
-    writer.writerow(report["columns"])
+    """The report as an Excel sheet (apps/core/sheets.py): the farm, the report and period, the table, the total."""
+    from apps.core import sheets
+
+    w = sheets.Writer(report["title"])
+    w.title(business.name)
+    w.title(report["title"], period.label)
+    w.writerow([])
+    w.header(report["columns"])
     for row in report["rows"]:
-        writer.writerow(row)
+        w.writerow(row)
     if report.get("total"):
-        writer.writerow([])
-        writer.writerow(report["total"])
-    return response
+        w.total(report["total"])
+    return w.response(filename)
 
 
 def _n(value):
-    """Plain numbers for the CSV, so Excel adds them up."""
+    """Plain numbers for the sheet, so Excel adds them up."""
     if value is None:
         return ""
     if isinstance(value, Decimal):

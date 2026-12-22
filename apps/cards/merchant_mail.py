@@ -1,0 +1,173 @@
+"""Reminding a merchant by email that the money they hold is needed soon — and you with a copy.
+
+You pay a merchant by card (QR / POS); they hand the money back later, less their cut. That money is on a card bill,
+so you need it back by the bill's pay-by date: paid on 7 Dec with the bill made on the 6th, it's on the 6 Jan bill,
+due 20 Jan — 44 days, each card its own (services.merchant_open works it out from the card's own dates).
+
+Each merchant with an email (and "Email them a reminder" on) gets, while they still hold money:
+  * one email on each of the admin's days before it's needed (ServerSettings.merchant_mail_days, e.g. 2, 1),
+  * one on the day itself (merchant_mail_today),
+  * and once it's late, again every few days (merchant_mail_late; 0 = never).
+Each step goes once (Merchant.mail_sent); you get a copy (Bcc), and their reply comes to you (Reply-To).
+The email is in Bangla, with English under it. The daily card check runs it (email.run_daily and the first page
+of the day); the merchant's page has "Email a reminder now".
+"""
+import logging
+from dataclasses import dataclass
+from datetime import timedelta
+
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.utils import timezone, translation
+from django.utils.formats import date_format
+from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
+
+from apps.core.templatetags.ui import money
+
+from . import services as sv
+from .models import Merchant
+
+log = logging.getLogger(__name__)
+KEEP_DAYS = 200          # sent steps are remembered this long
+
+
+@dataclass
+class Step:
+    key: str             # "<needed by>:<step>" — each one is emailed once
+    kind: str            # before · today · late · now (the button)
+    days: int            # to the day it's needed (− once past)
+
+
+def settings():
+    """(days before, on the day?, late again every n days) — the admin's."""
+    from apps.accounts.models import ServerSettings, day_list
+
+    s = ServerSettings.current()
+    try:
+        days = day_list(s.merchant_mail_days)
+    except ValueError:
+        days = []
+    return days, s.merchant_mail_today, s.merchant_mail_late
+
+
+def step_for(row, today, conf=None):
+    """Today's reminder for a merchant (a MerchantRow), or None: not owed, no date, or not one of the days."""
+    if row.owed <= 0 or not row.needed_by:
+        return None
+    days, on_day, late = conf or settings()
+    left = (row.needed_by - today).days
+    due = row.needed_by.isoformat()
+    if left < 0:
+        if not late:
+            return None
+        return Step(f"{due}:late{(-left - 1) // late}", "late", left)
+    if left == 0:
+        return Step(f"{due}:d0", "today", 0) if on_day else None
+    near = [d for d in days if left <= d]
+    return Step(f"{due}:d{min(near)}", "before", left) if near else None
+
+
+def can_email(m):
+    return bool(m.email and m.mail_on and m.is_active)
+
+
+def _who(user):
+    return (user.get_full_name() or user.username).strip()
+
+
+def message(user, row, step, today):
+    """The email (EmailMultiAlternatives): in Bangla, then in English."""
+    m = row.merchant
+    open_ = sv.merchant_open(row)
+    parts = {}
+    for lang in ("bn", "en"):
+        with translation.override(lang):
+            ctx = {"m": m, "row": row, "open": open_, "step": step, "who": _who(user), "today": today,
+                   "owed": money(row.owed), "due": date_format(row.needed_by, "l, j F Y"), "lang": lang,
+                   "late_days": -step.days if step.days < 0 else 0}
+            parts[lang] = (render_to_string("cards/email/merchant_part.html", ctx), render_to_string("cards/email/merchant_part.txt", ctx),
+                           _subject(row, step))
+    subject = f"{parts['bn'][2]} · {parts['en'][2]}"
+    text = parts["bn"][1].strip() + "\n\n— — —\n\n" + parts["en"][1].strip() + "\n"
+    html = render_to_string("cards/email/merchant.html", {"bn": mark_safe(parts["bn"][0]), "en": mark_safe(parts["en"][0]),
+                                                          "subject": subject, "who": _who(user)})
+    msg = EmailMultiAlternatives(subject, text, None, [m.email], bcc=[user.email] if user.email else None,
+                                 reply_to=[user.email] if user.email else None)
+    msg.attach_alternative(html, "text/html")
+    return msg
+
+
+def _subject(row, step):
+    v = {"a": money(row.owed), "d": date_format(row.needed_by, "j M")}
+    if step.kind == "late":
+        return _("Overdue: %(a)s was needed by %(d)s") % v
+    if step.kind == "today":
+        return _("Today: %(a)s is needed") % v
+    return _("Reminder: %(a)s needed by %(d)s") % v
+
+
+def send(user, row, step, today):
+    """Email this merchant now; remember the step. Returns "sent" or "failed"."""
+    m = row.merchant
+    try:
+        message(user, row, step, today).send()
+    except Exception:  # noqa: BLE001 — a mail outage must never break a page or the worker
+        log.exception("merchant reminder %s for user %s", m.pk, user.pk)
+        return "failed"
+    cutoff = (today - timedelta(days=KEEP_DAYS)).isoformat()
+    sent = {k: v for k, v in (Merchant.objects.get(pk=m.pk).mail_sent or {}).items() if v >= cutoff}
+    sent[step.key] = today.isoformat()
+    Merchant.objects.filter(pk=m.pk).update(mail_sent=sent)
+    m.mail_sent = sent
+    return "sent"
+
+
+def run(user, today=None):
+    """Today's reminders to this person's merchants. Returns how many went."""
+    today = today or timezone.localdate()
+    if not Merchant.objects.filter(user=user, is_active=True, mail_on=True).exclude(email="").exists():
+        return 0
+    conf, n = settings(), 0
+    for row in sv.merchant_rows(user, today):
+        if not can_email(row.merchant):
+            continue
+        st = step_for(row, today, conf)
+        if st and st.key not in (row.merchant.mail_sent or {}):
+            n += send(user, row, st, today) == "sent"
+    return n
+
+
+def send_now(user, row, today=None):
+    """The merchant page's "Email a reminder now". Returns "sent", "failed", "nothing" (nothing owed) or "no-email"."""
+    today = today or timezone.localdate()
+    if not row.merchant.email:
+        return "no-email"
+    if row.owed <= 0 or not row.needed_by:
+        return "nothing"
+    left = (row.needed_by - today).days
+    kind = "late" if left < 0 else "today" if left == 0 else "before"
+    return send(user, row, Step(f"{row.needed_by.isoformat()}:now{today.isoformat()}", kind, left), today)
+
+
+def last_sent(m):
+    """The day the last reminder went to this merchant, or None."""
+    days = list((m.mail_sent or {}).values())
+    return max(days) if days else None
+
+
+def plan_text(row, today, conf=None):
+    """For the merchant's page: when the next reminder goes, in a sentence — or "" when none is coming."""
+    if row.owed <= 0 or not row.needed_by or not can_email(row.merchant):
+        return ""
+    days, on_day, late = conf or settings()
+    left = (row.needed_by - today).days
+    v = {"m": row.merchant.name, "e": row.merchant.email}
+    if left < 0:
+        return (_("Late: %(m)s is reminded at %(e)s every %(n)s days until it's back.") % {**v, "n": late} if late
+                else _("Late — reminders after the day are off (admin)."))
+    ahead = [d for d in days if d <= left] + ([0] if on_day else [])
+    if not ahead:
+        return ""
+    when = [date_format(row.needed_by - timedelta(days=d), "j M") for d in sorted(ahead, reverse=True)]
+    return _("%(m)s gets a reminder at %(e)s on %(days)s — you get a copy.") % {**v, "days": ", ".join(when)}

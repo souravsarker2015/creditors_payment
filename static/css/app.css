@@ -6239,3 +6239,69 @@ a.pl-stat-link .pl-stat-sub { color: var(--tone); font-weight: 600; }
 .wv-sums .badge svg { width: 0.875rem; height: 0.875rem; margin-right: 0.25rem; }
 .cc-waiver-head { flex-wrap: wrap; }
 .cc-waiver-head .cc-waiver-card { white-space: nowrap; }
+
+/* ── A merchant's page: what they hold, by when, and their email reminders (cards/_merchant_mail.html) ── */
+.mm-card .card-title svg { width: 1.125rem; height: 1.125rem; margin-right: 0.375rem; color: var(--accent); }
+.mm-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.mm-row { display: grid; grid-template-columns: auto 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+  padding: 0.625rem 0.875rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface-sunken); }
+.mm-row[data-tone="critical"] { border-color: color-mix(in srgb, var(--status-critical) 45%, var(--border)); background: var(--status-critical-bg); }
+.mm-row[data-tone="warn"] { border-color: color-mix(in srgb, var(--status-warn) 45%, var(--border)); }
+.mm-when { display: grid; text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mm-when b { font-size: 0.9375rem; color: var(--text-primary); }
+.mm-when small { font-size: 0.6875rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.mm-due b { color: var(--tone, var(--text-primary)); }
+.mm-track { position: relative; height: 2px; background: var(--border); border-radius: 1px; }
+.mm-track i { position: absolute; right: -2px; top: -3px; width: 8px; height: 8px; border-radius: 9999px; background: var(--tone, var(--accent)); }
+.mm-main { display: grid; min-width: 0; }
+.mm-main b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.mm-main small { font-size: 0.75rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .mm-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mm-track { display: none; }
+}
+.mm-mail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; padding: 0.875rem 1rem;
+  border: 1px dashed var(--border); border-radius: 0.875rem; }
+.mm-mail[data-on="1"] { border-style: solid; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.mm-mail > .min-w-0 { flex: 1 1 16rem; }
+.mm-mail p { margin: 0; font-size: 0.875rem; }
+.mm-mail-ico { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.mm-mail-ico svg { width: 1.125rem; height: 1.125rem; }
+.mm-to { font-size: 0.8125rem; color: var(--text-muted); }
+.mm-sub { margin-top: 0.125rem !important; font-size: 0.8125rem !important; color: var(--text-secondary); }
+.mm-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.mm-acts form { margin: 0; }
+.mm-acts svg { width: 1rem; height: 1rem; }
+
+/* ── Notes with coloured parts (core/colornote.py): on the page and in the editor ── */
+.cn-red { color: #b91c1c; } .cn-amber { color: #b45309; } .cn-green { color: #15803d; } .cn-blue { color: #1d4ed8; } .cn-purple { color: #7e22ce; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cn-red { color: #f87171; } :root:not([data-theme="light"]) .cn-amber { color: #fbbf24; }
+  :root:not([data-theme="light"]) .cn-green { color: #4ade80; } :root:not([data-theme="light"]) .cn-blue { color: #60a5fa; } :root:not([data-theme="light"]) .cn-purple { color: #c084fc; } }
+:root[data-theme="dark"] .cn-red { color: #f87171; } :root[data-theme="dark"] .cn-amber { color: #fbbf24; } :root[data-theme="dark"] .cn-green { color: #4ade80; }
+:root[data-theme="dark"] .cn-blue { color: #60a5fa; } :root[data-theme="dark"] .cn-purple { color: #c084fc; }
+.cn { font-weight: 600; }
+.cn-editor { display: grid; gap: 0.375rem; }
+.cn-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.cn-hint { font-size: 0.75rem; color: var(--text-muted); margin-right: 0.125rem; }
+.cn-swatch, .cn-plain { width: 1.625rem; height: 1.625rem; border-radius: 9999px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer; transition: transform .15s ease; }
+.cn-swatch:hover, .cn-plain:hover, .cn-swatch:focus-visible, .cn-plain:focus-visible { transform: scale(1.12); outline: none; box-shadow: 0 0 0 2px var(--accent); }
+.cn-bg-red { background: #dc2626; } .cn-bg-amber { background: #d97706; } .cn-bg-green { background: #16a34a; } .cn-bg-blue { background: #2563eb; } .cn-bg-purple { background: #9333ea; }
+.cn-plain { display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--text-primary); background: var(--surface); }
+.cn-area { min-height: 5.5rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; cursor: text; }
+.cn-area[data-empty="1"]:not(:focus)::before { content: attr(data-placeholder); color: var(--text-muted); }
+.cn-editor .cn-area:focus { outline: none; }
+/* the name in Bangla, under the name (creditors / debtors) */
+.pl-bn { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); line-height: 1.3; }
+.pl-bn-title { margin: 0.125rem 0 0; font-size: 1rem; font-weight: 600; color: var(--text-secondary); }
+
+/* Download menu: "With a place to sign…" (creditors, debtors) */
+.pl-menu button.menu-item { width: 100%; text-align: left; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.pl-sign { display: grid; gap: 0.55rem; padding: 0.65rem 0.75rem 0.75rem; margin-top: 0.25rem; border-top: 1px solid var(--border); min-width: 17rem; }
+.pl-sign label { display: grid; gap: 0.2rem; font-size: 0.75rem; color: var(--text-muted); }
+.pl-sign label > span { font-weight: 600; }
+.pl-sign .form-input { width: 100%; }
+.pl-sign .pl-sign-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text); }
+.pl-sign-go { display: flex; gap: 0.5rem; }
+.pl-sign-go .btn { flex: 1; justify-content: center; }

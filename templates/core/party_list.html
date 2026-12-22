@@ -2,7 +2,7 @@
 {% load i18n %}
 {% comment %}
 The Creditors and Debtors lists (apps/core/party_list.py): filters, Active/Inactive tabs whose totals follow,
-cards or a table, and Excel / PDF / CSV downloads of everything the filters show, with the totals.
+cards or a table, and Excel / PDF downloads of everything the filters show, with the totals (and a place to sign).
 {% endcomment %}
 
 {% block title %}{{ page_title }} | FinTrack{% endblock %}
@@ -18,11 +18,11 @@ cards or a table, and Excel / PDF / CSV downloads of everything the filters show
     <div class="page-actions">
       <form method="post" action="{% url import_url %}" enctype="multipart/form-data" x-data>
         {% csrf_token %}
-        <input type="file" id="party-import-file" name="csv_file" accept=".csv,text/csv" class="hidden" @change="$el.form.submit()">
-        <label for="party-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload a .csv file to add many at once. Download the Sample CSV to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import CSV" %}</label>
+        <input type="file" id="party-import-file" name="csv_file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="$el.form.submit()">
+        <label for="party-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url categories_url %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
-      <a href="{% url import_template_url %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample CSV with the expected columns.' %}">{% translate "Sample CSV" %}</a>
+      <a href="{% url import_template_url %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
       <a href="{% url urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{{ new_label }}</a>
     </div>
   </header>
@@ -85,13 +85,26 @@ cards or a table, and Excel / PDF / CSV downloads of everything the filters show
         <a href="{% query_with view='cards' page='' %}" class="seg-item{% if view == 'cards' %} is-active{% endif %}" data-tip="{% translate 'Cards' %}" aria-label="{% translate 'Cards' %}"{% if view == 'cards' %} aria-current="true"{% endif %}>{% include "partials/icon.html" with name="grid" %}</a>
         <a href="{% query_with view='table' page='' %}" class="seg-item{% if view == 'table' %} is-active{% endif %}" data-tip="{% translate 'Table' %}" aria-label="{% translate 'Table' %}"{% if view == 'table' %} aria-current="true"{% endif %}>{% include "partials/icon.html" with name="list" %}</a>
       </nav>
-      <div class="menu-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+      <div class="menu-wrap" x-data="{ open: false, sign: false }" @click.outside="open = false" @keydown.escape="open = false">
         <button type="button" class="btn btn-secondary btn-sm" @click="open = !open" :aria-expanded="open" aria-haspopup="true">{% include "partials/icon.html" with name="download" %}{% translate "Download" %}{% include "partials/icon.html" with name="chevron-down" %}</button>
         <div class="menu pl-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
           <p class="menu-label">{% blocktranslate count counter=page_obj.paginator.count %}All {{ counter }} shown, with totals{% plural %}All {{ counter }} shown, with totals{% endblocktranslate %}</p>
           <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}<span><b>{% translate "Excel" %}</b><small>{% translate "A sheet you can sort and sum" %}</small></span></a>
           <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "PDF report" %}</b><small>{% translate "To print, or send on WhatsApp" %}</small></span></a>
-          <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=csv" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="list" %}<span><b>CSV</b><small>{% translate "For other apps" %}</small></span></a>
+          <button type="button" class="menu-item" role="menuitem" @click="sign = !sign" :aria-expanded="sign">{% include "partials/icon.html" with name="edit" %}<span><b>{% translate "With a place to sign…" %}</b><small>{% translate "Lines at the end for you and one more person" %}</small></span></button>
+          <form method="get" class="pl-sign" x-show="sign" x-cloak x-transition.opacity.duration.100ms>
+            {% for key, value in export_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            <input type="hidden" name="sign" value="1">
+            <label><span>{% translate "Prepared by" %}</span><input type="text" name="sign_name" value="{{ sign_name }}" maxlength="80" class="form-input input-compact"></label>
+            <label><span>{% translate "Your title (optional)" %}</span><input type="text" name="sign_title" maxlength="80" class="form-input input-compact" placeholder="{% translate 'e.g. Owner' %}"></label>
+            <label><span>{% translate "Second person to sign (optional)" %}</span><input type="text" name="sign_second" maxlength="80" class="form-input input-compact" list="pl-sign-who" placeholder="{% translate 'e.g. Receiver' %}"></label>
+            <datalist id="pl-sign-who"><option value="{% translate 'Receiver' %}"><option value="{% translate 'Checked by' %}"><option value="{% translate 'Witness' %}"><option value="{{ words.one }}"></datalist>
+            <label class="pl-sign-check"><input type="checkbox" name="sign_date" value="1" checked> {% translate "A line for the date" %}</label>
+            <div class="pl-sign-go">
+              <button type="submit" name="export" value="pdf" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="doc-check" %}{% translate "PDF" %}</button>
+              <button type="submit" name="export" value="xlsx" class="btn btn-secondary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="grid" %}{% translate "Excel" %}</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -117,7 +130,7 @@ cards or a table, and Excel / PDF / CSV downloads of everything the filters show
         {% for p in page_obj %}
         {% url urls.detail p.pk as detail_url %}
         <tr class="{% if not p.is_active %}is-inactive{% endif %}{% if p.remaining_amt <= 0 %} is-settled{% endif %}">
-          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b><small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a></td>
+          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a></td>
           <td>{% if p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="num">{{ p.out_amt|money }}</td>
           <td class="num pl-good">{{ p.back_amt|money }}</td>
@@ -153,7 +166,7 @@ cards or a table, and Excel / PDF / CSV downloads of everything the filters show
       <div class="entity-head">
         <a href="{{ detail_url }}" class="avatar">{{ cr.name|first }}</a>
         <div class="min-w-0 flex-1">
-          <h3 class="entity-name"><a href="{{ detail_url }}">{{ cr.name }}</a></h3>
+          <h3 class="entity-name"><a href="{{ detail_url }}">{{ cr.name }}</a></h3>{% if cr.name_bn %}<p class="pl-bn" lang="bn">{{ cr.name_bn }}</p>{% endif %}
           <p class="entity-meta">{% with c=cr.get_category_display %}{{ c }}{% if cr.phone %}{% if c %} · {% endif %}{{ cr.phone }}{% endif %}{% endwith %}</p>
         </div>
         {% url urls.edit cr.pk as edit_url %}{% url urls.toggle cr.pk as toggle_url %}

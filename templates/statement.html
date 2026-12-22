@@ -49,6 +49,24 @@
         }
         .toolbar .btn-print { background: #eef1ea; color: var(--ink); border: none; }
         .toolbar .btn-back { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); }
+        .toolbar-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+        .toolbar .btn-file { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); display: inline-block; }
+        .toolbar .btn-file:hover, .toolbar .btn-back:hover { background: rgba(255,255,255,0.08); }
+        .sign-menu { position: relative; }
+        .sign-menu > summary { list-style: none; cursor: pointer; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.03em;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 0.5rem; padding: 0.55rem 1.1rem; }
+        .sign-menu > summary::-webkit-details-marker { display: none; }
+        .sign-form { position: absolute; right: 0; top: calc(100% + 0.5rem); width: 18rem; display: grid; gap: 0.6rem;
+            padding: 1rem; background: #fff; color: var(--ink); border-radius: 0.75rem; box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+        .sign-form label { display: grid; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
+        .sign-form input[type=text] { font: inherit; font-size: 0.85rem; font-weight: 400; color: var(--ink); padding: 0.45rem 0.6rem;
+            border: 1px solid var(--line); border-radius: 0.5rem; }
+        .sign-form input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+        .sign-form .sign-check { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; color: var(--ink); }
+        .sign-go { display: flex; gap: 0.5rem; }
+        .sign-go button { flex: 1; background: var(--accent); color: #fff; border: none; }
+        .sign-go button.alt { background: #eef1ea; color: var(--ink); }
+        @media (max-width: 640px) { .toolbar { flex-wrap: wrap; } .sign-form { position: fixed; left: 1rem; right: 1rem; top: auto; width: auto; } }
 
         .sheet {
             max-width: 780px; margin: 2rem auto 4rem; background: var(--paper);
@@ -116,7 +134,29 @@
 <body>
     <div class="toolbar">
         <a href="{{ back_url }}" class="btn-back">← {% translate "Back" %}</a>
-        <button type="button" class="btn-print" onclick="window.print()">{% translate "Print / Save as PDF" %}</button>
+        <div class="toolbar-end">
+            {% if downloads %}
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf" class="btn-file" download>{% translate "PDF" %}</a>
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx" class="btn-file" download>{% translate "Excel" %}</a>
+            <details class="sign-menu">
+                <summary class="btn-file">{% translate "With a place to sign…" %}</summary>
+                <form method="get" class="sign-form">
+                    {% for key, value in export_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+                    <input type="hidden" name="sign" value="1">
+                    <label>{% translate "Prepared by" %}<input type="text" name="sign_name" value="{{ sign_name }}" maxlength="80"></label>
+                    <label>{% translate "Your title (optional)" %}<input type="text" name="sign_title" maxlength="80" placeholder="{% translate 'e.g. Owner' %}"></label>
+                    <label>{% translate "Second person to sign (optional)" %}<input type="text" name="sign_second" maxlength="80" list="sign-who" placeholder="{% translate 'e.g. Receiver' %}"></label>
+                    <datalist id="sign-who"><option value="{% translate 'Receiver' %}"><option value="{% translate 'Checked by' %}"><option value="{% translate 'Witness' %}"><option value="{{ entity_label }}"></datalist>
+                    <label class="sign-check"><input type="checkbox" name="sign_date" value="1" checked> {% translate "A line for the date" %}</label>
+                    <div class="sign-go">
+                        <button type="submit" name="export" value="pdf">{% translate "PDF" %}</button>
+                        <button type="submit" name="export" value="xlsx" class="alt">{% translate "Excel" %}</button>
+                    </div>
+                </form>
+            </details>
+            {% endif %}
+            <button type="button" class="btn-print" onclick="window.print()">{% translate "Print / Save as PDF" %}</button>
+        </div>
     </div>
 
     <div class="sheet">

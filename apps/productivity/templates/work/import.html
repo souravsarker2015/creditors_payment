@@ -50,9 +50,9 @@
   <form method="post" enctype="multipart/form-data" class="card-body form-stack" x-data="{ name: '' }">{% csrf_token %}
     <label class="wim-drop">
       {% icon "upload" %}
-      <strong x-text="name || '{{ _("Choose a .csv file")|escapejs }}'"></strong>
+      <strong x-text="name || '{{ _("Choose a .csv or .xlsx file")|escapejs }}'"></strong>
       <span>{% translate "Up to 2,000 tasks · 5 MB" %}</span>
-      <input type="file" name="file" accept=".csv,text/csv" class="sr-only" required @change="name = $event.target.files[0] ? $event.target.files[0].name : ''">
+      <input type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" required @change="name = $event.target.files[0] ? $event.target.files[0].name : ''">
     </label>
     <div><button type="submit" class="btn btn-primary" :disabled="!name">{% icon "search" %}{% translate "Read it and show me first" %}</button></div>
   </form>
@@ -63,7 +63,7 @@
       <li><b>Trello</b> — {% translate "board menu → Print, export and share → Export as CSV." %}</li>
       <li><b>Jira</b> — {% translate "Issues → Export → Export CSV (all fields)." %}</li>
       <li><b>Asana / ClickUp</b> — {% translate "project menu → Export → CSV." %}</li>
-      <li><b>{% translate "A spreadsheet" %}</b> — {% translate "any CSV with a Title (or Name / Task) column; Due, Priority, Project, Tags, Status and Notes columns are used when there." %}</li>
+      <li><b>{% translate "A spreadsheet" %}</b> — {% translate "any Excel sheet or CSV with a Title (or Name / Task) column; Due, Priority, Project, Tags, Status and Notes columns are used when there." %}</li>
     </ul>
   </div>
 </section>

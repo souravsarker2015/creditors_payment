@@ -24,8 +24,8 @@
 ## 03 — ব্যক্তিগত ও ঘরের হিসাব
 
 - [খাতার সাধারণ নিয়ম](03-personal-finance/00-shared-ledger-rules.md)
-- [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF/CSV download মোটসহ
-- [দেনাদার (debtors)](03-personal-finance/debtors.md)
+- [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF download মোটসহ, বাংলায় নাম, রঙিন নোট, সই করার জায়গা, বিবরণী PDF
+- [দেনাদার (debtors)](03-personal-finance/debtors.md) — পাওনাদারের মতোই (বাংলায় নাম, রঙিন নোট, বিবরণী PDF)
 - [দোকানের বাকি](03-personal-finance/shops.md)
 - [Contributors](03-personal-finance/contributors.md)
 - [Wallets](03-personal-finance/wallets.md)
@@ -96,7 +96,7 @@
 - [Backup ও restore](07-platform/backup-restore.md)
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
-- [সাধারণ utility](07-platform/shared-utilities.md)
+- [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), রঙিন নোট (`colornote.py`)
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
 - [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত আয়, খরচ, কার্ড কেনাকাটা আর auto-save লেখে (তখন পাতা এগুলো করে না), notification দেখে, দিনে একবার পুরোনো জিনিস গোছায়; রাতে চুপ থাকা (quiet hours); সাপ্তাহিক backup ইমেইলে; কয়েক ঘণ্টা পরপর (৩/৬/১২/২৪ বা যেকোনো ঘণ্টা) backup নির্দিষ্ট ঠিকানায়, শুধু কিছু বদলালে; বাইরের health check
 - [Notification (ঘণ্টা)](07-platform/notifications.md) — দেওয়া-পাওয়ার টাকা, কার্ডের বিল, বাজেট, টাকা কম পড়া, অ্যাপ যা আপনার হয়ে লিখেছে, লক্ষ্য পূরণ, admin-এর সতর্কতা; worker ঘণ্টায় দেখে, না থাকলে পাতা; panel ও পুরো পাতা, কী পাবেন বাছা, ডিভাইসে pop-up

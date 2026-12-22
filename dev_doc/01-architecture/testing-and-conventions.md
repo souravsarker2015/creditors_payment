@@ -24,7 +24,7 @@ python manage.py test apps.cards      # একটি app
 ## কিছু স্থায়ী নিয়ম
 
 - কোনো ক্রেডিট কার্ড limit পার করতে পারবে না।
-- CSV export-এ `csvsafe`।
+- download মানেই Excel (`core/sheets.py` বা `core/exports.py`); CSV শুধু backup zip-এ, সেখানে `csvsafe`। টেস্টে শিট পড়তে `sheets.as_text(r.content)`।
 - ব্যবসার regular bill আর কার্ডের সুদ অ্যাপ নিজে থেকে পোস্ট করে না — ব্যবহারকারী নিশ্চিত করেন। (ব্যক্তিগত recurring schedule আলাদা: সেগুলোর এন্ট্রি পাতা খুললে নিজে তৈরি হয়।)
 
 (ব্যক্তিগত অংশের স্বয়ংক্রিয় recurring-এর আচরণ: [recurring-schedules](../03-personal-finance/recurring-schedules.md)।)

@@ -1,5 +1,3 @@
-import csv
-import io
 from django.shortcuts import render, redirect, get_object_or_404
 from apps.core.templatetags.ui import plain_amount
 from django.http import HttpResponse
@@ -288,7 +286,7 @@ def expense_list_view(request):
     total_entries = filtered_expenses.count()
     avg_expense = whole(total_spent / total_entries) if total_entries > 0 else 0
 
-    if request.GET.get("export") == "csv":
+    if request.GET.get("export") in ("xlsx", "csv"):
         rows = [
             (ex.date.isoformat(), ex.category.name if ex.category else _("General"), ex.amount,
              ex.wallet.name if ex.wallet else "", ex.note, ex.card_entry.card.name if getattr(ex, "card_entry", None) else "")
@@ -403,19 +401,19 @@ def expense_import_template_view(request):
 @login_required
 @require_POST
 def expense_import_view(request):
-    """A spreadsheet or a bank / bKash statement saved as CSV (see importing.py)."""
+    """An Excel sheet, or a bank / bKash statement saved as Excel or CSV (see importing.py)."""
     from .importing import read
 
     uploaded = request.FILES.get("csv_file")
     if not uploaded:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("expense_list")
     r = read(request.user, uploaded)
     if r["error"] == "encoding":
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("expense_list")
     if r["error"] == "columns":
-        messages.error(request, _("The CSV needs a Date and an Amount column (or Debit / Withdrawal). Download the template to see the columns."))
+        messages.error(request, _("The sheet needs a Date and an Amount column (or Debit / Withdrawal). Download the sample to see the columns."))
         return redirect("expense_list")
     if r["added"]:
         text = ngettext("Imported %(count)s expense.", "Imported %(count)s expenses.", r["added"]) % {"count": r["added"]}
@@ -580,23 +578,23 @@ def category_import_view(request):
 
     csv_file = request.FILES.get("csv_file")
     if not csv_file:
-        messages.error(request, _("Please choose a CSV file to import."))
+        messages.error(request, _("Please choose an Excel file to import."))
         return redirect("category_list")
+
+    from apps.core import sheets
 
     try:
-        decoded = csv_file.read().decode("utf-8-sig")
-    except UnicodeDecodeError:
-        messages.error(request, _("Could not read that file. Please upload a UTF-8 encoded CSV."))
+        reader = sheets.dict_reader(csv_file)
+    except sheets.Unreadable:
+        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
         return redirect("category_list")
-
-    reader = csv.DictReader(io.StringIO(decoded))
     if not reader.fieldnames:
-        messages.error(request, _("The CSV file appears to be empty."))
+        messages.error(request, _("The file appears to be empty."))
         return redirect("category_list")
 
-    fieldnames = {(f or "").strip().lower(): f for f in reader.fieldnames}
+    fieldnames = sheets.header_map(reader.fieldnames)
     if "name" not in fieldnames:
-        messages.error(request, _("The CSV must have a 'Name' column."))
+        messages.error(request, _("The sheet must have a 'Name' column."))
         return redirect("category_list")
 
     existing_names = {n.lower() for n in request.user.expense_categories.values_list("name", flat=True)}

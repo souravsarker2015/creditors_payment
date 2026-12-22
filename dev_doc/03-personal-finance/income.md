@@ -23,8 +23,8 @@
 | URL (`income/` এর নিচে) | কাজ |
 |---|---|
 | `dashboard/` | মোট, উৎসভিত্তিক ভাগ, ১২ মাসের trend, মাস তুলনা, আগামী ৩০ দিনের recurring (সর্বোচ্চ ৫) |
-| `sources/` | উৎসের লিস্ট, `?export=csv` |
-| `sources/<pk>/` | ইতিহাস + নতুন এন্ট্রি, `?export=csv` |
+| `sources/` | উৎসের লিস্ট, `?export=xlsx` (Excel) |
+| `sources/<pk>/` | ইতিহাস + নতুন এন্ট্রি, `?export=xlsx` |
 | `sources/<pk>/statement/` | প্রিন্ট বিবরণী |
 | `transactions/<pk>/edit|delete/` | এন্ট্রি |
 | `recurring/...` | সময়সূচি যোগ/সম্পাদনা/pause/মোছা |
@@ -35,7 +35,7 @@
 
 "এ মাস বনাম গত মাস" অঙ্ক তারিখ-ফিল্টার মানে না, শুধু উৎস-ফিল্টার মানে।
 
-## CSV import
+## Excel import
 
 কলাম: `Name, Description, Opening Income`। Opening income থাকলে আজকের তারিখে একটি এন্ট্রি। ডুপ্লিকেট/ফাঁকা নাম skip। টাকায় `,` থাকলে মান পড়া যায় না এবং সতর্কতা ছাড়াই বাদ যায়।
 
