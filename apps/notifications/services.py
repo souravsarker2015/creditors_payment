@@ -7,7 +7,7 @@ What needs you — the check (scan), for one person:
   * a budget near or over its limit this month;
   * a repeating card purchase that couldn't be entered (no room on the card);
   * a card owing more than its healthy level (30% of the limit, or its own) a few days before its bill day;
-  * for site admins: the background worker stopped, the weekly backup email late.
+  * for site admins: the background worker stopped, the weekly backup email late, emails that couldn't be sent.
   Each is said once (its key). When it's put right — paid, collected, a new month — an unread one is marked read
   by itself, so the bell only counts what still needs you.
 
@@ -32,7 +32,7 @@ from .models import Kind, Level, Notification
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:")
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "mail-failed:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -198,6 +198,14 @@ def _for_admins(user, s):
     if often:
         out.append((Kind.APP, Level.CRITICAL if s.backup_often_error else Level.WARN, _("The regular backup email isn't going out"), often,
                     reverse("server_settings") + "#often", f"often-late:{timezone.localdate().isoformat()}"))
+    failed = _failed_mail()
+    if failed:
+        last = failed[0]
+        out.append((Kind.APP, Level.WARN,
+                    ngettext("%(n)s email couldn't be sent today", "%(n)s emails couldn't be sent today", len(failed)) % {"n": len(failed)},
+                    _("The last: “%(subject)s” to %(to)s — %(error)s. Check the mail settings, then send it again.") % {
+                        "subject": last["subject"], "to": last["to"], "error": last["error"] or _("no answer")},
+                    reverse("server_settings") + "#recent", f"mail-failed:{timezone.localdate().isoformat()}"))
     from apps.core.server_status import room
 
     r, week = room(s), "{0}-W{1:02d}".format(*timezone.localdate().isocalendar())    # at most once a week each
@@ -210,6 +218,14 @@ def _for_admins(user, s):
                     _("Pages may slow down. Restarting the app, or fewer background jobs, frees some."),
                     reverse("server_settings") + "#status", f"memory-high:{week}"))
     return out
+
+
+def _failed_mail():
+    """Emails that couldn't be sent in the last day (the admin page's Recent emails), newest first."""
+    from apps.core import mailer
+
+    since = timezone.now() - timedelta(days=1)
+    return [m for m in mailer.recent() if m["status"] == "failed" and m["at"] and m["at"] >= since]
 
 
 def scan(user, today=None, s=None):

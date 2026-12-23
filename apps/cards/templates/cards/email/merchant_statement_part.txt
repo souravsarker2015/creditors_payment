@@ -1,0 +1,10 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with m=m.name %}Dear {{ m }},{% endblocktranslate %}
+
+{% blocktranslate with who=who %}{{ who }} has sent you your statement: every card payment, what came back, and what's still with you. It's attached as a PDF.{% endblocktranslate %}
+
+{% translate "Still with you" %}: {{ owed }}{% if owed_now and due %} — {% blocktranslate with d=due %}The first part is needed by {{ d }}.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate with who=who %}If anything doesn't match your records, please reply to let {{ who }} know.{% endblocktranslate %}
+
+{% translate "Thank you," %}
+{{ who }}{% endautoescape %}

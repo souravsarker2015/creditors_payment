@@ -7,9 +7,9 @@ URL: `/cards/`
 ## ডক
 
 1. [data-model-and-entries.md](data-model-and-entries.md) — মডেল ও এন্ট্রির ধরন
-2. [billing-and-limits.md](billing-and-limits.md) — বিল চক্র, status, limit guard
+2. [billing-and-limits.md](billing-and-limits.md) — বিল চক্র, status, limit guard; প্রতিটি বিল ও সব রেকর্ড PDF/Excel-এ (সই করার জায়গাসহ)
 3. [emi.md](emi.md)
-4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) — merchant, bKash/Nagad; merchant-কে ইমেইলে মনে করানো (টাকা লাগার ২/১ দিন আগে, সেদিন, দেরি হলে — admin ঠিক করেন), কার কাছে কত, কবে লাগবে
+4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) — merchant, bKash/Nagad; merchant-কে ইমেইলে মনে করানো (টাকা লাগার ২/১ দিন আগে, সেদিন, দেরি হলে — admin ঠিক করেন), কার কাছে কত, কবে লাগবে; merchant-এর statement PDF/Excel, ইমেইলে statement পাঠানো, প্রতিটি মনে-করানোয় PDF সংযুক্ত
 5. [pay-plan-and-check.md](pay-plan-and-check.md) — পরিশোধ পরিকল্পনা ও "নেওয়ার আগে যাচাই"; "এই মাসে ও পরের মাসে কী করবেন" (কোন কার্ডে কত, কবে, "Mark as done", দিন এলে ইমেইল ও ফোনের ক্যালেন্ডারে মনে করানো), "আরও আগে মুক্তি" স্লাইডার ও চার্ট, কোনো মাসে কম/বেশি/শূন্য, টাকা বদলালে কী বদলাল, limit কখনো পার না করা তারিখের সীমা, এ মাসে আগেই দেওয়া নিজের টাকা, ১০০০ সেটআপের যাচাই; আপনার অগ্রগতি (% শোধ, ২৫/৫০/৭৫% ও কার্ড শেষ হলে অভিনন্দন), বেতনের দিন (তার আগে টাকা ধরা হয় না, সেদিন মনে করানো), দিন পেরোলে আজকের নিরাপদ পথ, মাসিক ইমেইলে প্ল্যান, এ মাসের গতি (শেষ সপ্তাহে মনে করানো), সাফল্যের তালিকা, দেরি করা merchant-কে আগে বলা, "Card step today" পাতা (সেখানে "Thinking of buying?"), "Did Rahim pay it?" ও টাকা ফেরতের প্রশ্ন, "Who pays on time" (check পাতা), আপনার বছর (Card review-তে, ডিসেম্বরে পরের বছরের লক্ষ্য), কার্ড শেষ হলে মাসিক টাকা সঞ্চয়ের লক্ষ্যে ও সঞ্চয়ের অগ্রগতি (পূর্ণ হলে অভিনন্দন, লক্ষ্য বাড়ানো বা নতুন), "Not yet"-এর পর WhatsApp-এ মনে করানো, merchant-এর note, আবার দেনা জমলে সতর্কতা (কোন অ্যাড-অন কার্ডে কত), merchant-কে আগের দিন WhatsApp-এ জানানো (পাঠানো মনে রাখা — "Told Rahim on 19 Dec"), সঞ্চয়ের ২৫/৫০/৭৫% অভিনন্দন, নতুন বিল এলে plan কীভাবে দেবে (সেখানেই স্টেটমেন্টের মোট লিখে মেলানো), অ্যাড-অন কার্ডে এক চাপে মাসিক সীমা
 6. [alerts-dates-waiver.md](alerts-dates-waiver.md) — সতর্কতা, ইমেইল, calendar, annual fee মওকুফ (যেকোনো একটি/দুটোই লক্ষ্য, ন্যূনতম কেনাকাটা, নিয়মিত কেনাকাটাও গোনা, গতি, ৬০/৩০/১৪… দিনের মনে করানো ও সুখবর); পে প্ল্যানের ধাপের দিন এলে ইমেইল ও ক্যালেন্ডারে মনে করানো
 7. [dollar-part.md](dollar-part.md) — ডলার অংশ (dual-currency কার্ড): ডলার লিমিট, কার্ডভিত্তিক রেট, রেটের পার্থক্য, যেকোনো কার্ডে "Currency conversion" (BDT → USD / USD → BDT), টাকার লিমিট আর ডলার লিমিট আলাদা, ডলার কেনাকাটার ফি, পড়ে থাকা ডলারের মনে করানো, বছরের ডলার কোটা; ডলারের রেকর্ডে নীল "$ USD" ব্যাজ; বিল টাকায় দিলে কাস্টমার কেয়ারকে ডলার অংশে সরাতে বলা (টিক বক্স, ৭/৩/১ দিন ও শেষ দিনে ৬ ঘ – ১৫ মি আগে ইমেইল); রেকর্ড পাতায় শুধু ডলার
@@ -38,6 +38,7 @@ URL: `/cards/`
 | [alerts.py](../../apps/cards/alerts.py), [email.py](../../apps/cards/email.py) | সতর্কতা |
 | [paid_by_card.py](../../apps/cards/paid_by_card.py) | বাজার/খরচ কার্ডে: "Paid with", কার্ডের রেকর্ড পিছু নেওয়া, দুবার লেখা খোঁজা ও লিংক |
 | [ai.py](../../apps/cards/ai.py) | AI সহকারী: তথ্যের তালিকা (`facts`), tools (`try_purchase`, `try_own_money`, `month_steps`), প্রশ্নে অঙ্ক থাকলে আগেই যাচাই, `ask` |
+| [statements.py](../../apps/cards/statements.py) | PDF/Excel: বিল (`card_report`), সব রেকর্ড (`card_history_report`), merchant statement (`merchant_report`, `merchant_pdf`) |
 | [usdfix.py](../../apps/cards/usdfix.py) | ডলারের বিল টাকায় দিলে: খোঁজা, টিক (পেমেন্ট ভাগ), সময় ধরে ইমেইল |
 | [views.py](../../apps/cards/views.py) | পাতা |
 

@@ -90,6 +90,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 - On থাকলে পাতা খুলে পাঠানোর ব্যবস্থা **সরে দাঁড়ায়**: `email.wanted`, `usdfix.wanted`, `reminders.catch_up` আর `summary.send_due` তখন `jobs.background()` দেখে কিছু করে না।
 - একইভাবে পাতা খোলায় যে ভারী কাজ হতো — recurring আয়/খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save লেখা, notification-এর check — সেগুলোও `jobs.pages_do_it()` দেখে সরে দাঁড়ায়। ফলে worker চালু থাকলে পাতা দ্রুত খোলে। ব্যবহারকারীর নিজের কাজ (সময়সূচি সেভ/resume) সবসময় সঙ্গে সঙ্গে লেখে।
 - বাকি সব ইমেইল (পাসওয়ার্ডের লিংক, নিরাপত্তার নোটিশ, "Send one now", progress ইমেইল) `Backend` থেকে worker-এর কাছে যায়: `mailer.pack` (JSON) → `tasks.send_email`। worker আবার `mailer.send_now` দিয়ে পাঠায়। মেইল সার্ভার বন্ধ থাকলে ১, ২, তারপর ৩ মিনিট পরে আবার চেষ্টা করে (`max_retries=3`)।
+- **সময়ের সীমা** ([config/settings/base.py](../../config/settings/base.py)): কোনো task ২৪০ সেকেন্ড চললে `SoftTimeLimitExceeded` (`CELERY_TASK_SOFT_TIME_LIMIT`), ৩০০ সেকেন্ডে worker সেটাকে থামিয়ে দেয় (`CELERY_TASK_TIME_LIMIT`)। tick-এর প্রতিটি কাজ আলাদা `try`-তে, তাই আটকে যাওয়া একটা কাজ থামলেও বাকিগুলো চলে, আর `--pool solo` worker চিরকাল আটকে থাকে না।
 - worker-এর কাছে দেওয়া না গেলে (Redis বন্ধ ইত্যাদি) ইমেইল **তখনই সরাসরি** যায়। broker-এর জন্য বেশি অপেক্ষা হয় না (`CELERY_BROKER_TRANSPORT_OPTIONS`: ১ বার retry, ২ সেকেন্ডে connect)।
 
 ### নিরাপত্তার জাল

@@ -48793,3 +48793,155 @@ msgstr "শেষ তারিখ %(d)s"
 
 msgid "This period"
 msgstr "এই সময়ে"
+
+msgid "Gray"
+msgstr "ধূসর"
+
+msgid "Automatic (no colour)"
+msgstr "স্বাভাবিক (কোনো রং নয়)"
+
+msgid "No highlight"
+msgstr "হাইলাইট নয়"
+
+msgid "Select words, then make them bold, italic, underlined, coloured or highlighted — any mix. Press again to take it off."
+msgstr "শব্দ বাছাই করুন, তারপর মোটা, বাঁকা, নিচে দাগ, রঙিন বা হাইলাইট করুন — যেকোনোটা মিলিয়ে। আবার চাপলে উঠে যাবে।"
+
+msgid "Click in the note first, then pick a style."
+msgstr "আগে নোটের ভেতরে চাপুন, তারপর ধরন বেছে নিন।"
+
+msgid "Style the selected words"
+msgstr "বাছাই করা শব্দ সাজান"
+
+msgid "More text colours"
+msgstr "লেখার আরও রং"
+
+msgid "More highlights"
+msgstr "আরও হাইলাইট"
+
+msgid "Clear formatting"
+msgstr "সাজ মুছুন"
+
+msgid "Charged"
+msgstr "চার্জ হয়েছে"
+
+msgid "Paid or credited"
+msgstr "শোধ বা ফেরত"
+
+msgid "Pay by %(d)s"
+msgstr "%(d)s-এর মধ্যে দিন"
+
+msgid "%(a)s left"
+msgstr "%(a)s বাকি"
+
+msgid "%(card)s — bill of %(d)s"
+msgstr "%(card)s — %(d)s-এর বিল"
+
+msgid "This bill is paid in full — no interest."
+msgstr "এই বিল পুরো শোধ — কোনো সুদ নেই।"
+
+msgid "The pay-by date has passed. Pay what's left as soon as you can — interest grows each day."
+msgstr "দেওয়ার শেষ দিন পেরিয়ে গেছে। যা বাকি তা যত তাড়াতাড়ি পারেন দিন — সুদ প্রতিদিন বাড়ে।"
+
+msgid "Pay at least the minimum by the pay-by date to avoid a late fee; pay it all to avoid interest."
+msgstr "লেট ফি এড়াতে শেষ দিনের মধ্যে অন্তত ন্যূনতমটা দিন; সুদ এড়াতে পুরোটা দিন।"
+
+msgid "You owe now"
+msgstr "এখন আপনার দেনা"
+
+msgid "To pay by %(d)s"
+msgstr "%(d)s-এর মধ্যে দিতে হবে"
+
+msgid "%(card)s — all records"
+msgstr "%(card)s — সব রেকর্ড"
+
+msgid "Still with them"
+msgstr "এখনো তাঁদের কাছে"
+
+msgid "Your cut"
+msgstr "আপনার কাটা অংশ"
+
+msgid "Paid to you by card"
+msgstr "কার্ডে আপনাকে দেওয়া"
+
+msgid "Paid with %(card)s"
+msgstr "%(card)s দিয়ে দেওয়া"
+
+msgid "%(a)s late — was due %(d)s"
+msgstr "%(a)s দেরি — %(d)s-এর মধ্যে লাগত"
+
+msgid "%(a)s still with you · by %(d)s"
+msgstr "%(a)s এখনো আপনার কাছে · %(d)s-এর মধ্যে"
+
+msgid "%(a)s still with them · by %(d)s"
+msgstr "%(a)s এখনো তাঁদের কাছে · %(d)s-এর মধ্যে"
+
+msgid "Paid your %(card)s bill"
+msgstr "আপনার %(card)s বিল দিয়েছেন"
+
+msgid "Came back"
+msgstr "ফেরত এসেছে"
+
+msgid "Merchant: %(name)s"
+msgstr "মার্চেন্ট: %(name)s"
+
+msgid "From %(who)s"
+msgstr "%(who)s-এর পক্ষ থেকে"
+
+msgid "%(a)s is still with you. The first part is needed by %(d)s — please send it by then."
+msgstr "%(a)s এখনো আপনার কাছে। প্রথম অংশটা %(d)s-এর মধ্যে লাগবে — দয়া করে তার মধ্যে পাঠিয়ে দিন।"
+
+msgid "%(a)s is still with %(m)s. The first part is needed by %(d)s, to pay the %(c)s bill."
+msgstr "%(a)s এখনো %(m)s-এর কাছে। %(c)s বিল দিতে প্রথম অংশটা %(d)s-এর মধ্যে লাগবে।"
+
+msgid "%(m)s gave back %(a)s more than they held."
+msgstr "%(m)s যা রেখেছিলেন তার চেয়ে %(a)s বেশি ফেরত দিয়েছেন।"
+
+msgid "All settled — %(m)s holds none of the money."
+msgstr "হিসাব মিটে গেছে — %(m)s-এর কাছে কোনো টাকা নেই।"
+
+msgid "Merchant statement"
+msgstr "মার্চেন্টের হিসাব-বিবরণী"
+
+msgid "Statement emailed to %(m)s at %(e)s — you got a copy."
+msgstr "%(m)s-কে %(e)s-এ বিবরণী ইমেইল করা হয়েছে — আপনিও একটি কপি পেয়েছেন।"
+
+msgid "Your statement from %(who)s"
+msgstr "%(who)s-এর পাঠানো আপনার হিসাব-বিবরণী"
+
+msgid "Each one brings their statement as a PDF."
+msgstr "প্রতিটির সাথে তাঁদের হিসাব-বিবরণী PDF হিসেবে যায়।"
+
+msgid "Email the statement"
+msgstr "বিবরণী ইমেইল করুন"
+
+msgid "Every payment, what came back and what they still hold, as a PDF"
+msgstr "প্রতিটি পেমেন্ট, যা ফেরত এসেছে আর যা এখনো তাঁদের কাছে — PDF হিসেবে"
+
+msgid "Every payment, what came back, what they still hold — and by when"
+msgstr "প্রতিটি পেমেন্ট, যা ফেরত এসেছে, যা এখনো তাঁদের কাছে — আর কবের মধ্যে"
+
+msgid "Every record, with what you owed after each"
+msgstr "প্রতিটি রেকর্ড, প্রতিটির পরে কত দেনা ছিল সহ"
+
+msgid "The last: “%(subject)s” to %(to)s — %(error)s. Check the mail settings, then send it again."
+msgstr "সর্বশেষটি: “%(subject)s”, %(to)s-কে — %(error)s। ইমেইলের সেটিং দেখে আবার পাঠান।"
+
+msgid "no answer"
+msgstr "কোনো সাড়া নেই"
+
+msgid "%(who)s has sent you your statement: every card payment, what came back, and what's still with you. It's attached as a PDF."
+msgstr "%(who)s আপনাকে আপনার হিসাব-বিবরণী পাঠিয়েছেন: প্রতিটি কার্ড পেমেন্ট, যা ফেরত এসেছে আর যা এখনো আপনার কাছে। PDF হিসেবে সংযুক্ত আছে।"
+
+msgid "The first part is needed by %(d)s."
+msgstr "প্রথম অংশটা %(d)s-এর মধ্যে লাগবে।"
+
+msgid "If anything doesn't match your records, please reply to let %(who)s know."
+msgstr "আপনার হিসাবের সাথে কিছু না মিললে দয়া করে উত্তর দিয়ে %(who)s-কে জানান।"
+
+msgid "%(n)s email couldn't be sent today"
+msgid_plural "%(n)s emails couldn't be sent today"
+msgstr[0] "আজ %(n)sটি ইমেইল পাঠানো যায়নি"
+msgstr[1] "আজ %(n)sটি ইমেইল পাঠানো যায়নি"
+
+msgid "Download this bill"
+msgstr "এই বিল ডাউনলোড করুন"

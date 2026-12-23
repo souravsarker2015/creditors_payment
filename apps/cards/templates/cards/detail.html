@@ -202,6 +202,10 @@
               </dl>
               <div class="bc-row">
                 {% if b.check %}<span class="help">{% if b.check_ok %}{% blocktranslate with t=b.check.total|money %}Checked: the bank's statement says {{ t }} too.{% endblocktranslate %}{% else %}{% blocktranslate with t=b.check.total|money %}The bank's statement says {{ t }}.{% endblocktranslate %}{% endif %}</span>{% endif %}
+                <span class="bc-dl" role="group" aria-label="{% translate 'Download this bill' %}">
+                  <a href="{% url 'card_export' c.pk %}?bill={{ b.date|date:'Y-m-d' }}&amp;export=pdf" class="btn btn-ghost btn-sm" data-no-prefetch download>{% include "partials/icon.html" with name="download" %}{% translate "PDF" %}</a>
+                  <a href="{% url 'card_export' c.pk %}?bill={{ b.date|date:'Y-m-d' }}&amp;export=xlsx" class="btn btn-ghost btn-sm" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}{% translate "Excel" %}</a>
+                </span>
                 <a href="{% url 'card_bill_check' c.pk b.date|date:'Y-m-d' %}{% if b.check %}?done=1{% endif %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% if b.check %}{% translate "See the check" %}{% else %}{% translate "Check against the bank's statement" %}{% endif %}</a>
               </div>
               {% if b.events %}
@@ -222,7 +226,11 @@
   <section class="card" x-show="tab === 'records'"{% if tab != "records" %} x-cloak{% endif %} role="tabpanel">
     <div class="card-header">
       <div><h2 class="card-title">{% translate "Everything on this card" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit, record again or delete. The small number is what you owed after it." %}</p></div>
-      <a href="{% url 'card_records' %}?card={{ c.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a>
+      <div class="cc-head-acts">
+        <a href="{% url 'card_records' %}?card={{ c.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a>
+        {% if row_count %}{% url 'card_export' c.pk as dl_url %}{% translate "Every record, with what you owed after each" as dl_label %}
+        {% include "partials/download_menu.html" with url=dl_url label=dl_label sign_name=user.get_full_name small=True id="crec" %}{% endif %}
+      </div>
     </div>
     {% if row_count %}
     <nav class="chip-row cc-filter" aria-label="{% translate 'Show' %}">

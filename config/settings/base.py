@@ -251,6 +251,13 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# The worker runs one job at a time (1 GB server): a job that hangs (a mail server that never answers…) must not hold up
+# every job after it. After 4 minutes it's asked to stop (the tick logs it and goes on to the next job); at 5 it's ended.
+CELERY_TASK_SOFT_TIME_LIMIT = 240
+CELERY_TASK_TIME_LIMIT = 300
+
+# Every test starts in English, whatever the test before it switched to.
+TEST_RUNNER = "config.test_runner.Runner"
 # A page handing an email over never waits long for a broker that's down: it sends the email itself instead.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1, "interval_start": 0, "interval_step": 0.2, "interval_max": 0.5,
                                    "socket_connect_timeout": 2, "socket_timeout": 5}

@@ -62,6 +62,14 @@ min_due = min(closing, max(closing × min_due_rate%, min_due_floor))
 
 `forms.over_limit()` এই মান থেকে ত্রুটি বার্তা বানায়। **যে নতুন পথেই কার্ডে দেনা বাড়বে, সেখানে এটি ডাকতে হবে।**
 
+## বিল ও সব রেকর্ড ডাউনলোড — PDF/Excel ([statements.py](../../apps/cards/statements.py))
+
+- **একটি বিল:** কার্ডের পাতার বিলের সারিতে PDF / Excel (`.bc-dl`) — `GET /cards/<id>/statement/?bill=YYYY-MM-DD&export=pdf|xlsx` (`card_export`)। ভুল বা নেই এমন বিলের তারিখ দিলে 404।
+  - `card_report`: কলাম #, Date, What, Charged, Paid or credited। সারাংশ: Left from the bill before, New on this bill, Paid in this period, The bill, Minimum। উপশিরোনামে শেষ ৪ সংখ্যা · Pay by · অবস্থা · বাকি।
+  - নিচের নোট অবস্থা অনুযায়ী: paid / overdue / to_pay (`bill_status`)।
+- **সব রেকর্ড:** রেকর্ডের শিরোনামে "Search & filter"-এর পাশে Download মেনু (`?bill` ছাড়া একই URL)। `card_history_report`: কলাম Added, Paid or credited, Owed after; সারাংশ You owe now, Limit, To pay by।
+- দুটোতেই সই করার জায়গা যোগ করা যায় ("With a place to sign…")।
+
 ## অন্য সুবিধা
 
 - `use_today()` — আজ কোন কার্ড ব্যবহারে সবচেয়ে বেশি দিন সময় পাবেন (বকেয়াওয়ালা কার্ড শেষে); প্রতিটায় `wait` (বিলের দিন কাছে হলে অপেক্ষার পরামর্শ) — দেখুন [review-and-big-purchase.md](review-and-big-purchase.md)।

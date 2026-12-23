@@ -15,7 +15,7 @@
 | `user` | মালিক |
 | `name`, `phone` | পরিচয় |
 | `name_bn` | **বাংলায় নাম** (ঐচ্ছিক, "Name in Bangla")। নামের নিচে দেখায়, সার্চে ধরা পড়ে, Excel-এ আলাদা কলাম, PDF-এ নামের নিচে |
-| `note` | নোট — **অংশে অংশে রং** দেওয়া যায় ([রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote)); পাতায়, Excel-এ ও PDF-এ একই রং |
+| `note` | নোট — ছোট rich-text editor: যেকোনো অংশ **মোটা**, *বাঁকা*, নিচে দাগ, নিজের **লেখার রং** ও **হাইলাইট** ([রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote--ছোট-rich-text-editor)); পাতায় ও PDF-এ হুবহু, Excel-এ লেখার ধরন হুবহু আর cell-এ প্রধান হাইলাইট |
 | `category` | `CreditorCategory` (SET_NULL) |
 | `due_date` | পরবর্তী পরিশোধের তারিখ (ঐচ্ছিক) |
 | `interest_type` | ফাঁকা (সুদ নেই), `FIXED`, `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `YEARLY` |

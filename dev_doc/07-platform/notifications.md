@@ -14,7 +14,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
 | `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |
 | `goal` | সঞ্চয়ের লক্ষ্য পূরণ (auto-save থেমেছে) | `services.goal_reached` |
-| `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার) | `services._for_admins`, `server_status.room` |
+| `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার); গত এক দিনে কোনো ইমেইল যায়নি (`mail-failed:<দিন>` — কতটি, শেষটির বিষয়, কাকে, কী ভুল; লিংক `server_settings#recent`; আর ভুল না থাকলে নিজে থেকে পড়া হয়ে যায়) | `services._for_admins`, `server_status.room` |
 
 মাত্রা (`Level`): `info`, `good` (সবুজ), `warn` (হলুদ), `critical` (লাল) — সারির বাঁ পাশের রং আর আইকনে দেখায়, শুধু রঙে নয়।
 

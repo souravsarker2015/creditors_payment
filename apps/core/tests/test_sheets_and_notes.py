@@ -28,13 +28,78 @@ def all_text(ws):
 class ColorNoteTests(TestCase):
     def test_parse_plain_and_html(self):
         text = "Lent for the shop. [[red]]Late twice[[/]] then [[green]]paid[[/]] <b>"
-        self.assertEqual(colornote.parse(text)[1], ("red", "Late twice"))
+        self.assertEqual(colornote.parse(text)[1][:3], ("red", None, "Late twice"))
         self.assertEqual(colornote.plain(text), "Lent for the shop. Late twice then paid <b>")
         html = colornote.to_html(text)
         self.assertIn('<span class="cn cn-red">Late twice</span>', html)
         self.assertIn("&lt;b&gt;", html)                       # what someone typed is never HTML
         self.assertTrue(colornote.has_color(text))
-        self.assertFalse(colornote.has_color("[[pink]]no[[/]]"))   # only the five colours
+        self.assertFalse(colornote.has_color("[[pink]]no[[/]]"))   # pink is a highlight, not a text colour
+        self.assertFalse(colornote.has_color("[[on red]]no[[/]]"))  # and red isn't a highlight
+
+    def test_a_text_colour_a_highlight_or_both(self):
+        text = "[[on yellow]]ask first[[/]] · [[red on blue]]late[[/]] · [[gray]]old[[/]]"
+        parts = [p for p in colornote.parse(text) if p.styled]
+        self.assertEqual([(p.fg, p.bg, p.text) for p in parts],
+                         [(None, "yellow", "ask first"), ("red", "blue", "late"), ("gray", None, "old")])
+        self.assertEqual(colornote.plain(text), "ask first · late · old")
+        html = colornote.to_html(text)
+        self.assertIn('<span class="cn cn-on-yellow">ask first</span>', html)
+        self.assertIn('<span class="cn cn-red cn-on-blue">late</span>', html)
+        self.assertEqual(parts[1].tag, "red on blue")
+        # Excel takes one fill per cell: the highlight over most of the words
+        self.assertEqual(colornote.main_back("[[on pink]]a[[/]] [[on green]]longer words[[/]]"), "green")
+        self.assertIsNone(colornote.main_back("[[red]]only a colour[[/]]"))
+
+    def test_bold_italic_underline_with_colours(self):
+        text = "[[b]]bold[[/]] [[i u]]slanted[[/]] [[b i u red on yellow]]all[[/]] [[red b]]colour first[[/]] [[b b]]twice[[/]]"
+        parts = [p for p in colornote.parse(text) if p.styled]
+        self.assertEqual([(p.text, p.b, p.i, p.u, p.fg, p.bg) for p in parts],
+                         [("bold", True, False, False, None, None), ("slanted", False, True, True, None, None),
+                          ("all", True, True, True, "red", "yellow")])
+        self.assertIn("[[red b]]colour first[[/]]", colornote.plain(text))      # not ours: stays as typed
+        self.assertIn("[[b b]]twice[[/]]", colornote.plain(text))
+        self.assertEqual(parts[2].tag, "b i u red on yellow")
+        self.assertIn('<span class="cn cn-b cn-i cn-u cn-red cn-on-yellow">all</span>', colornote.to_html(text))
+        # an unknown marker doesn't swallow a real one after it
+        self.assertEqual([p.text for p in colornote.parse("[[pink]]a [[red]]b[[/]]") if p.styled], ["b"])
+
+    def test_styles_in_excel_and_pdf(self):
+        from apps.core.exports import Col, Report, as_pdf, as_xlsx
+
+        note = "[[b]]bold[[/]] [[i]]slanted[[/]] [[u green]]under[[/]] [[b i]]both[[/]] বাংলা [[b]]মোটা[[/]]"
+        report = Report(title="Notes", filename="notes", columns=[Col("Name"), Col("Note", "note", width=3)], rows=[["Karim", note]])
+        ws = load_workbook(io.BytesIO(as_xlsx(report).content), rich_text=True).active
+        cell = next(c for row in ws.iter_rows() for c in row if str(c.value or "").startswith("bold"))
+        runs = {b.text: b.font for b in cell.value if not isinstance(b, str)}
+        self.assertTrue(runs["bold"].b) and self.assertFalse(runs["bold"].i)
+        self.assertTrue(runs["slanted"].i)
+        self.assertEqual(runs["under"].u, "single")
+        self.assertEqual(runs["under"].color.rgb[-6:], "15803D")
+        self.assertTrue(runs["both"].b and runs["both"].i)
+        pdf = as_pdf(report).content
+        for face in (b"+NotoSansBold\n", b"+NotoSansItalic\n", b"+NotoSansBoldItalic\n", b"+NotoSansBengaliBold\n"):
+            self.assertIn(face, pdf)                                             # each style uses its own font
+
+    def test_highlights_in_the_pdf_and_excel(self):
+        from apps.core.exports import Col, Report, as_pdf, as_xlsx
+
+        note = "Plain [[on yellow]]highlighted[[/]] and [[red on blue]]both[[/]]"
+        report = Report(title="Notes", filename="notes", columns=[Col("Name"), Col("Note", "note", width=3)],
+                        rows=[["Karim", note]], note="Note: [[on green]]be kind[[/]]", note_kind="note")
+        self.assertIn(CN_OPEN + "|yellow|", _text(note, "note"))
+        self.assertIn(CN_OPEN + "red|blue|", _text(note, "note"))
+        pdf = as_pdf(report).content
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        ws = load_workbook(io.BytesIO(as_xlsx(report).content), rich_text=True).active
+        cell = next(c for row in ws.iter_rows() for c in row if str(c.value or "").startswith("Plain"))
+        self.assertEqual(str(cell.value), "Plain highlighted and both")
+        self.assertEqual(cell.fill.fgColor.rgb[-6:], "FEF08A")         # yellow covers more words than blue
+        red = [b for b in cell.value if not isinstance(b, str) and b.text == "both"][0]
+        self.assertEqual(red.font.color.rgb[-6:], "B91C1C")
+        self.assertEqual(red.font.rFont, "Calibri")                     # every piece names its font
+        under = next(c for row in ws.iter_rows() for c in row if str(c.value or "").startswith("Note:"))
+        self.assertEqual(under.fill.fgColor.rgb[-6:], "BBF7D0")
 
     def test_only_note_cells_are_coloured_in_the_pdf(self):
         self.assertIn(CN_OPEN, _text("a [[red]]b[[/]]", "note"))
@@ -69,7 +134,7 @@ class ListDownloadTests(Base):
         self.assertEqual(ws.cell(row=head + 1, column=3).value, "করিম ভাই")
         note = ws.cell(row=head + 1, column=len(labels)).value
         self.assertEqual(str(note), "Shop late twice")              # the markers never show
-        coloured = [b for b in note if not isinstance(b, str)]
+        coloured = [b for b in note if not isinstance(b, str) and b.font.color is not None]
         self.assertEqual(coloured[0].text, "late twice")
         self.assertEqual(coloured[0].font.color.rgb[-6:], "B91C1C")
         self.assertTrue(self.client.get(reverse("creditor_list"), {"export": "pdf"}).content.startswith(b"%PDF"))

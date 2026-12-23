@@ -238,6 +238,19 @@ class TickTests(TestCase):
         self.assertEqual(done["dollar reminders"], "failed")
         work.assert_called_once()
 
+    def test_a_job_that_runs_too_long_is_stopped_and_the_rest_still_run(self):
+        from celery.exceptions import SoftTimeLimitExceeded
+        from django.conf import settings as dj
+
+        self.assertLess(dj.CELERY_TASK_SOFT_TIME_LIMIT, dj.CELERY_TASK_TIME_LIMIT)     # asked to stop before it's ended
+        save(use_celery=True)
+        with mock.patch("apps.cards.usdfix.run_all", side_effect=SoftTimeLimitExceeded()), \
+                mock.patch("apps.cards.email.run_daily", return_value={}), mock.patch("apps.overview.reminders.run_due", return_value=0), \
+                mock.patch("apps.business.core.summary.run_due", return_value=0), mock.patch("apps.productivity.emails.run", return_value={}) as work:
+            done = jobs.tick(at(9))
+        self.assertEqual(done["dollar reminders"], "failed")
+        work.assert_called_once()
+
     def test_a_real_morning_reminder_goes_out_from_the_worker(self):
         from apps.creditors.models import Creditor, Transaction as CT
 

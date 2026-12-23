@@ -1,0 +1,28 @@
+{% load i18n %}{% comment %}
+A "Download" menu: Excel, PDF, and "With a place to sign…" (core/exports.signature_from reads it).
+Needs: url (the export view, no query). Optional: pairs ([(name, value)] kept in every link, e.g. the bill),
+label (the menu's first line), sign_name (Prepared by), who (a fourth suggestion for the second signer),
+button (the button's words), id (unique on the page).
+{% endcomment %}{% with mid=id|default:"dl" %}
+<div class="menu-wrap" x-data="{ open: false, sign: false }" @click.outside="open = false" @keydown.escape="open = false">
+  <button type="button" class="btn btn-secondary{% if small %} btn-sm{% endif %}" @click="open = !open" :aria-expanded="open" aria-haspopup="true">{% include "partials/icon.html" with name="download" %}{{ button|default:_("Download") }}{% include "partials/icon.html" with name="chevron-down" %}</button>
+  <div class="menu pl-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
+    {% if label %}<p class="menu-label">{{ label }}</p>{% endif %}
+    <a href="{{ url }}?{% for k, v in pairs %}{{ k }}={{ v|urlencode }}&{% endfor %}export=pdf" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "PDF report" %}</b><small>{% translate "To print, or send on WhatsApp" %}</small></span></a>
+    <a href="{{ url }}?{% for k, v in pairs %}{{ k }}={{ v|urlencode }}&{% endfor %}export=xlsx" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}<span><b>{% translate "Excel" %}</b><small>{% translate "A sheet you can sort and sum" %}</small></span></a>
+    <button type="button" class="menu-item" role="menuitem" @click="sign = !sign" :aria-expanded="sign">{% include "partials/icon.html" with name="edit" %}<span><b>{% translate "With a place to sign…" %}</b><small>{% translate "Lines at the end for you and one more person" %}</small></span></button>
+    <form method="get" action="{{ url }}" class="pl-sign" x-show="sign" x-cloak x-transition.opacity.duration.100ms>
+      {% for k, v in pairs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <input type="hidden" name="sign" value="1">
+      <label><span>{% translate "Prepared by" %}</span><input type="text" name="sign_name" value="{{ sign_name }}" maxlength="80" class="form-input input-compact"></label>
+      <label><span>{% translate "Your title (optional)" %}</span><input type="text" name="sign_title" maxlength="80" class="form-input input-compact" placeholder="{% translate 'e.g. Owner' %}"></label>
+      <label><span>{% translate "Second person to sign (optional)" %}</span><input type="text" name="sign_second" maxlength="80" class="form-input input-compact" list="{{ mid }}-who" placeholder="{% translate 'e.g. Receiver' %}"></label>
+      <datalist id="{{ mid }}-who"><option value="{% translate 'Receiver' %}"><option value="{% translate 'Checked by' %}"><option value="{% translate 'Witness' %}">{% if who %}<option value="{{ who }}">{% endif %}</datalist>
+      <label class="pl-sign-check"><input type="checkbox" name="sign_date" value="1" checked> {% translate "A line for the date" %}</label>
+      <div class="pl-sign-go">
+        <button type="submit" name="export" value="pdf" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="doc-check" %}{% translate "PDF" %}</button>
+        <button type="submit" name="export" value="xlsx" class="btn btn-secondary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="grid" %}{% translate "Excel" %}</button>
+      </div>
+    </form>
+  </div>
+</div>{% endwith %}

@@ -140,6 +140,36 @@ class ScanTests(Base):
         with mock.patch.object(ns, "_budgets", side_effect=RuntimeError("boom")):
             self.assertEqual(ns.scan(self.me), 1)
 
+    def test_admins_hear_when_emails_couldnt_be_sent_and_it_clears_by_itself(self):
+        from django.core.mail import EmailMessage
+
+        from apps.core import mailer
+
+        self.me.is_superuser = True
+        self.me.save()
+        mailer.note([EmailMessage("Reminder: ৳5,000 needed by 20 Jan", "x", None, ["rahim@example.com"])], "failed", "worker",
+                    "SMTPServerDisconnected: gone")
+        ns.scan(self.me)
+        n = Notification.objects.get(kind=Kind.APP)
+        self.assertEqual(n.title, "1 email couldn't be sent today")
+        self.assertIn("rahim@example.com", n.body)
+        self.assertIn("SMTPServerDisconnected", n.body)
+        self.assertTrue(n.url.endswith("#recent"))
+        ns.scan(self.me)
+        self.assertEqual(Notification.objects.filter(kind=Kind.APP).count(), 1)             # said once
+        cache.delete(mailer.RECENT_KEY)                                                       # a day later: nothing failed
+        ns.scan(self.me)
+        self.assertIsNotNone(Notification.objects.get(kind=Kind.APP).read_at)                 # put right by itself
+
+    def test_only_admins_hear_about_emails(self):
+        from django.core.mail import EmailMessage
+
+        from apps.core import mailer
+
+        mailer.note([EmailMessage("x", "x", None, ["a@example.com"])], "failed", "app", "boom")
+        ns.scan(self.me)
+        self.assertFalse(Notification.objects.filter(kind=Kind.APP).exists())
+
     def test_check_in_bangla(self):
         UserProfile.objects.update_or_create(user=self.me, defaults={"language": "bn"})
         self.creditor(due=self.today)

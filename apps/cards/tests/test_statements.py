@@ -1,0 +1,147 @@
+"""Card and merchant statements as files (cards/statements.py): a card's bill or its whole history, and what a
+merchant took, gave back and still holds — the file they also get with each email reminder."""
+import io
+from datetime import date
+from decimal import Decimal as D
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
+from openpyxl import load_workbook
+
+from apps.wallets.models import Wallet
+
+from .. import merchant_mail as mm
+from .. import services as sv
+from .. import statements
+from ..models import Card, CardEntry, Merchant, MerchantReturn
+
+PW = "Str0ng-pass-123"
+DAY = date(2027, 1, 22)
+
+
+def cells(content):
+    ws = load_workbook(io.BytesIO(content)).active
+    return [[c.value for c in row] for row in ws.iter_rows()]
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.me = User.objects.create_user("me", "me@example.com", PW, first_name="Sourov", last_name="Sarker")
+        self.client.force_login(self.me)
+        self.city = Card.objects.create(user=self.me, name="City Amex", limit=D("500000"), statement_day=6, due_day=20,
+                                        opening_date=date(2026, 1, 1), last4="4821")
+        self.rahim = Merchant.objects.create(user=self.me, name="Rahim Store", fee_rate=D("1"), email="rahim@example.com")
+        CardEntry.objects.create(card=self.city, kind="merchant", merchant=self.rahim, amount=D("100000"), fee=D("1000"),
+                                 date=date(2026, 12, 7), note="Stock")
+        CardEntry.objects.create(card=self.city, kind="merchant", merchant=self.rahim, amount=D("20000"), fee=D("200"),
+                                 date=date(2027, 1, 8))
+        cash = Wallet.objects.create(user=self.me, name="Cash", kind="cash", opening_date=date(2026, 1, 1))
+        MerchantReturn.objects.create(merchant=self.rahim, wallet=cash, amount=D("99000"), date=date(2027, 1, 9))
+
+    def row(self, day=DAY):
+        return sv.merchant_rows(self.me, day, only=Merchant.objects.get(pk=self.rahim.pk))[0]
+
+
+class MerchantStatementTests(Base):
+    def test_each_move_with_what_they_still_hold_and_by_when(self):
+        r = statements.merchant_report(self.me, self.row(), DAY)
+        self.assertEqual([x[2] for x in r.rows], ["Paid with City Amex — Stock", "Paid with City Amex", "Gave it back, into Cash"])
+        self.assertEqual([x[6] for x in r.rows], [D("99000"), D("118800"), D("19800")])       # still with them, after each
+        self.assertEqual(r.rows[0][7], "Settled")                                              # what came back paid the oldest
+        self.assertIn("by 20 Feb", r.rows[1][7])                                               # the 6 Feb bill's pay-by date
+        self.assertEqual(r.tones, [None, "warn", None])
+        self.assertEqual(r.totals[3:7], [D("120000"), D("1200"), D("99000"), D("19800")])
+        self.assertIn("Still with them", [c.label for c in r.columns])
+
+    def test_late_money_is_marked(self):
+        r = statements.merchant_report(self.me, self.row(date(2027, 2, 25)), date(2027, 2, 25))
+        self.assertEqual(r.tones[1], "critical")
+        self.assertIn("late", r.rows[1][7])
+
+    def test_the_merchants_own_copy_speaks_to_them(self):
+        r = statements.merchant_report(self.me, self.row(), DAY, to_merchant=True)
+        labels = [c.label for c in r.columns]
+        self.assertIn("Still with you", labels)
+        self.assertIn("Your cut", labels)
+        self.assertEqual(r.prepared_for, "Rahim Store")
+        self.assertIn("From Sourov Sarker", r.subtitle)
+        self.assertTrue(statements.merchant_pdf(self.me, self.row(), DAY).startswith(b"%PDF"))
+
+    def test_download_pdf_excel_and_a_place_to_sign(self):
+        url = reverse("card_merchant_export", args=[self.rahim.pk])
+        with mock.patch("apps.cards.views._today", return_value=DAY):
+            pdf = self.client.get(url, {"export": "pdf", "sign": "1", "sign_second": "Rahim"})
+            sheet = self.client.get(url, {"export": "xlsx"})
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+        flat = [v for row in cells(sheet.content) for v in row if v is not None]
+        self.assertIn("Merchant statement", flat)
+        self.assertIn("Paid with City Amex — Stock", flat)
+
+    def test_only_your_own(self):
+        other = User.objects.create_user("other", "o@example.com", PW)
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(reverse("card_merchant_export", args=[self.rahim.pk])).status_code, 404)
+
+    def test_email_the_statement_with_the_pdf(self):
+        with mock.patch("apps.cards.views._today", return_value=DAY):
+            r = self.client.post(reverse("card_merchant_statement_mail", args=[self.rahim.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.to, ["rahim@example.com"])
+        self.assertEqual(msg.bcc, ["me@example.com"])
+        name, content, kind = msg.attachments[0]
+        self.assertTrue(name.startswith("statement-rahim-store") and name.endswith(".pdf"))
+        self.assertEqual(kind, "application/pdf")
+        self.assertTrue(content.startswith(b"%PDF"))
+
+    def test_reminders_bring_the_statement_too(self):
+        step = mm.Step("2027-02-20:d2", "before", 2)
+        msg = mm.message(self.me, self.row(date(2027, 2, 18)), step, date(2027, 2, 18))
+        self.assertEqual([a[2] for a in msg.attachments], ["application/pdf"])
+
+    def test_a_statement_that_cant_be_made_never_stops_the_reminder(self):
+        step = mm.Step("2027-02-20:d2", "before", 2)
+        with mock.patch("apps.cards.statements.merchant_pdf", side_effect=RuntimeError("boom")):
+            msg = mm.message(self.me, self.row(date(2027, 2, 18)), step, date(2027, 2, 18))
+        self.assertEqual(msg.attachments, [])
+
+
+class CardStatementTests(Base):
+    def setUp(self):
+        super().setUp()
+        CardEntry.objects.create(card=self.city, kind="spend", amount=D("3500"), date=date(2026, 12, 10), note="Groceries")
+
+    def test_a_bill(self):
+        st = sv.card_state(self.city, DAY)
+        bill = next(b for b in st.bills if b.date == date(2027, 1, 6))
+        r = statements.card_report(self.me, self.city, st, DAY, bill)
+        self.assertEqual(r.title, "City Amex — bill of 6 Jan 2027")
+        self.assertIn("•••• 4821", r.subtitle)
+        self.assertIn("Pay by 20 Jan 2027", r.subtitle)
+        self.assertEqual(r.totals[3], bill.charges)
+        self.assertEqual([s[0] for s in r.summary][:4], ["Left from the bill before", "New on this bill", "Paid in this period", "The bill"])
+
+    def test_download_a_bill_and_the_whole_history(self):
+        url = reverse("card_export", args=[self.city.pk])
+        with mock.patch("apps.cards.views._today", return_value=DAY):
+            bill = self.client.get(url, {"bill": "2027-01-06", "export": "pdf"})
+            everything = self.client.get(url, {"export": "xlsx"})
+            missing = self.client.get(url, {"bill": "2027-01-07"})
+            broken = self.client.get(url, {"bill": "x"})
+        self.assertTrue(bill.content.startswith(b"%PDF"))
+        flat = [v for row in cells(everything.content) for v in row if v is not None]
+        self.assertIn("City Amex — all records", flat)
+        self.assertEqual((missing.status_code, broken.status_code), (404, 404))
+
+    def test_the_pages_offer_them(self):
+        with mock.patch("apps.cards.views._today", return_value=DAY):
+            card = self.client.get(reverse("card_detail", args=[self.city.pk]), {"tab": "bills"}).content.decode()
+            merchant = self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk])).content.decode()
+        self.assertIn(reverse("card_export", args=[self.city.pk]) + "?bill=2027-01-06", card)
+        self.assertIn(reverse("card_merchant_export", args=[self.rahim.pk]), merchant)
+        self.assertIn(reverse("card_merchant_statement_mail", args=[self.rahim.pk]), merchant)

@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Max, Q, Sum
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -3487,6 +3487,62 @@ def merchant_mail_view(request, merchant):
     else:
         messages.error(request, _("The email couldn't be sent just now. Try again in a little while."))
     return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
+
+
+@login_required
+def merchant_export_view(request, merchant):
+    """The merchant's statement as a PDF or Excel file (?export=pdf|xlsx; ?sign=1… a place to sign)."""
+    from apps.core.exports import respond, signature_from
+
+    from . import statements
+
+    m = _merchant(request, merchant)
+    row = sv.merchant_rows(request.user, _today(), only=m)[0]
+    report = statements.merchant_report(request.user, row, _today())
+    report.signature = signature_from(request, report.prepared_for)
+    return respond(report, "xlsx" if request.GET.get("export") == "xlsx" else "pdf", request)
+
+
+@login_required
+@require_POST
+def merchant_statement_mail_view(request, merchant):
+    """"Email the statement": the merchant gets their statement as a PDF (in Bangla), you get a copy."""
+    from . import merchant_mail as mm
+
+    m = _merchant(request, merchant)
+    row = sv.merchant_rows(request.user, _today(), only=m)[0]
+    result = mm.send_statement(request.user, row, _today())
+    if result == "sent":
+        messages.success(request, _("Statement emailed to %(m)s at %(e)s — you got a copy.") % {"m": m.name, "e": m.email})
+    elif result == "no-email":
+        messages.error(request, _("Add %(m)s's email first.") % {"m": m.name})
+    else:
+        messages.error(request, _("The email couldn't be sent just now. Try again in a little while."))
+    return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
+
+
+@login_required
+def card_export_view(request, pk):
+    """A card's bill (?bill=2027-01-06) or its whole history as a PDF or Excel file."""
+    from apps.core.exports import respond, signature_from
+
+    from . import statements
+
+    c = _card(request, pk)
+    today = _today()
+    st = sv.card_state(c, today)
+    bill = None
+    if request.GET.get("bill"):
+        try:
+            day = date.fromisoformat(request.GET["bill"])
+        except ValueError:
+            raise Http404
+        bill = next((b for b in st.bills if b.date == day), None)
+        if bill is None:
+            raise Http404
+    report = statements.card_report(request.user, c, st, today, bill)
+    report.signature = signature_from(request, report.prepared_for)
+    return respond(report, "xlsx" if request.GET.get("export") == "xlsx" else "pdf", request)
 
 
 @login_required

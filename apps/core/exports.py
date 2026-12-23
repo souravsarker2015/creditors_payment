@@ -14,6 +14,7 @@ the PDF. A signature block (who prepared it, a second person to sign) can close 
 fills it in from the Download menu (signature_from()).
 """
 import io
+from copy import copy
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -124,7 +125,9 @@ def _text(value, kind):
         return bd_number(value, 0)
     text = str(value).replace(CN_OPEN, "").replace(CN_CLOSE, "")
     if kind == "note":
-        return "".join(f"{CN_OPEN}{c}{CN_CLOSE}{t}{CN_OPEN}/{CN_CLOSE}" if c else t for c, t in colornote.parse(text))
+        return "".join(f"{CN_OPEN}{p.fg or ''}|{p.bg or ''}|{'b' * p.b}{'i' * p.i}{'u' * p.u}{CN_CLOSE}{p.text}{CN_OPEN}/{CN_CLOSE}"
+                       if p.styled else p.text
+                       for p in colornote.parse(text))
     return text
 
 
@@ -182,13 +185,27 @@ def as_xlsx(report):
     thin = Side(style="thin", color=hex_(LINE))
     top_left = Alignment(vertical="top", wrap_text=True)
 
+    def note_fill(value):
+        back = colornote.main_back(str(value or ""))
+        return PatternFill("solid", fgColor=hex_(colornote.back_rgb(back))) if back else None
+
     def put(r, c, value, kind="text", **style):
         cell = ws.cell(row=r, column=c)
         if kind == "note" and value not in (None, ""):
             parts = colornote.parse(clean(value))
-            if any(color for color, _t in parts):
-                cell.value = CellRichText([TextBlock(InlineFont(color=hex_(colornote.rgb(color)), b=True), t) if color else t
-                                           for color, t in parts])
+            if any(p.styled for p in parts):
+                # Excel colours and styles the words; it can't highlight only some of them: the cell takes the main
+                # highlight (note_fill), and words on another highlight are made bold so they still stand out
+                # every piece names the cell's font: a piece with only a colour would fall back to another typeface
+                base = style.get("font") or Font()
+                face = dict(rFont=base.name or "Calibri", sz=base.sz or 11, i=bool(base.i))
+                plain_color = base.color.rgb if base.color is not None and isinstance(base.color.rgb, str) else None
+                main = colornote.main_back(clean(value))
+                face.pop("i")
+                cell.value = CellRichText([
+                    TextBlock(InlineFont(color=hex_(colornote.rgb(p.fg)) if p.fg else plain_color, b=p.b or bool(base.b) or bool(p.bg and p.bg != main),
+                                         i=p.i or bool(base.i), u="single" if p.u else None, **face), p.text)
+                    for p in parts])
             else:
                 cell.value = colornote.plain(clean(value))
                 cell.data_type = "s"
@@ -263,6 +280,8 @@ def as_xlsx(report):
             cell = put(r, c, value, col.kind, border=Border(bottom=thin), alignment=top_left if col.kind in ("note", "text") else Alignment(vertical="top"))
             if i % 2:
                 cell.fill = zebra
+            if col.kind == "note" and (back := note_fill(value)):
+                cell.fill = back                    # the note's highlight, over the stripe
             if tone and c - 1 == tone_at:          # the status column carries the colour
                 cell.font = Font(bold=True, color=hex_(TONES.get(tone, INK)))
             if c - 1 in wraps and value not in (None, ""):
@@ -281,14 +300,22 @@ def as_xlsx(report):
     last_row = r
     if report.note:
         r += 2
-        put(r, 1, report.note, report.note_kind, font=Font(size=10, italic=report.note_kind != "note", color=hex_(MUTED)))
-        if "\n" in report.note or len(report.note) > 120:
+        cell = put(r, 1, report.note, report.note_kind, font=Font(size=10, italic=report.note_kind != "note", color=hex_(MUTED)))
+        if report.note_kind == "note" and (back := note_fill(report.note)):
+            cell.fill = back
+        if "\n" in report.note or len(report.note) > 120 or cell.fill.fill_type:
             ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=n)
             ws.cell(row=r, column=1).alignment = Alignment(wrap_text=True, vertical="top")
             ws.row_dimensions[r].height = min(400, 15 * _lines(colornote.plain(report.note), sum(widths) - 4) + 3)
     if report.signature:
         r = _xlsx_signature(ws, put, report.signature, r + 3, n, hex_, Font, Border, Side)
 
+    for line in ws.iter_rows():                # a font with no name shows in another typeface in some apps
+        for cell in line:
+            if cell.has_style and cell.font.name is None:
+                font = copy(cell.font)
+                font.name = "Calibri"
+                cell.font = font
     for c, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(c)].width = w
     ws.freeze_panes = ws.cell(row=head + 1, column=1)
@@ -344,23 +371,95 @@ def _pdf_class():
     class ReportPDF(FPDF):
         report = None
 
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._cn_backs = {}                 # id(graphics state) → (state, highlight RGB): the highlighted words
+
         def _parse_chars(self, text, markdown, **kw):
-            """The coloured parts of a note (CN_OPEN colour CN_CLOSE … CN_OPEN / CN_CLOSE) in their colours."""
+            """The coloured parts of a note (CN_OPEN "fg|bg" CN_CLOSE … CN_OPEN / CN_CLOSE): the words in their colour,
+            and each highlighted piece remembered (by its graphics state, which line wrapping keeps) to paint behind it."""
             if CN_OPEN not in text:
                 yield from super()._parse_chars(text, markdown, **kw)
                 return
             from fpdf.drawing import DeviceRGB
 
-            saved, color = self.text_color, None
+            saved, saved_fill, fg, bg, flags = self.text_color, self.fill_color, None, None, ""
             for piece in text.split(CN_OPEN):
                 if CN_CLOSE in piece:
                     tag, piece = piece.split(CN_CLOSE, 1)
-                    color = tag if tag in colornote.COLORS else None
+                    fg, bg, flags = (tag.split("|") + ["", ""])[:3]
+                    fg = fg if fg in colornote.COLORS else None
+                    bg = bg if bg in colornote.BACKS else None
                 if not piece:
                     continue
-                self.text_color = DeviceRGB(*(v / 255 for v in colornote.rgb(color))) if color else saved
-                yield from super()._parse_chars(piece, markdown, **kw)
-            self.text_color = saved
+                self.text_color = DeviceRGB(*(v / 255 for v in colornote.rgb(fg))) if fg else saved
+                # the piece's state also carries its highlight, so fpdf doesn't merge it into the plain words around it
+                # (the state's fill colour isn't used for text; nothing is drawn with it — it's put back below)
+                self.fill_color = DeviceRGB(*(v / 255 for v in colornote.back_rgb(bg))) if bg else saved_fill
+                start = ("b" in flags or "B" in self.font_style, "i" in flags or "I" in self.font_style, False,
+                         "u" in flags or bool(self.underline))
+                for frag in super()._parse_chars(piece, markdown, _initial_emphasis=start):
+                    key = frag.font_family + frag.font_style            # bold / italic: their own font file
+                    if frag.font_style and key in self.fonts and frag.graphics_state.current_font is not self.fonts[key]:
+                        frag.font = self.fonts[key]
+                    if bg:
+                        self._cn_backs[id(frag.graphics_state)] = (frag.graphics_state, colornote.back_rgb(bg))
+                    yield frag
+            self.text_color, self.fill_color = saved, saved_fill
+
+        def _render_styled_text_line(self, text_line, h=None, border=0, new_x=None, new_y=None, fill=False, link="",
+                                     center=False, padding=None, prevent_font_change=False):
+            """Paints the highlights behind a line's highlighted words, then the line as usual."""
+            kw = dict(h=h, border=border, fill=fill, link=link, center=center, padding=padding,
+                      prevent_font_change=prevent_font_change)
+            kw.update({k: v for k, v in (("new_x", new_x), ("new_y", new_y)) if v is not None})
+            frags = text_line.fragments or []
+            if self._cn_backs and any(id(f.graphics_state) in self._cn_backs for f in frags):
+                self._cn_paint(text_line, h, padding, center)
+            return super()._render_styled_text_line(text_line, **kw)
+
+        def _cn_paint(self, text_line, h, padding, center):
+            from fpdf.enums import Align
+
+            frags = text_line.get_ordered_fragments()
+            size = max(f.font_size for f in frags)
+            h = size if h is None else h
+            self._perform_page_break_if_need_be(h)        # the same break the line would make, so the paint goes with it
+            left_m = self.c_margin if not padding or padding.left == 0 else 0
+            right_m = self.c_margin if not padding or padding.right == 0 else 0
+            widths = [f.get_width(initial_cs=i != 0) for i, f in enumerate(frags)]
+            text_w = text_line.text_width or sum(widths)
+            w = text_line.max_width
+            if w is None:
+                w = text_w + left_m + right_m
+            elif w == 0:
+                w = self.w - self.r_margin - self.x
+            x0 = self.x
+            if center:
+                x0 = self.l_margin + (self.epw - w) / 2
+            elif text_line.align == Align.X:
+                x0 -= w / 2
+            if text_line.align == Align.R:
+                dx = w - left_m - text_w
+            elif text_line.align in (Align.C, Align.X):
+                dx = (w - text_w) / 2
+            else:
+                dx = left_m
+            spacing = 0
+            if text_line.align == Align.J and text_line.number_of_spaces:
+                spacing = (w - left_m - right_m - text_w) / text_line.number_of_spaces
+            baseline = self.y + 0.5 * h + 0.3 * size
+            x = x0 + dx
+            k = self.k
+            for f, fw in zip(frags, widths):
+                fw += spacing * f.characters.count(" ")
+                hit = self._cn_backs.get(id(f.graphics_state))
+                if hit and fw > 0:
+                    r, g, b = (v / 255 for v in hit[1])
+                    top, bottom = baseline - 0.95 * f.font_size, baseline + 0.3 * f.font_size
+                    self._out(f"q {r:.3f} {g:.3f} {b:.3f} rg {(x - 0.3) * k:.2f} {(self.h - bottom) * k:.2f} "
+                              f"{(fw + 0.6) * k:.2f} {(bottom - top) * k:.2f} re f Q")
+                x += fw
 
         def footer(self):
             self.set_y(-11)
@@ -384,6 +483,8 @@ def as_pdf(report):
     pdf.set_author(report.prepared_for or "FinTrack")
     pdf.add_font("Body", "", str(FONTS / "NotoSans-Regular.ttf"))
     pdf.add_font("Body", "B", str(FONTS / "NotoSans-Bold.ttf"))
+    pdf.add_font("Body", "I", str(FONTS / "NotoSans-Italic.ttf"))           # notes written in italics
+    pdf.add_font("Body", "BI", str(FONTS / "NotoSans-BoldItalic.ttf"))
     pdf.add_font("Bangla", "", str(FONTS / "NotoSansBengali-Regular.ttf"))
     pdf.add_font("Bangla", "B", str(FONTS / "NotoSansBengali-Bold.ttf"))
     pdf.set_fallback_fonts(["Bangla"], exact_match=False)

@@ -8,7 +8,8 @@
 | [sheets.py](../../apps/core/sheets.py) | **সব download ও import-এর Excel** — `Writer` (CSV writer-এর মতোই `writerow`, সাথে `title`/`header`/`total`), `response()`, `dict_reader()` (Excel বা পুরোনো CSV, `csv.DictReader`-এর মতো), `text_from()`, `read_bytes()` (টেস্টের জন্য) |
 | [exports.py](../../apps/core/exports.py) | মোট ও সারাংশসহ রিপোর্ট (পাওনাদার/দেনাদারের তালিকা, বিবরণী): Excel ও PDF, রঙিন নোট, সই করার জায়গা |
 | [statements.py](../../apps/core/statements.py) | একজনের বিবরণী PDF/Excel ফাইল হিসেবে ("Brought forward" সহ) |
-| [colornote.py](../../apps/core/colornote.py) | অংশে অংশে রঙিন নোট (নিচে দেখুন) |
+| [templates/partials/download_menu.html](../../templates/partials/download_menu.html) | সাধারণ "Download" মেনু: PDF, Excel, "With a place to sign…" (নাম/পদবি দিয়ে সই করার জায়গা)। মান: `url`, `pairs`, `label`, `sign_name`, `who`, `button`, `id`, `small`। কার্ডের বিল/রেকর্ড আর merchant statement এটা ব্যবহার করে |
+| [colornote.py](../../apps/core/colornote.py) | নোটের অংশে অংশে মোটা/বাঁকা/দাগ, লেখার রং ও হাইলাইট — ছোট rich-text editor (নিচে দেখুন) |
 | [status.py](../../apps/core/status.py) | Active/Inactive, total থেকে বাদ, delete |
 | [people_categories.py](../../apps/core/people_categories.py) | creditor/debtor-এর নিজস্ব category তালিকা |
 | [schedule_forms.py](../../apps/core/schedule_forms.py) | পুনরাবৃত্ত schedule-এর শুরু/শেষ তারিখ |
@@ -47,14 +48,26 @@
 - **Import:** `sheets.dict_reader(file)` — `.xlsx` (প্রথম শিট, প্রথম ভরা সারি = কলামের নাম) বা পুরোনো `.csv`; ফল `csv.DictReader`-এর মতো (`.fieldnames`, প্রতিটি সারি dict, সব মান text; তারিখ `YYYY-MM-DD`, পূর্ণসংখ্যা দশমিক ছাড়া)। পড়া না গেলে `sheets.Unreadable`। text পড়া importer-এর জন্য (কাজের তালিকা, prep প্রশ্ন) `sheets.text_from(data)`।
 - `export=xlsx` ও পুরোনো `export=csv` দুটোই একই Excel দেয় (পুরোনো bookmark ভাঙে না)।
 
-## রঙিন নোট (colornote)
+## রঙিন নোট (colornote) — ছোট rich-text editor
 
 [colornote.py](../../apps/core/colornote.py) · editor: [core/widgets/color_note.html](../../apps/core/templates/core/widgets/color_note.html) + [js/colornote.js](../../static/js/colornote.js)
 
-- নোট সাধারণ `TextField`-এই থাকে, রঙিন অংশ ছোট চিহ্নে: `Lent for the shop. [[red]]Late twice[[/]]`। রং: `red`, `amber`, `green`, `blue`, `purple` (`COLORS`, প্রতিটির RGB Excel/PDF-এর জন্য)।
-- ফর্মে `colornote.widget()` — উপরে রঙের বোতাম; শব্দ বাছাই করে রং চাপলে সেই অংশ রঙিন, "A" চাপলে রং উঠে যায়। paste করলে শুধু লেখা আসে।
-- পাতায় `{{ note|colornote }}` (নিরাপদ HTML, `cn cn-red` ক্লাস, dark mode-এও পড়া যায়), শুধু লেখা চাইলে `|plainnote`।
-- Excel-এ rich text, PDF-এ রঙিন লেখা ([exports.py](../../apps/core/exports.py), `Col(kind="note")`)।
+- নোট সাধারণ `TextField`-এই থাকে, সাজানো অংশ ছোট চিহ্নে: `[[ধরন]]লেখা[[/]]`। ধরনের ভেতরে এই ক্রমে:
+  - `b` (মোটা), `i` (বাঁকা), `u` (নিচে দাগ) — যেকোনোটা, একবার করে;
+  - লেখার রং: `red`, `amber`, `green`, `blue`, `purple`, `gray` (`COLORS`);
+  - হাইলাইট (পেছনের রং): `on yellow|green|blue|pink|orange|purple` (`BACKS`, হালকা রং — যেকোনো লেখার রং পড়া যায়)।
+  - উদাহরণ: `[[red]]late[[/]]`, `[[on yellow]]ask first[[/]]`, `[[b u red on yellow]]all of it[[/]]`। পুরোনো `[[red]]…` নোট আগের মতোই চলে।
+  - অচেনা চিহ্ন (`[[pink]]…` — pink শুধু হাইলাইট) যেমন লেখা তেমনই থাকে; তার পরের আসল চিহ্নটা হারায় না।
+- `parse()` → `Part(fg, bg, text, b, i, u)`; `plain()` শুধু লেখা; `main_back()` — যে হাইলাইটে সবচেয়ে বেশি লেখা (Excel-এর জন্য)।
+- ফর্মে `colornote.widget()` — Word/Google Docs-এর মতো toolbar: Undo · Redo | **B** · *I* · U | লেখার রং (বোতামে শেষ ব্যবহার করা রং, ▾-এ সব রং ও "Automatic") · হাইলাইট (একইভাবে, "No highlight") | Clear formatting।
+  - শব্দ বাছাই করে বোতাম চাপলে সেই অংশে লাগে, বাছাই থেকে যায় — পরপর কয়েকটা দেওয়া যায়; আবার চাপলে উঠে যায়। বাছাই করা অংশের ধরন বোতামে চাপা দেখায়।
+  - কিছু বাছাই না করে (শুধু cursor) চাপলে পরের লেখা সেই ধরনে হয় (একটা space-এর পরেও থাকে)।
+  - কীবোর্ড: Ctrl/⌘+B, I, U, Z, Shift+Z / Y। browser-এর নিজের bold/undo (`beforeinput`) editor-এর নিজেরটায় যায়, কারণ প্রতিবার box নতুন করে আঁকা হয়। paste করলে শুধু লেখা আসে।
+- পাতায় `{{ note|colornote }}` (নিরাপদ HTML, `cn cn-b cn-red cn-on-yellow` ক্লাস; dark mode-এ হাইলাইট স্বচ্ছ রঙে), শুধু লেখা চাইলে `|plainnote`।
+- **PDF** ([exports.py](../../apps/core/exports.py), `Col(kind="note")`): প্রতিটি অংশ তার রং, মোটা/বাঁকা/দাগ (Noto Sans-এর italic ও bold-italic ফন্ট `apps/core/fonts/`-এ) আর হাইলাইটসহ — লাইন ভাঙলেও, বাংলাতেও।
+  - কীভাবে: `ReportPDF._parse_chars` প্রতিটি অংশকে fpdf2-র শুরুর ধরন (`_initial_emphasis`) ও ঠিক ফন্ট দেয়; হাইলাইট করা অংশের graphics state-এ fill রং রাখা হয় (যাতে পাশের সাধারণ লেখার সাথে মিশে না যায়), আর `_render_styled_text_line` লেখার আগে তার পেছনে রং আঁকে।
+- **Excel**: rich text — প্রতিটি অংশের রং, মোটা, বাঁকা, দাগ ঠিক থাকে, প্রতিটি অংশে ফন্টের নাম দেওয়া (নইলে কিছু app-এ অন্য ফন্ট দেখায়)।
+  - Excel-এ একটি cell-এর শুধু কিছু শব্দে হাইলাইট দেওয়া যায় না (Excel নিজেও পারে না)। তাই cell-টা নেয় সবচেয়ে বেশি লেখার হাইলাইট (`main_back`), আর অন্য হাইলাইটের শব্দ মোটা হয় যাতে আলাদা বোঝা যায়।
 - এখন ব্যবহার: পাওনাদার ও দেনাদারের নোট।
 
 ## নিয়ম

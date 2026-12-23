@@ -1,0 +1,182 @@
+"""Card and merchant statements as PDF / Excel files (apps/core/exports.py — Bangla shaped, a place to sign if asked).
+
+* A card's bill: what was on it (each record), what it came to, the minimum, the pay-by date and how it went.
+  Without a bill: the card's whole history, each record with what was owed after it.
+* A merchant's statement: every payment you made them by card (and their cut), every taka that came back (into a
+  wallet, or as a card bill they paid), what they still hold after each — and, for each payment not back yet, by
+  when it's needed (that card bill's pay-by date). This is the file the merchant gets with each email reminder.
+"""
+from decimal import Decimal
+
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
+
+from apps.core.exports import Col, Report
+from apps.core.templatetags.ui import money
+
+from . import services as sv
+
+ZERO = Decimal(0)
+
+
+def _who(user):
+    return (user.get_full_name() or user.username).strip()
+
+
+def bill_status(b):
+    """A bill's state in words (as the badge on the card's page)."""
+    if b.status == sv.PAID:
+        return _("Paid in full")
+    if b.status == sv.LATE:
+        return _("Paid late")
+    if b.status == sv.OPEN:
+        return _("Due today") if b.days == 0 else ngettext("Due in %(n)s day", "Due in %(n)s days", b.days) % {"n": b.days}
+    if b.status == sv.PARTIAL:
+        return _("Partly paid")
+    if b.status == sv.MISSED:
+        return _("Minimum not paid")
+    return _("Nothing to pay")
+
+
+def _card_line(c):
+    bits = [c.bank.name if c.bank_id else "", f"•••• {c.last4}" if getattr(c, "last4", "") else ""]
+    return " · ".join(x for x in bits if x)
+
+
+def _what(e):
+    return e.title + (f" — {e.detail}" if e.detail else "")
+
+
+def card_report(user, card, st, today, bill=None):
+    """One bill of a card (services.Bill), or — bill None — the card's whole history."""
+    c = card
+    if bill is not None:
+        b = bill
+        rows, plus, minus = [], ZERO, ZERO
+        for i, e in enumerate(b.events, 1):
+            add = e.billable if e.billable > 0 else None
+            off = -e.billable if e.billable < 0 else None
+            plus += add or ZERO
+            minus += off or ZERO
+            rows.append([i, e.date, _what(e), add, off])
+        cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("What"), "text", 4.2),
+                Col(_("Charged"), "money", 1.4), Col(_("Paid or credited"), "money", 1.5)]
+        tone = "good" if b.status == sv.PAID else "critical" if b.overdue else "warn" if b.to_pay else None
+        summary = [(_("Left from the bill before"), money(b.opening), None), (_("New on this bill"), money(b.charges), None),
+                   (_("Paid in this period"), money(b.payments + b.credits), "good"), (_("The bill"), money(b.closing), "accent")]
+        if b.closing > 0:
+            summary.append((_("Minimum"), money(b.min_due), None))
+        status = bill_status(b)
+        facts = [_card_line(c), _("Pay by %(d)s") % {"d": date_format(b.due, "j M Y")}, status]
+        if b.to_pay and b.left:
+            facts.append(_("%(a)s left") % {"a": money(b.left)})
+        return Report(
+            title=_("%(card)s — bill of %(d)s") % {"card": c.name, "d": date_format(b.date, "j M Y")},
+            filename=f"{c.name}-bill-{b.date:%Y-%m-%d}", columns=cols, rows=rows,
+            totals=[_("Total"), "", "", plus, minus] if rows else None, tones=[None] * len(rows),
+            subtitle=" · ".join(x for x in facts if x), filters=[_("Bill of %(d)s") % {"d": date_format(b.date, "j M Y")}],
+            summary=summary, prepared_for=_who(user),
+            note=(_("This bill is paid in full — no interest.") if b.status == sv.PAID else
+                  _("The pay-by date has passed. Pay what's left as soon as you can — interest grows each day.") if b.overdue else
+                  _("Pay at least the minimum by the pay-by date to avoid a late fee; pay it all to avoid interest.") if b.to_pay else ""),
+        )
+    return card_history_report(user, card, st, today)
+
+
+def card_history_report(user, card, st, today):
+    """Every record of the card, oldest first, with what was owed after each."""
+    rows, plus, minus = [], ZERO, ZERO
+    for i, e in enumerate(reversed(sv.ledger(st, today)), 1):
+        add = e.owed if e.owed > 0 else None
+        off = -e.owed if e.owed < 0 else None
+        plus += add or ZERO
+        minus += off or ZERO
+        rows.append([i, e.date, _what(e), add, off, e.balance])
+    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("What"), "text", 3.8), Col(_("Added"), "money", 1.35),
+            Col(_("Paid or credited"), "money", 1.45), Col(_("Owed after"), "money", 1.45)]
+    summary = [(_("You owe now"), money(st.owed), "critical" if st.owed > 0 else "good")]
+    if card.limit:
+        summary.append((_("Limit"), money(card.limit), None))
+    if st.to_pay:
+        summary.append((_("To pay by %(d)s") % {"d": date_format(st.to_pay.due, "j M")}, money(st.to_pay.left), "warn"))
+    return Report(
+        title=_("%(card)s — all records") % {"card": card.name}, filename=f"{card.name}-records",
+        columns=cols, rows=rows, totals=[_("Total"), "", "", plus, minus, st.owed] if rows else None, tones=[None] * len(rows),
+        subtitle=_card_line(card), filters=[_("All time")], summary=summary, prepared_for=_who(user),
+    )
+
+
+# ── A merchant ────────────────────────────────────────────────────────────────
+
+def merchant_report(user, row, today, to_merchant=False):
+    """The merchant's statement (row: services.MerchantRow). to_merchant: the copy they get by email — it speaks to
+    them ("Still with you") and is prepared for them."""
+    w = {"held": _("Still with you") if to_merchant else _("Still with them"),
+         "cut": _("Your cut") if to_merchant else _("Their cut"),
+         "paid": _("Paid to you by card") if to_merchant else _("Paid to them by card")}
+    m = row.merchant
+    open_by_entry = {o.entry.pk: o for o in sv.merchant_open(row)} if row.owed > 0 else {}
+    rows, tones = [], []
+    late_any = False
+    moves = list(reversed(row.moves))                    # oldest first
+    for i, mv in enumerate(moves, 1):
+        x, kind = mv["obj"], mv["kind"]
+        note = (getattr(x, "note", "") or "").strip()
+        status, tone = "", None
+        if kind == "card":
+            what = _("Paid with %(card)s") % {"card": x.card.name}
+            gross, cut, back = x.amount, x.fee or None, None
+            o = open_by_entry.get(x.pk)
+            if o is not None:
+                left = (o.needed_by - today).days
+                when = date_format(o.needed_by, "j M")
+                if left < 0:
+                    status, tone, late_any = _("%(a)s late — was due %(d)s") % {"a": money(o.left), "d": when}, "critical", True
+                else:
+                    status, tone = (_("%(a)s still with you · by %(d)s") if to_merchant else _("%(a)s still with them · by %(d)s")) % {
+                        "a": money(o.left), "d": when}, "warn"
+            else:
+                status = _("Settled")
+        elif kind == "bill":
+            what = _("Paid your %(card)s bill") % {"card": x.card.name}
+            gross, cut, back = None, None, x.amount
+        else:
+            what = _("Gave it back, into %(w)s") % {"w": x.wallet.name} if getattr(x, "wallet_id", None) else _("Gave it back")
+            gross, cut, back = None, None, x.amount
+        rows.append([i, mv["date"], what + (f" — {note}" if note else ""), gross, cut, back, mv["balance"], status])
+        tones.append(tone)
+    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.1), Col(_("What"), "text", 2.9), Col(_("Paid by card"), "money", 1.3),
+            Col(w["cut"], "money", 1.1), Col(_("Came back"), "money", 1.3), Col(w["held"], "money", 1.4),
+            Col(_("By when"), "text", 2.1, tone=True)]
+    owed = row.owed
+    summary = [(w["paid"], money(row.given), None), (w["cut"], money(row.cut), None), (_("Came back"), money(row.back), "good"),
+               (w["held"], money(max(owed, ZERO)), "critical" if late_any else "warn" if owed > 0 else "good")]
+    facts = [x for x in (_("Merchant: %(name)s") % {"name": m.name}, m.phone,
+                         m.fee_rate and _("Usually keeps %(x)s%%") % {"x": f"{m.fee_rate.normalize():f}"}) if x]
+    if to_merchant:
+        facts.insert(1, _("From %(who)s") % {"who": _who(user)})
+    if owed > 0 and row.needed_by and to_merchant:
+        note = _("%(a)s is still with you. The first part is needed by %(d)s — please send it by then.") % {
+            "a": money(owed), "d": date_format(row.needed_by, "l, j F Y")}
+    elif owed > 0 and row.needed_by:
+        note = _("%(a)s is still with %(m)s. The first part is needed by %(d)s, to pay the %(c)s bill.") % {
+            "a": money(owed), "m": m.name, "d": date_format(row.needed_by, "l, j F Y"), "c": row.needed_card.name}
+    elif owed < 0:
+        note = _("%(m)s gave back %(a)s more than they held.") % {"m": m.name, "a": money(-owed)}
+    else:
+        note = _("All settled — %(m)s holds none of the money.") % {"m": m.name} if row.given else ""
+    return Report(
+        title=_("Merchant statement"), filename=f"merchant-{m.name}", columns=cols, rows=rows,
+        totals=[_("Total"), "", "", row.given, row.cut, row.back, owed, ""] if rows else None, tones=tones,
+        subtitle=" · ".join(facts), filters=[_("All time")], summary=summary, prepared_for=m.name if to_merchant else _who(user), note=note,
+    )
+
+
+def merchant_pdf(user, row, today, lang="bn"):
+    """The merchant's statement as PDF bytes, in their language (Bangla to begin with) — for the email."""
+    from django.utils import translation
+
+    from apps.core.exports import as_pdf
+
+    with translation.override(lang):
+        return bytes(as_pdf(merchant_report(user, row, today, to_merchant=True)).content)

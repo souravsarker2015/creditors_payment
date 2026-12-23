@@ -1,11 +1,43 @@
-{% load i18n %}{# A note with coloured parts (core/colornote.py). The box shows the colours; the hidden textarea keeps the text with its markers — what's saved. #}
-<div class="cn-editor" x-data="colorNote" data-placeholder="{{ widget.attrs.placeholder|default:'' }}">
-  <div class="cn-tools" role="toolbar" aria-label="{% translate 'Colour the selected words' %}">
-    <span class="cn-hint">{% translate "Select words, then a colour:" %}</span>
-    {% for key, label in widget.colors %}<button type="button" class="cn-swatch cn-bg-{{ key }}" @mousedown.prevent="paint('{{ key }}')" @keydown.enter.prevent="paint('{{ key }}')" title="{{ label }}" aria-label="{{ label }}"></button>{% endfor %}
-    <button type="button" class="cn-plain" @mousedown.prevent="paint('')" @keydown.enter.prevent="paint('')" title="{% translate 'No colour' %}" aria-label="{% translate 'No colour' %}">A</button>
+{% load i18n %}{# A note with styled parts — a small rich-text editor (core/colornote.py, js/colornote.js): bold, italic, underline, a text colour and a highlight for any words. The box shows them; the hidden textarea keeps the text with its markers — what's saved. Mouse: mousedown keeps the selection in the box; keyboard: a click has detail 0. #}
+<div class="cn-editor" x-data="colorNote" data-placeholder="{{ widget.attrs.placeholder|default:'' }}" @keydown.escape="menu = ''">
+  <div class="cn-tools" x-ref="tools" role="toolbar" aria-label="{% translate 'Style the selected words' %}" @click.outside="menu = ''">
+    <span class="cn-group">
+      <button type="button" class="cn-btn" @mousedown.prevent="undo()" @click="$event.detail === 0 && undo()" :disabled="!past.length" title="{% translate 'Undo' %} (Ctrl+Z)" aria-label="{% translate 'Undo' %}">{% include "partials/icon.html" with name="undo" %}</button>
+      <button type="button" class="cn-btn" @mousedown.prevent="redo()" @click="$event.detail === 0 && redo()" :disabled="!future.length" title="{% translate 'Redo' %} (Ctrl+Y)" aria-label="{% translate 'Redo' %}">{% include "partials/icon.html" with name="redo" %}</button>
+    </span>
+    <span class="cn-sep" aria-hidden="true"></span>
+    <span class="cn-group">
+      <button type="button" class="cn-btn cn-btn-b" :aria-pressed="on('b') ? 'true' : 'false'" @mousedown.prevent="apply('b')" @click="$event.detail === 0 && apply('b')" title="{% translate 'Bold' %} (Ctrl+B)" aria-label="{% translate 'Bold' %}">B</button>
+      <button type="button" class="cn-btn cn-btn-i" :aria-pressed="on('i') ? 'true' : 'false'" @mousedown.prevent="apply('i')" @click="$event.detail === 0 && apply('i')" title="{% translate 'Italic' %} (Ctrl+I)" aria-label="{% translate 'Italic' %}">I</button>
+      <button type="button" class="cn-btn cn-btn-u" :aria-pressed="on('u') ? 'true' : 'false'" @mousedown.prevent="apply('u')" @click="$event.detail === 0 && apply('u')" title="{% translate 'Underline' %} (Ctrl+U)" aria-label="{% translate 'Underline' %}">U</button>
+    </span>
+    <span class="cn-sep" aria-hidden="true"></span>
+    {# text colour: the button gives the last colour used, ▾ opens them all #}
+    <span class="cn-split">
+      <button type="button" class="cn-btn cn-fg-btn" :class="'cn-' + lastFg" :aria-pressed="on('fg', lastFg) ? 'true' : 'false'" @mousedown.prevent="apply('fg', lastFg)" @click="$event.detail === 0 && apply('fg', lastFg)" title="{% translate 'Text colour' %}" aria-label="{% translate 'Text colour' %}"><span aria-hidden="true">A</span></button>
+      <button type="button" class="cn-btn cn-more" @mousedown.prevent="menu = menu === 'fg' ? '' : 'fg'" @click="$event.detail === 0 && (menu = menu === 'fg' ? '' : 'fg')" :aria-expanded="menu === 'fg' ? 'true' : 'false'" aria-haspopup="true" aria-label="{% translate 'More text colours' %}">{% include "partials/icon.html" with name="chevron-down" %}</button>
+      <span class="cn-pop" x-show="menu === 'fg'" x-cloak x-transition.opacity.duration.100ms role="menu">
+        <span class="cn-pop-label">{% translate "Text colour" %}</span>
+        <span class="cn-pop-grid">{% for key, label in widget.colors %}<button type="button" class="cn-chip cn-{{ key }}" role="menuitemradio" :aria-checked="on('fg', '{{ key }}') ? 'true' : 'false'" @mousedown.prevent="apply('fg', '{{ key }}')" @click="$event.detail === 0 && apply('fg', '{{ key }}')" title="{{ label }}" aria-label="{{ label }}"><span aria-hidden="true">A</span></button>{% endfor %}</span>
+        <button type="button" class="cn-pop-none" role="menuitem" @mousedown.prevent="apply('fg', '')" @click="$event.detail === 0 && apply('fg', '')">{% translate "Automatic (no colour)" %}</button>
+      </span>
+    </span>
+    {# highlight #}
+    <span class="cn-split">
+      <button type="button" class="cn-btn cn-bg-btn" :aria-pressed="on('bg', lastBg) ? 'true' : 'false'" @mousedown.prevent="apply('bg', lastBg)" @click="$event.detail === 0 && apply('bg', lastBg)" title="{% translate 'Highlight' %}" aria-label="{% translate 'Highlight' %}">{% include "partials/icon.html" with name="highlighter" %}<i class="cn-bar" :class="'cn-on-' + lastBg" aria-hidden="true"></i></button>
+      <button type="button" class="cn-btn cn-more" @mousedown.prevent="menu = menu === 'bg' ? '' : 'bg'" @click="$event.detail === 0 && (menu = menu === 'bg' ? '' : 'bg')" :aria-expanded="menu === 'bg' ? 'true' : 'false'" aria-haspopup="true" aria-label="{% translate 'More highlights' %}">{% include "partials/icon.html" with name="chevron-down" %}</button>
+      <span class="cn-pop" x-show="menu === 'bg'" x-cloak x-transition.opacity.duration.100ms role="menu">
+        <span class="cn-pop-label">{% translate "Highlight" %}</span>
+        <span class="cn-pop-grid">{% for key, label in widget.backs %}<button type="button" class="cn-mark cn-on-{{ key }}" role="menuitemradio" :aria-checked="on('bg', '{{ key }}') ? 'true' : 'false'" @mousedown.prevent="apply('bg', '{{ key }}')" @click="$event.detail === 0 && apply('bg', '{{ key }}')" title="{{ label }}" aria-label="{{ label }}"></button>{% endfor %}</span>
+        <button type="button" class="cn-pop-none" role="menuitem" @mousedown.prevent="apply('bg', '')" @click="$event.detail === 0 && apply('bg', '')">{% translate "No highlight" %}</button>
+      </span>
+    </span>
+    <span class="cn-sep" aria-hidden="true"></span>
+    <button type="button" class="cn-btn cn-clear" @mousedown.prevent="apply('clear')" @click="$event.detail === 0 && apply('clear')" title="{% translate 'Clear formatting' %}" aria-label="{% translate 'Clear formatting' %}">{% include "partials/icon.html" with name="x" %}<span class="cn-clear-text">{% translate "Clear" %}</span></button>
   </div>
   <div class="form-input cn-area" contenteditable="true" role="textbox" aria-multiline="true" x-ref="area" id="{{ widget.attrs.id }}-box"
-       @input="sync()" @paste.prevent="pastePlain($event)" @blur="sync()"></div>
+       @input="sync()" @beforeinput="beforeInput($event)" @keydown="keys($event)" @paste.prevent="pastePlain($event)" @blur="sync()"></div>
+  <p class="cn-hint" x-show="!tip">{% translate "Select words, then make them bold, italic, underlined, coloured or highlighted — any mix. Press again to take it off." %}</p>
+  <p class="cn-hint cn-tip" x-show="tip" x-cloak role="status">{% translate "Click in the note first, then pick a style." %}</p>
   <textarea name="{{ widget.name }}" x-ref="store" id="{{ widget.attrs.id }}" class="cn-store" hidden>{% if widget.value %}{{ widget.value }}{% endif %}</textarea>
 </div>

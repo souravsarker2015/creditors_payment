@@ -70,3 +70,16 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 - **চলে:** `email.run_merchants()` (worker-এর দৈনিক `run_daily`, আপনার নিজের ইমেইল-সুইচ যা-ই হোক) আর দিনের প্রথম পাতা (`_after`)।
 - **আপনার নিজের সতর্কতা** একই দিনে: `alerts.merchant_step()` — ৭ দিন আগে, admin-এর দিনগুলোতে, সেই দিনে, দেরি হলে। লেখায় "Rahim Store is reminded by email too." (ইমেইল থাকলে)।
 - **merchant-এর পাতা** (`#reminders`, `_merchant_mail.html`): "What they hold, and by when" — প্রতিটি পেমেন্ট দিন → কবে লাগবে, কোন কার্ড ও বিল, কত দিন সময়, কত দিন বাকি/দেরি (লাল/হলুদ); নিচে ইমেইল-মনে-করানোর অবস্থা ("Rahim gets a reminder at … on 18 Jan, 19 Jan, 20 Jan — you get a copy.", শেষটি কবে), "Email a reminder now" (`card_merchant_mail`, POST; key `…:now<দিন>`), আর ইমেইল যোগ/বদল।
+
+## merchant-এর হিসাবের কাগজ (statement) — PDF/Excel ([statements.py](../../apps/cards/statements.py))
+
+- **কোথায়:** merchant-এর পাতার উপরে "Statement" মেনু (`templates/partials/download_menu.html`) — PDF, Excel, আর "With a place to sign…" (নিচে সই করার জায়গা)। শুধু কোনো লেনদেন থাকলে দেখায়।
+- **URL:** `GET /cards/merchants/<id>/statement/?export=pdf|xlsx` (`card_merchant_export`); অন্যের merchant হলে 404।
+- **ভেতরে** (`merchant_report`): কলাম #, Date, What, Paid by card, Their cut, Came back, Still with them, By when। নিচে মোট সারি, উপরে সারাংশ বাক্স।
+  - প্রতিটি কার্ড-পেমেন্টের অবস্থা `services.merchant_open` থেকে আসে: "Settled", "৳… still with them · by 20 Jan" (হলুদ), বা "৳… late — was due 20 Jan" (লাল)।
+- **merchant-এর কপি** (`to_merchant=True`, `merchant_pdf`): "Prepared for Rahim Store", উপশিরোনামে "From <আপনার নাম>", কলামে "Your cut" / "Still with you"।
+- **ইমেইলে পাঠানো:** merchant পাতার `#reminders` বাক্সে "Email the statement" (`POST /cards/merchants/<id>/statement/email/`, `card_merchant_statement_mail` → `merchant_mail.send_statement`)।
+  - বাংলা ও ইংরেজি ইমেইল (`email/merchant_statement_part.html/.txt`), সাথে PDF; Bcc-তে আপনি।
+  - ফল "sent" / "failed" / "no-email" — পাতায় বার্তা দেখায়।
+- **প্রতিটি মনে-করানো ইমেইলেও** একই PDF যায় (`_attach_statement`, নাম `statement-<slug>-<date>.pdf`)। PDF বানাতে ভুল হলে log হয়, কিন্তু মনে-করানো তবুও যায়।
+- মাসে একবার নিজে থেকে statement পাঠানো এখনো নেই — [backlog](../backlog.md)।

@@ -13,6 +13,8 @@
       <p class="page-subtitle">{% if m.fee_rate %}{% blocktranslate with x=m.fee_rate|floatformat:"-2" %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
     </div>
     <div class="page-actions">
+      {% if row.moves %}{% url 'card_merchant_export' m.pk as dl_url %}{% translate "Every payment, what came back, what they still hold — and by when" as dl_label %}
+      {% include "partials/download_menu.html" with url=dl_url button=_("Statement") label=dl_label sign_name=user.get_full_name who=m.name id="mst" %}{% endif %}
       <a href="{% url 'card_merchant_edit' m.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
       {% url 'card_merchant_toggle' m.pk as toggle_url %}{% url 'card_merchant_delete' m.pk as delete_url %}
       {% if row.returned %}{% blocktranslate with a=row.returned|money asvar confirm_text %}Delete this merchant? The {{ a }} they gave back is deleted too, so your wallets go down by {{ a }}. Card payments to them stay on the cards. You can undo this from Recently deleted. To keep everything, use “Stop using” instead.{% endblocktranslate %}

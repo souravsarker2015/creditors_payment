@@ -27,7 +27,7 @@ pay-by dates), and their email reminders. Needs: m, row, open (services.merchant
       <div class="min-w-0">
         {% if mail.on %}
           <p><b>{% translate "Email reminders are on" %}</b> <span class="mm-to">{{ m.email }}</span></p>
-          <p class="mm-sub">{% if mail.plan %}{{ mail.plan }}{% else %}{% translate "No more reminders are due before the day." %}{% endif %}{% if mail.last %} {% blocktranslate with d=mail.last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %}</p>
+          <p class="mm-sub">{% if mail.plan %}{{ mail.plan }}{% else %}{% translate "No more reminders are due before the day." %}{% endif %}{% if mail.last %} {% blocktranslate with d=mail.last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %} {% translate "Each one brings their statement as a PDF." %}</p>
         {% elif m.email %}
           <p><b>{% translate "Email reminders are off for them" %}</b></p>
           <p class="mm-sub">{% translate "Turn them on under Edit — they'd hear a couple of days before the money is needed." %}</p>
@@ -40,6 +40,8 @@ pay-by dates), and their email reminders. Needs: m, row, open (services.merchant
         {% if m.email %}
         <form method="post" action="{% url 'card_merchant_mail' m.pk %}">{% csrf_token %}
           <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Email a reminder now" %}</button></form>
+        <form method="post" action="{% url 'card_merchant_statement_mail' m.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm" title="{% translate 'Every payment, what came back and what they still hold, as a PDF' %}">{% include "partials/icon.html" with name="doc-check" %}{% translate "Email the statement" %}</button></form>
         {% endif %}
         <a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}%23reminders" class="btn btn-ghost btn-sm">{% if m.email %}{% translate "Change" %}{% else %}{% translate "Add email" %}{% endif %}</a>
       </div>

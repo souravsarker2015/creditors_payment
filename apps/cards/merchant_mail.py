@@ -95,7 +95,55 @@ def message(user, row, step, today):
     msg = EmailMultiAlternatives(subject, text, None, [m.email], bcc=[user.email] if user.email else None,
                                  reply_to=[user.email] if user.email else None)
     msg.attach_alternative(html, "text/html")
+    _attach_statement(msg, user, row, today)
     return msg
+
+
+def _attach_statement(msg, user, row, today):
+    """Their statement as a PDF (in Bangla): what they hold, payment by payment. Left out if it can't be made —
+    the reminder still goes."""
+    from django.utils.text import slugify
+
+    from .statements import merchant_pdf
+
+    try:
+        pdf = merchant_pdf(user, row, today, "bn")
+    except Exception:  # noqa: BLE001
+        log.exception("merchant statement for %s", row.merchant.pk)
+        return
+    name = slugify(row.merchant.name) or "merchant"
+    msg.attach(f"statement-{name}-{today:%Y-%m-%d}.pdf", pdf, "application/pdf")
+
+
+def send_statement(user, row, today=None):
+    """"Email the statement": their statement as a PDF with a short note, in Bangla then English; you get a copy.
+    Returns "sent", "failed" or "no-email". (Goes whatever they owe — "all settled" is worth sending too.)"""
+    today = today or timezone.localdate()
+    m = row.merchant
+    if not m.email:
+        return "no-email"
+    parts = {}
+    for lang in ("bn", "en"):
+        with translation.override(lang):
+            ctx = {"m": m, "row": row, "who": _who(user), "today": today, "owed": money(max(row.owed, 0)), "owed_now": row.owed > 0,
+                   "due": date_format(row.needed_by, "l, j F Y") if row.needed_by else ""}
+            parts[lang] = (render_to_string("cards/email/merchant_statement_part.html", ctx),
+                           render_to_string("cards/email/merchant_statement_part.txt", ctx),
+                           _("Your statement from %(who)s") % {"who": _who(user)})
+    subject = f"{parts['bn'][2]} · {parts['en'][2]}"
+    text = parts["bn"][1].strip() + "\n\n— — —\n\n" + parts["en"][1].strip() + "\n"
+    html = render_to_string("cards/email/merchant.html", {"bn": mark_safe(parts["bn"][0]), "en": mark_safe(parts["en"][0]),
+                                                          "subject": subject, "who": _who(user)})
+    msg = EmailMultiAlternatives(subject, text, None, [m.email], bcc=[user.email] if user.email else None,
+                                 reply_to=[user.email] if user.email else None)
+    msg.attach_alternative(html, "text/html")
+    _attach_statement(msg, user, row, today)
+    try:
+        msg.send()
+    except Exception:  # noqa: BLE001 — a mail outage must never break the page
+        log.exception("merchant statement email %s for user %s", m.pk, user.pk)
+        return "failed"
+    return "sent"
 
 
 def _subject(row, step):
