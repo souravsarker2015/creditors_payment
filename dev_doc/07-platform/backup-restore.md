@@ -31,6 +31,20 @@ python manage.py backup_restore file.zip [--yes] [--no-copy]
 
 `--keep N` দৈনিক scheduled task-এর জন্য।
 
+**পাসওয়ার্ডে তালা দেওয়া backup ([backup_lock.py](../../apps/core/backup_lock.py)):** admin "Lock emailed backups with a password" (`/accounts/account/email-and-jobs/#lock`)-এ পাসওয়ার্ড দিলে ইমেইলে যাওয়া প্রতিটি backup (সাপ্তাহিক ও কয়েক ঘণ্টা পরপর) তালা দিয়ে `….zip.locked` হিসেবে যায়। পাসওয়ার্ড না দিলে আগের মতো সাধারণ `.zip`।
+
+- ফাইল: `FTLOCK1\n` (৮ বাইট) · scrypt salt (১৬) · তারপর ১ MB করে টুকরো: দৈর্ঘ্য (৪) · nonce (১২) · AES-256-GCM। প্রতিটি টুকরোর associated data = তার নম্বর আর শেষ কিনা — তাই টুকরো বাদ, অদলবদল বা কেটে ছোট করা ধরা পড়ে। key: scrypt (n=2^15, r=8, p=1)। `cryptography` আগে থেকেই আছে।
+- পাসওয়ার্ড `ServerSettings.backup_lock`-এ SMTP পাসওয়ার্ডের মতোই এনক্রিপ্ট করে রাখা (`mailer.lock`), পাতায় আর কখনো দেখায় না; দুবার লিখতে হয়, অন্তত ৮ অক্ষর। "Remove the password" (data-confirm) দিলে আবার সাধারণ `.zip`।
+- সার্ভারে রাখা কপি (`weekly-backup-…`, `auto-backup-…`) সাধারণই থাকে — এখানে restore করার জন্য; শুধু ইমেইলের attachment তালাবদ্ধ।
+- সেভ করা পাসওয়ার্ড এই সার্ভারে পড়া না গেলে (অন্য `SECRET_KEY`) `backup_mail.LockUnreadable`: backup ইমেইলে **যায়ই না** (কখনো তালা ছাড়া নয়), কারণ admin পাতায় দেখায়।
+- খোলা: Backup & restore → "Restore from a backup"-এ `.locked` ফাইল বাছলে "Backup password" ঘর আসে; `_stage` খুলে `.zip` বানায় (ভুল হলে "That password doesn't open this backup")। অথবা অ্যাপ আছে এমন যেকোনো কম্পিউটারে — সার্ভার, ডেটাবেস বা `SECRET_KEY` লাগে না:
+
+```bash
+python manage.py unlock_backup weekly-backup-….zip.locked [--out restored.zip]   # পাসওয়ার্ড চাইবে (দেখা যায় না)
+```
+
+`backup_restore` তালাবদ্ধ ফাইল পেলে আগে `unlock_backup` চালাতে বলে।
+
 **সাপ্তাহিক backup ইমেইলে:** admin একটা দিন আর সময় বাছলে worker প্রতি সপ্তাহে এই একই `.zip` admin-দের ইমেইল করে, আর সার্ভারে `weekly-backup-…zip` নামে রাখে। এতে সার্ভার হারালেও শেষ সপ্তাহের কপি inbox-এ থাকে। worker ছাড়া: `python manage.py email_backup --if-due`। বিস্তারিত: [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](email-and-background-jobs.md#সাপ্তাহিক-backup-ইমেইলে)।
 
 **কয়েক ঘণ্টা পরপর backup ইমেইলে:** admin ৩/৬/১২/২৪ বা যেকোনো ঘণ্টা আর একটা ঠিকানা দিলে worker সেই ঠিকানায় একই `.zip` পাঠায় (ডিফল্টে শুধু কিছু বদলালে), আর সার্ভারে `auto-backup-…zip` নামে রাখে। বিস্তারিত: [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](email-and-background-jobs.md)।

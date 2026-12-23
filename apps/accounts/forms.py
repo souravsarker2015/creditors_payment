@@ -15,13 +15,22 @@ def email_taken(email, exclude=None):
     return qs.exists()
 
 
-# Guessing passwords: after this many wrong ones in LOCK_WINDOW, signing in
-# pauses for LOCK_WINDOW — for one account from one place, for one account from
-# anywhere (a spread-out attack), and for one place trying many accounts.
-PAIR_LIMIT = 5
-ACCOUNT_LIMIT = 20
-PLACE_LIMIT = 50
-LOCK_WINDOW = 15 * 60
+# Guessing passwords: after so many wrong ones, signing in pauses — for one account from one place, for one account
+# from anywhere (a spread-out attack), and for one place trying many accounts. Every number is the admin's
+# (ServerSettings.limit_login_*, core/ratelimit.py); each wrong one starts the pause's clock again.
+
+
+def lock_minutes():
+    from apps.core.ratelimit import conf
+
+    return conf()["limit_login_minutes"] or 15
+
+
+def _limits():
+    from apps.core.ratelimit import conf
+
+    c = conf()
+    return {"pair": c["limit_login_pair"] or 5, "account": c["limit_login_account"] or 20, "place": c["limit_login_place"] or 50}
 
 
 def client_ip(request):
@@ -35,23 +44,24 @@ def _login_keys(request, username):
     return {"pair": f"login-fail:{name}:{place}", "account": f"login-fail:{name}", "place": f"login-fail-ip:{place}"}
 
 
-LIMITS = {"pair": PAIR_LIMIT, "account": ACCOUNT_LIMIT, "place": PLACE_LIMIT}
-
-
 def login_locked(request, username):
-    keys = _login_keys(request, username)
-    return any(cache.get(keys[k], 0) >= LIMITS[k] for k in keys)
+    keys, limits = _login_keys(request, username), _limits()
+    return any(cache.get(keys[k], 0) >= limits[k] for k in keys)
 
 
 def login_failed(request, username):
     """Count a wrong password. Returns True when this one locked the account."""
-    keys = _login_keys(request, username)
+    from apps.core.ratelimit import note
+
+    keys, limits, window = _login_keys(request, username), _limits(), lock_minutes() * 60
     locked_now = False
     for kind, key in keys.items():
         n = cache.get(key, 0) + 1
-        cache.set(key, n, LOCK_WINDOW)      # not cache.incr: on the live site's disk cache that shortens the wait to 5 minutes
-        if kind == "account" and n == ACCOUNT_LIMIT:
-            locked_now = True
+        cache.set(key, n, window)      # set, not incr: every wrong one starts the pause again (a file cache's incr cuts it to 5 minutes)
+        if n == limits[kind]:
+            note("login", client_ip(request), (username or "").strip()[:60])
+            if kind == "account":
+                locked_now = True
     return locked_now
 
 
@@ -77,7 +87,7 @@ class LoginForm(AuthenticationForm):
         if username and login_locked(self.request, username):
             raise forms.ValidationError(
                 _("Too many wrong passwords. Signing in to this account is paused for %(minutes)s minutes — or reset your password now."),
-                code="locked", params={"minutes": LOCK_WINDOW // 60})
+                code="locked", params={"minutes": lock_minutes()})
         try:
             cleaned = super().clean()
         except forms.ValidationError:
@@ -99,15 +109,19 @@ class LoginForm(AuthenticationForm):
             notify(self.request, user, _("Someone is trying to sign in to your FinTrack account"),
                    _("There were %(count)s wrong passwords for your account by %(when)s, so signing in is paused for %(minutes)s minutes. "
                      "If this wasn't you, nothing is needed — but a stronger password (and two-step sign-in) keeps guessers out.")
-                   % {"count": ACCOUNT_LIMIT, "when": when_text(), "minutes": LOCK_WINDOW // 60})
+                   % {"count": _limits()["account"], "when": when_text(), "minutes": lock_minutes()})
 
 
-SIGNUP_LIMIT = 5           # new accounts from one place…
-SIGNUP_WINDOW = 60 * 60    # …per hour
+SIGNUP_WINDOW = 60 * 60    # new accounts from one place an hour: the admin's number (limit_signup)
 
 
 def signup_limited(request):
-    return cache.get("signup:" + client_ip(request), 0) >= SIGNUP_LIMIT
+    from apps.core.ratelimit import conf, note
+
+    if cache.get("signup:" + client_ip(request), 0) >= (conf()["limit_signup"] or 5):
+        note("signup", client_ip(request))
+        return True
+    return False
 
 
 def signup_counted(request):
@@ -162,23 +176,34 @@ class EmailChangeForm(forms.Form):
         return self.user
 
 
-RESET_LIMIT = 3            # reset emails per address…
-RESET_WINDOW = 60 * 60     # …per hour
+RESET_WINDOW = 60 * 60     # reset emails an hour: to one address (limit_reset) and asked from one place (limit_reset_place)
 
 
 class ThrottledPasswordResetForm(PasswordResetForm):
-    """Django's reset form, sending at most RESET_LIMIT emails an hour to one
-    address, so the form can't be used to flood someone's inbox. The page
-    looks the same either way, so it never tells whether an address exists."""
+    """Django's reset form, sending at most the admin's number of emails an hour to one address, and taking at most
+    so many asks an hour from one place — so the form can't flood someone's inbox, or many inboxes. The page looks
+    the same either way, so it never tells whether an address exists."""
 
     def save(self, *args, **kwargs):
+        from apps.core.ratelimit import conf, note
+
+        c = conf()
+        request = kwargs.get("request")
+        if request is not None:
+            place = "pw-reset-ip:" + client_ip(request)
+            asked = cache.get(place, 0)
+            if asked >= (c["limit_reset_place"] or 10):
+                if asked == (c["limit_reset_place"] or 10):
+                    note("reset", client_ip(request), self.cleaned_data["email"][:60])
+                cache.set(place, asked + 1, RESET_WINDOW)
+                return
+            cache.set(place, asked + 1, RESET_WINDOW)
         key = "pw-reset:" + self.cleaned_data["email"].strip().lower()
         sent = cache.get(key, 0)
-        if sent >= RESET_LIMIT:
+        if sent >= (c["limit_reset"] or 3):
             return
         cache.set(key, sent + 1, RESET_WINDOW)
         super().save(*args, **kwargs)
-
 
 
 class ProfileForm(forms.ModelForm):
@@ -683,8 +708,12 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll")
-CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late")
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour")
+CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
+                   "merchant_statement_day")
+LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
+                "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
+                "limit_shut_minutes", "limit_mail", "limit_skip_ips")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
 
 
@@ -701,6 +730,8 @@ class NotifySettingsForm(forms.ModelForm):
             "notify_due_days": _("Loans, collections, shop dues, installments and card bills show up this many days before their date — and again when late."),
             "notify_keep_days": _("Older ones are removed by themselves, read or not."),
             "notify_poll": _("Each check is one tiny question to the server. Less often: a little less work for a small server."),
+            "digest_on": _("From the background worker: on a day someone hasn't opened FinTrack, one short email with what's waiting "
+                           "in their bell that needs them. Each person can turn it off on their Notifications page."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -710,7 +741,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll"))
+        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour"))
 
 
 class CardUseSettingsForm(forms.ModelForm):
@@ -734,6 +765,8 @@ class CardUseSettingsForm(forms.ModelForm):
                                     "warning on the same days. Empty: none before the day."),
             "merchant_mail_today": _("One more on the day the money is needed."),
             "merchant_mail_late": _("While it's late, until it's back."),
+            "merchant_statement_day": _("Their statement as a PDF — every payment, what came back, what they still hold — "
+                                        "to each merchant with an email who holds money or had something move that month. You get a copy."),
         }
         widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
@@ -762,7 +795,7 @@ class CardUseSettingsForm(forms.ModelForm):
         return ", ".join(str(d) for d in day_list(value))
 
     def clean(self):
-        return _keep_saved(self, ("card_use_target", "card_use_days", "merchant_mail_late"))
+        return _keep_saved(self, ("card_use_target", "card_use_days", "merchant_mail_late", "merchant_statement_day"))
 
 
 class StatusApiForm(forms.ModelForm):
@@ -911,3 +944,59 @@ class UserCreateForm(UserAdminForm):
         if commit:
             user.save()
         return user
+
+
+class LimitsForm(forms.ModelForm):
+    """Limits against misuse (core/ratelimit.py): signing in, new accounts, password resets, pages, emails by button."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = LIMIT_FIELDS
+        widgets = {"limit_skip_ips": forms.TextInput(attrs={"placeholder": "203.0.113.7, 198.51.100.0/24", "spellcheck": "false", "autocomplete": "off"})}
+        help_texts = {
+            "limit_login_minutes": _("Each wrong password starts the pause again. The account's owner gets an email when it happens."),
+            "limit_two_step": _("Then the sign-in starts again from the password. After three such rounds the account pauses too."),
+            "limit_reset_place": _("However many addresses are typed — so the form can't fill many inboxes."),
+            "limit_visitor": _("Only for pages opened without signing in: the sign-in page, a shared link. More than this and they're asked to wait a minute."),
+            "limit_person": _("A runaway script or a stuck page. Admins are never limited. Usually no limit."),
+            "limit_missing": _("Robots try hundreds of addresses that don't exist here (/wp-admin, /.env…). Signed-in people never count."),
+            "limit_mail": _("Buttons like “Email a reminder now” or “Email the statement”, for one person. The timed emails don't count."),
+            "limit_skip_ips": _("Pages and shut-outs only — wrong passwords always count. Your home or office address, if it never changes."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in LIMIT_FIELDS:
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+
+    def clean_limit_skip_ips(self):
+        from apps.core.server_status import parse_ips
+
+        text = (self.cleaned_data.get("limit_skip_ips") or "").strip()
+        try:
+            nets = parse_ips(text)
+        except ValueError:
+            raise forms.ValidationError(_("That isn't a list of IP addresses. Write them like 203.0.113.7, or 198.51.100.0/24 for a range."))
+        return ", ".join(str(n) if n.num_addresses > 1 else str(n.network_address) for n in nets)
+
+    def clean(self):
+        return _keep_saved(self, [n for n in LIMIT_FIELDS if n != "limit_skip_ips"])
+
+
+class BackupLockForm(forms.Form):
+    """A password for the emailed backups (core/backup_lock.py). Never shown again; typed twice."""
+
+    password = forms.CharField(label=_("Backup password"), strip=False, min_length=8,
+                               widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
+                               help_text=_("At least 8 characters. Write it down somewhere safe: without it, the emailed backups can't be opened."))
+    again = forms.CharField(label=_("Type it again"), strip=False,
+                            widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}))
+
+    def clean(self):
+        data = super().clean()
+        if data.get("password") and data.get("again") is not None and data["password"] != data["again"]:
+            self.add_error("again", _("The two don't match."))
+        return data

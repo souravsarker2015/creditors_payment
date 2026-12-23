@@ -2,14 +2,16 @@
 
 {% if r.attached %}{% if often %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}{% else %}{% blocktranslate with when=when records=r.records files=r.files size=size %}Your weekly FinTrack backup is attached ({{ when }}): {{ records }} records and {{ files }} files, {{ size }}.{% endblocktranslate %}{% endif %}
 
-{% translate "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records." %}{% else %}{% if often %}{% blocktranslate with size=size limit=limit %}This backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% else %}{% blocktranslate with size=size limit=limit %}This week's backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% endif %}
+{% translate "Save the file somewhere other than this server — your computer, Google Drive — so a lost server never means lost records." %}{% if r.locked %}
+
+{% blocktranslate with name=file_name %}It's locked with your backup password ({{ name }}). Without the password no one can open it — keep the password somewhere safe, apart from this email.{% endblocktranslate %}{% endif %}{% else %}{% if often %}{% blocktranslate with size=size limit=limit %}This backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% else %}{% blocktranslate with size=size limit=limit %}This week's backup is {{ size }} — too big to attach (email takes up to {{ limit }}).{% endblocktranslate %}{% endif %}
 
 {% blocktranslate with name=name %}It's saved on the server as {{ name }}. Download it from Backup & restore:{% endblocktranslate %}
 {{ backup_url }}{% endif %}
 
 {% translate "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it." %}
 
-{% translate "To bring it back: Backup & restore → Restore from a backup." %}
+{% translate "To bring it back: Backup & restore → Restore from a backup." %}{% if r.locked %} {% translate "It asks for the password. On another computer with the app: python manage.py unlock_backup <file>" %}{% endif %}
 {% if often %}{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} of these copies.{% plural %}The server also keeps the newest {{ n }} of these copies.{% endblocktranslate %}
 {% if changes_only %}{% blocktranslate count n=hours %}A new one comes every hour when something has changed — so the newest email is always the latest copy.{% plural %}A new one comes every {{ n }} hours when something has changed — so the newest email is always the latest copy.{% endblocktranslate %}{% else %}{% blocktranslate count n=hours %}A new one comes every hour.{% plural %}A new one comes every {{ n }} hours.{% endblocktranslate %}{% endif %}
 

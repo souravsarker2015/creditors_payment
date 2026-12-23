@@ -18,7 +18,43 @@ logger = logging.getLogger(__name__)
 
 PENDING = "2fa_pending"          # session: a password was right, the code is still to come
 PENDING_MAX_AGE = 10 * 60        # seconds to type the code
-MAX_TRIES = 5                    # wrong codes before starting again from the password
+ROUNDS = 3                       # times the codes ran out before signing in to the account pauses
+
+
+def max_tries():
+    """Wrong codes before starting again from the password — the admin's number (limit_two_step)."""
+    from apps.core.ratelimit import conf
+
+    return conf()["limit_two_step"] or 5
+
+
+def conf_minutes():
+    from apps.core.ratelimit import conf
+
+    return conf()["limit_login_minutes"] or 15
+
+
+def _rounds_key(user):
+    return f"2fa-rounds:{user.pk}"
+
+
+def code_rounds_over(user):
+    """The codes ran out ROUNDS times lately: signing in to this account pauses (the password alone isn't enough)."""
+    from django.core.cache import cache
+
+    return cache.get(_rounds_key(user), 0) >= ROUNDS
+
+
+def codes_ran_out(request, user):
+    """One more round of wrong codes; it lasts the admin's pause (limit_login_minutes) after the last one."""
+    from django.core.cache import cache
+
+    from apps.core.ratelimit import client_ip, conf, note
+
+    n = cache.get(_rounds_key(user), 0) + 1
+    cache.set(_rounds_key(user), n, (conf()["limit_login_minutes"] or 15) * 60)
+    note("two-step", client_ip(request), user.get_username())
+    return n >= ROUNDS
 TRUST_COOKIE = "ft_2fa_trust"
 TRUST_DAYS = 30
 BACKEND = "apps.accounts.backends.UsernameOrEmailBackend"

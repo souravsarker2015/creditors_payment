@@ -11,7 +11,10 @@ from django.core.cache import cache
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
-from apps.accounts.forms import LOCK_WINDOW, SIGNUP_LIMIT, login_failed
+from apps.accounts.forms import login_failed
+
+LOCK_WINDOW = 15 * 60          # the admin's defaults (ServerSettings.limit_login_minutes, limit_signup)
+SIGNUP_LIMIT = 5
 from apps.accounts.models import SecuritySettings
 
 PW = "Str0ng-pass-123"

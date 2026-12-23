@@ -356,6 +356,27 @@ class HealthCheckTests(TestCase):
         self.assertFalse(last.ok)
         self.assertIn("Name or service not known", last.error)
 
+    def test_a_failed_job_tells_healthchecks_at_once(self):
+        def jobs_today(s, now, quiet=False):
+            yield "card warnings", lambda: 1
+            yield "weekly backup", lambda: (_ for _ in ()).throw(RuntimeError("mail server down"))
+
+        save(ping_url="https://hc-ping.com/abc", ping_every=5, use_celery=True)
+        with mock.patch("urllib.request.urlopen", return_value=FakeResponse()) as visit, \
+                mock.patch.object(jobs, "_due_jobs", jobs_today):
+            jobs.tick(at(FRIDAY, 9, 3))                       # not a ping minute: the failure still goes now
+        req = visit.call_args[0][0]
+        self.assertEqual(req.full_url, "https://hc-ping.com/abc/fail")
+        self.assertIn(b"weekly backup", req.data)
+        self.assertEqual(jobs.last_ping().failed, "FinTrack: these jobs failed — weekly backup")
+
+    def test_only_services_that_understand_fail(self):
+        self.assertEqual(jobs.fail_url("https://hc-ping.com/abc/"), "https://hc-ping.com/abc/fail")
+        self.assertEqual(jobs.fail_url("https://hc.example.org/ping/5f2a"), "https://hc.example.org/ping/5f2a/fail")
+        self.assertIsNone(jobs.fail_url("https://uptime.example.com/api/push/xyz?status=up"))
+        self.assertIsNone(jobs.fail_url("https://betterstack.example/heartbeat/abc"))
+        self.assertIsNone(jobs.fail_url(""))
+
     def test_form_and_test_button(self):
         self.assertIn("ping_url", HealthSettingsForm({"health-ping_url": "ftp://x.example", "health-ping_every": "1"}, prefix="health").errors)
         admin = User.objects.create_superuser("root", "root@example.com", "pw")

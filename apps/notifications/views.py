@@ -79,7 +79,19 @@ def notification_list_view(request):
         "read_total": mine.filter(read_at__isnull=False).count(),
         "off": muted(request.user),
         "settings": s,
+        "digest": _digest_state(request.user, s),
     })
+
+
+def _digest_state(user, s):
+    """The morning email's switch for this person — None when the admin has it off, or there's no worker to send it."""
+    from apps.accounts.models import UserProfile
+    from apps.core import jobs
+
+    if not (s.notify_on and s.digest_on and jobs.background()):
+        return None
+    on = UserProfile.objects.filter(user=user).values_list("notify_email", flat=True).first()
+    return {"on": True if on is None else on, "hour": f"{s.digest_hour:02d}:00", "email": user.email}
 
 
 def _unread_by_kind(qs):
@@ -180,7 +192,11 @@ def settings_view(request):
     off = sorted(k for k in Kind.values if k not in wanted and (k != Kind.APP or request.user.is_superuser))
     profile, _created = UserProfile.objects.get_or_create(user=request.user)
     profile.notify_off = off
-    profile.save(update_fields=["notify_off"])
+    fields = ["notify_off"]
+    if request.POST.get("digest_shown"):          # the switch was on the page (the admin's on, a worker runs)
+        profile.notify_email = bool(request.POST.get("notify_email"))
+        fields.append("notify_email")
+    profile.save(update_fields=fields)
     if off:
         mark_read(Notification.objects.filter(user=request.user, kind__in=off))
     messages.success(request, _("Saved. You'll get the kinds you ticked."))

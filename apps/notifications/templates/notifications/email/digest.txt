@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.get_short_name|default:user.get_username %}Good morning {{ name }}{% endblocktranslate %}
+
+{% blocktranslate count n=total %}One thing in FinTrack needs you, and you haven't opened the app today.{% plural %}{{ n }} things in FinTrack need you, and you haven't opened the app today.{% endblocktranslate %}
+{% for n in items %}
+• {{ n.title }}{% if n.body %}
+  {{ n.body }}{% endif %}
+{% endfor %}{% if more %}
+{% blocktranslate count n=more %}And one more in the bell.{% plural %}And {{ n }} more in the bell.{% endblocktranslate %}{% endif %}
+
+{% translate "Open the notifications" %}: {{ bell }}
+
+{% translate "At most one a day, only when something new needs you and you haven't opened FinTrack yet. Turn it off on the Notifications page." %}
+{% endautoescape %}

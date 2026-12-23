@@ -33,6 +33,11 @@ def email_api(request):
     if not request.user.email:
         return JsonResponse({"ok": False, "error": _("Add an email address to your account first.")}, status=400)
     if request.POST.get("action") == "now":
+        from apps.core.ratelimit import mail_by_hand, mail_wait_minutes
+
+        if not mail_by_hand(request.user):
+            return JsonResponse({"ok": False, "error": _("That's a lot of emails this hour. Try again in %(n)s minutes.")
+                                 % {"n": mail_wait_minutes()}}, status=429)
         try:
             days = int(request.POST.get("days", 3))
         except ValueError:

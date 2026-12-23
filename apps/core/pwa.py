@@ -318,3 +318,18 @@ self.addEventListener("message", (event) => {
   }
 });
 """
+
+
+def favicon_view(request):
+    """Browsers ask for /favicon.ico on their own: the app's icon, not a missing page (which would count against
+    the visitor — core/ratelimit.py)."""
+    from django.http import HttpResponsePermanentRedirect
+
+    return HttpResponsePermanentRedirect(static("img/icons/icon-192.png"))
+
+
+def robots_view(request):
+    """A private money app: search engines keep out."""
+    from django.http import HttpResponse
+
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")

@@ -1678,8 +1678,12 @@ def settings_view(request):
             messages.success(request, _("New calendar link made. The old one no longer works."))
             return redirect(reverse("work:settings") + "#feed")
         if action == "test_brief":
+            from apps.core.ratelimit import mail_blocked
+
             from . import emails
 
+            if mail_blocked(request):
+                return redirect(reverse("work:settings") + "#emails")
             result = emails.send_brief(request.user, request=request, force=True)
             if result == "sent":
                 messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})

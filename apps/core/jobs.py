@@ -153,21 +153,43 @@ def tick(now=None):
                     done[name] = "failed"
         cache.set(LAST_KEY, {"at": timezone.now().isoformat(), "quiet": quiet,
                              "done": {k: _count(v) for k, v in done.items()}}, 60 * 60 * 24)
-    if s.ping_url and (now.hour * 60 + now.minute) % max(s.ping_every or 1, 1) == 0:
+    failed = sorted(k for k, v in done.items() if v == "failed")
+    if s.ping_url and failed and fail_url(s.ping_url):
+        ping(fail_url(s.ping_url), body="FinTrack: these jobs failed — " + ", ".join(failed))
+    elif s.ping_url and (now.hour * 60 + now.minute) % max(s.ping_every or 1, 1) == 0:
         ping(s.ping_url)
     return done
 
 
 # ── The outside health check ────────────────────────────────────────────────
 
-def ping(url):
-    """Visit the health check's address. Returns (ok, error text); remembers it for the admin page. Never raises."""
+def fail_url(url):
+    """healthchecks.io (hc-ping.com, or a self-hosted one at /ping/…) takes "<address>/fail": the check turns red and
+    emails you at once, with what failed. Other services: None (they only hear about a stopped worker)."""
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url or "")
+    host = (parts.hostname or "").lower()
+    if not (host == "hc-ping.com" or host.endswith(".hc-ping.com") or parts.path.startswith("/ping/")):
+        return None
+    if parts.query:
+        return None
+    path = parts.path.rstrip("/")
+    if path.endswith(("/fail", "/start", "/log")):
+        return None
+    return f"{parts.scheme}://{parts.netloc}{path}/fail"
+
+
+def ping(url, body=None):
+    """Visit the health check's address (with `body`, a POST: what failed). Returns (ok, error text); remembers it
+    for the admin page. Never raises."""
     import urllib.error
     import urllib.request
 
     ok, error = False, ""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "FinTrack-health-check"})
+        data = body.encode("utf-8")[:10000] if body else None
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": "FinTrack-health-check"})
         with urllib.request.urlopen(req, timeout=PING_TIMEOUT) as resp:   # noqa: S310 — an admin's http(s) address
             ok = 200 <= resp.status < 400
             error = "" if ok else f"HTTP {resp.status}"
@@ -176,7 +198,8 @@ def ping(url):
     except Exception as exc:  # noqa: BLE001 — no answer, a bad name…
         error = (getattr(exc, "reason", None) and str(exc.reason)) or exc.__class__.__name__
     try:
-        cache.set(PING_KEY, {"at": timezone.now().isoformat(), "ok": ok, "error": str(error)[:200]}, 60 * 60 * 24 * 7)
+        cache.set(PING_KEY, {"at": timezone.now().isoformat(), "ok": ok, "error": str(error)[:200],
+                             "failed": body or ""}, 60 * 60 * 24 * 7)
     except Exception:  # noqa: BLE001
         log.exception("noting the health check")
     if not ok:
@@ -189,13 +212,14 @@ class LastPing:
     at: object
     ok: bool
     error: str
+    failed: str = ""           # the jobs reported as failed with it ("" for a plain visit)
 
 
 def last_ping():
     from django.utils.dateparse import parse_datetime
 
     data = cache.get(PING_KEY)
-    return LastPing(parse_datetime(data["at"]), data["ok"], data["error"]) if data else None
+    return LastPing(parse_datetime(data["at"]), data["ok"], data["error"], data.get("failed", "")) if data else None
 
 
 def _count(result):
@@ -380,5 +404,9 @@ def _due_jobs(s, now, quiet=False):
     yield "money reminders", lambda: reminders.run_due(now)
     yield "farm summaries", lambda: farm.run_due(now)
     yield "work emails", lambda: work_emails.run(now)
+    if s.notify_on and s.digest_on and now.hour >= s.digest_hour and cache.add(f"jobs:digest:{today}:{now.hour}:{now.minute // 10}", 1, 60 * 15):
+        from apps.notifications import digest
+
+        yield "morning summary", lambda: digest.run_due(now)
     if s.backup_due(now) and cache.add(f"jobs:backup:{today}:{now.hour}", 1, 60 * 70):    # a failure: again in an hour
         yield "weekly backup", lambda: backup_mail.run_due(now)

@@ -145,3 +145,69 @@ class CardStatementTests(Base):
         self.assertIn(reverse("card_export", args=[self.city.pk]) + "?bill=2027-01-06", card)
         self.assertIn(reverse("card_merchant_export", args=[self.rahim.pk]), merchant)
         self.assertIn(reverse("card_merchant_statement_mail", args=[self.rahim.pk]), merchant)
+
+
+class MonthlyStatementTests(Base):
+    """On the admin's day of the month each merchant with an email gets their statement by themselves."""
+
+    def day(self, n):
+        from apps.accounts.models import ServerSettings
+
+        s = ServerSettings.load()
+        s.merchant_statement_day = n
+        s.merchant_mail_days, s.merchant_mail_today, s.merchant_mail_late = "", False, 0     # no reminders in the way
+        s.save()
+
+    def test_off_by_default(self):
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 0)
+        self.assertEqual(mail.outbox, [])
+
+    def test_on_its_day_once_a_month_with_the_pdf(self):
+        self.day(1)
+        self.assertEqual(mm.run(self.me, date(2027, 1, 31)), 0)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 1)
+        m = mail.outbox[0]
+        self.assertEqual(m.to, ["rahim@example.com"])
+        self.assertEqual(m.bcc, ["me@example.com"])
+        self.assertTrue(m.attachments[0][0].endswith(".pdf"))
+        self.assertEqual(mm.run(self.me, date(2027, 2, 2)), 0)             # once this month
+        self.assertIn("statement:2027-02", Merchant.objects.get(pk=self.rahim.pk).mail_sent)
+        self.assertEqual(mm.run(self.me, date(2027, 3, 1)), 1)             # and again next month
+
+    def test_a_day_the_worker_missed_still_goes_but_not_weeks_later(self):
+        self.day(1)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 4)), 1)
+        self.day(1)
+        Merchant.objects.filter(pk=self.rahim.pk).update(mail_sent={})
+        self.assertEqual(mm.run(self.me, date(2027, 2, 20)), 0)
+
+    def test_the_last_day_of_the_month(self):
+        self.day(31)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 27)), 0)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 28)), 1)
+
+    def test_not_for_a_merchant_with_nothing_held_and_nothing_moved(self):
+        self.day(1)
+        MerchantReturn.objects.create(merchant=self.rahim, wallet=MerchantReturn.objects.first().wallet, amount=D("19800"),
+                                      date=date(2027, 1, 10))
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 1)             # settled in January: the news still goes
+        self.assertEqual(mm.run(self.me, date(2027, 4, 1)), 0)             # a quiet month after: nothing
+
+    def test_reminders_and_their_last_day_dont_mix_with_it(self):
+        self.day(1)
+        mm.run(self.me, date(2027, 2, 1))
+        self.assertIsNone(mm.last_sent(Merchant.objects.get(pk=self.rahim.pk)))
+
+    def test_the_merchant_page_says_when(self):
+        self.day(5)
+        page = self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk]))
+        self.assertContains(page, "Their monthly statement goes on")
+
+    def test_the_admin_picks_the_day(self):
+        from apps.accounts.models import ServerSettings
+
+        self.me.is_superuser = self.me.is_staff = True
+        self.me.save()
+        self.client.post(reverse("server_settings"), {"action": "carduse", "carduse-merchant_statement_day": "31"})
+        self.assertEqual(ServerSettings.current().merchant_statement_day, 31)
+        self.assertEqual(mm.next_statement(date(2027, 2, 10)), date(2027, 2, 28))

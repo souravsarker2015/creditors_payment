@@ -14,6 +14,13 @@ class Command(BaseCommand):
         parser.add_argument("--no-copy", action="store_true", help="Don't save the current data first.")
 
     def handle(self, *args, path, yes=False, no_copy=False, **options):
+        from apps.core import backup_lock
+
+        try:
+            if backup_lock.is_locked_file(path):
+                raise CommandError("This backup is locked with a password. Open it first: python manage.py unlock_backup " + str(path))
+        except OSError as exc:
+            raise CommandError(str(exc))
         try:
             backup = bk.read_backup(path)
         except (bk.BackupError, OSError) as exc:

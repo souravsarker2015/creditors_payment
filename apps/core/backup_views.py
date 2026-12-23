@@ -91,6 +91,8 @@ def backup_delete_view(request, name):
 
 def _stage(request, source):
     """Copy a backup into the waiting area, check it, and remember it for the confirm step."""
+    from . import backup_lock
+
     staged = bk.incoming_dir() / f"{uuid.uuid4().hex}.zip"
     with open(staged, "wb") as out:
         if hasattr(source, "chunks"):
@@ -99,6 +101,20 @@ def _stage(request, source):
         else:
             with open(source, "rb") as src:
                 shutil.copyfileobj(src, out)
+    if backup_lock.is_locked_file(staged):           # an emailed backup, locked with the admin's password
+        secret = request.POST.get("backup_password", "")
+        opened = staged.with_name(f"{uuid.uuid4().hex}.zip")
+        try:
+            if not secret:
+                raise backup_lock.WrongPassword
+            backup_lock.unlock_file(staged, opened, secret)
+        except backup_lock.WrongPassword:
+            messages.error(request, _("This backup is locked. Type the password it was locked with.") if not secret
+                           else _("That password doesn't open this backup. Check it and try again."))
+            return redirect("backup_home")
+        finally:
+            staged.unlink(missing_ok=True)
+        staged = opened
     try:
         bk.read_backup(staged)
     except bk.BackupError as exc:

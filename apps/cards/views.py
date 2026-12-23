@@ -358,7 +358,11 @@ def card_alerts_view(request):
         profile.save(update_fields=["card_alerts"])
         messages.success(request, _("Card warnings by email are off. The warnings still show here."))
     elif action == "send":
-        if send(request.user, request=request, force=True) == "sent":
+        from apps.core.ratelimit import mail_blocked
+
+        if mail_blocked(request):
+            pass
+        elif send(request.user, request=request, force=True) == "sent":
             messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})
         else:
             messages.error(request, _("The email couldn't be sent just now. Try again later."))
@@ -2467,7 +2471,11 @@ def summary_email_view(request):
         messages.success(request, _("The monthly summary is on: it comes to %(email)s in the first days of each month.") % {"email": request.user.email}
                          if profile.card_summary_email else _("The monthly summary email is off. The summary is still here any time."))
     elif action == "send":
-        if send_summary(request.user, _today(), request=request, force=True, month=month) == "sent":
+        from apps.core.ratelimit import mail_blocked
+
+        if mail_blocked(request):
+            pass
+        elif send_summary(request.user, _today(), request=request, force=True, month=month) == "sent":
             messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})
         else:
             messages.error(request, _("The email couldn't be sent just now. Try again later."))
@@ -3459,7 +3467,9 @@ def _merchant_mail(row, today):
     from . import merchant_mail as mm
 
     m = row.merchant
-    return {"on": mm.can_email(m), "plan": mm.plan_text(row, today), "last": _iso(mm.last_sent(m))}
+    statement = _iso(max([v for k, v in (m.mail_sent or {}).items() if k.startswith("statement:")], default=None))
+    return {"on": mm.can_email(m), "plan": mm.plan_text(row, today), "last": _iso(mm.last_sent(m)),
+            "monthly": mm.next_statement(today) if mm.can_email(m) else None, "statement_last": statement}
 
 
 def _iso(s):
@@ -3475,7 +3485,11 @@ def merchant_mail_view(request, merchant):
     """"Email a reminder now": the same email the merchant gets on the days before, sent this minute."""
     from . import merchant_mail as mm
 
+    from apps.core.ratelimit import mail_blocked
+
     m = _merchant(request, merchant)
+    if mail_blocked(request):
+        return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
     row = sv.merchant_rows(request.user, _today(), only=m)[0]
     result = mm.send_now(request.user, row, _today())
     if result == "sent":
@@ -3509,7 +3523,11 @@ def merchant_statement_mail_view(request, merchant):
     """"Email the statement": the merchant gets their statement as a PDF (in Bangla), you get a copy."""
     from . import merchant_mail as mm
 
+    from apps.core.ratelimit import mail_blocked
+
     m = _merchant(request, merchant)
+    if mail_blocked(request):
+        return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
     row = sv.merchant_rows(request.user, _today(), only=m)[0]
     result = mm.send_statement(request.user, row, _today())
     if result == "sent":

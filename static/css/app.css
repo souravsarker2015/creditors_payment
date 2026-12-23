@@ -6366,3 +6366,8 @@ span.cn[class*="cn-on-"].cn-blue { color: #1d4ed8; } span.cn[class*="cn-on-"].cn
 /* the card's Records header: search and Download side by side */
 .cc-head-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .bc-dl { display: inline-flex; gap: 0.25rem; }
+
+/* Admin → Limits against misuse: what was stopped lately */
+.sv-events li > span { line-height: 1.45; }
+.sv-when { color: var(--muted, #6b7280); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ntf-digest { margin-top: .25rem; }

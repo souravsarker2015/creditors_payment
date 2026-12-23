@@ -87,11 +87,16 @@
           <p>{% translate "Restoring replaces all data in this system with the backup's. Nothing is merged, so nothing is ever duplicated. The data from before is saved on this server first, so a restore can be undone." %}</p>
         </div>
         <label class="backup-drop" :class="name && 'has-file'">
-          <input type="file" name="backup" accept=".zip,application/zip" required class="sr-only" @change="name = $event.target.files.length ? $event.target.files[0].name : ''">
+          <input type="file" name="backup" accept=".zip,.locked,application/zip,application/octet-stream" required class="sr-only" @change="name = $event.target.files.length ? $event.target.files[0].name : ''">
           <span class="backup-drop-icon">{% include "partials/icon.html" with name="upload" %}</span>
           <span class="backup-drop-text" x-text="name || '{{ _("Choose a backup file (.zip)")|escapejs }}'">{% translate "Choose a backup file (.zip)" %}</span>
           <span class="backup-drop-hint">{% translate "The file you downloaded here, or from your old server" %}</span>
         </label>
+        <div class="form-field" x-show="name.endsWith('.locked')" x-cloak>
+          <label class="form-label" for="backup-password">{% translate "Backup password" %}</label>
+          <input type="password" id="backup-password" name="backup_password" class="form-input" autocomplete="off" :required="name.endsWith('.locked')">
+          <p class="help">{% translate "This backup was emailed locked. Type the password it was locked with." %}</p>
+        </div>
         <button type="submit" class="btn btn-secondary btn-block" :disabled="!name">{% include "partials/icon.html" with name="search" %}{% translate "Check the file" %}</button>
         {% csrf_token %}
       </form>

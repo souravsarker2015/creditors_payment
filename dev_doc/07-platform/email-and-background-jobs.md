@@ -85,6 +85,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | সাপ্তাহিক backup ইমেইল | `backup_day`-এ, `backup_hour`-এর পর, দিনে একবার; ব্যর্থ হলে এক ঘণ্টা পরে আবার | `backup_mail.run_due(now)` |
 | রেকর্ড লেখা: নিয়মিত আয়, নিয়মিত খরচ, নিয়মিত কার্ড কেনাকাটা আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য (রাতেও — এতে ইমেইল যায় না) | `jobs.keep_records(today)`। যাদের কিছু বকেয়া শুধু তাদের জন্য `generate_due_transactions`, `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও মোট, প্ল্যান আর ইমেইল ঠিক থাকে। প্রত্যেকে প্রতি ধরনে একটা `entered` notification পান। worker চললে পাতাগুলো এটা **আর করে না** (`jobs.pages_do_it()`), দেখুন [Recurring](../03-personal-finance/recurring-schedules.md)। |
 | notification-এর check | ঘণ্টায় একবার, সবার জন্য (`notify_on` থাকলে) | `notifications.services.scan_all(today)` — দেখুন [Notification](notifications.md)। worker না থাকলে প্রতি মানুষের ঘণ্টার প্রথম পাতার পরে। |
+| সকালের সারাংশ ইমেইল | `digest_hour`-এর পর, ১০ মিনিটে একবার দেখা; প্রত্যেককে দিনে বড়জোর একবার (`notify_on` আর `digest_on` থাকলে) | `notifications.digest.run_due(now)` — দেখুন [Notification](notifications.md#সকালের-ইমেইল-digestpy)। চুপ থাকার সময়ে নয়। |
 | গোছানো (upkeep) | দিনে একবার | `jobs.upkeep(now)`: `notify_keep_days`-এর চেয়ে পুরোনো notification, ৩০ দিনের বেশি পুরোনো Recently deleted (`trash.purge_old`), note-এর পুরোনো কপি (`note_history.sweep`, যাদের note আছে), মেয়াদ শেষ sign-in session, পুরোনো offline রসিদ। worker না থাকলে যে পাতাগুলো এগুলো দেখায় সেগুলোই আগের মতো গোছায়। |
 
 - On থাকলে পাতা খুলে পাঠানোর ব্যবস্থা **সরে দাঁড়ায়**: `email.wanted`, `usdfix.wanted`, `reminders.catch_up` আর `summary.send_due` তখন `jobs.background()` দেখে কিছু করে না।
@@ -121,6 +122,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   2. সার্ভারে রাখে `weekly-backup-<সময়>.zip` নামে, নতুন `backup_keep`-টা রেখে বাকি মুছে দেয় (`backup.prune`);
   3. প্রত্যেক প্রাপককে নিজের ভাষায় ইমেইল করে।
 - প্রাপক (`recipients()`): সব সক্রিয় admin যাদের ইমেইল আছে, তারপর `backup_to`-এর ঠিকানা। প্রতিটি ঠিকানা একবারই (বড়-ছোট হাতের অক্ষর মেলানো)। কেউ না থাকলে `NoOneToSend`।
+- admin পাসওয়ার্ড দিলে attachment তালাবদ্ধ `….zip.locked` (`backup_lock.lock_file`), ইমেইলে লেখা থাকে কীভাবে খুলবেন; সীমা মাপা হয় তালাবদ্ধ ফাইলেরই। বিস্তারিত: [Backup ও restore](backup-restore.md)।
 - ফাইল `backup_max_mb`-এর চেয়ে বড় হলে attach হয় না। বিষয়ে লেখা থাকে "(too big to attach)", আর ইমেইলে Backup & restore পাতার লিংক থাকে, যেখান থেকে সার্ভারের কপি নামানো যায়।
 - ইমেইল সবসময় `mailer.direct()`-এ যায়, যাতে বড় ফাইল কখনো Redis-এর queue দিয়ে না যায়।
 - পাঠানো শেষ হলে `backup_sent_at` লেখা হয়। মেইল ব্যর্থ হলেও সার্ভারের কপি থেকে যায়।
@@ -162,6 +164,8 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
 - ফল থাকে cache-এ (`jobs:ping`, ৭ দিন): সময়, সফল কিনা, ভুল হলে তার লেখা। ব্যর্থ হলেও tick থামে না।
 - সার্ভিস (healthchecks.io, Uptime Kuma, Better Stack…) একটা নির্দিষ্ট সময় পরপর এই visit আশা করে। না পেলে admin-কে ইমেইল করে। worker বা পুরো সার্ভার বন্ধ থাকলে অ্যাপ নিজে এটা জানাতে পারে না, তাই এই ব্যবস্থা।
 - পাতায় "Save and send a test visit" (`then=test`) আর "Send a test visit"-এর জন্য `action=ping_test`। দুটোই পাতার process থেকে তখনই যায় আর ফল দেখায়।
+- **কাজ ব্যর্থ হলে সঙ্গে সঙ্গে:** tick-এর কোনো কাজ ব্যর্থ হলে (`done[name] == "failed"`) সেই মিনিটেই `jobs.fail_url(ping_url)`-এ POST যায়, শরীরে কোন কাজগুলো ব্যর্থ ("FinTrack: these jobs failed — weekly backup")। healthchecks.io এতে check লাল করে আর আপনাকে ইমেইল করে — শুধু worker থামলে নয়। এটা শুধু healthchecks.io-র ঠিকানায় (`hc-ping.com`, বা নিজে চালানো সার্ভিসে `/ping/…`); অন্যগুলো `/fail` বোঝে না, তাদের জন্য আগের মতো শুধু visit। পরের সফল visit check আবার সবুজ করে। admin পাতায় শেষ ব্যর্থতার লেখা দেখায় (`LastPing.failed`)।
+- **চালু করতে (একবার, admin-এর কাজ):** healthchecks.io-তে ফ্রি অ্যাকাউন্ট → নতুন check (period = "Ping every", grace ১০ মিনিট) → ping ঠিকানা `#health`-এ বসিয়ে "Save and send a test visit"।
 
 ## কী গেল, কী গেল না
 

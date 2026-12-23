@@ -96,6 +96,16 @@
         </label>
         {% endfor %}
       </div>
+      {% if digest %}
+      <input type="hidden" name="digest_shown" value="1">
+      <label class="choice choice-2line ntf-kind ntf-digest">
+        <input type="checkbox" name="notify_email" value="1"{% if digest.on %} checked{% endif %}>
+        <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name="mail" %}</span>
+        <span><b>{% translate "Email me in the morning when something needs me" %}</b>
+          <small>{% if digest.email %}{% blocktranslate with hour=digest.hour email=digest.email %}At {{ hour }} to {{ email }} — only on a day you haven't opened FinTrack yet, only when something new needs you, at most once a day. Things that have their own email (money reminders, card warnings) aren't repeated.{% endblocktranslate %}{% else %}{% translate "Add your email under Account & security first." %}{% endif %}</small>
+        </span>
+      </label>
+      {% endif %}
       <div class="ntf-device" x-show="supported" x-cloak>
         <div>
           <b>{% translate "Show them on this device too" %}</b>

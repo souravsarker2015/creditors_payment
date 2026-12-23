@@ -24,6 +24,7 @@ Who
 """
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -49,6 +50,16 @@ class NoOneToSend(Exception):
     """No admin has an email address."""
 
 
+class LockUnreadable(Exception):
+    """A backup password is saved but this server can't read it (another SECRET_KEY): set it again. A backup that
+    should be locked never goes out plain."""
+
+    def __str__(self):
+        from django.utils.translation import gettext as _
+
+        return _("The backup password can't be read on this server. Set it again under Weekly backup by email.")
+
+
 @dataclass
 class Sent:
     path: object               # the copy kept on the server
@@ -57,6 +68,7 @@ class Sent:
     records: int
     files: int
     to: list
+    locked: bool = False       # sealed with the admin's backup password (core/backup_lock.py)
 
 
 @dataclass
@@ -173,17 +185,35 @@ def send(now=None, often=False):
         raise NoOneToSend
     now = timezone.localtime(now)
     keep = max((s.backup_often_keep if often else s.backup_keep) or 0, 1)
+    from . import backup_lock
+
+    if backup_lock.unreadable(s):
+        raise LockUnreadable
+    secret = backup_lock.password(s)
     path, manifest = _write(keep, OFTEN_PREFIX if often else PREFIX)
     size = path.stat().st_size
     limit = max_bytes(s)
     attached = size <= limit
-    blob = path.read_bytes() if attached else None
-    result = Sent(path, size, attached, manifest["total"], len(manifest["files"]) - 1, [p.email for p in people])
+    blob, file_name, file_type = None, path.name, "application/zip"
+    if attached and secret:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:          # only the sealed copy leaves the server
+            sealed = Path(tmp) / (path.name + backup_lock.SUFFIX)
+            backup_lock.lock_file(path, sealed, secret)
+            blob = sealed.read_bytes()
+        file_name, file_type = path.name + backup_lock.SUFFIX, "application/octet-stream"
+        attached = len(blob) <= limit
+        blob = blob if attached else None
+    elif attached:
+        blob = path.read_bytes()
+    result = Sent(path, size, attached, manifest["total"], len(manifest["files"]) - 1, [p.email for p in people],
+                  locked=bool(secret))
     base = site_url()
     for person in people:
         with translation.override(person.language):
             ctx = {"person": person, "r": result, "size": size_text(size), "limit": size_text(limit), "keep": keep,
-                   "name": path.name, "when": date_format(now, "j F Y, H:i" if often else "j F Y"),
+                   "name": path.name, "file_name": file_name, "when": date_format(now, "j F Y, H:i" if often else "j F Y"),
                    "often": often, "hours": s.backup_often_hours, "changes_only": s.backup_often_changes_only,
                    "backup_url": base + reverse("backup_home"),
                    "settings_url": base + reverse("server_settings") + ("#often" if often else "#backup")}
@@ -194,7 +224,7 @@ def send(now=None, often=False):
             msg = EmailMultiAlternatives(subject, render_to_string("backup/email.txt", ctx), None, [person.email])
             msg.attach_alternative(render_to_string("backup/email.html", ctx), "text/html")
         if attached:
-            msg.attach(path.name, blob, "application/zip")
+            msg.attach(file_name, blob, file_type)
         with mailer.direct():           # straight to the mail server: a big file never goes through the queue
             msg.send()
     ServerSettings.load()

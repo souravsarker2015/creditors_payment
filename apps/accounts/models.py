@@ -91,6 +91,10 @@ class UserProfile(models.Model):
     # What a long press on the installed app's icon offers, in order (apps/core/launcher.py); empty = the usual ones.
     app_shortcuts = models.JSONField(_("App icon shortcuts"), default=list, blank=True)
     notify_off = models.JSONField(_("Notifications turned off"), default=list, blank=True)   # [Kind] this person doesn't want
+    # A short email in the morning when something in the bell needs this person and they haven't seen it
+    # (apps/notifications/digest.py, from the worker). digest_sent_at: the last one, so the same news isn't sent twice.
+    notify_email = models.BooleanField(_("Email me in the morning when something needs me"), default=True)
+    digest_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     def __str__(self):
         return f"Preferences for {self.user.username}"
@@ -174,6 +178,21 @@ def validate_days(value):
 
 
 MERCHANT_LATE = [(0, _("Never")), (1, _("Day")), (2, _("2 days")), (3, _("3 days")), (7, _("Week"))]
+# Limits against misuse (apps/core/ratelimit.py) — the admin's, on the Email & background jobs page (#limits).
+LOGIN_PAIR = [(3, "3"), (5, "5"), (10, "10"), (20, "20")]
+LOGIN_ACCOUNT = [(10, "10"), (20, "20"), (50, "50"), (100, "100")]
+LOGIN_PLACE = [(20, "20"), (50, "50"), (100, "100"), (200, "200")]
+PAUSE_MINUTES = [(5, _("5 minutes")), (15, _("15 minutes")), (30, _("30 minutes")), (60, _("1 hour"))]
+TWO_STEP_TRIES = [(3, "3"), (5, "5"), (10, "10")]
+SIGNUP_HOUR = [(1, "1"), (3, "3"), (5, "5"), (10, "10"), (20, "20")]
+RESET_HOUR = [(1, "1"), (3, "3"), (5, "5"), (10, "10")]
+RESET_PLACE_HOUR = [(5, "5"), (10, "10"), (20, "20"), (50, "50")]
+VISITOR_PAGES = [(0, _("No limit")), (30, _("30 a minute")), (60, _("60 a minute")), (120, _("120 a minute")), (300, _("300 a minute"))]
+PERSON_PAGES = [(0, _("No limit")), (120, _("120 a minute")), (300, _("300 a minute")), (600, _("600 a minute"))]
+MISSING_PAGES = [(0, _("Never")), (10, _("10 in 10 minutes")), (20, _("20 in 10 minutes")), (50, _("50 in 10 minutes"))]
+SHUT_OUT = [(10, _("10 minutes")), (30, _("30 minutes")), (60, _("1 hour")), (240, _("4 hours")), (1440, _("1 day"))]
+MAIL_BY_HAND = [(5, _("5 an hour")), (10, _("10 an hour")), (20, _("20 an hour")), (50, _("50 an hour"))]
+STATEMENT_DAYS = [(0, _("Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
@@ -269,6 +288,28 @@ class ServerSettings(models.Model):
                                           default="2, 1", blank=True, validators=[validate_days])
     merchant_mail_today = models.BooleanField(_("And on the day itself"), default=True)
     merchant_mail_late = models.PositiveSmallIntegerField(_("Once it's late, again every"), choices=MERCHANT_LATE, default=3)
+    merchant_statement_day = models.PositiveSmallIntegerField(_("Email each merchant their statement every month on day"),
+                                                              choices=STATEMENT_DAYS, default=0)
+    # The morning summary by email of what's waiting in the bell (apps/notifications/digest.py) — worker only.
+    digest_on = models.BooleanField(_("Morning email when something needs a person"), default=True)
+    digest_hour = models.PositiveSmallIntegerField(_("At"), choices=HOURS, default=8)
+    # Emailed backups locked with a password (core/backup_lock.py). Encrypted like the SMTP password; empty = not locked.
+    backup_lock = models.TextField(blank=True, editable=False)
+    # Limits against misuse (core/ratelimit.py)
+    limit_login_pair = models.PositiveSmallIntegerField(_("Wrong passwords for one account, from one place"), choices=LOGIN_PAIR, default=5)
+    limit_login_account = models.PositiveSmallIntegerField(_("Wrong passwords for one account, from anywhere"), choices=LOGIN_ACCOUNT, default=20)
+    limit_login_place = models.PositiveSmallIntegerField(_("Wrong passwords from one place, any account"), choices=LOGIN_PLACE, default=50)
+    limit_login_minutes = models.PositiveSmallIntegerField(_("Then signing in pauses for"), choices=PAUSE_MINUTES, default=15)
+    limit_two_step = models.PositiveSmallIntegerField(_("Wrong two-step codes before starting again"), choices=TWO_STEP_TRIES, default=5)
+    limit_signup = models.PositiveSmallIntegerField(_("New accounts from one place, an hour"), choices=SIGNUP_HOUR, default=5)
+    limit_reset = models.PositiveSmallIntegerField(_("Password-reset emails to one address, an hour"), choices=RESET_HOUR, default=3)
+    limit_reset_place = models.PositiveSmallIntegerField(_("Password-reset emails asked from one place, an hour"), choices=RESET_PLACE_HOUR, default=10)
+    limit_visitor = models.PositiveSmallIntegerField(_("Pages from one place, for visitors not signed in"), choices=VISITOR_PAGES, default=120)
+    limit_person = models.PositiveSmallIntegerField(_("Pages for one signed-in person"), choices=PERSON_PAGES, default=0)
+    limit_missing = models.PositiveSmallIntegerField(_("Shut out a place that asks for many missing pages"), choices=MISSING_PAGES, default=20)
+    limit_shut_minutes = models.PositiveSmallIntegerField(_("Shut out for"), choices=SHUT_OUT, default=60)
+    limit_mail = models.PositiveSmallIntegerField(_("Emails a person sends with a button"), choices=MAIL_BY_HAND, default=20)
+    limit_skip_ips = models.CharField(_("Never limit these addresses"), max_length=500, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

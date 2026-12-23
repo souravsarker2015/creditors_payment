@@ -3,7 +3,7 @@
 ## টেস্ট
 
 - প্রতি app-এর **`tests/` ফোল্ডারে** `test_*.py`। কোডের পাশে `tests.py` বা `tests_*.py` নয়।
-- টেস্ট চালায় [config/test_runner.py](../../config/test_runner.py) (`TEST_RUNNER`): প্রতিটি টেস্টের আগে ভাষা ইংরেজিতে ফেরে (`translation.deactivate`), `--parallel` দিলেও। কারণ: sign-in বা ভাষা বদলের view `translation.activate` করে, Django সেটা ফেরায় না — তাই আগের টেস্ট বাংলা চালু রেখে গেলে পরেরটা ভুল ভাষা পেত। বাংলা দেখতে হলে টেস্টের ভেতরে `translation.override("bn")` দিন।
+- টেস্ট চালায় [config/test_runner.py](../../config/test_runner.py) (`TEST_RUNNER`): প্রতিটি টেস্টের আগে ভাষা ইংরেজিতে ফেরে (`translation.deactivate`) আর locmem cache খালি হয় (সীমার গোনা আর আগের test-এর জিনিস না থাকে; আসল cache কখনো নয়), `--parallel` দিলেও। কারণ: sign-in বা ভাষা বদলের view `translation.activate` করে, Django সেটা ফেরায় না — তাই আগের টেস্ট বাংলা চালু রেখে গেলে পরেরটা ভুল ভাষা পেত। বাংলা দেখতে হলে টেস্টের ভেতরে `translation.override("bn")` দিন।
 
 ```bash
 python manage.py test                 # সব

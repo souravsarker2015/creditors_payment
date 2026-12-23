@@ -9,13 +9,16 @@
 
 ## সীমা (cache-ভিত্তিক, [forms.py](../../apps/accounts/forms.py))
 
+প্রতিটি সংখ্যা admin বদলাতে পারেন (`/accounts/account/email-and-jobs/#limits`) — পুরো বিবরণ [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)-য়। শুরুর মান:
+
 | কী | সীমা | সময় |
 |---|---|---|
-| একই নাম + একই জায়গা থেকে ভুল password | ৫ | ১৫ মিনিট |
-| একই অ্যাকাউন্টে মোট | ২০ | ১৫ মিনিট |
-| একই জায়গা থেকে মোট | ৫০ | ১৫ মিনিট |
-| এক জায়গা থেকে নতুন অ্যাকাউন্ট | ৫ | ঘণ্টায় |
-| এক ঠিকানায় reset ইমেইল | ৩ | ঘণ্টায় |
+| একই নাম + একই জায়গা থেকে ভুল password | ৫ (`limit_login_pair`) | ১৫ মিনিট (`limit_login_minutes`) |
+| একই অ্যাকাউন্টে মোট | ২০ (`limit_login_account`) | ঐ |
+| একই জায়গা থেকে মোট | ৫০ (`limit_login_place`) | ঐ |
+| এক জায়গা থেকে নতুন অ্যাকাউন্ট | ৫ (`limit_signup`) | ঘণ্টায় |
+| এক ঠিকানায় reset ইমেইল | ৩ (`limit_reset`) | ঘণ্টায় |
+| এক জায়গা থেকে reset-এর অনুরোধ | ১০ (`limit_reset_place`) | ঘণ্টায় |
 
 reset পাতা ইমেইল থাকুক বা না থাকুক একই দেখায়। reset link ২৪ ঘণ্টা।
 
@@ -26,7 +29,7 @@ reset পাতা ইমেইল থাকুক বা না থাকুক
 ## Two-step sign-in ([totp.py](../../apps/accounts/totp.py), [twofactor.py](../../apps/accounts/twofactor.py))
 
 - TOTP (RFC 6238): ৬ সংখ্যা, ৩০ সেকেন্ড, ±১ ধাপ; ব্যবহৃত কোড আবার চলে না।
-- password ঠিক হলে কোড দিতে ১০ মিনিট; ৫ বার ভুল হলে আবার password থেকে।
+- password ঠিক হলে কোড দিতে ১০ মিনিট; admin-এর সংখ্যা (`limit_two_step`, শুরুতে ৫) বার ভুল হলে আবার password থেকে। এমন ৩ রাউন্ড (`twofactor.ROUNDS`) হলে অ্যাকাউন্টের সাইন ইন `limit_login_minutes` বন্ধ।
 - বিশ্বস্ত device ৩০ দিন।
 - ১০টি recovery code (hash রাখা হয়)।
 - policy: `optional` / `admins` / `everyone` — বাধ্যতামূলক হলে [TwoFactorPolicyMiddleware](../../apps/accounts/middleware.py) setup পাতায় পাঠায় এবং বন্ধ করা যায় না।

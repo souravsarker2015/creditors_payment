@@ -11,6 +11,11 @@ Each merchant with an email (and "Email them a reminder" on) gets, while they st
 Each step goes once (Merchant.mail_sent); you get a copy (Bcc), and their reply comes to you (Reply-To).
 The email is in Bangla, with English under it. The daily card check runs it (email.run_daily and the first page
 of the day); the merchant's page has "Email a reminder now".
+
+Each reminder brings their statement as a PDF. "Email the statement" sends it on its own, and on the admin's day of
+the month (ServerSettings.merchant_statement_day; 0 = off) each merchant gets it by themselves — when they hold money
+or something moved in the last month — once a month (Merchant.mail_sent "statement:<YYYY-MM>"; a day the worker
+missed still goes within STATEMENT_LATE_DAYS).
 """
 import logging
 from dataclasses import dataclass
@@ -163,27 +168,81 @@ def send(user, row, step, today):
     except Exception:  # noqa: BLE001 — a mail outage must never break a page or the worker
         log.exception("merchant reminder %s for user %s", m.pk, user.pk)
         return "failed"
-    cutoff = (today - timedelta(days=KEEP_DAYS)).isoformat()
-    sent = {k: v for k, v in (Merchant.objects.get(pk=m.pk).mail_sent or {}).items() if v >= cutoff}
-    sent[step.key] = today.isoformat()
-    Merchant.objects.filter(pk=m.pk).update(mail_sent=sent)
-    m.mail_sent = sent
+    _remember(m, step.key, today)
     return "sent"
 
 
 def run(user, today=None):
-    """Today's reminders to this person's merchants. Returns how many went."""
+    """Today's reminders to this person's merchants, and the monthly statement on its day. Returns how many went."""
     today = today or timezone.localdate()
     if not Merchant.objects.filter(user=user, is_active=True, mail_on=True).exclude(email="").exists():
         return 0
     conf, n = settings(), 0
+    month_day = statement_day(today)
     for row in sv.merchant_rows(user, today):
         if not can_email(row.merchant):
             continue
         st = step_for(row, today, conf)
         if st and st.key not in (row.merchant.mail_sent or {}):
             n += send(user, row, st, today) == "sent"
+        if month_day and statement_wanted(row, today) and statement_key(today) not in (row.merchant.mail_sent or {}):
+            if send_statement(user, row, today) == "sent":
+                _remember(row.merchant, statement_key(today), today)
+                n += 1
     return n
+
+
+# ── The monthly statement (ServerSettings.merchant_statement_day) ──────────────
+
+STATEMENT_LATE_DAYS = 5      # the worker was down on the day: it still goes within this many days, not later
+
+
+def statement_day(today):
+    """This month's statement day when it's today or the last few days (a missed day still goes), else None.
+    31 means the month's last day."""
+    import calendar
+
+    from apps.accounts.models import ServerSettings
+
+    day = ServerSettings.current().merchant_statement_day or 0
+    if not day:
+        return None
+    day = min(day, calendar.monthrange(today.year, today.month)[1])
+    return day if 0 <= today.day - day <= STATEMENT_LATE_DAYS else None
+
+
+def statement_key(today):
+    return f"statement:{today:%Y-%m}"
+
+
+def statement_wanted(row, today):
+    """Worth a statement: they hold money now, or something moved in the last month (a settled month is news too)."""
+    return row.owed > 0 or bool(row.last and (today - row.last).days <= 35)
+
+
+def next_statement(today):
+    """For the merchant's page: the day the next monthly statement goes, or None (off)."""
+    import calendar
+    from datetime import date
+
+    from apps.accounts.models import ServerSettings
+
+    day = ServerSettings.current().merchant_statement_day or 0
+    if not day:
+        return None
+    this = date(today.year, today.month, min(day, calendar.monthrange(today.year, today.month)[1]))
+    if this >= today:
+        return this
+    y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    return date(y, m, min(day, calendar.monthrange(y, m)[1]))
+
+
+def _remember(m, key, today):
+    cutoff = (today - timedelta(days=KEEP_DAYS)).isoformat()
+    sent = {k: v for k, v in (Merchant.objects.get(pk=m.pk).mail_sent or {}).items() if v >= cutoff}
+    sent[key] = today.isoformat()
+    Merchant.objects.filter(pk=m.pk).update(mail_sent=sent)
+    m.mail_sent = sent
 
 
 def send_now(user, row, today=None):
@@ -200,7 +259,7 @@ def send_now(user, row, today=None):
 
 def last_sent(m):
     """The day the last reminder went to this merchant, or None."""
-    days = list((m.mail_sent or {}).values())
+    days = [v for k, v in (m.mail_sent or {}).items() if not k.startswith("statement:")]
     return max(days) if days else None
 
 

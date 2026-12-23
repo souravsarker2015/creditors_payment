@@ -1,0 +1,39 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% translate "Please wait a moment" %} | FinTrack</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, "Noto Sans Bengali", sans-serif;
+           background: #f7f5f0; color: #2a2620; }
+    main { max-width: 26rem; margin: 1.5rem; padding: 2rem 1.75rem; border-radius: 1rem; background: #fff;
+           box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06); text-align: center; }
+    .mark { width: 3rem; height: 3rem; margin: 0 auto 1rem; border-radius: .9rem; display: grid; place-items: center;
+            background: #a9791f; color: #221a06; font: 700 1.6rem Georgia, serif; }
+    h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+    p { margin: .4rem 0; line-height: 1.55; color: #5b554b; }
+    a { color: #8a5f12; font-weight: 600; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #15130f; color: #eee8dc; } main { background: #211e18; box-shadow: none; } p { color: #b9b1a3; } a { color: #e0b45a; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">৳</div>
+    {% if shut_out %}
+    <h1>{% translate "This address is paused for a while" %}</h1>
+    <p>{% translate "Too many pages that don't exist were asked for from here, the way a scanning robot does." %}</p>
+    <p>{% blocktranslate count n=minutes %}Try again in about {{ n }} minute.{% plural %}Try again in about {{ n }} minutes.{% endblocktranslate %}</p>
+    {% else %}
+    <h1>{% translate "Please wait a moment" %}</h1>
+    <p>{% translate "That was a lot of pages in a short time, so the server is taking a breath." %}</p>
+    <p>{% blocktranslate count n=wait %}Try again in {{ n }} second.{% plural %}Try again in {{ n }} seconds.{% endblocktranslate %}</p>
+    <p><a href="/">{% translate "Back to FinTrack" %}</a></p>
+    {% endif %}
+  </main>
+</body>
+</html>

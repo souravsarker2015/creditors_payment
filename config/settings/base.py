@@ -114,6 +114,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.ratelimit.RateLimitMiddleware",  # pages a minute, and a place asking for many missing pages is shut out (admin's limits)
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.accounts.middleware.TwoFactorPolicyMiddleware",  # two-step sign-in, when an admin requires it
     "apps.accounts.middleware.SignInMiddleware",  # Account & security → Where you're signed in

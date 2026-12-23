@@ -26,7 +26,7 @@ from apps.core.nav import back_to
 from . import signins, totp, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
-    ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    LIMIT_FIELDS, BackupLockForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
 from .models import (
@@ -110,6 +110,11 @@ def two_factor_verify_view(request):
     tf = twofactor.enabled_for(user)
     if tf is None:   # turned off in the meantime
         return twofactor.finish_login(request, user, pending["remember"], lambda: redirect(pending["next"] or "home"))
+    if twofactor.code_rounds_over(user):
+        request.session.pop(twofactor.PENDING, None)
+        messages.error(request, _("Too many wrong codes for this account. Signing in is paused for %(minutes)s minutes.")
+                       % {"minutes": twofactor.conf_minutes()})
+        return redirect("login")
     form = TwoFactorVerifyForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         how = twofactor.check_code(tf, form.cleaned_data["code"])
@@ -128,9 +133,13 @@ def two_factor_verify_view(request):
             return response
         pending["tries"] = pending.get("tries", 0) + 1
         request.session[twofactor.PENDING] = pending
-        if pending["tries"] >= twofactor.MAX_TRIES:
+        if pending["tries"] >= twofactor.max_tries():
             request.session.pop(twofactor.PENDING, None)
-            messages.error(request, _("Too many wrong codes. Sign in again."))
+            if twofactor.codes_ran_out(request, user):
+                messages.error(request, _("Too many wrong codes for this account. Signing in is paused for %(minutes)s minutes.")
+                               % {"minutes": twofactor.conf_minutes()})
+            else:
+                messages.error(request, _("Too many wrong codes. Sign in again."))
             return redirect("login")
         form.add_error("code", _("That code isn't right. Check the time on your phone, and use the newest code."))
     return render(request, "accounts/two_factor_verify.html", {"form": form, "pending_user": user})
@@ -458,9 +467,47 @@ def server_settings_view(request):
     notify_form = NotifySettingsForm(instance=s, prefix="notify")
     card_use_form = CardUseSettingsForm(instance=s, prefix="carduse")
     status_form = StatusApiForm(instance=s, prefix="status")
+    limits_form = LimitsForm(instance=s, prefix="limits")
+    lock_form = BackupLockForm(prefix="lock")
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "ai":
+        if action == "limits":
+            from apps.core import ratelimit
+
+            limits_form = LimitsForm(request.POST, instance=s, prefix="limits")
+            if limits_form.is_valid():
+                obj = limits_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*LIMIT_FIELDS, "updated_at", "updated_by"])
+                ratelimit.forget()
+                messages.success(request, _("Saved. The new limits work from the next page."))
+                return redirect(reverse("server_settings") + "#limits")
+        elif action == "let_in":
+            from apps.core import ratelimit
+
+            ip = request.POST.get("ip", "")[:64]
+            ratelimit.let_in(ip)
+            messages.success(request, _("%(ip)s can open pages again.") % {"ip": ip})
+            return redirect(reverse("server_settings") + "#limits")
+        elif action == "backup_lock":
+            from apps.core import mailer
+
+            lock_form = BackupLockForm(request.POST, prefix="lock")
+            if lock_form.is_valid():
+                had = bool(s.backup_lock)
+                s.backup_lock = mailer.lock(lock_form.cleaned_data["password"])
+                s.updated_by = request.user
+                s.save(update_fields=["backup_lock", "updated_at", "updated_by"])
+                messages.success(request, _("Saved. Emailed backups are locked with the new password from now on.") if had
+                                 else _("Saved. Emailed backups are locked with this password from now on. Keep it somewhere safe."))
+                return redirect(reverse("server_settings") + "#lock")
+        elif action == "backup_lock_clear":
+            s.backup_lock = ""
+            s.updated_by = request.user
+            s.save(update_fields=["backup_lock", "updated_at", "updated_by"])
+            messages.success(request, _("The backup password is removed. Emailed backups go as a plain .zip again."))
+            return redirect(reverse("server_settings") + "#lock")
+        elif action == "ai":
             was = s.ai_provider
             ai_form = AiSettingsForm(request.POST, instance=s, prefix="ai")
             if ai_form.is_valid():
@@ -626,16 +673,43 @@ def server_settings_view(request):
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
                       "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),
                       "notifications": _("notifications"),
-                      "upkeep": _("old things tidied")},
+                      "upkeep": _("old things tidied"), "morning summary": _("morning summaries")},
         "backup_to": backup_mail.recipients(s), "backup_copies": copies[:s.backup_keep or 4],
         "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),
         "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,
+        "fail_ping": bool(jobs.fail_url(s.ping_url)),
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
         "ai_form": ai_form, "ai": _ai_status(s),
         "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(),
+        "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
+        "lock_form": lock_form, "locked": bool(s.backup_lock), "lock_unreadable": _lock_unreadable(s),
         "new_token": request.session.pop("status_token_once", None),
         "api_base": request.build_absolute_uri("/api/"),
     })
+
+
+def _limit_events():
+    from apps.core import ratelimit
+
+    try:
+        return ratelimit.events()[:10]
+    except Exception:  # noqa: BLE001 — the page still opens
+        return []
+
+
+def _shut_out():
+    from apps.core import ratelimit
+
+    try:
+        return ratelimit.shut_out()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _lock_unreadable(s):
+    from apps.core import backup_lock
+
+    return backup_lock.unreadable(s)
 
 
 def _new_status_token(request, s):

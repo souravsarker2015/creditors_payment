@@ -82,4 +82,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
   - বাংলা ও ইংরেজি ইমেইল (`email/merchant_statement_part.html/.txt`), সাথে PDF; Bcc-তে আপনি।
   - ফল "sent" / "failed" / "no-email" — পাতায় বার্তা দেখায়।
 - **প্রতিটি মনে-করানো ইমেইলেও** একই PDF যায় (`_attach_statement`, নাম `statement-<slug>-<date>.pdf`)। PDF বানাতে ভুল হলে log হয়, কিন্তু মনে-করানো তবুও যায়।
-- মাসে একবার নিজে থেকে statement পাঠানো এখনো নেই — [backlog](../backlog.md)।
+- **মাসে একবার নিজে থেকে:** admin `merchant_statement_day` বাছলে (`#carduse` → "Email each merchant their statement every month on day": Off, ১–২৮, বা মাসের শেষ দিন = ৩১) সেই দিনে ইমেইল আছে এমন প্রত্যেক merchant-কে statement যায় — যাঁর কাছে টাকা আছে, বা গত ৩৫ দিনে লেনদেন হয়েছে (মিটে যাওয়ার খবরও জানানোর মতো)।
+  - চালায় `merchant_mail.run` (worker-এর দৈনিক card check), মাসে একবার: `Merchant.mail_sent["statement:<YYYY-MM>"]`। worker সেদিন বন্ধ থাকলে পরের ৫ দিনের মধ্যে যায় (`STATEMENT_LATE_DAYS`), পরে নয়।
+  - merchant-এর পাতায়: "Their monthly statement goes on 1 Feb — …" আর শেষটি কবে। মনে-করানোর "Last one"-এ statement গোনা হয় না।
+- বাটনগুলো ("Email a reminder now", "Email the statement") admin-এর ঘণ্টার সীমায় পড়ে — [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)।

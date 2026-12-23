@@ -9,7 +9,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
-from apps.core.pwa import manifest_view, offline_view, service_worker_view
+from apps.core.pwa import favicon_view, manifest_view, offline_view, robots_view, service_worker_view
 from apps.core.receipts import receipt_view
 from apps.core.search import search_view
 from apps.core.server_status import health_api_view, status_api_view
@@ -24,6 +24,8 @@ urlpatterns = [
     # Installable app: must live at the root so the service worker covers every page.
     path("manifest.webmanifest", manifest_view, name="manifest"),
     path("sw.js", service_worker_view, name="service_worker"),
+    path("favicon.ico", favicon_view, name="favicon"),
+    path("robots.txt", robots_view, name="robots"),
     path("offline/", offline_view, name="offline"),
     path("", overview_views.networth_view, name="home"),  # Home: the personal side starts here
     path("record/<slug:kind>/", overview_views.pick_view, name="pick"),

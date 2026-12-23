@@ -80,11 +80,25 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `notify_due_days` | ৩ | কত দিন আগে দেওয়া-পাওয়ার কথা জানাবে (১/২/৩/৫/৭) |
 | `notify_keep_days` | ৬০ | কত দিন রাখা হবে (১৪ … ৩৬৫) |
 | `notify_poll` | ৬০ | পাতা খোলা থাকলে কত সেকেন্ড পরপর দেখবে (০/৩০/৬০/১২০/৩০০) |
+| `digest_on` | চালু | সকালের ইমেইল (নিচে), সবার জন্য |
+| `digest_hour` | ০৮:০০ | কখন |
 
 ফর্ম `NotifySettingsForm`, `action=notify`। tile-এ দেখায় কে check করছে (worker ঘণ্টায় / পাতা খুললে)।
+
+## সকালের ইমেইল ([digest.py](../../apps/notifications/digest.py))
+
+যেদিন কেউ FinTrack খোলেননি, সেদিন সকালে তাঁর ঘণ্টায় অপেক্ষমাণ জরুরিগুলো (না-পড়া `warn` / `critical`, নতুন আগে, বড়জোর ৮টি + "And 3 more in the bell") নিয়ে একটি ছোট ইমেইল। শুধু worker পাঠায় (`jobs._due_jobs` → "morning summary")।
+
+- **কবে যায়:** `digest_hour`-এর পর; দিনে বড়জোর একবার (`UserProfile.digest_sent_at`); শুধু যখন শেষ ইমেইলের পরে অন্তত একটি **নতুন** এসেছে (একই পুরোনো খবর রোজ নয়, তবে নতুনের সঙ্গে পুরোনো না-পড়াগুলোও যায়); আজ অ্যাপ খুলে থাকলে (মধ্যরাতের পরে কোনো `SignIn.last_seen`) যায় না — ঘণ্টা তিনি দেখেছেন।
+- **দুবার নয়:** যেগুলোর নিজের ইমেইল আছে সেগুলো বাদ (`left_out`) — সকালের টাকার মনে করানো চালু থাকলে `due` আর `short`, কার্ডের সতর্কতা ইমেইলে চালু থাকলে `card`। ফলে বাজেট, admin-এর সতর্কতা ইত্যাদি এই ইমেইলেই প্রথম আসে।
+- **প্রত্যেকের নিজের সুইচ:** `UserProfile.notify_email` (শুরুতে চালু) — Notifications পাতার "Choose what you get"-এ "Email me in the morning when something needs me"। শুধু admin চালু রাখলে আর worker চললে দেখায় (`_digest_state`); পাতায় না থাকলে সেভে বদলায় না (`digest_shown`)।
+- প্রতিটি লাইনের লিংক `notification_open` — খুললেই পড়া হয়। ইমেইল তাঁর নিজের ভাষায় (`notifications/email/digest.html/.txt`); বিষয় "FinTrack: 2 things need you"।
+- ইমেইল ব্যর্থ হলে `digest_sent_at` বদলায় না, পরের বার আবার চেষ্টা।
 
 ## Test
 
 test-এ `server_status.room` সবসময় একটা শান্ত মান (`CALM`) দেয়, যাতে কোনো test এই মেশিনের ডিস্ক কতটা ভরা তার ওপর নির্ভর না করে।
 
 [notifications/tests/test_notifications.py](../../apps/notifications/tests/test_notifications.py): add ও key; বন্ধ kind; সাইট বন্ধ; due/late/short/budget/card miss; পুরোনো সত্যি না থাকলে পড়া; একটা অংশ ভাঙলেও বাকিরা; ভাষা; পাতা, panel, count, open (নিরাপদ redirect), read/unread, read-all, clear, settings; অন্যের notification ছোঁয়া যায় না; worker থাকলে পাতা সরে দাঁড়ায়, ঘণ্টায় একবার; worker না থাকলে পাতার check পুরোনোগুলো মোছে (শুধু নিজের); worker-এর লেখা আয়/খরচ/কার্ড/auto-save-এর notification।
+
+[notifications/tests/test_digest.py](../../apps/notifications/tests/test_digest.py): সকালের ইমেইল — জরুরিগুলো লিংকসহ, দিনে একবার ও শুধু নতুন, অ্যাপ খুললে নয়, পড়া ও অন্যেরগুলো নয়, অন্য ইমেইলের বিষয় বাদ, বাংলা, নিজের সুইচ, admin-এর ঘণ্টা ও বন্ধ, worker চালায়, পাতার সুইচ।

@@ -1,0 +1,288 @@
+"""Limits against misuse — every number is the admin's (ServerSettings, Email & background jobs → #limits).
+
+  * Signing in: wrong passwords for one account from one place, for one account from anywhere (a spread-out attack)
+    and from one place for any account; then signing in pauses (accounts/forms.py). Wrong two-step codes start the
+    sign-in again (accounts/views.py).
+  * New accounts from one place an hour; password-reset emails to one address and from one place an hour.
+  * Pages: a visitor who isn't signed in may open so many a minute from one place (and a signed-in person, when the
+    admin sets it). A place that keeps asking for pages that don't exist (a scanner trying /wp-admin, /boaform…) is
+    shut out for a while. Both answer 429 with Retry-After (RateLimitMiddleware).
+  * Emails sent with a button ("Email a reminder now", "Email the statement"…): so many an hour for one person.
+
+Never limited: requests from the server itself (no X-Real-IP from nginx and a loopback address — health checks,
+the admin's own curl) and the admin's "Never limit these addresses" (pages and shut-outs only: wrong passwords
+always count). Counters live in the cache (Redis on the live site, shared by every gunicorn worker).
+"""
+import ipaddress
+import logging
+import time
+
+from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
+
+log = logging.getLogger(__name__)
+
+CONF_KEY = "ratelimit:conf"
+EVENTS_KEY = "ratelimit:events"
+FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
+          "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
+          "limit_shut_minutes", "limit_mail", "limit_skip_ips")
+MISSING_WINDOW = 10 * 60          # "20 missing pages in 10 minutes"
+KEEP_EVENTS = 30
+
+
+def conf():
+    """The admin's limits, kept 30 seconds (every page asks). forget() after a save."""
+    c = cache.get(CONF_KEY)
+    if c is None:
+        from apps.accounts.models import ServerSettings
+
+        s = ServerSettings.current()
+        c = {name: getattr(s, name) for name in FIELDS}
+        cache.set(CONF_KEY, c, 30)
+    return c
+
+
+def forget():
+    cache.delete(CONF_KEY)
+
+
+def client_ip(request):
+    meta = getattr(request, "META", {}) or {}
+    return (meta.get("HTTP_X_REAL_IP") or meta.get("REMOTE_ADDR") or "").strip()[:64]
+
+
+def from_server(request):
+    """The server itself: nginx always sends X-Real-IP, so a loopback address without it never came through nginx."""
+    meta = getattr(request, "META", {}) or {}
+    if meta.get("HTTP_X_REAL_IP"):
+        return False
+    try:
+        return ipaddress.ip_address((meta.get("REMOTE_ADDR") or "").strip()).is_loopback
+    except ValueError:
+        return False
+
+
+def trusted(request, c=None):
+    """From the server, or one of the admin's "Never limit these addresses"."""
+    if from_server(request):
+        return True
+    text = (c or conf()).get("limit_skip_ips") or ""
+    if not text.strip():
+        return False
+    try:
+        ip = ipaddress.ip_address(client_ip(request))
+    except ValueError:
+        return False
+    for part in text.replace(",", " ").split():
+        try:
+            if ip in ipaddress.ip_network(part, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+# ── Counting ──────────────────────────────────────────────────────────────────
+
+def _shared_incr():
+    """Redis keeps a key's time when it's raised; a file cache would cut it to 5 minutes."""
+    return "redis" in settings.CACHES.get("default", {}).get("BACKEND", "").lower()
+
+
+def _bucket(scope, ident, window):
+    return f"rl:{scope}:{ident}:{int(time.time() // window)}"
+
+
+def count(scope, ident, window):
+    """How many so far in this window (fixed windows: "an hour" is this clock hour's slice)."""
+    return cache.get(_bucket(scope, ident, window), 0)
+
+
+def hit(scope, ident, window):
+    """One more; returns the count after it."""
+    key = _bucket(scope, ident, window)
+    if _shared_incr():
+        cache.add(key, 0, window + 5)
+        try:
+            return cache.incr(key)
+        except ValueError:          # gone in between
+            cache.set(key, 1, window + 5)
+            return 1
+    n = cache.get(key, 0) + 1
+    cache.set(key, n, window + 5)
+    return n
+
+
+def retry_after(window):
+    return max(int(window - time.time() % window), 1)
+
+
+def over(scope, ident, limit, window):
+    """Counts this one; True when it's past the limit (0 = no limit)."""
+    if not limit:
+        return False
+    return hit(scope, ident, window) > limit
+
+
+# ── What happened (for the admin page) ────────────────────────────────────────
+
+def note(kind, where, detail=""):
+    """Remember a limit that stopped someone: the admin page shows the last few. Never raises."""
+    try:
+        events = cache.get(EVENTS_KEY) or []
+        events.insert(0, {"at": timezone.now().isoformat(), "kind": kind, "where": str(where)[:64], "detail": str(detail)[:120]})
+        cache.set(EVENTS_KEY, events[:KEEP_EVENTS], 60 * 60 * 24 * 7)
+    except Exception:  # noqa: BLE001
+        log.exception("noting a limit")
+    log.warning("rate limit %s: %s %s", kind, where, detail)
+
+
+def events():
+    from django.utils.dateparse import parse_datetime
+
+    out = []
+    for e in cache.get(EVENTS_KEY) or []:
+        out.append({**e, "at": parse_datetime(e["at"])})
+    return out
+
+
+# ── Shut out ──────────────────────────────────────────────────────────────────
+
+def _shut_key(ip):
+    return f"rl:shut:{ip}"
+
+
+def shut_until(ip):
+    """When this place may come back (a unix time), or None."""
+    until = cache.get(_shut_key(ip))
+    return until if until and until > time.time() else None
+
+
+def shut(ip, minutes):
+    until = time.time() + minutes * 60
+    cache.set(_shut_key(ip), until, minutes * 60)
+    return until
+
+
+def let_in(ip):
+    """The admin's "Let in now"."""
+    cache.delete(_shut_key(ip))
+
+
+def shut_out():
+    """Places shut out now, from the events (the cache can't list its keys): [(ip, until as datetime)]."""
+    from datetime import datetime, timezone as dt_tz
+
+    seen, out = set(), []
+    for e in cache.get(EVENTS_KEY) or []:
+        ip = e.get("where")
+        if e.get("kind") != "shut" or ip in seen:
+            continue
+        seen.add(ip)
+        until = shut_until(ip)
+        if until:
+            out.append((ip, datetime.fromtimestamp(until, tz=dt_tz.utc)))
+    return out
+
+
+# ── Emails sent with a button ─────────────────────────────────────────────────
+
+def mail_by_hand(user):
+    """Counts one email this person sends with a button. True when it may go; False: over the hour's limit."""
+    c = conf()
+    if over("mail", f"{user.pk}", c.get("limit_mail") or 20, 60 * 60):
+        note("mail", user.get_username(), "")
+        return False
+    return True
+
+
+def mail_wait_minutes():
+    return (retry_after(60 * 60) + 59) // 60
+
+
+# ── Pages ─────────────────────────────────────────────────────────────────────
+
+SKIP_PREFIXES = ("/static/", "/media/", "/api/")     # nginx serves files; the status API has its own limit
+
+
+def too_many(request, wait, shut_out=False):
+    """429 with Retry-After: a small page that needs no database (it may be a flood)."""
+    from django.template.loader import render_to_string
+    from django.http import HttpResponse
+
+    minutes = max((wait + 59) // 60, 1)
+    try:
+        from django.utils import translation
+
+        html = render_to_string("429.html", {"wait": wait, "minutes": minutes, "shut_out": shut_out,
+                                             "LANGUAGE_CODE": translation.get_language()})
+    except Exception:  # noqa: BLE001
+        html = "Too many requests. Please wait a little and try again."
+    response = HttpResponse(html, status=429)
+    response["Retry-After"] = str(max(int(wait), 1))
+    return response
+
+
+class RateLimitMiddleware:
+    """Pages a minute (visitors, and signed-in people when the admin sets it) and the shut-out for a place asking for
+    many missing pages. Never blocks when the limits can't be read."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith(SKIP_PREFIXES) or from_server(request):
+            return self.get_response(request)
+        try:
+            c = conf()
+            safe = trusted(request, c)
+        except Exception:  # noqa: BLE001 — the database is down: let the page answer for itself
+            log.exception("rate limits")
+            return self.get_response(request)
+        ip = client_ip(request)
+        signed_in = False
+        if not safe:
+            until = shut_until(ip)
+            if until:
+                return too_many(request, int(until - time.time()), shut_out=True)
+            user = getattr(request, "user", None)
+            signed_in = bool(user is not None and user.is_authenticated)
+            if signed_in:
+                limit = c.get("limit_person") or 0
+                if limit and not user.is_superuser:
+                    n = hit("person", user.pk, 60)
+                    if n > limit:
+                        if n == limit + 1:
+                            note("person", user.get_username(), request.path)
+                        return too_many(request, retry_after(60))
+            else:
+                limit = c.get("limit_visitor") or 0
+                if limit:
+                    n = hit("visitor", ip, 60)
+                    if n > limit:
+                        if n == limit + 1:
+                            note("visitor", ip, request.path)
+                        return too_many(request, retry_after(60))
+        response = self.get_response(request)
+        if response.status_code == 404 and not safe and not signed_in and c.get("limit_missing"):
+            if hit("missing", ip, MISSING_WINDOW) > c["limit_missing"]:
+                minutes = c.get("limit_shut_minutes") or 60
+                shut(ip, minutes)
+                note("shut", ip, request.path)
+        return response
+
+
+def mail_blocked(request):
+    """For a view about to send an email with a button: True (and a message on the page) when this person has sent
+    the admin's number this hour."""
+    from django.contrib import messages
+    from django.utils.translation import ngettext
+
+    if mail_by_hand(request.user):
+        return False
+    n = mail_wait_minutes()
+    messages.error(request, ngettext("That's a lot of emails this hour. Try again in %(n)s minute.",
+                                     "That's a lot of emails this hour. Try again in %(n)s minutes.", n) % {"n": n})
+    return True

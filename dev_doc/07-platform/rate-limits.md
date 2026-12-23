@@ -1,0 +1,52 @@
+# অপব্যবহার ঠেকানোর সীমা (rate limits)
+
+কোড: [core/ratelimit.py](../../apps/core/ratelimit.py) · admin পাতা: `/accounts/account/email-and-jobs/#limits` ("Limits against misuse")
+
+কেউ পাসওয়ার্ড আন্দাজ করলে, robot দুর্বল জায়গা খুঁজলে (`/wp-admin`, `/.env`, `/boaform/…`), পাতার ঢল নামলে বা কেউ বাটন চেপে অনেক ইমেইল পাঠালে অ্যাপ "অপেক্ষা করুন" বলে। প্রতিটি সংখ্যা admin-এর (`ServerSettings.limit_*`), কোডে বাঁধা কোনো সংখ্যা নেই।
+
+## কোন সীমা
+
+| ঘর (`ServerSettings`) | মানে | শুরুতে | কোথায় দেখা হয় |
+|---|---|---|---|
+| `limit_login_pair` | এক জায়গা থেকে এক অ্যাকাউন্টে ভুল পাসওয়ার্ড | ৫ | `accounts/forms.py` `login_failed` / `login_locked` |
+| `limit_login_account` | যেকোনো জায়গা থেকে এক অ্যাকাউন্টে (ছড়ানো আক্রমণ) | ২০ | ঐ |
+| `limit_login_place` | এক জায়গা থেকে যেকোনো অ্যাকাউন্টে | ৫০ | ঐ |
+| `limit_login_minutes` | তারপর সাইন ইন কত মিনিট বন্ধ (প্রতিটি ভুলে আবার শুরু) | ১৫ | ঐ; দুই-ধাপের রাউন্ডেও |
+| `limit_two_step` | ভুল দুই-ধাপের কোড, তারপর আবার পাসওয়ার্ড থেকে | ৫ | `twofactor.max_tries()` |
+| `limit_signup` | এক জায়গা থেকে ঘণ্টায় নতুন অ্যাকাউন্ট | ৫ | `forms.signup_limited` |
+| `limit_reset` | এক ঠিকানায় ঘণ্টায় পাসওয়ার্ড রিসেটের ইমেইল | ৩ | `ThrottledPasswordResetForm` |
+| `limit_reset_place` | এক জায়গা থেকে ঘণ্টায় রিসেটের অনুরোধ (যত ঠিকানাই হোক) | ১০ | ঐ |
+| `limit_visitor` | সাইন ইন ছাড়া এক জায়গা থেকে মিনিটে পাতা (০ = সীমা নেই) | ১২০ | `RateLimitMiddleware` |
+| `limit_person` | সাইন ইন করা একজনের মিনিটে পাতা (admin কখনো না; ০ = সীমা নেই) | ০ | ঐ |
+| `limit_missing` | ১০ মিনিটে এত না-থাকা পাতা (404) চাইলে জায়গাটি বন্ধ (০ = কখনো না) | ২০ | ঐ |
+| `limit_shut_minutes` | বন্ধ কতক্ষণ | ৬০ | ঐ |
+| `limit_mail` | একজন ঘণ্টায় বাটন চেপে কত ইমেইল পাঠাতে পারেন | ২০ | `ratelimit.mail_blocked` |
+| `limit_skip_ips` | এই ঠিকানা/range কখনো পাতা বা বন্ধের সীমায় পড়ে না (ভুল পাসওয়ার্ড তবুও গোনা) | — | `ratelimit.trusted` |
+
+- **দুই-ধাপের রাউন্ড:** ভুল কোড ফুরালে আবার পাসওয়ার্ড দিয়ে শুরু করা যায়; এমন **৩ রাউন্ড** (`twofactor.ROUNDS`) হলে অ্যাকাউন্টের সাইন ইনই `limit_login_minutes` বন্ধ ("Too many wrong codes for this account…")। আগে পাসওয়ার্ড জানা কেউ অসীমবার কোড আন্দাজ করতে পারত।
+- **বাটনের ইমেইল:** "Email a reminder now", "Email the statement" (merchant), কার্ডের "Send one now", মাসিক কার্ড সারাংশ, Upcoming-এর মনে করানো, কাজের "Your day" পরীক্ষা, Productivity-র progress ইমেইল। সময় ধরে যাওয়া ইমেইল গোনা হয় না।
+
+## পাতার সীমা (`RateLimitMiddleware`, `AuthenticationMiddleware`-এর ঠিক পরে)
+
+- **কখনো সীমা নয়:** `/static/`, `/media/`, `/api/` (status API-র নিজের সীমা `status_rate`), আর **সার্ভারের নিজের** অনুরোধ — nginx সবসময় `X-Real-IP` পাঠায়, তাই `X-Real-IP` ছাড়া loopback ঠিকানা মানে সার্ভারের ভেতর থেকে (health check, admin-এর curl)। test client-ও তাই (127.0.0.1)।
+- সাইন ইন ছাড়া: জায়গা (`X-Real-IP`) ধরে মিনিটে গোনা; সাইন ইন করা: মানুষ ধরে (চালু থাকলে)।
+- উত্তরে **429** আর `Retry-After`, ছোট একটি পাতা ([templates/429.html](../../templates/429.html)) যাতে ডেটাবেস লাগে না — বাংলা/ইংরেজি, আলো/অন্ধকার।
+- **না-থাকা পাতা:** শুধু সাইন ইন ছাড়া, বিশ্বস্ত নয় এমন জায়গার 404 গোনা হয়। সীমা পার হলে জায়গাটি `limit_shut_minutes` বন্ধ ("This address is paused for a while")। ব্রাউজার নিজে যা চায় তা 404 নয়: `/favicon.ico` (অ্যাপের icon-এ redirect) আর `/robots.txt` ("Disallow: /" — ব্যক্তিগত টাকার অ্যাপ সার্চে আসবে না), দুটোই [core/pwa.py](../../apps/core/pwa.py)।
+- limit পড়া না গেলে (ডেটাবেস বন্ধ) কাউকে আটকায় না।
+
+## কোথায় গোনা হয়
+
+- cache-এ (live-এ Redis, সব gunicorn worker মিলে এক)। পাতা আর ইমেইল fixed window: `rl:<scope>:<id>:<window-এর নম্বর>`; Redis হলে `incr` (TTL ঠিক থাকে), নইলে get + set।
+- সাইন ইনের গোনা আগের মতো sliding: প্রতিটি ভুলে `cache.set(…, limit_login_minutes)` — ফাইল cache-এর `incr` সময় ৫ মিনিটে নামিয়ে দিত।
+- admin-এর সংখ্যা ৩০ সেকেন্ড cache-এ (`ratelimit.conf()`, প্রতি পাতায় লাগে); admin সেভ করলে `ratelimit.forget()` — নতুন সংখ্যা সঙ্গে সঙ্গে।
+- **কী আটকানো হলো:** `ratelimit.note()` শেষ ৩০টি মনে রাখে (৭ দিন, `ratelimit:events`)। admin পাতায় "Stopped lately" আর "Shut out now" (প্রতিটির পাশে "Let in now" → `ratelimit.let_in`), উপরে "Limits against misuse" টাইল। প্রতিটি log-এও যায় (`rate limit …`)।
+
+## Test
+
+- [core/tests/test_ratelimit.py](../../apps/core/tests/test_ratelimit.py): মিনিটে পাতা ও 429, সীমা নেই, সার্ভার ও বিশ্বস্ত ঠিকানা, সাইন ইন করা মানুষ আর admin, স্ক্যানার বন্ধ ও "Let in now", favicon/robots, admin-এর সংখ্যায় ভুল পাসওয়ার্ড, এক জায়গা থেকে রিসেট, signup, দুই-ধাপের তিন রাউন্ড, বাটনের ইমেইল, admin পাতায় সব সংখ্যা।
+- test runner ([config/test_runner.py](../../config/test_runner.py)) প্রতিটি test-এর আগে locmem cache খালি করে, তাই গোনা এক test থেকে আরেকটিতে যায় না।
+
+## সতর্কতা
+
+- live-এ nginx-এর নিজের `limit_req` নেই; সব সীমা অ্যাপে (admin বদলাতে পারেন)। খুব বড় ঢল এলে nginx-এ একটি সীমা যোগ করার কথা [backlog](../backlog.md)-এ আছে।
+- `limit_skip_ips`-এ নিজের ঠিকানা দিলে নিজের ভুল পাসওয়ার্ড তবুও গোনা হয় — সেটা ইচ্ছাকৃত।

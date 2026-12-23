@@ -71,6 +71,14 @@
         <span class="sv-tile-meta">{% if status.background %}{% translate "Checked hourly by the worker" %}{% else %}{% translate "Checked when pages open" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#limits" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if shut_out %}warn{% else %}good{% endif %}">{% include "partials/icon.html" with name="shield" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Limits against misuse" %}</span>
+        <span class="sv-tile-value">{% if shut_out %}{% blocktranslate count n=shut_out|length %}{{ n }} place shut out{% plural %}{{ n }} places shut out{% endblocktranslate %}{% else %}{% translate "On" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if limit_events %}{% blocktranslate with when=limit_events.0.at|date:"j M, H:i" %}Last stopped {{ when }}{% endblocktranslate %}{% else %}{% translate "Nothing stopped lately" %}{% endif %}</span>
+      </span>
+    </a>
     <a href="#status" class="sv-tile">
       <span class="sv-tile-icon" data-tone="{% if server.warnings %}warn{% elif server %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="server" %}</span>
       <span class="min-w-0">
@@ -361,6 +369,48 @@
     </div>
   </section>
 
+  {# ── Lock emailed backups ── #}
+  <section class="card" id="lock">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="lock" %}</span>{% translate "Lock emailed backups with a password" %}</h2>
+        <p class="card-subtitle">{% translate "An emailed backup holds everyone's records. Locked, it can't be opened by someone who reads the email — only with this password. Without one, backups go as a plain .zip, as before." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0">
+      {% if lock_unreadable %}
+      <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "The saved password can't be read on this server" %}</p><p class="callout-text">{% translate "It was saved under another secret key (a restored backup, a new server). Backups aren't emailed until you set it again." %}</p></div></div>
+      {% endif %}
+      <ul class="sv-checks">
+        {% if locked %}
+        <li data-ok="1">{% include "partials/icon.html" with name="lock" %}<span>{% translate "On: the weekly and the regular backup emails are locked (.zip.locked). The copies on this server stay plain, for restoring here." %}</span></li>
+        {% else %}
+        <li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Off: emailed backups are a plain .zip anyone with the email can open." %}</span></li>
+        {% endif %}
+        <li data-ok="1">{% include "partials/icon.html" with name="upload" %}<span>{% translate "To open one: Backup & restore → Restore from a backup asks for the password. On any computer with the app:" %} <code>python manage.py unlock_backup &lt;file&gt;</code></span></li>
+      </ul>
+    </div>
+    <form method="post" class="card-body form-stack" novalidate autocomplete="off">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="backup_lock">
+      <div class="form-grid form-grid-2">
+        {% with field=lock_form.password %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=lock_form.again %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="lock" %}{% if locked %}{% translate "Change the password" %}{% else %}{% translate "Lock them" %}{% endif %}</button>
+      </div>
+    </form>
+    {% if locked %}
+    <div class="card-footer sv-foot">
+      <form method="post" data-confirm="{% translate 'Remove the password? Backups will be emailed as a plain .zip anyone with the email can open. Backups already sent stay locked with the old password.' %}">{% csrf_token %}<input type="hidden" name="action" value="backup_lock_clear">
+        <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="x" %}{% translate "Remove the password" %}</button>
+      </form>
+      <p class="help sv-foot-note">{% translate "A new password only locks the next backups. Keep the old one for backups already in your inbox." %}</p>
+    </div>
+    {% endif %}
+  </section>
+
   {# ── Outside health check ── #}
   <section class="card" id="health">
     <div class="card-header">
@@ -377,6 +427,8 @@
         {% else %}
         <li data-ok="0">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Not visited yet. Send a test to check the address." %}</span></li>
         {% endif %}
+        {% if last_ping.failed %}<li data-ok="0">{% include "partials/icon.html" with name="alert" %}<span>{{ last_ping.failed }}</span></li>{% endif %}
+        {% if fail_ping %}<li data-ok="1">{% include "partials/icon.html" with name="bell" %}<span>{% translate "When a job fails, the service hears it at once (/fail) and emails you what failed — not only when the worker stops." %}</span></li>{% endif %}
         {% if not status.alive %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Visits come from the background worker, which isn't running here, so the service will say it's down." %}</span></li>{% endif %}
       </ul>
       <form method="post" class="sv-check-now mt-2">{% csrf_token %}<input type="hidden" name="action" value="ping_test">
@@ -489,6 +541,12 @@
         {% with field=notify_form.notify_keep_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.notify_poll %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub">{% translate "Morning email" %}</h3>
+      <label class="choice choice-2line"><input type="checkbox" name="{{ notify_form.digest_on.html_name }}" {% if notify_form.digest_on.value %}checked{% endif %}>
+        <span><b>{{ notify_form.digest_on.label }}</b><small>{{ notify_form.digest_on.help_text }}{% if not status.background %} {% translate "It needs the background worker, which isn't running here." %}{% endif %}</small></span></label>
+      <div class="form-grid sv-hours">
+        {% with field=notify_form.digest_hour %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
       </div>
@@ -520,9 +578,83 @@
         {% with field=card_use_form.merchant_mail_late %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.merchant_mail_today %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.merchant_statement_day %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
       </div>
+    </form>
+  </section>
+
+  {# ── Limits against misuse ── #}
+  <section class="card" id="limits">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="shield" %}</span>{% translate "Limits against misuse" %}</h2>
+        <p class="card-subtitle">{% translate "How many tries before the app says “wait”: password guessing, robots scanning for weak spots, a flood of pages, too many emails. Requests from the server itself are never limited." %}</p>
+      </div>
+    </div>
+    {% if shut_out or limit_events %}
+    <div class="card-body !pb-0">
+      {% if shut_out %}
+      <h3 class="sv-sub">{% translate "Shut out now" %}</h3>
+      <ul class="sv-copies">
+        {% for ip, until in shut_out %}
+        <li>{% include "partials/icon.html" with name="block" %}<span class="min-w-0"><strong>{{ ip }}</strong> · {% blocktranslate with t=until|date:"j M, H:i" %}until {{ t }}{% endblocktranslate %}</span>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="let_in"><input type="hidden" name="ip" value="{{ ip }}"><button type="submit" class="link">{% translate "Let in now" %}</button></form></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if limit_events %}
+      <h3 class="sv-sub">{% translate "Stopped lately" %}</h3>
+      <ul class="sv-checks sv-events">
+        {% for e in limit_events %}
+        <li data-ok="0">{% include "partials/icon.html" with name="shield" %}<span><span class="sv-when">{{ e.at|date:"j M, H:i" }}</span> ·
+          {% if e.kind == "login" %}{% blocktranslate with who=e.detail where=e.where %}Signing in to “{{ who }}” paused (wrong passwords from {{ where }}){% endblocktranslate %}
+          {% elif e.kind == "two-step" %}{% blocktranslate with who=e.detail where=e.where %}Too many wrong two-step codes for “{{ who }}” from {{ where }}{% endblocktranslate %}
+          {% elif e.kind == "signup" %}{% blocktranslate with where=e.where %}Too many new accounts from {{ where }}{% endblocktranslate %}
+          {% elif e.kind == "reset" %}{% blocktranslate with where=e.where %}Too many password resets asked from {{ where }}{% endblocktranslate %}
+          {% elif e.kind == "visitor" %}{% blocktranslate with where=e.where %}Too many pages a minute from {{ where }}{% endblocktranslate %}
+          {% elif e.kind == "person" %}{% blocktranslate with who=e.where %}Too many pages a minute for {{ who }}{% endblocktranslate %}
+          {% elif e.kind == "shut" %}{% blocktranslate with where=e.where path=e.detail %}{{ where }} shut out: many missing pages (the last: {{ path }}){% endblocktranslate %}
+          {% elif e.kind == "mail" %}{% blocktranslate with who=e.where %}{{ who }} reached the emails-by-button limit{% endblocktranslate %}
+          {% else %}{{ e.kind }} · {{ e.where }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="limits">
+      <h3 class="sv-sub">{% translate "Signing in" %}</h3>
+      <div class="form-grid sv-hours">
+        {% with field=limits_form.limit_login_pair %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_login_account %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_login_place %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_login_minutes %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_two_step %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub">{% translate "New accounts and password resets" %}</h3>
+      <div class="form-grid sv-hours">
+        {% with field=limits_form.limit_signup %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_reset %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_reset_place %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub">{% translate "Pages" %}</h3>
+      <div class="form-grid form-grid-2">
+        {% with field=limits_form.limit_visitor %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_person %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_missing %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_shut_minutes %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub">{% translate "Emails and trusted addresses" %}</h3>
+      <div class="form-grid form-grid-2">
+        {% with field=limits_form.limit_mail %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_skip_ips %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>
   </section>
 

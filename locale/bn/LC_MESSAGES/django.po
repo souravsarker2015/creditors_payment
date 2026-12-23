@@ -48945,3 +48945,351 @@ msgstr[1] "আজ %(n)sটি ইমেইল পাঠানো যায়ন
 
 msgid "Download this bill"
 msgstr "এই বিল ডাউনলোড করুন"
+
+msgid "Email me in the morning when something needs me"
+msgstr "কিছু আমার দরকার হলে সকালে ইমেইল করুন"
+
+msgid "1 hour"
+msgstr "১ ঘণ্টা"
+
+msgid "No limit"
+msgstr "কোনো সীমা নেই"
+
+msgid "300 a minute"
+msgstr "মিনিটে ৩০০"
+
+msgid "600 a minute"
+msgstr "মিনিটে ৬০০"
+
+msgid "10 in 10 minutes"
+msgstr "১০ মিনিটে ১০টি"
+
+msgid "20 in 10 minutes"
+msgstr "১০ মিনিটে ২০টি"
+
+msgid "50 in 10 minutes"
+msgstr "১০ মিনিটে ৫০টি"
+
+msgid "4 hours"
+msgstr "৪ ঘণ্টা"
+
+msgid "5 an hour"
+msgstr "ঘণ্টায় ৫টি"
+
+msgid "10 an hour"
+msgstr "ঘণ্টায় ১০টি"
+
+msgid "20 an hour"
+msgstr "ঘণ্টায় ২০টি"
+
+msgid "50 an hour"
+msgstr "ঘণ্টায় ৫০টি"
+
+msgid "The last day of the month"
+msgstr "মাসের শেষ দিন"
+
+msgid "Email each merchant their statement every month on day"
+msgstr "প্রতি মাসে এই তারিখে প্রত্যেক merchant-কে তাঁর হিসাবের কাগজ ইমেইল করুন"
+
+msgid "Morning email when something needs a person"
+msgstr "কারও কিছু দরকার হলে সকালে ইমেইল"
+
+msgid "Wrong passwords for one account, from one place"
+msgstr "এক জায়গা থেকে এক অ্যাকাউন্টে ভুল পাসওয়ার্ড"
+
+msgid "Wrong passwords for one account, from anywhere"
+msgstr "যেকোনো জায়গা থেকে এক অ্যাকাউন্টে ভুল পাসওয়ার্ড"
+
+msgid "Wrong passwords from one place, any account"
+msgstr "এক জায়গা থেকে যেকোনো অ্যাকাউন্টে ভুল পাসওয়ার্ড"
+
+msgid "Then signing in pauses for"
+msgstr "তারপর সাইন ইন বন্ধ থাকবে"
+
+msgid "Wrong two-step codes before starting again"
+msgstr "আবার শুরু করার আগে ভুল দুই-ধাপের কোড"
+
+msgid "New accounts from one place, an hour"
+msgstr "এক জায়গা থেকে ঘণ্টায় নতুন অ্যাকাউন্ট"
+
+msgid "Password-reset emails to one address, an hour"
+msgstr "এক ঠিকানায় ঘণ্টায় পাসওয়ার্ড রিসেটের ইমেইল"
+
+msgid "Password-reset emails asked from one place, an hour"
+msgstr "এক জায়গা থেকে ঘণ্টায় পাসওয়ার্ড রিসেটের অনুরোধ"
+
+msgid "Pages from one place, for visitors not signed in"
+msgstr "সাইন ইন না করা দর্শকের জন্য এক জায়গা থেকে পাতা"
+
+msgid "Pages for one signed-in person"
+msgstr "সাইন ইন করা একজনের জন্য পাতা"
+
+msgid "Shut out a place that asks for many missing pages"
+msgstr "অনেক না-থাকা পাতা চাইলে সেই জায়গা বন্ধ করুন"
+
+msgid "Shut out for"
+msgstr "বন্ধ থাকবে"
+
+msgid "Emails a person sends with a button"
+msgstr "বাটন চেপে একজন যত ইমেইল পাঠাতে পারেন"
+
+msgid "Never limit these addresses"
+msgstr "এই ঠিকানাগুলো কখনো সীমায় পড়বে না"
+
+msgid "Each wrong password starts the pause again. The account's owner gets an email when it happens."
+msgstr "প্রতিটি ভুল পাসওয়ার্ডে বিরতি আবার শুরু হয়। এমন হলে অ্যাকাউন্টের মালিক একটি ইমেইল পান।"
+
+msgid "Then the sign-in starts again from the password. After three such rounds the account pauses too."
+msgstr "তারপর সাইন ইন আবার পাসওয়ার্ড থেকে শুরু হয়। এমন তিনবার হলে অ্যাকাউন্টও কিছুক্ষণ বন্ধ থাকে।"
+
+msgid "However many addresses are typed — so the form can't fill many inboxes."
+msgstr "যত ঠিকানাই লেখা হোক — যাতে এই ফর্ম দিয়ে অনেকের inbox ভরানো না যায়।"
+
+msgid "Only for pages opened without signing in: the sign-in page, a shared link. More than this and they're asked to wait a minute."
+msgstr "শুধু সাইন ইন ছাড়া খোলা পাতার জন্য: সাইন ইনের পাতা, শেয়ার করা লিংক। এর বেশি হলে এক মিনিট অপেক্ষা করতে বলা হয়।"
+
+msgid "A runaway script or a stuck page. Admins are never limited. Usually no limit."
+msgstr "বেসামাল কোনো script বা আটকে যাওয়া পাতার জন্য। Admin-রা কখনো সীমায় পড়েন না। সাধারণত সীমা থাকে না।"
+
+msgid "Robots try hundreds of addresses that don't exist here (/wp-admin, /.env…). Signed-in people never count."
+msgstr "Robot-রা এখানে নেই এমন শত শত ঠিকানা চেষ্টা করে (/wp-admin, /.env…)। সাইন ইন করা মানুষ কখনো গোনা হন না।"
+
+msgid "Buttons like “Email a reminder now” or “Email the statement”, for one person. The timed emails don't count."
+msgstr "“Email a reminder now” বা “Email the statement”-এর মতো বাটন, একজনের জন্য। সময় ধরে যাওয়া ইমেইল গোনা হয় না।"
+
+msgid "Pages and shut-outs only — wrong passwords always count. Your home or office address, if it never changes."
+msgstr "শুধু পাতা ও বন্ধ করার জন্য — ভুল পাসওয়ার্ড সবসময় গোনা হয়। আপনার বাসা বা অফিসের ঠিকানা, যদি কখনো না বদলায়।"
+
+msgid "Backup password"
+msgstr "Backup-এর পাসওয়ার্ড"
+
+msgid "At least 8 characters. Write it down somewhere safe: without it, the emailed backups can't be opened."
+msgstr "অন্তত ৮ অক্ষর। কোথাও নিরাপদে লিখে রাখুন: এটা ছাড়া ইমেইলে যাওয়া backup খোলা যাবে না।"
+
+msgid "Type it again"
+msgstr "আবার লিখুন"
+
+msgid "The two don't match."
+msgstr "দুটো মেলেনি।"
+
+msgid "Too many wrong codes for this account. Signing in is paused for %(minutes)s minutes."
+msgstr "এই অ্যাকাউন্টে অনেকবার ভুল কোড। %(minutes)s মিনিট সাইন ইন বন্ধ।"
+
+msgid "Saved. The new limits work from the next page."
+msgstr "সেভ হয়েছে। নতুন সীমা পরের পাতা থেকেই চালু।"
+
+msgid "%(ip)s can open pages again."
+msgstr "%(ip)s আবার পাতা খুলতে পারবে।"
+
+msgid "Saved. Emailed backups are locked with the new password from now on."
+msgstr "সেভ হয়েছে। এখন থেকে ইমেইলের backup নতুন পাসওয়ার্ডে তালা দেওয়া থাকবে।"
+
+msgid "Saved. Emailed backups are locked with this password from now on. Keep it somewhere safe."
+msgstr "সেভ হয়েছে। এখন থেকে ইমেইলের backup এই পাসওয়ার্ডে তালা দেওয়া থাকবে। পাসওয়ার্ডটি নিরাপদে রাখুন।"
+
+msgid "The backup password is removed. Emailed backups go as a plain .zip again."
+msgstr "Backup-এর পাসওয়ার্ড সরানো হয়েছে। ইমেইলের backup আবার সাধারণ .zip হিসেবে যাবে।"
+
+msgid "morning summaries"
+msgstr "সকালের সারাংশ"
+
+msgid "Limits against misuse"
+msgstr "অপব্যবহার ঠেকানোর সীমা"
+
+msgid "Nothing stopped lately"
+msgstr "ইদানীং কিছু আটকাতে হয়নি"
+
+msgid "Lock emailed backups with a password"
+msgstr "ইমেইলের backup পাসওয়ার্ড দিয়ে তালা দিন"
+
+msgid "An emailed backup holds everyone's records. Locked, it can't be opened by someone who reads the email — only with this password. Without one, backups go as a plain .zip, as before."
+msgstr "ইমেইলের backup-এ সবার সব রেকর্ড থাকে। তালা দেওয়া থাকলে কেউ ইমেইল পড়ে ফেললেও খুলতে পারবে না — শুধু এই পাসওয়ার্ড দিয়ে খোলে। পাসওয়ার্ড না দিলে আগের মতোই সাধারণ .zip যায়।"
+
+msgid "The saved password can't be read on this server"
+msgstr "সেভ করা পাসওয়ার্ড এই সার্ভারে পড়া যাচ্ছে না"
+
+msgid "It was saved under another secret key (a restored backup, a new server). Backups aren't emailed until you set it again."
+msgstr "এটা অন্য secret key দিয়ে সেভ হয়েছিল (restore করা backup, নতুন সার্ভার)। আবার না দেওয়া পর্যন্ত backup ইমেইলে যাবে না।"
+
+msgid "On: the weekly and the regular backup emails are locked (.zip.locked). The copies on this server stay plain, for restoring here."
+msgstr "চালু: সাপ্তাহিক ও নিয়মিত backup ইমেইলে তালা দিয়ে যায় (.zip.locked)। এই সার্ভারের কপিগুলো সাধারণই থাকে, এখানে restore করার জন্য।"
+
+msgid "Off: emailed backups are a plain .zip anyone with the email can open."
+msgstr "বন্ধ: ইমেইলের backup সাধারণ .zip — ইমেইল যার হাতে, সে-ই খুলতে পারে।"
+
+msgid "To open one: Backup & restore → Restore from a backup asks for the password. On any computer with the app:"
+msgstr "খুলতে: Backup & restore → Restore from a backup পাসওয়ার্ড চাইবে। অ্যাপ আছে এমন যেকোনো কম্পিউটারে:"
+
+msgid "Change the password"
+msgstr "পাসওয়ার্ড বদলান"
+
+msgid "Lock them"
+msgstr "তালা দিন"
+
+msgid "Remove the password"
+msgstr "পাসওয়ার্ড সরান"
+
+msgid "A new password only locks the next backups. Keep the old one for backups already in your inbox."
+msgstr "নতুন পাসওয়ার্ড শুধু পরের backup-গুলোতে তালা দেয়। inbox-এ আগে থেকে থাকা backup-এর জন্য পুরোনোটাও রেখে দিন।"
+
+msgid "When a job fails, the service hears it at once (/fail) and emails you what failed — not only when the worker stops."
+msgstr "কোনো কাজ ব্যর্থ হলে সার্ভিসটি সঙ্গে সঙ্গে জানে (/fail) আর কী ব্যর্থ হলো তা আপনাকে ইমেইল করে — শুধু worker থামলে নয়।"
+
+msgid "Morning email"
+msgstr "সকালের ইমেইল"
+
+msgid "It needs the background worker, which isn't running here."
+msgstr "এর জন্য background worker লাগে, যা এখানে চলছে না।"
+
+msgid "How many tries before the app says “wait”: password guessing, robots scanning for weak spots, a flood of pages, too many emails. Requests from the server itself are never limited."
+msgstr "অ্যাপ “অপেক্ষা করুন” বলার আগে কতবার চেষ্টা চলবে: পাসওয়ার্ড অনুমান, দুর্বল জায়গা খোঁজা robot, পাতার ঢল, অতিরিক্ত ইমেইল। সার্ভারের নিজের অনুরোধ কখনো সীমায় পড়ে না।"
+
+msgid "Shut out now"
+msgstr "এখন বন্ধ"
+
+msgid "Let in now"
+msgstr "এখনই ঢুকতে দিন"
+
+msgid "Stopped lately"
+msgstr "ইদানীং যা আটকানো হয়েছে"
+
+msgid "Signing in"
+msgstr "সাইন ইন"
+
+msgid "New accounts and password resets"
+msgstr "নতুন অ্যাকাউন্ট ও পাসওয়ার্ড রিসেট"
+
+msgid "Remove the password? Backups will be emailed as a plain .zip anyone with the email can open. Backups already sent stay locked with the old password."
+msgstr "পাসওয়ার্ড সরাবেন? backup সাধারণ .zip হিসেবে ইমেইলে যাবে, ইমেইল যার হাতে সে-ই খুলতে পারবে। আগে পাঠানো backup পুরোনো পাসওয়ার্ডেই তালা দেওয়া থাকবে।"
+
+msgid "The backup password can't be read on this server. Set it again under Weekly backup by email."
+msgstr "Backup-এর পাসওয়ার্ড এই সার্ভারে পড়া যাচ্ছে না। “ইমেইলে সাপ্তাহিক backup”-এর নিচে আবার দিন।"
+
+msgid "This backup is locked. Type the password it was locked with."
+msgstr "এই backup-এ তালা দেওয়া। যে পাসওয়ার্ডে তালা দেওয়া হয়েছিল সেটা লিখুন।"
+
+msgid "That password doesn't open this backup. Check it and try again."
+msgstr "এই পাসওয়ার্ডে backup খুলছে না। দেখে আবার চেষ্টা করুন।"
+
+msgid "This backup was emailed locked. Type the password it was locked with."
+msgstr "এই backup তালা দিয়ে ইমেইলে এসেছিল। যে পাসওয়ার্ডে তালা দেওয়া হয়েছিল সেটা লিখুন।"
+
+msgid "It asks for the password. On another computer with the app: python manage.py unlock_backup <file>"
+msgstr "সেখানে পাসওয়ার্ড চাইবে। অ্যাপ আছে এমন অন্য কম্পিউটারে: python manage.py unlock_backup <file>"
+
+msgid "Please wait a moment"
+msgstr "একটু অপেক্ষা করুন"
+
+msgid "This address is paused for a while"
+msgstr "এই ঠিকানা কিছুক্ষণের জন্য বন্ধ"
+
+msgid "Too many pages that don't exist were asked for from here, the way a scanning robot does."
+msgstr "এখান থেকে নেই এমন অনেক পাতা চাওয়া হয়েছে, যেমনটা খুঁজে বেড়ানো robot করে।"
+
+msgid "That was a lot of pages in a short time, so the server is taking a breath."
+msgstr "অল্প সময়ে অনেক পাতা খোলা হয়েছে, তাই সার্ভার একটু দম নিচ্ছে।"
+
+msgid "Back to FinTrack"
+msgstr "FinTrack-এ ফিরুন"
+
+msgid "Add your email under Account & security first."
+msgstr "আগে Account & security-তে আপনার ইমেইল যোগ করুন।"
+
+msgid "Open the notifications"
+msgstr "Notification খুলুন"
+
+msgid "At most one a day, only when something new needs you and you haven't opened FinTrack yet. Turn it off on the Notifications page."
+msgstr "দিনে বড়জোর একটি, শুধু যখন নতুন কিছু আপনার দরকার আর আপনি এখনো FinTrack খোলেননি। Notifications পাতা থেকে বন্ধ করতে পারেন।"
+
+msgid "That's a lot of emails this hour. Try again in %(n)s minutes."
+msgstr "এই ঘণ্টায় অনেক ইমেইল হয়ে গেছে। %(n)s মিনিট পরে আবার চেষ্টা করুন।"
+
+msgid "From the background worker: on a day someone hasn't opened FinTrack, one short email with what's waiting in their bell that needs them. Each person can turn it off on their Notifications page."
+msgstr "Background worker থেকে: যেদিন কেউ FinTrack খোলেননি, সেদিন তাঁর ঘণ্টায় অপেক্ষমাণ জরুরি বিষয় নিয়ে একটি ছোট ইমেইল। প্রত্যেকে নিজের Notifications পাতা থেকে বন্ধ করতে পারেন।"
+
+msgid "Their statement as a PDF — every payment, what came back, what they still hold — to each merchant with an email who holds money or had something move that month. You get a copy."
+msgstr "তাঁর হিসাবের কাগজ PDF-এ — প্রতিটি পেমেন্ট, কত ফেরত এল, এখনো কত তাঁর কাছে — ইমেইল আছে এমন প্রত্যেক merchant-কে, যাঁর কাছে টাকা আছে বা সেই মাসে লেনদেন হয়েছে। আপনি একটি কপি পান।"
+
+msgid "Last stopped %(when)s"
+msgstr "শেষ আটকানো %(when)s"
+
+msgid "until %(t)s"
+msgstr "%(t)s পর্যন্ত"
+
+msgid "Signing in to “%(who)s” paused (wrong passwords from %(where)s)"
+msgstr "“%(who)s”-এ সাইন ইন বন্ধ (%(where)s থেকে ভুল পাসওয়ার্ড)"
+
+msgid "Too many wrong two-step codes for “%(who)s” from %(where)s"
+msgstr "%(where)s থেকে “%(who)s”-এর জন্য অনেকবার ভুল দুই-ধাপের কোড"
+
+msgid "Too many new accounts from %(where)s"
+msgstr "%(where)s থেকে অনেক নতুন অ্যাকাউন্ট"
+
+msgid "Too many password resets asked from %(where)s"
+msgstr "%(where)s থেকে অনেক পাসওয়ার্ড রিসেটের অনুরোধ"
+
+msgid "Too many pages a minute from %(where)s"
+msgstr "%(where)s থেকে মিনিটে অনেক পাতা"
+
+msgid "Too many pages a minute for %(who)s"
+msgstr "%(who)s-এর জন্য মিনিটে অনেক পাতা"
+
+msgid "%(where)s shut out: many missing pages (the last: %(path)s)"
+msgstr "%(where)s বন্ধ: অনেক না-থাকা পাতা (শেষটি: %(path)s)"
+
+msgid "%(who)s reached the emails-by-button limit"
+msgstr "%(who)s বাটন চেপে ইমেইলের সীমায় পৌঁছেছেন"
+
+msgid "It's locked with your backup password (%(name)s). Without the password no one can open it — keep the password somewhere safe, apart from this email."
+msgstr "এটা আপনার backup-এর পাসওয়ার্ডে তালা দেওয়া (%(name)s)। পাসওয়ার্ড ছাড়া কেউ খুলতে পারবে না — পাসওয়ার্ডটি এই ইমেইল থেকে আলাদা কোথাও নিরাপদে রাখুন।"
+
+msgid "At %(hour)s to %(email)s — only on a day you haven't opened FinTrack yet, only when something new needs you, at most once a day. Things that have their own email (money reminders, card warnings) aren't repeated."
+msgstr "%(hour)s-এ %(email)s-এ — শুধু যেদিন আপনি এখনো FinTrack খোলেননি, শুধু যখন নতুন কিছু আপনার দরকার, দিনে বড়জোর একবার। যেগুলোর নিজের ইমেইল আছে (টাকার মনে করানো, কার্ডের সতর্কতা) সেগুলো আবার আসে না।"
+
+msgid "Their monthly statement goes on %(d)s — when they hold money or something moved that month."
+msgstr "তাঁর মাসিক হিসাবের কাগজ যাবে %(d)s — যখন তাঁর কাছে টাকা থাকে বা সেই মাসে লেনদেন হয়।"
+
+#, python-format
+msgid "%(n)s place shut out"
+msgid_plural "%(n)s places shut out"
+msgstr[0] "%(n)sটি জায়গা বন্ধ"
+msgstr[1] "%(n)sটি জায়গা বন্ধ"
+
+#, python-format
+msgid "Try again in about %(n)s minute."
+msgid_plural "Try again in about %(n)s minutes."
+msgstr[0] "প্রায় %(n)s মিনিট পরে আবার চেষ্টা করুন।"
+msgstr[1] "প্রায় %(n)s মিনিট পরে আবার চেষ্টা করুন।"
+
+#, python-format
+msgid "Try again in %(n)s second."
+msgid_plural "Try again in %(n)s seconds."
+msgstr[0] "%(n)s সেকেন্ড পরে আবার চেষ্টা করুন।"
+msgstr[1] "%(n)s সেকেন্ড পরে আবার চেষ্টা করুন।"
+
+#, python-format
+msgid "One thing in FinTrack needs you, and you haven't opened the app today."
+msgid_plural "%(n)s things in FinTrack need you, and you haven't opened the app today."
+msgstr[0] "FinTrack-এ একটি বিষয়ে আপনাকে দরকার, আর আজ আপনি অ্যাপটি খোলেননি।"
+msgstr[1] "FinTrack-এ %(n)sটি বিষয়ে আপনাকে দরকার, আর আজ আপনি অ্যাপটি খোলেননি।"
+
+#, python-format
+msgid "And one more in the bell."
+msgid_plural "And %(n)s more in the bell."
+msgstr[0] "ঘণ্টায় আরও একটি আছে।"
+msgstr[1] "ঘণ্টায় আরও %(n)sটি আছে।"
+
+#, python-format
+msgid "That's a lot of emails this hour. Try again in %(n)s minute."
+msgid_plural "That's a lot of emails this hour. Try again in %(n)s minutes."
+msgstr[0] "এই ঘণ্টায় অনেক ইমেইল হয়ে গেছে। %(n)s মিনিট পরে আবার চেষ্টা করুন।"
+msgstr[1] "এই ঘণ্টায় অনেক ইমেইল হয়ে গেছে। %(n)s মিনিট পরে আবার চেষ্টা করুন।"
+
+#, python-format
+msgid "FinTrack: %(n)s thing needs you"
+msgid_plural "FinTrack: %(n)s things need you"
+msgstr[0] "FinTrack: %(n)sটি বিষয়ে আপনাকে দরকার"
+msgstr[1] "FinTrack: %(n)sটি বিষয়ে আপনাকে দরকার"
+
+msgid "Emails and trusted addresses"
+msgstr "ইমেইল ও বিশ্বস্ত ঠিকানা"

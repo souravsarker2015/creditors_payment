@@ -520,7 +520,11 @@ def reminders_view(request):
         profile.save(update_fields=["money_reminders"])
         messages.success(request, _("Morning reminders are off."))
     elif action == "send":
-        if send(request.user, request=request, force=True) == "sent":
+        from apps.core.ratelimit import mail_blocked
+
+        if mail_blocked(request):
+            pass
+        elif send(request.user, request=request, force=True) == "sent":
             messages.success(request, _("Sent to %(email)s.") % {"email": request.user.email})
         else:
             messages.error(request, _("The email couldn't be sent just now. Try again later."))
