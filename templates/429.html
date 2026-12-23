@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{% translate "Please wait a moment" %} | FinTrack</title>
+  <title>{% if blocked %}{% translate "Blocked" %}{% else %}{% translate "Please wait a moment" %}{% endif %} | FinTrack</title>
   <style>
     :root { color-scheme: light dark; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, "Noto Sans Bengali", sans-serif;
@@ -24,7 +24,11 @@
 <body>
   <main>
     <div class="mark" aria-hidden="true">৳</div>
-    {% if shut_out %}
+    {% if blocked %}
+    <h1>{% translate "This address can't open this site" %}</h1>
+    <p>{% translate "The site's admin has blocked it, after many tries that looked like a scanning robot." %}</p>
+    <p>{% translate "If this is you, ask the admin to take your address off the list." %}</p>
+    {% elif shut_out %}
     <h1>{% translate "This address is paused for a while" %}</h1>
     <p>{% translate "Too many pages that don't exist were asked for from here, the way a scanning robot does." %}</p>
     <p>{% blocktranslate count n=minutes %}Try again in about {{ n }} minute.{% plural %}Try again in about {{ n }} minutes.{% endblocktranslate %}</p>

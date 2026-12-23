@@ -192,6 +192,8 @@ PERSON_PAGES = [(0, _("No limit")), (120, _("120 a minute")), (300, _("300 a min
 MISSING_PAGES = [(0, _("Never")), (10, _("10 in 10 minutes")), (20, _("20 in 10 minutes")), (50, _("50 in 10 minutes"))]
 SHUT_OUT = [(10, _("10 minutes")), (30, _("30 minutes")), (60, _("1 hour")), (240, _("4 hours")), (1440, _("1 day"))]
 MAIL_BY_HAND = [(5, _("5 an hour")), (10, _("10 an hour")), (20, _("20 an hour")), (50, _("50 an hour"))]
+BLOCK_AFTER = [(0, _("Never offer")), (2, _("2 times in a week")), (3, _("3 times in a week")), (5, _("5 times in a week")),
+               (10, _("10 times in a week"))]
 STATEMENT_DAYS = [(0, _("Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
@@ -310,6 +312,8 @@ class ServerSettings(models.Model):
     limit_shut_minutes = models.PositiveSmallIntegerField(_("Shut out for"), choices=SHUT_OUT, default=60)
     limit_mail = models.PositiveSmallIntegerField(_("Emails a person sends with a button"), choices=MAIL_BY_HAND, default=20)
     limit_skip_ips = models.CharField(_("Never limit these addresses"), max_length=500, blank=True)
+    limit_block_after = models.PositiveSmallIntegerField(_("Offer to block for good a place shut out"), choices=BLOCK_AFTER, default=3)
+    limit_block_ips = models.TextField(_("Blocked for good"), blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

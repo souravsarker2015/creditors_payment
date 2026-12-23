@@ -195,11 +195,14 @@ class MailByButtonTests(TestCase):
     def test_emails_with_a_button_stop_at_the_admins_number_an_hour(self):
         limits(limit_mail=5)
         url = reverse("card_merchant_statement_mail", args=[self.m.pk])
+        def to_store():           # the person's own card emails (the year-end summary near 31 Dec…) don't count here
+            return len([m for m in mail.outbox if m.to == ["store@example.com"]])
+
         for _ in range(5):
             self.client.post(url)
-        self.assertEqual(len(mail.outbox), 5)
+        self.assertEqual(to_store(), 5)
         r = self.client.post(url, follow=True)
-        self.assertEqual(len(mail.outbox), 5)
+        self.assertEqual(to_store(), 5)
         self.assertContains(r, "a lot of emails this hour")
         self.assertEqual(ratelimit.events()[0]["kind"], "mail")
 

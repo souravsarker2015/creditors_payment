@@ -28,10 +28,13 @@ pay-by dates), and their email reminders. Needs: m, row, open (services.merchant
         {% if mail.on %}
           <p><b>{% translate "Email reminders are on" %}</b> <span class="mm-to">{{ m.email }}</span></p>
           <p class="mm-sub">{% if mail.plan %}{{ mail.plan }}{% else %}{% translate "No more reminders are due before the day." %}{% endif %}{% if mail.last %} {% blocktranslate with d=mail.last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %} {% translate "Each one brings their statement as a PDF." %}</p>
-          {% if mail.monthly %}<p class="mm-sub">{% include "partials/icon.html" with name="calendar" %} {% blocktranslate with d=mail.monthly|date:"j M" %}Their monthly statement goes on {{ d }} — when they hold money or something moved that month.{% endblocktranslate %}{% if mail.statement_last %} {% blocktranslate with d=mail.statement_last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %}</p>{% endif %}
         {% elif m.email %}
           <p><b>{% translate "Email reminders are off for them" %}</b></p>
           <p class="mm-sub">{% translate "Turn them on under Edit — they'd hear a couple of days before the money is needed." %}</p>
+        {% endif %}
+        {% if m.email %}
+          {% if mail.monthly %}<p class="mm-sub mm-monthly">{% include "partials/icon.html" with name="calendar" %} <span>{% blocktranslate with d=mail.monthly|date:"j M" %}Their monthly statement goes on {{ d }} — when they hold money or something moved that month.{% endblocktranslate %}{% if mail.own_day %} {% translate "(Their own day.)" %}{% endif %}{% if mail.statement_last %} {% blocktranslate with d=mail.statement_last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %}</span></p>
+          {% elif mail.own_day and m.statement_day == 0 %}<p class="mm-sub mm-monthly">{% include "partials/icon.html" with name="calendar" %} <span>{% translate "No monthly statement for them — you turned it off. “Email the statement” still sends one when you want." %}</span></p>{% endif %}
         {% else %}
           <p><b>{% blocktranslate with m=m.name %}Add {{ m }}'s email and they're reminded by themselves{% endblocktranslate %}</b></p>
           <p class="mm-sub">{% translate "A polite email in Bangla and English, a couple of days before the money is needed — you get a copy." %}</p>

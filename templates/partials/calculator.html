@@ -12,6 +12,7 @@ only, per user, and is cleared on logout.
         i18n: {
             div0: "{{ _('Can’t divide by zero')|escapejs }}",
             invalid: "{{ _('Check the expression')|escapejs }}",
+            range: "{{ _('Not a number for that')|escapejs }}",
             copied: "{{ _('Copied')|escapejs }}",
             inserted: "{{ _('৳{value} put into {field}')|escapejs }}",
             saved: "{{ _('Saved to history')|escapejs }}",
@@ -19,6 +20,9 @@ only, per user, and is cleared on logout.
                 discount: "{{ _('Discount')|escapejs }}", vat: "{{ _('VAT / Tax')|escapejs }}", profit: "{{ _('Profit & margin')|escapejs }}",
                 split: "{{ _('Split bill')|escapejs }}", interest: "{{ _('Simple interest')|escapejs }}",
                 emi: "{{ _('Loan EMI')|escapejs }}", dps: "{{ _('Savings (DPS)')|escapejs }}", rate: "{{ _('Rate × quantity')|escapejs }}",
+                prepay: "{{ _('Pay a loan off early')|escapejs }}", flat: "{{ _('Flat rate → real rate')|escapejs }}",
+                fdr: "{{ _('Fixed deposit (FDR)')|escapejs }}", goal: "{{ _('Save for a goal')|escapejs }}",
+                cardmin: "{{ _('Card: only the minimum')|escapejs }}", cardcash: "{{ _('Card: cash withdrawal')|escapejs }}",
                 units: "{{ _('Unit converter')|escapejs }}", cash: "{{ _('Cash count')|escapejs }}", words: "{{ _('Amount in words')|escapejs }}"
             },
             units: {
@@ -40,7 +44,21 @@ only, per user, and is cleared on logout.
                 emi: "{{ _('Monthly instalment')|escapejs }}",
                 deposited: "{{ _('You deposit')|escapejs }}", earned: "{{ _('Profit earned')|escapejs }}", maturity: "{{ _('At maturity')|escapejs }}",
                 price: "{{ _('Total price')|escapejs }}", weight: "{{ _('Weight')|escapejs }}", perKg: "{{ _('Rate per kg')|escapejs }}", perMon: "{{ _('Rate per mon')|escapejs }}",
-                cashTotal: "{{ _('Total cash')|escapejs }}", pieces: "{{ _('Notes and coins')|escapejs }}"
+                cashTotal: "{{ _('Total cash')|escapejs }}", pieces: "{{ _('Notes and coins')|escapejs }}",
+                canBorrow: "{{ _('You can borrow')|escapejs }}", fee: "{{ _('Fee')|escapejs }}", inHand: "{{ _('In your hand')|escapejs }}",
+                realRate: "{{ _('Real rate a year')|escapejs }}", clearedNow: "{{ _('Paid off at once')|escapejs }}",
+                interestSaved: "{{ _('Interest saved')|escapejs }}", doneIn: "{{ _('Paid off in')|escapejs }}", monthsSaved: "{{ _('Sooner by')|escapejs }}",
+                emiNow: "{{ _('Instalment now')|escapejs }}", taxCut: "{{ _('Tax cut')|escapejs }}", charges: "{{ _('Charges')|escapejs }}",
+                netProfit: "{{ _('Profit after tax')|escapejs }}", every3: "{{ _('Every 3 months, after tax')|escapejs }}",
+                everyMonth: "{{ _('Every month, after tax')|escapejs }}", backAtEnd: "{{ _('Your money back at the end')|escapejs }}",
+                perMonthSave: "{{ _('Put aside each month')|escapejs }}", haveGrows: "{{ _('What you have grows to')|escapejs }}",
+                neverClears: "{{ _('The minimum never clears it')|escapejs }}", minOnlyTime: "{{ _('Paid off in')|escapejs }}",
+                firstMin: "{{ _('First minimum payment')|escapejs }}", withFixed: "{{ _('Paying your amount instead')|escapejs }}",
+                tooLittle: "{{ _('too little — it never clears')|escapejs }}", cashCost: "{{ _('What the cash costs')|escapejs }}",
+                vatOnFee: "{{ _('VAT on the fee')|escapejs }}", yearlyCost: "{{ _('As a yearly rate')|escapejs }}",
+                principal: "{{ _('Loan')|escapejs }}", owed: "{{ _('Owed now')|escapejs }}", yourMoney: "{{ _('Your money')|escapejs }}",
+                year1: "{{ _('1 year')|escapejs }}", years: "{{ _('{n} years')|escapejs }}",
+                month1: "{{ _('1 month')|escapejs }}", months: "{{ _('{n} months')|escapejs }}"
             }
         }
     };
@@ -87,6 +105,19 @@ only, per user, and is cleared on logout.
                     <button type="button" class="btn btn-primary btn-sm" x-show="target" @click="insert(answer)">{% include "partials/icon.html" with name="insert" %}{% translate "Insert" %}</button>
                 </div>
 
+                <div class="calc-mode">
+                    <div class="seg seg-sm" role="group" aria-label="{% translate 'Keys' %}">
+                        <button type="button" class="seg-item" :class="!sci && 'is-active'" :aria-pressed="!sci" @click="setSci(false)">{% translate "Basic" %}</button>
+                        <button type="button" class="seg-item" :class="sci && 'is-active'" :aria-pressed="sci" @click="setSci(true)">{% translate "Scientific" %}</button>
+                    </div>
+                    <span class="calc-angle" x-show="sci" x-cloak x-text="deg ? '{{ _("Degrees")|escapejs }}' : '{{ _("Radians")|escapejs }}'"></span>
+                </div>
+                <div class="calc-sci" x-show="sci" x-cloak>
+                    <template x-for="k in sciKeys()" :key="k[0] + k[1]">
+                        <button type="button" class="calc-key is-sci" :class="{ 'is-mode': k[1] === 'mode', 'is-on': k[0] === '2nd' && second }"
+                                :aria-pressed="k[0] === '2nd' ? String(second) : null" @click="sciPress(k[0])" x-text="k[0]"></button>
+                    </template>
+                </div>
                 <div class="calc-keys">
                     <template x-for="k in [
                         ['AC','fn'],['(','fn'],[')','fn'],['÷','op'],
@@ -100,25 +131,38 @@ only, per user, and is cleared on logout.
                     <button type="button" class="calc-key is-fn" @click="press('back')" aria-label="{% translate 'Delete last' %}">{% include "partials/icon.html" with name="backspace" %}</button>
                     <button type="button" class="calc-key is-eq" @click="press('=')">=</button>
                 </div>
-                <p class="calc-hint">{% translate "Tip: 500 + 15% = 575 · 500 − 10% = 450 · 2000 × 5% = 100" %}</p>
+                <p class="calc-hint" x-show="!sci">{% translate "Tip: 500 + 15% = 575 · 500 − 10% = 450 · 2000 × 5% = 100" %}</p>
+                <p class="calc-hint" x-show="sci" x-cloak>{% translate "Type too: sin 30, √2, 2^10, 5!, 2π, log 1000. “2nd” gives sin⁻¹, eˣ, 10ˣ, ∛ and x³." %}</p>
             </div>
 
             <!-- ============ Tools ============ -->
             <div x-show="tab === 'tools'" x-cloak role="tabpanel">
                 <!-- The list of tools -->
                 <div x-show="!tool" class="calc-tool-list">
+                    <p class="calc-group">{% translate "Loans" %}</p>
+                    <div class="calc-tiles">
+                        <button type="button" class="calc-tile" @click="pick('emi')">{% include "partials/icon.html" with name="bank" %}<span>{% translate "Loan EMI" %}<small>{% translate "and how much you can borrow" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('prepay')">{% include "partials/icon.html" with name="bolt" %}<span>{% translate "Pay a loan off early" %}<small>{% translate "interest you save" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('flat')">{% include "partials/icon.html" with name="alert" %}<span>{% translate "Flat rate → real rate" %}<small>{% translate "NGO and shop loans" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('interest')">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Simple interest" %}<small>{% translate "money lent or borrowed" %}</small></span></button>
+                    </div>
+                    <p class="calc-group">{% translate "Savings & deposits" %}</p>
+                    <div class="calc-tiles">
+                        <button type="button" class="calc-tile" @click="pick('fdr')">{% include "partials/icon.html" with name="lock" %}<span>{% translate "Fixed deposit (FDR)" %}<small>{% translate "or a savings certificate" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('dps')">{% include "partials/icon.html" with name="wallet" %}<span>{% translate "Savings (DPS)" %}<small>{% translate "a set amount each month" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('goal')">{% include "partials/icon.html" with name="target" %}<span>{% translate "Save for a goal" %}<small>{% translate "how much each month" %}</small></span></button>
+                    </div>
+                    <p class="calc-group">{% translate "Credit cards" %}</p>
+                    <div class="calc-tiles">
+                        <button type="button" class="calc-tile" @click="pick('cardmin')">{% include "partials/icon.html" with name="cards" %}<span>{% translate "Card: only the minimum" %}<small>{% translate "how long, and the interest" %}</small></span></button>
+                        <button type="button" class="calc-tile" @click="pick('cardcash')">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Card: cash withdrawal" %}<small>{% translate "fee, VAT and interest" %}</small></span></button>
+                    </div>
                     <p class="calc-group">{% translate "Money" %}</p>
                     <div class="calc-tiles">
                         <button type="button" class="calc-tile" @click="pick('discount')">{% include "partials/icon.html" with name="tag" %}<span>{% translate "Discount" %}</span></button>
                         <button type="button" class="calc-tile" @click="pick('vat')">{% include "partials/icon.html" with name="percent" %}<span>{% translate "VAT / Tax" %}</span></button>
                         <button type="button" class="calc-tile" @click="pick('profit')">{% include "partials/icon.html" with name="trend" %}<span>{% translate "Profit & margin" %}</span></button>
                         <button type="button" class="calc-tile" @click="pick('split')">{% include "partials/icon.html" with name="users" %}<span>{% translate "Split bill" %}</span></button>
-                    </div>
-                    <p class="calc-group">{% translate "Loans & savings" %}</p>
-                    <div class="calc-tiles">
-                        <button type="button" class="calc-tile" @click="pick('emi')">{% include "partials/icon.html" with name="bank" %}<span>{% translate "Loan EMI" %}</span></button>
-                        <button type="button" class="calc-tile" @click="pick('interest')">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Simple interest" %}</span></button>
-                        <button type="button" class="calc-tile" @click="pick('dps')">{% include "partials/icon.html" with name="wallet" %}<span>{% translate "Savings (DPS)" %}</span></button>
                     </div>
                     <p class="calc-group">{% translate "Bazar & farm" %}</p>
                     <div class="calc-tiles">
@@ -163,13 +207,87 @@ only, per user, and is cleared on logout.
                         <label class="calc-field"><span>{% translate "Rate % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="12" x-model="t.rate"></label>
                         <label class="calc-field"><span>{% translate "Months" %}</span><input class="form-input input-compact" inputmode="numeric" x-model="t.months"></label>
                     </div>
-                    <div x-show="tool === 'emi'" class="space-y-2">
+                    <div x-show="tool === 'emi'" class="space-y-2.5">
+                        <div class="seg seg-block seg-sm">
+                            <button type="button" class="seg-item" :class="t.emiMode === 'emi' && 'is-active'" @click="t.emiMode = 'emi'">{% translate "The instalment" %}</button>
+                            <button type="button" class="seg-item" :class="t.emiMode === 'borrow' && 'is-active'" @click="t.emiMode = 'borrow'">{% translate "How much can I borrow?" %}</button>
+                        </div>
                         <div class="calc-fields is-3">
-                            <label class="calc-field"><span>{% translate "Loan amount" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.emiAmount"></label>
+                            <label class="calc-field" x-show="t.emiMode === 'emi'"><span>{% translate "Loan amount" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.emiAmount"></label>
+                            <label class="calc-field" x-show="t.emiMode === 'borrow'" x-cloak><span>{% translate "I can pay a month" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="10000" x-model="t.emiBudget"></label>
                             <label class="calc-field"><span>{% translate "Rate % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="9" x-model="t.emiRate"></label>
                             <label class="calc-field"><span>{% translate "Months" %}</span><input class="form-input input-compact" inputmode="numeric" x-model="t.emiMonths"></label>
                         </div>
-                        <p class="calc-note">{% translate "Interest on the balance still owed, paid every month, the way banks work out a term loan. For a flat rate (as many NGOs charge), use Simple interest." %}</p>
+                        <div class="calc-chips" role="group" aria-label="{% translate 'Months' %}">
+                            <template x-for="m in [6, 12, 24, 36, 60, 120]" :key="m"><button type="button" class="calc-chip" :class="String(t.emiMonths) === String(m) && 'is-on'" @click="t.emiMonths = String(m)" x-text="m >= 12 ? monthsText(m) : m"></button></template>
+                        </div>
+                        <label class="calc-field" x-show="t.emiMode === 'emi'"><span>{% translate "Processing fee % (optional)" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="1" x-model="t.emiFee"></label>
+                        <p class="calc-note">{% translate "Interest on the balance still owed, paid every month, the way banks work out a term loan. For a flat rate (as many NGOs charge), use “Flat rate → real rate”." %}</p>
+                    </div>
+                    <div x-show="tool === 'prepay'" class="space-y-2.5">
+                        <div class="calc-fields is-3">
+                            <label class="calc-field"><span>{% translate "Still owed" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.preBalance"></label>
+                            <label class="calc-field"><span>{% translate "Rate % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="9" x-model="t.preRate"></label>
+                            <label class="calc-field"><span>{% translate "Months left" %}</span><input class="form-input input-compact" inputmode="numeric" placeholder="36" x-model="t.preMonths"></label>
+                        </div>
+                        <div class="calc-fields">
+                            <label class="calc-field"><span>{% translate "Extra each month" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="2000" x-model="t.preExtra"></label>
+                            <label class="calc-field"><span>{% translate "Or a lump sum now" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.preLump"></label>
+                        </div>
+                        <p class="calc-note">{% translate "Fill in either or both. Ask the bank first: some charge a fee for paying early." %}</p>
+                    </div>
+                    <div x-show="tool === 'flat'" class="space-y-2.5">
+                        <div class="calc-fields is-3">
+                            <label class="calc-field"><span>{% translate "Loan amount" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.flatAmount"></label>
+                            <label class="calc-field"><span>{% translate "Flat % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="12" x-model="t.flatRate"></label>
+                            <label class="calc-field"><span>{% translate "Months" %}</span><input class="form-input input-compact" inputmode="numeric" x-model="t.flatMonths"></label>
+                        </div>
+                        <p class="calc-note">{% translate "A flat rate charges interest on the whole loan to the end, even as you pay it down — so the real rate is nearly double. Compare loans by the real rate." %}</p>
+                    </div>
+                    <div x-show="tool === 'fdr'" class="space-y-2.5">
+                        <div class="seg seg-block seg-sm">
+                            <button type="button" class="seg-item" :class="t.fdrMode === 'grow' && 'is-active'" @click="t.fdrMode = 'grow'">{% translate "Grows to the end" %}</button>
+                            <button type="button" class="seg-item" :class="t.fdrMode === 'month' && 'is-active'" @click="t.fdrMode = 'month'">{% translate "Paid monthly" %}</button>
+                            <button type="button" class="seg-item" :class="t.fdrMode === 'quarter' && 'is-active'" @click="t.fdrMode = 'quarter'">{% translate "Every 3 months" %}</button>
+                        </div>
+                        <div class="calc-fields is-3">
+                            <label class="calc-field"><span>{% translate "Deposit" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="100000" x-model="t.fdrAmount"></label>
+                            <label class="calc-field"><span>{% translate "Profit % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="10" x-model="t.fdrRate"></label>
+                            <label class="calc-field"><span>{% translate "Months" %}</span><input class="form-input input-compact" inputmode="numeric" x-model="t.fdrMonths"></label>
+                        </div>
+                        <div class="calc-fields">
+                            <label class="calc-field"><span>{% translate "Tax on profit %" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.fdrTax"></label>
+                            <label class="calc-field"><span>{% translate "Charges ৳ (optional)" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.fdrCharge"></label>
+                        </div>
+                        <p class="calc-note">{% translate "Banks usually take 10% tax from the profit with a TIN, 15% without. “Grows to the end” adds the profit every 3 months. Charges: excise duty, account fees." %}</p>
+                    </div>
+                    <div x-show="tool === 'goal'" class="space-y-2.5">
+                        <div class="calc-fields is-3">
+                            <label class="calc-field"><span>{% translate "Goal" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="500000" x-model="t.goalTarget"></label>
+                            <label class="calc-field"><span>{% translate "In years" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.goalYears"></label>
+                            <label class="calc-field"><span>{% translate "Profit % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="7" x-model="t.goalRate"></label>
+                        </div>
+                        <label class="calc-field"><span>{% translate "Already saved (optional)" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="0" x-model="t.goalHave"></label>
+                    </div>
+                    <div x-show="tool === 'cardmin'" class="space-y-2.5">
+                        <div class="calc-fields">
+                            <label class="calc-field"><span>{% translate "Owed on the card" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="50000" x-model="t.minBalance"></label>
+                            <label class="calc-field"><span>{% translate "Interest % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="25" x-model="t.minRate"></label>
+                            <label class="calc-field"><span>{% translate "Minimum %" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.minPct"></label>
+                            <label class="calc-field"><span>{% translate "But at least ৳" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.minFloor"></label>
+                        </div>
+                        <label class="calc-field"><span>{% translate "Or I'd pay a month (optional)" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="5000" x-model="t.minFixed"></label>
+                        <p class="calc-note">{% translate "If nothing more goes on the card. Paying the whole bill by the due date costs no interest at all." %}</p>
+                    </div>
+                    <div x-show="tool === 'cardcash'" class="space-y-2.5">
+                        <div class="calc-fields">
+                            <label class="calc-field"><span>{% translate "Cash taken" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="20000" x-model="t.cashAmount"></label>
+                            <label class="calc-field"><span>{% translate "Fee %" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.cashFee"></label>
+                            <label class="calc-field"><span>{% translate "Interest % / year" %}</span><input class="form-input input-compact" inputmode="decimal" placeholder="25" x-model="t.cashRate"></label>
+                            <label class="calc-field"><span>{% translate "Paid back after (days)" %}</span><input class="form-input input-compact" inputmode="numeric" x-model="t.cashDays"></label>
+                        </div>
+                        <label class="calc-field"><span>{% translate "VAT on the fee %" %}</span><input class="form-input input-compact" inputmode="decimal" x-model="t.cashVat"></label>
+                        <p class="calc-note">{% translate "Cash from a credit card has no interest-free days: interest runs from the day you take it. Paying by QR at a merchant often costs less." %}</p>
                     </div>
                     <div x-show="tool === 'dps'" class="space-y-2">
                         <div class="calc-fields is-3">
@@ -249,6 +367,29 @@ only, per user, and is cleared on logout.
                         </template>
                         <button type="button" class="btn btn-ghost btn-sm w-full" x-show="tool !== 'units'" @click="logTool()">{% include "partials/icon.html" with name="clock" %}{% translate "Save to history" %}</button>
                     </div>
+                    <div class="calc-split" x-show="split.length && splitPct(split[1]) > 0" x-cloak>
+                        <div class="calc-split-bar" role="img" :aria-label="split.map(p => p.label + ' ' + Math.round(splitPct(p)) + '%').join(', ')">
+                            <template x-for="p in split" :key="p.label"><span :data-tone="p.tone || 'base'" :style="'width:' + splitPct(p) + '%'"></span></template>
+                        </div>
+                        <div class="calc-split-key">
+                            <template x-for="p in split" :key="p.label"><span><i :data-tone="p.tone || 'base'"></i><span x-text="p.label"></span> <b class="num" x-text="Math.round(splitPct(p)) + '%'"></b></span></template>
+                        </div>
+                    </div>
+                    <details class="calc-sched" x-show="schedule.length > 1" x-cloak>
+                        <summary>{% include "partials/icon.html" with name="list" %}<span x-text="t.emiYearly ? '{{ _("Year by year")|escapejs }}' : '{{ _("Month by month")|escapejs }}'"></span></summary>
+                        <div class="seg seg-sm calc-sched-mode">
+                            <button type="button" class="seg-item" :class="t.emiYearly && 'is-active'" @click="t.emiYearly = true">{% translate "Years" %}</button>
+                            <button type="button" class="seg-item" :class="!t.emiYearly && 'is-active'" @click="t.emiYearly = false">{% translate "Months" %}</button>
+                        </div>
+                        <div class="calc-sched-wrap">
+                            <table class="calc-sched-table">
+                                <thead><tr><th scope="col" x-text="t.emiYearly ? '{{ _("Year")|escapejs }}' : '{{ _("Month")|escapejs }}'"></th><th scope="col">{% translate "Paid off" %}</th><th scope="col">{% translate "Interest" %}</th><th scope="col">{% translate "Still owed" %}</th></tr></thead>
+                                <tbody>
+                                    <template x-for="r in schedule" :key="r.label"><tr><td x-text="r.label"></td><td class="num" x-text="fmt0(r.prin)"></td><td class="num" x-text="fmt0(r.int)"></td><td class="num" x-text="fmt0(r.bal)"></td></tr></template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
                     <p class="calc-hint" x-show="!rows.length && tool !== 'words' && tool !== 'cash'">{% translate "Fill in the fields — results appear as you type." %}</p>
                 </div>
             </div>

@@ -13,7 +13,8 @@ The email is in Bangla, with English under it. The daily card check runs it (ema
 of the day); the merchant's page has "Email a reminder now".
 
 Each reminder brings their statement as a PDF. "Email the statement" sends it on its own, and on the admin's day of
-the month (ServerSettings.merchant_statement_day; 0 = off) each merchant gets it by themselves — when they hold money
+the month (ServerSettings.merchant_statement_day; 0 = off) — or the merchant's own day (Merchant.statement_day; 0 =
+never) — each merchant gets it by themselves — when they hold money
 or something moved in the last month — once a month (Merchant.mail_sent "statement:<YYYY-MM>"; a day the worker
 missed still goes within STATEMENT_LATE_DAYS).
 """
@@ -173,38 +174,55 @@ def send(user, row, step, today):
 
 
 def run(user, today=None):
-    """Today's reminders to this person's merchants, and the monthly statement on its day. Returns how many went."""
+    """Today's reminders to this person's merchants, and each one's monthly statement on its day. Returns how many went."""
     today = today or timezone.localdate()
-    if not Merchant.objects.filter(user=user, is_active=True, mail_on=True).exclude(email="").exists():
+    if not Merchant.objects.filter(user=user, is_active=True).exclude(email="").exists():
         return 0
-    conf, n = settings(), 0
-    month_day = statement_day(today)
+    conf, n, usual = settings(), 0, usual_day()
     for row in sv.merchant_rows(user, today):
-        if not can_email(row.merchant):
-            continue
-        st = step_for(row, today, conf)
-        if st and st.key not in (row.merchant.mail_sent or {}):
-            n += send(user, row, st, today) == "sent"
-        if month_day and statement_wanted(row, today) and statement_key(today) not in (row.merchant.mail_sent or {}):
+        m = row.merchant
+        if can_email(m):
+            st = step_for(row, today, conf)
+            if st and st.key not in (m.mail_sent or {}):
+                n += send(user, row, st, today) == "sent"
+        if (statement_day(today, day_for(m, usual)) and statement_wanted(row, today)
+                and statement_key(today) not in (m.mail_sent or {})):
             if send_statement(user, row, today) == "sent":
-                _remember(row.merchant, statement_key(today), today)
+                _remember(m, statement_key(today), today)
                 n += 1
     return n
 
 
-# ── The monthly statement (ServerSettings.merchant_statement_day) ──────────────
+# ── The monthly statement (ServerSettings.merchant_statement_day, or the merchant's own day) ──
 
 STATEMENT_LATE_DAYS = 5      # the worker was down on the day: it still goes within this many days, not later
 
 
-def statement_day(today):
-    """This month's statement day when it's today or the last few days (a missed day still goes), else None.
-    31 means the month's last day."""
-    import calendar
-
+def usual_day():
+    """The admin's day for every merchant (0 = off)."""
     from apps.accounts.models import ServerSettings
 
-    day = ServerSettings.current().merchant_statement_day or 0
+    return ServerSettings.current().merchant_statement_day or 0
+
+
+def day_for(m, usual=None):
+    """This merchant's statement day (0 = none): their own (0 = never), else the admin's while their reminders are on.
+    Needs an email and the merchant in use."""
+    if not (m.email and m.is_active):
+        return 0
+    if m.statement_day is not None:
+        return m.statement_day
+    if not m.mail_on:
+        return 0
+    return usual_day() if usual is None else usual
+
+
+def statement_day(today, day=None):
+    """This month's statement day when it's today or the last few days (a missed day still goes), else None.
+    31 means the month's last day. day: the merchant's (day_for); left out, the admin's."""
+    import calendar
+
+    day = usual_day() if day is None else day
     if not day:
         return None
     day = min(day, calendar.monthrange(today.year, today.month)[1])
@@ -220,21 +238,19 @@ def statement_wanted(row, today):
     return row.owed > 0 or bool(row.last and (today - row.last).days <= 35)
 
 
-def next_statement(today):
-    """For the merchant's page: the day the next monthly statement goes, or None (off)."""
+def next_statement(today, m=None):
+    """For the merchant's page: the day their next monthly statement goes, or None (off). m left out: the admin's day."""
     import calendar
     from datetime import date
 
-    from apps.accounts.models import ServerSettings
-
-    day = ServerSettings.current().merchant_statement_day or 0
+    day = day_for(m) if m is not None else usual_day()
     if not day:
         return None
     this = date(today.year, today.month, min(day, calendar.monthrange(today.year, today.month)[1]))
     if this >= today:
         return this
-    y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
-    return date(y, m, min(day, calendar.monthrange(y, m)[1]))
+    y, mo = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    return date(y, mo, min(day, calendar.monthrange(y, mo)[1]))
 
 
 def _remember(m, key, today):

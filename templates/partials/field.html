@@ -38,6 +38,18 @@ selects with only a couple of choices render as a segmented toggle.
       {% endfor %}
     </div>
     {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% elif field.field.seg_plain %}
+    {# a few short choices as a segmented toggle, no other field depends on it (a card's auto-debit) #}
+    <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>
+    <div class="seg seg-block" role="radiogroup" aria-labelledby="{{ field.auto_id }}_label">
+      {% for value, label in field.field.choices %}
+      <label class="seg-item">
+        <input type="radio" class="sr-only" name="{{ field.html_name }}" value="{{ value }}" {% if field.value|default_if_none:""|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}>
+        <span class="truncate">{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
   {% elif field.name == "transaction_type" %}
     <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>
     <div class="seg seg-block" role="radiogroup" aria-labelledby="{{ field.auto_id }}_label">

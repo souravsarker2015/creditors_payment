@@ -99,7 +99,7 @@ def send(user, now=None, force=False):
     except Exception:  # noqa: BLE001 — a mail outage must never stop the worker
         log.exception("morning summary to user %s", user.pk)
         return "failed"
-    type(profile).objects.filter(pk=profile.pk).update(digest_sent_at=timezone.now())
+    type(profile).objects.filter(pk=profile.pk).update(digest_sent_at=now)
     return "sent"
 
 

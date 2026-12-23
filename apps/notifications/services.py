@@ -206,6 +206,20 @@ def _for_admins(user, s):
                     _("The last: “%(subject)s” to %(to)s — %(error)s. Check the mail settings, then send it again.") % {
                         "subject": last["subject"], "to": last["to"], "error": last["error"] or _("no answer")},
                     reverse("server_settings") + "#recent", f"mail-failed:{timezone.localdate().isoformat()}"))
+    from apps.core import ratelimit
+
+    try:
+        offers = ratelimit.repeat_offenders()
+    except Exception:  # noqa: BLE001 — the cache is down: nothing to say
+        offers = []
+    if offers:
+        first = offers[0]
+        out.append((Kind.APP, Level.WARN,
+                    ngettext("An address keeps getting shut out", "%(n)s addresses keep getting shut out", len(offers)) % {"n": len(offers)},
+                    ngettext("%(ip)s was shut out %(times)s times this week, the way a scanning robot is. Block it for good?",
+                             "%(ip)s and others were shut out again and again this week, the way scanning robots are. Block them for good?",
+                             len(offers)) % {"ip": first["ip"], "times": first["times"]},
+                    reverse("server_settings") + "#limits", f"block-offer:{first['ip']}"))
     from apps.core.server_status import room
 
     r, week = room(s), "{0}-W{1:02d}".format(*timezone.localdate().isocalendar())    # at most once a week each

@@ -48,6 +48,8 @@ class CardForm(forms.ModelForm):
         (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend", "waive_rule", "waive_min"),
          _("Many banks skip the annual fee if you use the card enough in the year before it — e.g. 18 purchases a year. Put in the bank's "
            "target and the app counts it for you, and reminds you by email before the fee bill."), True),
+        (_("Auto-debit"), ("auto_pay", "auto_pay_wallet"),
+         _("If you asked the bank to take the bill from your account on the pay-by day. The reminders then tell you how much to keep there."), True),
         (_("Note"), ("note",), "", True),
     )
 
@@ -56,7 +58,7 @@ class CardForm(forms.ModelForm):
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
                   "waive_count", "waive_spend", "waive_rule", "waive_min", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
-                  "opening_balance", "opening_date", "use_target", "use_alerts", "note"]
+                  "opening_balance", "opening_date", "use_target", "use_alerts", "auto_pay", "auto_pay_wallet", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -71,6 +73,8 @@ class CardForm(forms.ModelForm):
             "due_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 25")),
             "bill_covers": forms.RadioSelect,
             "waive_rule": forms.RadioSelect,
+            "auto_pay": forms.RadioSelect,
+            "auto_pay_wallet": forms.Select(attrs={"class": "form-input"}),
             "transfer_fee_rate": _num(**RATE),
             "interest_rate": _num(**{**RATE, "placeholder": _("e.g. 25")}),
             "min_due_rate": _num(**RATE),
@@ -121,6 +125,7 @@ class CardForm(forms.ModelForm):
             "points_expire_months": _("Many banks take points back 3 years (36 months) after the month they're earned. The app uses "
                                       "the oldest first and warns you before any go. Empty if they never expire."),
             "points_on_qr": _("Most banks count QR / POS payments as purchases. Untick if yours doesn't."),
+            "auto_pay_wallet": _("The bank account it comes out of. Keep enough there before the pay-by day — a failed auto-debit can bring a late fee."),
             "usd_convert": _("No fixed dollar limit: you move part of the limit to dollars in the bank app (and back). Then the dollar part "
                              "has only what you converted — $50 at ৳120 takes ৳6,000 off the taka part — and with no dollars there, "
                              "nothing can be bought in dollars."),
@@ -132,6 +137,15 @@ class CardForm(forms.ModelForm):
         last4 = self.fields["last4"]                 # a whole number typed by mistake gets a plain message, not "at most 4 characters"
         last4.max_length = None
         last4.validators = [v for v in last4.validators if not isinstance(v, MaxLengthValidator)]
+        from apps.wallets.models import Wallet
+
+        wf = self.fields["auto_pay_wallet"]
+        keep_wallet = self.instance.auto_pay_wallet_id
+        wallets = Wallet.objects.filter(user=user, is_active=True)
+        wf.queryset = (wallets | Wallet.objects.filter(pk=keep_wallet)).distinct().order_by("name") if keep_wallet else wallets.order_by("name")
+        wf.empty_label = _("Choose the account")
+        self.fields["auto_pay"].seg_plain = True
+        self.fields["auto_pay"].hide_optional = wf.hide_optional = True
         for name, model, kind, empty in (("bank", CardBank, "card_bank", _("Choose the bank")), ("network", CardNetwork, "card_network", _("Don't say"))):
             f = self.fields[name]
             keep = getattr(self.instance, f"{name}_id", None)
@@ -203,6 +217,10 @@ class CardForm(forms.ModelForm):
         if (data.get("waive_count") or data.get("waive_spend")) and not (data.get("annual_fee") and data.get("annual_fee_month")):
             self.add_error("annual_fee" if not data.get("annual_fee") else "annual_fee_month",
                            _("Put in the fee and its month too, so the app knows which year to count."))
+        if data.get("auto_pay") and not data.get("auto_pay_wallet"):
+            self.add_error("auto_pay_wallet", _("Pick the account the bank takes it from."))
+        if not data.get("auto_pay"):
+            data["auto_pay_wallet"] = None
         return data
 
 
@@ -1203,7 +1221,7 @@ class MerchantForm(forms.ModelForm):
 
     class Meta:
         model = Merchant
-        fields = ["name", "fee_rate", "phone", "email", "mail_on", "note"]
+        fields = ["name", "fee_rate", "phone", "email", "mail_on", "statement_day", "note"]
         widgets = {
             "email": _input(type="email", inputmode="email", placeholder="name@example.com", autocomplete="off"),
             "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
@@ -1217,6 +1235,8 @@ class MerchantForm(forms.ModelForm):
             "email": _("Optional — they get a polite reminder (Bangla and English) a couple of days before your money is needed back, "
                        "and you get a copy."),
             "mail_on": _("The days are set by the admin (usually 2 days and 1 day before, on the day, and again if it's late)."),
+            "statement_day": _("A PDF of every payment, what came back and what they still hold — only in a month they hold money "
+                               "or something moved. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."),
             "note": _("Shown whenever you're about to use them: on the check page, the pay plan and its questions."),
         }
 
@@ -1225,6 +1245,13 @@ class MerchantForm(forms.ModelForm):
         self.user = user
         self.fields["fee_rate"].required = False
         self.fields["fee_rate"].percent = True
+        from apps.accounts.models import ServerSettings
+
+        day = ServerSettings.current().merchant_statement_day or 0
+        self.fields["statement_day"].choices = [("", _("Same as all merchants (off)") if not day else
+                                                 _("Same as all merchants (the last day of the month)") if day == 31 else
+                                                 _("Same as all merchants (day %(d)s)") % {"d": day}),
+                                                *[c for c in self.fields["statement_day"].choices if c[0] != ""]]
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()

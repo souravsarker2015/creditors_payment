@@ -211,3 +211,63 @@ class MonthlyStatementTests(Base):
         self.client.post(reverse("server_settings"), {"action": "carduse", "carduse-merchant_statement_day": "31"})
         self.assertEqual(ServerSettings.current().merchant_statement_day, 31)
         self.assertEqual(mm.next_statement(date(2027, 2, 10)), date(2027, 2, 28))
+
+
+class OwnStatementDayTests(Base):
+    """Each merchant can have their own statement day, or none (Merchant.statement_day)."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.accounts.models import ServerSettings
+
+        s = ServerSettings.load()
+        s.merchant_mail_days, s.merchant_mail_today, s.merchant_mail_late = "", False, 0
+        s.merchant_statement_day = 1
+        s.save()
+
+    def own(self, day, mail_on=True):
+        Merchant.objects.filter(pk=self.rahim.pk).update(statement_day=day, mail_on=mail_on)
+
+    def test_their_own_day_instead_of_the_usual(self):
+        self.own(10)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 0)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 10)), 1)
+        self.assertEqual(mm.next_statement(date(2027, 2, 11), Merchant.objects.get(pk=self.rahim.pk)), date(2027, 3, 10))
+
+    def test_never_for_them_even_on_the_usual_day(self):
+        self.own(0)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 0)
+        self.assertIsNone(mm.next_statement(date(2027, 2, 1), Merchant.objects.get(pk=self.rahim.pk)))
+
+    def test_the_usual_day_needs_the_reminders_on_but_their_own_day_doesnt(self):
+        self.own(None, mail_on=False)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 0)
+        self.own(1, mail_on=False)
+        self.assertEqual(mm.run(self.me, date(2027, 2, 1)), 1)
+
+    def test_the_daily_run_finds_them_with_their_own_day_and_another_merchant_without_email(self):
+        from apps.cards import email as card_email
+
+        Merchant.objects.create(user=self.me, name="Karim Telecom")              # no email: never hid Rahim's
+        self.own(3, mail_on=False)
+        self.assertEqual(card_email.run_merchants(date(2027, 2, 3)), 1)
+
+    def test_the_form_offers_the_usual_day_their_own_or_never(self):
+        page = self.client.get(reverse("card_merchant_edit", args=[self.rahim.pk]))
+        self.assertContains(page, "Same as all merchants (day 1)")
+        self.assertContains(page, "Never")
+        r = self.client.post(reverse("card_merchant_edit", args=[self.rahim.pk]),
+                             {"name": "Rahim Store", "fee_rate": "1", "email": "rahim@example.com", "mail_on": "on", "statement_day": "15"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(Merchant.objects.get(pk=self.rahim.pk).statement_day, 15)
+        self.client.post(reverse("card_merchant_edit", args=[self.rahim.pk]),
+                         {"name": "Rahim Store", "fee_rate": "1", "email": "rahim@example.com", "statement_day": ""})
+        self.assertIsNone(Merchant.objects.get(pk=self.rahim.pk).statement_day)
+
+    def test_the_page_says_their_own_day_or_off(self):
+        self.own(15)
+        page = self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk]))
+        self.assertContains(page, "(Their own day.)")
+        self.own(0)
+        page = self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk]))
+        self.assertContains(page, "No monthly statement for them")

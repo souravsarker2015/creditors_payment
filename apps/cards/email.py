@@ -186,8 +186,12 @@ def run_merchants(today=None):
     from . import merchant_mail
 
     today = today or timezone.localdate()
-    users = get_user_model().objects.filter(is_active=True, card_merchants__is_active=True, card_merchants__mail_on=True) \
-        .exclude(card_merchants__email="").distinct()
+    from django.db.models import Q
+
+    wants = Q(card_merchants__mail_on=True) | Q(card_merchants__statement_day__gt=0)     # reminders, or a statement day of their own
+    # One filter(): every condition on the same merchant (an exclude() would drop a person with any merchant lacking an email).
+    users = get_user_model().objects.filter(wants, is_active=True, card_merchants__is_active=True,
+                                            card_merchants__email__gt="").distinct()
     n = 0
     for user in users:
         try:

@@ -204,7 +204,7 @@ class CardFormTests(Base):
     def test_the_optional_parts_fold_but_open_on_an_error(self):
         r = self.client.get(reverse("card_create"))
         groups = r.context["form"].groups()
-        self.assertEqual([g[3] for g in groups], [False, False, False, False, False, True, True, True, True, True, True])   # + reward points (folded); healthy use (open)
+        self.assertEqual([g[3] for g in groups], [False, False, False, False, False, True, True, True, True, True, True, True])   # + reward points, auto-debit (folded); healthy use (open)
         self.assertFalse(groups[5][4])                                       # the dollar part: only for a dual-currency card
         self.assertFalse(groups[6][4])
         self.assertFalse(groups[8][4])                                       # reward points: only once the card counts them

@@ -467,14 +467,14 @@ def server_settings_view(request):
     notify_form = NotifySettingsForm(instance=s, prefix="notify")
     card_use_form = CardUseSettingsForm(instance=s, prefix="carduse")
     status_form = StatusApiForm(instance=s, prefix="status")
-    limits_form = LimitsForm(instance=s, prefix="limits")
+    limits_form = LimitsForm(instance=s, prefix="limits", request=request)
     lock_form = BackupLockForm(prefix="lock")
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "limits":
             from apps.core import ratelimit
 
-            limits_form = LimitsForm(request.POST, instance=s, prefix="limits")
+            limits_form = LimitsForm(request.POST, instance=s, prefix="limits", request=request)
             if limits_form.is_valid():
                 obj = limits_form.save(commit=False)
                 obj.updated_by = request.user
@@ -488,6 +488,24 @@ def server_settings_view(request):
             ip = request.POST.get("ip", "")[:64]
             ratelimit.let_in(ip)
             messages.success(request, _("%(ip)s can open pages again.") % {"ip": ip})
+            return redirect(reverse("server_settings") + "#limits")
+        elif action in ("block_ip", "unblock_ip", "forgive_ip"):
+            from apps.core import ratelimit
+
+            ip = request.POST.get("ip", "").strip()[:64]
+            if action == "block_ip":
+                if ip == ratelimit.client_ip(request):
+                    messages.error(request, _("That's the address you're using now, so it can't be blocked."))
+                elif ratelimit.block(ip, request.user):
+                    messages.success(request, _("%(ip)s is blocked for good. It can't open any page here until you take it off the list.") % {"ip": ip})
+                else:
+                    messages.info(request, _("%(ip)s was blocked already.") % {"ip": ip})
+            elif action == "unblock_ip":
+                if ratelimit.unblock(ip, request.user):
+                    messages.success(request, _("%(ip)s is off the list and can open pages again.") % {"ip": ip})
+            else:
+                ratelimit.forgive(ip)
+                messages.success(request, _("Fine — %(ip)s won't be offered again unless it keeps coming back.") % {"ip": ip})
             return redirect(reverse("server_settings") + "#limits")
         elif action == "backup_lock":
             from apps.core import mailer
@@ -682,6 +700,7 @@ def server_settings_view(request):
         "ai_form": ai_form, "ai": _ai_status(s),
         "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(),
         "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
+        **_blocks(s),
         "lock_form": lock_form, "locked": bool(s.backup_lock), "lock_unreadable": _lock_unreadable(s),
         "new_token": request.session.pop("status_token_once", None),
         "api_base": request.build_absolute_uri("/api/"),
@@ -695,6 +714,17 @@ def _limit_events():
         return ratelimit.events()[:10]
     except Exception:  # noqa: BLE001 — the page still opens
         return []
+
+
+def _blocks(s):
+    """Blocked for good, offered for blocking, and pages refused today (the #limits card)."""
+    from apps.core import ratelimit
+
+    try:
+        return {"block_offers": ratelimit.repeat_offenders(), "blocked_lines": ratelimit.block_list(s.limit_block_ips),
+                "turned_away": ratelimit.turned_away_today()}
+    except Exception:  # noqa: BLE001
+        return {"block_offers": [], "blocked_lines": [], "turned_away": 0}
 
 
 def _shut_out():

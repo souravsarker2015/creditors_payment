@@ -49293,3 +49293,433 @@ msgstr[1] "FinTrack: %(n)sটি বিষয়ে আপনাকে দরক
 
 msgid "Emails and trusted addresses"
 msgstr "ইমেইল ও বিশ্বস্ত ঠিকানা"
+
+msgid "A robot that comes back again and again. The list above then shows it with a “Block for good” button, and you get a note in the bell."
+msgstr "যে রোবট বারবার ফিরে আসে। তখন ওপরের তালিকায় “চিরতরে আটকান” বোতামসহ সেটি দেখাবে, আর ঘণ্টায় আপনি একটি নোট পাবেন।"
+
+msgid "One address or range a line. They can't open any page here until you take them off. Never blocks the address you're using now."
+msgstr "প্রতি লাইনে একটি ঠিকানা বা রেঞ্জ। আপনি সরিয়ে না দেওয়া পর্যন্ত এরা এখানে কোনো পেজ খুলতে পারবে না। আপনি এখন যে ঠিকানা ব্যবহার করছেন, সেটি কখনো আটকায় না।"
+
+msgid "“%(part)s” isn't an IP address. Write one a line, like 203.0.113.7, or 198.51.100.0/24 for a range."
+msgstr "“%(part)s” কোনো IP ঠিকানা নয়। প্রতি লাইনে একটি লিখুন, যেমন 203.0.113.7, আর রেঞ্জের জন্য 198.51.100.0/24।"
+
+msgid "That would block you too: you're using %(ip)s now. Take it off the list."
+msgstr "এতে আপনিও আটকে যাবেন: আপনি এখন %(ip)s ব্যবহার করছেন। এটি তালিকা থেকে সরান।"
+
+msgid "Never offer"
+msgstr "কখনো বলবে না"
+
+msgid "2 times in a week"
+msgstr "এক সপ্তাহে ২ বার"
+
+msgid "3 times in a week"
+msgstr "এক সপ্তাহে ৩ বার"
+
+msgid "5 times in a week"
+msgstr "এক সপ্তাহে ৫ বার"
+
+msgid "10 times in a week"
+msgstr "এক সপ্তাহে ১০ বার"
+
+msgid "Offer to block for good a place shut out"
+msgstr "যে জায়গা বারবার আটকে যায়, তাকে চিরতরে আটকানোর প্রস্তাব"
+
+msgid "Blocked for good"
+msgstr "চিরতরে আটকানো"
+
+msgid "That's the address you're using now, so it can't be blocked."
+msgstr "এটি আপনি এখন যে ঠিকানা ব্যবহার করছেন, তাই এটি আটকানো যাবে না।"
+
+msgid "%(ip)s is blocked for good. It can't open any page here until you take it off the list."
+msgstr "%(ip)s চিরতরে আটকানো হলো। তালিকা থেকে না সরানো পর্যন্ত এটি এখানে কোনো পেজ খুলতে পারবে না।"
+
+msgid "%(ip)s was blocked already."
+msgstr "%(ip)s আগে থেকেই আটকানো ছিল।"
+
+msgid "%(ip)s is off the list and can open pages again."
+msgstr "%(ip)s তালিকা থেকে সরানো হলো, আবার পেজ খুলতে পারবে।"
+
+msgid "Fine — %(ip)s won't be offered again unless it keeps coming back."
+msgstr "ঠিক আছে — বারবার ফিরে না এলে %(ip)s আর দেখানো হবে না।"
+
+msgid "Shut out again and again this week, the way a scanning robot does. Block it for good, and it can't open any page here until you take it off the list."
+msgstr "এই সপ্তাহে বারবার আটকে গেছে, যেমনটা খোঁজাখুঁজি করা রোবট করে। চিরতরে আটকালে, তালিকা থেকে না সরানো পর্যন্ত এটি এখানে কোনো পেজ খুলতে পারবে না।"
+
+msgid "Block for good"
+msgstr "চিরতরে আটকান"
+
+msgid "Unblock"
+msgstr "আটকানো তুলুন"
+
+msgid "This address can't open this site"
+msgstr "এই ঠিকানা থেকে সাইটটি খোলা যাবে না"
+
+msgid "The site's admin has blocked it, after many tries that looked like a scanning robot."
+msgstr "খোঁজাখুঁজি করা রোবটের মতো অনেকবার চেষ্টার পর সাইটের অ্যাডমিন এটি আটকে দিয়েছেন।"
+
+msgid "If this is you, ask the admin to take your address off the list."
+msgstr "এটা যদি আপনি হন, অ্যাডমিনকে আপনার ঠিকানাটি তালিকা থেকে সরাতে বলুন।"
+
+msgid "No — I pay it myself"
+msgstr "না — আমি নিজে দিই"
+
+msgid "The minimum"
+msgstr "ন্যূনতম অংশ"
+
+msgid "The whole bill"
+msgstr "পুরো বিল"
+
+msgid "The bank takes the bill by itself (auto-debit)"
+msgstr "ব্যাংক নিজেই বিল কেটে নেয় (অটো-ডেবিট)"
+
+msgid "From the account"
+msgstr "যে অ্যাকাউন্ট থেকে"
+
+msgid "Email them their statement every month"
+msgstr "প্রতি মাসে তাঁদের হিসাব-বিবরণী ইমেইলে পাঠান"
+
+msgid "Auto-debit"
+msgstr "অটো-ডেবিট"
+
+msgid "If you asked the bank to take the bill from your account on the pay-by day. The reminders then tell you how much to keep there."
+msgstr "শেষ দিনে আপনার অ্যাকাউন্ট থেকে বিল কেটে নিতে ব্যাংককে বলে থাকলে। তখন রিমাইন্ডার জানাবে সেখানে কত রাখতে হবে।"
+
+msgid "The bank account it comes out of. Keep enough there before the pay-by day — a failed auto-debit can bring a late fee."
+msgstr "যে ব্যাংক অ্যাকাউন্ট থেকে কাটা হয়। শেষ দিনের আগে সেখানে যথেষ্ট টাকা রাখুন — অটো-ডেবিট ব্যর্থ হলে লেট ফি লাগতে পারে।"
+
+msgid "Choose the account"
+msgstr "অ্যাকাউন্ট বেছে নিন"
+
+msgid "Pick the account the bank takes it from."
+msgstr "ব্যাংক যে অ্যাকাউন্ট থেকে কাটে, সেটি বেছে নিন।"
+
+msgid "Same as all merchants (off)"
+msgstr "সব মার্চেন্টের মতো (বন্ধ)"
+
+msgid "Same as all merchants (the last day of the month)"
+msgstr "সব মার্চেন্টের মতো (মাসের শেষ দিন)"
+
+msgid "Same as all merchants (day %(d)s)"
+msgstr "সব মার্চেন্টের মতো (%(d)s তারিখ)"
+
+msgid "A PDF of every payment, what came back and what they still hold — only in a month they hold money or something moved. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."
+msgstr "প্রতিটি পেমেন্ট, কী ফেরত এলো আর তাঁদের কাছে এখনো কত আছে তার PDF — শুধু যে মাসে তাঁদের কাছে টাকা আছে বা কিছু লেনদেন হয়েছে। “সব মার্চেন্টের মতো” যায় রিমাইন্ডার চালু থাকলে; নিজস্ব তারিখ দিলে সব অবস্থাতেই যায়।"
+
+msgid "The bank takes %(a)s from %(wallet)s by itself on %(due)s (auto-debit)."
+msgstr "%(due)s তারিখে ব্যাংক নিজেই %(wallet)s থেকে %(a)s কেটে নেবে (অটো-ডেবিট)।"
+
+msgid "That's only the minimum — pay the other %(rest)s yourself by then, or interest is charged on it."
+msgstr "এটা শুধু ন্যূনতম অংশ — বাকি %(rest)s এর মধ্যে নিজে দিন, নইলে তার ওপর সুদ লাগবে।"
+
+msgid "%(wallet)s has %(have)s: put %(gap)s more there before then, or the auto-debit fails and a late fee may follow."
+msgstr "%(wallet)s-এ আছে %(have)s: তার আগে সেখানে আরও %(gap)s রাখুন, নইলে অটো-ডেবিট ব্যর্থ হবে আর লেট ফি লাগতে পারে।"
+
+msgid "If the bank took it from %(wallet)s, record that payment."
+msgstr "ব্যাংক যদি %(wallet)s থেকে কেটে নিয়ে থাকে, পেমেন্টটি লিখে রাখুন।"
+
+msgid "Record the bank's payment"
+msgstr "ব্যাংকের কাটা টাকা লিখুন"
+
+msgid "Move money to %(wallet)s"
+msgstr "%(wallet)s-এ টাকা সরান"
+
+msgid "Made on %(made)s."
+msgstr "%(made)s তারিখে তৈরি।"
+
+msgid "%(card)s: keep %(a)s in %(wallet)s by %(due)s"
+msgstr "%(card)s: %(due)s-এর মধ্যে %(wallet)s-এ %(a)s রাখুন"
+
+msgid "The bank takes the bill from there by itself. It has %(have)s now — %(gap)s short."
+msgstr "ব্যাংক সেখান থেকে নিজেই বিল কেটে নেয়। এখন আছে %(have)s — %(gap)s কম।"
+
+msgid "(Their own day.)"
+msgstr "(তাঁদের নিজস্ব তারিখ।)"
+
+msgid "No monthly statement for them — you turned it off. “Email the statement” still sends one when you want."
+msgstr "তাঁদের জন্য মাসিক হিসাব-বিবরণী নেই — আপনি বন্ধ করেছেন। চাইলে “হিসাব-বিবরণী ইমেইল করুন” দিয়ে এখনো পাঠাতে পারেন।"
+
+msgid "On the pay-by day the bank takes it by itself. The reminders tell you how much to keep there."
+msgstr "শেষ দিনে ব্যাংক নিজেই কেটে নেয়। রিমাইন্ডার জানাবে সেখানে কত রাখতে হবে।"
+
+msgid "Off — you pay it yourself"
+msgstr "বন্ধ — আপনি নিজে দেন"
+
+msgid "Set up"
+msgstr "চালু করুন"
+
+msgid "%(what)s, from %(w)s"
+msgstr "%(what)s, %(w)s থেকে"
+
+msgid "Block %(ip)s for good? It can't open any page here until you take it off the list."
+msgstr "%(ip)s চিরতরে আটকাবেন? তালিকা থেকে না সরানো পর্যন্ত এটি এখানে কোনো পেজ খুলতে পারবে না।"
+
+msgid "Take %(line)s off the list? It can open pages here again."
+msgstr "%(line)s তালিকা থেকে সরাবেন? এটি আবার এখানে পেজ খুলতে পারবে।"
+
+msgid "%(where)s shut out %(n)s times this week — offered for blocking"
+msgstr "%(where)s এই সপ্তাহে %(n)s বার আটকে গেছে — আটকানোর প্রস্তাব দেওয়া হয়েছে"
+
+msgid "Basic"
+msgstr "সাধারণ"
+
+msgid "Scientific"
+msgstr "সায়েন্টিফিক"
+
+msgid "Type too: sin 30, √2, 2^10, 5!, 2π, log 1000. “2nd” gives sin⁻¹, eˣ, 10ˣ, ∛ and x³."
+msgstr "টাইপও করতে পারেন: sin 30, √2, 2^10, 5!, 2π, log 1000। “2nd” চাপলে sin⁻¹, eˣ, 10ˣ, ∛ আর x³।"
+
+msgid "and how much you can borrow"
+msgstr "আর কত ঋণ নিতে পারবেন"
+
+msgid "Pay a loan off early"
+msgstr "আগেভাগে ঋণ শোধ"
+
+msgid "interest you save"
+msgstr "কত সুদ বাঁচে"
+
+msgid "Flat rate → real rate"
+msgstr "ফ্ল্যাট রেট → আসল রেট"
+
+msgid "NGO and shop loans"
+msgstr "এনজিও ও দোকানের ঋণ"
+
+msgid "money lent or borrowed"
+msgstr "ধার দেওয়া বা নেওয়া টাকা"
+
+msgid "Savings & deposits"
+msgstr "সঞ্চয় ও আমানত"
+
+msgid "Fixed deposit (FDR)"
+msgstr "স্থায়ী আমানত (FDR)"
+
+msgid "or a savings certificate"
+msgstr "বা সঞ্চয়পত্র"
+
+msgid "a set amount each month"
+msgstr "প্রতি মাসে নির্দিষ্ট টাকা"
+
+msgid "Save for a goal"
+msgstr "লক্ষ্যের জন্য সঞ্চয়"
+
+msgid "how much each month"
+msgstr "প্রতি মাসে কত"
+
+msgid "Card: only the minimum"
+msgstr "কার্ড: শুধু ন্যূনতম"
+
+msgid "how long, and the interest"
+msgstr "কত দিন লাগবে, আর সুদ"
+
+msgid "Card: cash withdrawal"
+msgstr "কার্ড: নগদ উত্তোলন"
+
+msgid "fee, VAT and interest"
+msgstr "ফি, ভ্যাট আর সুদ"
+
+msgid "The instalment"
+msgstr "কিস্তি"
+
+msgid "How much can I borrow?"
+msgstr "কত ঋণ নিতে পারি?"
+
+msgid "I can pay a month"
+msgstr "মাসে দিতে পারি"
+
+msgid "Processing fee %% (optional)"
+msgstr "প্রসেসিং ফি %% (ঐচ্ছিক)"
+
+msgid "Interest on the balance still owed, paid every month, the way banks work out a term loan. For a flat rate (as many NGOs charge), use “Flat rate → real rate”."
+msgstr "বাকি থাকা টাকার ওপর সুদ, প্রতি মাসে পরিশোধ — ব্যাংক যেভাবে মেয়াদি ঋণ হিসাব করে। ফ্ল্যাট রেট হলে (অনেক এনজিও যেমন নেয়) “ফ্ল্যাট রেট → আসল রেট” ব্যবহার করুন।"
+
+msgid "Months left"
+msgstr "বাকি মাস"
+
+msgid "Extra each month"
+msgstr "প্রতি মাসে বাড়তি"
+
+msgid "Or a lump sum now"
+msgstr "বা এখন এককালীন"
+
+msgid "Fill in either or both. Ask the bank first: some charge a fee for paying early."
+msgstr "যেকোনো একটি বা দুটোই দিন। আগে ব্যাংককে জিজ্ঞেস করুন: কেউ কেউ আগে শোধে ফি নেয়।"
+
+msgid "Flat %% / year"
+msgstr "ফ্ল্যাট %% / বছর"
+
+msgid "A flat rate charges interest on the whole loan to the end, even as you pay it down — so the real rate is nearly double. Compare loans by the real rate."
+msgstr "ফ্ল্যাট রেটে শোধ করতে থাকলেও শেষ পর্যন্ত পুরো ঋণের ওপর সুদ ধরা হয় — তাই আসল রেট প্রায় দ্বিগুণ। ঋণ তুলনা করুন আসল রেট দিয়ে।"
+
+msgid "Grows to the end"
+msgstr "মেয়াদ শেষে একসাথে"
+
+msgid "Paid monthly"
+msgstr "মাসে মাসে মুনাফা"
+
+msgid "Deposit"
+msgstr "জমা"
+
+msgid "Tax on profit %%"
+msgstr "মুনাফায় কর %%"
+
+msgid "Charges ৳ (optional)"
+msgstr "চার্জ ৳ (ঐচ্ছিক)"
+
+msgid "Banks usually take 10%% tax from the profit with a TIN, 15%% without. “Grows to the end” adds the profit every 3 months. Charges: excise duty, account fees."
+msgstr "TIN থাকলে ব্যাংক সাধারণত মুনাফা থেকে ১০%% কর কাটে, না থাকলে ১৫%%। “মেয়াদ শেষে একসাথে” প্রতি ৩ মাসে মুনাফা যোগ করে। চার্জ: আবগারি শুল্ক, অ্যাকাউন্ট ফি।"
+
+msgid "In years"
+msgstr "কত বছরে"
+
+msgid "Already saved (optional)"
+msgstr "আগে জমানো (ঐচ্ছিক)"
+
+msgid "Owed on the card"
+msgstr "কার্ডে বাকি"
+
+msgid "Interest %% / year"
+msgstr "সুদ %% / বছর"
+
+msgid "Minimum %%"
+msgstr "ন্যূনতম %%"
+
+msgid "But at least ৳"
+msgstr "তবে কমপক্ষে ৳"
+
+msgid "Or I'd pay a month (optional)"
+msgstr "বা আমি মাসে দেব (ঐচ্ছিক)"
+
+msgid "If nothing more goes on the card. Paying the whole bill by the due date costs no interest at all."
+msgstr "কার্ডে নতুন কিছু খরচ না হলে। শেষ দিনের মধ্যে পুরো বিল দিলে কোনো সুদই লাগে না।"
+
+msgid "Cash taken"
+msgstr "তোলা নগদ"
+
+msgid "Fee %%"
+msgstr "ফি %%"
+
+msgid "Paid back after (days)"
+msgstr "কত দিন পর শোধ"
+
+msgid "VAT on the fee %%"
+msgstr "ফির ওপর ভ্যাট %%"
+
+msgid "Cash from a credit card has no interest-free days: interest runs from the day you take it. Paying by QR at a merchant often costs less."
+msgstr "ক্রেডিট কার্ড থেকে নগদ তুললে সুদমুক্ত দিন নেই: তোলার দিন থেকেই সুদ চলে। মার্চেন্টে QR দিয়ে পেমেন্ট করলে প্রায়ই খরচ কম।"
+
+msgid "Paid off"
+msgstr "শোধ হলো"
+
+msgid "Keys"
+msgstr "বোতাম"
+
+msgid "Degrees"
+msgstr "ডিগ্রি"
+
+msgid "Radians"
+msgstr "রেডিয়ান"
+
+msgid "Year by year"
+msgstr "বছর ধরে"
+
+msgid "Not a number for that"
+msgstr "এর জন্য এটা সঠিক সংখ্যা নয়"
+
+msgid "You can borrow"
+msgstr "ঋণ নিতে পারবেন"
+
+msgid "In your hand"
+msgstr "হাতে পাবেন"
+
+msgid "Real rate a year"
+msgstr "আসল বার্ষিক রেট"
+
+msgid "Paid off at once"
+msgstr "এখনই পুরো শোধ"
+
+msgid "Interest saved"
+msgstr "সুদ বাঁচল"
+
+msgid "Paid off in"
+msgstr "শোধ হবে"
+
+msgid "Sooner by"
+msgstr "আগে শেষ হবে"
+
+msgid "Instalment now"
+msgstr "এখনকার কিস্তি"
+
+msgid "Tax cut"
+msgstr "কর কাটা"
+
+msgid "Profit after tax"
+msgstr "কর বাদে মুনাফা"
+
+msgid "Every 3 months, after tax"
+msgstr "প্রতি ৩ মাসে, কর বাদে"
+
+msgid "Every month, after tax"
+msgstr "প্রতি মাসে, কর বাদে"
+
+msgid "Your money back at the end"
+msgstr "মেয়াদ শেষে আসল ফেরত"
+
+msgid "Put aside each month"
+msgstr "প্রতি মাসে রাখুন"
+
+msgid "What you have grows to"
+msgstr "যা আছে তা বেড়ে হবে"
+
+msgid "The minimum never clears it"
+msgstr "শুধু ন্যূনতম দিলে কখনো শোধ হবে না"
+
+msgid "First minimum payment"
+msgstr "প্রথম ন্যূনতম পেমেন্ট"
+
+msgid "Paying your amount instead"
+msgstr "আপনার টাকা দিলে"
+
+msgid "too little — it never clears"
+msgstr "খুব কম — কখনো শোধ হবে না"
+
+msgid "What the cash costs"
+msgstr "নগদের খরচ"
+
+msgid "VAT on the fee"
+msgstr "ফির ওপর ভ্যাট"
+
+msgid "As a yearly rate"
+msgstr "বার্ষিক হারে"
+
+msgid "Your money"
+msgstr "আপনার টাকা"
+
+msgid "{n} years"
+msgstr "{n} বছর"
+
+msgid "This address keeps coming back"
+msgid_plural "These %(counter)s addresses keep coming back"
+msgstr[0] "এই ঠিকানাটি বারবার ফিরে আসছে"
+msgstr[1] "এই %(counter)sটি ঠিকানা বারবার ফিরে আসছে"
+
+msgid "shut out %(counter)s time this week, the last on %(t)s"
+msgid_plural "shut out %(counter)s times this week, the last on %(t)s"
+msgstr[0] "এই সপ্তাহে %(counter)s বার আটকে গেছে, শেষবার %(t)s"
+msgstr[1] "এই সপ্তাহে %(counter)s বার আটকে গেছে, শেষবার %(t)s"
+
+msgid "%(counter)s page refused today"
+msgid_plural "%(counter)s pages refused today"
+msgstr[0] "আজ %(counter)sটি পেজ ফেরানো হয়েছে"
+msgstr[1] "আজ %(counter)sটি পেজ ফেরানো হয়েছে"
+
+msgid "An address keeps getting shut out"
+msgid_plural "%(n)s addresses keep getting shut out"
+msgstr[0] "একটি ঠিকানা বারবার আটকে যাচ্ছে"
+msgstr[1] "%(n)sটি ঠিকানা বারবার আটকে যাচ্ছে"
+
+msgid "%(ip)s was shut out %(times)s times this week, the way a scanning robot is. Block it for good?"
+msgid_plural "%(ip)s and others were shut out again and again this week, the way scanning robots are. Block them for good?"
+msgstr[0] "খোঁজাখুঁজি করা রোবটের মতো %(ip)s এই সপ্তাহে %(times)s বার আটকে গেছে। চিরতরে আটকাবেন?"
+msgstr[1] "খোঁজাখুঁজি করা রোবটের মতো %(ip)s সহ আরও কয়েকটি ঠিকানা এই সপ্তাহে বারবার আটকে গেছে। চিরতরে আটকাবেন?"
+
+msgid "Whole bill"
+msgstr "পুরো বিল"

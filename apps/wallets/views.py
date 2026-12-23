@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -125,6 +125,13 @@ def transfer_form_view(request, pk=None):
     initial = {}
     if not obj and request.GET.get("from", "").isdigit():
         initial["from_wallet"] = request.GET["from"]
+    if not obj and request.GET.get("to", "").isdigit():          # "Move money to …" from a card's auto-debit reminder
+        initial["to_wallet"] = request.GET["to"]
+    if not obj and request.GET.get("amount"):
+        try:
+            initial["amount"] = Decimal(request.GET["amount"]).quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError):
+            pass
     form = TransferForm(request.POST or None, instance=obj, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         t = form.save(commit=False)

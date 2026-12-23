@@ -9,6 +9,9 @@
     shut out for a while. Both answer 429 with Retry-After (RateLimitMiddleware).
   * Emails sent with a button ("Email a reminder now", "Email the statement"…): so many an hour for one person.
 
+A place shut out again and again (the admin's number of times in 7 days) is offered on the admin page to be blocked
+for good; a blocked place gets 403 for every page until the admin takes it off the list.
+
 Never limited: requests from the server itself (no X-Real-IP from nginx and a loopback address — health checks,
 the admin's own curl) and the admin's "Never limit these addresses" (pages and shut-outs only: wrong passwords
 always count). Counters live in the cache (Redis on the live site, shared by every gunicorn worker).
@@ -27,7 +30,7 @@ CONF_KEY = "ratelimit:conf"
 EVENTS_KEY = "ratelimit:events"
 FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
           "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
-          "limit_shut_minutes", "limit_mail", "limit_skip_ips")
+          "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
 MISSING_WINDOW = 10 * 60          # "20 missing pages in 10 minutes"
 KEEP_EVENTS = 30
 
@@ -64,24 +67,51 @@ def from_server(request):
         return False
 
 
-def trusted(request, c=None):
-    """From the server, or one of the admin's "Never limit these addresses"."""
-    if from_server(request):
-        return True
-    text = (c or conf()).get("limit_skip_ips") or ""
-    if not text.strip():
-        return False
+def in_list(ip, parts):
+    """Is this address one of these ("203.0.113.7", "198.51.100.0/24"…)? Parts that aren't addresses are skipped."""
     try:
-        ip = ipaddress.ip_address(client_ip(request))
+        ip = ipaddress.ip_address((ip or "").strip())
     except ValueError:
         return False
-    for part in text.replace(",", " ").split():
+    for part in parts:
         try:
             if ip in ipaddress.ip_network(part, strict=False):
                 return True
         except ValueError:
             continue
     return False
+
+
+def _parts(text):
+    return (text or "").replace(",", " ").split()
+
+
+def trusted(request, c=None):
+    """From the server, or one of the admin's "Never limit these addresses"."""
+    if from_server(request):
+        return True
+    return in_list(client_ip(request), _parts((c or conf()).get("limit_skip_ips")))
+
+
+def block_list(text, strict=False):
+    """The admin's "Blocked for good" as tidy lines ("203.0.113.7", "198.51.100.0/24"), each once.
+    strict: raises ValueError(part) on one that isn't an address (the form)."""
+    out = []
+    for part in _parts(text):
+        try:
+            net = ipaddress.ip_network(part, strict=False)
+        except ValueError:
+            if strict:
+                raise ValueError(part)
+            continue
+        line = str(net) if net.num_addresses > 1 else str(net.network_address)
+        if line not in out:
+            out.append(line)
+    return out
+
+
+def blocked(ip, c=None):
+    return in_list(ip, _parts((c or conf()).get("limit_block_ips")))
 
 
 # ── Counting ──────────────────────────────────────────────────────────────────
@@ -171,6 +201,100 @@ def let_in(ip):
     cache.delete(_shut_key(ip))
 
 
+# ── Coming back again and again: offer to block for good ─────────────────────
+
+STRIKES_KEY = "ratelimit:strikes"
+WEEK = 7 * 24 * 60 * 60
+KEEP_STRIKES = 100            # places remembered (the newest)
+
+
+def strike(ip, now=None):
+    """One more shut-out for this place; returns how many in the last 7 days."""
+    now = now or time.time()
+    try:
+        strikes = cache.get(STRIKES_KEY) or {}
+        for k in list(strikes):
+            strikes[k] = [t for t in strikes[k] if t > now - WEEK]
+            if not strikes[k]:
+                del strikes[k]
+        strikes.setdefault(ip, []).append(now)
+        if len(strikes) > KEEP_STRIKES:
+            for k in sorted(strikes, key=lambda k: strikes[k][-1])[:len(strikes) - KEEP_STRIKES]:
+                del strikes[k]
+        cache.set(STRIKES_KEY, strikes, WEEK + 24 * 60 * 60)
+        return len(strikes.get(ip, []))
+    except Exception:  # noqa: BLE001
+        log.exception("counting a shut-out")
+        return 0
+
+
+def repeat_offenders(c=None, now=None):
+    """Places shut out at least the admin's number of times in the last 7 days and not blocked yet:
+    [{"ip", "times", "last" (datetime)}], the most first. Empty when the admin turned the offer off."""
+    from datetime import datetime, timezone as dt_tz
+
+    c = c or conf()
+    after = c.get("limit_block_after") or 0
+    if not after:
+        return []
+    now = now or time.time()
+    out = []
+    for ip, times in (cache.get(STRIKES_KEY) or {}).items():
+        recent = [t for t in times if t > now - WEEK]
+        if len(recent) >= after and not blocked(ip, c) and not in_list(ip, _parts(c.get("limit_skip_ips"))):
+            out.append({"ip": ip, "times": len(recent), "last": datetime.fromtimestamp(max(recent), tz=dt_tz.utc)})
+    return sorted(out, key=lambda o: (-o["times"], o["ip"]))
+
+
+def forgive(ip):
+    """The admin's "Not now": its shut-outs so far are forgotten (it's offered again if it keeps coming back)."""
+    strikes = cache.get(STRIKES_KEY) or {}
+    if strikes.pop(ip, None) is not None:
+        cache.set(STRIKES_KEY, strikes, WEEK + 24 * 60 * 60)
+
+
+def block(ip, user=None):
+    """Adds a place to "Blocked for good" (and lets the shut-out go: the block is stronger). False when it isn't
+    an address or is blocked already."""
+    from apps.accounts.models import ServerSettings
+
+    try:
+        ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    s = ServerSettings.load()
+    if in_list(ip, _parts(s.limit_block_ips)):
+        return False
+    s.limit_block_ips = "\n".join([*block_list(s.limit_block_ips), ip])
+    s.updated_by = user
+    s.save(update_fields=["limit_block_ips", "updated_at", "updated_by"])
+    forget()
+    forgive(ip)
+    let_in(ip)
+    return True
+
+
+def unblock(line, user=None):
+    """Takes one line off "Blocked for good". False when it wasn't there."""
+    from apps.accounts.models import ServerSettings
+
+    s = ServerSettings.load()
+    lines = block_list(s.limit_block_ips)
+    if line not in lines:
+        return False
+    lines.remove(line)
+    s.limit_block_ips = "\n".join(lines)
+    s.updated_by = user
+    s.save(update_fields=["limit_block_ips", "updated_at", "updated_by"])
+    forget()
+    return True
+
+
+def turned_away_today():
+    """How many pages were refused to blocked places today (a day's slice of the clock)."""
+    return count("blocked", "all", 24 * 60 * 60)
+
+
 def shut_out():
     """Places shut out now, from the events (the cache can't list its keys): [(ip, until as datetime)]."""
     from datetime import datetime, timezone as dt_tz
@@ -205,10 +329,11 @@ def mail_wait_minutes():
 # ── Pages ─────────────────────────────────────────────────────────────────────
 
 SKIP_PREFIXES = ("/static/", "/media/", "/api/")     # nginx serves files; the status API has its own limit
+FILES = ("/static/", "/media/")
 
 
-def too_many(request, wait, shut_out=False):
-    """429 with Retry-After: a small page that needs no database (it may be a flood)."""
+def too_many(request, wait, shut_out=False, blocked=False):
+    """429 with Retry-After: a small page that needs no database (it may be a flood). blocked: 403, for good."""
     from django.template.loader import render_to_string
     from django.http import HttpResponse
 
@@ -216,10 +341,12 @@ def too_many(request, wait, shut_out=False):
     try:
         from django.utils import translation
 
-        html = render_to_string("429.html", {"wait": wait, "minutes": minutes, "shut_out": shut_out,
+        html = render_to_string("429.html", {"wait": wait, "minutes": minutes, "shut_out": shut_out, "blocked": blocked,
                                              "LANGUAGE_CODE": translation.get_language()})
     except Exception:  # noqa: BLE001
         html = "Too many requests. Please wait a little and try again."
+    if blocked:
+        return HttpResponse(html, status=403)
     response = HttpResponse(html, status=429)
     response["Retry-After"] = str(max(int(wait), 1))
     return response
@@ -233,7 +360,7 @@ class RateLimitMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path.startswith(SKIP_PREFIXES) or from_server(request):
+        if request.path.startswith(FILES) or from_server(request):
             return self.get_response(request)
         try:
             c = conf()
@@ -242,6 +369,11 @@ class RateLimitMiddleware:
             log.exception("rate limits")
             return self.get_response(request)
         ip = client_ip(request)
+        if not safe and blocked(ip, c):          # blocked for good: every page, the API too
+            hit("blocked", "all", 24 * 60 * 60)
+            return too_many(request, 0, blocked=True)
+        if request.path.startswith(SKIP_PREFIXES):
+            return self.get_response(request)
         signed_in = False
         if not safe:
             until = shut_until(ip)
@@ -271,6 +403,10 @@ class RateLimitMiddleware:
                 minutes = c.get("limit_shut_minutes") or 60
                 shut(ip, minutes)
                 note("shut", ip, request.path)
+                times = strike(ip)
+                after = c.get("limit_block_after") or 0
+                if after and times == after:
+                    note("again", ip, str(times))
         return response
 
 

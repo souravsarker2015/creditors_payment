@@ -3469,7 +3469,7 @@ def _merchant_mail(row, today):
     m = row.merchant
     statement = _iso(max([v for k, v in (m.mail_sent or {}).items() if k.startswith("statement:")], default=None))
     return {"on": mm.can_email(m), "plan": mm.plan_text(row, today), "last": _iso(mm.last_sent(m)),
-            "monthly": mm.next_statement(today) if mm.can_email(m) else None, "statement_last": statement}
+            "monthly": mm.next_statement(today, m), "own_day": m.statement_day is not None, "statement_last": statement}
 
 
 def _iso(s):

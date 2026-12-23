@@ -713,7 +713,7 @@ CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_
                    "merchant_statement_day")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
                 "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
-                "limit_shut_minutes", "limit_mail", "limit_skip_ips")
+                "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
 
 
@@ -954,7 +954,9 @@ class LimitsForm(forms.ModelForm):
 
         model = ServerSettings
         fields = LIMIT_FIELDS
-        widgets = {"limit_skip_ips": forms.TextInput(attrs={"placeholder": "203.0.113.7, 198.51.100.0/24", "spellcheck": "false", "autocomplete": "off"})}
+        widgets = {"limit_skip_ips": forms.TextInput(attrs={"placeholder": "203.0.113.7, 198.51.100.0/24", "spellcheck": "false", "autocomplete": "off"}),
+                   "limit_block_ips": forms.Textarea(attrs={"rows": 3, "placeholder": "203.0.113.7\n198.51.100.0/24",
+                                                            "spellcheck": "false", "autocomplete": "off"})}
         help_texts = {
             "limit_login_minutes": _("Each wrong password starts the pause again. The account's owner gets an email when it happens."),
             "limit_two_step": _("Then the sign-in starts again from the password. After three such rounds the account pauses too."),
@@ -964,13 +966,30 @@ class LimitsForm(forms.ModelForm):
             "limit_missing": _("Robots try hundreds of addresses that don't exist here (/wp-admin, /.env…). Signed-in people never count."),
             "limit_mail": _("Buttons like “Email a reminder now” or “Email the statement”, for one person. The timed emails don't count."),
             "limit_skip_ips": _("Pages and shut-outs only — wrong passwords always count. Your home or office address, if it never changes."),
+            "limit_block_after": _("A robot that comes back again and again. The list above then shows it with a “Block for good” button, and you get a note in the bell."),
+            "limit_block_ips": _("One address or range a line. They can't open any page here until you take them off. Never blocks the address you're using now."),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.request = request
         for name in LIMIT_FIELDS:
             self.fields[name].hide_optional = True
             self.fields[name].required = False
+
+    def clean_limit_block_ips(self):
+        from apps.core import ratelimit
+
+        text = self.cleaned_data.get("limit_block_ips") or ""
+        try:
+            nets = ratelimit.block_list(text, strict=True)
+        except ValueError as e:
+            raise forms.ValidationError(_("“%(part)s” isn't an IP address. Write one a line, like 203.0.113.7, or 198.51.100.0/24 for a range.")
+                                        % {"part": str(e)})
+        mine = ratelimit.client_ip(self.request) if self.request is not None else ""
+        if mine and ratelimit.in_list(mine, nets):
+            raise forms.ValidationError(_("That would block you too: you're using %(ip)s now. Take it off the list.") % {"ip": mine})
+        return "\n".join(nets)
 
     def clean_limit_skip_ips(self):
         from apps.core.server_status import parse_ips
@@ -983,7 +1002,7 @@ class LimitsForm(forms.ModelForm):
         return ", ".join(str(n) if n.num_addresses > 1 else str(n.network_address) for n in nets)
 
     def clean(self):
-        return _keep_saved(self, [n for n in LIMIT_FIELDS if n != "limit_skip_ips"])
+        return _keep_saved(self, [n for n in LIMIT_FIELDS if n not in ("limit_skip_ips", "limit_block_ips")])
 
 
 class BackupLockForm(forms.Form):

@@ -148,7 +148,8 @@ class PageTests(TestCase):
         self.assertContains(r, "Email reminders are on")
         r = self.client.post(reverse("card_merchant_mail", args=[self.rahim.pk]), follow=True)
         self.assertContains(r, "Emailed Rahim Store at rahim@example.com — you got a copy.")
-        self.assertEqual(len(mail.outbox), 1)
+        # only the merchant's: near 31 Dec the first page of the day also sends the person's own year-end card email
+        self.assertEqual(len([m for m in mail.outbox if m.to == ["rahim@example.com"]]), 1)
         self.assertContains(self.client.get(url), "Last one:")
 
     def test_the_admin_sets_the_days(self):

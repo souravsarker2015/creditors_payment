@@ -595,14 +595,39 @@
         <p class="card-subtitle">{% translate "How many tries before the app says “wait”: password guessing, robots scanning for weak spots, a flood of pages, too many emails. Requests from the server itself are never limited." %}</p>
       </div>
     </div>
-    {% if shut_out or limit_events %}
+    {% if shut_out or limit_events or block_offers or blocked_lines %}
     <div class="card-body !pb-0">
+      {% if block_offers %}
+      <div class="sv-offer">
+        <p class="sv-offer-title">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate count counter=block_offers|length %}This address keeps coming back{% plural %}These {{ counter }} addresses keep coming back{% endblocktranslate %}</span></p>
+        <p class="help">{% translate "Shut out again and again this week, the way a scanning robot does. Block it for good, and it can't open any page here until you take it off the list." %}</p>
+        <ul class="sv-offer-list">
+          {% for o in block_offers %}
+          <li><span class="min-w-0"><strong>{{ o.ip }}</strong> · {% blocktranslate count counter=o.times with t=o.last|date:"j M, H:i" %}shut out {{ counter }} time this week, the last on {{ t }}{% plural %}shut out {{ counter }} times this week, the last on {{ t }}{% endblocktranslate %}</span>
+            <span class="sv-offer-actions">
+              <form method="post" data-confirm="{% blocktranslate with ip=o.ip %}Block {{ ip }} for good? It can't open any page here until you take it off the list.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="block_ip"><input type="hidden" name="ip" value="{{ o.ip }}"><button type="submit" class="btn btn-danger btn-sm">{% include "partials/icon.html" with name="block" %}{% translate "Block for good" %}</button></form>
+              <form method="post">{% csrf_token %}<input type="hidden" name="action" value="forgive_ip"><input type="hidden" name="ip" value="{{ o.ip }}"><button type="submit" class="btn btn-ghost btn-sm">{% translate "Not now" %}</button></form>
+            </span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
       {% if shut_out %}
       <h3 class="sv-sub">{% translate "Shut out now" %}</h3>
       <ul class="sv-copies">
         {% for ip, until in shut_out %}
         <li>{% include "partials/icon.html" with name="block" %}<span class="min-w-0"><strong>{{ ip }}</strong> · {% blocktranslate with t=until|date:"j M, H:i" %}until {{ t }}{% endblocktranslate %}</span>
-          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="let_in"><input type="hidden" name="ip" value="{{ ip }}"><button type="submit" class="link">{% translate "Let in now" %}</button></form></li>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="let_in"><input type="hidden" name="ip" value="{{ ip }}"><button type="submit" class="link">{% translate "Let in now" %}</button></form>
+          <form method="post" data-confirm="{% blocktranslate %}Block {{ ip }} for good? It can't open any page here until you take it off the list.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="block_ip"><input type="hidden" name="ip" value="{{ ip }}"><button type="submit" class="link sv-bad">{% translate "Block for good" %}</button></form></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if blocked_lines %}
+      <h3 class="sv-sub">{% translate "Blocked for good" %}{% if turned_away %} <span class="sv-when">· {% blocktranslate count counter=turned_away %}{{ counter }} page refused today{% plural %}{{ counter }} pages refused today{% endblocktranslate %}</span>{% endif %}</h3>
+      <ul class="sv-copies">
+        {% for line in blocked_lines %}
+        <li>{% include "partials/icon.html" with name="block" %}<span class="min-w-0"><strong>{{ line }}</strong></span>
+          <form method="post" data-confirm="{% blocktranslate %}Take {{ line }} off the list? It can open pages here again.{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="unblock_ip"><input type="hidden" name="ip" value="{{ line }}"><button type="submit" class="link">{% translate "Unblock" %}</button></form></li>
         {% endfor %}
       </ul>
       {% endif %}
@@ -618,6 +643,7 @@
           {% elif e.kind == "visitor" %}{% blocktranslate with where=e.where %}Too many pages a minute from {{ where }}{% endblocktranslate %}
           {% elif e.kind == "person" %}{% blocktranslate with who=e.where %}Too many pages a minute for {{ who }}{% endblocktranslate %}
           {% elif e.kind == "shut" %}{% blocktranslate with where=e.where path=e.detail %}{{ where }} shut out: many missing pages (the last: {{ path }}){% endblocktranslate %}
+          {% elif e.kind == "again" %}{% blocktranslate with where=e.where n=e.detail %}{{ where }} shut out {{ n }} times this week — offered for blocking{% endblocktranslate %}
           {% elif e.kind == "mail" %}{% blocktranslate with who=e.where %}{{ who }} reached the emails-by-button limit{% endblocktranslate %}
           {% else %}{{ e.kind }} · {{ e.where }}{% endif %}</span></li>
         {% endfor %}
@@ -653,6 +679,11 @@
       <div class="form-grid form-grid-2">
         {% with field=limits_form.limit_mail %}{% include "partials/field.html" %}{% endwith %}
         {% with field=limits_form.limit_skip_ips %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub">{% translate "Blocked for good" %}</h3>
+      <div class="form-grid form-grid-2">
+        {% with field=limits_form.limit_block_after %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_block_ips %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>

@@ -481,6 +481,31 @@ def use_alert(s, today, lead, url, pay):
     return Alert(f"use:{c.pk}:{s.next_bill.isoformat()}:{step}", "warn", title, text, url + "#use", act, act_url, s.next_bill)
 
 
+def auto_pay(user, c, b):
+    """The card's auto-debit for this bill: {"amount", "wallet", "have", "gap", "rest", "full"} or None (none set)."""
+    if not (c.auto_pay and c.auto_pay_wallet_id and b and b.left > 0):
+        return None
+    from apps.wallets.services import balances
+
+    full = c.auto_pay == "full"
+    amount = b.left if full else min(b.min_due, b.left)
+    have = balances(user, only=c.auto_pay_wallet_id).get(c.auto_pay_wallet_id, ZERO)
+    return {"amount": amount, "wallet": c.auto_pay_wallet, "have": have, "gap": max(amount - have, ZERO),
+            "rest": max(b.left - amount, ZERO), "full": full}
+
+
+def auto_pay_text(a, due):
+    """What the reminder says about the auto-debit."""
+    v = {"a": money(a["amount"]), "wallet": a["wallet"], "due": due, "have": money(a["have"]), "gap": money(a["gap"]),
+         "rest": money(a["rest"])}
+    text = _("The bank takes %(a)s from %(wallet)s by itself on %(due)s (auto-debit).") % v
+    if not a["full"] and a["rest"] > 0:
+        text += " " + _("That's only the minimum — pay the other %(rest)s yourself by then, or interest is charged on it.") % v
+    if a["gap"] > 0:
+        text += " " + _("%(wallet)s has %(have)s: put %(gap)s more there before then, or the auto-debit fails and a late fee may follow.") % v
+    return text
+
+
 def build(user, today, states=None, merchants=None, plan=None):
     """Every warning for this person today, most urgent first. `plan`: the pay plan, if it's worked out already."""
     states = sv.states(user, today) if states is None else states
@@ -511,22 +536,27 @@ def build(user, today, states=None, merchants=None, plan=None):
             values = {"card": c, "left": money(b.left), "min": money(b.min_due), "due": _d(b.due, "D, j M"),
                       "bill": money(b.closing), "made": _d(b.date)}
             act, act_url = _("Pay %(a)s") % {"a": money(b.left)}, f"{pay}?amount={b.left}"
+            ap = auto_pay(user, c, b) if b.status in (sv.OPEN, sv.MISSED, sv.PARTIAL) else None
+            taken = None
+            if ap and b.status != sv.OPEN:              # past the day: the bank most likely took it — one tap records it
+                taken = (_("If the bank took it from %(wallet)s, record that payment.") % {"wallet": ap["wallet"]},
+                         _("Record the bank's payment"), f"{pay}?amount={ap['amount']}&wallet={c.auto_pay_wallet_id}")
             if b.status == sv.MISSED:
                 fee = (_(" (%(fee)s on this card)") % {"fee": money(c.late_fee)}) if c.late_fee else ""
                 out.append(Alert(
                     f"{key}:missed", "critical",
                     _("%(card)s bill is late — not even the minimum was paid") % values,
                     _("It was due %(due)s. Pay at least the minimum, %(min)s, right away — a late fee%(fee)s and interest are likely. "
-                      "Pay all %(left)s to stop the interest.") % {**values, "fee": fee},
-                    url, act, act_url, b.due))
+                      "Pay all %(left)s to stop the interest.") % {**values, "fee": fee} + (" " + taken[0] if taken else ""),
+                    url, *(taken[1:] if taken else (act, act_url)), b.due))
             elif b.status == sv.PARTIAL:
                 interest = (_(" — about %(x)s a month") % {"x": money(b.interest)}) if b.interest else ""
                 out.append(Alert(
                     f"{key}:partial", "warn",
                     _("%(card)s: %(left)s of the bill is still unpaid") % values,
                     _("The minimum was paid, so there's no late fee. But interest is charged until the bill is paid in full%(interest)s.") % {
-                        "interest": interest},
-                    url, act, act_url, b.due))
+                        "interest": interest} + (" " + taken[0] if taken and ap["full"] else ""),
+                    url, *(taken[1:] if taken and ap["full"] else (act, act_url)), b.due))
             elif b.status == sv.OPEN and step != "new":
                 title = {
                     "today": _("%(card)s bill is due today"),
@@ -538,15 +568,31 @@ def build(user, today, states=None, merchants=None, plan=None):
                     text = _("Pay %(left)s by %(due)s and there's no interest.") % values
                 if c.pk in fresh and cover_line(fresh[c.pk]):        # made in the last few days: how the plan pays it
                     text += " " + cover_line(fresh[c.pk])
-                out.append(Alert(f"{key}:{step}", "critical" if b.days <= 1 else "warn", title, text, url, act, act_url, b.due))
+                level = "critical" if b.days <= 1 else "warn"
+                if ap:
+                    text = auto_pay_text(ap, values["due"])
+                    if ap["gap"] > 0:
+                        act, act_url = _("Move money to %(wallet)s") % {"wallet": ap["wallet"]}, reverse("wallet_transfer") + f"?to={c.auto_pay_wallet_id}&amount={ap['gap']}"
+                    elif ap["full"]:
+                        level = "info"                      # the bank pays it and the money is there: nothing to do
+                out.append(Alert(f"{key}:{step}", level, title, text, url, act, act_url, b.due))
             elif b.status == sv.OPEN:
                 cover = cover_line(fresh[c.pk]) if c.pk in fresh else ""
                 out.append(Alert(
                     f"{key}:new", "info",
                     _("New %(card)s bill: %(bill)s") % values,
-                    _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values
-                    + (" " + cover if cover else ""),
+                    (_("Made on %(made)s.") % values + " " + auto_pay_text(ap, values["due"]) if ap else
+                     _("Made on %(made)s. Pay %(left)s by %(due)s and there's no interest (the minimum is %(min)s).") % values
+                     + (" " + cover if cover else "")),
                     url, act, act_url, b.due, dashboard=False))     # the dashboard lists it under Bills to pay
+                if ap and ap["gap"] > 0:                    # early enough to move the money: its own heads-up, on the dashboard too
+                    out.append(Alert(
+                        f"{key}:autopay-short", "warn",
+                        _("%(card)s: keep %(a)s in %(wallet)s by %(due)s") % {"card": c, "a": money(ap["amount"]), "wallet": ap["wallet"], "due": values["due"]},
+                        _("The bank takes the bill from there by itself. It has %(have)s now — %(gap)s short.") % {
+                            "have": money(ap["have"]), "gap": money(ap["gap"])},
+                        url, _("Move money to %(wallet)s") % {"wallet": ap["wallet"]},
+                        reverse("wallet_transfer") + f"?to={c.auto_pay_wallet_id}&amount={ap['gap']}", b.due))
         if s.use_nudge:
             out.append(use_alert(s, today, lead, url, pay))
         u = s.usd

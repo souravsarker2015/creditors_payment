@@ -41,12 +41,28 @@
 - admin-এর সংখ্যা ৩০ সেকেন্ড cache-এ (`ratelimit.conf()`, প্রতি পাতায় লাগে); admin সেভ করলে `ratelimit.forget()` — নতুন সংখ্যা সঙ্গে সঙ্গে।
 - **কী আটকানো হলো:** `ratelimit.note()` শেষ ৩০টি মনে রাখে (৭ দিন, `ratelimit:events`)। admin পাতায় "Stopped lately" আর "Shut out now" (প্রতিটির পাশে "Let in now" → `ratelimit.let_in`), উপরে "Limits against misuse" টাইল। প্রতিটি log-এও যায় (`rate limit …`)।
 
+## চিরতরে আটকানো (২৪ ডিসেম্বর ২০২৬)
+
+- **বারবার ফিরে আসা ঠিকানা:** প্রতিটি shut-out `ratelimit.strike(ip)` দিয়ে গোনা হয় — cache-এ `ratelimit:strikes` (ঠিকানা → সময়ের তালিকা, শুধু শেষ ৭ দিন, নতুন ১০০টি ঠিকানা)। admin-এর `limit_block_after` বার (Never offer / ২ / ৩ / ৫ / ১০ বার এক সপ্তাহে; default ৩) হলে:
+  - `#limits` কার্ডের উপরে হলুদ বাক্স "This address keeps coming back" — ঠিকানা, এই সপ্তাহে কতবার, শেষবার কবে; বাটন **"Block for good"** (`action=block_ip`, নিশ্চিত করতে বলে) আর **"Not now"** (`forgive_ip` → `ratelimit.forgive`: ওই ঠিকানার গোনা মুছে যায়; আবার বারবার এলে আবার দেখাবে)।
+  - "Shut out now"-এর প্রতিটি লাইনেও "Block for good"।
+  - "Stopped lately"-তে `again` ঘটনা ("… shut out 2 times this week — offered for blocking")।
+  - admin-এর ঘণ্টায় notification (`Kind.APP`, key `block-offer:<ip>`): "An address keeps getting shut out", লিংক `#limits`। আটকানো বা "Not now" হলে তালিকা খালি হয়, notification পড়া হয়ে যায়।
+  - "Never limit these addresses"-এ থাকা বা আগেই আটকানো ঠিকানা দেখানো হয় না।
+- **আটকানো তালিকা:** `ServerSettings.limit_block_ips` (TextField, প্রতি লাইনে একটি ঠিকানা বা রেঞ্জ, যেমন `198.51.100.0/24`)। admin ফর্মের "Blocked for good" অংশে হাতে লেখা যায়; `ratelimit.block_list` গুছিয়ে রাখে (একই ঠিকানা একবার), ভুল লাইন হলে ফর্ম বলে দেয়।
+  - তালিকার প্রতিটির পাশে "Unblock" (`unblock_ip`), আর আজ কতগুলো পাতা ফেরানো হলো (`turned_away_today`, `rl:blocked:all:<দিন>`)।
+  - `ratelimit.block(ip)` আটকালে ওই ঠিকানার shut-out ও গোনাও মুছে দেয়।
+- **middleware:** আটকানো ঠিকানা **সব পাতায়** (`/api/`-সহ; শুধু `/static/` ও `/media/` বাদ) **403** পায় — একই ছোট পাতা `429.html` (`blocked=True`): "This address can't open this site"। সার্ভারের নিজের অনুরোধ আর "Never limit these addresses" কখনো আটকায় না (দুটোতেই থাকলে "never limit" জেতে)।
+- **নিজেকে আটকানো যায় না:** admin এখন যে ঠিকানা থেকে পাতা খুলেছেন (`client_ip`), সেটি "Block for good" বা তালিকায় দিলে ফর্ম মানা করে।
+
 ## Test
 
 - [core/tests/test_ratelimit.py](../../apps/core/tests/test_ratelimit.py): মিনিটে পাতা ও 429, সীমা নেই, সার্ভার ও বিশ্বস্ত ঠিকানা, সাইন ইন করা মানুষ আর admin, স্ক্যানার বন্ধ ও "Let in now", favicon/robots, admin-এর সংখ্যায় ভুল পাসওয়ার্ড, এক জায়গা থেকে রিসেট, signup, দুই-ধাপের তিন রাউন্ড, বাটনের ইমেইল, admin পাতায় সব সংখ্যা।
+- [core/tests/test_block_for_good.py](../../apps/core/tests/test_block_for_good.py): সপ্তাহে গোনা, admin-এর সংখ্যায় প্রস্তাব (বন্ধ / বিশ্বস্ত / আগেই আটকানো হলে নয়), স্ক্যানার দুবার বন্ধ হলে প্রস্তাব, 403 সব পাতায়, never-limit জেতে, block/unblock, admin পাতার বাটন, "Not now", নিজের ঠিকানা আটকানো যায় না, তালিকা গোছানো, ঘণ্টার notification।
 - test runner ([config/test_runner.py](../../config/test_runner.py)) প্রতিটি test-এর আগে locmem cache খালি করে, তাই গোনা এক test থেকে আরেকটিতে যায় না।
 
 ## সতর্কতা
 
+- আটকানোর গোনা cache-এ থাকে: Redis মুছে গেলে (restart-এ নয়, flush হলে) গোনা আবার শূন্য থেকে শুরু। আটকানো তালিকা ডেটাবেসে, তাই সেটা থাকে।
 - live-এ nginx-এর নিজের `limit_req` নেই; সব সীমা অ্যাপে (admin বদলাতে পারেন)। খুব বড় ঢল এলে nginx-এ একটি সীমা যোগ করার কথা [backlog](../backlog.md)-এ আছে।
 - `limit_skip_ips`-এ নিজের ঠিকানা দিলে নিজের ভুল পাসওয়ার্ড তবুও গোনা হয় — সেটা ইচ্ছাকৃত।

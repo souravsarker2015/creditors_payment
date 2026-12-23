@@ -103,6 +103,13 @@ class WaiveRule(models.TextChoices):
     ALL = "all", _("Both are needed")
 
 
+class AutoPay(models.TextChoices):
+    """The bank takes the bill from an account by itself on the pay-by day (auto-debit / standing instruction)."""
+    NONE = "", _("Off")
+    MIN = "min", _("Minimum")
+    FULL = "full", _("Whole bill")
+
+
 class BillCovers(models.TextChoices):
     """Which day a bill is counted up to. Most banks make the bill on the morning of the bill day (it comes by email /
     SMS) and count only up to the day before — something bought on the bill day goes on next month's bill. Some count
@@ -177,6 +184,13 @@ class Card(models.Model):
     use_target = models.PositiveSmallIntegerField(_("Keep use under (%)"), null=True, blank=True,
                                                   validators=[MinValueValidator(1), MaxValueValidator(100)])
     use_alerts = models.BooleanField(_("Remind me before the bill day when it's over"), default=True)
+    # Auto-debit: on the pay-by day the bank takes the minimum or the whole bill from this account by itself. The
+    # reminders then say so and warn when the account holds too little (cards/alerts.py); the payment is still
+    # recorded by you (one tap from the reminder), as the bank may take a different amount.
+    auto_pay = models.CharField(_("The bank takes the bill by itself (auto-debit)"), max_length=4, choices=AutoPay.choices,
+                                blank=True, default="")
+    auto_pay_wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                        verbose_name=_("From the account"))
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -219,6 +233,9 @@ class MfsFees(models.Model):
         return str(self.wallet)
 
 
+MERCHANT_STATEMENT_DAYS = [(0, _("Never")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
+
+
 class Merchant(models.Model):
     """A shop or agent you pay by card (QR / POS) to get cash back: they hand the money over — less their
     cut — in cash, to bKash or your bank, or pay one of your card bills for you."""
@@ -231,6 +248,10 @@ class Merchant(models.Model):
     email = models.EmailField(_("Email"), blank=True, default="")
     mail_on = models.BooleanField(_("Email them a reminder before the money is needed"), default=True)
     mail_sent = models.JSONField(default=dict, blank=True, editable=False)
+    # Their monthly statement by email: empty = the admin's day (ServerSettings.merchant_statement_day, with the
+    # reminders on), 0 = never, 1–28 or 31 (the month's last day) = their own day, even with the reminders off.
+    statement_day = models.PositiveSmallIntegerField(_("Email them their statement every month"), null=True, blank=True,
+                                                     choices=MERCHANT_STATEMENT_DAYS)
     fee_rate = models.DecimalField(_("Their cut"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")

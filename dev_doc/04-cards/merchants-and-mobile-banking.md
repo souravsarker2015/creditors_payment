@@ -85,4 +85,8 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 - **মাসে একবার নিজে থেকে:** admin `merchant_statement_day` বাছলে (`#carduse` → "Email each merchant their statement every month on day": Off, ১–২৮, বা মাসের শেষ দিন = ৩১) সেই দিনে ইমেইল আছে এমন প্রত্যেক merchant-কে statement যায় — যাঁর কাছে টাকা আছে, বা গত ৩৫ দিনে লেনদেন হয়েছে (মিটে যাওয়ার খবরও জানানোর মতো)।
   - চালায় `merchant_mail.run` (worker-এর দৈনিক card check), মাসে একবার: `Merchant.mail_sent["statement:<YYYY-MM>"]`। worker সেদিন বন্ধ থাকলে পরের ৫ দিনের মধ্যে যায় (`STATEMENT_LATE_DAYS`), পরে নয়।
   - merchant-এর পাতায়: "Their monthly statement goes on 1 Feb — …" আর শেষটি কবে। মনে-করানোর "Last one"-এ statement গোনা হয় না।
+  - **প্রতি merchant-এর নিজের দিন** (`Merchant.statement_day`, ২৪ ডিসেম্বর ২০২৬, migration `cards/0026`): merchant ফর্মে "Email them their statement every month" — "Same as all merchants (day 1)" (খালি = admin-এর দিন), "Never" (0), ১–২৮, বা মাসের শেষ দিন (31)।
+    - `merchant_mail.day_for(m)`: নিজের দিন থাকলে সেটা — **মনে-করানো বন্ধ থাকলেও** যায়; খালি হলে admin-এর দিন, কিন্তু শুধু মনে-করানো চালু থাকলে (আগের মতো)। ইমেইল ও "In use" লাগে।
+    - `statement_day(today, day)` আর `next_statement(today, m)` merchant-এর দিন নেয়। পাতায় "(Their own day.)", বা Never হলে "No monthly statement for them — you turned it off…"।
+    - দৈনিক run (`email.run_merchants`) এখন সেই মানুষদেরও ধরে যাঁদের কোনো merchant-এর নিজের দিন আছে। আগে কোনো একটি merchant-এর ইমেইল না থাকলে (`exclude` বহু-মানের সম্পর্কে) পুরো মানুষটিই বাদ পড়তেন — সেটা ঠিক করা হয়েছে (একই `filter()`-এ সব শর্ত)।
 - বাটনগুলো ("Email a reminder now", "Email the statement") admin-এর ঘণ্টার সীমায় পড়ে — [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)।

@@ -47,6 +47,20 @@
 
 প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
 
+## অটো-ডেবিট (`Card.auto_pay`, ২৪ ডিসেম্বর ২০২৬)
+
+ব্যাংককে বলে রাখলে শেষ দিনে ব্যাংক নিজেই অ্যাকাউন্ট থেকে বিল কেটে নেয়।
+
+- **ঘর:** `auto_pay` ("" = Off, `min` = Minimum, `full` = Whole bill) আর `auto_pay_wallet` (FK `wallets.Wallet`, SET_NULL)। কার্ড ফর্মে ভাঁজ করা অংশ "Auto-debit" (`#auto_pay-group`), তিনটি বোতামের toggle (`field.seg_plain`)। চালু করলে অ্যাকাউন্ট বাছা লাগে ("Pick the account the bank takes it from."); বন্ধ করলে অ্যাকাউন্ট মুছে যায়। migration `cards/0027_card_auto_pay`।
+- **কার্ডের Details:** "Auto-debit — Whole bill, from DBBL Savings", বন্ধ থাকলে "Off — you pay it yourself · Set up"।
+- **সতর্কতা** (`alerts.auto_pay`, `auto_pay_text`):
+  - কত কাটবে: `full` হলে বিলের বাকি, `min` হলে ন্যূনতম (বাকির চেয়ে বেশি নয়)। অ্যাকাউন্টে এখন কত: `wallets.services.balances`।
+  - নতুন বিলের ও শেষ দিনের সতর্কতার লেখা: "The bank takes ৳X from <account> by itself on <day> (auto-debit)."; শুধু ন্যূনতম হলে "pay the other ৳Y yourself…"; কম থাকলে "<account> has ৳A: put ৳B more there…"।
+  - টাকা কম থাকলে বিল হওয়ার পর থেকেই আলাদা সতর্কতা `bill:<card>:<date>:autopay-short` ("City Visa: keep ৳30,000 in DBBL Savings by …"), বাটন **"Move money to <account>"** → `wallet_transfer?to=<id>&amount=<ঘাটতি>` (transfer ফর্ম `to` ও `amount` ভরে খোলে)।
+  - পুরো বিল আর টাকাও যথেষ্ট: শেষ দিনের সতর্কতা `info` — কিছু করার নেই।
+  - শেষ দিন পার হয়ে বিল "missed" (বা পুরো বিলের অটো-ডেবিটে "partial") দেখালে: "If the bank took it from <account>, record that payment." আর বাটন **"Record the bank's payment"** → pay ফর্ম `?amount=…&wallet=<id>`। পেমেন্ট নিজে থেকে লেখা হয় না — ব্যাংক অন্য অঙ্ক কাটতে পারে।
+- Test: [test_auto_pay.py](../../apps/cards/tests/test_auto_pay.py)।
+
 ## ইমেইল ([email.py](../../apps/cards/email.py))
 
 - **ব্যাকগ্রাউন্ডের কাজ চালু থাকলে** (admin, [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)) নিচের দুই middleware সরে দাঁড়ায়। তখন Celery worker পাঠায়: কার্ডের সতর্কতা `card_alert_hour`-এর পরে (`email.run_daily`), আর ডলারের মনে করানো প্রতি মিনিটে (`usdfix.run_all`)। worker ৫ মিনিট সাড়া না দিলে আবার নিচের নিয়মে চলে।
