@@ -1,0 +1,37 @@
+{% load i18n %}{% comment %}
+The top of a card's page while it's blocked (lost, stolen): what goes on, the new card's number when it comes — and for
+two weeks after, the subscriptions that need the new number. Needs: c, new_card_form, new_number, subs, st.
+{% endcomment %}{% if c.lost_on and c.is_active %}
+<section class="card ls" id="lost" aria-labelledby="ls-title">
+  <header class="ls-head">
+    <span class="ls-icon">{% include "partials/icon.html" with name="shield" %}</span>
+    <div class="min-w-0">
+      <h2 class="ls-title" id="ls-title">{% blocktranslate with d=c.lost_on|date:"j M Y" %}Blocked since {{ d }}{% endblocktranslate %}</h2>
+      <p class="help">{% translate "What you owe and its bills go on as before, so keep paying them. Nothing suggests using it, and its repeating purchases wait." %}</p>
+    </div>
+  </header>
+  <form method="post" action="{% url 'card_lost' c.pk %}" class="ls-form">
+    {% csrf_token %}<input type="hidden" name="action" value="new">
+    <p class="ls-sub">{% translate "The new card came?" %}</p>
+    <div class="ls-fields">{% for field in new_card_form %}{% include "partials/field.html" %}{% endfor %}</div>
+    <div class="ls-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="cards" %}{% translate "Use the new card" %}</button></div>
+  </form>
+  {% if subs %}<p class="ls-subs">{% include "partials/icon.html" with name="repeat" %}<span>{% blocktranslate count n=subs|length %}{{ n }} subscription is charged to this card:{% plural %}{{ n }} subscriptions are charged to this card:{% endblocktranslate %} {% for r in subs %}<b>{{ r.label }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}. {% translate "Each will need the new number." %}</span></p>{% endif %}
+  <div class="ls-foot">
+    {% include "cards/_call_bank.html" %}
+    <form method="post" action="{% url 'card_lost' c.pk %}" data-confirm="{% translate "Found it, and the bank opened it again? The card is used as before, with the same number." %}" data-confirm-ok="{% translate "Yes, use it again" %}" data-confirm-tone="plain">
+      {% csrf_token %}<input type="hidden" name="action" value="found">
+      <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Found it" %}</button>
+    </form>
+  </div>
+</section>
+{% elif new_number %}
+<section class="callout ls-new" id="lost" data-tone="info">{% include "partials/icon.html" with name="cards" %}
+  <div class="min-w-0">
+    <p class="callout-title">{% translate "Give these the new card's number" %}</p>
+    <p class="callout-text">{% blocktranslate with n=c.masked %}They still charge the old card. Change it to {{ n }} on each one's site or app, before the next charge.{% endblocktranslate %}</p>
+    <ul class="ls-list">{% for r in new_number.1 %}<li><b>{{ r.label }}</b><span>{% if r.usd %}{{ r.usd|usd }}{% else %}{{ r.amount|money }}{% endif %}</span></li>{% endfor %}</ul>
+    <p class="help">{% translate "This goes away by itself two weeks after the new card came." %}</p>
+  </div>
+</section>
+{% endif %}

@@ -21,7 +21,7 @@ from apps.core.templatetags.ui import dollars, money
 from . import services as sv
 from . import merchant_mail as mmail
 from . import watch as wt
-from .models import CardEntry, CardRepeat, EntryKind
+from .models import Card, CardEntry, CardRepeat, EntryKind
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
@@ -385,7 +385,7 @@ def waive_alert(w, today, settings, url):
     Not when the regular charges still to come reach it by themselves."""
     days, pace = settings
     c = w.card
-    fee, end = money(c.annual_fee), _d(w.end)
+    fee, end = w.fee_text, _d(w.end)
     url = url + "#waiver"
     if w.done:
         return Alert(
@@ -622,11 +622,12 @@ def build(user, today, states=None, merchants=None, plan=None):
             a = waive_alert(w, today, waive, url)
             if a:
                 out.append(a)
-        elif c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1:
+        elif (c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1
+              and not sv.fee_free(c, date(today.year + (1 if c.annual_fee_month < today.month else 0), c.annual_fee_month, 1))):
             yr = today.year + (1 if c.annual_fee_month < today.month else 0)
             out.append(Alert(
                 f"annual:{c.pk}:{yr}", "info",
-                _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_fee), "month": c.get_annual_fee_month_display()},
+                _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_due), "month": c.get_annual_fee_month_display()},
                 _("Call the bank and ask if it can be waived — many banks waive it after enough card use. If yours does, put "
                   "its target on the card and the app keeps count."),
                 url, when=date(yr, c.annual_fee_month, 1)))
@@ -764,9 +765,12 @@ def build(user, today, states=None, merchants=None, plan=None):
         out.append(Alert(
             f"repeat:{rep.pk}:{rep.missed_on.isoformat()}", "warn",
             _("%(name)s couldn't be entered on %(card)s") % {"name": rep.label, "card": rep.card},
-            _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
-              "If it was charged, record it once there's room; if not, skip this month.") % {"d": _d(rep.missed_on, "j M")},
+            (_("It was due %(d)s, but the card is blocked. It's entered by itself once the new card is in — give the provider the "
+               "new number too, or move it to another card.") if rep.card.lost_on else
+             _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
+               "If it was charged, record it once there's room; if not, skip this month.")) % {"d": _d(rep.missed_on, "j M")},
             reverse("card_repeats"), _("Record it"), reverse("card_entry_new", args=["spend"]) + f"?repeat={rep.pk}", rep.missed_on))
+    out += care_steps(user, today)
     from . import repeats as rp
     for rep in CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).filter(
             Q(trial_until__gte=today, trial_until__lte=today + timedelta(days=rp.TRIAL_DAYS)) | Q(until__isnull=False)).select_related("card"):
@@ -802,6 +806,24 @@ def build(user, today, states=None, merchants=None, plan=None):
             _("It's set at %(was)s, but the one on %(d)s was %(now)s. Use the new price, so your totals and caps see the right amount.") % {
                 "was": fmt(was), "d": _d(new.date), "now": fmt(now)},
             reverse("card_repeats") + f"#rep-{rep.pk}", _("Use the new price"), reverse("card_repeats") + f"#rep-{rep.pk}", new.date))
+    for rep in live:                              # a free trial is over and the first charge came: say so once
+        if not rep.trial_until or rep.trial_until > today or (today - rep.trial_until).days > PRICE_DAYS:
+            continue
+        first = rep.entries.filter(kind=EntryKind.SPEND, date__gte=rep.trial_until).order_by("date", "id").first()
+        if first:
+            out.append(Alert(
+                f"paidnow:{rep.pk}:{rep.trial_until.isoformat()}", "info",
+                _("%(name)s is paid now: %(a)s") % {"name": rep.label, "a": dollars(rep.usd) if rep.usd else money(rep.amount)},
+                _("The free trial is over. It was charged on %(card)s on %(d)s, and comes %(every)s from now on. Not using it? Cancel it with "
+                  "the provider, then pause it here.") % {"card": rep.card, "d": _d(first.date), "every": rep.get_every_display().lower()},
+                reverse("card_repeats") + f"#rep-{rep.pk}", _("Keep or cancel"), reverse("card_repeats") + f"#rep-{rep.pk}", first.date))
+    for rep, bills in rp.unseen(live, today):            # not ticked on the last two checked statements: is it still charged?
+        out.append(Alert(
+            f"unseen:{rep.pk}:{bills[0].isoformat()}", "info",
+            _("Is %(name)s still charged?") % {"name": rep.label},
+            _("It wasn't on the bank's statements of %(a)s and %(b)s when you checked them, but it's entered here every time. If it "
+              "was cancelled, pause it — your bills and totals show too much until then.") % {"a": _d(bills[1]), "b": _d(bills[0])},
+            reverse("card_repeats") + f"#rep-{rep.pk}", _("Have a look"), reverse("card_repeats") + f"#rep-{rep.pk}", today))
     for rep, on in rp.renewals(live, today):      # paid yearly (or every 6 months): renews soon — time to cancel if not wanted
         days = (on - today).days
         link = rp.cancel_link(rep)
@@ -861,6 +883,49 @@ def build(user, today, states=None, merchants=None, plan=None):
                 "by": _d(r.by), "due": money(r.due), "wallets": money(r.wallets), "merchants": money(r.merchants)} + tip,
             reverse("card_dashboard"), when=r.by))
     out.sort(key=lambda a: (LEVELS[a.level], a.when or today, a.title))
+    return out
+
+
+def care_steps(user, today):
+    """Complaints the bank hasn't settled, blocked cards, and subscriptions that need a new card's number (care.py)."""
+    from . import care
+
+    out, every = [], care.dispute_days()
+    for e in care.open_disputes(user) if every else ():
+        days = (today - e.disputed_on).days
+        n = days // every
+        if n < 1:
+            continue
+        ref = (" " + _("Their number for it: %(ref)s.") % {"ref": e.dispute_ref}) if e.dispute_ref else ""
+        out.append(Alert(
+            f"dispute:{e.pk}:{n}", "warn",
+            _("%(card)s: %(a)s not back yet — ask the bank again") % {"card": e.card, "a": money(e.amount)},
+            _("You told the bank %(n)s days ago that “%(what)s” of %(d)s is wrong.") % {
+                "n": days, "what": e.note or e.title, "d": _d(e.date)} + ref + " "
+            + _("Call and ask where it stands. When the money is back, tap “Got it back”."),
+            reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Got it back"), care.back_url(e), today))
+    for c in Card.objects.filter(user=user, is_active=True):
+        if c.lost_on:
+            weeks = (today - c.lost_on).days // 7
+            if weeks >= 1:                        # a new card usually comes within days: a word a week until it does
+                out.append(Alert(
+                    f"lost:{c.pk}:{c.lost_on.isoformat()}:{weeks}", "warn",
+                    _("%(card)s: has the new card come?") % {"card": c},
+                    _("It's been blocked since %(d)s. Got the new one? Put in its last 4 digits. Not yet? Ask the bank — and keep "
+                      "paying its bill meanwhile: what you owe stays the same.") % {"d": _d(c.lost_on)},
+                    reverse("card_detail", args=[c.pk]) + "#lost", _("The new card came"), reverse("card_detail", args=[c.pk]) + "#lost", today))
+            continue
+        got = care.new_number(c, today)
+        if got:
+            change, subs = got
+            names = ", ".join(r.label for r in subs[:4]) + ("…" if len(subs) > 4 else "")
+            out.append(Alert(
+                f"newnum:{change.pk}", "info",
+                ngettext("%(card)s: give %(n)s subscription the new number", "%(card)s: give %(n)s subscriptions the new number", len(subs)) % {
+                    "card": c, "n": len(subs)},
+                _("%(names)s — each is charged to the old card until you change it on their site or app. Do it before the next charge, "
+                  "so nothing is cut off.") % {"names": names},
+                reverse("card_repeats"), _("See them"), reverse("card_repeats"), change.date))
     return out
 
 

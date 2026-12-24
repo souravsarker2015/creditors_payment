@@ -160,6 +160,8 @@
   </div>
   {% endif %}
 
+  {% include "cards/_dispute.html" %}
+
   <div class="cc-detail-actions">
     {% if source %}<a href="{{ e.source_url }}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
     {% elif can_edit %}<a href="{% url 'card_entry_edit' e.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>{% endif %}

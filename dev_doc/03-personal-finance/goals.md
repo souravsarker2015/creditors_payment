@@ -35,6 +35,8 @@
 | `saving` | তারিখ নেই, জমছে |
 | `idle` | শুরুই হয়নি |
 
+**ঘণ্টায় জানানো:** `overdue` হলে একবার (`goal-late:`), `behind` হলে মাসে একবার (`goal-behind:`) — মাসে কত লাগবে আর এখন কত জমছে। দেখুন [Notification](../07-platform/notifications.md)।
+
 তালিকায় সমস্যাওয়ালাগুলো আগে। ট্যাব: active / reached / archived।
 
 ## পাতা

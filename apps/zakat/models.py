@@ -28,6 +28,8 @@ class ZakatSettings(models.Model):
     other_debts = models.DecimalField(_("Other debts due now"), max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     farm_share = models.PositiveSmallIntegerField(_("Your share of the farm (%)"), default=100, validators=[MaxValueValidator(100)])
     skip = models.JSONField(default=list, blank=True, help_text="Keys of the automatic lines left out.")
+    # the day you pay zakat each year (a lunar year of 354 days): reminders in the bell before it (services.reminder)
+    zakat_on = models.DateField(_("Your next zakat day"), null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

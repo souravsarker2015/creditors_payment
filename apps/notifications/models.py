@@ -14,6 +14,8 @@ class Kind(models.TextChoices):
     SHORT = "short", _("Money running short")   # the wallets won't cover what's due this week
     ENTERED = "entered", _("Entered for you")   # regular income and spending, card repeats, auto-saves
     GOAL = "goal", _("Savings goals")           # a goal reached
+    FARM = "farm", _("Your farm")               # what needs doing on the farm: ponds, loans, papers, low feed, a risky night
+    WORK = "work", _("Tasks and study")         # late tasks, interviews, exams
     APP = "app", _("From the app")              # for site admins: the worker stopped, a backup is late
 
 

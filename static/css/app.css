@@ -6423,3 +6423,48 @@ span.cn[class*="cn-on-"].cn-blue { color: #1d4ed8; } span.cn[class*="cn-on-"].cn
 .calc-sched-table td { padding: 0.3125rem 0.5rem; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; border-top: 1px solid var(--border-soft); }
 .calc-sched-table td:nth-child(3) { color: var(--status-critical); }
 .calc-sched-table td:last-child { color: var(--text-primary); font-weight: 600; }
+
+/* ── Looking after a card: blocked, new card, complaints, its history (cards/care.py) ── */
+.ccard-blocked { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #9f1d1d; font-size: .6875rem; font-weight: 700; letter-spacing: .02em; }
+.ls, .dsp { padding: 1.125rem 1.25rem; }
+.ls { border-left: 4px solid var(--status-critical); }
+.dsp { border-left: 4px solid var(--status-warn); }
+.ls-head, .dsp-head { display: flex; gap: .875rem; align-items: flex-start; }
+.ls-icon, .dsp-icon { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; }
+.ls-icon { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 12%, transparent); }
+.dsp-icon { color: var(--status-warn); background: color-mix(in srgb, var(--status-warn) 14%, transparent); }
+.ls-icon svg, .dsp-icon svg { width: 1.375rem; height: 1.375rem; }
+.ls-title, .dsp-title { font-size: 1.0625rem; font-weight: 700; line-height: 1.35; }
+.ls-form { margin-top: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .875rem; }
+.ls-sub { margin-bottom: .75rem; font-weight: 600; }
+.ls-fields { display: grid; gap: .875rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: start; }
+.ls-actions { margin-top: 1rem; }
+.ls-subs { display: flex; gap: .5rem; margin-top: 1rem; font-size: .875rem; color: var(--text-muted); }
+.ls-subs svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; }
+.ls-subs b { color: var(--text-primary); font-weight: 600; }
+.ls-foot, .dsp-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+.ls-steps { display: grid; gap: .75rem; padding-left: 1.25rem; list-style: decimal; font-size: .9375rem; line-height: 1.5; }
+.ls-steps li::marker { font-weight: 700; color: var(--text-muted); }
+.ls-call { display: inline-flex; margin-top: .375rem; vertical-align: middle; }
+.ls-list { margin: .75rem 0; display: grid; gap: .25rem; }
+.ls-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0; border-top: 1px solid var(--border); font-size: .9375rem; }
+.dsp-more { margin-top: .875rem; font-size: .875rem; }
+.dsp-more > summary { cursor: pointer; min-height: 2rem; color: var(--text-muted); }
+.dsp-more > form { margin-top: .75rem; }
+.dsp-forget { margin-top: .5rem; }
+.ch-list { padding: .25rem 1.25rem 1rem; }
+.ch-row { position: relative; display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: .625rem; align-items: center; padding: .5rem 0; }
+.ch-row:not(:last-child)::before { content: ""; position: absolute; left: .3125rem; top: 1.75rem; bottom: -.75rem; width: 2px; background: var(--border); }
+.ch-dot { width: .75rem; height: .75rem; border-radius: 50%; background: var(--status-warn); }
+.ch-row[data-tone="good"] .ch-dot { background: var(--status-good); }
+.ch-row[data-tone="critical"] .ch-dot { background: var(--status-critical); }
+.ch-what { font-weight: 600; line-height: 1.35; }
+.ch-what small { font-weight: 600; color: var(--text-muted); }
+.ch-when { font-size: .8125rem; color: var(--text-muted); overflow-wrap: anywhere; }
+/* Zakat day */
+.zk-day { display: flex; flex-wrap: wrap; gap: .875rem; align-items: center; padding: 1rem 1.25rem; }
+.zk-day > div { flex: 1 1 12rem; }
+.zk-day-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.zk-day[data-tone="warn"] .zk-day-icon { color: var(--status-warn); background: color-mix(in srgb, var(--status-warn) 14%, transparent); }
+.zk-day-icon svg { width: 1.375rem; height: 1.375rem; }
+.zk-day-title { font-weight: 700; }

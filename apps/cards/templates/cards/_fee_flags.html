@@ -18,6 +18,8 @@ back to), own (on the charge's own page: no link to it).
     <div class="ff-actions">
       {% if f.entry.card.bank.tel %}{% include "cards/_call_bank.html" with c=f.entry.card %}{% endif %}
       <a href="{% url 'card_entry_add' f.entry.card_id 'refund' %}?fee={{ f.entry.pk }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% blocktranslate with a=f.back|money %}Got {{ a }} back{% endblocktranslate %}</a>
+      <form method="post" action="{% url 'card_dispute' f.entry.pk %}">{% csrf_token %}<input type="hidden" name="action" value="told"><input type="hidden" name="on" value="{% now 'Y-m-d' %}">
+        <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="flag" %}{% translate "I've told the bank" %}</button></form>
       <form method="post" action="{% url 'card_fee_ok' f.entry.pk %}">{% csrf_token %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "It's right" %}</button></form>
       {% if not own %}<a href="{% url 'card_entry_detail' f.entry.pk %}" class="link text-sm">{% translate "See the charge" %}</a>{% endif %}

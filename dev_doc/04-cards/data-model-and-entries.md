@@ -12,6 +12,7 @@
 | `CardCap` | আপনার নিজের ধরন অনুযায়ী মাসিক সীমা, সব কার্ড মিলিয়ে — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
 | `CardSplit` | একটি কেনাকাটার অংশ (ধরন + টাকা), ভাগ করলে মূল অংশসহ সব — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
 | `CardRepeat` | নিয়মিত কেনাকাটা (নেটফ্লিক্স, মোবাইল প্যাকেজ); `CardEntry.repeat` = কোনটি থেকে লেখা — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
+| `CardChange` | কার্ডের ইতিহাস: limit বদল, ব্লক, নতুন কার্ড — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |
@@ -28,6 +29,9 @@
 | `min_due_rate`, `min_due_floor` | ন্যূনতম পরিশোধ (ডিফল্ট ৫%, অন্তত ৳৫০০) |
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
 | `waive_count`, `waive_spend` | annual fee মওকুফের লক্ষ্য |
+| `fee_vat`, `opened_on`, `first_year_free`, `waive_window` | ফি-তে VAT, কার্ড পাওয়ার দিন, প্রথম বছর ফ্রি, ব্যাংক কোন ১২ মাস গোনে — [alerts-dates-waiver.md](alerts-dates-waiver.md) |
+| `lost_on` | ব্যাংকে ব্লক করা (হারানো/চুরি), নতুন কার্ড না আসা পর্যন্ত — [looking-after-a-card.md](looking-after-a-card.md) |
+| `auto_pay_write`, `auto_pay_done` | অটো-ডেবিটের পেমেন্ট নিজে থেকে লেখা; শেষ যে বিলের কাজ হয়েছে — [looking-after-a-card.md](looking-after-a-card.md) |
 | `Merchant.email`, `mail_on`, `mail_sent` | merchant-কে ইমেইলে মনে করানো — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) |
 | `waive_rule` (`any`/`all`, DB default `all`, নতুন কার্ডের ফর্মে `any`), `waive_min` | দুটো লক্ষ্যের যেকোনো একটি না দুটোই; সবচেয়ে ছোট কেনাকাটা যা গোনা হয় — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) |
 | `opening_balance`, `opening_date` | শুরুর দেনা |
@@ -40,6 +44,8 @@
 `CardEntry.category`: কিসের জন্য — ব্যবহারকারীর নিজের `expense.ExpenseCategory` (শুধু লেবেল; কোনো খরচ যোগ করে না; খরচের ক্যাটাগরি merge করলে কার্ডের দিকও সরে — `services.move_category`), `spend` ও `refund`-এ আর তাদের বিদেশি ফিতে। `CardEntry.holder`: কে কার্ড ব্যবহার করেছেন (অ্যাড-অন কার্ড; খালি = আপনি) — `spend`, `merchant`, `refund` আর তাদের বিদেশি ফি। `CardEntry.repeat`: কোন নিয়মিত কেনাকাটা থেকে লেখা ([split-repeat-summary.md](split-repeat-summary.md))। `CardEntry.fee_checked`: সন্দেহের ব্যাংক চার্জ "ঠিক আছে" বা ফেরত পাওয়া। দুটোই [fees-limit-addons.md](fees-limit-addons.md)-এ।
 
 `CardEntry.bazar`, `CardEntry.expense` (OneToOne, CASCADE): বাজার বা খরচ লেখার সময় "Paid with → Card" বাছলে তৈরি হওয়া রেকর্ড — সেখানেই বদলায় ও মোছে, আর খরচ হিসেবে একবারই গোনা হয় ([paid-by-card.md](paid-by-card.md))।
+
+`CardEntry.disputed_on`, `dispute_ref`, `dispute_closed`, `dispute_result`: ব্যাংককে জানানো ভুল চার্জ; দেনা বা বিল বদলায় না ([looking-after-a-card.md](looking-after-a-card.md))।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
 

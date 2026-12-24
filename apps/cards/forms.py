@@ -9,7 +9,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
-                     PayRoute, PointsMove, UsdMove, UsdQuota)
+                     PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
 
@@ -45,10 +45,11 @@ class CardForm(forms.ModelForm):
          _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
         (_("Reward points"), ("points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr"),
          _("If the card gives points on purchases: the app counts them for you, and what they're worth."), True),
-        (_("Annual fee"), ("annual_fee", "annual_fee_month", "waive_count", "waive_spend", "waive_rule", "waive_min"),
+        (_("Annual fee"), ("annual_fee", "fee_vat", "annual_fee_month", "opened_on", "first_year_free", "waive_count", "waive_spend", "waive_rule",
+                             "waive_window", "waive_min"),
          _("Many banks skip the annual fee if you use the card enough in the year before it — e.g. 18 purchases a year. Put in the bank's "
            "target and the app counts it for you, and reminds you by email before the fee bill."), True),
-        (_("Auto-debit"), ("auto_pay", "auto_pay_wallet"),
+        (_("Auto-debit"), ("auto_pay", "auto_pay_wallet", "auto_pay_write"),
          _("If you asked the bank to take the bill from your account on the pay-by day. The reminders then tell you how much to keep there."), True),
         (_("Note"), ("note",), "", True),
     )
@@ -56,9 +57,9 @@ class CardForm(forms.ModelForm):
     class Meta:
         model = Card
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
-                  "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "annual_fee_month",
-                  "waive_count", "waive_spend", "waive_rule", "waive_min", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
-                  "opening_balance", "opening_date", "use_target", "use_alerts", "auto_pay", "auto_pay_wallet", "note"]
+                  "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "fee_vat", "annual_fee_month", "opened_on", "first_year_free",
+                  "waive_count", "waive_spend", "waive_rule", "waive_window", "waive_min", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
+                  "opening_balance", "opening_date", "use_target", "use_alerts", "auto_pay", "auto_pay_wallet", "auto_pay_write", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -73,6 +74,9 @@ class CardForm(forms.ModelForm):
             "due_day": _num(min=1, max=31, inputmode="numeric", placeholder=_("e.g. 25")),
             "bill_covers": forms.RadioSelect,
             "waive_rule": forms.RadioSelect,
+            "waive_window": forms.RadioSelect,
+            "fee_vat": _num(**{**RATE, "placeholder": _("e.g. 15")}),
+            "opened_on": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "auto_pay": forms.RadioSelect,
             "auto_pay_wallet": forms.Select(attrs={"class": "form-input"}),
             "transfer_fee_rate": _num(**RATE),
@@ -110,6 +114,12 @@ class CardForm(forms.ModelForm):
             "min_due_floor": _("The smallest minimum payment, e.g. ৳500."),
             "late_fee": _("Charged if not even the minimum is paid in time."),
             "annual_fee_month": _("The month it comes on the bill."),
+            "fee_vat": _("Banks add 15% VAT to the annual fee on the bill. Empty if the fee above already has it."),
+            "opened_on": _("For the first year's fee, and so the app knows how old the card is."),
+            "first_year_free": _("Many banks charge nothing for the first 12 months. No fee is expected until then."),
+            "waive_window": _("Ask your bank which it is: the wrong one can leave you a purchase short."),
+            "auto_pay_write": _("When the account has enough, the payment is entered on the pay-by day by itself, and you get a word to check it "
+                                "against the bank's SMS. Untick to write it down yourself."),
             "waive_count": _("Purchases and merchant (QR / POS) payments count — not cash, bKash / Nagad, fees or EMI."),
             "waive_spend": _("Fill in one or both, as the bank says."),
             "waive_rule": _("Only matters when both are filled in. Most banks say “18 purchases or ৳3 lakh” — either one is enough."),
@@ -160,7 +170,7 @@ class CardForm(forms.ModelForm):
         for name in ("usd_limit", "usd_opening"):
             self.fields[name].dollar = True
         self.fields["usd_rate"].taka = True
-        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate", "usd_fee_rate", "use_target"):
+        for name in ("transfer_fee_rate", "interest_rate", "min_due_rate", "usd_fee_rate", "use_target", "fee_vat"):
             self.fields[name].percent = True
         usual = sv.use_default()                   # the site's level (the admin's): what an empty box means
         self.use_usual = usual
@@ -170,6 +180,8 @@ class CardForm(forms.ModelForm):
             self.fields["waive_rule"].initial = "any"
         self.fields["waive_rule"].required = False
         self.fields["waive_rule"].hide_optional = True
+        self.fields["waive_window"].required = False
+        self.fields["waive_window"].hide_optional = True
         for name in ("limit", "cash_limit", "min_due_floor", "late_fee", "annual_fee", "waive_spend", "waive_min", "opening_balance"):
             self.fields[name].taka = True
 
@@ -197,6 +209,16 @@ class CardForm(forms.ModelForm):
         """Not sent (an old page): keep what the card has."""
         return self.cleaned_data.get("waive_rule") or self.instance.waive_rule or "all"
 
+    def clean_waive_window(self):
+        """Not sent (an old page): keep what the card has."""
+        return self.cleaned_data.get("waive_window") or self.instance.waive_window or WaiveWindow.FEE_YEAR
+
+    def clean_opened_on(self):
+        day = self.cleaned_data.get("opened_on")
+        if day and day > timezone.localdate():
+            raise forms.ValidationError(_("This day hasn't come yet."))
+        return day
+
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
         if Card.objects.filter(user=self.user, name__iexact=name).exclude(pk=self.instance.pk).exists():
@@ -217,6 +239,8 @@ class CardForm(forms.ModelForm):
         if (data.get("waive_count") or data.get("waive_spend")) and not (data.get("annual_fee") and data.get("annual_fee_month")):
             self.add_error("annual_fee" if not data.get("annual_fee") else "annual_fee_month",
                            _("Put in the fee and its month too, so the app knows which year to count."))
+        if data.get("first_year_free") and not data.get("opened_on") and "opened_on" not in self.errors:
+            self.add_error("opened_on", _("Put in the day you got the card, so the app knows when the first year ends."))
         if data.get("auto_pay") and not data.get("auto_pay_wallet"):
             self.add_error("auto_pay_wallet", _("Pick the account the bank takes it from."))
         if not data.get("auto_pay"):
@@ -1389,6 +1413,69 @@ class CorrectForm(forms.Form):
                                 widget=forms.NumberInput(attrs={"class": "form-input", **MONEY}))
     note = forms.CharField(label=_("Note"), required=False, max_length=200,
                            widget=forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. checked in the bank app")}))
+
+
+class _DayForm(forms.Form):
+    """A day that has come: when you told the bank, blocked the card, got the new one."""
+    early = _("This day hasn't come yet.")
+
+    def clean_on(self):
+        on = self.cleaned_data["on"]
+        if on > timezone.localdate():
+            raise forms.ValidationError(self.early)
+        return on
+
+
+class DisputeForm(_DayForm):
+    """You told the bank a charge is wrong: when, and their number for the complaint."""
+    on = forms.DateField(label=_("Told the bank on"), widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+    ref = forms.CharField(label=_("Complaint number"), required=False, max_length=60,
+                          widget=_input(placeholder=_("e.g. SR-204518"), autocomplete="off"),
+                          help_text=_("Ask for it on the call — it makes the next call short."))
+
+    def __init__(self, *args, entry, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.entry = entry
+
+    def clean_on(self):
+        on = super().clean_on()
+        if on < self.entry.date:
+            raise forms.ValidationError(_("That's before the charge itself (%(d)s).") % {"d": date_format(self.entry.date, "j M Y")})
+        return on
+
+
+class BlockForm(_DayForm):
+    """The card is blocked at the bank."""
+    on = forms.DateField(label=_("Blocked on"), widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card = card
+
+
+class NewCardForm(_DayForm):
+    """The new card that came in place of a blocked one."""
+    last4 = forms.CharField(label=_("Its last 4 digits"), required=False,
+                            widget=_input(inputmode="numeric", maxlength=4, placeholder="1234", autocomplete="off"))
+    expiry = forms.CharField(label=_("Expires (MM/YY)"), required=False, validators=Card._meta.get_field("expiry").validators[:1],
+                             widget=_input(inputmode="numeric", maxlength=5, placeholder="08/31", autocomplete="off"))
+    on = forms.DateField(label=_("It came on"), widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card = card
+
+    def clean_last4(self):
+        digits = "".join(ch for ch in self.cleaned_data.get("last4", "") if ch.isdigit())
+        if digits and len(digits) != 4:
+            raise forms.ValidationError(_("Enter the last 4 digits only — the full number isn't needed."))
+        return digits
+
+    def clean_on(self):
+        on = super().clean_on()
+        if self.card.lost_on and on < self.card.lost_on:
+            raise forms.ValidationError(_("That's before the old one was blocked (%(d)s).") % {"d": date_format(self.card.lost_on, "j M Y")})
+        return on
 
 
 class PayOffForm(forms.Form):

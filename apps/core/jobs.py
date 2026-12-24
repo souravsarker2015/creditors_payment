@@ -276,18 +276,21 @@ def pages_do_it():
 
 def keep_records(today):
     """Once an hour from the worker: what fell due is entered for everyone — regular income and spending, repeating
-    card purchases, goal auto-saves — so the totals, plans and emails are right even when nobody opens the app. Each
+    card purchases, auto-debits, goal auto-saves — so the totals, plans and emails are right even when nobody opens the app. Each
     person gets one notification per kind of thing entered. Pages do it too when the worker isn't running (same
     claim on each date: never twice). Returns how many records were entered."""
     from django.contrib.auth import get_user_model
     from django.urls import reverse
     from django.utils import translation
 
+    from apps.cards.care import record_auto_pay
     from apps.cards.repeats import make_due
     from apps.expense.models import Expense, RecurringExpense, generate_due_recurring_expense
     from apps.goals.services import run_due_autosaves
     from apps.income.models import IncomeTransaction, RecurringIncome, generate_due_recurring_income
     from apps.notifications import services as notify
+
+    from .templatetags.ui import money
 
     started = timezone.now()
     users = get_user_model().objects.filter(is_active=True)
@@ -295,8 +298,6 @@ def keep_records(today):
 
     def told(user, rows, one, many, url):
         """One notification for what was entered: the thing itself when it's one, else how many and how much."""
-        from apps.core.templatetags.ui import money
-
         rows = list(rows)
         if not rows:
             return
@@ -331,6 +332,15 @@ def keep_records(today):
         told(user, [(e.note or (e.repeat.label if e.repeat else ""), e.amount) for e in done.made],
              _("Card purchase entered: %(name)s, %(amount)s"), _("%(n)s repeating card purchases entered: %(amount)s in all"),
              reverse("card_repeats"))
+    from apps.cards.models import Card
+
+    for user in users.filter(pk__in=Card.objects.filter(is_active=True, auto_pay_write=True, auto_pay_wallet__isnull=False).values("user")):
+        with translation.override(notify._language(user)):
+            for e in record_auto_pay(user, today):
+                entered += 1
+                notify.entered(user, _("Auto-debit entered: %(amount)s to %(card)s") % {"amount": money(e.amount), "card": e.card},
+                               _("From %(wallet)s, on the pay-by day. Check it against the bank's SMS — if the bank didn't take it, delete it and pay the bill yourself.") % {
+                                   "wallet": e.wallet}, reverse("card_entry_detail", args=[e.pk]), key=f"autopay:{e.pk}")
     for user in users.filter(savings_goals__autosave__is_active=True).distinct():
         n, reached = run_due_autosaves(user, today)
         entered += n
@@ -355,10 +365,11 @@ def upkeep(now):
     from apps.productivity.note_history import sweep
     from apps.trash.services import purge_old
 
+    from . import ratelimit
     from .models import OfflineReceipt
     from .offline import KEEP_DAYS
 
-    gone = prune(now=now)
+    gone = prune(now=now) + ratelimit.drop_ended()
     purge_old()
     from apps.productivity.models import Note
 
@@ -374,7 +385,7 @@ def _due_jobs(s, now, quiet=False):
     from apps.business.core import summary as farm
     from apps.cards import email as card_email
     from apps.cards import usdfix
-    from apps.overview import reminders
+    from apps.overview import month_mail, reminders
     from apps.productivity import emails as work_emails
 
     from . import backup_mail
@@ -404,6 +415,10 @@ def _due_jobs(s, now, quiet=False):
     yield "money reminders", lambda: reminders.run_due(now)
     yield "farm summaries", lambda: farm.run_due(now)
     yield "work emails", lambda: work_emails.run(now)
+    if now.hour >= s.remind_hour and cache.add(f"jobs:progress:{today}:{now.hour}", 1, 60 * 70):
+        yield "progress emails", lambda: work_emails.run_progress(now)
+    if s.month_email_on and now.hour >= s.remind_hour and now.day <= month_mail.UNTIL and cache.add(f"jobs:month:{today}:{now.hour}", 1, 60 * 70):
+        yield "month emails", lambda: month_mail.run_due(now)
     if s.notify_on and s.digest_on and now.hour >= s.digest_hour and cache.add(f"jobs:digest:{today}:{now.hour}:{now.minute // 10}", 1, 60 * 15):
         from apps.notifications import digest
 

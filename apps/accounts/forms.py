@@ -708,8 +708,8 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour")
-CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "zakat_days")
+CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
                 "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
@@ -732,6 +732,9 @@ class NotifySettingsForm(forms.ModelForm):
             "notify_poll": _("Each check is one tiny question to the server. Less often: a little less work for a small server."),
             "digest_on": _("From the background worker: on a day someone hasn't opened FinTrack, one short email with what's waiting "
                            "in their bell that needs them. Each person can turn it off on their Notifications page."),
+            "month_email_on": _("From the background worker, at the morning reminder's hour: money in and out last month, what was "
+                                "saved, and where most of it went. Each person can turn it off on their Notifications page."),
+            "zakat_days": _("In the bell, for people who set their zakat day on the Zakat page — e.g. 30, 7, 1. The day itself always comes."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -756,6 +759,7 @@ class CardUseSettingsForm(forms.ModelForm):
         help_texts = {
             "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
             "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
+            "card_dispute_days": _("When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled."),
             "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
                                  "the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when "
                                  "the target is reached always comes."),
@@ -795,7 +799,7 @@ class CardUseSettingsForm(forms.ModelForm):
         return ", ".join(str(d) for d in day_list(value))
 
     def clean(self):
-        return _keep_saved(self, ("card_use_target", "card_use_days", "merchant_mail_late", "merchant_statement_day"))
+        return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day"))
 
 
 class StatusApiForm(forms.ModelForm):
@@ -973,6 +977,10 @@ class LimitsForm(forms.ModelForm):
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.request = request
+        from apps.core import ratelimit
+
+        s = self.instance                    # a block whose 30 days are over isn't shown as blocked
+        self.initial["limit_block_ips"] = "\n".join(ratelimit.lines_now(s.limit_block_ips, s.limit_block_until))
         for name in LIMIT_FIELDS:
             self.fields[name].hide_optional = True
             self.fields[name].required = False

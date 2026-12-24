@@ -71,7 +71,7 @@ def _d(d, fmt="j M"):
 @dataclass
 class FeeFlag:
     entry: CardEntry
-    why: str                  # late_paid · interest_paid · annual_waived · annual_more · twice
+    why: str                  # late_paid · interest_paid · annual_waived · annual_free · annual_more · twice
     title: str
     text: str
     vat: CardEntry = None     # the VAT the bank put on it, if recorded: it comes back with it
@@ -122,6 +122,8 @@ def _why(st, e, charges, today):
             if (prev is None or prev.status in (sv.PAID, sv.NONE)) and not cash:
                 return "interest_paid", b
     elif e.charge_type == ChargeType.ANNUAL:
+        if sv.fee_free(c, e.date):
+            return "annual_free", None
         if c.annual_fee and e.amount > c.annual_fee * VAT + 1:
             return "annual_more", None
         w = waiver_at(c, e.date, today)
@@ -142,9 +144,9 @@ def waiver_at(card, d, today):
     if not (card.annual_fee_month and (card.waive_count or card.waive_spend)):
         return None
     bills = [sv.bill_on(card, y, card.annual_fee_month) for y in (d.year - 1, d.year, d.year + 1)]
-    end = min(bills, key=lambda b: abs((sv.cutoff(card, b) - d).days))
-    start = sv.cutoff(card, sv.bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
-    return sv._counts(sv.Waiver(card, start, sv.cutoff(card, end), today, bill=end))
+    bill = min(bills, key=lambda b: abs((sv.cutoff(card, b) - d).days))
+    start, end = sv.waive_days(card, bill)
+    return sv._counts(sv.Waiver(card, start, end, today, bill=bill))
 
 
 def _flag(st, e, why, about, vat):
@@ -176,6 +178,9 @@ def _flag(st, e, why, about, vat):
             did.append(_("%(s)s spent") % {"s": money(w.spent)})
         text = _("Between %(start)s and %(end)s you made %(did)s on it, which reaches the bank's target for skipping the fee.") % {
             "start": _d(w.start, "j M Y"), "end": _d(w.end, "j M Y"), "did": _(" and ").join(did)}
+    elif why == "annual_free":
+        title = _("%(card)s: an annual fee of %(a)s in its free first year") % {"card": c, "a": a}
+        text = _("You got this card on %(d)s, and its first year has no annual fee.") % {"d": _d(c.opened_on, "j M Y")}
     elif why == "annual_more":
         title = _("%(card)s: an annual fee of %(a)s, more than the card's %(fee)s") % {"card": c, "a": a, "fee": money(c.annual_fee)}
         text = _("The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, "
@@ -198,7 +203,7 @@ def fee_flags(st, today, only=None):
                and x.date <= today]
     out, used = [], set()
     for e in sorted(charges, key=lambda x: (x.date, x.pk)):
-        if e.fee_checked or e.charge_type == ChargeType.VAT or (only is not None and e.pk != only):
+        if e.fee_checked or e.disputed_on or e.charge_type == ChargeType.VAT or (only is not None and e.pk != only):
             continue
         r = _why(st, e, charges, today)
         if r:
@@ -209,7 +214,7 @@ def fee_flags(st, today, only=None):
 
 def flag_for(entry, today, st=None):
     """The one charge's flag, or None (the record's own page, the message after saving it)."""
-    if entry.kind != EntryKind.CHARGE or entry.fee_checked:
+    if entry.kind != EntryKind.CHARGE or entry.fee_checked or entry.disputed_on:
         return None
     st = st or sv.card_state(entry.card, today)
     return next(iter(fee_flags(st, today, only=entry.pk)), None)

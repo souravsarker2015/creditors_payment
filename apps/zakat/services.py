@@ -56,6 +56,52 @@ class Sheet:
         return (self.net * RATE).quantize(Decimal("1")) if (self.nisab and self.net >= self.nisab) else ZERO
 
 
+YEAR = 354               # days in a lunar year
+
+
+def reminder(user, today, days):
+    """What to say in the bell about this person's zakat day (ZakatSettings.zakat_on): on the admin's `days` before it
+    ("30, 7, 1"), on the day, and after it until it's marked as paid. None when there's nothing to say."""
+    from django.utils.formats import date_format
+    from django.utils.translation import ngettext
+
+    from apps.accounts.models import day_list
+
+    from .models import ZakatSettings
+
+    on = ZakatSettings.objects.filter(user=user).values_list("zakat_on", flat=True).first()
+    if on is None:
+        return None
+    left = (on - today).days
+    steps = [n for n in day_list(days) if left <= n]
+    if left > 0 and not steps:
+        return None
+    if left <= -YEAR // 2:                       # half a year late: they don't use this any more
+        return None
+    day = date_format(on, "j M Y")
+    if left > 0:
+        title = ngettext("Your zakat day is in %(n)s day", "Your zakat day is in %(n)s days", left) % {"n": left}
+        text = _("%(d)s. Put in today's gold or silver price, look over what's counted, and have the money ready.") % {"d": day}
+        key = f"{on.isoformat()}:{min(steps)}"
+    elif left == 0:
+        title, key = _("Today is your zakat day"), f"{on.isoformat()}:0"
+        text = _("Work it out with today's prices, and tick “I've paid it” when it's given.")
+    else:
+        title, key = _("Your zakat day has passed"), f"{on.isoformat()}:late"
+        text = _("It was %(d)s. Given it already? Tick “I've paid it” and the next one is set for you.") % {"d": day}
+    return {"title": title, "text": text, "key": key, "days": left, "late": left < 0}
+
+
+def next_day(on, today):
+    """The zakat day after this one: a lunar year (354 days) on, and still to come."""
+    from datetime import timedelta
+
+    on += timedelta(days=YEAR)
+    while on <= today:
+        on += timedelta(days=YEAR)
+    return on
+
+
 def _positive_balances(qs, out_type, back_type):
     rows = qs.annotate(
         out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),

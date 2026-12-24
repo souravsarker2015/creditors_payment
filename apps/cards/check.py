@@ -225,7 +225,7 @@ def card_infos(states, today, on=None):
     out = []
     for st in states:
         c = st.card
-        if not c.is_active:
+        if not c.is_active or c.lost_on:
             continue
         free = sv.free_limit(c, today, today=today)      # the room now: kept from now until that day too
         s = sv.bill_for(c, on)                           # as plan._lands_on: where the app puts it once recorded

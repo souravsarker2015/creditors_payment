@@ -95,6 +95,9 @@ class UserProfile(models.Model):
     # (apps/notifications/digest.py, from the worker). digest_sent_at: the last one, so the same news isn't sent twice.
     notify_email = models.BooleanField(_("Email me in the morning when something needs me"), default=True)
     digest_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # Your money last month, by email in the first days of the next one (overview/month_mail.py), from the worker.
+    month_email = models.BooleanField(_("Email me how each month went"), default=True)
+    month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
 
     def __str__(self):
         return f"Preferences for {self.user.username}"
@@ -195,6 +198,7 @@ MAIL_BY_HAND = [(5, _("5 an hour")), (10, _("10 an hour")), (20, _("20 an hour")
 BLOCK_AFTER = [(0, _("Never offer")), (2, _("2 times in a week")), (3, _("3 times in a week")), (5, _("5 times in a week")),
                (10, _("10 times in a week"))]
 STATEMENT_DAYS = [(0, _("Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
+DISPUTE_DAYS = [(0, _("Never")), (7, _("7 days")), (14, _("14 days")), (15, _("15 days")), (30, _("30 days")), (45, _("45 days"))]
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
@@ -292,6 +296,13 @@ class ServerSettings(models.Model):
     merchant_mail_late = models.PositiveSmallIntegerField(_("Once it's late, again every"), choices=MERCHANT_LATE, default=3)
     merchant_statement_day = models.PositiveSmallIntegerField(_("Email each merchant their statement every month on day"),
                                                               choices=STATEMENT_DAYS, default=0)
+    # ── A charge the bank was told is wrong (cards/care.py), not settled: ask them again every so many days ──
+    card_dispute_days = models.PositiveSmallIntegerField(_("Remind about an open complaint to the bank every"), choices=DISPUTE_DAYS, default=15)
+    # ── How last month went, by email on the 1st (overview/month_mail.py) — worker only ──
+    month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
+    # ── A person's zakat day (zakat/services.reminder) ──
+    zakat_days = models.CharField(_("Remind this many days before someone's zakat day"), max_length=60, default="30, 7, 1", blank=True,
+                                  validators=[validate_days])
     # The morning summary by email of what's waiting in the bell (apps/notifications/digest.py) — worker only.
     digest_on = models.BooleanField(_("Morning email when something needs a person"), default=True)
     digest_hour = models.PositiveSmallIntegerField(_("At"), choices=HOURS, default=8)
@@ -314,6 +325,7 @@ class ServerSettings(models.Model):
     limit_skip_ips = models.CharField(_("Never limit these addresses"), max_length=500, blank=True)
     limit_block_after = models.PositiveSmallIntegerField(_("Offer to block for good a place shut out"), choices=BLOCK_AFTER, default=3)
     limit_block_ips = models.TextField(_("Blocked for good"), blank=True)
+    limit_block_until = models.JSONField(default=dict, blank=True, editable=False)     # {a line of the list above: the last day it's blocked}
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 

@@ -10,7 +10,7 @@
   <div class="wv-won">
     <span class="wv-won-icon">{% include "partials/icon.html" with name="check" %}</span>
     <p><b>{% translate "No annual fee this year" %}</b>
-      <small>{% blocktranslate with f=w.fee_text %}You've saved {{ f }} — plus its VAT.{% endblocktranslate %}</small></p>
+      <small>{% if w.card.fee_vat %}{% blocktranslate with f=w.fee_text %}You've saved {{ f }}, VAT included.{% endblocktranslate %}{% else %}{% blocktranslate with f=w.fee_text %}You've saved {{ f }} — plus its VAT.{% endblocktranslate %}{% endif %}</small></p>
   </div>
   {% endif %}
 

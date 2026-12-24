@@ -1,0 +1,19 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with month=m.start|date:"F" %}How your {{ month }} went{% endblocktranslate %}
+{{ m.headline }}
+
+{% translate "Came in" %}: {{ d.in_total|money }}
+{% translate "Went out" %}: {{ d.out_total|money }}
+{% if m.top %}
+{% translate "Where it went" %}
+{% for label, amount, bar, share in m.top %}- {{ label }}: {{ amount|money }} ({{ share }}%)
+{% endfor %}{% if m.others %}- {% translate "Everything else" %}: {{ m.others|money }}
+{% endif %}{% endif %}{% if m.to_pay or m.to_collect %}
+{% translate "This month" %}
+{% if m.to_pay %}- {% blocktranslate with a=m.to_pay|money %}{{ a }} to pay — dues, installments and card bills{% endblocktranslate %}
+{% endif %}{% if m.to_collect %}- {% blocktranslate with a=m.to_collect|money %}{{ a }} to collect{% endblocktranslate %}
+{% endif %}{% endif %}{% if base %}
+{% translate "Open the full report" %}: {{ base }}{{ page }}
+{% endif %}
+{% translate "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”." %}
+— FinTrack
+{% endautoescape %}

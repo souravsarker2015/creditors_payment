@@ -1,0 +1,40 @@
+{% load i18n %}{% comment %}
+A charge the bank has wrong, on its own page: tell the app you complained, then how it ended.
+Needs: e, c, can_dispute, dispute_form, back_url, dispute_days, dispute_every.
+{% endcomment %}{% if e.disputing %}
+<section class="card dsp" id="dispute" aria-labelledby="dsp-title">
+  <header class="dsp-head">
+    <span class="dsp-icon">{% include "partials/icon.html" with name="clock" %}</span>
+    <div class="min-w-0">
+      <h2 class="dsp-title" id="dsp-title">{% if dispute_days %}{% blocktranslate count n=dispute_days %}Waiting on the bank for {{ n }} day{% plural %}Waiting on the bank for {{ n }} days{% endblocktranslate %}{% else %}{% translate "You told the bank today" %}{% endif %}</h2>
+      <p class="help">{% blocktranslate with d=e.disputed_on|date:"j M Y" %}Told them on {{ d }}.{% endblocktranslate %}{% if e.dispute_ref %} {% blocktranslate with r=e.dispute_ref %}Their number: {{ r }}.{% endblocktranslate %}{% endif %} {% translate "It stays on the bill until they settle it, so pay the bill as usual — a refund comes off the next one." %}{% if dispute_every %} {% blocktranslate count n=dispute_every %}You're reminded every {{ n }} day.{% plural %}You're reminded every {{ n }} days.{% endblocktranslate %}{% endif %}</p>
+    </div>
+  </header>
+  <div class="dsp-actions">
+    <a href="{{ back_url }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Got it back" %}</a>
+    {% include "cards/_call_bank.html" %}
+    <form method="post" action="{% url 'card_dispute' e.pk %}" data-confirm="{% translate "Close it? The bank says the charge is right, so it stays on the card and you're not reminded any more." %}" data-confirm-ok="{% translate "Close it" %}" data-confirm-tone="plain">
+      {% csrf_token %}<input type="hidden" name="action" value="kept"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "The bank says it's right" %}</button></form>
+  </div>
+  <details class="dsp-more"><summary>{% translate "Change the day or the number" %}</summary>
+    <form method="post" action="{% url 'card_dispute' e.pk %}" class="form-stack">{% csrf_token %}<input type="hidden" name="action" value="told">
+      <div class="ls-fields">{% for field in dispute_form %}{% include "partials/field.html" %}{% endfor %}</div>
+      <div class="dsp-actions"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div></form>
+    <form method="post" action="{% url 'card_dispute' e.pk %}" class="dsp-forget">{% csrf_token %}<input type="hidden" name="action" value="forget"><button type="submit" class="btn btn-ghost btn-sm">{% translate "I never told them — take this back" %}</button></form>
+  </details>
+</section>
+{% elif e.dispute_closed %}
+<div class="callout" id="dispute" data-tone="{% if e.dispute_result == 'back' %}good{% else %}info{% endif %}">{% include "partials/icon.html" with name="check" %}
+  <div class="min-w-0"><p class="callout-title">{{ e.get_dispute_result_display }}</p>
+    <p class="callout-text">{% blocktranslate with a=e.disputed_on|date:"j M Y" b=e.dispute_closed|date:"j M Y" %}You told the bank on {{ a }}; it was settled on {{ b }}.{% endblocktranslate %}{% if e.dispute_ref %} {% blocktranslate with r=e.dispute_ref %}Their number: {{ r }}.{% endblocktranslate %}{% endif %}</p></div>
+</div>
+{% elif can_dispute %}
+<details class="card wallet-correct dsp-start" id="dispute" x-data x-init="if (location.hash === '#dispute') { $el.open = true }">
+  <summary class="card-header"><div><h2 class="card-title">{% translate "Is this one wrong?" %}</h2><p class="card-subtitle">{% translate "You didn't make it, it came twice, or the amount is off: tell the bank, and the app keeps after it." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <form method="post" action="{% url 'card_dispute' e.pk %}" class="card-body form-stack">{% csrf_token %}<input type="hidden" name="action" value="told">
+    <p class="help">{% translate "Call them soon — banks take complaints for a limited time after the bill." %} <span class="ls-call">{% include "cards/_call_bank.html" %}</span></p>
+    <div class="ls-fields">{% for field in dispute_form %}{% include "partials/field.html" %}{% endfor %}</div>
+    <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="flag" %}{% translate "I've told the bank" %}</button></div>
+  </form>
+</details>
+{% endif %}

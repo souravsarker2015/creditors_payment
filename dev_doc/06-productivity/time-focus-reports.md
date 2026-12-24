@@ -31,6 +31,8 @@ Streak: টানা কর্মদিন যেদিন দৈনিক ল�
 
 বিশ্লেষণ: **focus pattern** (≥৪৫ মিনিটের deep block, দিনে কতবার কাজ বদল, সেরা ঘণ্টা; ≤৫ মিনিট বিরতি একই block), **delivery** (শেষ task, cycle time, lead time), **estimate accuracy** (৮০–১২৫% = লক্ষ্যে)।
 
+**"Your progress" ইমেইল** ([emails.py](../../apps/productivity/emails.py)): `WorkSettings.progress_email` চালু থাকলে ৩ দিনে একবার। worker চললে সে-ই পাঠায় (`run_progress`, সকালে, অ্যাপ না খুললেও); নইলে Dashboard খুললে। ওই ৩ দিনে কিছুই করা না হলে worker পাঠায় না (`_was_busy`)।
+
 ## Invoice — `invoice/`
 
 একটি project বা client-এর দুই তারিখের billable সময় × project-এর হার। invoice-এ নেওয়া সময় "billed" চিহ্নিত, যাতে দুবার বিল না হয়।

@@ -3,7 +3,7 @@
 <{% if link is False %}div{% else %}a href="{% url 'card_detail' c.pk %}"{% endif %} class="ccard{% if not c.is_active %} is-off{% endif %}" data-color="{{ c.color }}" aria-label="{{ c.name }}">
   <div class="ccard-top">
     <span class="ccard-bank">{{ c.bank|default:c.name }}</span>
-    <span class="ccard-net">{% if c.network %}{{ c.network }}{% endif %}</span>
+    <span class="ccard-net">{% if c.lost_on %}<span class="ccard-blocked">{% translate "Card blocked" %}</span>{% elif c.network %}{{ c.network }}{% endif %}</span>
   </div>
   {% if st.usd and st.usd.free is not None %}<div class="ccard-mid"><span class="ccard-chip" aria-hidden="true"></span><span class="ccard-usd" title="{% translate 'Free on the dollar part' %}">{% blocktranslate with a=st.usd.free|usd %}{{ a }} free{% endblocktranslate %}</span></div>
   {% else %}<span class="ccard-chip" aria-hidden="true"></span>{% endif %}

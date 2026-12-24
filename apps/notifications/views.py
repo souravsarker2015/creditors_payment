@@ -17,7 +17,7 @@ from .services import mark_read, muted
 PANEL_SIZE = 8
 PAGE_SIZE = 30
 ICONS = {Kind.DUE: "banknotes", Kind.CARD: "cards", Kind.BUDGET: "pie", Kind.SHORT: "wallet",
-         Kind.ENTERED: "repeat", Kind.GOAL: "trophy", Kind.APP: "server"}
+         Kind.ENTERED: "repeat", Kind.GOAL: "trophy", Kind.FARM: "sun", Kind.WORK: "check", Kind.APP: "server"}
 
 
 def _decorate(rows):
@@ -80,6 +80,7 @@ def notification_list_view(request):
         "off": muted(request.user),
         "settings": s,
         "digest": _digest_state(request.user, s),
+        "month_mail": _month_state(request.user, s),
     })
 
 
@@ -92,6 +93,17 @@ def _digest_state(user, s):
         return None
     on = UserProfile.objects.filter(user=user).values_list("notify_email", flat=True).first()
     return {"on": True if on is None else on, "hour": f"{s.digest_hour:02d}:00", "email": user.email}
+
+
+def _month_state(user, s):
+    """The monthly email's switch — None when the admin has it off, or there's no worker to send it."""
+    from apps.accounts.models import UserProfile
+    from apps.core import jobs
+
+    if not (s.month_email_on and jobs.background()):
+        return None
+    on = UserProfile.objects.filter(user=user).values_list("month_email", flat=True).first()
+    return {"on": True if on is None else on, "email": user.email}
 
 
 def _unread_by_kind(qs):
@@ -196,6 +208,9 @@ def settings_view(request):
     if request.POST.get("digest_shown"):          # the switch was on the page (the admin's on, a worker runs)
         profile.notify_email = bool(request.POST.get("notify_email"))
         fields.append("notify_email")
+    if request.POST.get("month_shown"):
+        profile.month_email = bool(request.POST.get("month_email"))
+        fields.append("month_email")
     profile.save(update_fields=fields)
     if off:
         mark_read(Notification.objects.filter(user=request.user, kind__in=off))

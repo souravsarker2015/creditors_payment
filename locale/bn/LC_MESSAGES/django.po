@@ -49723,3 +49723,632 @@ msgstr[1] "খোঁজাখুঁজি করা রোবটের মতো
 
 msgid "Whole bill"
 msgstr "পুরো বিল"
+
+msgid "From the background worker, at the morning reminder's hour: money in and out last month, what was saved, and where most of it went. Each person can turn it off on their Notifications page."
+msgstr "ব্যাকগ্রাউন্ড worker থেকে, সকালের রিমাইন্ডারের সময়ে: গত মাসে কত এসেছে আর গেছে, কত জমেছে, আর বেশির ভাগ কোথায় গেছে। প্রত্যেকে নিজের নোটিফিকেশন পাতা থেকে বন্ধ করতে পারেন।"
+
+msgid "In the bell, for people who set their zakat day on the Zakat page — e.g. 30, 7, 1. The day itself always comes."
+msgstr "ঘণ্টায়, যাঁরা যাকাত পাতায় নিজের যাকাতের দিন দিয়েছেন তাঁদের জন্য — যেমন 30, 7, 1। সেই দিনটিতে সব সময়ই জানানো হয়।"
+
+msgid "When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled."
+msgstr "কেউ যখন কোনো খরচে লেখেন যে ভুল বলে ব্যাংককে জানিয়েছেন: মীমাংসা না হওয়া পর্যন্ত এত দিন পরপর মনে করানো হয়।"
+
+msgid "Email me how each month went"
+msgstr "প্রতি মাস কেমন গেল ইমেইলে জানান"
+
+msgid "15 days"
+msgstr "১৫ দিন"
+
+msgid "30 days"
+msgstr "৩০ দিন"
+
+msgid "45 days"
+msgstr "৪৫ দিন"
+
+msgid "Remind about an open complaint to the bank every"
+msgstr "ব্যাংকে করা অভিযোগের কথা মনে করাবে প্রতি"
+
+msgid "Email everyone how their month went, on the 1st"
+msgstr "মাসের ১ তারিখে সবাইকে গত মাসের হিসাব ইমেইল করুন"
+
+msgid "Remind this many days before someone's zakat day"
+msgstr "যাকাতের দিনের এত দিন আগে মনে করাবে"
+
+msgid "Now and then"
+msgstr "মাঝে মাঝে"
+
+msgid "Complaints to the bank"
+msgstr "ব্যাংকে অভিযোগ"
+
+msgid "Shut out again and again this week, the way a scanning robot does. Block it, and it can't open any page here. 30 days is often enough: a robot's address may be someone else's later."
+msgstr "এ সপ্তাহে বারবার আটকানো হয়েছে, স্ক্যান করা রোবটের মতো। ব্লক করলে এখানকার কোনো পাতা খুলতে পারবে না। বেশির ভাগ সময় ৩০ দিনই যথেষ্ট: রোবটের ঠিকানা পরে অন্য কারও হতে পারে।"
+
+msgid "Block for 30 days"
+msgstr "৩০ দিনের জন্য ব্লক করুন"
+
+msgid "for good"
+msgstr "স্থায়ীভাবে"
+
+msgid "until %(d)s"
+msgstr "%(d)s পর্যন্ত"
+
+msgid "%(ip)s is blocked for 30 days. It can't open any page here until then, unless you take it off the list."
+msgstr "%(ip)s ৩০ দিনের জন্য ব্লক করা হয়েছে। তালিকা থেকে না সরালে তত দিন এখানকার কোনো পাতা খুলতে পারবে না।"
+
+msgid "Is %(name)s still charged?"
+msgstr "%(name)s কি এখনো কাটা হয়?"
+
+msgid "It wasn't on the bank's statements of %(a)s and %(b)s when you checked them, but it's entered here every time. If it was cancelled, pause it — your bills and totals show too much until then."
+msgstr "আপনি মিলিয়ে দেখার সময় %(a)s আর %(b)s-এর ব্যাংক স্টেটমেন্টে এটি ছিল না, অথচ এখানে প্রতিবার লেখা হচ্ছে। বাতিল হয়ে থাকলে বিরতি দিন — না হলে বিল আর মোট হিসাব বেশি দেখাবে।"
+
+msgid "Their number for it: %(ref)s."
+msgstr "তাদের দেওয়া নম্বর: %(ref)s।"
+
+msgid "%(card)s: %(a)s not back yet — ask the bank again"
+msgstr "%(card)s: %(a)s এখনো ফেরত আসেনি — ব্যাংককে আবার জিজ্ঞেস করুন"
+
+msgid "Call and ask where it stands. When the money is back, tap “Got it back”."
+msgstr "কল করে জেনে নিন কী অবস্থা। টাকা ফেরত এলে “ফেরত পেয়েছি” চাপুন।"
+
+msgid "It was due %(d)s, but the card is blocked. It's entered by itself once the new card is in — give the provider the new number too, or move it to another card."
+msgstr "এটা %(d)s তারিখে হওয়ার কথা ছিল, কিন্তু কার্ড ব্লক করা। নতুন কার্ড দেওয়া হলে নিজেই লেখা হবে — সেবাদাতাকেও নতুন নম্বর দিন, অথবা অন্য কার্ডে সরান।"
+
+msgid "%(name)s is paid now: %(a)s"
+msgstr "%(name)s-এ এখন টাকা কাটছে: %(a)s"
+
+msgid "The free trial is over. It was charged on %(card)s on %(d)s, and comes %(every)s from now on. Not using it? Cancel it with the provider, then pause it here."
+msgstr "ফ্রি ট্রায়াল শেষ। %(d)s তারিখে %(card)s থেকে কেটেছে, এখন থেকে আসবে %(every)s। ব্যবহার করছেন না? আগে সেবাদাতার কাছে বাতিল করুন, তারপর এখানে বিরতি দিন।"
+
+msgid "The new card came"
+msgstr "নতুন কার্ড এসেছে"
+
+msgid "%(names)s — each is charged to the old card until you change it on their site or app. Do it before the next charge, so nothing is cut off."
+msgstr "%(names)s — তাদের সাইট বা অ্যাপে না বদলানো পর্যন্ত প্রতিটি পুরোনো কার্ডেই কাটার চেষ্টা করবে। পরের বার কাটার আগেই বদলে দিন, যাতে কোনোটি বন্ধ না হয়।"
+
+msgid "%(card)s: has the new card come?"
+msgstr "%(card)s: নতুন কার্ড কি এসেছে?"
+
+msgid "It's been blocked since %(d)s. Got the new one? Put in its last 4 digits. Not yet? Ask the bank — and keep paying its bill meanwhile: what you owe stays the same."
+msgstr "%(d)s থেকে ব্লক করা আছে। নতুনটি পেয়েছেন? শেষ ৪ সংখ্যা দিন। এখনো পাননি? ব্যাংকে জিজ্ঞেস করুন — আর এর মধ্যে বিল দিতে থাকুন: আপনার দেনা একই থাকে।"
+
+msgid "You told the bank %(n)s days ago that “%(what)s” of %(d)s is wrong."
+msgstr "%(n)s দিন আগে ব্যাংককে জানিয়েছেন যে %(d)s তারিখের “%(what)s” ভুল।"
+
+msgid "This day hasn't come yet."
+msgstr "এই দিন এখনো আসেনি।"
+
+msgid "Banks add 15% VAT to the annual fee on the bill. Empty if the fee above already has it."
+msgstr "ব্যাংক বিলে বার্ষিক ফির সঙ্গে ১৫% VAT যোগ করে। ওপরের ফিতে VAT ধরা থাকলে খালি রাখুন।"
+
+msgid "For the first year's fee, and so the app knows how old the card is."
+msgstr "প্রথম বছরের ফির জন্য, আর কার্ডটি কত পুরোনো তা জানার জন্য।"
+
+msgid "Many banks charge nothing for the first 12 months. No fee is expected until then."
+msgstr "অনেক ব্যাংক প্রথম ১২ মাস কিছু নেয় না। তত দিন কোনো ফি ধরা হবে না।"
+
+msgid "Ask your bank which it is: the wrong one can leave you a purchase short."
+msgstr "কোনটি, ব্যাংকে জেনে নিন: ভুল হলে একটি কেনাকাটা কম পড়ে যেতে পারে।"
+
+msgid "When the account has enough, the payment is entered on the pay-by day by itself, and you get a word to check it against the bank's SMS. Untick to write it down yourself."
+msgstr "অ্যাকাউন্টে যথেষ্ট টাকা থাকলে শেষ দিনের তারিখে পেমেন্ট নিজেই লেখা হয়, আর ব্যাংকের SMS-এর সঙ্গে মিলিয়ে নিতে আপনাকে জানানো হয়। নিজে লিখতে চাইলে টিক তুলে দিন।"
+
+msgid "Told the bank on"
+msgstr "ব্যাংককে জানিয়েছেন"
+
+msgid "Complaint number"
+msgstr "অভিযোগ নম্বর"
+
+msgid "Ask for it on the call — it makes the next call short."
+msgstr "কলের সময় চেয়ে নিন — পরের কলে সময় কম লাগবে।"
+
+msgid "Blocked on"
+msgstr "ব্লক করা হয়েছে"
+
+msgid "Its last 4 digits"
+msgstr "শেষ ৪ সংখ্যা"
+
+msgid "It came on"
+msgstr "হাতে এসেছে"
+
+msgid "Put in the day you got the card, so the app knows when the first year ends."
+msgstr "কার্ড পাওয়ার দিনটি দিন, যাতে অ্যাপ জানে প্রথম বছর কবে শেষ।"
+
+msgid "e.g. SR-204518"
+msgstr "যেমন SR-204518"
+
+msgid "That's before the charge itself (%(d)s)."
+msgstr "এটি খরচের আগের তারিখ (%(d)s)।"
+
+msgid "That's before the old one was blocked (%(d)s)."
+msgstr "এটি পুরোনোটি ব্লক করার আগের তারিখ (%(d)s)।"
+
+msgid "e.g. 15"
+msgstr "যেমন 15"
+
+msgid "The 12 months before the fee bill"
+msgstr "ফির বিলের আগের ১২ মাস"
+
+msgid "January to December"
+msgstr "জানুয়ারি থেকে ডিসেম্বর"
+
+msgid "The bank counts"
+msgstr "ব্যাংক গোনে"
+
+msgid "VAT added to it"
+msgstr "এর সঙ্গে VAT"
+
+msgid "You got the card on"
+msgstr "কার্ড পেয়েছেন"
+
+msgid "No annual fee in the first year"
+msgstr "প্রথম বছর বার্ষিক ফি নেই"
+
+msgid "Write the payment down for me the day after"
+msgstr "পরদিন পেমেন্টটি আমার হয়ে লিখে রাখুন"
+
+msgid "Limit before"
+msgstr "আগের লিমিট"
+
+msgid "Limit after"
+msgstr "পরের লিমিট"
+
+msgid "change on a card"
+msgstr "কার্ডের পরিবর্তন"
+
+msgid "Got the money back"
+msgstr "টাকা ফেরত পেয়েছেন"
+
+msgid "The bank said it's right"
+msgstr "ব্যাংক বলেছে এটি ঠিক আছে"
+
+msgid "Settled on"
+msgstr "মীমাংসা হয়েছে"
+
+msgid "How it ended"
+msgstr "কীভাবে শেষ হলো"
+
+msgid "Credit limit changed"
+msgstr "ক্রেডিট লিমিট বদলেছে"
+
+msgid "Card blocked"
+msgstr "কার্ড ব্লক"
+
+msgid "New card"
+msgstr "নতুন কার্ড"
+
+msgid "the card is blocked until the new one comes"
+msgstr "নতুন কার্ড না আসা পর্যন্ত কার্ডটি ব্লক"
+
+msgid "Told the bank"
+msgstr "ব্যাংককে জানানো"
+
+msgid "I've told the bank"
+msgstr "ব্যাংককে জানিয়েছি"
+
+msgid "You've saved %(f)s, VAT included."
+msgstr "VAT-সহ %(f)s বেঁচেছে।"
+
+msgid "On the pay-by day the bank takes it by itself, and the payment is written down for you the day after. The reminders tell you how much to keep there."
+msgstr "শেষ দিনে ব্যাংক নিজেই কেটে নেয়, আর পরদিন পেমেন্টটি আপনার হয়ে লেখা হয়। রিমাইন্ডার জানাবে সেখানে কত রাখতে হবে।"
+
+msgid "Free in the first year"
+msgstr "প্রথম বছর ফ্রি"
+
+msgid "You got it on"
+msgstr "পেয়েছেন"
+
+msgid "Card lost or stolen?"
+msgstr "কার্ড হারিয়েছে বা চুরি হয়েছে?"
+
+msgid "Block it at the bank first, then say so here."
+msgstr "আগে ব্যাংকে ব্লক করান, তারপর এখানে জানান।"
+
+msgid "Call the bank now and ask them to block it. Whatever is bought before that can be yours to pay."
+msgstr "এখনই ব্যাংকে কল করে ব্লক করতে বলুন। তার আগে কেউ কিছু কিনলে তা আপনাকেই দিতে হতে পারে।"
+
+msgid "Mark it here: the app stops suggesting it, and its repeating purchases wait for the new card."
+msgstr "এখানে জানান: অ্যাপ আর এটি ব্যবহারের পরামর্শ দেবে না, আর এর নিয়মিত কেনাকাটা নতুন কার্ডের জন্য অপেক্ষা করবে।"
+
+msgid "When the new card comes, type its last 4 digits — you're told which subscriptions need the new number."
+msgstr "নতুন কার্ড এলে শেষ ৪ সংখ্যা দিন — কোন কোন সাবস্ক্রিপশনে নতুন নম্বর দিতে হবে জানানো হবে।"
+
+msgid "It's blocked"
+msgstr "ব্লক করা হয়েছে"
+
+msgid "+ %(v)s%% VAT = %(t)s"
+msgstr "+ %(v)s%% VAT = %(t)s"
+
+msgid "Taken back — nothing is waiting on the bank for this."
+msgstr "ফিরিয়ে নেওয়া হলো — এটির জন্য ব্যাংকের কোনো অপেক্ষা নেই।"
+
+msgid "The card is still blocked. Found it? Say so at the top of its page."
+msgstr "কার্ডটি এখনো ব্লক। খুঁজে পেয়েছেন? এর পাতার ওপরে জানান।"
+
+msgid "Taken out of the card's history."
+msgstr "কার্ডের ইতিহাস থেকে সরানো হয়েছে।"
+
+msgid "Your complaint about it is settled — well done for asking."
+msgstr "এটি নিয়ে আপনার অভিযোগের মীমাংসা হলো — জিজ্ঞেস করে ভালো করেছেন।"
+
+msgid "Closed: the bank says it's right. It stays on the card as it is."
+msgstr "শেষ: ব্যাংক বলছে এটি ঠিক আছে। কার্ডে যেমন আছে তেমনই থাকবে।"
+
+msgid "Good that it turned up. %(card)s is in use again."
+msgstr "পাওয়া গেছে, ভালো হলো। %(card)s আবার ব্যবহার হচ্ছে।"
+
+msgid "Auto-debit entered: %(amount)s to %(card)s, from %(wallet)s on %(d)s. Check it against the bank's SMS."
+msgstr "অটো-ডেবিট লেখা হয়েছে: %(card)s-এ %(amount)s, %(wallet)s থেকে, %(d)s তারিখে। ব্যাংকের SMS-এর সঙ্গে মিলিয়ে নিন।"
+
+msgid "The new card is in. Everything recorded, the limit and the bills stay as they were."
+msgstr "নতুন কার্ড দেওয়া হয়েছে। আগের সব হিসাব, লিমিট আর বিল যেমন ছিল তেমনই আছে।"
+
+msgid "%(card)s is marked as blocked. It isn't suggested for anything until the new one comes — keep paying its bill."
+msgstr "%(card)s ব্লক হিসেবে রাখা হলো। নতুনটি না আসা পর্যন্ত এটি কোনো কিছুর জন্য বলা হবে না — এর বিল দিতে থাকুন।"
+
+msgid "Noted — you'll find it on the card's page until it's settled."
+msgstr "লেখা হলো — মীমাংসা না হওয়া পর্যন্ত কার্ডের পাতায় পাবেন।"
+
+msgid "%(card)s: an annual fee of %(a)s in its free first year"
+msgstr "%(card)s: ফ্রি প্রথম বছরেই %(a)s বার্ষিক ফি"
+
+msgid "You got this card on %(d)s, and its first year has no annual fee."
+msgstr "কার্ডটি %(d)s তারিখে পেয়েছেন, আর প্রথম বছর বার্ষিক ফি নেই।"
+
+msgid "Auto-debit entered: %(amount)s to %(card)s"
+msgstr "অটো-ডেবিট লেখা হয়েছে: %(card)s-এ %(amount)s"
+
+msgid "From %(wallet)s, on the pay-by day. Check it against the bank's SMS — if the bank didn't take it, delete it and pay the bill yourself."
+msgstr "%(wallet)s থেকে, শেষ দিনের তারিখে। ব্যাংকের SMS-এর সঙ্গে মিলিয়ে নিন — ব্যাংক না কাটলে এটি মুছে নিজে বিল দিন।"
+
+msgid "Tasks and study"
+msgstr "কাজ ও পড়াশোনা"
+
+msgid "The card is blocked. It's entered by itself once the new card is in."
+msgstr "কার্ডটি ব্লক। নতুন কার্ড দেওয়া হলে নিজেই লেখা হবে।"
+
+msgid "Money that's due, cards, budgets, the farm and your tasks — and what was entered for you while you were away."
+msgstr "যে টাকা দেওয়ার বা পাওয়ার সময় হয়েছে, কার্ড, বাজেট, খামার আর আপনার কাজ — আর আপনি না থাকার সময় অ্যাপ যা লিখে রেখেছে।"
+
+msgid "Card bills near their due date, purchases that didn't fit, free trials ending, points running out, a merchant who's late, and complaints the bank hasn't answered."
+msgstr "শেষ তারিখ কাছে আসা কার্ডের বিল, জায়গা না হওয়া কেনাকাটা, শেষ হতে যাওয়া ফ্রি ট্রায়াল, মেয়াদ ফুরানো পয়েন্ট, দেরি করা merchant, আর ব্যাংকের উত্তর না পাওয়া অভিযোগ।"
+
+msgid "A savings goal reached, falling behind, or past its day."
+msgstr "সঞ্চয়ের লক্ষ্য পূরণ হলে, পিছিয়ে পড়লে, বা দিন পেরিয়ে গেলে।"
+
+msgid "Instalments and bills of the farm, papers running out, machines to service, low feed, pond problems and low-oxygen nights."
+msgstr "খামারের কিস্তি ও বিল, মেয়াদ ফুরানো কাগজ, সার্ভিসের সময় হওয়া যন্ত্র, কমে আসা খাবার, পুকুরের সমস্যা আর অক্সিজেন কমার রাত।"
+
+msgid "Tasks that are late, interviews, offers to answer and exams coming near."
+msgstr "দেরি হওয়া কাজ, ইন্টারভিউ, উত্তর দেওয়ার অফার আর কাছে আসা পরীক্ষা।"
+
+msgid "On the 1st: what came in, what went out and where, what you saved, and what's coming this month."
+msgstr "মাসের ১ তারিখে: কত এসেছে, কত গেছে আর কোথায়, কত জমেছে, আর এ মাসে কী আসছে।"
+
+msgid "The day a full lunar year has passed since your wealth reached the nisab. You're reminded in the bell before it, every year."
+msgstr "আপনার সম্পদ নিসাবে পৌঁছানোর পর যেদিন পূর্ণ এক চান্দ্র বছর হয়। প্রতি বছর তার আগে ঘণ্টায় মনে করানো হবে।"
+
+msgid "Your next zakat day"
+msgstr "পরের যাকাতের দিন"
+
+msgid "%(d)s. Put in today's gold or silver price, look over what's counted, and have the money ready."
+msgstr "%(d)s। আজকের সোনা বা রুপার দাম দিন, কী কী গোনা হচ্ছে দেখে নিন, আর টাকা তৈরি রাখুন।"
+
+msgid "Work it out with today's prices, and tick “I've paid it” when it's given."
+msgstr "আজকের দামে হিসাব করুন, আর দেওয়া হলে “দিয়ে দিয়েছি” চাপুন।"
+
+msgid "Today is your zakat day"
+msgstr "আজ আপনার যাকাতের দিন"
+
+msgid "Your zakat day has passed"
+msgstr "আপনার যাকাতের দিন পেরিয়ে গেছে"
+
+msgid "It was %(d)s. Given it already? Tick “I've paid it” and the next one is set for you."
+msgstr "দিনটি ছিল %(d)s। দিয়ে দিয়েছেন? “দিয়ে দিয়েছি” চাপুন, পরেরটি নিজেই ঠিক হয়ে যাবে।"
+
+msgid "Mark this year's zakat as paid? Your next zakat day is set a lunar year (354 days) later."
+msgstr "এ বছরের যাকাত দেওয়া হয়েছে ধরব? পরের যাকাতের দিন এক চান্দ্র বছর (৩৫৪ দিন) পরে ঠিক হবে।"
+
+msgid "Yes, it's paid"
+msgstr "হ্যাঁ, দিয়েছি"
+
+msgid "I've paid it"
+msgstr "দিয়ে দিয়েছি"
+
+msgid "May it be accepted. Your next zakat day is %(d)s — you'll be reminded before it."
+msgstr "আল্লাহ কবুল করুন। পরের যাকাতের দিন %(d)s — তার আগে মনে করানো হবে।"
+
+msgid "You told the bank today"
+msgstr "আজ ব্যাংককে জানিয়েছেন"
+
+msgid "It stays on the bill until they settle it, so pay the bill as usual — a refund comes off the next one."
+msgstr "মীমাংসা না হওয়া পর্যন্ত এটি বিলেই থাকে, তাই বিল যেমন দেন তেমনই দিন — ফেরত এলে পরের বিল থেকে কমবে।"
+
+msgid "Close it? The bank says the charge is right, so it stays on the card and you're not reminded any more."
+msgstr "শেষ করবেন? ব্যাংক বলছে খরচটি ঠিক, তাই এটি কার্ডে থাকবে আর আপনাকে আর মনে করানো হবে না।"
+
+msgid "Close it"
+msgstr "শেষ করুন"
+
+msgid "The bank says it's right"
+msgstr "ব্যাংক বলছে ঠিক আছে"
+
+msgid "Change the day or the number"
+msgstr "দিন বা নম্বর বদলান"
+
+msgid "I never told them — take this back"
+msgstr "আমি জানাইনি — এটি ফিরিয়ে নিন"
+
+msgid "Is this one wrong?"
+msgstr "এটি কি ভুল?"
+
+msgid "You didn't make it, it came twice, or the amount is off: tell the bank, and the app keeps after it."
+msgstr "আপনি করেননি, দুবার এসেছে, বা টাকা ভুল: ব্যাংককে জানান, অ্যাপ এর পেছনে লেগে থাকবে।"
+
+msgid "Call them soon — banks take complaints for a limited time after the bill."
+msgstr "তাড়াতাড়ি কল করুন — বিলের পর ব্যাংক সীমিত সময় অভিযোগ নেয়।"
+
+msgid "Told them on %(d)s."
+msgstr "%(d)s তারিখে জানিয়েছেন।"
+
+msgid "Their number: %(r)s."
+msgstr "তাদের নম্বর: %(r)s।"
+
+msgid "You told the bank on %(a)s; it was settled on %(b)s."
+msgstr "%(a)s তারিখে ব্যাংককে জানিয়েছেন; %(b)s তারিখে মীমাংসা হয়েছে।"
+
+msgid "Waiting on the bank"
+msgstr "ব্যাংকের অপেক্ষায়"
+
+msgid "You told them these are wrong. They stay on the bill until it's settled."
+msgstr "এগুলো ভুল বলে জানিয়েছেন। মীমাংসা না হওয়া পর্যন্ত বিলেই থাকবে।"
+
+msgid "told them on %(d)s"
+msgstr "%(d)s তারিখে জানিয়েছেন"
+
+msgid "This card's history"
+msgstr "এই কার্ডের ইতিহাস"
+
+msgid "Limit raised"
+msgstr "লিমিট বেড়েছে"
+
+msgid "Limit lowered"
+msgstr "লিমিট কমেছে"
+
+msgid "Take this line out of the card's history? The card itself doesn't change."
+msgstr "কার্ডের ইতিহাস থেকে এই লাইনটি সরাবেন? কার্ডের কিছু বদলাবে না।"
+
+msgid "The limit grew from %(a)s to %(b)s since %(d)s (+%(p)s%%)."
+msgstr "%(d)s থেকে লিমিট %(a)s থেকে বেড়ে %(b)s হয়েছে (+%(p)s%%)।"
+
+msgid "The limit went from %(a)s to %(b)s since %(d)s."
+msgstr "%(d)s থেকে লিমিট %(a)s থেকে %(b)s হয়েছে।"
+
+msgid "What you owe and its bills go on as before, so keep paying them. Nothing suggests using it, and its repeating purchases wait."
+msgstr "আপনার দেনা আর বিল আগের মতোই চলবে, তাই দিতে থাকুন। কোথাও এটি ব্যবহারের কথা বলা হবে না, আর নিয়মিত কেনাকাটা অপেক্ষা করবে।"
+
+msgid "The new card came?"
+msgstr "নতুন কার্ড এসেছে?"
+
+msgid "Use the new card"
+msgstr "নতুন কার্ড ব্যবহার করুন"
+
+msgid "Each will need the new number."
+msgstr "প্রতিটিতে নতুন নম্বর লাগবে।"
+
+msgid "Found it, and the bank opened it again? The card is used as before, with the same number."
+msgstr "খুঁজে পেয়েছেন, আর ব্যাংক আবার চালু করেছে? কার্ডটি আগের নম্বরেই আগের মতো ব্যবহার হবে।"
+
+msgid "Yes, use it again"
+msgstr "হ্যাঁ, আবার ব্যবহার করুন"
+
+msgid "Found it"
+msgstr "খুঁজে পেয়েছি"
+
+msgid "Give these the new card's number"
+msgstr "এগুলোতে নতুন কার্ডের নম্বর দিন"
+
+msgid "This goes away by itself two weeks after the new card came."
+msgstr "নতুন কার্ড আসার দুই সপ্তাহ পর এটি নিজেই চলে যাবে।"
+
+msgid "Blocked since %(d)s"
+msgstr "%(d)s থেকে ব্লক"
+
+msgid "They still charge the old card. Change it to %(n)s on each one's site or app, before the next charge."
+msgstr "এগুলো এখনো পুরোনো কার্ডে কাটতে চাইবে। পরের বার কাটার আগে প্রতিটির সাইট বা অ্যাপে %(n)s দিন।"
+
+msgid "Oxygen may run low in the ponds tonight"
+msgstr "আজ রাতে পুকুরে অক্সিজেন কমে যেতে পারে"
+
+msgid "Due %(when)s"
+msgstr "দেওয়ার সময় %(when)s"
+
+msgid "Due %(when)s."
+msgstr "সময় %(when)s।"
+
+msgid "Service %(machine)s"
+msgstr "%(machine)s সার্ভিস করান"
+
+msgid "Buy more before you need it."
+msgstr "দরকারের আগেই কিনে রাখুন।"
+
+msgid "After that day the offer may be gone."
+msgstr "সেই দিনের পর অফারটি আর নাও থাকতে পারে।"
+
+msgid "Go through the questions that are due again, and rest well the night before."
+msgstr "যে প্রশ্নগুলো আবার দেখার সময় হয়েছে দেখে নিন, আর আগের রাতে ভালো করে ঘুমান।"
+
+msgid "It was due on %(d)s."
+msgstr "%(d)s তারিখে করার কথা ছিল।"
+
+msgid "By the records none is left. Buy more, or count the store."
+msgstr "হিসাব অনুযায়ী কিছু নেই। কিনুন, অথবা গুদাম গুনে দেখুন।"
+
+msgid "Late: %(task)s"
+msgstr "দেরি: %(task)s"
+
+msgid "It was due on %(d)s. Do it, or give it a new day."
+msgstr "%(d)s তারিখে শেষ করার কথা ছিল। করে ফেলুন, অথবা নতুন দিন দিন।"
+
+msgid "%(names)s. Do them, or give them new days."
+msgstr "%(names)s। করে ফেলুন, অথবা নতুন দিন দিন।"
+
+msgid "Next step with %(company)s"
+msgstr "%(company)s-এর পরের ধাপ"
+
+msgid "Answer %(company)s's offer %(when)s"
+msgstr "%(company)s-এর অফারের উত্তর দিন %(when)s"
+
+msgid "%(exam)s exam %(when)s"
+msgstr "%(exam)s পরীক্ষা %(when)s"
+
+msgid "%(paper)s has run out"
+msgstr "%(paper)s-এর মেয়াদ শেষ"
+
+msgid "%(paper)s runs out soon"
+msgstr "%(paper)s-এর মেয়াদ শেষ হয়ে আসছে"
+
+msgid "It was valid until %(d)s. Renew it, then put in the new date."
+msgstr "%(d)s পর্যন্ত মেয়াদ ছিল। নবায়ন করে নতুন তারিখ দিন।"
+
+msgid "Valid until %(d)s — renew it before then."
+msgstr "%(d)s পর্যন্ত মেয়াদ — তার আগেই নবায়ন করুন।"
+
+msgid "%(feed)s is used up"
+msgstr "%(feed)s শেষ"
+
+msgid "%(feed)s is running low"
+msgstr "%(feed)s কমে আসছে"
+
+msgid "%(kg)s kg left. Buy more before it runs out."
+msgstr "%(kg)s কেজি আছে। শেষ হওয়ার আগেই কিনুন।"
+
+msgid "%(item)s is used up"
+msgstr "%(item)s শেষ"
+
+msgid "%(item)s is running low"
+msgstr "%(item)s কমে আসছে"
+
+msgid "Interview today at %(t)s — %(company)s"
+msgstr "আজ %(t)s-এ ইন্টারভিউ — %(company)s"
+
+msgid "Interview tomorrow at %(t)s — %(company)s"
+msgstr "আগামীকাল %(t)s-এ ইন্টারভিউ — %(company)s"
+
+msgid "%(goal)s: its day has passed"
+msgstr "%(goal)s: দিন পেরিয়ে গেছে"
+
+msgid "%(left)s still to save. Pick a new day, or finish it now."
+msgstr "আরও %(left)s জমানো বাকি। নতুন দিন ঠিক করুন, অথবা এখনই শেষ করুন।"
+
+msgid "%(goal)s is falling behind"
+msgstr "%(goal)s পিছিয়ে পড়ছে"
+
+msgid "Saving %(need)s a month gets you there by %(d)s. Lately it's been about %(pace)s."
+msgstr "মাসে %(need)s জমালে %(d)s-এর মধ্যে পৌঁছাবেন। ইদানীং জমছে প্রায় %(pace)s।"
+
+msgid "as much went out as came in"
+msgstr "যত এসেছে ততই গেছে"
+
+msgid "Your %(month)s: %(headline)s"
+msgstr "আপনার %(month)s: %(headline)s"
+
+msgid "%(a)s left over"
+msgstr "%(a)s বেঁচেছে"
+
+msgid "%(a)s more went out than came in"
+msgstr "আয়ের চেয়ে %(a)s বেশি গেছে"
+
+msgid "You spent the same as the month before."
+msgstr "আগের মাসের সমানই খরচ হয়েছে।"
+
+msgid "Everything else"
+msgstr "বাকি সব"
+
+msgid "Open the full report"
+msgstr "পুরো রিপোর্ট খুলুন"
+
+msgid "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”."
+msgstr "মাসে একবার এটি পাবেন। বন্ধ করতে নোটিফিকেশন পাতায় “কী কী পাবেন বেছে নিন” অংশে যান।"
+
+msgid "Change it"
+msgstr "বদলান"
+
+msgid "How your %(month)s went"
+msgstr "আপনার %(month)s কেমন গেল"
+
+msgid "%(p)s%% of what came in"
+msgstr "যা এসেছে তার %(p)s%%"
+
+msgid "You spent %(a)s more than the month before."
+msgstr "আগের মাসের চেয়ে %(a)s বেশি খরচ হয়েছে।"
+
+msgid "You spent %(a)s less than the month before — well done."
+msgstr "আগের মাসের চেয়ে %(a)s কম খরচ হয়েছে — দারুণ।"
+
+msgid "You put %(a)s into your goals."
+msgstr "লক্ষ্যে জমা দিয়েছেন %(a)s।"
+
+msgid "%(a)s to pay — dues, installments and card bills"
+msgstr "%(a)s দিতে হবে — দেনা, কিস্তি আর কার্ডের বিল"
+
+msgid "%(a)s to collect"
+msgstr "%(a)s পাওয়ার আছে"
+
+msgid "%(g)s: save %(a)s this month to get back on track"
+msgstr "%(g)s: ঠিক পথে ফিরতে এ মাসে %(a)s জমান"
+
+msgid "%(g)s: its day has passed — pick a new one"
+msgstr "%(g)s: দিন পেরিয়ে গেছে — নতুন দিন ঠিক করুন"
+
+msgid "%(card)s: give %(n)s subscription the new number"
+msgid_plural "%(card)s: give %(n)s subscriptions the new number"
+msgstr[0] "%(card)s: %(n)sটি সাবস্ক্রিপশনে নতুন নম্বর দিন"
+msgstr[1] "%(card)s: %(n)sটি সাবস্ক্রিপশনে নতুন নম্বর দিন"
+
+msgid "%(n)s subscription still has the old number — see below."
+msgid_plural "%(n)s subscriptions still have the old number — see below."
+msgstr[0] "%(n)sটি সাবস্ক্রিপশনে এখনো পুরোনো নম্বর — নিচে দেখুন।"
+msgstr[1] "%(n)sটি সাবস্ক্রিপশনে এখনো পুরোনো নম্বর — নিচে দেখুন।"
+
+msgid "Noted. If the money isn't back in %(n)s day, you'll be reminded to ask again."
+msgid_plural "Noted. If the money isn't back in %(n)s days, you'll be reminded to ask again."
+msgstr[0] "লেখা হলো। %(n)s দিনে টাকা ফেরত না এলে আবার জিজ্ঞেস করতে মনে করানো হবে।"
+msgstr[1] "লেখা হলো। %(n)s দিনে টাকা ফেরত না এলে আবার জিজ্ঞেস করতে মনে করানো হবে।"
+
+msgid "Your zakat day is in %(n)s day"
+msgid_plural "Your zakat day is in %(n)s days"
+msgstr[0] "আর %(n)s দিন পর আপনার যাকাতের দিন"
+msgstr[1] "আর %(n)s দিন পর আপনার যাকাতের দিন"
+
+msgid "%(n)s day to your zakat day"
+msgid_plural "%(n)s days to your zakat day"
+msgstr[0] "যাকাতের দিনের আর %(n)s দিন"
+msgstr[1] "যাকাতের দিনের আর %(n)s দিন"
+
+msgid "Waiting on the bank for %(n)s day"
+msgid_plural "Waiting on the bank for %(n)s days"
+msgstr[0] "%(n)s দিন ধরে ব্যাংকের অপেক্ষায়"
+msgstr[1] "%(n)s দিন ধরে ব্যাংকের অপেক্ষায়"
+
+msgid "You're reminded every %(n)s day."
+msgid_plural "You're reminded every %(n)s days."
+msgstr[0] "প্রতি %(n)s দিনে মনে করানো হয়।"
+msgstr[1] "প্রতি %(n)s দিনে মনে করানো হয়।"
+
+msgid "%(n)s subscription is charged to this card:"
+msgid_plural "%(n)s subscriptions are charged to this card:"
+msgstr[0] "%(n)sটি সাবস্ক্রিপশন এই কার্ডে কাটে:"
+msgstr[1] "%(n)sটি সাবস্ক্রিপশন এই কার্ডে কাটে:"
+
+msgid "%(n)s task is late"
+msgid_plural "%(n)s tasks are late"
+msgstr[0] "%(n)sটি কাজে দেরি"
+msgstr[1] "%(n)sটি কাজে দেরি"
+
+msgid "%(n)s of them is late already"
+msgid_plural "%(n)s of them are late already"
+msgstr[0] "এর %(n)sটিতে এর মধ্যেই দেরি"
+msgstr[1] "এর %(n)sটিতে এর মধ্যেই দেরি"
+
+msgid "%(card)s already has a purchase of %(amount)s on %(date)s that isn't linked to anything. If it's this one, open it and link them — so the card counts it once."
+msgstr "%(card)s-এ %(date)s তারিখে %(amount)s-এর একটি কেনাকাটা আগেই আছে, যেটা কিছুর সঙ্গে যুক্ত নয়। এটাই হলে সেটা খুলে লিংক করে দিন — তাহলে কার্ডে একবারই গোনা হবে।"

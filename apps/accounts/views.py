@@ -478,7 +478,9 @@ def server_settings_view(request):
             if limits_form.is_valid():
                 obj = limits_form.save(commit=False)
                 obj.updated_by = request.user
-                obj.save(update_fields=[*LIMIT_FIELDS, "updated_at", "updated_by"])
+                kept, today = ratelimit.block_list(obj.limit_block_ips), timezone.localdate().isoformat()
+                obj.limit_block_until = {k: v for k, v in (obj.limit_block_until or {}).items() if k in kept and v >= today}
+                obj.save(update_fields=[*LIMIT_FIELDS, "limit_block_until", "updated_at", "updated_by"])
                 ratelimit.forget()
                 messages.success(request, _("Saved. The new limits work from the next page."))
                 return redirect(reverse("server_settings") + "#limits")
@@ -496,8 +498,10 @@ def server_settings_view(request):
             if action == "block_ip":
                 if ip == ratelimit.client_ip(request):
                     messages.error(request, _("That's the address you're using now, so it can't be blocked."))
-                elif ratelimit.block(ip, request.user):
-                    messages.success(request, _("%(ip)s is blocked for good. It can't open any page here until you take it off the list.") % {"ip": ip})
+                elif ratelimit.block(ip, request.user, days=ratelimit.BLOCK_DAYS if request.POST.get("days") else 0):
+                    messages.success(request, (_("%(ip)s is blocked for 30 days. It can't open any page here until then, unless you take it off the list.")
+                                               if request.POST.get("days") else
+                                               _("%(ip)s is blocked for good. It can't open any page here until you take it off the list.")) % {"ip": ip})
                 else:
                     messages.info(request, _("%(ip)s was blocked already.") % {"ip": ip})
             elif action == "unblock_ip":
@@ -721,7 +725,7 @@ def _blocks(s):
     from apps.core import ratelimit
 
     try:
-        return {"block_offers": ratelimit.repeat_offenders(), "blocked_lines": ratelimit.block_list(s.limit_block_ips),
+        return {"block_offers": ratelimit.repeat_offenders(), "blocked_lines": ratelimit.block_rows(s),
                 "turned_away": ratelimit.turned_away_today()}
     except Exception:  # noqa: BLE001
         return {"block_offers": [], "blocked_lines": [], "turned_away": 0}

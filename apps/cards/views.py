@@ -27,15 +27,16 @@ from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
 from . import alerts as al
+from . import care
 from . import check as ck
 from . import plan as pl
 from . import review as rv
 from . import services as sv
 from . import usdfix as uf
 from . import watch as wt
-from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CorrectForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, PayOffForm, RepeatForm,
+from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardEntry, CardRepeat, CardSplit, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -64,6 +65,10 @@ def _make_repeats(request, today, page=False):
 
     if page and not jobs.pages_do_it():
         return Made([], [], [])
+    if page:                                      # no worker: the bank's auto-debits are written down here
+        for e in care.record_auto_pay(request.user, today):
+            messages.info(request, _("Auto-debit entered: %(amount)s to %(card)s, from %(wallet)s on %(d)s. Check it against the bank's SMS.") % {
+                "amount": money(e.amount), "card": e.card, "wallet": e.wallet, "d": date_format(e.date, "j M")})
     done = make_due(request.user, today)
     by_rep = {}
     for e in done.made:
@@ -1309,7 +1314,7 @@ def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
 # ── A card ───────────────────────────────────────────────────────────────────
 
 # What's usually the same on every card of a bank: its fees, interest, dollar and points rules (not the limit or the dates).
-BANK_WIDE = ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "transfer_fee_rate",
+BANK_WIDE = ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "transfer_fee_rate", "fee_vat",
              "usd_convert", "usd_rate", "usd_fee_rate", "points_per", "points_value", "points_expire_months", "points_on_qr")
 
 
@@ -1366,6 +1371,7 @@ def _limit_note(request, c, old):
 def card_form_view(request, pk=None):
     obj = _card(request, pk) if pk else None
     old_limit = obj.limit if obj else None       # (the form changes obj in place while checking it)
+    old_auto = bool(obj and obj.auto_pay and obj.auto_pay_wallet_id and obj.auto_pay_write)
     sv.ensure_networks(request.user)
     form = CardForm(request.POST or None, instance=obj, user=request.user)
     if request.method == "POST" and form.is_valid():
@@ -1375,6 +1381,9 @@ def card_form_view(request, pk=None):
         if raised:
             c.limit_nudged = _today()          # just raised: no "ask for a higher limit" for six months
         c.save()
+        care.limit_changed(c, old_limit, _today())
+        if c.auto_pay and c.auto_pay_write and not old_auto:
+            care.start_auto_pay(c, _today())      # an older bill wasn't taken by it: never written down
         if old_limit and c.limit and c.limit != old_limit:
             _limit_note(request, c, old_limit)
         else:
@@ -1444,6 +1453,12 @@ def card_detail_view(request, pk):
         "fx_rate": c.usd_rate or sv.rate_hint(request.user),
         "points": sv.points_state(c, today) if c.points_per is not None else None,
         "to_check": to_check,
+        "disputes": list(care.open_disputes(card=c)),
+        "changes": (changes := list(c.changes.all())), "limit_story": care.limit_story(c, changes),
+        "subs": care.subscriptions(c),
+        "block_form": BlockForm(initial={"on": today}, card=c) if c.is_active and not c.lost_on else None,
+        "new_card_form": NewCardForm(initial={"on": today, "expiry": c.expiry}, card=c) if c.lost_on else None,
+        "new_number": care.new_number(c, today) if c.is_active else None,
         "fee_flags": wt.fee_flags(st, today),               # bank charges that look wrong
         "limit_nudge": wt.limit_nudge(st, today),           # 6 bills in a row paid on time: ask for a higher limit
         "addons": (addons := wt.addon_rows(c, today, st)),  # family members' add-on cards
@@ -1959,7 +1974,7 @@ def _waiver_note(request, e):
         messages.info(request, w.text)
     elif not dataclasses.replace(w, count=w.count - 1, spent=w.spent - e.amount).done:
         messages.success(request, _("That reaches the bank's target on %(card)s — it should skip the %(fee)s annual fee.") % {
-            "card": e.card, "fee": money(e.card.annual_fee)})
+            "card": e.card, "fee": money(e.card.annual_due)})
 
 
 @login_required
@@ -2009,7 +2024,8 @@ def entry_add_view(request, kind, pk=None):
             initial["then_amount"] = request.GET["then_amount"]
     back_for = None
     if kind == EntryKind.REFUND and request.GET.get("fee", "").isdigit():      # "Got it back" on a charge that looked wrong
-        back_for = CardEntry.objects.filter(pk=request.GET["fee"], card__user=request.user, kind=EntryKind.CHARGE).select_related("card").first()
+        back_for = CardEntry.objects.filter(Q(kind=EntryKind.CHARGE) | Q(disputed_on__isnull=False), pk=request.GET["fee"],
+                                            card__user=request.user).select_related("card").first()
         if back_for:
             flag = wt.flag_for(back_for, _today())
             card = back_for.card
@@ -2087,6 +2103,8 @@ def entry_add_view(request, kind, pk=None):
         _quota_note(request, e)
         _waiver_note(request, e)
         _watch_notes(request, e, back_for)
+        if (told := back_for or refund_of) is not None and care.got_back(told, e.date):
+            messages.success(request, _("Your complaint about it is settled — well done for asking."))
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
         if isinstance(then, CardEntry):          # they paid a bill: that card's bill is what to look at next
@@ -2099,7 +2117,7 @@ def entry_add_view(request, kind, pk=None):
 
 def _watch_notes(request, e, back_for=None):
     """After saving: a bank charge that looks wrong, money back for one, or a family member's monthly cap."""
-    if back_for is not None and not back_for.fee_checked:
+    if back_for is not None and back_for.kind == EntryKind.CHARGE and not back_for.fee_checked:
         flag = wt.flag_for(back_for, _today())
         ids = [back_for.pk] + ([flag.vat.pk] if flag and flag.vat else [])
         CardEntry.objects.filter(pk__in=ids).update(fee_checked=True)
@@ -2282,6 +2300,9 @@ def entry_detail_view(request, pk):
         "merchant_change": (e.amount - e.fee if e.kind == EntryKind.MERCHANT else -e.amount if e.route == PayRoute.MERCHANT else None) if e.merchant_id else None,
         "fee_flags": [f] if (f := wt.flag_for(e, today, st)) else [],    # a bank charge that looks wrong: what's odd, what to do
         "can_edit": e.kind != EntryKind.ADJUST,
+        "can_dispute": care.can_dispute(e), "back_url": care.back_url(e) if e.disputing else "",
+        "dispute_form": DisputeForm(initial={"on": e.disputed_on or today, "ref": e.dispute_ref}, entry=e),
+        "dispute_days": (today - e.disputed_on).days if e.disputing else 0, "dispute_every": care.dispute_days(),
         "copy_url": reverse("card_entry_new", args=[e.kind]) + f"?copy={e.pk}" if e.kind in sv_kinds() and not e.linked else "",
         "source": e.bazar or e.expense, "where": _where(e) if e.linked else "",
         "twins": [{"kind": k, "r": r, "key": f"{k}:{r.pk}"} for k, r in pbc_twins(e)],
@@ -2299,6 +2320,85 @@ def fee_ok_view(request, pk):
     messages.success(request, _("Marked as right: the %(what)s of %(a)s. The app won't ask about it again.") % {
         "what": e.title, "a": money(e.amount)})
     return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
+
+
+def _first_error(form):
+    return next((str(errs[0]) for errs in form.errors.values()), "")
+
+
+@login_required
+@require_POST
+def dispute_view(request, pk):
+    """A charge the bank has wrong (`action`): told them (`on`, `ref`), they said it's right, or never told them."""
+    e = get_object_or_404(CardEntry.objects.select_related("card"), pk=pk, card__user=request.user)
+    back = _next(request, reverse("card_entry_detail", args=[e.pk]) + "#dispute")
+    action = request.POST.get("action")
+    if action == "forget":
+        care.forget_dispute(e)
+        messages.success(request, _("Taken back — nothing is waiting on the bank for this."))
+    elif action == "kept" and e.disputing:
+        care.settle(e, DisputeResult.KEPT, _today())
+        if e.kind == EntryKind.CHARGE and not e.fee_checked:      # settled as right: no more "looks wrong" about it either
+            CardEntry.objects.filter(pk=e.pk).update(fee_checked=True)
+        messages.success(request, _("Closed: the bank says it's right. It stays on the card as it is."))
+    elif action == "told" and care.can_dispute(e):
+        form = DisputeForm(request.POST, entry=e)
+        if form.is_valid():
+            was = e.disputing
+            care.told_bank(e, form.cleaned_data["on"], form.cleaned_data["ref"])
+            every = care.dispute_days()
+            messages.success(request, _("Saved.") if was else (
+                ngettext("Noted. If the money isn't back in %(n)s day, you'll be reminded to ask again.",
+                         "Noted. If the money isn't back in %(n)s days, you'll be reminded to ask again.", every) % {"n": every}
+                if every else _("Noted — you'll find it on the card's page until it's settled.")))
+        else:
+            messages.error(request, _first_error(form))
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def card_lost_view(request, pk):
+    """The card is lost or stolen (`action`): blocked at the bank, found again, or the new one came with its number."""
+    c = _card(request, pk)
+    here = reverse("card_detail", args=[c.pk])
+    action, today = request.POST.get("action"), _today()
+    if action == "found" and care.found(c):
+        messages.success(request, _("Good that it turned up. %(card)s is in use again.") % {"card": c})
+        _make_repeats(request, today)
+    elif action == "new" and c.lost_on:
+        form = NewCardForm(request.POST, card=c)
+        if not form.is_valid():
+            messages.error(request, _first_error(form))
+            return redirect(here + "?tab=details#lost")
+        d = form.cleaned_data
+        care.replaced(c, d["last4"], d["expiry"], d["on"])
+        subs = care.subscriptions(c)
+        messages.success(request, _("The new card is in. Everything recorded, the limit and the bills stay as they were.") + (
+            " " + ngettext("%(n)s subscription still has the old number — see below.", "%(n)s subscriptions still have the old number — see below.",
+                           len(subs)) % {"n": len(subs)} if subs else ""))
+        _make_repeats(request, today)
+    elif action == "block" and c.is_active and not c.lost_on:
+        form = BlockForm(request.POST, card=c)
+        if not form.is_valid():
+            messages.error(request, _first_error(form))
+            return redirect(here + "?tab=details#lost")
+        care.block(c, form.cleaned_data["on"])
+        messages.success(request, _("%(card)s is marked as blocked. It isn't suggested for anything until the new one comes — keep paying its bill.") % {"card": c})
+    return redirect(here + "#lost")
+
+
+@login_required
+@require_POST
+def card_change_delete_view(request, change):
+    """A line in a card's history that's wrong (a limit typed by mistake): taken out. The card itself doesn't change."""
+    x = get_object_or_404(CardChange.objects.select_related("card"), pk=change, card__user=request.user)
+    card = x.card
+    if x.kind == CardChange.LOST and card.lost_on == x.date:
+        messages.info(request, _("The card is still blocked. Found it? Say so at the top of its page."))
+    else:
+        delete_with_undo(request, x, _("Taken out of the card's history."), label=str(x), back_url=reverse("card_detail", args=[card.pk]) + "?tab=details")
+    return redirect(reverse("card_detail", args=[card.pk]) + "?tab=details#history")
 
 
 @login_required

@@ -110,6 +110,12 @@ class AutoPay(models.TextChoices):
     FULL = "full", _("Whole bill")
 
 
+class WaiveWindow(models.TextChoices):
+    """Which 12 months the bank counts towards skipping the annual fee."""
+    FEE_YEAR = "fee", _("The 12 months before the fee bill")
+    CALENDAR = "year", _("January to December")
+
+
 class BillCovers(models.TextChoices):
     """Which day a bill is counted up to. Most banks make the bill on the morning of the bill day (it comes by email /
     SMS) and count only up to the day before — something bought on the bill day goes on next month's bill. Some count
@@ -151,6 +157,15 @@ class Card(models.Model):
     waive_rule = models.CharField(_("With both targets"), max_length=3, choices=WaiveRule.choices, default=WaiveRule.ALL)
     waive_min = models.DecimalField(_("Smallest purchase that counts"), max_digits=12, decimal_places=2, null=True, blank=True,
                                     validators=[MinValueValidator(1)])
+    waive_window = models.CharField(_("The bank counts"), max_length=4, choices=WaiveWindow.choices, default=WaiveWindow.FEE_YEAR)
+    # Banks add VAT (15%) to the annual fee on the bill: counted in the pay plan and the reminders. Empty: the fee has it in already.
+    fee_vat = models.DecimalField(_("VAT added to it"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    # The first year is often free: no fee is expected on a fee bill less than 12 months after the card was opened.
+    opened_on = models.DateField(_("You got the card on"), null=True, blank=True)
+    first_year_free = models.BooleanField(_("No annual fee in the first year"), default=False)
+    # Lost or stolen: blocked at the bank from this day until the new card comes (care.py). What's owed goes on as
+    # before — the account is the same — but the card isn't suggested for anything, and repeating purchases wait.
+    lost_on = models.DateField(_("Blocked on"), null=True, blank=True, editable=False)
     # The dollar (USD) part of a dual-currency card: part of the same limit. What you spend in dollars × the card's
     # rate comes off the taka limit too (services.usd_state); each record keeps the rate it was made at.
     usd_limit = models.DecimalField(_("Dollar limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
@@ -185,12 +200,15 @@ class Card(models.Model):
                                                   validators=[MinValueValidator(1), MaxValueValidator(100)])
     use_alerts = models.BooleanField(_("Remind me before the bill day when it's over"), default=True)
     # Auto-debit: on the pay-by day the bank takes the minimum or the whole bill from this account by itself. The
-    # reminders then say so and warn when the account holds too little (cards/alerts.py); the payment is still
-    # recorded by you (one tap from the reminder), as the bank may take a different amount.
+    # reminders then say so and warn when the account holds too little (cards/alerts.py). auto_pay_write: the payment
+    # is written down for you the day after (care.record_auto_pay) when the account had enough; auto_pay_done is the
+    # last bill dealt with, so one you delete or change is never written again.
     auto_pay = models.CharField(_("The bank takes the bill by itself (auto-debit)"), max_length=4, choices=AutoPay.choices,
                                 blank=True, default="")
     auto_pay_wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                         verbose_name=_("From the account"))
+    auto_pay_write = models.BooleanField(_("Write the payment down for me the day after"), default=True)
+    auto_pay_done = models.DateField(null=True, blank=True, editable=False)
     opening_balance = models.DecimalField(_("Already owed when you start"), max_digits=12, decimal_places=2, default=0)
     opening_date = models.DateField(_("As of"), default=date.today)
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
@@ -215,9 +233,47 @@ class Card(models.Model):
         return bool(self.usd_rate)
 
     @property
+    def annual_due(self):
+        """The annual fee as it comes on the bill: with the VAT the bank adds. None without a fee."""
+        if not self.annual_fee:
+            return None
+        return (Decimal(self.annual_fee) * (100 + Decimal(self.fee_vat or 0)) / 100).quantize(Decimal("0.01"))
+
+    @property
     def usd_opening_taka(self):
         """The dollars owed at the start, in taka at the card's rate (they're on the card's limit from the start)."""
         return (self.usd_opening * self.usd_rate).quantize(Decimal("0.01")) if self.usd_opening and self.usd_rate else ZERO_AMOUNT
+
+
+class CardChange(models.Model):
+    """Something about the card itself that changed, kept as its history: the limit raised or lowered, the card
+    blocked (lost, stolen), a new card with a new number."""
+    LIMIT, LOST, NEW = "limit", "lost", "new"
+    KINDS = ((LIMIT, _("Credit limit changed")), (LOST, _("Card blocked")), (NEW, _("New card")))
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="changes")
+    kind = models.CharField(_("What happened"), max_length=5, choices=KINDS, default=LIMIT)
+    date = models.DateField(_("Date"), default=date.today)
+    limit_was = models.DecimalField(_("Limit before"), max_digits=12, decimal_places=2, null=True, blank=True)
+    limit_now = models.DecimalField(_("Limit after"), max_digits=12, decimal_places=2, null=True, blank=True)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        verbose_name = _("change on a card")
+
+    def __str__(self):
+        return f"{self.card} · {self.get_kind_display()} · {self.date}"
+
+    @property
+    def raised(self):
+        return self.limit_was is not None and self.limit_now is not None and self.limit_now > self.limit_was
+
+    @property
+    def pct(self):
+        """How much the limit went up (+) or down (−), in %."""
+        return int(round((self.limit_now - self.limit_was) * 100 / self.limit_was)) if self.limit_was and self.limit_now is not None else None
 
 
 class MfsFees(models.Model):
@@ -446,6 +502,11 @@ class CardRepeat(models.Model):
         return f"{self.name} — {self.account}" if self.account else self.name
 
 
+class DisputeResult(models.TextChoices):
+    BACK = "back", _("Got the money back")
+    KEPT = "kept", _("The bank said it's right")
+
+
 class CardEntry(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="entries")
     kind = models.CharField(_("What happened"), max_length=8, choices=EntryKind.choices)
@@ -472,6 +533,12 @@ class CardEntry(models.Model):
                                  verbose_name=_("Category"))
     # a bank charge the app found odd (services.fee_flags) and you said is right, or got back: no more warnings about it
     fee_checked = models.BooleanField(_("Checked"), default=False)
+    # a charge you told the bank is wrong (care.py): since when, their complaint number, and how it ended. It stays on the
+    # bill meanwhile — the bank counts it until it's settled. Reminded about every ServerSettings.card_dispute_days.
+    disputed_on = models.DateField(_("Told the bank on"), null=True, blank=True)
+    dispute_ref = models.CharField(_("Complaint number"), max_length=60, blank=True, default="")
+    dispute_closed = models.DateField(_("Settled on"), null=True, blank=True)
+    dispute_result = models.CharField(_("How it ended"), max_length=4, choices=DisputeResult.choices, blank=True, default="")
     # ticked off against the bank's statement (the bill check): yes, the bank charged this one
     on_statement = models.BooleanField(_("On the bank's statement"), default=False)
     # Written down elsewhere and paid with this card (paid_by_card.py): a bazar purchase or an expense. That record is
@@ -499,6 +566,11 @@ class CardEntry(models.Model):
         if self.kind in (EntryKind.PAY, EntryKind.REFUND):
             return -self.amount                    # a payment's fee is the wallet's (or the other card's), not this card's
         return self.amount                         # spend, charge, adjust (signed); through a merchant: their cut isn't on the card
+
+    @property
+    def disputing(self):
+        """Told the bank it's wrong, and no answer yet."""
+        return self.disputed_on is not None and self.dispute_closed is None
 
     @property
     def in_usd(self):

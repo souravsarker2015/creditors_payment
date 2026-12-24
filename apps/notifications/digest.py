@@ -43,6 +43,10 @@ def left_out(profile):
         out |= {Kind.DUE, Kind.SHORT}
     if getattr(profile, "card_alerts", False):
         out.add(Kind.CARD)
+    from apps.productivity.models import WorkSettings
+
+    if WorkSettings.objects.filter(owner=profile.user_id, daily_email=True).exists():      # "Your day" has them
+        out.add(Kind.WORK)
     return out
 
 

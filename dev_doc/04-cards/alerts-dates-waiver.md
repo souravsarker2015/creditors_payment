@@ -11,7 +11,7 @@
 | ডলার অংশ ≥৮০% ব্যবহার | `usd.used_pct >= 80` (key-তে সপ্তাহ নম্বর) | না; **পুরো ভরে গেলে** (`usd.free <= 0`) `warn` স্তরে, ইমেইলসহ। বোতাম: "Pay the dollar part" → `?currency=usd&usd=<owed>` |
 | রূপান্তর করা ডলার পড়ে আছে | `services.idle_usd()`: convert কার্ডে খরচ না হওয়া ডলার, আর শেষ ডলার-কাজ (রূপান্তর বা ডলারে এন্ট্রি) `IDLE_USD_DAYS` (১৪) দিন বা আগে। key = `idle:<card>:<শেষ কাজের তারিখ>` | হ্যাঁ (info)। বোতাম: "Convert $X back" → `?direction=to_bdt&usd=X` |
 | বছরের ডলার কোটা ≥৮০% / শেষ | `quota_state()`, কোটা দেওয়া থাকলে। key = `quota:<বছর>:near/full` | হ্যাঁ; শেষ হলে `warn` |
-| annual fee কাছে (মওকুফের লক্ষ্য **নেই** এমন কার্ড) | এ মাস বা পরের মাস। লেখায় "ব্যাংকে ফোন করুন… লক্ষ্য দিলে অ্যাপ গুনে রাখবে" | হ্যাঁ |
+| annual fee কাছে (মওকুফের লক্ষ্য **নেই** এমন কার্ড) | এ মাস বা পরের মাস, প্রথম বছর ফ্রি হলে নয় (`services.fee_free`)। অঙ্ক VAT-সহ। লেখায় "ব্যাংকে ফোন করুন… লক্ষ্য দিলে অ্যাপ গুনে রাখবে" | হ্যাঁ |
 | annual fee মওকুফ — আর কত বাকি | `waive_alert()`: লক্ষ্য পূরণ হয়নি, ফি-বিল admin-এর দিনগুলোর (`card_waive_days`, সাধারণ 60, 30, 14, 7, 3) কোনোটির মধ্যে। key = `waive:<card>:<ফি-বিল>:<দিন>` — প্রতিটি দিনে একবার | হ্যাঁ; ১৪ দিন থেকে `warn`, আগে info। "UCB: 9 more purchases by 5 Apr skips the ৳3,450 fee" — বোতাম "Record a purchase" |
 | annual fee মওকুফ — পিছিয়ে | ওই দিনগুলোর আগে, বছরের ৬০ দিন (`PACE_AFTER`) পরে, `pace == "behind"`, admin-এর `card_waive_pace` চালু। key = `waivepace:<card>:<YYYY-MM>` | হ্যাঁ (info), **ড্যাশবোর্ডে নয়** (সেখানে কার্ডেই "Behind pace")। "UCB: a little behind on skipping the ৳3,450 fee" |
 | annual fee মওকুফ — লক্ষ্য পূরণ | `w.done`। key = `waived:<card>:<ফি-বিল>` (বছরে একবার) | হ্যাঁ, নতুন স্তর **`good`** (সবুজ, ইমেইলে "Good news")। "UCB: target reached — no ৳3,450 annual fee this year" |
@@ -32,6 +32,11 @@
 | বিরতি শেষ হচ্ছে | নির্দিষ্ট সময়ের বিরতিতে (`repeats.on_hold`), ফেরার দিন ৫ দিনের মধ্যে (`BACK_DAYS`)। key = `back:<id>:<ফেরার দিন>` | হ্যাঁ (info): "Gym starts again in 3 days (Thu, 28 Jan)"। বোতাম: "Pause it longer" → সেই সারি |
 | সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
+| ট্রায়াল শেষে প্রথম চার্জ | `trial_until` পেরিয়েছে (৪০ দিনের মধ্যে) আর তার পরে প্রথম কেনাকাটা লেখা হয়েছে। key = `paidnow:<id>:<ট্রায়ালের দিন>` (একবার) | হ্যাঁ (info): "ChatGPT Pro is paid now: $20"। বোতাম: "Keep or cancel" |
+| স্টেটমেন্টে নেই | `repeats.unseen()`: মিলিয়ে দেখা শেষ দুই স্টেটমেন্টে টিক পড়েনি। key = `unseen:<id>:<নতুন বিলের দিন>` | হ্যাঁ (info): "Is Netflix still charged?"। বোতাম: "Have a look" |
+| ব্যাংকে অভিযোগ মেটেনি | প্রতি `card_dispute_days` দিনে। key = `dispute:<entry>:<n>` — দেখুন [looking-after-a-card.md](looking-after-a-card.md) | হ্যাঁ (warn)। বোতাম: "Got it back" |
+| ব্লক করা কার্ডের নতুনটা এলো? | `Card.lost_on`, সপ্তাহে একবার। key = `lost:<card>:<দিন>:<সপ্তাহ>` | হ্যাঁ (warn)। বোতাম: "The new card came" |
+| সাবস্ক্রিপশনে নতুন নম্বর দিন | নতুন কার্ড আসার ১৪ দিনের মধ্যে। key = `newnum:<change>` | হ্যাঁ (info)। বোতাম: "See them" |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by`; ধাপ `merchant_step()` — ৭ দিন আগে, admin-এর `merchant_mail_days` (২, ১), সেদিন, দেরি। merchant-কেও ইমেইল যায় — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info), লেখার শুরুতে বছরের এক লাইন (`year_line`: "2026 on your cards: ৳2,13,198 paid off, 4 wins.")। বোতাম: "See the review" |
 | সপ্তাহের বিলের টাকা কম | ওয়ালেট + merchant পাওনা < due | হ্যাঁ |
@@ -58,7 +63,8 @@
   - নতুন বিলের ও শেষ দিনের সতর্কতার লেখা: "The bank takes ৳X from <account> by itself on <day> (auto-debit)."; শুধু ন্যূনতম হলে "pay the other ৳Y yourself…"; কম থাকলে "<account> has ৳A: put ৳B more there…"।
   - টাকা কম থাকলে বিল হওয়ার পর থেকেই আলাদা সতর্কতা `bill:<card>:<date>:autopay-short` ("City Visa: keep ৳30,000 in DBBL Savings by …"), বাটন **"Move money to <account>"** → `wallet_transfer?to=<id>&amount=<ঘাটতি>` (transfer ফর্ম `to` ও `amount` ভরে খোলে)।
   - পুরো বিল আর টাকাও যথেষ্ট: শেষ দিনের সতর্কতা `info` — কিছু করার নেই।
-  - শেষ দিন পার হয়ে বিল "missed" (বা পুরো বিলের অটো-ডেবিটে "partial") দেখালে: "If the bank took it from <account>, record that payment." আর বাটন **"Record the bank's payment"** → pay ফর্ম `?amount=…&wallet=<id>`। পেমেন্ট নিজে থেকে লেখা হয় না — ব্যাংক অন্য অঙ্ক কাটতে পারে।
+  - শেষ দিন পার হয়ে বিল "missed" (বা পুরো বিলের অটো-ডেবিটে "partial") দেখালে: "If the bank took it from <account>, record that payment." আর বাটন **"Record the bank's payment"** → pay ফর্ম `?amount=…&wallet=<id>`।
+- **পেমেন্ট নিজে থেকে লেখা** (`auto_pay_write`, ডিফল্ট চালু): শেষ দিনের পরের দিন, অ্যাকাউন্টে যথেষ্ট টাকা থাকলে। নিয়ম [looking-after-a-card.md](looking-after-a-card.md)-এ। উপরের "Record the bank's payment" লাগে শুধু যখন এটা বন্ধ, বা টাকা কম ছিল।
 - Test: [test_auto_pay.py](../../apps/cards/tests/test_auto_pay.py)।
 
 ## ইমেইল ([email.py](../../apps/cards/email.py))
@@ -97,12 +103,21 @@
 | `waive_rule` | দুটোই দিলে: `any` = যেকোনো একটি হলেই চলবে ("18 purchases or ৳3 lakh"), `all` = দুটোই লাগবে। DB-র default `all` (আগের কার্ড ও পুরোনো backup আগের মানেই থাকে); **নতুন কার্ডের ফর্ম শুরু হয় `any` দিয়ে**। পুরোনো পাতা ঘরটা না পাঠালে কার্ডেরটাই থাকে |
 | `waive_min` | ঐচ্ছিক — এর চেয়ে ছোট কেনাকাটা গোনা হয় না (কিছু ব্যাংক ৳৫০০-এর নিচে গোনে না) |
 
-- সময়কাল: গত বছরের fee বিলের পরদিন থেকে পরের fee বিলের cutoff পর্যন্ত।
+- সময়কাল (`services.waive_days`), কার্ডের `waive_window` অনুযায়ী:
+  - `fee` (ডিফল্ট, "The 12 months before the fee bill"): গত বছরের fee বিলের পরদিন থেকে পরের fee বিলের cutoff পর্যন্ত।
+  - `year` ("January to December"): fee বিলের আগের পুরো ক্যালেন্ডার বছর; fee ডিসেম্বরের বিলে হলে সেই বছরই, ওই বিলের cutoff পর্যন্ত।
+- `services.fee_bill()` = আজকের কেনাকাটা কোন fee বিলের জন্য গোনা হচ্ছে; `waiver_for(card, bill, today)` = নির্দিষ্ট একটি fee বিলের হিসাব (pay plan এটা দিয়ে দেখে কোন ফি আসবে না)।
 - গোনা হয় শুধু `spend` ও `merchant` এন্ট্রি (`WAIVER_KINDS`), আজ পর্যন্ত, `waive_min` থাকলে তার সমান বা বেশি। গোনা একটাই জায়গায়: `services._counts()` (watch-এর `waiver_at` ও এটাই ব্যবহার করে)।
 - **নিয়মিত কেনাকাটাও গোনা হয়:** `w.coming` = `repeats.before_bill(card, today, end, n=60)` — শেষ দিনের আগে যা কাটবে (`waive_min`-এর নিচেরগুলো বাদ)। `self_left` = বাকি − আসছে; "That's about N a month" এই `self_left` দিয়ে। আসছেগুলোই লক্ষ্য পূরণ করলে `will_do` (সুর good, সতর্কতা নেই)।
 - **গতি (`pace`):** `time_pct` = বছরের কত ভাগ গেছে; `pct` (+ `coming_pct`) তার চেয়ে ১০ বেশি → `ahead`, ১০ কম → `behind`, নাহলে `on`; আর `done` / `will`। `behind` বা ৬০ দিনের কম বাকি → `warn`।
 - বার: `pct` — `all`-এ সবচেয়ে পিছিয়ে থাকা অংশ, `any`-তে সবচেয়ে এগিয়ে থাকা অংশ।
 - মাসে কতটি করলে হবে তা দেখায়।
+
+### ফি-র আসল অঙ্ক ও প্রথম বছর (২৪ ডিসেম্বর ২০২৬)
+
+- **VAT:** `fee_vat` (%, সাধারণত ১৫; ফাঁকা = ফি-তে VAT ধরা আছে)। `Card.annual_due` = VAT-সহ যা বিলে আসবে। pay plan, তারিখের পাতা, সতর্কতা, "৳X skipped" আর AI সহকারী সবাই এটা ব্যবহার করে। একই ব্যাংকের অন্য কার্ডের নিয়ম কপি করলে এটাও আসে (`BANK_WIDE`)।
+- **প্রথম বছর ফ্রি:** `opened_on` (কার্ড কবে পেয়েছেন) আর `first_year_free`। টিক দিলে তারিখ লাগে। `services.fee_free(card, day)`: কার্ড খোলার মাস থেকে ১২ মাসের কম হলে সেই ফি আসবে না — প্ল্যান, তারিখ, সতর্কতা, মওকুফের গোনা সব জায়গায়।
+- ফ্রি বছরেও ব্যাংক ফি কাটলে `watch.fee_flags` ধরে (`annual_free`): "an annual fee of ৳X in its free first year"।
 
 ### দেখতে কেমন (`_waiver.html`)
 

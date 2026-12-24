@@ -4,8 +4,8 @@
   the day's plan, today's reminders, habits and flashcards waiting.
 - Task reminders: a task whose "Remind me" time has come is emailed once — the
   browser only shows a reminder while the app is open.
-- Your progress: every 3 days, when the Dashboard is opened (dashboard.py) —
-  how the last days went, with charts made of tables (mail apps show no scripts
+- Your progress: every 3 days — from the background worker (run_progress), or
+  when the Dashboard is opened if it isn't running (dashboard.py) — how the last days went, with charts made of tables (mail apps show no scripts
   or pictures drawn by the page).
 
 Both are opt-in (Timer, focus & sounds → Emails). PythonAnywhere has no
@@ -246,3 +246,26 @@ def send_progress(user, days=3, request=None, force=False, now=None):
         WorkSettings.objects.filter(pk=s.pk).update(progress_email_sent_at=now)
     s.progress_email_sent_at = now
     return "sent"
+
+
+def run_progress(now=None):
+    """Everyone's progress email that's due (the background worker, once an hour): people who use Productivity and had
+    something in those days — nobody is told about three empty days. Returns how many went."""
+    from . import dashboard
+    from .access import can_use
+
+    now = now or timezone.now()
+    due = Q(progress_email_sent_at__isnull=True) | Q(progress_email_sent_at__lte=now - dashboard.EMAIL_EVERY)
+    sent = 0
+    for s in WorkSettings.objects.filter(due, progress_email=True, owner__is_active=True).exclude(owner__email="").select_related("owner"):
+        if not can_use(s.owner) or not _was_busy(s.owner, timezone.localdate(now)):
+            continue
+        sent += send_progress(s.owner, now=now) == "sent"
+    return sent
+
+
+def _was_busy(user, today):
+    """Anything done in the last three whole days: a task finished, focus time, reading, cards."""
+    from . import dashboard
+
+    return bool(dashboard.collect(user, today - timedelta(days=3), today - timedelta(days=1))["active"])

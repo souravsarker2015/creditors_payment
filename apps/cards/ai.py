@@ -283,13 +283,13 @@ def _waive_line(w):
     """The bank's target for skipping the card's annual fee, for the facts."""
     c = w.card
     if w.done:
-        return f"Annual fee {money(c.annual_fee)} on the {_d(w.bill)} bill: target reached, the bank should skip it."
+        return f"Annual fee {money(c.annual_due)} on the {_d(w.bill)} bill: target reached, the bank should skip it."
     need = []
     if w.need_count:
         need.append(f"{w.count} of {w.need_count} purchases")
     if w.need_spend:
         need.append(f"{money(w.spent)} of {money(w.need_spend)} spent")
-    out = (f"Annual fee {money(c.annual_fee)} on the {_d(w.bill)} bill is skipped with " + (" or " if w.either else " and ").join(need)
+    out = (f"Annual fee {money(c.annual_due)} on the {_d(w.bill)} bill is skipped with " + (" or " if w.either else " and ").join(need)
            + f" by {_d(w.end)} ({w.days_left} days left; pace: {w.pace})")
     if c.waive_min:
         out += f"; only purchases of {money(c.waive_min)} or more count"
@@ -330,9 +330,9 @@ def try_purchase(c, card, amount):
                "critical": "Not a good idea now."}[w.tone]
     wv = sv.waiver(card, c.today) if card.is_active else None
     if wv and not wv.done and wv.start <= c.today <= wv.end and not (card.waive_min and amount < card.waive_min):
-        out.append(f"- Annual fee: it counts towards skipping {card.name}'s {money(card.annual_fee)} fee "
+        out.append(f"- Annual fee: it counts towards skipping {card.name}'s {money(card.annual_due)} fee "
                    f"({wv.count + 1} of {wv.need_count} purchases after it)." if wv.need_count else
-                   f"- Annual fee: it counts towards skipping {card.name}'s {money(card.annual_fee)} fee.")
+                   f"- Annual fee: it counts towards skipping {card.name}'s {money(card.annual_due)} fee.")
     out.append(f"- Verdict: {verdict}")
     out.append("- The month's steps in FACTS don't include it; the pay plan works them out again once it's recorded.")
     return "\n".join(out)

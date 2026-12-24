@@ -56,7 +56,7 @@ from django.utils.translation import gettext as _, ngettext
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
-                     MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota)
+                     MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
@@ -1269,7 +1269,7 @@ def use_today(states, today):
     out = []
     for s in states:
         c = s.card
-        if not c.is_active or (s.available is not None and s.available <= 0):
+        if not c.is_active or c.lost_on or (s.available is not None and s.available <= 0):
             continue
         b = bill_for(c, today)
         due = due_for(c, b)
@@ -1406,8 +1406,8 @@ def coming_dates(sts, today, merchants=(), days=56):
         if c.annual_fee and c.annual_fee_month:
             y = today.year + (1 if c.annual_fee_month < today.month else 0)
             day = max(date(y, c.annual_fee_month, 1), today)
-            if day <= end:
-                out.append(DateItem(day, "annual", c, c.annual_fee))
+            if day <= end and not fee_free(c, day):
+                out.append(DateItem(day, "annual", c, c.annual_due))
         if c.expiry:
             try:
                 mm, yy = (int(x) for x in c.expiry.split("/"))
@@ -1582,7 +1582,7 @@ class Waiver:
 
     @property
     def fee_text(self):
-        return money(self.card.annual_fee)
+        return money(self.card.annual_due)
 
     @property
     def left_text(self):
@@ -1647,15 +1647,48 @@ def _counts(w):
     return w
 
 
-def waiver(card, today):
-    """None when the card has no target (or no annual fee and month to count towards)."""
+def fee_free(card, day):
+    """No annual fee on a fee bill around this day: it's in the card's free first year (less than 12 months, counted in
+    months, after the card was opened)."""
+    o = card.opened_on
+    return bool(card.first_year_free and o and (day.year - o.year) * 12 + day.month - o.month < 12)
+
+
+def waive_days(card, bill):
+    """The days that count towards skipping the fee on this bill: (first, last). The 12 months up to it — or, for a bank
+    that counts January to December, the last whole year before it (a December bill: that same year)."""
+    if card.waive_window == WaiveWindow.CALENDAR:
+        if bill.month == 12:
+            return date(bill.year, 1, 1), cutoff(card, bill)
+        return date(bill.year - 1, 1, 1), date(bill.year - 1, 12, 31)
+    return cutoff(card, bill_on(card, bill.year - 1, card.annual_fee_month)) + timedelta(days=1), cutoff(card, bill)
+
+
+def waiver_for(card, bill, today):
+    """How the card did (so far) for skipping the fee on this bill. None: it has no target, or the days haven't begun."""
     if not (card.annual_fee and card.annual_fee_month and (card.waive_count or card.waive_spend)):
         return None
-    end = bill_on(card, today.year, card.annual_fee_month)
-    if cutoff(card, end) < today:
-        end = bill_on(card, today.year + 1, card.annual_fee_month)
-    start = cutoff(card, bill_on(card, end.year - 1, card.annual_fee_month)) + timedelta(days=1)
-    return _counts(Waiver(card, start, cutoff(card, end), today, bill=end))
+    start, end = waive_days(card, bill)
+    return _counts(Waiver(card, start, end, today, bill=bill)) if start <= today else None
+
+
+def fee_bill(card, today):
+    """The fee bill that what you buy today counts towards."""
+    for y in (today.year, today.year + 1, today.year + 2):
+        bill = bill_on(card, y, card.annual_fee_month)
+        start, end = waive_days(card, bill)
+        if start <= today <= end:
+            return bill
+    return bill_on(card, today.year + 1, card.annual_fee_month)
+
+
+def waiver(card, today):
+    """The target you're working towards now. None when the card has no target (or no annual fee and month to count
+    towards), or the coming fee is free anyway (the first year)."""
+    if not (card.annual_fee and card.annual_fee_month and (card.waive_count or card.waive_spend)):
+        return None
+    bill = fee_bill(card, today)
+    return None if fee_free(card, bill) else waiver_for(card, bill, today)
 
 
 def waivers(user, today):
@@ -1667,8 +1700,8 @@ def waivers(user, today):
 
 def waive_totals(ws):
     """(the fees skipped this year — targets reached, the fees still to win) for the dashboard's heading."""
-    won = sum((Decimal(w.card.annual_fee) for w in ws if w.done), ZERO)
-    return won, sum((Decimal(w.card.annual_fee) for w in ws if not w.done), ZERO)
+    won = sum((w.card.annual_due for w in ws if w.done), ZERO)
+    return won, sum((w.card.annual_due for w in ws if not w.done), ZERO)
 
 
 def total_owed(user, today):
@@ -2011,7 +2044,7 @@ def card_rate(card):
 def card_routes(user, card, amount, today):
     """Your other cards that could pay `amount` of this card's bill — ones with the room first, then the cheapest."""
     out = []
-    for c in user_cards(user, include_stopped=False).exclude(pk=card.pk):
+    for c in user_cards(user, include_stopped=False).filter(lost_on__isnull=True).exclude(pk=card.pk):
         rate = card_rate(c)
         out.append(CardRoute(c, rate, q(amount * rate / 100), free_limit(c, today), amount))
     out.sort(key=lambda r: (not r.enough, r.fee, -(r.free if r.free is not None else Decimal("1e12"))))

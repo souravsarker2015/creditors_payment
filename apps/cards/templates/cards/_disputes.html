@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}What the bank was told is wrong and hasn't settled. Needs: rows (CardEntry).{% endcomment %}{% if rows %}
+<section class="card" id="complaints">
+  <div class="card-header"><div><h2 class="card-title">{% translate "Waiting on the bank" %}</h2><p class="card-subtitle">{% translate "You told them these are wrong. They stay on the bill until it's settled." %}</p></div></div>
+  <ul class="ledger">
+    {% for e in rows %}
+    <li><a href="{% url 'card_entry_detail' e.pk %}#dispute" class="ledger-row">
+      <span class="ledger-icon" data-tone="warn">{% include "partials/icon.html" with name="clock" %}</span>
+      <div class="ledger-main"><p class="ledger-title">{{ e.note|default:e.title }}</p>
+        <p class="ledger-meta">{% blocktranslate with d=e.disputed_on|date:"j M" %}told them on {{ d }}{% endblocktranslate %}{% if e.dispute_ref %} · {{ e.dispute_ref }}{% endif %}</p></div>
+      <div class="ledger-end"><span class="ledger-amount">{{ e.amount|money }}</span></div>
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

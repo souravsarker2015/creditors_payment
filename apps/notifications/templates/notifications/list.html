@@ -8,7 +8,7 @@
   <header class="page-header !mb-0">
     <div>
       <h1 class="page-title">{% translate "Notifications" %}</h1>
-      <p class="page-subtitle">{% translate "Money that's due, card bills, budgets running over — and what was entered for you while you were away." %}</p>
+      <p class="page-subtitle">{% translate "Money that's due, cards, budgets, the farm and your tasks — and what was entered for you while you were away." %}</p>
     </div>
     <div class="page-actions">
       {% if unread_total %}
@@ -91,7 +91,7 @@
           <input type="checkbox" name="kind" value="{{ value }}"{% if value not in off %} checked{% endif %}>
           <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name=icon %}</span>
           <span><b>{{ label }}</b>
-            <small>{% if value == "due" %}{% translate "Loans to pay back, money to collect, shop dues and installments — near their date, and when late." %}{% elif value == "card" %}{% translate "Card bills near their due date, and a repeating purchase that didn't fit on its card." %}{% elif value == "budget" %}{% translate "A budget nearing its limit, or over it." %}{% elif value == "short" %}{% translate "When your wallets won't cover what's due this week." %}{% elif value == "entered" %}{% translate "Regular income and spending, card repeats and auto-saves the app entered for you." %}{% elif value == "goal" %}{% translate "A savings goal reached." %}{% else %}{% translate "For site admins: the background worker stopped, the weekly backup email is late, or the server's disk or memory is nearly full." %}{% endif %}</small>
+            <small>{% if value == "due" %}{% translate "Loans to pay back, money to collect, shop dues and installments — near their date, and when late." %}{% elif value == "card" %}{% translate "Card bills near their due date, purchases that didn't fit, free trials ending, points running out, a merchant who's late, and complaints the bank hasn't answered." %}{% elif value == "budget" %}{% translate "A budget nearing its limit, or over it." %}{% elif value == "short" %}{% translate "When your wallets won't cover what's due this week." %}{% elif value == "entered" %}{% translate "Regular income and spending, card repeats and auto-saves the app entered for you." %}{% elif value == "goal" %}{% translate "A savings goal reached, falling behind, or past its day." %}{% elif value == "farm" %}{% translate "Instalments and bills of the farm, papers running out, machines to service, low feed, pond problems and low-oxygen nights." %}{% elif value == "work" %}{% translate "Tasks that are late, interviews, offers to answer and exams coming near." %}{% else %}{% translate "For site admins: the background worker stopped, the weekly backup email is late, or the server's disk or memory is nearly full." %}{% endif %}</small>
           </span>
         </label>
         {% endfor %}
@@ -103,6 +103,16 @@
         <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name="mail" %}</span>
         <span><b>{% translate "Email me in the morning when something needs me" %}</b>
           <small>{% if digest.email %}{% blocktranslate with hour=digest.hour email=digest.email %}At {{ hour }} to {{ email }} — only on a day you haven't opened FinTrack yet, only when something new needs you, at most once a day. Things that have their own email (money reminders, card warnings) aren't repeated.{% endblocktranslate %}{% else %}{% translate "Add your email under Account & security first." %}{% endif %}</small>
+        </span>
+      </label>
+      {% endif %}
+      {% if month_mail %}
+      <input type="hidden" name="month_shown" value="1">
+      <label class="choice choice-2line ntf-kind ntf-digest">
+        <input type="checkbox" name="month_email" value="1"{% if month_mail.on %} checked{% endif %}>
+        <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name="chart" %}</span>
+        <span><b>{% translate "Email me how each month went" %}</b>
+          <small>{% if month_mail.email %}{% translate "On the 1st: what came in, what went out and where, what you saved, and what's coming this month." %}{% else %}{% translate "Add your email under Account & security first." %}{% endif %}</small>
         </span>
       </label>
       {% endif %}

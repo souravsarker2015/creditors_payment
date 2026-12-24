@@ -14,7 +14,20 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
 | `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |
 | `goal` | সঞ্চয়ের লক্ষ্য পূরণ (auto-save থেমেছে) | `services.goal_reached` |
+| `goal` (আরও) | লক্ষ্যের দিন পার (`goal-late:`), বা পরিকল্পনার চেয়ে পিছিয়ে (`goal-behind:`, মাসে একবার) | `sources.goals` |
+| `card` (আরও) | কার্ডের অন্য সতর্কতা: limit পার, merchant-এর টাকা, পয়েন্টের মেয়াদ, ট্রায়াল, বাতিলের দিন, অভিযোগ, হারানো কার্ড, নতুন নম্বর, কার্ডের মেয়াদ, অটো-ডেবিটে টাকা কম (`sources.CARD_KEYS`) | `sources.cards` ← `cards.alerts.build` |
+| `farm` | খামার: কিস্তি, নিয়মিত বিল ও পাওনা; কাগজের মেয়াদ; যন্ত্রের সার্ভিস; খাবার ও supplies কম; পুকুরের জরুরি বিষয় (পানি, মৃত্যু, lease); রাতে অক্সিজেন কমার ঝুঁকি | `sources.farm` |
+| `work` | দেরি হওয়া কাজ, interview (আগের দিন ও সেদিন), চাকরির পরের ধাপ, offer-এর শেষ দিন (৩ দিন আগে), পরীক্ষা (৭ দিন ও ১ দিন আগে) | `sources.work` |
+| `due` (আরও) | আপনার যাকাতের দিন | `sources.zakat` — [যাকাত](../03-personal-finance/zakat.md) |
 | `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার); গত এক দিনে কোনো ইমেইল যায়নি (`mail-failed:<দিন>` — কতটি, শেষটির বিষয়, কাকে, কী ভুল; লিংক `server_settings#recent`; আর ভুল না থাকলে নিজে থেকে পড়া হয়ে যায়) | `services._for_admins`, `server_status.room` |
+
+### বাকি উৎস ([sources.py](../../apps/notifications/sources.py), ২৪ ডিসেম্বর ২০২৬)
+
+- প্রতিটি ফাংশন `[(kind, level, title, body, url, key)]` ফেরায়। key-এর শুরু: `card:`, `farm:`, `work:`, `goal-late:`, `goal-behind:`, `zakat:` — সবগুলো `CHECK_PREFIXES`-এ, তাই আর সত্যি না থাকলে নিজে পড়া হয়।
+- **কার্ড:** যা ঘণ্টা নিজের ভাষায় বলে (বিল, জায়গা না থাকা কেনাকাটা, সুস্থ সীমা, ফি মওকুফ) আর pay plan-এর ধাপ বাদ, যাতে এক কথা দুবার না আসে।
+- **খামার:** শুধু যাঁর Business dashboard আছে, তাঁর প্রতিটি খামারের জন্য। **টাকার খবর শুধু `view_finance` অনুমতি থাকলে।** একাধিক খামার হলে লেখার আগে খামারের নাম। প্রতিটি খামারের প্রতিটি অংশ আলাদা `try`-তে। ৬০ দিনের (`FARM_BACK`) বেশি পুরোনো বিল আসে না। খাবার/supplies মাসে একবার, পুকুরের বিষয় সপ্তাহে একবার আবার বলে।
+- **দেরি হওয়া কাজ:** সব মিলিয়ে একটাই লাইন; key-তে সবচেয়ে নতুন দেরি হওয়া কাজ, তাই নতুন কোনো কাজ দেরি হলেই কেবল আবার আসে।
+- migration `notifications/0002_farm_and_work` (নতুন kind)।
 
 মাত্রা (`Level`): `info`, `good` (সবুজ), `warn` (হলুদ), `critical` (লাল) — সারির বাঁ পাশের রং আর আইকনে দেখায়, শুধু রঙে নয়।
 
@@ -36,7 +49,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 ### key-এর নিয়ম
 
 - `due:{url}:{তারিখ}` / `late:{url}:{তারিখ}` — একই কিস্তি আগে "due" হিসেবে, তারিখ পেরোলে আবার "late" হিসেবে একবার আসে।
-- `short:{তারিখ}`, `budget-over:{pk}:{YYYY-MM}`, `budget-warn:{pk}:{YYYY-MM}`, `repeat-miss:{pk}:{তারিখ}`, `card-use:{card}:{বিলের দিন}`, `worker:…`, `backup-late:…`, `disk-full:{YYYY-Www}`, `memory-high:{YYYY-Www}`।
+- `short:{তারিখ}`, `budget-over:{pk}:{YYYY-MM}`, `budget-warn:{pk}:{YYYY-MM}`, `repeat-miss:{pk}:{তারিখ}`, `card-use:{card}:{বিলের দিন}`, `worker:…`, `block-offer:<ip>` (এখন আটকানো বা "Not now" হলে নিজে পড়া হয়), `backup-late:…`, `disk-full:{YYYY-Www}`, `memory-high:{YYYY-Www}`।
 - `add()` আগে key আছে কিনা দেখে, তারপর `bulk_create(ignore_conflicts=True)` (দুটো check একসাথে চললেও একটাই থাকে)। নতুন হলে `True` ফেরায়।
 - **নিজে থেকে পড়া হয়ে যাওয়া:** check-এর key (`CHECK_PREFIXES`) দিয়ে আসা কোনো না-পড়া notification যদি এখন আর সত্যি না থাকে (যেমন টাকা শোধ হয়ে গেছে, বাজেট নতুন মাসে), পরের check সেটাকে পড়া ধরে নেয়। তাই ঘণ্টার সংখ্যা সবসময় এখনকার অবস্থা বলে।
 
@@ -82,6 +95,8 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `notify_poll` | ৬০ | পাতা খোলা থাকলে কত সেকেন্ড পরপর দেখবে (০/৩০/৬০/১২০/৩০০) |
 | `digest_on` | চালু | সকালের ইমেইল (নিচে), সবার জন্য |
 | `digest_hour` | ০৮:০০ | কখন |
+| `month_email_on` | চালু | মাসের শুরুতে গত মাসের হিসাব ইমেইলে, সবার জন্য |
+| `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |
 
 ফর্ম `NotifySettingsForm`, `action=notify`। tile-এ দেখায় কে check করছে (worker ঘণ্টায় / পাতা খুললে)।
 
@@ -90,10 +105,14 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 যেদিন কেউ FinTrack খোলেননি, সেদিন সকালে তাঁর ঘণ্টায় অপেক্ষমাণ জরুরিগুলো (না-পড়া `warn` / `critical`, নতুন আগে, বড়জোর ৮টি + "And 3 more in the bell") নিয়ে একটি ছোট ইমেইল। শুধু worker পাঠায় (`jobs._due_jobs` → "morning summary")।
 
 - **কবে যায়:** `digest_hour`-এর পর; দিনে বড়জোর একবার (`UserProfile.digest_sent_at`); শুধু যখন শেষ ইমেইলের পরে অন্তত একটি **নতুন** এসেছে (একই পুরোনো খবর রোজ নয়, তবে নতুনের সঙ্গে পুরোনো না-পড়াগুলোও যায়); আজ অ্যাপ খুলে থাকলে (মধ্যরাতের পরে কোনো `SignIn.last_seen`) যায় না — ঘণ্টা তিনি দেখেছেন।
-- **দুবার নয়:** যেগুলোর নিজের ইমেইল আছে সেগুলো বাদ (`left_out`) — সকালের টাকার মনে করানো চালু থাকলে `due` আর `short`, কার্ডের সতর্কতা ইমেইলে চালু থাকলে `card`। ফলে বাজেট, admin-এর সতর্কতা ইত্যাদি এই ইমেইলেই প্রথম আসে।
+- **দুবার নয়:** যেগুলোর নিজের ইমেইল আছে সেগুলো বাদ (`left_out`) — সকালের টাকার মনে করানো চালু থাকলে `due` আর `short`, কার্ডের সতর্কতা ইমেইলে চালু থাকলে `card`, "Your day" ইমেইল চালু থাকলে `work`। ফলে বাজেট, admin-এর সতর্কতা ইত্যাদি এই ইমেইলেই প্রথম আসে।
 - **প্রত্যেকের নিজের সুইচ:** `UserProfile.notify_email` (শুরুতে চালু) — Notifications পাতার "Choose what you get"-এ "Email me in the morning when something needs me"। শুধু admin চালু রাখলে আর worker চললে দেখায় (`_digest_state`); পাতায় না থাকলে সেভে বদলায় না (`digest_shown`)।
 - প্রতিটি লাইনের লিংক `notification_open` — খুললেই পড়া হয়। ইমেইল তাঁর নিজের ভাষায় (`notifications/email/digest.html/.txt`); বিষয় "FinTrack: 2 things need you"।
 - ইমেইল ব্যর্থ হলে `digest_sent_at` বদলায় না, পরের বার আবার চেষ্টা।
+
+## মাসের হিসাবের ইমেইলের সুইচ
+
+"Choose what you get"-এ সকালের ইমেইলের পাশেই "how each month went" ইমেইলের সুইচ (`UserProfile.month_email`, শুরুতে চালু)। শুধু admin চালু রাখলে আর worker চললে দেখায়; পাতায় না থাকলে সেভে বদলায় না (`month_shown`)। ইমেইলটি: [মাস কেমন গেল](../03-personal-finance/upcoming-report-reminders.md#মাস-কেমন-গেল-ইমেইল)।
 
 ## Test
 
@@ -102,3 +121,5 @@ test-এ `server_status.room` সবসময় একটা শান্ত �
 [notifications/tests/test_notifications.py](../../apps/notifications/tests/test_notifications.py): add ও key; বন্ধ kind; সাইট বন্ধ; due/late/short/budget/card miss; পুরোনো সত্যি না থাকলে পড়া; একটা অংশ ভাঙলেও বাকিরা; ভাষা; পাতা, panel, count, open (নিরাপদ redirect), read/unread, read-all, clear, settings; অন্যের notification ছোঁয়া যায় না; worker থাকলে পাতা সরে দাঁড়ায়, ঘণ্টায় একবার; worker না থাকলে পাতার check পুরোনোগুলো মোছে (শুধু নিজের); worker-এর লেখা আয়/খরচ/কার্ড/auto-save-এর notification।
 
 [notifications/tests/test_digest.py](../../apps/notifications/tests/test_digest.py): সকালের ইমেইল — জরুরিগুলো লিংকসহ, দিনে একবার ও শুধু নতুন, অ্যাপ খুললে নয়, পড়া ও অন্যেরগুলো নয়, অন্য ইমেইলের বিষয় বাদ, বাংলা, নিজের সুইচ, admin-এর ঘণ্টা ও বন্ধ, worker চালায়, পাতার সুইচ।
+
+[notifications/tests/test_sources.py](../../apps/notifications/tests/test_sources.py): হারানো কার্ড, দেরি হওয়া কাজ এক লাইনে, interview/offer/পরীক্ষা, dashboard না থাকলে কিছু নয়, খামারের কাগজ/যন্ত্র/অক্সিজেন, টাকার খবর শুধু অনুমতিতে, এক অংশ ভাঙলে বাকিরা, লক্ষ্য, যাকাতের দিন, নতুন kind বন্ধ করা যায়।

@@ -9,7 +9,7 @@
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 class="page-title">{{ c.name }}</h1>
-        {% if not c.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}
+        {% if not c.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% elif c.lost_on %}<span class="badge" data-tone="critical">{% translate "Card blocked" %}</span>{% endif %}
       </div>
       <p class="page-subtitle">{% if c.bank %}{{ c.bank }} · {% endif %}{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}{% if c.masked %} · {{ c.masked }}{% endif %}</p>
     </div>
@@ -22,10 +22,12 @@
     </div>
   </header>
 
+  {% include "cards/_lost.html" %}
+
   {% if c.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
-    <a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
-    <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>
+    {% if not c.lost_on %}<a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
+    <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>{% endif %}
     <a href="{% url 'card_entry_add' c.pk 'pay' %}{% if pay_amount %}?amount={{ pay_amount|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay the bill" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="cc-action" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought with it" %}</span></a>
     {% if c.has_usd %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Bought in dollars" %}</span></a>{% endif %}
@@ -91,6 +93,7 @@
   {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
   {% if c.limit and c.is_active %}{% include "cards/_use_panel.html" with hist=use_hist %}{% endif %}
   {% include "cards/_fee_flags.html" with flags=fee_flags here=request.get_full_path %}
+  {% include "cards/_disputes.html" with rows=disputes %}
   {% if to_check %}
   <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}
     <div class="callout-text !mt-0"><p>{% blocktranslate with d=to_check.date|date:"j M" t=to_check.closing|money %}Got the bank's statement for {{ d }}? Check it in a minute: type its total and see if the app's {{ t }} matches.{% endblocktranslate %}</p>
@@ -242,7 +245,7 @@
       <li class="ledger-row cc-row">
         {% include "cards/_entry_icon.html" with kind=e.kind %}
         <div class="ledger-main">
-          <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% elif e.ref %}<a href="{% url 'card_entry_detail' e.ref.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a>{% if e.entry.in_usd %} {% include "cards/_usd_badge.html" with e=e.entry %}{% endif %}</p>
+          <p class="ledger-title">{% if e.entry %}<a href="{% url 'card_entry_detail' e.entry.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% elif e.plan %}<a href="{% url 'card_emi_detail' e.plan.pk %}" class="cc-row-link">{% elif e.ref %}<a href="{% url 'card_entry_detail' e.ref.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% else %}<a href="{% url 'card_edit' c.pk %}" class="cc-row-link">{% endif %}{{ e.title }}</a>{% if e.entry.disputing %} <span class="badge" data-tone="warn">{% translate "Told the bank" %}</span>{% endif %}{% if e.entry.in_usd %} {% include "cards/_usd_badge.html" with e=e.entry %}{% endif %}</p>
           <p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.entry.bazar_id %} · <span class="ao-tag pbc-tag">{% include "partials/icon.html" with name="cart" %}{% translate "Bazar" %}</span>{% elif e.entry.expense_id %} · <span class="ao-tag pbc-tag">{% include "partials/icon.html" with name="banknotes" %}{% translate "Expense" %}</span>{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</p>
         </div>
         <div class="ledger-end">
@@ -317,10 +320,11 @@
             <div class="kv"><dt class="kv-label">{% translate "Fee to send to bKash / Nagad" %}</dt><dd class="kv-value">{{ c.transfer_fee_rate|floatformat:"-2" }}%</dd></div>
             {% if c.interest_rate %}<div class="kv"><dt class="kv-label">{% translate "Interest a year" %}</dt><dd class="kv-value">{{ c.interest_rate|floatformat:"-2" }}%</dd></div>{% endif %}
             <div class="kv"><dt class="kv-label">{% translate "Minimum payment" %}</dt><dd class="kv-value">{% blocktranslate with r=c.min_due_rate|floatformat:"-2" f=c.min_due_floor|money %}{{ r }}%, at least {{ f }}{% endblocktranslate %}</dd></div>
-            <div class="kv"><dt class="kv-label">{% translate "Auto-debit" %}</dt><dd class="kv-value">{% if c.auto_pay and c.auto_pay_wallet %}{% blocktranslate with what=c.get_auto_pay_display w=c.auto_pay_wallet %}{{ what }}, from {{ w }}{% endblocktranslate %}<span class="kv-sub">{% translate "On the pay-by day the bank takes it by itself. The reminders tell you how much to keep there." %}</span>{% else %}{% translate "Off — you pay it yourself" %} · <a href="{% url 'card_edit' c.pk %}#auto_pay-group" class="link">{% translate "Set up" %}</a>{% endif %}</dd></div>
+            <div class="kv"><dt class="kv-label">{% translate "Auto-debit" %}</dt><dd class="kv-value">{% if c.auto_pay and c.auto_pay_wallet %}{% blocktranslate with what=c.get_auto_pay_display w=c.auto_pay_wallet %}{{ what }}, from {{ w }}{% endblocktranslate %}<span class="kv-sub">{% if c.auto_pay_write %}{% translate "On the pay-by day the bank takes it by itself, and the payment is written down for you the day after. The reminders tell you how much to keep there." %}{% else %}{% translate "On the pay-by day the bank takes it by itself. The reminders tell you how much to keep there." %}{% endif %}</span>{% else %}{% translate "Off — you pay it yourself" %} · <a href="{% url 'card_edit' c.pk %}#auto_pay-group" class="link">{% translate "Set up" %}</a>{% endif %}</dd></div>
             {% if c.late_fee %}<div class="kv"><dt class="kv-label">{% translate "Late fee" %}</dt><dd class="kv-value">{{ c.late_fee|money }}</dd></div>{% endif %}
-            {% if c.annual_fee %}<div class="kv"><dt class="kv-label">{% translate "Annual fee" %}</dt><dd class="kv-value">{{ c.annual_fee|money }}{% if c.annual_fee_month %} · {{ c.get_annual_fee_month_display }}{% endif %}</dd></div>{% endif %}
-            {% if c.waive_count or c.waive_spend %}<div class="kv"><dt class="kv-label">{% translate "No annual fee after" %}</dt><dd class="kv-value">{% if c.waive_count %}{% blocktranslate count n=c.waive_count %}{{ n }} purchase a year{% plural %}{{ n }} purchases a year{% endblocktranslate %}{% endif %}{% if c.waive_count and c.waive_spend %} + {% endif %}{% if c.waive_spend %}{% blocktranslate with a=c.waive_spend|money %}{{ a }} spent a year{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
+            {% if c.annual_fee %}<div class="kv"><dt class="kv-label">{% translate "Annual fee" %}</dt><dd class="kv-value">{{ c.annual_fee|money }}{% if c.fee_vat %} {% blocktranslate with v=c.fee_vat|floatformat:"-2" t=c.annual_due|money %}+ {{ v }}% VAT = {{ t }}{% endblocktranslate %}{% endif %}{% if c.annual_fee_month %} · {{ c.get_annual_fee_month_display }}{% endif %}{% if c.first_year_free %}<span class="kv-sub">{% translate "Free in the first year" %}</span>{% endif %}</dd></div>{% endif %}
+            {% if c.opened_on %}<div class="kv"><dt class="kv-label">{% translate "You got it on" %}</dt><dd class="kv-value">{{ c.opened_on|date:"j M Y" }}</dd></div>{% endif %}
+            {% if c.waive_count or c.waive_spend %}<div class="kv"><dt class="kv-label">{% translate "No annual fee after" %}</dt><dd class="kv-value">{% if c.waive_count %}{% blocktranslate count n=c.waive_count %}{{ n }} purchase a year{% plural %}{{ n }} purchases a year{% endblocktranslate %}{% endif %}{% if c.waive_count and c.waive_spend %} + {% endif %}{% if c.waive_spend %}{% blocktranslate with a=c.waive_spend|money %}{{ a }} spent a year{% endblocktranslate %}{% endif %}<span class="kv-sub">{{ c.get_waive_window_display }}</span></dd></div>{% endif %}
           </dl>
           {% if c.note %}<p class="help mt-3">{{ c.note|linebreaksbr }}</p>{% endif %}
         </div>
@@ -336,6 +340,22 @@
 
     </div>
     <div class="stack">
+      {% include "cards/_history.html" %}
+      {% if block_form %}
+      <details class="card wallet-correct" id="lost" x-init="if (location.hash === '#lost') { go('details'); $el.open = true; $nextTick(() => $el.scrollIntoView({block: 'start'})) }">
+        <summary class="card-header"><div><h2 class="card-title">{% translate "Card lost or stolen?" %}</h2><p class="card-subtitle">{% translate "Block it at the bank first, then say so here." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <form method="post" action="{% url 'card_lost' c.pk %}" class="card-body form-stack">
+          {% csrf_token %}<input type="hidden" name="action" value="block">
+          <ol class="ls-steps">
+            <li>{% translate "Call the bank now and ask them to block it. Whatever is bought before that can be yours to pay." %} <span class="ls-call">{% include "cards/_call_bank.html" with tone="primary" %}</span></li>
+            <li>{% translate "Mark it here: the app stops suggesting it, and its repeating purchases wait for the new card." %}</li>
+            <li>{% translate "When the new card comes, type its last 4 digits — you're told which subscriptions need the new number." %}</li>
+          </ol>
+          {% for field in block_form %}{% include "partials/field.html" %}{% endfor %}
+          <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="shield" %}{% translate "It's blocked" %}</button></div>
+        </form>
+      </details>
+      {% endif %}
       <details class="card wallet-correct">
         <summary class="card-header"><div><h2 class="card-title">{% translate "Match the bank" %}</h2><p class="card-subtitle">{% translate "The bank app shows a different amount owed? Type it here." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         <form method="post" action="{% url 'card_correct' c.pk %}" class="card-body form-stack">

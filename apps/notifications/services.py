@@ -7,6 +7,8 @@ What needs you — the check (scan), for one person:
   * a budget near or over its limit this month;
   * a repeating card purchase that couldn't be entered (no room on the card);
   * a card owing more than its healthy level (30% of the limit, or its own) a few days before its bill day;
+  * the other card warnings (a trial ending, points running out, a lost card, a complaint the bank hasn't answered…),
+    the farm, tasks and study, goals behind their plan, and your zakat day (sources.py);
   * for site admins: the background worker stopped, the weekly backup email late, emails that couldn't be sent.
   Each is said once (its key). When it's put right — paid, collected, a new month — an unread one is marked read
   by itself, so the bell only counts what still needs you.
@@ -27,12 +29,14 @@ from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
+from . import sources
 from .models import Kind, Level, Notification
 
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "mail-failed:")
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "mail-failed:",
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -143,7 +147,8 @@ def _card_misses(user):
 
     url = reverse("card_repeats")
     return [(Kind.CARD, Level.WARN, _("%(name)s couldn't be entered on %(card)s") % {"name": r.label, "card": r.card.name},
-             _("There wasn't room on the card on %(d)s. Record it by hand, or skip it this month.") % {"d": date_format(r.missed_on, "j M")},
+             (_("The card is blocked. It's entered by itself once the new card is in.") if r.card.lost_on else
+              _("There wasn't room on the card on %(d)s. Record it by hand, or skip it this month.") % {"d": date_format(r.missed_on, "j M")}),
              url, f"repeat-miss:{r.pk}:{r.missed_on.isoformat()}")
             for r in CardRepeat.objects.filter(card__user=user, is_active=True, missed_on__isnull=False).select_related("card")]
 
@@ -255,6 +260,11 @@ def scan(user, today=None, s=None):
         for part, run in (("due", lambda: _due(user, today, s.notify_due_days)), ("budgets", lambda: _budgets(user, today)),
                           ("cards", lambda: _card_misses(user)), ("card-use", lambda: _card_use(user, today, s)),
                           ("card-waive", lambda: _card_waive(user, today)),
+                          ("card-alerts", lambda: sources.cards(user, today)),
+                          ("farm", lambda: sources.farm(user, today, s.notify_due_days)),
+                          ("work", lambda: sources.work(user, today)),
+                          ("goals", lambda: sources.goals(user, today)),
+                          ("zakat", lambda: sources.zakat(user, today, s)),
                           ("admin", lambda: _for_admins(user, s))):
             try:
                 found += run()

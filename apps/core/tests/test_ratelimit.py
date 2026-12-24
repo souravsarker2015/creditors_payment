@@ -1,7 +1,10 @@
 """Limits against misuse (core/ratelimit.py): the admin's numbers for signing in, new accounts, password resets,
 pages, the shut-out for scanners and emails sent with a button."""
+import time
 from datetime import date, timedelta
 from decimal import Decimal as D
+from types import SimpleNamespace
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -27,6 +30,14 @@ def limits(**values):
 
 
 class PagesTests(TestCase):
+    def setUp(self):
+        """Pages are counted by the clock's minute: the limiter's clock stands still, so a slow machine can't start a
+        new minute halfway through a test."""
+        now = time.time()
+        still = mock.patch.object(ratelimit, "time", SimpleNamespace(time=lambda: now))
+        still.start()
+        self.addCleanup(still.stop)
+
     def get(self, path="/accounts/login/", ip=OUTSIDE, **extra):
         return self.client.get(path, HTTP_X_REAL_IP=ip, **extra)
 

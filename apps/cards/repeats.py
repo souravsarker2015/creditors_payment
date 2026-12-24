@@ -128,6 +128,8 @@ def make_one(rep, on, user, due=None):
     """Enter it for day `on` (`due`: its own day, when that's another). (entry, None) — or (None, the reason it couldn't be)."""
     from .forms import EntryForm
 
+    if rep.card.lost_on and on >= rep.card.lost_on:
+        return None, _("the card is blocked until the new one comes")
     data = entry_data(rep, on)
     if due and due != on:
         data["note"] = due_note(rep, due)
@@ -250,7 +252,8 @@ def make_due(user, today):
 def coming(user, today, holder=False):
     """Repeating purchases still to come this month (not entered yet): [(CardRepeat, day)], soonest first.
     `holder`: an AddonCard — only theirs; False — everyone's."""
-    reps = CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).select_related("card", "category", "holder")
+    reps = (CardRepeat.objects.filter(card__user=user, card__is_active=True, card__lost_on__isnull=True, is_active=True)
+            .select_related("card", "category", "holder"))                       # a blocked card can't be charged
     if holder is not False:
         reps = reps.filter(holder=holder)
     end = (today.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -912,8 +915,9 @@ def per_person(reps):
 
 def coming_charges(user, today, months=12):
     """Every charge of the next `months` months, not entered yet: [(CardRepeat, day)], soonest first. Paused ones,
-    missed ones (waiting on you) and those after their stop date aren't."""
-    reps = CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True, missed_on__isnull=True).select_related("card")
+    missed ones (waiting on you), those on a blocked card and those after their stop date aren't."""
+    reps = (CardRepeat.objects.filter(card__user=user, card__is_active=True, card__lost_on__isnull=True, is_active=True, missed_on__isnull=True)
+            .select_related("card"))
     out = []
     for r in reps:
         for y, m in next_months(today, months + 1):
@@ -999,12 +1003,36 @@ def renewals(reps, today):
     free trial or set to stop before then (they have their own word)."""
     out = []
     for r in reps:
-        if not r.is_active or not r.card.is_active or (r.every or 1) < 6 or r.missed_on or (r.trial_until and r.trial_until >= today):
+        if not r.is_active or not r.card.is_active or r.card.lost_on or (r.every or 1) < 6 or r.missed_on or (r.trial_until and r.trial_until >= today):
             continue
         on = next_day(r, today)
         if on is not None and (on - today).days <= RENEW_DAYS and not (r.until and r.until < on):
             out.append((r, on))
     out.sort(key=lambda x: x[1])
+    return out
+
+
+def unseen(reps, today):
+    """Entered here every month, but not among the ones you ticked on the bank's last two statements you went through:
+    [(CardRepeat, [bill day, the newest first])]. A bill counts as gone through when anything on it was ticked."""
+    from . import services as sv
+
+    out, cards = [], {}
+    for r in reps:
+        if not r.is_active or not r.card.is_active or (r.every or 1) != 1 or on_hold(r, today):
+            continue
+        if r.card_id not in cards:
+            c, day, bills = r.card, sv.last_bill(r.card, today), []
+            for _n in range(4):
+                rows = on_bill(c, *sv.covers(c, day))
+                if any(e.on_statement for e in rows):
+                    bills.append((day, rows))
+                day = sv.bill_before(c, day)
+            cards[r.card_id] = bills[:2]
+        bills = cards[r.card_id]
+        mine = [[e for e in rows if e.repeat_id == r.pk] for _day, rows in bills]
+        if len(bills) == 2 and all(m and not any(e.on_statement for e in m) for m in mine):
+            out.append((r, [day for day, _rows in bills]))
     return out
 
 
@@ -1232,7 +1260,7 @@ def before_bill(card, today, end, reps=None, n=3):
     """The repeating purchases still to be charged on `card` from `today` to `end` (the last day of its next bill), not
     entered yet: [Coming], soonest first. Missed ones (waiting on you) and paused ones aren't counted. `reps`: the card's
     repeating purchases, when read already."""
-    if not card.is_active or end is None or end < today:
+    if not card.is_active or card.lost_on or end is None or end < today:         # blocked: nothing can be charged on it
         return []
     reps = list(card.repeats.filter(is_active=True)) if reps is None else reps
     out = []

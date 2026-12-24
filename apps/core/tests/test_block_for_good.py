@@ -1,6 +1,7 @@
 """Blocked for good (core/ratelimit.py): a place shut out again and again in a week is offered to the admin (the
 #limits card and the bell), who can block it, take it off again, or say "Not now"."""
 import time
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -137,3 +138,31 @@ class AdminBlockPageTests(TestCase):
         n = Notification.objects.get(user=self.admin, key=f"block-offer:{OUTSIDE}")
         self.assertIn("keeps getting shut out", n.title)
         self.assertIn("#limits", n.url)
+
+
+class ThirtyDayTests(TestCase):
+    """A block that ends by itself: the line stays in the list with its last day, and is let go after it."""
+    def setUp(self):
+        self.boss = User.objects.create_superuser("boss", "boss@example.com", "x-long-pass-1")
+        self.client.force_login(self.boss)
+
+    def test_blocked_for_30_days_then_let_in(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        self.client.post(reverse("server_settings"), {"action": "block_ip", "ip": OUTSIDE, "days": "30"})
+        ratelimit.forget()
+        s = ServerSettings.load()
+        self.assertIn(OUTSIDE, s.limit_block_ips)
+        c = ratelimit.conf()
+        self.assertTrue(ratelimit.blocked(OUTSIDE, c, today))
+        self.assertTrue(ratelimit.blocked(OUTSIDE, c, today + timedelta(days=30)))
+        self.assertFalse(ratelimit.blocked(OUTSIDE, c, today + timedelta(days=31)))
+        self.assertContains(self.client.get(reverse("server_settings")), "until")
+        with mock.patch("django.utils.timezone.localdate", return_value=today + timedelta(days=31)):
+            self.assertEqual(ratelimit.drop_ended(), 1)
+        s = ServerSettings.load()
+        self.assertNotIn(OUTSIDE, s.limit_block_ips)
+        self.assertEqual(s.limit_block_until, {})

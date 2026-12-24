@@ -10,7 +10,7 @@
   * Emails sent with a button ("Email a reminder now", "Email the statement"…): so many an hour for one person.
 
 A place shut out again and again (the admin's number of times in 7 days) is offered on the admin page to be blocked
-for good; a blocked place gets 403 for every page until the admin takes it off the list.
+for good or for 30 days; a blocked place gets 403 for every page until then, or until the admin takes it off the list.
 
 Never limited: requests from the server itself (no X-Real-IP from nginx and a loopback address — health checks,
 the admin's own curl) and the admin's "Never limit these addresses" (pages and shut-outs only: wrong passwords
@@ -30,7 +30,8 @@ CONF_KEY = "ratelimit:conf"
 EVENTS_KEY = "ratelimit:events"
 FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
           "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
-          "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
+          "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips", "limit_block_until")
+BLOCK_DAYS = 30                   # "Block for 30 days"
 MISSING_WINDOW = 10 * 60          # "20 missing pages in 10 minutes"
 KEEP_EVENTS = 30
 
@@ -110,8 +111,18 @@ def block_list(text, strict=False):
     return out
 
 
-def blocked(ip, c=None):
-    return in_list(ip, _parts((c or conf()).get("limit_block_ips")))
+def lines_now(text, until, today=None):
+    """The list without the lines whose days are over ("Block for 30 days")."""
+    day = (today or timezone.localdate()).isoformat()
+    until = until or {}
+    return [line for line in block_list(text) if until.get(line, day) >= day]
+
+
+def blocked(ip, c=None, today=None):
+    c = c or conf()
+    if not c.get("limit_block_ips"):
+        return False
+    return in_list(ip, lines_now(c.get("limit_block_ips"), c.get("limit_block_until"), today))
 
 
 # ── Counting ──────────────────────────────────────────────────────────────────
@@ -253,9 +264,11 @@ def forgive(ip):
         cache.set(STRIKES_KEY, strikes, WEEK + 24 * 60 * 60)
 
 
-def block(ip, user=None):
-    """Adds a place to "Blocked for good" (and lets the shut-out go: the block is stronger). False when it isn't
-    an address or is blocked already."""
+def block(ip, user=None, days=0):
+    """Adds a place to "Blocked for good" (and lets the shut-out go: the block is stronger) — with `days`, only for
+    that long: a robot's address is often someone else's a month later. False when it isn't an address or is
+    blocked already."""
+    from datetime import timedelta
     from apps.accounts.models import ServerSettings
 
     try:
@@ -263,11 +276,16 @@ def block(ip, user=None):
     except ValueError:
         return False
     s = ServerSettings.load()
-    if in_list(ip, _parts(s.limit_block_ips)):
+    lines = lines_now(s.limit_block_ips, s.limit_block_until)
+    if in_list(ip, lines):
         return False
-    s.limit_block_ips = "\n".join([*block_list(s.limit_block_ips), ip])
+    line = str(ipaddress.ip_address(ip))
+    until = {k: v for k, v in (s.limit_block_until or {}).items() if k in lines}
+    if days:
+        until[line] = (timezone.localdate() + timedelta(days=days)).isoformat()
+    s.limit_block_ips, s.limit_block_until = "\n".join([*lines, line]), until
     s.updated_by = user
-    s.save(update_fields=["limit_block_ips", "updated_at", "updated_by"])
+    s.save(update_fields=["limit_block_ips", "limit_block_until", "updated_at", "updated_by"])
     forget()
     forgive(ip)
     let_in(ip)
@@ -284,10 +302,36 @@ def unblock(line, user=None):
         return False
     lines.remove(line)
     s.limit_block_ips = "\n".join(lines)
+    s.limit_block_until = {k: v for k, v in (s.limit_block_until or {}).items() if k in lines}
     s.updated_by = user
-    s.save(update_fields=["limit_block_ips", "updated_at", "updated_by"])
+    s.save(update_fields=["limit_block_ips", "limit_block_until", "updated_at", "updated_by"])
     forget()
     return True
+
+
+def block_rows(s):
+    """The blocked places for the admin page: [(line, its last day or None)]."""
+    from datetime import date
+
+    until = s.limit_block_until or {}
+    return [(line, date.fromisoformat(until[line]) if line in until else None) for line in lines_now(s.limit_block_ips, until)]
+
+
+def drop_ended():
+    """The worker's daily upkeep: blocks whose days are over come off the list. Returns how many."""
+    from apps.accounts.models import ServerSettings
+
+    s = ServerSettings.load()
+    if not s.limit_block_until:
+        return 0
+    lines, before = lines_now(s.limit_block_ips, s.limit_block_until), block_list(s.limit_block_ips)
+    if len(lines) == len(before):
+        return 0
+    s.limit_block_ips = "\n".join(lines)
+    s.limit_block_until = {k: v for k, v in s.limit_block_until.items() if k in lines}
+    s.save(update_fields=["limit_block_ips", "limit_block_until", "updated_at"])
+    forget()
+    return len(before) - len(lines)
 
 
 def turned_away_today():

@@ -1,0 +1,257 @@
+"""What else needs you, for the bell's check (services.scan): each function returns [(kind, level, title, body, url, key)].
+
+  * cards(): the card warnings the dashboard and the email already have (cards/alerts.build), except the ones the bell
+    says in its own words (bills, no-room purchases, healthy use, the annual fee target) or that are plan steps;
+  * farm(): instalments, regular bills and follow-ups of the farms this person works on (money: only for those who may
+    see it), papers running out, machines due for a service, low feed and supplies, what's urgent on the ponds, and a
+    night when the oxygen may run low;
+  * work(): late tasks (one line for all, a new one only when another task turns late), interviews, next steps and
+    offers of the job search, exams;
+  * goals(): a goal past its date, or behind its plan (once a month);
+  * zakat(): the days before your zakat day.
+
+A key says one thing once; when the source stops giving it, an unread notification is marked read by itself.
+"""
+import logging
+from datetime import timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, ngettext
+
+from .models import Kind, Level
+
+log = logging.getLogger(__name__)
+
+# Card warnings the bell passes on, by the start of their key.
+CARD_KEYS = ("over:", "merchant:", "points:", "trial:", "stop:", "paidnow:", "unseen:", "dispute:", "lost:", "newnum:", "expiry:")
+LEVELS = {"critical": Level.CRITICAL, "warn": Level.WARN, "good": Level.GOOD}
+FARM_BACK = 60            # a farm bill later than this isn't news any more
+EXAM_STEPS = (7, 1)       # days before an exam
+
+
+def _d(day):
+    return date_format(day, "j M")
+
+
+def _soon(days, day):
+    """today / tomorrow / in 3 days (27 Dec)."""
+    if days <= 0:
+        return _("today")
+    if days == 1:
+        return _("tomorrow")
+    return ngettext("in %(n)s day (%(d)s)", "in %(n)s days (%(d)s)", days) % {"n": days, "d": _d(day)}
+
+
+def cards(user, today):
+    from apps.cards import alerts as al
+
+    out = []
+    for a in al.build(user, today):
+        if a.key.startswith(CARD_KEYS) or a.key.endswith(":autopay-short"):
+            out.append((Kind.CARD, LEVELS.get(a.level, Level.INFO), a.title, a.text, a.url, "card:" + a.key))
+    return out
+
+
+# ── The farm ────────────────────────────────────────────────────────────────
+
+def farm(user, today, days):
+    from apps.business.core.access import BUSINESS, has_dashboard, memberships
+
+    if not has_dashboard(user, BUSINESS):
+        return []
+    mine = list(memberships(user))
+    out = []
+    for m in mine:
+        name = m.business.name if len(mine) > 1 else ""
+        for part in (_farm_money, _farm_papers, _farm_machines, _farm_stock, _farm_ponds, _farm_night):
+            try:
+                rows = part(m, today, days)
+            except Exception:  # noqa: BLE001 — one part of one farm failing leaves the rest
+                log.exception("notifications: %s for farm %s", part.__name__, m.business_id)
+                continue
+            for level, title, body, url, key in rows:
+                out.append((Kind.FARM, level, title, " · ".join(x for x in (name, body) if x), url, "farm:" + key))
+    return out
+
+
+def _farm_money(m, today, days):
+    from apps.business.calendar.services import due_items
+    from apps.business.core.access import can
+
+    if not can(m, "view_finance"):
+        return []
+    out = []
+    for i in due_items(m.business, today - timedelta(days=FARM_BACK), today + timedelta(days=days), today):
+        late = i.date < today
+        when = _("Late since %(d)s") % {"d": _d(i.date)} if late else _("Due %(when)s") % {"when": _soon((i.date - today).days, i.date)}
+        out.append((Level.CRITICAL if late else Level.WARN if i.date == today else Level.INFO, i.title,
+                    " · ".join(x for x in (i.detail, when) if x), i.url, f"{'late' if late else 'due'}:{i.url}:{i.date.isoformat()}"))
+    return out
+
+
+def _farm_papers(m, today, days):
+    from apps.business.papers.models import FarmPaper
+
+    out = []
+    for p in FarmPaper.objects.filter(business=m.business, expires_on__isnull=False):
+        left = (p.expires_on - today).days
+        if left > p.remind_days:
+            continue
+        gone = left < 0
+        out.append((Level.CRITICAL if gone else Level.WARN,
+                    (_("%(paper)s has run out") if gone else _("%(paper)s runs out soon")) % {"paper": p.title},
+                    (_("It was valid until %(d)s. Renew it, then put in the new date.") if gone else
+                     _("Valid until %(d)s — renew it before then.")) % {"d": date_format(p.expires_on, "j M Y")},
+                    reverse("business:papers"), f"paper:{p.pk}:{p.expires_on.isoformat()}:{'gone' if gone else 'soon'}"))
+    return out
+
+
+def _farm_machines(m, today, days):
+    from apps.business.assets.services import needs_attention
+
+    _broken, due = needs_attention(m.business, today)
+    return [(Level.WARN if e.next_due <= today else Level.INFO, _("Service %(machine)s") % {"machine": e.name},
+             _("Due %(when)s.") % {"when": _soon((e.next_due - today).days, e.next_due)} if e.next_due >= today else
+             _("It was due on %(d)s.") % {"d": _d(e.next_due)},
+             reverse("business:equipment_detail", args=[e.pk]), f"service:{e.pk}:{e.next_due.isoformat()}:{'late' if e.next_due < today else 'soon'}")
+            for e in due]
+
+
+def _farm_stock(m, today, days):
+    from apps.business.core.templatetags.business import num
+    from apps.business.feed.services import low_stock
+    from apps.business.supplies.services import running_low
+
+    out, month = [], f"{today:%Y-%m}"          # still low next month: said again
+    for r in low_stock(m.business):
+        empty = r.left_kg <= 0
+        out.append((Level.WARN, (_("%(feed)s is used up") if empty else _("%(feed)s is running low")) % {"feed": r.product},
+                    _("By the records none is left. Buy more, or count the store.") if empty else
+                    _("%(kg)s kg left. Buy more before it runs out.") % {"kg": num(r.left_kg)},
+                    reverse("business:feed_stock"), f"feed:{r.product.pk}:{'out' if empty else 'low'}:{month}"))
+    for s in running_low(m.business):
+        out.append((Level.INFO, (_("%(item)s is used up") if s.is_out else _("%(item)s is running low")) % {"item": s.item},
+                    _("Buy more before you need it."), reverse("business:supply_detail", args=[s.item.pk]),
+                    f"supply:{s.item.pk}:{'out' if s.is_out else 'low'}:{month}"))
+    return out
+
+
+def _farm_ponds(m, today, days):
+    """Only what can't wait: water past its limits, many deaths, a lease ending. Feeding and weighing stay on the farm page."""
+    from apps.business.ponds.services import farm_tasks
+
+    week = "{0}-W{1:02d}".format(*today.isocalendar())
+    return [(LEVELS.get(t.tone, Level.INFO), t.title, t.detail, t.url, f"pond:{t.kind}:{t.url}:{week}")
+            for t in farm_tasks(m.business, today) if t.kind in ("water", "deaths", "lease")]
+
+
+def _farm_night(m, today, days):
+    from apps.business.ponds import weather
+    from apps.business.ponds.models import CultureCycle, CycleStatus
+
+    if not weather.has_location(m.business) or today != timezone.localdate():
+        return []
+    if not CultureCycle.objects.filter(business=m.business, status=CycleStatus.RUNNING).exists():
+        return []
+    night = weather.tonight(m.business)
+    if night is None or night.level != "high":
+        return []
+    return [(Level.CRITICAL, _("Oxygen may run low in the ponds tonight"), weather.advice(night), reverse("business:home"),
+             f"night:{m.business_id}:{night.starts:%Y-%m-%d}")]
+
+
+# ── Tasks and study ─────────────────────────────────────────────────────────
+
+def work(user, today):
+    from apps.productivity.access import can_use
+
+    if not can_use(user):
+        return []
+    return _tasks(user, today) + _job_search(user, today) + _exams(user, today)
+
+
+def _tasks(user, today):
+    from apps.productivity.models import Status, Task
+
+    late = list(Task.objects.filter(owner=user, due_date__lt=today).exclude(status=Status.DONE).order_by("-due_date", "-pk"))
+    if not late:
+        return []
+    newest = late[0]
+    names = ", ".join(t.title for t in late[:4]) + ("…" if len(late) > 4 else "")
+    return [(Kind.WORK, Level.WARN,
+             _("Late: %(task)s") % {"task": newest.title} if len(late) == 1 else
+             ngettext("%(n)s task is late", "%(n)s tasks are late", len(late)) % {"n": len(late)},
+             _("It was due on %(d)s. Do it, or give it a new day.") % {"d": _d(newest.due_date)} if len(late) == 1 else
+             _("%(names)s. Do them, or give them new days.") % {"names": names},
+             reverse("work:task", args=[newest.pk]) if len(late) == 1 else reverse("work:today"),
+             f"work:late:{newest.pk}:{newest.due_date.isoformat()}")]
+
+
+def _job_search(user, today):
+    from apps.productivity.models import JobApplication, JobRound, JobStage
+    from apps.productivity.services import day_bounds
+
+    lo, _hi = day_bounds(today)
+    _lo, hi = day_bounds(today + timedelta(days=1))
+    out = []
+    for r in JobRound.objects.filter(application__owner=user, at__gte=max(lo, timezone.now() - timedelta(hours=1)), at__lt=hi).select_related("application"):
+        at = timezone.localtime(r.at)
+        now = at.date() == today
+        out.append((Kind.WORK, Level.CRITICAL if now else Level.WARN,
+                    (_("Interview today at %(t)s — %(company)s") if now else _("Interview tomorrow at %(t)s — %(company)s")) % {
+                        "t": f"{at:%H:%M}", "company": r.application.company},
+                    r.get_kind_display() + (" · " + r.with_whom if r.with_whom else ""),
+                    reverse("work:job", args=[r.application_id]), f"work:interview:{r.pk}:{at:%Y%m%d%H%M}:{'today' if now else 'soon'}"))
+    done = (JobStage.ACCEPTED, JobStage.CLOSED)
+    for a in JobApplication.objects.filter(owner=user, next_on__lte=today).exclude(stage__in=done).order_by("next_on")[:10]:
+        out.append((Kind.WORK, Level.WARN, _("Next step with %(company)s") % {"company": a.company},
+                    " · ".join(x for x in (a.next_step, _d(a.next_on)) if x), reverse("work:job", args=[a.pk]), f"work:step:{a.pk}:{a.next_on.isoformat()}"))
+    for a in JobApplication.objects.filter(owner=user, stage=JobStage.OFFER, offer_deadline__gte=today, offer_deadline__lte=today + timedelta(days=3)):
+        out.append((Kind.WORK, Level.CRITICAL, _("Answer %(company)s's offer %(when)s") % {
+                        "company": a.company, "when": _soon((a.offer_deadline - today).days, a.offer_deadline)},
+                    _("After that day the offer may be gone."), reverse("work:job", args=[a.pk]), f"work:offer:{a.pk}:{a.offer_deadline.isoformat()}"))
+    return out
+
+
+def _exams(user, today):
+    from apps.productivity.models import ExamSubject
+
+    out = []
+    for x in ExamSubject.objects.filter(owner=user, exam_date__gte=today, exam_date__lte=today + timedelta(days=max(EXAM_STEPS))):
+        days = (x.exam_date - today).days
+        step = min(s for s in EXAM_STEPS if days <= s)
+        out.append((Kind.WORK, Level.CRITICAL if days <= 1 else Level.WARN,
+                    _("%(exam)s exam %(when)s") % {"exam": x.name, "when": _soon(days, x.exam_date)},
+                    _("Go through the questions that are due again, and rest well the night before."),
+                    reverse("work:exam_subject", args=[x.pk]), f"work:exam:{x.pk}:{x.exam_date.isoformat()}:{step}"))
+    return out
+
+
+# ── Goals and zakat ─────────────────────────────────────────────────────────
+
+def goals(user, today):
+    from apps.core.templatetags.ui import money
+    from apps.goals.services import goal_rows
+
+    out = []
+    for p in goal_rows(user, today=today):
+        g, url = p["goal"], reverse("goal_detail", args=[p["goal"].pk])
+        if p["state"] == "overdue":
+            out.append((Kind.GOAL, Level.WARN, _("%(goal)s: its day has passed") % {"goal": g.name},
+                        _("%(left)s still to save. Pick a new day, or finish it now.") % {"left": money(p["remaining"])},
+                        url, f"goal-late:{g.pk}:{g.target_date.isoformat()}"))
+        elif p["state"] == "behind":
+            out.append((Kind.GOAL, Level.INFO, _("%(goal)s is falling behind") % {"goal": g.name},
+                        _("Saving %(need)s a month gets you there by %(d)s. Lately it's been about %(pace)s.") % {
+                            "need": money(p["needed_per_month"]), "d": date_format(g.target_date, "j M Y"), "pace": money(max(p["pace"], 0))},
+                        url, f"goal-behind:{g.pk}:{today:%Y-%m}"))
+    return out
+
+
+def zakat(user, today, s):
+    from apps.zakat.services import reminder
+
+    r = reminder(user, today, s.zakat_days)
+    return [(Kind.DUE, Level.WARN if r["late"] or r["days"] <= 1 else Level.INFO, r["title"], r["text"], reverse("zakat"), "zakat:" + r["key"])] if r else []

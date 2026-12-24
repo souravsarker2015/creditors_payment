@@ -67,6 +67,7 @@
 - নিজের দিনে জায়গা না থাকলে আর সেই দিন আজকের আগে হলে **আজকের তারিখে** চেষ্টা করে (নোট "Netflix (due 5 Dec)")। তাও না হলে: `last_made` আগের মতো, `missed_on` = সেই দিন; সতর্কতা আর পাতায় "Record it" / "Skip this month"। পরের বার পাতা খুললে আবার চেষ্টা করে (জায়গা হলে নিজেই লেখা হয়); message শুধু প্রথমবার (`new_miss`)।
 - কোথায় চলে: ড্যাশবোর্ড, কার্ডের পাতা, রেকর্ড, ধরনের পাতা, নিয়মিত কেনাকাটার পাতা, সংক্ষেপে মাস (`views._make_repeats` → message "Entered for you: Netflix, ৳1,200 on EBL Visa (5 Dec)."); দিনের প্রথম পাতার পরে ইমেইলের আগে (`email._after`); `send_card_alerts` কমান্ডে।
 - বন্ধ কার্ড বা বন্ধ (`is_active=False`) নিয়মিত কেনাকাটা লেখা হয় না।
+- **ব্লক করা কার্ডে** (`card.lost_on`, সেই দিন বা পরে) লেখা হয় না: `missed_on` হয়, সতর্কতায় বলে কার্ড ব্লক। নতুন কার্ড এলে বা কার্ড পাওয়া গেলে নিজে থেকে লেখা হয়। ততদিন `coming`, `before_bill`, `coming_charges` আর `renewals`-এও আসে না। দেখুন [looking-after-a-card.md](looking-after-a-card.md)।
 - শেষে `end_due`: `until` দেওয়া, চালু, missed নয়, আর পরের কাটার দিন (`cutoff`) আজ বা আগে → নিজেই থামে (`is_active=False`, conditional update); `Made.ended` → message "… has stopped, as you set — it's paused now. Make sure it's cancelled with the provider too."।
 
 ### ফ্রি ট্রায়াল (`trial_until`)
@@ -74,6 +75,8 @@
 - ফর্মে "Free trial, or going to cancel it?" (`<details class="rp-opts">`, কিছু দেওয়া থাকলে বা ভুল হলে খোলা)। `trial_until` দিলে `start` = সেই দিন (আগে কিছু লেখা হয় না), দিন না দিলে `day` = ট্রায়ালের দিন। পার হয়ে যাওয়া দিন (নতুন বা বদলানো হলে) নেয় না।
 - **সব ট্রায়াল এক জায়গায়** (`repeats.trials(reps, today)` → `[Trial]`, যেটা আগে শেষ সেটা আগে): চালু, চালু কার্ডে, `trial_until` ≥ আজ। পাতার উপরে `#rp-trials` অংশ — "2 free trials", "If you keep them all, that's ৳X a month more." (`per_month`-এর যোগফল, পূর্ণ টাকায়)। প্রতিটিতে "Your free … ends Fri, 18 Dec" (আজ হলে "ends today"), "Then $20 (every month) on EBL Visa · first charge 18 Dec", ডানে "4 days left" (≤৫ দিন — `TRIAL_DAYS` — হলে হলুদ), কতটা গেছে তার bar (`Trial.pct`: যোগ করার দিন `created_at` থেকে শেষ দিন পর্যন্ত), আর "Keep it" (`trial_until` মুছে, যথারীতি লেখা হয়) / "I cancelled it" (নিশ্চিত করে, থামায়) / "How to cancel" (লিংক থাকলে)। আগের মতো শুধু ≤৫ দিনের callout আর নেই — সব ট্রায়াল সবসময় দেখা যায়।
 - সারিতে "Free until 18 Dec" চিপ। সতর্কতা `trial:<id>:<date>` (warn, ইমেইলেও) "Your free … ends in 4 days (…)"। ড্যাশবোর্ডের "Subscriptions" টাইলে "2 free trials"।
+
+- **ট্রায়াল শেষে টাকা কাটা শুরু:** ট্রায়ালের দিন বা তার পরে প্রথম কেনাকাটা লেখা হলে একবার `paidnow:<id>:<দিন>` (info): "ChatGPT Pro is paid now: $20" — বোতাম "Keep or cancel"।
 
 ### কিছুদিনের বিরতি (`hold_until`, `repeats/<id>/hold/`)
 
@@ -235,6 +238,8 @@
 - টিক না দেওয়া থাকলে (`?subs=1`) "Not on the bank's statement?": প্রতিটার জন্য "Take it off" (এন্ট্রি মোছা, নিশ্চিত করে, Recently deleted-এ যায়, এই পাতায় ফেরে) আর চালু থাকলে "Pause" (এই পাতায় ফেরে)।
 - "Charged on this card, not set up here": `likely` (নিচে) থেকে এই কার্ডেরগুলো (≤৪) — "Bought in 3 months — looks like it repeats." + "Add it as repeating" (ফর্ম ভরা)। আর সবসময় একটা লাইন: স্টেটমেন্টে প্রতি মাসে আসে এমন কিছু তালিকায় না থাকলে "Set it up as repeating" (`card_repeats?card=<id>#add`)। PDF পড়া হয় না — ব্যবহারকারী নিজে দেখে টিক দেন।
 - নিয়মিত কেনাকাটার সারিতে শেষ টিক দেওয়া দিন: "Seen on the bank's statement · 20 Nov" (সবুজ)।
+
+- **পরপর দুই স্টেটমেন্টে টিক না পড়লে** (`repeats.unseen(reps, today)`): শুধু মাসে একবারের, চালু, বিরতিতে নয়। কোনো বিলে অন্তত একটি টিক থাকলে তবেই সেটা "মিলিয়ে দেখা" ধরা হয়; শেষ ৪ বিলের মধ্যে এমন সবচেয়ে নতুন দুটি নেওয়া হয়। দুটোতেই এই কেনাকাটা লেখা আছে কিন্তু টিক নেই → সতর্কতা `unseen:<id>:<বিলের দিন>`: "Is Netflix still charged?"।
 
 ### সাবস্ক্রিপশনের মতো দেখায় (`likely`)
 
