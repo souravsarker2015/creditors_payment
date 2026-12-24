@@ -1,3 +1,4 @@
+from contextlib import ExitStack, contextmanager
 from datetime import timedelta
 
 from django.apps import apps
@@ -13,7 +14,24 @@ KEEP_DAYS = 30
 
 
 class CannotRestore(Exception):
-    pass
+    """`reason`: what to tell the person, when it's more than "something it belonged to is gone"."""
+
+    def __init__(self, text="", reason=""):
+        super().__init__(text)
+        self.reason = reason
+
+
+GUARDS = []        # an app's own check while its records are put back: objects → a context manager (or None) that raises CannotRestore
+
+
+@contextmanager
+def _guarded(objects):
+    with ExitStack() as stack:
+        for guard in GUARDS:
+            cm = guard(objects)
+            if cm is not None:
+                stack.enter_context(cm)
+        yield
 
 
 FILE_FIELDS = ("receipt", "file")      # file: a task's attachments, deleted with the task
@@ -99,35 +117,36 @@ def restore(item):
             tables, restored = set(), []
             rows = list(serializers.deserialize("json", item.data))
             coming = {(type(d.object), d.object.pk) for d in rows}
-            for d in rows:
-                model = type(d.object)
-                if model._meta.auto_created and any(
-                        f.is_relation and (f.related_model, getattr(d.object, f.attname)) not in coming
-                        and not f.related_model._base_manager.filter(pk=getattr(d.object, f.attname)).exists() for f in model._meta.concrete_fields):
-                    continue          # a link to a tag or a category deleted since: the rest comes back without it
-                if model._base_manager.filter(pk=d.object.pk).exists():
-                    raise CannotRestore("already there")
-                # An optional link to something gone since (e.g. a question's section) is let go rather than refused.
-                for f in model._meta.concrete_fields:
-                    value = getattr(d.object, f.attname)
-                    if f.is_relation and f.null and value is not None and (f.related_model, value) not in coming \
-                            and not f.related_model._base_manager.filter(pk=value).exists():
-                        setattr(d.object, f.attname, None)
-                # Links to tags and the like come back as their own rows (they were
-                # kept with the rest), so they aren't set a second time here.
-                d.save(save_m2m=False)
-                restored.append(d.object)
-                tables.add(model._meta.db_table)
-            # Something it belonged to may be gone for good (e.g. a deleted category).
-            connections[db].check_constraints(table_names=sorted(tables))
-            for label, attname, pairs in item.relinks:
-                model = apps.get_model(label)
-                for pk, value in pairs:
-                    model._base_manager.filter(pk=pk, **{f"{attname}__isnull": True}).update(**{attname: value})
-            for obj in restored:          # e.g. a goal entry re-checks whether its goal is reached
-                hook = getattr(obj, "after_restore", None)
-                if callable(hook):
-                    hook()
+            with _guarded([d.object for d in rows]):
+                for d in rows:
+                    model = type(d.object)
+                    if model._meta.auto_created and any(
+                            f.is_relation and (f.related_model, getattr(d.object, f.attname)) not in coming
+                            and not f.related_model._base_manager.filter(pk=getattr(d.object, f.attname)).exists() for f in model._meta.concrete_fields):
+                        continue          # a link to a tag or a category deleted since: the rest comes back without it
+                    if model._base_manager.filter(pk=d.object.pk).exists():
+                        raise CannotRestore("already there")
+                    # An optional link to something gone since (e.g. a question's section) is let go rather than refused.
+                    for f in model._meta.concrete_fields:
+                        value = getattr(d.object, f.attname)
+                        if f.is_relation and f.null and value is not None and (f.related_model, value) not in coming \
+                                and not f.related_model._base_manager.filter(pk=value).exists():
+                            setattr(d.object, f.attname, None)
+                    # Links to tags and the like come back as their own rows (they were
+                    # kept with the rest), so they aren't set a second time here.
+                    d.save(save_m2m=False)
+                    restored.append(d.object)
+                    tables.add(model._meta.db_table)
+                # Something it belonged to may be gone for good (e.g. a deleted category).
+                connections[db].check_constraints(table_names=sorted(tables))
+                for label, attname, pairs in item.relinks:
+                    model = apps.get_model(label)
+                    for pk, value in pairs:
+                        model._base_manager.filter(pk=pk, **{f"{attname}__isnull": True}).update(**{attname: value})
+                for obj in restored:          # e.g. a goal entry re-checks whether its goal is reached
+                    hook = getattr(obj, "after_restore", None)
+                    if callable(hook):
+                        hook()
             item.delete()
     except (IntegrityError, serializers.base.DeserializationError) as exc:
         raise CannotRestore(str(exc)) from exc

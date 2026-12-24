@@ -35,8 +35,31 @@
     <span class="zk-day-icon">{% include "partials/icon.html" with name="calendar" %}</span>
     <div class="min-w-0"><p class="zk-day-title">{% if day_left > 0 %}{% blocktranslate count n=day_left %}{{ n }} day to your zakat day{% plural %}{{ n }} days to your zakat day{% endblocktranslate %}{% elif day_left == 0 %}{% translate "Today is your zakat day" %}{% else %}{% translate "Your zakat day has passed" %}{% endif %}</p>
       <p class="help">{{ day|date:"l, j F Y" }}</p></div>
-    {% if day_left <= 30 %}<form method="post" data-confirm="{% translate "Mark this year's zakat as paid? Your next zakat day is set a lunar year (354 days) later." %}" data-confirm-ok="{% translate "Yes, it's paid" %}" data-confirm-tone="plain">{% csrf_token %}<input type="hidden" name="action" value="paid">
-      <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "I've paid it" %}</button></form>{% endif %}
+  </section>
+  {% endif %}
+
+  <details class="card wallet-correct zk-pay" id="pay"{% if paid_open %} open{% endif %}>
+    <summary class="card-header"><div><h2 class="card-title">{% translate "I've paid it" %}</h2><p class="card-subtitle">{% translate "Write down what you gave: it's kept here by year, and goes into your expenses once." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <form method="post" action="{% url 'zakat' %}#pay" class="card-body form-stack" novalidate>{% csrf_token %}<input type="hidden" name="action" value="paid">
+      <div class="ls-fields">{% with field=paid_form.amount %}{% include "partials/field.html" %}{% endwith %}{% if paid_form.wallet %}{% with field=paid_form.wallet %}{% include "partials/field.html" %}{% endwith %}{% endif %}{% with field=paid_form.date %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="ls-fields">{% if paid_form.day %}{% with field=paid_form.day %}{% include "partials/field.html" %}{% endwith %}{% endif %}{% with field=paid_form.note %}{% include "partials/field.html" %}{% endwith %}</div>
+      {% if paid_form.done %}<label class="zk-done"><input type="checkbox" name="done" value="1"{% if paid_form.done.value %} checked{% endif %}><span>{{ paid_form.done.label }}</span></label>{% endif %}
+      <div class="dsp-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save the payment" %}</button></div>
+    </form>
+    {% if can_finish %}<form method="post" class="zk-only" data-confirm="{% translate "Mark this year's zakat as paid without writing down an amount? Your next zakat day is set a lunar year (354 days) later." %}" data-confirm-ok="{% translate "Yes, it's paid" %}" data-confirm-tone="plain">{% csrf_token %}<input type="hidden" name="action" value="moved">
+      <button type="submit" class="btn btn-ghost btn-sm">{% translate "Paid, but don't write it down" %}</button></form>{% endif %}
+  </details>
+
+  {% if given %}
+  <section class="card" id="given" aria-labelledby="zk-given">
+    <div class="card-header"><h2 class="card-title" id="zk-given">{% translate "Zakat you've given" %}</h2></div>
+    {% for g in given %}
+    <div class="zk-year">
+      <div class="zk-year-head"><h3>{% if g.day %}{% blocktranslate with d=g.day|date:"j M Y" %}Zakat of {{ d }}{% endblocktranslate %}{% else %}{{ g.year }}{% endif %}</h3><b>{{ g.paid|money }}</b></div>
+      {% if g.due %}<p class="help">{% if g.left %}{% blocktranslate with d=g.due|money l=g.left|money %}{{ d }} was worked out · {{ l }} still to give{% endblocktranslate %}{% else %}{% blocktranslate with d=g.due|money %}All of the {{ d }} worked out is given.{% endblocktranslate %}{% endif %}</p>{% endif %}
+      <ul>{% for p in g.payments %}<li><a href="{% url 'expense_edit' p.expense.pk %}" class="zk-pay-row"><span><b>{{ p.expense.date|date:"j M Y" }}</b>{% if p.expense.note %} · {{ p.expense.note }}{% endif %}{% if p.expense.wallet %}<small>{% blocktranslate with w=p.expense.wallet.name %}from {{ w }}{% endblocktranslate %}</small>{% endif %}</span><span class="zk-amt">{{ p.expense.amount|money }}</span></a></li>{% endfor %}</ul>
+    </div>
+    {% endfor %}
   </section>
   {% endif %}
 

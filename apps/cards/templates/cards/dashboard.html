@@ -50,6 +50,16 @@
     </div>
   </section>
 
+  {% if where %}{% include "cards/_where.html" %}{% endif %}
+
+  <nav class="cc-jump" aria-label="{% translate 'On this page' %}">
+    {% if to_pay %}<a href="#bills" class="chip">{% translate "Bills to pay" %}</a>{% endif %}
+    {% if plan.bills %}<a href="#plan" class="chip">{% translate "Pay plan" %}</a>{% endif %}
+    <a href="#merchants" class="chip">{% translate "Merchants" %}</a>
+    <a href="#my-cards" class="chip">{% translate "Your cards" %}</a>
+    <a href="#recent" class="chip">{% translate "Recent" %}</a>
+  </nav>
+
   <dl class="stat-grid">
     <div class="stat" data-tone="{% if next %}{% if next.to_pay.overdue %}critical{% elif next.to_pay.days <= 7 %}warn{% else %}info{% endif %}{% elif next_bill %}info{% else %}good{% endif %}">
       <dt class="stat-label">{% if not next and next_bill %}{% translate "Next bill, so far" %}{% else %}{% translate "Next payment" %}{% endif %}</dt>
@@ -141,7 +151,7 @@
   {% endif %}
 
   {% if to_pay %}
-  <section class="card">
+  <section class="card" id="bills">
     <div class="card-header"><div><h2 class="card-title">{% translate "Bills to pay" %}</h2><p class="card-subtitle">{% translate "Pay the whole bill by its date and there's no interest." %}</p></div></div>
     <ul class="ledger">
       {% for s in to_pay %}{% with b=s.to_pay %}
@@ -181,7 +191,7 @@
   {% if goal %}{% include "cards/_plan_goal.html" with compact=True here=request.get_full_path %}{% endif %}
 
   {% if plan.bills %}{% with b=plan.bills.0 %}
-  <section class="card">
+  <section class="card" id="plan">
     <div class="card-header">
       <div><h2 class="card-title">{% translate "Pay plan" %}</h2>
         <p class="card-subtitle">{% translate "Which money pays which bill — your own, what merchants owe you, or another card — and when you're free of the cards." %}</p></div>
@@ -200,7 +210,7 @@
   </section>
   {% endwith %}{% endif %}
 
-  <section class="card">
+  <section class="card" id="merchants">
     <div class="card-header">
       <div><h2 class="card-title">{% translate "Merchants owe you" %}{% if merchants_owed %} · {{ merchants_owed|money }}{% endif %}</h2>
         <p class="card-subtitle">{% translate "Paid their QR by card? They give the money back — in cash, to bKash or your bank, or by paying a card bill. Get it before the bill is due." %}</p></div>
@@ -267,6 +277,10 @@
   </section>
   {% endif %}
 
+  {% if active %}
+  <details class="cc-fold" open data-fold>
+    <summary>{% include "partials/icon.html" with name="chart" %}<span>{% translate "Spending, points and yearly fees" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <div class="cc-fold-body">
   {% if trends and trends.rows %}
   <section class="card" aria-labelledby="tr-title">
     <div class="card-header"><div><h2 class="card-title" id="tr-title">{% translate "Card spending by category" %}</h2>
@@ -361,8 +375,11 @@
     </ul>
   </section>
   {% endif %}
+    </div>
+  </details>
+  {% endif %}
 
-  <section>
+  <section id="my-cards">
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
       <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
     <div class="cc-grid">
@@ -380,6 +397,9 @@
     </div>
   </section>
 
+  <details class="cc-fold" open data-fold>
+    <summary>{% include "partials/icon.html" with name="percent" %}<span>{% translate "The year, what the cards cost, mobile banking" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <div class="cc-fold-body">
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
     <section class="card trend-card">
       <div class="card-header"><div><h2 class="card-title">{% translate "Last 12 months" %}</h2><p class="card-subtitle">{% translate "Cash taken out, bought, paid back, and fees — month by month." %}</p></div></div>
@@ -439,6 +459,14 @@
     </div>
     {% endif %}
   </section>
+    </div>
+  </details>
+  <script>/* a phone starts with these two folded — unless the link was to something inside */
+    if (window.matchMedia("(max-width: 639px)").matches) document.querySelectorAll("details[data-fold]").forEach(function (d) {
+      var to = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      if (!(to && d.contains(to))) d.open = false;
+    });
+  </script>
 
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
     <section class="card">
@@ -462,7 +490,7 @@
       {% endif %}
     </section>
 
-    <section class="card">
+    <section class="card" id="recent">
       <div class="card-header"><div><h2 class="card-title">{% translate "Recent" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit or delete it." %}</p></div>
         {% if record_count %}<a href="{% url 'card_records' %}" class="btn btn-ghost btn-sm">{% blocktranslate count n=record_count %}All {{ n }} record{% plural %}All {{ n }} records{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>
       {% if recent %}

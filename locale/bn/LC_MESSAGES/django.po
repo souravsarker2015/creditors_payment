@@ -50352,3 +50352,337 @@ msgstr[1] "এর %(n)sটিতে এর মধ্যেই দেরি"
 
 msgid "%(card)s already has a purchase of %(amount)s on %(date)s that isn't linked to anything. If it's this one, open it and link them — so the card counts it once."
 msgstr "%(card)s-এ %(date)s তারিখে %(amount)s-এর একটি কেনাকাটা আগেই আছে, যেটা কিছুর সঙ্গে যুক্ত নয়। এটাই হলে সেটা খুলে লিংক করে দিন — তাহলে কার্ডে একবারই গোনা হবে।"
+
+msgid "That's more than the card's limit. Check both numbers."
+msgstr "কার্ডের লিমিটের চেয়ে বেশি। দুটো সংখ্যাই আবার দেখুন।"
+
+msgid "Not put back: its room on %(card)s has been used since, so the card would go %(over)s over its limit. Pay the card down or remove something first — it stays here in Recently deleted."
+msgstr "ফেরানো হয়নি: %(card)s-এ এর জায়গা এর মধ্যে অন্য কিছুতে ব্যবহার হয়ে গেছে, ফেরালে কার্ড লিমিটের %(over)s উপরে চলে যেত। আগে কার্ডে কিছু টাকা দিন বা কিছু সরান — এটা “সম্প্রতি মোছা”-তেই থাকছে।"
+
+msgid "Nothing was changed: the dollar part of %(card)s would go %(over)s over what it has. Something recorded later only fits because of this. Change or delete that first."
+msgstr "কিছুই বদলানো হয়নি: %(card)s-এর ডলার অংশ যা আছে তার %(over)s উপরে চলে যেত। পরে লেখা কিছু এটার জন্যই জায়গা পেয়েছে। আগে সেটা বদলান বা মুছুন।"
+
+msgid "Nothing was changed: %(card)s would go %(over)s over its limit of %(limit)s. Something recorded later only fits because of this. Change or delete that first."
+msgstr "কিছুই বদলানো হয়নি: %(card)s তার %(limit)s লিমিটের %(over)s উপরে চলে যেত। পরে লেখা কিছু এটার জন্যই জায়গা পেয়েছে। আগে সেটা বদলান বা মুছুন।"
+
+msgid "I didn't make it"
+msgstr "আমি এটা করিনি"
+
+msgid "It came twice"
+msgstr "দুবার কেটেছে"
+
+msgid "The amount is wrong"
+msgstr "টাকার পরিমাণ ভুল"
+
+msgid "I paid, but got nothing"
+msgstr "টাকা দিয়েছি, কিছু পাইনি"
+
+msgid "I'd cancelled it or sent it back"
+msgstr "বাতিল করেছি বা ফেরত দিয়েছি"
+
+msgid "A fee that shouldn't be there"
+msgstr "এই ফি কাটার কথা না"
+
+msgid "I did not make this transaction, and I did not allow anyone else to. Please also check whether my card has been misused."
+msgstr "এই লেনদেন আমি করিনি, অন্য কাউকে করার অনুমতিও দিইনি। আমার কার্ডের অপব্যবহার হয়েছে কি না, দয়া করে সেটাও দেখবেন।"
+
+msgid "I made this payment once, but it has been charged twice. Please take the second one back."
+msgstr "আমি একবার টাকা দিয়েছি, কিন্তু দুবার কাটা হয়েছে। দয়া করে দ্বিতীয়টি ফেরত দিন।"
+
+msgid "The payment was taken from my card, but I did not receive what I paid for."
+msgstr "আমার কার্ড থেকে টাকা কাটা হয়েছে, কিন্তু যার জন্য টাকা দিয়েছি তা পাইনি।"
+
+msgid "I cancelled this (or returned the goods), but the money has not come back to my card."
+msgstr "আমি এটা বাতিল করেছি (বা পণ্য ফেরত দিয়েছি), কিন্তু টাকা এখনো আমার কার্ডে ফেরত আসেনি।"
+
+msgid "I was not told about this fee, and by the card's terms it should not apply to me. Please take it back."
+msgstr "এই ফির কথা আমাকে জানানো হয়নি, এবং কার্ডের শর্ত অনুযায়ী এটা আমার উপর প্রযোজ্য হওয়ার কথা নয়। দয়া করে এটি ফেরত দিন।"
+
+msgid "Complaint about a charge on my credit card%(ending)s"
+msgstr "আমার ক্রেডিট কার্ডের%(ending)s একটি ভুল চার্জ সম্পর্কে অভিযোগ"
+
+msgid "Dear Sir or Madam,"
+msgstr "জনাব/জনাবা,"
+
+msgid "Please look into it, put the money back on my card along with any interest, fee or VAT charged because of it, and let me know your decision in writing."
+msgstr "দয়া করে বিষয়টি তদন্ত করে টাকাটা, এবং এর কারণে কোনো সুদ, ফি বা ভ্যাট কাটা হয়ে থাকলে সেটাসহ, আমার কার্ডে ফেরত দেওয়ার ব্যবস্থা করুন এবং আপনাদের সিদ্ধান্ত আমাকে লিখিতভাবে জানান।"
+
+msgid "The amount charged is not what I agreed to pay. Please take back the difference."
+msgstr "যে পরিমাণ টাকা দিতে রাজি হয়েছিলাম, তার চেয়ে ভিন্ন পরিমাণ কাটা হয়েছে। দয়া করে বাড়তি টাকাটা ফেরত দিন।"
+
+msgid " ending %(n)s"
+msgstr " (শেষ ৪ সংখ্যা %(n)s)"
+
+msgid "Date: %(d)s"
+msgstr "তারিখ: %(d)s"
+
+msgid "Amount: %(a)s"
+msgstr "পরিমাণ: %(a)s"
+
+msgid "Shown as: %(w)s"
+msgstr "স্টেটমেন্টে লেখা: %(w)s"
+
+msgid "Subject: %(s)s"
+msgstr "বিষয়: %(s)s"
+
+msgid "I hold your %(card)s credit card%(ending)s. The following charge on it is wrong:"
+msgstr "আমি আপনাদের ব্যাংকের %(card)s ক্রেডিট কার্ডের%(ending)s একজন গ্রাহক। কার্ডে নিচের চার্জটি ভুল:"
+
+msgid "The amount is wrong: it should be %(a)s. Please take back the difference."
+msgstr "টাকার পরিমাণ ভুল: হওয়ার কথা %(a)s। দয়া করে বাড়তি টাকাটা ফেরত দিন।"
+
+msgid "I told your customer care about this on %(d)s; the complaint number is %(r)s."
+msgstr "%(d)s তারিখে আপনাদের কাস্টমার কেয়ারে বিষয়টি জানিয়েছি; অভিযোগ নম্বর %(r)s।"
+
+msgid "I told your customer care about this on %(d)s."
+msgstr "%(d)s তারিখে আপনাদের কাস্টমার কেয়ারে বিষয়টি জানিয়েছি।"
+
+msgid "The Manager, Credit Card Division"
+msgstr "ব্যবস্থাপক, ক্রেডিট কার্ড বিভাগ"
+
+msgid "The bank says it couldn't take the money"
+msgstr "ব্যাংক বলছে টাকা কাটতে পারেনি"
+
+msgid "Then the bill isn't paid. Delete this payment, and pay it another way before the last day."
+msgstr "তাহলে বিল দেওয়া হয়নি। এই পেমেন্টটা মুছে দিন, আর শেষ তারিখের আগেই অন্যভাবে বিল দিন।"
+
+msgid "No amount found in it"
+msgstr "এতে কোনো টাকার অঙ্ক পাওয়া যায়নি"
+
+msgid "Paste the whole SMS, with “BDT” or “Tk” beside the amount."
+msgstr "পুরো SMS-টা পেস্ট করুন, টাকার অঙ্কের পাশে “BDT” বা “Tk” সহ।"
+
+msgid "The SMS doesn't have this card's last 4 digits (%(n)s) — is it about another card?"
+msgstr "SMS-এ এই কার্ডের শেষ ৪ সংখ্যা (%(n)s) নেই — এটা কি অন্য কার্ডের?"
+
+msgid "The amount matches, but the day is %(d)s"
+msgstr "টাকা মিলেছে, কিন্তু তারিখ %(d)s"
+
+msgid "The bank took %(b)s, not %(a)s"
+msgstr "ব্যাংক কেটেছে %(b)s, %(a)s নয়"
+
+msgid "That amount or day can't be used. Edit the payment by hand."
+msgstr "এই অঙ্ক বা তারিখ নেওয়া যাচ্ছে না। পেমেন্টটা নিজে বদলে নিন।"
+
+msgid "Put right: %(b)s on %(d)s (it was %(a)s)."
+msgstr "ঠিক করা হয়েছে: %(d)s তারিখে %(b)s (আগে ছিল %(a)s)।"
+
+msgid "%(card)s is now %(over)s over its limit. Pay at least that much before you use it again."
+msgstr "%(card)s এখন লিমিটের %(over)s উপরে। আবার ব্যবহারের আগে অন্তত এতটুকু শোধ করুন।"
+
+msgid "It matches: %(a)s on %(d)s"
+msgstr "মিলে গেছে: %(d)s তারিখে %(a)s"
+
+msgid "Make it %(a)s on %(d)s"
+msgstr "%(d)s তারিখে %(a)s করে দিন"
+
+msgid "With this EMI's fee and interest, %(card)s would go %(over)s over its limit of %(limit)s. Pay it down first."
+msgstr "এই EMI-র ফি ও সুদ যোগ হলে %(card)s তার %(limit)s লিমিটের %(over)s উপরে চলে যাবে। আগে কিছু টাকা শোধ করুন।"
+
+msgid "Spending, points and yearly fees"
+msgstr "খরচ, পয়েন্ট ও বছরের ফি"
+
+msgid "The year, what the cards cost, mobile banking"
+msgstr "সারা বছর, কার্ডের খরচ, মোবাইল ব্যাংকিং"
+
+msgid "Write the letter"
+msgstr "চিঠি লিখুন"
+
+msgid "Letter to the bank"
+msgstr "ব্যাংকে চিঠি"
+
+msgid "What's wrong?"
+msgstr "কী ভুল হয়েছে?"
+
+msgid "What should it have been?"
+msgstr "আসলে কত হওয়ার কথা?"
+
+msgid "Put it in"
+msgstr "বসিয়ে দিন"
+
+msgid "Letter in"
+msgstr "চিঠির ভাষা"
+
+msgid "Show the letter"
+msgstr "চিঠি দেখুন"
+
+msgid "The letter"
+msgstr "চিঠি"
+
+msgid "Change anything you like before you send it."
+msgstr "পাঠানোর আগে যা খুশি বদলে নিন।"
+
+msgid "Never write the full card number, PIN, CVV or OTP in it — the bank doesn't need them."
+msgstr "এতে কখনো কার্ডের পুরো নম্বর, PIN, CVV বা OTP লিখবেন না — ব্যাংকের এগুলো লাগে না।"
+
+msgid "Download PDF"
+msgstr "PDF নামান"
+
+msgid "Copy the text"
+msgstr "লেখাটা কপি করুন"
+
+msgid "Send with…"
+msgstr "পাঠান…"
+
+msgid "Open in email"
+msgstr "ইমেইলে খুলুন"
+
+msgid "Sent it? Press “I've told the bank” on the charge's page, and the app reminds you until it's settled."
+msgstr "পাঠিয়েছেন? চার্জের পাতায় “ব্যাংককে জানিয়েছি” চাপুন, মীমাংসা না হওয়া পর্যন্ত অ্যাপ মনে করিয়ে দেবে।"
+
+msgid "Go there"
+msgstr "সেখানে যান"
+
+msgid "About %(a)s on %(c)s, %(d)s. Pick what's wrong, look it over, and send it."
+msgstr "%(c)s-এ %(d)s তারিখের %(a)s নিয়ে। কী ভুল সেটা বাছুন, একবার দেখে নিন, তারপর পাঠান।"
+
+msgid "Check it against the bank's SMS"
+msgstr "ব্যাংকের SMS-এর সাথে মিলিয়ে নিন"
+
+msgid "Paste the SMS: if the bank took another amount, it's put right in one tap."
+msgstr "SMS-টা পেস্ট করুন: ব্যাংক অন্য অঙ্ক কাটলে এক চাপেই ঠিক হয়ে যাবে।"
+
+msgid "Delete this payment? The bill shows as unpaid again. You can undo it."
+msgstr "এই পেমেন্ট মুছবেন? বিল আবার বাকি দেখাবে। চাইলে ফিরিয়ে আনা যাবে।"
+
+msgid "Delete it"
+msgstr "মুছে দিন"
+
+msgid "Delete this payment"
+msgstr "এই পেমেন্ট মুছুন"
+
+msgid "The bank's SMS"
+msgstr "ব্যাংকের SMS"
+
+msgid "e.g. BDT 15,000.00 has been debited from A/C ***4521 for card payment on 24-DEC-26."
+msgstr "যেমন BDT 15,000.00 has been debited from A/C ***4521 for card payment on 24-DEC-26."
+
+msgid "It's only read here, never saved."
+msgstr "এটা শুধু এখানে পড়া হয়, কোথাও রাখা হয় না।"
+
+msgid "Where your card money is"
+msgstr "কার্ডের টাকা এখন কোথায়"
+
+msgid "Nothing is owed on your cards, and merchants still hold some of your money."
+msgstr "কার্ডে কোনো বাকি নেই, তবে মার্চেন্টের কাছে আপনার কিছু টাকা আছে।"
+
+msgid "With merchants"
+msgstr "মার্চেন্টের কাছে"
+
+msgid "Nobody is holding your money."
+msgstr "কারও কাছে আপনার টাকা নেই।"
+
+msgid "Add your cash, bank and bKash as wallets, and what came home is counted here."
+msgstr "নগদ, ব্যাংক ও বিকাশ ওয়ালেট হিসেবে যোগ করুন, তাহলে ঘরে আসা টাকাও এখানে গোনা হবে।"
+
+msgid "See who pays which bill"
+msgstr "কোন বিল কে দেবে দেখুন"
+
+msgid "nothing to pay"
+msgstr "কিছু দিতে হবে না"
+
+msgid "%(a)s is owed on your cards. This is what can pay it back."
+msgstr "কার্ডে মোট বাকি %(a)s। যা দিয়ে শোধ করা যাবে, তা এখানে।"
+
+msgid "was needed by %(d)s"
+msgstr "%(d)s-এর মধ্যে দরকার ছিল"
+
+msgid "get it by %(d)s, for %(c)s"
+msgstr "%(d)s-এর মধ্যে নিন, %(c)s-এর জন্য"
+
+msgid "That's %(a)s less than you owe: the rest comes from your salary, or goes to another card."
+msgstr "বাকির চেয়ে %(a)s কম আছে: বাকিটা আসবে বেতন থেকে, নয়তো যাবে অন্য কার্ডে।"
+
+msgid "Enough to clear every card, with %(a)s left over."
+msgstr "সব কার্ড শোধ করার মতো টাকা আছে, তারপরও থাকবে %(a)s।"
+
+msgid "%(a)s over its limit"
+msgstr "লিমিটের %(a)s উপরে"
+
+msgid "%(p)s%% of the limit used"
+msgstr "লিমিটের %(p)s%% ব্যবহার হয়েছে"
+
+msgid "next: pay by %(d)s"
+msgstr "পরের বিল: %(d)s-এর মধ্যে"
+
+msgid "How much did you give?"
+msgstr "কত দিয়েছেন?"
+
+msgid "Zakat of"
+msgstr "কোন যাকাত"
+
+msgid "Given to"
+msgstr "কাকে দিয়েছেন"
+
+msgid "That's all of it — set my next zakat day a lunar year later"
+msgstr "পুরোটা দেওয়া শেষ — পরের যাকাতের দিন এক চান্দ্র বছর পরে ঠিক করে দিন"
+
+msgid "e.g. madrasa, a relative"
+msgstr "যেমন মাদ্রাসা, আত্মীয়"
+
+msgid "For the zakat day"
+msgstr "যে যাকাতের দিনের জন্য"
+
+msgid "Zakat worked out"
+msgstr "হিসাব করা যাকাত"
+
+msgid "Zakat"
+msgstr "যাকাত"
+
+msgid "Your next zakat day is %(d)s — you'll be reminded before it."
+msgstr "আপনার পরের যাকাতের দিন %(d)s — তার আগে মনে করিয়ে দেওয়া হবে।"
+
+msgid "%(a)s of zakat is written down, and in your expenses. May it be accepted."
+msgstr "%(a)s যাকাত লেখা হয়েছে, খরচেও উঠেছে। আল্লাহ কবুল করুন।"
+
+msgid "Write down what you gave: it's kept here by year, and goes into your expenses once."
+msgstr "কত দিলেন লিখে রাখুন: এখানে বছর ধরে থাকবে, আর খরচে একবারই উঠবে।"
+
+msgid "Save the payment"
+msgstr "সেভ করুন"
+
+msgid "Mark this year's zakat as paid without writing down an amount? Your next zakat day is set a lunar year (354 days) later."
+msgstr "টাকার অঙ্ক না লিখেই এ বছরের যাকাত দেওয়া হয়েছে ধরে নেবেন? পরের যাকাতের দিন এক চান্দ্র বছর (৩৫৪ দিন) পরে ঠিক হবে।"
+
+msgid "Paid, but don't write it down"
+msgstr "দিয়েছি, তবে লিখতে চাই না"
+
+msgid "Zakat you've given"
+msgstr "যে যাকাত দিয়েছেন"
+
+msgid "Zakat of %(d)s"
+msgstr "%(d)s-এর যাকাত"
+
+msgid "%(d)s was worked out · %(l)s still to give"
+msgstr "হিসাবে এসেছিল %(d)s · এখনো দিতে হবে %(l)s"
+
+msgid "All of the %(d)s worked out is given."
+msgstr "হিসাব করা %(d)s পুরোটাই দেওয়া হয়েছে।"
+
+msgid "%(farm)s lost %(a)s"
+msgstr "%(farm)s-এ লোকসান %(a)s"
+
+msgid "%(farm)s made %(a)s"
+msgstr "%(farm)s-এ লাভ %(a)s"
+
+msgid "Other income"
+msgstr "অন্যান্য আয়"
+
+msgid "Costs"
+msgstr "খরচ"
+
+msgid "Open the farm's income & expenses"
+msgstr "খামারের আয়-ব্যয় খুলুন"
+
+msgid "Your farm: %(n)s"
+msgstr "আপনার খামার: %(n)s"
+
+msgid "%(a)s better than the month before."
+msgstr "আগের মাসের চেয়ে %(a)s ভালো।"
+
+msgid "%(a)s worse than the month before."
+msgstr "আগের মাসের চেয়ে %(a)s খারাপ।"
+
+msgctxt "letter"
+msgid "To"
+msgstr "প্রতি"

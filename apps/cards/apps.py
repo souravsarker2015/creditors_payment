@@ -9,7 +9,13 @@ class CardsConfig(AppConfig):
     def ready(self):
         from django.db.models.signals import post_delete, post_save
 
+        from apps.trash.services import GUARDS
+
+        from .guard import restoring
         from .models import CardEntry
+
+        if restoring not in GUARDS:                       # Undo never takes a card over its limit
+            GUARDS.append(restoring)
 
         def changed(sender, instance, **kwargs):          # a record changed: dollar moves to remind about may have too
             from .models import Card

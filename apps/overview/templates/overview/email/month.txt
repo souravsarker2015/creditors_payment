@@ -1,13 +1,19 @@
 {% load i18n ui %}{% autoescape off %}{% blocktranslate with month=m.start|date:"F" %}How your {{ month }} went{% endblocktranslate %}
 {{ m.headline }}
-
+{% if d.entries %}
 {% translate "Came in" %}: {{ d.in_total|money }}
 {% translate "Went out" %}: {{ d.out_total|money }}
-{% if m.top %}
+{% endif %}{% if m.top %}
 {% translate "Where it went" %}
 {% for label, amount, bar, share in m.top %}- {{ label }}: {{ amount|money }} ({{ share }}%)
 {% endfor %}{% if m.others %}- {% translate "Everything else" %}: {{ m.others|money }}
-{% endif %}{% endif %}{% if m.to_pay or m.to_collect %}
+{% endif %}{% endif %}{% for f in m.farms %}
+{% blocktranslate with n=f.name %}Your farm: {{ n }}{% endblocktranslate %}
+- {% translate "Fish sales" %}: {{ f.sales|money }}
+{% if f.other %}- {% translate "Other income" %}: {{ f.other|money }}
+{% endif %}- {% translate "Costs" %}: {{ f.costs|money }}
+- {% if f.loss %}{% translate "Loss" %}: {{ f.loss|money }}{% else %}{% translate "Profit" %}: {{ f.profit|money }}{% endif %}
+{% endfor %}{% if m.to_pay or m.to_collect %}
 {% translate "This month" %}
 {% if m.to_pay %}- {% blocktranslate with a=m.to_pay|money %}{{ a }} to pay — dues, installments and card bills{% endblocktranslate %}
 {% endif %}{% if m.to_collect %}- {% blocktranslate with a=m.to_collect|money %}{{ a }} to collect{% endblocktranslate %}

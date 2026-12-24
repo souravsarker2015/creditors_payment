@@ -906,10 +906,11 @@ def held_now(card, today, u=None):
 
 # ── The limit: never over it ─────────────────────────────────────────────────
 
-def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
+def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None, day_ends=False):
     """The card at the end of day `on` and after each change from then up to today: (owed in taka, dollars owed,
     the taka those dollars stand for, dollars converted to the dollar part, the taka that took). `extra` /
-    `extra_move`: a record / conversion not saved yet, counted as if it were; `exclude` / `skip_move`: one left out."""
+    `extra_move`: a record / conversion not saved yet, counted as if it were; `exclude` / `skip_move`: one left out.
+    `day_ends`: only how each day ended, not every step within it."""
     end = max(on, today or timezone.localdate())
     entries = [x for x in _entries(card) if x.pk != exclude] + ([extra] if extra is not None else [])
     others = [x for x in _paid_for(card) if x.pk != exclude]
@@ -917,7 +918,7 @@ def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extr
     steps += [((m.date, -1 if m.to_usd else 9, i), m) for i, m in enumerate(_moves(card, skip_move, extra_move))]
     steps.sort(key=lambda s: s[0])
     owed = usd = booked = have = held = ZERO
-    out, started = [], False
+    out, started, last = [], False, None
     for (d, _o, _i), x in steps:
         if d > end:
             break                                      # a projection (an EMI installment still to come)
@@ -929,7 +930,10 @@ def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extr
         else:
             owed, usd, booked = owed + x.owed, usd + x.usd, booked + x.booked
         if started:
+            if day_ends and last == d:
+                out.pop()
             out.append((owed, usd, booked, have, held))
+            last = d
     if not started:
         out.append((owed, usd, booked, have, held))
     return out

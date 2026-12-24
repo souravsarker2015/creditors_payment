@@ -34,3 +34,20 @@ class ZakatSettings(models.Model):
 
     def __str__(self):
         return f"Zakat settings · {self.user}"
+
+
+class ZakatPayment(models.Model):
+    """Zakat you gave: an ordinary expense (its amount, wallet, date and note are the expense's, so it's counted once), kept
+    here under the zakat day it was for. Deleting the expense deletes this with it, and Undo brings both back."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="zakat_payments")
+    expense = models.OneToOneField("expense.Expense", on_delete=models.CASCADE, related_name="zakat")
+    zakat_day = models.DateField(_("For the zakat day"), null=True, blank=True)
+    due = models.DecimalField(_("Zakat worked out"), max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)],
+                              help_text="What the helper said was due when the first part of it was given. 0: it hadn't been worked out.")
+
+    class Meta:
+        ordering = ["-expense__date", "-pk"]
+
+    def __str__(self):
+        return f"Zakat · {self.expense}"

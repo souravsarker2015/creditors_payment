@@ -172,7 +172,7 @@ class GoalAndZakatTests(Base):
         self.assertEqual(len(self.told("zakat:")), 1)
         page = self.client.get(reverse("zakat"))
         self.assertContains(page, "20 days to your zakat day")
-        self.client.post(reverse("zakat"), {"action": "paid"})
+        self.client.post(reverse("zakat"), {"action": "moved"})
         z.refresh_from_db()
         self.assertEqual(z.zakat_on, self.today + timedelta(days=374))
         ns.scan(self.me)

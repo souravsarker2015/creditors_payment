@@ -108,3 +108,41 @@ class ProgressTests(TestCase):
         self.assertEqual(emails.run_progress(), 1)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(emails.run_progress(), 0)
+
+
+class FarmInTheMailTests(TestCase):
+    def setUp(self):
+        from apps.business.core.testing import make_farm
+        from apps.business.finance.models import Account, Category, Transaction
+        from apps.business.sales.models import FishSale
+
+        cache.clear()
+        self.b, self.owner, self.staff = make_farm()
+        for u in (self.owner, self.staff):
+            User.objects.filter(pk=u.pk).update(email=f"{u.username}@example.com")
+            UserProfile.objects.get_or_create(user=u)
+            u.refresh_from_db()
+        FishSale.objects.create(business=self.b, date=date(2026, 12, 10), gross=D("80000"), net=D("80000"))
+        FishSale.objects.create(business=self.b, date=date(2026, 11, 10), gross=D("20000"), net=D("20000"))
+        cat = Category.objects.filter(business=self.b, type="expense", scope="business").first()
+        Transaction.objects.create(business=self.b, date=date(2026, 12, 12), category=cat, amount=D("30000"),
+                                   account=Account.objects.filter(business=self.b).first())
+
+    def test_sales_costs_and_profit_beside_the_month_before(self):
+        self.assertEqual(mm.run_due(at(2027, 1, 1)), 1)              # the owner; the data-entry staff may not see money
+        [m] = mail.outbox
+        self.assertEqual(m.to, ["owner@example.com"])
+        self.assertIn("Farm owner made ৳50,000", m.subject)          # nothing personal was written down
+        html = m.alternatives[0][0]
+        for bit in ("Your farm: Farm owner", "৳80,000", "৳30,000", "৳50,000", "৳30,000 better than the month before."):
+            self.assertIn(bit, html)
+        self.assertIn("Costs: ৳30,000", m.body)
+        self.assertNotIn("Came in", m.body)
+
+    def test_staff_who_may_not_see_money_get_none_of_it(self):
+        self.assertEqual(mm.farms(self.staff, date(2026, 12, 1), date(2026, 12, 31)), [])
+
+    def test_a_loss_and_an_empty_month(self):
+        [f] = mm.farms(self.owner, date(2026, 12, 11), date(2026, 12, 31))
+        self.assertEqual((f.profit, f.loss), (D("-30000"), D("30000")))
+        self.assertEqual(mm.farms(self.owner, date(2026, 9, 1), date(2026, 9, 30)), [])

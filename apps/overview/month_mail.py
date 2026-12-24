@@ -34,6 +34,56 @@ def last_month(today):
 
 
 @dataclass
+class Farm:
+    """A farm's month: the figures of its own Income & expenses page."""
+    name: str
+    sales: Decimal                  # fish sold
+    other: Decimal                  # what else came in
+    costs: Decimal
+    top: list                       # its biggest costs: [(label, amount)]
+    before: Decimal = None          # the month before's profit; None: nothing was written down then
+
+    @property
+    def profit(self):
+        return self.sales + self.other - self.costs
+
+    @property
+    def loss(self):
+        return max(-self.profit, ZERO)
+
+    @property
+    def more(self):
+        """Better (+) or worse (−) than the month before. None: nothing to compare with."""
+        return self.profit - self.before if self.before is not None else None
+
+    @property
+    def less(self):
+        return -self.more if self.more is not None else None
+
+
+def farms(user, start, end):
+    """Last month at each farm whose money this person may see, those with anything written down."""
+    from apps.business.core.access import BUSINESS, can, has_dashboard, memberships
+    from apps.business.finance.services import statement
+
+    if not has_dashboard(user, BUSINESS):
+        return []
+    out = []
+    for m in memberships(user):
+        if not can(m, "view_finance"):
+            continue
+        s = statement(m.business, start, end)
+        if not s.income and not s.expense:
+            continue
+        sales = sum((l.amount for l in s.income if l.key == "sales"), ZERO)
+        prev = statement(m.business, *last_month(start))
+        out.append(Farm(m.business.name, sales, s.total_income - sales, s.total_expense,
+                        [(l.label, l.amount) for l in sorted(s.expense, key=lambda l: -l.amount)[:3] if l.amount > 0],
+                        prev.profit if prev.income or prev.expense else None))
+    return out
+
+
+@dataclass
 class MonthMail:
     user: object
     start: date
@@ -45,6 +95,7 @@ class MonthMail:
     to_collect: Decimal = ZERO
     late: int = 0
     behind: list = field(default_factory=list)       # goals behind their plan
+    farms: list = field(default_factory=list)        # [Farm]
 
     @property
     def net(self):
@@ -63,6 +114,9 @@ class MonthMail:
     def headline(self):
         from apps.core.templatetags.ui import money
 
+        if self.farms and not self.data["entries"]:          # only the farm has anything written down
+            f = self.farms[0]
+            return (_("%(farm)s lost %(a)s") if f.loss else _("%(farm)s made %(a)s")) % {"farm": f.name, "a": money(f.loss or f.profit)}
         if self.net > 0:
             return _("%(a)s left over") % {"a": money(self.net)}
         if self.net < 0:
@@ -83,6 +137,7 @@ def build(user, today):
     m.top = [(label, amount, int(amount * 100 / peak) if peak else 0, int(amount * 100 / total) if total else 0)
              for label, amount, _url in rows[:TOP]]
     m.others = sum((r[1] for r in rows[TOP:]), ZERO)
+    m.farms = farms(user, start, end)
     left = calendar.monthrange(today.year, today.month)[1] - today.day
     for i in forecast(user, today, left).items:
         if i.kind not in ("due", "plan", "bill"):
@@ -107,11 +162,11 @@ def send(user, today=None, force=False):
     with translation.override(lang):
         m = build(user, today)
         mark = f"{m.start:%Y-%m}"
-        if not m.data["entries"] and not force:
+        if not m.data["entries"] and not m.farms and not force:
             UserProfile.objects.filter(user=user).update(month_email_sent=mark)
             return "nothing"
         ctx = {"m": m, "d": m.data, "user": user, "base": site_url(), "page": reverse("money_report") + f"?month={mark}",
-               "upcoming": reverse("upcoming"), "settings_url": reverse("notifications") + "#choose"}
+               "farm_page": reverse("business:statement"), "upcoming": reverse("upcoming"), "settings_url": reverse("notifications") + "#choose"}
         subject = _("Your %(month)s: %(headline)s") % {"month": date_format(m.start, "F"), "headline": m.headline()}
         msg = EmailMultiAlternatives(subject, render_to_string("overview/email/month.txt", ctx), None, [user.email])
         msg.attach_alternative(render_to_string("overview/email/month.html", ctx), "text/html")

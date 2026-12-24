@@ -13,6 +13,7 @@ Needs: e, c, can_dispute, dispute_form, back_url, dispute_days, dispute_every.
   <div class="dsp-actions">
     <a href="{{ back_url }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Got it back" %}</a>
     {% include "cards/_call_bank.html" %}
+    <a href="{% url 'card_letter' e.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Write the letter" %}</a>
     <form method="post" action="{% url 'card_dispute' e.pk %}" data-confirm="{% translate "Close it? The bank says the charge is right, so it stays on the card and you're not reminded any more." %}" data-confirm-ok="{% translate "Close it" %}" data-confirm-tone="plain">
       {% csrf_token %}<input type="hidden" name="action" value="kept"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "The bank says it's right" %}</button></form>
   </div>
@@ -32,7 +33,7 @@ Needs: e, c, can_dispute, dispute_form, back_url, dispute_days, dispute_every.
 <details class="card wallet-correct dsp-start" id="dispute" x-data x-init="if (location.hash === '#dispute') { $el.open = true }">
   <summary class="card-header"><div><h2 class="card-title">{% translate "Is this one wrong?" %}</h2><p class="card-subtitle">{% translate "You didn't make it, it came twice, or the amount is off: tell the bank, and the app keeps after it." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
   <form method="post" action="{% url 'card_dispute' e.pk %}" class="card-body form-stack">{% csrf_token %}<input type="hidden" name="action" value="told">
-    <p class="help">{% translate "Call them soon — banks take complaints for a limited time after the bill." %} <span class="ls-call">{% include "cards/_call_bank.html" %}</span></p>
+    <p class="help">{% translate "Call them soon — banks take complaints for a limited time after the bill." %} <span class="ls-call">{% include "cards/_call_bank.html" %}</span> <span class="ls-call"><a href="{% url 'card_letter' e.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Write the letter" %}</a></span></p>
     <div class="ls-fields">{% for field in dispute_form %}{% include "partials/field.html" %}{% endfor %}</div>
     <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="flag" %}{% translate "I've told the bank" %}</button></div>
   </form>

@@ -27,13 +27,14 @@ from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
 from . import alerts as al
-from . import care
+from . import care, guard
 from . import check as ck
 from . import plan as pl
 from . import review as rv
 from . import services as sv
 from . import usdfix as uf
 from . import watch as wt
+from .money import where as where_now
 from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
 from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
@@ -219,6 +220,7 @@ def dashboard_view(request):
     profile = getattr(request.user, "profile", None)
     soon = sv.coming_dates(states, today, merchants, days=13) if active else []
     return render(request, "cards/dashboard.html", {
+        "where": where_now(request.user, states, merchants) if states else None,     # cards, merchants, wallets in one look
         "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
         # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
         "soon": [x for x in soon if x.kind in ("bill", "best", "annual", "expiry") or (x.kind == "due" and not x.known)][:3],
@@ -918,6 +920,9 @@ def _ask_answer(request, x):
     answer = request.POST.get("answer")
     late, was = 0, x.date
     if answer == "notyet":
+        if bill and (err := guard.without(x)):          # you've used the room it made: then it was paid, or something is missing
+            _refused(request, err)
+            return redirect(back)
         if bill:
             text = _("Taken off: the %(card)s bill shows %(a)s unpaid again, and %(m)s owes you that. Record it when they pay.") % {
                 "card": x.card.name, "a": money(x.amount), "m": who}
@@ -938,7 +943,12 @@ def _ask_answer(request, x):
         if d is None or d <= x.date or d > today:
             messages.error(request, _("Pick the day they paid: after %(d)s and not after today.") % {"d": date_format(x.date, "j M")})
             return redirect(back)
-        type(x).objects.filter(pk=x.pk).update(date=d)
+        try:
+            with guard.within([x.card_id] if bill else [], was):
+                type(x).objects.filter(pk=x.pk).update(date=d)
+        except guard.OverLimit as err:
+            _refused(request, err)
+            return redirect(back)
         x.date = d                                   # the answer is kept under the day it shows on now
         text = _("Got it — the payment now shows on %(d)s.") % {"d": date_format(d, "j M")}
         if bill:
@@ -1498,6 +1508,7 @@ def card_correct_view(request, pk):
                                      note=form.cleaned_data["note"] or _("Matched to the bank"))
             messages.success(request, _("Corrected by %(amount)s. %(name)s now shows %(owed)s owed.") % {
                 "amount": signed_money(diff), "name": c.name, "owed": money(form.cleaned_data["actual"])})
+            _over_warning(request, c)
         else:
             messages.info(request, _("That's what the app shows already — nothing to correct."))
     else:
@@ -1554,6 +1565,9 @@ def points_move_view(request, pk, kind):
 def points_move_delete_view(request, move):
     m = get_object_or_404(PointsMove, pk=move, card__user=request.user)
     c = m.card
+    if m.credit and (err := guard.without(m.credit)):
+        _refused(request, err)
+        return redirect(reverse("card_detail", args=[c.pk]) + "#cc-points-title")
     text = _("Deleted: %(what)s, %(n)s points.") % {"what": m.get_kind_display(), "n": f"{m.points:,}"}
     if m.credit:        # its bill credit goes with it (deleting the credit takes the record along) — one Undo brings both back
         text += " " + _("Its %(v)s bill credit is taken off the card too.") % {"v": money(m.credit.amount)}
@@ -1630,6 +1644,7 @@ def bill_check_fix_view(request, pk, day):
                                  note=_("Matched to the bank's statement of %(d)s") % {"d": date_format(b.date, "j M Y")})
         messages.success(request, _("Corrected by %(amount)s — the %(d)s bill now shows %(total)s, as the bank's statement does.") % {
             "amount": signed_money(diff), "d": date_format(b.date, "j M"), "total": money(last.total)})
+        _over_warning(request, c)
     return redirect(reverse("card_bill_check", args=[c.pk, b.date.isoformat()]) + "?done=1")
 
 
@@ -1906,6 +1921,21 @@ def _after_save(request, e, created):
         warn_if_short(request, e.wallet_id)
     else:
         messages.success(request, _("Saved: %(what)s, %(amount)s on %(card)s.") % {"what": e.title, "amount": money(e.amount), "card": c})
+        if e.kind == EntryKind.CHARGE:           # the bank takes it whether there's room or not
+            _over_warning(request, c)
+
+
+def _over_warning(request, c):
+    """The bank itself put the card over its limit: how much to pay now."""
+    over = guard.over_now(c)
+    if over:
+        messages.warning(request, _("%(card)s is now %(over)s over its limit. Pay at least that much before you use it again.") % {
+            "card": c, "over": money(over)}, extra_tags="go:" + reverse("card_entry_add", args=[c.pk, "pay"]) + f"?amount={over:f}")
+
+
+def _refused(request, err):
+    """guard.OverLimit: nothing was changed, and where to look."""
+    messages.error(request, str(err), extra_tags="go:" + reverse("card_detail", args=[err.card.pk]) + "?tab=records")
 
 
 def _uf_said(fix):
@@ -1952,7 +1982,12 @@ def usd_unfix_view(request, pk):
     """A dollar payment back in taka: it was really paid in taka, or ticked off by mistake (usdfix.unapply)."""
     e = get_object_or_404(CardEntry, pk=pk, card__user=request.user, kind=EntryKind.PAY, usd__isnull=False)
     amount = e.amount
-    back = uf.unapply(e)
+    try:
+        with guard.within([e.card_id], e.date):
+            back = uf.unapply(e)
+    except guard.OverLimit as err:
+        _refused(request, err)
+        return redirect(reverse("card_entry_detail", args=[pk]))
     messages.success(request, _("Back in taka: %(a)s. The dollar part shows it as unpaid again.") % {"a": money(amount)})
     return redirect(_next(request, reverse("card_entry_detail", args=[back.pk])))
 
@@ -2080,12 +2115,21 @@ def entry_add_view(request, kind, pk=None):
             initial.setdefault("fee_rate", sv.last_merchant_rate(m) or m.fee_rate)
     form = EntryForm(request.POST or None, user=request.user, kind=kind, initial=initial,
                      instance=CardEntry(repeat=rep) if rep else None)
+    saved = False
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            e = form.save()
-            then = form.save_then(e) if "then" in form.fields else None
-            if e.merchant_id:                    # paisa they kept: their cut, not money owed
-                sv.keep_paisa(e.merchant, _today())
+        d = form.cleaned_data
+        try:                                     # the bank's own charges go on whatever room there is
+            with guard.within([] if kind == EntryKind.CHARGE else [d.get("card"), d.get("from_card")], d["date"]):
+                e = form.save()
+                then = form.save_then(e) if "then" in form.fields else None
+                if e.merchant_id:                # paisa they kept: their cut, not money owed
+                    sv.keep_paisa(e.merchant, _today())
+            saved = True
+        except guard.OverLimit as err:           # another save took the room since the form was checked
+            form = EntryForm(request.POST, user=request.user, kind=kind, initial=initial, instance=CardEntry(repeat=rep) if rep else None)
+            if form.is_valid():
+                form.add_error(form.money_field, str(err))
+    if saved:
         if rep:                                  # the missed one is dealt with: it goes on from here
             from .repeats import share_entry
             share_entry(e)
@@ -2170,14 +2214,23 @@ def entry_edit_view(request, pk):
     if e.kind == EntryKind.ADJUST:
         messages.info(request, _("A correction can't be edited — delete it and correct the balance again."))
         return redirect("card_detail", pk=e.card_id)
+    was, was_cards = e.date, [e.card_id, e.from_card_id]       # (the form changes e in place while checking it)
     form = EntryForm(request.POST or None, user=request.user, kind=e.kind, instance=e)
+    saved = False
     if request.method == "POST" and form.is_valid():
-        e = form.save()
-        if e.merchant_id:                            # paisa they kept: their cut, not money owed
-            sv.keep_paisa(e.merchant, _today())
-        if e.repeat_id and e.shares.exists():        # a family plan's purchase: each one's part of the new amount
-            from .repeats import share_entry
-            share_entry(e)
+        d = form.cleaned_data
+        try:                                         # a payment made smaller, later or moved: the card it paid must still fit its limit
+            with guard.within([] if e.kind == EntryKind.CHARGE else [*was_cards, d.get("card"), d.get("from_card")], min(was, d["date"])):
+                e = form.save()
+                if e.merchant_id:                    # paisa they kept: their cut, not money owed
+                    sv.keep_paisa(e.merchant, _today())
+                if e.repeat_id and e.shares.exists():        # a family plan's purchase: each one's part of the new amount
+                    from .repeats import share_entry
+                    share_entry(e)
+            saved = True
+        except guard.OverLimit as err:
+            form.add_error(form.money_field, str(err))
+    if saved:
         _after_save(request, e, False)
         _watch_notes(request, e)
         if e.repeat_id and e.kind == EntryKind.SPEND:      # a repeat's purchase at a new price: say so (its page offers the change)
@@ -2202,6 +2255,9 @@ def entry_delete_view(request, pk):
             label=f"{e.card} · {e.source_label} · {money(e.amount)}", back_url=reverse("card_detail", args=[card_id]))
         back = _next(request, reverse("card_detail", args=[card_id]) + "?tab=records")
         return redirect(reverse("card_detail", args=[card_id]) + "?tab=records" if f"/entry/{pk}/" in back else back)
+    if err := guard.without(e):                      # what was bought later only fits because of this payment
+        _refused(request, err)
+        return redirect(_next(request, reverse("card_entry_detail", args=[e.pk])))
     text = _("Deleted: %(what)s of %(amount)s.") % {"what": e.title, "amount": money(e.amount)}
     pm = PointsMove.objects.filter(credit=e).first()
     if pm:                                       # a bill credit paid with points: the points come back with it
@@ -2252,7 +2308,7 @@ def entry_link_view(request, pk):
 
 
 @login_required
-def entry_detail_view(request, pk):
+def entry_detail_view(request, pk, sms=None):
     """Everything about one record: what it was, what it did to the card and the wallet, and which bill it's on."""
     e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "wallet", "merchant", "from_card", "holder", "category",
                                                            "bazar", "bazar__category", "expense", "expense__category"), pk=pk, card__user=request.user)
@@ -2300,6 +2356,8 @@ def entry_detail_view(request, pk):
         "merchant_change": (e.amount - e.fee if e.kind == EntryKind.MERCHANT else -e.amount if e.route == PayRoute.MERCHANT else None) if e.merchant_id else None,
         "fee_flags": [f] if (f := wt.flag_for(e, today, st)) else [],    # a bank charge that looks wrong: what's odd, what to do
         "can_edit": e.kind != EntryKind.ADJUST,
+        "can_sms": can_sms(e), "sms": sms, "sms_open": e.kind == EntryKind.PAY and e.card.auto_pay_done and e.date == sv.due_for(e.card, e.card.auto_pay_done)
+        and (today - e.date).days <= 7,                             # the auto-debit just written down: the box is open
         "can_dispute": care.can_dispute(e), "back_url": care.back_url(e) if e.disputing else "",
         "dispute_form": DisputeForm(initial={"on": e.disputed_on or today, "ref": e.dispute_ref}, entry=e),
         "dispute_days": (today - e.disputed_on).days if e.disputing else 0, "dispute_every": care.dispute_days(),
@@ -2320,6 +2378,93 @@ def fee_ok_view(request, pk):
     messages.success(request, _("Marked as right: the %(what)s of %(a)s. The app won't ask about it again.") % {
         "what": e.title, "a": money(e.amount)})
     return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
+
+
+def can_sms(e):
+    """A payment in taka, checked against the bank's SMS."""
+    return e.kind == EntryKind.PAY and not e.in_usd
+
+
+def _sms_result(e, raw, today):
+    """What the pasted SMS says beside what's written down, and the ways to put it right."""
+    from . import sms as sm
+
+    x = sm.read(raw, today)
+    out = {"raw": raw, "tone": "warn", "title": "", "text": "", "fixes": [], "failed": False}
+    if x.failed:
+        return {**out, "tone": "critical", "failed": True, "title": _("The bank says it couldn't take the money"),
+                "text": _("Then the bill isn't paid. Delete this payment, and pay it another way before the last day.")}
+    if x.amount is None:
+        return {**out, "title": _("No amount found in it"), "text": _("Paste the whole SMS, with “BDT” or “Tk” beside the amount.")}
+    day = x.day if x.day and abs((x.day - e.date).days) <= SMS_DAYS else e.date        # another month's date: not this payment's
+    other = e.card.last4 and x.last4 and e.card.last4 not in x.last4 and len(x.last4) > 1
+    note = _("The SMS doesn't have this card's last 4 digits (%(n)s) — is it about another card?") % {"n": e.card.last4} if other else ""
+    if e.amount in x.amounts and day == e.date:
+        return {**out, "tone": "good", "title": _("It matches: %(a)s on %(d)s") % {"a": money(e.amount), "d": date_format(e.date, "j M")}, "text": note}
+    if e.amount in x.amounts:
+        out["title"] = _("The amount matches, but the day is %(d)s") % {"d": date_format(day, "j M Y")}
+        amounts = [e.amount]
+    else:
+        out["title"] = _("The bank took %(b)s, not %(a)s") % {"b": money(x.amount), "a": money(e.amount)}
+        amounts = x.amounts[:3]
+    out["text"] = note
+    out["fixes"] = [{"amount": a, "date": day, "label": _("Make it %(a)s on %(d)s") % {"a": money(a), "d": date_format(day, "j M")}} for a in amounts]
+    return out
+
+
+SMS_DAYS = 10
+
+
+@login_required
+def entry_sms_view(request, pk):
+    """The bank's SMS about a payment (`action` read: compare; fix: the amount and day it says)."""
+    e = get_object_or_404(CardEntry.objects.select_related("card"), pk=pk, card__user=request.user)
+    here = reverse("card_entry_detail", args=[pk])
+    if request.method != "POST" or not can_sms(e):
+        return redirect(here + "#sms")
+    today = _today()
+    if request.POST.get("action") != "fix":
+        return entry_detail_view(request, pk, sms=_sms_result(e, request.POST.get("sms", "")[:2000], today))
+    amount = _dec(request.POST.get("amount"))
+    try:
+        day = date.fromisoformat(request.POST.get("date", ""))
+    except ValueError:
+        day = None
+    if not amount or amount <= 0 or amount >= 10 ** 10 or day is None or day > today:
+        messages.error(request, _("That amount or day can't be used. Edit the payment by hand."))
+        return redirect(here + "#sms")
+    was, was_day = e.amount, e.date
+    try:                                             # smaller or later than written: what was bought since must still fit
+        with guard.within([e.card_id, e.from_card_id], min(was_day, day)):
+            e.amount, e.date = amount.quantize(Decimal("0.01")), day
+            e.save(update_fields=["amount", "date"])
+    except guard.OverLimit as err:
+        _refused(request, err)
+        return redirect(here)
+    messages.success(request, _("Put right: %(b)s on %(d)s (it was %(a)s).") % {"b": money(e.amount), "a": money(was), "d": date_format(day, "j M")})
+    warn_if_short(request, e.wallet_id)
+    return redirect(here)
+
+
+@login_required
+def letter_view(request, pk):
+    """The complaint letter about a wrong charge: shown to look over; POST: the text as it stands now, as a PDF."""
+    from . import letter as lt
+
+    e = get_object_or_404(CardEntry.objects.select_related("card", "card__bank", "card__user", "merchant"), pk=pk, card__user=request.user)
+    if not care.can_dispute(e):
+        raise Http404
+    ask = request.POST if request.method == "POST" else request.GET
+    lang = ask.get("lang") if ask.get("lang") in dict(lt.LANGS) else (request.LANGUAGE_CODE if request.LANGUAGE_CODE in dict(lt.LANGS) else "en")
+    if request.method == "POST" and request.POST.get("text", "").strip():
+        return lt.as_pdf(request.POST["text"][:6000], request.POST.get("subject", "")[:200], lang, f"complaint-{e.date:%Y-%m-%d}-{e.pk}")
+    options = lt.reasons(e)
+    why = ask.get("why") if ask.get("why") in dict(options) else options[0][0]
+    right = _dec(ask.get("right"))
+    right = right if right and 0 < right < 10 ** 10 else None
+    subject, text = lt.write(e, why, lang, _today(), right)
+    return render(request, "cards/letter.html", {"e": e, "reasons": options, "why": why, "langs": lt.LANGS, "lang": lang, "right": right,
+                                                 "subject": subject, "text": text})
 
 
 def _first_error(form):
@@ -3351,9 +3496,19 @@ def emi_form_view(request, pk=None, emi=None):
     if not Card.objects.filter(user=request.user, is_active=True).exists() and not obj:
         messages.info(request, _("Add your card first."))
         return redirect("card_create")
+    was, was_card = (obj.start, obj.card_id) if obj else (None, None)
     form = EmiForm(request.POST or None, instance=obj, user=request.user, initial=initial)
+    p = None
     if request.method == "POST" and form.is_valid():
-        p = form.save()
+        d = form.cleaned_data
+        try:                                         # its fee (and interest billed since) needs room too
+            with guard.within([was_card, d["card"]], min(x for x in (was, d["start"]) if x)):
+                p = form.save()
+        except guard.OverLimit as err:
+            p = None
+            form.add_error("fee", _("With this EMI's fee and interest, %(card)s would go %(over)s over its limit of %(limit)s. Pay it down first.") % {
+                "card": err.card, "over": err.amount, "limit": money(err.card.limit)})
+    if p:
         st = sv.emi_state(p, _today())
         messages.success(request, _("EMI saved: %(each)s a month for %(n)s months, from the bill of %(first)s.") % {
             "each": money(st.each), "n": p.months, "first": st.rows[0].date.strftime("%d %b %Y")})

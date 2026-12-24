@@ -236,6 +236,9 @@ class CardForm(forms.ModelForm):
             self.add_error("usd_rate", _("Put in the bank's rate for $1 too (e.g. 122) — the app needs it to take dollars off the card's limit."))
         if data.get("cash_limit") and data.get("limit") and data["cash_limit"] > data["limit"]:
             self.add_error("cash_limit", _("This can't be more than the credit limit."))
+        already = (data.get("opening_balance") or 0) + (data.get("usd_opening") or 0) * (data.get("usd_rate") or 0)
+        if data.get("limit") and already > data["limit"] and {"opening_balance", "usd_opening"} & set(self.changed_data):
+            self.add_error("opening_balance", _("That's more than the card's limit. Check both numbers."))
         if (data.get("waive_count") or data.get("waive_spend")) and not (data.get("annual_fee") and data.get("annual_fee_month")):
             self.add_error("annual_fee" if not data.get("annual_fee") else "annual_fee_month",
                            _("Put in the fee and its month too, so the app knows which year to count."))

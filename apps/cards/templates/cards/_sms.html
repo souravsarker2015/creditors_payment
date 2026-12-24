@@ -1,0 +1,22 @@
+{% load i18n %}{% comment %}The bank's SMS against this payment: paste it, see whether they agree, put it right in one tap.
+Needs: e, sms_open. After reading one: sms (a dict from views._sms_result).{% endcomment %}
+<details class="card wallet-correct" id="sms"{% if sms or sms_open %} open{% endif %}>
+  <summary class="card-header"><div><h2 class="card-title">{% translate "Check it against the bank's SMS" %}</h2><p class="card-subtitle">{% translate "Paste the SMS: if the bank took another amount, it's put right in one tap." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <div class="card-body form-stack">
+    {% if sms %}
+    <div class="callout" data-tone="{{ sms.tone }}" role="status">{% if sms.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+      <div class="min-w-0"><p class="callout-title">{{ sms.title }}</p>{% if sms.text %}<p class="callout-text">{{ sms.text }}</p>{% endif %}
+        {% if sms.failed %}<form method="post" action="{% url 'card_entry_delete' e.pk %}" class="dsp-actions" data-confirm="{% translate "Delete this payment? The bill shows as unpaid again. You can undo it." %}" data-confirm-ok="{% translate "Delete it" %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Delete this payment" %}</button></form>{% endif %}
+      </div></div>
+    {% if sms.fixes %}<div class="sms-fixes">{% for f in sms.fixes %}
+      <form method="post" action="{% url 'card_entry_sms' e.pk %}">{% csrf_token %}<input type="hidden" name="action" value="fix"><input type="hidden" name="amount" value="{{ f.amount|stringformat:'s' }}"><input type="hidden" name="date" value="{{ f.date|date:'Y-m-d' }}">
+        <button type="submit" class="btn {% if forloop.first %}btn-primary{% else %}btn-secondary{% endif %}">{% include "partials/icon.html" with name="check" %}{{ f.label }}</button></form>{% endfor %}</div>{% endif %}
+    {% endif %}
+    <form method="post" action="{% url 'card_entry_sms' e.pk %}#sms" class="form-stack">{% csrf_token %}<input type="hidden" name="action" value="read">
+      <div class="field"><label class="label" for="sms-text">{% translate "The bank's SMS" %}</label>
+        <textarea id="sms-text" name="sms" class="form-input" rows="4" maxlength="2000" required placeholder="{% translate 'e.g. BDT 15,000.00 has been debited from A/C ***4521 for card payment on 24-DEC-26.' %}">{{ sms.raw }}</textarea>
+        <p class="help">{% translate "It's only read here, never saved." %}</p></div>
+      <div><button type="submit" class="btn {% if sms.fixes %}btn-secondary{% else %}btn-primary{% endif %}">{% translate "Read it" %}</button></div>
+    </form>
+  </div>
+</details>

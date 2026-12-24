@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Letter to the bank" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{% url 'card_entry_detail' e.pk %}#dispute" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{% translate "Letter to the bank" %}</h1>
+    <p class="page-subtitle">{% blocktranslate with a=e.amount|money d=e.date|date:"j M Y" c=e.card.name %}About {{ a }} on {{ c }}, {{ d }}. Pick what's wrong, look it over, and send it.{% endblocktranslate %}</p>
+  </div></header>
+
+  <form method="get" class="card card-body form-stack" id="lt-pick">
+    <fieldset class="lt-set"><legend class="label">{% translate "What's wrong?" %}</legend>
+      <div class="lt-opts">{% for v, label in reasons %}<label class="lt-opt"><input type="radio" name="why" value="{{ v }}"{% if v == why %} checked{% endif %} onchange="this.form.submit()"><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    {% if why == "amount" %}<div class="field"><label class="label" for="lt-right">{% translate "What should it have been?" %}</label>
+      <div class="lt-right"><input id="lt-right" name="right" class="form-input" inputmode="decimal" autocomplete="off" value="{{ right|default_if_none:'' }}" placeholder="0.00"><button type="submit" class="btn btn-secondary">{% translate "Put it in" %}</button></div></div>{% endif %}
+    <fieldset class="lt-set"><legend class="label">{% translate "Letter in" %}</legend>
+      <div class="lt-opts">{% for v, label in langs %}<label class="lt-opt"><input type="radio" name="lang" value="{{ v }}"{% if v == lang %} checked{% endif %} onchange="this.form.submit()"><span lang="{{ v }}">{{ label }}</span></label>{% endfor %}</div></fieldset>
+    <noscript><button type="submit" class="btn btn-secondary">{% translate "Show the letter" %}</button></noscript>
+  </form>
+
+  <form method="post" class="card" x-data="{ text: $refs.t.value, copied: false, can: !!navigator.share,
+        copy() { var me = this, done = function () { me.copied = true; setTimeout(function () { me.copied = false; }, 2500); };
+                 if (navigator.clipboard) navigator.clipboard.writeText(this.text).then(done, function () { me.$refs.t.select(); }); else { this.$refs.t.select(); document.execCommand('copy'); done(); } },
+        share() { navigator.share({ title: this.$refs.s.value, text: this.text }).catch(function () {}); } }">{% csrf_token %}
+    <input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="subject" value="{{ subject }}" x-ref="s">
+    <div class="card-header"><div><h2 class="card-title"><label for="lt-text">{% translate "The letter" %}</label></h2><p class="card-subtitle">{% translate "Change anything you like before you send it." %}</p></div></div>
+    <div class="card-body">
+      <textarea id="lt-text" name="text" class="form-input lt-text" rows="22" lang="{{ lang }}" x-ref="t" x-model="text" maxlength="6000">{{ text }}</textarea>
+      <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write the full card number, PIN, CVV or OTP in it — the bank doesn't need them." %}</span></p>
+      <div class="dsp-actions">
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="download" %}{% translate "Download PDF" %}</button>
+        <button type="button" class="btn btn-secondary" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied" as t_copied %}{{ t_copied|escapejs }}' : '{% translate "Copy the text" as t_copy %}{{ t_copy|escapejs }}'">{% translate "Copy the text" %}</span></button>
+        <button type="button" class="btn btn-secondary" x-show="can" x-cloak @click="share()">{% include "partials/icon.html" with name="arrow-right" %}{% translate "Send with…" %}</button>
+        <a class="btn btn-secondary" :href="'mailto:?subject=' + encodeURIComponent($refs.s.value) + '&body=' + encodeURIComponent(text)" href="#">{% include "partials/icon.html" with name="mail" %}{% translate "Open in email" %}</a>
+      </div>
+    </div>
+  </form>
+
+  {% if not e.disputed_on %}<p class="help">{% translate "Sent it? Press “I've told the bank” on the charge's page, and the app reminds you until it's settled." %} <a href="{% url 'card_entry_detail' e.pk %}#dispute" class="link">{% translate "Go there" %}</a></p>{% endif %}
+</div>
+{% endblock %}

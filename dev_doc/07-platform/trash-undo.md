@@ -18,6 +18,7 @@ delete_with_undo(request, obj, _("Expense of ৳500 deleted."))
   - id দখল হয়ে থাকলে `CannotRestore`।
   - ইতিমধ্যে মুছে যাওয়া ঐচ্ছিক সংযোগ ফাঁকা করে ফেরায়।
   - constraint যাচাই, relink, তারপর প্রতিটি object-এর `after_restore()` hook (থাকলে)।
+- **`GUARDS`**: ফেরানোর সময় অন্য app নিজের নিয়ম দেখতে পারে। তালিকার প্রতিটি function objects পায়, আর একটা context manager (বা `None`) দেয়; ফেরানোর কাজ তার ভিতরে হয়। না বলতে হলে `CannotRestore(text, reason)` — `reason` ব্যবহারকারীকে দেখানো হয়, জিনিসটা Recently deleted-এই থাকে। এখন ব্যবহার করে কার্ড: ফেরালে limit পার হলে ফেরে না ([limit guard](../04-cards/billing-and-limits.md))।
 - ৩০ দিন পর (`KEEP_DAYS`) স্থায়ীভাবে মোছে; তখনই `receipt`/`file` ফাইল ডিলিট হয়।
 
 ## নিজের model-এ

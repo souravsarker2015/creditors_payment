@@ -137,8 +137,14 @@ def make_one(rep, on, user, due=None):
     if not form.is_valid():
         errs = [str(e) for errors in form.errors.values() for e in errors]
         return None, (errs[0] if errs else _("It didn't fit."))
-    entry = form.save()
-    share_entry(entry)
+    from .guard import OverLimit, within
+
+    try:
+        with within([rep.card_id], on):          # the worker and a page (or two pages) at once: only what still fits
+            entry = form.save()
+            share_entry(entry)
+    except OverLimit as err:
+        return None, str(err)
     return entry, None
 
 

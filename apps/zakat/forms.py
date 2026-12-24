@@ -1,6 +1,8 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.validators import above_zero
+
 from .models import ZakatSettings
 
 NUM = {"class": "form-input", "inputmode": "decimal", "step": "any", "min": "0"}
@@ -36,3 +38,49 @@ class ZakatForm(forms.ModelForm):
         if "zakat_on" not in self.data and self.instance.pk:       # not on the page it came from: kept
             data["zakat_on"] = ZakatSettings.objects.filter(pk=self.instance.pk).values_list("zakat_on", flat=True).first()
         return data
+
+
+class ZakatPaidForm(forms.Form):
+    """“I've paid it”: how much, from which wallet and when — and for which zakat day."""
+    amount = forms.DecimalField(label=_("How much did you give?"), max_digits=12, decimal_places=2, validators=[above_zero],
+                                widget=forms.NumberInput(attrs={**NUM, "placeholder": "0.00"}))
+    wallet = forms.ModelChoiceField(label=_("Paid from"), queryset=None, required=False, empty_label=_("Not from a wallet"),
+                                    widget=forms.Select(attrs={"class": "form-input"}))
+    date = forms.DateField(label=_("Date"), widget=forms.DateInput(attrs={"class": "form-input datepicker", "autocomplete": "off"}, format="%Y-%m-%d"))
+    day = forms.ChoiceField(label=_("Zakat of"), widget=forms.Select(attrs={"class": "form-input"}))
+    note = forms.CharField(label=_("Given to"), required=False, max_length=200,
+                           widget=forms.TextInput(attrs={"class": "form-input", "autocomplete": "off", "placeholder": _("e.g. madrasa, a relative")}))
+    done = forms.BooleanField(label=_("That's all of it — set my next zakat day a lunar year later"), required=False)
+
+    def __init__(self, *args, user, days=(), can_finish=False, **kwargs):
+        from django.utils.formats import date_format
+
+        from apps.core.templatetags.ui import money
+        from apps.wallets.models import Wallet
+        from apps.wallets.services import balances
+
+        super().__init__(*args, **kwargs)
+        wallets = Wallet.objects.filter(user=user, is_active=True)
+        if wallets.exists():
+            held = balances(user)
+            self.fields["wallet"].queryset = wallets
+            self.fields["wallet"].label_from_instance = lambda w: f"{w.name} · {money(held.get(w.pk, w.opening_balance))}"
+            default = wallets.filter(is_default=True).first()
+            if default:
+                self.initial.setdefault("wallet", default.pk)
+        else:
+            del self.fields["wallet"]
+        if days:
+            self.fields["day"].choices = [(d.isoformat(), date_format(d, "j M Y")) for d in days]
+        else:
+            del self.fields["day"]
+        if not can_finish:
+            del self.fields["done"]
+
+    def clean_date(self):
+        from django.utils import timezone
+
+        d = self.cleaned_data["date"]
+        if d > timezone.localdate():
+            raise forms.ValidationError(_("Pick today or an earlier day."))
+        return d

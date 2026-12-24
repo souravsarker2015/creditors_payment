@@ -34,8 +34,8 @@ def restore_view(request, pk):
     label, back = item.label, item.back_url
     try:
         restore(item)
-    except CannotRestore:
-        messages.error(request, _("“%(what)s” can't be put back: something it belonged to has been removed for good.") % {"what": label})
+    except CannotRestore as exc:
+        messages.error(request, exc.reason or _("“%(what)s” can't be put back: something it belonged to has been removed for good.") % {"what": label})
         return redirect("trash_list")
     messages.success(request, _("Restored: %(what)s") % {"what": label})
     return redirect(_back(request, back or "trash_list"))

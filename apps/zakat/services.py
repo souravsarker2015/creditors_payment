@@ -102,6 +102,80 @@ def next_day(on, today):
     return on
 
 
+# ── What you've given ─────────────────────────────────────────────────────────
+
+NAMES = ("zakat", "zakah", "jakat", "যাকাত", "জাকাত")
+
+
+@dataclass
+class Given:
+    """The zakat of one zakat day (or, with no day set, of one calendar year): each part given, and what's left of it."""
+    day: object                      # the zakat day, or None
+    year: int
+    payments: list = field(default_factory=list)
+
+    @property
+    def paid(self):
+        return sum((p.expense.amount for p in self.payments), ZERO)
+
+    @property
+    def due(self):
+        """What was worked out when the first part was given (giving some makes the sheet's own figure smaller)."""
+        return next((p.due for p in sorted(self.payments, key=lambda p: p.pk) if p.due), ZERO)
+
+    @property
+    def left(self):
+        return max(self.due - self.paid, ZERO)
+
+
+def given(user):
+    """Every zakat given, the latest first: [Given]."""
+    from .models import ZakatPayment
+
+    out = {}
+    for p in ZakatPayment.objects.filter(user=user).select_related("expense", "expense__wallet"):
+        year = p.zakat_day.year if p.zakat_day else p.expense.date.year
+        out.setdefault((p.zakat_day, None if p.zakat_day else year), Given(p.zakat_day, year)).payments.append(p)
+    return sorted(out.values(), key=lambda g: (g.day or max(p.expense.date for p in g.payments)), reverse=True)
+
+
+def days_to_choose(on, rows):
+    """The zakat days a payment can be for, the likeliest first: the coming one, or the one before while some of that is
+    left or the coming one is still far."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    if on is None:
+        return []
+    before = max([g.day for g in rows if g.day and g.day < on], default=on - timedelta(days=YEAR))
+    unfinished = any(g.day == before and g.left for g in rows)
+    early = (on - timezone.localdate()).days > YEAR - 60
+    return [before, on] if unfinished or early else [on, before]
+
+
+def category(user):
+    """The expense category zakat goes under: the one they have already (in English or Bangla), or a new one."""
+    from apps.expense.models import CategoryColor, ExpenseCategory
+
+    mine = list(ExpenseCategory.objects.filter(user=user))
+    found = next((c for c in mine if c.name.strip().lower() in NAMES), None)
+    return found or ExpenseCategory.objects.create(user=user, name=_("Zakat"), icon="🤲", color=CategoryColor.GREEN)
+
+
+def give(user, amount, date, wallet=None, note="", day=None, due=ZERO):
+    """Write down zakat given: the expense, and its line under the zakat day."""
+    from django.db import transaction
+
+    from apps.expense.models import Expense
+
+    from .models import ZakatPayment
+
+    with transaction.atomic():
+        e = Expense.objects.create(user=user, category=category(user), amount=amount, wallet=wallet, date=date, note=note)
+        return ZakatPayment.objects.create(user=user, expense=e, zakat_day=day, due=due)
+
+
 def _positive_balances(qs, out_type, back_type):
     rows = qs.annotate(
         out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),

@@ -1,6 +1,6 @@
 # কার্ডের দেখাশোনা: অভিযোগ, হারানো কার্ড, limit-এর ইতিহাস, লেখা অটো-ডেবিট
 
-বানানো হয়েছে ২৪ ডিসেম্বর ২০২৬। কোড: [care.py](../../apps/cards/care.py)। migration: `cards/0028_card_care` (RunPython নেই, backup upgrader লাগে না)।
+বানানো হয়েছে ২৪ ডিসেম্বর ২০২৬। কোড: [care.py](../../apps/cards/care.py), [letter.py](../../apps/cards/letter.py), [sms.py](../../apps/cards/sms.py)। migration: `cards/0028_card_care` (RunPython নেই, backup upgrader লাগে না)।
 
 ## ১. ব্যাংকে অভিযোগ (dispute)
 
@@ -32,6 +32,16 @@
 - এন্ট্রির নিজের পাতায় `#dispute` (`_dispute.html`): আগে "Is this one wrong?", জানানোর পরে "Waiting on the bank for 16 days"।
 - কার্ডের পাতায় "Waiting on the bank" তালিকা (`_disputes.html`, `#complaints`)। রেকর্ডের সারিতে "Told the bank" ব্যাজ।
 - POST `entry/<id>/complaint/` (`card_dispute`): `action` = `told` / `kept` / `forget`।
+
+### ব্যাংকে চিঠি ([letter.py](../../apps/cards/letter.py))
+
+GET `entry/<id>/letter/` (`card_letter`): অভিযোগের তৈরি চিঠি। "Is this one wrong?" আর "Waiting on the bank" দুই জায়গা থেকেই "Write the letter"।
+
+- `?why=` কারণ: `notme`, `twice`, `amount` (`?right=` ঠিক অঙ্ক), `missing`, `cancelled`, `fee`। ব্যাংক চার্জে শুধু `twice`, `amount`, `fee` (`letter.reasons`)।
+- `?lang=` `bn` / `en` — অ্যাপের ভাষা যা-ই হোক।
+- চিঠিতে থাকে: ব্যাংকের নাম, কার্ডের নাম ও শেষ ৪ সংখ্যা, তারিখ, টাকা (ডলার হলে দুটোই), কোথায় কেনা, কারণ, অভিযোগ লেখা থাকলে তার তারিখ ও নম্বর, ব্যবহারকারীর নাম ও ফোন।
+- পাতায় লেখা বদলানো যায়; copy, share, ইমেইলে খোলা, অথবা POST → **যা লেখা আছে তা-ই** PDF (A4)। কিছু জমা রাখা হয় না।
+- PDF-এ প্রতি লাইনে font আবার বলা হয়: fpdf-এ বাংলা লাইনের পর পুরো ইংরেজি লাইন নাহলে খালি আসে।
 
 ### মনে করানো
 
@@ -91,10 +101,19 @@ POST `<card>/lost/` (`card_lost`): `action` = `block` / `found` / `new`।
 - **কে চালায়:** worker ঘণ্টায় (`jobs.keep_records`), সঙ্গে ঘণ্টায় "Auto-debit entered: ৳X to …" (`autopay:<entry>`), যাতে ব্যাংকের SMS-এর সাথে মিলিয়ে নেওয়া যায়। worker না চললে কার্ডের পাতা খুললে (`views._make_repeats`, `page=True`), বার্তাসহ।
 - দুবার লেখা ঠেকাতে আগে `auto_pay_done` দাবি করা হয় (conditional update), তারপর এন্ট্রি।
 
+## ৫. ব্যাংকের SMS-এর সাথে মেলানো ([sms.py](../../apps/cards/sms.py))
+
+টাকায় দেওয়া যেকোনো বিল-পেমেন্টের পাতায় `#sms` (`_sms.html`): SMS paste করলে অঙ্ক, তারিখ ও শেষ ৪ সংখ্যা পড়া হয়। অটো-ডেবিট সদ্য লেখা হলে (৭ দিন) বাক্সটা খোলা থাকে।
+
+- POST `entry/<id>/sms/` (`card_entry_sms`): `action=read` শুধু মেলায়, কিছু বদলায় না; `action=fix` অঙ্ক ও তারিখ ঠিক করে, `guard.within`-এর ভিতরে। SMS কোথাও রাখা হয় না।
+- অঙ্ক বাছা (`sms.read`): "BDT / Tk / ৳ / টাকা"-র পাশের সংখ্যা; balance, limit, due, fee শব্দের পাশেরটা বাদ (আর কিছু না থাকলে তবেই দেখায়)। বাংলা সংখ্যাও পড়ে।
+- তারিখ: আজকের পরের তারিখ ধরা হয় না; পেমেন্টের তারিখ থেকে ১০ দিনের (`SMS_DAYS`) বেশি দূরের হলে পুরনো তারিখই থাকে।
+- "insufficient", "failed", "declined" থাকলে: ব্যাংক টাকা নিতে পারেনি — পেমেন্ট মোছার বোতাম।
+
 ## Backup
 
 নতুন সব ঘর ও `CardChange` "My data" আর পুরো backup-এ যায় (`test_backup_coverage`)।
 
 ## Test
 
-[test_care.py](../../apps/cards/tests/test_care.py): অভিযোগ (মনে করানো, বিলে থাকা, টাকা ফেরত, ব্যাংকের "ঠিক আছে", ভুল তারিখ, অন্যের এন্ট্রি), হারানো কার্ড (নতুন কার্ড, পাওয়া গেছে, ব্লক থাকলে কিছু "আসছে" নয়), ইতিহাস, বার্ষিক ফি-র VAT / প্রথম বছর / জানুয়ারি–ডিসেম্বর, অটো-ডেবিট (একবার, কম টাকা, ন্যূনতম, পুরোনো বিল, worker, পাতা), সাবস্ক্রিপশনের দুটি নতুন সতর্কতা।
+[test_care.py](../../apps/cards/tests/test_care.py): অভিযোগ (মনে করানো, বিলে থাকা, টাকা ফেরত, ব্যাংকের "ঠিক আছে", ভুল তারিখ, অন্যের এন্ট্রি), হারানো কার্ড (নতুন কার্ড, পাওয়া গেছে, ব্লক থাকলে কিছু "আসছে" নয়), ইতিহাস, বার্ষিক ফি-র VAT / প্রথম বছর / জানুয়ারি–ডিসেম্বর, অটো-ডেবিট (একবার, কম টাকা, ন্যূনতম, পুরোনো বিল, worker, পাতা), সাবস্ক্রিপশনের দুটি নতুন সতর্কতা। [test_where_sms_letter.py](../../apps/cards/tests/test_where_sms_letter.py): SMS-এর নানা ধরন, এক চাপে ঠিক করা, limit পার নয়, চিঠি (দুই ভাষা, কারণ, PDF)।

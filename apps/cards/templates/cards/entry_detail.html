@@ -160,6 +160,7 @@
   </div>
   {% endif %}
 
+  {% if can_sms %}{% include "cards/_sms.html" %}{% endif %}
   {% include "cards/_dispute.html" %}
 
   <div class="cc-detail-actions">
