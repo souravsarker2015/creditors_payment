@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
@@ -25,6 +25,7 @@ class CardMonth:
     by_cat: list                   # (category or None, amount), most first
     total: Decimal = ZERO          # spent (less refunds), with its bank charges
     paid: Decimal = ZERO           # paid to it in the month
+    taken: Decimal = ZERO          # cash from it: to bKash / Nagad and through merchants — it comes back, so it isn't in `total`
 
     @property
     def top(self):
@@ -45,6 +46,7 @@ class MonthSummary:
     owing: list = field(default_factory=list)       # watch.Owing — as of today
     repeats: list = field(default_factory=list)     # CardRepeat in use (with .taka)
     paid: Decimal = ZERO
+    taken: Decimal = ZERO                           # cash from the cards (CardMonth.taken)
     price_ups: list = field(default_factory=list)   # repeats.PriceHistory: charged more this month than before
 
     @property
@@ -122,21 +124,22 @@ def month_summary(user, month, today):
     prev_end = min(prev_end, month - timedelta(days=1))
     s.before = sum(wt.cat_sums(CardEntry.objects.filter(card__user=user, date__gte=prev, date__lte=prev_end)).values(), ZERO)
     paid = dict(entries.filter(kind=EntryKind.PAY).order_by().values("card").annotate(t=Sum("amount")).values_list("card", "t"))
+    taken = dict(entries.filter(Q(kind=EntryKind.CASH) | Q(kind=EntryKind.MERCHANT, holder__isnull=True)).order_by()
+                 .values("card").annotate(t=Sum("amount")).values_list("card", "t"))
     for card in Card.objects.filter(user=user, pk__in=entries.values("card")):
         rows = wt.with_categories(wt.cat_sums(entries.filter(card=card)))
-        cm = CardMonth(card, rows, sum((a for _c, a in rows), ZERO), paid.get(card.pk) or ZERO)
-        if cm.total or cm.paid:
+        cm = CardMonth(card, rows, sum((a for _c, a in rows), ZERO), paid.get(card.pk) or ZERO, taken.get(card.pk) or ZERO)
+        if cm.total or cm.paid or cm.taken:
             s.cards.append(cm)
     s.cards.sort(key=lambda c: -c.total)
     s.paid = sum((c.paid for c in s.cards), ZERO)
+    s.taken = sum((c.taken for c in s.cards), ZERO)
     if so_far:
         s.caps = wt.card_cap_rows(user, today)
     else:
         s.caps = [wt.CapRow(c, wt._card_cat_spent(user, c.category_id, month.year, month.month))
                   for c in CardCap.objects.filter(user=user).select_related("category")]
     s.caps.sort(key=lambda c: (-c.pct, c.cap.category.name))
-    from django.db.models import Q
-
     for a in (AddonCard.objects.filter(card__user=user).filter(       # their own purchases — or only a part of a family plan
             Q(entries__date__gte=month, entries__date__lte=end) | Q(shares__entry__date__gte=month, shares__entry__date__lte=end))
               .distinct().select_related("card")):

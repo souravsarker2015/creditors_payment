@@ -206,7 +206,7 @@ def _drop_messages(request):
 SKIP_NAMES = re.compile(
     r"(^admin:|^djdt:|import|template|login|logout|signup|password|account_settings|server_settings|preferences|my_data|offline|backup|"
     r"^search$|^delete_check$|^work:cli$|manifest|service_worker|switch_business|default_dashboard|export|_ics$|^business:setup$|"
-    r"preview|quick|empty|copy|cancel|access_admin|budget_edit|two_factor|^user_|:api_|^work:share$|^work:note_go$|^work:note_today$|_weather$|^sign_out|^money_reminders$|^card_alerts$|^people_set_off$|^work:diagram_new$|^work:deck_new$|^work:exam_new$|^work:path_example$|^work:roadmap_example$|^work:roadmap_json$|^card_emi_new$|^card_calendar$|^card_cap_save$|^card_summary_email$|^card_repeat_not$|^card_repeat_group$|^card_repeat_check$|^card_plan_goal$|^card_plan_ai$|^notifications_(panel|count|read_all|clear|settings)$|^api_(status|health)$|^favicon$|^robots$)"
+    r"preview|quick|empty|copy|cancel|access_admin|budget_edit|two_factor|^user_|:api_|^work:share$|^work:note_go$|^work:note_today$|_weather$|^sign_out|^money_reminders$|^card_alerts$|^people_set_off$|^work:diagram_new$|^work:deck_new$|^work:exam_new$|^work:path_example$|^work:roadmap_example$|^work:roadmap_json$|^card_emi_new$|^card_sms$|^card_colours$|^card_calendar$|^card_cap_save$|^card_summary_email$|^card_repeat_not$|^card_repeat_group$|^card_repeat_check$|^card_plan_goal$|^card_plan_ai$|^notifications_(panel|count|read_all|clear|settings)$|^api_(status|health)$|^favicon$|^robots$)"
 )
 MORE_LIMIT = 400
 

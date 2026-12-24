@@ -2146,7 +2146,19 @@ def share_view(request):
         m = re.search(r"https?://\S+", text)
         if m:
             url, text = m.group(0), (text[:m.start()] + text[m.end():]).strip()
-    return render_work(request, "work/share.html", {"title": title or text[:200], "text": text, "url": url})
+    return render_work(request, "work/share.html", {"title": title or text[:200], "text": text, "url": url,
+                                                      "card_sms": _card_sms(request.user, request.GET.get("text", "") or title)})
+
+
+def _card_sms(user, text):
+    """The shared text when it's a bank's message about a card (and there's a card to put it on), else ""."""
+    from apps.cards.models import Card
+    from apps.cards.sms import read_new
+
+    x = read_new(text, _today())
+    if not (x.last4 or "card" in text.lower()) or not (x.amounts or x.usd) or x.nothing:
+        return ""
+    return text[:2000] if Card.objects.filter(user=user, is_active=True).exists() else ""
 
 
 

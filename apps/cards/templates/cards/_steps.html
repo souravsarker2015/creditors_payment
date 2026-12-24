@@ -1,7 +1,14 @@
 {% load i18n %}{% comment %}
 Getting started: five steps that tick themselves as they're done. Needs: steps (views._steps). Optional: always (the
-guide page: no Hide button). Hidden for now on this browser with "Hide"; it comes back from the Guide page.
-{% endcomment %}<section class="card cc-steps" x-data="{ hidden: false, k: 'cardSteps:hidden',
+guide page: no Hide button); compact (the dashboard, once there's a card: one line that opens). Hidden for now on this browser with "Hide"; it comes back from the Guide page.
+{% endcomment %}{% if compact %}<details class="card cc-steps is-compact" x-data="{ hidden: false, k: 'cardSteps:hidden',
+    init() { try { this.hidden = localStorage.getItem(this.k) === '1'; } catch (e) {} },
+    hide() { this.hidden = true; try { localStorage.setItem(this.k, '1'); } catch (e) {} } }" x-show="!hidden">
+  <summary><span class="nb-ring is-small" style="--p: {{ steps.pct }}" aria-hidden="true"><span><small>{{ steps.done }}/{{ steps.total }}</small></span></span>
+    <span class="cc-steps-line"><b>{% translate "Getting started" %}</b>{% for s in steps.rows %}{% if s.next %}<small>{% blocktranslate with t=s.title %}Next: {{ t }}{% endblocktranslate %}</small>{% endif %}{% endfor %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  {% include "cards/_steps_list.html" %}
+  <div class="card-footer cc-steps-foot"><a href="{% url 'card_guide' %}" class="link">{% include "partials/icon.html" with name="book" %}{% translate "Read the 3-minute guide" %}</a><button type="button" class="btn btn-ghost btn-sm" @click="hide()">{% translate "Hide" %}</button></div>
+</details>{% else %}<section class="card cc-steps" x-data="{ hidden: false, k: 'cardSteps:hidden',
     init() { {% if not always %}try { this.hidden = localStorage.getItem(this.k) === '1'; } catch (e) {}{% else %}try { localStorage.removeItem(this.k); } catch (e) {}{% endif %} },
     hide() { this.hidden = true; try { localStorage.setItem(this.k, '1'); } catch (e) {} } }" x-show="!hidden">
   <div class="card-header">
@@ -12,17 +19,6 @@ guide page: no Hide button). Hidden for now on this browser with "Hide"; it come
     {% if not always %}<button type="button" class="btn btn-ghost btn-sm" @click="hide()">{% translate "Hide" %}</button>{% endif %}
   </div>
   <div class="cc-steps-meter"><div class="meter" data-tone="good" role="progressbar" aria-valuenow="{{ steps.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ steps.pct }}%"></span></div></div>
-  <ol class="cc-step-list">
-    {% for s in steps.rows %}
-    <li class="cc-step{% if s.done %} is-done{% elif s.next %} is-next{% endif %}">
-      <span class="cc-step-mark" aria-hidden="true">{% if s.done %}{% include "partials/icon.html" with name="check" %}{% else %}{{ forloop.counter }}{% endif %}</span>
-      <div class="min-w-0">
-        <p class="cc-step-title">{{ s.title }}{% if s.done %}<span class="sr-only"> — {% translate "done" %}</span>{% endif %}</p>
-        {% if not s.done %}<p class="cc-step-text">{{ s.text }}</p>{% endif %}
-      </div>
-      {% if not s.done %}<a href="{{ s.url }}" class="btn {% if s.next %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ s.button }}</a>{% endif %}
-    </li>
-    {% endfor %}
-  </ol>
+  {% include "cards/_steps_list.html" %}
   {% if not always %}<div class="card-footer cc-steps-foot"><a href="{% url 'card_guide' %}" class="link">{% include "partials/icon.html" with name="book" %}{% translate "Read the 3-minute guide" %}</a></div>{% endif %}
-</section>
+</section>{% endif %}

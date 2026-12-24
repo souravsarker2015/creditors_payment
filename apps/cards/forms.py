@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -64,7 +64,7 @@ class CardForm(forms.ModelForm):
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
             "network": forms.Select(attrs={"class": "form-input"}),
-            "color": forms.Select(attrs={"class": "form-input"}),
+            "color": forms.RadioSelect,          # drawn as small cards in each colour (partials/field.html: `card_colours`)
             "last4": _input(inputmode="numeric", maxlength=4, placeholder="1234", autocomplete="off"),
             "expiry": _input(inputmode="numeric", maxlength=5, placeholder="08/28", autocomplete="off"),
             "limit": _num(**MONEY),
@@ -102,7 +102,7 @@ class CardForm(forms.ModelForm):
             "points_expire_months": _num(min="1", max="120", step="1", inputmode="numeric", placeholder=_("e.g. 36")),
         }
         help_texts = {
-            "last4": _("Optional. Only the last 4."),
+            "last4": _("Optional. Only the last 4. The app then knows which card a bank SMS is about."),
             "use_alerts": _("By email and in the bell, a few days before the bill day — with how much to pay to get back under."),
             "expiry": _("Optional. For a reminder before it runs out."),
             "cash_limit": _("Optional. How much of the limit can go to bKash / Nagad or cash."),
@@ -167,6 +167,10 @@ class CardForm(forms.ModelForm):
         self.fields["annual_fee_month"].choices = [("", "—")] + list(self.fields["annual_fee_month"].choices)[1:]
         for name in ("transfer_fee_rate", "min_due_rate", "min_due_floor", "opening_balance", "bill_covers", "usd_opening", "points_opening"):
             self.fields[name].required = False
+        self.fields["color"].card_colours = True
+        if not self.instance.pk:                   # a colour none of your other cards has, so it's easy to tell apart
+            used = set(Card.objects.filter(user=user, is_active=True).values_list("color", flat=True))
+            self.initial["color"] = next((c for c in CardColor.values if c not in used), CardColor.BLUE)
         for name in ("usd_limit", "usd_opening"):
             self.fields[name].dollar = True
         self.fields["usd_rate"].taka = True
@@ -256,7 +260,7 @@ KIND_FIELDS = {
     EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "then_date", "date", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
-    EntryKind.PAY: ["card", "source", "wallet", "route", "from_card", "merchant", "currency", "amount", "usd", "usd_rate", "fee_rate", "fee", "date", "note"],
+    EntryKind.PAY: ["card", "currency", "amount", "usd", "usd_rate", "source", "wallet", "route", "from_card", "merchant", "fee_rate", "fee", "date", "note"],
     EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "splits", "date", "note"],
 }
 USD_FIELDS = ("currency", "usd", "usd_rate")      # in dollars, on a dual-currency card: the amount is usd × usd_rate

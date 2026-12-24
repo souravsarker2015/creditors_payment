@@ -372,10 +372,11 @@ def month_spent(addon, today, exclude=None):
 
 
 def cat_sums(entries, by_holder=False):
-    """{category id (None: not given): spent} over these card records — purchases, merchant payments and charges, less
-    refunds — a purchase split across categories counted by its parts (CardSplit). With by_holder, keyed (holder id,
-    category id)."""
-    entries = entries.filter(kind__in=ADDON_KINDS)
+    """{category id (None: not given): spent} over these card records — purchases and charges, less refunds — a purchase
+    split across categories counted by its parts (CardSplit). Your own payments through a merchant aren't spending: they
+    give the money back (their cut is under fees); a family member's are, on their own add-on card. With by_holder, keyed
+    (holder id, category id)."""
+    entries = entries.filter(kind__in=ADDON_KINDS).exclude(kind=EntryKind.MERCHANT, holder__isnull=True)
     out = {}
 
     def add(key, kind, total):

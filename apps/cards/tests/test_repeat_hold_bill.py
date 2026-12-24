@@ -210,10 +210,10 @@ class DashboardTileTests(_Today):
         self.assertContains(page, '<dd class="stat-value">৳1,300<small class="stat-per">a month</small></dd>', html=True)
         self.assertContains(page, "2 repeating purchases")
         self.assertContains(page, f'href="{reverse("card_repeats")}" class="stat-a"')
-        # no bill waiting, repeating purchases still to come: the first tile shows the next bill so far (the list of
+        # no bill waiting, repeating purchases still to come: the bills panel shows the next bill so far (the list of
         # repeating purchases used to take its place, leaving it empty)
-        self.assertContains(page, "Next bill, so far")
-        self.assertContains(page, '<dd class="stat-value">৳1,000</dd>', html=True)
+        self.assertContains(page, "No bill waiting")
+        self.assertContains(page, ", ৳1,000 so far. The bill is made on")
 
 
 class HoldBackupTests(MyBackupBase):

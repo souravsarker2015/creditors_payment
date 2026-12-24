@@ -355,6 +355,11 @@ class Bill:
     usd_new: Decimal = ZERO   # dollars spent in this bill's days
 
     @property
+    def ring(self):
+        """The days left as a share of a month (%), for the countdown ring."""
+        return max(4, min(100, self.days * 100 // 30))
+
+    @property
     def overdue(self):
         return self.status in (PARTIAL, MISSED)
 
@@ -906,11 +911,12 @@ def held_now(card, today, u=None):
 
 # ── The limit: never over it ─────────────────────────────────────────────────
 
-def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None, day_ends=False):
-    """The card at the end of day `on` and after each change from then up to today: (owed in taka, dollars owed,
+def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
+    """The card at the end of day `on` and at the end of each day after it, up to today: (owed in taka, dollars owed,
     the taka those dollars stand for, dollars converted to the dollar part, the taka that took). `extra` /
     `extra_move`: a record / conversion not saved yet, counted as if it were; `exclude` / `skip_move`: one left out.
-    `day_ends`: only how each day ended, not every step within it."""
+    Days are looked at by their end: which came first on one day, the payment or the purchase, isn't recorded, so a
+    payment and a purchase that fit together are never refused for the order they happen to be listed in."""
     end = max(on, today or timezone.localdate())
     entries = [x for x in _entries(card) if x.pk != exclude] + ([extra] if extra is not None else [])
     others = [x for x in _paid_for(card) if x.pk != exclude]
@@ -930,8 +936,8 @@ def _points(card, on, exclude=None, today=None, extra=None, skip_move=None, extr
         else:
             owed, usd, booked = owed + x.owed, usd + x.usd, booked + x.booked
         if started:
-            if day_ends and last == d:
-                out.pop()
+            if last == d:
+                out.pop()                              # the same day goes on: only how it ended counts
             out.append((owed, usd, booked, have, held))
             last = d
     if not started:
@@ -952,8 +958,8 @@ def _usd_used(card, p):
 
 
 def free_limit(card, on, exclude=None, today=None, extra=None, skip_move=None, extra_move=None):
-    """How much more the card can take on day `on` without going over its limit on that day or any day after it
-    up to today (later spending, other bills it paid, EMI interest already billed). For today it is exactly
+    """How much more the card can take on day `on` without going over its limit at the end of that day or any day
+    after it up to today (later spending, other bills it paid, EMI interest already billed). For today it is exactly
     "Available" (limit − what you owe − what's set aside for dollars): EMI interest still to come isn't on the card
     yet, so it doesn't count. None when the card has no limit. `exclude`: the pk of an entry being edited (its old
     amount doesn't count)."""

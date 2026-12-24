@@ -50686,3 +50686,287 @@ msgstr "আগের মাসের চেয়ে %(a)s খারাপ।"
 msgctxt "letter"
 msgid "To"
 msgstr "প্রতি"
+
+msgid "Optional. Only the last 4. The app then knows which card a bank SMS is about."
+msgstr "ঐচ্ছিক। শুধু শেষ ৪টি। তাহলে ব্যাংকের SMS কোন কার্ডের, অ্যাপ নিজেই বোঝে।"
+
+msgid "Email for complaints"
+msgstr "অভিযোগের ইমেইল"
+
+msgid "From a bank SMS"
+msgstr "ব্যাংকের SMS থেকে"
+
+msgid "Paste it, and the form is filled in for you"
+msgstr "পেস্ট করুন, ফর্ম নিজে থেকেই পূরণ হবে"
+
+msgid "Next: %(t)s"
+msgstr "এরপর: %(t)s"
+
+msgid "Some of your cards have the same colour, so they're hard to tell apart in the lists and the calendar."
+msgstr "আপনার কয়েকটা কার্ডের রং একই, তাই তালিকা আর ক্যালেন্ডারে আলাদা করা কঠিন।"
+
+msgid "Give each its own colour"
+msgstr "প্রতিটাকে আলাদা রং দিন"
+
+msgid "Which card to use, healthy use and dates"
+msgstr "কোন কার্ড ব্যবহার করবেন, নিরাপদ ব্যবহার আর তারিখ"
+
+msgid "See all %(n)s ways"
+msgstr "সব %(n)sটা উপায় দেখুন"
+
+msgid "Taken as cash"
+msgstr "নগদ হিসেবে নেওয়া"
+
+msgid "Fill it in from an SMS"
+msgstr "SMS থেকে পূরণ করুন"
+
+msgid "Filled in from the message. Look it over, then save."
+msgstr "মেসেজ থেকে পূরণ করা হয়েছে। একবার দেখে নিয়ে সংরক্ষণ করুন।"
+
+msgid "Not this? Pick what it was"
+msgstr "এটা নয়? কী ছিল বেছে নিন"
+
+msgid ", and the letter opens already addressed. It's on the bank's website, under “Complaint cell”."
+msgstr ", তাহলে চিঠি ঠিকানাসহ খুলবে। ব্যাংকের ওয়েবসাইটে “Complaint cell” অংশে পাবেন।"
+
+msgid "Pick this card's bank"
+msgstr "এই কার্ডের ব্যাংক বেছে নিন"
+
+msgid ", and its email can be saved for next time."
+msgstr ", তাহলে পরের বারের জন্য তার ইমেইল রাখা যাবে।"
+
+msgid "The email opens addressed to %(b)s, %(m)s."
+msgstr "ইমেইল %(b)s-এর ঠিকানায় (%(m)s) খুলবে।"
+
+msgid "Save %(b)s's complaint email once"
+msgstr "%(b)s-এর অভিযোগের ইমেইল একবার রেখে দিন"
+
+msgid "Each bank can keep its customer care number and its email for complaints."
+msgstr "প্রতিটা ব্যাংকের কাস্টমার কেয়ার নম্বর আর অভিযোগের ইমেইল রাখা যায়।"
+
+msgid "Email, e.g. help@bank.com"
+msgstr "ইমেইল, যেমন help@bank.com"
+
+msgid "Add the email for complaints"
+msgstr "অভিযোগের ইমেইল যোগ করুন"
+
+msgid "%(a)s taken as cash, to come back"
+msgstr "%(a)s নগদ নেওয়া, ফেরত আসবে"
+
+msgid "Pick the card, what happened and the amount."
+msgstr "কার্ড, কী হয়েছে আর টাকার অঙ্ক বেছে নিন।"
+
+msgid "Each card has its own colour now. Change any of them with “Edit card”."
+msgstr "এখন প্রতিটা কার্ডের আলাদা রং। “কার্ড সম্পাদনা” থেকে যেকোনোটা বদলানো যায়।"
+
+msgid "%(card)s ends in %(n)s: the app knows its messages from now on."
+msgstr "%(card)s-এর শেষ ৪ সংখ্যা %(n)s: এখন থেকে অ্যাপ এর মেসেজ চিনবে।"
+
+msgid "%(a)s by %(d)s"
+msgstr "%(d)s-এর মধ্যে %(a)s"
+
+msgid "%(a)s owed"
+msgstr "%(a)s বাকি"
+
+msgid "“%(e)s” isn't an email address. Nothing was changed."
+msgstr "“%(e)s” ইমেইল ঠিকানা নয়। কিছুই বদলানো হয়নি।"
+
+msgid "Saved %(name)s's email: %(e)s. Letters to the bank open addressed to it."
+msgstr "%(name)s-এর ইমেইল রাখা হয়েছে: %(e)s। ব্যাংকের চিঠি এই ঠিকানায় খুলবে।"
+
+msgid "Removed %(name)s's email."
+msgstr "%(name)s-এর ইমেইল সরানো হয়েছে।"
+
+msgid "A bank message about your card?"
+msgstr "আপনার কার্ড নিয়ে ব্যাংকের মেসেজ?"
+
+msgid "Record it on the card"
+msgstr "কার্ডে লিখে রাখুন"
+
+msgid "Bought something"
+msgstr "কিছু কিনেছি"
+
+msgid "A merchant who gives cash back"
+msgstr "মার্চেন্ট, যিনি নগদ ফেরত দেন"
+
+msgid "Money to bKash / Nagad, or cash"
+msgstr "বিকাশ / নগদে টাকা, বা ক্যাশ"
+
+msgid "Paid the card's bill"
+msgstr "কার্ডের বিল দিয়েছি"
+
+msgid "A bank charge"
+msgstr "ব্যাংকের চার্জ"
+
+msgid "Money back on the card"
+msgstr "কার্ডে টাকা ফেরত"
+
+msgid "Pay this now"
+msgstr "এখনই দিন"
+
+msgid "Pay next"
+msgstr "এরপর দিন"
+
+msgid "Who pays it?"
+msgstr "কে দেবে?"
+
+msgid "Other bills to pay"
+msgstr "বাকি বিলগুলো"
+
+msgid "Nothing is on the next bills yet either."
+msgstr "পরের বিলেও এখনো কিছু নেই।"
+
+msgid "It was due on %(d)s. Interest is running."
+msgstr "শেষ দিন ছিল %(d)s। সুদ চলছে।"
+
+msgid "In full by %(d)s, and there's no interest."
+msgstr "%(d)s-এর মধ্যে পুরোটা দিলে কোনো সুদ নেই।"
+
+msgid "Minimum %(m)s"
+msgstr "সর্বনিম্ন %(m)s"
+
+msgid "pay by %(due)s"
+msgstr "%(due)s-এর মধ্যে দিন"
+
+msgid "%(a)s short for the bills due by %(d)s."
+msgstr "%(d)s পর্যন্ত বিলগুলোর জন্য %(a)s কম আছে।"
+
+msgid "You can pay everything due by %(d)s, with %(a)s left over."
+msgstr "%(d)s পর্যন্ত সব বিল দিতে পারবেন, তারপরও %(a)s থাকবে।"
+
+msgid "%(w)s in your wallets, %(m)s with merchants."
+msgstr "আপনার ওয়ালেটে %(w)s, মার্চেন্টদের কাছে %(m)s।"
+
+msgid "Next: %(c)s, %(a)s so far. The bill is made on %(b)s, to pay by %(d)s."
+msgstr "এরপর: %(c)s, এ পর্যন্ত %(a)s। বিল হবে %(b)s, দিতে হবে %(d)s-এর মধ্যে।"
+
+msgid "Quick actions"
+msgstr "দ্রুত কাজ"
+
+msgid "To bKash"
+msgstr "বিকাশে"
+
+msgid "From an SMS"
+msgstr "SMS থেকে"
+
+msgid "Today's step"
+msgstr "আজকের কাজ"
+
+msgid "Record from an SMS"
+msgstr "SMS থেকে লিখুন"
+
+msgid "Paste the bank's message. The app fills in the card, the amount and the day, and you look it over before saving."
+msgstr "ব্যাংকের মেসেজ পেস্ট করুন। অ্যাপ কার্ড, টাকার অঙ্ক আর তারিখ পূরণ করবে, আপনি দেখে নিয়ে সংরক্ষণ করবেন।"
+
+msgid "That's a one-time code, not a purchase"
+msgstr "এটা একবারের কোড (OTP), কেনাকাটা নয়"
+
+msgid "Nothing has happened on the card yet. Paste the message that comes after it. Never share the code with anyone."
+msgstr "কার্ডে এখনো কিছু হয়নি। এর পরে যে মেসেজ আসবে সেটা পেস্ট করুন। কোডটা কাউকে দেবেন না।"
+
+msgid "The bank refused it, so there's nothing to record"
+msgstr "ব্যাংক এটা নেয়নি, তাই লেখার কিছু নেই"
+
+msgid "No money moved."
+msgstr "কোনো টাকা কাটেনি।"
+
+msgid "That's your monthly bill"
+msgstr "এটা আপনার মাসিক বিল"
+
+msgid "The app makes the bill itself from your records, so there's nothing to add."
+msgstr "আপনার লেখা হিসাব থেকে অ্যাপ নিজেই বিল বানায়, তাই যোগ করার কিছু নেই।"
+
+msgid "Check the two against each other"
+msgstr "দুটো মিলিয়ে দেখুন"
+
+msgid "Paste the whole message, with “BDT”, “Tk” or “USD” beside the amount."
+msgstr "পুরো মেসেজটা পেস্ট করুন, অঙ্কের পাশে “BDT”, “Tk” বা “USD” সহ।"
+
+msgid "Already written down?"
+msgstr "আগেই লেখা আছে?"
+
+msgid "If it's the same one, you're done. If you really paid twice, go on below."
+msgstr "একই হলে আর কিছু করতে হবে না। সত্যিই দুবার দিয়ে থাকলে নিচে এগিয়ে যান।"
+
+msgid "What the message says"
+msgstr "মেসেজে যা আছে"
+
+msgid "Pick what's missing or wrong."
+msgstr "যা নেই বা ভুল, সেটা বেছে নিন।"
+
+msgid "Which card"
+msgstr "কোন কার্ড"
+
+msgid "The message doesn't say which card."
+msgstr "মেসেজে কোন কার্ড তা লেখা নেই।"
+
+msgid "Shop or note"
+msgstr "দোকান বা নোট"
+
+msgid "No day in the message: today is used. You can change it on the next page."
+msgstr "মেসেজে তারিখ নেই, তাই আজকের তারিখ ধরা হয়েছে। পরের পাতায় বদলাতে পারবেন।"
+
+msgid "Fill in the form"
+msgstr "ফর্ম পূরণ করুন"
+
+msgid "Another message"
+msgstr "আরেকটা মেসেজ"
+
+msgid "e.g. BDT 2,500.00 spent on your card ****1234 at SHWAPNO on 24-DEC-26. Avail limit BDT 85,000."
+msgstr "যেমন BDT 2,500.00 spent on your card ****1234 at SHWAPNO on 24-DEC-26. Avail limit BDT 85,000."
+
+msgid "It's only read here, never saved or sent to anyone."
+msgstr "এটা শুধু এখানে পড়া হয়, কোথাও রাখা বা কাউকে পাঠানো হয় না।"
+
+msgid "The browser didn't let the app read the clipboard. Press and hold in the box, then choose Paste."
+msgstr "ব্রাউজার কপি করা লেখা পড়তে দেয়নি। ঘরে চেপে ধরে “Paste” বেছে নিন।"
+
+msgid "Paste and read"
+msgstr "পেস্ট করে পড়ুন"
+
+msgid "It understands messages about"
+msgstr "যেসব মেসেজ বোঝে"
+
+msgid "Something bought, in taka or dollars"
+msgstr "কেনাকাটা, টাকায় বা ডলারে"
+
+msgid "A payment to one of your merchants, known by the shop's name"
+msgstr "আপনার কোনো মার্চেন্টকে দেওয়া টাকা, দোকানের নাম দেখে চেনে"
+
+msgid "A bill payment the bank received"
+msgstr "ব্যাংক যে বিলের টাকা পেয়েছে"
+
+msgid "Money sent to bKash or Nagad, or taken from an ATM"
+msgstr "বিকাশ বা নগদে পাঠানো, বা ATM থেকে তোলা টাকা"
+
+msgid "A late fee, interest or another charge"
+msgstr "লেট ফি, সুদ বা অন্য চার্জ"
+
+msgid "A refund or cashback"
+msgstr "রিফান্ড বা ক্যাশব্যাক"
+
+msgid "See what's free on %(c)s"
+msgstr "%(c)s-এ কত খালি আছে দেখুন"
+
+msgid "That's your monthly bill: %(a)s"
+msgstr "এটা আপনার মাসিক বিল: %(a)s"
+
+msgid "The app made the %(d)s bill %(a)s from your records, so there's nothing to add."
+msgstr "আপনার লেখা হিসাব থেকে অ্যাপ %(d)s-এর বিল %(a)s বানিয়েছে, তাই যোগ করার কিছু নেই।"
+
+msgid "The message is about a card ending in %(n)s. None of your cards has that number written down."
+msgstr "মেসেজটা %(n)s দিয়ে শেষ হওয়া কার্ডের। আপনার কোনো কার্ডে এই নম্বর লেখা নেই।"
+
+msgid "Remember %(n)s for the card I pick, if it has no number yet"
+msgstr "যে কার্ড বাছব, তার নম্বর লেখা না থাকলে %(n)s মনে রাখুন"
+
+msgid "Day: %(d)s. You can change it on the next page."
+msgstr "তারিখ: %(d)s। পরের পাতায় বদলাতে পারবেন।"
+
+msgid "Card SMS to record"
+msgstr "কার্ডের SMS থেকে লেখা"
+
+msgid "day"
+msgid_plural "days"
+msgstr[0] "দিন"
+msgstr[1] "দিন"

@@ -1,0 +1,53 @@
+{% load i18n %}{% comment %}What to pay next, big, with the days left; the other bills under it; and whether the money for them is there.
+Needs: to_pay ([CardState]), ready (alerts.Ready), next_bill (CardState or None).{% endcomment %}
+<section class="card nb" id="bills" aria-labelledby="nb-title">
+  {% if to_pay %}{% with s=to_pay.0 b=to_pay.0.to_pay %}
+  <div class="nb-main" data-tone="{% if b.overdue %}critical{% elif b.days <= 7 %}warn{% else %}info{% endif %}">
+    <div class="nb-ring" style="--p: {{ b.ring }}" aria-hidden="true"><span>{% if b.overdue %}{% include "partials/icon.html" with name="alert" %}{% elif b.days == 0 %}<small>{% translate "today" %}</small>{% else %}<b>{{ b.days }}</b><small>{% blocktranslate count n=b.days %}day{% plural %}days{% endblocktranslate %}</small>{% endif %}</span></div>
+    <div class="nb-what">
+      <h2 class="nb-title" id="nb-title">{% if b.overdue %}{% translate "Pay this now" %}{% else %}{% translate "Pay next" %}{% endif %} · <a href="{% url 'card_detail' s.card.pk %}">{{ s.card.name }}</a></h2>
+      <p class="nb-amount">{{ b.left|money }}</p>
+      <p class="nb-when">{% if b.overdue %}{% blocktranslate with d=b.due|date:"j M" %}It was due on {{ d }}. Interest is running.{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"l, j M" %}In full by {{ d }}, and there's no interest.{% endblocktranslate %}{% endif %}
+        <span>{% blocktranslate with m=b.min_due|money %}Minimum {{ m }}{% endblocktranslate %}{% if b.paid %} · {% blocktranslate with p=b.paid|money %}{{ p }} paid{% endblocktranslate %}{% endif %}</span></p>
+    </div>
+    <div class="nb-acts">
+      <a href="{% url 'card_entry_add' s.card.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=b.left|money %}Pay {{ a }}{% endblocktranslate %}</a>
+      <a href="{% url 'card_plan' %}" class="btn btn-secondary btn-lg">{% translate "Who pays it?" %}</a>
+    </div>
+  </div>
+  {% endwith %}
+  {% if to_pay|length > 1 %}
+  <ul class="ledger nb-more" aria-label="{% translate 'Other bills to pay' %}">
+    {% for s in to_pay|slice:"1:" %}{% with b=s.to_pay %}
+    <li class="ledger-row cc-bill-row">
+      <span class="ledger-icon" data-tone="{% if b.overdue %}critical{% elif b.days <= 7 %}warn{% else %}info{% endif %}">{% include "partials/icon.html" with name="calendar" %}</span>
+      <div class="ledger-main">
+        <p class="ledger-title"><a href="{% url 'card_detail' s.card.pk %}">{{ s.card.name }}</a> {% include "cards/_status.html" %}</p>
+        <p class="ledger-meta">{% blocktranslate with due=b.due|date:"j M Y" %}pay by {{ due }}{% endblocktranslate %} · {% blocktranslate with m=b.min_due|money %}minimum {{ m }}{% endblocktranslate %}{% if b.paid %} · {% blocktranslate with p=b.paid|money %}{{ p }} paid{% endblocktranslate %}{% endif %}</p>
+      </div>
+      <div class="ledger-end gap-2">
+        <span class="ledger-amount"{% if b.overdue %} data-tone="critical"{% endif %}>{{ b.left|money }}</span>
+        <a href="{% url 'card_entry_add' s.card.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-secondary btn-sm">{% translate "Pay" %}</a>
+      </div>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if ready.bills %}
+  <div class="nb-ready" data-tone="{% if ready.short %}warn{% else %}good{% endif %}">{% if ready.short %}{% include "partials/icon.html" with name="info" %}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}
+    <p>{% if ready.short %}<b>{% blocktranslate with a=ready.short|money d=ready.by|date:"j M" %}{{ a }} short for the bills due by {{ d }}.{% endblocktranslate %}</b>{% else %}<b>{% blocktranslate with a=ready.spare|money d=ready.by|date:"j M" %}You can pay everything due by {{ d }}, with {{ a }} left over.{% endblocktranslate %}</b>{% endif %}
+      <span>{% blocktranslate with w=ready.wallets|money m=ready.merchants|money %}{{ w }} in your wallets, {{ m }} with merchants.{% endblocktranslate %}
+      {% if ready.short %}{% if ready.room %}{% blocktranslate with c=ready.room.0.0.name a=ready.room.0.1|money %}{{ c }} has {{ a }} free — use “Cheapest ways to pay” on a card to pay part of its bill from another card.{% endblocktranslate %}{% else %}{% translate "Ask a merchant to pay a bill, or ask the bank about EMI." %}{% endif %}{% endif %}</span></p>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="nb-main" data-tone="good">
+    <div class="nb-ring is-done" style="--p: 100" aria-hidden="true"><span>{% include "partials/icon.html" with name="check" %}</span></div>
+    <div class="nb-what">
+      <h2 class="nb-title" id="nb-title">{% translate "No bill waiting. Well done!" %}</h2>
+      {% if next_bill %}<p class="nb-when nb-next">{% blocktranslate with c=next_bill.card.name a=next_bill.next_new|money b=next_bill.next_bill|date:"j M" d=next_bill.next_due|date:"j M" %}Next: {{ c }}, {{ a }} so far. The bill is made on {{ b }}, to pay by {{ d }}.{% endblocktranslate %}</p>
+      {% else %}<p class="nb-when nb-next">{% translate "Nothing is on the next bills yet either." %}</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>

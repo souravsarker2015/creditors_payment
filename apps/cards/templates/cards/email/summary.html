@@ -14,7 +14,7 @@
     <p style="margin:0;font-size:12px;color:#0f5c4d;">{% translate "Spent on your cards" %}</p>
     <p style="margin:2px 0 0;font-size:26px;font-weight:bold;color:#111827;">{{ s.total|money }}{% if s.change is not None and s.change != 0 %} <span style="font-size:14px;color:{% if s.change > 0 %}#b45309{% else %}#15803d{% endif %};">{% if s.change > 0 %}↑ {{ s.change }}%{% else %}↓ {{ s.size }}%{% endif %}</span>{% endif %}</p>
     <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#374151;">{{ s.headline }}</p>
-    <p style="margin:8px 0 0;font-size:13px;color:#374151;">{% translate "Paid to your cards" %}: <b>{{ s.paid|money }}</b>{% if s.caps %} · {% translate "Caps kept" %}: <b>{% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}</b>{% endif %}</p>
+    <p style="margin:8px 0 0;font-size:13px;color:#374151;">{% translate "Paid to your cards" %}: <b>{{ s.paid|money }}</b>{% if s.taken %} · {% translate "Taken as cash" %}: <b>{{ s.taken|money }}</b>{% endif %}{% if s.caps %} · {% translate "Caps kept" %}: <b>{% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}</b>{% endif %}</p>
   </td></tr></table>
 </td></tr>
 

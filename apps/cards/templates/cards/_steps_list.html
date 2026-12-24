@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}The steps of “Getting started”. Needs: steps.{% endcomment %}
+  <ol class="cc-step-list">
+    {% for s in steps.rows %}
+    <li class="cc-step{% if s.done %} is-done{% elif s.next %} is-next{% endif %}">
+      <span class="cc-step-mark" aria-hidden="true">{% if s.done %}{% include "partials/icon.html" with name="check" %}{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div class="min-w-0">
+        <p class="cc-step-title">{{ s.title }}{% if s.done %}<span class="sr-only"> — {% translate "done" %}</span>{% endif %}</p>
+        {% if not s.done %}<p class="cc-step-text">{{ s.text }}</p>{% endif %}
+      </div>
+      {% if not s.done %}<a href="{{ s.url }}" class="btn {% if s.next %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ s.button }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>

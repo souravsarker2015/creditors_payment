@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Record from an SMS" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{% translate "Record from an SMS" %}</h1>
+    <p class="page-subtitle">{% translate "Paste the bank's message. The app fills in the card, the amount and the day, and you look it over before saving." %}</p>
+  </div></header>
+
+  {% if f %}
+  {% if f.sms.nothing == "otp" %}
+  <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="shield" %}<div class="min-w-0"><p class="callout-title">{% translate "That's a one-time code, not a purchase" %}</p>
+    <p class="callout-text">{% translate "Nothing has happened on the card yet. Paste the message that comes after it. Never share the code with anyone." %}</p></div></div>
+  {% elif f.sms.nothing == "failed" %}
+  <div class="callout" data-tone="info" role="status">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><p class="callout-title">{% translate "The bank refused it, so there's nothing to record" %}</p>
+    <p class="callout-text">{% translate "No money moved." %}{% if f.card %} <a href="{% url 'card_detail' f.card.pk %}" class="link">{% blocktranslate with c=f.card.name %}See what's free on {{ c }}{% endblocktranslate %}</a>{% endif %}</p></div></div>
+  {% elif f.sms.nothing == "bill" %}
+  <div class="callout" data-tone="info" role="status">{% include "partials/icon.html" with name="calendar" %}<div class="min-w-0"><p class="callout-title">{% if f.sms.amount %}{% blocktranslate with a=f.sms.amount|money %}That's your monthly bill: {{ a }}{% endblocktranslate %}{% else %}{% translate "That's your monthly bill" %}{% endif %}</p>
+    <p class="callout-text">{% if bill %}{% blocktranslate with a=bill.closing|money d=bill.date|date:"j M" %}The app made the {{ d }} bill {{ a }} from your records, so there's nothing to add.{% endblocktranslate %}{% else %}{% translate "The app makes the bill itself from your records, so there's nothing to add." %}{% endif %}</p>
+    {% if bill %}<p class="cc-alert-acts"><a href="{% url 'card_bill_check' f.card.pk bill.date|date:'Y-m-d' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check the two against each other" %}</a></p>{% endif %}</div></div>
+  {% elif not readable %}
+  <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "No amount found in it" %}</p>
+    <p class="callout-text">{% translate "Paste the whole message, with “BDT”, “Tk” or “USD” beside the amount." %}</p></div></div>
+  {% else %}
+
+  {% if f.twins %}
+  <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="copy" %}<div class="min-w-0"><p class="callout-title">{% translate "Already written down?" %}</p>
+    {% for e in f.twins %}<p class="callout-text"><a href="{% url 'card_entry_detail' e.pk %}" class="link">{{ e.title }} · {{ e.amount|money }} · {{ e.date|date:"j M" }}</a></p>{% endfor %}
+    <p class="callout-text">{% translate "If it's the same one, you're done. If you really paid twice, go on below." %}</p></div></div>
+  {% endif %}
+
+  <form method="post" class="card" data-online-only>{% csrf_token %}<input type="hidden" name="action" value="go">
+    <input type="hidden" name="date" value="{{ f.sms.day|date:'Y-m-d' }}"><input type="hidden" name="charge" value="{{ f.sms.charge }}">{% if f.holder %}<input type="hidden" name="holder" value="{{ f.holder.pk }}">{% endif %}
+    <div class="card-header"><div><h2 class="card-title">{% translate "What the message says" %}</h2><p class="card-subtitle">{% translate "Pick what's missing or wrong." %}</p></div></div>
+    <div class="card-body form-stack">
+      <fieldset class="lt-set"><legend class="label">{% translate "How much" %}</legend>
+        <div class="lt-opts">{% for a in f.sms.amounts %}<label class="lt-opt sm-amt"><input type="radio" name="amount" value="{{ a|stringformat:'s' }}"{% if forloop.first %} checked{% endif %}><span>{{ a|money }}</span></label>{% endfor %}
+          {% for a in f.sms.usd %}<label class="lt-opt sm-amt"><input type="radio" name="amount" value="${{ a|stringformat:'s' }}"{% if forloop.first and not f.sms.amounts %} checked{% endif %}><span>{{ a|usd }}</span></label>{% endfor %}</div></fieldset>
+      <fieldset class="lt-set"><legend class="label">{% translate "Which card" %}</legend>
+        {% if f.by == "digits" %}{% elif f.digits %}<p class="help">{% blocktranslate with n=f.digits %}The message is about a card ending in {{ n }}. None of your cards has that number written down.{% endblocktranslate %}</p>
+        {% elif not f.card %}<p class="help">{% translate "The message doesn't say which card." %}</p>{% endif %}
+        <div class="cp-row">{% for c in f.cards %}<label class="cp"><input type="radio" name="card" value="{{ c.pk }}" required{% if f.card and f.card.pk == c.pk %} checked{% endif %}><span class="cp-in"><i class="cp-face" data-color="{{ c.color }}" aria-hidden="true"></i><span class="cp-txt"><b>{{ c.name }}</b><small>{% if c.last4 %}•• {{ c.last4 }}{% elif c.bank %}{{ c.bank }}{% else %}&nbsp;{% endif %}</small></span></span></label>{% endfor %}</div>
+        {% if f.digits and f.unnumbered %}<input type="hidden" name="digits" value="{{ f.digits }}"><label class="sm-remember"><input type="checkbox" name="remember" value="1" checked><span>{% blocktranslate with n=f.digits %}Remember {{ n }} for the card I pick, if it has no number yet{% endblocktranslate %}</span></label>{% endif %}
+      </fieldset>
+      <fieldset class="lt-set"><legend class="label">{% translate "What happened" %}</legend>
+        <div class="lt-opts">{% for k, label in kinds %}<label class="lt-opt"><input type="radio" name="kind" value="{{ k }}" required{% if k == f.kind %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+      <div class="field"><label class="label" for="sm-shop">{% translate "Shop or note" %} <span class="optional">{% translate "(optional)" %}</span></label><input id="sm-shop" name="shop" class="form-input" maxlength="60" value="{{ f.sms.shop }}" autocomplete="off"></div>
+      <p class="help">{% if f.sms.day %}{% blocktranslate with d=f.sms.day|date:"l, j F" %}Day: {{ d }}. You can change it on the next page.{% endblocktranslate %}{% else %}{% translate "No day in the message: today is used. You can change it on the next page." %}{% endif %}</p>
+    </div>
+    <div class="card-footer form-actions"><button type="submit" class="btn btn-primary btn-lg">{% translate "Fill in the form" %}{% include "partials/icon.html" with name="arrow-right" %}</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
+
+  <form method="post" class="card" id="sms" data-online-only x-data="{ text: $refs.t.value, can: !!(navigator.clipboard && navigator.clipboard.readText), no: false,
+      paste() { var me = this; navigator.clipboard.readText().then(function (t) { if (!t.trim()) { me.no = true; return; } me.text = t; me.$nextTick(function () { me.$root.requestSubmit(); }); }, function () { me.no = true; me.$refs.t.focus(); }); } }">{% csrf_token %}
+    <div class="card-body form-stack">
+      <div class="field"><label class="label" for="sms-new">{% if f %}{% translate "Another message" %}{% else %}{% translate "The bank's SMS" %}{% endif %}</label>
+        <textarea id="sms-new" name="sms" class="form-input sm-text" rows="{% if readable %}3{% else %}5{% endif %}" maxlength="2000" required x-ref="t" x-model="text" placeholder="{% translate 'e.g. BDT 2,500.00 spent on your card ****1234 at SHWAPNO on 24-DEC-26. Avail limit BDT 85,000.' %}">{% if not readable %}{{ raw }}{% endif %}</textarea>
+        <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "It's only read here, never saved or sent to anyone." %}</span></p></div>
+      <p class="help" x-show="no" x-cloak role="status">{% translate "The browser didn't let the app read the clipboard. Press and hold in the box, then choose Paste." %}</p>
+      <div class="dsp-actions">
+        <button type="button" class="btn btn-lg {% if readable %}btn-secondary{% else %}btn-primary{% endif %}" x-show="can && !text.trim()" x-cloak @click="paste()">{% include "partials/icon.html" with name="copy" %}{% translate "Paste and read" %}</button>
+        <button type="submit" class="btn btn-lg {% if readable %}btn-secondary{% else %}btn-primary{% endif %}" x-show="!can || text.trim()">{% include "partials/icon.html" with name="sparkles" %}{% translate "Read it" %}</button>
+      </div>
+    </div>
+  </form>
+
+  {% if not f %}
+  <section class="card card-body">
+    <h2 class="card-title">{% translate "It understands messages about" %}</h2>
+    <ul class="sm-knows">
+      <li>{% include "partials/icon.html" with name="cart" %}<span>{% translate "Something bought, in taka or dollars" %}</span></li>
+      <li>{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "A payment to one of your merchants, known by the shop's name" %}</span></li>
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "A bill payment the bank received" %}</span></li>
+      <li>{% include "partials/icon.html" with name="phone" %}<span>{% translate "Money sent to bKash or Nagad, or taken from an ATM" %}</span></li>
+      <li>{% include "partials/icon.html" with name="percent" %}<span>{% translate "A late fee, interest or another charge" %}</span></li>
+      <li>{% include "partials/icon.html" with name="undo" %}<span>{% translate "A refund or cashback" %}</span></li>
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

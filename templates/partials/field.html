@@ -26,6 +26,14 @@ selects with only a couple of choices render as a segmented toggle.
       {% endfor %}
     </div>
     {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% elif field.field.card_colours %}
+    {# a credit card's colour: small cards to pick from #}
+    <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>
+    <div class="cp-colours" role="radiogroup" aria-labelledby="{{ field.auto_id }}_label">
+      {% for value, label in field.field.choices %}
+      <label class="cp-colour" title="{{ label }}"><input type="radio" class="sr-only" name="{{ field.html_name }}" value="{{ value }}" aria-label="{{ label }}" {% if field.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}><i class="cp-face" data-color="{{ value }}" aria-hidden="true"></i></label>
+      {% endfor %}
+    </div>
   {% elif field.field.seg %}
     {# a short choice that shows or hides other fields ("Paid with": me · credit card · family member) — they read field.seg #}
     <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>

@@ -35,6 +35,7 @@
       <p class="sm-headline">{{ s.headline }}</p>
       <dl class="sm-stats">
         <div><dt>{% translate "Paid to your cards" %}</dt><dd>{{ s.paid|money }}</dd></div>
+        {% if s.taken %}<div><dt>{% translate "Taken as cash" %}</dt><dd>{{ s.taken|money }}</dd></div>{% endif %}
         {% if s.caps %}<div><dt>{% translate "Caps kept" %}</dt><dd{% if s.caps_over %} data-tone="critical"{% else %} data-tone="good"{% endif %}>{% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}</dd></div>{% endif %}
         {% if s.owing %}<div><dt>{% translate "Family still owes" %}</dt><dd data-tone="warn">{{ s.owed_total|money }}</dd></div>{% endif %}
         {% if s.repeats %}<div><dt>{% translate "Repeats each month" %}</dt><dd>{{ s.repeats_total|money }}</dd></div>{% endif %}
@@ -53,6 +54,7 @@
         {% for cat, a in c.by_cat %}{% if a > 0 %}
         <p class="ao-cat sm-cat"><span>{% if cat %}{{ cat.badge }} {{ cat.name }}{% else %}{% translate "“What for?” not given" %}{% endif %}</span><span class="ao-cat-bar"><span style="width: {% widthratio a c.top 100 %}%"></span></span><b>{{ a|money }}</b></p>
         {% endif %}{% endfor %}
+        {% if c.taken %}<p class="sm-paid is-taken">{% include "partials/icon.html" with name="banknotes" %}{% blocktranslate with a=c.taken|money %}{{ a }} taken as cash, to come back{% endblocktranslate %}</p>{% endif %}
         {% if c.paid %}<p class="sm-paid">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=c.paid|money %}{{ a }} paid to it{% endblocktranslate %}</p>{% endif %}
       </div>
       {% endfor %}

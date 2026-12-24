@@ -7,6 +7,10 @@
 <div class="page-narrow stack" x-data="{ title: '{{ title|escapejs }}', url: '{{ url|escapejs }}', text: '{{ text|escapejs }}', busy: false,
      done(r, where) { this.busy = false; if (r.ok) { Work.toast(r.queued ? Work.cfg.text.savedOffline : '{% translate "Saved." %}'); setTimeout(() => location.href = where, 500); } else Work.toast(r.error || Work.cfg.text.notSaved, 'warn'); } }">
   <header class="wp-head"><div><h1 class="wp-title">{% translate "Save what you shared" %}</h1><p class="wp-sub">{% translate "Keep it as a task, something to read or watch, a note or a flashcard." %}</p></div></header>
+  {% if card_sms %}
+  <form method="post" action="{% url 'card_sms' %}" class="callout" data-tone="info">{% csrf_token %}<input type="hidden" name="sms" value="{{ card_sms }}">{% icon "cards" %}
+    <div class="min-w-0"><p class="callout-title">{% translate "A bank message about your card?" %}</p><p class="cc-alert-acts"><button type="submit" class="btn btn-primary btn-sm">{% translate "Record it on the card" %}</button></p></div></form>
+  {% endif %}
   <section class="card card-body form-stack">
     <div class="field"><label class="label" for="sh-title">{% translate "Title" %}</label><input id="sh-title" x-model="title" class="form-input"></div>
     <div class="field" x-show="url"><label class="label" for="sh-url">{% translate "Link" %}</label><input id="sh-url" x-model="url" class="form-input" inputmode="url"></div>

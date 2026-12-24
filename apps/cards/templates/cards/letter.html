@@ -32,8 +32,11 @@
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="download" %}{% translate "Download PDF" %}</button>
         <button type="button" class="btn btn-secondary" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied" as t_copied %}{{ t_copied|escapejs }}' : '{% translate "Copy the text" as t_copy %}{{ t_copy|escapejs }}'">{% translate "Copy the text" %}</span></button>
         <button type="button" class="btn btn-secondary" x-show="can" x-cloak @click="share()">{% include "partials/icon.html" with name="arrow-right" %}{% translate "Send with…" %}</button>
-        <a class="btn btn-secondary" :href="'mailto:?subject=' + encodeURIComponent($refs.s.value) + '&body=' + encodeURIComponent(text)" href="#">{% include "partials/icon.html" with name="mail" %}{% translate "Open in email" %}</a>
+        <a class="btn btn-secondary" :href="'mailto:{{ e.card.bank.email|default:''|urlencode:'@' }}?subject=' + encodeURIComponent($refs.s.value) + '&body=' + encodeURIComponent(text)" href="#">{% include "partials/icon.html" with name="mail" %}{% translate "Open in email" %}</a>
       </div>
+      {% with bank=e.card.bank %}{% if bank.email %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span>{% blocktranslate with b=bank.name m=bank.email %}The email opens addressed to {{ b }}, {{ m }}.{% endblocktranslate %} <a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% translate "Change" %}</a></span></p>
+      {% elif bank %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% blocktranslate with b=bank.name %}Save {{ b }}'s complaint email once{% endblocktranslate %}</a>{% translate ", and the letter opens already addressed. It's on the bank's website, under “Complaint cell”." %}</span></p>
+      {% else %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_edit' e.card.pk %}" class="link">{% translate "Pick this card's bank" %}</a>{% translate ", and its email can be saved for next time." %}</span></p>{% endif %}{% endwith %}
     </div>
   </form>
 

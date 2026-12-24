@@ -12,7 +12,8 @@ limit) can still be put right step by step.
 What the bank itself puts on the card — its charges, a balance matched to the bank's — is never refused: it happened. Those get a
 warning with what to pay (over_now).
 
-Days are looked at by their end: which came first on one day, the payment or the next purchase, isn't known.
+Days are looked at by their end, here and in the forms' check (services._points): which came first on one day, the payment or the
+next purchase, isn't known.
 """
 from contextlib import contextmanager
 from decimal import Decimal
@@ -49,7 +50,7 @@ class OverLimit(Exception):
 def _free(card, on, exclude=None):
     """(taka free, dollars free) at the worst day's end from `on` to today; None where there's no limit."""
     today = timezone.localdate()
-    pts = sv._points(card, min(on, today), exclude, today, day_ends=True)
+    pts = sv._points(card, min(on, today), exclude, today)
     taka = card.limit - max(sv._taka_used(card, p) for p in pts) if card.limit is not None else None
     dollars = None
     if card.has_usd and card.usd_convert:

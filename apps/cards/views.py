@@ -7,7 +7,9 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.core.validators import validate_email
 from django.db.models import Count, Max, Q, Sum
 from django.db import transaction
 from django.http import Http404, HttpResponse
@@ -29,15 +31,16 @@ from apps.wallets.services import warn_if_short
 from . import alerts as al
 from . import care, guard
 from . import check as ck
+from . import from_sms as fs
 from . import plan as pl
 from . import review as rv
 from . import services as sv
 from . import usdfix as uf
 from . import watch as wt
 from .money import where as where_now
-from .forms import (AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
+from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -219,6 +222,9 @@ def dashboard_view(request):
     owing = [r for r in merchants if r.owed > 0]
     profile = getattr(request.user, "profile", None)
     soon = sv.coming_dates(states, today, merchants, days=13) if active else []
+    plan = pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None
+    shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
+    tips = [a for a in _tips(states, today, merchants, request.user, plan) if not a.key.startswith(shown)]
     return render(request, "cards/dashboard.html", {
         "where": where_now(request.user, states, merchants) if states else None,     # cards, merchants, wallets in one look
         "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
@@ -245,8 +251,9 @@ def dashboard_view(request):
         "has_chart": any(any(series[k]) for k in ("taken", "spent", "paid", "fees")),
         "mfs": sv.mfs_rows(request.user, today),
         "cost": sv.borrowing_cost(states, today),
-        "tips": _tips(states, today, merchants, request.user,
-                      plan := pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None),
+        # the bills to pay have their own panel right above: only the other warnings (and what the bank will take by itself)
+        "urgent": [a for a in tips if a.level in ("critical", "warn")], "notes": [a for a in tips if a.level not in ("critical", "warn")],
+        "same_colour": len({s.card.color for s in active}) < min(len(active), len(CardColor.values)),
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": (use := sv.use_today(states, today)[:4]),
         "buy_js": [u.js() for u in use],
@@ -1448,6 +1455,7 @@ def card_detail_view(request, pk):
             ("cash", _("Taken out")), ("spend", _("Bought")), ("pay", _("Paid")), ("charge", _("Charges")), ("emi", _("EMI")))],
         "here": here,
         "routes": routes, "card_routes": card_routes, "merchant_routes": merchant_routes,
+        "ways": len(routes) + len(card_routes) + len(merchant_routes),
         # nothing pays it all by itself: the plan splits it across several
         "no_one_way": bool(routes or card_routes or merchant_routes) and not (
             any(r.enough for r in routes) or any(r.enough for r in card_routes) or any(r.owed >= pay_amount for r in merchant_routes)),
@@ -1841,6 +1849,7 @@ def _entry_page(request, form, kind, card, obj=None):
                 "thenAmount": str(form["then_amount"].value() or ""), "bills": bills}
     return render(request, "cards/entry_form.html", {
         "form": form, "kind": kind, "obj": obj, "card": card,
+        "pick": _card_picks(form, kind, skip), "from_sms": _sms_others(request, kind) if obj is None else None,
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
@@ -1859,6 +1868,42 @@ def _entry_page(request, form, kind, card, obj=None):
         "other_cards": cards.filter(is_active=True).count() > 1,
         "has_merchants": Merchant.objects.filter(user=user, is_active=True).exists(),
     })
+
+
+def _card_picks(form, kind, skip=None):
+    """The cards of the form's list, to pick by tapping: the colour, the number, and what matters here — what's free on it, or its bill."""
+    out, today = [], _today()
+    for c in form.fields["card"].queryset:
+        st = sv.card_state(c, today, exclude=skip)
+        b = st.to_pay
+        free = form.free.get(c.pk)
+        note, tone = "", ""
+        if kind == EntryKind.PAY:
+            note = _("%(a)s by %(d)s") % {"a": money(b.left), "d": date_format(b.due, "j M")} if b else _("%(a)s owed") % {"a": money(max(st.owed, ZERO))}
+            tone = "critical" if b and b.overdue else "warn" if b and b.days <= sv.SOON_DAYS else ""
+        elif kind in ADDS_TO_CARD and free is not None:
+            note = _("%(a)s free") % {"a": money(max(free, ZERO))}
+            tone = "off" if free <= 0 else ""
+        elif kind not in ADDS_TO_CARD:
+            note = _("%(a)s owed") % {"a": money(max(st.owed, ZERO))}
+        out.append({"c": c, "note": note, "tone": tone})
+    return out
+
+
+def _sms_others(request, kind):
+    """Opened from a bank SMS: the other things it could have been, with the same amount and day (None: not from an SMS)."""
+    if request.GET.get("sms") != "1":
+        return None
+    card = request.resolver_match.kwargs.get("pk")
+    if not card:
+        return None
+    q = {k: request.GET[k] for k in ("sms", "amount", "date", "note", "holder", "currency", "usd") if request.GET.get(k)}
+    out = []
+    for k in fs.KINDS:
+        if k != kind:
+            keep = {a: b for a, b in q.items() if not (k in (EntryKind.CASH, EntryKind.MERCHANT) and a in ("currency", "usd"))}
+            out.append((fs.kind_label(k), reverse("card_entry_add", args=[card, k]) + "?" + urlencode(keep)))
+    return out
 
 
 def _after_then(request, e, then):
@@ -2024,6 +2069,8 @@ def entry_add_view(request, kind, pk=None):
     if card is None and cards.count() == 1:
         card = cards.first()
     initial = {"date": _today()}
+    if card is None and request.method == "GET":          # not said which: the one most likely, and free to change
+        initial["card"] = _likely_card(request.user, kind, cards)
     try:                                         # a day passed in (the statement check: a missing charge, on the bill's last day)
         d = date.fromisoformat(request.GET.get("date", ""))
         if d <= _today():
@@ -2038,6 +2085,10 @@ def entry_add_view(request, kind, pk=None):
         initial["amount"] = request.GET["amount"]
     if request.GET.get("route"):
         initial["route"] = request.GET["route"]
+    if request.GET.get("note"):                       # the shop's name, from a bank SMS
+        initial["note"] = request.GET["note"][:200]
+    if kind == EntryKind.CHARGE and request.GET.get("charge_type") in ChargeType.values:
+        initial["charge_type"] = request.GET["charge_type"]
     if _amount(request.GET.get("fee_rate")) is not None and request.GET.get("fee_rate", "").strip():
         initial["fee_rate"] = _amount(request.GET["fee_rate"])          # the cut typed on the check page
     for key in ("from_card", "merchant"):
@@ -2157,6 +2208,18 @@ def entry_add_view(request, kind, pk=None):
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
     return _entry_page(request, form, kind, card)
+
+
+def _likely_card(user, kind, cards):
+    """The card a new record is most likely on: the bill to pay first; for spending, the one with room and the longest to pay back."""
+    states = [s for s in sv.states(user, _today()) if s.card.is_active]
+    if kind == EntryKind.PAY:
+        due = min((s for s in states if s.to_pay), key=lambda s: s.to_pay.due, default=None)
+        return due.card.pk if due else None
+    if kind in ADDS_TO_CARD and kind != EntryKind.CHARGE:
+        best = next((u for u in sv.use_today(states, _today()) if not u.late and (u.free is None or u.free > 0) and not u.state.card.lost_on), None)
+        return best.state.card.pk if best else None
+    return None
 
 
 def _watch_notes(request, e, back_for=None):
@@ -2378,6 +2441,89 @@ def fee_ok_view(request, pk):
     messages.success(request, _("Marked as right: the %(what)s of %(a)s. The app won't ask about it again.") % {
         "what": e.title, "a": money(e.amount)})
     return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
+
+
+@login_required
+def sms_view(request):
+    """Paste a bank SMS: the record form opens filled in. What isn't certain is asked first (from_sms.py)."""
+    today = _today()
+    if not Card.objects.filter(user=request.user, is_active=True).exists():
+        messages.info(request, _("Add your card first."))
+        return redirect("card_create")
+    f, raw = None, ""
+    if request.method == "POST" and request.POST.get("action") == "go":
+        url = _sms_go(request, today)
+        if url:
+            return redirect(url)
+        messages.error(request, _("Pick the card, what happened and the amount."))
+        return redirect("card_sms")
+    if request.method == "POST":
+        raw = request.POST.get("sms", "")[:2000]
+        f = fs.find(request.user, raw, today)
+        if f.sure and not f.sms.nothing:
+            return redirect(f.url())
+    bill = sv.card_state(f.card, today).bill if f and f.sms.nothing == "bill" and f.card else None
+    return render(request, "cards/sms.html", {
+        "f": f, "raw": raw, "today": today, "bill": bill,
+        "kinds": [(k, fs.kind_label(k)) for k in fs.KINDS], "readable": f and not f.sms.nothing and (f.sms.amounts or f.sms.usd),
+        "back": _next(request, reverse("card_dashboard")),
+    })
+
+
+def _sms_go(request, today):
+    """What was picked on the page → the filled-in form's address; None when something is missing."""
+    p = request.POST
+    card = Card.objects.filter(user=request.user, is_active=True, pk=p.get("card")).first() if p.get("card", "").isdigit() else None
+    kind, amount, usd = p.get("kind"), None, None
+    picked = p.get("amount", "")
+    if picked.startswith("$"):
+        usd = fs.number(picked[1:])
+    else:
+        amount = fs.number(picked)
+    if card is None or kind not in fs.KINDS or not (amount or usd):
+        return None
+    digits = p.get("digits", "")
+    if p.get("remember") and len(digits) == 4 and digits.isascii() and digits.isdigit() and not card.last4:
+        card.last4 = digits
+        card.save(update_fields=["last4"])
+        messages.success(request, _("%(card)s ends in %(n)s: the app knows its messages from now on.") % {"card": card, "n": digits})
+    try:
+        day = date.fromisoformat(p.get("date", ""))
+    except ValueError:
+        day = None
+    shop = " ".join(p.get("shop", "").split())[:60]
+    holder = AddonCard.objects.filter(pk=p["holder"], card=card).first() if p.get("holder", "").isdigit() else None
+    return fs.form_url(card, kind, amount, usd, day if day and day <= today else None, shop, holder,
+                       fs.merchant_for(request.user, shop) if kind == EntryKind.MERCHANT else None,
+                       p.get("charge", "") if p.get("charge") in ChargeType.values else "")
+
+
+@login_required
+@require_POST
+def colours_view(request):
+    """Cards in the same colour look the same everywhere (the dates, the lists): give each its own. The first keeps its colour."""
+    cards = list(Card.objects.filter(user=request.user).order_by("-is_active", "created_at", "pk"))
+    taken, changed = set(), 0
+    order = [CardColor.BLUE, CardColor.GREEN, CardColor.PURPLE, CardColor.GOLD, CardColor.RED, CardColor.TEAL, CardColor.BLACK, CardColor.SLATE]
+    keep = {}
+    for c in cards:                                   # whoever has a colour first keeps it
+        keep.setdefault(c.color, c.pk)
+    taken = set(keep)
+    for c in cards:
+        if keep[c.color] == c.pk:
+            continue
+        free = next((x for x in order if x not in taken), None)
+        if free is None:
+            break
+        taken.add(free)
+        c.color = free
+        c.save(update_fields=["color"])
+        changed += 1
+    if changed:
+        messages.success(request, _("Each card has its own colour now. Change any of them with “Edit card”."))
+    else:
+        messages.info(request, _("Nothing changed."))
+    return redirect(_next(request, reverse("card_dashboard")))
 
 
 def can_sms(e):
@@ -3920,11 +4066,19 @@ def lists_view(request):
         obj = mine.filter(pk=request.POST.get("pk")).first() if request.POST.get("pk", "").isdigit() else None
         # a bank's customer care number, sent with its name (banks only)
         hotline = " ".join((request.POST.get("hotline") or "").split())[:30] if model is sv.CardBank and "hotline" in request.POST else None
+        email = (request.POST.get("email") or "").strip()[:254] if model is sv.CardBank and "email" in request.POST else None
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, _("“%(e)s” isn't an email address. Nothing was changed.") % {"e": email})
+                action = ""
         if action == "add" and name:
             if mine.filter(name__iexact=name).exists():
                 messages.info(request, _("“%(name)s” is already in the list.") % {"name": name})
             else:
-                model.objects.create(user=request.user, name=name, **({"hotline": hotline} if hotline else {}))
+                model.objects.create(user=request.user, name=name, **({"hotline": hotline} if hotline else {}),
+                                     **({"email": email} if email else {}))
                 messages.success(request, _("Added %(name)s.") % {"name": name})
         elif action == "rename" and obj and name:
             if mine.filter(name__iexact=name).exclude(pk=obj.pk).exists():
@@ -3935,13 +4089,19 @@ def lists_view(request):
                 if hotline is not None and hotline != obj.hotline:
                     obj.hotline = hotline
                     fields.append("hotline")
+                if email is not None and email != obj.email:
+                    obj.email = email
+                    fields.append("email")
                 obj.save(update_fields=fields)
                 if renamed:
                     messages.success(request, _("Renamed to %(name)s. Every card using it shows the new name.") % {"name": name})
                 elif "hotline" in fields:
                     messages.success(request, (_("Saved %(name)s's number: %(n)s. “Call now” buttons use it.") if obj.hotline else
                                                _("Removed %(name)s's number.")) % {"name": name, "n": obj.hotline})
-                else:
+                if not renamed and "email" in fields:
+                    messages.success(request, (_("Saved %(name)s's email: %(e)s. Letters to the bank open addressed to it.") if obj.email else
+                                               _("Removed %(name)s's email.")) % {"name": name, "e": obj.email})
+                if len(fields) == 1 and not renamed:
                     messages.info(request, _("Nothing changed."))
         elif action == "toggle" and obj:
             obj.is_active = not obj.is_active

@@ -1,0 +1,22 @@
+{% load i18n %}{% comment %}The cards dashboard's warnings: two, and the rest on a tap. Needs: tips ([alerts.Alert]), name (what the group is called).{% endcomment %}
+<section class="cc-alerts" x-data="{ more: false }" aria-label="{{ name }}">
+    {% for a in tips %}
+    <div class="callout cc-alert" data-tone="{{ a.level }}" role="{% if a.level == 'critical' %}alert{% else %}status{% endif %}"{% if forloop.counter > 2 %} x-show="more" x-cloak{% endif %}>
+      {% if a.level == "info" %}{% include "partials/icon.html" with name="info" %}{% elif a.level == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+      <div class="cc-alert-main">
+        <p class="callout-title">{{ a.title }}</p>
+        <p class="callout-text">{{ a.text }}</p>
+        {% if a.action or a.url %}<p class="cc-alert-acts">
+          {% if a.action %}<a href="{{ a.action_url }}" class="btn btn-secondary btn-sm"{% if a.external %} target="_blank" rel="noopener"{% endif %}>{{ a.action }}</a>{% endif %}
+          {% if a.url and a.url != request.path %}<a href="{{ a.url }}" class="link">{% translate "See details" %}</a>{% endif %}
+        </p>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if tips|length > 2 %}{% with extra=tips|length|add:"-2" %}
+    <button type="button" class="btn btn-ghost btn-sm cc-alerts-more" @click="more = !more" :aria-expanded="more.toString()">
+      <span x-show="!more">{% blocktranslate count n=extra %}Show {{ n }} more warning{% plural %}Show {{ n }} more warnings{% endblocktranslate %}</span>
+      <span x-show="more" x-cloak>{% translate "Show fewer" %}</span>
+    </button>
+    {% endwith %}{% endif %}
+  </section>

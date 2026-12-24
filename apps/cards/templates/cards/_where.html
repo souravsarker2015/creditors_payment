@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}Where the card money is now: the cards, the merchants, the wallets, and whether that clears every card.
+{% load i18n %}{% comment %}Where the card money is now: the merchants, the wallets, and whether that clears every card (the cards are pictured above it).
 Needs: where (money.Where).{% endcomment %}
 <section class="card wm" id="where" aria-labelledby="wm-title">
   <div class="card-header"><div><h2 class="card-title" id="wm-title">{% translate "Where your card money is" %}</h2>
@@ -9,12 +9,13 @@ Needs: where (money.Where).{% endcomment %}
   {% endif %}
 
   <ul class="wm-list">
-    <li class="wm-block">
-      <div class="wm-head"><i class="wm-dot" data-part="merchants" aria-hidden="true"></i><h3>{% translate "With merchants" %}</h3><b>{{ where.with_merchants|money }}</b></div>
+    <li class="wm-block" id="merchants">
+      <div class="wm-head"><i class="wm-dot" data-part="merchants" aria-hidden="true"></i><h3><a href="{% url 'card_merchants' %}">{% translate "Merchants owe you" %}</a></h3><b>{{ where.with_merchants|money }}</b></div>
       {% if where.merchants %}<ul class="wm-rows">{% for r in where.merchants|slice:":4" %}
         <li><a href="{% url 'card_merchant_detail' r.merchant.pk %}" class="wm-name">{{ r.merchant.name }}</a>
           <span class="wm-when"{% if r.days is not None and r.days < 0 %} data-tone="critical"{% elif r.days is not None and r.days <= 7 %} data-tone="warn"{% endif %}>{% if r.needed_by %}{% if r.days < 0 %}{% blocktranslate with d=r.needed_by|date:"j M" %}was needed by {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=r.needed_by|date:"j M" c=r.needed_card.name %}get it by {{ d }}, for {{ c }}{% endblocktranslate %}{% endif %}{% endif %}</span>
-          <b>{{ r.owed|money }}</b></li>{% endfor %}
+          <b>{{ r.owed|money }}</b>
+          <a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm wm-back">{% translate "Got it back" %}</a></li>{% endfor %}
         {% if where.merchants|length > 4 %}<li><a href="{% url 'card_merchants' %}" class="link">{% translate "All merchants" %}</a></li>{% endif %}</ul>
       {% else %}<p class="wm-none">{% translate "Nobody is holding your money." %}</p>{% endif %}
     </li>
@@ -31,16 +32,4 @@ Needs: where (money.Where).{% endcomment %}
   <p class="wm-sum" data-tone="{% if where.short %}warn{% else %}good{% endif %}">{% if where.short %}{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with a=where.short|money %}That's {{ a }} less than you owe: the rest comes from your salary, or goes to another card.{% endblocktranslate %} <a href="{% url 'card_plan' %}" class="link">{% translate "See who pays which bill" %}</a></span>
     {% else %}{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with a=where.left|money %}Enough to clear every card, with {{ a }} left over.{% endblocktranslate %}</span>{% endif %}</p>
   {% endif %}
-
-  <ul class="wm-cards" aria-label="{% translate 'Your cards' %}">{% for s in where.cards %}
-    <li class="wm-card">
-      <a href="{% url 'card_detail' s.card.pk %}" class="wm-card-top"><span class="wm-name">{{ s.card.name }}</span>
-        {% if s.card.limit is not None %}<span class="wm-free"{% if s.over %} data-tone="critical"{% endif %}>{% if s.over %}{% blocktranslate with a=s.over|money %}{{ a }} over its limit{% endblocktranslate %}{% elif s.card.lost_on %}{% translate "Blocked" %}{% elif not s.card.is_active %}{% translate "Not in use" %}{% else %}{% blocktranslate with a=s.available|money %}{{ a }} free{% endblocktranslate %}{% endif %}</span>{% endif %}</a>
-      {% if s.card.limit %}<div class="wm-meter" data-tone="{% if s.used_pct >= 90 %}critical{% elif s.used_pct > s.target %}warn{% else %}good{% endif %}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.used_pct }}" aria-label="{% blocktranslate with p=s.used_pct %}{{ p }}% of the limit used{% endblocktranslate %}"><span style="width: {{ s.used_pct }}%"></span></div>{% endif %}
-      <div class="wm-card-foot"><span>{% if s.card.limit %}{% blocktranslate with a=s.used|money l=s.card.limit|money %}{{ a }} of {{ l }}{% endblocktranslate %}{% else %}{{ s.used|money }}{% endif %}</span>
-        {% if s.to_pay %}<a href="{% url 'card_entry_add' s.card.pk 'pay' %}?amount={{ s.to_pay.left|stringformat:'s' }}" class="wm-pay"{% if s.to_pay.overdue %} data-tone="critical"{% endif %}>{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}Pay {{ a }} by {{ d }}{% endblocktranslate %}</a>
-        {% elif s.next_new > 0 %}<span>{% blocktranslate with d=s.next_due|date:"j M" %}next: pay by {{ d }}{% endblocktranslate %}</span>
-        {% else %}<span>{% translate "nothing to pay" %}</span>{% endif %}</div>
-    </li>{% endfor %}
-  </ul>
 </section>

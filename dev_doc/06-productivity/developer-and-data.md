@@ -36,6 +36,8 @@ due task, reminder, day planner block, goal, পরীক্ষা, interview, j
 
 ## Share target — `share/`
 
+শেয়ার করা লেখাটা কার্ড নিয়ে ব্যাংকের SMS হলে উপরে "Record it on the card" আসে ([SMS থেকে রেকর্ড](../04-cards/record-from-sms.md))।
+
 ফোনের অন্য app থেকে শেয়ার করা link/text → task, note বা পড়ার তালিকায়।
 
 ## Dev tools — `tools/`

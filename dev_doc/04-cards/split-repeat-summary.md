@@ -251,7 +251,9 @@
 
 `MonthSummary`: `month`, `end` (শেষ দিন, বা চলতি মাসে আজ), `so_far`, `cards` (`CardMonth`: কার্ড, ধরন অনুযায়ী, মোট, সেই মাসে পরিশোধ), `by_cat` (সব কার্ড), `total`, `before` (আগের পুরো মাস; চলতি মাসে আগের মাসের একই দিনগুলো), `change` (%), `caps` (আগের মাসে `CapRow` coming ছাড়া; চলতি মাসে `card_cap_rows`), `family` (সেই মাসের `statement`-গুলো), `owing` (আজ পর্যন্ত কার কাছে বাকি — `watch.owing`), `repeats` (চালু নিয়মিত কেনাকাটা), `paid`, `headline` ("৳9,000 on your cards in November — 80% more than October. Most on Groceries (৳6,000).")।
 
-গোনা `cat_sums` দিয়ে — প্রবণতা আর সীমার মতোই (`spend` + `merchant` + `charge` − `refund`, ভাগসহ)।
+গোনা `cat_sums` দিয়ে — প্রবণতা আর সীমার মতোই (`spend` + `charge` − `refund`, ভাগসহ)।
+
+**মার্চেন্টকে দেওয়া নিজের টাকা খরচ নয়** (২৪ ডিসেম্বর ২০২৬): টাকাটা ফেরত আসে, তাই মোটে ধরা হয় না; আলাদা করে `taken` ("Taken as cash", বিকাশ/ক্যাশসহ) দেখানো হয়, পাতায় ও ইমেইলে। পরিবারের কারও অ্যাড-অন কার্ডে মার্চেন্ট-পেমেন্ট আগের মতোই তার খরচ।
 
 ### পাতা (`summary/`, `card_summary`)
 

@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}The things done most with cards, one tap each.{% endcomment %}
+<nav class="quick-actions quick-actions-8 cq" aria-label="{% translate 'Quick actions' %}">
+  <a href="{% url 'card_entry_new' 'spend' %}" class="quick-action">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought" %}</span></a>
+  <a href="{% url 'card_entry_new' 'pay' %}" class="quick-action">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay a bill" %}</span></a>
+  <a href="{% url 'card_entry_new' 'merchant' %}" class="quick-action">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Merchant" %}</span></a>
+  <a href="{% url 'card_return_new' %}" class="quick-action">{% include "partials/icon.html" with name="arrow-down" %}<span>{% translate "Got it back" %}</span></a>
+  <a href="{% url 'card_entry_new' 'cash' %}" class="quick-action">{% include "partials/icon.html" with name="phone" %}<span>{% translate "To bKash" %}</span></a>
+  <a href="{% url 'card_sms' %}" class="quick-action">{% include "partials/icon.html" with name="chat" %}<span>{% translate "From an SMS" %}</span></a>
+  <a href="{% url 'card_check' %}" class="quick-action">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Check first" %}</span></a>
+  <a href="{% url 'card_today' %}" class="quick-action">{% include "partials/icon.html" with name="target" %}<span>{% translate "Today's step" %}</span></a>
+</nav>

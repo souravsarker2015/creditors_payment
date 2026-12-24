@@ -64,6 +64,8 @@ class CardBank(_Named):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_banks")
     # customer care (16236, +880 9612 016236…): saved once, then "Call now" wherever the app says to call the bank
     hotline = models.CharField(_("Customer care number"), max_length=30, blank=True, default="")
+    # where complaints go: the letter about a wrong charge opens in the email app already addressed to it
+    email = models.EmailField(_("Email for complaints"), blank=True, default="")
 
     class Meta(_Named.Meta):
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_bank_unique_per_user")]

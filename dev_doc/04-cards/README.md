@@ -22,7 +22,8 @@ URL: `/cards/`
 14. [ai-helper.md](ai-helper.md) — AI সহকারী: Pay plan-এ নিজের ভাষায় প্রশ্ন; যেকোনো সেবা (Groq, Claude, OpenAI…) admin বাছেন; হিসাব অ্যাপের, AI শুধু বোঝায়; একই প্রশ্নে নতুন টোকেন লাগে না
 15. [healthy-use.md](healthy-use.md) — কার্ডের সুস্থ ব্যবহার (credit utilization): প্রতিটি কার্ডের নিজের সীমা (সাধারণ ৩০%, admin বদলাতে পারেন), সীমার দাগসহ meter, বিলের দিনের আগে কত দিলে সীমায় ফেরে, শেষ বিলগুলোর চার্ট ও টানা কতগুলো ভালো, ইমেইল/bell-এ মনে করানো, কেনা ও পরিশোধের ফর্মে "After this: 34%", কোন কার্ডে কিনবেন তাতে সীমা মানা; বিলের দিনের আগে আসা নিয়মিত কেনাকাটাও হিসাবে; pay plan-এ "Your bill days ahead" ও "Keep my cards healthy" switch; বছরের হিসাব-নিকাশে প্রবণতা; ব্যাংকের কাস্টমার কেয়ার নম্বরে এক ট্যাপে কল
 16. [looking-after-a-card.md](looking-after-a-card.md) — কার্ডের দেখাশোনা: ব্যাংকে অভিযোগ (নম্বরসহ, না মিটলে মনে করানো, "Got it back"), কার্ড হারালে ব্লক ও নতুন কার্ডের নম্বর (কোন সাবস্ক্রিপশনে নতুন নম্বর লাগবে), limit বদলের ইতিহাস, অটো-ডেবিটের পেমেন্ট নিজে থেকে লেখা; ব্যাংকে তৈরি অভিযোগের চিঠি (বাংলা/ইংরেজি, PDF), ব্যাংকের SMS paste করে পেমেন্ট মেলানো
-17. [dashboard-where-money.md](dashboard-where-money.md) — "কার্ডের টাকা এখন কোথায়": মার্চেন্টের কাছে, ওয়ালেটে, প্রতিটি কার্ডে; সব কার্ড শোধ করার মতো আছে কি না
+17. [dashboard-where-money.md](dashboard-where-money.md) — কার্ডের পাতা: দ্রুত কাজ, এরপর কোন বিল (কত দিন বাকি, দেওয়ার মতো টাকা আছে কি না), কার্ডগুলো, "কার্ডের টাকা এখন কোথায়", প্রতিটি কার্ডের আলাদা রং
+18. [record-from-sms.md](record-from-sms.md) — ব্যাংকের SMS paste করলে রেকর্ডের ফর্ম নিজে ভরে: কোন কার্ড, কত, কবে, কোন দোকান বা মার্চেন্ট
 
 ## কোড
 
@@ -40,6 +41,7 @@ URL: `/cards/`
 | [guard.py](../../apps/cards/guard.py) | কোনো বদলেই (কমানো, মোছা, সরানো, Undo) কার্ড limit পার নয় |
 | [money.py](../../apps/cards/money.py) | কার্ডের টাকা এখন কোথায় |
 | [letter.py](../../apps/cards/letter.py), [sms.py](../../apps/cards/sms.py) | ব্যাংকে অভিযোগের চিঠি; ব্যাংকের SMS পড়া |
+| [from_sms.py](../../apps/cards/from_sms.py) | SMS থেকে নতুন রেকর্ড: কোন কার্ড, মার্চেন্ট, আগে লেখা আছে কি না |
 | [summary.py](../../apps/cards/summary.py) | সংক্ষেপে মাস |
 | [alerts.py](../../apps/cards/alerts.py), [email.py](../../apps/cards/email.py) | সতর্কতা |
 | [paid_by_card.py](../../apps/cards/paid_by_card.py) | বাজার/খরচ কার্ডে: "Paid with", কার্ডের রেকর্ড পিছু নেওয়া, দুবার লেখা খোঁজা ও লিংক |

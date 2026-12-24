@@ -26,10 +26,10 @@
 
   {% if c.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
-    {% if not c.lost_on %}<a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
-    <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>{% endif %}
     <a href="{% url 'card_entry_add' c.pk 'pay' %}{% if pay_amount %}?amount={{ pay_amount|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay the bill" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="cc-action" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought with it" %}</span></a>
+    {% if not c.lost_on %}<a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
+    <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>{% endif %}
     {% if c.has_usd %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Bought in dollars" %}</span></a>{% endif %}
     <a href="{% url 'card_entry_add' c.pk 'charge' %}" class="cc-action" data-tone="critical">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Bank charge" %}</span></a>
     <a href="{% url 'card_emi_add' c.pk %}" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="repeat" %}<span>{% translate "Turn into EMI" %}</span></a>
@@ -109,7 +109,7 @@
   {% if routes or card_routes or merchant_routes %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=pay_amount|money %}Cheapest ways to pay {{ a }}{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "From your wallets, your other cards, or a merchant who owes you." %} <a href="{% url 'card_mfs' %}" class="link">{% translate "Set charges" %}</a></p></div></div>
-    <ul class="ledger">
+    <ul class="ledger pay-ways" x-data="{ all: {% if ways|default:0 > 4 %}false{% else %}true{% endif %} }" :class="!all && 'is-cut'">
       {% for r in routes %}
       <li><a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ pay_amount|stringformat:'s' }}&wallet={{ r.wallet.pk }}&route={{ r.route }}" class="ledger-row">
         <span class="ledger-icon" data-tone="{% if forloop.first and r.enough %}good{% else %}muted{% endif %}">{% if r.wallet.kind == 'mobile' %}{% include "partials/icon.html" with name="phone" %}{% elif r.wallet.kind == 'bank' %}{% include "partials/icon.html" with name="bank" %}{% else %}{% include "partials/icon.html" with name="wallet" %}{% endif %}</span>
@@ -140,6 +140,7 @@
         <div class="ledger-end"><span class="party-bal"><strong>{% if r.fee %}{{ r.fee|money }}{% else %}{% translate "Free" %}{% endif %}</strong><span>{% if r.rate %}{{ r.rate|floatformat:"-2" }}%{% else %}{% translate "no fee" %}{% endif %}</span></span></div>
       </a></li>
       {% endfor %}
+      {% if ways > 4 %}<li class="pay-ways-more" x-show="!all"><button type="button" class="btn btn-ghost btn-sm" @click="all = true">{% blocktranslate with n=ways %}See all {{ n }} ways{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</button></li>{% endif %}
     </ul>
     {% if no_one_way %}
     <div class="card-footer">

@@ -3,7 +3,7 @@
 {% blocktranslate with m=s.month|date:"F" %}Here's {{ m }} on your cards, in short.{% endblocktranslate %}
 
 {{ s.headline }}
-{% translate "Paid to your cards" %}: {{ s.paid|money }}{% if s.caps %} · {% translate "Caps kept" %}: {% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}{% endif %}
+{% translate "Paid to your cards" %}: {{ s.paid|money }}{% if s.taken %} · {% translate "Taken as cash" %}: {{ s.taken|money }}{% endif %}{% if s.caps %} · {% translate "Caps kept" %}: {% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}{% endif %}
 {% if s.cards %}
 {% translate "Each card, by category" %}
 {% for c in s.cards %}  {{ c.card.name }}: {{ c.total|money }}
