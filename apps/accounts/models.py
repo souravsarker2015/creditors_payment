@@ -345,6 +345,9 @@ class ServerSettings(models.Model):
     card_credit_cap = models.PositiveSmallIntegerField(_("Most that can be paid ahead, of the limit"), default=10, validators=[MaxValueValidator(100)])
     card_answer_days = models.PositiveSmallIntegerField(_("Days the bank has to answer a complaint"), default=30, validators=[MaxValueValidator(180)])
     card_dormant_months = models.PositiveSmallIntegerField(_("A card unused this long counts as dormant"), choices=DORMANT_MONTHS, default=12)
+    # ── bKash, Nagad, Rocket…: the most they take in, and send out (cards/charges.py); a wallet can have its own. 0: no limit ──
+    mfs_day_limit = models.PositiveIntegerField(_("Mobile banking: most in a day"), default=50000, validators=[MaxValueValidator(100000000)])
+    mfs_month_limit = models.PositiveIntegerField(_("Mobile banking: most in a month"), default=300000, validators=[MaxValueValidator(100000000)])
     bank_holidays = models.TextField(_("Days the banks are closed"), blank=True, default=BANK_HOLIDAYS)      # cards/bankdays.read
     # ── Messages to merchants on their phone (core/texting.py): each way off until an admin turns it on ──
     sms_on = models.BooleanField(_("Send SMS"), default=False)

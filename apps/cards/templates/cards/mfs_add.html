@@ -17,6 +17,7 @@
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}
       <fieldset class="cc-group">
         <legend class="cc-group-title">{% translate "Its charges" %}</legend>
+        <p class="help">{% if obj %}{% translate "The usual ones. Each bank's own charge to send money here, a most, an offer:" %} <a href="{% url 'card_charges' %}" class="link">{% translate "All charges" %}</a>{% else %}{% translate "The usual ones, if you know them. After saving you can add each bank's own charge to send money here." %}{% endif %}</p>
         {% for field in fees %}{% include "partials/field.html" %}{% endfor %}
       </fieldset>
     </div>

@@ -675,6 +675,11 @@
         {% with field=card_use_form.card_answer_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.card_dormant_months %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub">{% translate "bKash, Nagad, Rocket limits" %}</h3>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.mfs_day_limit %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.mfs_month_limit %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <h3 class="sv-sub" id="holidays">{% translate "Days the banks are closed" %}</h3>
       <p class="help">{% translate "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)." %}</p>
       {% if no_holidays %}<div class="callout" data-tone="warn">{% include "partials/icon.html" with name="calendar" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with y=no_holidays|stringformat:"d" %}No holidays for {{ y }} yet{% endblocktranslate %}</p><p class="callout-text">{% translate "Add the Eids and the others that move each year from Bangladesh Bank's list." %} <a href="https://www.bb.org.bd/en/index.php/mediaroom/circular" target="_blank" rel="noopener noreferrer" class="link">{% translate "Bangladesh Bank's circulars" %}</a></p></div></div>{% endif %}

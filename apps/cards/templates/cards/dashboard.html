@@ -280,7 +280,7 @@
   <section class="card">
     <div class="card-header">
       <div><h2 class="card-title">{% translate "Mobile banking" %}</h2><p class="card-subtitle">{% translate "Money from your cards into each wallet, card bills paid from it, and its charges." %}</p></div>
-      <a href="{% url 'card_mfs' %}" class="btn btn-ghost btn-sm">{% translate "Charges & details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+      <a href="{% if mfs %}{% url 'card_charges' %}{% else %}{% url 'card_mfs' %}{% endif %}" class="btn btn-ghost btn-sm">{% translate "Compare charges" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
     </div>
     {% if mfs %}
     <ul class="ledger">
@@ -289,7 +289,8 @@
         <span class="ledger-icon" data-tone="accent">{% if r.wallet.kind == 'bank' %}{% include "partials/icon.html" with name="bank" %}{% elif r.wallet.kind == 'mobile' %}{% include "partials/icon.html" with name="phone" %}{% else %}{% include "partials/icon.html" with name="wallet" %}{% endif %}</span>
         <div class="ledger-main">
           <p class="ledger-title">{{ r.wallet.name }} <span class="text-xs font-normal" style="color: var(--text-muted);">{{ r.balance|money }}</span></p>
-          <p class="ledger-meta">{% blocktranslate with a=r.received|money b=r.paid|money %}{{ a }} in from cards · {{ b }} bills paid{% endblocktranslate %} · {% if r.fees.pays_bills %}{% blocktranslate with x=r.fees.bill_rate|floatformat:"-2" %}bill pay {{ x }}%{% endblocktranslate %}{% else %}{% translate "no card bill pay" %}{% endif %} · {% blocktranslate with x=r.fees.bank_rate|floatformat:"-2" %}to bank {{ x }}%{% endblocktranslate %}</p>
+          <p class="ledger-meta">{% blocktranslate with a=r.received|money b=r.paid|money %}{{ a }} in from cards · {{ b }} bills paid{% endblocktranslate %} </p>
+          {% if r.charges %}<p class="ledger-meta">{% for c in r.charges %}{{ c.label }}: {{ c.text }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         </div>
         <div class="ledger-end"><span class="party-bal"><strong>{{ r.fees_total|money }}</strong><span>{% translate "fees" %}</span></span></div>
       </a></li>

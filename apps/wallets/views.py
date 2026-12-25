@@ -119,6 +119,16 @@ def wallet_delete_view(request, pk):
     return redirect("wallet_list")
 
 
+def _transfer_guide(user):
+    """Mobile banking → a bank account or debit card: the charges saved on the cards' charges page, for the fee box."""
+    from apps.cards.charges import Book
+
+    book, wallets = Book(user), list(Wallet.objects.filter(user=user))
+    out = {str(w.pk): {way: book.js(w, way) for way in ("bank", "debit")} for w in wallets if w.kind == WalletKind.MOBILE}
+    known = any(c["src"] for w in out.values() for c in w.values())
+    return {"wallets": out, "banks": [str(w.pk) for w in wallets if w.kind == WalletKind.BANK]} if known else None
+
+
 @login_required
 def transfer_form_view(request, pk=None):
     obj = get_object_or_404(Transfer, pk=pk, user=request.user) if pk else None
@@ -143,7 +153,7 @@ def transfer_form_view(request, pk=None):
     return render(request, "wallets/form.html", {
         "form": form, "title": _("Edit transfer") if obj else _("Move money between wallets"),
         "subtitle": _("e.g. cash out from bKash, or put cash in the bank."), "back": reverse("wallet_list"),
-        "transfer": obj,
+        "transfer": obj, "guide": _transfer_guide(request.user),
     })
 
 

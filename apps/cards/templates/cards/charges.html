@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Mobile banking charges" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="moveCharges">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_mfs' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Mobile banking" %}</a>
+      <h1 class="page-title">{% translate "What moving money costs" %}</h1>
+      <p class="page-subtitle">{% translate "Each bank has its own charge for bKash, Nagad, Rocket, Upay… and each of them its own for sending it on. Save yours once; every payment then uses them." %}</p>
+    </div>
+  </header>
+
+  {% if not wallets or not takes %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="phone" %}</div>
+    <h2 class="empty-title">{% if not wallets %}{% translate "Add your mobile banking first" %}{% else %}{% translate "Add a credit card first" %}{% endif %}</h2>
+    <p class="empty-text">{% if not wallets %}{% translate "bKash, Nagad, Rocket, Upay — whichever you use. Then set what each bank charges to send money there." %}{% else %}{% translate "Then set what its bank charges to send money to each of your wallets." %}{% endif %}</p>
+    {% if not wallets %}<a href="{% url 'card_mfs_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add mobile banking" %}</a>{% else %}<a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>{% endif %}
+  </div>
+  {% else %}
+
+  {% if not filling %}<section class="card mv-ask">
+    <label class="mv-ask-label" for="mv-amount">{% translate "How much are you moving?" %}</label>
+    <div class="mv-ask-row">
+      <div class="input-affix has-start mv-ask-box"><span class="affix affix-start" aria-hidden="true">৳</span><input type="text" inputmode="decimal" id="mv-amount" class="form-input" x-model="amount" autocomplete="off"></div>
+      <div class="chip-row">
+        <template x-for="v in [5000, 10000, 20000, 50000]" :key="v"><button type="button" class="chip" :aria-pressed="num() === v" @click="amount = String(v)"><b x-text="taka(v)"></b></button></template>
+      </div>
+    </div>
+    <p class="help">{% translate "Every square below shows what that much costs, in taka. The cheapest is marked." %}</p>
+  </section>{% endif %}
+
+  {% if unknown and not filling %}
+  <div class="callout" data-tone="info">{% include "partials/icon.html" with name="edit" %}
+    <div class="min-w-0"><p class="callout-title">{% blocktranslate count n=unknown %}{{ n }} charge isn't set yet{% plural %}{{ n }} charges aren't set yet{% endblocktranslate %}</p>
+      <p class="callout-text">{% translate "A square that says “Not set” isn't counted as free, and isn't suggested." %} <a href="{% url 'card_charges' %}?fill=1" class="link">{% translate "Fill them all in" %}</a></p></div></div>
+  {% endif %}
+
+  {% if filling %}
+  <form method="post" class="stack" novalidate>{% csrf_token %}
+  <div class="callout" data-tone="info">{% include "partials/icon.html" with name="edit" %}
+    <div class="min-w-0"><p class="callout-title">{% translate "Type the % each one takes" %}</p>
+      <p class="callout-text">{% translate "0 if it's free. Leave a box empty if you don't know, or don't use it. The bank's app shows the charge before you confirm; so does bKash's. Fixed charges, a most, VAT or an offer: tap the square afterwards." %}</p></div></div>
+  {% endif %}
+
+  <section class="card" id="take">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Credit card → mobile banking" %}</h2><p class="card-subtitle">{% translate "What each bank takes to send money from its card. It's added to what the card owes." %}</p></div>
+      {% if not filling %}<a href="{% url 'card_charges' %}?fill=1" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Fill all in" %}</a>{% endif %}</div>
+    <div class="mv-rows">
+      {% for t in takes %}
+      <div class="mv-row">
+        <div class="mv-who"><i class="cp-face" data-color="{{ t.face }}" aria-hidden="true"></i><div class="min-w-0"><p class="mv-name">{{ t.name }}</p><p class="mv-sub">{% for c in t.cards %}{{ c.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div></div>
+        <div class="mv-squares" data-n="{{ t.squares|length }}">{% for s in t.squares %}{% include "cards/_charge_square.html" with s=s name=s.wallet.name group=t.id side="in" icon_name="phone" %}{% endfor %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card" id="send">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Mobile banking → card bill, debit card or bank" %}</h2><p class="card-subtitle">{% translate "What each one takes to send it on. It comes out of the wallet." %}</p></div></div>
+    <div class="mv-rows">
+      {% for x in sends %}
+      <div class="mv-row">
+        <div class="mv-who"><span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="phone" %}</span><div class="min-w-0"><p class="mv-name">{{ x.wallet.name }}</p>{% if x.limits.out.month %}<p class="mv-sub">{% blocktranslate with a=x.limits.out.month_left|money %}{{ a }} more can go out this month{% endblocktranslate %}</p>{% endif %}</div></div>
+        <div>
+          <div class="mv-squares" data-n="3">{% for s in x.squares %}{% include "cards/_charge_square.html" with s=s name=s.label group=x.wallet.pk side="out" icon_name=s.icon %}{% endfor %}</div>
+          {% if not filling %}{% if x.apart or x.more %}
+          <div class="mv-apart">
+            {% for a in x.apart %}<a href="{{ a.url }}" class="chip"><span>{% blocktranslate with b=a.name %}{{ b }} cards:{% endblocktranslate %} <b>{{ a.words }}</b></span></a>{% endfor %}
+            {% if x.more %}<details class="mv-more"><summary class="link">{% include "partials/icon.html" with name="plus" %}{% translate "Another charge for one bank's cards" %}</summary><div class="chip-row">{% for m in x.more %}<a href="{{ m.url }}" class="chip"><span>{{ m.name }}</span></a>{% endfor %}</div></details>{% endif %}
+          </div>
+          {% endif %}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if filling %}
+  <div class="mv-save"><a href="{% url 'card_charges' %}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a><button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save charges" %}</button></div>
+  </form>
+  {% else %}
+
+  {% translate "%(bank)s card → %(wallet)s → %(way)s" as t_trip %}{% translate "Through %(name)s" as t_through %}{% translate "%(bank)s card bill" as t_billof %}
+  <section class="card" id="round" x-show="trips().length" x-cloak>
+    <div class="card-header"><div><h2 class="card-title">{% translate "The whole round, cheapest first" %}</h2><p class="card-subtitle">{% translate "Take money from one card, pass it through a wallet, pay another card's bill: both charges together." %}</p></div></div>
+    <ol class="mv-trips" x-init="tx = { trip: '{{ t_trip|escapejs }}', through: '{{ t_through|escapejs }}', billof: '{{ t_billof|escapejs }}', bill: '{% translate "card bill"|escapejs %}', debit: '{% translate "debit card"|escapejs %}', bank: '{% translate "bank account"|escapejs %}' }">
+      <template x-for="(t, i) in trips()" :key="t.key">
+        <li :data-best="i === 0 ? '1' : ''"><span class="mv-trip-n" x-text="i + 1"></span><span class="mv-trip-main"><b x-text="t.name"></b><small x-show="t.parts" x-text="t.parts"></small></span><span class="mv-trip-cost"><b x-text="t.cost ? taka(t.cost) : '{% translate "Free"|escapejs %}'"></b><small x-text="t.pct + '%'"></small></span></li>
+      </template>
+    </ol>
+    <div class="card-footer"><p class="help">{% translate "Moving a bill to another card doesn't pay it off — it costs this each time, and the new card's bill still comes. Your own money first, when you can." %}</p></div>
+  </section>
+
+  {% if year.count %}
+  <section class="card" id="paid">
+    <div class="card-header"><div><h2 class="card-title">{% blocktranslate with y=today|date:"Y" %}What it has cost you in {{ y }}{% endblocktranslate %}</h2><p class="card-subtitle">{% blocktranslate with m=year.moved|money n=year.count %}{{ m }} moved, {{ n }} times{% endblocktranslate %}</p></div><p class="mv-total">{{ year.total|money }}<small>{{ year.rate|floatformat:"-2" }}%</small></p></div>
+    {% if year.save >= 10 %}<div class="card-body !pb-0"><div class="callout" data-tone="good">{% include "partials/icon.html" with name="sparkles" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with a=year.save|money %}{{ a }} less was possible{% endblocktranslate %}</p><p class="callout-text">{% blocktranslate with a=year.could|money %}The same moves by the cheapest charge you've saved for each card would have been {{ a }}. Worked out with today's charges.{% endblocktranslate %}</p></div></div></div>{% endif %}
+    <ul class="ledger">
+      {% for r in year.rows|slice:":8" %}
+      <li><a href="{% url 'card_records' %}?wallet={{ r.wallet.pk }}" class="ledger-row"><span class="ledger-icon" data-tone="{% if r.bank %}accent{% else %}good{% endif %}">{% if r.bank %}{% include "partials/icon.html" with name="phone" %}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+        <div class="ledger-main"><p class="ledger-title">{% if r.bank %}{{ r.bank }} → {{ r.wallet.name }}{% else %}{% blocktranslate with w=r.wallet.name %}{{ w }} → card bills{% endblocktranslate %}{% endif %}</p><p class="ledger-meta">{% blocktranslate count n=r.count with a=r.moved|money %}{{ a }}, {{ n }} time{% plural %}{{ a }}, {{ n }} times{% endblocktranslate %}</p></div>
+        <div class="ledger-end"><span class="party-bal"><strong>{% if r.fee %}{{ r.fee|money }}{% else %}{% translate "Free" %}{% endif %}</strong><span>{% translate "charges" %}</span></span></div></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{% translate "Good to know" %}</h2></div>
+    <ul class="card-body mv-tips">
+      <li>{% include "partials/icon.html" with name="shield" %}<span>{% translate "First time from a card to a wallet: Bangladesh Bank lets only up to ৳500 go at first. More goes 24 hours later — so link them before the day you need it." %}</span></li>
+      <li>{% include "partials/icon.html" with name="clock" %}<span>{% translate "Many banks count it as a cash advance: interest from the first day, with no free days. Ask yours, and mark it on the charge." %}</span></li>
+      <li>{% include "partials/icon.html" with name="sparkles" %}<span>{% translate "Banks run free days around Eid and the new year. Put the offer's dates on the charge: it's used on those days, and goes back by itself." %}</span></li>
+    </ul>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{{ guide|json_script:"mv-guide" }}
+<script src="{% asset 'js/charges.js' %}"></script>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("moveCharges", function () {
+    var g = JSON.parse(document.getElementById("mv-guide").textContent), OUT = ["bill", "debit", "bank"];
+    return {
+      amount: g.amount, tx: {}, taka: window.takaText,
+      num: function () { return parseFloat(String(this.amount).replace(/,/g, "")) || 0; },
+      usable: function (c) { return !!(c && c.src && c.ok); },
+      cost: function (key) { return window.moveFee(g.charges[key], this.num(), g.today); },
+      // the cheapest of its group: only among the ones that are known, and only when there's something to choose from
+      best: function (key, keys) {
+        var self = this, known = keys.filter(function (k) { return self.usable(g.charges[k]); });
+        if (known.length < 2 || !this.usable(g.charges[key]) || this.num() <= 0) return false;
+        var costs = known.map(function (k) { return self.cost(k); }), low = Math.min.apply(null, costs);
+        return Math.max.apply(null, costs) > low && this.cost(key) <= low + 0.004;
+      },
+      group: function (side, id) {
+        return side === "in" ? g.wallets.map(function (w) { return "in-" + id + "-" + w.id; }) : OUT.map(function (o) { return o + "-0-" + id; });
+      },
+      trips: function () {
+        var self = this, a = this.num(), out = [];
+        if (a <= 0) return out;
+        g.banks.forEach(function (b) {
+          g.wallets.forEach(function (w) {
+            var ci = g.charges["in-" + b.id + "-" + w.id];
+            if (!self.usable(ci)) return;
+            var on = OUT.map(function (o) { return { key: o + "-0-" + w.id, way: self.tx[o] }; })
+              .concat(((g.apart || {})[w.id] || []).filter(function (a) { return a.bank !== b.id; }).map(function (a) { return { key: a.key, way: (self.tx.billof || "").replace("%(bank)s", a.name) }; }))
+              .filter(function (x) { return self.usable(g.charges[x.key]); }).sort(function (x, y) { return self.cost(x.key) - self.cost(y.key); })[0];
+            if (!on) return;
+            var i = self.cost("in-" + b.id + "-" + w.id), o = self.cost(on.key);
+            out.push({ key: b.id + "-" + w.id, cost: i + o, parts: i + o ? self.taka(i) + " + " + self.taka(o) : "",
+                       name: self.tx.trip ? self.tx.trip.replace("%(bank)s", b.name).replace("%(wallet)s", w.name).replace("%(way)s", on.way) : "" });
+          });
+        });
+        if (!out.length) return out;
+        g.merchants.forEach(function (m, n) { out.push({ key: "m" + n, cost: Math.round(a * m.rate) / 100, parts: "", name: self.tx.through ? self.tx.through.replace("%(name)s", m.name) : "" }); });
+        out.sort(function (x, y) { return x.cost - y.cost; });
+        out.forEach(function (t) { t.pct = Math.round(t.cost * 10000 / a) / 100; });
+        return out.slice(0, 6);
+      }
+    };
+  });
+});
+</script>
+{% endblock %}

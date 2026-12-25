@@ -88,7 +88,19 @@
         {% elif field.name == "wallet" and kind == "pay" %}
           <div x-show="src === 'wallet'"{% if guide.src and guide.src != "wallet" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "route" %}
-          <div x-show="src === 'wallet' && isMobile()" x-cloak>{% include "partials/field.html" %}</div>
+          {{ field }}
+          {% translate "Free" as t_mv_free %}{% translate "Not set" as t_mv_unset %}
+          <div class="field" x-show="src === 'wallet' && isMobile()" x-cloak>
+            <span class="label">{% translate "How did you send it?" %}</span>
+            <div class="mv-ways" role="radiogroup" aria-label="{% translate 'How did you send it?' %}">
+              {% translate "Bill pay" as w1 %}{% translate "To a debit card" as w2 %}{% translate "To a bank account" as w3 %}
+              <button type="button" role="radio" class="mv-way" :aria-checked="route === 'mfs_bill' ? 'true' : 'false'" :disabled="!wayOk('mfs_bill')" @click="route = 'mfs_bill'">{% include "partials/icon.html" with name="cards" %}<span><b>{{ w1 }}</b><small x-text="wayFee('mfs_bill', '{{ t_mv_free|escapejs }}', '{{ t_mv_unset|escapejs }}')"></small></span></button>
+              <button type="button" role="radio" class="mv-way" :aria-checked="route === 'mfs_debit' ? 'true' : 'false'" :disabled="!wayOk('mfs_debit')" @click="route = 'mfs_debit'">{% include "partials/icon.html" with name="wallet" %}<span><b>{{ w2 }}</b><small x-text="wayFee('mfs_debit', '{{ t_mv_free|escapejs }}', '{{ t_mv_unset|escapejs }}')"></small></span></button>
+              <button type="button" role="radio" class="mv-way" :aria-checked="route === 'mfs_bank' ? 'true' : 'false'" :disabled="!wayOk('mfs_bank')" @click="route = 'mfs_bank'">{% include "partials/icon.html" with name="bank" %}<span><b>{{ w3 }}</b><small x-text="wayFee('mfs_bank', '{{ t_mv_free|escapejs }}', '{{ t_mv_unset|escapejs }}')"></small></span></button>
+            </div>
+            <p class="help">{% translate "From the wallet straight to the card's bill — or first to your debit card or bank account, and the card paid from there." %}</p>
+            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
         {% elif field.name == "from_card" %}
           <div x-show="src === 'card'"{% if guide.src != "card" %} x-cloak{% endif %}>{% include "partials/field.html" %}
             <p class="cc-free" x-show="fromCard && fromCard === card" x-cloak data-tone="critical">{% translate "A card can't pay its own bill — pick another card." %}</p>
@@ -241,6 +253,28 @@
           <div class="cc-fee-pair"{% if kind == "pay" %} x-show="src !== 'merchant'"{% endif %}>{% include "partials/field.html" %}
         {% elif field.name == "fee" %}
           {% include "partials/field.html" %}</div>
+          {% if kind == "cash" or kind == "pay" %}
+          <div class="mv-line-box" x-show="mv() && isMobile()" x-cloak aria-live="polite">
+            <p class="cc-free" x-show="mv() && mv().src === 'rule'">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Your saved charge:" %} <b x-text="mv() ? mv().text : ''"></b></span> <a class="link" data-keeps-input :href="chargeUrl()">{% translate "Change" %}</a></p>
+            <p class="cc-free" x-show="mv() && !mv().src && num(fee) === 0">{% include "partials/icon.html" with name="info" %}<span>{% translate "No charge saved for this yet. Type the fee it took, and the app keeps it for next time." %}</span></p>
+            <p class="cc-free" data-tone="warn" x-show="mv() && !mv().ok">{% include "partials/icon.html" with name="alert" %}<span>{% translate "You marked this as something that can't be done. Check the charge." %}</span> <a class="link" data-keeps-input :href="chargeUrl()">{% translate "Change" %}</a></p>
+            {% if kind == "cash" %}<p class="cc-free" data-tone="warn" x-show="mv() && mv().now">{% include "partials/icon.html" with name="clock" %}<span>{% translate "This bank charges interest on it from the first day. Pay it back as soon as you can." %}</span></p>{% endif %}
+            {% translate "Remember this charge: %(what)s · %(rate)s%" as t_rem %}
+            <label class="cc-fxfee mv-remember" x-show="canRemember()" :data-on="remember ? '1' : ''"><input type="checkbox" name="remember" value="1" x-model="remember" :disabled="!canRemember()"><span class="cc-fxfee-text"><b x-text="'{{ t_rem|escapejs }}'.replace('%(what)s', moveName()).replace('%(rate)s', realRate())"></b><small>{% translate "It's filled in by itself from the next time." %}</small></span></label>
+          </div>
+          {% translate "%(day)s today with this — the usual most is %(max)s a day. The app may refuse it." as t_lim_day %}{% translate "%(day)s this month with this — the usual most is %(max)s a month. The app may refuse it." as t_lim_month %}
+          <p class="cc-free" data-tone="warn" x-show="limitText('', '')" x-cloak aria-live="polite">{% include "partials/icon.html" with name="alert" %}<span x-text="limitText('{{ t_lim_day|escapejs }}', '{{ t_lim_month|escapejs }}')"></span></p>
+          {% translate "%(a)s less" as t_less %}{% translate "Free" as t_free2 %}
+          <div class="fx-pick" x-show="cheaper().length" x-cloak aria-live="polite" x-init="mt = { bill: '{% translate "bill pay"|escapejs %}', debit: '{% translate "to a debit card"|escapejs %}', bank: '{% translate "to a bank account"|escapejs %}', direct: '{% translate "straight from it"|escapejs %}' }">
+            <p class="fx-pick-title">{% include "partials/icon.html" with name="sparkles" %}<span>{% translate "Cheaper for this amount" %}</span></p>
+            <template x-for="p in cheaper()" :key="p.key">
+              <button type="button" class="fx-pick-row" @click="takeCheaper(p)">
+                <span class="fx-pick-main"><b x-text="p.name"></b><small x-text="(p.fee ? taka(p.fee) : '{{ t_free2|escapejs }}') + ' · ' + '{{ t_less|escapejs }}'.replace('%(a)s', taka(p.less))"></small></span>
+                <span class="fx-pick-use">{% translate "Use it" %}</span>
+              </button>
+            </template>
+          </div>
+          {% endif %}
         {% elif field.name == "card" %}{# picked above #}
         {% elif field.name == "add_fee" %}{# shown in the dollar box, under the dollars #}
         {% else %}
@@ -327,6 +361,7 @@
     {% endif %}
   </div>
 </div>
+<script src="{% asset 'js/charges.js' %}"></script>
 <script>
 document.addEventListener("alpine:init", function () {
   Alpine.data("cardEntry", function (kind) {
@@ -337,7 +372,7 @@ document.addEventListener("alpine:init", function () {
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
-      parts: [], partKey: 0,
+      parts: [], partKey: 0, remember: !!g.remember, mt: {}, wayKept: "",
       init: function () {
         var self = this;
         var splitEl = this.$root.querySelector("[name=splits]");
@@ -353,12 +388,13 @@ document.addEventListener("alpine:init", function () {
           if (!self.rateTyped) self.usdRate = self.cardRate();
         });
         var dateEl = this.$root.querySelector("[name=date]");
-        if (dateEl) { this.day = dateEl.value; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, function () { self.day = dateEl.value; }); }); }
+        if (dateEl) { this.day = dateEl.value; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, function () { self.day = dateEl.value; if (self.mv() && self.mv().src === "rule" && !self.typed) self.pickRate(); }); }); }
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
-        if (this.rate === "" || this.rate === null) this.pickRate();
+        if (g.editing) { /* a saved record keeps the fee it had, even none, until its wallet or way is changed */ }
+        else if (this.rate === "" || this.rate === null) this.pickRate();
         else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
         this.$watch("card", function () { self.pickRate(); if (self.holder && !self.who()) self.holder = ""; });
-        this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.defaultRoute(); self.pickRate(); });
+        this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.wayKept || self.defaultRoute(); self.wayKept = ""; self.remember = false; self.pickRate(); });
         this.$watch("route", function () { self.pickRate(); });
         this.$watch("src", function () { self.pickRate(); });
         this.$watch("fromCard", function () { self.pickRate(); });
@@ -417,6 +453,85 @@ document.addEventListener("alpine:init", function () {
       taka: function (v) { var neg = v < 0; v = Math.abs(v); return (neg ? "−" : "") + "৳" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); },
       info: function () { return ((g.rates[this.card] || {})[this.wallet]) || null; },
       isMobile: function () { var i = this.info(); return !!(i && i.mobile); },
+      // The charge that applies (charges.Charge.js): this card's bank → this wallet, or this wallet → where it's sent
+      mv: function () {
+        var i = this.info();
+        if (!i || (this.kind === "pay" && this.src !== "wallet")) return null;
+        return this.kind === "cash" ? i.cash : (i.mobile ? i[this.route] || null : null);
+      },
+      chargeUrl: function () {         // change the charge, then come back here with the amount still typed in
+        var c = this.mv();
+        if (!c || !c.url) return "#";
+        var back = location.pathname + "?card=" + this.card + "&wallet=" + this.wallet + (this.route ? "&route=" + this.route : "") + (this.num(this.amount) > 0 ? "&amount=" + this.num(this.amount) : "");
+        return c.url + (c.url.indexOf("?") < 0 ? "?" : "&") + "next=" + encodeURIComponent(back);
+      },
+      when: function () { return this.day || g.isToday; },
+      wayOk: function (r) { var i = this.info(); return !!(i && i[r] && i[r].ok); },
+      wayFee: function (r, free, unset) {
+        var i = this.info(), c = i && i[r];
+        if (!c) return "";
+        if (!c.ok || !c.src || this.num(this.amount) <= 0) return c.text || unset;
+        var f = window.moveFee(c, this.num(this.amount), this.when());
+        return f ? this.taka(f) : free;
+      },
+      realRate: function () { var a = this.num(this.amount), c = this.mv(); return a <= 0 ? 0 : this.typed || !c ? Math.round(this.num(this.fee) * 10000 / a) / 100 : this.num(this.rate); },
+      moveName: function () {
+        var w = this.walletName(), b = (g.bankOf || {})[this.card];
+        return this.kind === "cash" ? (b || (g.names || {})[this.card] || "") + " → " + w : w + " → " + (this.mt[this.route.replace("mfs_", "")] || "");
+      },
+      // a plain %, not the one saved: it can be kept for next time. (One with more to it is changed on its own page.)
+      canRemember: function () {
+        var c = this.mv(), a = this.num(this.amount), r = this.realRate();
+        if (!c || !this.isMobile() || !c.simple || a <= 0 || r > 100 || (r === 0 && !this.typed && c.src !== "rule")) return false;
+        return c.src === "rule" ? Math.abs(window.moveFee(c, a, this.when()) - this.num(this.fee)) >= 0.01 : r > 0 || this.typed;
+      },
+      limitText: function (day, month) {
+        var l = (g.limits || {})[this.wallet], a = this.num(this.amount), on = this.when();
+        if (!l || a <= 0 || !this.isMobile() || (this.kind === "pay" && this.src !== "wallet") || on.slice(0, 7) !== g.isToday.slice(0, 7)) return "";
+        if (on === g.isToday && l.day && l.dayUsed + a > l.day + 0.004) return (day || "1").replace("%(day)s", this.taka(l.dayUsed + a)).replace("%(max)s", this.taka(l.day));
+        if (l.month && l.monthUsed + a > l.month + 0.004) return (month || "1").replace("%(day)s", this.taka(l.monthUsed + a)).replace("%(max)s", this.taka(l.month));
+        return "";
+      },
+      // Other ways for the same amount that cost less: only charges that are known, wallets holding enough, cards with room
+      cheaper: function () {
+        var a = this.num(this.amount), now = this.mv(), self = this, out = [], on = this.when(), fee = this.num(this.fee), WAYS = ["mfs_bill", "mfs_debit", "mfs_bank"];
+        if (a <= 0 || !this.wallet || !this.card || (this.kind === "pay" && this.src !== "wallet") || !now || !now.src || fee < 1) return out;
+        function add(key, name, f, set) { if (fee - f >= 1) out.push({ key: key, name: name, fee: f, less: Math.round((fee - f) * 100) / 100, set: set }); }
+        function wname(id) { var o = self.$root.querySelector('select[name=wallet] option[value="' + id + '"]'); return o ? o.textContent.split(" · ")[0].trim() : ""; }
+        if (this.kind === "cash") {
+          Object.keys(g.names || {}).forEach(function (card) {
+            Object.keys(g.rates[card] || {}).forEach(function (w) {
+              var i = g.rates[card][w], c = i.cash;
+              if (!i.mobile || !i.active || !c.src || !c.ok || (card === self.card && w === self.wallet) || (card !== self.card && w !== self.wallet)) return;
+              var f = window.moveFee(c, a, on), room = self.free(card);
+              if (room !== null && a + f > room + 0.001) return;
+              add(card + "-" + w, card === self.card ? wname(w) : g.names[card], f, { card: card, wallet: w });
+            });
+          });
+        } else {
+          Object.keys(g.rates[this.card] || {}).forEach(function (w) {
+            var i = g.rates[self.card][w], bal = i.bal === undefined ? null : i.bal;
+            if (!i.active) return;
+            if (!i.mobile) { if (bal !== null && bal >= a) add(w, wname(w) + " · " + self.mt.direct, 0, { wallet: w, route: "direct" }); return; }
+            WAYS.forEach(function (r) {
+              var c = i[r];
+              if (!c || !c.src || !c.ok || (w === self.wallet && r === self.route) || (r === "mfs_debit" && c.src !== "rule")) return;
+              var f = window.moveFee(c, a, on);
+              if (bal !== null && w !== self.wallet && bal < a + f) return;
+              add(w + r, wname(w) + " · " + self.mt[r.replace("mfs_", "")], f, { wallet: w, route: r });
+            });
+          });
+        }
+        return out.sort(function (x, y) { return x.fee - y.fee; }).slice(0, 3);
+      },
+      takeCheaper: function (p) {
+        var was = this.wallet;
+        if (p.set.card) this.card = p.set.card;
+        if (p.set.route && p.set.wallet !== this.wallet) this.wayKept = p.set.route;
+        else if (p.set.route) this.route = p.set.route;
+        this.wallet = p.set.wallet;
+        if (was !== p.set.wallet) setTimeout(function () { document.querySelector("select[name=wallet]").dispatchEvent(new Event("change", { bubbles: true })); });   // the picker shows it
+      },
       defaultRoute: function () { var i = this.info(); return !i || !i.mobile ? "direct" : (i.pays ? "mfs_bill" : "mfs_bank"); },
       pickRate: function () {
         if (this.kind === "merchant") {
@@ -431,12 +546,16 @@ document.addEventListener("alpine:init", function () {
         if (this.kind === "pay" && this.src === "merchant") { this.rate = 0; this.fee = ""; return; }
         var i = this.info();
         if (!i) { if (this.kind === "pay" && !this.wallet) this.rate = 0; return; }
-        var r = this.kind === "cash" ? i.cash : i[this.route || this.defaultRoute()];
-        this.rate = r === undefined ? 0 : r;
+        this.rate = window.moveRate(this.kind === "cash" ? i.cash : i[this.route || this.defaultRoute()], this.when());
         this.typed = false;
         this.calc();
       },
-      calc: function () { if (!this.typed) { var f = this.num(this.amount) * this.num(this.rate) / 100; this.fee = f ? (Math.round(f * 100) / 100).toFixed(2) : ""; } },
+      calc: function () {
+        if (this.typed) return;
+        var c = this.mv(), a = this.num(this.amount), own = c && c.src === "rule" && this.num(this.rate) === window.moveRate(c, this.when());
+        var f = own ? window.moveFee(c, a, this.when()) : a * this.num(this.rate) / 100;      // the % changed by hand: a plain %
+        this.fee = f ? (Math.round(f * 100 + 1e-7) / 100).toFixed(2) : "";
+      },
       owe: function () { return g.owed[this.card] || {}; },
       payState: function () {               // paying a bill: in full, part of it, or under the minimum
         var o = this.owe(), a = this.num(this.amount);

@@ -82,6 +82,7 @@
   </section>
 
   <section class="card">
+    {% if over_charge %}<div class="card-body !pb-0"><div class="callout" data-tone="warn">{% include "partials/icon.html" with name="percent" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with a=over_charge.1|money %}Charged {{ a }} more than your saved charge{% endblocktranslate %}</p><p class="callout-text">{% blocktranslate with a=over_charge.0|money %}By the charge you saved it would be {{ a }}. Check the SMS: ask them about it, or change the saved charge if it has gone up.{% endblocktranslate %} <a href="{% url 'card_charges' %}" class="link">{% translate "Your charges" %}</a></p></div></div></div>{% endif %}
     <div class="card-header"><div><h2 class="card-title">{% translate "What it did" %}</h2><p class="card-subtitle">{% translate "Worked out for you — change the record and these follow." %}</p></div></div>
     <ul class="ledger">
       <li class="ledger-row">

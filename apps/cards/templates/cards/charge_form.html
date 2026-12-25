@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow" x-data="moveCharge">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{% if way == "in" %}{% if bank %}{% blocktranslate with b=bank.name w=w.name %}What {{ b }} takes to send money from its credit card to {{ w }}.{% endblocktranslate %}{% else %}{% blocktranslate with w=w.name %}What a card takes to send money to {{ w }}, when its bank has no charge of its own here.{% endblocktranslate %}{% endif %}{% elif bank %}{% blocktranslate with b=bank.name w=w.name %}What {{ w }} takes to pay the bill of a {{ b }} card. Other cards keep the usual charge.{% endblocktranslate %}{% else %}{% blocktranslate with w=w.name %}What {{ w }} takes. The same for every card, unless one bank's is set apart.{% endblocktranslate %}{% endif %}</p>
+  </div></header>
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ back }}">
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <label class="check"><input type="checkbox" name="allowed" x-model="allowed"{% if form.allowed.value %} checked{% endif %}><span><span class="check-label">{% if way == "in" %}{% blocktranslate with w=w.name %}Money can be sent to {{ w }} this way{% endblocktranslate %}{% elif way == "bill" %}{% blocktranslate with w=w.name %}{{ w }} can pay it{% endblocktranslate %}{% else %}{% blocktranslate with w=w.name %}{{ w }} can send it{% endblocktranslate %}{% endif %}</span><span class="help mt-0.5 block">{% translate "Untick it if it can't be done: it's never suggested then." %}</span></span></label>
+      <div class="form-stack" x-show="allowed"{% if not form.allowed.value %} x-cloak{% endif %}>
+        <div>
+          {% with field=form.rate %}{% include "partials/field.html" %}{% endwith %}
+          <div class="chip-row cc-quick"><button type="button" class="chip" :aria-pressed="isFree()" @click="free()"><span>{% translate "It's free" %}</span></button><template x-for="v in ['1', '1.25', '1.5', '1.8', '2']" :key="v"><button type="button" class="chip" :aria-pressed="c.rate !== '' && num(c.rate) === num(v)" @click="c.rate = v"><b x-text="v + '%'"></b></button></template></div>
+        </div>
+        <details class="mv-fold"{% if more_open %} open{% endif %}>
+          <summary><span><b>{% translate "There's more to it" %}</b><small>{% translate "A fixed charge, a least or a most, a free amount each month, VAT" %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+          <div class="form-stack mv-fold-in">
+            <div class="form-grid form-grid-2">
+              {% with field=form.fixed %}{% include "partials/field.html" %}{% endwith %}
+              {% with field=form.vat %}{% include "partials/field.html" %}{% endwith %}
+              {% with field=form.minimum %}{% include "partials/field.html" %}{% endwith %}
+              {% with field=form.maximum %}{% include "partials/field.html" %}{% endwith %}
+            </div>
+            <div x-show="num(c.maximum) > 0 || num(c.cap_upto) > 0"{% if not guide.c.maximum and not guide.c.cap_upto %} x-cloak{% endif %}>{% with field=form.cap_upto %}{% include "partials/field.html" %}{% endwith %}</div>
+            {% with field=form.free_upto %}{% include "partials/field.html" %}{% endwith %}
+          </div>
+        </details>
+        <details class="mv-fold"{% if offer_open %} open{% endif %}>
+          <summary><span><b>{% translate "An offer for some days" %}</b><small>{% translate "Free or cheaper until a date, then back to the usual by itself" %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+          <div class="form-stack mv-fold-in">
+            {% with field=form.offer_rate %}{% include "partials/field.html" %}{% endwith %}
+            <div class="form-grid form-grid-2">{% with field=form.offer_from %}{% include "partials/field.html" %}{% endwith %}{% with field=form.offer_until %}{% include "partials/field.html" %}{% endwith %}</div>
+          </div>
+        </details>
+        <div class="mv-try" aria-live="polite">
+          <p class="mv-try-title">{% translate "So it comes to" %}</p>
+          <dl><template x-for="v in [1000, 5000, 10000, 25000, 50000]" :key="v"><div><dt x-text="taka(v)"></dt><dd x-text="fee(v) ? taka(fee(v)) : '{% translate "Free"|escapejs %}'"></dd></div></template></dl>
+          {% if guide.used %}<p class="help" x-show="num(c.free_upto) > 0 || num(c.cap_upto) > 0" x-cloak>{% blocktranslate with a=guide.used|money %}Counting the {{ a }} that went this way already this month.{% endblocktranslate %}</p>{% endif %}
+        </div>
+        {% if form.interest_now %}{% with field=form.interest_now %}{% include "partials/field.html" %}{% endwith %}{% endif %}
+      </div>
+      {% with field=form.note %}{% include "partials/field.html" %}{% endwith %}
+      {% if others %}
+      <fieldset class="mv-also"><legend class="label">{% translate "The same charge for these too?" %}</legend>
+        <div class="mv-also-in">{% for o in others %}<label class="chip mv-tick"><input type="checkbox" name="also" value="{{ o.key }}"{% if o.key in picked %} checked{% endif %}><span>{{ o.name }}</span></label>{% endfor %}</div>
+        <p class="help">{% translate "Copied once, now. Each can be changed on its own later." %}</p>
+      </fieldset>
+      {% endif %}
+    </div>
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+  {% if rule %}
+  <form method="post" action="{% url 'card_charge_clear' rule.pk %}" class="mt-4" data-confirm="{% if bank %}{% translate "Remove this charge? The usual charge for every other card is used instead. Records already made don't change." %}{% else %}{% translate "Remove this charge? Records already made don't change." %}{% endif %}" data-confirm-after="back">{% csrf_token %}
+    <button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Remove this charge" %}</button></form>
+  {% endif %}
+</div>
+{{ guide|json_script:"mv-guide" }}
+<script src="{% asset 'js/charges.js' %}"></script>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("moveCharge", function () {
+    var g = JSON.parse(document.getElementById("mv-guide").textContent);
+    return {
+      c: g.c, allowed: g.allowed, taka: window.takaText, from: "", until: "",
+      init: function () {                    // the date boxes: picked from the calendar, or typed
+        var self = this;
+        ["offer_from", "offer_until"].forEach(function (n) {
+          var el = self.$refs[n], read = function () { self[n === "offer_from" ? "from" : "until"] = el.value; };
+          if (!el) return;
+          read();
+          ["input", "change"].forEach(function (ev) { el.addEventListener(ev, read); });
+        });
+      },
+      num: function (v) { return parseFloat(v) || 0; },
+      free: function () { var c = this.c; ["fixed", "minimum", "maximum", "cap_upto", "free_upto", "vat"].forEach(function (k) { c[k] = ""; }); c.rate = "0"; },
+      isFree: function () { var c = this.c, self = this; return c.rate !== "" && !["rate", "fixed", "minimum"].some(function (k) { return self.num(c[k]); }); },
+      fee: function (v) {
+        var c = this.c, month = g.today.slice(0, 7), before = {};
+        before[month] = g.used;
+        return window.moveFee({ rate: this.num(c.rate), fixed: this.num(c.fixed), min: this.num(c.minimum), max: this.num(c.maximum), cap: this.num(c.cap_upto), free: this.num(c.free_upto),
+                                vat: this.num(c.vat), offer: c.offer_rate === "" ? undefined : this.num(c.offer_rate), from: this.from, until: this.until, before: before }, v, g.today);
+      }
+    };
+  });
+});
+</script>
+{% endblock %}

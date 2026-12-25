@@ -14,6 +14,8 @@ from django.db.models import F
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from apps.wallets.models import Wallet
+
 from . import from_sms as fs
 from . import guard
 from . import services as sv
@@ -189,6 +191,21 @@ def posted(user, data, today, most=200):
     return out
 
 
+def _saved_rate(row, way, only_saved=False):
+    """The % saved for the wallet it went through (charges.py); the form works the whole charge out from it."""
+    from .charges import Book
+
+    w = Wallet.objects.filter(pk=row.wallet or None, user=row.card.user).first()
+    if w is None or row.day is None:
+        return "" if only_saved else str(row.card.transfer_fee_rate or "")
+    if only_saved and w.kind != "mobile":
+        return ""
+    charge = Book(row.card.user).charge(w, way, row.card)
+    if not charge.known or not charge.allowed or (only_saved and charge.source not in ("rule", "wallet")):
+        return ""
+    return str(charge.rate_on(row.day))
+
+
 def form_data(row):
     """The record form's fields for it."""
     data = {"card": row.card.pk, "holder": row.holder or "", "category": row.category or "", "date": row.day.isoformat() if row.day else "", "note": row.note,
@@ -199,7 +216,9 @@ def form_data(row):
     else:
         data.update(currency="bdt", amount=str(row.amount))
     if row.kind == EntryKind.CASH:
-        data["fee_rate"] = str(row.card.transfer_fee_rate or "")
+        data["fee_rate"] = _saved_rate(row, "in")
+    elif row.kind == EntryKind.PAY and row.wallet:
+        data["fee_rate"] = _saved_rate(row, "bill", only_saved=True)
     elif row.kind == EntryKind.MERCHANT:
         m = Merchant.objects.filter(pk=row.merchant, user=row.card.user).first()
         data["fee_rate"] = str((sv.last_merchant_rate(m) or m.fee_rate or "") if m else "")

@@ -500,7 +500,7 @@ class Setup:
     coming: dict = field(default_factory=dict)  # pk → (next bill day, repeating purchases still to come before it)
 
 
-OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK)
+OWN_ROUTES = (PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK, PayRoute.MFS_DEBIT)
 
 
 def paid_this_month(user, today):

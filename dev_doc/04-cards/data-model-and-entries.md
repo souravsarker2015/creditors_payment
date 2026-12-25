@@ -16,7 +16,8 @@
 | `LoungeVisit` | এয়ারপোর্ট লাউঞ্জে যাওয়া — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
-| `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |
+| `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের সাধারণ চার্জ ও দিনে/মাসে সর্বোচ্চ (Wallet-এর সাথে one-to-one) |
+| `MoveFee` | কোন ব্যাংকের কার্ড থেকে কোন ওয়ালেটে, আর ওয়ালেট থেকে বিল / ডেবিট কার্ড / ব্যাংকে পাঠানোর চার্জ — [moving-money-charges.md](moving-money-charges.md) |
 
 ### `Card`-এর গুরুত্বপূর্ণ ঘর
 
@@ -25,7 +26,7 @@
 | `limit`, `cash_limit` | ক্রেডিট ও cash সীমা (cash ≤ credit) |
 | `statement_day`, `due_day` | বিল ও পরিশোধের দিন (১–৩১) |
 | `bill_covers` | `before`: বিল দিনের আগের দিন পর্যন্ত (ডিফল্ট); `day`: বিল দিনসহ |
-| `transfer_fee_rate` | bKash/Nagad-এ পাঠানোর fee % |
+| `transfer_fee_rate` | bKash/Nagad-এ পাঠানোর সাধারণ fee % — যে ওয়ালেটে `MoveFee` নেই সেখানে |
 | `interest_rate` | বার্ষিক সুদ % |
 | `min_due_rate`, `min_due_floor` | ন্যূনতম পরিশোধ (ডিফল্ট ৫%, অন্তত ৳৫০০) |
 | `late_fee`, `annual_fee`, `annual_fee_month` | ফি |
@@ -74,7 +75,8 @@
 |---|---|---|
 | `direct` | ব্যাংক বা নগদ থেকে | নেই |
 | `mfs_bill` | bKash/Nagad bill pay | ওয়ালেট থেকে |
-| `mfs_bank` | মোবাইল ব্যাংকিং → ব্যাংক/ডেবিট → কার্ড | ওয়ালেট থেকে |
+| `mfs_bank` | মোবাইল ব্যাংকিং → ব্যাংক অ্যাকাউন্ট → কার্ড | ওয়ালেট থেকে |
+| `mfs_debit` | মোবাইল ব্যাংকিং → ডেবিট কার্ড → কার্ড | ওয়ালেট থেকে |
 | `card` | অন্য ক্রেডিট কার্ড থেকে | **অন্য কার্ডে** amount + fee যোগ হয় |
 | `merchant` | merchant দিয়ে দিল | নেই; merchant-এর পাওনা কমে |
 

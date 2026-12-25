@@ -307,9 +307,59 @@ class MfsFees(models.Model):
     pays_bills = models.BooleanField(_("Can pay card bills"), default=True)
     bank_rate = models.DecimalField(_("Send to a bank account / debit card"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    # The most it takes in, and sends out, in a day and a month (charges.limits). Empty: the admin's usual figures. Only warned about.
+    day_limit = models.DecimalField(_("Most in a day"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    month_limit = models.DecimalField(_("Most in a month"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
 
     def __str__(self):
         return str(self.wallet)
+
+
+class MoveWay(models.TextChoices):
+    """Where money moves to or from a mobile banking wallet, each with its own charge."""
+    IN = "in", _("From a credit card")
+    BILL = "bill", _("To a credit card bill")
+    DEBIT = "debit", _("To a debit card")
+    BANK = "bank", _("To a bank account")
+
+
+class MoveFee(models.Model):
+    """What moving money between cards and one mobile banking wallet costs (charges.py works the fee out).
+
+    `bank`: only for that bank's cards — each bank has its own charge for each wallet; empty: every other card. For a
+    debit card or a bank account it's always empty: the wallet sets that charge."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="move_fees")
+    wallet = models.ForeignKey("wallets.Wallet", on_delete=models.CASCADE, related_name="move_fees")
+    way = models.CharField(max_length=6, choices=MoveWay.choices)
+    bank = models.ForeignKey(CardBank, on_delete=models.CASCADE, null=True, blank=True, related_name="move_fees")
+    allowed = models.BooleanField(_("It can be done"), default=True)
+    rate = models.DecimalField(_("Charge"), max_digits=5, decimal_places=2, default=0, validators=RATE)
+    fixed = models.DecimalField(_("Plus a fixed charge"), max_digits=9, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    minimum = models.DecimalField(_("At least"), max_digits=9, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    maximum = models.DecimalField(_("At most"), max_digits=9, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    # "1.49% or ৳100, whichever is lower, until ৳50,000 in the month": past it the most no longer holds
+    cap_upto = models.DecimalField(_("“At most” holds until the month's total passes"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                   validators=[MinValueValidator(0)])
+    free_upto = models.DecimalField(_("Free each month up to"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    vat = models.DecimalField(_("VAT on the charge"), max_digits=5, decimal_places=2, default=0, validators=RATE)
+    # An offer for some days ("free until 4 June"): this % instead of everything above
+    offer_rate = models.DecimalField(_("Charge during the offer"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    offer_from = models.DateField(_("Offer from"), null=True, blank=True)
+    offer_until = models.DateField(_("Offer until"), null=True, blank=True)
+    interest_now = models.BooleanField(_("The bank charges interest from the first day"), default=False)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["wallet", "way", "bank"]
+        constraints = [
+            models.UniqueConstraint(fields=["wallet", "way", "bank"], name="move_fee_once_per_bank"),
+            models.UniqueConstraint(fields=["wallet", "way"], condition=models.Q(bank__isnull=True), name="move_fee_once_for_the_rest"),
+        ]
+
+    def __str__(self):
+        return f"{self.wallet} · {self.get_way_display()}" + (f" · {self.bank}" if self.bank_id else "")
 
 
 MERCHANT_STATEMENT_DAYS = [(0, _("Never")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
@@ -393,7 +443,8 @@ class ChargeType(models.TextChoices):
 class PayRoute(models.TextChoices):
     DIRECT = "direct", _("Straight from the bank or cash")
     MFS_BILL = "mfs_bill", _("Bill pay in bKash / Nagad / Rocket")
-    MFS_BANK = "mfs_bank", _("Mobile banking → bank / debit card → card")
+    MFS_BANK = "mfs_bank", _("Mobile banking → bank account → card")
+    MFS_DEBIT = "mfs_debit", _("Mobile banking → debit card → card")
     CARD = "card", _("From another credit card")
     MERCHANT = "merchant", _("A merchant paid it")
 

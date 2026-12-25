@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import charge_views, views
 
 urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
@@ -116,6 +116,9 @@ urlpatterns = [
     path("money-back/<int:pk>/delete/", views.return_delete_view, name="card_return_delete"),
     path("mobile-banking/", views.mfs_view, name="card_mfs"),
     path("mobile-banking/add/", views.mfs_add_view, name="card_mfs_add"),
+    path("mobile-banking/charges/", charge_views.charges_view, name="card_charges"),
+    path("mobile-banking/charges/<int:wallet>/<str:way>/", charge_views.charge_edit_view, name="card_charge_edit"),
+    path("mobile-banking/charges/saved/<int:pk>/remove/", charge_views.charge_clear_view, name="card_charge_clear"),
     path("mobile-banking/<int:wallet>/", views.mfs_detail_view, name="card_mfs_detail"),
     path("mobile-banking/<int:wallet>/edit/", views.mfs_edit_view, name="card_mfs_edit"),
     path("mobile-banking/<int:wallet>/toggle/", views.mfs_toggle_view, name="card_mfs_toggle"),

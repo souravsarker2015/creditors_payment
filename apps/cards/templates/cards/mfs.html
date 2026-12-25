@@ -9,7 +9,7 @@
       <h1 class="page-title">{% translate "Mobile banking" %}</h1>
       <p class="page-subtitle">{% translate "bKash, Nagad, Rocket — or any other. Set each one's charges once; every card payment then suggests the cheapest way." %}</p>
     </div>
-    <div class="page-actions"><a href="{% url 'card_mfs_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add mobile banking" %}</a></div>
+    <div class="page-actions">{% if rows %}<a href="{% url 'card_charges' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="percent" %}{% translate "All charges" %}</a>{% endif %}<a href="{% url 'card_mfs_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add mobile banking" %}</a></div>
   </header>
 
   {% if rows %}
@@ -35,8 +35,8 @@
       </div>
       <div class="card-body !pt-2">
         <dl>
-          <div class="kv"><dt class="kv-label">{% translate "Pay a card bill from it" %}</dt><dd class="kv-value">{% if r.fees.pays_bills %}{{ r.fees.bill_rate|floatformat:"-2" }}%{% else %}{% translate "Can't" %}{% endif %}</dd></div>
-          <div class="kv"><dt class="kv-label">{% translate "Send to a bank / debit card" %}</dt><dd class="kv-value">{{ r.fees.bank_rate|floatformat:"-2" }}%</dd></div>
+          {% for c in r.taken %}<div class="kv"><dt class="kv-label">{{ c.label }} → {{ r.wallet.name }}</dt><dd class="kv-value"><a href="{{ c.url }}{% if '?' in c.url %}&{% else %}?{% endif %}next={{ request.path|urlencode }}" class="link{% if not c.known %} mv-unset{% endif %}">{{ c.text }}</a></dd></div>{% endfor %}
+          {% for c in r.charges %}<div class="kv"><dt class="kv-label">{{ c.label }}</dt><dd class="kv-value"><a href="{{ c.url }}?next={{ request.path|urlencode }}" class="link{% if not c.known %} mv-unset{% endif %}">{{ c.text }}</a></dd></div>{% endfor %}
           <div class="kv"><dt class="kv-label">{% translate "In from cards" %}</dt><dd class="kv-value">{{ r.received|money }}</dd></div>
           <div class="kv"><dt class="kv-label">{% translate "Card bills paid from it" %}</dt><dd class="kv-value">{{ r.paid|money }}</dd></div>
           <div class="kv"><dt class="kv-label">{% translate "Fees" %}</dt><dd class="kv-value" data-tone="warn">{{ r.fees_total|money }}</dd></div>

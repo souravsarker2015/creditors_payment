@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -515,6 +515,7 @@ class EntryForm(forms.ModelForm):
                 self.fields["wallet"].help_text = _("The payment and its fee come out of this wallet.")
                 self.fields["fee"].help_text = _("The mobile banking (or bank) charge. It comes out of the wallet, not off the card.")
         if "route" in self.fields:
+            self.fields["route"].widget = forms.HiddenInput()
             self.fields["route"].required = False
             self.fields["route"].choices = [c for c in PayRoute.choices if c[0] not in (PayRoute.CARD, PayRoute.MERCHANT)]
         if "charge_type" in self.fields:
@@ -526,7 +527,7 @@ class EntryForm(forms.ModelForm):
             self.fields["fee"].required = False
             self.fields["fee"].taka = True
             # live fee: amount × rate, until the fee is typed by hand (cards/entry_form.html)
-            self.fields["fee_rate"].widget.attrs.update({"x-model": "rate", "@input": "typed = false"})
+            self.fields["fee_rate"].widget.attrs.update({"x-model": "rate", "@input": "typed = false; calc()"})
             self.fields["fee"].widget.attrs.update({"x-model": "fee", "@input": "typed = true"})
             self.fields["amount"].widget.attrs.update({"x-model": "amount"})
         if "wallet" in self.fields:
@@ -615,9 +616,10 @@ class EntryForm(forms.ModelForm):
             self.add_error("amount", _("Enter an amount above zero."))
         if data.get("date") and data["date"] > timezone.localdate():
             self.add_error("date", _("This date is in the future."))
+        fee_blank = "fee" in self.fields and data.get("fee") in (None, "")
         if "fee" in self.fields:
             rate = data.get("fee_rate")
-            if data.get("fee") in (None, "") and rate and amount:
+            if fee_blank and rate and amount:
                 data["fee"] = q(amount * rate / 100)
             data["fee"] = data.get("fee") or Decimal(0)
             if data["fee"] < 0:
@@ -646,8 +648,10 @@ class EntryForm(forms.ModelForm):
                 route = data.get("route")
                 if w is None or w.kind != "mobile":
                     data["route"] = PayRoute.DIRECT
-                elif route not in (PayRoute.MFS_BILL, PayRoute.MFS_BANK):
+                elif route not in (PayRoute.MFS_BILL, PayRoute.MFS_BANK, PayRoute.MFS_DEBIT):
                     data["route"] = PayRoute.MFS_BILL
+        if fee_blank and self.kind in (EntryKind.CASH, EntryKind.PAY):
+            self._saved_charge(data)
         holder = data.get("holder")
         if holder is not None and data.get("card") is not None and holder.card_id != data["card"].pk:
             data["holder"] = None              # picked for another card, then the card changed: it's yours
@@ -675,6 +679,19 @@ class EntryForm(forms.ModelForm):
         if "then" in self.fields:
             self._then_clean(data)
         return data
+
+    def _saved_charge(self, data):
+        """No fee typed, and the % is the saved charge's own: the whole charge counts (its most, its free amount, VAT)."""
+        from .charges import WAY_OF, Book
+
+        w, card, rate, amount = data.get("wallet"), data.get("card"), data.get("fee_rate"), data.get("amount")
+        way = "in" if self.kind == EntryKind.CASH else WAY_OF.get(data.get("route"))
+        if not (w and card and way and rate is not None and amount and data.get("date")) or w.kind != "mobile":
+            return
+        book = Book(card.user, exclude=self.instance.pk)
+        charge = book.charge(w, way, card)
+        if charge.source == "rule" and charge.allowed and charge.rate_on(data["date"]) == rate:
+            data["fee"] = book.fee(w, way, amount, data["date"], card)
 
     def initial_splits(self):
         return other_parts(self.instance)
@@ -1481,16 +1498,19 @@ class EmiForm(forms.ModelForm):
 class MfsFeesForm(forms.ModelForm):
     class Meta:
         model = MfsFees
-        fields = ["pays_bills", "bill_rate", "bank_rate", "note"]
+        fields = ["pays_bills", "bill_rate", "bank_rate", "day_limit", "month_limit", "note"]
         widgets = {
             "bill_rate": _num(**RATE),
             "bank_rate": _num(**RATE),
+            "day_limit": _num(**MONEY),
+            "month_limit": _num(**MONEY),
             "note": _input(placeholder=_("e.g. free for City Bank cards")),
         }
         help_texts = {
             "pays_bills": _("Its app can pay credit card bills (Pay Bill → Credit card)."),
             "bill_rate": _("% charged when you pay a card bill straight from it. 0 if free."),
             "bank_rate": _("% charged to send money to a bank account or debit card — when you pay the card from the bank."),
+            "day_limit": _("From cards into it, and the same out of it. You're only warned. Empty: the usual limit."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -1498,11 +1518,80 @@ class MfsFeesForm(forms.ModelForm):
         for name in ("bill_rate", "bank_rate"):
             self.fields[name].required = False
             self.fields[name].percent = True
+        for name in ("day_limit", "month_limit"):
+            self.fields[name].taka = True
 
     def clean(self):
         data = super().clean()
         data["bill_rate"] = data.get("bill_rate") or Decimal(0)
         data["bank_rate"] = data.get("bank_rate") or Decimal(0)
+        return data
+
+
+class MoveFeeForm(forms.ModelForm):
+    """One charge: this bank's cards → this wallet, or this wallet → a card bill, a debit card, a bank account."""
+
+    also = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = MoveFee
+        fields = ["allowed", "rate", "fixed", "minimum", "maximum", "cap_upto", "free_upto", "vat", "offer_rate", "offer_from", "offer_until",
+                  "interest_now", "note"]
+        widgets = {
+            "rate": _num(**RATE), "vat": _num(**RATE), "offer_rate": _num(**{**RATE, "placeholder": _("0 if free")}),
+            **{n: _num(**MONEY) for n in ("fixed", "minimum", "maximum", "cap_upto", "free_upto")},
+            "offer_from": forms.DateInput(attrs=DATE, format="%Y-%m-%d"), "offer_until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(placeholder=_("e.g. from the bank's fee list, December")),
+        }
+        help_texts = {
+            "fixed": _("Taka added each time, on top of the %."),
+            "minimum": _("The least it charges each time."),
+            "maximum": _("The most it charges each time."),
+            "cap_upto": _("Some only keep to their most for the first part of a month. Empty: always."),
+            "free_upto": _("e.g. the first ৳25,000 of a month."),
+            "vat": _("Only if it comes on top of the charge."),
+            "offer_rate": _("Instead of everything above, on the days of the offer."),
+            "interest_now": _("Many banks count it as a cash advance: no interest-free days. You're reminded before you send."),
+        }
+
+    BOX = ("rate", "fixed", "minimum", "maximum", "cap_upto", "free_upto", "vat", "offer_rate")
+
+    def __init__(self, *args, also=(), way="in", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["also"].choices = also
+        for name in self.fields:
+            self.fields[name].required = False
+            self.fields[name].hide_optional = True
+        for name in ("rate", "vat", "offer_rate"):
+            self.fields[name].percent = True
+        for name in ("fixed", "minimum", "maximum", "cap_upto", "free_upto"):
+            self.fields[name].taka = True
+        for name in self.BOX:
+            self.fields[name].widget.attrs["x-model"] = "c." + name
+        for name in ("offer_from", "offer_until"):
+            self.fields[name].widget.attrs["x-ref"] = name
+        for name in ("fixed", "vat", "rate"):            # "0.00" isn't an answer someone typed
+            if not self.is_bound and not self.initial.get(name) and (name != "rate" or not self.instance.pk):
+                self.initial[name] = None
+        if way != "in":
+            del self.fields["interest_now"]
+
+    def clean(self):
+        data = super().clean()
+        for name in ("rate", "fixed", "vat"):
+            if name not in self.errors:
+                data[name] = data.get(name) or Decimal(0)
+        for name in ("minimum", "maximum", "cap_upto", "free_upto"):       # 0 means "none", the same as empty
+            data[name] = data.get(name) or None
+        if data["minimum"] and data["maximum"] and data["minimum"] > data["maximum"]:
+            self.add_error("maximum", _("The most can't be less than the least."))
+        if data["cap_upto"] and not data["maximum"]:
+            self.add_error("maximum", _("Put in the most it charges, too."))
+        start, end = data.get("offer_from"), data.get("offer_until")
+        if (start or end) and data.get("offer_rate") is None and "offer_rate" not in self.errors:
+            self.add_error("offer_rate", _("What does it charge during the offer? 0 if it's free."))
+        if start and end and end < start:
+            self.add_error("offer_until", _("The offer ends before it starts."))
         return data
 
 

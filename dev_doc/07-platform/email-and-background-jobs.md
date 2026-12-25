@@ -44,6 +44,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `card_credit_cap` (১০), `card_answer_days` (৩০), `card_dormant_months` (১২), `bank_holidays` | কার্ডে আগাম টাকার সীমা, অভিযোগের উত্তরের দিন, ঘুমন্ত কার্ডের মাস, ব্যাংকের ছুটি — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
 | `sms_*`, `wa_*`, `text_*` | merchant-কে SMS ও WhatsApp (শুরুতে বন্ধ) — `#texts`, দেখুন [SMS ও WhatsApp](sms-and-whatsapp.md) |
 | `card_rate_cap` (২৫), `card_cash_cap` (৫০) | বাংলাদেশ ব্যাংকের সীমা: বছরে সর্বোচ্চ সুদ, limit-এর কত % cash; ০ = যাচাই নয় — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
+| `mfs_day_limit` (৫০,০০০), `mfs_month_limit` (৩,০০,০০০) | বিকাশ/নগদ ওয়ালেটে দিনে ও মাসে সর্বোচ্চ (শুধু সতর্কতা; ০ = সীমা নেই) — [টাকা সরানোর চার্জ](../04-cards/moving-money-charges.md) |
 | `push_on`, `push_quiet_critical`, `push_key` (এনক্রিপ্ট করা), `push_public` | অ্যাপ বন্ধ থাকলেও notification — `#notify`, দেখুন [Web Push](phone-push.md) |
 | `drive_on`, `drive_client_id`, `drive_client_secret`/`drive_token` (এনক্রিপ্ট করা), `drive_keep` (১০), `drive_sent_at`, `drive_size`, `drive_error`, … | Google Drive-এ দ্বিতীয় কপি — `#drive`, দেখুন [Google Drive](google-drive-backup.md) |
 | `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |

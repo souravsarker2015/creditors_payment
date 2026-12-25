@@ -1,0 +1,7 @@
+{% load i18n %}{# A wallet's day and month limits: how much of them has gone, in and out. `lim`: {"in", "out"} (charges.limits) #}
+<dl class="mv-lims">
+  {% if lim.in.month %}<div><dt>{% translate "In this month" %}</dt><dd>{{ lim.in.month_used|money }} <small>/ {{ lim.in.month|money }}</small></dd><div class="mv-bar" data-tone="{% if lim.in.month_pct >= 90 %}critical{% elif lim.in.month_pct >= 70 %}warn{% else %}good{% endif %}"><i style="width: {{ lim.in.month_pct }}%"></i></div></div>{% endif %}
+  {% if lim.out.month %}<div><dt>{% translate "Out this month" %}</dt><dd>{{ lim.out.month_used|money }} <small>/ {{ lim.out.month|money }}</small></dd><div class="mv-bar" data-tone="{% if lim.out.month_pct >= 90 %}critical{% elif lim.out.month_pct >= 70 %}warn{% else %}good{% endif %}"><i style="width: {{ lim.out.month_pct }}%"></i></div></div>{% endif %}
+  {% if lim.in.day %}<div><dt>{% translate "In today" %}</dt><dd>{{ lim.in.day_used|money }} <small>/ {{ lim.in.day|money }}</small></dd><div class="mv-bar" data-tone="{% if lim.in.day_pct >= 90 %}critical{% elif lim.in.day_pct >= 70 %}warn{% else %}good{% endif %}"><i style="width: {{ lim.in.day_pct }}%"></i></div></div>{% endif %}
+  {% if lim.out.day %}<div><dt>{% translate "Out today" %}</dt><dd>{{ lim.out.day_used|money }} <small>/ {{ lim.out.day|money }}</small></dd><div class="mv-bar" data-tone="{% if lim.out.day_pct >= 90 %}critical{% elif lim.out.day_pct >= 70 %}warn{% else %}good{% endif %}"><i style="width: {{ lim.out.day_pct }}%"></i></div></div>{% endif %}
+</dl>

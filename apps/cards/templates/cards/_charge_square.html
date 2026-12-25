@@ -1,0 +1,18 @@
+{% load i18n %}{# One charge on the charges page: what the amount typed costs this way. `side`, `group`: the ones it's compared with. #}
+{% if filling %}
+<div class="mv-sq is-box">
+  <label class="mv-sq-name" for="f-{{ s.key }}">{% include "partials/icon.html" with name=icon_name %}{{ name }}</label>
+  {% if not s.charge.simple or not s.charge.allowed %}<p class="mv-sq-text">{{ s.text }}</p><a href="{{ s.url }}" class="link text-sm">{% translate "Change" %}</a>
+  {% else %}<div class="input-affix has-end"><input type="text" inputmode="decimal" class="form-input" id="f-{{ s.key }}" name="{{ s.key }}" autocomplete="off" placeholder="—" value="{% if s.charge.known %}{{ s.charge.rate|floatformat:"-2u" }}{% endif %}"><span class="affix affix-end" aria-hidden="true">%</span></div>{% endif %}
+</div>
+{% else %}
+<a href="{{ s.url }}" class="mv-sq{% if not s.charge.known %} is-unset{% endif %}{% if not s.charge.allowed %} is-off{% endif %}"{% if s.charge.known and s.charge.allowed %} :data-best="best('{{ s.key }}', group('{{ side }}', {{ group }})) ? '1' : ''"{% endif %}>
+  <span class="mv-sq-name">{% include "partials/icon.html" with name=icon_name %}{{ name }}</span>
+  {% if not s.charge.allowed %}<b class="mv-sq-cost">—</b>
+  {% elif s.charge.known %}<b class="mv-sq-cost" x-text="cost('{{ s.key }}') ? taka(cost('{{ s.key }}')) : '{% translate "Free"|escapejs %}'"></b>
+  {% else %}<b class="mv-sq-cost is-add">{% include "partials/icon.html" with name="plus" %}{% translate "Set it" %}</b>{% endif %}
+  <span class="mv-sq-text">{{ s.text }}{% if s.charge.source == "last" %} · {% translate "as last time" %}{% elif s.charge.source == "card" %} · {% translate "from the card" %}{% endif %}</span>
+  {% if s.note %}<span class="badge" data-tone="warn">{{ s.note }}</span>{% endif %}
+  <span class="mv-sq-best">{% include "partials/icon.html" with name="check" %}{% translate "Cheapest" %}</span>
+</a>
+{% endif %}

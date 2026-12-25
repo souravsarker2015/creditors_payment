@@ -1891,6 +1891,24 @@ class MfsRow:
     def fees_total(self):
         return self.card_fee + self.pay_fee
 
+    def set_charges(self, book, day, limits=None):
+        """Its charges in words, for the pages: what the banks take to send here, and what it takes to send on."""
+        from . import charges as ch
+        from .models import MoveWay
+
+        self.limits = limits
+        self.charges, self.taken = [], []
+        if self.wallet.kind != "mobile":
+            return
+        for way in (MoveWay.BILL, MoveWay.DEBIT, MoveWay.BANK):
+            c = book.charge(self.wallet, way)
+            self.charges.append({"label": way.label, "text": c.text(day), "known": c.known, "url": ch.edit_url(self.wallet, way), "way": way.value})
+        banks = {c.bank_id: c.bank for c in Card.objects.filter(user=self.wallet.user, is_active=True).select_related("bank")}
+        for pk, bank in sorted(banks.items(), key=lambda b: (b[1] is None, str(b[1]).lower())):
+            c = book.charge(self.wallet, MoveWay.IN, bank_id=pk)
+            self.taken.append({"label": bank.name if bank else _("Cards with no bank"), "text": c.text(day), "known": c.known,
+                               "url": ch.edit_url(self.wallet, MoveWay.IN, pk)})
+
 
 def mfs_rows(user, today, only=None):
     from apps.wallets.services import balances
@@ -2068,6 +2086,8 @@ class Route:
     rate: Decimal
     fee: Decimal
     balance: Decimal
+    known: bool = True        # the charge has been set, or was charged before
+    text: str = ""            # the charge in words
 
     @property
     def enough(self):
@@ -2083,25 +2103,28 @@ class Route:
         return dict(PayRoute.choices)[self.route]
 
 
-def pay_routes(user, amount, limit=4):
-    """Every way you could pay `amount`, cheapest first (ties: the wallet that has the money)."""
+def pay_routes(user, amount, limit=4, card=None):
+    """Every way you could pay `amount` of `card`'s bill, cheapest first (ties: the wallet that has the money). A way
+    whose charge isn't known comes after the ones that are: it isn't free just because nobody typed it in."""
     from apps.wallets.models import Wallet, WalletKind
     from apps.wallets.services import balances
 
-    held = balances(user)
+    from .charges import ROUTE_OF, WAY_OF, Book
+
+    held, book = balances(user), Book(user)
     out = []
-    for w in Wallet.objects.filter(user=user, is_active=True).select_related("card_fees"):
+    for w in Wallet.objects.filter(user=user, is_active=True):
         bal = held.get(w.pk, w.opening_balance)
-        if w.kind == WalletKind.MOBILE:
-            f = fees_for(w)
-            if f.pays_bills:
-                fee = q(amount * f.bill_rate / 100)
-                out.append(Route(w, PayRoute.MFS_BILL, f.bill_rate, fee, bal - amount - fee))
-            fee = q(amount * f.bank_rate / 100)
-            out.append(Route(w, PayRoute.MFS_BANK, f.bank_rate, fee, bal - amount - fee))
-        else:
+        if w.kind != WalletKind.MOBILE:
             out.append(Route(w, PayRoute.DIRECT, ZERO, ZERO, bal - amount))
-    out.sort(key=lambda r: (not r.enough, r.fee, -r.balance))
+            continue
+        for way in WAY_OF.values():
+            charge = book.charge(w, way, card)
+            if not charge.allowed or (way == "debit" and charge.source != "rule"):      # a debit card: only once it has its own charge
+                continue
+            fee = book.fee(w, way, amount, card=card)
+            out.append(Route(w, ROUTE_OF[way], charge.rate_on(timezone.localdate()), fee, bal - amount - fee, charge.known, charge.text()))
+    out.sort(key=lambda r: (not r.enough, not r.known, r.fee, -r.balance))
     return out[:limit]
 
 
@@ -2140,31 +2163,25 @@ def card_routes(user, card, amount, today):
     return out
 
 
-def last_rate(card, wallet_id, kind, route=""):
-    """The fee rate used the last time this card and wallet did the same thing — a better guess than the default."""
-    qs = CardEntry.objects.filter(card=card, wallet_id=wallet_id, kind=kind, fee_rate__isnull=False)
-    if route:
-        qs = qs.filter(route=route)
-    return qs.order_by("-date", "-id").values_list("fee_rate", flat=True).first()
-
-
-def rate_guide(card, user):
-    """For the entry forms: the fee rate to suggest for each wallet (and way of paying)."""
+def rate_guide(card, user, book=None, held=None):
+    """For the entry forms: each wallet's charges with this card (charges.Charge.js), by what's done with it."""
     from apps.wallets.models import Wallet, WalletKind
 
-    out = {}
-    for w in Wallet.objects.filter(user=user).select_related("card_fees"):
-        f = fees_for(w)
+    from .charges import ROUTE_OF, WAY_OF, Book
+
+    book, held, out = book or Book(user), held or {}, {}
+    for w in Wallet.objects.filter(user=user):
         mobile = w.kind == WalletKind.MOBILE
-        cash = last_rate(card, w.pk, EntryKind.CASH) if card else None
-        out[str(w.pk)] = {
-            "mobile": mobile,
-            "cash": float(card.transfer_fee_rate if cash is None and card else (cash or 0)),
-            "mfs_bill": float(last_rate(card, w.pk, EntryKind.PAY, PayRoute.MFS_BILL) or f.bill_rate) if card else float(f.bill_rate),
-            "mfs_bank": float(last_rate(card, w.pk, EntryKind.PAY, PayRoute.MFS_BANK) or f.bank_rate) if card else float(f.bank_rate),
-            "direct": 0.0,
-            "pays": bool(f.pays_bills) if mobile else False,
-        }
+        one = {"mobile": mobile, "cash": book.js(w, "in", card), "active": w.is_active}
+        if w.pk in held:
+            one["bal"] = float(held[w.pk])
+        if mobile:
+            for way in WAY_OF.values():
+                one[ROUTE_OF[way]] = book.js(w, way, card)
+            one["pays"] = one[PayRoute.MFS_BILL]["ok"]
+        else:
+            one["cash"].pop("url", None)
+        out[str(w.pk)] = one
     return out
 
 

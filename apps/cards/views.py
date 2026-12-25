@@ -30,6 +30,7 @@ from apps.wallets.services import warn_if_short
 
 from . import alerts as al
 from . import care, guard
+from . import charges as chg
 from . import closing as cl
 from . import check as ck
 from . import from_sms as fs
@@ -45,7 +46,7 @@ from .bankdays import Days
 from .money import where as where_now
 from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -125,7 +126,6 @@ def _steps(user):
     mobile = Wallet.objects.filter(user=user, kind=WalletKind.MOBILE)
     entries = CardEntry.objects.filter(card__user=user)
     first_card = cards.filter(is_active=True).first()
-    first_mobile = mobile.filter(is_active=True).first()
     steps = [
         {"done": cards.exists(), "title": _("Add your credit card"),
          "text": _("Its name and two dates from the card bill: the bill day and the pay-by day. Add each card you have — UCB, EBL, DBBL…"),
@@ -133,9 +133,9 @@ def _steps(user):
         {"done": mobile.exists(), "title": _("Add your mobile banking"),
          "text": _("bKash, Nagad, Rocket — whichever you use, with what each holds today."),
          "url": reverse("card_mfs_add"), "button": _("Add mobile banking")},
-        {"done": MfsFees.objects.filter(wallet__user=user).exists(), "title": _("Set each one's charges"),
-         "text": _("What bKash, Nagad or Rocket charge to pay a card bill, or to send money to a bank. The app then picks the cheapest way to pay."),
-         "url": reverse("card_mfs_detail", args=[first_mobile.pk]) if first_mobile else reverse("card_mfs"), "button": _("Set charges")},
+        {"done": MoveFee.objects.filter(user=user).exists() or MfsFees.objects.filter(wallet__user=user).exists(), "title": _("Set each one's charges"),
+         "text": _("What each bank takes to send money to bKash or Nagad, and what they take to pay a card bill. The app then shows the cheapest way."),
+         "url": reverse("card_charges"), "button": _("Set charges")},
         {"done": entries.filter(kind__in=[EntryKind.CASH, EntryKind.SPEND]).exists(), "title": _("Record money taken from a card"),
          "text": _("Sent money from a card to bKash or Nagad? Record it with the card's fee (1%, 1.5%…). Bought something with the card? Record that too."),
          "url": reverse("card_entry_new", args=["cash"]), "button": _("Take money to bKash / Nagad")},
@@ -261,7 +261,7 @@ def dashboard_view(request):
         "free": [(s, s.available) for s in active if s.card.limit is not None],
         "chart": {"labels": [m.strftime("%b %y") for m in series["months"]], **{k: series[k] for k in ("taken", "spent", "paid", "fees")}},
         "has_chart": any(any(series[k]) for k in ("taken", "spent", "paid", "fees")),
-        "mfs": sv.mfs_rows(request.user, today),
+        "mfs": _mfs_rows(request.user, today),
         "cost": sv.borrowing_cost(states, today),
         # the bills to pay have their own panel right above: only the other warnings (and what the bank will take by itself)
         "urgent": urgent, "notes": [a for a in tips if a.level not in ("critical", "warn")],
@@ -670,7 +670,7 @@ def plan_view(request):
     held = balances(request.user)
     month_start = today.replace(day=1)
     own_paid = CardEntry.objects.filter(card__user=request.user, kind=EntryKind.PAY, date__gte=month_start, date__lte=today,
-                                        route__in=[PayRoute.DIRECT, PayRoute.MFS_BILL, PayRoute.MFS_BANK]) \
+                                        route__in=pl.OWN_ROUTES) \
         .aggregate(t=Sum("amount"))["t"] or ZERO
     wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
     active = [st for st in states if st.card.is_active]
@@ -1374,6 +1374,13 @@ def _same_bank(user):
     return out
 
 
+def _send_fees(user, c, today):
+    """This card → each mobile banking wallet: the charge in words, and where to change it."""
+    book = chg.Book(user)
+    return [{"name": w.name, "text": (x := book.charge(w, "in", c)).text(today), "known": x.known, "url": chg.edit_url(w, "in", c.bank_id)}
+            for w in Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).order_by("name")]
+
+
 def _limit_note(request, c, old):
     """The limit changed: what you owe, and your biggest recent bill, as a share of the new limit against the old."""
     st = sv.card_state(c, _today())
@@ -1479,7 +1486,7 @@ def card_detail_view(request, pk):
         b.check_ok = chk is not None and all(r.ok for r in sv.check_bill(c, b, chk))
     to_check = sv.bill_to_check(st, today, checks)      # the newest bill, not checked yet: a nudge to check it
     here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
-    routes = sv.pay_routes(request.user, pay_amount) if pay_amount > 0 else []
+    routes = sv.pay_routes(request.user, pay_amount, card=c) if pay_amount > 0 else []
     card_routes = sv.card_routes(request.user, c, pay_amount, today)[:3] if pay_amount > 0 and c.is_active else []
     merchant_routes = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0 and r.merchant.is_active][:3] if pay_amount > 0 else []
     return render(request, "cards/detail.html", {
@@ -1495,6 +1502,7 @@ def card_detail_view(request, pk):
         "row_groups": [(g, label, sum(1 for e in rows if e.group == g)) for g, label in (
             ("cash", _("Taken out")), ("spend", _("Bought")), ("pay", _("Paid")), ("charge", _("Charges")), ("emi", _("EMI")))],
         "here": here,
+        "send_fees": _send_fees(request.user, c, today),
         "routes": routes, "card_routes": card_routes, "merchant_routes": merchant_routes,
         "ways": len(routes) + len(card_routes) + len(merchant_routes),
         # nothing pays it all by itself: the plan splits it across several
@@ -1911,9 +1919,14 @@ def _entry_page(request, form, kind, card, obj=None):
     title, subtitle, button = _texts()[kind]
     user = request.user
     cards = Card.objects.filter(user=user)
-    rates = {str(c.pk): sv.rate_guide(c, user) for c in cards} if kind in (EntryKind.CASH, EntryKind.PAY) else {}
-    owed, merchants, card_rates = {}, {}, {}
+    owed, merchants, card_rates, rates, lims = {}, {}, {}, {}, {}
     skip = obj.pk if obj else None             # editing: the numbers as they'd be without this record, so it isn't counted twice
+    if kind in (EntryKind.CASH, EntryKind.PAY):
+        from apps.wallets.services import balances
+
+        book, held = chg.Book(user, exclude=skip), balances(user)
+        rates = {str(c.pk): sv.rate_guide(c, user, book, held) for c in cards}
+        lims = {str(k): v["in" if kind == EntryKind.CASH else "out"].js() for k, v in chg.limits(user, _today(), exclude=skip).items()}
     if "merchant" in form.fields:
         for r in sv.merchant_rows(user, _today(), exclude=skip):
             merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.last_merchant_rate(r.merchant) or r.merchant.fee_rate)}
@@ -1998,7 +2011,9 @@ def _entry_page(request, form, kind, card, obj=None):
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": ({"rates": rates, "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
+        "guide": ({"rates": rates, "limits": lims, "isToday": _today().isoformat(), "remember": bool(request.POST.get("remember")),
+                   "names": {str(c.pk): c.name for c in cards.filter(is_active=True, close_asked__isnull=True, lost_on__isnull=True)}, "bankOf": {str(c.pk): c.bank.name if c.bank_id else "" for c in cards.select_related("bank")},
+                   "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
                    "free": {str(k): (float(v) if v is not None else None) for k, v in getattr(form, "free", {}).items()},
                    "src": str(form["source"].value() or "wallet") if "source" in form.fields else "",
                    "fromCard": str(form["from_card"].value() or "") if "from_card" in form.fields else "",
@@ -2006,7 +2021,7 @@ def _entry_page(request, form, kind, card, obj=None):
                    "card": str(form["card"].value() or ""), "wallet": str(form["wallet"].value() or "") if "wallet" in form.fields else "",
                              "route": form["route"].value() or "" if "route" in form.fields else "", "amount": str(initial_amount),
                              "rate": str(form["fee_rate"].value() or "") if "fee_rate" in form.fields else "",
-                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj and obj.fee),
+                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj), "editing": bool(obj),
                              **then, **usd}),
         "has_wallets": Wallet.objects.filter(user=user, is_active=True).exists(),
         "has_mobile": Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).exists(),
@@ -2333,8 +2348,6 @@ def entry_add_view(request, kind, pk=None):
         if rep.missed_on:
             from .repeats import due_note
             initial["note"] = due_note(rep, rep.missed_on)
-    if kind == EntryKind.CASH and card:
-        initial.setdefault("fee_rate", card.transfer_fee_rate)
     if kind == EntryKind.MERCHANT and initial.get("merchant"):
         m = Merchant.objects.filter(pk=initial["merchant"], user=request.user).first()
         if m:
@@ -2370,6 +2383,7 @@ def entry_add_view(request, kind, pk=None):
             f = form.fee_entry
             messages.info(request, _("The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge.") % {
                 "rate": f"{e.card.usd_fee_rate.normalize():f}", "fee": dollars(f.usd)})
+        _remember_charge(request, e)
         _quota_note(request, e)
         _waiver_note(request, e)
         _watch_notes(request, e, back_for)
@@ -2383,6 +2397,14 @@ def entry_add_view(request, kind, pk=None):
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
     return _entry_page(request, form, kind, card)
+
+
+def _remember_charge(request, e):
+    """"Remember this charge" was ticked: the % it was charged is there next time."""
+    if request.POST.get("remember") and e.kind in (EntryKind.CASH, EntryKind.PAY):
+        rule = chg.remember(e)
+        if rule:
+            messages.info(request, _("Remembered: %(name)s · %(charge)s.") % {"name": rule, "charge": chg.Charge(rule.rate, "rule", rule).text()})
 
 
 def _likely_card(user, kind, cards):
@@ -2470,6 +2492,7 @@ def entry_edit_view(request, pk):
             form.add_error(form.money_field, str(err))
     if saved:
         _after_save(request, e, False)
+        _remember_charge(request, e)
         _watch_notes(request, e)
         if e.repeat_id and e.kind == EntryKind.SPEND:      # a repeat's purchase at a new price: say so (its page offers the change)
             from .repeats import new_price, price_text
@@ -2584,6 +2607,7 @@ def entry_detail_view(request, pk, sms=None):
         "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
         if e.kind == EntryKind.SPEND and e.card.is_active else "",
         "e": e, "c": e.card, "parts": list(e.splits.select_related("category")) if e.splits.count() > 1 else [], "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
+        "over_charge": chg.over_saved(e),
         "later": None if on_bill or paid_bill or e.date > today else (st.next_bill, st.next_due),
         "future": e.date > today, "after": after,
         "card_change": card_change, "wallet_change": wallet_change,
@@ -4014,10 +4038,17 @@ def emi_delete_view(request, emi):
 
 # ── Mobile banking ───────────────────────────────────────────────────────────
 
+def _mfs_rows(user, today):
+    rows, book = sv.mfs_rows(user, today), chg.Book(user)
+    for r in rows:
+        r.set_charges(book, today)
+    return rows
+
+
 @login_required
 def mfs_view(request):
     today = _today()
-    rows = sv.mfs_rows(request.user, today)
+    rows = _mfs_rows(request.user, today)
     return render(request, "cards/mfs.html", {
         "rows": rows, "today": today,
         "received": sum((r.received for r in rows), ZERO), "paid": sum((r.paid for r in rows), ZERO),
@@ -4032,10 +4063,12 @@ def mfs_detail_view(request, wallet):
     row = sv.mfs_rows(request.user, today, only=w)[0]
     fees = sv.fees_for(w)
     form = MfsFeesForm(request.POST or None, instance=fees)
+    row.set_charges(chg.Book(request.user), today, chg.limits(request.user, today).get(w.pk))
     if request.method == "POST" and form.is_valid():
         f = form.save(commit=False)
         f.wallet = w
         f.save()
+        chg.follow(f)
         messages.success(request, _("Charges saved for %(name)s.") % {"name": w.name})
         return redirect(_next(request, reverse("card_mfs_detail", args=[w.pk])))
     month = today.replace(day=1)
@@ -4087,6 +4120,7 @@ def mfs_edit_view(request, wallet):
             f = fees.save(commit=False)
             f.wallet = w
             f.save()
+            chg.follow(f)
         messages.success(request, _("Saved: %(name)s.") % {"name": w.name})
         return redirect(_next(request, reverse("card_mfs_detail", args=[w.pk])))
     return render(request, "cards/mfs_add.html", {"form": form, "fees": fees, "obj": w, "title": _("Edit %(name)s") % {"name": w.name},

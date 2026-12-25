@@ -35,14 +35,26 @@
     <div class="stat" data-tone="critical"><dt class="stat-label">{% translate "Its fees for paying bills" %}</dt><dd class="stat-value">{{ row.pay_fee|money }}</dd></div>
   </dl>
 
-  <section class="card">
-    <div class="card-header"><div><h2 class="card-title">{% translate "Its charges" %}</h2><p class="card-subtitle">{% translate "Suggested on each payment; you can still change the fee there." %}</p></div></div>
-    <form method="post" class="card-body form-stack" novalidate>
-      {% csrf_token %}
-      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
-      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save charges" %}</button></div>
-    </form>
+  {% if row.charges %}
+  <section class="card" id="charges">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Its charges" %}</h2><p class="card-subtitle">{% translate "Tap one to change it. Each payment is suggested with it, and you can still change the fee there." %}</p></div>
+      <a href="{% url 'card_charges' %}" class="btn btn-ghost btn-sm">{% translate "Compare all" %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
+    <div class="card-body mv-lists">
+      {% if row.taken %}<div><h3 class="mv-list-title">{% blocktranslate with w=w.name %}From a card to {{ w }}{% endblocktranslate %}</h3>
+        {% for c in row.taken %}<a href="{{ c.url }}{% if '?' in c.url %}&{% else %}?{% endif %}next={{ request.path|urlencode }}" class="mv-line"><span>{{ c.label }}</span><b{% if not c.known %} class="mv-unset"{% endif %}>{{ c.text }}</b>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endfor %}</div>{% endif %}
+      <div><h3 class="mv-list-title">{% blocktranslate with w=w.name %}From {{ w }}{% endblocktranslate %}</h3>
+        {% for c in row.charges %}<a href="{{ c.url }}?next={{ request.path|urlencode }}" class="mv-line"><span>{{ c.label }}</span><b{% if not c.known %} class="mv-unset"{% endif %}>{{ c.text }}</b>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endfor %}</div>
+    </div>
   </section>
+  {% if row.limits %}
+  <section class="card" id="limits">
+    <div class="card-header"><div><h2 class="card-title">{% translate "How much it can still move" %}</h2><p class="card-subtitle">{% translate "Card money and bank transfers written down here, against its limits. Only a warning: nothing is refused." %}</p></div>
+      <a href="{% url 'card_mfs_edit' w.pk %}#id_fees-day_limit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Change its limits" %}</a></div>
+    <div class="card-body">{% include "cards/_mfs_limits.html" with lim=row.limits %}</div>
+  </section>
+  {% endif %}
+  {% if row.fees.note %}<div class="callout" data-tone="info">{% include "partials/icon.html" with name="info" %}<p class="callout-text !mt-0">{{ row.fees.note }}</p></div>{% endif %}
+  {% endif %}
 
   {% if cards %}
   <section class="card">

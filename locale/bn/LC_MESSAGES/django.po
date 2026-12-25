@@ -53266,3 +53266,520 @@ msgstr "প্রথমটা %(bill)s-এর বিল, দেওয়ার �
 
 msgid "Go to this site:"
 msgstr "এই সাইটে যান:"
+
+msgid "- Select an option -"
+msgstr "- একটি বেছে নিন -"
+
+msgid "Can't be done"
+msgstr "করা যায় না"
+
+msgid "Offer: %(what)s"
+msgstr "অফার: %(what)s"
+
+msgid "Offer from %(day)s"
+msgstr "অফার শুরু %(day)s"
+
+msgid "Offer ends today"
+msgstr "অফার আজই শেষ"
+
+msgid "Offer ends tomorrow"
+msgstr "অফার কাল শেষ"
+
+msgid "Offer: %(what)s until %(day)s"
+msgstr "অফার: %(day)s পর্যন্ত %(what)s"
+
+msgid "at most %(a)s until %(b)s in the month"
+msgstr "মাসে %(b)s পর্যন্ত সর্বোচ্চ %(a)s"
+
+msgid "first %(a)s a month free"
+msgstr "মাসের প্রথম %(a)s ফ্রি"
+
+msgid "+%(p)s VAT"
+msgstr "+%(p)s ভ্যাট"
+
+msgid "%(a)s each time"
+msgstr "প্রতিবার %(a)s"
+
+msgid "at most %(a)s"
+msgstr "সর্বোচ্চ %(a)s"
+
+msgid "Other cards"
+msgstr "অন্য কার্ড"
+
+msgid "%(wallet)s → debit card"
+msgstr "%(wallet)s → ডেবিট কার্ড"
+
+msgid "%(wallet)s → bank account"
+msgstr "%(wallet)s → ব্যাংক অ্যাকাউন্ট"
+
+msgid "Charge removed: %(name)s."
+msgstr "চার্জ মোছা হয়েছে: %(name)s।"
+
+msgid "Cards with no bank"
+msgstr "ব্যাংক দেওয়া নেই এমন কার্ড"
+
+msgid "%(bank)s card → %(wallet)s"
+msgstr "%(bank)s কার্ড → %(wallet)s"
+
+msgid "Any other card → %(wallet)s"
+msgstr "অন্য যেকোনো কার্ড → %(wallet)s"
+
+msgid "%(wallet)s → %(bank)s card bill"
+msgstr "%(wallet)s → %(bank)s কার্ডের বিল"
+
+msgid "%(wallet)s → credit card bill"
+msgstr "%(wallet)s → ক্রেডিট কার্ডের বিল"
+
+msgid "Saved: %(name)s · %(charge)s."
+msgstr "সেভ হয়েছে: %(name)s · %(charge)s।"
+
+msgid "From cards into it, and the same out of it. You're only warned. Empty: the usual limit."
+msgstr "কার্ড থেকে এতে আসা, আর এখান থেকে যাওয়া — দুটোর জন্যই। শুধু সতর্ক করা হয়। খালি রাখলে সাধারণ সীমা।"
+
+msgid "Taka added each time, on top of the %."
+msgstr "শতাংশের উপরে প্রতিবার যত টাকা যোগ হয়।"
+
+msgid "The least it charges each time."
+msgstr "প্রতিবার কমপক্ষে যত কাটে।"
+
+msgid "The most it charges each time."
+msgstr "প্রতিবার সবচেয়ে বেশি যত কাটে।"
+
+msgid "Some only keep to their most for the first part of a month. Empty: always."
+msgstr "কেউ কেউ মাসের প্রথম কিছু টাকা পর্যন্তই সর্বোচ্চটা মানে। খালি রাখলে সবসময়।"
+
+msgid "e.g. the first ৳25,000 of a month."
+msgstr "যেমন মাসের প্রথম ৳২৫,০০০।"
+
+msgid "Only if it comes on top of the charge."
+msgstr "চার্জের উপরে আলাদা যোগ হলে তবেই।"
+
+msgid "Instead of everything above, on the days of the offer."
+msgstr "অফারের দিনগুলোতে উপরের সবকিছুর বদলে এটা।"
+
+msgid "Many banks count it as a cash advance: no interest-free days. You're reminded before you send."
+msgstr "অনেক ব্যাংক এটাকে ক্যাশ অ্যাডভান্স ধরে: সুদমুক্ত দিন থাকে না। পাঠানোর আগে মনে করিয়ে দেওয়া হবে।"
+
+msgid "The most can't be less than the least."
+msgstr "সর্বোচ্চটা সর্বনিম্নের চেয়ে কম হতে পারে না।"
+
+msgid "Put in the most it charges, too."
+msgstr "সর্বোচ্চ কত কাটে সেটাও লিখুন।"
+
+msgid "What does it charge during the offer? 0 if it's free."
+msgstr "অফারের সময় কত কাটে? ফ্রি হলে 0।"
+
+msgid "The offer ends before it starts."
+msgstr "অফার শুরুর আগেই শেষ হয়ে যাচ্ছে।"
+
+msgid "e.g. from the bank's fee list, December"
+msgstr "যেমন ব্যাংকের ফি তালিকা থেকে, ডিসেম্বর"
+
+msgid "0 if free"
+msgstr "ফ্রি হলে 0"
+
+msgid "Most in a day"
+msgstr "দিনে সর্বোচ্চ"
+
+msgid "Most in a month"
+msgstr "মাসে সর্বোচ্চ"
+
+msgid "From a credit card"
+msgstr "ক্রেডিট কার্ড থেকে"
+
+msgid "To a credit card bill"
+msgstr "ক্রেডিট কার্ডের বিলে"
+
+msgid "To a debit card"
+msgstr "ডেবিট কার্ডে"
+
+msgid "To a bank account"
+msgstr "ব্যাংক অ্যাকাউন্টে"
+
+msgid "It can be done"
+msgstr "করা যায়"
+
+msgid "Plus a fixed charge"
+msgstr "সাথে নির্দিষ্ট চার্জ"
+
+msgid "At least"
+msgstr "কমপক্ষে"
+
+msgid "At most"
+msgstr "সর্বোচ্চ"
+
+msgid "“At most” holds until the month's total passes"
+msgstr "মাসে মোট যত পর্যন্ত “সর্বোচ্চ” খাটে"
+
+msgid "Free each month up to"
+msgstr "প্রতি মাসে যত পর্যন্ত ফ্রি"
+
+msgid "VAT on the charge"
+msgstr "চার্জের উপর ভ্যাট"
+
+msgid "Charge during the offer"
+msgstr "অফারের সময় চার্জ"
+
+msgid "Offer from"
+msgstr "অফার শুরু"
+
+msgid "Offer until"
+msgstr "অফার শেষ"
+
+msgid "The bank charges interest from the first day"
+msgstr "ব্যাংক প্রথম দিন থেকেই সুদ ধরে"
+
+msgid "Mobile banking → bank account → card"
+msgstr "মোবাইল ব্যাংকিং → ব্যাংক অ্যাকাউন্ট → কার্ড"
+
+msgid "Mobile banking → debit card → card"
+msgstr "মোবাইল ব্যাংকিং → ডেবিট কার্ড → কার্ড"
+
+msgid "What each bank takes to send money to bKash or Nagad, and what they take to pay a card bill. The app then shows the cheapest way."
+msgstr "বিকাশ বা নগদে টাকা পাঠাতে কোন ব্যাংক কত কাটে, আর কার্ডের বিল দিতে তারা কত কাটে। তারপর অ্যাপ সবচেয়ে সস্তা উপায় দেখাবে।"
+
+msgid "Remembered: %(name)s · %(charge)s."
+msgstr "মনে রাখা হলো: %(name)s · %(charge)s।"
+
+msgid "Mobile banking: most in a day"
+msgstr "মোবাইল ব্যাংকিং: দিনে সর্বোচ্চ"
+
+msgid "Mobile banking: most in a month"
+msgstr "মোবাইল ব্যাংকিং: মাসে সর্বোচ্চ"
+
+msgid "From cards and banks into a wallet, and the same out of it. People are only warned. A wallet can have its own. 0: no limit."
+msgstr "কার্ড ও ব্যাংক থেকে ওয়ালেটে আসা, আর ওয়ালেট থেকে যাওয়া — দুটোর জন্যই। শুধু সতর্ক করা হয়। কোনো ওয়ালেটের নিজের সীমা থাকতে পারে। 0: সীমা নেই।"
+
+msgid "In a calendar month, each way. 0: no limit."
+msgstr "এক ক্যালেন্ডার মাসে, আসা ও যাওয়া আলাদা। 0: সীমা নেই।"
+
+msgid "bKash, Nagad, Rocket limits"
+msgstr "বিকাশ, নগদ, রকেটের সীমা"
+
+msgid "Untick it if it can't be done: it's never suggested then."
+msgstr "করা না গেলে বন্ধ করুন: তখন আর সাজেস্ট করা হবে না।"
+
+msgid "It's free"
+msgstr "ফ্রি"
+
+msgid "There's more to it"
+msgstr "আরও কিছু আছে"
+
+msgid "A fixed charge, a least or a most, a free amount each month, VAT"
+msgstr "নির্দিষ্ট চার্জ, সর্বনিম্ন বা সর্বোচ্চ, মাসে কিছু ফ্রি, ভ্যাট"
+
+msgid "An offer for some days"
+msgstr "কয়েক দিনের অফার"
+
+msgid "Free or cheaper until a date, then back to the usual by itself"
+msgstr "একটা তারিখ পর্যন্ত ফ্রি বা কম, তারপর নিজে থেকেই আগের মতো"
+
+msgid "So it comes to"
+msgstr "তাহলে দাঁড়ায়"
+
+msgid "The same charge for these too?"
+msgstr "এগুলোতেও কি একই চার্জ?"
+
+msgid "Copied once, now. Each can be changed on its own later."
+msgstr "এখন একবার কপি হবে। পরে প্রতিটি আলাদা বদলানো যাবে।"
+
+msgid "Remove this charge? The usual charge for every other card is used instead. Records already made don't change."
+msgstr "এই চার্জ মুছবেন? এর বদলে অন্য সব কার্ডের সাধারণ চার্জ ব্যবহার হবে। আগের রেকর্ড বদলাবে না।"
+
+msgid "Remove this charge? Records already made don't change."
+msgstr "এই চার্জ মুছবেন? আগের রেকর্ড বদলাবে না।"
+
+msgid "Remove this charge"
+msgstr "এই চার্জ মুছুন"
+
+msgid "What %(b)s takes to send money from its credit card to %(w)s."
+msgstr "%(b)s ক্রেডিট কার্ড থেকে %(w)s-এ টাকা পাঠাতে যত কাটে।"
+
+msgid "What a card takes to send money to %(w)s, when its bank has no charge of its own here."
+msgstr "কার্ড থেকে %(w)s-এ টাকা পাঠাতে যত কাটে, যখন তার ব্যাংকের আলাদা চার্জ এখানে দেওয়া নেই।"
+
+msgid "What %(w)s takes to pay the bill of a %(b)s card. Other cards keep the usual charge."
+msgstr "%(b)s কার্ডের বিল দিতে %(w)s যত কাটে। অন্য কার্ডে সাধারণ চার্জই থাকবে।"
+
+msgid "What %(w)s takes. The same for every card, unless one bank's is set apart."
+msgstr "%(w)s যত কাটে। সব কার্ডে একই, যদি না কোনো ব্যাংকেরটা আলাদা করা হয়।"
+
+msgid "Money can be sent to %(w)s this way"
+msgstr "এভাবে %(w)s-এ টাকা পাঠানো যায়"
+
+msgid "%(w)s can pay it"
+msgstr "%(w)s দিয়ে দেওয়া যায়"
+
+msgid "%(w)s can send it"
+msgstr "%(w)s থেকে পাঠানো যায়"
+
+msgid "Counting the %(a)s that went this way already this month."
+msgstr "এ মাসে এই পথে যাওয়া %(a)s ধরে।"
+
+msgid "What moving money costs"
+msgstr "টাকা সরাতে কত খরচ"
+
+msgid "Each bank has its own charge for bKash, Nagad, Rocket, Upay… and each of them its own for sending it on. Save yours once; every payment then uses them."
+msgstr "বিকাশ, নগদ, রকেট, উপায়… প্রতিটির জন্য প্রতিটি ব্যাংকের চার্জ আলাদা, আর সেখান থেকে পাঠাতে তাদেরও নিজের চার্জ আছে। একবার সেভ করুন; তারপর প্রতিটি পেমেন্টে এগুলোই ব্যবহার হবে।"
+
+msgid "Add your mobile banking first"
+msgstr "আগে আপনার মোবাইল ব্যাংকিং যোগ করুন"
+
+msgid "Add a credit card first"
+msgstr "আগে একটি ক্রেডিট কার্ড যোগ করুন"
+
+msgid "bKash, Nagad, Rocket, Upay — whichever you use. Then set what each bank charges to send money there."
+msgstr "বিকাশ, নগদ, রকেট, উপায় — যেটা ব্যবহার করেন। তারপর সেখানে টাকা পাঠাতে কোন ব্যাংক কত কাটে তা দিন।"
+
+msgid "Then set what its bank charges to send money to each of your wallets."
+msgstr "তারপর আপনার প্রতিটি ওয়ালেটে টাকা পাঠাতে তার ব্যাংক কত কাটে তা দিন।"
+
+msgid "How much are you moving?"
+msgstr "কত টাকা সরাচ্ছেন?"
+
+msgid "Every square below shows what that much costs, in taka. The cheapest is marked."
+msgstr "এই পরিমাণে কত খরচ, নিচের প্রতিটি ঘরে টাকায় দেখানো আছে। সবচেয়ে সস্তাটা চিহ্ন দেওয়া।"
+
+msgid "A square that says “Not set” isn't counted as free, and isn't suggested."
+msgstr "যে ঘরে “ঠিক করা নেই” লেখা, সেটা ফ্রি ধরা হয় না, সাজেস্টও করা হয় না।"
+
+msgid "Fill them all in"
+msgstr "সবগুলো পূরণ করুন"
+
+msgid "Type the %% each one takes"
+msgstr "কে কত % কাটে লিখুন"
+
+msgid "0 if it's free. Leave a box empty if you don't know, or don't use it. The bank's app shows the charge before you confirm; so does bKash's. Fixed charges, a most, VAT or an offer: tap the square afterwards."
+msgstr "ফ্রি হলে 0। না জানলে বা ব্যবহার না করলে খালি রাখুন। কনফার্ম করার আগে ব্যাংকের অ্যাপে চার্জ দেখায়; বিকাশের অ্যাপেও। নির্দিষ্ট চার্জ, সর্বোচ্চ, ভ্যাট বা অফার থাকলে পরে ঘরটায় চাপুন।"
+
+msgid "Credit card → mobile banking"
+msgstr "ক্রেডিট কার্ড → মোবাইল ব্যাংকিং"
+
+msgid "What each bank takes to send money from its card. It's added to what the card owes."
+msgstr "কার্ড থেকে টাকা পাঠাতে কোন ব্যাংক কত কাটে। এটা কার্ডের দেনায় যোগ হয়।"
+
+msgid "Fill all in"
+msgstr "সব পূরণ করুন"
+
+msgid "Mobile banking → card bill, debit card or bank"
+msgstr "মোবাইল ব্যাংকিং → কার্ডের বিল, ডেবিট কার্ড বা ব্যাংক"
+
+msgid "What each one takes to send it on. It comes out of the wallet."
+msgstr "সেখান থেকে পাঠাতে কে কত কাটে। এটা ওয়ালেট থেকে কাটা যায়।"
+
+msgid "Another charge for one bank's cards"
+msgstr "কোনো একটি ব্যাংকের কার্ডে আলাদা চার্জ"
+
+msgid "%%(bank)s card → %%(wallet)s → %%(way)s"
+msgstr "%%(bank)s কার্ড → %%(wallet)s → %%(way)s"
+
+msgid "Through %%(name)s"
+msgstr "%%(name)s-এর মাধ্যমে"
+
+msgid "%%(bank)s card bill"
+msgstr "%%(bank)s কার্ডের বিল"
+
+msgid "The whole round, cheapest first"
+msgstr "পুরো চক্র, সস্তাটা আগে"
+
+msgid "Take money from one card, pass it through a wallet, pay another card's bill: both charges together."
+msgstr "এক কার্ড থেকে টাকা নিয়ে ওয়ালেট হয়ে অন্য কার্ডের বিল দেওয়া: দুটো চার্জ একসাথে।"
+
+msgid "card bill"
+msgstr "কার্ডের বিল"
+
+msgid "debit card"
+msgstr "ডেবিট কার্ড"
+
+msgid "bank account"
+msgstr "ব্যাংক অ্যাকাউন্ট"
+
+msgid "Moving a bill to another card doesn't pay it off — it costs this each time, and the new card's bill still comes. Your own money first, when you can."
+msgstr "এক কার্ডের বিল আরেক কার্ডে নিলে দেনা শোধ হয় না — প্রতিবার এই খরচ লাগে, আর নতুন কার্ডের বিলও আসে। পারলে আগে নিজের টাকা দিন।"
+
+msgid "charges"
+msgstr "চার্জ"
+
+msgid "First time from a card to a wallet: Bangladesh Bank lets only up to ৳500 go at first. More goes 24 hours later — so link them before the day you need it."
+msgstr "কার্ড থেকে কোনো ওয়ালেটে প্রথমবার: বাংলাদেশ ব্যাংকের নিয়মে শুরুতে ৳৫০০ পর্যন্তই যায়। বেশি যায় ২৪ ঘণ্টা পরে — তাই দরকারের দিনের আগেই যুক্ত করে রাখুন।"
+
+msgid "Many banks count it as a cash advance: interest from the first day, with no free days. Ask yours, and mark it on the charge."
+msgstr "অনেক ব্যাংক এটাকে ক্যাশ অ্যাডভান্স ধরে: প্রথম দিন থেকেই সুদ, সুদমুক্ত দিন নেই। আপনার ব্যাংককে জিজ্ঞেস করে চার্জে চিহ্ন দিয়ে রাখুন।"
+
+msgid "Banks run free days around Eid and the new year. Put the offer's dates on the charge: it's used on those days, and goes back by itself."
+msgstr "ঈদ ও নতুন বছরে ব্যাংকগুলো কিছুদিন ফ্রি করে। চার্জে অফারের তারিখ দিন: ওই দিনগুলোতে সেটা খাটবে, তারপর নিজে থেকেই আগের মতো।"
+
+msgid "%(a)s more can go out this month"
+msgstr "এ মাসে আরও %(a)s পাঠানো যাবে"
+
+msgid "%(b)s cards:"
+msgstr "%(b)s কার্ড:"
+
+msgid "What it has cost you in %(y)s"
+msgstr "%(y)s সালে আপনার যত খরচ হয়েছে"
+
+msgid "%(m)s moved, %(n)s times"
+msgstr "%(m)s সরানো হয়েছে, %(n)s বার"
+
+msgid "%(a)s less was possible"
+msgstr "%(a)s কম লাগতে পারত"
+
+msgid "The same moves by the cheapest charge you've saved for each card would have been %(a)s. Worked out with today's charges."
+msgstr "প্রতি কার্ডে আপনার সেভ করা সবচেয়ে সস্তা চার্জে একই লেনদেনে লাগত %(a)s। আজকের চার্জ দিয়ে হিসাব করা।"
+
+msgid "%(w)s → card bills"
+msgstr "%(w)s → কার্ডের বিল"
+
+msgid "Set it"
+msgstr "ঠিক করুন"
+
+msgid "as last time"
+msgstr "গতবারের মতো"
+
+msgid "from the card"
+msgstr "কার্ড থেকে নেওয়া"
+
+msgid "Compare charges"
+msgstr "চার্জ তুলনা করুন"
+
+msgid "charge not set"
+msgstr "চার্জ ঠিক করা নেই"
+
+msgid "Fee to send to mobile banking"
+msgstr "মোবাইল ব্যাংকিংয়ে পাঠানোর ফি"
+
+msgid "Your charges"
+msgstr "আপনার চার্জগুলো"
+
+msgid "Charged %(a)s more than your saved charge"
+msgstr "সেভ করা চার্জের চেয়ে %(a)s বেশি কেটেছে"
+
+msgid "By the charge you saved it would be %(a)s. Check the SMS: ask them about it, or change the saved charge if it has gone up."
+msgstr "আপনার সেভ করা চার্জে হতো %(a)s। SMS মিলিয়ে দেখুন: তাদের জিজ্ঞেস করুন, বা চার্জ বেড়ে থাকলে সেভ করাটা বদলান।"
+
+msgid "How did you send it?"
+msgstr "কীভাবে পাঠালেন?"
+
+msgid "Bill pay"
+msgstr "বিল পে"
+
+msgid "From the wallet straight to the card's bill — or first to your debit card or bank account, and the card paid from there."
+msgstr "ওয়ালেট থেকে সরাসরি কার্ডের বিলে — অথবা আগে আপনার ডেবিট কার্ড বা ব্যাংক অ্যাকাউন্টে, সেখান থেকে কার্ডের বিল।"
+
+msgid "Your saved charge:"
+msgstr "আপনার সেভ করা চার্জ:"
+
+msgid "No charge saved for this yet. Type the fee it took, and the app keeps it for next time."
+msgstr "এর চার্জ এখনও সেভ করা নেই। যত ফি কেটেছে লিখুন, অ্যাপ পরের বারের জন্য রেখে দিতে পারবে।"
+
+msgid "You marked this as something that can't be done. Check the charge."
+msgstr "আপনি লিখে রেখেছেন এটা করা যায় না। চার্জটা দেখে নিন।"
+
+msgid "This bank charges interest on it from the first day. Pay it back as soon as you can."
+msgstr "এই ব্যাংক এতে প্রথম দিন থেকেই সুদ ধরে। যত তাড়াতাড়ি পারেন শোধ করুন।"
+
+msgid "Remember this charge: %%(what)s · %%(rate)s%%"
+msgstr "এই চার্জ মনে রাখুন: %%(what)s · %%(rate)s%%"
+
+msgid "It's filled in by itself from the next time."
+msgstr "পরের বার থেকে নিজে নিজেই বসে যাবে।"
+
+msgid "%%(day)s today with this — the usual most is %%(max)s a day. The app may refuse it."
+msgstr "এটা সহ আজ %%(day)s — সাধারণত দিনে সর্বোচ্চ %%(max)s। অ্যাপ না-ও নিতে পারে।"
+
+msgid "%%(day)s this month with this — the usual most is %%(max)s a month. The app may refuse it."
+msgstr "এটা সহ এ মাসে %%(day)s — সাধারণত মাসে সর্বোচ্চ %%(max)s। অ্যাপ না-ও নিতে পারে।"
+
+msgid "%%(a)s less"
+msgstr "%%(a)s কম"
+
+msgid "bill pay"
+msgstr "বিল পে"
+
+msgid "to a debit card"
+msgstr "ডেবিট কার্ডে"
+
+msgid "to a bank account"
+msgstr "ব্যাংক অ্যাকাউন্টে"
+
+msgid "straight from it"
+msgstr "সরাসরি"
+
+msgid "Cheaper for this amount"
+msgstr "এই পরিমাণে এগুলো সস্তা"
+
+msgid "Each bank has its own charge for bKash, Nagad or Rocket, and each of them its own for sending it on. Set them once; the card's page then lists the cheapest way first."
+msgstr "বিকাশ, নগদ বা রকেটের জন্য প্রতিটি ব্যাংকের চার্জ আলাদা, আর সেখান থেকে পাঠাতে তাদেরও নিজের চার্জ। একবার ঠিক করুন; তারপর কার্ডের পেজে সস্তা উপায়টা আগে দেখাবে।"
+
+msgid "Mobile banking → bank account or debit card → card"
+msgstr "মোবাইল ব্যাংকিং → ব্যাংক অ্যাকাউন্ট বা ডেবিট কার্ড → কার্ড"
+
+msgid "The usual ones. Each bank's own charge to send money here, a most, an offer:"
+msgstr "সাধারণ চার্জগুলো। এখানে টাকা পাঠাতে প্রতিটি ব্যাংকের আলাদা চার্জ, সর্বোচ্চ, অফার:"
+
+msgid "All charges"
+msgstr "সব চার্জ"
+
+msgid "The usual ones, if you know them. After saving you can add each bank's own charge to send money here."
+msgstr "জানা থাকলে সাধারণ চার্জগুলো দিন। সেভ করার পর এখানে টাকা পাঠাতে প্রতিটি ব্যাংকের আলাদা চার্জ দিতে পারবেন।"
+
+msgid "Tap one to change it. Each payment is suggested with it, and you can still change the fee there."
+msgstr "বদলাতে একটিতে চাপুন। প্রতিটি পেমেন্টে এটাই বসবে, সেখানেও ফি বদলানো যাবে।"
+
+msgid "Compare all"
+msgstr "সব তুলনা"
+
+msgid "How much it can still move"
+msgstr "আর কত টাকা নেওয়া-পাঠানো যাবে"
+
+msgid "Card money and bank transfers written down here, against its limits. Only a warning: nothing is refused."
+msgstr "এখানে লেখা কার্ডের টাকা ও ব্যাংক ট্রান্সফার, সীমার সাথে মিলিয়ে। শুধু সতর্কতা: কিছুই আটকানো হয় না।"
+
+msgid "Change its limits"
+msgstr "সীমা বদলান"
+
+msgid "From a card to %(w)s"
+msgstr "কার্ড থেকে %(w)s-এ"
+
+msgid "From %(w)s"
+msgstr "%(w)s থেকে"
+
+msgid "In this month"
+msgstr "এ মাসে এসেছে"
+
+msgid "Out this month"
+msgstr "এ মাসে গেছে"
+
+msgid "In today"
+msgstr "আজ এসেছে"
+
+msgid "Out today"
+msgstr "আজ গেছে"
+
+msgid "The charge you saved — tap to put it in the fee box"
+msgstr "আপনার সেভ করা চার্জ — চাপলে ফির ঘরে বসবে"
+
+msgid "%(n)s charge saved."
+msgid_plural "%(n)s charges saved."
+msgstr[0] "%(n)sটি চার্জ সেভ হয়েছে।"
+msgstr[1] "%(n)sটি চার্জ সেভ হয়েছে।"
+
+msgid "%(n)s box wasn't a number from 0 to 100, and was left as it was."
+msgid_plural "%(n)s boxes weren't a number from 0 to 100, and were left as they were."
+msgstr[0] "%(n)sটি ঘরে ০ থেকে ১০০-এর মধ্যে সংখ্যা ছিল না, তাই আগের মতোই আছে।"
+msgstr[1] "%(n)sটি ঘরে ০ থেকে ১০০-এর মধ্যে সংখ্যা ছিল না, তাই আগের মতোই আছে।"
+
+msgid "The same for %(n)s more."
+msgid_plural "The same for %(n)s more."
+msgstr[0] "আরও %(n)sটিতেও একই।"
+msgstr[1] "আরও %(n)sটিতেও একই।"
+
+msgid "%(n)s charge isn't set yet"
+msgid_plural "%(n)s charges aren't set yet"
+msgstr[0] "%(n)sটি চার্জ এখনও ঠিক করা নেই"
+msgstr[1] "%(n)sটি চার্জ এখনও ঠিক করা নেই"
+
+msgid "%(a)s, %(n)s time"
+msgid_plural "%(a)s, %(n)s times"
+msgstr[0] "%(a)s, %(n)s বার"
+msgstr[1] "%(a)s, %(n)s বার"

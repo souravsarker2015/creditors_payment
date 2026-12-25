@@ -1,0 +1,35 @@
+{% load i18n %}{# bKash / Nagad → a bank account: the charge saved for it, filled in with a tap (the fee box stays yours to change) #}
+<div class="page-narrow"><div class="fx-pick mv-transfer" id="mv-transfer" hidden aria-live="polite"
+  data-bank="{% translate "To a bank account" %}" data-debit="{% translate "To a debit card" %}" data-free="{% translate "Free" %}">
+  <p class="fx-pick-title">{% include "partials/icon.html" with name="percent" %}<span>{% translate "The charge you saved — tap to put it in the fee box" %}</span></p>
+  <div class="chip-row"></div>
+</div></div>
+{{ guide|json_script:"mv-guide" }}
+<script src="{% asset 'js/charges.js' %}"></script>
+<script>
+(function () {
+  var box = document.getElementById("mv-transfer"), g = JSON.parse(document.getElementById("mv-guide").textContent), row = box.querySelector(".chip-row");
+  function el(n) { return document.querySelector('form [name="' + n + '"]'); }
+  var from = el("from_wallet"), to = el("to_wallet"), amount = el("amount"), fee = el("fee"), date = el("date"), mine = !fee.value || Number(fee.value) === 0, last = "", kind = "bank";
+  fee.closest(".field").after(box);
+  function put(v) { fee.value = v ? v.toFixed(2) : ""; last = fee.value; }
+  function show() {
+    var w = g.wallets[from.value], a = Number(amount.value) || 0;
+    row.textContent = "";
+    var ways = w && g.banks.indexOf(to.value) >= 0 && a > 0 ? ["bank", "debit"].filter(function (k) { return w[k].src && w[k].ok; }) : [];
+    box.hidden = !ways.length;
+    var use = ways.indexOf(kind) >= 0 ? kind : ways[0];
+    ways.forEach(function (k) {
+      var v = window.moveFee(w[k], a, date.value), b = document.createElement("button"), t = document.createElement("span"), s = document.createElement("b");
+      b.type = "button"; b.className = "chip"; t.textContent = box.dataset[k] + " "; s.textContent = v ? window.takaText(v) : box.dataset.free;
+      t.appendChild(s); b.appendChild(t); b.addEventListener("click", function () { kind = k; mine = true; put(v); show(); }); b.setAttribute("aria-pressed", String(k === use && fee.value === (v ? v.toFixed(2) : ""))); row.appendChild(b);
+      if (k === use && mine && fee.value === last) { put(v); b.setAttribute("aria-pressed", "true"); }      // nothing typed there: it's filled in
+    });
+    if (!ways.length && mine && fee.value === last) put(0);
+  }
+  last = fee.value;
+  fee.addEventListener("input", function () { mine = false; });
+  [from, to, amount, date].forEach(function (x) { ["input", "change"].forEach(function (ev) { x.addEventListener(ev, show); }); });
+  show();
+})();
+</script>
