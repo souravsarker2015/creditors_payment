@@ -22,6 +22,7 @@ their part of the latest bill. Needs: rows, c. Optional: st (for the bill's date
         {% endif %}
         {% for k in r.cats %}<p class="ao-cat" data-tone="{{ k.tone }}"><span>{{ k.cap.category.badge }} {{ k.cap.category.name }}</span><span class="ao-cat-bar"><span style="width: {{ k.pct }}%"></span></span><b>{{ k.spent|money }} / {{ k.limit|money }}</b></p>{% endfor %}
         {% if r.owes %}{% include "cards/_owes.html" with o=r.owes %}{% endif %}
+        {% if r.fee %}<p class="ao-bill">{% blocktranslate with a=r.fee.annual_due|money m=r.fee.get_annual_fee_month_display %}Its annual fee: {{ a }} in {{ m }}{% endblocktranslate %}{% if r.addon.waive_with_card %} · {% translate "skipped with the main card's" %}{% endif %}</p>{% endif %}
         {% if r.bill %}<p class="ao-bill">{% blocktranslate with a=r.bill|money %}Their part of the latest bill: {{ a }}{% endblocktranslate %}</p>{% endif %}
       </div>
       <div class="ao-end">

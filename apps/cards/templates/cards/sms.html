@@ -6,10 +6,22 @@
   <header class="page-header !mb-0"><div class="min-w-0">
     <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
     <h1 class="page-title">{% translate "Record from an SMS" %}</h1>
-    <p class="page-subtitle">{% translate "Paste the bank's message. The app fills in the card, the amount and the day, and you look it over before saving." %}</p>
+    <p class="page-subtitle">{% translate "Paste one message, or a whole week of them together. The app fills in the card, the amount and the day, and you look it over before saving." %}</p>
   </div></header>
 
-  {% if f %}
+  {% if move %}
+  <section class="card card-body sm-move">
+    <div class="uf-flow" aria-label="{% translate "What the bank did" %}">
+      <span class="uf-from"><small>{% translate "Taka it took" %}</small><b>{{ move.taka|money }}</b></span>
+      <span class="uf-arrow" aria-hidden="true">{% include "partials/icon.html" with name="arrow-right" %}</span>
+      <span class="uf-to"><small>{% blocktranslate with c=fix.card.name %}{{ c }}: the dollar part{% endblocktranslate %}</small><b>{{ move.usd|usd }}</b></span>
+    </div>
+    <p class="help mt-3">{% translate "The bank moved part of your taka payment to the dollar part, as you asked. Tick it off and the reminders stop." %}{% if move.worked %} {% if move.worked == "usd" %}{% translate "The message gives only the taka; the dollars are worked out at the card's rate." %}{% else %}{% translate "The message gives only the dollars; the taka is worked out from the rate." %}{% endif %}{% endif %}</p>
+    <form method="post" action="{% url 'card_usd_fix' fix.card.pk %}" class="dsp-actions" data-online-only>{% csrf_token %}<input type="hidden" name="usd" value="{{ move.usd|stringformat:'s' }}"><input type="hidden" name="taka" value="{{ move.taka|stringformat:'s' }}">
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Yes, tick it off" %}</button>
+      <a href="{% url 'card_detail' fix.card.pk %}#usd-fix" class="btn btn-ghost btn-lg">{% translate "Look at it first" %}</a></form>
+  </section>
+  {% elif f %}
   {% if f.sms.nothing == "otp" %}
   <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="shield" %}<div class="min-w-0"><p class="callout-title">{% translate "That's a one-time code, not a purchase" %}</p>
     <p class="callout-text">{% translate "Nothing has happened on the card yet. Paste the message that comes after it. Never share the code with anyone." %}</p></div></div>
@@ -57,8 +69,8 @@
   <form method="post" class="card" id="sms" data-online-only x-data="{ text: $refs.t.value, can: !!(navigator.clipboard && navigator.clipboard.readText), no: false,
       paste() { var me = this; navigator.clipboard.readText().then(function (t) { if (!t.trim()) { me.no = true; return; } me.text = t; me.$nextTick(function () { me.$root.requestSubmit(); }); }, function () { me.no = true; me.$refs.t.focus(); }); } }">{% csrf_token %}
     <div class="card-body form-stack">
-      <div class="field"><label class="label" for="sms-new">{% if f %}{% translate "Another message" %}{% else %}{% translate "The bank's SMS" %}{% endif %}</label>
-        <textarea id="sms-new" name="sms" class="form-input sm-text" rows="{% if readable %}3{% else %}5{% endif %}" maxlength="2000" required x-ref="t" x-model="text" placeholder="{% translate 'e.g. BDT 2,500.00 spent on your card ****1234 at SHWAPNO on 24-DEC-26. Avail limit BDT 85,000.' %}">{% if not readable %}{{ raw }}{% endif %}</textarea>
+      <div class="field"><label class="label" for="sms-new">{% if f %}{% translate "Another message" %}{% else %}{% translate "The bank's SMS, one or many" %}{% endif %}</label>
+        <textarea id="sms-new" name="sms" class="form-input sm-text" rows="{% if readable %}3{% else %}5{% endif %}" maxlength="20000" required x-ref="t" x-model="text" placeholder="{% translate 'e.g. BDT 2,500.00 spent on your card ****1234 at SHWAPNO on 24-DEC-26. Avail limit BDT 85,000.' %}">{% if not readable %}{{ raw }}{% endif %}</textarea>
         <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "It's only read here, never saved or sent to anyone." %}</span></p></div>
       <p class="help" x-show="no" x-cloak role="status">{% translate "The browser didn't let the app read the clipboard. Press and hold in the box, then choose Paste." %}</p>
       <div class="dsp-actions">
@@ -78,6 +90,7 @@
       <li>{% include "partials/icon.html" with name="phone" %}<span>{% translate "Money sent to bKash or Nagad, or taken from an ATM" %}</span></li>
       <li>{% include "partials/icon.html" with name="percent" %}<span>{% translate "A late fee, interest or another charge" %}</span></li>
       <li>{% include "partials/icon.html" with name="undo" %}<span>{% translate "A refund or cashback" %}</span></li>
+      <li>{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Taka the bank moved to a card's dollar part" %}</span></li>
     </ul>
   </section>
   {% endif %}

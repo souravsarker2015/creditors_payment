@@ -10,8 +10,9 @@ auto-debit written down for you.
   * Changes on a card (CardChange): the limit's ups and downs, blocks and new cards.
   * Auto-debit: the day after the pay-by day the payment is written down, when the account had enough. A bill is
     dealt with once (Card.auto_pay_done), so a payment you delete isn't written again.
+  * Airport lounge visits (LoungeVisit): the free ones a card gives each calendar year, counted down.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
@@ -21,7 +22,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from . import services as sv
-from .models import AutoPay, Card, CardChange, CardEntry, CardRepeat, DisputeResult, EntryKind, PayRoute
+from .models import LOUNGE_ANY, AutoPay, Card, CardChange, CardEntry, CardRepeat, DisputeResult, EntryKind, PayRoute
 
 ZERO = Decimal(0)
 DISPUTE_KINDS = (EntryKind.SPEND, EntryKind.CHARGE, EntryKind.CASH, EntryKind.MERCHANT)   # what the bank can have wrong
@@ -196,3 +197,44 @@ def record_auto_pay(user, today):
             made.append(CardEntry.objects.create(card=c, kind=EntryKind.PAY, route=PayRoute.DIRECT, wallet=c.auto_pay_wallet,
                                                  amount=a["amount"], date=b.due, note=_("Auto-debit")))
     return made
+
+
+# ── Airport lounge visits ────────────────────────────────────────────────────
+
+@dataclass
+class Lounge:
+    card: Card
+    year: int
+    visits: list = field(default_factory=list)       # this calendar year's, the newest first
+    before: list = field(default_factory=list)       # older ones
+
+    @property
+    def any(self):
+        """The card has no end to its free visits."""
+        return self.card.lounge_free == LOUNGE_ANY
+
+    @property
+    def used(self):
+        return sum(v.people for v in self.visits)
+
+    @property
+    def left(self):
+        return max(self.card.lounge_free - self.used, 0)
+
+    @property
+    def extra(self):
+        """Visits past the free ones: the bank charges these."""
+        return 0 if self.any else max(self.used - self.card.lounge_free, 0)
+
+    @property
+    def dots(self):
+        n = self.card.lounge_free
+        return [] if self.any or n > 12 else [i < self.used for i in range(n)]
+
+
+def lounge(card, today):
+    """The card's lounge visits this year against its free ones. None when they aren't followed."""
+    if not card.lounge_free:
+        return None
+    rows = list(card.lounge_visits.all())
+    return Lounge(card, today.year, [v for v in rows if v.date.year == today.year], [v for v in rows if v.date.year != today.year])

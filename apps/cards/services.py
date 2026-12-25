@@ -41,6 +41,7 @@ The dollar part (a dual-currency card, Card.usd_rate / usd_limit):
     unused part of it is "held" (CardState.held) — set aside, not free.
 """
 import calendar
+import copy
 import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -1413,11 +1414,11 @@ def coming_dates(sts, today, merchants=(), days=56):
                 nd = due_for(c, nb)
                 out.append(DateItem(start, "best", c, bill=nb, due=nd, days=(nd - start).days))
             s = bill_after(c, s)
-        if c.annual_fee and c.annual_fee_month:
-            y = today.year + (1 if c.annual_fee_month < today.month else 0)
-            day = max(date(y, c.annual_fee_month, 1), today)
-            if day <= end and not fee_free(c, day):
-                out.append(DateItem(day, "annual", c, c.annual_due))
+        for f in fee_cards(c):                              # its yearly fee, and its add-on cards'
+            y = today.year + (1 if f.annual_fee_month < today.month else 0)
+            day = max(date(y, f.annual_fee_month, 1), today)
+            if day <= end and not fee_free(f, day):
+                out.append(DateItem(day, "annual", f, f.annual_due))
         if c.expiry:
             try:
                 mm, yy = (int(x) for x in c.expiry.split("/"))
@@ -1646,6 +1647,13 @@ def _counts(w):
     smallest amount that counts), and the regular charges still to come in it."""
     c = w.card
     entries = c.entries.filter(kind__in=WAIVER_KINDS, amount__gt=0, date__gte=w.start, date__lte=min(w.end, w.today))
+    addon, others = fee_for(c), []
+    if addon is not None and addon.own_target:         # an add-on card the bank counts by itself: only what they bought
+        entries = entries.filter(holder=addon)
+    else:
+        others = [a.pk for a in c.addons.all() if a.own_target]        # …and that isn't counted for the main card too
+        if others:
+            entries = entries.exclude(holder__in=others)
     if c.waive_min:
         entries = entries.filter(amount__gte=c.waive_min)
     agg = entries.aggregate(n=models.Count("id"), s=Sum("amount"))
@@ -1653,8 +1661,56 @@ def _counts(w):
     if c.is_active and w.today <= w.end:
         from . import repeats as rp
 
-        w.coming = [x for x in rp.before_bill(c, w.today, w.end, n=60) if not c.waive_min or x.amount >= c.waive_min]
+        w.coming = [x for x in rp.before_bill(c, w.today, w.end, n=60) if (not c.waive_min or x.amount >= c.waive_min)
+                    and (x.rep.holder_id == addon.pk if addon is not None and addon.own_target else x.rep.holder_id not in others)]
     return w
+
+
+def fee_for(card):
+    """The family member's add-on card this stands for (one of fee_cards), or None for the card itself."""
+    return getattr(card, "addon", None)
+
+
+def fee_key(card):
+    """The card, or the add-on card, in the key of a reminder about its fee."""
+    a = fee_for(card)
+    return f"{card.pk}-{a.pk}" if a else str(card.pk)
+
+
+def addon_fee_card(addon, card=None):
+    """An add-on card's own yearly fee, as if it were a card: a copy of the main card (the same bills) with the fee, its
+    month and its target in place of the main card's. Never saved. Everything about annual fees works on it as it is."""
+    c = copy.copy(card or addon.card)
+    c.addon, c.name = addon, f"{c.name} · {addon.name}"
+    c.annual_fee, c.fee_vat, c.annual_fee_month = addon.annual_fee, addon.fee_vat, addon.fee_month
+    c.opened_on, c.first_year_free = addon.opened_on, addon.first_year_free
+    if not addon.waive_with_card:                       # else the main card's own target decides
+        c.waive_count, c.waive_spend, c.waive_rule = addon.waive_count, addon.waive_spend, addon.waive_rule
+    return c
+
+
+def fee_cards(card):
+    """Every yearly fee that comes on this card's bills: its own, and each add-on card's in use (addon_fee_card)."""
+    out = [card] if card.annual_fee and card.annual_fee_month else []
+    if fee_for(card) is None:
+        out += [addon_fee_card(a, card) for a in card.addons.all() if a.is_active and a.annual_fee and a.fee_month]
+    return out
+
+
+def fee_owners(cards, charges):
+    """{charge pk: the fee card it's for} for annual fees recorded on a card: whose it says it is, else the one whose fee
+    (with its VAT or without) it is, else the main card's. Two of the same amount: one each, a year."""
+    out, taken = {}, set()
+    for e in sorted(charges, key=lambda x: (x.date, x.pk)):
+        mine = next((c for c in cards if fee_for(c) and fee_for(c).pk == e.holder_id), None) if e.holder_id else None
+        if mine is None and e.holder_id is None:
+            same = [c for c in cards if abs(e.amount - c.annual_due) <= 1 or abs(e.amount - c.annual_fee) <= 1]
+            mine = next((c for c in same if (fee_key(c), e.date.year) not in taken), same[0] if same else None)
+            mine = mine or next((c for c in cards if fee_for(c) is None), None)
+        if mine is not None:
+            out[e.pk] = mine
+            taken.add((fee_key(mine), e.date.year))
+    return out
 
 
 def fee_free(card, day):
@@ -1701,9 +1757,15 @@ def waiver(card, today):
     return None if fee_free(card, bill) else waiver_for(card, bill, today)
 
 
+def card_waivers(card, today):
+    """The card's own target, and those of its add-on cards the bank counts by themselves."""
+    rows = [waiver(card, today)] + [waiver(c, today) for c in fee_cards(card) if fee_for(c) and fee_for(c).own_target]
+    return [w for w in rows if w]
+
+
 def waivers(user, today):
     """Every card in use with a target, the ones closest to their fee and still short first."""
-    out = [w for w in (waiver(c, today) for c in user_cards(user, include_stopped=False)) if w]
+    out = [w for c in user_cards(user, include_stopped=False) for w in card_waivers(c, today)]
     out.sort(key=lambda w: (w.done, w.end))
     return out
 

@@ -56,7 +56,7 @@
     </div>
 
     {% if r.by_cat|length == 1 and not r.by_cat.0.0 %}
-    <p class="card-body help !pb-0">{% translate "Pick “What for?” on each purchase to see where the money went." %}</p>
+    <p class="card-body help !pt-0">{% translate "Pick “What for?” on each purchase to see where the money went." %}</p>
     {% elif r.by_cat %}
     <ul class="fs-cats">
       {% for cat, amount, pct in r.by_cat %}
@@ -73,6 +73,7 @@
 
     <div class="card-body fy-foot">
       {% if r.paid %}<p class="fy-status">{% if r.settled %}{% include "partials/icon.html" with name="check" %}{% blocktranslate with p=r.paid|money %}Paid back {{ p }} — all settled{% endblocktranslate %}{% else %}{% include "partials/icon.html" with name="clock" %}{% blocktranslate with p=r.paid|money l=r.left|money %}{{ p }} paid back · {{ l }} to settle{% endblocktranslate %}{% endif %}</p>{% endif %}
+      {% if r.ahead %}<p class="fy-status">{% include "partials/icon.html" with name="calendar" %}{% blocktranslate with m=r.ahead|date:"F Y" %}Paid ahead until the end of {{ m }}{% endblocktranslate %}</p>{% endif %}
       <div class="fy-actions">
         <a href="{{ r.wa }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
         <button type="button" class="btn btn-ghost btn-sm" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>

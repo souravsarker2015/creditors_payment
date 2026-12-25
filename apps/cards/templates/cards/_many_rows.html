@@ -1,0 +1,42 @@
+{% load i18n ui %}{% comment %}
+Records to look over and save together (many.Row): a tick, what it is, and "Change" for every part of it.
+Needs: rows, pick (many.choices). Sits inside a form; many.js's manyRow() keeps each row's line in step with its boxes.
+{% endcomment %}
+<ul class="mr-list" role="list">
+  {% for r in rows %}
+  <li class="mr" x-data="manyRow({ on: {{ r.on|yesno:'true,false' }}, kind: '{{ r.kind }}', card: '{{ r.card.pk|default:'' }}', cur: '{% if r.usd %}usd{% else %}bdt{% endif %}', amount: '{{ r.amount_text }}', day: '{{ r.day_text }}', note: '{{ r.note|escapejs }}', open: {% if r.error %}true{% else %}false{% endif %} })" :data-on="on ? '1' : ''" data-kind="{{ r.kind }}">
+    <div class="mr-top">
+      <label class="mr-tick"><input type="checkbox" name="on-{{ r.n }}" value="1" x-model="on"{% if r.on %} checked{% endif %} aria-label="{% blocktranslate with n=r.n|add:1 %}Save number {{ n }}{% endblocktranslate %}"></label>
+      <button type="button" class="mr-main" @click="open = !open" :aria-expanded="open">
+        <span class="mr-what"><b x-text="title()">{{ r.note }}</b><small><i class="cp-face" :data-color="colour()" aria-hidden="true"></i><span x-text="under()">{{ r.card.name }}{% if r.day %} · {{ r.day|date:"j M" }}{% endif %}</span></small></span>
+        <span class="mr-amt" x-text="shown()" :data-in="kind === 'pay' || kind === 'refund' ? '1' : ''">{% if r.amount %}{% if r.usd %}{{ r.amount|usd }}{% else %}{{ r.amount|money }}{% endif %}{% endif %}</span>
+        <span class="mr-chev" aria-hidden="true" :data-open="open ? '1' : ''">{% include "partials/icon.html" with name="chevron-down" %}</span>
+      </button>
+    </div>
+    {% if r.error %}<p class="mr-why" data-tone="critical" role="alert">{% include "partials/icon.html" with name="alert" %}<span>{{ r.error }}</span></p>
+    {% elif r.why %}<p class="mr-why">{% include "partials/icon.html" with name="info" %}<span>{{ r.why }}{% for e in r.twins %} <a href="{% url 'card_entry_detail' e.pk %}" class="link">{{ e.title }} · {{ e.date|date:"j M" }}</a>{% endfor %}</span></p>{% endif %}
+    <input type="hidden" name="seen-{{ r.n }}" value="{{ r.seen }}"><input type="hidden" name="holder-{{ r.n }}" value="{{ r.holder|default:'' }}">
+    <div class="mr-edit" x-show="open" x-cloak>
+      <div class="field"><label class="label" for="mr-k{{ r.n }}">{% translate "What happened" %}</label>
+        <select class="form-input" id="mr-k{{ r.n }}" name="kind-{{ r.n }}" x-model="kind"><option value="">—</option>{% for k, label in pick.kinds %}<option value="{{ k }}"{% if k == r.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label class="label" for="mr-c{{ r.n }}">{% translate "Which card" %}</label>
+        <select class="form-input" id="mr-c{{ r.n }}" name="card-{{ r.n }}" x-model="card"><option value="">—</option>{% for c in pick.cards %}<option value="{{ c.pk }}"{% if r.card.pk == c.pk %} selected{% endif %}>{{ c.name }}{% if c.last4 %} ••{{ c.last4 }}{% endif %}</option>{% endfor %}</select></div>
+      <div class="field"><label class="label" for="mr-a{{ r.n }}">{% translate "How much" %}</label>
+        <div class="mr-money"><select class="form-input" name="cur-{{ r.n }}" x-model="cur" aria-label="{% translate "Taka or dollars" %}"><option value="bdt"{% if not r.usd %} selected{% endif %}>৳</option><option value="usd"{% if r.usd %} selected{% endif %}>$</option></select>
+          <input class="form-input" id="mr-a{{ r.n }}" name="amount-{{ r.n }}" type="number" step="0.01" min="0.01" inputmode="decimal" x-model="amount" value="{{ r.amount_text }}"></div>
+        {% if r.others %}<p class="help">{% translate "Also in it:" %} {% for a in r.others %}<button type="button" class="link" @click="amount = '{{ a|stringformat:'s' }}'">{{ a|money }}</button>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
+      <div class="field"><label class="label" for="mr-d{{ r.n }}">{% translate "Day" %}</label><input class="form-input datepicker" id="mr-d{{ r.n }}" name="date-{{ r.n }}" autocomplete="off" x-model="day" value="{{ r.day_text }}"></div>
+      <div class="field mr-wide"><label class="label" for="mr-n{{ r.n }}">{% translate "Shop or note" %}</label><input class="form-input" id="mr-n{{ r.n }}" name="note-{{ r.n }}" maxlength="200" autocomplete="off" x-model="note" value="{{ r.note }}"></div>
+      <div class="field" x-show="kind === 'spend' || kind === 'refund'"><label class="label" for="mr-g{{ r.n }}">{% translate "What for?" %}</label>
+        <select class="form-input" id="mr-g{{ r.n }}" name="category-{{ r.n }}"><option value="">—</option>{% for c in pick.categories %}<option value="{{ c.pk }}"{% if r.category == c.pk %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></div>
+      <div class="field" x-show="kind === 'pay' || kind === 'cash'"><label class="label" for="mr-w{{ r.n }}"><span x-text="kind === 'cash' ? '{% translate "Sent to" as t_to %}{{ t_to|escapejs }}' : '{% translate "Paid from" as t_from %}{{ t_from|escapejs }}'">{{ t_from }}</span></label>
+        <select class="form-input" id="mr-w{{ r.n }}" name="wallet-{{ r.n }}"><option value="">{% translate "Not from a wallet" %}</option>{% for w in pick.wallets %}<option value="{{ w.pk }}"{% if r.wallet == w.pk %} selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></div>
+      <div class="field" x-show="kind === 'merchant'"><label class="label" for="mr-m{{ r.n }}">{% translate "Paid to" %}</label>
+        <select class="form-input" id="mr-m{{ r.n }}" name="merchant-{{ r.n }}"><option value="">—</option>{% for m in pick.merchants %}<option value="{{ m.pk }}"{% if r.merchant == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+      <div class="field" x-show="kind === 'charge'"><label class="label" for="mr-t{{ r.n }}">{% translate "Which charge" %}</label>
+        <select class="form-input" id="mr-t{{ r.n }}" name="charge-{{ r.n }}"><option value="">—</option>{% for k, label in pick.charges %}<option value="{{ k }}"{% if r.charge == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+<input type="hidden" name="rows" value="{{ rows|length }}">

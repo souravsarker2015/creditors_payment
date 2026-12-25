@@ -1,6 +1,6 @@
 # Settings ও deployment
 
-**সংস্করণ:** Django 6.1, Python ৩.১২ বা নতুন (Django 6 পুরোনো Python-এ চলে না)। `requirements/`-এ সব package-এর সর্বশেষ সংস্করণ: `cryptography`; prod-এ `gunicorn`, `psycopg` 3, `celery[redis]`; dev-এ `django-debug-toolbar`, `django-extensions`।
+**সংস্করণ:** Django 6.1, Python ৩.১২ বা নতুন (Django 6 পুরোনো Python-এ চলে না)। `requirements/`-এ সব package-এর সর্বশেষ সংস্করণ: `cryptography`, `pypdf` (ব্যাংকের স্টেটমেন্ট পড়া); prod-এ `gunicorn`, `psycopg` 3, `celery[redis]`; dev-এ `django-debug-toolbar`, `django-extensions`।
 
 > Django 6.1-এ many-to-many field আর "concrete" নয় (`f.concrete` False)। backup বা restore-এ নিজের field চিনতে `apps.core.backup.own_field(f)` ব্যবহার করুন, নইলে many-to-many link হারিয়ে যায়।
 

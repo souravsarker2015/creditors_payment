@@ -1,0 +1,32 @@
+{% load i18n %}{% comment %}The scripts of _many_rows.html: each row's line, and the count on the Save button (many()). Needs: pick, today.{% endcomment %}
+<script>
+document.addEventListener("alpine:init", function () {
+  var KINDS = { {% for k, label in pick.kinds %}"{{ k }}": "{{ label|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %} };
+  var CARDS = { {% for c in pick.cards %}"{{ c.pk }}": ["{{ c.name|escapejs }}", "{{ c.color }}"]{% if not forloop.last %}, {% endif %}{% endfor %} };
+  function money(cur, v) {
+    v = parseFloat(v);
+    if (!(v > 0)) return "—";
+    return (cur === "usd" ? "$" : "৳") + v.toLocaleString(cur === "usd" ? "en-US" : "en-IN", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  }
+  Alpine.data("manyRow", function (row) {
+    return Object.assign(row, {
+      title: function () { return this.note || KINDS[this.kind] || "{% translate "Pick what happened" as t %}{{ t|escapejs }}"; },
+      colour: function () { return (CARDS[this.card] || ["", "slate"])[1]; },
+      under: function () {
+        var d = this.day ? new Date(this.day + "T00:00:00") : null, out = [(CARDS[this.card] || ["{% translate "Which card?" as t %}{{ t|escapejs }}"])[0]];
+        if (d && !isNaN(d)) out.push(d.toLocaleDateString("{% if LANGUAGE_CODE == 'bn' %}bn-BD-u-nu-latn{% else %}en-GB{% endif %}", { day: "numeric", month: "short" }));
+        if (this.note && KINDS[this.kind] && this.kind !== "spend") out.push(KINDS[this.kind]);
+        return out.join(" · ");
+      },
+      shown: function () { return (this.kind === "pay" || this.kind === "refund" ? "−" : "") + money(this.cur, this.amount); },
+    });
+  });
+  Alpine.data("many", function () {
+    return {
+      n: 0, busy: false,
+      init: function () { var self = this; this.$nextTick(function () { self.count(); }); },
+      count: function () { this.n = this.$root.querySelectorAll(".mr-tick input:checked").length; },
+    };
+  });
+});
+</script>

@@ -50970,3 +50970,605 @@ msgid "day"
 msgid_plural "days"
 msgstr[0] "দিন"
 msgstr[1] "দিন"
+
+msgid "Of its whole life. It renews by itself at about half, so less than this means the renewing has stopped."
+msgstr "পুরো মেয়াদের কত ভাগ। প্রায় অর্ধেক বাকি থাকতে নিজে থেকেই নবায়ন হয়, তাই এর চেয়ে কম মানে নবায়ন থেমে গেছে।"
+
+msgid "Warn when the HTTPS certificate has less than this left"
+msgstr "HTTPS সার্টিফিকেটের মেয়াদ এর চেয়ে কম থাকলে জানাবে"
+
+msgid "HTTPS certificate"
+msgstr "HTTPS সার্টিফিকেট"
+
+msgid "ran out %(d)s"
+msgstr "%(d)s মেয়াদ শেষ হয়েছে"
+
+msgid "good until %(d)s <small>%(p)s%% of its life left</small>"
+msgstr "%(d)s পর্যন্ত চলবে <small>মেয়াদের %(p)s%% বাকি</small>"
+
+msgid "It's their statement day and they have no email here. A WhatsApp message with what they hold is ready: open it, press send, then tick it off."
+msgstr "আজ তাদের হিসাব পাঠানোর দিন, কিন্তু এখানে তাদের ইমেইল নেই। তাদের কাছে কত আছে তা লেখা WhatsApp মেসেজ তৈরি: খুলুন, পাঠান, তারপর টিক দিন।"
+
+msgid "Send %(m)s their statement"
+msgstr "%(m)s-কে তাদের হিসাব পাঠান"
+
+msgid "I've sent it"
+msgstr "পাঠিয়েছি"
+
+msgid "It's for %(name)s's add-on card and comes on this card's bill. Nobody uses it any more? Ask the bank to close it before then."
+msgstr "এটা %(name)s-এর অ্যাড-অন কার্ডের, এই কার্ডের বিলেই আসবে। কেউ আর ব্যবহার করে না? তার আগেই ব্যাংককে বন্ধ করতে বলুন।"
+
+msgid "It's skipped if this card reaches its own target."
+msgstr "এই কার্ড নিজের টার্গেট ছুঁলে এটাও মাফ।"
+
+msgid "Airport lounge"
+msgstr "এয়ারপোর্ট লাউঞ্জ"
+
+msgid "If the card lets you into airport lounges free: note each visit on the card's page and the app says how many are left."
+msgstr "কার্ডে এয়ারপোর্ট লাউঞ্জ ফ্রি হলে: কার্ডের পেজে প্রতিবার লিখে রাখুন, কতবার বাকি অ্যাপ বলে দেবে।"
+
+msgid "Counted from January to December, guests included. Put 99 if there's no limit."
+msgstr "জানুয়ারি থেকে ডিসেম্বর গোনা হয়, অতিথিসহ। সীমা না থাকলে 99 দিন।"
+
+msgid "What the bank takes for this add-on card each year. Empty if it's free, as the first one or two often are."
+msgstr "এই অ্যাড-অন কার্ডের জন্য ব্যাংক বছরে যা নেয়। ফ্রি হলে খালি রাখুন, প্রথম এক-দুটো সাধারণত ফ্রি হয়।"
+
+msgid "Some banks skip both together. Then only the main card's target is counted."
+msgstr "কিছু ব্যাংক দুটোই একসাথে মাফ করে। তখন শুধু মূল কার্ডের টার্গেট গোনা হয়।"
+
+msgid "Some banks count each card by itself, e.g. 18 purchases. Then what they buy no longer counts for the main card."
+msgstr "কিছু ব্যাংক প্রতিটা কার্ড আলাদা গোনে, যেমন ১৮টা কেনাকাটা। তখন তাদের কেনাকাটা মূল কার্ডের হিসাবে আর ধরা হয় না।"
+
+msgid "No fee is expected for the first 12 months."
+msgstr "প্রথম ১২ মাস কোনো ফি ধরা হবে না।"
+
+msgid "You and your guests: each one usually uses up a visit."
+msgstr "আপনি আর আপনার অতিথি: সাধারণত প্রতিজনে একবার করে কাটা যায়।"
+
+msgid "A PDF of every payment, what came back and what they still hold — only in a month they hold money or something moved. No email? On that day you get a WhatsApp message to send, ready written. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."
+msgstr "প্রতিটা পেমেন্ট, কত ফেরত এসেছে আর কত এখনো তাদের কাছে, তার PDF — শুধু যে মাসে টাকা তাদের কাছে থাকে বা কিছু লেনদেন হয়। ইমেইল নেই? সেদিন পাঠানোর জন্য লেখা WhatsApp মেসেজ তৈরি পাবেন। “সব মার্চেন্টের মতো” দিলে রিমাইন্ডার চালু থাকলে যায়; নিজের দিন ঠিক করা থাকলে সব সময়ই যায়।"
+
+msgid "Pick the month the fee comes on the bill."
+msgstr "কোন মাসের বিলে ফি আসে বেছে নিন।"
+
+msgid "Put in the fee too, so the app knows what the target skips."
+msgstr "ফি-ও লিখুন, টার্গেট পূরণ হলে কত মাফ হবে অ্যাপ যেন জানে।"
+
+msgid "Put in the day they got the card, so the app knows when the first year ends."
+msgstr "কার্ড পাওয়ার তারিখ দিন, প্রথম বছর কবে শেষ অ্যাপ যেন জানে।"
+
+msgid "e.g. 4"
+msgstr "যেমন 4"
+
+msgid "Whose card is it for?"
+msgstr "কার কার্ডের জন্য?"
+
+msgid "e.g. 18"
+msgstr "যেমন 18"
+
+msgid "e.g. Balaka, Dhaka airport"
+msgstr "যেমন বলাকা, ঢাকা এয়ারপোর্ট"
+
+msgid "The same as the main card (%(m)s)"
+msgstr "মূল কার্ডের মতোই (%(m)s)"
+
+msgid "Your account with %(who)s up to %(d)s"
+msgstr "%(who)s-এর সাথে আপনার হিসাব, %(d)s পর্যন্ত"
+
+msgid "Everything is settled. Thank you!"
+msgstr "সব হিসাব মিটে গেছে। ধন্যবাদ!"
+
+msgid "In all you hold %(a)s of mine."
+msgstr "সব মিলিয়ে আপনার কাছে আমার %(a)s আছে।"
+
+msgid "%(d)s: %(a)s, needed by %(due)s"
+msgstr "%(d)s: %(a)s, %(due)s-এর মধ্যে দরকার"
+
+msgid "Free airport lounge visits a year"
+msgstr "বছরে কতবার এয়ারপোর্ট লাউঞ্জ ফ্রি"
+
+msgid "Its annual fee"
+msgstr "এর বার্ষিক ফি"
+
+msgid "Skipped whenever the main card's fee is skipped"
+msgstr "মূল কার্ডের ফি মাফ হলে এটাও মাফ"
+
+msgid "Their purchases a year that skip it"
+msgstr "বছরে তাদের কতটা কেনাকাটায় মাফ"
+
+msgid "Their spending a year that skips it"
+msgstr "বছরে তাদের কত খরচে মাফ"
+
+msgid "They got the card on"
+msgstr "কার্ড পেয়েছেন"
+
+msgid "No fee in the first year"
+msgstr "প্রথম বছর ফি নেই"
+
+msgid "How many of you"
+msgstr "কতজন"
+
+msgid "Which lounge"
+msgstr "কোন লাউঞ্জ"
+
+msgid "airport lounge visit"
+msgstr "এয়ারপোর্ট লাউঞ্জে যাওয়া"
+
+msgid "skipped with the main card's"
+msgstr "মূল কার্ডেরটার সাথে মাফ"
+
+msgid "Its annual fee: %(a)s in %(m)s"
+msgstr "বার্ষিক ফি: %(m)s মাসে %(a)s"
+
+msgid "Got the bank's SMS, or a different amount?"
+msgstr "ব্যাংকের SMS পেয়েছেন, বা টাকার অঙ্ক আলাদা?"
+
+msgid "Paste the bank's SMS and both amounts are filled in"
+msgstr "ব্যাংকের SMS পেস্ট করুন, দুটো অঙ্কই পূরণ হয়ে যাবে"
+
+msgid "e.g. BDT 6,125.00 has been moved to the USD part (USD 50.00) of your card ****1234"
+msgstr "যেমন BDT 6,125.00 has been moved to the USD part (USD 50.00) of your card ****1234"
+
+msgid "They stop when you tick it off."
+msgstr "টিক দিলেই থেমে যাবে।"
+
+msgid "Its yearly fee"
+msgstr "এর বছরের ফি"
+
+msgid "If the bank charges one for this add-on card, the app counts its target too and reminds you before the fee."
+msgstr "এই অ্যাড-অন কার্ডের জন্য ব্যাংক ফি নিলে অ্যাপ এর টার্গেটও গোনে, আর ফি আসার আগে মনে করিয়ে দেয়।"
+
+msgid "Give the app the bank's PDF, or type its figures. It shows what matches, and how to fix what doesn't."
+msgstr "অ্যাপকে ব্যাংকের PDF দিন, বা অঙ্কগুলো লিখুন। কী মিলেছে আর যা মেলেনি তা কীভাবে ঠিক করবেন, দেখাবে।"
+
+msgid "Or type the figures"
+msgstr "অথবা অঙ্কগুলো লিখুন"
+
+msgid "Skip the add-on card's fee"
+msgstr "অ্যাড-অন কার্ডের ফি মাফ করান"
+
+msgid "How close they are to the bank's target for this year."
+msgstr "এ বছর ব্যাংকের টার্গেটের কত কাছে।"
+
+msgid "Free as often as you like"
+msgstr "যতবার খুশি ফ্রি"
+
+msgid "Paid ahead until the end of %(m)s"
+msgstr "%(m)s-এর শেষ পর্যন্ত আগাম দেওয়া আছে"
+
+msgid "Paste one message, or a whole week of them together. The app fills in the card, the amount and the day, and you look it over before saving."
+msgstr "একটা মেসেজ, বা পুরো সপ্তাহের সব মেসেজ একসাথে পেস্ট করুন। কার্ড, টাকা আর তারিখ অ্যাপ পূরণ করে দেবে, সংরক্ষণের আগে আপনি দেখে নেবেন।"
+
+msgid "What the bank did"
+msgstr "ব্যাংক যা করেছে"
+
+msgid "The bank moved part of your taka payment to the dollar part, as you asked. Tick it off and the reminders stop."
+msgstr "আপনার কথামতো ব্যাংক টাকার পেমেন্টের একটা অংশ ডলারের অংশে সরিয়েছে। টিক দিন, রিমাইন্ডার থেমে যাবে।"
+
+msgid "The message gives only the taka; the dollars are worked out at the card's rate."
+msgstr "মেসেজে শুধু টাকা আছে; ডলার কার্ডের রেটে হিসাব করা।"
+
+msgid "The message gives only the dollars; the taka is worked out from the rate."
+msgstr "মেসেজে শুধু ডলার আছে; টাকা রেট থেকে হিসাব করা।"
+
+msgid "Yes, tick it off"
+msgstr "হ্যাঁ, টিক দিন"
+
+msgid "Look at it first"
+msgstr "আগে দেখি"
+
+msgid "The bank's SMS, one or many"
+msgstr "ব্যাংকের SMS, একটা বা অনেকগুলো"
+
+msgid "Taka the bank moved to a card's dollar part"
+msgstr "ব্যাংক যে টাকা কার্ডের ডলারের অংশে সরিয়েছে"
+
+msgid "%(c)s: the dollar part"
+msgstr "%(c)s: ডলারের অংশ"
+
+msgid "Nothing was ticked, so nothing was saved."
+msgstr "কিছুতে টিক ছিল না, তাই কিছু সংরক্ষণ হয়নি।"
+
+msgid "Lounge visit noted."
+msgstr "লাউঞ্জে যাওয়া লেখা হলো।"
+
+msgid "Lounge visit of %(d)s deleted."
+msgstr "%(d)s তারিখের লাউঞ্জে যাওয়া মুছে ফেলা হলো।"
+
+msgid "Noted: %(m)s has this month's statement."
+msgstr "লেখা হলো: %(m)s এ মাসের হিসাব পেয়েছে।"
+
+msgid "The file is too big: up to 5 MB."
+msgstr "ফাইলটা বেশি বড়: সর্বোচ্চ ৫ MB।"
+
+msgid "The statement is of %(d)s, and %(card)s has no bill near that day in the app. Check its bill day under Edit card."
+msgstr "স্টেটমেন্টটা %(d)s তারিখের, কিন্তু অ্যাপে %(card)s-এর ওই সময়ের কোনো বিল নেই। কার্ড এডিট করে বিলের দিন দেখে নিন।"
+
+msgid "The bill's figures weren't saved: %(why)s"
+msgstr "বিলের অঙ্কগুলো সংরক্ষণ হয়নি: %(why)s"
+
+msgid "No dollars or taka found in it. Paste the whole message, or type the two amounts."
+msgstr "এতে ডলার বা টাকা পাওয়া যায়নি। পুরো মেসেজ পেস্ট করুন, বা দুটো অঙ্ক লিখুন।"
+
+msgid "That's more than the %(u)s still unpaid, so %(u)s is ticked off."
+msgstr "বাকি %(u)s-এর চেয়ে এটা বেশি, তাই %(u)s-এ টিক দেওয়া হচ্ছে।"
+
+msgid "Careful: the message is about a card ending in %(n)s, not this one."
+msgstr "খেয়াল করুন: মেসেজটা %(n)s দিয়ে শেষ হওয়া কার্ডের, এটার নয়।"
+
+msgid "That password didn't open it. Choose the file again and check the password."
+msgstr "এই পাসওয়ার্ডে খোলেনি। ফাইলটা আবার বেছে নিয়ে পাসওয়ার্ড মিলিয়ে দেখুন।"
+
+msgid "The file has a password. Choose it again and type the password too: the bank's email says what it is."
+msgstr "ফাইলে পাসওয়ার্ড দেওয়া আছে। আবার বেছে নিয়ে পাসওয়ার্ডও লিখুন: ব্যাংকের ইমেইলে বলা থাকে সেটা কী।"
+
+msgid "The statement is of %(card)s, so that card is shown."
+msgstr "স্টেটমেন্টটা %(card)s-এর, তাই সেই কার্ড দেখানো হচ্ছে।"
+
+msgid "Read: %(t)s for %(u)s."
+msgstr "পড়া হয়েছে: %(u)s-এর জন্য %(t)s।"
+
+msgid "The backup was made but couldn't be opened again (%(why)s), so it wasn't sent."
+msgstr "ব্যাকআপ তৈরি হয়েছে, কিন্তু আবার খোলা যায়নি (%(why)s), তাই পাঠানো হয়নি।"
+
+msgid "the locked copy doesn't open with its password"
+msgstr "তালা দেওয়া কপি নিজের পাসওয়ার্ডে খুলছে না"
+
+msgid "The HTTPS certificate has run out."
+msgstr "HTTPS সার্টিফিকেটের মেয়াদ শেষ।"
+
+msgid "The HTTPS certificate hasn't been renewed: %(pct)s%% of its life is left."
+msgstr "HTTPS সার্টিফিকেট নবায়ন হয়নি: মেয়াদের %(pct)s%% বাকি।"
+
+msgid "Statement of Contributions"
+msgstr "অনুদানের হিসাব"
+
+msgid "Given"
+msgstr "দিয়েছেন"
+
+msgid "Total so far"
+msgstr "এ পর্যন্ত মোট"
+
+msgid "The site's HTTPS certificate has run out"
+msgstr "সাইটের HTTPS সার্টিফিকেটের মেয়াদ শেষ"
+
+msgid "The site's HTTPS certificate isn't renewing"
+msgstr "সাইটের HTTPS সার্টিফিকেট নবায়ন হচ্ছে না"
+
+msgid "It ran out on %(d)s, so browsers refuse the site. Run “sudo certbot renew” on the server."
+msgstr "%(d)s মেয়াদ শেষ হয়েছে, তাই ব্রাউজার সাইট খুলছে না। সার্ভারে “sudo certbot renew” চালান।"
+
+msgid "It's good until %(d)s and should have renewed by now. Run “sudo certbot renew” on the server before then."
+msgstr "%(d)s পর্যন্ত চলবে, এতক্ষণে নবায়ন হওয়ার কথা ছিল। তার আগেই সার্ভারে “sudo certbot renew” চালান।"
+
+msgid "Close it: what's done is kept, and what's left goes on to the next one."
+msgstr "বন্ধ করুন: যা শেষ হয়েছে থাকবে, বাকিটা পরেরটায় যাবে।"
+
+msgid "Ask the bank to move %(t)s to %(card)s's dollar part"
+msgstr "ব্যাংককে বলুন %(t)s সরিয়ে %(card)s-এর ডলারের অংশে নিতে"
+
+msgid "%(exam)s %(when)s"
+msgstr "%(exam)s %(when)s"
+
+msgid "It was to be done by %(d)s. Finish it, pick a new day, or let it go."
+msgstr "%(d)s-এর মধ্যে হওয়ার কথা ছিল। শেষ করুন, নতুন দিন ঠিক করুন, বা বাদ দিন।"
+
+msgid "%(u)s was due on %(d)s and still shows unpaid at the bank. Call today."
+msgstr "%(u)s দেওয়ার শেষ দিন ছিল %(d)s, ব্যাংকে এখনো বাকি দেখাচ্ছে। আজই ফোন করুন।"
+
+msgid "You paid in taka, so %(u)s still shows unpaid at the bank. Call before %(d)s, then tick it off."
+msgstr "আপনি টাকায় দিয়েছেন, তাই ব্যাংকে %(u)s এখনো বাকি দেখাচ্ছে। %(d)s-এর আগে ফোন করুন, তারপর টিক দিন।"
+
+msgid "%(sprint)s ends today"
+msgstr "%(sprint)s আজ শেষ"
+
+msgid "%(sprint)s has ended"
+msgstr "%(sprint)s শেষ হয়ে গেছে"
+
+msgid "Late on the roadmap: %(item)s"
+msgstr "রোডম্যাপে দেরি: %(item)s"
+
+msgid "It was to end on %(d)s. Finish it, or move it."
+msgstr "%(d)s শেষ হওয়ার কথা ছিল। শেষ করুন, বা তারিখ সরান।"
+
+msgid "Your exam"
+msgstr "আপনার পরীক্ষা"
+
+msgid "That isn't a PDF file."
+msgstr "এটা PDF ফাইল নয়।"
+
+msgid "There's no text in the file, only pictures. Type the figures instead."
+msgstr "ফাইলে লেখা নেই, শুধু ছবি। তার বদলে অঙ্কগুলো লিখুন।"
+
+msgid "The app couldn't find the bill's figures in it. Type them instead."
+msgstr "অ্যাপ এতে বিলের অঙ্ক খুঁজে পায়নি। তার বদলে লিখে দিন।"
+
+msgid "The app counts your EMI by itself. Tick it only if this one isn't in the app."
+msgstr "EMI অ্যাপ নিজেই গোনে। এটা অ্যাপে না থাকলে তবেই টিক দিন।"
+
+msgid "The file couldn't be opened. Download it from the bank again and try once more."
+msgstr "ফাইলটা খোলা যায়নি। ব্যাংক থেকে আবার নামিয়ে আরেকবার চেষ্টা করুন।"
+
+msgid "In dollars: this card has no dollar part in the app. Change it to taka, or add its dollar limit first."
+msgstr "ডলারে: অ্যাপে এই কার্ডের ডলারের অংশ নেই। টাকায় বদলান, বা আগে ডলারের লিমিট যোগ করুন।"
+
+msgid "The file has too many pages: up to %(n)s."
+msgstr "ফাইলে পাতা বেশি: সর্বোচ্চ %(n)s।"
+
+msgid "The file is too long to read."
+msgstr "ফাইলটা পড়ার জন্য বেশি লম্বা।"
+
+msgid "Pick the card."
+msgstr "কার্ড বেছে নিন।"
+
+msgid "Pick what happened."
+msgstr "কী হয়েছে বেছে নিন।"
+
+msgid "Pick the merchant."
+msgstr "মার্চেন্ট বেছে নিন।"
+
+msgid "Type how much it was in taka."
+msgstr "টাকায় কত ছিল লিখুন।"
+
+msgid "Type the dollars."
+msgstr "ডলার লিখুন।"
+
+msgid "The same record was just saved, so this one wasn't."
+msgstr "একই রেকর্ড এইমাত্র সংরক্ষণ হয়েছে, তাই এটা হয়নি।"
+
+msgid "The same as another message here."
+msgstr "এখানকার আরেকটা মেসেজের মতো একই।"
+
+msgid "Pick the day."
+msgstr "তারিখ বেছে নিন।"
+
+msgid "No day in the message: check the date."
+msgstr "মেসেজে তারিখ নেই: তারিখ দেখে নিন।"
+
+msgid "Free as often as you like."
+msgstr "যতবার খুশি ফ্রি।"
+
+msgid "I used one"
+msgstr "একবার গেলাম"
+
+msgid "Save the visit"
+msgstr "সংরক্ষণ করুন"
+
+msgid "Delete this lounge visit? You can undo it from Recently deleted."
+msgstr "লাউঞ্জে যাওয়ার এই রেকর্ড মুছবেন? “সম্প্রতি মোছা” থেকে ফেরানো যাবে।"
+
+msgid "All of %(y)s's free visits are used. The next one is charged."
+msgstr "%(y)s-এর সব ফ্রি শেষ। পরেরবার টাকা লাগবে।"
+
+msgid "%(u)s of %(n)s used"
+msgstr "%(n)s-এর মধ্যে %(u)s ব্যবহার হয়েছে"
+
+msgid "%(n)s people"
+msgstr "%(n)s জন"
+
+msgid "Pick what happened"
+msgstr "কী হয়েছে বেছে নিন"
+
+msgid "Also in it:"
+msgstr "এতে আরও আছে:"
+
+msgid "Which charge"
+msgstr "কোন চার্জ"
+
+msgid "Save number %(n)s"
+msgstr "%(n)s নম্বরটা সংরক্ষণ করুন"
+
+msgid "Tap a month to see what was in it."
+msgstr "কোনো মাসে চাপ দিলে তাতে কী ছিল দেখাবে।"
+
+msgid "Dollars spent, month by month"
+msgstr "মাসে মাসে ডলার খরচ"
+
+msgid "Subscriptions, month by month"
+msgstr "মাসে মাসে সাবস্ক্রিপশন"
+
+msgid "Nothing that month."
+msgstr "ওই মাসে কিছু নেই।"
+
+msgid "Got the PDF? Let the app read it"
+msgstr "PDF আছে? অ্যাপকে পড়তে দিন"
+
+msgid "It fills in the figures and finds the purchases you haven't recorded."
+msgstr "অঙ্কগুলো পূরণ করবে, আর যে কেনাকাটা লেখেননি সেগুলো খুঁজে দেবে।"
+
+msgid "Choose the statement PDF"
+msgstr "স্টেটমেন্টের PDF বেছে নিন"
+
+msgid "Its password"
+msgstr "এর পাসওয়ার্ড"
+
+msgid "(if it has one)"
+msgstr "(থাকলে)"
+
+msgid "Reading…"
+msgstr "পড়া হচ্ছে…"
+
+msgid "Read the PDF"
+msgstr "PDF পড়ুন"
+
+msgid "The file and its password are only read on this server, never saved or sent to anyone."
+msgstr "ফাইল আর পাসওয়ার্ড শুধু এই সার্ভারেই পড়া হয়, রাখা হয় না, কাউকে পাঠানোও হয় না।"
+
+msgid "The bank's statement"
+msgstr "ব্যাংকের স্টেটমেন্ট"
+
+msgid "Look over what was read. Nothing is saved until you press the button."
+msgstr "যা পড়া হয়েছে দেখে নিন। বোতাম না চাপা পর্যন্ত কিছু সংরক্ষণ হবে না।"
+
+msgid "What was found"
+msgstr "যা পাওয়া গেছে"
+
+msgid "in both"
+msgstr "দুই জায়গাতেই"
+
+msgid "only the bank has"
+msgstr "শুধু ব্যাংকে"
+
+msgid "only the app has"
+msgstr "শুধু অ্যাপে"
+
+msgid "Not in the app yet"
+msgstr "অ্যাপে এখনো নেই"
+
+msgid "Tick what to record. Tap one to change it, e.g. what it was for."
+msgstr "যেগুলো রেকর্ড করবেন টিক দিন। বদলাতে চাপ দিন, যেমন কিসের জন্য ছিল।"
+
+msgid "Everything on the statement is in the app"
+msgstr "স্টেটমেন্টের সবকিছু অ্যাপে আছে"
+
+msgid "The list of purchases couldn't be read"
+msgstr "কেনাকাটার তালিকা পড়া যায়নি"
+
+msgid "Every bank lays its statement out in its own way. The figures below were found, so the bill can still be checked."
+msgstr "প্রতিটা ব্যাংক নিজের মতো করে স্টেটমেন্ট সাজায়। নিচের অঙ্কগুলো পাওয়া গেছে, তাই বিল তবু মেলানো যাবে।"
+
+msgid "In the app, not on the statement"
+msgstr "অ্যাপে আছে, স্টেটমেন্টে নেই"
+
+msgid "Perhaps the bank posts it on the next bill, the amount differs, or it's on another card."
+msgstr "হয়তো ব্যাংক পরের বিলে তুলবে, টাকার অঙ্ক আলাদা, বা অন্য কার্ডের।"
+
+msgid "The bill's figures"
+msgstr "বিলের অঙ্ক"
+
+msgid "The total wasn't found: type it from the statement."
+msgstr "মোট টাকা পাওয়া যায়নি: স্টেটমেন্ট দেখে লিখুন।"
+
+msgid "Compare them with the statement, and correct any that was read wrong."
+msgstr "স্টেটমেন্টের সাথে মিলিয়ে নিন, ভুল পড়া হলে ঠিক করুন।"
+
+msgid "The figures and the ticked records are saved, then the two bills are put side by side."
+msgstr "অঙ্ক আর টিক দেওয়া রেকর্ড সংরক্ষণ হবে, তারপর দুটো বিল পাশাপাশি দেখানো হবে।"
+
+msgid "Save 1 record and check the bill"
+msgstr "১টা রেকর্ড সংরক্ষণ করে বিল মেলান"
+
+msgid "Save __N__ records and check the bill"
+msgstr "__N__টা রেকর্ড সংরক্ষণ করে বিল মেলান"
+
+msgid "Read by its labels and lines, so a bank's own layout can be read wrong. The paper statement is what counts."
+msgstr "লেখা আর লাইন দেখে পড়া হয়, তাই কোনো ব্যাংকের সাজানো ভুল পড়া হতে পারে। আসল স্টেটমেন্টই শেষ কথা।"
+
+msgid "%(d)s bill"
+msgstr "%(d)s-এর বিল"
+
+msgid "%(c)s: the bank's statement"
+msgstr "%(c)s: ব্যাংকের স্টেটমেন্ট"
+
+msgid "This statement is of a card ending in %(n)s"
+msgstr "এই স্টেটমেন্ট %(n)s দিয়ে শেষ হওয়া কার্ডের"
+
+msgid "%(c)s ends in %(n)s. Go back if you picked the wrong file."
+msgstr "%(c)s শেষ হয় %(n)s দিয়ে। ভুল ফাইল দিয়ে থাকলে ফিরে যান।"
+
+msgid "Look over and save"
+msgstr "দেখে সংরক্ষণ করুন"
+
+msgid "Still to save"
+msgstr "এখনো সংরক্ষণ বাকি"
+
+msgid "The others are saved. Change these and save them, or leave them out."
+msgstr "বাকিগুলো সংরক্ষণ হয়েছে। এগুলো বদলে সংরক্ষণ করুন, বা বাদ দিন।"
+
+msgid "Each one is checked against the card's limit, as always."
+msgstr "প্রতিটাই কার্ডের লিমিটের সাথে মেলানো হয়, সব সময়ের মতো।"
+
+msgid "Save 1 record"
+msgstr "১টা রেকর্ড সংরক্ষণ করুন"
+
+msgid "Save __N__ records"
+msgstr "__N__টা রেকর্ড সংরক্ষণ করুন"
+
+msgid "Nothing to record in these"
+msgstr "এগুলোতে রেকর্ড করার কিছু নেই"
+
+msgid "A one-time code"
+msgstr "একবারের কোড (OTP)"
+
+msgid "Refused by the bank"
+msgstr "ব্যাংক ফিরিয়ে দিয়েছে"
+
+msgid "Your monthly bill"
+msgstr "আপনার মাসের বিল"
+
+msgid "Money moved to the dollar part"
+msgstr "ডলারের অংশে টাকা সরানো"
+
+msgid "Couldn't be read"
+msgstr "পড়া যায়নি"
+
+msgid "Nothing happened on the card. Never share the code."
+msgstr "কার্ডে কিছু হয়নি। কোড কাউকে দেবেন না।"
+
+msgid "The app makes the bill itself from your records."
+msgstr "আপনার রেকর্ড থেকে অ্যাপ নিজেই বিল বানায়।"
+
+msgid "Tick it off on the card's page."
+msgstr "কার্ডের পেজে টিক দিন।"
+
+msgid "The messages are only read here, never saved or sent to anyone."
+msgstr "মেসেজ শুধু এখানেই পড়া হয়, রাখা হয় না, কাউকে পাঠানোও হয় না।"
+
+msgid "%(m)s messages read, and none of them is something to record."
+msgstr "%(m)sটা মেসেজ পড়া হয়েছে, কোনোটাই রেকর্ড করার মতো নয়।"
+
+msgid "Refused by the bank: %(w)s"
+msgstr "ব্যাংক ফিরিয়ে দিয়েছে: %(w)s"
+
+msgid "Your monthly bill: %(a)s"
+msgstr "আপনার মাসের বিল: %(a)s"
+
+msgid "%(n)s more month"
+msgid_plural "%(n)s more months"
+msgstr[0] "আরও %(n)s মাস"
+msgstr[1] "আরও %(n)s মাস"
+
+msgid "%(n)s free visit a year"
+msgid_plural "%(n)s free visits a year"
+msgstr[0] "বছরে %(n)s বার ফ্রি"
+msgstr[1] "বছরে %(n)s বার ফ্রি"
+
+msgid "%(n)s record saved."
+msgid_plural "%(n)s records saved."
+msgstr[0] "%(n)sটা রেকর্ড সংরক্ষণ হয়েছে।"
+msgstr[1] "%(n)sটা রেকর্ড সংরক্ষণ হয়েছে।"
+
+msgid "%(n)s couldn't be saved. The reason is beside it."
+msgid_plural "%(n)s couldn't be saved. The reason is beside each."
+msgstr[0] "%(n)sটা সংরক্ষণ করা যায়নি। কারণ পাশে লেখা আছে।"
+msgstr[1] "%(n)sটা সংরক্ষণ করা যায়নি। কারণ প্রতিটার পাশে লেখা আছে।"
+
+msgid "Lounge visit noted. That's %(n)s past this year's free ones, so look for its charge on the next bill."
+msgid_plural "Lounge visit noted. That's %(n)s past this year's free ones, so look for their charge on the next bill."
+msgstr[0] "লাউঞ্জে যাওয়া লেখা হলো। এ বছরের ফ্রির চেয়ে %(n)s বার বেশি, তাই পরের বিলে এর চার্জ দেখুন।"
+msgstr[1] "লাউঞ্জে যাওয়া লেখা হলো। এ বছরের ফ্রির চেয়ে %(n)s বার বেশি, তাই পরের বিলে এর চার্জ দেখুন।"
+
+msgid "Lounge visit noted. %(n)s free visit left this year."
+msgid_plural "Lounge visit noted. %(n)s free visits left this year."
+msgstr[0] "লাউঞ্জে যাওয়া লেখা হলো। এ বছর আর %(n)s বার ফ্রি।"
+msgstr[1] "লাউঞ্জে যাওয়া লেখা হলো। এ বছর আর %(n)s বার ফ্রি।"
+
+msgid "%(n)s roadmap item is late"
+msgid_plural "%(n)s roadmap items are late"
+msgstr[0] "রোডম্যাপের %(n)sটা কাজে দেরি"
+msgstr[1] "রোডম্যাপের %(n)sটা কাজে দেরি"
+
+msgid "%(n)s visit past this year's free ones: the bank charges it."
+msgid_plural "%(n)s visits past this year's free ones: the bank charges them."
+msgstr[0] "এ বছরের ফ্রির চেয়ে %(n)s বার বেশি: ব্যাংক এর টাকা নেবে।"
+msgstr[1] "এ বছরের ফ্রির চেয়ে %(n)s বার বেশি: ব্যাংক এর টাকা নেবে।"
+
+msgid "%(n)s free visit left in %(y)s"
+msgid_plural "%(n)s free visits left in %(y)s"
+msgstr[0] "%(y)s সালে আর %(n)s বার ফ্রি"
+msgstr[1] "%(y)s সালে আর %(n)s বার ফ্রি"
+
+msgid "%(m)s messages read, %(n)s of them to record. Untick what you don't want; tap one to change it."
+msgid_plural "%(m)s messages read, %(n)s of them to record. Untick what you don't want; tap one to change it."
+msgstr[0] "%(m)sটা মেসেজ পড়া হয়েছে, %(n)sটা রেকর্ড করার মতো। না চাইলে টিক তুলে দিন; বদলাতে চাপ দিন।"
+msgstr[1] "%(m)sটা মেসেজ পড়া হয়েছে, %(n)sটা রেকর্ড করার মতো। না চাইলে টিক তুলে দিন; বদলাতে চাপ দিন।"

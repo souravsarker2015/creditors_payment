@@ -12,7 +12,7 @@ from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db.models import Count, Max, Q, Sum
 from django.db import transaction
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -34,13 +34,15 @@ from . import check as ck
 from . import from_sms as fs
 from . import plan as pl
 from . import review as rv
+from . import many
 from . import services as sv
+from . import sms as sm
 from . import usdfix as uf
 from . import watch as wt
 from .money import where as where_now
-from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
+from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -1464,6 +1466,8 @@ def card_detail_view(request, pk):
         "cost_rows": st.costs.rows(),
         "emis": st.emis,
         "waiver": sv.waiver(c, today) if c.is_active else None,
+        "addon_waivers": [w for w in sv.card_waivers(c, today) if sv.fee_for(w.card)] if c.is_active else [],
+        "fee_total": sum((f.annual_due for f in sv.fee_cards(c)), ZERO),
         # Currency conversion (the menu by Refund): dollars that can go back to taka, and the rate to show
         "usd_free": max(st.usd.free or ZERO, ZERO) if st.usd and c.usd_convert else ZERO,
         "idle": sv.idle_usd(c, today, st.usd) if st.usd else None,      # converted dollars sitting unused
@@ -1474,6 +1478,7 @@ def card_detail_view(request, pk):
         "disputes": list(care.open_disputes(card=c)),
         "changes": (changes := list(c.changes.all())), "limit_story": care.limit_story(c, changes),
         "subs": care.subscriptions(c),
+        "lounge": (lg := care.lounge(c, today)), "lounge_form": LoungeForm(initial={"date": today}) if lg else None,
         "block_form": BlockForm(initial={"on": today}, card=c) if c.is_active and not c.lost_on else None,
         "new_card_form": NewCardForm(initial={"on": today, "expiry": c.expiry}, card=c) if c.lost_on else None,
         "new_number": care.new_number(c, today) if c.is_active else None,
@@ -1630,6 +1635,82 @@ def bill_check_view(request, pk, day):
         "min_rate": q_rate(last.min_due, b.closing) if last and last.min_due and b.closing > 0 else None,
         "guide": {"total": float(b.closing), "minDue": float(b.min_due), "due": b.due.isoformat(), "usd": float(b.usd)},
     })
+
+
+@login_required
+def bill_pdf_view(request, pk):
+    """The bank's statement PDF: its figures and lines beside the app's (bank_pdf.py). Only read here; saved by bill_pdf_save_view."""
+    from . import bank_pdf as bp
+
+    c = _card(request, pk)
+    today = _today()
+    latest = sv.card_state(c, today).bill
+    if latest is None:
+        messages.info(request, _("That bill isn't made yet."))
+        return redirect(reverse("card_detail", args=[c.pk]) + "?tab=bills")
+    back = reverse("card_bill_check", args=[c.pk, latest.date.isoformat()]) + "#pdf"
+    up = request.FILES.get("file") if request.method == "POST" else None
+    if up is None:
+        return redirect(back)
+    try:
+        if up.size > bp.MAX_BYTES:
+            raise bp.Unreadable(_("The file is too big: up to 5 MB."))
+        stmt = bp.read(up.read(), request.POST.get("password", ""))
+    except bp.Locked as err:
+        messages.warning(request, _("That password didn't open it. Choose the file again and check the password.") if err.args[0] else
+                         _("The file has a password. Choose it again and type the password too: the bank's email says what it is."))
+        return redirect(back)
+    except bp.Unreadable as err:
+        messages.error(request, str(err))
+        return redirect(back)
+    wrong = ""
+    if stmt.last4 and c.last4 and c.last4 not in stmt.last4:
+        mine = [x for x in Card.objects.filter(user=request.user, is_active=True) if x.last4 and x.last4 in stmt.last4]
+        if len(mine) == 1:                                 # another of your cards: its bill is the one to check
+            c = mine[0]
+            messages.info(request, _("The statement is of %(card)s, so that card is shown.") % {"card": c})
+        else:
+            wrong = stmt.last4[0]
+    day = bp.bill_date(c, stmt, today)
+    if day is None:
+        messages.warning(request, _("The statement is of %(d)s, and %(card)s has no bill near that day in the app. Check its bill day under Edit card.") % {
+            "d": date_format(stmt.made, "j M Y") if stmt.made else "—", "card": c})
+        return redirect(back)
+    c, _st, b = _bill(request, c.pk, day.isoformat())
+    form = BillCheckForm(card=c, instance=BillCheck(card=c, bill_date=b.date), initial={"total": stmt.total, "min_due": stmt.min_due, "due": stmt.due, "usd": stmt.usd})
+    form.fields["total"].widget.attrs.pop("autofocus", None)
+    for f in form.fields.values():
+        f.widget.attrs.pop("x-model", None)
+    return render(request, "cards/bank_pdf.html", {
+        "c": c, "b": b, "stmt": stmt, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
+        "pick": many.choices(request.user), "today": today, "back": reverse("card_bill_check", args=[c.pk, b.date.isoformat()])})
+
+
+@login_required
+@require_POST
+def bill_pdf_save_view(request, pk, day):
+    """What was looked over on the PDF's page: the figures, the ticked records, and a tick on those the bank has too."""
+    c, _st, b = _bill(request, pk, day)
+    if b is None:
+        return redirect(reverse("card_detail", args=[c.pk]) + "?tab=bills")
+    today = _today()
+    check = reverse("card_bill_check", args=[c.pk, b.date.isoformat()])
+    both = [int(x) for x in request.POST.getlist("both")[:1000] if x.isdigit()]
+    CardEntry.objects.filter(card=c, pk__in=both).update(on_statement=True)
+    form = BillCheckForm(request.POST, card=c, instance=BillCheck(card=c, bill_date=b.date))
+    if form.is_valid():
+        form.save()
+        check += "?done=1"
+    else:
+        messages.warning(request, _("The bill's figures weren't saved: %(why)s") % {"why": _first_error(form)})
+    rows = many.posted(request.user, request.POST, today)
+    made, left = many.save(request.user, rows, today, fee=False, on_statement=True) if rows else ([], [])
+    if made:
+        messages.success(request, ngettext("%(n)s record saved.", "%(n)s records saved.", len(made)) % {"n": len(made)})
+    if left:
+        messages.warning(request, ngettext("%(n)s couldn't be saved. The reason is beside it.", "%(n)s couldn't be saved. The reason is beside each.", len(left)) % {"n": len(left)})
+        return _many_page(request, left, again=True, next_url=check, bank=True)
+    return redirect(check)
 
 
 def q_rate(part, whole):
@@ -2023,6 +2104,32 @@ def usd_fix_view(request, pk):
 
 @login_required
 @require_POST
+def usd_fix_sms_view(request, pk):
+    """The bank's SMS about the move, pasted on the card's page: the dollars and the taka in it. Read only, never kept."""
+    c = _card(request, pk)
+    today = _today()
+    fix = uf.fix_for(sv.card_state(c, today), today)
+    text = request.POST.get("sms", "")[:2000]
+    mv = sm.read_move(text, fix.rate, today) if fix else None
+    if mv is None:
+        return JsonResponse({"ok": False, "text": _("No dollars or taka found in it. Paste the whole message, or type the two amounts.")})
+    notes = []
+    if mv.worked == "taka":
+        notes.append(_("The message gives only the dollars; the taka is worked out from the rate."))
+    elif mv.worked == "usd":
+        notes.append(_("The message gives only the taka; the dollars are worked out at the card's rate."))
+    if mv.usd > fix.usd:
+        notes.append(_("That's more than the %(u)s still unpaid, so %(u)s is ticked off.") % {"u": dollars(fix.usd)})
+        mv.taka, mv.usd = sv.q(mv.taka * fix.usd / mv.usd), fix.usd
+    other = bool(c.last4 and mv.last4 and c.last4 not in mv.last4)
+    if other:
+        notes.insert(0, _("Careful: the message is about a card ending in %(n)s, not this one.") % {"n": mv.last4[0]})
+    return JsonResponse({"ok": True, "usd": str(mv.usd), "taka": str(mv.taka), "warn": other,
+                         "text": " ".join([_("Read: %(t)s for %(u)s.") % {"t": money(mv.taka), "u": dollars(mv.usd)}] + notes)})
+
+
+@login_required
+@require_POST
 def usd_unfix_view(request, pk):
     """A dollar payment back in taka: it was really paid in taka, or ticked off by mistake (usdfix.unapply)."""
     e = get_object_or_404(CardEntry, pk=pk, card__user=request.user, kind=EntryKind.PAY, usd__isnull=False)
@@ -2042,7 +2149,8 @@ def _waiver_note(request, e):
     this one reached it."""
     if e.kind not in sv.WAIVER_KINDS or e.amount <= 0:
         return
-    w = sv.waiver(e.card, _today())
+    own = e.holder is not None and e.holder.own_target            # the bank counts that add-on card by itself
+    w = sv.waiver(sv.addon_fee_card(e.holder, e.card) if own else e.card, _today()) if not own or e.holder.fee_month else None
     if not w or not (w.start <= e.date <= min(w.end, w.today)):
         return
     if e.card.waive_min and e.amount < e.card.waive_min:
@@ -2054,7 +2162,7 @@ def _waiver_note(request, e):
         messages.info(request, w.text)
     elif not dataclasses.replace(w, count=w.count - 1, spent=w.spent - e.amount).done:
         messages.success(request, _("That reaches the bank's target on %(card)s — it should skip the %(fee)s annual fee.") % {
-            "card": e.card, "fee": money(e.card.annual_due)})
+            "card": w.card, "fee": w.fee_text})
 
 
 @login_required
@@ -2450,7 +2558,7 @@ def sms_view(request):
     if not Card.objects.filter(user=request.user, is_active=True).exists():
         messages.info(request, _("Add your card first."))
         return redirect("card_create")
-    f, raw = None, ""
+    f, raw, move, fix = None, "", None, None
     if request.method == "POST" and request.POST.get("action") == "go":
         url = _sms_go(request, today)
         if url:
@@ -2458,16 +2566,59 @@ def sms_view(request):
         messages.error(request, _("Pick the card, what happened and the amount."))
         return redirect("card_sms")
     if request.method == "POST":
-        raw = request.POST.get("sms", "")[:2000]
+        raw = request.POST.get("sms", "")[:sm.MANY_CHARS]
+        texts = sm.split(raw)
+        waiting = uf.fixes(request.user, today) if sm.MOVED.search(raw) else []
+        if len(texts) > 1:
+            return _many_page(request, *many.from_messages(request.user, texts, today, moves=bool(waiting)), found=len(texts))
+        raw = raw[:2000]
         f = fs.find(request.user, raw, today)
-        if f.sure and not f.sms.nothing:
+        if waiting and not f.sms.shop and not f.sms.nothing:      # "moved to your dollar part": finish the move that's waiting
+            fix = next((x for x in waiting if x.card.last4 and x.card.last4 in f.sms.last4), None)
+            if fix is None and len(waiting) == 1 and not (f.sms.last4 and waiting[0].card.last4):
+                fix = waiting[0]
+            move = sm.read_move(raw, fix.rate, today) if fix else None
+        if not move and f.sure and not f.sms.nothing:
             return redirect(f.url())
     bill = sv.card_state(f.card, today).bill if f and f.sms.nothing == "bill" and f.card else None
     return render(request, "cards/sms.html", {
-        "f": f, "raw": raw, "today": today, "bill": bill,
+        "f": f, "raw": raw, "today": today, "bill": bill, "move": move, "fix": fix,
         "kinds": [(k, fs.kind_label(k)) for k in fs.KINDS], "readable": f and not f.sms.nothing and (f.sms.amounts or f.sms.usd),
         "back": _next(request, reverse("card_dashboard")),
     })
+
+
+def _many_page(request, rows, skips=(), found=0, again=False, next_url="", bank=False):
+    """Records to look over and save together (many.py)."""
+    today = _today()
+    for s in skips:
+        if s.why == "bill" and s.card and (b := sv.card_state(s.card, today).bill):
+            s.url = reverse("card_bill_check", args=[s.card.pk, b.date.isoformat()])
+    return render(request, "cards/many.html", {
+        "rows": rows, "skips": skips, "found": found, "again": again, "next_url": next_url, "bank": bank, "pick": many.choices(request.user),
+        "today": today, "back": reverse("card_sms") if not next_url else next_url})
+
+
+@login_required
+@require_POST
+def sms_save_view(request):
+    """Save the ticked rows: from a paste of many SMS, or what a statement PDF had and the app didn't (`bank`)."""
+    today, bank = _today(), bool(request.POST.get("bank"))
+    rows = many.posted(request.user, request.POST, today)
+    if not rows:
+        messages.info(request, _("Nothing was ticked, so nothing was saved."))
+        return redirect(_next(request, reverse("card_sms")))
+    made, left = many.save(request.user, rows, today, fee=not bank, on_statement=bank)
+    if made:
+        messages.success(request, ngettext("%(n)s record saved.", "%(n)s records saved.", len(made)) % {"n": len(made)})
+        for e in made:
+            if e.kind == EntryKind.CHARGE and (flag := wt.flag_for(e, today)):
+                messages.warning(request, f"{flag.title}. {flag.text}")
+    if left:
+        messages.warning(request, ngettext("%(n)s couldn't be saved. The reason is beside it.", "%(n)s couldn't be saved. The reason is beside each.", len(left)) % {"n": len(left)})
+        return _many_page(request, left, again=True, next_url=_next(request, ""), bank=bank)
+    cards = {e.card_id for e in made}
+    return redirect(_next(request, reverse("card_detail", args=[cards.pop()]) + "?tab=records" if len(cards) == 1 else reverse("card_records")))
 
 
 def _sms_go(request, today):
@@ -2690,6 +2841,40 @@ def card_change_delete_view(request, change):
     else:
         delete_with_undo(request, x, _("Taken out of the card's history."), label=str(x), back_url=reverse("card_detail", args=[card.pk]) + "?tab=details")
     return redirect(reverse("card_detail", args=[card.pk]) + "?tab=details#history")
+
+
+@login_required
+@require_POST
+def lounge_view(request, pk):
+    """An airport lounge visit on the card."""
+    c = _card(request, pk)
+    back = reverse("card_detail", args=[c.pk]) + "#lounge"
+    form = LoungeForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _first_error(form))
+        return redirect(back)
+    v = form.save(commit=False)
+    v.card = c
+    v.save()
+    lg = care.lounge(c, _today())
+    if lg is None or v.date.year != lg.year or lg.any:
+        messages.success(request, _("Lounge visit noted."))
+    elif lg.extra:
+        messages.warning(request, ngettext("Lounge visit noted. That's %(n)s past this year's free ones, so look for its charge on the next bill.",
+                                           "Lounge visit noted. That's %(n)s past this year's free ones, so look for their charge on the next bill.", lg.extra) % {"n": lg.extra})
+    else:
+        messages.success(request, ngettext("Lounge visit noted. %(n)s free visit left this year.", "Lounge visit noted. %(n)s free visits left this year.", lg.left) % {"n": lg.left})
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def lounge_delete_view(request, visit):
+    v = get_object_or_404(LoungeVisit, pk=visit, card__user=request.user)
+    back = reverse("card_detail", args=[v.card_id]) + "#lounge"
+    delete_with_undo(request, v, _("Lounge visit of %(d)s deleted.") % {"d": date_format(v.date, "j M Y")},
+                     label=f"{v.card.name} · {date_format(v.date, 'j M Y')}", back_url=back)
+    return redirect(back)
 
 
 @login_required
@@ -2960,7 +3145,7 @@ def repeats_view(request, rep=None):
         "reps": reps, "form": form, "obj": obj, "today": today, "copy": copy,
         "quick": ["Netflix", "YouTube Premium", "Spotify", _("Mobile package"), _("Home internet"), _("Gym"), _("Insurance")],
         "ai": [] if obj else _ai_presets(user),
-        "groups": rp.groups(reps),
+        "groups": rp.groups(reps), "chart": {} if obj else rp.by_month(user, today),
         "dollars": rp.dollar_check(user, reps, today),
         "accounts": sorted({r.account for r in reps if r.account}, key=str.lower),
         "month_total": month_total, "year_total": month_total * 12,
@@ -3878,6 +4063,18 @@ def _iso(s):
         return date.fromisoformat(s) if s else None
     except ValueError:
         return None
+
+
+@login_required
+@require_POST
+def merchant_statement_sent_view(request, merchant):
+    """"I've sent it": a merchant without an email got this month's statement by WhatsApp."""
+    from . import merchant_mail as mm
+
+    m = _merchant(request, merchant)
+    mm.mark_sent(m, _today())
+    messages.success(request, _("Noted: %(m)s has this month's statement.") % {"m": m.name})
+    return redirect(_next(request, reverse("card_merchant_detail", args=[m.pk])))
 
 
 @login_required

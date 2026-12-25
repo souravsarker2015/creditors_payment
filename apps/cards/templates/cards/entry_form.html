@@ -115,7 +115,7 @@
           {% endif %}
         {% elif field.name == "holder" %}
           {{ field }}
-          {% if kind == "refund" %}{% translate "Whose purchase was it?" as t_who %}{% else %}{% translate "Who used it?" as t_who %}{% endif %}
+          {% if kind == "refund" %}{% translate "Whose purchase was it?" as t_who %}{% elif kind == "charge" %}{% translate "Whose card is it for?" as t_who %}{% else %}{% translate "Who used it?" as t_who %}{% endif %}
           {% translate "%(m)s of %(cap)s used this month — %(left)s left after this." as t_cap_left %}{% translate "%(m)s of %(cap)s this month — this takes it %(over)s over the cap." as t_cap_over %}{% translate "%(m)s spent this month." as t_cap_none %}
           <div class="field ao-who" x-show="holders().length"{% if not guide.holders %} x-cloak{% endif %}>
             <span class="label">{{ t_who }}</span>

@@ -8,8 +8,10 @@
         <p class="callout-text">{{ a.text }}</p>
         {% if a.action or a.url %}<p class="cc-alert-acts">
           {% if a.action %}<a href="{{ a.action_url }}" class="btn btn-secondary btn-sm"{% if a.external %} target="_blank" rel="noopener"{% endif %}>{{ a.action }}</a>{% endif %}
+          {% for label, to, data in a.posts %}<button type="submit" form="al-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" class="btn btn-ghost btn-sm">{{ label }}</button>{% endfor %}
           {% if a.url and a.url != request.path %}<a href="{{ a.url }}" class="link">{% translate "See details" %}</a>{% endif %}
         </p>{% endif %}
+        {% for label, to, data in a.posts %}<form method="post" action="{{ to }}" id="al-{{ forloop.parentloop.counter }}-{{ forloop.counter }}" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% for k, v in data.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}</form>{% endfor %}
       </div>
     </div>
     {% endfor %}

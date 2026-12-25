@@ -30,6 +30,7 @@
 | দাম বদলেছে | শেষ কেনাকাটার দাম নিয়মিত কেনাকাটার দাম নয় (`repeats.new_price`), ৪০ দিনের মধ্যে (`PRICE_DAYS`)। key = `price:<id>:<entry id>` | হ্যাঁ (info): "Netflix costs more now: ৳1,200"। বোতাম: "Use the new price" → সেই সারি |
 | নবায়ন আসছে | `every` ≥ ৬, পরের কাটা ১৪ দিনের মধ্যে (`repeats.renewals`)। key = `renew:<id>:<দিন>` | হ্যাঁ (info): "Claude Pro renews in 8 days (…): ৳24,000"। বোতাম: "How to cancel" (বাতিলের পাতা) বা "Have a look" |
 | বিরতি শেষ হচ্ছে | নির্দিষ্ট সময়ের বিরতিতে (`repeats.on_hold`), ফেরার দিন ৫ দিনের মধ্যে (`BACK_DAYS`)। key = `back:<id>:<ফেরার দিন>` | হ্যাঁ (info): "Gym starts again in 3 days (Thu, 28 Jan)"। বোতাম: "Pause it longer" → সেই সারি |
+| ইমেইল নেই এমন merchant-এর হিসাব | তাঁর statement-এর দিন, ফোন আছে, এ মাসে পাঠানো হয়নি। key = `wastmt:<merchant>:<YYYY-MM>` | শুধু পাতা ও ঘণ্টায়। বোতাম: "Send on WhatsApp", "I've sent it" |
 | সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
 | ট্রায়াল শেষে প্রথম চার্জ | `trial_until` পেরিয়েছে (৪০ দিনের মধ্যে) আর তার পরে প্রথম কেনাকাটা লেখা হয়েছে। key = `paidnow:<id>:<ট্রায়ালের দিন>` (একবার) | হ্যাঁ (info): "ChatGPT Pro is paid now: $20"। বোতাম: "Keep or cancel" |
@@ -50,7 +51,7 @@
 | Merchant-এর মাধ্যমে অন্য কার্ডের ধাপ কাল খুলবে | `plan_steps()`: `Glance.tells` আর আজ = `tell_from` (start − ১ দিন)। key `tell:<কার্ড>:<বিল>:<start>` | হ্যাঁ (info), ড্যাশবোর্ডে নয়: "Tomorrow: UCB → Rahim — tell them it's coming" — বোতাম "Send on WhatsApp" (তৈরি মেসেজসহ wa.me লিংক) |
 | সব কার্ড শেষ করার পর আবার দেনা, নিজের টাকায় কুলায় না | `guard_step()` (plan_steps-এর ভেতরে; `plan.guard` + `needs_merchant`)। key `guard:<যেদিন শেষ হয়েছিল>` | হ্যাঁ (warn), ড্যাশবোর্ডে নয় (সেখানে "Keep them clear" কার্ড): "Card debt is building up again" — বোতাম "Open the pay plan"; অ্যাড-অন কার্ডে খরচ থাকলে শেষে "Of it: ৳15,000 on Mitu's add-on card." |
 
-প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না।
+প্রতিটি সতর্কতার একটি **key** আছে; একই key দুবার ইমেইল হয় না। `Alert.posts` দিলে সতর্কতার ভেতরেই কাজের বোতাম আসে (POST), যেমন বিরতি শেষের সতর্কতায় "1 more month" (`card_repeat_hold`)।
 
 ## অটো-ডেবিট (`Card.auto_pay`, ২৪ ডিসেম্বর ২০২৬)
 

@@ -105,6 +105,7 @@
   {% if record.total %}<div>{% include "cards/_record.html" with rec=record flat=True %}</div>{% endif %}
   {% if limit_nudge %}{% include "cards/_limit_nudge.html" with n=limit_nudge %}{% endif %}
   {% if addons %}{% include "cards/_addons.html" with rows=addons %}{% endif %}
+  {% if lounge %}{% include "cards/_lounge.html" %}{% endif %}
 
   {% if routes or card_routes or merchant_routes %}
   <section class="card">
@@ -168,7 +169,13 @@
   <section class="card" id="waiver">
     <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>
       <p class="card-subtitle">{% translate "How close you are to the bank's target for this year." %}</p></div></div>
-    <div class="card-body">{% include "cards/_waiver.html" with w=waiver %}</div>
+    <div class="card-body cc-waivers">{% include "cards/_waiver.html" with w=waiver named=addon_waivers %}{% for w in addon_waivers %}{% include "cards/_waiver.html" with named=True %}{% endfor %}</div>
+  </section>
+  {% elif addon_waivers %}
+  <section class="card" id="waiver">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Skip the add-on card's fee" %}</h2>
+      <p class="card-subtitle">{% translate "How close they are to the bank's target for this year." %}</p></div></div>
+    <div class="card-body cc-waivers">{% for w in addon_waivers %}{% include "cards/_waiver.html" with named=True %}{% endfor %}</div>
   </section>
   {% elif c.is_active and c.annual_fee %}
   <p class="cc-waiver-ask">{% include "partials/icon.html" with name="target" %}<span>{% blocktranslate with f=c.annual_fee|money %}Does your bank skip the {{ f }} annual fee if you use the card enough? Put in its target and the app keeps count for you.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}#annual_fee-group" class="link">{% translate "Add the target" %}</a></span></p>
@@ -324,6 +331,7 @@
             <div class="kv"><dt class="kv-label">{% translate "Auto-debit" %}</dt><dd class="kv-value">{% if c.auto_pay and c.auto_pay_wallet %}{% blocktranslate with what=c.get_auto_pay_display w=c.auto_pay_wallet %}{{ what }}, from {{ w }}{% endblocktranslate %}<span class="kv-sub">{% if c.auto_pay_write %}{% translate "On the pay-by day the bank takes it by itself, and the payment is written down for you the day after. The reminders tell you how much to keep there." %}{% else %}{% translate "On the pay-by day the bank takes it by itself. The reminders tell you how much to keep there." %}{% endif %}</span>{% else %}{% translate "Off — you pay it yourself" %} · <a href="{% url 'card_edit' c.pk %}#auto_pay-group" class="link">{% translate "Set up" %}</a>{% endif %}</dd></div>
             {% if c.late_fee %}<div class="kv"><dt class="kv-label">{% translate "Late fee" %}</dt><dd class="kv-value">{{ c.late_fee|money }}</dd></div>{% endif %}
             {% if c.annual_fee %}<div class="kv"><dt class="kv-label">{% translate "Annual fee" %}</dt><dd class="kv-value">{{ c.annual_fee|money }}{% if c.fee_vat %} {% blocktranslate with v=c.fee_vat|floatformat:"-2" t=c.annual_due|money %}+ {{ v }}% VAT = {{ t }}{% endblocktranslate %}{% endif %}{% if c.annual_fee_month %} · {{ c.get_annual_fee_month_display }}{% endif %}{% if c.first_year_free %}<span class="kv-sub">{% translate "Free in the first year" %}</span>{% endif %}</dd></div>{% endif %}
+            {% if c.lounge_free %}<div class="kv"><dt class="kv-label">{% translate "Airport lounge" %}</dt><dd class="kv-value">{% if lounge.any %}{% translate "Free as often as you like" %}{% else %}{% blocktranslate count n=c.lounge_free %}{{ n }} free visit a year{% plural %}{{ n }} free visits a year{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
             {% if c.opened_on %}<div class="kv"><dt class="kv-label">{% translate "You got it on" %}</dt><dd class="kv-value">{{ c.opened_on|date:"j M Y" }}</dd></div>{% endif %}
             {% if c.waive_count or c.waive_spend %}<div class="kv"><dt class="kv-label">{% translate "No annual fee after" %}</dt><dd class="kv-value">{% if c.waive_count %}{% blocktranslate count n=c.waive_count %}{{ n }} purchase a year{% plural %}{{ n }} purchases a year{% endblocktranslate %}{% endif %}{% if c.waive_count and c.waive_spend %} + {% endif %}{% if c.waive_spend %}{% blocktranslate with a=c.waive_spend|money %}{{ a }} spent a year{% endblocktranslate %}{% endif %}<span class="kv-sub">{{ c.get_waive_window_display }}</span></dd></div>{% endif %}
           </dl>

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "The bank's statement" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% blocktranslate with d=b.date|date:"j M Y" %}{{ d }} bill{% endblocktranslate %}</a>
+    <h1 class="page-title">{% blocktranslate with c=c.name %}{{ c }}: the bank's statement{% endblocktranslate %}</h1>
+    <p class="page-subtitle">{% translate "Look over what was read. Nothing is saved until you press the button." %}</p>
+  </div></header>
+
+  {% if wrong_card %}<div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with n=wrong_card %}This statement is of a card ending in {{ n }}{% endblocktranslate %}</p>
+    <p class="callout-text">{% blocktranslate with c=c.name n=c.last4 %}{{ c }} ends in {{ n }}. Go back if you picked the wrong file.{% endblocktranslate %}</p></div></div>{% endif %}
+
+  <form method="post" action="{% url 'card_bill_pdf_save' c.pk b.date|date:'Y-m-d' %}" class="stack" data-online-only x-data="many()" @change="count()" @submit="busy = true">{% csrf_token %}
+    {% for e in cmp.both %}<input type="hidden" name="both" value="{{ e.pk }}">{% endfor %}
+    <section class="pdf-sum" aria-label="{% translate "What was found" %}">
+      <div data-tone="good"><b>{{ cmp.both|length }}</b><span>{% translate "in both" %}</span></div>
+      <div{% if cmp.rows %} data-tone="warn"{% endif %}><b>{{ cmp.rows|length }}</b><span>{% translate "only the bank has" %}</span></div>
+      <div{% if cmp.only_app %} data-tone="warn"{% endif %}><b>{{ cmp.only_app|length }}</b><span>{% translate "only the app has" %}</span></div>
+    </section>
+
+    {% if cmp.rows %}
+    <section class="card mr-form" aria-labelledby="pdf-miss">
+      <div class="card-header"><div><h2 class="card-title" id="pdf-miss">{% translate "Not in the app yet" %}</h2>
+        <p class="card-subtitle">{% translate "Tick what to record. Tap one to change it, e.g. what it was for." %}</p></div></div>
+      {% include "cards/_many_rows.html" with rows=cmp.rows %}
+    </section>
+    {% elif stmt.lines %}
+    <div class="callout" data-tone="good" role="status">{% include "partials/icon.html" with name="check" %}<div class="min-w-0"><p class="callout-title">{% translate "Everything on the statement is in the app" %}</p></div></div>
+    {% else %}
+    <div class="callout" data-tone="info" role="status">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><p class="callout-title">{% translate "The list of purchases couldn't be read" %}</p>
+      <p class="callout-text">{% translate "Every bank lays its statement out in its own way. The figures below were found, so the bill can still be checked." %}</p></div></div>
+    {% endif %}
+
+    {% if cmp.only_app %}
+    <section class="card" aria-labelledby="pdf-only">
+      <div class="card-header"><div><h2 class="card-title" id="pdf-only">{% translate "In the app, not on the statement" %}</h2>
+        <p class="card-subtitle">{% translate "Perhaps the bank posts it on the next bill, the amount differs, or it's on another card." %}</p></div></div>
+      <ul class="ledger">{% for e in cmp.only_app %}
+        <li class="ledger-row"><div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_entry_detail' e.pk %}">{{ e.note|default:e.title }}</a></p><p class="ledger-meta">{{ e.title }} · {{ e.date|date:"j M" }}</p></div>
+          <div class="ledger-end"><span class="ledger-amount">{% if e.in_usd %}{{ e.usd|usd }}{% else %}{{ e.amount|money }}{% endif %}</span></div></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="pdf-fig">
+      <div class="card-header"><div><h2 class="card-title" id="pdf-fig">{% translate "The bill's figures" %}</h2>
+        <p class="card-subtitle">{% if stmt.total is None %}{% translate "The total wasn't found: type it from the statement." %}{% else %}{% translate "Compare them with the statement, and correct any that was read wrong." %}{% endif %}</p></div></div>
+      <div class="card-body form-stack">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+    </section>
+
+    <div class="mr-bar is-card">
+      <p class="help">{% translate "The figures and the ticked records are saved, then the two bills are put side by side." %}</p>
+      <button type="submit" class="btn btn-primary btn-lg" :disabled="busy">{% include "partials/icon.html" with name="check" %}<span x-text="n ? (n === 1 ? '{% translate "Save 1 record and check the bill" as t %}{{ t|escapejs }}' : '{% translate "Save __N__ records and check the bill" as t %}{{ t|escapejs }}'.replace('__N__', n)) : '{% translate "Check the bill" as t %}{{ t|escapejs }}'">{{ t }}</span></button>
+    </div>
+  </form>
+  {% include "cards/_many_js.html" %}
+  <p class="help">{% translate "Read by its labels and lines, so a bank's own layout can be read wrong. The paper statement is what counts." %}</p>
+</div>
+{% endblock %}

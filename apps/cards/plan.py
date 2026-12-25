@@ -682,24 +682,28 @@ def prepare(user, today, states=None, merchant_rows=None):
 
 
 def _annual_fees(st, today, end):
-    """{bill date: fee} — the card's annual fee on the bill of its month, each year still to come within the plan.
+    """{bill date: fee} — the card's annual fee (and its add-on cards') on the bill of its month, each year still to come within the plan.
     Not counted for a year it is already recorded in (a bank charge "Annual fee" within a few months of that bill),
     nor for one the bank's target is already reached for (services.waiver_for), nor in a free first year. With its VAT."""
     c = st.card
-    if not (c.is_active and c.annual_fee and c.annual_fee_month):
+    fees = sv.fee_cards(c) if c.is_active else []
+    if not fees:
         return {}
-    done = [e.date for e in st.events if e.entry is not None and e.entry.kind == EntryKind.CHARGE and e.entry.charge_type == "annual"]
+    charges = [e.entry for e in st.events if e.entry is not None and e.entry.kind == EntryKind.CHARGE and e.entry.charge_type == "annual"]
+    owners = sv.fee_owners(fees, charges)
     out = {}
-    for y in range(today.year, end.year + 1):
-        s = sv.bill_on(c, y, c.annual_fee_month)
-        if s < st.next_bill or sv.due_for(c, s) > end or sv.fee_free(c, s):
-            continue
-        w = sv.waiver_for(c, s, today)
-        if w and w.done:                          # the bank's target is reached: it won't charge that one
-            continue
-        if any(s - timedelta(days=120) <= d <= s + timedelta(days=60) for d in done):
-            continue
-        out[s] = c.annual_due
+    for f in fees:
+        done = [e.date for e in charges if owners.get(e.pk) is f]
+        for y in range(today.year, end.year + 1):
+            s = sv.bill_on(f, y, f.annual_fee_month)
+            if s < st.next_bill or sv.due_for(f, s) > end or sv.fee_free(f, s):
+                continue
+            w = sv.waiver_for(f, s, today)
+            if w and w.done:                          # the bank's target is reached: it won't charge that one
+                continue
+            if any(s - timedelta(days=120) <= d <= s + timedelta(days=60) for d in done):
+                continue
+            out[s] = out.get(s, ZERO) + f.annual_due
     return out
 
 

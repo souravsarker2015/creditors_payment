@@ -299,6 +299,13 @@ def room(s):
             "memory_pct": mem_pct, "memory_high": mem_pct is not None and mem_pct >= (s.status_memory_warn or 90)}
 
 
+def _certificate(s):
+    from . import cert
+
+    c = cert.current()
+    return {"ends": c.end.isoformat(), "left_pct": c.left_pct, "expired": c.expired, "low": c.low(s.status_cert_warn)} if c else None
+
+
 def _warnings(data, s):
     out = []
     mem, disk = (data["server"].get("memory") or {}), data["server"]["disk"]
@@ -319,6 +326,11 @@ def _warnings(data, s):
         out.append(_("The weekly backup email is late."))
     if data["backups"].get("regular_email", {}).get("late"):
         out.append(_("The regular backup email isn't going out."))
+    c = data.get("certificate") or {}
+    if c.get("expired"):
+        out.append(_("The HTTPS certificate has run out."))
+    elif c.get("low"):
+        out.append(_("The HTTPS certificate hasn't been renewed: %(pct)s%% of its life is left.") % {"pct": c["left_pct"]})
     if data["app"]["debug"]:
         out.append(_("Debug mode is on."))
     return out
@@ -331,7 +343,7 @@ def snapshot():
     data = {"time": timezone.now().isoformat(), "timezone": settings.TIME_ZONE,
             "app": {"version": _version(), "django": __import__("django").get_version(), "debug": settings.DEBUG}}
     parts = (("server", _server), ("database", _database), ("cache", _cache), ("redis", _redis),
-             ("jobs", lambda: _jobs(s)), ("backups", lambda: _backups(s)), ("usage", _usage), ("ai", lambda: _ai(s)))
+             ("certificate", lambda: _certificate(s)), ("jobs", lambda: _jobs(s)), ("backups", lambda: _backups(s)), ("usage", _usage), ("ai", lambda: _ai(s)))
     for name, run in parts:
         try:
             data[name] = run()

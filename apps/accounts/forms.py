@@ -714,7 +714,7 @@ CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "car
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
                 "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
                 "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
-STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn")
+STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn", "status_cert_warn")
 
 
 class NotifySettingsForm(forms.ModelForm):
@@ -816,6 +816,7 @@ class StatusApiForm(forms.ModelForm):
             "status_rate": _("Per minute. More than this and the caller is asked to wait (429)."),
             "status_disk_warn": _("Shown on this page, in the API's warnings and to admins in the bell."),
             "status_memory_warn": _("A small server often runs close to full. Lower this to be told sooner."),
+            "status_cert_warn": _("Of its whole life. It renews by itself at about half, so less than this means the renewing has stopped."),
         }
 
     def __init__(self, *args, **kwargs):
@@ -825,7 +826,7 @@ class StatusApiForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("status_rate", "status_disk_warn", "status_memory_warn"))
+        return _keep_saved(self, ("status_rate", "status_disk_warn", "status_memory_warn", "status_cert_warn"))
 
     def clean_status_ips(self):
         from apps.core.server_status import parse_ips

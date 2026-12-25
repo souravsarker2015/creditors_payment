@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}The bank's statement as a PDF: the app reads it. Needs: c (the card).{% endcomment %}
+<form method="post" action="{% url 'card_bill_pdf' c.pk %}" enctype="multipart/form-data" class="card pdf-up" id="pdf" data-online-only x-data="{ name: '', busy: false }" @submit="busy = true">{% csrf_token %}
+  <div class="card-body">
+    <div class="pdf-up-head"><span class="pdf-up-ico" aria-hidden="true">{% include "partials/icon.html" with name="doc-check" %}</span>
+      <div class="min-w-0"><h2 class="card-title">{% translate "Got the PDF? Let the app read it" %}</h2>
+        <p class="card-subtitle">{% translate "It fills in the figures and finds the purchases you haven't recorded." %}</p></div></div>
+    <label class="pdf-drop" :data-has="name ? '1' : ''"><input type="file" name="file" accept="application/pdf,.pdf" required @change="name = $event.target.files.length ? $event.target.files[0].name : ''">
+      {% include "partials/icon.html" with name="upload" %}<span x-text="name || '{% translate "Choose the statement PDF" as t %}{{ t|escapejs }}'">{{ t }}</span></label>
+    <div class="pdf-up-foot">
+      <div class="field"><label class="label" for="pdf-pass">{% translate "Its password" %} <span class="optional">{% translate "(if it has one)" %}</span></label>
+        <input type="password" class="form-input" id="pdf-pass" name="password" maxlength="64" autocomplete="off" data-lpignore="true"></div>
+      <button type="submit" class="btn btn-primary btn-lg" :disabled="!name || busy">{% include "partials/icon.html" with name="sparkles" %}<span x-text="busy ? '{% translate "Reading…" as t %}{{ t|escapejs }}' : '{% translate "Read the PDF" as t2 %}{{ t2|escapejs }}'">{{ t2 }}</span></button>
+    </div>
+    <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "The file and its password are only read on this server, never saved or sent to anyone." %}</span></p>
+  </div>
+</form>

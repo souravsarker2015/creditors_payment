@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn, MfsFees,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees,
                      PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -49,6 +49,7 @@ class CardForm(forms.ModelForm):
                              "waive_window", "waive_min"),
          _("Many banks skip the annual fee if you use the card enough in the year before it — e.g. 18 purchases a year. Put in the bank's "
            "target and the app counts it for you, and reminds you by email before the fee bill."), True),
+        (_("Airport lounge"), ("lounge_free",), _("If the card lets you into airport lounges free: note each visit on the card's page and the app says how many are left."), True),
         (_("Auto-debit"), ("auto_pay", "auto_pay_wallet", "auto_pay_write"),
          _("If you asked the bank to take the bill from your account on the pay-by day. The reminders then tell you how much to keep there."), True),
         (_("Note"), ("note",), "", True),
@@ -59,7 +60,7 @@ class CardForm(forms.ModelForm):
         fields = ["name", "bank", "network", "color", "last4", "expiry", "limit", "cash_limit", "statement_day", "due_day",
                   "bill_covers", "transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "annual_fee", "fee_vat", "annual_fee_month", "opened_on", "first_year_free",
                   "waive_count", "waive_spend", "waive_rule", "waive_window", "waive_min", "usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening", "points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr",
-                  "opening_balance", "opening_date", "use_target", "use_alerts", "auto_pay", "auto_pay_wallet", "auto_pay_write", "note"]
+                  "opening_balance", "opening_date", "use_target", "use_alerts", "lounge_free", "auto_pay", "auto_pay_wallet", "auto_pay_write", "note"]
         widgets = {
             "name": _input(placeholder=_("e.g. UCB Visa Platinum"), autofocus=True),
             "bank": forms.Select(attrs={"class": "form-input"}),
@@ -96,6 +97,7 @@ class CardForm(forms.ModelForm):
             "usd_rate": _num(**{**MONEY, "placeholder": _("e.g. 122")}),
             "usd_opening": _num(**MONEY),
             "usd_fee_rate": _num(**{**RATE, "placeholder": _("e.g. 2")}),
+            "lounge_free": _num(min=1, max=99, step=1, inputmode="numeric", placeholder=_("e.g. 4")),
             "points_per": _num(step="0.01", min="0", inputmode="decimal", placeholder=_("e.g. 1")),
             "points_value": _num(step="0.0001", min="0", inputmode="decimal", placeholder=_("e.g. 0.25")),
             "points_opening": _num(min="0", step="1", inputmode="numeric", placeholder="0"),
@@ -105,6 +107,7 @@ class CardForm(forms.ModelForm):
             "last4": _("Optional. Only the last 4. The app then knows which card a bank SMS is about."),
             "use_alerts": _("By email and in the bell, a few days before the bill day — with how much to pay to get back under."),
             "expiry": _("Optional. For a reminder before it runs out."),
+            "lounge_free": _("Counted from January to December, guests included. Put 99 if there's no limit."),
             "cash_limit": _("Optional. How much of the limit can go to bKash / Nagad or cash."),
             "statement_day": _("The day of the month the bill is made, 1–31."),
             "due_day": _("The last day to pay it, 1–31. If it comes before the bill day, it's in the next month."),
@@ -259,7 +262,7 @@ KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
     EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "then_date", "date", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
-    EntryKind.CHARGE: ["card", "charge_type", "currency", "amount", "usd", "usd_rate", "date", "note"],
+    EntryKind.CHARGE: ["card", "charge_type", "holder", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "currency", "amount", "usd", "usd_rate", "source", "wallet", "route", "from_card", "merchant", "fee_rate", "fee", "date", "note"],
     EntryKind.REFUND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "category", "splits", "date", "note"],
 }
@@ -470,7 +473,7 @@ class EntryForm(forms.ModelForm):
                 f = self.fields["holder"]
                 f.queryset = addons
                 f.required = False
-                f.label = _("Who used it?")
+                f.label = _("Whose card is it for?") if kind == EntryKind.CHARGE else _("Who used it?")
                 f.widget = forms.HiddenInput(attrs={"x-model": "holder"})
             else:
                 del self.fields["holder"]
@@ -860,13 +863,22 @@ class AddonForm(forms.ModelForm):
 
     class Meta:
         model = AddonCard
-        fields = ["name", "last4", "month_cap", "phone", "pays_back", "note", "is_active"]
+        fields = ["name", "last4", "month_cap", "phone", "pays_back", "note", "is_active", "annual_fee", "fee_vat", "annual_fee_month",
+                  "waive_with_card", "waive_count", "waive_spend", "waive_rule", "opened_on", "first_year_free"]
         widgets = {
             "name": _input(placeholder=_("e.g. Rina (wife), Abba"), autofocus=True),
             "phone": _input(type="tel", inputmode="tel", autocomplete="off", placeholder="01XXXXXXXXX"),
             "last4": _input(inputmode="numeric", maxlength="4", placeholder="1234", autocomplete="off"),
             "month_cap": _num(**MONEY),
             "note": _input(placeholder=_("e.g. for groceries and school fees")),
+            "annual_fee": _num(**{**MONEY, "x-model": "fee"}),
+            "fee_vat": _num(**{**RATE, "placeholder": _("e.g. 15")}),
+            "annual_fee_month": forms.Select(attrs={"class": "form-input"}),
+            "waive_with_card": forms.CheckboxInput(attrs={"x-model": "along"}),
+            "waive_count": _num(min=1, max=1000, inputmode="numeric", placeholder=_("e.g. 18")),
+            "waive_spend": _num(**MONEY),
+            "waive_rule": forms.RadioSelect,
+            "opened_on": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
         }
         help_texts = {
             "name": _("Whose add-on card it is — shown on their purchases."),
@@ -875,14 +887,59 @@ class AddonForm(forms.ModelForm):
                            "still comes out of this card's limit."),
             "phone": _("Their statement and reminders then open a WhatsApp chat with them, ready to send."),
             "pays_back": _("Off if what they spend is yours to pay: then nothing shows “to settle” and no reminders go."),
+            "annual_fee": _("What the bank takes for this add-on card each year. Empty if it's free, as the first one or two often are."),
+            "fee_vat": _("Banks add 15% VAT to the annual fee on the bill. Empty if the fee above already has it."),
+            "waive_with_card": _("Some banks skip both together. Then only the main card's target is counted."),
+            "waive_count": _("Some banks count each card by itself, e.g. 18 purchases. Then what they buy no longer counts for the main card."),
+            "waive_spend": _("Fill in one or both, as the bank says."),
+            "waive_rule": _("Only matters when both are filled in. Most banks say “18 purchases or ৳3 lakh” — either one is enough."),
+            "first_year_free": _("No fee is expected for the first 12 months."),
         }
+
+    FEE_FIELDS = ("annual_fee", "fee_vat", "annual_fee_month", "waive_with_card", "waive_count", "waive_spend", "waive_rule", "opened_on", "first_year_free")
 
     def __init__(self, *args, card=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.card = card
-        self.fields["month_cap"].taka = True
+        for name in ("month_cap", "annual_fee", "waive_spend"):
+            self.fields[name].taka = True
+        self.fields["fee_vat"].percent = True
+        self.fields["waive_rule"].required = False
+        self.fields["waive_rule"].hide_optional = True
+        own = card.get_annual_fee_month_display() if card is not None and card.annual_fee_month else "—"
+        self.fields["annual_fee_month"].choices = [("", _("The same as the main card (%(m)s)") % {"m": own} if own != "—" else "—")] + list(
+            self.fields["annual_fee_month"].choices)[1:]
         if not self.instance.pk:
             del self.fields["is_active"]
+
+    def main_fields(self):
+        return [f for f in self if f.name not in self.FEE_FIELDS]
+
+    def fee_fields(self):
+        return [self[n] for n in self.FEE_FIELDS]
+
+    @property
+    def fee_open(self):
+        return bool(self.instance.annual_fee or any(self[n].errors for n in self.FEE_FIELDS))
+
+    def clean_waive_rule(self):
+        return self.cleaned_data.get("waive_rule") or self.instance.waive_rule
+
+    def clean_opened_on(self):
+        day = self.cleaned_data.get("opened_on")
+        if day and day > timezone.localdate():
+            raise forms.ValidationError(_("This day hasn't come yet."))
+        return day
+
+    def clean(self):
+        data = super().clean()
+        if data.get("annual_fee") and not data.get("annual_fee_month") and not (self.card and self.card.annual_fee_month):
+            self.add_error("annual_fee_month", _("Pick the month the fee comes on the bill."))
+        if (data.get("waive_count") or data.get("waive_spend")) and not data.get("annual_fee") and "annual_fee" not in self.errors:
+            self.add_error("annual_fee", _("Put in the fee too, so the app knows what the target skips."))
+        if data.get("first_year_free") and not data.get("opened_on") and "opened_on" not in self.errors:
+            self.add_error("opened_on", _("Put in the day they got the card, so the app knows when the first year ends."))
+        return data
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
@@ -902,6 +959,23 @@ class AddonForm(forms.ModelForm):
         if v and (not 10 <= len(digits) <= 15 or any(ch not in "0123456789+-() " for ch in v)):
             raise forms.ValidationError(_("A phone number, like 01712345678 or +8801712345678."))
         return v
+
+
+class LoungeForm(forms.ModelForm):
+    """An airport lounge visit on a card."""
+
+    class Meta:
+        model = LoungeVisit
+        fields = ["date", "people", "place"]
+        widgets = {"date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"), "people": _num(min=1, max=20, step=1, inputmode="numeric"),
+                   "place": _input(placeholder=_("e.g. Balaka, Dhaka airport"))}
+        help_texts = {"people": _("You and your guests: each one usually uses up a visit.")}
+
+    def clean_date(self):
+        d = self.cleaned_data["date"]
+        if d > timezone.localdate():
+            raise forms.ValidationError(_("This day hasn't come yet."))
+        return d
 
 
 class CardCapForm(forms.ModelForm):
@@ -1267,7 +1341,7 @@ class MerchantForm(forms.ModelForm):
                        "and you get a copy."),
             "mail_on": _("The days are set by the admin (usually 2 days and 1 day before, on the day, and again if it's late)."),
             "statement_day": _("A PDF of every payment, what came back and what they still hold — only in a month they hold money "
-                               "or something moved. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."),
+                               "or something moved. No email? On that day you get a WhatsApp message to send, ready written. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."),
             "note": _("Shown whenever you're about to use them: on the check page, the pay plan and its questions."),
         }
 

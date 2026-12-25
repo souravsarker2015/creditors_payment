@@ -1,0 +1,24 @@
+{% load i18n ui %}{% comment %}
+The last 12 months in bars: subscriptions in taka, dollars by card. Tap a month to see what's in it. Needs: chart (repeats.by_month).
+{% endcomment %}
+<section class="card mc" id="months" aria-labelledby="mc-h" x-data="{ show: '{% if chart.subs %}subs{% else %}usd{% endif %}', at: 11 }">
+  <div class="card-header"><div><h2 class="card-title" id="mc-h">{% include "partials/icon.html" with name="chart" %} {% translate "Month by month" %}</h2>
+    <p class="card-subtitle">{% translate "Tap a month to see what was in it." %}</p></div>
+    {% if chart.subs and chart.usd %}<div class="seg seg-sm" role="group" aria-label="{% translate "Show" %}">
+      <button type="button" class="seg-item" :class="show === 'subs' && 'is-active'" :aria-pressed="show === 'subs'" @click="show = 'subs'">{% translate "Subscriptions" %}</button>
+      <button type="button" class="seg-item" :class="show === 'usd' && 'is-active'" :aria-pressed="show === 'usd'" @click="show = 'usd'">{% translate "Dollars" %}</button></div>{% endif %}</div>
+  {% for key, months in chart.items %}
+  <div x-show="show === '{{ key }}'"{% if key == "usd" and chart.subs %} x-cloak{% endif %}>
+    <div class="fy-months mc-bars" role="group" aria-label="{% if key == "usd" %}{% translate "Dollars spent, month by month" %}{% else %}{% translate "Subscriptions, month by month" %}{% endif %}">
+      {% for m in months %}{% if key == "usd" %}{% with t=m.total|usd %}<button type="button" class="fy-m" @click="at = {{ forloop.counter0 }}" :aria-pressed="at === {{ forloop.counter0 }}" title="{{ m.start|date:"F Y" }}: {{ t }}" aria-label="{{ m.start|date:"F Y" }}: {{ t }}"><span class="fy-m-bar"><span style="height: {{ m.pct }}%"></span></span><span class="fy-m-label">{{ m.start|date:"M" }}</span></button>{% endwith %}
+      {% else %}{% with t=m.total|money %}<button type="button" class="fy-m" @click="at = {{ forloop.counter0 }}" :aria-pressed="at === {{ forloop.counter0 }}" title="{{ m.start|date:"F Y" }}: {{ t }}" aria-label="{{ m.start|date:"F Y" }}: {{ t }}"><span class="fy-m-bar"><span style="height: {{ m.pct }}%"></span></span><span class="fy-m-label">{{ m.start|date:"M" }}</span></button>{% endwith %}{% endif %}{% endfor %}
+    </div>
+    {% for m in months %}
+    <div class="mc-in" x-show="at === {{ forloop.counter0 }}"{% if not forloop.last %} x-cloak{% endif %} aria-live="polite">
+      <p class="mc-total"><span>{{ m.start|date:"F Y" }}{% if forloop.last %} <small>{% translate "so far" %}</small>{% endif %}</span><b>{% if key == "usd" %}{{ m.total|usd }}{% else %}{{ m.total|money }}{% endif %}</b></p>
+      {% if m.lines %}<ul>{% for n, a in m.lines %}<li><span>{{ n }}</span><b>{% if key == "usd" %}{{ a|usd }}{% else %}{{ a|money }}{% endif %}</b></li>{% endfor %}</ul>{% else %}<p class="help">{% translate "Nothing that month." %}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>

@@ -165,6 +165,9 @@ class Card(models.Model):
     # The first year is often free: no fee is expected on a fee bill less than 12 months after the card was opened.
     opened_on = models.DateField(_("You got the card on"), null=True, blank=True)
     first_year_free = models.BooleanField(_("No annual fee in the first year"), default=False)
+    # Airport lounge: how many free visits a calendar year (LoungeVisit counts them down). Empty: not followed; LOUNGE_ANY: no end to them.
+    lounge_free = models.PositiveSmallIntegerField(_("Free airport lounge visits a year"), null=True, blank=True,
+                                                   validators=[MinValueValidator(1), MaxValueValidator(99)])
     # Lost or stolen: blocked at the bank from this day until the new card comes (care.py). What's owed goes on as
     # before — the account is the same — but the card isn't suggested for anything, and repeating purchases wait.
     lost_on = models.DateField(_("Blocked on"), null=True, blank=True, editable=False)
@@ -382,6 +385,19 @@ class AddonCard(models.Model):
     phone = models.CharField(_("WhatsApp number"), max_length=20, blank=True, default="")
     # off: their spending is only to see and share — nothing "to settle", no reminders
     pays_back = models.BooleanField(_("They pay me back"), default=True)
+    # its own yearly fee, on this card's bill. Many banks give one or two add-on cards free (no fee here), and skip the fee
+    # of the others either together with the main card's or when the add-on card itself is used enough (services.fee_cards)
+    annual_fee = models.DecimalField(_("Its annual fee"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    fee_vat = models.DecimalField(_("VAT added to it"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    annual_fee_month = models.PositiveSmallIntegerField(_("Annual fee month"), choices=MONTHS, null=True, blank=True)
+    waive_with_card = models.BooleanField(_("Skipped whenever the main card's fee is skipped"), default=False)
+    waive_count = models.PositiveSmallIntegerField(_("Their purchases a year that skip it"), null=True, blank=True,
+                                                   validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    waive_spend = models.DecimalField(_("Their spending a year that skips it"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(1)])
+    waive_rule = models.CharField(_("With both targets"), max_length=3, choices=WaiveRule.choices, default=WaiveRule.ANY)
+    opened_on = models.DateField(_("They got the card on"), null=True, blank=True)
+    first_year_free = models.BooleanField(_("No fee in the first year"), default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -390,6 +406,16 @@ class AddonCard(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.name}"
+
+    @property
+    def fee_month(self):
+        """The month its fee comes: its own, else the main card's."""
+        return self.annual_fee_month or self.card.annual_fee_month
+
+    @property
+    def own_target(self):
+        """The bank counts this add-on card's purchases by themselves, towards skipping its own fee."""
+        return bool(self.annual_fee and (self.waive_count or self.waive_spend) and not self.waive_with_card)
 
 
 class AddonCap(models.Model):
@@ -799,6 +825,25 @@ class CardSplit(models.Model):
 
     def __str__(self):
         return f"{self.entry_id} · {self.category} · {self.amount}"
+
+
+LOUNGE_ANY = 99              # Card.lounge_free: "as often as you like"
+
+
+class LoungeVisit(models.Model):
+    """Airport lounge visits used on a card: you and your guests each take one of the free ones (Card.lounge_free)."""
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="lounge_visits")
+    date = models.DateField(_("Date"), default=date.today)
+    people = models.PositiveSmallIntegerField(_("How many of you"), default=1, validators=[MinValueValidator(1), MaxValueValidator(20)])
+    place = models.CharField(_("Which lounge"), max_length=80, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        verbose_name = _("airport lounge visit")
+
+    def __str__(self):
+        return f"{self.card} · {self.date} · {self.people}"
 
 
 class CardAsk(models.Model):

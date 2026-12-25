@@ -17,11 +17,18 @@
     <li>{% include "partials/icon.html" with name="cards" %}<span>{% translate "Their spending still comes out of this card's limit, and you pay it with the card's bill." %}</span></li>
   </ul>
   {% endif %}
-  <form method="post" class="card" novalidate>
+  <form method="post" class="card" novalidate x-data="{ fee: '{{ form.annual_fee.value|default_if_none:''|escapejs }}', along: {{ form.waive_with_card.value|yesno:'true,false' }} }">
     {% csrf_token %}
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      {% for field in form.main_fields %}{% include "partials/field.html" %}{% endfor %}
+      <details class="cc-fold" id="fee"{% if form.fee_open %} open{% endif %}>
+        <summary class="cc-fold-head"><span><span class="cc-group-title">{% translate "Its yearly fee" %}</span> <span class="cc-optional">{% translate "optional" %}</span></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <p class="help mb-3">{% translate "If the bank charges one for this add-on card, the app counts its target too and reminds you before the fee." %}</p>
+        <div class="form-stack">
+          {% for field in form.fee_fields %}<div{% if field.name != "annual_fee" %} x-show="fee"{% endif %}{% if field.name == "waive_count" or field.name == "waive_spend" or field.name == "waive_rule" %} :hidden="along"{% endif %}>{% include "partials/field.html" %}</div>{% endfor %}
+        </div>
+      </details>
     </div>
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>

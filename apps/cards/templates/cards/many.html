@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Look over and save" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{% if again %}{% translate "Still to save" %}{% else %}{% translate "Look over and save" %}{% endif %}</h1>
+    <p class="page-subtitle">{% if again %}{% translate "The others are saved. Change these and save them, or leave them out." %}{% elif rows %}{% blocktranslate count n=rows|length with m=found %}{{ m }} messages read, {{ n }} of them to record. Untick what you don't want; tap one to change it.{% plural %}{{ m }} messages read, {{ n }} of them to record. Untick what you don't want; tap one to change it.{% endblocktranslate %}{% else %}{% blocktranslate with m=found %}{{ m }} messages read, and none of them is something to record.{% endblocktranslate %}{% endif %}</p>
+  </div></header>
+
+  {% if rows %}
+  <form method="post" action="{% url 'card_sms_save' %}" class="card mr-form" data-online-only x-data="many()" @change="count()" @submit="busy = true">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">{% if bank %}<input type="hidden" name="bank" value="1">{% endif %}
+    {% include "cards/_many_rows.html" %}
+    <div class="mr-bar">
+      <p class="help">{% translate "Each one is checked against the card's limit, as always." %}</p>
+      <button type="submit" class="btn btn-primary btn-lg" :disabled="!n || busy">{% include "partials/icon.html" with name="check" %}<span x-text="n === 1 ? '{% translate "Save 1 record" as t %}{{ t|escapejs }}' : '{% translate "Save __N__ records" as t %}{{ t|escapejs }}'.replace('__N__', n)">{% translate "Save" %}</span></button>
+    </div>
+  </form>
+  {% include "cards/_many_js.html" %}
+  {% endif %}
+
+  {% if skips %}
+  <section class="card" aria-labelledby="mr-skip">
+    <div class="card-header"><div><h2 class="card-title" id="mr-skip">{% translate "Nothing to record in these" %}</h2></div></div>
+    <ul class="ledger">
+      {% for s in skips %}
+      <li class="ledger-row"><div class="ledger-main">
+        <p class="ledger-title">{% if s.why == "otp" %}{% translate "A one-time code" %}{% elif s.why == "failed" %}{% if s.shop %}{% blocktranslate with w=s.shop %}Refused by the bank: {{ w }}{% endblocktranslate %}{% else %}{% translate "Refused by the bank" %}{% endif %}{% elif s.why == "bill" %}{% if s.amount %}{% blocktranslate with a=s.amount|money %}Your monthly bill: {{ a }}{% endblocktranslate %}{% else %}{% translate "Your monthly bill" %}{% endif %}{% elif s.why == "move" %}{% translate "Money moved to the dollar part" %}{% else %}{% translate "Couldn't be read" %}{% endif %}</p>
+        <p class="ledger-meta">{% if s.why == "otp" %}{% translate "Nothing happened on the card. Never share the code." %}{% elif s.why == "failed" %}{% translate "No money moved." %}{% elif s.why == "bill" %}{% translate "The app makes the bill itself from your records." %}{% elif s.why == "move" %}{% translate "Tick it off on the card's page." %}{% else %}“{{ s.text }}…”{% endif %}{% if s.card %} · {{ s.card.name }}{% endif %}</p></div>
+        {% if s.url %}<div class="ledger-end"><a href="{{ s.url }}" class="btn btn-secondary btn-sm">{% if s.why == "bill" %}{% translate "Check it" %}{% else %}{% translate "Open" %}{% endif %}</a></div>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "The messages are only read here, never saved or sent to anyone." %}</span></p>
+</div>
+{% endblock %}

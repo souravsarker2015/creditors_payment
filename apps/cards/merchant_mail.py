@@ -229,6 +229,39 @@ def statement_day(today, day=None):
     return day if 0 <= today.day - day <= STATEMENT_LATE_DAYS else None
 
 
+def by_hand(user, today, rows=None):
+    """[MerchantRow] of those with a phone and no email whose statement day is here (their own day, else the admin's) and who haven't
+    been sent it this month: you send it yourself, by WhatsApp (alerts "wastmt:")."""
+    usual, out = usual_day(), []
+    if not Merchant.objects.filter(user=user, is_active=True, email="").exclude(phone="").exists():
+        return out
+    for row in rows if rows is not None else sv.merchant_rows(user, today):
+        m = row.merchant
+        if m.email or not m.phone or not m.is_active or statement_key(today) in (m.mail_sent or {}):
+            continue
+        if statement_day(today, usual if m.statement_day is None else m.statement_day) and statement_wanted(row, today):
+            out.append(row)
+    return out
+
+
+def statement_text(user, row, today):
+    """What a WhatsApp statement says, in Bangla: what they hold, payment by payment, and when it's needed."""
+    with translation.override("bn"):
+        lines = [_("Your account with %(who)s up to %(d)s") % {"who": _who(user), "d": date_format(today, "j F Y")}]
+        if row.owed > 0:
+            for o in sv.merchant_open(row):
+                lines.append("• " + _("%(d)s: %(a)s, needed by %(due)s") % {"d": date_format(o.entry.date, "j M"), "a": money(o.left), "due": date_format(o.needed_by, "j M")})
+            lines.append(_("In all you hold %(a)s of mine.") % {"a": money(row.owed)})
+        else:
+            lines.append(_("Everything is settled. Thank you!"))
+    return "\n".join(lines)
+
+
+def mark_sent(m, today):
+    """"I've sent it": this month's statement is done."""
+    _remember(m, statement_key(today), today)
+
+
 def statement_key(today):
     return f"statement:{today:%Y-%m}"
 

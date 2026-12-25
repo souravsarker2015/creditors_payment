@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}Airport lounge visits: the free ones left this year, a new visit, and the list. Needs: lounge (care.Lounge), lounge_form, c.{% endcomment %}
+<section class="card lg" id="lounge" aria-labelledby="lg-title" x-data="{ add: false }">
+  <div class="card-header"><div><h2 class="card-title" id="lg-title">{% translate "Airport lounge" %}</h2>
+    <p class="card-subtitle">{% if lounge.any %}{% translate "Free as often as you like." %}{% elif lounge.extra %}{% blocktranslate count n=lounge.extra %}{{ n }} visit past this year's free ones: the bank charges it.{% plural %}{{ n }} visits past this year's free ones: the bank charges them.{% endblocktranslate %}{% elif lounge.left %}{% blocktranslate count n=lounge.left with y=lounge.year %}{{ n }} free visit left in {{ y }}{% plural %}{{ n }} free visits left in {{ y }}{% endblocktranslate %}{% else %}{% blocktranslate with y=lounge.year %}All of {{ y }}'s free visits are used. The next one is charged.{% endblocktranslate %}{% endif %}</p></div>
+    {% if c.is_active %}<button type="button" class="btn btn-secondary btn-sm" @click="add = !add" :aria-expanded="add">{% include "partials/icon.html" with name="plus" %}{% translate "I used one" %}</button>{% endif %}</div>
+  {% if lounge.dots %}<ol class="lg-dots" aria-label="{% blocktranslate with u=lounge.used n=c.lounge_free %}{{ u }} of {{ n }} used{% endblocktranslate %}">{% for d in lounge.dots %}<li{% if d %} data-used="1"{% endif %}></li>{% endfor %}</ol>{% endif %}
+  <form method="post" action="{% url 'card_lounge' c.pk %}" class="lg-form" x-show="add" x-cloak>{% csrf_token %}
+    {% for field in lounge_form %}{% include "partials/field.html" %}{% endfor %}
+    <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save the visit" %}</button></div>
+  </form>
+  {% if lounge.visits %}
+  <ul class="ledger">{% for v in lounge.visits %}
+    <li class="ledger-row"><div class="ledger-main"><p class="ledger-title">{{ v.date|date:"j M Y" }}{% if v.place %} · {{ v.place }}{% endif %}</p>
+      {% if v.people > 1 %}<p class="ledger-meta">{% blocktranslate with n=v.people %}{{ n }} people{% endblocktranslate %}</p>{% endif %}</div>
+      <div class="ledger-end"><form method="post" action="{% url 'card_lounge_delete' v.pk %}" data-confirm="{% translate "Delete this lounge visit? You can undo it from Recently deleted." %}">{% csrf_token %}<button type="submit" class="icon-btn" aria-label="{% translate "Delete" %}"><span class="h-[1.125rem] w-[1.125rem]">{% include "partials/icon.html" with name="trash" %}</span></button></form></div></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>

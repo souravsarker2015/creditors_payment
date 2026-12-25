@@ -131,6 +131,28 @@ class EmailTests(Dirs):
         self.assertEqual(mail.outbox, [])
 
 
+class OpensAgainTests(Dirs):
+    """Every backup is opened as a restore would open it before it's emailed or takes an older one's place."""
+
+    def files(self):
+        return sorted(p.name for p in (self.tmp / "backups").glob("*") if p.is_file())
+
+    def test_a_file_that_doesnt_open_isnt_sent_and_the_old_one_stays(self):
+        backup_mail.send()
+        before = self.files()
+        mail.outbox.clear()
+        with mock.patch("apps.core.backup.read_backup", side_effect=ValueError("bad zip")), self.assertRaises(backup_mail.Damaged) as c:
+            backup_mail.send()
+        self.assertIn("bad zip", str(c.exception))
+        self.assertEqual((mail.outbox, self.files()), ([], before))
+
+    def test_a_locked_copy_that_doesnt_open_isnt_sent(self):
+        self.lock()
+        with mock.patch("apps.core.backup_lock.unlock_file", side_effect=backup_lock.WrongPassword()), self.assertRaises(backup_mail.Damaged):
+            backup_mail.send()
+        self.assertEqual(mail.outbox, [])
+
+
 class RestoreTests(Dirs):
     def setUp(self):
         super().setUp()

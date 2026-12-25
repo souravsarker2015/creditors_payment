@@ -60,6 +60,15 @@ class LockUnreadable(Exception):
         return _("The backup password can't be read on this server. Set it again under Weekly backup by email.")
 
 
+class Damaged(Exception):
+    """The file just made doesn't open again: it isn't sent, and the older good copies stay."""
+
+    def __str__(self):
+        from django.utils.translation import gettext as _
+
+        return _("The backup was made but couldn't be opened again (%(why)s), so it wasn't sent.") % {"why": self.args[0] if self.args else "?"}
+
+
 @dataclass
 class Sent:
     path: object               # the copy kept on the server
@@ -131,11 +140,16 @@ def size_text(size):
 
 
 def _write(keep, prefix=PREFIX):
-    """The backup, saved on the server under `prefix`; only the newest `keep` of them stay. Returns (path, manifest)."""
+    """The backup, saved on the server under `prefix`; only the newest `keep` of them stay. Returns (path, manifest).
+    It's opened and checked as a restore would (every file, every table) before it takes an older one's place; Damaged if it fails."""
     path = bk.backup_dir() / bk.backup_filename(prefix)
     tmp = path.with_suffix(".part")
     try:
         manifest = bk.write_backup(tmp)
+        try:
+            bk.read_backup(tmp)
+        except Exception as exc:
+            raise Damaged(str(exc)[:160] or exc.__class__.__name__) from exc
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -201,6 +215,15 @@ def send(now=None, often=False):
         with tempfile.TemporaryDirectory() as tmp:          # only the sealed copy leaves the server
             sealed = Path(tmp) / (path.name + backup_lock.SUFFIX)
             backup_lock.lock_file(path, sealed, secret)
+            opened = Path(tmp) / "opened"
+            try:                                            # the password opens it again, to the same file
+                backup_lock.unlock_file(sealed, opened, secret)
+                same = bk._sha256(opened) == bk._sha256(path)
+            except (backup_lock.WrongPassword, ValueError):
+                same = False
+            if not same:
+                raise Damaged(_("the locked copy doesn't open with its password"))
+            opened.unlink()
             blob = sealed.read_bytes()
         file_name, file_type = path.name + backup_lock.SUFFIX, "application/octet-stream"
         attached = len(blob) <= limit

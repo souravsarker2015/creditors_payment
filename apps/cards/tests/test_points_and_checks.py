@@ -214,7 +214,7 @@ class BillCheckTests(Base):
         with override("bn"):
             self.client.cookies["django_language"] = "bn"
             r = self.client.get(self.url, HTTP_ACCEPT_LANGUAGE="bn")
-        self.assertContains(r, "ব্যাংকের স্টেটমেন্ট")
+        self.assertContains(r, "স্টেটমেন্টের PDF বেছে নিন")
 
 
 class DollarPickTests(Base):

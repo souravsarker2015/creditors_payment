@@ -1,12 +1,13 @@
 """What else needs you, for the bell's check (services.scan): each function returns [(kind, level, title, body, url, key)].
 
   * cards(): the card warnings the dashboard and the email already have (cards/alerts.build), except the ones the bell
-    says in its own words (bills, no-room purchases, healthy use, the annual fee target) or that are plan steps;
+    says in its own words (bills, no-room purchases, healthy use, the annual fee target) or that are plan steps — and a
+    dollar bill waiting for the bank to move taka to it, and card debt building up again after it was cleared;
   * farm(): instalments, regular bills and follow-ups of the farms this person works on (money: only for those who may
     see it), papers running out, machines due for a service, low feed and supplies, what's urgent on the ponds, and a
     night when the oxygen may run low;
   * work(): late tasks (one line for all, a new one only when another task turns late), interviews, next steps and
-    offers of the job search, exams;
+    offers of the job search, exams, a work goal past its date, a sprint that ended open, late roadmap items;
   * goals(): a goal past its date, or behind its plan (once a month);
   * zakat(): the days before your zakat day.
 
@@ -25,7 +26,9 @@ from .models import Kind, Level
 log = logging.getLogger(__name__)
 
 # Card warnings the bell passes on, by the start of their key.
-CARD_KEYS = ("over:", "merchant:", "points:", "trial:", "stop:", "paidnow:", "unseen:", "dispute:", "lost:", "newnum:", "expiry:")
+CARD_KEYS = ("over:", "merchant:", "points:", "trial:", "stop:", "paidnow:", "unseen:", "dispute:", "lost:", "newnum:", "expiry:",
+             "renew:", "back:", "wastmt:")
+SPENT_KEYS = ("cap:", "addoncat:", "addon:", "quota:")       # a cap or the dollar quota: only once it's passed, not "nearly"
 LEVELS = {"critical": Level.CRITICAL, "warn": Level.WARN, "good": Level.GOOD}
 FARM_BACK = 60            # a farm bill later than this isn't news any more
 EXAM_STEPS = (7, 1)       # days before an exam
@@ -49,9 +52,38 @@ def cards(user, today):
 
     out = []
     for a in al.build(user, today):
-        if a.key.startswith(CARD_KEYS) or a.key.endswith(":autopay-short"):
+        if a.key.startswith(CARD_KEYS) or a.key.endswith(":autopay-short") or a.key.startswith(SPENT_KEYS) and a.key.endswith((":over", ":full")):
             out.append((Kind.CARD, LEVELS.get(a.level, Level.INFO), a.title, a.text, a.url, "card:" + a.key))
+    for part in (_dollar_moves, _debt_again):
+        try:
+            out += part(user, today)
+        except Exception:  # noqa: BLE001 — one part failing leaves the rest
+            log.exception("notifications: %s for user %s", part.__name__, user.pk)
     return out
+
+
+def _dollar_moves(user, today):
+    """A dollar bill paid in taka: the bank has to be told (cards/usdfix.py). Said once, and again as its last days come."""
+    from apps.cards import usdfix
+    from apps.core.templatetags.ui import dollars, money
+
+    out = []
+    for f in usdfix.fixes(user, today):
+        days = f.days(today)
+        step = "late" if days < 0 else "d1" if days <= 1 else "d7" if days <= 7 else "wait"
+        out.append((Kind.CARD, Level.CRITICAL if days <= 1 else Level.WARN,
+                    _("Ask the bank to move %(t)s to %(card)s's dollar part") % {"t": money(f.taka), "card": f.card},
+                    (_("%(u)s was due on %(d)s and still shows unpaid at the bank. Call today.") if days < 0 else
+                     _("You paid in taka, so %(u)s still shows unpaid at the bank. Call before %(d)s, then tick it off.")) % {"u": dollars(f.usd), "d": _d(f.due)},
+                    reverse("card_detail", args=[f.card.pk]) + "#usd-fix", f"card:usd:{f.card.pk}:{f.due.isoformat()}:{step}"))
+    return out
+
+
+def _debt_again(user, today):
+    """Every card was clear, and it's more than your own money covers again (cards/alerts.guard_step)."""
+    from apps.cards import alerts as al
+
+    return [(Kind.CARD, LEVELS.get(a.level, Level.INFO), a.title, a.text, a.url, "card:" + a.key) for a in al.debt_again(user, today)]
 
 
 # ── The farm ────────────────────────────────────────────────────────────────
@@ -169,7 +201,7 @@ def work(user, today):
 
     if not can_use(user):
         return []
-    return _tasks(user, today) + _job_search(user, today) + _exams(user, today)
+    return _tasks(user, today) + _job_search(user, today) + _exams(user, today) + _plans(user, today)
 
 
 def _tasks(user, today):
@@ -226,6 +258,40 @@ def _exams(user, today):
                     _("%(exam)s exam %(when)s") % {"exam": x.name, "when": _soon(days, x.exam_date)},
                     _("Go through the questions that are due again, and rest well the night before."),
                     reverse("work:exam_subject", args=[x.pk]), f"work:exam:{x.pk}:{x.exam_date.isoformat()}:{step}"))
+    return out
+
+
+def _plans(user, today):
+    """The exam prepared for, work goals past their day, sprints that ended open, roadmap items that are late."""
+    from apps.productivity.models import Goal, GoalStatus, RoadmapItem, RoadmapStatus, Sprint, WorkSettings
+
+    out = []
+    s = WorkSettings.objects.filter(owner=user, prep_exam_date__gte=today, prep_exam_date__lte=today + timedelta(days=max(EXAM_STEPS))).first()
+    if s:
+        days = (s.prep_exam_date - today).days
+        out.append((Kind.WORK, Level.CRITICAL if days <= 1 else Level.WARN,
+                    _("%(exam)s %(when)s") % {"exam": s.prep_exam or _("Your exam"), "when": _soon(days, s.prep_exam_date)},
+                    _("Go through the questions that are due again, and rest well the night before."),
+                    reverse("work:prep"), f"work:prep:{s.prep_exam_date.isoformat()}:{min(x for x in EXAM_STEPS if days <= x)}"))
+    for g in Goal.objects.filter(owner=user, status=GoalStatus.ACTIVE, target_date__lt=today).order_by("target_date")[:10]:
+        out.append((Kind.WORK, Level.WARN, _("%(goal)s: its day has passed") % {"goal": g.title},
+                    _("It was to be done by %(d)s. Finish it, pick a new day, or let it go.") % {"d": _d(g.target_date)},
+                    reverse("work:goal", args=[g.pk]), f"work:goal:{g.pk}:{g.target_date.isoformat()}"))
+    for x in Sprint.objects.filter(owner=user, completed_at__isnull=True, end_date__lte=today).order_by("end_date")[:5]:
+        last = x.end_date == today
+        out.append((Kind.WORK, Level.INFO if last else Level.WARN,
+                    (_("%(sprint)s ends today") if last else _("%(sprint)s has ended")) % {"sprint": x.name},
+                    _("Close it: what's done is kept, and what's left goes on to the next one."),
+                    reverse("work:sprint", args=[x.pk]), f"work:sprint:{x.pk}:{x.end_date.isoformat()}:{'today' if last else 'over'}"))
+    late = list(RoadmapItem.objects.filter(roadmap__owner=user, end_date__lt=today, completed_at__isnull=True)
+                .exclude(status__in=(RoadmapStatus.DONE, RoadmapStatus.DROPPED)).select_related("roadmap").order_by("-end_date", "-pk"))
+    if late:
+        new = late[0]
+        out.append((Kind.WORK, Level.WARN, _("Late on the roadmap: %(item)s") % {"item": new.title} if len(late) == 1 else
+                    ngettext("%(n)s roadmap item is late", "%(n)s roadmap items are late", len(late)) % {"n": len(late)},
+                    ", ".join(x.title for x in late[:4]) + ("…" if len(late) > 4 else "") if len(late) > 1 else
+                    _("It was to end on %(d)s. Finish it, or move it.") % {"d": _d(new.end_date)},
+                    reverse("work:roadmap", args=[new.roadmap_id]), f"work:roadmap:{new.pk}:{new.end_date.isoformat()}"))
     return out
 
 

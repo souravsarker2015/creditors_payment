@@ -41,6 +41,7 @@ class Alert:
     when: date = None      # for ordering: soonest first
     email: bool = True     # worth an email (some are only for the dashboard)
     dashboard: bool = True
+    posts: list = None     # done from the warning itself, on the app's pages: [(button, address, {field: value})]
     new: bool = False      # not emailed before (set by email.py)
 
     @property
@@ -389,7 +390,7 @@ def waive_alert(w, today, settings, url):
     url = url + "#waiver"
     if w.done:
         return Alert(
-            f"waived:{c.pk}:{w.bill.isoformat()}", "good",
+            f"waived:{sv.fee_key(c)}:{w.bill.isoformat()}", "good",
             _("%(card)s: target reached — no %(fee)s annual fee this year") % {"card": c, "fee": fee},
             _("%(have)s since %(start)s. The bank should skip the fee on the %(bill)s bill. If it's charged anyway, the app "
               "points it out — call the bank and ask for it back.") % {
@@ -397,18 +398,18 @@ def waive_alert(w, today, settings, url):
             url, when=w.end)
     if w.will_do:
         return None
-    action, action_url = _("Record a purchase"), reverse("card_entry_add", args=[c.pk, "spend"])
+    action, action_url = _("Record a purchase"), reverse("card_entry_add", args=[c.pk, "spend"]) + (f"?holder={sv.fee_for(c).pk}" if sv.fee_for(c) else "")
     near = [m for m in days if w.days_left <= m]
     if near:
         m = min(near)
         return Alert(
-            f"waive:{c.pk}:{w.bill.isoformat()}:{m}", "warn" if m <= 14 else "info",
+            f"waive:{sv.fee_key(c)}:{w.bill.isoformat()}:{m}", "warn" if m <= 14 else "info",
             _("%(card)s: %(left)s by %(date)s skips the %(fee)s fee") % {"card": c, "left": w.left_text, "date": end, "fee": fee},
             _("So far: %(have)s.") % {"have": _have(w)} + " " + w.text,
             url, action, action_url, w.end)
     if pace and w.pace == "behind" and (today - w.start).days >= PACE_AFTER:
         return Alert(
-            f"waivepace:{c.pk}:{today:%Y-%m}", "info",
+            f"waivepace:{sv.fee_key(c)}:{today:%Y-%m}", "info",
             _("%(card)s: a little behind on skipping the %(fee)s fee") % {"card": c, "fee": fee},
             _("So far: %(have)s, with %(m)s months to go.") % {"have": _have(w), "m": w.months_left} + " " + w.text,
             url, action, action_url, w.end, dashboard=False)
@@ -617,20 +618,25 @@ def build(user, today, states=None, merchants=None, plan=None):
                   "dollars soon? Convert it back to taka to free the limit.") % {"since": _d(idle["since"]), "taka": money(idle["taka"])},
                 url, _("Convert %(usd)s back") % {"usd": dollars(idle["usd"])},
                 reverse("card_usd_move", args=[c.pk]) + f"?direction=to_bdt&usd={idle['usd']}", today))
-        w = sv.waiver(c, today) if c.is_active else None
-        if w:                                        # the bank's target for skipping the annual fee: reminders on the way
-            a = waive_alert(w, today, waive, url)
-            if a:
-                out.append(a)
-        elif (c.is_active and c.annual_fee and c.annual_fee_month and (c.annual_fee_month - today.month) % 12 <= 1
-              and not sv.fee_free(c, date(today.year + (1 if c.annual_fee_month < today.month else 0), c.annual_fee_month, 1))):
-            yr = today.year + (1 if c.annual_fee_month < today.month else 0)
+        for f in sv.fee_cards(c) if c.is_active else ():       # its yearly fee, and its add-on cards'
+            addon = sv.fee_for(f)
+            w = sv.waiver(f, today)
+            if w and not (addon and addon.waive_with_card):    # the bank's target for skipping it: reminders on the way
+                a = waive_alert(w, today, waive, url)
+                if a:
+                    out.append(a)
+                continue
+            yr = today.year + (1 if f.annual_fee_month < today.month else 0)
+            if (f.annual_fee_month - today.month) % 12 > 1 or w and w.done or sv.fee_free(f, date(yr, f.annual_fee_month, 1)):
+                continue
             out.append(Alert(
-                f"annual:{c.pk}:{yr}", "info",
-                _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": c, "fee": money(c.annual_due), "month": c.get_annual_fee_month_display()},
+                f"annual:{sv.fee_key(f)}:{yr}", "info",
+                _("%(card)s: annual fee of %(fee)s around %(month)s") % {"card": f, "fee": money(f.annual_due), "month": f.get_annual_fee_month_display()},
+                (_("It's for %(name)s's add-on card and comes on this card's bill. Nobody uses it any more? Ask the bank to close it before then.") % {"name": addon.name}
+                 + (" " + _("It's skipped if this card reaches its own target.") if addon.waive_with_card else "")) if addon else
                 _("Call the bank and ask if it can be waived — many banks waive it after enough card use. If yours does, put "
                   "its target on the card and the app keeps count."),
-                url, when=date(yr, c.annual_fee_month, 1)))
+                url + ("#addons" if addon else ""), when=date(yr, f.annual_fee_month, 1)))
         chk = sv.bill_to_check(s, today, wait=sv.STATEMENT_WAIT_DAYS) if c.is_active else None
         if chk:                                      # the bank's statement has come by now: a minute to check it
             out.append(Alert(
@@ -733,6 +739,13 @@ def build(user, today, states=None, merchants=None, plan=None):
                 _("%(merchant)s owes you %(owed)s — needed %(when)s") % {**values, "when": _in_days(m.days, m.needed_by)},
                 _("It's for the %(card)s bill due %(due)s. Ask them to give it back, or to pay that bill for you, before then.") % values + told,
                 reverse("card_merchant_detail", args=[m.merchant.pk]), _("Got it back"), back, m.needed_by))
+    for row in mmail.by_hand(user, today, merchants):         # no email: their monthly statement goes by WhatsApp, from you
+        out.append(Alert(
+            f"wastmt:{row.merchant.pk}:{today:%Y-%m}", "info",
+            _("Send %(m)s their statement") % {"m": row.merchant.name},
+            _("It's their statement day and they have no email here. A WhatsApp message with what they hold is ready: open it, press send, then tick it off."),
+            reverse("card_merchant_detail", args=[row.merchant.pk]), _("Send on WhatsApp"), wt.wa_link(mmail.statement_text(user, row, today), row.merchant.phone), today,
+            email=False, posts=[(_("I've sent it"), reverse("card_merchant_statement_sent", args=[row.merchant.pk]), {})]))
     q = sv.quota_state(user, today)
     if q.limit is not None and (q.used_pct or 0) >= 80:            # the yearly dollar quota on the passport, all cards
         full = q.left <= 0
@@ -841,7 +854,9 @@ def build(user, today, states=None, merchants=None, plan=None):
                 _("%(name)s starts again %(when)s") % {"name": rep.label, "when": _in_days((rep.hold_until - today).days, rep.hold_until)},
                 _("Its break ends: %(a)s is entered on %(card)s again from %(d)s. Still on hold with the provider? Pause it longer.") % {
                     "a": dollars(rep.usd) if rep.usd else money(rep.amount), "card": rep.card, "d": _d(rep.hold_until)},
-                reverse("card_repeats") + f"#rep-{rep.pk}", _("Pause it longer"), reverse("card_repeats") + f"#rep-{rep.pk}", rep.hold_until))
+                reverse("card_repeats") + f"#rep-{rep.pk}", _("Pause it longer"), reverse("card_repeats") + f"#rep-{rep.pk}", rep.hold_until,
+                posts=[(ngettext("%(n)s more month", "%(n)s more months", n) % {"n": n}, reverse("card_repeat_hold", args=[rep.pk]), {"months": n})
+                       for n in rp.HOLD_MONTHS if rp.hold_plan(rep, today, n)]))
     from .models import PlanAnswer
     for x in (PlanAnswer.objects.filter(repeat__card__user=user, repeat__is_active=True, repeat__card__is_active=True, uses=False)
               .select_related("repeat", "addon")):
@@ -966,6 +981,15 @@ def guard_step(today, states, plan):
                   _("%(a)s on your cards since you cleared them on %(d)s — more than your own money covers, so the pay plan needs a merchant again. Spend less on the cards for a while, or put more in each month.") % {
                       "a": money(g.owed), "d": _d(g.cleared_on)} + _family_line(g.family),
                   url, _("Open the pay plan"), url, today, dashboard=False)]
+
+
+def debt_again(user, today):
+    """guard_step for the bell: nothing is worked out for someone with no cards."""
+    states = sv.states(user, today)
+    if not any(s.card.is_active for s in states):
+        return []
+    plan = _plan_for(user, today, states, sv.merchant_rows(user, today))
+    return guard_step(today, states, plan) if plan is not None else []
 
 
 def _family_line(family):

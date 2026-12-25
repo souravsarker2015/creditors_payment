@@ -121,17 +121,21 @@ def _why(st, e, charges, today):
                        for x in st.events)
             if (prev is None or prev.status in (sv.PAID, sv.NONE)) and not cash:
                 return "interest_paid", b
-    elif e.charge_type == ChargeType.ANNUAL:
-        if sv.fee_free(c, e.date):
-            return "annual_free", None
-        if c.annual_fee and e.amount > c.annual_fee * VAT + 1:
-            return "annual_more", None
-        w = waiver_at(c, e.date, today)
+    owners = {}
+    if e.charge_type == ChargeType.ANNUAL:
+        owners = sv.fee_owners(sv.fee_cards(c), [x for x in charges if x.charge_type == ChargeType.ANNUAL])
+        f = owners.get(e.pk) or c                      # the card's own fee, or an add-on card's
+        if sv.fee_free(f, e.date):
+            return "annual_free", f
+        if f.annual_fee and e.amount > f.annual_fee * VAT + 1:
+            return "annual_more", f
+        w = waiver_at(f, e.date, today)
         if w and w.done:
             return "annual_waived", w
     if e.charge_type in TWICE_TYPES:
         b = sv.bill_for(c, e.date)
         first = next((x for x in charges if x.pk != e.pk and x.charge_type == e.charge_type and x.amount == e.amount
+                      and owners.get(x.pk) is owners.get(e.pk)
                       and sv.bill_for(c, x.date) == b and (x.date, x.pk) < (e.date, e.pk)), None)
         if first:
             return "twice", first
@@ -170,7 +174,7 @@ def _flag(st, e, why, about, vat):
             "bill": _d(b.date), "due": _d(b.due)}
     elif why == "annual_waived":
         w = about
-        title = _("%(card)s: an annual fee of %(a)s the bank should have skipped") % {"card": c, "a": a}
+        title = _("%(card)s: an annual fee of %(a)s the bank should have skipped") % {"card": w.card, "a": a}
         did = []
         if w.need_count:
             did.append(ngettext("%(n)s purchase", "%(n)s purchases", w.count) % {"n": w.count})
@@ -179,9 +183,11 @@ def _flag(st, e, why, about, vat):
         text = _("Between %(start)s and %(end)s you made %(did)s on it, which reaches the bank's target for skipping the fee.") % {
             "start": _d(w.start, "j M Y"), "end": _d(w.end, "j M Y"), "did": _(" and ").join(did)}
     elif why == "annual_free":
+        c = about
         title = _("%(card)s: an annual fee of %(a)s in its free first year") % {"card": c, "a": a}
         text = _("You got this card on %(d)s, and its first year has no annual fee.") % {"d": _d(c.opened_on, "j M Y")}
     elif why == "annual_more":
+        c = about
         title = _("%(card)s: an annual fee of %(a)s, more than the card's %(fee)s") % {"card": c, "a": a, "fee": money(c.annual_fee)}
         text = _("The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, "
                  "change it under Edit card.") % {"fee": money(c.annual_fee), "vat": money(sv.q(c.annual_fee * VAT))}
@@ -322,6 +328,7 @@ class AddonRow:
     year: Decimal = ZERO           # spent this calendar year
     count: int = 0                 # purchases this month
     cats: list = None              # CapRow per category cap, this month
+    fee: object = None             # the card with this add-on's own fee on it (services.addon_fee_card)
     owes: object = None            # Owing: what they still owe for months gone by (if they pay you back)
 
     @property
@@ -434,6 +441,7 @@ def addon_rows(card, today, st=None, active_only=False):
     out = []
     for a in addons:
         r = AddonRow(a)
+        r.fee = sv.addon_fee_card(a, card) if a.is_active and a.annual_fee and a.fee_month else None
         r.month, r.count = month_spent(a, today)
         r.cats = cap_rows(a, today)
         rows = unsettled(a, today)
@@ -715,7 +723,13 @@ def family_years(user, today):
     ys = {d.year for d in CardEntry.objects.filter(card__user=user, holder__isnull=False).dates("date", "year")}
     ys |= {d.year for d in CardEntry.objects.filter(card__user=user, shares__isnull=False).dates("date", "year")}
     ys |= {d.year for d in AddonSettle.objects.filter(addon__card__user=user).dates("month", "year")}
-    return sorted(ys | {today.year}, reverse=True)
+    return sorted({y for y in ys if y < today.year} | {today.year}, reverse=True)      # paid ahead into next year: not a year yet
+
+
+def paid_until(user, today):
+    """{add-on card id: the last month that family member has paid for ahead}, for those who have."""
+    return dict(AddonSettle.objects.filter(addon__card__user=user, month__gt=month_start(today)).order_by()
+                .values("addon").annotate(m=Max("month")).values_list("addon", "m"))
 
 
 def family_year(user, year, today):
@@ -760,6 +774,9 @@ def family_year(user, year, today):
             m["future"] = m["start"] > today
         out.append(r)
     out.sort(key=lambda r: (-r.net, r.addon.name.lower()))
+    ahead = paid_until(user, today) if year == today.year else {}
+    for r in out:
+        r.ahead = ahead.get(r.addon.pk)
     return FamilyYear(year, out, family_years(user, today))
 
 

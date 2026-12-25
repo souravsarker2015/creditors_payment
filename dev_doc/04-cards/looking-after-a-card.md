@@ -1,4 +1,4 @@
-# কার্ডের দেখাশোনা: অভিযোগ, হারানো কার্ড, limit-এর ইতিহাস, লেখা অটো-ডেবিট
+# কার্ডের দেখাশোনা: অভিযোগ, হারানো কার্ড, limit-এর ইতিহাস, লেখা অটো-ডেবিট, লাউঞ্জ
 
 বানানো হয়েছে ২৪ ডিসেম্বর ২০২৬। কোড: [care.py](../../apps/cards/care.py), [letter.py](../../apps/cards/letter.py), [sms.py](../../apps/cards/sms.py)। migration: `cards/0028_card_care` (RunPython নেই, backup upgrader লাগে না)।
 
@@ -112,6 +112,14 @@ POST `<card>/lost/` (`card_lost`): `action` = `block` / `found` / `new`।
 - অঙ্ক বাছা (`sms.read`): "BDT / Tk / ৳ / টাকা"-র পাশের সংখ্যা; balance, limit, due, fee শব্দের পাশেরটা বাদ (আর কিছু না থাকলে তবেই দেখায়)। বাংলা সংখ্যাও পড়ে।
 - তারিখ: আজকের পরের তারিখ ধরা হয় না; পেমেন্টের তারিখ থেকে ১০ দিনের (`SMS_DAYS`) বেশি দূরের হলে পুরনো তারিখই থাকে।
 - "insufficient", "failed", "declined" থাকলে: ব্যাংক টাকা নিতে পারেনি — পেমেন্ট মোছার বোতাম।
+
+## ৬. এয়ারপোর্ট লাউঞ্জ (২৫ ডিসেম্বর ২০২৬)
+
+- `Card.lounge_free`: বছরে কতবার ফ্রি (খালি = দেখানো হয় না, ৯৯ = `LOUNGE_ANY`, সীমা নেই)। কার্ডের ফর্মে "Airport lounge"।
+- `LoungeVisit` (`card.lounge_visits`): তারিখ, কতজন (অতিথিসহ, প্রতিজনে একবার), কোন লাউঞ্জ।
+- `care.lounge(card, today)` → `Lounge`: জানুয়ারি–ডিসেম্বর ধরে `used`, `left`, আর ফ্রির বেশি হলে `extra` (ব্যাংক টাকা নেবে)।
+- কার্ডের পাতায় `#lounge` (`_lounge.html`): গোল দাগে কতটা বাকি, "I used one"। POST `<pk>/lounge/` (`card_lounge`), `lounge/<visit>/delete/` (`card_lounge_delete`, Undo সহ)।
+- migration `cards/0030`। Test: [test_addon_fee_lounge.py](../../apps/cards/tests/test_addon_fee_lounge.py)।
 
 ## Backup
 

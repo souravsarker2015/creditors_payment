@@ -72,8 +72,8 @@ def _digits(text):
     return list(dict.fromkeys(DIGITS.findall(text)))
 
 
-def _amounts(text, rx, not_it, it):
-    """Every amount `rx` finds, the likeliest first, each once: by the words beside it."""
+def _amounts(text, rx, not_it, it, only=False):
+    """Every amount `rx` finds, the likeliest first, each once: by the words beside it. `only`: none that is a balance or a limit."""
     scored, end = [], 0
     for i, m in enumerate(rx.finditer(text)):
         value = Decimal((m.group(1) or m.group(2)).replace(",", ""))
@@ -85,7 +85,7 @@ def _amounts(text, rx, not_it, it):
         other = bool(not_it.search(before))
         score = (2 if it.search(before) else 0) + (1 if it.search(after) else 0)
         scored.append((other, -score, i, value))
-    if any(not x[0] for x in scored):                # a balance or a limit is only offered when there's nothing else
+    if only or any(not x[0] for x in scored):        # a balance or a limit is only offered when there's nothing else
         scored = [x for x in scored if not x[0]]
     return list(dict.fromkeys(x[3] for x in sorted(scored)))
 
@@ -110,7 +110,7 @@ CASH = re.compile(r"\batm\b|cash (?:advance|withdraw)|add money|fund transfer|\b
 BOUGHT = re.compile(r"purchase|\bspent\b|\bused\b|transaction|\btxn\b|\btrx\b|\bpos\b|e-?com|\bcharged\b|\bpaid\b|payment|debited|কেনাকাটা|লেনদেন|খরচ|ব্যবহার", re.I)
 NOT_NEW = re.compile(r"bal(?:ance)?\b|avail|\blimit|outstanding|\bdue\b|minimum|\bmin\b|remaining|ব্যালেন্স|বাকি|লিমিট", re.I)
 FEE_BESIDE = re.compile(r"\bfees?\b|\bcharges?\b|\bvat\b|ফি\b", re.I)
-SHOP_END = (r"(?=\s*(?:$|[\n,;]|\.(?:\s|$)|\b(?:on|dated|dt|using|via|with|for|date|time|at|avail\w*|bal\w*|is|has|was|were|your|by|from|card|credited|debited|charged|refunded|approved|successful\w*)\b|\d{1,2}[-/:]\d))")
+SHOP_END = (r"(?=\s*(?:$|[\n,;]|\.(?:\s|$)|\b(?:on|dated|dt|using|via|with|for|date|time|at|avail\w*|bal\w*|is|has|was|were|your|by|from|card|credited|debited|charged|refunded|approved|successful\w*|amount|amt|ref|bdt|usd|tk)\b|\d{1,2}[-/:]\d))")
 AT = re.compile(r"(?:\bat\b|@|\bmerchant\b\s*:?)\s*([A-Za-z\u0980-\u09ff][\w&'’*./ \u0980-\u09ff-]{1,38}?)" + SHOP_END, re.I)
 FROM = re.compile(r"\bfrom\s+([A-Za-z][\w&'’*./ -]{1,38}?)" + SHOP_END, re.I)
 NOT_SHOP = re.compile(r"^(?:your|the|any|our|a|an|atm|merchant|pos)\b", re.I)
@@ -125,15 +125,23 @@ class NewSms(Sms):
     nothing: str = ""                                # why there's nothing to write down: "otp", "failed" or "bill"
 
 
+SMALL_WORDS = {"YOU", "FEE", "HUT", "THE", "AND", "FOR", "OF", "NEW", "TEA", "BAR", "AIR", "MY", "AT", "TO", "BY", "ON", "IN"}
+
+
+def nice(name):
+    """SHWAPNO DHANMONDI → Shwapno Dhanmondi, PIZZA HUT → Pizza Hut; KFC stays, and so does what isn't all capitals."""
+    if not name.isupper():
+        return name
+    return " ".join(w if not w.isalpha() or len(w) <= 3 and w not in SMALL_WORDS else w.capitalize() for w in name.split(" "))
+
+
 def _shop(text, rx):
     for m in rx.finditer(text):
         name = re.sub(r"\s+", " ", m.group(1)).strip(" .-*/")
         name = re.sub(r"\s+pos$", "", name, flags=re.I)
         if len(name) < 2 or NOT_SHOP.search(name):
             continue
-        if name.isupper():                           # SHWAPNO DHANMONDI → Shwapno Dhanmondi; KFC stays
-            name = " ".join(w if len(w) <= 3 else w.capitalize() for w in name.split(" "))
-        return name[:60]
+        return nice(name)[:60]
     return ""
 
 
@@ -170,7 +178,98 @@ def read_new(text, today):
         out.shop = _shop(text, FROM)
     beside = NOT_NEW if out.kind == "charge" else re.compile(NOT_NEW.pattern + "|" + FEE_BESIDE.pattern, re.I)
     likely = re.compile(IT.pattern + "|" + BOUGHT.pattern, re.I)
-    out.amounts, out.usd = _amounts(text, AMOUNT, beside, likely), _amounts(text, USD, beside, likely)
+    out.amounts, out.usd = _amounts(text, AMOUNT, beside, likely, only=True), _amounts(text, USD, beside, likely, only=True)
+    if not out.amounts and not out.usd:              # nothing but a balance or a limit: offered, for you to say
+        out.amounts, out.usd = _amounts(text, AMOUNT, beside, likely), _amounts(text, USD, beside, likely)
     if out.kind == "charge":
         out.charge = next((k for k, rx in FEE_TYPES if re.search(rx, text, re.I)), "other")
     return out
+
+
+# ── Several messages pasted at once ──────────────────────────────────────────
+
+MANY = 40                          # messages read from one paste
+MANY_CHARS = 20000
+HELLO = re.compile(r"^\s*(?:dear\b|প্রিয়|সম্মানিত|hello\b|hi\b)", re.I)
+# a phone's own line above a message: a date or time, a sender's name — no amount in it
+STAMP = re.compile(r"^\W*(?:(?:\d{1,4}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/., ]*(?:\d{2,4})?|today|yesterday|sun|mon|tue|wed|thu|fri|sat)\w*[\s,]*)?"
+                   r"(?:\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)?\W*$", re.I)
+
+
+def _event(text):
+    """This text says something happened by itself: "bill" for a statement, True for the rest."""
+    if OTP.search(text):
+        return True
+    clean = _amounts(text, AMOUNT, NOT_NEW, IT, only=True) or _amounts(text, USD, NOT_NEW, IT, only=True)
+    if BILL.search(text) and not PAID.search(text) and not _shop(text, AT):
+        return "bill"
+    return bool(clean and _kind(text, _shop(text, AT)))
+
+
+def split(text):
+    """A paste with many messages in it → each message's text. A new one starts at a greeting, after an empty line, at a line with
+    its own amount and event, or at the phone's date line; any other line goes on with the message before it."""
+    text = _ascii(text or "")[:MANY_CHARS].replace("\r", "\n")
+    text = re.sub(r"(?<=[.!।])[ \t]+(?=(?:Dear|প্রিয়)\b)", "\n", text)
+    out, now, full = [], [], False                   # full: what's gathered says something happened
+
+    def flush():
+        nonlocal now, full
+        if now:
+            out.append("\n".join(now))
+        now, full = [], False
+
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line:
+            if full:
+                flush()
+            continue
+        ev = _event(line)
+        stamp = bool(STAMP.match(line)) and _day(chr(10).join(now), date.max) is not None      # (a day of its own already: this one is the next's)
+        shop = not ev and _shop(line, AT) and BOUGHT.search(line)
+        if full and (HELLO.match(line) or stamp or ev and not (ev == "bill" and full == "bill") or shop and _shop(" ".join(now), AT)):
+            flush()
+        now.append(line)
+        full = full or _event("\n".join(now))
+    if now and not full and out and not HELLO.match(now[0]):       # a last loose line ("Thank you") isn't a message
+        out[-1] += "\n" + "\n".join(now)
+        now = []
+    flush()
+    return out[:MANY]
+
+
+# ── "We've moved it to your dollar part" ─────────────────────────────────────
+
+MOVED = re.compile(r"(?:transfer|mov|adjust|convert|shift|settl)\w*\b[^.\n]{0,90}(?:\busd\b|us\s?\$|\$|\bdollar|\bfcy\b|foreign currency)|"
+                   r"(?:\busd\b|us\s?\$|\$|\bdollar)[^.\n]{0,60}\b(?:adjusted|converted|moved|settled|shifted)\b|ডলার[^.\n।]{0,60}(?:সমন্বয়|স্থানান্তর)", re.I)
+NEAR_RATE = Decimal("0.15")        # a taka amount and a dollar one belong together when their rate is this near the card's
+
+
+@dataclass
+class Move:
+    usd: Decimal
+    taka: Decimal
+    worked: str = ""                                 # the one the SMS didn't say, worked out from the rate: "usd" or "taka"
+    last4: list = field(default_factory=list)
+    day: date = None
+
+
+def read_move(text, rate, today):
+    """The bank's SMS about taka moved to a card's dollar part: how many dollars, and the taka it took. `rate`: taka for $1, about.
+    None when neither is in it."""
+    text = _ascii(text or "")[:2000]
+    cent = Decimal("0.01")
+    takas = _amounts(text, AMOUNT, NOT_NEW, IT, only=True)
+    dollars = _amounts(text, USD, NOT_NEW, IT, only=True)
+    said = next((t for t in takas if abs(t - rate) <= rate * NEAR_RATE and dollars and dollars != [1]), None)     # "@ BDT 122.50"
+    dollars = [d for d in dollars if d != 1] or dollars                                                    # "USD 1 = BDT 122.50"
+    pairs = [(abs(t / d - rate), i + j, d, t) for i, d in enumerate(dollars) for j, t in enumerate(takas) if abs(t / d - rate) <= rate * NEAR_RATE]
+    out = Move(None, None, last4=_digits(text), day=_day(text, today))
+    if pairs:
+        _gap, _i, out.usd, out.taka = min(pairs)
+    elif dollars:
+        out.usd, out.taka, out.worked = dollars[0], (dollars[0] * (said or rate)).quantize(cent), "taka"
+    elif takas:
+        out.taka, out.usd, out.worked = takas[0], (takas[0] / rate).quantize(cent), "usd"
+    return out if out.usd else None

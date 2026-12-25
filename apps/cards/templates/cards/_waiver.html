@@ -40,6 +40,6 @@
 
   <div class="wv-foot">
     <p class="cc-waiver-from">{% blocktranslate with a=w.start|date:"j M Y" b=w.end|date:"j M Y" %}Counting {{ a }} – {{ b }}: purchases and merchant payments.{% endblocktranslate %}{% if w.card.waive_min %} {% blocktranslate with m=w.card.waive_min|money %}Each of at least {{ m }}.{% endblocktranslate %}{% endif %}</p>
-    {% if not w.done and w.card.is_active %}<a href="{% url 'card_entry_add' w.card.pk 'spend' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Record a purchase" %}</a>{% endif %}
+    {% if not w.done and w.card.is_active %}<a href="{% url 'card_entry_add' w.card.pk 'spend' %}{% if w.card.addon and w.card.addon.own_target %}?holder={{ w.card.addon.pk }}{% endif %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Record a purchase" %}</a>{% endif %}
   </div>
 </div>

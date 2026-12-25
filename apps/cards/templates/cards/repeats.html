@@ -78,6 +78,8 @@
     {% if dollars.fee_card %}<p class="rp-tip">{% include "partials/icon.html" with name="percent" %}<span>{% blocktranslate with c=dollars.fee_card.name r=dollars.fee_card.usd_fee_rate|default:0|floatformat:"-2" s=dollars.fee_save|money %}{{ c }} takes a lower fee on dollars ({{ r }}%). On it, the dollar subscriptions would cost about {{ s }} less a year — if it has the dollar room.{% endblocktranslate %}</span></p>{% endif %}
   </section>
 
+  {% if chart %}{% include "cards/_months_chart.html" %}{% endif %}
+
   {% if checks %}
   <section class="card rp-check" aria-labelledby="rp-check">
     <div class="card-header"><div><h2 class="card-title" id="rp-check">{% include "partials/icon.html" with name="sparkles" %} {% translate "Still using these?" %}</h2>

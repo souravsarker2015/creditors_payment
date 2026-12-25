@@ -13,6 +13,7 @@
 | `CardSplit` | একটি কেনাকাটার অংশ (ধরন + টাকা), ভাগ করলে মূল অংশসহ সব — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
 | `CardRepeat` | নিয়মিত কেনাকাটা (নেটফ্লিক্স, মোবাইল প্যাকেজ); `CardEntry.repeat` = কোনটি থেকে লেখা — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
 | `CardChange` | কার্ডের ইতিহাস: limit বদল, ব্লক, নতুন কার্ড — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
+| `LoungeVisit` | এয়ারপোর্ট লাউঞ্জে যাওয়া — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের চার্জ (Wallet-এর সাথে one-to-one) |

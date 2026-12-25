@@ -159,6 +159,9 @@ NOTIFY_POLL = [(0, _("Never — only when a page opens")), (30, _("Every 30 seco
                (120, _("Every 2 minutes")), (300, _("Every 5 minutes"))]
 STATUS_RATES = [(10, _("10 a minute")), (30, _("30 a minute")), (60, _("60 a minute")), (120, _("120 a minute"))]
 STATUS_WARN_PCT = [(70, "70%"), (80, "80%"), (85, "85%"), (90, "90%"), (95, "95%")]
+STATUS_CERT_PCT = [(0, _("Never")), (10, "10%"), (25, "25%"), (33, "33%"), (45, "45%")]
+
+
 def day_list(value):
     """"60, 30, 14" → [60, 30, 14]: the days, largest first, without repeats (1–365 each)."""
     out = set()
@@ -281,6 +284,8 @@ class ServerSettings(models.Model):
     status_rate = models.PositiveSmallIntegerField(_("Questions allowed from one address"), choices=STATUS_RATES, default=30)
     status_disk_warn = models.PositiveSmallIntegerField(_("Warn when the disk is this full"), choices=STATUS_WARN_PCT, default=90)
     status_memory_warn = models.PositiveSmallIntegerField(_("Warn when this much memory is used"), choices=STATUS_WARN_PCT, default=90)
+    # the HTTPS certificate renews by itself (core/cert.py): told when less than this much of its life is left
+    status_cert_warn = models.PositiveSmallIntegerField(_("Warn when the HTTPS certificate has less than this left"), choices=STATUS_CERT_PCT, default=25)
     # ── Credit card use (apps/cards): how much of a limit is healthy to owe on the bill day ──
     card_use_target = models.PositiveSmallIntegerField(_("Healthy use for a card, unless it sets its own"), default=30,
                                                        validators=[MinValueValidator(1), MaxValueValidator(100)])

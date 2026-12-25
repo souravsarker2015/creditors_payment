@@ -1284,3 +1284,42 @@ def before_bill(card, today, end, reps=None, n=3):
                 out.append(Coming(r, d, a))
     out.sort(key=lambda x: (x.day, x.rep.name))
     return out
+
+
+# ── Month by month: what subscriptions took, and the dollars on each card ────
+
+CHART_MONTHS, CHART_LINES = 12, 6
+
+
+def by_month(user, today):
+    """The last 12 calendar months, two ways: {"subs": Series (taka, by subscription), "usd": Series (dollars, by card)} — each a list of
+    months {start, total, pct, lines: [(name, amount)]}, or left out with nothing in it. For the chart on the subscriptions page."""
+    from django.db.models import Sum
+    from django.db.models.functions import TruncMonth
+
+    first = date(today.year - 1, today.month, 1) + timedelta(days=31)
+    first = first.replace(day=1)
+    months = [date(first.year + (first.month - 1 + i) // 12, (first.month - 1 + i) % 12 + 1, 1) for i in range(CHART_MONTHS)]
+    rows = CardEntry.objects.filter(card__user=user, date__gte=first, date__lte=today).annotate(m=TruncMonth("date")).order_by()
+    subs, usd = {}, {}
+    for m, name, a in (rows.filter(repeat__isnull=False, kind=EntryKind.SPEND).values("m", "repeat__name").annotate(a=Sum("amount"))
+                       .values_list("m", "repeat__name", "a")):
+        subs.setdefault(m, {})[name] = a
+    for m, name, kind, a in (rows.filter(usd__isnull=False, kind__in=(EntryKind.SPEND, EntryKind.CHARGE, EntryKind.REFUND))
+                             .values("m", "card__name", "kind").annotate(a=Sum("usd")).values_list("m", "card__name", "kind", "a")):
+        per = usd.setdefault(m, {})
+        per[name] = per.get(name, ZERO) + (-a if kind == EntryKind.REFUND else a)
+
+    def series(found):
+        if not any(v > 0 for per in found.values() for v in per.values()):
+            return None
+        totals = [max(sum(found.get(m, {}).values(), ZERO), ZERO) for m in months]
+        top, out = max(totals), []
+        for m, total in zip(months, totals):
+            lines = sorted(((n, a) for n, a in found.get(m, {}).items() if a), key=lambda t: -t[1])
+            if len(lines) > CHART_LINES:
+                lines = lines[:CHART_LINES - 1] + [(_("Others"), sum((a for _n, a in lines[CHART_LINES - 1:]), ZERO))]
+            out.append({"start": m, "total": total, "pct": int(total * 100 / top) if top else 0, "lines": lines})
+        return out
+
+    return {k: s for k, s in (("subs", series(subs)), ("usd", series(usd))) if s}

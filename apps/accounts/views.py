@@ -702,7 +702,7 @@ def server_settings_view(request):
         "fail_ping": bool(jobs.fail_url(s.ping_url)),
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
         "ai_form": ai_form, "ai": _ai_status(s),
-        "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(),
+        "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
         "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
         **_blocks(s),
         "lock_form": lock_form, "locked": bool(s.backup_lock), "lock_unreadable": _lock_unreadable(s),
@@ -753,6 +753,16 @@ def _new_status_token(request, s):
     request.session["status_token_once"] = new_token(s, request.user)
     messages.success(request, _("A new token is made. Copy it now: it won't be shown again. Any older token no longer works."))
     return redirect(reverse("server_settings") + "#status")
+
+
+def _site_cert():
+    """The site's own HTTPS certificate (core/cert.py), or None."""
+    from apps.core import cert
+
+    try:
+        return cert.current()
+    except Exception:  # noqa: BLE001 — the page opens without it
+        return None
 
 
 def _server_now():

@@ -53,6 +53,15 @@ Admin-এর পাতা **Account & security → Email & background jobs → S
 
 migration `accounts/0015_notifications_and_status_api` (RunPython নেই)। `ServerSettings` `SITE_WIDE`, তাই "My data"-তে যায় না।
 
+## HTTPS সার্টিফিকেট ([core/cert.py](../../apps/core/cert.py), ২৫ ডিসেম্বর ২০২৬)
+
+সার্টিফিকেট নিজে নবায়ন হয় (certbot)। সেটা থেমে গেলে সাইট বন্ধ হওয়ার আগে কেউ টের পায় না, তাই অ্যাপ ঘণ্টায় একবার web server-কে তার সার্টিফিকেট জিজ্ঞেস করে (cache ৫৫ মিনিট; আগে বাইরের ঠিকানা, না পেলে `127.0.0.1`)।
+
+- **সীমা দিনে নয়, মেয়াদের ভাগে:** IP ঠিকানার সার্টিফিকেট মাত্র ৬ দিনের, নামেরটা ৯০ দিনের। `ServerSettings.status_cert_warn` (Never, ১০, ২৫, ৩৩, ৪৫%; সাধারণ ২৫%), migration `accounts/0022`।
+- সীমার নিচে বা মেয়াদ শেষ হলে: superuser-দের ঘণ্টায় (`cert:`), পাতার সতর্কতায়, আর JSON-এ `certificate` (`ends`, `left_pct`, `expired`, `low`)।
+- সাইট https না হলে বা জিজ্ঞেস করা না গেলে কিছু দেখায় না।
+- Test: [test_cert.py](../../apps/core/tests/test_cert.py)।
+
 ## Admin-দের ঘণ্টায়
 
 ডিস্ক বা মেমরি সীমা ছাড়ালে superuser-রা ঘণ্টায় notification পান (`notifications.services._for_admins` → `server_status.room(s)`)। সপ্তাহে একবার করে আসে: key `disk-full:{YYYY-Www}` / `memory-high:{…}`। অবস্থা ঠিক হয়ে গেলে না-পড়াটা নিজে থেকেই পড়া হয়ে যায়। দেখুন [Notification](notifications.md)।

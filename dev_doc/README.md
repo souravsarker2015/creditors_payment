@@ -45,7 +45,8 @@
 - [সূচি](04-cards/README.md)
 - [মডেল ও এন্ট্রি](04-cards/data-model-and-entries.md)
 - [কার্ডের পাতা: দ্রুত কাজ, এরপর কোন বিল, কার্ডের টাকা এখন কোথায়](04-cards/dashboard-where-money.md)
-- [ব্যাংকের SMS থেকে নতুন রেকর্ড](04-cards/record-from-sms.md)
+- [ব্যাংকের SMS থেকে নতুন রেকর্ড](04-cards/record-from-sms.md) — একটা বা এক সপ্তাহের সব একসাথে
+- [ব্যাংকের স্টেটমেন্ট PDF পড়া](04-cards/statement-pdf.md)
 - [বিল চক্র ও limit](04-cards/billing-and-limits.md) — কোনো বদল, মোছা বা Undo-তেও limit পার নয়
 - [EMI](04-cards/emi.md)
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)

@@ -111,6 +111,17 @@
 
 মাসিক সীমা এক চাপে: সব কার্ড শেষ হওয়ার পরে আবার দেনা জমলে "Keep them clear" কার্ডে যাঁর অ্যাড-অন কার্ডে খরচ, সীমা না থাকলে প্রস্তাবিত অঙ্কের বোতাম — POST `card_addon_month_cap` (দেখুন [pay-plan-and-check.md](pay-plan-and-check.md))।
 
+### অ্যাড-অন কার্ডের নিজের বার্ষিক ফি (২৫ ডিসেম্বর ২০২৬)
+
+অনেক ব্যাংক প্রথম এক-দুটো অ্যাড-অন কার্ড ফ্রি দেয়, বাকিগুলোর ফি মূল কার্ডের বিলেই আসে।
+
+- `AddonCard`: `annual_fee`, `fee_vat`, `annual_fee_month` (খালি = মূল কার্ডের মাস), `waive_with_card` (মূল কার্ডের ফি মাফ হলে এটাও), `waive_count`, `waive_spend`, `waive_rule`, `opened_on`, `first_year_free`। ফর্মে "Its yearly fee" ভাঁজ।
+- `services.addon_fee_card(addon)` মূল কার্ডের একটা কপি বানায় যেখানে ফি, মাস আর টার্গেট অ্যাড-অনের। **কপিটা কখনো সেভ করবেন না।** `fee_cards(card)` একটা কার্ডের বিলে আসা সব ফি দেয়; `fee_for(c)` বলে কোনটা কার।
+- **নিজের টার্গেট** থাকলে (`own_target`) তাঁর কেনাকাটা শুধু তাঁর টার্গেটে গোনা হয়, মূল কার্ডেরটায় নয়। নাহলে মূল কার্ডের টার্গেটে গোনা হয়।
+- Pay plan-এ ফি আগে থেকে ধরা হয় (`plan._annual_fees`), তারিখের পাতা, মনে করানো (`annual:`/`waive:` key-তে `<card>-<addon>`), মওকুফের বাক্স আর ভুল চার্জ ধরা — সবখানে মূল কার্ডের ফি-র মতোই।
+- চার্জ লেখার সময় "Whose card is it for?" (`holder`)। না বললে অঙ্ক মিলিয়ে ধরে (`fee_owners`)।
+- Test: [test_addon_fee_lounge.py](../../apps/cards/tests/test_addon_fee_lounge.py)।
+
 ### ধরন অনুযায়ী সীমা (`AddonCap`, `watch.CapRow`)
 
 একজনের মোট সীমার পাশাপাশি নির্দিষ্ট ধরনে আলাদা সীমা — যেমন "Rina · Groceries ৳8,000 a month"। ধরনগুলো ব্যবহারকারীর খরচের ধরন (`expense.ExpenseCategory`, চালু ও নিজের), আলাদা তালিকা নেই।
@@ -194,6 +205,8 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 - যেখান থেকে যাওয়া যায়: ড্যাশবোর্ডের "Family add-on cards" ("The year"), মাসের statement ("2026 in all"), বছরের হিসাব-নিকাশ ("By category"), Money report-এর "Family add-on cards" সারি, Home-এর Lifetime Cash Flow।
 
 অ্যাড-অন কার্ড মুছলে তাঁর সীমা ও ফেরতের রেকর্ডও যায় (CASCADE) — মোছার নিশ্চিতকরণে তা বলা হয়; ফিরিয়ে আনলে সব ফিরে আসে।
+
+- **অগ্রিম (২৫ ডিসেম্বর ২০২৬):** এ মাসের পরের কোনো মাসের `AddonSettle` থাকলে এ বছরের পাতায় "Paid ahead until the end of February 2027" (`watch.paid_until`)। বছরের তালিকায় সামনের বছর আসে না।
 
 ## ৪. আপনার নিজের মাসিক সীমা ও ধরন অনুযায়ী খরচের প্রবণতা
 

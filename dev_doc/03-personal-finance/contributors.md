@@ -24,6 +24,8 @@
 
 `contributors/` (ড্যাশবোর্ড), `list/`, `add/`, `<pk>/`, `<pk>/edit/`, `<pk>/delete/` (GET-এ নিশ্চিতকরণ পাতা, POST-এ মোছা), `<pk>/statement/`, `contribution/<pk>/edit|delete/`, `categories/`, `import/`।
 
+বিবরণী পাতায় **PDF** ও **Excel** (`<pk>/statement/?export=pdf|xlsx`, বছর/মাসের ফিল্টারসহ): কবে কত দিয়েছেন আর এ পর্যন্ত মোট ([core/statements.py](../../apps/core/statements.py) `respond_given`, ২৫ ডিসেম্বর ২০২৬)। Test: [test_statement_file.py](../../apps/contributors/tests/test_statement_file.py)।
+
 লিস্টে সার্চ, ক্যাটাগরি, status, sort, `?export=xlsx` (Excel)।
 
 ## Excel import

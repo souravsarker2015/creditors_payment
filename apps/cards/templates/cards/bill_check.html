@@ -8,7 +8,7 @@
     <div class="min-w-0">
       <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
       <h1 class="page-title">{% blocktranslate with d=b.date|date:"j M Y" %}Check the {{ d }} bill{% endblocktranslate %}</h1>
-      <p class="page-subtitle">{% translate "Open the bank's statement (the PDF or the bank app) and type its figures. The app shows what matches — and how to fix what doesn't." %}</p>
+      <p class="page-subtitle">{% translate "Give the app the bank's PDF, or type its figures. It shows what matches, and how to fix what doesn't." %}</p>
     </div>
   </header>
 
@@ -74,9 +74,11 @@
   </section>
   {% endif %}
 
+  {% if not rows %}{% include "cards/_pdf_upload.html" %}{% endif %}
+
   <form method="post" class="card" novalidate>
     {% csrf_token %}
-    <div class="card-header"><div><h2 class="card-title">{% if rows %}{% translate "Check again" %}{% else %}{% translate "From the bank's statement" %}{% endif %}</h2>
+    <div class="card-header"><div><h2 class="card-title">{% if rows %}{% translate "Check again" %}{% else %}{% translate "Or type the figures" %}{% endif %}</h2>
       <p class="card-subtitle">{% blocktranslate with f=first|date:"j M" e=end|date:"j M" %}This bill counts {{ f }} – {{ e }}.{% endblocktranslate %}</p></div></div>
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
@@ -98,6 +100,7 @@
       <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="doc-check" %}{% translate "Check" %}</button>
     </div>
   </form>
+  {% if rows %}{% include "cards/_pdf_upload.html" %}{% endif %}
   {% if subs or not_set %}
   <section class="card bc-subs" id="subs" aria-labelledby="bc-subs-h">
     <div class="card-header"><div><h2 class="card-title" id="bc-subs-h">{% include "partials/icon.html" with name="repeat" %}{% translate "Subscriptions on this bill" %}</h2>

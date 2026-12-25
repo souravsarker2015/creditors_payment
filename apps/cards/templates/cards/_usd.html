@@ -8,7 +8,7 @@ On a card you convert on yourself (Card.usd_convert) it shows both parts of the 
     </div>
     {% if u.rate %}<a href="{% url 'card_edit' c.pk %}#usd_limit-group" class="cc-usd-rate" data-tip="{% translate 'The bank changed its rate? Change it here' %}"><span>$1 =</span><b>{{ u.rate|money }}</b>{% include "partials/icon.html" with name="edit" %}</a>{% endif %}
   </div>
-  <div class="card-body !pt-0">
+  <div class="card-body">
     {% if u.convert %}
     {# The limit in two parts: what's left in taka, and what was converted to dollars #}
     <div class="cv-parts">

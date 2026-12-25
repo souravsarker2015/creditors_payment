@@ -37,11 +37,20 @@ Optional: here (where to come back to).
         data-confirm-ok="{% translate "Yes, it's moved" %}" data-confirm-tone="plain">{% csrf_token %}
     {% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
     <button type="submit" class="uf-tick"><span class="uf-box" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</span><span>{% translate "Customer care moved it — the dollar part is paid" %}</span></button>
-    <details class="uf-more">
-      <summary>{% translate "The bank moved a different amount?" %}</summary>
+    <details class="uf-more" x-data="{ sms: '', busy: false, said2: '', bad: false,
+        read() { var me = this; me.busy = true; me.said2 = '';
+          fetch('{% url 'card_usd_fix_sms' f.card.pk %}', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: new URLSearchParams({ sms: me.sms }) })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { me.said2 = d.text; me.bad = !d.ok || d.warn; if (d.ok) { me.$refs.usd.value = d.usd; me.$refs.taka.value = d.taka; me.sms = ''; } })
+            .catch(function () { me.said2 = '{{ _("That didn't work. Check your internet and try again.")|escapejs }}'; me.bad = true; })
+            .finally(function () { me.busy = false; }); } }">
+      <summary>{% translate "Got the bank's SMS, or a different amount?" %}</summary>
       <div class="uf-more-in">
-        <label><span>{% translate "Dollars moved" %}</span><input type="number" name="usd" step="0.01" min="0.01" max="{{ f.usd|stringformat:'s' }}" value="{{ f.usd|stringformat:'s' }}" inputmode="decimal" class="input"></label>
-        <label><span>{% translate "Taka it took" %}</span><input type="number" name="taka" step="0.01" min="0.01" value="{{ f.taka|stringformat:'s' }}" inputmode="decimal" class="input"></label>
+        <label class="uf-sms"><span>{% translate "Paste the bank's SMS and both amounts are filled in" %}</span><textarea rows="2" maxlength="2000" class="form-input" x-model="sms" placeholder="{% translate 'e.g. BDT 6,125.00 has been moved to the USD part (USD 50.00) of your card ****1234' %}"></textarea></label>
+        <button type="button" class="btn btn-secondary btn-sm uf-read" @click="read()" :disabled="!sms.trim() || busy">{% include "partials/icon.html" with name="sparkles" %}{% translate "Read it" %}</button>
+        <p class="uf-hint" role="status" x-show="said2" x-cloak x-text="said2" :data-tone="bad ? 'warn' : 'good'"></p>
+        <label><span>{% translate "Dollars moved" %}</span><input type="number" name="usd" x-ref="usd" step="0.01" min="0.01" max="{{ f.usd|stringformat:'s' }}" value="{{ f.usd|stringformat:'s' }}" inputmode="decimal" class="input"></label>
+        <label><span>{% translate "Taka it took" %}</span><input type="number" name="taka" x-ref="taka" step="0.01" min="0.01" value="{{ f.taka|stringformat:'s' }}" inputmode="decimal" class="input"></label>
         <p class="uf-hint">{% translate "From the bank's SMS. A different rate shows as a dollar rate difference." %}</p>
         <button type="submit" class="btn btn-secondary btn-sm">{% translate "Save what they moved" %}</button>
       </div>
@@ -51,6 +60,6 @@ Optional: here (where to come back to).
   <div class="uf-sched" aria-label="{% translate "Email reminders" %}">
     <span class="uf-sched-h">{% include "partials/icon.html" with name="mail" %}{% translate "Email reminders" %}</span>
     <ul>{% for label, at, gone, day in f.schedule %}{% if forloop.counter == 4 %}<li class="uf-sched-sep">{% translate "last day:" %}</li>{% endif %}<li{% if gone %} class="is-gone"{% endif %} title="{{ at|date:"j M, g:i A" }}">{{ label }}</li>{% endfor %}</ul>
-    <span class="uf-sched-note">{% translate "They go out when you open the app." %}</span>
+    <span class="uf-sched-note">{% translate "They stop when you tick it off." %}</span>
   </div>
 </article>{% endfor %}

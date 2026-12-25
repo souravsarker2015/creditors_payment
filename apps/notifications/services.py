@@ -35,7 +35,7 @@ from .models import Kind, Level, Notification
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "mail-failed:",
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "mail-failed:", "cert:",
                   "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
@@ -225,6 +225,19 @@ def _for_admins(user, s):
                              "%(ip)s and others were shut out again and again this week, the way scanning robots are. Block them for good?",
                              len(offers)) % {"ip": first["ip"], "times": first["times"]},
                     reverse("server_settings") + "#limits", f"block-offer:{first['ip']}"))
+    from apps.core import cert
+
+    try:
+        c = cert.current()
+    except Exception:  # noqa: BLE001 — nothing known about it: nothing to say
+        log.exception("notifications: certificate")
+        c = None
+    if c and s.status_cert_warn and (c.expired or c.low(s.status_cert_warn)):
+        when = date_format(timezone.localtime(c.end), "j M, g:i A")
+        out.append((Kind.APP, Level.CRITICAL, _("The site's HTTPS certificate has run out") if c.expired else _("The site's HTTPS certificate isn't renewing"),
+                    (_("It ran out on %(d)s, so browsers refuse the site. Run “sudo certbot renew” on the server.") if c.expired else
+                     _("It's good until %(d)s and should have renewed by now. Run “sudo certbot renew” on the server before then.")) % {"d": when},
+                    reverse("server_settings") + "#status", f"cert:{c.end:%Y%m%d%H}:{'gone' if c.expired else 'low'}"))
     from apps.core.server_status import room
 
     r, week = room(s), "{0}-W{1:02d}".format(*timezone.localdate().isocalendar())    # at most once a week each
@@ -272,9 +285,14 @@ def scan(user, today=None, s=None):
                 log.exception("notifications: %s for user %s", part, user.pk)
     added = 0
     current = set()
+    waiting = {n.key: n for n in Notification.objects.filter(user=user, read_at__isnull=True).exclude(key="")}
     for kind, level, title, body, url, key in found:
         current.add(key)
         if kind in off:
+            continue
+        said = waiting.get(key[:150])
+        if said and (said.title, said.body) != (str(title)[:200], str(body)[:400]):      # still true, in other words now ("2 are late" → one)
+            Notification.objects.filter(pk=said.pk).update(title=str(title)[:200], body=str(body)[:400])
             continue
         added += add(user, kind, title, body=body, url=url, level=level, key=key, s=s, off=off)
     stale = Notification.objects.filter(user=user, read_at__isnull=True).exclude(key="").exclude(key__in=current)

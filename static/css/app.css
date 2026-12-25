@@ -6643,3 +6643,81 @@ a.wm-name:hover { text-decoration: underline; }
 .pay-ways.is-cut > li:nth-child(n+5):not(.pay-ways-more) { display: none; }
 .pay-ways-more { padding: .5rem 1.25rem; }
 @media (max-width: 639px) { .cc-guide-btn { display: none; } .cp-row > .cp:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* ── Many records looked over and saved together (a week of SMS, a statement PDF) ── */
+.mr-list { display: grid; }
+.mr { border-bottom: 1px solid var(--border-soft); transition: background-color .15s; }
+.mr[data-on=""] .mr-main { opacity: .55; }
+.mr-top { display: flex; align-items: stretch; }
+.mr-tick { flex: none; display: grid; place-items: center; width: 3.25rem; cursor: pointer; }
+.mr-tick input { width: 1.375rem; height: 1.375rem; accent-color: var(--accent); cursor: pointer; }
+.mr-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem .75rem 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mr-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: .5rem; }
+.mr-what { flex: 1; min-width: 0; }
+.mr-what b { display: block; font-size: .9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-what small { display: flex; align-items: center; gap: .4375rem; margin-top: .125rem; font-size: .8125rem; color: var(--text-muted); }
+.mr-what small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-what .cp-face { width: 1.25rem; height: .8125rem; border-radius: .1875rem; }
+.mr-what .cp-face::after { display: none; }
+.mr-amt { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mr-amt[data-in="1"] { color: var(--status-good); }
+.mr-chev { flex: none; width: 1.125rem; height: 1.125rem; color: var(--text-muted); transition: transform .15s; }
+.mr-chev[data-open="1"] { transform: rotate(180deg); }
+.mr-why { display: flex; gap: .5rem; align-items: flex-start; margin: -.25rem 1rem .75rem 3.25rem; font-size: .8125rem; line-height: 1.45; color: var(--status-warn); }
+.mr-why[data-tone="critical"] { color: var(--status-critical); }
+.mr-why svg { flex: none; width: 1rem; height: 1rem; margin-top: .0625rem; }
+.mr-edit { display: grid; gap: .875rem; padding: .25rem 1rem 1.125rem; }
+@media (min-width: 640px) { .mr-edit { grid-template-columns: 1fr 1fr; padding-left: 3.25rem; } .mr-edit .mr-wide { grid-column: 1 / -1; } }
+.mr-money { display: flex; gap: .5rem; }
+.mr-money select { flex: none; width: 4.25rem; }
+.mr-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .875rem 1rem calc(.875rem + env(safe-area-inset-bottom)); background: var(--surface-raised); border-top: 1px solid var(--border); border-radius: 0 0 1rem 1rem; }
+.mr-bar .btn { margin-left: auto; }
+@media (max-width: 639px) { .mr-bar .help { display: none; } .mr-bar .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .mr, .mr-chev { transition: none; } }
+.uf-sms { grid-column: 1 / -1; }
+.uf-read { justify-self: start; }
+.uf-hint[data-tone="warn"] { color: var(--status-warn); }
+.uf-hint[data-tone="good"] { color: var(--status-good); }
+/* ── Airport lounge visits ── */
+.lg-dots { display: flex; flex-wrap: wrap; gap: .5rem; padding: .875rem 1.25rem; }
+.lg-dots li { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--accent); }
+.lg-dots li[data-used] { background: var(--accent); opacity: .35; }
+.lg-form { display: grid; gap: .875rem; padding: 0 1.25rem 1.25rem; }
+@media (min-width: 640px) { .lg-form { grid-template-columns: repeat(3, 1fr); align-items: start; } .lg-form > div:last-child { grid-column: 1 / -1; } }
+.cc-waivers { display: grid; gap: 1.5rem; }
+.cc-waivers > .cc-waiver + .cc-waiver { padding-top: 1.25rem; border-top: 1px solid var(--border-soft); }
+/* ── The bank's statement PDF ── */
+.pdf-up-head { display: flex; gap: .875rem; align-items: center; }
+.pdf-up-ico { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .875rem; background: var(--accent-soft); color: var(--accent); }
+.pdf-up-ico svg { width: 1.375rem; height: 1.375rem; }
+.pdf-drop { position: relative; display: flex; align-items: center; justify-content: center; gap: .625rem; min-height: 4.5rem; margin-top: 1rem; padding: .75rem 1rem; border: 1.5px dashed var(--border); border-radius: .875rem; color: var(--text-secondary); font-weight: 600; font-size: .9375rem; text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.pdf-drop:hover, .pdf-drop:focus-within { border-color: var(--accent); }
+.pdf-drop[data-has="1"] { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--text-primary); }
+.pdf-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pdf-drop svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--accent); }
+.pdf-up-foot { display: grid; gap: .875rem; margin: 1rem 0 .75rem; }
+@media (min-width: 640px) { .pdf-up-foot { grid-template-columns: 1fr auto; align-items: end; } }
+.pdf-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: .625rem; }
+.pdf-sum > div { padding: .75rem .875rem; border: 1px solid var(--border); border-radius: .875rem; background: var(--surface-raised); }
+.pdf-sum b { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pdf-sum span { font-size: .8125rem; color: var(--text-muted); }
+.pdf-sum [data-tone="good"] b { color: var(--status-good); }
+.pdf-sum [data-tone="warn"] b { color: var(--status-warn); }
+.mr-form > .mr-list > .mr:last-of-type { border-bottom: 0; }
+.mr-bar.is-card { border: 1px solid var(--border); border-radius: 1rem; }
+/* ── Subscriptions and dollars, month by month ── */
+.mc-bars .fy-m { border: 0; background: none; font: inherit; cursor: pointer; min-width: 0; }
+.mc-bars .fy-m-bar > span { background: color-mix(in srgb, var(--accent) 45%, var(--surface-sunken)); }
+.mc-bars .fy-m[aria-pressed="true"] .fy-m-bar > span { background: var(--accent); }
+.mc-bars .fy-m[aria-pressed="true"] .fy-m-label { color: var(--text-primary); font-weight: 700; }
+.mc-in { margin: .875rem 1.25rem 1.25rem; padding: .875rem 1rem; border-radius: .875rem; background: var(--surface-sunken); }
+.mc-total { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.mc-total small { font-weight: 500; color: var(--text-muted); }
+.mc-total b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.mc-in ul { display: grid; gap: .375rem; margin-top: .625rem; padding-top: .625rem; border-top: 1px solid var(--border-soft); font-size: .875rem; }
+.mc-in li { display: flex; justify-content: space-between; gap: 1rem; }
+.mc-in li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.mc-in li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mc .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.mc .card-title { display: flex; align-items: center; gap: .5rem; }
+.mr-list { grid-template-columns: minmax(0, 1fr); }
+.mr, .mr-top, .mr-main, .mr-what { min-width: 0; }

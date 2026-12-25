@@ -207,9 +207,8 @@ def facts(c):
                             + ", ".join(f"{x.name} {money(x.amount)} on {_d(x.day)}" for x in st.coming)
                             + f" — the bill would show about {st.bill_day_pct}%)")
             lines.append(f"- {card.name}{stopped}: {limit} · {money(st.owed)} · {free} · {bill} · {nxt}{use}.")
-            w = sv.waiver(card, c.today) if card.is_active else None
-            if w:
-                lines.append("  " + _waive_line(w))
+            for w in sv.card_waivers(card, c.today) if card.is_active else ():
+                lines.append("  " + (f"{w.card.name}: " if sv.fee_for(w.card) else "") + _waive_line(w))
         if setup.merchants:
             lines.append("Merchants who still owe you money: " + "; ".join(
                 f"{m.name} {money(a)}" for m, a, _c in setup.merchants) + ".")

@@ -47,6 +47,149 @@ class CardTests(Base):
         self.assertEqual(self.told("card:lost:"), [])
 
 
+class CardMoneyTests(Base):
+    def card(self, **kw):
+        from apps.cards.models import Card
+
+        return Card.objects.create(**{"user": self.me, "name": "City", "limit": D("100000"), "statement_day": 5, "due_day": 20, "opening_date": date(2026, 1, 1), **kw})
+
+    def test_a_cap_is_said_only_once_its_passed(self):
+        from apps.cards.models import CardCap, CardEntry
+        from apps.expense.models import ExpenseCategory
+
+        food = ExpenseCategory.objects.create(user=self.me, name="Eating out")
+        CardCap.objects.create(user=self.me, category=food, month_cap=D("5000"))
+        c = self.card()
+        CardEntry.objects.create(card=c, kind="spend", amount=D("4600"), date=self.today, category=food)
+        ns.scan(self.me)
+        self.assertEqual(self.told("card:cap:"), [])
+        e = CardEntry.objects.create(card=c, kind="spend", amount=D("900"), date=self.today, category=food)
+        ns.scan(self.me)
+        [n] = self.told("card:cap:")
+        self.assertIn("Eating out", n.title)
+        e.delete()
+        ns.scan(self.me)
+        self.assertEqual(self.told("card:cap:"), [])
+
+    def test_dollars_waiting_at_the_bank(self):
+        from types import SimpleNamespace as NS
+
+        c = self.card()
+        f = lambda days: NS(card=c, taka=D("3600"), usd=D("30"), due=self.today + timedelta(days=days), days=lambda t: days)  # noqa: E731
+        for days, level, step in ((12, "WARN", "wait"), (6, "WARN", "d7"), (1, "CRITICAL", "d1"), (-1, "CRITICAL", "late")):
+            with mock.patch("apps.cards.usdfix.fixes", return_value=[f(days)]):
+                [x] = sources._dollar_moves(self.me, self.today)
+            self.assertEqual((x[1].name, x[5].rsplit(":", 1)[1]), (level, step))
+            self.assertIn("City", x[2])
+        with mock.patch("apps.cards.usdfix.fixes", return_value=[f(1)]):
+            ns.scan(self.me)
+            self.assertEqual(len(self.told("card:usd:")), 1)
+        ns.scan(self.me)                                              # ticked off
+        self.assertEqual(self.told("card:usd:"), [])
+
+    def test_debt_again(self):
+        from apps.cards.alerts import Alert
+
+        self.card()
+        a = Alert("guard:2026-12-20", "warn", "Card debt is building up again", "x", "/", "", "", self.today)
+        with mock.patch("apps.cards.alerts.guard_step", return_value=[a]):
+            ns.scan(self.me)
+        self.assertEqual(len(self.told("card:guard:")), 1)
+
+
+class PlanTests(Base):
+    def test_a_goal_past_its_day(self):
+        from apps.productivity.models import Goal
+
+        g = Goal.objects.create(owner=self.me, title="Learn Go", target_date=self.today - timedelta(days=2))
+        Goal.objects.create(owner=self.me, title="Later", target_date=self.today)
+        ns.scan(self.me)
+        [n] = self.told("work:goal:")
+        self.assertIn("Learn Go", n.title)
+        self.assertEqual(self.client.get(n.url).status_code, 200)
+        g.target_date = self.today + timedelta(days=30)
+        g.save()
+        ns.scan(self.me)
+        self.assertEqual(self.told("work:goal:"), [])
+
+    def test_a_sprint_ending_and_ended(self):
+        from apps.productivity.models import Sprint
+
+        s = Sprint.objects.create(owner=self.me, name="Sprint 4", start_date=self.today - timedelta(days=13), end_date=self.today)
+        ns.scan(self.me)
+        [n] = self.told("work:sprint:")
+        self.assertIn("ends today", n.title)
+        Sprint.objects.filter(pk=s.pk).update(end_date=self.today - timedelta(days=1))
+        ns.scan(self.me)
+        [n] = self.told("work:sprint:")
+        self.assertIn("has ended", n.title)
+        self.assertEqual(self.client.get(n.url).status_code, 200)
+        Sprint.objects.filter(pk=s.pk).update(completed_at=timezone.now())
+        ns.scan(self.me)
+        self.assertEqual(self.told("work:sprint:"), [])
+
+    def test_late_roadmap_items_are_one_line(self):
+        from apps.productivity.models import Roadmap, RoadmapItem
+
+        r = Roadmap.objects.create(owner=self.me, title="2027")
+        a = RoadmapItem.objects.create(roadmap=r, title="Login", end_date=self.today - timedelta(days=5))
+        ns.scan(self.me)
+        [n] = self.told("work:roadmap:")
+        self.assertIn("Login", n.title)
+        RoadmapItem.objects.create(roadmap=r, title="Search", end_date=self.today - timedelta(days=1))
+        ns.scan(self.me)
+        [n] = self.told("work:roadmap:")
+        self.assertIn("2 roadmap items are late", n.title)
+        self.assertEqual(self.client.get(n.url).status_code, 200)
+        a.status = "done"
+        a.save()
+        ns.scan(self.me)
+        self.assertIn("Search", self.told("work:roadmap:")[0].title)
+
+    def test_the_exam_prepared_for(self):
+        from apps.productivity.models import WorkSettings
+
+        WorkSettings.objects.update_or_create(owner=self.me, defaults={"prep_exam": "AWS SAA", "prep_exam_date": self.today + timedelta(days=1)})
+        ns.scan(self.me)
+        [n] = self.told("work:prep:")
+        self.assertIn("AWS SAA", n.title)
+        self.assertEqual(n.level, "critical")
+
+
+class CertificateTests(Base):
+    def cert(self, left, life=160):
+        from apps.core.cert import Cert
+
+        now = timezone.now()
+        return mock.patch("apps.core.cert.current", return_value=Cert(now - timedelta(hours=life - left), now + timedelta(hours=left)))
+
+    def test_not_renewing_then_run_out_then_renewed(self):
+        with self.cert(80):
+            ns.scan(self.me)
+        self.assertEqual(self.told("cert:"), [])
+        with self.cert(20):
+            ns.scan(self.me)
+        [n] = self.told("cert:")
+        self.assertIn("isn't renewing", n.title)
+        with self.cert(-2):
+            ns.scan(self.me)
+        [n] = self.told("cert:")
+        self.assertIn("run out", n.title)
+        with self.cert(150):
+            ns.scan(self.me)
+        self.assertEqual(self.told("cert:"), [])
+
+    def test_admins_only_and_can_be_turned_off(self):
+        from apps.accounts.models import ServerSettings
+
+        s = ServerSettings.load()
+        s.status_cert_warn = 0
+        s.save()
+        with self.cert(20):
+            ns.scan(self.me)
+        self.assertEqual(self.told("cert:"), [])
+
+
 class WorkTests(Base):
     def task(self, title, days):
         from apps.productivity.models import Task

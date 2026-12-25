@@ -78,6 +78,10 @@
 
 - **ট্রায়াল শেষে টাকা কাটা শুরু:** ট্রায়ালের দিন বা তার পরে প্রথম কেনাকাটা লেখা হলে একবার `paidnow:<id>:<দিন>` (info): "ChatGPT Pro is paid now: $20" — বোতাম "Keep or cancel"।
 
+### মাসে মাসে (`repeats.by_month`, `_months_chart.html`, ২৫ ডিসেম্বর ২০২৬)
+
+Repeating purchases পাতার উপরে শেষ ১২ মাসের বার: **Subscriptions** (টাকায়, সাবস্ক্রিপশন অনুযায়ী) আর **Dollars** (ডলারে, কার্ড অনুযায়ী, refund বাদ)। কোনো মাসে চাপ দিলে তাতে কী ছিল দেখায়; ৬টার বেশি হলে বাকিগুলো "Others"। কিছু না থাকলে chart আসে না।
+
 ### কিছুদিনের বিরতি (`hold_until`, `repeats/<id>/hold/`)
 
 জিম বা অন্য মেম্বারশিপ কয়েক মাস বন্ধ রাখলে — "Pause for 2 months", তারপর নিজে থেকেই আবার চালু।
@@ -88,7 +92,7 @@
 - বিরতিতে সারিতে "On a break until 28 Feb" চিপ (info রঙ), "Not entered while it's on a break. Back on by itself: Sun, 28 Feb."; "Skip next" নেই; বোতাম "Back on now" (POST `action=end`, নিশ্চিত করে: `end_hold` — `last_made` আজকের আগে নামিয়ে, `hold_until` মুছে; message "Gym is back on now. Next: 28 Dec.") আর "Longer" মেনু ("A longer break" — ফেরার দিন থেকে আরও N মাস)। ফোনে "Longer" লেখা লুকানো, শুধু আইকন।
 - পুরো থামানো বা আবার চালু করলে (`_set_on`) বিরতি শেষ: `hold_until` মোছে, বিরতির জন্য সামনে সরানো `last_made` গতকালে নামে — আবার চালু মানে এখন থেকেই।
 - ভুল মাস (`5`) বা বছরে একবারেরটা → "Gym can't take a break like that — pause it instead.", কিছু বদলায় না।
-- সতর্কতা `back:<id>:<ফেরার দিন>` (info), ফেরার ≤৫ দিন আগে (`BACK_DAYS`): "Gym starts again in 3 days (Thu, 28 Jan)" — "Its break ends: ৳2,500 is entered on EBL Visa again from 28 Jan. Still on hold with the provider? Pause it longer." বোতাম "Pause it longer" → সারি।
+- সতর্কতা `back:<id>:<ফেরার দিন>` (info), ফেরার ≤৫ দিন আগে (`BACK_DAYS`): "Gym starts again in 3 days (Thu, 28 Jan)" — "Its break ends: ৳2,500 is entered on EBL Visa again from 28 Jan. Still on hold with the provider? Pause it longer." বোতাম "Pause it longer" → সারি। সতর্কতা থেকেই "1 / 2 / 3 / 6 more months" চাপা যায় (২৫ ডিসেম্বর ২০২৬)।
 - ড্যাশবোর্ডের টাইলে "1 on a break"। "Every month" মোট বিরতিতেও ধরে (চুক্তিটা আছে)।
 
 ### থামানোর তারিখ (`until`, `cutoff`)

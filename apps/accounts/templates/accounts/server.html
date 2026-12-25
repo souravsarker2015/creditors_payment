@@ -736,6 +736,7 @@
         {% if server.booted %}<div><dt>{% translate "Up for" %}</dt><dd>{{ server.booted|timesince }}</dd></div>{% endif %}
         <div><dt>{% translate "Database" %}</dt><dd>{% if server.database.ok %}{{ server.database.vendor }} · {{ server.database.ms }} ms{% if server.database.size %} · {{ server.database.size|filesizeformat }}{% endif %}{% if server.database.connections %} · {% blocktranslate count counter=server.database.connections %}{{ counter }} connection{% plural %}{{ counter }} connections{% endblocktranslate %}{% endif %}{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>
         <div><dt>{% translate "Cache" %}</dt><dd>{% if server.cache.ok %}{{ server.cache.backend }} · {{ server.cache.ms }} ms{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>
+        {% if site_cert %}<div><dt>{% translate "HTTPS certificate" %}</dt><dd>{% if site_cert.expired %}<span class="sv-bad">{% blocktranslate with d=site_cert.end|date:"j M, H:i" %}ran out {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with d=site_cert.end|date:"j M, H:i" p=site_cert.left_pct %}good until {{ d }} <small>{{ p }}% of its life left</small>{% endblocktranslate %}{% endif %}</dd></div>{% endif %}
         {% if server.redis %}<div><dt>Redis</dt><dd>{% if server.redis.ok %}{{ server.redis.ms }} ms · {{ server.redis.used_memory|filesizeformat }} · {% blocktranslate count counter=server.redis.waiting_jobs %}{{ counter }} job waiting{% plural %}{{ counter }} jobs waiting{% endblocktranslate %}{% else %}<span class="sv-bad">{% translate "Not answering" %}</span>{% endif %}</dd></div>{% endif %}
         <div><dt>{% translate "This app" %}</dt><dd>{% if server.app.version %}{{ server.app.version }} · {% endif %}Django {{ server.app.django }} · Python {{ server.server.python }}{% if server.server.process_mb %} · {% blocktranslate with mb=server.server.process_mb %}{{ mb }} MB in use{% endblocktranslate %}{% endif %}</dd></div>
         {% if server.usage.people is not None %}<div><dt>{% translate "People" %}</dt><dd>{% blocktranslate count counter=server.usage.people with week=server.usage.signed_in_last_7_days %}{{ counter }} account, {{ week }} active this week{% plural %}{{ counter }} accounts, {{ week }} active this week{% endblocktranslate %}</dd></div>{% endif %}
@@ -762,6 +763,7 @@
       <div class="form-grid sv-hours">
         {% with field=status_form.status_disk_warn %}{% include "partials/field.html" %}{% endwith %}
         {% with field=status_form.status_memory_warn %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=status_form.status_cert_warn %}{% include "partials/field.html" %}{% endwith %}
         {% with field=status_form.status_rate %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">

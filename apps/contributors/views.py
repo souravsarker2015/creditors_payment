@@ -388,6 +388,11 @@ def contributor_statement_view(request, pk):
     all_contributions = contributor.contributions.all()
 
     selected_year, selected_month = _parse_year_month(request)
+    if request.GET.get("export") in ("pdf", "xlsx"):              # the statement as a file (apps/core/statements.py)
+        from apps.core.statements import respond_given
+
+        return respond_given(request, request.GET["export"], person=contributor, contributions=all_contributions, one=_("Contributor"),
+                             year=selected_year, month=selected_month, period_label=_period_label(selected_year, selected_month))
     contributions = all_contributions
     if selected_year:
         contributions = contributions.filter(date__year=selected_year)
@@ -413,6 +418,7 @@ def contributor_statement_view(request, pk):
         columns=[_("Date"), _("Note"), _("Amount (৳)")],
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/contributors/{contributor.pk}/",
+        downloads=True,
     )
 
 @login_required

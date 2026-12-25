@@ -360,6 +360,14 @@ def shop_statement_view(request, pk):
     all_transactions = shop.transactions.all()
 
     selected_year, selected_month = _parse_year_month(request)
+    if request.GET.get("export") in ("pdf", "xlsx"):              # the statement as a file (apps/core/statements.py)
+        from apps.core.statements import respond_statement
+
+        words = {"one": _("Shop"), "out": _("Bought on credit"), "back": _("Paid"), "left": _("Remaining Due"), "total_out": _("Total Due"),
+                 "total_back": _("Total Paid")}
+        return respond_statement(request, request.GET["export"], person=shop, side=words, transactions=all_transactions,
+                                 out_type=Transaction.PURCHASE, year=selected_year, month=selected_month,
+                                 period_label=_period_label(selected_year, selected_month))
     transactions = all_transactions
     if selected_year:
         transactions = transactions.filter(date__year=selected_year)
@@ -392,6 +400,7 @@ def shop_statement_view(request, pk):
         columns=[_("Date"), _("Type"), _("Note"), _("Amount (৳)")],
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/shops/{shop.pk}/",
+        downloads=True,
     )
 
 

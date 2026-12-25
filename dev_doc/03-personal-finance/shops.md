@@ -26,6 +26,8 @@ Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Baker
 
 `shops/` (ড্যাশবোর্ড), `shops/list/`, `add/`, `<pk>/`, `<pk>/edit/`, `<pk>/statement/`, `<pk>/toggle-active/`, `<pk>/delete/`, `import/`, `categories/`, `transactions/<pk>/edit|delete/`।
 
+দোকানের বিবরণী পাতায় **PDF** ও **Excel** (`<pk>/statement/?export=pdf|xlsx`, বছর/মাসের ফিল্টারসহ): প্রতিটা বাকি ও পরিশোধ, পাশে বাকি কত ([core/statements.py](../../apps/core/statements.py) `respond_statement`, ২৫ ডিসেম্বর ২০২৬)। Test: [test_statement_file.py](../../apps/shops/tests/test_statement_file.py)।
+
 ### বিস্তারিত পাতার "Balance Summary" ফিল্টার
 
 `_parse_balance_summary_filter` আলাদা ফিল্টার দেয়: `due_year`, `due_month` (একাধিক), `due_date_from`, `due_date_to`। এর যেকোনো একটি সেট থাকলে এটি Transaction History-র সাধারণ year/month ফিল্টারের **জায়গা নেয়**। from > to হলে দুটো অদলবদল হয়।
