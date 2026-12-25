@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import charge_views, views
+from . import charge_views, use_views, views
 
 urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
@@ -20,6 +20,11 @@ urlpatterns = [
     path("sms/save/", views.sms_save_view, name="card_sms_save"),
     path("colours/", views.colours_view, name="card_colours"),
     path("dates/", views.dates_view, name="card_dates"),
+    path("offers/", use_views.offers_view, name="card_offers"),
+    path("offers/add/", use_views.offer_form_view, name="card_offer_add"),
+    path("offers/<int:pk>/edit/", use_views.offer_form_view, name="card_offer_edit"),
+    path("offers/<int:pk>/delete/", use_views.offer_delete_view, name="card_offer_delete"),
+    path("best-day/", use_views.best_day_view, name="card_best_day"),
     path("review/", views.review_view, name="card_review"),
     path("calendar.ics", views.calendar_view, name="card_calendar"),
     path("records/", views.records_view, name="card_records"),
@@ -120,6 +125,7 @@ urlpatterns = [
     path("mobile-banking/charges/", charge_views.charges_view, name="card_charges"),
     path("ways/", charge_views.ways_view, name="card_ways"),
     path("mobile-banking/charges/check/", charge_views.charge_check_view, name="card_charge_check"),
+    path("mobile-banking/charges/check/sms/", charge_views.charge_sms_view, name="card_charge_sms"),
     path("mobile-banking/charges/<int:wallet>/<str:way>/", charge_views.charge_edit_view, name="card_charge_edit"),
     path("mobile-banking/charges/saved/<int:pk>/remove/", charge_views.charge_clear_view, name="card_charge_clear"),
     path("mobile-banking/<int:wallet>/", views.mfs_detail_view, name="card_mfs_detail"),

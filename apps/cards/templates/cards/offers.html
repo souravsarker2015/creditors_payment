@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Offers on your cards" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="{ find: '' }">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Offers on your cards" %}</h1>
+      <p class="page-subtitle">{% translate "Cashback, discounts, buy one get one, 0% EMI: save them from the bank's SMS, and the app reminds you at the right shop." %}</p>
+    </div>
+    {% if has_cards and on %}<div class="page-actions"><a href="{% url 'card_offer_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Save an offer" %}</a></div>{% endif %}
+  </header>
+
+  {% if not on %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="gift" %}</div>
+    <h2 class="empty-title">{% translate "No offer saved" %}</h2>
+    <p class="empty-text">{% translate "Banks send offers by SMS all the time, and they're easy to forget at the counter. Save one here: when you write down a purchase at that shop, the app says which card to use." %}</p>
+    <a href="{% url 'card_offer_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Save an offer" %}</a>
+  </div>
+  {% else %}
+  {% if on|length > 5 %}<label class="sr-only" for="of-find">{% translate "Find a shop" %}</label><input id="of-find" type="search" class="form-input" x-model="find" placeholder="{% translate 'Find a shop' %}" autocomplete="off">{% endif %}
+  <ul class="of-list">
+    {% for x in on %}<li class="card of" data-find="{{ x.offer.shop|lower }} {{ x.names|lower }}" x-show="!find || $el.dataset.find.includes(find.toLowerCase().trim())">
+      <div class="of-top"><span class="of-what" data-kind="{{ x.offer.kind }}">{{ x.what }}</span>
+        {% url 'card_offer_edit' x.offer.pk as edit_url %}{% url 'card_offer_delete' x.offer.pk as delete_url %}{% blocktranslate with s=x.offer.shop asvar t_del %}Delete the offer at {{ s }}?{% endblocktranslate %}{% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=t_del %}</div>
+      <h2 class="of-shop">{{ x.offer.shop }}</h2>
+      <p class="of-card">{% for c in x.cards %}<i class="cd-dot" data-color="{{ c.color }}"></i>{% endfor %}<span>{{ x.names }}</span></p>
+      {% if x.terms %}<p class="of-terms">{{ x.terms }}</p>{% endif %}
+      <p class="of-until"{% if x.soon %} data-soon="1"{% endif %}>{% include "partials/icon.html" with name="clock" %}{% if x.left is None %}{% translate "No end date" %}{% elif x.left == 0 %}{% translate "Last day today" %}{% elif x.left == 1 %}{% translate "Ends tomorrow" %}{% elif x.soon %}{% blocktranslate count n=x.left with d=x.offer.until|date:"j M" %}{{ n }} day left, until {{ d }}{% plural %}{{ n }} days left, until {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=x.offer.until|date:"j M Y" %}Until {{ d }}{% endblocktranslate %}{% endif %}</p>
+    </li>{% endfor %}
+  </ul>
+  <p class="help">{% translate "An offer is worth it for something you were going to buy anyway. Ask the shop before you pay: banks change offers." %}</p>
+  {% endif %}
+
+  {% if over %}
+  <details class="card of-over"><summary>{% blocktranslate count n=over|length %}{{ n }} old offer{% plural %}{{ n }} old offers{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul>{% for x in over %}<li><div class="min-w-0"><b>{{ x.offer.shop }}</b><small>{{ x.what }} · {{ x.names }}{% if x.offer.until %} · {% blocktranslate with d=x.offer.until|date:"j M Y" %}until {{ d }}{% endblocktranslate %}{% endif %}</small></div>
+      {% url 'card_offer_edit' x.offer.pk as edit_url %}{% url 'card_offer_delete' x.offer.pk as delete_url %}{% blocktranslate with s=x.offer.shop asvar t_del %}Delete the offer at {{ s }}?{% endblocktranslate %}{% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=t_del up=True %}</li>{% endfor %}</ul></details>
+  {% endif %}
+</div>
+{% endblock %}

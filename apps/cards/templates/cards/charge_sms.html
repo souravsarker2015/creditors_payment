@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Charges from your SMS" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Did the charges match?" %}</a>
+    <h1 class="page-title">{% translate "Charges from your SMS" %}</h1>
+    <p class="page-subtitle">{% translate "Every wallet message says what it took. Paste them all together: the app finds each one's record and puts the two side by side." %}</p>
+  </div></header>
+
+  {% if found %}
+  {% if not found.rows %}
+  <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="info" %}<div class="min-w-0">
+    <p class="callout-title">{% translate "None of them matched a record" %}</p>
+    <p class="callout-text">{% blocktranslate with m=start|date:"F Y" %}The app looked for the same amount within two days in {{ m }}, and in the months the messages are from. Messages about sending money to people, cash out, shops and recharge aren't part of this check.{% endblocktranslate %}</p></div></div>
+  {% else %}
+  <form method="post" class="card mr-form" data-online-only>{% csrf_token %}
+    <input type="hidden" name="action" value="save"><input type="hidden" name="month" value="{{ start|date:'Y-m' }}">{% for m in months %}<input type="hidden" name="months" value="{{ m|date:'Y-m' }}">{% endfor %}
+    <div class="card-header"><div class="min-w-0"><h2 class="card-title">{% blocktranslate count n=found.rows|length %}{{ n }} message found its record{% plural %}{{ n }} messages found their records{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% if found.differ %}{% blocktranslate count n=found.differ|length %}{{ n }} charge isn't what you wrote down. It comes first.{% plural %}{{ n }} charges aren't what you wrote down. They come first.{% endblocktranslate %}{% elif found.same %}{% translate "The charges are what you wrote down." %}{% else %}{% translate "They don't say what was taken." %}{% endif %}</p></div></div>
+    <ul class="cks-list">
+      {% for r in found.rows %}
+      <li class="cks" data-state="{% if r.same %}same{% elif r.fee is None %}silent{% else %}differs{% endif %}" x-data="{ on: {{ r.fee|yesno:'true,true,false' }}, fee: '{{ r.fee_text }}' }">
+        <input type="hidden" name="row" value="{{ r.key }}">
+        <label class="mr-tick"><input type="checkbox" name="on-{{ r.key }}" value="1" x-model="on"{% if r.fee is not None %} checked{% endif %} aria-label="{% blocktranslate with a=r.move.amount|money t=r.line.title %}Save {{ a }}, {{ t }}{% endblocktranslate %}"></label>
+        <div class="cks-what"><b>{{ r.move.amount|money }}</b><small>{{ r.line.title }} · {{ r.move.date|date:"j M" }}{% if r.move.card %} · {{ r.move.card.name }}{% endif %}</small>
+          <small class="cks-say">{% if r.same %}{% include "partials/icon.html" with name="check" %}{% translate "The same as your record" %}{% elif r.fee is None %}{% if r.msg.bank %}{% translate "The bank's message gives only the amount. Its charge is on the card's statement; type it if you know." %}{% else %}{% translate "The message doesn't say the charge. Type it if you know." %}{% endif %}{% else %}{% if r.move.fee %}{% blocktranslate with a=r.move.fee|money %}You wrote {{ a }}{% endblocktranslate %}{% else %}{% translate "You wrote no charge" %}{% endif %}{% endif %}</small></div>
+        <label class="cks-fee"><span>{% translate "They took" %}</span><span class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input name="fee-{{ r.key }}" class="form-input" inputmode="decimal" autocomplete="off" x-model="fee" @input="on = fee.trim() !== ''" value="{{ r.fee_text }}"></span></label>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="mr-bar"><p class="help">{% translate "Saving puts the charge from the message on each ticked record. The wallet's balance and what the card owes follow." %}</p>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save the ticked ones" %}</button></div>
+  </form>
+  {% endif %}
+
+  {% if found.loose %}
+  <section class="card">
+    <div class="card-header"><div class="min-w-0"><h2 class="card-title">{% translate "Not written down yet?" %}</h2><p class="card-subtitle">{% translate "These look like a card bill or a transfer, and no record has that amount near that day." %}</p></div></div>
+    <ul class="cks-loose">{% for x in found.loose %}<li><div class="min-w-0"><b>{{ x.msg.amounts.0|money }}{% if x.msg.day %} · {{ x.msg.day|date:"j M" }}{% endif %}</b><small>{{ x.msg.start }}…</small></div><a class="btn btn-secondary btn-sm" href="{{ x.url }}">{% include "partials/icon.html" with name="plus" %}{% translate "Write it down" %}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if found.out %}<p class="help">{% blocktranslate count n=found.out %}{{ n }} other message was left out: money that came in, cash out, shops, codes.{% plural %}{{ n }} other messages were left out: money that came in, cash out, shops, codes.{% endblocktranslate %}</p>{% endif %}
+  {% endif %}
+
+  <form method="post" class="card" id="sms" data-online-only x-data="{ text: $refs.t.value, can: !!(navigator.clipboard && navigator.clipboard.readText), no: false,
+      paste() { var me = this; navigator.clipboard.readText().then(function (t) { if (!t.trim()) { me.no = true; return; } me.text = t; me.$nextTick(function () { me.$root.requestSubmit(); }); }, function () { me.no = true; me.$refs.t.focus(); }); } }">{% csrf_token %}<input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
+    <div class="card-body form-stack">
+      <div class="field"><label class="label" for="cks-t">{% if found %}{% translate "More messages" %}{% else %}{% blocktranslate with m=start|date:"F Y" %}The messages of {{ m }}{% endblocktranslate %}{% endif %}</label>
+        <textarea id="cks-t" name="sms" class="form-input sm-text" rows="{% if found %}3{% else %}6{% endif %}" maxlength="60000" required x-ref="t" x-model="text" autocomplete="off" placeholder="{% translate 'e.g. … Tk 5,000.00 … successful. Fee Tk 9.25. Balance Tk … TrxID …' %}"></textarea>
+        <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "It's only read here, never saved or sent to anyone." %}</span></p></div>
+      <p class="help" x-show="no" x-cloak role="status">{% translate "The browser didn't let the app read the clipboard. Press and hold in the box, then choose Paste." %}</p>
+      <div class="dsp-actions">
+        <button type="button" class="btn btn-lg {% if found.rows %}btn-secondary{% else %}btn-primary{% endif %}" x-show="can && !text.trim()" x-cloak @click="paste()">{% include "partials/icon.html" with name="copy" %}{% translate "Paste and read" %}</button>
+        <button type="submit" class="btn btn-lg {% if found.rows %}btn-secondary{% else %}btn-primary{% endif %}" x-show="!can || text.trim()">{% include "partials/icon.html" with name="sparkles" %}{% translate "Read them" %}</button>
+      </div>
+    </div>
+  </form>
+
+  {% if not found %}
+  <section class="card card-body">
+    <h2 class="card-title">{% translate "How to copy a month of them" %}</h2>
+    <ol class="cks-how">
+      <li>{% translate "Open the messages from bKash, Nagad, Rocket or Upay on your phone." %}</li>
+      <li>{% translate "Press and hold one, tap the others you want, then choose Copy." %}</li>
+      <li>{% translate "Come back here and paste. One wallet at a time or all together, both work." %}</li>
+    </ol>
+    <p class="help">{% translate "The bank's own SMS about money sent from a card can go in too. When it shows a little more than what arrived, the difference is the bank's charge." %}</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

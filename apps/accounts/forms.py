@@ -781,7 +781,7 @@ class CardUseSettingsForm(forms.ModelForm):
             "mfs_month_limit": _("In a calendar month, each way. 0: no limit."),
             "mfs_link_limit": _("Bangladesh Bank, May 2026: a card just added to a wallet sends up to ৳500 until 24 hours have passed. People are only warned."),
             "mfs_link_hours": _("Then the usual limits. 0: nothing is said about newly linked cards."),
-            "offer_end_days": _("A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. 0: on the last day itself."),
+            "offer_end_days": _("A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. Card offers at shops are told of as long before they end. 0: on the last day itself."),
             "split_days": _("Wallets take only so much a day. The pay plan can send ৳50,000 today and the rest tomorrow when that's cheaper than a merchant. Each person can change it on their plan. 1: never split."),
             "charge_check_day": _("A word when last month's charges wait to be checked against what the banks and wallets really took. 0: never."),
             "bank_holidays": _("Besides Fridays, Saturdays and the national days, which the app knows. One a line: 2027-03-08 to 2027-03-12 Eid-ul-Fitr. "

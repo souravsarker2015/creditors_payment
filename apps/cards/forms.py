@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -259,7 +259,7 @@ class CardForm(forms.ModelForm):
 
 
 KIND_FIELDS = {
-    EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
+    EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "keep", "date", "note"],
     EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "date", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "holder", "currency", "amount", "usd", "usd_rate", "date", "note"],
@@ -359,6 +359,8 @@ class EntryForm(forms.ModelForm):
     then_wallet = forms.ModelChoiceField(label=_("Into"), queryset=Card.objects.none(), required=False,
                                          widget=forms.Select(attrs={"class": "form-input"}))
     then_keep = forms.CharField(label=_("Is it for a card bill?"), required=False)       # "" · "any" · a card's pk (KeepMixin)
+    # money out of a card: "no" (yours) · "any" · a card's pk; not sent at all (no bills, an old page): as it was (_keep_clean)
+    keep = forms.CharField(label=_("Is it for a card bill?"), required=False)
     then_amount = forms.DecimalField(label=_("How much"), max_digits=12, decimal_places=2, required=False,
                                      widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
     then_date = forms.DateField(label=_("When did they do it?"), required=False,
@@ -510,6 +512,9 @@ class EntryForm(forms.ModelForm):
                 self.fields["wallet"].help_text = _("The bKash, Nagad or Rocket wallet (or bank) the money went to. Its balance goes up.")
                 self.fields["amount"].label = _("Amount received")
                 self.fields["fee"].help_text = _("Added to what you owe on the card.")
+                if self.instance.pk:
+                    x = self.instance
+                    self.initial["keep"] = str(x.for_card_id or "any") if x.for_bills else "no" if x.for_bills is False else usual_keep(x.wallet)
             else:
                 self.fields["wallet"].required = False
                 self.fields["wallet"].label = _("Paid from")
@@ -653,6 +658,8 @@ class EntryForm(forms.ModelForm):
                     data["route"] = PayRoute.MFS_BILL
         if fee_blank and self.kind in (EntryKind.CASH, EntryKind.PAY):
             self._saved_charge(data)
+        if data.get("keep"):
+            self._keep_clean(data)
         holder = data.get("holder")
         if holder is not None and data.get("card") is not None and holder.card_id != data["card"].pk:
             data["holder"] = None              # picked for another card, then the card changed: it's yours
@@ -680,6 +687,17 @@ class EntryForm(forms.ModelForm):
         if "then" in self.fields:
             self._then_clean(data)
         return data
+
+    def _keep_clean(self, data):
+        """Kept for a bill, or yours to use? Only what differs from usual_keep is a choice worth keeping."""
+        x = self.instance
+        if data["keep"] == usual_keep(data.get("wallet")):
+            x.for_bills = x.for_card = None
+        elif data["keep"] == "no":
+            x.for_bills, x.for_card = False, None
+        else:
+            kept, x.for_card = read_keep(self, "keep", self.user)
+            x.for_bills = kept or None
 
     def _saved_charge(self, data):
         """No fee typed, and the % is the saved charge's own: the whole charge counts (its most, its free amount, VAT)."""
@@ -1409,6 +1427,11 @@ class MerchantForm(forms.ModelForm):
         return data
 
 
+def usual_keep(wallet):
+    """What card money is for when you don't say: sent to bKash, Nagad… it waits for the next bill; cash or in the bank, it's yours."""
+    return "any" if wallet is not None and wallet.kind == "mobile" else "no"
+
+
 def read_keep(form, name, user):
     """(kept for a card bill?, whose — None: whichever comes first) from "" · "any" · a card's pk."""
     value = form.cleaned_data.get(name) or ""
@@ -1473,6 +1496,73 @@ class MerchantReturnForm(forms.ModelForm):
             self.add_error("amount", _("Enter an amount above zero."))
         if data.get("date") and data["date"] > timezone.localdate():
             self.add_error("date", _("This date is in the future."))
+        return data
+
+
+class OfferForm(forms.ModelForm):
+    """A bank's offer at a shop, on one card or every card of a bank ("c-12" · "b-3")."""
+    who = forms.ChoiceField(label=_("Which card is it for?"), widget=forms.Select(attrs={"class": "form-input"}))
+
+    class Meta:
+        model = CardOffer
+        fields = ["shop", "kind", "rate", "most", "least", "until", "note"]
+        widgets = {
+            "shop": _input(placeholder=_("e.g. Shwapno, or: any restaurant"), autocomplete="off"),
+            "kind": forms.RadioSelect,
+            "rate": _num(**{**RATE, "placeholder": _("e.g. 10")}),
+            "most": _num(**{**MONEY, "placeholder": _("e.g. 500")}),
+            "least": _num(**{**MONEY, "placeholder": _("e.g. 2000")}),
+            "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(placeholder=_("e.g. Fridays only, twice a month, code EBL10")),
+        }
+        help_texts = {
+            "shop": _("When you write down a purchase there, the app reminds you of the offer."),
+            "most": _("The most you get each time. Empty: no limit, or you don't know."),
+            "least": _("Empty: any amount."),
+            "until": _("Empty: no end date. The app says so shortly before the last day."),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user, x = user, self.instance
+        cards = [c for c in Card.objects.filter(user=user, is_active=True).select_related("bank").order_by("name") if c.usable or c.pk == x.card_id]
+        if x.card_id and x.card_id not in {c.pk for c in cards}:
+            cards.append(x.card)
+        banks = {}
+        for c in cards:
+            if c.bank_id:
+                banks.setdefault(c.bank_id, [c.bank, 0])[1] += 1
+        if x.bank_id and x.bank_id not in banks:
+            banks[x.bank_id] = [x.bank, 0]
+        self.fields["who"].choices = [(f"c-{c.pk}", c.name) for c in cards] + [
+            (f"b-{pk}", _("Every %(b)s card") % {"b": b.name}) for pk, (b, n) in banks.items() if n > 1 or pk == x.bank_id]
+        if x.pk:
+            self.initial["who"] = f"c-{x.card_id}" if x.card_id else f"b-{x.bank_id}"
+        self.fields["kind"].seg = "kind"
+        self.fields["rate"].percent, self.fields["most"].taka, self.fields["least"].taka = True, True, True
+        for name in ("rate", "most"):
+            self.fields[name].show_when = "kind === 'off' || kind === 'back'"
+        self.fields["rate"].hide_optional = True
+        self.order_fields(["who", "shop", "kind", "rate", "most", "least", "until", "note"])
+
+    def clean_shop(self):
+        return " ".join(self.cleaned_data["shop"].split())
+
+    def clean(self):
+        data = super().clean()
+        if data.get("kind") in (OfferKind.OFF, OfferKind.BACK):
+            if not data.get("rate") and "rate" not in self.errors:
+                self.add_error("rate", _("Put in the %, e.g. 10."))
+        else:
+            data["rate"] = data["most"] = None
+        for name in ("most", "least"):
+            data[name] = data.get(name) or None                  # 0 means there isn't one
+        if data.get("until") and data["until"] < timezone.localdate() and data["until"] != self.initial.get("until"):
+            self.add_error("until", _("That day is over."))
+        kind, _dash, pk = (data.get("who") or "").partition("-")
+        self.instance.card = Card.objects.filter(user=self.user, pk=pk).first() if kind == "c" else None
+        self.instance.bank = CardBank.objects.filter(user=self.user, pk=pk).first() if kind == "b" else None
+        self.instance.user = self.user
         return data
 
 

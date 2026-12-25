@@ -89,6 +89,8 @@
           <div x-show="then === 'back'"{% if guide.then != "back" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "then_keep" %}
           {% if keeps %}<div x-show="then === 'back'"{% if guide.then != "back" %} x-cloak{% endif %}>{% include "cards/_keep.html" with rows=keeps %}</div>{% endif %}
+        {% elif field.name == "keep" %}
+          {% if keeps %}{% include "cards/_keep.html" with rows=keeps no="no" model="keep" %}{% endif %}
         {% elif field.name == "then_amount" %}
           <div x-show="then !== 'later'"{% if guide.then == "later" or not guide.then %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "then_date" %}
@@ -184,6 +186,12 @@
           {% endif %}
         {% elif field.name == "splits" %}
         {% elif field.name == "note" and "category" in form.fields %}
+          {% if guide.offers %}{% translate "You'd save about %(a)s" as t_of_gain %}{% translate "Spend %(a)s more to get it" as t_of_less %}
+          <template x-for="o in deals()" :key="o.shop + o.names + o.what"><div class="of-tip" role="status">{% include "partials/icon.html" with name="gift" %}
+            <div class="min-w-0"><p><b x-text="o.shop"></b>: <span x-text="o.what"></span></p>
+              <small><span x-text="o.names"></span><span x-show="o.terms" x-text="' · ' + o.terms"></span><span x-show="o.until"> · {% translate "until %(d)s" as t_of_until %}<span x-text="'{{ t_of_until|escapejs }}'.replace('%(d)s', o.until)"></span></span></small>
+              <small class="of-gain" x-show="o.gain > 0" x-text="'{{ t_of_gain|escapejs }}'.replace('%(a)s', taka(o.gain))"></small><small x-show="o.short > 0" x-text="'{{ t_of_less|escapejs }}'.replace('%(a)s', taka(o.short))"></small></div>
+            <button type="button" class="btn btn-secondary btn-sm" x-show="o.to" @click="card = o.to">{% translate "Use %(c)s" as t_of_use %}<span x-text="'{{ t_of_use|escapejs }}'.replace('%(c)s', (g.names || {})[o.to] || '')"></span></button><span class="of-on" x-show="!o.to">{% include "partials/icon.html" with name="check" %}{% translate "On this card" %}</span></div></template>{% endif %}
           {% include "partials/field.html" %}
           {% translate "%(cat)s is filled in under “What for?” — your past “%(note)s” purchases were that. Change it if it's not." as t_cat_hint %}
           <p class="cc-free ao-cathint" x-ref="catHint" data-text="{{ t_cat_hint }}" x-show="catHint()" x-cloak aria-live="polite">{% include "partials/icon.html" with name="sparkles" %}<span x-text="catHint()"></span></p>
@@ -390,6 +398,7 @@ document.addEventListener("alpine:init", function () {
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
       parts: [], partKey: 0, remember: !!g.remember, justLinked: false, g: g, mt: {}, wayKept: "",
+      noteText: "", keep: g.keep || "", keepTyped: !!g.keep,
       init: function () {
         var self = this;
         var splitEl = this.$root.querySelector("[name=splits]");
@@ -408,10 +417,15 @@ document.addEventListener("alpine:init", function () {
         if (dateEl) { this.day = dateEl.value; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, function () { self.day = dateEl.value; if (self.mv() && self.mv().src === "rule" && !self.typed) self.pickRate(); }); }); }
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (g.editing) { /* a saved record keeps the fee it had, even none, until its wallet or way is changed */ }
+        else if (g.feeSaid) this.typed = true;           // the charge came with the link (an SMS said it)
         else if (this.rate === "" || this.rate === null) this.pickRate();
         else if (!this.fee) this.calc();       // opened with the amount and rate filled in (from a link): show the fee too
         this.$watch("card", function () { self.pickRate(); if (self.holder && !self.who()) self.holder = ""; });
         this.$watch("wallet", function () { if (self.kind === "pay") self.route = self.wayKept || self.defaultRoute(); self.wayKept = ""; self.remember = false; self.pickRate(); });
+        // money out of a card, for a bill or yours? What's usual for the wallet, until one is tapped
+        var usual = function () { if (self.kind === "cash" && !self.keepTyped && self.wallet) self.keep = self.isMobile() ? "any" : "no"; };
+        this.$watch("wallet", usual);
+        usual();
         this.$watch("route", function () { self.pickRate(); });
         this.$watch("src", function () { self.pickRate(); });
         this.$watch("fromCard", function () { self.pickRate(); });
@@ -424,10 +438,23 @@ document.addEventListener("alpine:init", function () {
         // "What for?" from the note: filled in from your past purchases with that note, until you pick one yourself
         this.$watch("category", function (v) { if (v !== self.catAuto) { self.catOff = true; self.catAuto = ""; } });
         var noteEl = this.$root.querySelector("[name=note]"), timer = null;
+        if (noteEl && g.offers) { this.noteText = noteEl.value; noteEl.addEventListener("input", function () { self.noteText = noteEl.value; }); }
         if (noteEl && g.catHints) {
           noteEl.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { self.suggestCat(noteEl.value); }, 250); });
           if (noteEl.value) this.suggestCat(noteEl.value);
         }
+      },
+      // the banks' offers at the shop being typed: a word of its name is in the note
+      deals: function () {
+        var self = this, plain = function (t) { return String(t || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().split(" "); };
+        var said = plain(this.noteText), a = this.num(this.amount), skip = ["any", "all", "the", "and", "shop", "store", "online", "যেকোনো", "সব"];
+        if (!this.noteText.trim()) return [];
+        return g.offers.filter(function (o) {
+          return (!o.last || !self.day || self.day <= o.last) && plain(o.shop).some(function (w) { return w.length >= 3 && skip.indexOf(w) < 0 && said.indexOf(w) >= 0; });
+        }).map(function (o) {
+          var off = o.least && a < o.least, back = off ? 0 : a * o.rate / 100;
+          return Object.assign({}, o, { gain: o.most ? Math.min(back, o.most) : back, short: off && a > 0 ? o.least - a : 0, to: o.cards.indexOf(self.card) >= 0 ? "" : o.cards.filter(function (c) { return !self.over(c); })[0] || o.cards[0] });
+        }).sort(function (x, y) { return y.gain - x.gain; }).slice(0, 3);
       },
       suggestCat: function (text) {
         if (this.catOff) return;

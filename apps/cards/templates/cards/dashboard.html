@@ -152,7 +152,8 @@
   {% translate "No room for it — %(a)s free" as t_noroom %}{% translate "e.g. 80000" as t_ph %}{% translate "Then %(p)s% used — over its healthy %(t)s%" as t_use_over %}{% translate "Then %(p)s% used — still healthy" as t_use_ok %}
   <section class="card" x-data="buyPick" id="bp-title-wrap">
     <div class="card-header"><div><h2 class="card-title" id="bp-title">{% if use_today|length > 1 %}{% translate "Which card to use today?" %}{% else %}{% translate "Using your card today" %}{% endif %}</h2>
-      <p class="card-subtitle">{% translate "Spend on the top card today and you get the longest time to pay it back. Pay that bill in full by its date and there's no interest." %}</p></div></div>
+      <p class="card-subtitle">{% translate "Spend on the top card today and you get the longest time to pay it back. Pay that bill in full by its date and there's no interest." %}</p></div>
+      {% if use_today|length > 1 %}<a href="{% url 'card_best_day' %}" class="btn btn-ghost btn-sm">{% translate "Every day" %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>
     <div class="card-body !pb-0 !pt-0">
       <label class="bp-ask" for="bp-amount"><span>{% include "partials/icon.html" with name="cart" %}{% translate "Planning a big purchase? Type its price:" %}</span>
         <span class="bp-input"><span aria-hidden="true">৳</span><input id="bp-amount" type="number" inputmode="decimal" min="0" step="1" class="form-input" x-model="amount" placeholder="{{ t_ph }}"></span></label>
@@ -179,6 +180,7 @@
     </div>
   </section>
   {% endif %}
+  {% include "cards/_offers.html" %}
 
   <section class="card ck-quick">
     <form method="get" action="{% url 'card_check' %}#result" class="ck-quick-form">

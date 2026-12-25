@@ -1,13 +1,15 @@
 {% load i18n %}{% comment %}
-"Is it for a card bill?" — money a merchant handed over, kept for one card's bill so the pay plan uses it there. Needs:
-field (the form's keep field), rows (held.keep_rows). One tap; works without JavaScript (plain radio buttons).
+"Is it for a card bill?" — money a merchant handed over, or out of a card, kept for one card's bill so the pay plan uses it
+there. Needs: field (the form's keep field), rows (held.keep_rows). One tap; works without JavaScript (plain radio buttons).
+Money out of a card: no="no" (that choice is sent as a word, so "nothing picked" can be told from it) and model, the page's own
+name for the choice (it follows the wallet until one is tapped).
 {% endcomment %}{% with now=field.value|default_if_none:"" name=field.html_name %}<fieldset class="field kp">
   <legend class="label">{{ field.label }}</legend>
   <div class="kp-opts">
-    <label class="kp-opt"><input type="radio" name="{{ name }}" value=""{% if not now %} checked{% endif %}><span class="kp-t"><b>{% translate "No, it's mine to use" %}</b></span></label>
-    {% for k in rows %}<label class="kp-opt"><input type="radio" name="{{ name }}" value="{{ k.card.pk }}"{% if now|stringformat:"s" == k.card.pk|stringformat:"s" %} checked{% endif %}>
+    <label class="kp-opt"><input type="radio" name="{{ name }}" value="{{ no }}"{% if now == no|default:"" %} checked{% endif %}{% if model %} x-model="{{ model }}" @change="{{ model }}Typed = true"{% endif %}><span class="kp-t"><b>{% translate "No, it's mine to use" %}</b></span></label>
+    {% for k in rows %}<label class="kp-opt"><input type="radio" name="{{ name }}" value="{{ k.card.pk }}"{% if now|stringformat:"s" == k.card.pk|stringformat:"s" %} checked{% endif %}{% if model %} x-model="{{ model }}" @change="{{ model }}Typed = true"{% endif %}>
       <span class="kp-t"><b>{% blocktranslate with c=k.card.name %}The {{ c }} bill{% endblocktranslate %}</b><small>{% if k.waiting %}{% blocktranslate with a=k.amount|money d=k.due|date:"j M" %}{{ a }}, pay by {{ d }}{% endblocktranslate %}{% elif k.amount %}{% blocktranslate with a=k.amount|money d=k.due|date:"j M" %}{{ a }} so far, due {{ d }}{% endblocktranslate %}{% else %}{% translate "nothing to pay now" %}{% endif %}</small></span></label>{% endfor %}
-    {% if rows|length > 1 or now == "any" %}<label class="kp-opt"><input type="radio" name="{{ name }}" value="any"{% if now == "any" %} checked{% endif %}><span class="kp-t"><b>{% translate "Any card bill" %}</b><small>{% translate "whichever comes first" %}</small></span></label>{% endif %}
+    {% if model or rows|length > 1 or now == "any" %}<label class="kp-opt"><input type="radio" name="{{ name }}" value="any"{% if now == "any" %} checked{% endif %}{% if model %} x-model="{{ model }}" @change="{{ model }}Typed = true"{% endif %}><span class="kp-t"><b>{% translate "Any card bill" %}</b><small>{% translate "whichever comes first" %}</small></span></label>{% endif %}
   </div>
   <p class="help">{% translate "Kept for a bill, the pay plan pays that bill with it first, and doesn't ask for the same money again." %}</p>
   {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}

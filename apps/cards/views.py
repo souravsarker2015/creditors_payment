@@ -1,6 +1,7 @@
 import json
 import math
 import dataclasses
+import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -35,6 +36,7 @@ from . import closing as cl
 from . import check as ck
 from . import from_sms as fs
 from . import held as hd
+from . import offers as of
 from . import plan as pl
 from . import rules
 from . import review as rv
@@ -270,6 +272,7 @@ def dashboard_view(request):
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": (use := sv.use_today(states, today)[:4]),
         "buy_js": [u.js() for u in use],
+        "offers": (deals := of.live(request.user, today))[:4], "offers_more": max(len(deals) - 4, 0),
         "waivers": (ws := sv.waivers(request.user, today)),
         "waive_won": (wt_ := sv.waive_totals(ws))[0], "waive_left": wt_[1],
         "quota": _quota_panel(request.user, today, active),
@@ -636,6 +639,12 @@ def plan_view(request):
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
         to = request.POST.get("to", "")
+        # what's kept from before is written down first: the months it came from may change or go
+        setup = pl.prepare(request.user, today)
+        before = pl.saved(profile, today)
+        was = pl.simulate(setup, *before)
+        if action == "kept":
+            return _kept_setting(request, profile, data, setup, before, was, today)
         if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
@@ -648,6 +657,10 @@ def plan_view(request):
         elif amount is None:
             messages.error(request, _("Enter an amount in taka, like 30000."))
         elif action == "month":
+            # typed as what's still to put in: with what's paid already, it's the whole month's
+            if key == pl.month_key(today):
+                setup = dataclasses.replace(setup, pot=pl.pot_now(setup, *before))
+                amount += setup.paid_now
             months[key] = str(amount)
             messages.success(request, _("Saved for that month. The plan below is worked out again."))
         else:
@@ -656,12 +669,11 @@ def plan_view(request):
             data["monthly"] = str(amount)
             messages.success(request, _("Saved: %(amount)s of your own money each month.") % {"amount": money(amount)})
         data["months"] = months
-        before = pl.saved(profile, today)
+        pl.set_kept(data, today, setup.pot)
         profile.card_plan = data
         profile.save(update_fields=["card_plan"])
         if action in ("month", "reset", "monthly") and (action == "reset" or amount is not None):
-            setup = pl.prepare(request.user, today)
-            change = _impact(pl.simulate(setup, *before), pl.simulate(setup, *pl.saved(profile, today)))
+            change = _impact(was, pl.simulate(setup, *pl.saved(profile, today)))
             if change:
                 messages.info(request, change)
         return redirect(reverse("card_plan") + (f"#{to}" if to in ("glance", "own", "sooner") else f"#m-{key}" if key else ""))
@@ -689,7 +701,7 @@ def plan_view(request):
         "targets": pl.targets(setup, overrides) if setup.bills else [],
         "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
         "own_paid": own_paid, "wallets": wallets, "aside": _aside(request.user, data, today),
-        "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, max(wallets - sum((p.left for p in setup.held), ZERO), ZERO), today),
+        "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, _spare(setup, plan, wallets, today), today),
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
@@ -698,6 +710,25 @@ def plan_view(request):
         "health": _health_offer(setup, plan, monthly, overrides),
         "purse": _purse_offer(request.user, setup, plan, monthly, overrides, today, states),
     })
+
+
+def _kept_setting(request, profile, data, setup, before, was, today):
+    """"Money kept from before": what's really there of the own money the plan told you to keep (plan.kept_from_before)."""
+    amount = _amount(request.POST.get("amount") or "0")
+    if amount is None:
+        messages.error(request, _("Enter an amount in taka, like 30000."))
+        return redirect(reverse("card_plan") + "#glance")
+    # typed as what's there now: what you've paid this month past the month's own money came out of it already
+    pot = amount + max(setup.paid_now - pl.budget_for(pl.month_key(today), *before)[0], ZERO) if amount else ZERO
+    pl.set_kept(data, today, pot)
+    profile.card_plan = data
+    profile.save(update_fields=["card_plan"])
+    messages.success(request, _("Saved: %(a)s kept from before. The plan uses it for the next bill.") % {"a": money(amount)} if amount
+                     else _("Saved: nothing kept from before. The plan counts only each month's money."))
+    change = _impact(was, pl.simulate(dataclasses.replace(setup, pot=pot), *before))
+    if change:
+        messages.info(request, change)
+    return redirect(reverse("card_plan") + "#glance")
 
 
 @login_required
@@ -1397,6 +1428,16 @@ def _split_offer(setup, purses, plan, monthly, overrides):
             "save": round(at[1].cost - plan.cost), "more": round(plan.cost - at[best].cost) if at[best].short <= plan.short else ZERO, "fits": at[1].short - plan.short}
 
 
+def _spare(setup, plan, wallets, today):
+    """What's in the wallets besides what the plan counts on already: card money waiting there, what you kept from
+    before, and this month's own money once it has come."""
+    out = wallets - sum((p.left for p in setup.held), ZERO)
+    if plan.months:
+        m = plan.months[0]
+        out -= m.kept_before + (m.budget if m.payday is None or m.payday <= today else ZERO)
+    return max(out, ZERO)
+
+
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
     """Money sitting in your wallets could save the merchants' cut: the least of it, in hundreds, that saves the most
     if it goes to the cards this month. None when it saves nothing."""
@@ -1409,11 +1450,12 @@ def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
     if hi <= 0:
         return None
     key = pl.month_key(today)
-    # what's left of this month's own money (after what's paid already): a month set by hand is taken as just that
+    # what's left of this month's own money, after what's paid already
     budget = plan.months[0].budget if plan.months else pl.budget_for(key, monthly, overrides)[0]
+    setup = dataclasses.replace(setup, pot=pl.pot_now(setup, monthly, overrides))
 
     def cost(extra):
-        return pl.simulate(setup, monthly, {**overrides, key: str(budget + extra)}).cost
+        return pl.simulate(setup, monthly, {**overrides, key: setup.paid_now + budget + extra}).cost
 
     best = cost(hi)
     if plan.cost - best < 1:
@@ -1818,7 +1860,7 @@ def bill_pdf_view(request, pk):
     form = _pdf_form(c, b, {"total": stmt.total, "min_due": stmt.min_due, "due": stmt.due, "usd": stmt.usd})
     return render(request, "cards/bank_pdf.html", {
         "figs": _pdf_figs(form, stmt.picks), "made_picks": [] if stmt.made else [p for p in stmt.picks if p.is_date],
-        "c": c, "b": b, "stmt": stmt, "layout": stmt.layout, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
+        "c": c, "b": b, "stmt": stmt, "sum": bp.adds_up(stmt), "layout": stmt.layout, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
         "pick": many.choices(request.user), "today": today, "back": reverse("card_bill_check", args=[c.pk, b.date.isoformat()])})
 
 
@@ -2070,6 +2112,7 @@ def _entry_page(request, form, kind, card, obj=None):
     if kind == EntryKind.SPEND and obj is None:      # a purchase today: days to pay on each card, a card giving more, waiting
         usd["buy"] = {str(u.state.card.pk): u.js() for u in sv.use_today(sv.states(user, _today()), _today())}
         usd["today"] = _today().isoformat()
+        usd["offers"] = [o.js() for o in of.live(user, _today())]
     if kind in (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND):     # reward points each card gives for ৳100
         usd["points"] = {str(c.pk): {"per": float(c.points_per), "qr": c.points_on_qr} for c in cards.filter(points_per__isnull=False)}
     if "holder" in form.fields:                # family add-on cards on each card: "Who used it?"
@@ -2095,6 +2138,9 @@ def _entry_page(request, form, kind, card, obj=None):
             bills[str(c.pk)] = {"bill": float(b.left) if b else 0.0, "next": float(st.next_new) if not b else 0.0}
         then = {"then": str(form["then"].value() or "later"), "thenCard": str(form["then_card"].value() or ""),
                 "thenAmount": str(form["then_amount"].value() or ""), "bills": bills}
+    if kind == EntryKind.CASH:
+        keeps = hd.keep_rows(sv.states(user, _today()), obj.for_card_id if obj else None)
+        then = {"keep": str(form["keep"].value() or "") if obj is None or obj.for_bills is not None or form.is_bound else ""}
     return render(request, "cards/entry_form.html", {
         "form": form, "kind": kind, "obj": obj, "card": card, "keeps": keeps,
         "pick": _card_picks(form, kind, skip), "from_sms": _sms_others(request, kind) if obj is None else None,
@@ -2112,7 +2158,7 @@ def _entry_page(request, form, kind, card, obj=None):
                    "card": str(form["card"].value() or ""), "wallet": str(form["wallet"].value() or "") if "wallet" in form.fields else "",
                              "route": form["route"].value() or "" if "route" in form.fields else "", "amount": str(initial_amount),
                              "rate": str(form["fee_rate"].value() or "") if "fee_rate" in form.fields else "",
-                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj), "editing": bool(obj),
+                             "fee": str(form["fee"].value() or "") if "fee" in form.fields else "", "typed": bool(obj), "editing": bool(obj), "feeSaid": bool(obj is None and request.GET.get("took") and form.initial.get("fee") is not None),
                              **then, **usd}),
         "has_wallets": Wallet.objects.filter(user=user, is_active=True).exists(),
         "has_mobile": Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).exists(),
@@ -2203,6 +2249,8 @@ def _after_save(request, e, created):
         msg = _("%(amount)s to %(wallet)s from %(card)s.") % {"amount": money(e.amount), "wallet": e.wallet, "card": c}
         if e.fee:
             msg += " " + _("The card owes %(total)s with the fee.") % {"total": money(e.amount + e.fee)}
+        msg += _kept_word(e)
+        hd.count_again(request.user, e)
         messages.success(request, msg)
         st = sv.card_state(c, _today())
         if st.available is not None and st.available < 0:
@@ -2402,6 +2450,10 @@ def entry_add_view(request, kind, pk=None):
         initial["currency"] = "usd"
         if _amount(request.GET.get("usd")):
             initial["usd"] = _amount(request.GET["usd"])
+    if kind in (EntryKind.CASH, EntryKind.PAY) and re.fullmatch(r"\d{1,9}(\.\d{1,2})?", request.GET.get("took", "")):
+        initial["fee"] = request.GET["took"]                     # the charge itself, as an SMS said it (fee_sms.py)
+    if kind == EntryKind.CASH and ((keep := request.GET.get("keep", "")).isdecimal() or keep in ("any", "no")):
+        initial["keep"] = keep
     if kind == EntryKind.MERCHANT:                 # what the merchant did with it (from the pay plan's "Record it")
         if request.GET.get("then") in ("later", "bill", "back"):
             initial["then"] = request.GET["then"]
@@ -2440,6 +2492,8 @@ def entry_add_view(request, kind, pk=None):
         if kind == EntryKind.SPEND:
             from .forms import other_parts
             initial["splits"] = json.dumps(other_parts(copy))         # split the same way
+        if copy.for_bills is not None:
+            initial["keep"] = str(copy.for_card_id or "any") if copy.for_bills else "no"
     refund_of = CardEntry.objects.filter(pk=request.GET.get("refund_of"), card__user=request.user, kind=EntryKind.SPEND).first() \
         if kind == EntryKind.REFUND and request.GET.get("refund_of", "").isdigit() else None
     if refund_of:                                # "Money back for this": the same card, person and categories, split the same way

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Best card each day" %} | FinTrack{% endblock %}
+{% block content %}
+{{ js|json_script:"bd-data" }}
+<div class="page-medium stack" x-data="bestDay('{{ open }}')">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{% translate "Best card each day" %}</h1>
+    <p class="page-subtitle">{% translate "Each day wears the colour of the card that gives you the longest time to pay back. Tap a day to see them all." %}</p>
+  </div></header>
+
+  {% if not card_count %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div>
+    <h2 class="empty-title">{% translate "No card to use" %}</h2>
+    <p class="empty-text">{% translate "Add a card with its bill day and pay-by day, and the calendar fills in by itself." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
+  </div>
+  {% else %}
+  <nav class="ck-month" aria-label="{% translate 'Month' %}">
+    {% if prev %}<a class="icon-btn" href="?month={{ prev|date:'Y-m' }}{% if need %}&amp;amount={{ need|stringformat:'s' }}{% endif %}" aria-label="{% blocktranslate with m=prev|date:'F Y' %}Back to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+    <p><b>{{ month|date:"F Y" }}</b></p>
+    {% if next %}<a class="icon-btn" href="?month={{ next|date:'Y-m' }}{% if need %}&amp;amount={{ need|stringformat:'s' }}{% endif %}" aria-label="{% blocktranslate with m=next|date:'F Y' %}On to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+  </nav>
+
+  <div class="bd-two">
+  <section class="card cd-cal bd-cal" aria-label="{% translate 'Calendar' %}">
+    <div class="cd-cal-head" aria-hidden="true">{% for d in weekdays %}<span>{{ d|date:"D" }}</span>{% endfor %}</div>
+    <div class="cd-cal-grid">
+      {% for c in grid %}{% if not c.in %}<span class="bd-day is-out" aria-hidden="true"></span>
+      {% elif c.row and c.row.picks %}<button type="button" class="bd-day{% if c.today %} is-today{% endif %}" data-color="{{ c.row.best.state.card.color }}"{% if not c.row.best %} data-none="1"{% endif %} @click="pick('{{ c.day|date:'Y-m-d' }}')" :aria-pressed="day === '{{ c.day|date:'Y-m-d' }}' ? 'true' : 'false'" aria-pressed="{% if c.day|date:'Y-m-d' == open %}true{% else %}false{% endif %}"
+        aria-label="{{ c.day|date:'l, j F' }}: {% if c.row.best %}{% blocktranslate count n=c.row.best.days with name=c.row.best.state.card.name %}{{ name }}, {{ n }} day to pay back{% plural %}{{ name }}, {{ n }} days to pay back{% endblocktranslate %}{% else %}{% translate "no card" %}{% endif %}"><span class="bd-n">{{ c.day|date:"j" }}</span>{% if c.row.best %}<b>{{ c.row.best.days }}</b><small>{{ c.row.best.state.card.name }}</small>{% endif %}</button>
+      {% else %}<span class="bd-day is-past{% if c.today %} is-today{% endif %}"><span class="bd-n">{{ c.day|date:"j" }}</span></span>{% endif %}{% endfor %}
+    </div>
+    <p class="cd-legend">{% for c in cards %}<span><i class="cd-dot" data-color="{{ c.color }}"></i>{{ c.name }}</span>{% endfor %}<span class="bd-key">{% translate "The big number: days to pay back" %}</span></p>
+    {% if alike %}<form method="post" action="{% url 'card_colours' %}" class="cc-colours">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% include "partials/icon.html" with name="palette" %}<span>{% translate "Some of your cards have the same colour, so they're hard to tell apart in the lists and the calendar." %}</span><button type="submit" class="btn btn-secondary btn-sm">{% translate "Give each its own colour" %}</button></form>{% endif %}
+  </section>
+
+  <section class="card bd-pick" aria-live="polite" x-show="now()">
+    <div class="card-header"><h2 class="card-title" x-text="now() && now().title"></h2></div>
+    <ol class="bd-list">
+      <template x-for="(c, i) in (now() ? now().cards : [])" :key="c.id"><li :data-first="i === 0 && !c.late ? '1' : ''">
+        <i class="cd-dot" :data-color="c.color"></i>
+        <div class="min-w-0"><b x-text="c.name"></b>
+          <small x-show="!c.late">{% translate "bill of %(b)s, pay by %(d)s" as t_bill %}<span x-text="'{{ t_bill|escapejs }}'.replace('%(b)s', c.bill).replace('%(d)s', c.due)"></span></small>
+          <small x-show="c.late" class="tone-critical">{% translate "Its bill is late — pay that first" %}</small>
+          <small x-show="c.free">{% translate "%(a)s free now" as t_free %}<span x-text="'{{ t_free|escapejs }}'.replace('%(a)s', c.free)"></span></small></div>
+        <span class="bd-days"><b x-text="c.days"></b><small>{% translate "days" %}</small></span></li></template>
+    </ol>
+    <p class="bd-none" x-show="now() && !now().cards.length">{% if need %}{% blocktranslate with a=need|money %}No card has {{ a }} free.{% endblocktranslate %}{% else %}{% translate "No card has anything free." %}{% endif %}</p>
+  </section>
+  </div>
+
+  <form method="get" class="card bd-need">
+    <input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+    <label for="bd-a"><b>{% translate "Buying something big?" %}</b><small>{% translate "Type its price: only cards with that much free are counted." %}</small></label>
+    <div class="bd-need-row"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="bd-a" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 50000' %}" value="{% if need %}{{ need|stringformat:'s' }}{% endif %}"></div>
+      <button type="submit" class="btn btn-secondary">{% translate "Show" %}</button>{% if need %}<a href="?month={{ month|date:'Y-m' }}" class="btn btn-ghost">{% translate "Clear" %}</a>{% endif %}</div>
+  </form>
+
+  {% if runs %}
+  <section class="card" aria-labelledby="bd-runs">
+    <div class="card-header"><div><h2 class="card-title" id="bd-runs">{% translate "In short" %}</h2><p class="card-subtitle">{% translate "Easy to remember: which card in which part of the month." %}</p></div></div>
+    <ul class="bd-runs">{% for x in runs %}
+      <li><i class="cd-dot" data-color="{{ x.card.color }}"></i><div class="min-w-0"><b>{% if x.start == x.end %}{{ x.start|date:"j M" }}{% else %}{{ x.start|date:"j M" }} – {{ x.end|date:"j M" }}{% endif %}</b><small>{{ x.card.name }}</small></div>
+        <span>{% if x.most == x.least %}{% blocktranslate count n=x.most %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}{% else %}{% blocktranslate with a=x.least b=x.most %}{{ a }}–{{ b }} days{% endblocktranslate %}{% endif %}</span></li>{% endfor %}
+    </ul>
+    {% if never and not need %}<p class="help bd-never">{% blocktranslate count n=never|length with c=never.0.name %}{{ c }} is never the longest this month, but it may still give points or an offer.{% plural %}{{ n }} other cards are never the longest this month, but they may still give points or an offer.{% endblocktranslate %}</p>{% endif %}
+  </section>
+  {% endif %}
+  <p class="help">{% translate "For purchases and payments to merchants. Pay the bill in full by its date and there's no interest. Many banks charge interest from the first day on cash and on money sent to bKash or Nagad, whichever day it is." %}</p>
+  {% endif %}
+</div>
+<script>
+  document.addEventListener("alpine:init", function () {
+    var data = JSON.parse(document.getElementById("bd-data").textContent);
+    Alpine.data("bestDay", function (open) {
+      return {
+        day: open,
+        now: function () { return data[this.day] || null; },
+        pick: function (d) {
+          this.day = d;
+          var box = this.$root.querySelector(".bd-pick"), self = this;
+          this.$nextTick(function () { if (window.innerWidth < 900 && box) box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+        }
+      };
+    });
+  });
+</script>
+{% endblock %}

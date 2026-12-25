@@ -290,6 +290,22 @@ def plan_steps(user, today, states, merchants, plan=None):
 CHECK_DAYS = 10      # the word about last month's charges stays this many days
 
 
+def offer_steps(user, today, days):
+    """A saved card offer (offers.py) about to end."""
+    from . import offers as of
+
+    out = []
+    for x in of.live(user, today):
+        if x.offer.until is None or x.left > days:
+            continue
+        title = (_("Last day: %(what)s at %(shop)s") if not x.left else _("Ends tomorrow: %(what)s at %(shop)s") if x.left == 1 else
+                 _("Ends %(d)s: %(what)s at %(shop)s")) % {"what": x.what, "shop": x.offer.shop, "d": _d(x.offer.until)}
+        out.append(Alert(f"cardoffer:{x.offer.pk}:{x.offer.until:%Y%m%d}", "info", title,
+                         _("With %(who)s. Worth it only for something you were going to buy anyway.") % {"who": x.names}, reverse("card_offers"),
+                         _("See the offers"), reverse("card_offers"), x.offer.until))
+    return out
+
+
 def charge_steps(user, today):
     """What's worth a word about the charges you've saved (charges.py): an offer that begins today, one about to end, and
     a card linked to a wallet yesterday — the full amount can go from now."""
@@ -319,6 +335,7 @@ def charge_steps(user, today):
                           _("After %(d)s the usual charges are back.") % {"d": _d(o.until)})
                          + " " + _("If you need to move money, this is the time — moving a bill doesn't pay it off, though."), url,
                          _("See the charges"), url, o.until))
+    out += offer_steps(user, today, ServerSettings.current().offer_end_days)
     for x in chg.opened_links(user):
         out.append(Alert(f"link:{x.card_id}:{x.wallet_id}:{x.linked_at:%Y%m%d}", "info",
                          _("%(c)s → %(w)s: the full amount can go now") % {"c": x.card.name, "w": x.wallet.name},

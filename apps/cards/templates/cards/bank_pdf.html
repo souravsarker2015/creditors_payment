@@ -20,6 +20,15 @@
       <div{% if cmp.only_app %} data-tone="warn"{% endif %}><b>{{ cmp.only_app|length }}</b><span>{% translate "only the app has" %}</span></div>
     </section>
 
+    {% if sum %}
+    <section class="card pdf-add" data-ok="{{ sum.ok|yesno:'1,0' }}" aria-labelledby="pdf-add">
+      <div class="pdf-add-head">{% if sum.ok %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+        <div class="min-w-0"><h2 class="card-title" id="pdf-add">{% if sum.ok %}{% translate "It adds up: every line was read right" %}{% else %}{% blocktranslate with a=sum.off|money %}{{ a }} isn't explained by the lines{% endblocktranslate %}{% endif %}</h2>
+          <p class="help">{% if sum.ok %}{% translate "The lines the app read come to the bank's own total, to the taka." %}{% elif sum.suspect %}{% blocktranslate with n=sum.suspect.note a=sum.suspect.amount|money d=sum.suspect.day|date:"j M" %}“{{ n }}”, {{ a }} on {{ d }}, may have been read the wrong way round (money paid or money spent). Check that line first.{% endblocktranslate %}{% elif sum.gap > 0 %}{% translate "The bank's total is higher, so a purchase or a charge may have been missed. Compare the list below with the paper." %}{% else %}{% translate "The bank's total is lower, so a payment may have been missed. Compare the list below with the paper." %}{% endif %}</p></div></div>
+      <dl class="pdf-add-sum"><div><dt>{% translate "Owed before" %}</dt><dd>{{ sum.opening|money }}</dd></div><div><dt>{% translate "Added" %}</dt><dd>+ {{ sum.added|money }}</dd></div><div><dt>{% translate "Paid and back" %}</dt><dd>− {{ sum.paid|money }}</dd></div><div><dt>{% translate "The bank's total" %}</dt><dd>{{ sum.total|money }}</dd></div></dl>
+    </section>
+    {% endif %}
+
     {% if cmp.rows %}
     <section class="card mr-form" aria-labelledby="pdf-miss">
       <div class="card-header"><div><h2 class="card-title" id="pdf-miss">{% translate "Not in the app yet" %}</h2>

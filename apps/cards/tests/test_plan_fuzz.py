@@ -146,7 +146,7 @@ class PlanRulesTests(SimpleTestCase):
             took = sum((x.amount for b in p.bills for x in b.parts if x.kind == "merchant" and x.merchant.pk == mer.pk), ZERO)
             self.assertLessEqual(took, owed, mer.name)
         # own money: never more by any month than was put in up to it
-        cum_budget, cum_used = ZERO, ZERO
+        cum_budget, cum_used = p.months[0].kept_before if p.months else ZERO, ZERO
         for i, m in enumerate(p.months):
             cum_budget += m.budget
             cum_used += used_by_month.get(i, ZERO)
@@ -209,5 +209,15 @@ class PlanRulesTests(SimpleTestCase):
             if rnd.random() < 0.5:
                 k = pl.month_key(pl._add_months(today, rnd.randint(0, 3)))
                 overrides[k] = D(rnd.choice([0, 10000, 45000]))
-            with self.subTest(seed=seed, today=today, monthly=monthly):
-                self.check(setup, monthly, overrides)
+            more = random.Random(seed + 5000)                       # some of it kept from before, some paid already this month
+            if more.random() < 0.5:
+                setup.pot, setup.paid_now = D(more.choice([0, 7000, 60000])), D(more.choice([0, 12000, 40000]))
+            with self.subTest(seed=seed, today=today, monthly=monthly, pot=setup.pot, paid=setup.paid_now):
+                p = self.check(setup, monthly, overrides)
+                # own money: never more than there was — kept + every month's so far − what's paid; and none of it lost
+                there = p.months[0].kept_before
+                self.assertEqual(there + p.months[0].budget, max(setup.pot + pl.budget_for(p.months[0].key, monthly, overrides)[0] - setup.paid_now, 0))
+                for m in p.months:
+                    there += m.budget - m.own
+                    self.assertGreaterEqual(there, 0, m.start)
+                    self.assertEqual(m.kept, there, m.start)

@@ -234,3 +234,26 @@ class LayoutTests(Base):
         r = self.send(TABLE)
         self.assertContains(r, "Copy its layout")
         self.assertContains(r, "Payment Due Date")
+
+
+class AddsUp(SimpleTestCase):
+    """The statement checked against itself: owed before + added − paid = the bank's total."""
+
+    def test_every_line_read_right(self):
+        s = bp.adds_up(bp.read(pdf(TABLE)))
+        self.assertEqual((s.opening, s.added, s.paid, s.total, s.ok), (D("5000.00"), D("12345.50"), D("5000.00"), D("12345.50"), True))
+
+    def test_a_line_missed_or_the_wrong_way_round(self):
+        short = [r for r in TABLE if (60, "DARAZ ONLINE") not in r]
+        s = bp.adds_up(bp.read(pdf(short)))
+        self.assertEqual((s.ok, s.gap, s.suspect), (False, D("9270.50"), None))
+        turned = [[(x, t.replace("5,000.00 CR", "5,000.00")) for x, t in r] for r in TABLE]            # a bank that doesn't mark money in
+        s = bp.adds_up(bp.read(pdf(turned)))
+        self.assertEqual((s.gap, s.suspect.amount), (D("-10000.00"), D("5000.00")))
+
+    def test_the_balance_before_is_never_taken_for_the_total(self):
+        s = bp.parse("Statement Date: 05/12/2026\nPrevious Statement Balance  7,000.00\nTotal Amount Due  1,500.00\n12-NOV-26  KFC GULSHAN  1,500.00\n15-NOV-26 PAYMENT 7,000.00 CR")
+        self.assertEqual((s.opening, s.total, bp.adds_up(s).ok), (D("7000.00"), D("1500.00"), True))
+
+    def test_not_enough_to_tell(self):
+        self.assertIsNone(bp.adds_up(bp.read(pdf(LABELLED))))

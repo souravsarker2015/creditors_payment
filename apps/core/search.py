@@ -173,10 +173,12 @@ def _personal(user, text):
     other = Group(_("Income, spending & goals"))
     for w in Wallet.objects.filter(_q(text, "name", "number"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(w.name, " · ".join(x for x in (_("Wallet"), w.number) if x), _url("wallet_detail", w.pk), "wallet"))
-    from apps.cards.models import Card
+    from apps.cards.models import Card, CardOffer
 
     for c in Card.objects.filter(_q(text, "name", "bank__name", "last4", "note"), user=user).select_related("bank")[:PER_GROUP]:
         other.hits.append(Hit(c.name, " · ".join(x for x in (_("Credit card"), str(c.bank or ""), c.masked) if x), _url("card_detail", c.pk), "cards"))
+    for o in CardOffer.objects.filter(_q(text, "shop", "note"), user=user).select_related("card", "bank")[:PER_GROUP]:
+        other.hits.append(Hit(o.shop, " · ".join(x for x in (_("Card offer"), o.get_kind_display(), str(o.card or o.bank or "")) if x), _url("card_offer_edit", o.pk), "gift"))
     for s in IncomeSource.objects.filter(_q(text, "name", "description"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(s.name, _("Income source"), _url("income_source_detail", s.pk), "arrow-down"))
     for g in SavingsGoal.objects.filter(_q(text, "name", "note"), user=user)[:PER_GROUP]:

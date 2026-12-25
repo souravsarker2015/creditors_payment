@@ -1300,13 +1300,22 @@ def use_today(states, today):
     out = []
     for s in states:
         c = s.card
-        if not c.is_active or c.lost_on or (s.available is not None and s.available <= 0):
+        if not c.usable or (s.available is not None and s.available <= 0):
             continue
         b = bill_for(c, today)
         due = due_for(c, b)
         out.append(UseToday(s, b, due, (due - today).days, s.available, wait_tip(c, today)))
     out.sort(key=lambda u: (u.late, -u.days, -(u.free if u.free is not None else Decimal("1e12"))))
     return out
+
+
+def last_day(card):
+    """The last day the card works (its expiry, MM/YY), or None when it isn't written down."""
+    try:
+        mm, yy = (int(x) for x in (card.expiry or "").split("/"))
+        return _month_end(2000 + yy, mm)
+    except ValueError:
+        return None
 
 
 # ── Your record: bills paid in full on time ──────────────────────────────────
@@ -1439,14 +1448,9 @@ def coming_dates(sts, today, merchants=(), days=56):
             day = max(date(y, f.annual_fee_month, 1), today)
             if day <= end and not fee_free(f, day):
                 out.append(DateItem(day, "annual", f, f.annual_due))
-        if c.expiry:
-            try:
-                mm, yy = (int(x) for x in c.expiry.split("/"))
-                last = _month_end(2000 + yy, mm)
-            except ValueError:
-                last = None
-            if last and today <= last <= end:
-                out.append(DateItem(last, "expiry", c))
+        last = last_day(c)
+        if last and today <= last <= end:
+            out.append(DateItem(last, "expiry", c))
     for m in merchants:
         if m.owed > 0 and m.needed_by:
             day = max(m.needed_by, today)

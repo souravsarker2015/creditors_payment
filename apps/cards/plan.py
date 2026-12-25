@@ -589,6 +589,11 @@ class PlanMonth:
     def key(self):
         return month_key(self.start)
 
+    @property
+    def whole(self):
+        """All of this month's own money: what's paid already, and what's left to put in."""
+        return self.budget + self.paid
+
     def _sum(self, attr):
         return sum((getattr(b, attr) for b in self.bills), ZERO)
 
@@ -783,12 +788,60 @@ class Setup:
     coming: dict = field(default_factory=dict)  # pk → (next bill day, repeating purchases still to come before it)
     purses: Purses = None        # the wallets a step can go through; None: none, or turned off (card_plan["wallets"])
     held: list = field(default_factory=list)       # [held.Purse] card money waiting in the wallets
+    pot: Decimal = ZERO          # own money kept from the months before this one (kept_from_before)
 
 
 def paid_this_month(user, today, money=None):
     """Own money paid to the cards this month so far — from a wallet, not through a merchant or another card, nor with
     money that came out of a card (held.py)."""
     return (money or card_money(user, today)).own(today.replace(day=1), today)
+
+
+KEPT_FROM = "2026-12"    # a plan saved before the kept money was remembered: counted from this month on
+KEPT_MONTHS = 36         # …and never looked back further than this
+
+
+def kept_from_before(data, today, states, money):
+    """Own money the plan told you to keep in the months before this one, and still not paid to a card: "January has no
+    bill — keep the ৳30,000 for February's". Without it the plan would forget that money on the first of the month, and
+    send that much more through a merchant.
+
+    Month by month from the last time it was set (card_plan["kept"]: {"month", "amount"}): what was kept + that month's own
+    money − what went to the cards from your own money. Never more than all you owed at the end of the month: with nothing
+    left to pay, there's nothing it's kept for. You can say what's really there (views: action "kept")."""
+    if not data or not ("monthly" in data or data.get("months")):
+        return ZERO
+    rec = data.get("kept") or {}
+    now, start = month_key(today), rec.get("month") or KEPT_FROM
+    try:
+        pot = max(Decimal(str(rec.get("amount") or 0)), ZERO)
+        first = date(int(start[:4]), int(start[5:7]), 1)
+        monthly = max(Decimal(str(data.get("monthly") or 0)), ZERO)
+        overrides = {k: Decimal(str(v)) for k, v in (data.get("months") or {}).items()}
+    except (ArithmeticError, TypeError, ValueError):
+        return ZERO
+    if (today.year - first.year) * 12 + today.month - first.month > KEPT_MONTHS:
+        first, pot = _add_months(today, -KEPT_MONTHS), ZERO
+    while month_key(first) < now:
+        end = _add_months(first, 1) - timedelta(days=1)
+        pot = max(pot + budget_for(month_key(first), monthly, overrides)[0] - money.own(first, end), ZERO)
+        if pot > 0:
+            pot = min(pot, sum((max(sv._upto(st.events, end, "owed"), ZERO) for st in states), ZERO))
+        first = _add_months(first, 1)
+    return pot
+
+
+def pot_now(setup, monthly, overrides):
+    """What's still there of the money kept from before: what you've paid this month past the month's own money came out
+    of it."""
+    budget = budget_for(month_key(setup.today), monthly, overrides or {})[0]
+    return max(setup.pot - max(setup.paid_now - budget, ZERO), ZERO)
+
+
+def set_kept(data, today, amount):
+    """Write down what's kept at the start of this month — before anything that would change how it's worked out (the
+    monthly amount, a month's own amount), and when you say what's really there."""
+    data["kept"] = {"month": month_key(today), "amount": f"{max(Decimal(amount), ZERO):f}"}
 
 
 def payday_of(user):
@@ -938,7 +991,7 @@ def prepare(user, today, states=None, merchant_rows=None):
         for s, amount in sorted(upcoming.items()):
             if amount > 0:
                 bills.append(PlanBill(c, s, sv.due_for(c, s), amount, late=sv.due_for(c, s) < today, annual=annual.get(s, ZERO)))
-        if c.is_active and not c.lost_on:         # blocked: its bills go on, but nothing can be swiped on it
+        if c.usable:         # blocked, or being closed: its bills go on, but nothing new goes on it
             if c.limit is None:
                 no_limit.append(c)
             else:
@@ -962,7 +1015,8 @@ def prepare(user, today, states=None, merchant_rows=None):
                  *((records[best.merchant.pk].lead, records[best.merchant.pk]) if best and best.merchant.pk in records
                    and records[best.merchant.pk].worst else (LEAD, None)),
                  healthy=healthy_from(data), levels=levels, emis=emis, coming=coming, purses=purse,
-                 held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [])
+                 held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [],
+                 pot=kept_from_before(data, today, states, in_hand))
 
 
 def _annual_fees(st, today, end):
@@ -1003,7 +1057,7 @@ def budget_for(key, monthly, overrides):
 
 def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     """The plan for putting `monthly` of your own money in each month (`overrides`: {"2027-01": amount} for a month
-    that's different). Pure: reads only `setup`, so it can be worked out again and again."""
+    that's different — all of that month's money, what's paid already included). Pure: reads only `setup`, so it can be worked out again and again."""
     today = setup.today
     overrides = overrides or {}
     monthly = Decimal(monthly or 0)
@@ -1015,9 +1069,11 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     if setup.payday:
         for m in months:
             m.payday = payday_in(m.start, setup.payday)
-    if months and not months[0].custom and setup.paid_now > 0:
+    pot = setup.pot                                          # kept from the months before
+    if months and setup.paid_now > 0:
         # what you've paid to the cards from your own money this month is this month's money already: the rest of it
-        # is what's left to put in (a month you set yourself is taken as what's left)
+        # is what's left to put in — and what was more than this month's came out of what you'd kept
+        pot = pot_now(setup, monthly, overrides)
         months[0].paid = min(setup.paid_now, months[0].budget)
         months[0].budget -= months[0].paid
     used = ZERO                                              # own money used so far
@@ -1061,7 +1117,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
 
     def close(j):
         m = months[j]
-        m.kept = max(sum((x.budget for x in months[:j + 1]), ZERO) - used, ZERO)
+        m.kept = max(pot + sum((x.budget for x in months[:j + 1]), ZERO) - used, ZERO)
         m.left_after = sum((x.amount for x in pending.values()), ZERO)
         m.rooms = [(setup.cards[pk], max(r, ZERO), max(-r, ZERO)) for pk, r in rooms.items()]   # (card, free, over its limit)
 
@@ -1102,7 +1158,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 left -= take
         # 2. your own money: what's left from the months before, and this month's once it has come — by the day before
         #    the pay-by date (money that comes on the day itself is too late to be sure)
-        have = sum((m.budget for m in months[:k]), ZERO) - used
+        have = pot + sum((m.budget for m in months[:k]), ZERO) - used
         if month.payday is None or month.payday <= max(today, b.due - timedelta(days=1)):
             have += month.budget
         take = min(left, max(have, ZERO))
@@ -1114,7 +1170,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
             shown = b.amount + _owed_besides(setup, b.card, b.date)
             over = shown - lv[1]
             if setup.healthy and over > 0 and take > 0 and b.date > today:
-                early = min(take, Decimal(math.ceil(over / 100) * 100), max(own_by(months, b.date - timedelta(days=1), today) - used, ZERO))
+                early = min(take, Decimal(math.ceil(over / 100) * 100), max(pot + own_by(months, b.date - timedelta(days=1), today) - used, ZERO))
                 early = early if early >= ONE else ZERO
             b.level, b.shows_before, b.shows = lv[2], _pct(shown, lv), _pct(shown - early, lv)
             rest = shown - early - lv[1]
@@ -1211,6 +1267,8 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     while cur <= stop:
         close(cur)
         cur += 1
+    if months:
+        months[0].kept_before = pot
     for i in range(1, stop + 1):
         months[i].kept_before = months[i - 1].kept
     if setup.purses is not None:
@@ -1685,7 +1743,7 @@ def pace(plan, today):
     if not plan.months:
         return None
     m = plan.months[0]
-    meant = plan.paid_now + m.budget
+    meant = plan.paid_now + m.budget + m.kept_before
     if meant < ONE:
         return None
     rows = {}

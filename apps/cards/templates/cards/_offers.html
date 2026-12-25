@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}The dashboard's "Which card" tab: the offers on now (offers.Live), the soonest to end first. Needs: offers, offers_more.{% endcomment %}
+<section class="card" aria-labelledby="of-title">
+  <div class="card-header"><div><h2 class="card-title" id="of-title">{% translate "Offers on your cards" %}</h2>
+    {% if not offers %}<p class="card-subtitle">{% translate "Did the bank text you about a discount or cashback? Save it, and the app reminds you at that shop." %}</p>{% endif %}</div>
+    {% if offers %}<a href="{% url 'card_offers' %}" class="btn btn-ghost btn-sm">{% if offers_more %}{% blocktranslate count n=offers_more %}{{ n }} more{% plural %}{{ n }} more{% endblocktranslate %}{% else %}{% translate "All offers" %}{% endif %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    {% else %}<a href="{% url 'card_offer_add' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Save an offer" %}</a>{% endif %}</div>
+  {% if offers %}<ul class="of-short">{% for x in offers %}<li><span class="of-what" data-kind="{{ x.offer.kind }}">{{ x.what }}</span><div class="min-w-0"><b>{{ x.offer.shop }}</b><small>{{ x.names }}{% if x.left is not None %} · <span{% if x.soon %} class="tone-warn"{% endif %}>{% if x.left == 0 %}{% translate "last day today" %}{% else %}{% blocktranslate with d=x.offer.until|date:"j M" %}until {{ d }}{% endblocktranslate %}{% endif %}</span>{% endif %}</small></div></li>{% endfor %}</ul>{% endif %}
+</section>

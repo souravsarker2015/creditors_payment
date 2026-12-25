@@ -81,6 +81,10 @@ Account → Email & background jobs → **AI helper** (`server_settings#ai`, `Se
   - plan বদলালে (নতুন খরচ, পেমেন্ট, বা নতুন দিন) নতুন উত্তর আসে।
 - কেউ "Ask" না চাপা পর্যন্ত কিছু পাঠানো হয় না।
 
+## AI-এর অঙ্ক যাচাই (`ai.not_ours`) — ২৫ ডিসেম্বর ২০২৬
+
+AI-কে বলা আছে অঙ্ক কপি করতে, নিজে হিসাব না করতে। তবু উত্তর এলে তার সব টাকার অঙ্ক (`৳1,85,988`, `৳৩০,০০০`, `30000 taka`, `৳2.1 lakh`) অ্যাপের দেওয়া FACTS, tool-এর ফল আর প্রশ্নের সাথে মেলানো হয়। কোনোটা না মিললে উত্তরের শেষে লেখা থাকে: "Careful: the app didn't work out ৳10,150. Go by the pay plan's own figures."
+
 ## মডেল: `CardAsk` (cards, migration 0021)
 
 `user`, `question` (≤500), `answer`, `key`, `model` (যে মডেল উত্তর দিয়েছে), `tokens_in`, `tokens_out`, `created_at`।

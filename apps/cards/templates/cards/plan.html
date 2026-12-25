@@ -67,7 +67,7 @@
           <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="own-month-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 10000 — or 0' %}" required></div></div>
         <button type="submit" class="btn btn-secondary">{% translate "Save that month" %}</button>
       </form>
-      {% if overrides %}<ul class="plan-own-set">{% for m in plan.shown %}{% if m.custom %}<li><span>{% blocktranslate with m=m.start|date:"F Y" a=m.budget|money %}{{ m }}: {{ a }}{% endblocktranslate %}</span>
+      {% if overrides %}<ul class="plan-own-set">{% for m in plan.shown %}{% if m.custom %}<li><span>{% blocktranslate with m=m.start|date:"F Y" a=m.whole|money %}{{ m }}: {{ a }}{% endblocktranslate %}</span>
         <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="own"><button type="submit" class="link">{% translate "Use the usual amount" %}</button></form></li>{% endif %}{% endfor %}</ul>{% endif %}
     </details>
     {% endif %}
@@ -75,8 +75,7 @@
       {% for w, a in plan.waiting %}<li>{% blocktranslate with w=w.name a=a|money %}{{ a }} of card money is waiting in {{ w }} — the plan pays bills from it first.{% endblocktranslate %}</li>{% endfor %}
       {% for w in aside %}<li>{% blocktranslate with w=w.name %}The card money in {{ w }} is left out: you said it's for something else.{% endblocktranslate %} <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="aside"><input type="hidden" name="on" value="0"><input type="hidden" name="to" value="own"><input type="hidden" name="wallet" value="{{ w.pk }}"><button type="submit" class="link">{% translate "Count it again" %}</button></form></li>{% endfor %}
       {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
-      {% with m0=plan.months.0 %}{% if m0.paid %}<li>{% blocktranslate with a=m0.paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>
-      {% elif own_paid and m0.custom %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" %}Already paid to the cards from your own money in {{ m }}: {{ a }}. You set {{ m }} yourself, so the plan takes that amount as what's still to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
+      {% with m0=plan.months.0 %}{% if own_paid %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
       <li>{% blocktranslate with a=wallets|money %}In your wallets now: {{ a }}.{% endblocktranslate %}</li>
       {% for c, d, f in plan.fees %}<li>{% blocktranslate with c=c.name a=f|money d=d|date:"j M Y" %}{{ c }}'s annual fee, {{ a }}, is counted on its bill of {{ d }} — record it as a bank charge when it comes, or remove the fee from the card if the bank waives it.{% endblocktranslate %}</li>{% endfor %}
       {% for c, r in plan.reserves %}<li>{% blocktranslate with c=c.name a=r|money %}On {{ c }} the plan keeps {{ a }} free for the EMI interest still to come, so it never goes over its limit later.{% endblocktranslate %}</li>{% endfor %}
@@ -87,7 +86,7 @@
   <section class="card pg-card" id="glance" aria-labelledby="pg-h">
     <div class="card-header"><div><h2 class="card-title" id="pg-h">{% include "partials/icon.html" with name="target" %}{% translate "What to do, this month and next" %}</h2>
       <p class="card-subtitle">{% translate "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it." %}</p></div></div>
-    {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" %}
+    {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" kept_ask=set %}
   </section>
   {% if health %}{% include "cards/_plan_health.html" %}{% endif %}
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}

@@ -17,7 +17,7 @@ This month's steps have "Mark as done": the record form, filled in (a step throu
       {% endfor %}
     </ol>
     {% else %}
-    <p class="pg-none">{% include "partials/icon.html" with name="check" %}<span>{% if m.budget %}{% blocktranslate with a=m.budget|money %}No bill is due. Your {{ a }} is kept for the next bills.{% endblocktranslate %}{% else %}{% translate "No bill is due." %}{% endif %}</span></p>
+    <p class="pg-none">{% include "partials/icon.html" with name="check" %}<span>{% if m.kept %}{% blocktranslate with a=m.kept|money %}No bill is due. Your {{ a }} is kept for the next bills.{% endblocktranslate %}{% else %}{% translate "No bill is due." %}{% endif %}</span></p>
     {% endif %}
     {% if not compact %}
     <p class="pg-facts">
@@ -37,6 +37,20 @@ This month's steps have "Mark as done": the record form, filled in (a step throu
         <button type="button" class="btn btn-ghost btn-sm" @click="edit = false">{% translate "Cancel" %}</button>
       </form>
     </div>
+    {% if act and kept_ask %}
+    <div class="pg-change pg-pot" x-data="{ edit: false }">
+      {% if m.kept_before %}<p x-show="!edit"><span>{% blocktranslate with a=m.kept_before|money %}The plan counts {{ a }} you kept from the months before. Is it still there?{% endblocktranslate %}</span>
+        <button type="button" class="link" @click="edit = true; $nextTick(() => $refs.kept.focus())">{% translate "Change it" %}</button></p>
+      {% else %}<p x-show="!edit"><button type="button" class="link" @click="edit = true; $nextTick(() => $refs.kept.focus())">{% translate "Money kept from before?" %}</button></p>{% endif %}
+      <form method="post" action="{% url 'card_plan' %}" class="plan-own-row" x-show="edit" x-cloak>{% csrf_token %}
+        <input type="hidden" name="action" value="kept">
+        <label class="pg-change-label" for="pg-kept">{% translate "Your own money kept for the cards from the months before (0 if you've used it)" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pg-kept" x-ref="kept" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ m.kept_before|floatformat:'-2' }}"></div>
+        <button type="submit" class="btn btn-primary btn-sm">{% translate "Save" %}</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="edit = false">{% translate "Cancel" %}</button>
+      </form>
+    </div>
+    {% endif %}
     {% endif %}
     {% endwith %}
   </section>

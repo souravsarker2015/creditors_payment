@@ -241,18 +241,20 @@ def shares(line, took):
     return out
 
 
+def set_fee(obj, fee):
+    """This record's charge is `fee`. Whether that changed it."""
+    if fee == obj.fee:
+        return False
+    obj.fee, names = fee, ["fee"]
+    if isinstance(obj, CardEntry):
+        obj.fee_rate, names = min(ch.q(fee * 100 / obj.amount), Decimal(100)) if obj.amount else None, ["fee", "fee_rate"]
+    obj.save(update_fields=names)
+    return True
+
+
 def correct(line):
     """The month's records say what was really taken. How many changed. (The caller keeps the cards within their limits.)"""
-    n = 0
-    for obj, fee in shares(line, line.took):
-        if fee == obj.fee:
-            continue
-        obj.fee, names = fee, ["fee"]
-        if isinstance(obj, CardEntry):
-            obj.fee_rate, names = min(ch.q(fee * 100 / obj.amount), Decimal(100)) if obj.amount else None, ["fee", "fee_rate"]
-        obj.save(update_fields=names)
-        n += 1
-    return n
+    return sum(set_fee(obj, fee) for obj, fee in shares(line, line.took))
 
 
 def new_rate(user, line):

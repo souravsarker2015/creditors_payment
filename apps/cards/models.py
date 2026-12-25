@@ -236,6 +236,11 @@ class Card(models.Model):
         return self.name
 
     @property
+    def usable(self):
+        """Something new can go on it: in use, not blocked, and the bank hasn't been asked to close it."""
+        return self.is_active and not self.lost_on and not self.close_asked
+
+    @property
     def masked(self):
         return f"•••• {self.last4}" if self.last4 else ""
 
@@ -704,6 +709,10 @@ class CardEntry(models.Model):
                                  verbose_name=_("Bazar purchase"))
     expense = models.OneToOneField("expense.Expense", on_delete=models.CASCADE, null=True, blank=True, related_name="card_entry",
                                    verbose_name=_("Expense"))
+    # Money out of a card (CASH), kept for a card bill (held.py)? None: as usual — what goes to bKash, Nagad… is for the bills,
+    # cash and what goes to a bank account is yours. True: kept, for `for_card`'s bill or (empty) whichever comes first. False: yours.
+    for_bills = models.BooleanField(_("Kept for a card bill"), null=True, blank=True)
+    for_card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("For the bill of"))
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -973,6 +982,36 @@ class LoungeVisit(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.date} · {self.people}"
+
+
+class OfferKind(models.TextChoices):
+    OFF = "off", _("Discount")
+    BACK = "back", _("Cashback")
+    BOGO = "bogo", _("Buy one, get one")
+    EMI = "emi", _("0% EMI")
+
+
+class CardOffer(models.Model):
+    """A bank's offer on its cards at a shop (offers.py): on one card, or on every card of that bank. Only what it says is
+    kept — whether the shop still gives it is for the person to ask."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_offers")
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, null=True, blank=True, related_name="offers", verbose_name=_("Card"))
+    bank = models.ForeignKey(CardBank, on_delete=models.CASCADE, null=True, blank=True, related_name="offers", verbose_name=_("Every card of"))
+    shop = models.CharField(_("Where"), max_length=80)
+    kind = models.CharField(_("What do you get?"), max_length=4, choices=OfferKind.choices, default=OfferKind.OFF)
+    rate = models.DecimalField(_("How much off or back"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    most = models.DecimalField(_("At most"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    least = models.DecimalField(_("Spend at least"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    until = models.DateField(_("Last day"), null=True, blank=True)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = [models.F("until").asc(nulls_last=True), "shop", "id"]
+        verbose_name = _("card offer")
+
+    def __str__(self):
+        return f"{self.shop} · {self.card or self.bank}"
 
 
 class CardAsk(models.Model):

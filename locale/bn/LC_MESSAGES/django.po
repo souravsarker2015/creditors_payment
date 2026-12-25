@@ -54505,3 +54505,401 @@ msgid "%(a)s reached you or a bill, %(n)s time."
 msgid_plural "%(a)s reached you or a bill, %(n)s times."
 msgstr[0] "%(n)s বারে %(a)s আপনার হাতে বা বিলে পৌঁছেছে।"
 msgstr[1] "%(n)s বারে %(a)s আপনার হাতে বা বিলে পৌঁছেছে।"
+
+msgid "A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. Card offers at shops are told of as long before they end. 0: on the last day itself."
+msgstr "কেউ তারিখসহ ফ্রি বা কম চার্জ সেভ করলে: শুরুর দিন জানানো হবে, আর শেষ দিনের এত দিন আগে। দোকানের কার্ড অফারের কথাও শেষ হওয়ার এত দিন আগে জানানো হয়। ০: একেবারে শেষ দিনে।"
+
+msgid "Careful: the app didn't work out %(list)s. Go by the pay plan's own figures."
+msgstr "খেয়াল করুন: %(list)s অ্যাপের হিসাব করা অঙ্ক নয়। শোধের পরিকল্পনায় যে অঙ্ক আছে, সেটাই ধরুন।"
+
+msgid "Last day: %(what)s at %(shop)s"
+msgstr "আজই শেষ দিন: %(shop)s-এ %(what)s"
+
+msgid "See the offers"
+msgstr "অফারগুলো দেখুন"
+
+msgid "Ends tomorrow: %(what)s at %(shop)s"
+msgstr "কাল শেষ: %(shop)s-এ %(what)s"
+
+msgid "Ends %(d)s: %(what)s at %(shop)s"
+msgstr "%(d)s শেষ: %(shop)s-এ %(what)s"
+
+msgid "With %(who)s. Worth it only for something you were going to buy anyway."
+msgstr "%(who)s দিয়ে। যা এমনিতেই কিনতেন, শুধু তার জন্যই লাভ।"
+
+msgid "and every charge was right."
+msgstr "আর সব চার্জ ঠিক ছিল।"
+
+msgid "One of the charges wasn't an amount. Nothing was saved: paste the messages again."
+msgstr "একটা চার্জের ঘরে টাকার অঙ্ক ছিল না। কিছুই সেভ হয়নি: মেসেজগুলো আবার পেস্ট করুন।"
+
+msgid "A charge of more than the %(a)s that moved can't be right. Nothing was saved."
+msgstr "যত টাকা গেছে (%(a)s), চার্জ তার বেশি হতে পারে না। কিছুই সেভ হয়নি।"
+
+msgid "Which card is it for?"
+msgstr "কোন কার্ডের অফার?"
+
+msgid "When you write down a purchase there, the app reminds you of the offer."
+msgstr "ওই দোকানের কেনাকাটা লিখলে অ্যাপ অফারটা মনে করিয়ে দেবে।"
+
+msgid "The most you get each time. Empty: no limit, or you don't know."
+msgstr "একবারে সর্বোচ্চ যত পাবেন। ফাঁকা: সীমা নেই, বা জানা নেই।"
+
+msgid "Empty: any amount."
+msgstr "ফাঁকা: যেকোনো অঙ্কে।"
+
+msgid "Empty: no end date. The app says so shortly before the last day."
+msgstr "ফাঁকা: শেষ তারিখ নেই। তারিখ দিলে শেষ হওয়ার একটু আগে অ্যাপ জানাবে।"
+
+msgid "That day is over."
+msgstr "ওই দিন পার হয়ে গেছে।"
+
+msgid "e.g. Shwapno, or: any restaurant"
+msgstr "যেমন: স্বপ্ন, বা যেকোনো রেস্টুরেন্ট"
+
+msgid "e.g. Fridays only, twice a month, code EBL10"
+msgstr "যেমন: শুধু শুক্রবার, মাসে দুইবার, কোড EBL10"
+
+msgid "Put in the %, e.g. 10."
+msgstr "শতাংশ লিখুন, যেমন 10।"
+
+msgid "Every %(b)s card"
+msgstr "%(b)s-এর সব কার্ড"
+
+msgid "Cashback"
+msgstr "ক্যাশব্যাক"
+
+msgid "Buy one, get one"
+msgstr "একটা কিনলে একটা ফ্রি"
+
+msgid "0% EMI"
+msgstr "০% EMI"
+
+msgid "What do you get?"
+msgstr "কী পাবেন?"
+
+msgid "How much off or back"
+msgstr "কত শতাংশ ছাড় বা ফেরত"
+
+msgid "Spend at least"
+msgstr "কমপক্ষে খরচ"
+
+msgid "card offer"
+msgstr "কার্ড অফার"
+
+msgid "Every card of"
+msgstr "যে ব্যাংকের সব কার্ড"
+
+msgid "Money kept from before?"
+msgstr "আগের মাসের টাকা রাখা আছে?"
+
+msgid "Your own money kept for the cards from the months before (0 if you've used it)"
+msgstr "আগের মাসগুলো থেকে কার্ডের জন্য রাখা নিজের টাকা (খরচ হয়ে গেলে 0)"
+
+msgid "The plan counts %(a)s you kept from the months before. Is it still there?"
+msgstr "আগের মাস থেকে রাখা %(a)s প্ল্যানে ধরা আছে। টাকাটা কি এখনও আছে?"
+
+msgid "It adds up: every line was read right"
+msgstr "হিসাব মিলেছে: সব লাইন ঠিকভাবে পড়া হয়েছে"
+
+msgid "The lines the app read come to the bank's own total, to the taka."
+msgstr "অ্যাপ যে লাইনগুলো পড়েছে, তার যোগফল ব্যাংকের মোটের সাথে টাকায় টাকায় মিলেছে।"
+
+msgid "The bank's total is higher, so a purchase or a charge may have been missed. Compare the list below with the paper."
+msgstr "ব্যাংকের মোট বেশি, তাই কোনো কেনাকাটা বা চার্জ হয়তো বাদ পড়েছে। নিচের তালিকা কাগজের সাথে মিলিয়ে দেখুন।"
+
+msgid "The bank's total is lower, so a payment may have been missed. Compare the list below with the paper."
+msgstr "ব্যাংকের মোট কম, তাই কোনো পেমেন্ট হয়তো বাদ পড়েছে। নিচের তালিকা কাগজের সাথে মিলিয়ে দেখুন।"
+
+msgid "Owed before"
+msgstr "আগের বাকি"
+
+msgid "Paid and back"
+msgstr "শোধ ও ফেরত"
+
+msgid "The bank's total"
+msgstr "ব্যাংকের মোট"
+
+msgid "%(a)s isn't explained by the lines"
+msgstr "%(a)s-এর হিসাব লাইনগুলোতে মিলছে না"
+
+msgid "“%(n)s”, %(a)s on %(d)s, may have been read the wrong way round (money paid or money spent). Check that line first."
+msgstr "“%(n)s”, %(d)s তারিখের %(a)s, হয়তো উল্টো পড়া হয়েছে (শোধ না খরচ)। আগে এই লাইনটা দেখুন।"
+
+msgid "Let the SMS fill it in"
+msgstr "SMS দিয়ে ভরে নিন"
+
+msgid "Paste the month's bKash or Nagad messages. The app reads the charges for you."
+msgstr "মাসের bKash বা Nagad মেসেজগুলো পেস্ট করুন। চার্জ অ্যাপ নিজেই পড়ে নেবে।"
+
+msgid "Best card each day"
+msgstr "কোন দিনে কোন কার্ড"
+
+msgid "For a card bill?"
+msgstr "কার্ডের বিলের জন্য?"
+
+msgid "No, it's yours to use"
+msgstr "না, নিজের খরচের জন্য"
+
+msgid "Kept for the next card bill"
+msgstr "পরের কার্ড বিলের জন্য রাখা"
+
+msgid "Kept for the %(c)s bill"
+msgstr "%(c)s বিলের জন্য রাখা"
+
+msgid "You'd save about %%(a)s"
+msgstr "প্রায় %%(a)s বাঁচবে"
+
+msgid "Spend %%(a)s more to get it"
+msgstr "অফারটা পেতে আরও %%(a)s খরচ করতে হবে"
+
+msgid "until %%(d)s"
+msgstr "%%(d)s পর্যন্ত"
+
+msgid "Use %%(c)s"
+msgstr "%%(c)s ব্যবহার করুন"
+
+msgid "On this card"
+msgstr "এই কার্ডেই"
+
+msgid "Saved: nothing kept from before. The plan counts only each month's money."
+msgstr "সেভ হয়েছে: আগের কোনো টাকা রাখা নেই। প্ল্যান শুধু প্রতি মাসের টাকাই ধরবে।"
+
+msgid "Saved: %(a)s kept from before. The plan uses it for the next bill."
+msgstr "সেভ হয়েছে: আগের %(a)s রাখা আছে। প্ল্যান এটা পরের বিলে লাগাবে।"
+
+msgid "Card offer"
+msgstr "কার্ড অফার"
+
+msgid "every %(b)s card"
+msgstr "%(b)s-এর সব কার্ড"
+
+msgid "%(r)s%% off"
+msgstr "%(r)s%% ছাড়"
+
+msgid "%(r)s%% cashback"
+msgstr "%(r)s%% ক্যাশব্যাক"
+
+msgid ", up to %(a)s"
+msgstr ", সর্বোচ্চ %(a)s"
+
+msgid "on %(a)s or more"
+msgstr "%(a)s বা তার বেশি কেনাকাটায়"
+
+msgid "Offers on your cards"
+msgstr "আপনার কার্ডের অফার"
+
+msgid "Did the bank text you about a discount or cashback? Save it, and the app reminds you at that shop."
+msgstr "ব্যাংক কি ছাড় বা ক্যাশব্যাকের SMS দিয়েছে? সেভ করে রাখুন, ওই দোকানে গেলে অ্যাপ মনে করিয়ে দেবে।"
+
+msgid "All offers"
+msgstr "সব অফার"
+
+msgid "Save an offer"
+msgstr "অফার সেভ করুন"
+
+msgid "last day today"
+msgstr "আজই শেষ দিন"
+
+msgid "Each day wears the colour of the card that gives you the longest time to pay back. Tap a day to see them all."
+msgstr "যে কার্ডে শোধের সময় সবচেয়ে বেশি, দিনটা সেই কার্ডের রঙে দেখানো। সব কার্ড দেখতে দিনে চাপ দিন।"
+
+msgid "No card to use"
+msgstr "ব্যবহার করার মতো কার্ড নেই"
+
+msgid "Add a card with its bill day and pay-by day, and the calendar fills in by itself."
+msgstr "বিলের দিন আর শেষ তারিখসহ একটা কার্ড যোগ করুন, ক্যালেন্ডার নিজেই ভরে যাবে।"
+
+msgid "no card"
+msgstr "কার্ড নেই"
+
+msgid "The big number: days to pay back"
+msgstr "বড় সংখ্যাটা: শোধের জন্য যত দিন পাবেন"
+
+msgid "bill of %%(b)s, pay by %%(d)s"
+msgstr "%%(b)s-এর বিল, %%(d)s-এর মধ্যে শোধ"
+
+msgid "%%(a)s free now"
+msgstr "এখন %%(a)s ফাঁকা"
+
+msgid "No card has anything free."
+msgstr "কোনো কার্ডেই লিমিট ফাঁকা নেই।"
+
+msgid "Buying something big?"
+msgstr "বড় কিছু কিনবেন?"
+
+msgid "Type its price: only cards with that much free are counted."
+msgstr "দামটা লিখুন: যে কার্ডে তত টাকা ফাঁকা আছে, শুধু সেগুলো ধরা হবে।"
+
+msgid "Easy to remember: which card in which part of the month."
+msgstr "সহজে মনে রাখুন: মাসের কোন সময়ে কোন কার্ড।"
+
+msgid "For purchases and payments to merchants. Pay the bill in full by its date and there's no interest. Many banks charge interest from the first day on cash and on money sent to bKash or Nagad, whichever day it is."
+msgstr "কেনাকাটা আর মার্চেন্ট পেমেন্টের জন্য। তারিখের মধ্যে পুরো বিল দিলে সুদ নেই। তবে নগদ তুললে বা bKash, Nagad-এ পাঠালে অনেক ব্যাংক প্রথম দিন থেকেই সুদ নেয়, যেদিনই করুন।"
+
+msgid "No card has %(a)s free."
+msgstr "কোনো কার্ডে %(a)s ফাঁকা নেই।"
+
+msgid "%(a)s–%(b)s days"
+msgstr "%(a)s–%(b)s দিন"
+
+msgid "Charges from your SMS"
+msgstr "SMS থেকে চার্জ"
+
+msgid "Every wallet message says what it took. Paste them all together: the app finds each one's record and puts the two side by side."
+msgstr "ওয়ালেটের প্রতিটা মেসেজে লেখা থাকে কত কেটেছে। সব একসাথে পেস্ট করুন: অ্যাপ প্রতিটার রেকর্ড খুঁজে পাশাপাশি দেখাবে।"
+
+msgid "None of them matched a record"
+msgstr "কোনোটার সাথেই রেকর্ড মেলেনি"
+
+msgid "The charges are what you wrote down."
+msgstr "আপনি যা লিখেছেন, চার্জ তা-ই।"
+
+msgid "They don't say what was taken."
+msgstr "কত কেটেছে তা মেসেজে লেখা নেই।"
+
+msgid "The same as your record"
+msgstr "আপনার রেকর্ডের সাথে মিলেছে"
+
+msgid "The bank's message gives only the amount. Its charge is on the card's statement; type it if you know."
+msgstr "ব্যাংকের মেসেজে শুধু টাকার অঙ্ক থাকে। চার্জ থাকে কার্ডের স্টেটমেন্টে; জানা থাকলে লিখুন।"
+
+msgid "The message doesn't say the charge. Type it if you know."
+msgstr "মেসেজে চার্জ লেখা নেই। জানা থাকলে লিখুন।"
+
+msgid "You wrote no charge"
+msgstr "আপনি কোনো চার্জ লেখেননি"
+
+msgid "Saving puts the charge from the message on each ticked record. The wallet's balance and what the card owes follow."
+msgstr "সেভ করলে টিক দেওয়া প্রতিটা রেকর্ডে মেসেজের চার্জ বসবে। ওয়ালেটের ব্যালেন্স আর কার্ডের দেনাও সেইমতো ঠিক হবে।"
+
+msgid "Save the ticked ones"
+msgstr "টিক দেওয়াগুলো সেভ করুন"
+
+msgid "Not written down yet?"
+msgstr "এখনও লেখা হয়নি?"
+
+msgid "These look like a card bill or a transfer, and no record has that amount near that day."
+msgstr "এগুলো কার্ডের বিল বা টাকা পাঠানো মনে হচ্ছে, কিন্তু ওই দিনের কাছাকাছি ওই অঙ্কের কোনো রেকর্ড নেই।"
+
+msgid "More messages"
+msgstr "আরও মেসেজ"
+
+msgid "e.g. … Tk 5,000.00 … successful. Fee Tk 9.25. Balance Tk … TrxID …"
+msgstr "যেমন: … Tk 5,000.00 … successful. Fee Tk 9.25. Balance Tk … TrxID …"
+
+msgid "How to copy a month of them"
+msgstr "এক মাসের মেসেজ একসাথে কপি করবেন যেভাবে"
+
+msgid "Open the messages from bKash, Nagad, Rocket or Upay on your phone."
+msgstr "ফোনে bKash, Nagad, Rocket বা Upay-এর মেসেজগুলো খুলুন।"
+
+msgid "Press and hold one, tap the others you want, then choose Copy."
+msgstr "একটা চেপে ধরে রাখুন, বাকিগুলোতে চাপ দিন, তারপর Copy বেছে নিন।"
+
+msgid "Come back here and paste. One wallet at a time or all together, both work."
+msgstr "এখানে ফিরে এসে পেস্ট করুন। একটা ওয়ালেট করে বা সব একসাথে, দুটোই চলে।"
+
+msgid "The bank's own SMS about money sent from a card can go in too. When it shows a little more than what arrived, the difference is the bank's charge."
+msgstr "কার্ড থেকে টাকা পাঠানোর ব্যাংকের SMS-ও দিতে পারেন। যত টাকা পৌঁছেছে তার চেয়ে একটু বেশি দেখালে, বাড়তিটাই ব্যাংকের চার্জ।"
+
+msgid "The app looked for the same amount within two days in %(m)s, and in the months the messages are from. Messages about sending money to people, cash out, shops and recharge aren't part of this check."
+msgstr "অ্যাপ %(m)s মাসে আর মেসেজগুলোর মাসে, দুই দিনের মধ্যে একই অঙ্ক খুঁজেছে। কাউকে টাকা পাঠানো, ক্যাশ আউট, দোকান আর রিচার্জের মেসেজ এই হিসাবে আসে না।"
+
+msgid "Save %(a)s, %(t)s"
+msgstr "সেভ করুন: %(a)s, %(t)s"
+
+msgid "You wrote %(a)s"
+msgstr "আপনি লিখেছেন %(a)s"
+
+msgid "The messages of %(m)s"
+msgstr "%(m)s মাসের মেসেজ"
+
+msgid "From the bank's SMS or app. The card, the shop and what you get are enough."
+msgstr "ব্যাংকের SMS বা অ্যাপ দেখে লিখুন। কার্ড, দোকান আর কী পাবেন, এটুকুই যথেষ্ট।"
+
+msgid "Cashback, discounts, buy one get one, 0%% EMI: save them from the bank's SMS, and the app reminds you at the right shop."
+msgstr "ক্যাশব্যাক, ছাড়, একটা কিনলে একটা ফ্রি, ০%% EMI: ব্যাংকের SMS দেখে সেভ করুন, ঠিক দোকানে অ্যাপ মনে করিয়ে দেবে।"
+
+msgid "No offer saved"
+msgstr "কোনো অফার সেভ করা নেই"
+
+msgid "Banks send offers by SMS all the time, and they're easy to forget at the counter. Save one here: when you write down a purchase at that shop, the app says which card to use."
+msgstr "ব্যাংক প্রায়ই SMS-এ অফার পাঠায়, কিন্তু কাউন্টারে গিয়ে মনে থাকে না। এখানে সেভ করুন: ওই দোকানের কেনাকাটা লিখলে অ্যাপ বলে দেবে কোন কার্ড ব্যবহার করবেন।"
+
+msgid "Find a shop"
+msgstr "দোকান খুঁজুন"
+
+msgid "Last day today"
+msgstr "আজই শেষ দিন"
+
+msgid "Ends tomorrow"
+msgstr "কাল শেষ"
+
+msgid "An offer is worth it for something you were going to buy anyway. Ask the shop before you pay: banks change offers."
+msgstr "যা এমনিতেই কিনতেন, অফার তার জন্যই লাভজনক। টাকা দেওয়ার আগে দোকানে জিজ্ঞেস করুন: ব্যাংক অফার বদলায়।"
+
+msgid "Delete the offer at %(s)s?"
+msgstr "%(s)s-এর অফারটা মুছবেন?"
+
+msgid "Until %(d)s"
+msgstr "%(d)s পর্যন্ত"
+
+msgid "Deleted: the offer at %(shop)s."
+msgstr "মোছা হয়েছে: %(shop)s-এর অফার।"
+
+msgid "Saved: %(what)s at %(shop)s. The app reminds you when you write down a purchase there."
+msgstr "সেভ হয়েছে: %(shop)s-এ %(what)s। ওখানকার কেনাকাটা লিখলে অ্যাপ মনে করিয়ে দেবে।"
+
+msgid "Edit the offer"
+msgstr "অফার বদলান"
+
+msgid "%(n)s record looked at"
+msgid_plural "%(n)s records looked at"
+msgstr[0] "%(n)sটা রেকর্ড দেখা হয়েছে"
+msgstr[1] "%(n)sটা রেকর্ড দেখা হয়েছে"
+
+msgid "%(n)s charge put right."
+msgid_plural "%(n)s charges put right."
+msgstr[0] "%(n)sটা চার্জ ঠিক করা হয়েছে।"
+msgstr[1] "%(n)sটা চার্জ ঠিক করা হয়েছে।"
+
+msgid "%(n)s line of the check is filled in."
+msgid_plural "%(n)s lines of the check are filled in."
+msgstr[0] "মেলানোর %(n)sটা লাইন ভরা হয়েছে।"
+msgstr[1] "মেলানোর %(n)sটা লাইন ভরা হয়েছে।"
+
+msgid "%(name)s, %(n)s day to pay back"
+msgid_plural "%(name)s, %(n)s days to pay back"
+msgstr[0] "%(name)s, শোধের জন্য %(n)s দিন"
+msgstr[1] "%(name)s, শোধের জন্য %(n)s দিন"
+
+msgid "%(c)s is never the longest this month, but it may still give points or an offer."
+msgid_plural "%(n)s other cards are never the longest this month, but they may still give points or an offer."
+msgstr[0] "এ মাসে %(c)s কোনো দিনই সবচেয়ে বেশি সময় দেয় না, তবে পয়েন্ট বা অফার দিতে পারে।"
+msgstr[1] "আরও %(n)sটা কার্ড এ মাসে কোনো দিনই সবচেয়ে বেশি সময় দেয় না, তবে পয়েন্ট বা অফার দিতে পারে।"
+
+msgid "%(n)s message found its record"
+msgid_plural "%(n)s messages found their records"
+msgstr[0] "%(n)sটা মেসেজের রেকর্ড পাওয়া গেছে"
+msgstr[1] "%(n)sটা মেসেজের রেকর্ড পাওয়া গেছে"
+
+msgid "%(n)s charge isn't what you wrote down. It comes first."
+msgid_plural "%(n)s charges aren't what you wrote down. They come first."
+msgstr[0] "%(n)sটা চার্জ আপনার লেখার সাথে মেলে না। সেগুলো আগে দেখানো হলো।"
+msgstr[1] "%(n)sটা চার্জ আপনার লেখার সাথে মেলে না। সেগুলো আগে দেখানো হলো।"
+
+msgid "%(n)s other message was left out: money that came in, cash out, shops, codes."
+msgid_plural "%(n)s other messages were left out: money that came in, cash out, shops, codes."
+msgstr[0] "আরও %(n)sটা মেসেজ বাদ গেছে: টাকা আসা, ক্যাশ আউট, দোকান, কোড।"
+msgstr[1] "আরও %(n)sটা মেসেজ বাদ গেছে: টাকা আসা, ক্যাশ আউট, দোকান, কোড।"
+
+msgid "%(n)s day left, until %(d)s"
+msgid_plural "%(n)s days left, until %(d)s"
+msgstr[0] "আর %(n)s দিন, %(d)s পর্যন্ত"
+msgstr[1] "আর %(n)s দিন, %(d)s পর্যন্ত"
+
+msgid "%(n)s old offer"
+msgid_plural "%(n)s old offers"
+msgstr[0] "%(n)sটা পুরোনো অফার"
+msgstr[1] "%(n)sটা পুরোনো অফার"

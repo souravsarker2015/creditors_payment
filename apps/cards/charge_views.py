@@ -20,7 +20,7 @@ from apps.wallets.models import Wallet, WalletKind
 
 from . import charge_check as cc
 from . import charges as ch
-from . import guard
+from . import fee_sms, guard
 from . import review as rv
 from . import services as sv
 from . import ways
@@ -176,6 +176,41 @@ def _check_post(request, m):
             return redirect(line.edit_url)
         messages.success(request, _("Saved: %(name)s · %(charge)s.") % {"name": line.title, "charge": ch.pct(rule.rate)} + " " + _("Every payment counts with it from now on."))
     return redirect(back)
+
+
+@login_required
+def charge_sms_view(request):
+    """The check filled in from a month of wallet and bank SMS (fee_sms.py): paste, look it over, save. The text isn't kept."""
+    user, today, p = request.user, timezone.localdate(), request.POST
+    start, found = cc.month_of(p.get("month") or request.GET.get("month"), today), None
+    here = reverse("card_charge_sms") + f"?month={start:%Y-%m}"
+    if request.method == "POST" and p.get("action") == "save":
+        try:
+            fees = fee_sms.posted(p)
+            done = fee_sms.save(user, fees, {cc.month_of(m, today) for m in p.getlist("months")}, today)
+        except ValueError:
+            messages.error(request, _("One of the charges wasn't an amount. Nothing was saved: paste the messages again."))
+            return redirect(here)
+        except guard.OverLimit as err:
+            messages.error(request, _("The records weren't changed.") + " " + str(err))
+            return redirect(here)
+        if done.bad:
+            messages.error(request, _("A charge of more than the %(a)s that moved can't be right. Nothing was saved.") % {"a": money(done.bad.amount)})
+            return redirect(here)
+        if not done.checked:
+            messages.info(request, _("Nothing was ticked, so nothing was saved."))
+            return redirect(here)
+        text = ngettext("%(n)s record looked at", "%(n)s records looked at", done.checked) % {"n": done.checked}
+        text += ", " + (ngettext("%(n)s charge put right.", "%(n)s charges put right.", done.changed) % {"n": done.changed} if done.changed else _("and every charge was right."))
+        if done.lines:
+            text += " " + ngettext("%(n)s line of the check is filled in.", "%(n)s lines of the check are filled in.", len(done.lines)) % {"n": len(done.lines)}
+        messages.success(request, text)
+        return redirect(reverse("card_charge_check") + f"?month={done.month:%Y-%m}")
+    if request.method == "POST":
+        found = fee_sms.find(user, p.get("sms", ""), start, today)
+    return render(request, "cards/charge_sms.html", {
+        "start": start, "today": today, "found": found, "months": sorted({r.month for r in found.rows}) if found else [],
+        "back": reverse("card_charge_check") + f"?month={start:%Y-%m}"})
 
 
 @login_required

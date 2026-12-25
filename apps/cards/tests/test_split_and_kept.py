@@ -159,3 +159,64 @@ class KeptForABill(PlanBase):
         self.assertEqual(pl.balances_of(self.me, setup)[self.bank.pk], ZERO)
         plan = self.client.get(reverse("card_plan")).context["plan"]
         self.assertTrue(all(x.src is None or x.src.wallet != self.bank for b in plan.bills for x in b.parts if x.kind == "own"))
+
+
+class CashKeptForABill(PlanBase):
+    """Money straight out of a card, as cash or to a bank account: one tap keeps it for a bill."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("card_entry_add", args=[self.card2.pk, "cash"])
+
+    def out(self, wallet=None, **kw):
+        return self.client.post(self.url, {"card": self.card2.pk, "wallet": (wallet or self.bank).pk, "amount": "20000", "fee_rate": "0", "fee": "0",
+                                           "date": self.today.isoformat(), **kw}, follow=True)
+
+    def held(self):
+        return [(b.card.pk, x.amount, x.wallet, x.kept) for b in self.plan().bills for x in b.parts if x.kind == "held"]
+
+    def entry(self):
+        e = CardEntry.objects.filter(kind="cash").latest("pk")
+        return e.for_bills, e.for_card
+
+    def test_kept_in_the_bank_it_pays_that_bill_first(self):
+        r = self.out(keep=self.card.pk)
+        self.assertContains(r, "kept for the EBL Visa bill")
+        self.assertEqual(self.entry(), (True, self.card))
+        self.assertEqual(self.held(), [(self.card.pk, D("20000"), self.bank, True)])
+        self.pay(self.card, self.bank, "20000", route="direct")
+        self.assertEqual(self.held(), [])
+        money = hd.card_money(self.me, self.today)
+        self.assertEqual(money.own(self.today, self.today), 0)
+        self.assertEqual(sum(money.sent.values()), D("20000"))
+
+    def test_what_is_usual_isnt_a_choice(self):
+        for wallet, keep, want in ((self.bank, "no", (None, None)), (self.bank, None, (None, None)), (self.bkash, "any", (None, None)), (self.bkash, None, (None, None)),
+                                   (self.bank, "any", (True, None)), (self.bkash, "no", (False, None)), (self.bkash, self.card.pk, (True, self.card))):
+            self.out(wallet, **({} if keep is None else {"keep": keep}))
+            self.assertEqual(self.entry(), want, (wallet.name, keep))
+            CardEntry.objects.filter(kind="cash").delete()
+
+    def test_sent_to_a_wallet_but_yours_to_use(self):
+        self.out(self.bkash, keep="no")
+        self.assertEqual(self.held(), [])
+        CardEntry.objects.filter(kind="cash").update(for_bills=None)
+        self.assertEqual([(pk, kept) for pk, _a, _w, kept in self.held()], [(self.card.pk, False)])
+
+    def test_changed_later_and_shown_on_the_record(self):
+        self.out(keep=self.card.pk)
+        e = CardEntry.objects.get(kind="cash")
+        self.assertContains(self.client.get(reverse("card_entry_detail", args=[e.pk])), "Kept for the EBL Visa bill")
+        edit = reverse("card_entry_edit", args=[e.pk])
+        self.assertContains(self.client.get(edit), f'value="{self.card.pk}" checked')
+        data = {"card": self.card2.pk, "wallet": self.bank.pk, "amount": "20000", "fee_rate": "0", "fee": "0", "date": self.today.isoformat()}
+        self.client.post(edit, data)                                    # a page without the question: as it was
+        self.assertEqual(self.entry(), (True, self.card))
+        self.client.post(edit, {**data, "keep": "no"})
+        self.assertEqual(self.entry(), (None, None))
+
+    def test_only_your_own_cards(self):
+        theirs = Card.objects.create(user=self.other, name="Theirs", limit=D("1000"), statement_day=1, due_day=20)
+        for bad in (theirs.pk, "abc", "0"):
+            self.assertContains(self.out(keep=bad), "Pick the bill from the list.")
+        self.assertFalse(CardEntry.objects.filter(kind="cash").exists())

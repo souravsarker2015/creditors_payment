@@ -17,6 +17,14 @@
     {% if next %}<a class="icon-btn" href="?month={{ next|date:'Y-m' }}" aria-label="{% blocktranslate with m=next|date:'F Y' %}On to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
   </nav>
 
+  {% if m.lines and m.left %}
+  <a class="card cks-go" href="{% url 'card_charge_sms' %}?month={{ m.start|date:'Y-m' }}">
+    <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="chat" %}</span>
+    <span class="cks-go-t"><b>{% translate "Let the SMS fill it in" %}</b><small>{% translate "Paste the month's bKash or Nagad messages. The app reads the charges for you." %}</small></span>
+    {% include "partials/icon.html" with name="chevron-right" %}
+  </a>
+  {% endif %}
+
   {% if not m.lines %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>

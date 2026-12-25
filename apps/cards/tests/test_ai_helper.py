@@ -149,6 +149,16 @@ class AskTests(AiBase):
         self.assertIn("৳40,000 of own money every month from now", answer["content"])
         self.assertEqual(core_ai.month_used(), 1160)
 
+    def test_a_figure_the_app_didnt_work_out_is_flagged(self):
+        """The AI is told to copy numbers, never to make one: an amount that's in nothing it was given gets a warning."""
+        good = "Pay ৳30,000 of your own; charge UCB ৳10,153 at Rahim's QR, he pays ৳10,000 into DBBL."
+        self.fake(text(good), text("Pay ৳30,000, and ৳10,150 through UCB."), text("৳৩০,০০০ দিন, আর ১০,১৫৩ টাকা UCB থেকে।"))
+        self.assertEqual(ai.ask(self.me, "What this month?", self.now).ask.answer, good)
+        bad = ai.ask(self.me, "And how much through UCB?", self.now).ask.answer
+        self.assertTrue(bad.endswith("Careful: the app didn't work out ৳10,150. Go by the pay plan's own figures."), bad)
+        self.assertNotIn("Careful", ai.ask(self.me, "এই মাসে কত?", self.now).ask.answer)
+        self.assertEqual(ai.not_ours("৳2.1 lakh, 60k taka, ৫০ হাজার টাকা", "৳2,10,000 and ৳60,000"), [50000])
+
     def test_a_purchase_question_comes_checked(self):
         http = self.fake(text("Yes."))
         ai.ask(self.me, "Can I buy a 50,000 taka phone on UCB?", self.now)

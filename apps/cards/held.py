@@ -1,11 +1,13 @@
-"""Card money waiting for a bill: sent from a card into bKash, Nagad… and not used yet, or handed back by a merchant and
-kept for a card bill (MerchantReturn.for_bills: you said so when you got it — for one card's bill, or whichever comes first).
+"""Card money waiting for a bill: sent from a card into bKash, Nagad… and not used yet, or money you said you keep for a
+card bill when you wrote it down — cash drawn from a card, card money in your bank account, what a merchant handed back
+(CardEntry.for_bills, MerchantReturn.for_bills: for one card's bill, or whichever comes first).
 
 It isn't your own money — the card it came from still has to be paid — so the pay plan uses it first (plan.Setup.held):
 without this it would ask you to send the same money again. And a bill paid with it isn't "own money put in" either.
 
 Only what a card sent to a mobile wallet (that's the first half of the plan's own step, plan.wallet_done) and what you kept
-for a bill. Cash taken out of a card, and the rest of what merchants hand back, may well be for living on — it counts as yours.
+for a bill. Other cash taken out of a card, and the rest of what merchants hand back, may well be for living on — it counts as
+yours. So does what you sent to a wallet and said is yours to use (for_bills=False).
 
 Worked out from the records each time. Money goes in as a lot (its day, how much is left of it); a transfer between your
 wallets takes lots along (bKash → bank → the bill); a card bill paid from the wallet uses the oldest first. A lot counts for KEEP days: money that
@@ -15,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import CardEntry, EntryKind, MerchantReturn, PayRoute
@@ -34,6 +37,7 @@ class Lot:
     left: Decimal
     card: int = None         # kept for this card's bill only
     kept: bool = False       # you said it's for a bill (else: sent from a card to a mobile wallet)
+    sent: bool = True        # it came straight from a card (else: a merchant handed it back)
 
 
 @dataclass
@@ -77,11 +81,12 @@ def card_money(user, today, data=None, held=None):
     IN, MOVE, OUT = 0, 1, 2                       # within a day: money in, then moved, then the bills
     base = CardEntry.objects.filter(card__user=user, date__lte=today)
     rows = []
-    for d, pk, w, a, at in base.filter(kind=EntryKind.CASH, wallet__kind=WalletKind.MOBILE).values_list("date", "pk", "wallet", "amount", "created_at"):
-        rows.append((d, IN, pk, w, a, (at, None, False)))
+    out_of_card = base.filter(kind=EntryKind.CASH, wallet__isnull=False).filter(Q(for_bills=True) | Q(for_bills__isnull=True, wallet__kind=WalletKind.MOBILE))
+    for d, pk, w, a, at, kept, card in out_of_card.values_list("date", "pk", "wallet", "amount", "created_at", "for_bills", "for_card"):
+        rows.append((d, IN, pk, w, a, (at, card, bool(kept), True)))
     for d, pk, w, a, at, card in MerchantReturn.objects.filter(merchant__user=user, for_bills=True, wallet__isnull=False, date__lte=today) \
             .values_list("date", "pk", "wallet", "amount", "created_at", "for_card"):
-        rows.append((d, IN, pk, w, a, (at, card, True)))
+        rows.append((d, IN, pk, w, a, (at, card, True, False)))
     pays = list(base.filter(kind=EntryKind.PAY, route__in=OWN_ROUTES).order_by("date", "pk").values_list("date", "pk", "wallet", "amount", "fee", "card"))
     out = CardMoney(pays=[(pk, d, a) for d, pk, _w, a, _f, _c in pays])
     if not rows:
@@ -126,15 +131,15 @@ def card_money(user, today, data=None, held=None):
             lots.setdefault(w, []).append(Lot(d, extra[0], a, *extra[1:]))
         elif what == MOVE:
             for lot, x in take(w, a, d):
-                lots.setdefault(extra, []).append(Lot(lot.day, lot.made, x, lot.card, lot.kept))
-                if not lot.kept:
+                lots.setdefault(extra, []).append(Lot(lot.day, lot.made, x, lot.card, lot.kept, lot.sent))
+                if lot.sent:
                     out.carried[pk] = out.carried.get(pk, ZERO) + x
         else:
             took = take(w, a + extra[0], d, extra[1])
             got = sum((x for _lot, x in took), ZERO)
             if got > 0:
                 out.covered[pk] = min(got, a)
-                out.sent[pk] = min(sum((x for lot, x in took if not lot.kept), ZERO), a)
+                out.sent[pk] = min(sum((x for lot, x in took if lot.sent), ZERO), a)
     waiting = {}
     for w, mine in lots.items():
         if w in wallets and wallets[w].is_active:
@@ -231,7 +236,7 @@ def purses(user, money, cards, book=None):
     return sorted(out, key=lambda p: (-p.left, p.wallet.name.lower()))
 
 
-# ── "Keep it for a bill": what the money-back forms offer ──
+# ── "Keep it for a bill": what the forms offer ──
 
 @dataclass
 class Keep:
@@ -255,7 +260,7 @@ def keep_rows(states, also=None):
 
 
 def count_again(user, back):
-    """Money kept for a bill counts, even in a wallet whose card money you said is for something else: that's taken back
+    """`back`: a MerchantReturn, or money out of a card (CardEntry). Money kept for a bill counts, even in a wallet whose card money you said is for something else: that's taken back
     when it would leave this out (an older record, ticked now)."""
     from apps.accounts.models import UserProfile
 

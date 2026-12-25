@@ -36,6 +36,8 @@ LINE = re.compile(rf"^\s*(?:\d{{1,3}}\s+)?(?P<day>{DAY})(?:\s+(?P<posted>{DAY}))
 SIGNED = re.compile(rf"(?P<open>\()?(?P<minus>[-−]\s?)?(?P<cur>usd|us\$|\$|bdt|tk\.?|৳)?\s*(?P<minus2>[-−]\s?)?(?P<num>{AMT})\s?(?P<close>\))?(?P<after>\s?(?:cr|dr)\b\.?|[-−])?", re.I)
 OTHER_CUR = re.compile(rf"\b(?!usd|bdt)(eur|gbp|inr|sgd|aed|myr|thb|cad|aud|jpy|sar|cny|try)\b", re.I)
 LABELS = {
+    "opening": re.compile(r"(?:opening|previous|last|prior)\s*(?:month(?:'s)?\s*)?(?:statement\s*|bill\s*)?(?:balance|outstanding|bill\s*amount|due)\b|(?:previous|last)\s*(?:statement|bill)\b(?!\s*date)|"
+                          r"balance\s*(?:brought\s*forward|b/?f\b)", re.I),
     "min_due": re.compile(r"min(?:imum)?\.?\s*(?:amount|payment|amt\.?)?\s*(?:due|payable)|minimum payment", re.I),
     "due": re.compile(r"(?:payment\s*)?due\s*date|pay(?:ment)?\s*(?:by|before)|last\s*(?:payment\s*)?date|last date of payment", re.I),
     "total": re.compile(r"total\s*(?:amount|payment|outstanding|amt\.?)?\s*(?:due|payable|outstanding)|(?:statement|closing|current|new|outstanding)\s*balance|total\s*outstanding|total\s*(?:amount\s*)?due|"
@@ -79,6 +81,7 @@ class Statement:
     due: date = None
     usd: Decimal = None
     made: date = None
+    opening: Decimal = None         # what was owed when it began: only to see whether the lines add up (adds_up)
     last4: list = field(default_factory=list)
     layout: str = ""                # its text with names and numbers hidden (mask): to teach the app a bank's layout
     lines: list = field(default_factory=list)
@@ -233,7 +236,7 @@ def _figures(lines, out):
             elif IN_BDT.search(line) and not IN_USD.search(line):
                 part = "bdt"
         taken = []
-        for kind in ("min_due", "due", "total"):         # "minimum amount due" before "amount due"
+        for kind in ("opening", "min_due", "due", "total"):         # "previous balance" before "balance", "minimum amount due" before "amount due"
             for m in LABELS[kind].finditer(line):
                 if any(a < m.end() and m.start() < b for a, b in taken):
                     continue
@@ -250,9 +253,12 @@ def _figures(lines, out):
                 beside = line[max(0, m.start() - 12):m.end() + 8]
                 cur = (v.group("cur") or "").lower()
                 usd = cur in ("usd", "us$", "$") or not cur and (bool(IN_USD.search(beside)) or part == "usd" and not IN_BDT.search(beside))
-                if kind == "total" and _is_credit(v):
+                if kind in ("total", "opening") and _is_credit(v):
                     num = -num
-                if kind == "min_due":
+                if kind == "opening":
+                    if not usd and out.opening is None:
+                        out.opening = num
+                elif kind == "min_due":
                     if not usd and out.min_due is None:
                         out.min_due = num
                 elif usd:
@@ -411,6 +417,43 @@ def read(data, password="", words=None):
         err = Unreadable(_("The app couldn't find the bill's figures in it. Type them instead."))
         err.layout, err.picks = out.layout, out.picks
         raise err
+    return out
+
+
+# ── Does it add up? ──────────────────────────────────────────────────────────
+
+@dataclass
+class Sum:
+    """The statement checked against itself: what was owed + what was added − what was paid should be the bank's total."""
+    opening: Decimal
+    added: Decimal
+    paid: Decimal
+    total: Decimal
+    suspect: Line = None            # the one line that would explain the gap, were it money the other way
+
+    @property
+    def gap(self):
+        """What the lines don't explain of the bank's total (below 0: they come to more)."""
+        return self.total - (self.opening + self.added - self.paid)
+
+    @property
+    def off(self):
+        return abs(self.gap)
+
+    @property
+    def ok(self):
+        return self.off < 1
+
+
+def adds_up(stmt):
+    """Sum for the taka part, or None when the statement doesn't give enough to tell."""
+    if stmt.total is None or stmt.opening is None or not stmt.lines:
+        return None
+    mine = [x for x in stmt.lines if not x.usd]
+    out = Sum(stmt.opening, sum((x.amount for x in mine if not x.credit), Decimal(0)), sum((x.amount for x in mine if x.credit), Decimal(0)), stmt.total)
+    if not out.ok:
+        turned = [x for x in mine if abs(out.gap + (2 if not x.credit else -2) * x.amount) < 1]
+        out.suspect = turned[0] if len(turned) == 1 else None
     return out
 
 

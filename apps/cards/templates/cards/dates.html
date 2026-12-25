@@ -10,6 +10,7 @@
       <p class="page-subtitle">{% blocktranslate count n=weeks %}The next {{ n }} week on all your cards: when each bill is made, when to pay it, and the best day to start using each card.{% plural %}The next {{ n }} weeks on all your cards: when each bill is made, when to pay it, and the best day to start using each card.{% endblocktranslate %}</p>
     </div>
     {% if has_cards %}<div class="page-actions">
+      <a href="{% url 'card_best_day' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="sparkles" %}{% translate "Best card each day" %}</a>
       <a href="{% url 'card_calendar' %}" class="btn btn-secondary" download>{% include "partials/icon.html" with name="download" %}{% translate "Add to my phone's calendar" %}</a>
     </div>{% endif %}
   </header>

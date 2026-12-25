@@ -166,6 +166,8 @@ def _step_lines(m):
 
 def _month_block(m):
     head = f"{_month_name(m.start)} (own money {money(m.budget + m.paid)}{', changed for this month' if m.custom else ''}"
+    if m.kept_before:
+        head += f", plus {money(m.kept_before)} kept from the months before"
     if m.paid:
         head += f", {money(m.paid)} of it already paid"
     head += "):"
@@ -433,6 +435,29 @@ def checked(c, question):
 
 # ── Asking ───────────────────────────────────────────────────────────────────
 
+UNIT = r"\s*(k\b|thousand|hajar|hazar|হাজার|lakhs?|lacs?|লাখ|লক্ষ)?"
+FIGURE = re.compile(r"(?:৳|tk\.?|bdt)\s*(\d[\d,]*(?:\.\d+)?)" + UNIT + r"|(\d[\d,]*(?:\.\d+)?)" + UNIT + r"\s*(?:taka|tk\b|টাকা)", re.I)
+
+
+def _figures(text):
+    """Every amount in taka written in `text`: "৳1,85,988", "৳৩০,০০০", "30000 taka", "৳2.1 lakh" → {Decimal}."""
+    out = set()
+    for a, u, b, w in FIGURE.findall((text or "").translate(BN_DIGITS)):
+        try:
+            v, unit = Decimal((a or b).replace(",", "")), (u or w).lower()
+        except ArithmeticError:
+            continue
+        out.add(v * (1 if not unit else 1000 if unit[0] in "kth" or unit == "হাজার" else 100000))
+    return out
+
+
+def not_ours(answer, *sources):
+    """Amounts in the AI's answer that aren't in anything the app gave it (FACTS, the tools' results, the question):
+    it was told to copy, never to work out — so these may be wrong, and the person is told."""
+    known = set().union(*(_figures(s) for s in sources))
+    return sorted(x for x in _figures(answer) if x not in known)
+
+
 def presets():
     """Questions to tap, so nothing has to be typed."""
     return [
@@ -479,7 +504,16 @@ def ask(user, question, today):
     if extra:
         sheet += f"\n\nCHECKED FOR THIS QUESTION (the app's own what-if, exact):\n{extra}"
     prompt = f"FACTS (worked out by the app — exact):\n{sheet}\n\nQUESTION: {question}\n\nAnswer in {lang}."
-    r = core_ai.run(SYSTEM, prompt, TOOLS, call_tool(c), s)
+    said, tool = [], call_tool(c)
+
+    def call(name, data):
+        said.append(tool(name, data))
+        return said[-1]
+
+    r = core_ai.run(SYSTEM, prompt, TOOLS, call, s)
+    odd = not_ours(r.text, prompt, " ".join(f"৳{x}" for x in amounts(question)), *said)
+    if odd:
+        r.text += "\n\n" + _("Careful: the app didn't work out %(list)s. Go by the pay plan's own figures.") % {"list": ", ".join(money(x) for x in odd)}
     a = CardAsk.objects.create(user=user, question=question, answer=r.text, key=key, model=r.model,
                                tokens_in=r.tokens_in, tokens_out=r.tokens_out)
     return Answer(a, False)
