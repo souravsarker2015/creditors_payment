@@ -679,6 +679,9 @@
       <div class="form-grid sv-hours">
         {% with field=card_use_form.mfs_day_limit %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.mfs_month_limit %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.mfs_link_limit %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.mfs_link_hours %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.offer_end_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub" id="holidays">{% translate "Days the banks are closed" %}</h3>
       <p class="help">{% translate "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)." %}</p>

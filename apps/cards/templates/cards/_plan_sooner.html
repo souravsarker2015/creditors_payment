@@ -31,7 +31,7 @@ Every step is worked out on the server (views._sooner); the slider only picks on
         <dd class="so-delta" x-show="st.free_d" x-text="st.free_d" x-cloak></dd>
       </div>
       <div class="so-fact">
-        <dt>{% translate "Merchants' cut on the way" %}</dt>
+        <dt>{% if plan.charged %}{% translate "Cuts and charges on the way" %}{% else %}{% translate "Merchants' cut on the way" %}{% endif %}</dt>
         <dd class="so-val" x-text="st.cost">{{ s0.cost }}</dd>
         <dd class="so-delta" x-show="st.cost_d" x-text="st.cost_d" x-cloak></dd>
       </div>

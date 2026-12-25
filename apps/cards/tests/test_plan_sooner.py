@@ -6,6 +6,7 @@ Rahim 1.5%; ৳30,000 of salary; ৳2,13,198 paid to Rahim on 1 Dec, the City bi
   · what a new amount changes, said when it's saved.
 """
 import json
+import re
 from datetime import date
 from decimal import Decimal as D
 
@@ -117,7 +118,7 @@ class DoneAndReminderTests(CycleBase):
         page = self.client.get(reverse("card_plan")).content.decode()
         glance = page.split('id="glance"')[1].split("</section>\n\n")[0]
         own = reverse("card_entry_add", args=[self.city.pk, "pay"]) + "?amount=30000"
-        self.assertIn(f'href="{own}&amp;next=', glance)
+        self.assertRegex(glance, f'href="{re.escape(own)}&amp;wallet=\\d+&amp;route=direct&amp;next=')     # (from the cheapest wallet that has it)
         self.assertEqual(glance.count('class="pg-done"'), 1)                  # UCB's step: its days haven't begun (20 Dec)
         self.set_today(date(2026, 12, 21))
         glance = self.client.get(reverse("card_plan")).content.decode().split('id="glance"')[1]

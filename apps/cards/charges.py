@@ -7,14 +7,14 @@ month, VAT, or an offer for some days. `Charge.fee` works it out; static/js/char
 (tests/test_charges.py runs the two side by side).
 
 Which charge applies (Book.charge), the first there is:
-  1. the one saved for this wallet, this way and the card's bank
-  2. the one saved for this wallet and way, for every other card
-  3. the older single figures: MfsFees (bill, bank), or what was charged last time, or Card.transfer_fee_rate
+  1. the one saved for this wallet and way, for the card's bank and its type (Visa, Mastercard, Amex…)
+  2. the one for the card's bank · 3. the one for its type, whichever the bank · 4. the one for every other card
+  5. the older single figures: MfsFees (bill, bank), or what was charged last time, or Card.transfer_fee_rate
 Nothing at all: the charge isn't known (`known` is False) — shown as "not set", never as free.
 """
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
@@ -27,14 +27,13 @@ from django.utils.translation import gettext as _
 
 from apps.core.templatetags.ui import money
 
-from .models import Card, CardEntry, EntryKind, MfsFees, MoveFee, MoveWay, PayRoute
+from .models import Card, CardEntry, EntryKind, MfsFees, MfsLink, MoveFee, MoveWay, PayRoute
 
 ZERO = Decimal(0)
 # A way of paying a card bill through a wallet → where the money goes from it
 WAY_OF = {PayRoute.MFS_BILL: MoveWay.BILL, PayRoute.MFS_DEBIT: MoveWay.DEBIT, PayRoute.MFS_BANK: MoveWay.BANK}
 ROUTE_OF = {w: r for r, w in WAY_OF.items()}
 BY_BANK = (MoveWay.IN, MoveWay.BILL)          # the ways whose charge can differ by the card's bank
-OFFER_SOON = 1                                # an offer's last days are pointed out
 
 
 def q(x):
@@ -133,16 +132,17 @@ class Charge:
             out.append(_("+%(p)s VAT") % {"p": pct(r.vat)})
         return out
 
-    def offer_note(self, day):
-        """An offer that's coming, or in its last days."""
+    def offer_note(self, day, soon=1):
+        """An offer that's coming, or in its last days (`soon`: ServerSettings.offer_end_days)."""
         r = self.rule
         if r is None or r.offer_rate is None:
             return ""
         if r.offer_from and r.offer_from > day:
             return _("Offer from %(day)s") % {"day": date_format(r.offer_from, "j M")}
-        if r.offer_until and 0 <= (r.offer_until - day).days <= OFFER_SOON:
+        if r.offer_until and 0 <= (r.offer_until - day).days <= max(soon, 1):
             left = (r.offer_until - day).days
-            return _("Offer ends today") if not left else _("Offer ends tomorrow")
+            return (_("Offer ends today") if not left else _("Offer ends tomorrow") if left == 1 else
+                    _("Offer ends %(day)s") % {"day": date_format(r.offer_until, "j M")})
         return ""
 
     def js(self, before=None, day=None, url=""):
@@ -177,7 +177,8 @@ class Book:
 
     @cached_property
     def rules(self):
-        return {(r.wallet_id, r.way, r.bank_id): r for r in MoveFee.objects.filter(user=self.user).select_related("wallet", "bank")}
+        return {(r.wallet_id, r.way, r.bank_id, r.network_id): r
+                for r in MoveFee.objects.filter(user=self.user).select_related("wallet", "bank", "network")}
 
     @cached_property
     def _fees(self):
@@ -209,11 +210,21 @@ class Book:
         """{bank: the usual fee on its newest card in use} — for a bank's square, where no one card is meant."""
         return {b: r for b, r in Card.objects.filter(user=self.user).order_by("is_active", "pk").values_list("bank_id", "transfer_fee_rate")}
 
-    def charge(self, wallet, way, card=None, bank_id=None):
-        """The charge for this wallet and way — for a card (its bank's), or for a bank."""
-        bank_id = card.bank_id if card is not None else bank_id
-        rule = self.rules.get((wallet.pk, way, bank_id)) if bank_id and way in BY_BANK else None
-        rule = rule or self.rules.get((wallet.pk, way, None))
+    def rule_for(self, wallet, way, bank_id=None, network_id=None):
+        """The saved charge that holds: the bank's for this type of card, the bank's, the type's, every other card's."""
+        if way not in BY_BANK:
+            bank_id = network_id = None
+        for key in dict.fromkeys(((bank_id, network_id), (bank_id, None), (None, network_id), (None, None))):
+            rule = self.rules.get((wallet.pk, way, *key))
+            if rule is not None:
+                return rule
+        return None
+
+    def charge(self, wallet, way, card=None, bank_id=None, network_id=None):
+        """The charge for this wallet and way — for a card (by its bank and type), or for a bank, a type."""
+        if card is not None:
+            bank_id, network_id = card.bank_id, card.network_id
+        rule = self.rule_for(wallet, way, bank_id, network_id)
         fees = self.fees(wallet)
         if rule is not None:
             return Charge(rule.rate, "rule", rule, rule.allowed)
@@ -234,17 +245,18 @@ class Book:
 
     @cached_property
     def _moved(self):
-        """{(wallet, way, bank or "all"): {"2026-12": taka}} — from card records, and transfers to a bank account."""
+        """{(wallet, way, who): {"2026-12": taka}} — from card records, and transfers to a bank account. `who`: "all", or
+        (bank, type) with None for "any"."""
         from apps.wallets.models import Transfer, WalletKind
 
         out = defaultdict(lambda: defaultdict(Decimal))
         rows = CardEntry.objects.filter(card__user=self.user, wallet__isnull=False).exclude(pk=self.exclude) \
             .filter(kind__in=[EntryKind.CASH, EntryKind.PAY]).annotate(m=TruncMonth("date")) \
-            .values_list("wallet_id", "kind", "route", "card__bank_id", "m").order_by().annotate(t=Sum("amount"))
-        for wallet, kind, route, bank, month, total in rows:
+            .values_list("wallet_id", "kind", "route", "card__bank_id", "card__network_id", "m").order_by().annotate(t=Sum("amount"))
+        for wallet, kind, route, bank, network, month, total in rows:
             way = MoveWay.IN if kind == EntryKind.CASH else WAY_OF.get(route)
             if way:
-                for who in (bank, "all"):
+                for who in whose(bank, network):
                     out[(wallet, way, who)][month.strftime("%Y-%m")] += total
         rows = Transfer.objects.filter(user=self.user, from_wallet__kind=WalletKind.MOBILE, to_wallet__kind=WalletKind.BANK) \
             .annotate(m=TruncMonth("date")).values_list("from_wallet_id", "m").order_by().annotate(t=Sum("amount"))
@@ -252,10 +264,16 @@ class Book:
             out[(wallet, MoveWay.BANK, "all")][month.strftime("%Y-%m")] += total
         return out
 
+    @staticmethod
+    def counts(way, charge, bank_id=None):
+        """Whose moves count towards the charge's monthly figures: what the cards it's for sent, or all that left the wallet."""
+        r = charge.rule
+        if r is not None and r.network_id:
+            return (r.bank_id, r.network_id)
+        return (bank_id, None) if way == MoveWay.IN or (r is not None and r.bank_id) else "all"
+
     def moved(self, wallet, way, charge, bank_id=None):
-        """What counts towards the charge's monthly figures: what this bank's cards sent, or all that left the wallet."""
-        who = bank_id if way == MoveWay.IN or (charge.rule and charge.rule.bank_id) else "all"
-        return self._moved.get((wallet.pk, way, who), {})
+        return self._moved.get((wallet.pk, way, self.counts(way, charge, bank_id)), {})
 
     def fee(self, wallet, way, amount, day=None, card=None):
         charge = self.charge(wallet, way, card)
@@ -263,22 +281,30 @@ class Book:
         bank = card.bank_id if card is not None else None
         return charge.fee(amount, self.moved(wallet, way, charge, bank).get(day.strftime("%Y-%m"), ZERO), day)
 
-    def js(self, wallet, way, card=None, bank_id=None, day=None):
-        bank_id = card.bank_id if card is not None else bank_id
-        charge = self.charge(wallet, way, card, bank_id)
-        return charge.js(self.moved(wallet, way, charge, bank_id), day, edit_url(wallet, way, bank_id))
+    def js(self, wallet, way, card=None, bank_id=None, day=None, network_id=None):
+        """`network_id`: for that type's own charge. For a card, the address changes the charge that holds for it."""
+        charge = self.charge(wallet, way, card, bank_id, network_id)
+        if card is not None:
+            bank_id, network_id = card.bank_id, charge.rule.network_id if charge.rule else None
+        return charge.js(self.moved(wallet, way, charge, bank_id), day, edit_url(wallet, way, bank_id, network_id))
 
 
-def edit_url(wallet, way, bank_id=None):
+def whose(bank, network):
+    """Everything a move by a card of this bank and type counts towards (Book._moved)."""
+    return {"all", (bank, None), (bank, network), (None, network)} if network else {"all", (bank, None)}
+
+
+def edit_url(wallet, way, bank_id=None, network_id=None):
     url = reverse("card_charge_edit", args=[wallet.pk, way])
-    return f"{url}?bank={bank_id}" if bank_id and way in BY_BANK else url
+    ask = "&".join(f"{k}={v}" for k, v in (("bank", bank_id), ("type", network_id)) if v and way in BY_BANK)
+    return f"{url}?{ask}" if ask else url
 
 
 # ── Saving ───────────────────────────────────────────────────────────────────
 
 def mirror(rule):
     """The older single figures (MfsFees) follow the charge saved for every other card, so both say the same."""
-    if rule.bank_id or rule.way not in (MoveWay.BILL, MoveWay.BANK):
+    if rule.bank_id or rule.network_id or rule.way not in (MoveWay.BILL, MoveWay.BANK):
         return
     if rule.way == MoveWay.BILL:
         MfsFees.objects.update_or_create(wallet=rule.wallet, defaults={"bill_rate": rule.rate, "pays_bills": rule.allowed})
@@ -288,16 +314,16 @@ def mirror(rule):
 
 def follow(fees):
     """The wallet's own form was saved: a charge already saved for its bills or bank follows the new %."""
-    MoveFee.objects.filter(wallet=fees.wallet, way=MoveWay.BILL, bank=None).update(rate=fees.bill_rate, allowed=fees.pays_bills, updated_at=timezone.now())
-    MoveFee.objects.filter(wallet=fees.wallet, way=MoveWay.BANK, bank=None).update(rate=fees.bank_rate, updated_at=timezone.now())
+    MoveFee.objects.filter(wallet=fees.wallet, way=MoveWay.BILL, bank=None, network=None).update(rate=fees.bill_rate, allowed=fees.pays_bills, updated_at=timezone.now())
+    MoveFee.objects.filter(wallet=fees.wallet, way=MoveWay.BANK, bank=None, network=None).update(rate=fees.bank_rate, updated_at=timezone.now())
 
 
-def save_rate(user, wallet, way, bank, rate):
-    """A plain % for this wallet, way and bank — made, or changed when the saved one is only a %. Returns it, or None."""
-    bank = bank if way in BY_BANK else None
-    rule = MoveFee.objects.filter(user=user, wallet=wallet, way=way, bank=bank).first()
+def save_rate(user, wallet, way, bank, rate, network=None):
+    """A plain % for this wallet, way and bank (and type of card) — made, or changed when the saved one is only a %. Returns it, or None."""
+    bank, network = (bank, network) if way in BY_BANK else (None, None)
+    rule = MoveFee.objects.filter(user=user, wallet=wallet, way=way, bank=bank, network=network).first()
     if rule is None:
-        rule = MoveFee(user=user, wallet=wallet, way=way, bank=bank)
+        rule = MoveFee(user=user, wallet=wallet, way=way, bank=bank, network=network)
     elif not Charge(rule.rate, "rule", rule).simple:
         return None
     rule.rate, rule.allowed = rate, True
@@ -317,10 +343,11 @@ def remember(entry):
         rate = q(entry.fee * 100 / entry.amount)
     if not 0 <= rate <= 100:
         return None
-    bank = entry.card.bank
-    if way == MoveWay.BILL and not MoveFee.objects.filter(wallet=wallet, way=way, bank=bank).exists():
-        bank = None                          # the wallet's own charge, the same for every card until one is set apart
-    return save_rate(entry.card.user, wallet, way, bank, rate)
+    held = Book(entry.card.user).rule_for(wallet, way, entry.card.bank_id, entry.card.network_id)
+    if held is not None and (held.network_id or way != MoveWay.IN):
+        return save_rate(entry.card.user, wallet, way, held.bank, rate, held.network)       # the one that held for it
+    # else the bank's (from a card), or the wallet's own (a bill), the same for every card until one is set apart
+    return save_rate(entry.card.user, wallet, way, entry.card.bank if way == MoveWay.IN else None, rate)
 
 
 # ── The most a wallet takes in a day and a month ─────────────────────────────
@@ -454,3 +481,103 @@ def over_saved(entry):
         return None                          # changed since: the old record was right on its day
     should = book.fee(entry.wallet, way, entry.amount, entry.date, entry.card)
     return (should, entry.fee - should) if entry.fee - should >= 1 else None
+
+
+# ── A card just added to a wallet ────────────────────────────────────────────
+
+@dataclass
+class LinkState:
+    """A card added to a wallet a few hours ago: only `limit` goes until `opens`; `used` of it has gone."""
+    link: MfsLink
+    opens: datetime
+    limit: Decimal
+    used: Decimal = ZERO
+
+    @property
+    def left(self):
+        return max(self.limit - self.used, ZERO)
+
+    @property
+    def opens_text(self):
+        return date_format(timezone.localtime(self.opens), "j M, g:i A")
+
+    def js(self):
+        return {"limit": float(self.limit), "used": float(self.used), "opens": self.opens_text}
+
+
+def _link_rules():
+    from apps.accounts.models import ServerSettings
+
+    s = ServerSettings.current()
+    return Decimal(s.mfs_link_limit), s.mfs_link_hours
+
+
+def new_links(user, now=None, exclude=None):
+    """{(card, wallet): LinkState} for the cards linked so lately that only the first small amount goes."""
+    now, (limit, hours) = now or timezone.now(), _link_rules()
+    if not hours:
+        return {}
+    out = {}
+    for x in MfsLink.objects.filter(card__user=user, linked_at__gt=now - timedelta(hours=hours), linked_at__lte=now).select_related("card", "wallet"):
+        used = CardEntry.objects.filter(card=x.card, wallet=x.wallet, kind=EntryKind.CASH, date__gte=timezone.localdate(x.linked_at)) \
+            .exclude(pk=exclude).aggregate(t=Sum("amount"))["t"] or ZERO
+        out[(x.card_id, x.wallet_id)] = LinkState(x, x.linked_at + timedelta(hours=hours), limit, used)
+    return out
+
+
+def opened_links(user, now=None):
+    """The links whose first hours ended within the last day: the full amount can go now."""
+    now, (_limit, hours) = now or timezone.now(), _link_rules()
+    if not hours:
+        return []
+    end = now - timedelta(hours=hours)
+    return list(MfsLink.objects.filter(card__user=user, card__is_active=True, wallet__is_active=True, linked_at__lte=end,
+                                       linked_at__gt=end - timedelta(days=1)).select_related("card", "wallet"))
+
+
+def used_pairs(user):
+    """{(card, wallet)} that have sent money before, or were marked as linked: not a first time."""
+    out = set(CardEntry.objects.filter(card__user=user, kind=EntryKind.CASH, wallet__isnull=False).values_list("card_id", "wallet_id").distinct())
+    return out | set(MfsLink.objects.filter(card__user=user).values_list("card_id", "wallet_id"))
+
+
+# ── Offers with dates ────────────────────────────────────────────────────────
+
+@dataclass
+class Offer:
+    """Charges on offer, the same % on the same days, put together: "City Bank → bKash, Nagad: free until 4 Jun"."""
+    rate: Decimal
+    start: date
+    until: date
+    rules: list
+
+    def names(self):
+        return ", ".join(rule_name(r) for r in self.rules)
+
+    @property
+    def what(self):
+        return _("free") if not self.rate else pct(self.rate)
+
+
+def rule_name(r):
+    """"City Bank Amex → bKash", "bKash → UCB bill", "Nagad → debit card" — what a saved charge is for."""
+    who = " ".join(str(x) for x in (r.bank, r.network) if x is not None)
+    if r.way == MoveWay.IN:
+        return f"{who or _('Any other card')} → {r.wallet}"
+    if r.way == MoveWay.BILL:
+        return (_("%(w)s → %(who)s bill") if who else _("%(w)s → card bill")) % {"w": r.wallet, "who": who}
+    return (_("%(w)s → debit card") if r.way == MoveWay.DEBIT else _("%(w)s → bank account")) % {"w": r.wallet}
+
+
+def offers(user, today, ends_within=None, starting=False):
+    """The offers running today: those whose last day is within `ends_within` days, or that begin today (`starting`)."""
+    rows = MoveFee.objects.filter(user=user, allowed=True, wallet__is_active=True, offer_rate__isnull=False).select_related("wallet", "bank", "network")
+    if starting:
+        rows = rows.filter(offer_from=today).exclude(offer_until__lt=today)
+    else:
+        rows = rows.filter(offer_until__gte=today, offer_until__lte=today + timedelta(days=ends_within or 0)).exclude(offer_from__gt=today)
+    out = {}
+    for r in sorted(rows, key=lambda r: rule_name(r).lower()):
+        if r.offer_rate < r.rate or r.fixed or r.minimum:               # an "offer" that isn't cheaper isn't worth a word
+            out.setdefault((r.offer_rate, r.offer_from, r.offer_until), []).append(r)
+    return sorted((Offer(rate, a, b, rs) for (rate, a, b), rs in out.items()), key=lambda o: (o.until or date.max, o.rate))

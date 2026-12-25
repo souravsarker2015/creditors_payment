@@ -116,6 +116,7 @@ urlpatterns = [
     path("money-back/<int:pk>/delete/", views.return_delete_view, name="card_return_delete"),
     path("mobile-banking/", views.mfs_view, name="card_mfs"),
     path("mobile-banking/add/", views.mfs_add_view, name="card_mfs_add"),
+    path("mobile-banking/<int:wallet>/linked/", views.mfs_link_view, name="card_mfs_link"),
     path("mobile-banking/charges/", charge_views.charges_view, name="card_charges"),
     path("mobile-banking/charges/<int:wallet>/<str:way>/", charge_views.charge_edit_view, name="card_charge_edit"),
     path("mobile-banking/charges/saved/<int:pk>/remove/", charge_views.charge_clear_view, name="card_charge_clear"),

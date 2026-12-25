@@ -348,6 +348,9 @@ class ServerSettings(models.Model):
     # ── bKash, Nagad, Rocket…: the most they take in, and send out (cards/charges.py); a wallet can have its own. 0: no limit ──
     mfs_day_limit = models.PositiveIntegerField(_("Mobile banking: most in a day"), default=50000, validators=[MaxValueValidator(100000000)])
     mfs_month_limit = models.PositiveIntegerField(_("Mobile banking: most in a month"), default=300000, validators=[MaxValueValidator(100000000)])
+    mfs_link_limit = models.PositiveIntegerField(_("Newly linked card: most at first"), default=500, validators=[MaxValueValidator(100000000)])
+    mfs_link_hours = models.PositiveSmallIntegerField(_("Newly linked card: hours until the rest"), default=24, validators=[MaxValueValidator(720)])
+    offer_end_days = models.PositiveSmallIntegerField(_("Charge offers: say so this many days before the end"), default=1, validators=[MaxValueValidator(14)])
     bank_holidays = models.TextField(_("Days the banks are closed"), blank=True, default=BANK_HOLIDAYS)      # cards/bankdays.read
     # ── Messages to merchants on their phone (core/texting.py): each way off until an admin turns it on ──
     sms_on = models.BooleanField(_("Send SMS"), default=False)

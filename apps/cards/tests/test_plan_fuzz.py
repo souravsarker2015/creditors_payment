@@ -86,8 +86,16 @@ class PlanRulesTests(SimpleTestCase):
                         continue
                     pk = x.card.pk
                     self.assertNotEqual(pk, b.card.pk, where)
-                    self.assertEqual(x.charge, pl.gross(x.amount, pl.Way(x.route, x.rate)), where)
-                    if x.route == "merchant":
+                    if x.route == "wallet":
+                        self.assertEqual((x.charge, x.cut), (x.sent + x.fee_in, x.charge - x.amount), where)
+                        self.assertGreaterEqual(x.sent, x.amount + x.fee_out, where)          # it covers the bill and the wallet's charge
+                        self.assertLess(x.sent - x.amount - x.fee_out, 2, where)              # …and hardly more
+                    else:
+                        # (put together from two goes, under the healthy level and past it: a taka of rounding at most)
+                        self.assertAlmostEqual(x.charge, pl.gross(x.amount, pl.Way(x.route, x.rate)), delta=2 if setup.healthy else 0, msg=where)
+                    if x.route == "wallet":
+                        pass
+                    elif x.route == "merchant":
                         self.assertGreaterEqual(x.charge - sv.q(x.charge * x.rate / 100), x.amount, where)   # their payback covers it
                         self.assertEqual(x.cut, x.charge - x.amount, where)            # what's lost: the cut and the paisa kept
                     else:
@@ -97,7 +105,6 @@ class PlanRulesTests(SimpleTestCase):
                     self.assertGreater(x.back_by, b.due, where)
                     self.assertGreaterEqual(rooms[pk], x.charge, f"{where}: {x.card.name} room {rooms[pk]} < {x.charge}")
                     rooms[pk] -= x.charge
-                    self.assertEqual(x.free_after, rooms[pk], where)
                     self.assertLessEqual(x.start, x.on, where)
                     if x.after is not None:                            # waits for that card's own bill to be paid
                         self.assertEqual(x.after.card.pk, pk, where)
@@ -109,6 +116,9 @@ class PlanRulesTests(SimpleTestCase):
                     landed[(pk, s)] = landed.get((pk, s), ZERO) + x.charge
                     x._window = (pk, x.start, x.on)
                     self._rolls[id(x)] = x
+                for x in b.parts:
+                    if x.kind == "roll":
+                        self.assertEqual(x.free_after, rooms[x.card.pk], where)
                 if b.short and b.card.pk in rooms:
                     c = b.card
                     extra = sv.q(b.short * c.interest_rate / 1200) if c.interest_rate else ZERO

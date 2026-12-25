@@ -22,7 +22,7 @@ This month's steps have "Mark as done": the record form, filled in (a step throu
     {% if not compact %}
     <p class="pg-facts">
       <span>{% blocktranslate with a=m.budget|money %}Your own money {{ a }}{% endblocktranslate %}{% if m.kept_before %} {% blocktranslate with a=m.kept_before|money %}+ {{ a }} from before{% endblocktranslate %}{% endif %}{% if m.paid %} · {% blocktranslate with a=m.paid|money %}{{ a }} already paid{% endblocktranslate %}{% endif %}</span>
-      {% if m.cut %}<span>{% blocktranslate with a=m.cut|money %}Merchants' cut {{ a }}{% endblocktranslate %}</span>{% endif %}
+      {% if m.cut %}<span>{% if plan.charged %}{% blocktranslate with a=m.cut|money %}Cuts and charges {{ a }}{% endblocktranslate %}{% else %}{% blocktranslate with a=m.cut|money %}Merchants' cut {{ a }}{% endblocktranslate %}{% endif %}</span>{% endif %}
       {% if m.kept and m.bills %}<span>{% blocktranslate with a=m.kept|money %}{{ a }} kept for later{% endblocktranslate %}</span>{% endif %}
       <span>{% blocktranslate with a=m.left_after|money %}Still to pay after: {{ a }}{% endblocktranslate %}</span>
     </p>

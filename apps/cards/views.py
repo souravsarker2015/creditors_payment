@@ -1,7 +1,7 @@
 import json
 import math
 import dataclasses
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -34,6 +34,7 @@ from . import charges as chg
 from . import closing as cl
 from . import check as ck
 from . import from_sms as fs
+from . import held as hd
 from . import plan as pl
 from . import rules
 from . import review as rv
@@ -46,7 +47,7 @@ from .bankdays import Days
 from .money import where as where_now
 from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MfsLink, MoveFee, PayRoute, PointsMove, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -238,7 +239,7 @@ def dashboard_view(request):
     return render(request, "cards/dashboard.html", {
         "tab": tab if tab in DASH_TABS else "now",
         "todo_count": len(to_pay) + sum(1 for a in urgent if not a.key.startswith("bill:")),    # bills waiting, and what else needs you
-        "where": where_now(request.user, states, merchants) if states else None,     # cards, merchants, wallets in one look
+        "where": where_now(request.user, states, merchants, plan) if states else None,     # cards, merchants, wallets in one look
         "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
         # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
         "soon": [x for x in soon if x.kind in ("bill", "best", "annual", "expiry") or (x.kind == "due" and not x.known)][:3],
@@ -480,6 +481,8 @@ def _ics_plan(request, today, stamp, host):
             bills = ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)
             if g.route == "card":
                 title = _("%(c)s: pay %(a)s of your bills from it") % {"c": g.card.name, "a": money(g.amount)}
+            elif g.route == "wallet":
+                title = _("%(c)s: send %(t)s to %(w)s") % {"c": g.card.name, "t": money(g.sent), "w": g.wallet.name}
             else:
                 title = _("%(c)s: pay %(m)s %(t)s by card") % {"c": g.card.name, "m": g.merchant.name if g.merchant else _("a merchant"),
                                                                 "t": money(g.charge)}
@@ -633,7 +636,7 @@ def plan_view(request):
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
         to = request.POST.get("to", "")
-        if action in ("payday", "since", "cheered", "told", "healthy"):
+        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -668,10 +671,8 @@ def plan_view(request):
     setup = pl.prepare(request.user, today, states, merchants)
     plan = pl.simulate(setup, monthly, overrides)
     held = balances(request.user)
-    month_start = today.replace(day=1)
-    own_paid = CardEntry.objects.filter(card__user=request.user, kind=EntryKind.PAY, date__gte=month_start, date__lte=today,
-                                        route__in=pl.OWN_ROUTES) \
-        .aggregate(t=Sum("amount"))["t"] or ZERO
+    pl.own_sources(request.user, plan.soon + (plan.months[0].bills if plan.months else []), held)
+    own_paid = setup.paid_now
     wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
     active = [st for st in states if st.card.is_active]
     whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today)
@@ -687,14 +688,15 @@ def plan_view(request):
         "days": range(1, 32),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
         "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
-        "own_paid": own_paid, "wallets": wallets,
-        "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, wallets, today),
+        "own_paid": own_paid, "wallets": wallets, "aside": _aside(request.user, data, today),
+        "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, max(wallets - sum((p.left for p in setup.held), ZERO), ZERO), today),
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(), "ai": _ai_box(request) if states else None,
         "health": _health_offer(setup, plan, monthly, overrides),
+        "purse": _purse_offer(request.user, setup, plan, monthly, overrides, today, states),
     })
 
 
@@ -876,13 +878,15 @@ def _today_steps(plan, today):
     for m in plan.months[:2]:
         for g in m.glance:
             this = m is m0
-            if g.kind == "roll":
+            if g.kind == "held":
+                now.append((m, g, True))                       # the money is there: any bill it pays can be paid today
+            elif g.kind == "roll":
                 (coming if g.start > today else now).append((m, g, this))
             elif this:
                 now.append((m, g, True))
             else:
                 coming.append((m, g, False))
-    rank = {"roll": 1, "merchant": 2, "own": 3, "short": 4}
+    rank = {"held": 0, "roll": 1, "merchant": 2, "own": 3, "short": 4}
     now.sort(key=lambda x: (not x[1].missed, rank[x[1].kind], x[1].on or date.max))
     coming.sort(key=lambda x: (x[1].start or x[1].on or date.max))
     return now, coming
@@ -1124,6 +1128,12 @@ def plan_goal_view(request):
 PAYDAY_TO = ("own", "glance", "progress", "goal", "healthy")
 
 
+def _aside(user, data, today):
+    """The wallets whose card money you said is for something else, while it would still count."""
+    names = [n for n, at in hd.set_aside(data).items() if (today - timezone.localdate(at)).days <= hd.KEEP]
+    return list(Wallet.objects.filter(user=user, name__in=names).order_by("name")) if names else []
+
+
 def _plan_setting(request, profile, data, action, today, to):
     """The pay plan's other settings, kept with it in card_plan: the day your money comes ("payday"), the day progress
     is counted from ("since"), and a cheer you've seen ("cheered")."""
@@ -1164,6 +1174,22 @@ def _plan_setting(request, profile, data, action, today, to):
             change = _health_impact(old, new)
             if change:
                 messages.info(request, change)
+    elif action == "wallets":                   # may it send money through bKash, Nagad… (plan.wallets_from)
+        data["wallets"] = p.get("on") == "1"
+        messages.success(request, _("Done: the plan counts the wallets too, when they're cheaper.") if data["wallets"] else
+                         _("Done: the plan leaves your mobile wallets out."))
+    elif action == "aside":                     # the card money in a wallet is for something else (held.py) — or for the bills after all
+        w = Wallet.objects.filter(user=request.user, pk=p.get("wallet") if p.get("wallet", "").isdigit() else None).first()
+        if w is None:
+            return redirect("card_plan")
+        aside = {k: v.isoformat() for k, v in hd.set_aside(data).items() if (today - timezone.localdate(v)).days <= hd.KEEP}
+        if p.get("on") == "1":
+            aside[w.name] = timezone.now().isoformat()
+            messages.success(request, _("Done: the plan leaves the card money in %(w)s out. You can count it again below.") % {"w": w.name})
+        else:
+            aside.pop(w.name, None)
+            messages.success(request, _("Done: the plan counts the card money in %(w)s again.") % {"w": w.name})
+        data["aside"] = aside
     elif action == "since":
         try:
             d = date.fromisoformat(p.get("since", ""))
@@ -1283,7 +1309,7 @@ def _impact(before, after):
     if clear(before) != clear(after):
         out.append(_("Cards clear by %(new)s — was %(old)s.") % {"new": clear(after), "old": clear(before)})
     if abs(before.cost - after.cost) >= 1:
-        out.append(_("Merchants' cut %(new)s — was %(old)s.") % {"new": money(after.cost), "old": money(before.cost)})
+        out.append(_("%(what)s %(new)s — was %(old)s.") % {"what": after.cost_name, "new": money(after.cost), "old": money(before.cost)})
     if after.short >= 1 and after.short > before.short:
         out.append(_("At this amount %(a)s of the bills can't be paid — see the red note.") % {"a": money(after.short)})
     return " ".join(out)
@@ -1297,7 +1323,7 @@ def _health_impact(before, after):
     if n and before.days_ok != after.days_ok:
         out.append(_("Healthy bill days: %(new)s of %(n)s — was %(old)s.") % {"new": after.days_ok, "n": n, "old": before.days_ok})
     if abs(before.cost - after.cost) >= 1:
-        out.append(_("Merchants' cut %(new)s — was %(old)s.") % {"new": money(after.cost), "old": money(before.cost)})
+        out.append(_("%(what)s %(new)s — was %(old)s.") % {"what": after.cost_name, "new": money(after.cost), "old": money(before.cost)})
     return " ".join(out)
 
 
@@ -1308,8 +1334,26 @@ def _health_offer(setup, plan, monthly, overrides):
         return None
     other = pl.simulate(dataclasses.replace(setup, healthy=not setup.healthy), monthly, overrides)
     on, off = (plan, other) if setup.healthy else (other, plan)
-    return {"other": other, "on": on, "off": off, "more": on.days_ok - off.days_ok, "cost": on.cost - off.cost,
+    return {"other": other, "on": on, "off": off, "more": on.days_ok - off.days_ok, "same": len(on.bill_days) == len(off.bill_days), "cost": on.cost - off.cost,
             "early": on.early_total}
+
+
+def _purse_offer(user, setup, plan, monthly, overrides, today, states):
+    """Sending money through bKash, Nagad… in the plan: is it on, which wallets it uses, and what that changes against
+    leaving them out. None without two cards and a wallet. `known`: there are charges to count with."""
+    purses = setup.purses or (pl.purses(user, today, states) if len(setup.rooms) > 1 else None)
+    if purses is None:
+        return None
+    on = setup.purses is not None
+    known = any(purses._known(setup.cards[a], setup.cards[b], w) for a in setup.rooms for b in setup.rooms if a != b for w in purses.wallets)
+    other = pl.simulate(dataclasses.replace(setup, purses=None if on else purses), monthly, overrides) if known else plan
+    with_it, without = (plan, other) if on else (other, plan)
+    used = []
+    for p in with_it.through:
+        if p.wallet not in used:
+            used.append(p.wallet)
+    return {"on": on, "known": known, "names": ", ".join(w.name for w in used), "save": without.cost - with_it.cost, "times": len(with_it.through),
+            "wallets": ", ".join(w.name for w in purses.wallets), "short": without.short - with_it.short}
 
 
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
@@ -1377,7 +1421,7 @@ def _same_bank(user):
 def _send_fees(user, c, today):
     """This card → each mobile banking wallet: the charge in words, and where to change it."""
     book = chg.Book(user)
-    return [{"name": w.name, "text": (x := book.charge(w, "in", c)).text(today), "known": x.known, "url": chg.edit_url(w, "in", c.bank_id)}
+    return [{"name": w.name, "text": (x := book.charge(w, "in", c)).text(today), "known": x.known, "url": chg.edit_url(w, "in", c.bank_id, x.rule.network_id if x.rule else None)}
             for w in Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).order_by("name")]
 
 
@@ -1919,13 +1963,18 @@ def _entry_page(request, form, kind, card, obj=None):
     title, subtitle, button = _texts()[kind]
     user = request.user
     cards = Card.objects.filter(user=user)
-    owed, merchants, card_rates, rates, lims = {}, {}, {}, {}, {}
+    owed, merchants, card_rates, rates, lims, fresh, pairs, first = {}, {}, {}, {}, {}, {}, [], 0
     skip = obj.pk if obj else None             # editing: the numbers as they'd be without this record, so it isn't counted twice
     if kind in (EntryKind.CASH, EntryKind.PAY):
         from apps.wallets.services import balances
 
         book, held = chg.Book(user, exclude=skip), balances(user)
         rates = {str(c.pk): sv.rate_guide(c, user, book, held) for c in cards}
+        if kind == EntryKind.CASH:
+            for (cp, wp), x in chg.new_links(user, exclude=skip).items():
+                fresh.setdefault(str(cp), {})[str(wp)] = x.js()
+            pairs = [f"{cp}-{wp}" for cp, wp in chg.used_pairs(user)]
+            first = float(chg._link_rules()[0]) if chg._link_rules()[1] else 0
         lims = {str(k): v["in" if kind == EntryKind.CASH else "out"].js() for k, v in chg.limits(user, _today(), exclude=skip).items()}
     if "merchant" in form.fields:
         for r in sv.merchant_rows(user, _today(), exclude=skip):
@@ -2011,7 +2060,8 @@ def _entry_page(request, form, kind, card, obj=None):
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
-        "guide": ({"rates": rates, "limits": lims, "isToday": _today().isoformat(), "remember": bool(request.POST.get("remember")),
+        "steps": _pay_after(request, kind, obj),
+        "guide": ({"rates": rates, "limits": lims, "links": fresh, "pairs": pairs, "linkLimit": first, "linkHours": chg._link_rules()[1] if first else 0, "isToday": _today().isoformat(), "remember": bool(request.POST.get("remember")),
                    "names": {str(c.pk): c.name for c in cards.filter(is_active=True, close_asked__isnull=True, lost_on__isnull=True)}, "bankOf": {str(c.pk): c.bank.name if c.bank_id else "" for c in cards.select_related("bank")},
                    "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
                    "free": {str(k): (float(v) if v is not None else None) for k, v in getattr(form, "free", {}).items()},
@@ -2028,6 +2078,20 @@ def _entry_page(request, form, kind, card, obj=None):
         "other_cards": cards.filter(is_active=True).count() > 1,
         "has_merchants": Merchant.objects.filter(user=user, is_active=True).exists(),
     })
+
+
+def _pay_after(request, kind, obj=None):
+    """A plan step through a wallet has two halves (plan.wallet_done): on the first form, the bill that comes next —
+    {"n": 1, "card", "route", "amount"}; on the second, {"n": 2}. None for any other record."""
+    if obj is not None:
+        return None
+    if kind == EntryKind.PAY and request.GET.get("step") == "2":
+        return {"n": 2}
+    raw, route, amount = request.GET.get("paycard", ""), request.GET.get("payroute", ""), _amount(request.GET.get("payamount"))
+    if kind != EntryKind.CASH or not raw.isdigit() or route not in chg.WAY_OF or not amount:
+        return None
+    card = Card.objects.filter(pk=raw, user=request.user).first()
+    return {"n": 1, "card": card, "route": route, "amount": amount} if card else None
 
 
 def _card_picks(form, kind, skip=None):
@@ -2384,6 +2448,9 @@ def entry_add_view(request, kind, pk=None):
             messages.info(request, _("The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge.") % {
                 "rate": f"{e.card.usd_fee_rate.normalize():f}", "fee": dollars(f.usd)})
         _remember_charge(request, e)
+        if request.POST.get("just_linked") and e.kind == EntryKind.CASH and e.wallet and e.wallet.kind == WalletKind.MOBILE \
+                and not MfsLink.objects.filter(card=e.card, wallet=e.wallet).exists():
+            _link(request, e.card, e.wallet, timezone.now())
         _quota_note(request, e)
         _waiver_note(request, e)
         _watch_notes(request, e, back_for)
@@ -2391,6 +2458,10 @@ def entry_add_view(request, kind, pk=None):
             messages.success(request, _("Your complaint about it is settled — well done for asking."))
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
+        if (after := _pay_after(request, kind)) and after["n"] == 1 and e.wallet:   # the plan's step through a wallet: now the bill from there
+            messages.info(request, _("Now the second half: pay the %(c)s bill from %(w)s.") % {"c": after["card"].name, "w": e.wallet.name})
+            return redirect(reverse("card_entry_add", args=[after["card"].pk, "pay"]) + "?" + urlencode(
+                {"wallet": e.wallet_id, "route": after["route"], "amount": f"{after['amount']:f}", "step": 2, "next": _next(request, reverse("card_plan"))}))
         if isinstance(then, CardEntry):          # they paid a bill: that card's bill is what to look at next
             return redirect(_next(request, reverse("card_detail", args=[then.card_id])))
         if kind == EntryKind.MERCHANT and e.merchant_id:   # next comes the money back: the merchant's page has the button
@@ -4079,8 +4150,53 @@ def mfs_detail_view(request, wallet):
         "month_in": sum((x.amount for x in row.entries if x.kind == EntryKind.CASH and x.date >= month), ZERO),
         "month_out": sum((x.amount for x in row.entries if x.kind == EntryKind.PAY and x.date >= month), ZERO),
         "month_fees": sum((x.fee for x in row.entries if x.date >= month), ZERO),
-        "cards": list(row.by_card.values()),
+        "cards": list(row.by_card.values()), "links": _links(request.user, w),
     })
+
+
+def _links(user, w):
+    """The person's cards against this wallet: linked just now (only a little goes at first), used before, or not yet."""
+    if w.kind != WalletKind.MOBILE:
+        return []
+    fresh, pairs = chg.new_links(user), chg.used_pairs(user)
+    return [{"card": c, "fresh": fresh.get((c.pk, w.pk)), "used": (c.pk, w.pk) in pairs}
+            for c in Card.objects.filter(user=user, is_active=True, close_asked__isnull=True, lost_on__isnull=True).order_by("name")]
+
+
+@login_required
+@require_POST
+def mfs_link_view(request, wallet):
+    """"I've just linked it": the moment a card was added to a wallet, now or a time you pick — or taken back."""
+    w = get_object_or_404(Wallet, pk=wallet, user=request.user, kind=WalletKind.MOBILE)
+    c = get_object_or_404(Card, pk=request.POST.get("card") if (request.POST.get("card") or "").isdigit() else 0, user=request.user)
+    back = redirect(_next(request, reverse("card_mfs_detail", args=[w.pk]) + "#links"))
+    if request.POST.get("action") == "remove":
+        MfsLink.objects.filter(card=c, wallet=w).delete()
+        messages.success(request, _("Taken back: %(c)s and %(w)s aren't marked as just linked.") % {"c": c.name, "w": w.name})
+        return back
+    at = timezone.now()
+    if request.POST.get("at"):
+        try:
+            at = timezone.make_aware(datetime.fromisoformat(request.POST["at"][:16]))
+        except ValueError:
+            messages.error(request, _("Pick the day and time you linked it."))
+            return back
+        if at > timezone.now() or at.year < 2020:
+            messages.error(request, _("That time is still to come. Pick when you linked it."))
+            return back
+    _link(request, c, w, at)
+    return back
+
+
+def _link(request, c, w, at):
+    MfsLink.objects.update_or_create(card=c, wallet=w, defaults={"linked_at": at})
+    now = chg.new_links(request.user).get((c.pk, w.pk))
+    names = {"c": c.name, "w": w.name}
+    if now:
+        messages.success(request, _("Noted: up to %(a)s from %(c)s to %(w)s until %(t)s, then the full amount. You're told when it's time.") % {
+            **names, "a": money(now.limit), "t": now.opens_text})
+    else:
+        messages.success(request, _("Noted: %(c)s is linked to %(w)s.") % names)
 
 
 @login_required

@@ -19,7 +19,7 @@ from apps.wallets.models import Wallet, WalletKind
 from . import charges as ch
 from . import services as sv
 from .forms import MoveFeeForm
-from .models import Card, CardBank, MoveFee, MoveWay
+from .models import Card, CardBank, CardNetwork, MfsLink, MoveFee, MoveWay
 
 OUT_WAYS = (MoveWay.BILL, MoveWay.DEBIT, MoveWay.BANK)
 OUT_ICONS = {MoveWay.BILL: "cards", MoveWay.DEBIT: "wallet", MoveWay.BANK: "bank"}
@@ -37,9 +37,29 @@ def _banks(user):
     return sorted(out.values(), key=lambda b: (b[0] is None, b[0].name.lower() if b[0] else ""))
 
 
-def _square(book, wallet, way, bank_id, day, icon=""):
+def _types(cards):
+    """The kinds of card among these (Visa, Amex…), by name."""
+    return sorted({c.network for c in cards if c.network_id}, key=lambda n: n.name.lower())
+
+
+def _soon():
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().offer_end_days
+
+
+def _apart(book, r, day, soon):
+    """A charge set apart — for one bank, one type of card, or both — as a chip, with its figures for the page's sums."""
+    return {"bank": r.bank_id or 0, "type": r.network_id or 0, "wallet": r.wallet, "key": f"{r.way}-{r.bank_id or 0}-{r.wallet_id}-{r.network_id or 0}",
+            "name": " ".join(str(x) for x in (r.bank, r.network) if x is not None), "kind": str(r.network or ""),
+            "words": ch.Charge(r.rate, "rule", r, r.allowed).text(day), "note": ch.Charge(r.rate, "rule", r, r.allowed).offer_note(day, soon),
+            "url": ch.edit_url(r.wallet, r.way, r.bank_id, r.network_id),
+            "js": book.js(r.wallet, r.way, bank_id=r.bank_id, network_id=r.network_id, day=day)}
+
+
+def _square(book, wallet, way, bank_id, day, icon="", soon=1):
     charge = book.charge(wallet, way, bank_id=bank_id)
-    return {"wallet": wallet, "way": way, "bank": bank_id or 0, "charge": charge, "text": "" if charge.text(day) == _("Free") else charge.text(day), "note": charge.offer_note(day), "icon": icon,
+    return {"wallet": wallet, "way": way, "bank": bank_id or 0, "charge": charge, "text": "" if charge.text(day) == _("Free") else charge.text(day), "note": charge.offer_note(day, soon), "icon": icon,
             "key": f"{way}-{bank_id or 0}-{wallet.pk}", "url": ch.edit_url(wallet, way, bank_id), "label": MoveWay(way).label,
             "js": book.js(wallet, way, bank_id=bank_id, day=day)}
 
@@ -50,17 +70,30 @@ def charges_view(request):
     wallets, banks = _wallets(user), _banks(user)
     if request.method == "POST":
         return _save_all(request, wallets, banks)
-    book = ch.Book(user)
-    takes = [{"bank": b, "id": b.pk if b else 0, "name": b.name if b else _("Cards with no bank"), "cards": cards, "face": cards[0].color,
-              "squares": [_square(book, w, MoveWay.IN, b.pk if b else None, today) for w in wallets]} for b, cards in banks]
-    lims = ch.limits(user, today)
+    book, soon = ch.Book(user), _soon()
+    apart = [_apart(book, r, today, soon) | {"way": r.way} for r in book.rules.values() if r.bank_id or r.network_id]
+    takes, sources = [], []
+    for b, cards in banks:
+        bid, types = b.pk if b else 0, _types(cards)
+        mine = [a for a in apart if a["way"] == MoveWay.IN and a["type"] and a["bank"] == bid]
+        have = {(a["type"], a["wallet"].pk) for a in mine}
+        takes.append({"bank": b, "id": bid, "name": b.name if b else _("Cards with no bank"), "cards": cards, "face": cards[0].color,
+                      "squares": [_square(book, w, MoveWay.IN, bid or None, today, soon=soon) for w in wallets], "apart": mine,
+                      "more": [{"name": f"{t.name} → {w.name}", "url": ch.edit_url(w, MoveWay.IN, bid, t.pk)}
+                               for t in types for w in wallets if (t.pk, w.pk) not in have] if len(types) > 1 or mine else [],
+                      "types": ", ".join(t.name for t in types)})
+        sources.append({"bank": bid, "name": takes[-1]["name"], "keys": {str(w.pk): f"in-{bid}-{w.pk}" for w in wallets}})
+        for t in {a["type"] for a in mine}:                 # a type with its own charge: its own line in the whole round
+            own = [a for a in mine if a["type"] == t]
+            sources.append({"bank": bid, "name": own[0]["name"], "keys": {str(a["wallet"].pk): a["key"] for a in own}})
+    lims, types = ch.limits(user, today), _types([c for _b, cards in banks for c in cards])
     sends = []
     for w in wallets:
-        apart = [_square(book, w, MoveWay.BILL, r.bank_id, today) | {"name": r.bank.name, "words": ch.Charge(r.rate, "rule", r, r.allowed).text(today)}
-                 for (wid, way, bank), r in book.rules.items() if wid == w.pk and way == MoveWay.BILL and bank]
-        done = {a["bank"] for a in apart}
-        sends.append({"wallet": w, "squares": [_square(book, w, way, None, today, OUT_ICONS[way]) for way in OUT_WAYS], "apart": apart,
-                      "more": [{"name": b.name, "url": ch.edit_url(w, MoveWay.BILL, b.pk)} for b, _cards in banks if b and b.pk not in done],
+        mine = [a for a in apart if a["way"] == MoveWay.BILL and a["wallet"].pk == w.pk]
+        done = {(a["bank"], a["type"]) for a in mine}
+        sends.append({"wallet": w, "squares": [_square(book, w, way, None, today, OUT_ICONS[way], soon) for way in OUT_WAYS], "apart": mine,
+                      "more": [{"name": b.name, "url": ch.edit_url(w, MoveWay.BILL, b.pk)} for b, _cards in banks if b and (b.pk, 0) not in done]
+                      + ([{"name": t.name, "url": ch.edit_url(w, MoveWay.BILL, None, t.pk)} for t in types if (0, t.pk) not in done] if len(types) > 1 else []),
                       "limits": lims.get(w.pk)})
     every = [s for t in takes for s in t["squares"]] + [s for x in sends for s in x["squares"]]
     unknown = sum(1 for s in every if not s["charge"].known and s["charge"].allowed)
@@ -70,9 +103,9 @@ def charges_view(request):
     amount = _amount(request.GET.get("amount"))
     return render(request, "cards/charges.html", {
         "takes": takes, "sends": sends, "wallets": wallets, "unknown": unknown, "total": len(every), "today": today, "year": year,
-        "filling": request.GET.get("fill") == "1" or (bool(every) and unknown == len(every)),
-        "guide": {"amount": amount or "10000", "today": today.isoformat(), "charges": {s["key"]: s["js"] for s in every + [a for x in sends for a in x["apart"]]},
-                  "banks": [{"id": t["id"], "name": t["name"]} for t in takes], "wallets": [{"id": w.pk, "name": w.name} for w in wallets],
+        "filling": request.GET.get("fill") == "1" or (bool(every) and unknown == len(every) and not apart),
+        "guide": {"amount": amount or "10000", "today": today.isoformat(), "charges": {s["key"]: s["js"] for s in every + apart},
+                  "sources": sources, "wallets": [{"id": w.pk, "name": w.name} for w in wallets],
                   "apart": {str(x["wallet"].pk): [{"key": a["key"], "bank": a["bank"], "name": a["name"]} for a in x["apart"]] for x in sends},
                   "merchants": [m for m in merchants if m["rate"] > 0]},
     })
@@ -116,8 +149,9 @@ def _save_all(request, wallets, banks):
     return redirect("card_charges")
 
 
-def _title(wallet, way, bank):
-    names = {"bank": bank.name if bank else "", "wallet": wallet.name}
+def _title(wallet, way, bank, network=None):
+    names = {"bank": " ".join(x.name for x in (bank, network) if x), "wallet": wallet.name}
+    bank = names["bank"]
     if way == MoveWay.IN:
         return (_("%(bank)s card → %(wallet)s") if bank else _("Any other card → %(wallet)s")) % names
     if way == MoveWay.BILL:
@@ -133,12 +167,15 @@ def charge_edit_view(request, wallet, way):
         raise Http404
     raw = request.GET.get("bank", "")
     bank = get_object_or_404(CardBank, pk=raw, user=user) if raw.isdigit() and way in ch.BY_BANK else None
-    rule = MoveFee.objects.filter(user=user, wallet=w, way=way, bank=bank).first()
+    raw = request.GET.get("type", "")
+    kind = get_object_or_404(CardNetwork, pk=raw, user=user) if raw.isdigit() and way in ch.BY_BANK else None
+    rule = MoveFee.objects.filter(user=user, wallet=w, way=way, bank=bank, network=kind).first()
     book = ch.Book(user)
-    now = book.charge(w, way, bank_id=bank.pk if bank else None)
-    others = _also(user, w, way, bank)
+    now = book.charge(w, way, bank_id=bank.pk if bank else None, network_id=kind.pk if kind else None)
+    others = _also(user, w, way, bank, kind)
+    title = _title(w, way, bank, kind)
     initial = {} if rule else {"rate": now.rate if now.known else None, "allowed": now.allowed}
-    form = MoveFeeForm(request.POST or None, instance=rule or MoveFee(user=user, wallet=w, way=way, bank=bank), way=way, initial=initial,
+    form = MoveFeeForm(request.POST or None, instance=rule or MoveFee(user=user, wallet=w, way=way, bank=bank, network=kind), way=way, initial=initial,
                        also=[(o["key"], o["name"]) for o in others])
     back = back_to(request, request.POST.get("next") or request.GET.get("next"), reverse("card_charges"))
     if request.method == "POST" and form.is_valid():
@@ -148,13 +185,13 @@ def charge_edit_view(request, wallet, way):
         for o in same:
             _copy(rule, o)
         messages.success(request, _("Saved: %(name)s · %(charge)s.") % {
-            "name": _title(w, way, bank), "charge": ch.Charge(rule.rate, "rule", rule, rule.allowed).text(today)}
+            "name": title, "charge": ch.Charge(rule.rate, "rule", rule, rule.allowed).text(today)}
             + (" " + ngettext("The same for %(n)s more.", "The same for %(n)s more.", len(same)) % {"n": len(same)} if same else ""))
         return redirect(back)
     data = {n: str(form[n].value() if form[n].value() is not None else "") for n in MoveFeeForm.BOX}
     from_until = [form[n].value() for n in ("offer_from", "offer_until")]
     return render(request, "cards/charge_form.html", {
-        "form": form, "w": w, "way": way, "bank": bank, "rule": rule, "now": now, "title": _title(w, way, bank), "back": back,
+        "form": form, "w": w, "way": way, "bank": bank, "kind": kind, "rule": rule, "now": now, "title": title, "back": back,
         "others": others, "picked": request.POST.getlist("also"),
         "more_open": any(data[n] for n in ("fixed", "minimum", "maximum", "cap_upto", "free_upto", "vat")) or any(form.errors.get(n) for n in MoveFeeForm.BOX[1:7]),
         "offer_open": bool(data["offer_rate"] or any(from_until)) or any(form.errors.get(n) for n in ("offer_rate", "offer_from", "offer_until")),
@@ -163,10 +200,12 @@ def charge_edit_view(request, wallet, way):
     })
 
 
-def _also(user, wallet, way, bank):
+def _also(user, wallet, way, bank, kind=None):
     """Where else the same charge may hold: the bank's other wallets and other banks' cards, or the wallet's other ways."""
     out = []
-    if way == MoveWay.IN:
+    if kind is not None:
+        out += [{"key": f"w{w.pk}", "name": _title(w, way, bank, kind), "wallet": w, "way": way, "bank": bank, "kind": kind} for w in _wallets(user) if w.pk != wallet.pk]
+    elif way == MoveWay.IN:
         out += [{"key": f"w{w.pk}", "name": _title(w, way, bank), "wallet": w, "way": way, "bank": bank} for w in _wallets(user) if w.pk != wallet.pk]
         out += [{"key": f"b{b.pk if b else 0}", "name": _title(wallet, way, b), "wallet": wallet, "way": way, "bank": b}
                 for b, _cards in _banks(user) if (b.pk if b else None) != (bank.pk if bank else None)]
@@ -176,8 +215,8 @@ def _also(user, wallet, way, bank):
 
 
 def _copy(rule, to):
-    twin = MoveFee.objects.filter(user=rule.user, wallet=to["wallet"], way=to["way"], bank=to["bank"]).first() \
-        or MoveFee(user=rule.user, wallet=to["wallet"], way=to["way"], bank=to["bank"])
+    where = {"user": rule.user, "wallet": to["wallet"], "way": to["way"], "bank": to["bank"], "network": to.get("kind")}
+    twin = MoveFee.objects.filter(**where).first() or MoveFee(**where)
     for name in MoveFeeForm.Meta.fields:
         if name != "interest_now" or to["way"] == MoveWay.IN:
             setattr(twin, name, getattr(rule, name))
@@ -189,7 +228,7 @@ def _copy(rule, to):
 @require_POST
 def charge_clear_view(request, pk):
     """Forget a saved charge: this bank goes back to the charge for every other card, or to "not set"."""
-    rule = get_object_or_404(MoveFee.objects.select_related("wallet", "bank"), pk=pk, user=request.user)
-    title = _title(rule.wallet, rule.way, rule.bank)
+    rule = get_object_or_404(MoveFee.objects.select_related("wallet", "bank", "network"), pk=pk, user=request.user)
+    title = _title(rule.wallet, rule.way, rule.bank, rule.network)
     delete_with_undo(request, rule, _("Charge removed: %(name)s.") % {"name": title}, label=title, back_url=reverse("card_charges"))
     return redirect("card_charges")

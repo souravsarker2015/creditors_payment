@@ -326,13 +326,15 @@ class MoveWay(models.TextChoices):
 class MoveFee(models.Model):
     """What moving money between cards and one mobile banking wallet costs (charges.py works the fee out).
 
-    `bank`: only for that bank's cards — each bank has its own charge for each wallet; empty: every other card. For a
-    debit card or a bank account it's always empty: the wallet sets that charge."""
+    `bank`: only for that bank's cards — each bank has its own charge for each wallet; empty: every other card.
+    `network`: only for that kind of card (Visa, Mastercard, Amex…) — of the bank, or of any bank when `bank` is empty.
+    For a debit card or a bank account both are always empty: the wallet sets that charge."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="move_fees")
     wallet = models.ForeignKey("wallets.Wallet", on_delete=models.CASCADE, related_name="move_fees")
     way = models.CharField(max_length=6, choices=MoveWay.choices)
     bank = models.ForeignKey(CardBank, on_delete=models.CASCADE, null=True, blank=True, related_name="move_fees")
+    network = models.ForeignKey(CardNetwork, on_delete=models.CASCADE, null=True, blank=True, related_name="move_fees")
     allowed = models.BooleanField(_("It can be done"), default=True)
     rate = models.DecimalField(_("Charge"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     fixed = models.DecimalField(_("Plus a fixed charge"), max_digits=9, decimal_places=2, default=0, validators=[MinValueValidator(0)])
@@ -352,14 +354,33 @@ class MoveFee(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["wallet", "way", "bank"]
-        constraints = [
-            models.UniqueConstraint(fields=["wallet", "way", "bank"], name="move_fee_once_per_bank"),
-            models.UniqueConstraint(fields=["wallet", "way"], condition=models.Q(bank__isnull=True), name="move_fee_once_for_the_rest"),
+        ordering = ["wallet", "way", "bank", "network"]
+        constraints = [              # an empty bank or type isn't "the same" to the database: each shape has its own
+            models.UniqueConstraint(fields=["wallet", "way", "bank", "network"], name="move_fee_once_per_bank_type"),
+            models.UniqueConstraint(fields=["wallet", "way", "bank"], condition=models.Q(network__isnull=True), name="move_fee_once_per_bank"),
+            models.UniqueConstraint(fields=["wallet", "way", "network"], condition=models.Q(bank__isnull=True), name="move_fee_once_per_type"),
+            models.UniqueConstraint(fields=["wallet", "way"], condition=models.Q(bank__isnull=True, network__isnull=True), name="move_fee_once_for_the_rest"),
         ]
 
     def __str__(self):
-        return f"{self.wallet} · {self.get_way_display()}" + (f" · {self.bank}" if self.bank_id else "")
+        who = " ".join(str(x) for x in (self.bank, self.network) if x is not None)
+        return f"{self.wallet} · {self.get_way_display()}" + (f" · {who}" if who else "")
+
+
+class MfsLink(models.Model):
+    """The moment a card was added to a mobile banking wallet. Bangladesh Bank lets only a small amount go at first
+    (ServerSettings.mfs_link_limit) until some hours have passed (mfs_link_hours) — charges.link_state."""
+
+    card = models.ForeignKey("cards.Card", on_delete=models.CASCADE, related_name="mfs_links")
+    wallet = models.ForeignKey("wallets.Wallet", on_delete=models.CASCADE, related_name="card_links")
+    linked_at = models.DateTimeField(_("When you linked it"))
+
+    class Meta:
+        ordering = ["-linked_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["card", "wallet"], name="mfs_link_once")]
+
+    def __str__(self):
+        return f"{self.card} → {self.wallet}"
 
 
 MERCHANT_STATEMENT_DAYS = [(0, _("Never")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]

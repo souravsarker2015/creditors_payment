@@ -45,8 +45,9 @@ class Where:
         return any(r.days is not None and r.days < 0 for r in self.merchants)
 
 
-def where(user, states, merchants):
-    """`states`: services.states(); `merchants`: services.merchant_rows(). None when no card owes and nobody holds anything."""
+def where(user, states, merchants, plan=None):
+    """`states`: services.states(); `merchants`: services.merchant_rows(). `plan`: which wallets have card money waiting
+    for a bill (Plan.waiting → each wallet's .card_money). None when no card owes and nobody holds anything."""
     from apps.wallets.services import holding
 
     active = [s for s in states if s.card.is_active]
@@ -56,6 +57,9 @@ def where(user, states, merchants):
         return None
     limited = [s for s in active if s.card.limit is not None]
     have = sorted((w for w in holding(user) if w.balance > 0), key=lambda w: -w.balance)
+    waiting = {w.pk: a for w, a in plan.waiting} if plan is not None else {}
+    for w in have:
+        w.card_money = waiting.get(w.pk)
     # one that's stopped still counts while something is owed on it
     cards = sorted((s for s in states if s.card.is_active or s.owed > 0),
                    key=lambda s: (s.to_pay is None, s.to_pay.due if s.to_pay else s.next_due, s.card.name.lower()))

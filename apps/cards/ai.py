@@ -136,7 +136,10 @@ def _step_lines(m):
     out = []
     for g in m.glance:
         bills = " and ".join(f"the {c.name} bill ({money(a)})" for c, a in g.bills)
-        if g.kind == "own":
+        if g.kind == "held":
+            out.append(f"- PAY {bills} from {g.wallet.name} today: {money(g.sent)} that came out of a card is waiting there"
+                       + (f" (its charge {money(g.fee_out)})." if g.fee_out else "."))
+        elif g.kind == "own":
             out.append(f"- PAY {money(g.amount)} of own money into {bills}, by {_d(g.on)}.")
         elif g.kind == "merchant":
             out.append(f"- {g.merchant.name} still owes you {money(g.amount)}: it goes into {bills}.")
@@ -147,6 +150,11 @@ def _step_lines(m):
             out.append(f"- PAY {bills} straight from the {g.card.name} card, between {_d(g.start)} and {_d(g.on)}: "
                        f"{money(g.charge)} is CHARGED on {g.card.name} (its fee {money(g.cut)} included). That charge is "
                        f"paid back with {g.card.name}'s bill due {_d(g.back_by)}.")
+        elif g.route == "wallet":
+            out.append(f"- PAY {bills} through {g.wallet.name}, between {_d(g.start)} and {_d(g.on)}: send {money(g.sent)} from the "
+                       f"{g.card.name} card to {g.wallet.name} ({money(g.charge)} is CHARGED on {g.card.name}, the bank's fee "
+                       f"{money(g.fee_in)} included), then pay the bill from {g.wallet.name} (its charge {money(g.fee_out)}). That "
+                       f"charge is paid back with {g.card.name}'s bill due {_d(g.back_by)}.")
         else:
             who = g.merchant.name if g.merchant else "a merchant"
             out.append(f"- PAY {bills} through {who}, between {_d(g.start)} and {_d(g.on)}: scan {who}'s QR with the "
@@ -220,7 +228,7 @@ def facts(c):
             lines.append("Nothing to pay on any card.")
             return "\n".join(lines)
         clear = f"all cards clear by {_d(p.free_by)}" if p.free_by else "not clear within 3 years at this amount"
-        lines.append(f"The plan: everything owed {money(p.total)}; {clear}; merchants' cuts on the way {money(p.cost)}"
+        lines.append(f"The plan: everything owed {money(p.total)}; {clear}; merchants' cuts{' and charges' if p.charged else ''} on the way {money(p.cost)}"
                      + (f"; NOT COVERED in all {money(p.short)}" if p.short else "") + ".")
         if p.own_from:
             lines.append(f"From {_month_name(p.own_from)}, own money alone pays every bill (no more merchant steps).")

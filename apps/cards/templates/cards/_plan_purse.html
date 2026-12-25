@@ -1,0 +1,26 @@
+{% load i18n %}{# The pay plan: may it send money through bKash, Nagad…, and what that changes. Needs: purse (views._purse_offer). #}
+<section class="card ph" id="wallets" aria-labelledby="pw-label">
+  <div class="card-body">
+    {% if purse.known %}
+    <form method="post" class="ph-switch-row{% if purse.on %} is-on{% endif %}">{% csrf_token %}
+      <input type="hidden" name="action" value="wallets"><input type="hidden" name="to" value="wallets">
+      <input type="hidden" name="on" value="{% if purse.on %}0{% else %}1{% endif %}">
+      <button type="submit" class="ph-switch" role="switch" aria-checked="{{ purse.on|yesno:'true,false' }}" aria-labelledby="pw-label" aria-describedby="pw-what"><span class="ph-knob" aria-hidden="true"></span></button>
+      <div class="min-w-0">
+        <p class="ph-sw-label" id="pw-label">{% blocktranslate with w=purse.wallets %}Also through {{ w }}, when it's cheaper{% endblocktranslate %}</p>
+        <p class="ph-sw-what" id="pw-what">{% translate "From a card to the wallet, then the bill from there: both charges are counted, and each wallet's daily and monthly limit. A bank that charges interest from the first day is left out." %} <a href="{% url 'card_charges' %}" class="link">{% translate "See the charges" %}</a></p>
+        {% if not purse.times %}<p class="ph-impact">{% include "partials/icon.html" with name="info" %}<span>{% translate "It isn't cheaper for any of your bills now, so nothing changes." %}</span></p>
+        {% elif purse.save >= 1 %}<p class="ph-impact">{% include "partials/icon.html" with name="sparkles" %}<span>{% if purse.on %}{% blocktranslate with a=purse.save|money w=purse.names %}It saves {{ a }} on the way, through {{ w }}.{% endblocktranslate %}{% else %}{% blocktranslate with a=purse.save|money w=purse.names %}Turn it on: {{ a }} less on the way, through {{ w }}.{% endblocktranslate %}{% endif %}</span></p>
+        {% elif purse.short >= 1 %}<p class="ph-impact">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with a=purse.short|money %}{{ a }} more of your bills can be paid with it.{% endblocktranslate %}</span></p>{% endif %}
+      </div>
+    </form>
+    {% else %}
+    <div class="ph-switch-row pw-ask">
+      <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="phone" %}</span>
+      <div class="min-w-0"><p class="ph-sw-label" id="pw-label">{% blocktranslate with w=purse.wallets %}Is it cheaper through {{ w }}?{% endblocktranslate %}</p>
+        <p class="ph-sw-what">{% translate "Save what your banks take to send money there, and what they take to pay a card bill. The plan then compares them with your merchant and picks the cheaper." %}</p>
+        <p class="cc-alert-acts"><a href="{% url 'card_charges' %}?fill=1" class="btn btn-secondary btn-sm">{% translate "Set the charges" %}</a></p></div>
+    </div>
+    {% endif %}
+  </div>
+</section>

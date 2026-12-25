@@ -53783,3 +53783,342 @@ msgid "%(a)s, %(n)s time"
 msgid_plural "%(a)s, %(n)s times"
 msgstr[0] "%(a)s, %(n)s বার"
 msgstr[1] "%(a)s, %(n)s বার"
+
+msgid "Bangladesh Bank, May 2026: a card just added to a wallet sends up to ৳500 until 24 hours have passed. People are only warned."
+msgstr "বাংলাদেশ ব্যাংক, মে ২০২৬: ওয়ালেটে সদ্য যোগ করা কার্ড থেকে ২৪ ঘণ্টা পর্যন্ত সর্বোচ্চ ৳৫০০ পাঠানো যায়। এখানে শুধু সতর্ক করা হয়।"
+
+msgid "Then the usual limits. 0: nothing is said about newly linked cards."
+msgstr "এরপর সাধারণ সীমা। ০ দিলে নতুন যোগ করা কার্ড নিয়ে কিছু বলা হবে না।"
+
+msgid "A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. 0: on the last day itself."
+msgstr "তারিখসহ সেভ করা ফ্রি বা কম চার্জ: শুরুর দিনে একবার জানানো হয়, আর শেষ দিনের এত দিন আগে একবার। ০ দিলে শেষ দিনেই।"
+
+msgid "Newly linked card: most at first"
+msgstr "নতুন যোগ করা কার্ড: শুরুতে সর্বোচ্চ"
+
+msgid "Newly linked card: hours until the rest"
+msgstr "নতুন যোগ করা কার্ড: কত ঘণ্টা পরে পুরোটা"
+
+msgid "Charge offers: say so this many days before the end"
+msgstr "চার্জের অফার: শেষ হওয়ার কত দিন আগে জানাবে"
+
+msgid " Until %(d)s."
+msgstr " %(d)s পর্যন্ত।"
+
+msgid "See the charges"
+msgstr "চার্জগুলো দেখুন"
+
+msgid "Last day: %(names)s — %(what)s"
+msgstr "আজই শেষ দিন: %(names)s — %(what)s"
+
+msgid "Send money"
+msgstr "টাকা পাঠান"
+
+msgid "%(names)s: %(what)s from today"
+msgstr "%(names)s: আজ থেকে %(what)s"
+
+msgid "The app counts with it on those days."
+msgstr "ওই দিনগুলোতে অ্যাপ এটা ধরেই হিসাব করবে।"
+
+msgid "Ends tomorrow: %(names)s — %(what)s"
+msgstr "কাল শেষ: %(names)s — %(what)s"
+
+msgid "Ends %(d)s: %(names)s — %(what)s"
+msgstr "%(d)s শেষ: %(names)s — %(what)s"
+
+msgid "If you need to move money, this is the time — moving a bill doesn't pay it off, though."
+msgstr "টাকা সরানোর দরকার থাকলে এখনই সময় — তবে বিল সরালে সেটা শোধ হয়ে যায় না।"
+
+msgid "%(c)s → %(w)s: the full amount can go now"
+msgstr "%(c)s → %(w)s: এখন পুরো টাকা পাঠানো যাবে"
+
+msgid "The first %(h)s hours after linking them are over."
+msgstr "যোগ করার পরের প্রথম %(h)s ঘণ্টা শেষ।"
+
+msgid "%(a)s of card money waiting in %(w)s → %(to)s"
+msgstr "%(w)s-এ পড়ে থাকা কার্ডের %(a)s → %(to)s"
+
+msgid "%(c)s: send %(t)s to %(w)s, %(when)s"
+msgstr "%(c)s: %(w)s-এ %(t)s পাঠান, %(when)s"
+
+msgid "Then pay %(bills)s from %(w)s. Both charges together: %(f)s. Any day until %(d)s keeps every card within its limit."
+msgstr "তারপর %(w)s থেকে %(bills)s দিন। দুই চার্জ মিলে %(f)s। %(d)s পর্যন্ত যেকোনো দিন করলে সব কার্ড লিমিটের ভেতরে থাকে।"
+
+msgid "%(a)s is waiting in %(w)s: pay the %(c)s bill"
+msgstr "%(w)s-এ %(a)s পড়ে আছে: %(c)s বিল দিন"
+
+msgid "It came out of a card and hasn't gone to a bill yet. Pay by %(d)s."
+msgstr "এটা কার্ড থেকে তোলা টাকা, এখনও কোনো বিলে যায়নি। %(d)s-এর মধ্যে দিন।"
+
+msgid "Done — sent to %(w)s"
+msgstr "হয়েছে — %(w)s-এ পাঠিয়েছি"
+
+msgid "Missed the day — today: send %(a)s from %(c)s to %(w)s for the %(b)s bill (%(due)s)"
+msgstr "দিনটা পেরিয়ে গেছে — আজই: %(b)s বিলের জন্য %(c)s থেকে %(w)s-এ %(a)s পাঠান (%(due)s)"
+
+msgid "Then pay %(bills)s from %(w)s. Both charges together: %(f)s."
+msgstr "তারপর %(w)s থেকে %(bills)s দিন। দুই চার্জ মিলে %(f)s।"
+
+msgid "The offer you saved has begun."
+msgstr "আপনার সেভ করা অফার শুরু হয়েছে।"
+
+msgid "After %(d)s it's back to %(was)s."
+msgstr "%(d)s-এর পরে আবার %(was)s।"
+
+msgid "After %(d)s the usual charges are back."
+msgstr "%(d)s-এর পরে আবার আগের চার্জ।"
+
+msgid "%(c)s: send %(t)s to %(w)s, %(when)s → pay the %(to)s from it"
+msgstr "%(c)s: %(w)s-এ %(t)s পাঠান, %(when)s → সেখান থেকে %(to)s দিন"
+
+msgid "%(w)s → debit card"
+msgstr "%(w)s → ডেবিট কার্ড"
+
+msgid "%(w)s → bank account"
+msgstr "%(w)s → ব্যাংক অ্যাকাউন্ট"
+
+msgid "%(w)s → %(who)s bill"
+msgstr "%(w)s → %(who)s বিল"
+
+msgid "%(w)s → card bill"
+msgstr "%(w)s → কার্ডের বিল"
+
+msgid "Any other card"
+msgstr "অন্য যেকোনো কার্ড"
+
+msgid "Offer ends %(day)s"
+msgstr "অফার শেষ %(day)s"
+
+msgid "When you linked it"
+msgstr "কখন যোগ করেছেন"
+
+msgid "Cuts and charges"
+msgstr "কাটা অংশ ও চার্জ"
+
+msgid "<b>%(a)s</b> card money waiting in %(w)s"
+msgstr "%(w)s-এ পড়ে থাকা কার্ডের <b>%(a)s</b>"
+
+msgid "<b>%(a)s</b> via %(c)s + %(w)s, from %(d)s"
+msgstr "%(d)s থেকে %(c)s + %(w)s দিয়ে <b>%(a)s</b>"
+
+msgid "It came out of a card, so it goes to a bill before anything else."
+msgstr "এটা কার্ড থেকে তোলা টাকা, তাই সবার আগে বিলে যাবে।"
+
+msgid "No charge."
+msgstr "কোনো চার্জ নেই।"
+
+msgid "<strong>%(a)s</strong> from the card money waiting in <strong>%(w)s</strong>."
+msgstr "<strong>%(w)s</strong>-এ পড়ে থাকা কার্ডের টাকা থেকে <strong>%(a)s</strong>।"
+
+msgid "%(w)s's charge %(f)s."
+msgstr "%(w)s-এর চার্জ %(f)s।"
+
+msgid "%(w)s's charge isn't set."
+msgstr "%(w)s-এর চার্জ ঠিক করা নেই।"
+
+msgid "Cheapest from %(w)s (%(h)s), charge %(f)s."
+msgstr "সবচেয়ে কম খরচ %(w)s থেকে (%(h)s), চার্জ %(f)s।"
+
+msgid "From %(w)s there's no charge."
+msgstr "%(w)s থেকে দিলে কোনো চার্জ নেই।"
+
+msgid "<strong>%(a)s</strong> through your <strong>%(c)s</strong> card and %(w)s: send <strong>%(t)s</strong> there, then pay this bill from it."
+msgstr "আপনার <strong>%(c)s</strong> কার্ড আর %(w)s দিয়ে <strong>%(a)s</strong>: সেখানে <strong>%(t)s</strong> পাঠান, তারপর সেখান থেকে এই বিল দিন।"
+
+msgid "Charges: %(a)s by the bank and %(b)s by %(w)s."
+msgstr "চার্জ: ব্যাংকের %(a)s আর %(w)s-এর %(b)s।"
+
+msgid "Charge: %(f)s."
+msgstr "চার্জ: %(f)s।"
+
+msgid "Cuts and charges %(a)s"
+msgstr "কাটা অংশ ও চার্জ %(a)s"
+
+msgid "On: %(a)s of %(n)s bill days healthy — %(b)s of %(m)s without it"
+msgstr "চালু: %(n)s বিলের দিনের %(a)sটি সুস্থ — এটা ছাড়া %(m)s-এর %(b)sটি"
+
+msgid "Turn it on: %(a)s of %(n)s bill days healthy, instead of %(b)s of %(m)s"
+msgstr "চালু করুন: %(n)s বিলের দিনের %(a)sটি সুস্থ থাকবে, এখন %(m)s-এর %(b)sটি"
+
+msgid "card money in %(w)s %(a)s"
+msgstr "%(w)s-এ কার্ডের টাকা %(a)s"
+
+msgid "%(c)s → %(w)s → the bill: %(a)s on the card (charges %(f)s)"
+msgstr "%(c)s → %(w)s → বিল: কার্ডে %(a)s (চার্জ %(f)s)"
+
+msgid "Cuts and charges on the way"
+msgstr "পথে কাটা অংশ ও চার্জ"
+
+msgid "no charge"
+msgstr "চার্জ নেই"
+
+msgid "its charge isn't set"
+msgstr "এর চার্জ ঠিক করা নেই"
+
+msgid "It's for something else"
+msgstr "এটা অন্য কাজের টাকা"
+
+msgid "<strong>%(a)s</strong> of card money is waiting in <strong>%(w)s</strong>: pay from it now"
+msgstr "<strong>%(w)s</strong>-এ কার্ডের <strong>%(a)s</strong> পড়ে আছে: এখান থেকেই বিল দিন"
+
+msgid "charge %(f)s"
+msgstr "চার্জ %(f)s"
+
+msgid "cheapest from %(w)s (%(h)s), charge %(f)s"
+msgstr "সবচেয়ে কম খরচ %(w)s থেকে (%(h)s), চার্জ %(f)s"
+
+msgid "from %(w)s, no charge"
+msgstr "%(w)s থেকে, চার্জ নেই"
+
+msgid "<strong>%(c)s</strong>: send <strong>%(t)s</strong> to %(w)s"
+msgstr "<strong>%(c)s</strong>: %(w)s-এ <strong>%(t)s</strong> পাঠান"
+
+msgid "%(c)s → %(w)s: charge %(f)s, so %(t)s goes on the card"
+msgstr "%(c)s → %(w)s: চার্জ %(f)s, কার্ডে মোট %(t)s উঠবে"
+
+msgid "%(c)s → %(w)s: no charge"
+msgstr "%(c)s → %(w)s: চার্জ নেই"
+
+msgid "%(w)s → %(c)s bill %(a)s: no charge"
+msgstr "%(w)s → %(c)s বিল %(a)s: চার্জ নেই"
+
+msgid "%(w)s → %(c)s bill %(a)s: charge %(f)s"
+msgstr "%(w)s → %(c)s বিল %(a)s: চার্জ %(f)s"
+
+msgid "%(a)s of it for your bills"
+msgstr "এর %(a)s আপনার বিলের জন্য"
+
+msgid "Only for %(t)s cards. The others keep their own charge."
+msgstr "শুধু %(t)s কার্ডের জন্য। অন্যগুলোর চার্জ আগের মতোই থাকবে।"
+
+msgid "Another charge for one bank or type of card"
+msgstr "কোনো ব্যাংক বা কার্ডের ধরনের জন্য আলাদা চার্জ"
+
+msgid "Not the same for %(t)s?"
+msgstr "%(t)s-এর জন্য আলাদা?"
+
+msgid "Send it to the wallet"
+msgstr "ওয়ালেটে পাঠান"
+
+msgid "Pay the bill from it"
+msgstr "সেখান থেকে বিল দিন"
+
+msgid "Just linked: only %%(max)s can go until %%(t)s (%%(left)s of it left). The app may refuse more."
+msgstr "সদ্য যোগ করা: %%(t)s পর্যন্ত মোট %%(max)s পাঠানো যাবে (বাকি আছে %%(left)s)। এর বেশি অ্যাপ না-ও নিতে পারে।"
+
+msgid "First time from this card. Did you link it just now?"
+msgstr "এই কার্ড থেকে প্রথমবার। এইমাত্র যোগ করেছেন?"
+
+msgid "Pay the %(c)s bill, %(a)s"
+msgstr "%(c)s বিল দিন, %(a)s"
+
+msgid "Only up to %(a)s goes in the first %(h)s hours. Tick it, and you're told when the rest can go."
+msgstr "প্রথম %(h)s ঘণ্টায় সর্বোচ্চ %(a)s যায়। টিক দিন, বাকিটা কখন পাঠানো যাবে জানিয়ে দেওয়া হবে।"
+
+msgid "That's more than %(a)s. The app will most likely refuse it today — send a little now and the rest tomorrow."
+msgstr "এটা %(a)s-এর বেশি। অ্যাপ সম্ভবত আজ নেবে না — এখন অল্প পাঠান, বাকিটা কাল।"
+
+msgid "A card just added sends only a little at first. Say when you linked it, and you're told when the full amount can go."
+msgstr "সদ্য যোগ করা কার্ড থেকে শুরুতে অল্প টাকাই যায়। কখন যোগ করেছেন জানান, পুরো টাকা কখন পাঠানো যাবে বলে দেওয়া হবে।"
+
+msgid "Nothing sent yet"
+msgstr "এখনও কিছু পাঠানো হয়নি"
+
+msgid "Another time?"
+msgstr "অন্য সময়?"
+
+msgid "It wasn't linked just now"
+msgstr "এটা সদ্য যোগ করা নয়"
+
+msgid "Just linked"
+msgstr "সদ্য যোগ করা"
+
+msgid "I've just linked it"
+msgstr "এইমাত্র যোগ করেছি"
+
+msgid "Your cards in %(w)s"
+msgstr "%(w)s-এ আপনার কার্ড"
+
+msgid "%(a)s more can go until %(t)s, then the full amount"
+msgstr "%(t)s পর্যন্ত আর %(a)s পাঠানো যাবে, তারপর পুরো টাকা"
+
+msgid "Count it again"
+msgstr "আবার হিসাবে ধরুন"
+
+msgid "%(a)s of card money is waiting in %(w)s — the plan pays bills from it first."
+msgstr "%(w)s-এ কার্ডের %(a)s পড়ে আছে — প্ল্যান আগে এটা থেকেই বিল দেয়।"
+
+msgid "The card money in %(w)s is left out: you said it's for something else."
+msgstr "%(w)s-এর কার্ডের টাকা হিসাবের বাইরে: আপনি বলেছেন এটা অন্য কাজের।"
+
+msgid "Save %(a)s on the way"
+msgstr "পথে %(a)s বাঁচান"
+
+msgid "You have %(w)s in your wallets. If %(x)s more of it goes to the cards in %(m)s, the cost of moving bills falls from %(a)s to %(b)s. Only if you don't need that money for something else."
+msgstr "আপনার ওয়ালেটে %(w)s আছে। এর আরও %(x)s %(m)s মাসে কার্ডে দিলে বিল সরানোর খরচ %(a)s থেকে কমে %(b)s হবে। টাকাটা অন্য কাজে না লাগলে তবেই।"
+
+msgid "%(c)s: send %(t)s to %(w)s"
+msgstr "%(c)s: %(w)s-এ %(t)s পাঠান"
+
+msgid "%(a)s of card money waiting in %(w)s"
+msgstr "%(w)s-এ কার্ডের %(a)s পড়ে আছে"
+
+msgid "%(what)s %(new)s — was %(old)s."
+msgstr "%(what)s %(new)s — আগে ছিল %(old)s।"
+
+msgid "Taken back: %(c)s and %(w)s aren't marked as just linked."
+msgstr "ফিরিয়ে নেওয়া হলো: %(c)s আর %(w)s সদ্য যোগ করা হিসেবে চিহ্নিত নেই।"
+
+msgid "That time is still to come. Pick when you linked it."
+msgstr "ওই সময় এখনও আসেনি। কখন যোগ করেছেন সেটা দিন।"
+
+msgid "Noted: up to %(a)s from %(c)s to %(w)s until %(t)s, then the full amount. You're told when it's time."
+msgstr "লিখে রাখা হলো: %(t)s পর্যন্ত %(c)s থেকে %(w)s-এ সর্বোচ্চ %(a)s, তারপর পুরো টাকা। সময় হলে জানানো হবে।"
+
+msgid "Noted: %(c)s is linked to %(w)s."
+msgstr "লিখে রাখা হলো: %(c)s %(w)s-এ যোগ করা আছে।"
+
+msgid "Now the second half: pay the %(c)s bill from %(w)s."
+msgstr "এবার দ্বিতীয় ধাপ: %(w)s থেকে %(c)s বিল দিন।"
+
+msgid "Pick the day and time you linked it."
+msgstr "যোগ করার দিন ও সময় দিন।"
+
+msgid "Done: the plan counts the wallets too, when they're cheaper."
+msgstr "হয়েছে: কম খরচ হলে প্ল্যান ওয়ালেটগুলোও ধরবে।"
+
+msgid "Done: the plan leaves your mobile wallets out."
+msgstr "হয়েছে: প্ল্যান মোবাইল ওয়ালেটগুলো বাদ রাখবে।"
+
+msgid "Done: the plan leaves the card money in %(w)s out. You can count it again below."
+msgstr "হয়েছে: %(w)s-এর কার্ডের টাকা প্ল্যানের বাইরে রাখা হলো। চাইলে নিচে থেকে আবার ধরতে পারবেন।"
+
+msgid "Done: the plan counts the card money in %(w)s again."
+msgstr "হয়েছে: %(w)s-এর কার্ডের টাকা আবার প্ল্যানে ধরা হলো।"
+
+msgid "From a card to the wallet, then the bill from there: both charges are counted, and each wallet's daily and monthly limit. A bank that charges interest from the first day is left out."
+msgstr "কার্ড থেকে ওয়ালেটে, তারপর সেখান থেকে বিল: দুই চার্জই ধরা হয়, আর প্রতিটি ওয়ালেটের দিনের ও মাসের সীমাও। যে ব্যাংক প্রথম দিন থেকেই সুদ নেয় সেটা বাদ থাকে।"
+
+msgid "It isn't cheaper for any of your bills now, so nothing changes."
+msgstr "এখন কোনো বিলেই এতে খরচ কমে না, তাই কিছু বদলায় না।"
+
+msgid "Save what your banks take to send money there, and what they take to pay a card bill. The plan then compares them with your merchant and picks the cheaper."
+msgstr "সেখানে টাকা পাঠাতে ব্যাংক কত নেয়, আর কার্ডের বিল দিতে ওয়ালেট কত নেয় — সেভ করে রাখুন। প্ল্যান তখন মার্চেন্টের সাথে মিলিয়ে যেটায় খরচ কম সেটা বেছে নেবে।"
+
+msgid "Set the charges"
+msgstr "চার্জ ঠিক করুন"
+
+msgid "Also through %(w)s, when it's cheaper"
+msgstr "খরচ কম হলে %(w)s দিয়েও"
+
+msgid "It saves %(a)s on the way, through %(w)s."
+msgstr "%(w)s দিয়ে পথে %(a)s বাঁচছে।"
+
+msgid "Turn it on: %(a)s less on the way, through %(w)s."
+msgstr "চালু করুন: %(w)s দিয়ে পথে %(a)s কম লাগবে।"
+
+msgid "%(a)s more of your bills can be paid with it."
+msgstr "এতে আপনার আরও %(a)s বিল দেওয়া যাবে।"
+
+msgid "Is it cheaper through %(w)s?"
+msgstr "%(w)s দিয়ে কি খরচ কম?"

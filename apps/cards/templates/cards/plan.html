@@ -72,6 +72,8 @@
     </details>
     {% endif %}
     <ul class="plan-own-facts">
+      {% for w, a in plan.waiting %}<li>{% blocktranslate with w=w.name a=a|money %}{{ a }} of card money is waiting in {{ w }} — the plan pays bills from it first.{% endblocktranslate %}</li>{% endfor %}
+      {% for w in aside %}<li>{% blocktranslate with w=w.name %}The card money in {{ w }} is left out: you said it's for something else.{% endblocktranslate %} <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="aside"><input type="hidden" name="on" value="0"><input type="hidden" name="to" value="own"><input type="hidden" name="wallet" value="{{ w.pk }}"><button type="submit" class="link">{% translate "Count it again" %}</button></form></li>{% endfor %}
       {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
       {% with m0=plan.months.0 %}{% if m0.paid %}<li>{% blocktranslate with a=m0.paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>
       {% elif own_paid and m0.custom %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" %}Already paid to the cards from your own money in {{ m }}: {{ a }}. You set {{ m }} yourself, so the plan takes that amount as what's still to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
@@ -116,7 +118,7 @@
       <dd class="stat-hint">{% if plan.emis %}{% translate "The last EMI installment" %}{% elif plan.free_by %}{% translate "The last bill paid" %}{% else %}{% translate "Not within 3 years" %}{% endif %}</dd>
     </div>
     <div class="stat" data-tone="warn">
-      <dt class="stat-label">{% translate "Merchants' cut on the way" %}</dt>
+      <dt class="stat-label">{% if plan.charged %}{% translate "Cuts and charges on the way" %}{% else %}{% translate "Merchants' cut on the way" %}{% endif %}</dt>
       <dd class="stat-value">{{ plan.cost|money }}</dd>
       <dd class="stat-hint">{% if plan.free_by %}{% translate "Until the cards are clear" %}{% else %}{% translate "In the next 3 years" %}{% endif %}</dd>
     </div>
@@ -147,8 +149,8 @@
   <section class="callout" data-tone="good">
     {% include "partials/icon.html" with name="wallet" %}
     <div class="min-w-0">
-      <p class="callout-title">{% blocktranslate with a=wallet_hint.save|money %}Save {{ a }} in merchants' cut{% endblocktranslate %}</p>
-      <p class="callout-text">{% blocktranslate with w=wallets|money x=wallet_hint.extra|money m=wallet_hint.month|date:"F" a=plan.cost|money b=wallet_hint.after|money %}You have {{ w }} in your wallets. If {{ x }} more of it goes to the cards in {{ m }}, the merchants' cut falls from {{ a }} to {{ b }}. Only if you don't need that money for something else.{% endblocktranslate %}</p>
+      <p class="callout-title">{% blocktranslate with a=wallet_hint.save|money %}Save {{ a }} on the way{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with w=wallets|money x=wallet_hint.extra|money m=wallet_hint.month|date:"F" a=plan.cost|money b=wallet_hint.after|money %}You have {{ w }} in your wallets. If {{ x }} more of it goes to the cards in {{ m }}, the cost of moving bills falls from {{ a }} to {{ b }}. Only if you don't need that money for something else.{% endblocktranslate %}</p>
       <form method="post" class="cc-alert-acts">{% csrf_token %}<input type="hidden" name="action" value="month"><input type="hidden" name="month" value="{{ wallet_hint.key }}"><input type="hidden" name="amount" value="{{ wallet_hint.amount|stringformat:'s' }}">
         <button type="submit" class="btn btn-secondary btn-sm">{% blocktranslate with a=wallet_hint.extra|money m=wallet_hint.month|date:"F" %}Add {{ a }} to {{ m }}{% endblocktranslate %}</button></form>
     </div>
@@ -171,6 +173,7 @@
   </div>
   {% endwith %}{% endif %}
   {% endif %}
+  {% if purse %}{% include "cards/_plan_purse.html" %}{% endif %}
   {% for c in plan.no_limit %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="info" %}

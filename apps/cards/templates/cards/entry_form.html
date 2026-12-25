@@ -26,6 +26,13 @@
   </div>
   {% endif %}
 
+  {% if steps %}
+  <div class="mv-halves" role="status">
+    <span class="mv-half{% if steps.n == 1 %} is-now{% else %} is-done{% endif %}"><i>{% if steps.n == 2 %}{% include "partials/icon.html" with name="check" %}{% else %}1{% endif %}</i>{% translate "Send it to the wallet" %}</span>
+    <span class="mv-half{% if steps.n == 2 %} is-now{% endif %}"><i>2</i>{% if steps.card %}{% blocktranslate with c=steps.card.name a=steps.amount|money %}Pay the {{ c }} bill, {{ a }}{% endblocktranslate %}{% else %}{% translate "Pay the bill from it" %}{% endif %}</span>
+  </div>
+  {% endif %}
+
   {% if kind == "cash" and not has_mobile %}
   <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="info" %}
     <p class="callout-text !mt-0">{% translate "Add bKash, Nagad or Rocket as a wallet so its balance goes up when you send money to it." %} <a href="{% url 'card_mfs_add' %}" class="link">{% translate "Add mobile banking" %}</a></p>
@@ -262,10 +269,18 @@
             {% translate "Remember this charge: %(what)s · %(rate)s%" as t_rem %}
             <label class="cc-fxfee mv-remember" x-show="canRemember()" :data-on="remember ? '1' : ''"><input type="checkbox" name="remember" value="1" x-model="remember" :disabled="!canRemember()"><span class="cc-fxfee-text"><b x-text="'{{ t_rem|escapejs }}'.replace('%(what)s', moveName()).replace('%(rate)s', realRate())"></b><small>{% translate "It's filled in by itself from the next time." %}</small></span></label>
           </div>
+          {% if kind == "cash" %}
+          {% translate "Just linked: only %(max)s can go until %(t)s (%(left)s of it left). The app may refuse more." as t_link %}
+          <p class="cc-free" data-tone="warn" x-show="linkText('')" x-cloak aria-live="polite">{% include "partials/icon.html" with name="clock" %}<span x-text="linkText('{{ t_link|escapejs }}')"></span></p>
+          {% if guide.linkLimit and not obj %}
+          <label class="cc-fxfee mv-remember" x-show="firstTime()" x-cloak :data-on="justLinked ? '1' : ''"><input type="checkbox" name="just_linked" value="1" x-model="justLinked" :disabled="!firstTime()"><span class="cc-fxfee-text"><b>{% translate "First time from this card. Did you link it just now?" %}</b><small>{% blocktranslate with a=guide.linkLimit|money h=guide.linkHours %}Only up to {{ a }} goes in the first {{ h }} hours. Tick it, and you're told when the rest can go.{% endblocktranslate %}</small></span></label>
+          <p class="cc-free" data-tone="warn" x-show="justLinked && firstTime() && num(amount) > g.linkLimit" x-cloak aria-live="polite">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=guide.linkLimit|money %}That's more than {{ a }}. The app will most likely refuse it today — send a little now and the rest tomorrow.{% endblocktranslate %}</span></p>
+          {% endif %}
+          {% endif %}
           {% translate "%(day)s today with this — the usual most is %(max)s a day. The app may refuse it." as t_lim_day %}{% translate "%(day)s this month with this — the usual most is %(max)s a month. The app may refuse it." as t_lim_month %}
           <p class="cc-free" data-tone="warn" x-show="limitText('', '')" x-cloak aria-live="polite">{% include "partials/icon.html" with name="alert" %}<span x-text="limitText('{{ t_lim_day|escapejs }}', '{{ t_lim_month|escapejs }}')"></span></p>
           {% translate "%(a)s less" as t_less %}{% translate "Free" as t_free2 %}
-          <div class="fx-pick" x-show="cheaper().length" x-cloak aria-live="polite" x-init="mt = { bill: '{% translate "bill pay"|escapejs %}', debit: '{% translate "to a debit card"|escapejs %}', bank: '{% translate "to a bank account"|escapejs %}', direct: '{% translate "straight from it"|escapejs %}' }">
+          <div class="fx-pick" x-show="{% if steps %}false{% else %}cheaper().length{% endif %}" x-cloak aria-live="polite" x-init="mt = { bill: '{% translate "bill pay"|escapejs %}', debit: '{% translate "to a debit card"|escapejs %}', bank: '{% translate "to a bank account"|escapejs %}', direct: '{% translate "straight from it"|escapejs %}' }">
             <p class="fx-pick-title">{% include "partials/icon.html" with name="sparkles" %}<span>{% translate "Cheaper for this amount" %}</span></p>
             <template x-for="p in cheaper()" :key="p.key">
               <button type="button" class="fx-pick-row" @click="takeCheaper(p)">
@@ -339,7 +354,7 @@
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
-      {% if not obj %}<button type="submit" name="another" value="1" class="btn btn-secondary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Save and add another" %}</button>{% endif %}
+      {% if not obj and not steps %}<button type="submit" name="another" value="1" class="btn btn-secondary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Save and add another" %}</button>{% endif %}
       <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{{ submit_label }}</button>
     </div>
   </form>
@@ -372,7 +387,7 @@ document.addEventListener("alpine:init", function () {
       then: g.then || "later", thenCard: g.thenCard || "", thenAmount: g.thenAmount || "", thenTyped: !!g.thenAmount,
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
-      parts: [], partKey: 0, remember: !!g.remember, mt: {}, wayKept: "",
+      parts: [], partKey: 0, remember: !!g.remember, justLinked: false, g: g, mt: {}, wayKept: "",
       init: function () {
         var self = this;
         var splitEl = this.$root.querySelector("[name=splits]");
@@ -484,6 +499,12 @@ document.addEventListener("alpine:init", function () {
         var c = this.mv(), a = this.num(this.amount), r = this.realRate();
         if (!c || !this.isMobile() || !c.simple || a <= 0 || r > 100 || (r === 0 && !this.typed && c.src !== "rule")) return false;
         return c.src === "rule" ? Math.abs(window.moveFee(c, a, this.when()) - this.num(this.fee)) >= 0.01 : r > 0 || this.typed;
+      },
+      firstTime: function () { return this.kind === "cash" && this.isMobile() && !!this.card && g.linkLimit > 0 && !g.editing && (g.pairs || []).indexOf(this.card + "-" + this.wallet) < 0; },
+      linkText: function (t) {       // a card linked a few hours ago: only the first small amount goes
+        var l = ((g.links || {})[this.card] || {})[this.wallet], a = this.num(this.amount);
+        if (this.kind !== "cash" || !l || this.when() !== g.isToday || a + l.used <= l.limit + 0.004) return "";
+        return (t || "1").replace("%(max)s", this.taka(l.limit)).replace("%(t)s", l.opens).replace("%(left)s", this.taka(Math.max(l.limit - l.used, 0)));
       },
       limitText: function (day, month) {
         var l = (g.limits || {})[this.wallet], a = this.num(this.amount), on = this.when();

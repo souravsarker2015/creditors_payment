@@ -17,7 +17,8 @@
 | `EmiPlan` | কিস্তিতে রূপান্তর |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের সাধারণ চার্জ ও দিনে/মাসে সর্বোচ্চ (Wallet-এর সাথে one-to-one) |
-| `MoveFee` | কোন ব্যাংকের কার্ড থেকে কোন ওয়ালেটে, আর ওয়ালেট থেকে বিল / ডেবিট কার্ড / ব্যাংকে পাঠানোর চার্জ — [moving-money-charges.md](moving-money-charges.md) |
+| `MfsLink` | কোন কার্ড কখন কোন ওয়ালেটে যোগ করা হলো (প্রথম ২৪ ঘণ্টার সীমার জন্য) — [moving-money-charges.md](moving-money-charges.md) |
+| `MoveFee` | কোন ব্যাংকের (ও কোন ধরনের) কার্ড থেকে কোন ওয়ালেটে, আর ওয়ালেট থেকে বিল / ডেবিট কার্ড / ব্যাংকে পাঠানোর চার্জ — [moving-money-charges.md](moving-money-charges.md) |
 
 ### `Card`-এর গুরুত্বপূর্ণ ঘর
 

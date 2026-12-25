@@ -2103,7 +2103,7 @@ class Route:
         return dict(PayRoute.choices)[self.route]
 
 
-def pay_routes(user, amount, limit=4, card=None):
+def pay_routes(user, amount, limit=4, card=None, book=None, held=None):
     """Every way you could pay `amount` of `card`'s bill, cheapest first (ties: the wallet that has the money). A way
     whose charge isn't known comes after the ones that are: it isn't free just because nobody typed it in."""
     from apps.wallets.models import Wallet, WalletKind
@@ -2111,7 +2111,7 @@ def pay_routes(user, amount, limit=4, card=None):
 
     from .charges import ROUTE_OF, WAY_OF, Book
 
-    held, book = balances(user), Book(user)
+    held, book = balances(user) if held is None else held, book or Book(user)
     out = []
     for w in Wallet.objects.filter(user=user, is_active=True):
         bal = held.get(w.pk, w.opening_balance)

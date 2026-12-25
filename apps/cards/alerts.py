@@ -170,8 +170,8 @@ def cover_line(f):
     for p in f.rolls:
         if p.route == "card":
             bits.append(_("%(a)s straight from %(c)s") % {"a": money(p.amount), "c": p.card.name})
-        elif p.merchant:
-            bits.append(_("%(a)s through %(c)s and %(m)s, from %(d)s") % {"a": money(p.amount), "c": p.card.name, "m": p.merchant.name,
+        elif p.merchant or p.wallet:
+            bits.append(_("%(a)s through %(c)s and %(m)s, from %(d)s") % {"a": money(p.amount), "c": p.card.name, "m": (p.merchant or p.wallet).name,
                                                                             "d": _d(p.start)})
         else:
             bits.append(_("%(a)s through %(c)s and a merchant, from %(d)s") % {"a": money(p.amount), "c": p.card.name, "d": _d(p.start)})
@@ -187,6 +187,8 @@ def plan_steps(user, today, states, merchants, plan=None):
     the last day — "UCB: pay Rahim ৳1,85,988 by card, any day until 23 Dec". Only emailed: the dashboard's Pay plan
     shows them already."""
     from urllib.parse import urlencode
+
+    from . import plan as pl
 
     if not states:
         return []
@@ -205,6 +207,14 @@ def plan_steps(user, today, states, merchants, plan=None):
                                      "m": g.merchant.name, "t": money(g.charge),
                                      "bills": ", ".join(_("the %(c)s bill %(a)s") % {"c": c.name, "a": money(a)} for c, a in g.bills)},
                                  reverse("card_plan") + "#glance", _("Send on WhatsApp"), g.tell_link, today, dashboard=False))
+            if g.kind == "held":
+                b, p = g.items[0]
+                out.append(Alert(f"plan:held:{g.wallet.pk}:{b.card.pk}:{b.due:%Y%m%d}", "critical" if b.due <= today else "warn",
+                                 _("%(a)s is waiting in %(w)s: pay the %(c)s bill") % {"a": money(g.sent), "w": g.wallet.name, "c": b.card.name},
+                                 _("It came out of a card and hasn't gone to a bill yet. Pay by %(d)s.") % {"d": _d(b.due)},
+                                 reverse("card_plan") + "#glance", _("Record the payment"), pl.held_done(b, p, reverse("card_plan") + "#glance"), b.due,
+                                 dashboard=False))
+                continue
             if g.kind != "roll" or not g.start <= today <= g.on:
                 continue
             last = today == g.on
@@ -227,6 +237,12 @@ def plan_steps(user, today, states, merchants, plan=None):
                         {"source": "card", "from_card": p.card.pk, "amount": f"{p.amount:f}", "next": plan_url})
                 else:
                     act, act_url = _("Open the pay plan"), plan_url
+            elif g.route == "wallet":
+                b, p = g.items[0]                          # never put together: each is its own step
+                title = _("%(c)s: send %(t)s to %(w)s, %(when)s") % {"c": g.card.name, "t": money(g.sent), "w": g.wallet.name, "when": when}
+                text = _("Then pay %(bills)s from %(w)s. Both charges together: %(f)s. Any day until %(d)s keeps every card within its limit.") % {
+                    "bills": bills, "w": g.wallet.name, "f": money(g.cut), "d": _d(g.on)}
+                act, act_url = _("Done — sent to %(w)s") % {"w": g.wallet.name}, pl.wallet_done(b, p, plan_url)
             else:
                 who = g.merchant.name if g.merchant else _("a merchant")
                 title = _("%(c)s: pay %(m)s %(t)s by card, %(when)s") % {"c": g.card.name, "m": who, "t": money(g.charge), "when": when}
@@ -247,16 +263,64 @@ def plan_steps(user, today, states, merchants, plan=None):
                      "due": (_("was due %(d)s") if g.late else _("due %(d)s")) % {"d": _d(g.due)}}
                 if g.route == "card":
                     title = _("Missed the day — today: pay %(a)s of the %(b)s bill from %(c)s (%(due)s)") % {**v, "a": money(g.amount)}
+                elif g.route == "wallet":
+                    title = _("Missed the day — today: send %(a)s from %(c)s to %(w)s for the %(b)s bill (%(due)s)") % {
+                        **v, "a": money(g.sent), "w": g.wallet.name}
+                    text = _("Then pay %(bills)s from %(w)s. Both charges together: %(f)s.") % {"bills": bills, "w": g.wallet.name, "f": money(g.cut)}
                 else:
                     title = _("Missed the day — today: %(c)s, pay %(m)s %(t)s by card for the %(b)s bill (%(due)s)") % {
                         **v, "m": g.merchant.name if g.merchant else _("a merchant"), "t": money(g.charge)}
                     text = _("They pay %(bills)s — or give you the cash for it.") % {"bills": bills}
                 hurry = (_("Ask them to pay it today — tell them it has to reach the bank by %(d)s.") % {"d": _d(g.due)}
-                         if g.route != "card" else _("Paying it straight from the card reaches the bank at once."))
+                         if g.route == "merchant" else "" if g.route == "wallet" else _("Paying it straight from the card reaches the bank at once."))
                 text = _("It was planned for %(p)s.") % {"p": _d(g.planned)} + " " + text + " " + hurry
             out.append(Alert(key, level, title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
                              dashboard=False))
     return out
+
+
+def charge_steps(user, today):
+    """What's worth a word about the charges you've saved (charges.py): an offer that begins today, one about to end, and
+    a card linked to a wallet yesterday — the full amount can go from now."""
+    from apps.accounts.models import ServerSettings
+
+    from . import charges as chg
+
+    out, url = [], reverse("card_charges")
+    for o in chg.offers(user, today, starting=True):
+        ids = "-".join(str(r.pk) for r in o.rules)
+        until = _(" Until %(d)s.") % {"d": _d(o.until)} if o.until else ""
+        out.append(Alert(f"offer:{ids}:{today:%Y%m%d}:start", "info",
+                         _("%(names)s: %(what)s from today") % {"names": o.names(), "what": o.what},
+                         _("The offer you saved has begun.") + until + " " + _("The app counts with it on those days."), url,
+                         _("See the charges"), url, today))
+    for o in chg.offers(user, today, ends_within=ServerSettings.current().offer_end_days):
+        if o.start == today:
+            continue                                     # said above already, with its last day
+        days = (o.until - today).days
+        ids = "-".join(str(r.pk) for r in o.rules)
+        r = o.rules[0]
+        back = ch_text(r) if len(o.rules) == 1 else ""
+        title = (_("Last day: %(names)s — %(what)s") if not days else _("Ends tomorrow: %(names)s — %(what)s") if days == 1 else
+                 _("Ends %(d)s: %(names)s — %(what)s")) % {"names": o.names(), "what": o.what, "d": _d(o.until)}
+        out.append(Alert(f"offer:{ids}:{o.until:%Y%m%d}:end", "warn", title,
+                         (_("After %(d)s it's back to %(was)s.") % {"d": _d(o.until), "was": back} if back else
+                          _("After %(d)s the usual charges are back.") % {"d": _d(o.until)})
+                         + " " + _("If you need to move money, this is the time — moving a bill doesn't pay it off, though."), url,
+                         _("See the charges"), url, o.until))
+    for x in chg.opened_links(user):
+        out.append(Alert(f"link:{x.card_id}:{x.wallet_id}:{x.linked_at:%Y%m%d}", "info",
+                         _("%(c)s → %(w)s: the full amount can go now") % {"c": x.card.name, "w": x.wallet.name},
+                         _("The first %(h)s hours after linking them are over.") % {"h": ServerSettings.current().mfs_link_hours}, url,
+                         _("Send money"), reverse("card_entry_add", args=[x.card_id, "cash"]) + f"?wallet={x.wallet_id}", today))
+    return out
+
+
+def ch_text(rule):
+    """The usual charge of a rule, without its offer."""
+    from .charges import Charge
+
+    return " · ".join(Charge(rule.rate, "rule", rule).parts())
 
 
 def pace_step(today, plan):
@@ -839,7 +903,7 @@ def build(user, today, states=None, merchants=None, plan=None):
              _("It was due %(d)s, but there wasn't room for it on the card. The bank may have declined it — or charged it anyway. "
                "If it was charged, record it once there's room; if not, skip this month.")) % {"d": _d(rep.missed_on, "j M")},
             reverse("card_repeats"), _("Record it"), reverse("card_entry_new", args=["spend"]) + f"?repeat={rep.pk}", rep.missed_on))
-    out += care_steps(user, today)
+    out += care_steps(user, today) + charge_steps(user, today)
     from . import repeats as rp
     for rep in CardRepeat.objects.filter(card__user=user, card__is_active=True, is_active=True).filter(
             Q(trial_until__gte=today, trial_until__lte=today + timedelta(days=rp.TRIAL_DAYS)) | Q(until__isnull=False)).select_related("card"):
@@ -1140,7 +1204,9 @@ def plan_digest(user, today, states=None):
 
     lines = []
     for g in month.glance:
-        if g.kind == "own":
+        if g.kind == "held":
+            lines.append(_("%(a)s of card money waiting in %(w)s → %(to)s") % {"a": money(g.sent), "w": g.wallet.name, "to": to(g)})
+        elif g.kind == "own":
             lines.append(_("%(a)s from your own money → %(to)s, by %(d)s") % {"a": money(g.amount), "to": to(g), "d": _d(g.on)})
         elif g.kind == "merchant":
             lines.append(_("%(a)s that %(m)s still owes you → %(to)s") % {"a": money(g.amount), "m": g.merchant.name, "to": to(g)})
@@ -1152,6 +1218,9 @@ def plan_digest(user, today, states=None):
             if g.route == "card":
                 lines.append(_("%(c)s: pay %(a)s of the bills from it, %(when)s → %(to)s") % {
                     "c": g.card.name, "a": money(g.amount), "when": when, "to": to(g)})
+            elif g.route == "wallet":
+                lines.append(_("%(c)s: send %(t)s to %(w)s, %(when)s → pay the %(to)s from it") % {
+                    "c": g.card.name, "t": money(g.sent), "w": g.wallet.name, "when": when, "to": to(g)})
             else:
                 lines.append(_("%(c)s: pay %(m)s %(t)s by card, %(when)s → they pay the %(to)s") % {
                     "c": g.card.name, "m": g.merchant.name if g.merchant else _("a merchant"), "t": money(g.charge), "when": when, "to": to(g)})

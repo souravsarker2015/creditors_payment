@@ -22,7 +22,7 @@ Needs: where (money.Where).{% endcomment %}
     <li class="wm-block">
       <div class="wm-head"><i class="wm-dot" data-part="wallets" aria-hidden="true"></i><h3>{% translate "In your wallets" %}</h3><b>{{ where.in_wallets|money }}</b></div>
       {% if where.wallets %}<ul class="wm-rows">{% for w in where.wallets|slice:":4" %}
-        <li><a href="{% url 'wallet_detail' w.pk %}" class="wm-name">{{ w.name }}</a><b>{{ w.balance|money }}</b></li>{% endfor %}
+        <li><a href="{% url 'wallet_detail' w.pk %}" class="wm-name">{{ w.name }}</a>{% if w.card_money %}<span class="wm-when"><a class="link" href="{% url 'card_plan' %}#glance">{% blocktranslate with a=w.card_money|money %}{{ a }} of it for your bills{% endblocktranslate %}</a></span>{% endif %}<b>{{ w.balance|money }}</b></li>{% endfor %}
         {% if where.wallets|length > 4 %}<li><a href="{% url 'wallet_list' %}" class="link">{% translate "All wallets" %}</a></li>{% endif %}</ul>
       {% else %}<p class="wm-none">{% translate "Add your cash, bank and bKash as wallets, and what came home is counted here." %} <a href="{% url 'wallet_create' %}" class="link">{% translate "Add a wallet" %}</a></p>{% endif %}
     </li>
