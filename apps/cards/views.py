@@ -486,7 +486,7 @@ def _ics_plan(request, today, stamp, host):
             else:
                 title = _("%(c)s: pay %(m)s %(t)s by card") % {"c": g.card.name, "m": g.merchant.name if g.merchant else _("a merchant"),
                                                                 "t": money(g.charge)}
-            text = " ".join([_("It pays %(bills)s.") % {"bills": bills},
+            text = " ".join([*([g.piece_text + "."] if g.piece else []), _("It pays %(bills)s.") % {"bills": bills},
                              _("Clear it with the %(c)s bill by %(d)s.") % {"c": g.card.name, "d": date_format(g.back_by, "j M")},
                              _("As planned on %(d)s — the pay plan in the app has the latest.") % {"d": date_format(today, "j M")}])
             start = max(g.start, today)
@@ -636,7 +636,7 @@ def plan_view(request):
         months = {k: v for k, v in (data.get("months") or {}).items() if k >= pl.month_key(today)}
         action, key = request.POST.get("action"), request.POST.get("month", "")
         to = request.POST.get("to", "")
-        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside"):
+        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -671,7 +671,7 @@ def plan_view(request):
     setup = pl.prepare(request.user, today, states, merchants)
     plan = pl.simulate(setup, monthly, overrides)
     held = balances(request.user)
-    pl.own_sources(request.user, plan.soon + (plan.months[0].bills if plan.months else []), held)
+    pl.own_sources(request.user, plan.soon + (plan.months[0].bills if plan.months else []), pl.balances_of(request.user, setup) if setup.held else held)
     own_paid = setup.paid_now
     wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
     active = [st for st in states if st.card.is_active]
@@ -879,7 +879,8 @@ def _today_steps(plan, today):
         for g in m.glance:
             this = m is m0
             if g.kind == "held":
-                now.append((m, g, True))                       # the money is there: any bill it pays can be paid today
+                # the money is there: any bill it pays can be paid today. What you kept for a bill waits for its week
+                (coming if g.kept and g.on and (g.on - today).days > 7 else now).append((m, g, True))
             elif g.kind == "roll":
                 (coming if g.start > today else now).append((m, g, this))
             elif this:
@@ -1178,6 +1179,22 @@ def _plan_setting(request, profile, data, action, today, to):
         data["wallets"] = p.get("on") == "1"
         messages.success(request, _("Done: the plan counts the wallets too, when they're cheaper.") if data["wallets"] else
                          _("Done: the plan leaves your mobile wallets out."))
+    elif action == "split":                     # over how many days a big amount may go through a wallet (plan.split_from)
+        n = int(p.get("days")) if p.get("days", "").isdecimal() else 0
+        if n not in pl.SPLIT_DAYS:
+            messages.error(request, _("Pick a number of days from the list."))
+            return redirect(reverse("card_plan") + "#wallets")
+        if n != pl.split_from(data) or "split" not in data:
+            monthly, overrides = pl.saved(profile, today)
+            setup = pl.prepare(request.user, today)
+            old = pl.simulate(setup, monthly, overrides)
+            data["split"] = n
+            messages.success(request, _("Done: a big amount may go through a wallet over %(n)s days.") % {"n": n} if n > 1 else
+                             _("Done: the plan sends an amount through a wallet in one day, or not at all."))
+            if setup.purses is not None:
+                change = _impact(old, pl.simulate(dataclasses.replace(setup, purses=dataclasses.replace(setup.purses, days=n)), monthly, overrides))
+                if change:
+                    messages.info(request, change)
     elif action == "aside":                     # the card money in a wallet is for something else (held.py) — or for the bills after all
         w = Wallet.objects.filter(user=request.user, pk=p.get("wallet") if p.get("wallet", "").isdigit() else None).first()
         if w is None:
@@ -1341,7 +1358,10 @@ def _health_offer(setup, plan, monthly, overrides):
 def _purse_offer(user, setup, plan, monthly, overrides, today, states):
     """Sending money through bKash, Nagad… in the plan: is it on, which wallets it uses, and what that changes against
     leaving them out. None without two cards and a wallet. `known`: there are charges to count with."""
-    purses = setup.purses or (pl.purses(user, today, states) if len(setup.rooms) > 1 else None)
+    from apps.accounts.models import UserProfile
+
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    purses = setup.purses or (pl.purses(user, today, states, pl.split_from(data)) if len(setup.rooms) > 1 else None)
     if purses is None:
         return None
     on = setup.purses is not None
@@ -1352,8 +1372,29 @@ def _purse_offer(user, setup, plan, monthly, overrides, today, states):
     for p in with_it.through:
         if p.wallet not in used:
             used.append(p.wallet)
-    return {"on": on, "known": known, "names": ", ".join(w.name for w in used), "save": without.cost - with_it.cost, "times": len(with_it.through),
+    return {"split": _split_offer(setup, purses, with_it, monthly, overrides) if known else None,
+            "on": on, "known": known, "names": ", ".join(w.name for w in used), "save": without.cost - with_it.cost, "times": len(with_it.through),
             "wallets": ", ".join(w.name for w in purses.wallets), "short": without.short - with_it.short}
+
+
+def _split_offer(setup, purses, plan, monthly, overrides):
+    """A big amount through a wallet over some days: what each choice of days costs in all, the least one that is as cheap
+    as any marked. None when no bill is more than a wallet takes in a day. `plan`: the one with the wallets, as it's set now."""
+    a_day = [min((x.day for x in purses.limits[w.pk].values() if x.day), default=None) for w in purses.wallets]
+    if None in a_day or not any(b.amount > min(a_day) for b in setup.bills):
+        return None
+    at = {n: plan if n == purses.days else pl.simulate(dataclasses.replace(setup, purses=dataclasses.replace(purses, days=n)), monthly, overrides)
+          for n in {*pl.SPLIT_DAYS, purses.days}}
+    least = min((round(p.short), round(p.cost)) for p in at.values())
+    best = min(n for n, p in at.items() if (round(p.short), round(p.cost)) <= (least[0], least[1] + pl.BOTHER))
+    rows, low = [], None
+    for n, p in sorted(at.items()):             # a choice of more days is worth a button when it's better than fewer (or it's the one in use)
+        x = round(p.short), round(p.cost)
+        if n == purses.days or n == best or low is None or (n < best and x < low):
+            rows.append({"n": n, "cost": round(p.cost), "on": n == purses.days, "best": n == best})
+        low = x if low is None else min(low, x)
+    return {"days": purses.days, "best": best, "rows": rows,
+            "save": round(at[1].cost - plan.cost), "more": round(plan.cost - at[best].cost) if at[best].short <= plan.short else ZERO, "fits": at[1].short - plan.short}
 
 
 def _wallet_hint(setup, plan, monthly, overrides, wallets, today):
@@ -2045,17 +2086,17 @@ def _entry_page(request, form, kind, card, obj=None):
         usd["myCats"] = {str(c.cap.category_id): c.js() for c in wt.card_cap_rows(user, _today(), exclude=skip)}   # your caps
         if obj is None:       # a new purchase: "What for?" from its note, as your past purchases with that note had it
             usd["catHints"] = wt.category_hints(user)
-    then = {}
+    then, keeps = {}, []
     if "then" in form.fields:                  # through a merchant: the bill on each card they could pay
-        bills = {}
-        for c in cards.filter(is_active=True):
-            st = sv.card_state(c, _today())
+        bills, sts = {}, sv.states(user, _today())
+        keeps = hd.keep_rows(sts)
+        for c, st in ((st.card, st) for st in sts if st.card.is_active):
             b = st.to_pay
             bills[str(c.pk)] = {"bill": float(b.left) if b else 0.0, "next": float(st.next_new) if not b else 0.0}
         then = {"then": str(form["then"].value() or "later"), "thenCard": str(form["then_card"].value() or ""),
                 "thenAmount": str(form["then_amount"].value() or ""), "bills": bills}
     return render(request, "cards/entry_form.html", {
-        "form": form, "kind": kind, "obj": obj, "card": card,
+        "form": form, "kind": kind, "obj": obj, "card": card, "keeps": keeps,
         "pick": _card_picks(form, kind, skip), "from_sms": _sms_others(request, kind) if obj is None else None,
         "title": _("Edit") + " · " + title if obj else title, "subtitle": subtitle, "submit_label": button,
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
@@ -2130,13 +2171,20 @@ def _sms_others(request, kind):
     return out
 
 
+def _kept_word(back):
+    """" It's kept for the City Amex bill." — or nothing."""
+    if not back.for_bills:
+        return ""
+    return " " + (_("It's kept for the %(c)s bill.") % {"c": back.for_card.name} if back.for_card else _("It's kept for your next card bill."))
+
+
 def _after_then(request, e, then):
     """Through a merchant, with what they did with it, in one message."""
     base = _("%(amount)s paid to %(merchant)s from %(card)s.") % {"amount": money(e.amount), "merchant": e.merchant, "card": e.card}
     if isinstance(then, CardEntry):
         base += " " + _("They paid %(paid)s of the %(card)s bill.") % {"paid": money(then.amount), "card": then.card}
     else:
-        base += " " + _("They gave you %(paid)s, into %(wallet)s.") % {"paid": money(then.amount), "wallet": then.wallet}
+        base += " " + _("They gave you %(paid)s, into %(wallet)s.") % {"paid": money(then.amount), "wallet": then.wallet} + _kept_word(then)
     left = sv.merchant_owed(e.merchant, _today())
     if left > 0:
         base += " " + _("%(merchant)s still owes you %(left)s.") % {"merchant": e.merchant, "left": money(left)}
@@ -2362,6 +2410,8 @@ def entry_add_view(request, kind, pk=None):
                 initial[key] = request.GET[key]
         if request.GET.get("then_amount"):
             initial["then_amount"] = request.GET["then_amount"]
+        if (keep := request.GET.get("keep", "")).isdecimal() or keep == "any":
+            initial["then_keep"] = keep
     back_for = None
     if kind == EntryKind.REFUND and request.GET.get("fee", "").isdigit():      # "Got it back" on a charge that looked wrong
         back_for = CardEntry.objects.filter(Q(kind=EntryKind.CHARGE) | Q(disputed_on__isnull=False), pk=request.GET["fee"],
@@ -4514,9 +4564,12 @@ def return_form_view(request, pk=None):
     cash = Wallet.objects.filter(user=request.user, is_active=True, kind=WalletKind.CASH).first()
     if cash:
         initial["wallet"] = cash.pk
+    if (keep := request.GET.get("keep", "")).isdecimal() or keep == "any":        # from a bill's step in the pay plan
+        initial["keep"] = keep
     form = MerchantReturnForm(request.POST or None, instance=obj, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         b = form.save()
+        hd.count_again(request.user, b)
         sv.keep_paisa(b.merchant, today)             # a round amount back: the paisa they kept are their cut
         left = sv.merchant_owed(b.merchant, today)
         msg = _("%(amount)s from %(merchant)s into %(wallet)s.") % {"amount": money(b.amount), "merchant": b.merchant, "wallet": b.wallet}
@@ -4526,13 +4579,13 @@ def return_form_view(request, pk=None):
             msg += " " + _("All settled — they owe you nothing now.")
         else:
             msg += " " + _("That's %(extra)s more than they owed — you owe them that now.") % {"extra": money(-left)}
-        messages.success(request, msg)
+        messages.success(request, msg + _kept_word(b))
         return redirect(_next(request, reverse("card_merchant_detail", args=[b.merchant_id])))
     owed = {str(r.merchant.pk): float(r.owed) for r in sv.merchant_rows(request.user, today)}
     if obj:                                     # editing: what they'd owe without this one
         owed[str(obj.merchant_id)] = owed.get(str(obj.merchant_id), 0.0) + float(obj.amount)
     return render(request, "cards/return_form.html", {
-        "form": form, "obj": obj, "owed": owed,
+        "form": form, "obj": obj, "owed": owed, "keeps": hd.keep_rows(sv.states(request.user, today), obj.for_card_id if obj else None),
         "no_merchants": not Merchant.objects.filter(user=request.user, is_active=True).exists(),
         "title": _("Edit money back") if obj else _("Money back from a merchant"),
         "back": _next(request, reverse("card_merchant_detail", args=[obj.merchant_id]) if obj else (reverse("card_merchant_detail", args=[m.pk]) if m else reverse("card_merchants"))),

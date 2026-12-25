@@ -10,6 +10,10 @@
       <p class="page-subtitle">{% translate "Each bank has its own charge for bKash, Nagad, Rocket, Upay… and each of them its own for sending it on. Save yours once; every payment then uses them." %}</p>
     </div>
   </header>
+  {% if not filling and wallets and takes %}<nav class="wy-links" aria-label="{% translate 'About your charges' %}">
+    <a href="{% url 'card_charge_check' %}" class="wy-link">{% include "partials/icon.html" with name="check" %}<span><b>{% translate "Did the charges match?" %}</b><small>{% translate "Last month, against what they really took" %}</small></span>{% if check_left %}<span class="badge" data-tone="info">{{ check_left }}</span>{% endif %}{% include "partials/icon.html" with name="chevron-right" %}</a>
+    <a href="{% url 'card_ways' %}" class="wy-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "What each way cost" %}</b><small>{% translate "Merchant, wallet and card to card, side by side" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  </nav>{% endif %}
 
   {% if not wallets or not takes %}
   <div class="empty">

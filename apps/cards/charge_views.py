@@ -1,5 +1,6 @@
 """The page of charges: what each bank takes to send money to each wallet, and what each wallet takes to send it on."""
 from collections import OrderedDict
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -13,13 +14,18 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from apps.core.nav import back_to
+from apps.core.templatetags.ui import money
 from apps.trash.undo import delete_with_undo
 from apps.wallets.models import Wallet, WalletKind
 
+from . import charge_check as cc
 from . import charges as ch
+from . import guard
+from . import review as rv
 from . import services as sv
+from . import ways
 from .forms import MoveFeeForm
-from .models import Card, CardBank, CardNetwork, MfsLink, MoveFee, MoveWay
+from .models import Card, CardBank, CardNetwork, ChargeCheck, EntryKind, MfsLink, MoveFee, MoveWay
 
 OUT_WAYS = (MoveWay.BILL, MoveWay.DEBIT, MoveWay.BANK)
 OUT_ICONS = {MoveWay.BILL: "cards", MoveWay.DEBIT: "wallet", MoveWay.BANK: "bank"}
@@ -102,6 +108,7 @@ def charges_view(request):
     year = ch.paid(user, today.replace(month=1, day=1), today, book)
     amount = _amount(request.GET.get("amount"))
     return render(request, "cards/charges.html", {
+        "check_left": last.left if (last := cc.waiting(user, today)) else 0,
         "takes": takes, "sends": sends, "wallets": wallets, "unknown": unknown, "total": len(every), "today": today, "year": year,
         "filling": request.GET.get("fill") == "1" or (bool(every) and unknown == len(every) and not apart),
         "guide": {"amount": amount or "10000", "today": today.isoformat(), "charges": {s["key"]: s["js"] for s in every + apart},
@@ -109,6 +116,90 @@ def charges_view(request):
                   "apart": {str(x["wallet"].pk): [{"key": a["key"], "bank": a["bank"], "name": a["name"]} for a in x["apart"]] for x in sends},
                   "merchants": [m for m in merchants if m["rate"] > 0]},
     })
+
+
+@login_required
+def charge_check_view(request):
+    """A month's check: what each bank and wallet really took, against the records and the saved charges (charge_check.py)."""
+    user, today = request.user, timezone.localdate()
+    start = cc.month_of(request.POST.get("month") or request.GET.get("month"), today)
+    m = cc.month(user, start)
+    if request.method == "POST":
+        return _check_post(request, m)
+    this, prev = today.replace(day=1), (start - timedelta(days=1)).replace(day=1)
+    return render(request, "cards/charge_check.html", {
+        "m": m, "today": today, "running": start == this, "prev": prev if cc.month_of(f"{prev:%Y-%m}", today) == prev else None,
+        "next": cc.after(start) if start < this else None})
+
+
+def _check_post(request, m):
+    p, back = request.POST, reverse("card_charge_check") + f"?month={m.start:%Y-%m}"
+    action = p.get("action")
+    if action == "all":
+        todo = [x for x in m.lines if not x.check]
+        for x in todo:
+            cc.answer(request.user, m.start, x, x.recorded)
+        if todo:
+            messages.success(request, ngettext("%(n)s marked as right.", "%(n)s marked as right.", len(todo)) % {"n": len(todo)})
+        return redirect(back)
+    line = next((x for x in m.lines if x.key == p.get("line")), None)
+    if line is None:
+        messages.error(request, _("That line isn't there any more. Look at the list again."))
+        return redirect(back)
+    back += f"#l-{line.key}"
+    if action == "clear":
+        ChargeCheck.objects.filter(pk=line.check.pk if line.check else None).delete()
+    elif action == "match":
+        cc.answer(request.user, m.start, line, line.recorded)
+    elif action == "took":
+        took = _taka(p.get("took"))
+        if took is None:
+            messages.error(request, _("Enter an amount in taka, like 450. 0 if they took nothing."))
+        elif took > line.moved:
+            messages.error(request, _("That's more than the %(a)s that moved. Put in only the charge.") % {"a": money(line.moved)})
+        else:
+            cc.answer(request.user, m.start, line, took)
+            if line.state == "ok":
+                messages.success(request, _("It matches."))
+    elif action == "fix" and line.took is not None:
+        cards = {x.obj.card for x in line.moves if getattr(x.obj, "kind", "") == EntryKind.CASH}      # its charge is on the card
+        try:
+            with guard.within(cards, min(x.obj.date for x in line.moves)):
+                n = cc.correct(line)
+        except guard.OverLimit as err:
+            messages.error(request, _("The records weren't changed.") + " " + str(err))
+        else:
+            messages.success(request, ngettext("Done: %(n)s record now says what they really took.", "Done: %(n)s records now say what they really took.", n) % {"n": n})
+    elif action == "rate":
+        rule = cc.new_rate(request.user, line)
+        if rule is None:
+            return redirect(line.edit_url)
+        messages.success(request, _("Saved: %(name)s · %(charge)s.") % {"name": line.title, "charge": ch.pct(rule.rate)} + " " + _("Every payment counts with it from now on."))
+    return redirect(back)
+
+
+@login_required
+def ways_view(request):
+    """What each way of moving money cost in a year, side by side (ways.py)."""
+    today = timezone.localdate()
+    years = rv.years(request.user, today)
+    raw = request.GET.get("year", "")
+    v = ways.year(request.user, int(raw) if raw.isdecimal() and int(raw) in years else today.year, today)
+    months = v.months
+    for m in months:
+        m.day = date(v.year, m.n, 1)
+    return render(request, "cards/ways.html", {
+        "v": v, "months": months, "years": years, "back": back_to(request, request.GET.get("next"), reverse("card_charges")),
+        "at": max((m.n for m in months if m.total), default=today.month if v.year == today.year else 12)})
+
+
+def _taka(raw):
+    """An amount typed in, 0 too; None if it isn't one."""
+    try:
+        v = Decimal((raw or "").replace(",", "").replace("৳", "").strip())
+    except InvalidOperation:
+        return None
+    return ch.q(v) if v.is_finite() and 0 <= v < 10 ** 9 else None
 
 
 def _amount(raw):

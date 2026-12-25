@@ -16,7 +16,8 @@ on the way.
     EmiPlan       part of a card's balance turned into monthly installments.
     Merchant      a shop or agent you pay by card (QR / POS) to get cash: they
                   give it back, minus their cut, or pay one of your bills.
-    MerchantReturn  money a merchant handed back, into one of your wallets.
+    MerchantReturn  money a merchant handed back, into one of your wallets — kept for a card bill, if you say so.
+    ChargeCheck     a month's check: what a bank or a wallet really took, against the charge you saved.
 
 What you owe on a card is never typed in after the start; it is worked out
 (services.py) from the opening balance and the entries, the same way a
@@ -383,6 +384,30 @@ class MfsLink(models.Model):
         return f"{self.card} → {self.wallet}"
 
 
+class ChargeCheck(models.Model):
+    """One line of a month's charge check (charge_check.py): what a bank or a wallet really took for one way of moving money,
+    from its statement or app, against what the saved charge gives. A line that isn't here hasn't been checked."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="charge_checks")
+    month = models.DateField(_("Month"))                         # its first day
+    wallet = models.ForeignKey("wallets.Wallet", on_delete=models.CASCADE, related_name="charge_checks")
+    way = models.CharField(max_length=6, choices=MoveWay.choices)
+    bank = models.ForeignKey(CardBank, on_delete=models.CASCADE, null=True, blank=True, related_name="charge_checks")    # from a card: whose card
+    took = models.DecimalField(_("What they really took"), max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    should = models.DecimalField(_("By the saved charge"), max_digits=12, decimal_places=2, null=True, blank=True)      # that day; empty: not set
+    checked_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-month", "wallet", "way"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "month", "wallet", "way", "bank"], name="charge_check_once_per_bank"),
+            models.UniqueConstraint(fields=["user", "month", "wallet", "way"], condition=models.Q(bank__isnull=True), name="charge_check_once"),
+        ]
+
+    def __str__(self):
+        return f"{self.wallet} · {self.get_way_display()} · {self.month:%Y-%m}"
+
+
 MERCHANT_STATEMENT_DAYS = [(0, _("Never")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 
 
@@ -432,6 +457,10 @@ class MerchantReturn(models.Model):
     wallet = models.ForeignKey("wallets.Wallet", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Into"))
     amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     date = models.DateField(_("Date"), default=date.today)
+    # Kept for a card bill: it came out of a card, so the pay plan pays that bill with it before asking for more (held.py).
+    # `for_card` empty: whichever bill comes first.
+    for_bills = models.BooleanField(_("Kept for a card bill"), default=False)
+    for_card = models.ForeignKey("cards.Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("For the bill of"))
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 

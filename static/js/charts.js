@@ -161,6 +161,12 @@
     };
   }
 
+  /** Nothing to plot: the box's room is given back, so the page has no blank hole. */
+  function nothingToDraw(canvas) {
+    var box = canvas.closest('.chart-box');
+    if (box) box.hidden = true;
+  }
+
   /**
    * Render (or re-render) a distribution donut chart.
    * @param {Object} config
@@ -183,7 +189,7 @@
       return sum + (Number(v) || 0);
     }, 0);
 
-    if (labels.length === 0 || total <= 0) return null;
+    if (labels.length === 0 || total <= 0) { nothingToDraw(canvas); return null; }
 
     var otherColor = token('--text-muted', '#9ca3af');
     var surfaceColor = token('--surface-raised', '#ffffff');
@@ -293,7 +299,7 @@
     var datasets = config.datasets || [];
     var currency = config.currency || '৳';
 
-    if (labels.length === 0 || datasets.length === 0) return null;
+    if (labels.length === 0 || datasets.length === 0) { nothingToDraw(canvas); return null; }
 
     var gridColor = token('--border-soft', '#e5e7eb');
     var textColor = token('--text-secondary', '#374151');

@@ -46,6 +46,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `card_rate_cap` (২৫), `card_cash_cap` (৫০) | বাংলাদেশ ব্যাংকের সীমা: বছরে সর্বোচ্চ সুদ, limit-এর কত % cash; ০ = যাচাই নয় — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
 | `mfs_day_limit` (৫০,০০০), `mfs_month_limit` (৩,০০,০০০) | বিকাশ/নগদ ওয়ালেটে দিনে ও মাসে সর্বোচ্চ (শুধু সতর্কতা; ০ = সীমা নেই) — [টাকা সরানোর চার্জ](../04-cards/moving-money-charges.md) |
 | `mfs_link_limit` (৫০০), `mfs_link_hours` (২৪) | ওয়ালেটে সদ্য যোগ করা কার্ড থেকে শুরুতে সর্বোচ্চ কত, কত ঘণ্টা (০ = কিছু বলা হবে না) |
+| `split_days` (৩), `charge_check_day` (৩) | pay plan বড় টাকা সর্বোচ্চ কত দিনে ভাগ করে (১ = ভাগ নয়; প্রত্যেকে নিজের plan-এ বদলাতে পারেন); মাসের কোন দিন থেকে গত মাসের চার্জ মেলাতে বলা হবে (০ = কখনো নয়) — [চার্জ মেলানো](../04-cards/charge-check.md) |
 | `offer_end_days` (১) | চার্জের অফার শেষ হওয়ার কত দিন আগে জানাবে (০ = শেষ দিনেই) |
 | `push_on`, `push_quiet_critical`, `push_key` (এনক্রিপ্ট করা), `push_public` | অ্যাপ বন্ধ থাকলেও notification — `#notify`, দেখুন [Web Push](phone-push.md) |
 | `drive_on`, `drive_client_id`, `drive_client_secret`/`drive_token` (এনক্রিপ্ট করা), `drive_keep` (১০), `drive_sent_at`, `drive_size`, `drive_error`, … | Google Drive-এ দ্বিতীয় কপি — `#drive`, দেখুন [Google Drive](google-drive-backup.md) |

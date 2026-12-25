@@ -45,14 +45,14 @@ def _purses(rnd, setup):
         limits[w.pk] = {side: ch.Limit(day_used=D(rnd.choice([0, 20000])), month_used=D(rnd.choice([20000, 120000])), day=D(rnd.choice([0, 50000, 50000])),
                                        month=D(rnd.choice([0, 200000, 300000]))) for side in ("in", "out")}
     cash = {pk: (c.limit / 2, sv.bill_after(c, sv.last_bill(c, setup.today)), D(rnd.choice([0, 15000]))) for pk, c in setup.cards.items() if rnd.random() < 0.5}
-    return pl.Purses(wallets, book, limits, setup.today, cash)
+    return pl.Purses(wallets, book, limits, setup.today, cash, days=rnd.choice([1, 2, 3, 5]))
 
 
 class RandomPlans(fz.PlanRulesTests):
     test_many_random_setups = None                       # run in its own file
 
     def test_random_setups_through_wallets(self):
-        steps = 0
+        steps = split = 0
         for seed in range(300):
             rnd = random.Random(seed)
             today = date(2026, rnd.randint(1, 12), rnd.randint(1, 28))
@@ -62,8 +62,10 @@ class RandomPlans(fz.PlanRulesTests):
             with self.subTest(seed=seed):
                 p = self.check(setup, D(rnd.choice([0, 5000, 20000, 50000])))
                 steps += len(p.through)
+                split += sum(1 for x in p.through if x.piece)
                 self.limits_hold(setup, p)
         self.assertGreater(steps, 500)                   # it's really used
+        self.assertGreater(split, 40)                    # …and over some days
 
     def limits_hold(self, setup, p):
         purse, went = setup.purses, {}
@@ -76,7 +78,15 @@ class RandomPlans(fz.PlanRulesTests):
                 for key, a in (((x.wallet.pk, "in", x.on), x.sent), ((x.wallet.pk, "in", pl.month_key(x.on)), x.sent), ((x.wallet.pk, "out", x.on), x.amount),
                                ((x.wallet.pk, "out", pl.month_key(x.on)), x.amount), (("cash", x.card.pk, sv.bill_for(x.card, x.on)), x.charge)):
                     went[key] = went.get(key, ZERO) + a
-        for (a, side, when), total in went.items():
+                self.assertTrue(setup.today <= x.start <= x.on < max(b.due, x.on + timedelta(days=1)) and sv.bill_for(x.card, x.start) == sv.bill_for(x.card, x.on))
+                for key, a in ((("first", x.wallet.pk, "in", x.start), x.sent), (("first", x.wallet.pk, "out", x.start), x.amount)):
+                    went[key] = went.get(key, ZERO) + a          # each on the first day it's open
+        for key, total in went.items():
+            if key[0] == "first":
+                lim = purse.limits[key[1]][key[2]]
+                self.assertTrue(not lim.day or total + (lim.day_used if key[3] == setup.today else ZERO) <= lim.day, key)
+                continue
+            a, side, when = key
             if a == "cash":
                 if side in purse.cash:
                     most, nxt, used = purse.cash[side]
@@ -140,6 +150,7 @@ class CheaperWay(PlanBase):
         admin(mfs_day_limit=25000)
         self.rule(self.bkash, "in", self.ucb, rate="0")
         self.rule(self.bkash, "bill", rate="0")
+        admin(split_days=1)
         got = [(x.route, x.amount) for x in self.plan().bills[0].parts]
         self.assertEqual(got, [("wallet", D("25000")), ("merchant", D("15000"))])
 
@@ -148,16 +159,16 @@ class CheaperWay(PlanBase):
         self.rule(self.bkash, "bill", rate="0")
         purse = pl.prepare(self.me, self.today).purses
         on, day1 = self.today + timedelta(days=3), self.today + timedelta(days=1)
-        self.assertEqual(purse.opens(self.bkash, D("30000"), D("30000"), self.today, on), self.today)
+        self.assertEqual(purse.opens(self.bkash, self.card2, D("30000"), D("30000"), self.today, on), self.today)
         self.cash(self.card2, self.bkash, "30000")
         purse = pl.prepare(self.me, self.today).purses
-        self.assertEqual(purse.opens(self.bkash, D("20000"), D("20000"), self.today, on), self.today)
-        self.assertEqual(purse.opens(self.bkash, D("30000"), D("30000"), self.today, on), day1)
-        self.assertEqual(purse.opens(self.bkash, D("30000"), D("30000"), self.today, self.today), self.today)
+        self.assertEqual(purse.opens(self.bkash, self.card2, D("20000"), D("20000"), self.today, on), self.today)
+        self.assertEqual(purse.opens(self.bkash, self.card2, D("30000"), D("30000"), self.today, on), day1)
+        self.assertEqual(purse.opens(self.bkash, self.card2, D("30000"), D("30000"), self.today, self.today), self.today)
         nxt = (self.today.replace(day=1) + timedelta(days=40)).replace(day=4)
         admin(mfs_month_limit=50000)
         purse = pl.prepare(self.me, self.today).purses
-        self.assertEqual(purse.opens(self.bkash, D("30000"), D("30000"), self.today, nxt), nxt.replace(day=1))
+        self.assertEqual(purse.opens(self.bkash, self.card2, D("30000"), D("30000"), self.today, nxt), nxt.replace(day=1))
 
     def test_the_cards_own_cash_limit(self):
         Card.objects.filter(pk=self.card2.pk).update(cash_limit=D("10000"))

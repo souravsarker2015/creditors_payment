@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Did the charges match?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% url 'card_charges' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "What moving money costs" %}</a>
+      <h1 class="page-title">{% translate "Did the charges match?" %}</h1>
+      <p class="page-subtitle">{% translate "Once a month, look at each statement: did they take what you recorded? One tap when they did." %}</p>
+    </div>
+  </header>
+
+  <nav class="ck-month" aria-label="{% translate 'Month' %}">
+    {% if prev %}<a class="icon-btn" href="?month={{ prev|date:'Y-m' }}" aria-label="{% blocktranslate with m=prev|date:'F Y' %}Back to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+    <p><b>{{ m.start|date:"F Y" }}</b>{% if running %}<small>{% translate "still going on" %}</small>{% endif %}</p>
+    {% if next %}<a class="icon-btn" href="?month={{ next|date:'Y-m' }}" aria-label="{% blocktranslate with m=next|date:'F Y' %}On to {{ m }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+  </nav>
+
+  {% if not m.lines %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
+    <h2 class="empty-title">{% translate "Nothing to check this month" %}</h2>
+    <p class="empty-text">{% translate "No money went from a card to bKash, Nagad… or on from there." %}</p>
+  </div>
+  {% else %}
+
+  <section class="card ck-sum" data-done="{{ m.left|yesno:'0,1' }}">
+    <div class="ck-sum-top">
+      <span class="ck-ring" style="--p: {{ m.pct }}" role="img" aria-label="{% blocktranslate with d=m.done n=m.lines|length %}{{ d }} of {{ n }} checked{% endblocktranslate %}"><b>{% if m.left %}{{ m.done }}/{{ m.lines|length }}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}</b></span>
+      <div class="min-w-0">
+        <p class="ck-sum-t">{% if m.left %}{% blocktranslate count n=m.left %}{{ n }} left to check{% plural %}{{ n }} left to check{% endblocktranslate %}{% elif m.to_settle %}{% translate "All looked at. Something didn't match:" %}{% else %}{% translate "All checked, and it all matches" %}{% endif %}</p>
+        <p class="ck-sum-s">{% blocktranslate with a=m.moved|money f=m.recorded|money %}{{ a }} moved, {{ f }} in charges by your records.{% endblocktranslate %}{% if m.over %} <strong class="tone-critical">{% blocktranslate with a=m.over|money %}{{ a }} more was taken than your saved charges give.{% endblocktranslate %}</strong>{% endif %}</p>
+      </div>
+    </div>
+    {% if m.left > 1 %}<form method="post" class="ck-all">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="action" value="all">
+      <button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="check" %}{% translate "Everything matches" %}</button></form>{% endif %}
+  </section>
+
+  <ul class="ck-list">
+    {% for x in m.lines %}
+    <li class="card ck-line" id="l-{{ x.key }}" data-state="{{ x.state|default:'todo' }}" x-data="{ other: false, said: false }">
+      <div class="ck-head">
+        <span class="ledger-icon" data-tone="{% if x.state == 'ok' %}good{% elif x.state %}warn{% else %}accent{% endif %}">{% if x.state == "ok" %}{% include "partials/icon.html" with name="check" %}{% elif x.state %}{% include "partials/icon.html" with name="alert" %}{% elif x.way == "in" %}{% include "partials/icon.html" with name="phone" %}{% elif x.way == "bank" %}{% include "partials/icon.html" with name="bank" %}{% else %}{% include "partials/icon.html" with name="cards" %}{% endif %}</span>
+        <div class="min-w-0">
+          <h2 class="ck-title">{{ x.title }}</h2>
+          <p class="ck-meta">{% blocktranslate count n=x.moves|length with a=x.moved|money %}{{ a }}, {{ n }} time{% plural %}{{ a }}, {{ n }} times{% endblocktranslate %}{% if x.words %} · {{ x.words }}{% endif %}</p>
+        </div>
+      </div>
+      <dl class="ck-figs">
+        <div><dt>{% translate "You recorded" %}</dt><dd>{{ x.recorded|money }}</dd></div>
+        <div><dt>{% translate "Your saved charge gives" %}</dt><dd>{% if x.should is None %}<a class="link" href="{{ x.edit_url }}{% if '?' in x.edit_url %}&amp;{% else %}?{% endif %}next={{ request.get_full_path|urlencode }}">{% translate "Not set" %}</a>{% else %}{{ x.should|money }}{% endif %}</dd></div>
+        {% if x.took is not None %}<div><dt>{% translate "They took" %}</dt><dd{% if x.state != "ok" %} class="tone-critical"{% endif %}>{{ x.took|money }}</dd></div>{% endif %}
+      </dl>
+      {% if x.took is not None and x.changed and x.state != "ok" %}<p class="help">{% blocktranslate with d=x.changed|date:"j M" %}You changed the saved charge on {{ d }}, after some of these.{% endblocktranslate %}</p>{% endif %}
+
+      {% if x.took is None %}
+      <p class="ck-ask">{% blocktranslate with w=x.taker a=x.recorded|money %}Look at {{ w }}'s statement: did they take {{ a }} in all?{% endblocktranslate %}</p>
+      <div class="ck-acts" x-show="!other">
+        <form method="post">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="match">
+          <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Yes, it matches" %}</button></form>
+        <button type="button" class="btn btn-secondary" @click="other = true; $nextTick(() => $refs.took.focus())">{% translate "No, another amount" %}</button>
+      </div>
+      <form method="post" class="ck-took" x-show="other" x-cloak>{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="took">
+        <label class="label" for="t-{{ x.key }}">{% translate "What did they take in all, VAT included?" %}</label>
+        <div class="ck-took-row"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="t-{{ x.key }}" x-ref="took" name="took" class="form-input" inputmode="decimal" autocomplete="off" required></div>
+          <button type="submit" class="btn btn-primary">{% translate "Save" %}</button><button type="button" class="btn btn-ghost" @click="other = false">{% translate "Cancel" %}</button></div>
+      </form>
+      {% else %}
+      {% if x.state == "ok" %}<p class="ck-ok">{% include "partials/icon.html" with name="check" %}<span>{% translate "It matches." %}</span></p>
+      {% if x.apart %}<p class="help">{% blocktranslate with a=x.should|money d=x.changed|date:"j M" %}The charge you saved on {{ d }} would give {{ a }} for these. Has it changed, or should it be this?{% endblocktranslate %}</p>
+      {% if x.can_save %}<form method="post" class="ck-acts">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="rate"><button type="submit" class="btn btn-secondary btn-sm">{% blocktranslate with r=x.rate|floatformat:"-2" %}Use {{ r }}% from now on{% endblocktranslate %}</button></form>{% endif %}{% endif %}
+      {% else %}
+      <div class="ck-diff">
+        <p>{% if x.more >= 1 %}{% blocktranslate with w=x.taker a=x.differ|money %}{{ w }} took <strong>{{ a }} more</strong> than your saved charge gives.{% endblocktranslate %}{% elif x.more <= -1 %}{% blocktranslate with w=x.taker a=x.differ|money %}{{ w }} took <strong>{{ a }} less</strong> than your saved charge gives.{% endblocktranslate %}{% else %}{% blocktranslate with a=x.off|money %}Your records are off by <strong>{{ a }}</strong>.{% endblocktranslate %}{% endif %}{% if x.rate is not None %} {% blocktranslate with r=x.rate|floatformat:"-2" %}That's {{ r }}% of what moved.{% endblocktranslate %}{% endif %}</p>
+        <div class="ck-acts">
+          {% if x.state == "records" %}<form method="post">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="fix">
+            <button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Put my records right" %}</button></form>{% endif %}
+          {% if x.should is None or x.differ >= 1 %}{% if x.can_save %}<form method="post">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="rate">
+            <button type="submit" class="btn btn-secondary btn-sm">{% blocktranslate with r=x.rate|floatformat:"-2" %}Use {{ r }}% from now on{% endblocktranslate %}</button></form>
+          {% else %}<a class="btn btn-secondary btn-sm" href="{{ x.edit_url }}{% if '?' in x.edit_url %}&amp;{% else %}?{% endif %}next={{ request.get_full_path|urlencode }}">{% translate "Change the saved charge" %}</a>{% endif %}{% endif %}
+          {% if x.ask_text %}<button type="button" class="btn btn-ghost btn-sm" data-say="{{ x.ask_text }}" @click="let t = $el.dataset.say; navigator.clipboard ? navigator.clipboard.writeText(t).then(() => { said = true; setTimeout(() => said = false, 2500) }, () => FT.showText(t)) : FT.showText(t)">{% include "partials/icon.html" with name="copy" %}<span x-show="!said">{% translate "Copy a message to ask why" %}</span><span x-show="said" x-cloak>{% translate "Copied" %}</span></button>{% if x.bank.hotline %}<a class="btn btn-ghost btn-sm" href="tel:{{ x.bank.tel }}">{% include "partials/icon.html" with name="phone" %}{{ x.bank.hotline }}</a>{% endif %}{% endif %}
+        </div>
+        {% if x.state == "records" %}<p class="help">{% if x.way == "in" %}{% translate "Putting them right changes the charges on these records, so what the card owes is right too." %}{% else %}{% translate "Putting them right changes the charges on these records, so the wallet's balance is right too." %}{% endif %}</p>{% endif %}
+      </div>
+      {% endif %}
+      <form method="post" class="ck-again">{% csrf_token %}<input type="hidden" name="month" value="{{ m.start|date:'Y-m' }}"><input type="hidden" name="line" value="{{ x.key }}"><input type="hidden" name="action" value="clear"><button type="submit" class="link">{% translate "Check it again" %}</button></form>
+      {% endif %}
+
+      <details class="ck-each"><summary class="link">{% translate "Each one" %}</summary>
+        <ul>{% for mv in x.moves %}<li><span>{{ mv.obj.date|date:"j M" }}{% if mv.obj.card %} · {{ mv.obj.card.name }}{% endif %} · {{ mv.obj.amount|money }}</span><b>{% if mv.obj.fee %}{{ mv.obj.fee|money }}{% else %}{% translate "Free" %}{% endif %}{% if mv.should is not None and mv.should != mv.obj.fee %} <small>{% blocktranslate with a=mv.should|money %}saved charge: {{ a }}{% endblocktranslate %}</small>{% endif %}</b></li>{% endfor %}</ul></details>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="help">{% translate "Where to look: the card's statement shows what the bank added; bKash, Nagad, Rocket and Upay show their charge beside each transaction in the app." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -18,6 +18,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
 - fee হার: আগের বারের হার (`last_merchant_rate`), নাহলে `Merchant.fee_rate`।
 - **পয়সার নিয়ম** (`_then_clean`): "ফেরত দিল" অঙ্ক হিসাবের net-এর চেয়ে ১ টাকার কম কম হলে (যেমন net ২,১০,০০০.০৩, ফেরত ২,১০,০০০) সেই পয়সা merchant-এর cut-এ যোগ হয় (`fee`) — পাওনা ০, "৳০.০৩ পাওনা" থাকে না।
   - ফেরত বা merchant-এর দেওয়া বিল পরে আলাদা করে লিখলেও একই: `keep_paisa(merchant, today)` — পাওনা ০-র বেশি কিন্তু ৳১-এর কম হলে তা merchant-এর শেষ কার্ড পেমেন্টের cut-এ যোগ হয় (কার্ডের দেনা বদলায় না)। ডাকা হয় এন্ট্রি যোগ/সম্পাদনা ও ফেরত সংরক্ষণের পরে। ৳১ বা বেশি হলে পাওনাই থাকে।
+- **"Is it for a card bill?"** ([_keep.html](../../apps/cards/templates/cards/_keep.html), `forms.read_keep`): টাকা ফেরত পেলে (ফেরতের ফর্মে, বা merchant-কে দেওয়ার ফর্মে "Gave me the money" বাছলে) এক চাপে বিলের জন্য রাখা যায় — যেকোনো বিল, বা একটি কার্ডের (`MerchantReturn.for_bills`, `for_card`)। pay plan তখন সেই বিলটা আগে এই টাকায় দেয়: [pay-plan-and-check.md](pay-plan-and-check.md)। merchant-এর পাতায় "kept for the … bill" ব্যাজ।
 - ধনাত্মক পাওনা Home-এর receivable ও যাকাতে ধরা হয়।
 
 ### "তাঁরা কবে করেছেন?" (`then_date`) ও merchant-এর রেকর্ড (`plan.merchant_record`)

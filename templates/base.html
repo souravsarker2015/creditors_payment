@@ -117,11 +117,11 @@
                         data-tip="{% translate 'Quick note — write it down from any page (Alt+N)' %}" aria-label="{% translate 'Quick note' %}">
                     {% include "partials/icon.html" with name="edit" %}<span class="hidden xl:inline">{% translate "Note" %}</span>
                 </button>{% endif %}
-                <button type="button" class="calc-trigger" @click="$dispatch('toggle-calculator')" aria-keyshortcuts="Alt+C"
+                <button type="button" class="calc-trigger bar-extra" @click="$dispatch('toggle-calculator')" aria-keyshortcuts="Alt+C"
                         data-tip="{% translate 'Calculator — discounts, VAT, profit, splits (Alt+C)' %}" aria-label="{% translate 'Calculator' %}">
                     {% include "partials/icon.html" with name="calculator" %}<span class="hidden xl:inline">{% translate "Calculator" %}</span>
                 </button>
-                <button type="button" class="calc-trigger ncal-trigger" popovertarget="ncal" aria-keyshortcuts="Alt+K"
+                <button type="button" class="calc-trigger ncal-trigger bar-extra" popovertarget="ncal" aria-keyshortcuts="Alt+K"
                         data-tip="{% translate 'Calendar — Bangla date, holidays, count days (Alt+K)' %}" aria-label="{% translate 'Calendar' %}">
                     <i class="ncal-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.75"/><path d="M3.5 9.75h17M8 3v3.5M16 3v3.5"/></svg><b data-ncal-day>{% now "j" %}</b></i><span class="hidden xl:inline">{% translate "Calendar" %}</span>
                 </button>
@@ -139,6 +139,11 @@
                     <div class="menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
                         <p class="px-3 pb-1.5 pt-1 text-xs" style="color: var(--text-muted);">{% translate "Signed in as" %} <strong style="color: var(--text-primary);">{{ user.username }}</strong></p>
                         <div class="menu-sep"></div>
+                        <div class="bar-more">{# narrow phones: these two leave the bar, so nothing hangs off the edge #}
+                        <button type="button" class="menu-item" role="menuitem" @click="open = false; $dispatch('toggle-calculator')">{% include "partials/icon.html" with name="calculator" %}{% translate "Calculator" %}</button>
+                        <button type="button" class="menu-item" role="menuitem" popovertarget="ncal" @click="open = false">{% include "partials/icon.html" with name="calendar" %}{% translate "Calendar" %}</button>
+                        <div class="menu-sep"></div>
+                        </div>
                         {% if user.is_superuser %}
                         <a href="/admin/" target="_blank" rel="noopener" class="menu-item" role="menuitem">
                             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" /></svg>

@@ -87,6 +87,8 @@
           </div>
         {% elif field.name == "then_wallet" %}
           <div x-show="then === 'back'"{% if guide.then != "back" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
+        {% elif field.name == "then_keep" %}
+          {% if keeps %}<div x-show="then === 'back'"{% if guide.then != "back" %} x-cloak{% endif %}>{% include "cards/_keep.html" with rows=keeps %}</div>{% endif %}
         {% elif field.name == "then_amount" %}
           <div x-show="then !== 'later'"{% if guide.then == "later" or not guide.then %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "then_date" %}

@@ -717,7 +717,7 @@ NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_pol
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "bank_holidays")
+                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "bank_holidays")
 TEXT_FIELDS = ("text_lang", "text_month_max")
 SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
 WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
@@ -782,6 +782,8 @@ class CardUseSettingsForm(forms.ModelForm):
             "mfs_link_limit": _("Bangladesh Bank, May 2026: a card just added to a wallet sends up to ৳500 until 24 hours have passed. People are only warned."),
             "mfs_link_hours": _("Then the usual limits. 0: nothing is said about newly linked cards."),
             "offer_end_days": _("A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. 0: on the last day itself."),
+            "split_days": _("Wallets take only so much a day. The pay plan can send ৳50,000 today and the rest tomorrow when that's cheaper than a merchant. Each person can change it on their plan. 1: never split."),
+            "charge_check_day": _("A word when last month's charges wait to be checked against what the banks and wallets really took. 0: never."),
             "bank_holidays": _("Besides Fridays, Saturdays and the national days, which the app knows. One a line: 2027-03-08 to 2027-03-12 Eid-ul-Fitr. "
                                "Bangladesh Bank publishes the next year's list each November; the Eids can move by a day with the moon."),
             "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
@@ -805,6 +807,8 @@ class CardUseSettingsForm(forms.ModelForm):
                    "mfs_link_limit": forms.NumberInput(attrs={"class": "form-input", "min": 0, "step": 100, "inputmode": "numeric"}),
                    "mfs_link_hours": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 720, "step": 1, "inputmode": "numeric"}),
                    "offer_end_days": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 14, "step": 1, "inputmode": "numeric"}),
+                   "split_days": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 7, "step": 1, "inputmode": "numeric"}),
+                   "charge_check_day": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 28, "step": 1, "inputmode": "numeric"}),
                    "bank_holidays": forms.Textarea(attrs={"class": "form-input sv-days", "rows": 11, "spellcheck": "false"}),
                    "card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
@@ -846,7 +850,7 @@ class CardUseSettingsForm(forms.ModelForm):
     def clean(self):
         return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
                                   "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days"))
+                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day"))
 
 
 class StatusApiForm(forms.ModelForm):

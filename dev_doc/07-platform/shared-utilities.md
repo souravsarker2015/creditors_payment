@@ -75,3 +75,14 @@
 
 - নতুন download মানেই Excel: `sheets.Writer` বা (মোট/সারাংশ থাকলে) `exports.Report`। CSV শুধু backup zip-এর ভেতরে, সেখানে সবসময় `csvsafe.safe_writer`।
 - redirect-এ user-এর দেওয়া URL সরাসরি নয় — `safe_next` / `back_to`।
+
+## সব পাতা ফোনে ও কম্পিউটারে ধরা (২৫ ডিসেম্বর ২০২৬)
+
+মাপা হয় ৩২০, ৩৬০, ৪১২, ৭৬৮ ও ১২৮০ px-এ, বাংলা ও ইংরেজি দুটোতেই (বাংলা লেখা প্রায়ই লম্বা)। অনেক ফোন ৩৬০ px, তাই শুধু ৩৯০-এ দেখা যথেষ্ট নয়।
+
+- উপরের বার: ছোট ফোনে বাড়তি বোতামগুলো (`.bar-extra`) "আরও" মেনুতে (`.bar-more`) যায় — [base.html](../../templates/base.html)।
+- grid-এর কলাম `minmax(0, 1fr)` বা `minmax(min(…, 100%), 1fr)`; flex-এর ভেতরে লেখা থাকলে `min-width: 0` আর `overflow-wrap: anywhere` (ইমেইল, IP ঠিকানা, লম্বা নাম)।
+- `.badge` ভাঙে না; লম্বা লেখা হতে পারলে সেখানে `white-space: normal` দিন।
+- `.page-actions`-এ চার বা বেশি বোতাম হলে সারি ভাঙে; `.seg-block`-এর লেখা দুই লাইনে যেতে পারে।
+- আঁকার কিছু না থাকলে চার্টের বাক্স লুকায় (`charts.js` `nothingToDraw`)।
+- খোলা রাখা template tag (`{% translate "…` কিন্তু `%}` নেই) Django ধরে না, পাতায় ছাপা হয়ে যায়: [test_templates_closed.py](../../apps/core/tests/test_templates_closed.py) সেটা ধরে।

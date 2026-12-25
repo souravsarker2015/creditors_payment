@@ -94,6 +94,7 @@
           {% if mv.kind == "back" %}
           <p class="ledger-title">{% if mv.obj.wallet %}{% blocktranslate with w=mv.obj.wallet.name %}Gave it back, into {{ w }}{% endblocktranslate %}{% else %}{% translate "Gave it back" %}{% endif %}</p>
           <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% include "cards/_merchant_balance.html" %}</p>
+          {% if mv.obj.for_bills %}<span class="badge" data-tone="info">{% if mv.obj.for_card %}{% blocktranslate with c=mv.obj.for_card.name %}kept for the {{ c }} bill{% endblocktranslate %}{% else %}{% translate "kept for a card bill" %}{% endif %}</span>{% endif %}
           {% elif mv.kind == "bill" %}
           <p class="ledger-title"><a href="{% url 'card_entry_detail' mv.obj.pk %}?next={{ here|urlencode }}" class="cc-row-link">{% blocktranslate with c=mv.obj.card.name %}Paid your {{ c }} bill{% endblocktranslate %}</a></p>
           <p class="ledger-meta">{{ mv.date|date:"j M Y" }}{% if mv.obj.note %} · {{ mv.obj.note }}{% endif %} · {% include "cards/_merchant_balance.html" %}</p>

@@ -25,7 +25,7 @@ a line for the year to come).
       <div><dt>{% translate "Card fees" %}</dt><dd{% if j.fees %} class="tone-warn"{% endif %}>{{ j.fees|money }}</dd></div>
       <div><dt>{% translate "Bank charges" %}</dt><dd{% if j.charges %} class="tone-warn"{% endif %}>{{ j.charges|money }}</dd></div>
     </dl>
-    {% if j.cost >= 1 %}<p class="yj-note">{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with a=j.cost|money %}Moving the bills around cost {{ a }} this year. Every taka of your own money that goes in early is a taka less of it.{% endblocktranslate %}</span></p>{% endif %}
+    {% if j.cost >= 1 %}<p class="yj-note">{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with a=j.cost|money %}Moving the bills around cost {{ a }} this year. Every taka of your own money that goes in early is a taka less of it.{% endblocktranslate %} <a class="link" href="{% url 'card_ways' %}?year={{ j.year }}">{% translate "What each way cost" %}</a></span></p>{% endif %}
 
     {% if j.own >= 1 %}
     <div class="yj-chart">

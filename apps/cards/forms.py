@@ -260,7 +260,7 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "date", "note"],
-    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_amount", "then_date", "date", "note"],
+    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "date", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "holder", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "currency", "amount", "usd", "usd_rate", "source", "wallet", "route", "from_card", "merchant", "fee_rate", "fee", "date", "note"],
@@ -358,6 +358,7 @@ class EntryForm(forms.ModelForm):
                                        widget=forms.Select(attrs={"class": "form-input", "x-model": "thenCard"}))
     then_wallet = forms.ModelChoiceField(label=_("Into"), queryset=Card.objects.none(), required=False,
                                          widget=forms.Select(attrs={"class": "form-input"}))
+    then_keep = forms.CharField(label=_("Is it for a card bill?"), required=False)       # "" · "any" · a card's pk (KeepMixin)
     then_amount = forms.DecimalField(label=_("How much"), max_digits=12, decimal_places=2, required=False,
                                      widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
     then_date = forms.DateField(label=_("When did they do it?"), required=False,
@@ -557,7 +558,7 @@ class EntryForm(forms.ModelForm):
         from apps.wallets.services import balances
 
         if self.instance.pk:
-            for name in ("then", "then_card", "then_wallet", "then_amount", "then_date"):
+            for name in ("then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date"):
                 del self.fields[name]
             return
         self.fields["then"].widget = forms.HiddenInput(attrs={"x-model": "then"})
@@ -783,6 +784,8 @@ class EntryForm(forms.ModelForm):
                 self.add_error("then_card", _("That's the card you just paid them with — pick the card whose bill they paid."))
         elif data.get("then_wallet") is None:
             self.add_error("then_wallet", _("Pick where the money went."))
+        if data["then"] == "back":
+            data["then_keep"] = read_keep(self, "then_keep", self.user)
 
     def save_then(self, entry):
         """Through a merchant: the payment or the money back they made with it, as its own record. None if later."""
@@ -793,7 +796,9 @@ class EntryForm(forms.ModelForm):
             return CardEntry.objects.create(card=data["then_card"], kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant=entry.merchant,
                                             amount=data["then_amount"], date=when)
         if then == "back":
-            return MerchantReturn.objects.create(merchant=entry.merchant, wallet=data["then_wallet"], amount=data["then_amount"], date=when)
+            for_bills, for_card = data["then_keep"]
+            return MerchantReturn.objects.create(merchant=entry.merchant, wallet=data["then_wallet"], amount=data["then_amount"], date=when,
+                                                 for_bills=for_bills, for_card=for_card)
         return None
 
     def save(self, commit=True):
@@ -1404,7 +1409,20 @@ class MerchantForm(forms.ModelForm):
         return data
 
 
+def read_keep(form, name, user):
+    """(kept for a card bill?, whose — None: whichever comes first) from "" · "any" · a card's pk."""
+    value = form.cleaned_data.get(name) or ""
+    if value in ("", "any"):
+        return value == "any", None
+    card = Card.objects.filter(user=user, pk=value).first() if value.isdecimal() else None
+    if card is None:
+        form.add_error(name, _("Pick the bill from the list."))
+    return card is not None, card
+
+
 class MerchantReturnForm(forms.ModelForm):
+    keep = forms.CharField(label=_("Is it for a card bill?"), required=False)            # "" · "any" · a card's pk (read_keep)
+
     class Meta:
         model = MerchantReturn
         fields = ["merchant", "wallet", "amount", "date", "note"]
@@ -1443,9 +1461,14 @@ class MerchantReturnForm(forms.ModelForm):
         f.help_text = _("Cash in hand, your bank / debit card, or bKash — its balance goes up.")
         self.fields["amount"].label = _("Amount you got")
         self.fields["note"].required = False
+        self.user = user
+        if self.instance.for_bills:
+            self.initial["keep"] = str(self.instance.for_card_id or "any")
+        self.order_fields(["merchant", "amount", "wallet", "keep", "date", "note"])
 
     def clean(self):
         data = super().clean()
+        self.instance.for_bills, self.instance.for_card = read_keep(self, "keep", self.user)
         if data.get("amount") is not None and data["amount"] <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
         if data.get("date") and data["date"] > timezone.localdate():

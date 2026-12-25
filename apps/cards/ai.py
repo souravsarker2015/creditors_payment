@@ -137,7 +137,7 @@ def _step_lines(m):
     for g in m.glance:
         bills = " and ".join(f"the {c.name} bill ({money(a)})" for c, a in g.bills)
         if g.kind == "held":
-            out.append(f"- PAY {bills} from {g.wallet.name} today: {money(g.sent)} that came out of a card is waiting there"
+            out.append(f"- PAY {bills} from {g.wallet.name} {'by ' + _d(g.on) if g.kept else 'today'}: {money(g.sent)} that came out of a card is {'kept' if g.kept else 'waiting'} there"
                        + (f" (its charge {money(g.fee_out)})." if g.fee_out else "."))
         elif g.kind == "own":
             out.append(f"- PAY {money(g.amount)} of own money into {bills}, by {_d(g.on)}.")
@@ -151,7 +151,7 @@ def _step_lines(m):
                        f"{money(g.charge)} is CHARGED on {g.card.name} (its fee {money(g.cut)} included). That charge is "
                        f"paid back with {g.card.name}'s bill due {_d(g.back_by)}.")
         elif g.route == "wallet":
-            out.append(f"- PAY {bills} through {g.wallet.name}, between {_d(g.start)} and {_d(g.on)}: send {money(g.sent)} from the "
+            out.append(f"- PAY {bills} through {g.wallet.name}" + (f" (part {g.piece[0]} of {g.piece[1]}: the wallet has a daily limit)" if g.piece else "") + f", between {_d(g.start)} and {_d(g.on)}: send {money(g.sent)} from the "
                        f"{g.card.name} card to {g.wallet.name} ({money(g.charge)} is CHARGED on {g.card.name}, the bank's fee "
                        f"{money(g.fee_in)} included), then pay the bill from {g.wallet.name} (its charge {money(g.fee_out)}). That "
                        f"charge is paid back with {g.card.name}'s bill due {_d(g.back_by)}.")

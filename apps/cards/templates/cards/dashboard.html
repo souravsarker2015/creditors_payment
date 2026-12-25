@@ -465,6 +465,7 @@
         <dl x-show="tab === 'year'" x-cloak>{% include "cards/_costs.html" with c=cost_year %}</dl>
         <dl x-show="tab === 'all'" x-cloak>{% include "cards/_costs.html" with c=cost_all %}</dl>
         <a href="{% url 'card_review' %}" class="rv-link">{% include "partials/icon.html" with name="trophy" %}<span><b>{% translate "Card review" %}</b><small>{% translate "Each card's cost against what it gave back — which are worth keeping" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+        <a href="{% url 'card_ways' %}?next={{ request.get_full_path|urlencode }}" class="rv-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "What each way cost" %}</b><small>{% translate "Merchant, wallet and card to card, side by side" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
         {% if cost %}
         <div class="callout mt-3" data-tone="info">
           {% include "partials/icon.html" with name="percent" %}

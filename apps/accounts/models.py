@@ -351,6 +351,10 @@ class ServerSettings(models.Model):
     mfs_link_limit = models.PositiveIntegerField(_("Newly linked card: most at first"), default=500, validators=[MaxValueValidator(100000000)])
     mfs_link_hours = models.PositiveSmallIntegerField(_("Newly linked card: hours until the rest"), default=24, validators=[MaxValueValidator(720)])
     offer_end_days = models.PositiveSmallIntegerField(_("Charge offers: say so this many days before the end"), default=1, validators=[MaxValueValidator(14)])
+    # Pay plan: a big amount through bKash, Nagad… can go a day at a time (each person can change it on their plan). 1: never split.
+    split_days = models.PositiveSmallIntegerField(_("Pay plan: send a big amount over at most this many days"), default=3,
+                                                  validators=[MinValueValidator(1), MaxValueValidator(7)])
+    charge_check_day = models.PositiveSmallIntegerField(_("Charge check: ask on this day of the month"), default=3, validators=[MaxValueValidator(28)])
     bank_holidays = models.TextField(_("Days the banks are closed"), blank=True, default=BANK_HOLIDAYS)      # cards/bankdays.read
     # ── Messages to merchants on their phone (core/texting.py): each way off until an admin turns it on ──
     sms_on = models.BooleanField(_("Send SMS"), default=False)

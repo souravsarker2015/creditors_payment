@@ -265,7 +265,16 @@ def _most(setup, info, cx, strict, until=None):
     if info.room is None:
         return None
 
+    until = max(info.due, until or info.due)
+    near = pl._month_index(until, setup.today) + 1       # months to work out when only next month counts: much quicker
+
     def ok(a):
+        if 0 < a <= info.room:
+            soon = pl.simulate(_add(setup, info.card.pk, a, cx), cx.monthly, cx.overrides, horizon=near)
+            if _first_new_short(cx.before, soon, until=until) is not None:
+                return False
+            if not strict:
+                return True
         r = _try(setup, info, a, cx, until)
         return r.fits and r.first_short is None and (not strict or r.later_short is None)
 

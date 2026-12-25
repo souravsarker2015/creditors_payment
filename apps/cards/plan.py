@@ -31,6 +31,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, Decimal
+from functools import lru_cache
 
 from . import services as sv
 from .held import OWN_ROUTES, card_money
@@ -44,6 +45,7 @@ SHOW = 12           # months shown
 LEAD = 2            # use the other card this many days before the pay-by date: the merchant needs a day
 MAX_LEAD = 7        # …more for a merchant who paid a bill late before (merchant_record), never more than this
 LATE_DAYS = 180     # a late bill counts this long
+BOTHER = 20         # taka an extra day through a wallet has to save to be worth it (Purses.ways)
 SOON = 35           # bills due within this many days get the "record it" buttons
 
 
@@ -55,6 +57,7 @@ def _floor(x):
     return Decimal(x).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
 
 
+@lru_cache(maxsize=4096)
 def month_key(d):
     return f"{d.year:04d}-{d.month:02d}"
 
@@ -156,6 +159,9 @@ class Purses:
     today: date
     cash: dict = field(default_factory=dict)       # card pk → (its cash / transfer limit, next bill day, used of it since the last)
     known: dict = field(default_factory=dict)      # (from card, to card, wallet) → [(PayRoute, Charge in, Charge out)]
+    best: dict = field(default_factory=dict)       # the cheapest of those for an amount, once worked out (ways): a plan is made many times over
+    days: int = 1                # what's more than a day's limit can go over this many days (split_from)
+    links: dict = field(default_factory=dict)      # (card, wallet) linked just now → the first day the full amount goes (charges.new_links)
 
     def _known(self, src, dst, w):
         """The ways from a card to a bill through this wallet whose charges are known. A card the bank charges interest
@@ -184,9 +190,10 @@ class Purses:
                     left.append(most - now - used.get((w.pk, side, key), ZERO))
         return max(min(left), ZERO) if left else None
 
-    def opens(self, w, sent, net, start, on):
+    def opens(self, w, src, sent, net, start, on):
         """The first day from `start` it can go through the wallet and stay within its limits: not today when today's most
-        would be passed with what has gone already, nor before the month of `on` when this month's would."""
+        would be passed with what has gone already, nor before the month of `on` when this month's would, nor while the card has only just been linked."""
+        start = max(start, self.links.get((src.pk, w.pk), start))
         for side, amount in (("in", sent), ("out", net)):
             lim = self.limits[w.pk][side]
             if start < on.replace(day=1) and lim.month and lim.month_used + amount > lim.month:
@@ -204,29 +211,39 @@ class Purses:
         s = sv.bill_for(card, on)
         return max(lim[0] - (lim[2] if s == lim[1] else ZERO) - used.get((card.pk, "cash", s), ZERO), ZERO)
 
-    def ways(self, src, dst, amount, on, used):
-        """The cheapest WalletWay of each wallet from card `src` to `dst`'s bill, for about `amount`. `used`: what this
-        plan has sent already (send)."""
-        out, cash = [], self.cash_left(src, on, used)
+    def ways(self, src, dst, amount, days, used):
+        """The cheapest WalletWay of each wallet from card `src` to `dst`'s bill, for about `amount`: [(WalletWay, what it
+        counts as, in % — for the order)]. `days`: the planned day first, then others it could go on when a wallet's
+        daily limit is less than that; each more must save BOTHER to come before another way. `used`: what this plan has
+        sent already (send)."""
+        out, cash = [], self.cash_left(src, days[0], used)
         if cash is not None:
             amount = min(amount, cash)
         for w in self.wallets:
-            known = self._known(src, dst, w)
+            known, left = self._known(src, dst, w), amount
             if not known:
                 continue
-            room = self._room(w, on, used)
-            ask = Decimal(math.floor(min(amount, room))) if room is not None else amount
-            if ask < ONE:
-                continue
-            best = None
-            for route, a, b in known:
-                gone = [self._gone(w, side, c, card, route, on, used) for side, c, card in (("in", a, src), ("out", b, dst))]
-                way = WalletWay("wallet", ZERO, None, w, route, a, b, *gone, room, on)
-                way.rate = q((way.need(ask)[0] - ask) * 100 / ask)
-                if best is None or way.rate < best.rate:
-                    best = way
-            out.append(best)
-        return out
+            offers = any(c.rule is not None and c.rule.offer_rate is not None for x in known for c in x[1:])      # the day counts only for these
+            for n, on in enumerate(days):
+                if on < self.links.get((src.pk, w.pk), on):
+                    continue
+                room = self._room(w, on, used)
+                ask = Decimal(math.floor(min(left, room))) if room is not None else left
+                if ask < ONE:
+                    continue
+                gone = [(self._gone(w, "in", a, src, route, on, used), self._gone(w, "out", b, dst, route, on, used)) for route, a, b in known]
+                key = (src.pk, dst.pk, w.pk, ask, on if offers else None, *gone)
+                if key not in self.best:
+                    rates = [q((WalletWay("wallet", ZERO, None, w, *x, *g, room, on).need(ask)[0] - ask) * 100 / ask) for x, g in zip(known, gone)]
+                    at = rates.index(min(rates))
+                    self.best[key] = at, rates[at]
+                at, rate = self.best[key]
+                best = WalletWay("wallet", rate, None, w, *known[at], *gone[at], room, on)
+                out.append((n, best, best.rate + (BOTHER * 100 / ask if n else ZERO)))
+                left -= ask
+                if left < ONE:
+                    break
+        return [(way, rate) for _n, way, rate in sorted(out, key=lambda x: x[0])]          # as cheap: the day it was planned for first
 
     def again(self, way, src, dst, used):
         """The same way, after what has just been sent through its wallet from another card."""
@@ -234,7 +251,10 @@ class Purses:
                                    gone_out=self._gone(way.wallet, "out", way.fee_out, dst, way.out, way.on, used))
 
     def _gone(self, w, side, charge, card, route, on, used):
-        """What has gone this way in the month of `on`, for the charges with a monthly figure in them."""
+        """What has gone this way in the month of `on`, for the charges with a monthly figure in them (0 for the others)."""
+        r = charge.rule
+        if r is None or not (r.free_upto or (r.maximum and r.cap_upto)):
+            return ZERO
         from .charges import WAY_OF
 
         way, month = "in" if side == "in" else WAY_OF[route], month_key(on)
@@ -255,17 +275,46 @@ class Purses:
         return need
 
 
-def purses(user, today, states=()):
-    """The person's Purses — None without a wallet in use. `states`: for what's used of each card's cash limit."""
+def purses(user, today, states=(), days=1):
+    """The person's Purses — None without a wallet in use. `states`: for what's used of each card's cash limit. `days`: split_from."""
+    from django.utils import timezone
+
     from apps.wallets.models import Wallet, WalletKind
 
-    from .charges import Book, limits
+    from .charges import Book, limits, new_links
 
     wallets = sorted(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE, is_active=True), key=lambda w: w.name.lower())
     if not wallets:
         return None
     cash = {st.card.pk: (st.card.cash_limit, st.next_bill, sv.cash_used(st.card, today, st=st)[0]) for st in states if st.card.cash_limit}
-    return Purses(wallets, Book(user), limits(user, today), today, cash)
+    links = {pair: timezone.localdate(x.opens) for pair, x in new_links(user).items()}
+    return Purses(wallets, Book(user), limits(user, today), today, cash, days=days, links=links)
+
+
+def piece_text(p):
+    """ "Part 1 of 2 — bKash takes ৳50,000 a day" for a Part or a Glance; "" when it goes in one."""
+    from django.utils.translation import gettext as _
+
+    from apps.core.templatetags.ui import money
+
+    if not p.piece:
+        return ""
+    v = {"n": p.piece[0], "of": p.piece[1], "w": p.wallet.name, "a": money(p.a_day)}
+    return _("Part %(n)s of %(of)s — %(w)s takes %(a)s a day") % v if p.a_day else _("Part %(n)s of %(of)s, on another day") % v
+
+
+SPLIT_DAYS = (1, 2, 3, 5, 7)
+
+
+def split_from(data):
+    """Over how many days a big amount may go through a wallet: what you chose (card_plan["split"]), else the admin's."""
+    from apps.accounts.models import ServerSettings
+
+    try:
+        n = int((data or {}).get("split") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return n if 1 <= n <= max(SPLIT_DAYS) else max(ServerSettings.current().split_days, 1)
 
 
 def wallets_from(data):
@@ -299,12 +348,19 @@ class Part:
     sent: Decimal = ZERO         # …what the card sends there,
     fee_in: Decimal = ZERO       # …the bank's charge for that (on the card),
     fee_out: Decimal = ZERO      # …and the wallet's (out of what was sent)
+    piece: tuple = None          # …"1 of 2": the bill goes through that wallet over some days (_day_by_day),
+    a_day: Decimal = ZERO        # …because it takes no more than this a day
     sure: bool = True            # held: the wallet's charge is known (else it's counted as nothing, and the step says so)
+    kept: bool = False           # held: you kept it for a bill when a merchant handed it back
     src: object = None           # own, this month: the cheapest wallet to pay it from (services.Route) — own_sources
 
     @property
     def out_text(self):
         return dict(PayRoute.choices).get(self.out, "")
+
+    @property
+    def piece_text(self):
+        return piece_text(self)
 
     @property
     def get_back(self):
@@ -409,10 +465,18 @@ class Glance:
     fee_in: Decimal = ZERO
     fee_out: Decimal = ZERO
     sure: bool = True
+    piece: tuple = None
+    a_day: Decimal = ZERO
+    kept: bool = False           # held: you kept it for this bill when a merchant handed it over
 
     @property
     def out_text(self):
         return dict(PayRoute.choices).get(self.out, "")
+
+    @property
+    def piece_text(self):
+        """ "Part 1 of 2 — bKash takes ৳50,000 a day" (a big amount goes through a wallet over some days)."""
+        return piece_text(self)
 
     def _add(self, bill, p):
         self.items.append((bill, p))
@@ -429,6 +493,7 @@ class Glance:
         else:
             self.bills.append((bill.card, p.amount))
         self.sure = self.sure and p.sure
+        self.piece, self.a_day, self.kept = p.piece, p.a_day, self.kept or p.kept
         if p.kind == "held":
             self.on = bill.due if self.on is None else min(self.on, bill.due)
         if p.kind == "own":
@@ -888,7 +953,7 @@ def prepare(user, today, states=None, merchant_rows=None):
     in_hand = card_money(user, today, data)
     rows = sv.merchant_rows(user, today) if merchant_rows is None else merchant_rows
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
-    purse = purses(user, today, states) if len(rooms) > 1 and wallets_from(data) else None
+    purse = purses(user, today, states, split_from(data)) if len(rooms) > 1 and wallets_from(data) else None
     no_way = not any(ways.values()) and not (purse and any(
         purse._known(cards[a], cards[b], w) for a in rooms for b in cards if a != b for w in purse.wallets))
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
@@ -897,7 +962,7 @@ def prepare(user, today, states=None, merchant_rows=None):
                  *((records[best.merchant.pk].lead, records[best.merchant.pk]) if best and best.merchant.pk in records
                    and records[best.merchant.pk].worst else (LEAD, None)),
                  healthy=healthy_from(data), levels=levels, emis=emis, coming=coming, purses=purse,
-                 held=held_purses(user, in_hand.waiting, cards.values(), purse.book if purse else None) if bills else [])
+                 held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [])
 
 
 def _annual_fees(st, today, end):
@@ -944,7 +1009,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     monthly = Decimal(monthly or 0)
     rooms = dict(setup.rooms)
     owed_back = [[m, amt, card_pk] for m, amt, card_pk in setup.merchants]
-    in_hand = {p.wallet.pk: p.left for p in setup.held}
+    in_hand = {p.wallet.pk: p.hand() for p in setup.held}
     end = _add_months(today, horizon)
     months = [PlanMonth(_add_months(today, k), *budget_for(month_key(_add_months(today, k)), monthly, overrides)) for k in range(horizon)]
     if setup.payday:
@@ -1013,13 +1078,14 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
             b.min_due = sv._min_due(b.card, b.amount)
         left = b.amount
         # 0. card money waiting in your wallets: it's there now, so it can go any day
-        for purse in setup.held:
-            got = purse.pay(b.card.pk, in_hand[purse.wallet.pk], left, today) if left >= ONE else None
+        for purse in sorted(setup.held, key=lambda p: b.card.pk not in p.marks) if setup.held else ():       # what's kept for this very bill first
+            hand = in_hand[purse.wallet.pk]
+            got = purse.pay(b.card.pk, purse.there(hand, b.card.pk), left, today) if left >= ONE else None
             if got is None:
                 continue
             net, fee, route, sure = got
-            b.parts.append(Part("held", net, cut=fee, on=today, wallet=purse.wallet, out=route, sent=net + fee, fee_out=fee, sure=sure))
-            in_hand[purse.wallet.pk] -= net + fee
+            b.parts.append(Part("held", net, cut=fee, on=today, wallet=purse.wallet, out=route, sent=net + fee, fee_out=fee, sure=sure, kept=purse.kept))
+            purse.spend(hand, b.card.pk, net + fee)
             cost += fee
             left -= net
             if setup.purses is not None and purse.wallet.pk in setup.purses.limits:      # it's part of what the wallet may send out today
@@ -1064,11 +1130,15 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         for full in ((False, True) if setup.healthy else (True,)):
             if left <= 0:
                 break
-            for pk, way, _room, back_by in _candidates(setup, rooms, b, b.pay_on, left, sent):
+            todo, again = _candidates(setup, rooms, b, b.pay_on, left, sent), set()
+            while todo:
+                rank, pk, way, back_by = todo.pop(0)
                 room = rooms[pk]                             # another way of the same card may have used some
                 cap = room if full else room - _keep_free(setup, pk)
+                on = b.pay_on
                 if way.route == "wallet":
-                    way, most = setup.purses.again(way, setup.cards[pk], b.card, sent), setup.purses.cash_left(setup.cards[pk], b.pay_on, sent)
+                    on = way.on
+                    way, most = setup.purses.again(way, setup.cards[pk], b.card, sent), setup.purses.cash_left(setup.cards[pk], on, sent)
                     cap = cap if most is None else min(cap, most)
                 net = min(left, most_net(cap, way))
                 if net < ONE:
@@ -1077,19 +1147,26 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 if charge > cap:                             # rounding up to the taka: never over the room
                     continue
                 cut = charge - net          # a card's fee, or the merchant's cut with the paisa they don't hand back
+                if way.route == "wallet" and todo and (pk, way.wallet.pk, on) not in again:
+                    now = (rank[0], cut * 100 / net + (BOTHER * 100 / net if on != b.pay_on else ZERO), *rank[2:])
+                    if now[1] > rank[1] + Decimal("0.02") and now > todo[0][0]:      # only a little is left for it now: its least charge makes another way cheaper
+                        again.add((pk, way.wallet.pk, on))
+                        todo = sorted([*todo, (now, pk, way, back_by)], key=lambda x: x[0])
+                        continue
+                card = setup.cards[pk]
+                s = sv.bill_for(card, on)
+                start, wait = earliest(pk, charge, max(today, sv.covers(card, s)[0]), on)
+                if start > on != b.pay_on:                   # an extra day before the room is there
+                    continue
                 through = {}
                 if way.route == "wallet":
                     _all, amount, fee_in, fee_out = setup.purses.send(way, setup.cards[pk], b.card, net, sent)
                     through = {"wallet": way.wallet, "out": way.out, "sent": amount, "fee_in": fee_in, "fee_out": fee_out}
-                card = setup.cards[pk]
-                s = sv.bill_for(card, b.pay_on)
-                start, wait = earliest(pk, charge, max(today, sv.covers(card, s)[0]), b.pay_on)
-                if through:
-                    start = setup.purses.opens(way.wallet, amount, net, start, b.pay_on)
+                    start = setup.purses.opens(way.wallet, card, amount, net, start, on)
                 rooms[pk] = room - charge
                 moves[pk].append((b.pay_on, -charge, None))
                 same = next((x for x in b.parts if x.kind == "roll" and x.card.pk == pk and x.route == way.route
-                             and x.merchant == way.merchant and (x.wallet == through["wallet"] and x.out == way.out if through else x.rate == way.rate)), None)
+                             and x.merchant == way.merchant and (x.wallet == through["wallet"] and x.out == way.out and x.on == on if through else x.rate == way.rate)), None)
                 if same:                                     # the same card again, past its healthy level: one step
                     same.amount += net
                     same.charge += charge
@@ -1101,8 +1178,8 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                         setattr(same, name, getattr(same, name) + through[name])
                 else:
                     b.parts.append(Part("roll", net, merchant=way.merchant, card=card, route=way.route, rate=way.rate, charge=charge,
-                                        cut=cut, on=b.pay_on, back_by=back_by, free_after=rooms[pk], start=start, after=wait,
-                                        lead=setup.lead, **through))
+                                        cut=cut, on=on, back_by=back_by, free_after=rooms[pk], start=start, after=wait,
+                                        lead=min(setup.lead, (b.due - on).days) if on > b.pay_on else setup.lead, **through))
                 for x in b.parts:                            # two ways of one card: both leave it with the same room in the end
                     if x.kind == "roll" and x.card.pk == pk:
                         x.free_after = rooms[pk]
@@ -1136,6 +1213,8 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         cur += 1
     for i in range(1, stop + 1):
         months[i].kept_before = months[i - 1].kept
+    if setup.purses is not None:
+        _day_by_day(setup, [b for m in months[:stop + 1] for b in m.bills])
     plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=last if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
@@ -1181,14 +1260,52 @@ def own_by(months, day, today):
     return out
 
 
+def _day_by_day(setup, bills):
+    """What goes through one wallet, a day at a time: no two steps are open on a day that together would pass its daily
+    limit — "৳50,000 on the 20th, the rest on the 21st". The one needed first goes first."""
+    steps = {}
+    for b in bills:
+        mine = {}
+        for p in b.parts:
+            if p.route == "wallet":
+                steps.setdefault(p.wallet.pk, []).append(p)
+                mine.setdefault(p.wallet.pk, []).append(p)
+        for ps in mine.values():
+            if len({p.on for p in ps}) > 1:
+                ps.sort(key=lambda p: p.on)
+                lims = [x.day for x in setup.purses.limits[ps[0].wallet.pk].values() if x.day]
+                for n, p in enumerate(ps, 1):
+                    p.piece, p.a_day = (n, len(ps)), min(lims, default=ZERO)
+    if not steps:
+        return
+    out = {}
+    for b in bills:
+        for p in b.parts:
+            if p.kind == "held":
+                out[p.wallet.pk] = out.get(p.wallet.pk, ZERO) + p.amount
+    for w, ps in steps.items():
+        if len(ps) < 2 and not out.get(w):
+            continue
+        most = setup.purses.limits[w]
+        sides = [(most["in"].day, {setup.today: most["in"].day_used}, "sent"), (most["out"].day, {setup.today: most["out"].day_used + out.get(w, ZERO)}, "amount")]
+        for p in sorted(ps, key=lambda p: (p.on, p.start)):
+            d = p.start
+            while d < p.on and any(lim and gone.get(d, ZERO) + getattr(p, name) > lim for lim, gone, name in sides):
+                d += timedelta(days=1)
+            p.start = d
+            for _lim, gone, name in sides:
+                gone[d] = gone.get(d, ZERO) + getattr(p, name)
+
+
 def _candidates(setup, rooms, bill, on, left=ZERO, sent=None):
-    """The other cards that can pay part of `bill` on day `on`: cheapest first, then the longest time to pay back. A card
-    can be there more than once: its own best way, and each wallet it can send through (which takes only so much a day).
+    """The other cards that can pay part of `bill` on day `on`: [(order, card pk, Way, that card's pay-by date)] — cheapest
+    first, then the longest time to pay back. A card can be there more than once: its own best way, and each wallet it can
+    send through (which takes only so much a day: more of it on the days around `on`, Purses.days).
     Past the merchant's day (setup.lead days before the pay-by date: the planned day was missed, or the bill is late),
     paying the bill straight from a card or a wallet comes first — a merchant may not make it."""
     rush = on > bill.due - timedelta(days=setup.lead)
     out = []
-    for pk, room in rooms.items():
+    for place, (pk, room) in enumerate(rooms.items()):       # (as good: in the cards' own order)
         if pk == bill.card.pk or room < ONE:
             continue
         card = setup.cards[pk]
@@ -1196,12 +1313,16 @@ def _candidates(setup, rooms, bill, on, left=ZERO, sent=None):
         back_by = sv.due_for(card, s)
         if back_by <= bill.due:
             continue                                         # its own bill would come first: no time gained
-        ways = [min(setup.ways[pk], key=lambda w: (rush and w.route != "card", w.rate))] if setup.ways.get(pk) else []
+        ways = [(w, w.rate) for w in ([min(setup.ways[pk], key=lambda w: (rush and w.route != "card", w.rate))] if setup.ways.get(pk) else [])]
         if setup.purses is not None:
-            ways += setup.purses.ways(card, bill.card, min(left, room), on, sent or {})
-        out += [(rush and way.route == "merchant", way.rate, -(back_by - on).days, -room, n, pk, way, back_by) for n, way in enumerate(ways)]
-    out.sort(key=lambda x: x[:5])
-    return [(pk, way, rooms[pk], back_by) for _f, _r, _d, _room, _n, pk, way, back_by in out]
+            days = [on]
+            if setup.purses.days > 1:                        # the days before it on the same bill of that card, then those after it that still make it
+                first = max(setup.today, sv.covers(card, s)[0])
+                days += [d for n in range(1, setup.purses.days) if (d := on - timedelta(days=n)) >= first]
+                days += [d for n in range(1, setup.purses.days) if (d := on + timedelta(days=n)) < bill.due and sv.bill_for(card, d) == s]
+            ways += setup.purses.ways(card, bill.card, min(left, room), days[:setup.purses.days], sent or {})
+        out += [((rush and way.route == "merchant", rate, -(back_by - on).days, -room, place, n), pk, way, back_by) for n, (way, rate) in enumerate(ways)]
+    return sorted(out, key=lambda x: x[0])
 
 
 def needed_for(setup, months, overrides=None):
@@ -1257,10 +1378,14 @@ def own_sources(user, bills, held=None):
                 p.src = routes[0] if routes and routes[0].known and routes[0].enough else None
 
 
-def balances_of(user):
+def balances_of(user, setup=None):
+    """What's in each wallet — with `setup`, less the card money waiting there for the bills: that isn't your own."""
     from apps.wallets.services import balances
 
-    return balances(user)
+    held = dict(balances(user))
+    for p in setup.held if setup else ():
+        held[p.wallet.pk] = held.get(p.wallet.pk, ZERO) - p.left
+    return held
 
 
 # ── Clear sooner: a bit more of your own money each month ──────────────────────

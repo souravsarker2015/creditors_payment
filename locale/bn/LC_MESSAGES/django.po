@@ -54122,3 +54122,386 @@ msgstr "এতে আপনার আরও %(a)s বিল দেওয়া �
 
 msgid "Is it cheaper through %(w)s?"
 msgstr "%(w)s দিয়ে কি খরচ কম?"
+
+msgid "Wallets take only so much a day. The pay plan can send ৳50,000 today and the rest tomorrow when that's cheaper than a merchant. Each person can change it on their plan. 1: never split."
+msgstr "ওয়ালেট দিনে নির্দিষ্ট পরিমাণের বেশি নেয় না। মার্চেন্টের চেয়ে সস্তা হলে পে প্ল্যান আজ ৳50,000 আর বাকিটা কাল পাঠাতে পারে। প্রত্যেকে নিজের প্ল্যানে এটা বদলাতে পারেন। ১: কখনো ভাগ নয়।"
+
+msgid "A word when last month's charges wait to be checked against what the banks and wallets really took. 0: never."
+msgstr "ব্যাংক আর ওয়ালেট আসলে কত কেটেছে, তার সাথে গত মাসের চার্জ মেলানো বাকি থাকলে জানানো হবে। ০: কখনো নয়।"
+
+msgid "Pay plan: send a big amount over at most this many days"
+msgstr "শোধের পরিকল্পনা: বড় টাকা সর্বোচ্চ এত দিনে ভাগ করে পাঠানো"
+
+msgid "Charge check: ask on this day of the month"
+msgstr "চার্জ মেলানো: মাসের এই দিনে মনে করানো"
+
+msgid "Check them"
+msgstr "মিলিয়ে দেখুন"
+
+msgid "Did %(m)s's charges match?"
+msgstr "%(m)s মাসের চার্জ কি মিলেছে?"
+
+msgid "%(a)s kept in %(w)s → %(to)s"
+msgstr "%(w)s-এ রাখা %(a)s → %(to)s"
+
+msgid "You kept it for this bill. Pay by %(d)s."
+msgstr "এই বিলের জন্যই রেখেছিলেন। %(d)s-এর মধ্যে দিন।"
+
+msgid "That line isn't there any more. Look at the list again."
+msgstr "ওই লাইনটা আর নেই। তালিকাটা আবার দেখুন।"
+
+msgid "Enter an amount in taka, like 450. 0 if they took nothing."
+msgstr "টাকায় লিখুন, যেমন ৪৫০। কিছু না কাটলে ০।"
+
+msgid "That's more than the %(a)s that moved. Put in only the charge."
+msgstr "যত টাকা গেছে (%(a)s), এটা তার চেয়ে বেশি। শুধু চার্জটুকু লিখুন।"
+
+msgid "It matches."
+msgstr "মিলেছে।"
+
+msgid "Every payment counts with it from now on."
+msgstr "এখন থেকে সব পেমেন্টে এটাই ধরা হবে।"
+
+msgid "The records weren't changed."
+msgstr "রেকর্ড বদলানো হয়নি।"
+
+msgid "Is it for a card bill?"
+msgstr "এটা কি কোনো কার্ডের বিলের জন্য?"
+
+msgid "Pick the bill from the list."
+msgstr "তালিকা থেকে বিলটা বেছে নিন।"
+
+msgid "What they really took"
+msgstr "আসলে যত কেটেছে"
+
+msgid "By the saved charge"
+msgstr "সেভ করা চার্জ অনুযায়ী"
+
+msgid "Kept for a card bill"
+msgstr "কার্ডের বিলের জন্য রাখা"
+
+msgid "For the bill of"
+msgstr "যে কার্ডের বিলের জন্য"
+
+msgid "Part %(n)s of %(of)s — %(w)s takes %(a)s a day"
+msgstr "%(of)s ভাগের %(n)s নম্বর — %(w)s দিনে %(a)s নেয়"
+
+msgid "Part %(n)s of %(of)s, on another day"
+msgstr "%(of)s ভাগের %(n)s নম্বর, আলাদা দিনে"
+
+msgid "<strong>%(a)s</strong> from what you kept in <strong>%(w)s</strong> for a card bill."
+msgstr "কার্ডের বিলের জন্য <strong>%(w)s</strong>-এ যা রেখেছেন, সেখান থেকে <strong>%(a)s</strong>।"
+
+msgid "kept in %(w)s %(a)s"
+msgstr "%(w)s-এ রাখা %(a)s"
+
+msgid "What each way cost"
+msgstr "কোন পথে কত খরচ হলো"
+
+msgid "A big amount: over how many days?"
+msgstr "বড় টাকা: কত দিনে ভাগ করবেন?"
+
+msgid "A wallet takes only so much a day. The rest can go the next day, instead of through a merchant. Below: what the whole plan costs each way, until the cards are clear."
+msgstr "ওয়ালেট দিনে নির্দিষ্ট পরিমাণের বেশি নেয় না। বাকিটা মার্চেন্টের মাধ্যমে না দিয়ে পরের দিন পাঠানো যায়। নিচে: কার্ড পরিষ্কার হওয়া পর্যন্ত পুরো প্ল্যানে কোনভাবে কত খরচ।"
+
+msgid "More days wouldn't be cheaper for your bills now."
+msgstr "আপনার এখনকার বিলে আরও দিন নিলে খরচ কমবে না।"
+
+msgid "costs %(a)s"
+msgstr "খরচ %(a)s"
+
+msgid "Sending in parts saves %(a)s."
+msgstr "ভাগ করে পাঠালে %(a)s বাঁচে।"
+
+msgid "%(a)s more if it may take %(n)s days."
+msgstr "%(n)s দিন পর্যন্ত নিলে আরও %(a)s বাঁচবে।"
+
+msgid "%(a)s less if it may take %(n)s days."
+msgstr "%(n)s দিন পর্যন্ত নিলে %(a)s কম লাগবে।"
+
+msgid "<strong>%(a)s</strong> is kept in <strong>%(w)s</strong> for this: pay by %(d)s"
+msgstr "এর জন্য <strong>%(w)s</strong>-এ <strong>%(a)s</strong> রাখা আছে: %(d)s-এর মধ্যে দিন"
+
+msgid "About your charges"
+msgstr "আপনার চার্জ নিয়ে"
+
+msgid "Did the charges match?"
+msgstr "চার্জ কি মিলেছে?"
+
+msgid "Last month, against what they really took"
+msgstr "গত মাসে আসলে যা কেটেছে, তার সাথে"
+
+msgid "Merchant, wallet and card to card, side by side"
+msgstr "মার্চেন্ট, ওয়ালেট আর কার্ড থেকে কার্ড, পাশাপাশি"
+
+msgid "kept for a card bill"
+msgstr "কার্ডের বিলের জন্য রাখা"
+
+msgid "kept for the %(c)s bill"
+msgstr "%(c)s বিলের জন্য রাখা"
+
+msgid "It's kept for your next card bill."
+msgstr "আপনার পরের কার্ডের বিলের জন্য রাখা হলো।"
+
+msgid "It's kept for the %(c)s bill."
+msgstr "%(c)s বিলের জন্য রাখা হলো।"
+
+msgid "Pick a number of days from the list."
+msgstr "তালিকা থেকে দিনের সংখ্যা বেছে নিন।"
+
+msgid "Done: the plan sends an amount through a wallet in one day, or not at all."
+msgstr "হয়েছে: প্ল্যান ওয়ালেট দিয়ে টাকা এক দিনেই পাঠাবে, না হলে পাঠাবে না।"
+
+msgid "Done: a big amount may go through a wallet over %(n)s days."
+msgstr "হয়েছে: বড় টাকা ওয়ালেট দিয়ে %(n)s দিনে ভাগ হয়ে যেতে পারে।"
+
+msgid "The charge taken was %(took)s. By the rate I know (%(rate)s) it should be %(should)s."
+msgstr "চার্জ কাটা হয়েছে %(took)s। আমার জানা রেট (%(rate)s) অনুযায়ী হওয়ার কথা %(should)s।"
+
+msgid "The charge taken was %(took)s. By the rates I know it should be %(should)s."
+msgstr "চার্জ কাটা হয়েছে %(took)s। আমার জানা রেট অনুযায়ী হওয়ার কথা %(should)s।"
+
+msgid "Please tell me why %(more)s more was taken, or give it back. Thank you."
+msgstr "%(more)s বেশি কেন কাটা হলো দয়া করে জানান, অথবা টাকাটা ফেরত দিন। ধন্যবাদ।"
+
+msgid "No, it's mine to use"
+msgstr "না, এটা আমার খরচের জন্য"
+
+msgid "nothing to pay now"
+msgstr "এখন দেওয়ার কিছু নেই"
+
+msgid "Any card bill"
+msgstr "যেকোনো কার্ডের বিল"
+
+msgid "whichever comes first"
+msgstr "যেটা আগে আসে"
+
+msgid "Kept for a bill, the pay plan pays that bill with it first, and doesn't ask for the same money again."
+msgstr "বিলের জন্য রাখলে পে প্ল্যান আগে এই টাকা দিয়েই বিলটা দেয়, একই টাকা আবার চায় না।"
+
+msgid "The %(c)s bill"
+msgstr "%(c)s বিল"
+
+msgid "%(a)s, pay by %(d)s"
+msgstr "%(a)s, %(d)s-এর মধ্যে"
+
+msgid "%(a)s so far, due %(d)s"
+msgstr "এ পর্যন্ত %(a)s, শেষ তারিখ %(d)s"
+
+msgid "Once a month, look at each statement: did they take what you recorded? One tap when they did."
+msgstr "মাসে একবার প্রতিটা স্টেটমেন্ট দেখুন: যা লিখেছেন, তা-ই কি কেটেছে? মিললে এক ট্যাপ।"
+
+msgid "still going on"
+msgstr "এখনো চলছে"
+
+msgid "Nothing to check this month"
+msgstr "এ মাসে মেলানোর কিছু নেই"
+
+msgid "No money went from a card to bKash, Nagad… or on from there."
+msgstr "কার্ড থেকে বিকাশ, নগদ… বা সেখান থেকে আর কোথাও টাকা যায়নি।"
+
+msgid "All looked at. Something didn't match:"
+msgstr "সব দেখা শেষ। কিছু মেলেনি:"
+
+msgid "All checked, and it all matches"
+msgstr "সব দেখা হয়েছে, সবই মিলেছে"
+
+msgid "Everything matches"
+msgstr "সব মিলেছে"
+
+msgid "You recorded"
+msgstr "আপনি লিখেছেন"
+
+msgid "Your saved charge gives"
+msgstr "সেভ করা চার্জে হয়"
+
+msgid "They took"
+msgstr "তারা কেটেছে"
+
+msgid "Yes, it matches"
+msgstr "হ্যাঁ, মিলেছে"
+
+msgid "No, another amount"
+msgstr "না, অন্য পরিমাণ"
+
+msgid "What did they take in all, VAT included?"
+msgstr "ভ্যাটসহ মোট কত কেটেছে?"
+
+msgid "Put my records right"
+msgstr "আমার রেকর্ড ঠিক করুন"
+
+msgid "Change the saved charge"
+msgstr "সেভ করা চার্জ বদলান"
+
+msgid "Copy a message to ask why"
+msgstr "কারণ জানতে চাওয়ার মেসেজ কপি করুন"
+
+msgid "Putting them right changes the charges on these records, so what the card owes is right too."
+msgstr "ঠিক করলে এই রেকর্ডগুলোর চার্জ বদলে যায়, তাই কার্ডের বকেয়াও ঠিক থাকে।"
+
+msgid "Putting them right changes the charges on these records, so the wallet's balance is right too."
+msgstr "ঠিক করলে এই রেকর্ডগুলোর চার্জ বদলে যায়, তাই ওয়ালেটের ব্যালেন্সও ঠিক থাকে।"
+
+msgid "Check it again"
+msgstr "আবার মেলান"
+
+msgid "Each one"
+msgstr "প্রতিটা আলাদা"
+
+msgid "Where to look: the card's statement shows what the bank added; bKash, Nagad, Rocket and Upay show their charge beside each transaction in the app."
+msgstr "কোথায় দেখবেন: ব্যাংক কত যোগ করেছে তা কার্ডের স্টেটমেন্টে থাকে; বিকাশ, নগদ, রকেট আর উপায় তাদের অ্যাপে প্রতিটা লেনদেনের পাশে চার্জ দেখায়।"
+
+msgid "%(d)s of %(n)s checked"
+msgstr "%(n)sটার মধ্যে %(d)sটা দেখা হয়েছে"
+
+msgid "%(a)s moved, %(f)s in charges by your records."
+msgstr "%(a)s গেছে, আপনার রেকর্ডে চার্জ %(f)s।"
+
+msgid "%(a)s more was taken than your saved charges give."
+msgstr "সেভ করা চার্জের চেয়ে %(a)s বেশি কেটেছে।"
+
+msgid "You changed the saved charge on %(d)s, after some of these."
+msgstr "এর কয়েকটার পরে, %(d)s তারিখে আপনি সেভ করা চার্জ বদলেছেন।"
+
+msgid "Look at %(w)s's statement: did they take %(a)s in all?"
+msgstr "%(w)s-এর স্টেটমেন্ট দেখুন: মোট কি %(a)s কেটেছে?"
+
+msgid "The charge you saved on %(d)s would give %(a)s for these. Has it changed, or should it be this?"
+msgstr "%(d)s তারিখে সেভ করা চার্জে এগুলোর জন্য %(a)s হয়। চার্জ কি বদলেছে, নাকি এটাই হওয়ার কথা?"
+
+msgid "Use %(r)s%% from now on"
+msgstr "এখন থেকে %(r)s%% ধরুন"
+
+msgid "%(w)s took <strong>%(a)s more</strong> than your saved charge gives."
+msgstr "%(w)s সেভ করা চার্জের চেয়ে <strong>%(a)s বেশি</strong> কেটেছে।"
+
+msgid "%(w)s took <strong>%(a)s less</strong> than your saved charge gives."
+msgstr "%(w)s সেভ করা চার্জের চেয়ে <strong>%(a)s কম</strong> কেটেছে।"
+
+msgid "Your records are off by <strong>%(a)s</strong>."
+msgstr "আপনার রেকর্ডে <strong>%(a)s</strong> গরমিল আছে।"
+
+msgid "That's %(r)s%% of what moved."
+msgstr "যত টাকা গেছে তার %(r)s%%।"
+
+msgid "saved charge: %(a)s"
+msgstr "সেভ করা চার্জ: %(a)s"
+
+msgid "Through a merchant, through bKash or Nagad, or straight from another card: which one was cheapest for you."
+msgstr "মার্চেন্টের মাধ্যমে, বিকাশ বা নগদ দিয়ে, নাকি সরাসরি অন্য কার্ড থেকে: কোনটা আপনার জন্য সবচেয়ে সস্তা ছিল।"
+
+msgid "Nothing to compare yet"
+msgstr "তুলনা করার মতো কিছু এখনো নেই"
+
+msgid "When you take money through a merchant or a wallet, or pay a bill from another card, what it cost shows here side by side."
+msgstr "মার্চেন্ট বা ওয়ালেট দিয়ে টাকা নিলে, কিংবা অন্য কার্ড থেকে বিল দিলে, কোনটায় কত খরচ হলো তা এখানে পাশাপাশি দেখা যাবে।"
+
+msgid "A wallet has its daily and monthly limits, so not always all of it can."
+msgstr "ওয়ালেটের দৈনিক আর মাসিক সীমা আছে, তাই সব টাকা সব সময় যায় না।"
+
+msgid "Side by side, the cheapest first"
+msgstr "পাশাপাশি, সবচেয়ে সস্তাটা আগে"
+
+msgid "for every ৳100"
+msgstr "প্রতি ৳100-তে"
+
+msgid "Reached you"
+msgstr "হাতে পেয়েছেন"
+
+msgid "If all went this way"
+msgstr "সব টাকা এই পথে গেলে"
+
+msgid "More than a merchant"
+msgstr "মার্চেন্টের চেয়ে বেশি"
+
+msgid "See who took it"
+msgstr "কে কত নিয়েছে দেখুন"
+
+msgid "What moving money cost, month by month"
+msgstr "টাকা সরাতে মাসে মাসে কত খরচ"
+
+msgid "Only the charge for moving money is counted. Interest and yearly fees come whichever way you use, so they're in the card review."
+msgstr "এখানে শুধু টাকা সরানোর চার্জ ধরা হয়েছে। সুদ আর বার্ষিক ফি যেকোনো পথেই লাগে, তাই সেগুলো কার্ডের হিসাব-নিকাশে আছে।"
+
+msgid "Are these the charges they really took?"
+msgstr "আসলে কি এই চার্জই কেটেছে?"
+
+msgid "Check last month's"
+msgstr "গত মাসেরটা মিলিয়ে দেখুন"
+
+msgid "Your own money costs nothing to move. Every taka that goes in early is a taka less of this."
+msgstr "নিজের টাকা দিলে কোনো চার্জ নেই। আগেভাগে যত টাকা দেবেন, এই খরচ তত কমবে।"
+
+msgid "Your own money in the plan"
+msgstr "প্ল্যানে নিজের টাকা"
+
+msgid "What each way cost in %(y)s"
+msgstr "%(y)s সালে কোন পথে কত খরচ হলো"
+
+msgid "Paid to move money in %(y)s"
+msgstr "%(y)s সালে টাকা সরাতে খরচ"
+
+msgid "That's ৳%(p)s for every ৳100."
+msgstr "অর্থাৎ প্রতি ৳100-তে ৳%(p)s।"
+
+msgid "%(r)s saved you %(a)s"
+msgstr "%(r)s: আপনার %(a)s বেঁচেছে"
+
+msgid "Against your cheapest merchant, whose cut is ৳%(p)s for every ৳100 you get."
+msgstr "আপনার সবচেয়ে সস্তা মার্চেন্টের তুলনায়, যিনি প্রতি ৳100 পেতে ৳%(p)s কাটেন।"
+
+msgid "Against the merchants, whose cut came to ৳%(p)s for every ৳100 you got."
+msgstr "মার্চেন্টদের তুলনায়, যারা প্রতি ৳100 পেতে গড়ে ৳%(p)s কেটেছেন।"
+
+msgid "If all of it had gone the cheapest way: %(r)s."
+msgstr "সব টাকা সবচেয়ে সস্তা পথে গেলে: %(r)s।"
+
+msgid "Through a merchant"
+msgstr "মার্চেন্টের মাধ্যমে"
+
+msgid "Through mobile banking"
+msgstr "মোবাইল ব্যাংকিং দিয়ে"
+
+msgid "Card to card"
+msgstr "কার্ড থেকে কার্ড"
+
+msgid "Cash or bank transfer from a card"
+msgstr "কার্ড থেকে নগদ বা ব্যাংক ট্রান্সফার"
+
+msgid "%(w)s → your bank"
+msgstr "%(w)s → আপনার ব্যাংক"
+
+msgid "%(n)s way of moving money to check: %(a)s in charges. One tap when it matches."
+msgid_plural "%(n)s ways of moving money to check: %(a)s in charges. One tap each when they match."
+msgstr[0] "মেলানো বাকি %(n)sটা: চার্জ %(a)s। মিললে এক ট্যাপ।"
+msgstr[1] "মেলানো বাকি %(n)sটা: চার্জ %(a)s। মিললে প্রতিটায় এক ট্যাপ।"
+
+msgid "%(n)s marked as right."
+msgid_plural "%(n)s marked as right."
+msgstr[0] "%(n)sটা ঠিক আছে বলে রাখা হলো।"
+msgstr[1] "%(n)sটা ঠিক আছে বলে রাখা হলো।"
+
+msgid "Done: %(n)s record now says what they really took."
+msgid_plural "Done: %(n)s records now say what they really took."
+msgstr[0] "হয়েছে: %(n)sটা রেকর্ডে এখন আসলে যা কেটেছে তা-ই আছে।"
+msgstr[1] "হয়েছে: %(n)sটা রেকর্ডে এখন আসলে যা কেটেছে তা-ই আছে।"
+
+msgid "Hello, in %(month)s I sent %(a)s from my %(who)s credit card to %(w)s, once."
+msgid_plural "Hello, in %(month)s I sent %(a)s from my %(who)s credit card to %(w)s, in %(n)s goes."
+msgstr[0] "আসসালামু আলাইকুম, %(month)s-এ আমার %(who)s ক্রেডিট কার্ড থেকে %(w)s-এ একবারে %(a)s পাঠিয়েছি।"
+msgstr[1] "আসসালামু আলাইকুম, %(month)s-এ আমার %(who)s ক্রেডিট কার্ড থেকে %(w)s-এ %(n)s বারে %(a)s পাঠিয়েছি।"
+
+msgid "Hello, in %(month)s I sent %(a)s out of my %(w)s account, once."
+msgid_plural "Hello, in %(month)s I sent %(a)s out of my %(w)s account, in %(n)s goes."
+msgstr[0] "আসসালামু আলাইকুম, %(month)s-এ আমার %(w)s অ্যাকাউন্ট থেকে একবারে %(a)s পাঠিয়েছি।"
+msgstr[1] "আসসালামু আলাইকুম, %(month)s-এ আমার %(w)s অ্যাকাউন্ট থেকে %(n)s বারে %(a)s পাঠিয়েছি।"
+
+msgid "%(n)s left to check"
+msgid_plural "%(n)s left to check"
+msgstr[0] "আর %(n)sটা মেলানো বাকি"
+msgstr[1] "আর %(n)sটা মেলানো বাকি"
+
+msgid "%(a)s reached you or a bill, %(n)s time."
+msgid_plural "%(a)s reached you or a bill, %(n)s times."
+msgstr[0] "%(n)s বারে %(a)s আপনার হাতে বা বিলে পৌঁছেছে।"
+msgstr[1] "%(n)s বারে %(a)s আপনার হাতে বা বিলে পৌঁছেছে।"

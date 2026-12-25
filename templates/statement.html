@@ -124,6 +124,12 @@
             display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--ink-muted);
         }
 
+        @media screen and (max-width: 640px) {
+            .sheet { margin: 1rem 0.75rem 2rem; padding: 1.5rem 1.125rem; }
+            .sheet-head { gap: 1rem; flex-wrap: wrap; }
+            .sheet-head > .doc-title { margin-left: auto; }
+            .entity-name { font-size: 1.5rem; overflow-wrap: anywhere; }
+        }
         @media print {
             .toolbar { display: none; }
             body { background: var(--paper); }

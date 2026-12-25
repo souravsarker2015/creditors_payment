@@ -28,6 +28,8 @@ URL: `/cards/`
 20. [card-rules.md](card-rules.md) — বাংলাদেশ ব্যাংকের নিয়ম (মূল circular-এর সাথে মেলানো): সুদ, নগদ ও আগাম টাকার সীমা (admin বদলাতে পারেন), ব্যাংক বন্ধের দিন, নিয়মের বাইরের চার্জ, ব্যাংক কী বদলাল তার ইতিহাস, আপনার অধিকারের পাতা
 21. [closing-a-card.md](closing-a-card.md) — কার্ড একেবারে বন্ধ করা (ধাপ, চিঠি, কর্মদিবস গোনা), আর অনেক দিন ব্যবহার না হওয়া কার্ড
 22. [moving-money-charges.md](moving-money-charges.md) — কার্ড → bKash/Nagad/Rocket/Upay-এ প্রতিটি ব্যাংকের চার্জ, সেখান থেকে কার্ডের বিল/ডেবিট কার্ড/ব্যাংকে প্রতিটির চার্জ; সর্বোচ্চ, মাসে ফ্রি, ভ্যাট, অফার; Visa/Mastercard/Amex ভেদে আলাদা চার্জ; টাকায় তুলনা, পুরো চক্র, "মনে রাখুন", দিনে/মাসে সীমা; অফার শেষের আগে জানানো; সদ্য যোগ করা কার্ডের ৳৫০০ সীমা
+23. [charge-check.md](charge-check.md) — মাসে একবার: ব্যাংক ও ওয়ালেট আসলে যত কেটেছে তা রেকর্ড আর সেভ করা চার্জের সাথে মেলানো, ঠিক করা, কারণ জানতে চাওয়ার মেসেজ
+24. [ways-compared.md](ways-compared.md) — বছরে merchant, ওয়ালেট, কার্ড থেকে কার্ড আর নগদ: প্রতি ৳১০০-তে কত খরচ, কত বাঁচল
 
 ## কোড
 
@@ -38,6 +40,7 @@ URL: `/cards/`
 | [forms.py](../../apps/cards/forms.py) | যাচাই (limit guard এখানে) |
 | [plan.py](../../apps/cards/plan.py) | pay plan simulation |
 | [check.py](../../apps/cards/check.py) | merchant-এ দেওয়ার আগে যাচাই |
+| [charge_check.py](../../apps/cards/charge_check.py), [ways.py](../../apps/cards/ways.py) | চার্জ মেলানো; কোন পথে কত খরচ |
 | [review.py](../../apps/cards/review.py) | বছরের কার্ড হিসাব-নিকাশ |
 | [watch.py](../../apps/cards/watch.py) | ভুল ব্যাংক চার্জ, লিমিট বাড়ানোর পরামর্শ, অ্যাড-অন কার্ডের হিসাব, ধরন অনুযায়ী যোগফল (`cat_sums`, ভাগসহ) |
 | [repeats.py](../../apps/cards/repeats.py) | নিয়মিত কেনাকাটা: দিন, আপনার হয়ে লেখা, এ মাসে বাকি |

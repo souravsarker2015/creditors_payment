@@ -8,12 +8,29 @@
       <button type="submit" class="ph-switch" role="switch" aria-checked="{{ purse.on|yesno:'true,false' }}" aria-labelledby="pw-label" aria-describedby="pw-what"><span class="ph-knob" aria-hidden="true"></span></button>
       <div class="min-w-0">
         <p class="ph-sw-label" id="pw-label">{% blocktranslate with w=purse.wallets %}Also through {{ w }}, when it's cheaper{% endblocktranslate %}</p>
-        <p class="ph-sw-what" id="pw-what">{% translate "From a card to the wallet, then the bill from there: both charges are counted, and each wallet's daily and monthly limit. A bank that charges interest from the first day is left out." %} <a href="{% url 'card_charges' %}" class="link">{% translate "See the charges" %}</a></p>
+        <p class="ph-sw-what" id="pw-what">{% translate "From a card to the wallet, then the bill from there: both charges are counted, and each wallet's daily and monthly limit. A bank that charges interest from the first day is left out." %} <a href="{% url 'card_charges' %}" class="link">{% translate "See the charges" %}</a> · <a href="{% url 'card_ways' %}?next={{ here|urlencode }}" class="link">{% translate "What each way cost" %}</a></p>
         {% if not purse.times %}<p class="ph-impact">{% include "partials/icon.html" with name="info" %}<span>{% translate "It isn't cheaper for any of your bills now, so nothing changes." %}</span></p>
         {% elif purse.save >= 1 %}<p class="ph-impact">{% include "partials/icon.html" with name="sparkles" %}<span>{% if purse.on %}{% blocktranslate with a=purse.save|money w=purse.names %}It saves {{ a }} on the way, through {{ w }}.{% endblocktranslate %}{% else %}{% blocktranslate with a=purse.save|money w=purse.names %}Turn it on: {{ a }} less on the way, through {{ w }}.{% endblocktranslate %}{% endif %}</span></p>
         {% elif purse.short >= 1 %}<p class="ph-impact">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with a=purse.short|money %}{{ a }} more of your bills can be paid with it.{% endblocktranslate %}</span></p>{% endif %}
       </div>
     </form>
+    {% if purse.on and purse.split %}{% with sp=purse.split %}
+    <form method="post" class="pw-split">{% csrf_token %}
+      <input type="hidden" name="action" value="split"><input type="hidden" name="to" value="wallets">
+      <fieldset>
+        <legend class="ph-sw-label">{% translate "A big amount: over how many days?" %}</legend>
+        <p class="ph-sw-what">{% translate "A wallet takes only so much a day. The rest can go the next day, instead of through a merchant. Below: what the whole plan costs each way, until the cards are clear." %}</p>
+        <div class="pw-days">
+          {% for r in sp.rows %}<button type="submit" name="days" value="{{ r.n }}" class="pw-day{% if r.on %} is-on{% endif %}" aria-pressed="{{ r.on|yesno:'true,false' }}">
+            <b>{% if r.n == 1 %}{% translate "1 day" %}{% else %}{% blocktranslate with n=r.n %}{{ n }} days{% endblocktranslate %}{% endif %}</b>
+            <span>{% blocktranslate with a=r.cost|money %}costs {{ a }}{% endblocktranslate %}</span>
+            {% if r.best %}<em>{% include "partials/icon.html" with name="sparkles" %}{% translate "Cheapest" %}</em>{% endif %}
+          </button>{% endfor %}
+        </div>
+      </fieldset>
+      <p class="ph-impact">{% if sp.save >= 1 %}{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with a=sp.save|money %}Sending in parts saves {{ a }}.{% endblocktranslate %}{% if sp.more >= 20 %} {% blocktranslate with a=sp.more|money n=sp.best %}{{ a }} more if it may take {{ n }} days.{% endblocktranslate %}{% endif %}</span>{% elif sp.more >= 20 %}{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with a=sp.more|money n=sp.best %}{{ a }} less if it may take {{ n }} days.{% endblocktranslate %}</span>{% else %}{% include "partials/icon.html" with name="info" %}<span>{% translate "More days wouldn't be cheaper for your bills now." %}</span>{% endif %}</p>
+    </form>
+    {% endwith %}{% endif %}
     {% else %}
     <div class="ph-switch-row pw-ask">
       <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="phone" %}</span>

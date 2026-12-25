@@ -46,6 +46,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from functools import lru_cache
 
 from django.db import models
 from django.db.models import F, Sum
@@ -74,6 +75,7 @@ def q(x):
 
 # ── Bill days ────────────────────────────────────────────────────────────────
 
+@lru_cache(maxsize=8192)
 def _day(y, m, d):
     return date(y, m, min(d, calendar.monthrange(y, m)[1]))
 
@@ -808,7 +810,8 @@ def _move(have, held, m):
     """One conversion: (dollars on the dollar part, the taka they took) after it. Back to taka, the dollars come off at
     the rate they were converted at (on average) — never more than there are."""
     if m.to_usd:
-        return have + m.usd, held + q(m.usd * m.rate)
+        # the form always fills a rate in; a row brought in without one counts at the card's
+        return have + m.usd, held + q(m.usd * (m.rate or m.card.usd_rate or ZERO))
     back = min(m.usd, max(have, ZERO))
     if back <= 0:
         return have, held
@@ -1990,7 +1993,7 @@ def merchant_rows(user, today, only=None, exclude=None):
             r.bills += x.amount
             r.moves.append((x.date, x.created_at, -x.amount, "bill", x))
         r.last = max(r.last or x.date, x.date)
-    for b in MerchantReturn.objects.filter(merchant_id__in=list(rows), date__lte=today).select_related("wallet"):
+    for b in MerchantReturn.objects.filter(merchant_id__in=list(rows), date__lte=today).select_related("wallet", "for_card"):
         r = rows[b.merchant_id]
         r.returned += b.amount
         r.moves.append((b.date, b.created_at, -b.amount, "back", b))
