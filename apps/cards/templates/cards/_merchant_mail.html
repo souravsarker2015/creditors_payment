@@ -50,5 +50,25 @@ pay-by dates), and their email reminders. Needs: m, row, open (services.merchant
         <a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}%23reminders" class="btn btn-ghost btn-sm">{% if m.email %}{% translate "Change" %}{% else %}{% translate "Add email" %}{% endif %}</a>
       </div>
     </div>
+    {% if txt %}
+    <div class="mm-mail" data-on="{% if txt.on %}1{% else %}0{% endif %}">
+      <span class="mm-mail-ico">{% include "partials/icon.html" with name="chat" %}</span>
+      <div class="min-w-0">
+        {% if txt.on %}
+          <p><b>{% blocktranslate with v=txt.via %}{{ v }} reminders are on{% endblocktranslate %}</b> <span class="mm-to">{{ m.phone }}</span></p>
+          <p class="mm-sub">{% translate "On the same days as the email." %}{% if txt.last %} {% blocktranslate with d=txt.last|date:"j M" %}Last one: {{ d }}.{% endblocktranslate %}{% endif %}</p>
+          {% if txt.text %}<p class="mm-sms">{{ txt.text }}</p><p class="mm-sub">{% blocktranslate count n=txt.parts %}Paid as {{ n }} SMS.{% plural %}Paid as {{ n }} SMS.{% endblocktranslate %}</p>{% endif %}
+        {% else %}
+          <p><b>{% translate "They don't read email? Remind them on their phone" %}</b></p>
+          <p class="mm-sub">{% translate "By SMS or WhatsApp, a couple of days before the money is needed. Pick it under Edit." %}</p>
+        {% endif %}
+      </div>
+      <div class="mm-acts">
+        {% if txt.on and row.owed > 0 %}<form method="post" action="{% url 'card_merchant_text' m.pk %}" data-confirm="{% blocktranslate with v=txt.via m=m.name %}Send {{ m }} a reminder by {{ v }} now? It costs a little.{% endblocktranslate %}" data-confirm-ok="{% translate "Send it" %}" data-confirm-tone="plain">{% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send it now" %}</button></form>{% endif %}
+        <a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}%23reminders" class="btn btn-ghost btn-sm">{% if txt.on %}{% translate "Change" %}{% else %}{% translate "Pick a way" %}{% endif %}</a>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </section>

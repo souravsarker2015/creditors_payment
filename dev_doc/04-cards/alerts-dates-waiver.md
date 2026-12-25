@@ -37,6 +37,10 @@
 | ট্রায়াল শেষে প্রথম চার্জ | `trial_until` পেরিয়েছে (৪০ দিনের মধ্যে) আর তার পরে প্রথম কেনাকাটা লেখা হয়েছে। key = `paidnow:<id>:<ট্রায়ালের দিন>` (একবার) | হ্যাঁ (info): "ChatGPT Pro is paid now: $20"। বোতাম: "Keep or cancel" |
 | স্টেটমেন্টে নেই | `repeats.unseen()`: মিলিয়ে দেখা শেষ দুই স্টেটমেন্টে টিক পড়েনি। key = `unseen:<id>:<নতুন বিলের দিন>` | হ্যাঁ (info): "Is Netflix still charged?"। বোতাম: "Have a look" |
 | ব্যাংকে অভিযোগ মেটেনি | প্রতি `card_dispute_days` দিনে। key = `dispute:<entry>:<n>` — দেখুন [looking-after-a-card.md](looking-after-a-card.md) | হ্যাঁ (warn)। বোতাম: "Got it back" |
+| শেষ তারিখ ব্যাংক বন্ধের দিনে ছিল | পরের কর্মদিবস পর্যন্ত "still on time" (`…:grace`), [ব্যাংক বন্ধের দিন](card-rules.md) | হ্যাঁ |
+| ব্যাংকের উত্তর দেওয়ার দিন শেষ | `central:…`: বাংলাদেশ ব্যাংকে চিঠি, `card_answer_days` পেরোলে | হ্যাঁ |
+| কার্ডে বেশি আগাম টাকা | `ahead:…`: নিজের টাকা limit-এর `card_credit_cap`%-এর বেশি | হ্যাঁ |
+| কার্ড অনেক দিন ব্যবহার হয়নি / বন্ধ হওয়ার কথা | `idle:…`, `close:…`: [কার্ড বন্ধ করা](closing-a-card.md) | হ্যাঁ |
 | ব্লক করা কার্ডের নতুনটা এলো? | `Card.lost_on`, সপ্তাহে একবার। key = `lost:<card>:<দিন>:<সপ্তাহ>` | হ্যাঁ (warn)। বোতাম: "The new card came" |
 | সাবস্ক্রিপশনে নতুন নম্বর দিন | নতুন কার্ড আসার ১৪ দিনের মধ্যে। key = `newnum:<change>` | হ্যাঁ (info)। বোতাম: "See them" |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by`; ধাপ `merchant_step()` — ৭ দিন আগে, admin-এর `merchant_mail_days` (২, ১), সেদিন, দেরি। merchant-কেও ইমেইল যায় — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) | হ্যাঁ |

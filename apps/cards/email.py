@@ -198,6 +198,22 @@ def run_merchants(today=None):
             n += merchant_mail.run(user, today)
         except Exception:  # noqa: BLE001 — one person's trouble leaves the others
             log.exception("merchant reminders for user %s", user.pk)
+    return n + run_texts(today)
+
+
+def run_texts(today):
+    """The same reminders by SMS and WhatsApp (merchant_text), when the admin has turned one on."""
+    from apps.core import texting
+
+    from . import merchant_text
+
+    ways, n = texting.ways(), 0
+    if ways:
+        for user in get_user_model().objects.filter(is_active=True, card_merchants__is_active=True, card_merchants__text_via__in=ways).distinct():
+            try:
+                n += merchant_text.run(user, today)
+            except Exception:  # noqa: BLE001 — one person's trouble leaves the others
+                log.exception("merchant messages for user %s", user.pk)
     return n
 
 
@@ -272,5 +288,8 @@ def _after(user, base):
         from . import merchant_mail
 
         merchant_mail.run(user)                     # merchants holding your money: their reminders, if today is a day
+        from . import merchant_text
+
+        merchant_text.run(user)
     except Exception:  # noqa: BLE001 — never break the page
         log.exception("card warnings to user %s", user.pk)

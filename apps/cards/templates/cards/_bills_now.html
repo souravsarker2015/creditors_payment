@@ -7,7 +7,7 @@ Needs: to_pay ([CardState]), ready (alerts.Ready), next_bill (CardState or None)
     <div class="nb-what">
       <h2 class="nb-title" id="nb-title">{% if b.overdue %}{% translate "Pay this now" %}{% else %}{% translate "Pay next" %}{% endif %} · <a href="{% url 'card_detail' s.card.pk %}">{{ s.card.name }}</a></h2>
       <p class="nb-amount">{{ b.left|money }}</p>
-      <p class="nb-when">{% if b.overdue %}{% blocktranslate with d=b.due|date:"j M" %}It was due on {{ d }}. Interest is running.{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"l, j M" %}In full by {{ d }}, and there's no interest.{% endblocktranslate %}{% endif %}
+      <p class="nb-when">{% if b.overdue and b.last_day and b.last_day >= today %}{% blocktranslate with d=b.due|date:"j M" l=b.last_day|date:"l, j M" %}It was due on {{ d }}, a day banks are closed. Pay by {{ l }} and it's still on time.{% endblocktranslate %}{% elif b.overdue %}{% blocktranslate with d=b.due|date:"j M" %}It was due on {{ d }}. Interest is running.{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"l, j M" %}In full by {{ d }}, and there's no interest.{% endblocktranslate %}{% if b.last_day and b.days <= 7 %} <span class="nb-closed">{% include "partials/icon.html" with name="info" %}{% blocktranslate with l=b.last_day|date:"l, j M" %}Banks are closed that day, so pay before it. {{ l }} still counts as on time.{% endblocktranslate %}</span>{% endif %}{% endif %}
         <span>{% blocktranslate with m=b.min_due|money %}Minimum {{ m }}{% endblocktranslate %}{% if b.paid %} · {% blocktranslate with p=b.paid|money %}{{ p }} paid{% endblocktranslate %}{% endif %}</span></p>
     </div>
     <div class="nb-acts">

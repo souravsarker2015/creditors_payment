@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -714,7 +716,10 @@ def _keep_saved(form, names):
 NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "zakat_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
-                   "merchant_statement_day", "card_rate_cap", "card_cash_cap")
+                   "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "bank_holidays")
+TEXT_FIELDS = ("text_lang", "text_month_max")
+SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
+WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
                 "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
                 "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
@@ -766,8 +771,13 @@ class CardUseSettingsForm(forms.ModelForm):
             "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
             "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
             "card_dispute_days": _("When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled."),
-            "card_rate_cap": _("25% since Bangladesh Bank's guideline of March 2026. A card, or interest on a bill, over it is pointed out. 0: don't check."),
-            "card_cash_cap": _("50% by the same guideline. A card set to more is pointed out. 0: don't check."),
+            "card_rate_cap": _("25% (paragraph 7c). A card, or interest on a bill, over it is pointed out. 0: don't check."),
+            "card_cash_cap": _("50% (paragraph 6g). A card set to more is pointed out. 0: don't check."),
+            "card_credit_cap": _("10% (paragraph 6h). A card with more of your own money on it than this is pointed out. 0: don't check."),
+            "card_answer_days": _("30 (paragraph 10g). After them, the letter to Bangladesh Bank is offered. 0: not counted."),
+            "card_dormant_months": _("12 months (paragraph 16e). People are told two months before."),
+            "bank_holidays": _("Besides Fridays, Saturdays and the national days, which the app knows. One a line: 2027-03-08 to 2027-03-12 Eid-ul-Fitr. "
+                               "Bangladesh Bank publishes the next year's list each November; the Eids can move by a day with the moon."),
             "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
                                  "the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when "
                                  "the target is reached always comes."),
@@ -782,6 +792,9 @@ class CardUseSettingsForm(forms.ModelForm):
         }
         widgets = {"card_rate_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": "0.01", "inputmode": "decimal"}),
                    "card_cash_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
+                   "card_credit_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
+                   "card_answer_days": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 180, "step": 1, "inputmode": "numeric"}),
+                   "bank_holidays": forms.Textarea(attrs={"class": "form-input sv-days", "rows": 11, "spellcheck": "false"}),
                    "card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
                    "merchant_mail_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "2, 1"})}
@@ -791,8 +804,16 @@ class CardUseSettingsForm(forms.ModelForm):
         for name in CARD_USE_FIELDS:
             self.fields[name].hide_optional = True
             self.fields[name].required = False
-        for name in ("card_use_target", "card_rate_cap", "card_cash_cap"):
+        for name in ("card_use_target", "card_rate_cap", "card_cash_cap", "card_credit_cap"):
             self.fields[name].percent = True
+
+    def clean_bank_holidays(self):
+        """In order, one line each. A page from before it was added sends none: the saved list stays."""
+        from apps.cards.bankdays import tidy
+
+        if self.add_prefix("bank_holidays") not in self.data:
+            return self.instance.bank_holidays
+        return tidy(self.cleaned_data.get("bank_holidays") or "")
 
     def clean_card_waive_days(self):
         """Tidied: "60,30, 14" → "60, 30, 14" (largest first)."""
@@ -811,7 +832,7 @@ class CardUseSettingsForm(forms.ModelForm):
 
     def clean(self):
         return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
-                                  "card_rate_cap", "card_cash_cap"))
+                                  "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months"))
 
 
 class StatusApiForm(forms.ModelForm):
@@ -1024,6 +1045,165 @@ class LimitsForm(forms.ModelForm):
 
     def clean(self):
         return _keep_saved(self, [n for n in LIMIT_FIELDS if n not in ("limit_skip_ips", "limit_block_ips")])
+
+
+class _KeyedForm(forms.ModelForm):
+    """Settings with a key that's never shown again: empty keeps the saved one. `SECRET`: its field on ServerSettings."""
+    SECRET = ""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.has_secret = bool(getattr(self.instance, self.SECRET))
+        for f in self.fields.values():
+            f.required, f.hide_optional = False, True
+        if self.has_secret:
+            self.fields["secret"].help_text = _("Saved. Leave it empty to use the saved one.")
+
+    def lock_secret(self, obj):
+        from apps.core import mailer
+
+        if self.cleaned_data.get("secret"):
+            setattr(obj, self.SECRET, mailer.lock(self.cleaned_data["secret"]))
+        return obj
+
+
+def _secret(label):
+    return forms.CharField(label=label, strip=True, max_length=1000, widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off", "data-lpignore": "true"}))
+
+
+class SmsForm(_KeyedForm):
+    """The SMS gateway (core/texting.py). Saved while it's off too, so it can be tried first."""
+    SECRET = "sms_key"
+    secret = _secret(_("API key"))
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = SMS_FIELDS
+        help_texts = {
+            "sms_on": _("Merchants set to SMS get their reminders on the same days as the email. Each message costs money at the SMS company."),
+            "sms_sender": _("The approved name or number the message comes from. Empty: the company's own."),
+            "sms_url": _("From the company's API page. Use the https one if there is one: the key travels with it."),
+            "sms_fields": _("One a line, as on the company's API page: their name = what goes there. {key}, {sender}, {to} (8801…), {local} (01…) and {text} are filled in."),
+            "sms_good": _("Words in the answer when a message was taken, e.g. \"success\". Empty: any normal answer counts."),
+        }
+        widgets = {"sms_fields": forms.Textarea(attrs={"class": "form-input sv-days", "rows": 5, "spellcheck": "false"}),
+                   "sms_url": forms.URLInput(attrs={"placeholder": "https://…", "autocomplete": "off"}),
+                   "sms_sender": forms.TextInput(attrs={"autocomplete": "off"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sms_gateway"].widget.attrs["x-model"] = "gw"
+        for name in ("sms_url", "sms_way", "sms_fields", "sms_good"):
+            self.fields[name].show_when = "gw === 'custom'"
+
+    def clean_sms_fields(self):
+        from apps.core.texting import read_fields
+
+        try:
+            rows = read_fields(self.cleaned_data.get("sms_fields"))
+        except ValueError as exc:
+            raise forms.ValidationError(_("This line can't be read: “%(t)s”. Write it like number={to}.") % {"t": str(exc)[:60]}) from None
+        return "\n".join(f"{n}={v}" for n, v in rows)
+
+    def clean(self):
+        data = _keep_saved(self, ("sms_gateway", "sms_way"))
+        if data.get("sms_on"):
+            _check_ways(self, "sms", "sms_on")
+        return data
+
+
+class WhatsAppForm(_KeyedForm):
+    """Meta's WhatsApp Cloud API (core/texting.py)."""
+    SECRET = "wa_token"
+    secret = _secret(_("Access token"))
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = WA_FIELDS
+        help_texts = {
+            "wa_on": _("Merchants set to WhatsApp get their reminders on the same days as the email. Meta charges for each."),
+            "wa_phone_id": _("A long number on Meta's API Setup page. Not the phone number itself."),
+            "wa_template": _("Exactly as at Meta, e.g. money_needed."),
+            "wa_lang": _("The code it was approved in: bn, en or en_US."),
+            "wa_version": _("Leave it, unless Meta says this one is ending."),
+        }
+        widgets = {"wa_phone_id": forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+                   "wa_template": forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off", "placeholder": "money_needed"}),
+                   "wa_lang": forms.TextInput(attrs={"spellcheck": "false"}), "wa_version": forms.TextInput(attrs={"spellcheck": "false"})}
+
+    def clean_wa_phone_id(self):
+        value = (self.cleaned_data.get("wa_phone_id") or "").strip()
+        if value and not value.isdigit():
+            raise forms.ValidationError(_("It's only digits. Copy the “Phone number ID”, not the phone number."))
+        return value
+
+    def clean_wa_template(self):
+        value = (self.cleaned_data.get("wa_template") or "").strip()
+        if value and not re.fullmatch(r"[a-z0-9_]+", value):
+            raise forms.ValidationError(_("Template names have only small letters, digits and _."))
+        return value
+
+    def clean_wa_lang(self):
+        value = (self.cleaned_data.get("wa_lang") or "").strip()
+        if value and not re.fullmatch(r"[a-z]{2,3}(_[A-Z]{2})?", value):
+            raise forms.ValidationError(_("Write it like bn or en_US."))
+        return value
+
+    def clean_wa_version(self):
+        from apps.core.texting import VERSION
+
+        value = (self.cleaned_data.get("wa_version") or "").strip()
+        if value and not VERSION.match(value):
+            raise forms.ValidationError(_("Write it like v26.0."))
+        return value
+
+    def clean(self):
+        data = _keep_saved(self, ("wa_lang", "wa_version"))
+        if data.get("wa_on"):
+            _check_ways(self, "whatsapp", "wa_on")
+        return data
+
+
+def _check_ways(form, via, switch):
+    """It can't be turned on while something it needs is missing."""
+    import copy
+
+    from apps.core import mailer, texting
+
+    s = copy.copy(form.instance)
+    for k, v in form.cleaned_data.items():
+        if k != "secret":
+            setattr(s, k, v)
+    if form.cleaned_data.get("secret"):
+        setattr(s, form.SECRET, mailer.lock(form.cleaned_data["secret"]))
+    lacks = texting.missing(via, s)
+    if lacks:
+        form.add_error(switch, _("Before turning it on, fill in %(what)s.") % {"what": ", ".join(lacks)})
+
+
+class TextLimitForm(forms.ModelForm):
+    """The most messages a month, and the SMS's language."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = TEXT_FIELDS
+        help_texts = {"text_month_max": _("SMS and WhatsApp together, tries included, so a mistake can't run up a bill. 0: no limit."),
+                      "text_lang": _("70 letters of Bangla are paid as one SMS, or 160 of English: English is often half the price.")}
+        widgets = {"text_month_max": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100000, "step": 1, "inputmode": "numeric"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for f in self.fields.values():
+            f.required, f.hide_optional = False, True
+
+    def clean(self):
+        return _keep_saved(self, TEXT_FIELDS)
 
 
 class DriveForm(forms.ModelForm):

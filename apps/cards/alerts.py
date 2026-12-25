@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import dollars, money
 
+from . import closing as cl
 from . import rules
 from . import services as sv
 from . import merchant_mail as mmail
@@ -356,6 +357,28 @@ def ask_steps(user, today):
     return out
 
 
+def _dormant():
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().card_dormant_months
+
+
+def idle_step(c, z, today):
+    """A card nobody uses (closing.idle): one word before it counts as dormant, one when it does, one before the bank may switch it off."""
+    title = (_("%(card)s: never used since you got it") if z.never else _("%(card)s: not used since %(d)s")) % {"card": c, "d": _d(z.last, "j M Y")}
+    text = {
+        "near": _("On %(on)s the bank marks a card this quiet as dormant. A small purchase keeps it in use."),
+        "dormant": _("The bank may have marked it as dormant by now. A small purchase brings it back, or ask the bank."),
+        "off": _("After %(off)s the bank may switch it off for good. Want to keep it? Tell the bank, or buy something small."),
+    }[z.stage] % {"on": _d(z.on, "j M Y"), "off": _d(z.off, "j M Y")}
+    if c.annual_fee:
+        text += " " + _("Not worth its %(a)s a year? Close it.") % {"a": money(c.annual_due)}
+    else:
+        text += " " + _("Don't need it? Close it.")
+    return Alert(f"idle:{c.pk}:{z.last.isoformat()}:{z.stage}", "info", title, text, reverse("card_close", args=[c.pk]), _("Close this card"),
+                 reverse("card_close", args=[c.pk]), today)
+
+
 def _use_days():
     from apps.accounts.models import ServerSettings
 
@@ -518,7 +541,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()
-    caps = rules.caps()
+    caps, dormant = rules.caps(), _dormant()
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -544,13 +567,22 @@ def build(user, today, states=None, merchants=None, plan=None):
             if ap and b.status != sv.OPEN:              # past the day: the bank most likely took it — one tap records it
                 taken = (_("If the bank took it from %(wallet)s, record that payment.") % {"wallet": ap["wallet"]},
                          _("Record the bank's payment"), f"{pay}?amount={ap['amount']}&wallet={c.auto_pay_wallet_id}")
-            if b.status == sv.MISSED:
+            grace = b.last_day if b.status in (sv.MISSED, sv.PARTIAL) and b.last_day and today <= b.last_day else None
+            if grace:                                   # its date was a holiday: paid by the next working day, it's on time
+                out.append(Alert(
+                    f"{key}:grace", "critical",
+                    (_("%(card)s: pay the bill today and it's still on time") if grace == today else
+                     _("%(card)s: pay the bill by %(d)s and it's still on time")) % {"card": c, "d": _d(grace, "D, j M")},
+                    _("It was due %(due)s, a day banks are closed. By Bangladesh Bank's rules a payment on the next working day counts as on time. "
+                      "Pay all %(left)s and there's no interest.") % values + (" " + taken[0] if taken else ""),
+                    url, *(taken[1:] if taken else (act, act_url)), grace))
+            elif b.status == sv.MISSED:
                 fee = (_(" (%(fee)s on this card)") % {"fee": money(c.late_fee)}) if c.late_fee else ""
                 out.append(Alert(
                     f"{key}:missed", "critical",
                     _("%(card)s bill is late — not even the minimum was paid") % values,
                     _("It was due %(due)s. Pay at least the minimum, %(min)s, right away — a late fee%(fee)s and interest are likely. "
-                      "Pay all %(left)s to stop the interest.") % {**values, "fee": fee} + (" " + taken[0] if taken else ""),
+                      "Pay all %(left)s to stop the interest. Under the minimum, the bank also reports the card to the credit bureau (CIB).") % {**values, "fee": fee} + (" " + taken[0] if taken else ""),
                     url, *(taken[1:] if taken else (act, act_url)), b.due))
             elif b.status == sv.PARTIAL:
                 interest = (_(" — about %(x)s a month") % {"x": money(b.interest)}) if b.interest else ""
@@ -571,6 +603,8 @@ def build(user, today, states=None, merchants=None, plan=None):
                     text = _("Pay %(left)s by %(due)s and there's no interest.") % values
                 if c.pk in fresh and cover_line(fresh[c.pk]):        # made in the last few days: how the plan pays it
                     text += " " + cover_line(fresh[c.pk])
+                if b.last_day and b.days <= 3 and not ap:
+                    text += " " + _("Banks are closed that day, so pay before it. If you can't, %(d)s still counts as on time.") % {"d": _d(b.last_day, "D, j M")}
                 level = "critical" if b.days <= 1 else "warn"
                 if ap:
                     text = auto_pay_text(ap, values["due"])
@@ -652,6 +686,18 @@ def build(user, today, states=None, merchants=None, plan=None):
             out.append(Alert(
                 f.key, "warn", f.title, f.text, reverse("card_entry_detail", args=[e.pk]),
                 _("Got it back"), reverse("card_entry_add", args=[c.pk, "refund"]) + f"?fee={e.pk}", e.date))
+        ahead = rules.credit_over(s, caps)
+        if c.is_active and ahead >= 1:                # too much of your own money on it: the bank may charge for that
+            out.append(Alert(
+                f"ahead:{c.pk}:{today:%Y-%m}", "info",
+                _("%(card)s: %(a)s too much paid ahead") % {"card": c, "a": money(ahead)},
+                _("You've paid %(p)s more than you owe. A card may hold %(m)s of your own money (%(cap)s of its limit), and the bank can charge a fee for "
+                  "more. Use the card for your next purchases, or ask the bank to send it back.") % {
+                    "p": money(-s.owed), "m": money(rules.credit_most(c, caps)), "cap": rules.pct(caps.credit)},
+                url, when=today))
+        z = cl.idle(s, today, dormant)
+        if z:
+            out.append(idle_step(c, z, today))
         if c.is_active and rules.rate_over(c, caps.rate):
             out.append(Alert(
                 f"rate:{c.pk}:{rules.pct(c.interest_rate)}", "info",
@@ -915,9 +961,20 @@ def care_steps(user, today):
     """Complaints the bank hasn't settled, blocked cards, and subscriptions that need a new card's number (care.py)."""
     from . import care
 
-    out, every = [], care.dispute_days()
-    for e in care.open_disputes(user) if every else ():
+    out, every, answer = [], care.dispute_days(), care.answer_days()
+    for e in care.open_disputes(user) if every or answer else ():
         days = (today - e.disputed_on).days
+        by = care.answer_by(e, answer)
+        if by and today > by:                     # the bank had its time: Bangladesh Bank is next, once every two weeks
+            out.append(Alert(
+                f"central:{e.pk}:{(today - by).days // 14}", "warn",
+                _("%(card)s: the bank's %(n)s days to answer are over") % {"card": e.card, "n": answer},
+                _("You told them on %(on)s that “%(what)s” (%(a)s) is wrong. If it still isn't settled, write to Bangladesh Bank: the letter is ready.") % {
+                    "on": _d(e.disputed_on), "what": e.note or e.title, "a": money(e.amount)},
+                reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Write to Bangladesh Bank"), reverse("card_letter", args=[e.pk]) + "?to=bb", by))
+            continue
+        if not every:
+            continue
         n = days // every
         if n < 1:
             continue
@@ -930,6 +987,15 @@ def care_steps(user, today):
             + _("Call and ask where it stands. When the money is back, tap “Got it back”."),
             reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Got it back"), care.back_url(e), today))
     for c in Card.objects.filter(user=user, is_active=True):
+        if c.close_asked:
+            by = cl.due(c)
+            if today > by:
+                here = reverse("card_close", args=[c.pk])
+                out.append(Alert(
+                    f"close:{c.pk}:{c.close_asked.isoformat()}:{(today - by).days // 7}", "warn",
+                    _("%(card)s: has the bank closed it?") % {"card": c},
+                    _("You asked on %(on)s. With nothing owed it has %(n)s working days, up to %(by)s. Call and ask, and get it in writing.") % {
+                        "on": _d(c.close_asked), "n": rules.CLOSE_DAYS, "by": _d(by)}, here, _("It's closed"), here, by))
         if c.lost_on:
             weeks = (today - c.lost_on).days // 7
             if weeks >= 1:                        # a new card usually comes within days: a word a week until it does

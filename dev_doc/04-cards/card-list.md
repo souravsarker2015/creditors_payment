@@ -23,6 +23,10 @@ URL: `/cards/all/` · নাম: `card_list` · view: `card_list_view` ([views.p
    - চালু: বিল থাকলে "Pay ৳X" (পরিমাণ বসানো), বিল নেই কিন্তু দেনা আছে → "Pay now"; "Bought with it"; "Take money"; "Open card"।
    - বন্ধ: "Use again" (POST `card_toggle`, `next` = এই পাতা, তাই এখানেই ফেরে); দেনা থাকলে "Pay the bill"।
 
+## ফাইল হিসেবে (২৫ ডিসেম্বর ২০২৬)
+
+"Download" মেনু: PDF বা Excel, সইয়ের জায়গাসহ (`?export=pdf|xlsx`, `statements.cards_report`)। সব কার্ড এক পাতায়, জরুরি আগে: limit, দেনা, খালি, % ব্যবহার, বিল ও শেষ তারিখ। Excel-এ আরও থাকে ব্যাংক, শেষ ৪ সংখ্যা, ন্যূনতম, বিলের দিন, বার্ষিক ফি, সুদ, মেয়াদ, অবস্থা।
+
 ## জরুরি ক্রম (`rank`)
 
 | rank | অবস্থা |

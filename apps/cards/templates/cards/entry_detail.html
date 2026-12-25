@@ -161,6 +161,12 @@
   {% endif %}
 
   {% if can_sms %}{% include "cards/_sms.html" %}{% endif %}
+  {% if after_loss and not e.disputing %}
+  <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="shield" %}<div class="min-w-0">
+    <p class="callout-title">{% blocktranslate with d=after_loss|date:"j M Y" %}Charged after you reported the card lost on {{ d }}{% endblocktranslate %}</p>
+    <p class="callout-text">{% blocktranslate count n=refund_days %}Didn't make it yourself? Then the bank has to give it back within {{ n }} working day.{% plural %}Didn't make it yourself? Then the bank has to give it back within {{ n }} working days.{% endblocktranslate %}</p>
+    <p class="cc-alert-acts"><a href="{% url 'card_letter' e.pk %}?why=lost" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Write the letter" %}</a></p></div></div>
+  {% endif %}
   {% include "cards/_dispute.html" %}
 
   <div class="cc-detail-actions">

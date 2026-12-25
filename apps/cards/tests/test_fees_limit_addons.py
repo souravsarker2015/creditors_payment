@@ -54,7 +54,7 @@ class FeeFlagTests(Base):
     def test_a_late_fee_after_the_minimum_was_paid_on_time(self):
         self.add(self.c, EntryKind.PAY, "500", date(2026, 2, 20))
         fee = self.charge(self.c, ChargeType.LATE, "500", date(2026, 2, 27))
-        interest = self.charge(self.c, ChargeType.INTEREST, "180", date(2026, 3, 4))      # interest is right: only the minimum was paid
+        interest = self.charge(self.c, ChargeType.INTEREST, "45", date(2026, 3, 4))       # interest is right: only the minimum was paid
         [f] = self.flags(self.c)
         self.assertEqual((f.entry, f.why), (fee, "late_paid"))
         self.assertEqual(f.title, "EBL Visa: a late fee of ৳500 you may not owe")
@@ -62,9 +62,22 @@ class FeeFlagTests(Base):
         self.assertIn("ask them to take it off", f.text)
         self.assertIsNone(wt.flag_for(interest, TODAY))
 
+    def test_before_any_bill_was_due(self):
+        new = self.card("New Card", opening_date=date(2025, 6, 1))
+        self.add(new, EntryKind.SPEND, "8000", date(2026, 1, 20))                       # on the 5 Feb bill, to pay by 25 Feb
+        late = self.charge(new, ChargeType.LATE, "500", date(2026, 2, 12))
+        interest = self.charge(new, ChargeType.INTEREST, "90", date(2026, 2, 13))
+        self.assertEqual({f.entry.pk: f.why for f in self.flags(new)}, {late.pk: "too_early", interest.pk: "too_early"})
+        self.assertIn("The first one, of 5 Feb, is to pay by 25 Feb.", wt.flag_for(late, TODAY).text)
+        self.add(new, EntryKind.CASH, "1000", date(2026, 2, 1))                         # cash has interest from the first day
+        self.assertIsNone(wt.flag_for(interest, TODAY))
+        Card.objects.filter(pk=new.pk).update(opening_balance=D("300"))                 # something was owed before: it may be about that
+        late.card.refresh_from_db()
+        self.assertIsNone(wt.flag_for(late, TODAY))
+
     def test_no_flag_when_the_bill_really_was_missed(self):
         self.charge(self.c, ChargeType.LATE, "500", date(2026, 2, 27))
-        self.charge(self.c, ChargeType.INTEREST, "200", date(2026, 3, 4))
+        self.charge(self.c, ChargeType.INTEREST, "47", date(2026, 3, 4))            # 7 days on ৳10,000, from the day after the pay-by date
         self.assertEqual(self.flags(self.c), [])
 
     def test_interest_after_a_bill_paid_in_full_on_time(self):
@@ -77,14 +90,14 @@ class FeeFlagTests(Base):
     def test_interest_can_be_right_after_cash_taken_out_or_a_bill_paid_late_before(self):
         self.add(self.c, EntryKind.PAY, "10000", date(2026, 2, 20))
         self.add(self.c, EntryKind.CASH, "5000", date(2026, 2, 15), fee=D("75"))       # a cash advance: interest from day one
-        self.charge(self.c, ChargeType.INTEREST, "210", date(2026, 3, 4))
+        self.charge(self.c, ChargeType.INTEREST, "62", date(2026, 3, 4))            # 18 days on ৳5,075: the payment was for the bill
         self.assertEqual(self.flags(self.c), [])
         other = self.card("City Amex")
         self.add(other, EntryKind.SPEND, "10000", date(2026, 1, 10))
         self.add(other, EntryKind.PAY, "10000", date(2026, 3, 1))                       # the Feb bill paid late…
         self.add(other, EntryKind.SPEND, "1000", date(2026, 2, 10))
         self.add(other, EntryKind.PAY, "1000", date(2026, 3, 20))                       # …the Mar one on time
-        self.charge(other, ChargeType.INTEREST, "90", date(2026, 4, 4))                 # interest still owed from February
+        self.charge(other, ChargeType.INTEREST, "27", date(2026, 4, 4))                 # interest still owed from February
         self.assertEqual(self.flags(other), [])
 
     def test_an_annual_fee_the_bank_should_have_skipped_or_too_big(self):

@@ -9,7 +9,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees,
-                     PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
+                     PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
 
@@ -1326,7 +1326,7 @@ class MerchantForm(forms.ModelForm):
 
     class Meta:
         model = Merchant
-        fields = ["name", "fee_rate", "phone", "email", "mail_on", "statement_day", "note"]
+        fields = ["name", "fee_rate", "phone", "email", "mail_on", "statement_day", "text_via", "note"]
         widgets = {
             "email": _input(type="email", inputmode="email", placeholder="name@example.com", autocomplete="off"),
             "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
@@ -1351,8 +1351,19 @@ class MerchantForm(forms.ModelForm):
         self.fields["fee_rate"].required = False
         self.fields["fee_rate"].percent = True
         from apps.accounts.models import ServerSettings
+        from apps.core import texting
 
-        day = ServerSettings.current().merchant_statement_day or 0
+        site = ServerSettings.current()
+        ways = texting.ways(site)                # only what the admin has turned on, and what's picked already
+        keep = [c for c in TextVia.choices if c[0] in ways or c[0] == self.instance.text_via]
+        if keep:
+            self.fields["text_via"].choices = [("", _("No")), *keep]
+            self.fields["text_via"].help_text = _("The same days as the email. A short message in Bangla or English; the site pays for each one.")
+            if self.instance.text_via and self.instance.text_via not in ways:
+                self.fields["text_via"].help_text = _("The admin has this turned off just now, so nothing goes to their phone.")
+        else:
+            del self.fields["text_via"]
+        day = site.merchant_statement_day or 0
         self.fields["statement_day"].choices = [("", _("Same as all merchants (off)") if not day else
                                                  _("Same as all merchants (the last day of the month)") if day == 31 else
                                                  _("Same as all merchants (day %(d)s)") % {"d": day}),
@@ -1366,6 +1377,14 @@ class MerchantForm(forms.ModelForm):
 
     def clean_fee_rate(self):
         return self.cleaned_data.get("fee_rate") or Decimal(0)
+
+    def clean(self):
+        from apps.core import texting
+
+        data = super().clean()
+        if data.get("text_via") and "phone" not in self.errors and not texting.number(data.get("phone")):
+            self.add_error("phone", _("A mobile number is needed for the messages, like 01712345678."))
+        return data
 
 
 class MerchantReturnForm(forms.ModelForm):
@@ -1523,6 +1542,12 @@ class DisputeForm(_DayForm):
         if on < self.entry.date:
             raise forms.ValidationError(_("That's before the charge itself (%(d)s).") % {"d": date_format(self.entry.date, "j M Y")})
         return on
+
+
+class CloseForm(_DayForm):
+    """The bank was asked to close the card: when, and its number for it."""
+    on = forms.DateField(label=_("Asked the bank on"), widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+    ref = forms.CharField(label=_("Their number for it"), required=False, max_length=60, widget=_input(placeholder=_("e.g. SR-204518"), autocomplete="off"))
 
 
 class BlockForm(_DayForm):

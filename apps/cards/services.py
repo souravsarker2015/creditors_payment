@@ -51,6 +51,7 @@ from django.db import models
 from django.db.models import F, Sum
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
@@ -354,6 +355,16 @@ class Bill:
     days: int = 0             # days to the due date (− when past it)
     usd: Decimal = ZERO       # the dollar part: dollars owed when the bill was made (already in the taka figures)
     usd_new: Decimal = ZERO   # dollars spent in this bill's days
+    until: date = None        # paid after its date, on the next working day: that day (the date was a day banks are closed)
+
+    @cached_property
+    def last_day(self):
+        """The date is a Friday, a Saturday or a holiday: the next working day, when the bank has to take it as on time still
+        (bankdays.py). None on an ordinary day."""
+        from .bankdays import Days
+
+        d = Days().last_day(self.due)
+        return d if d != self.due else None
 
     @property
     def ring(self):
@@ -383,6 +394,9 @@ def bills(card, evs, today):
     while s <= last:
         dates.append(s)
         s = bill_after(card, s)
+    from .bankdays import LONGEST, Days
+
+    closed = Days()
     out, opening, prev, usd = [], ZERO, date.min, ZERO
     for i, s in enumerate(dates):
         cut = cutoff(card, s)
@@ -396,10 +410,12 @@ def bills(card, evs, today):
         until = min(cutoff(card, dates[i + 1]), today) if i + 1 < len(dates) else today
         # what brings the bill down after it's made: payments, and refunds or an EMI made before it's paid
         after = [e for e in evs if cut < e.date <= until and e.billable < 0]
-        by_due = -sum((e.billable for e in after if e.date <= due), ZERO)
+        # a pay-by date on a day banks are closed: paid on the next working day is on time too
+        last = closed.last_day(due) if any(due < e.date <= due + timedelta(days=LONGEST) for e in after) else due
+        by_due = -sum((e.billable for e in after if e.date <= last), ZERO)
         since = -sum((e.billable for e in after), ZERO)
         min_due = _min_due(card, closing)
-        pay_by_due = -sum((e.billable for e in after if e.date <= due and e.kind == EntryKind.PAY), ZERO)
+        pay_by_due = -sum((e.billable for e in after if e.date <= last and e.kind == EntryKind.PAY), ZERO)
         pay_since = -sum((e.billable for e in after if e.kind == EntryKind.PAY), ZERO)
         if closing <= 0:
             status, left, paid = NONE, ZERO, ZERO
@@ -416,7 +432,8 @@ def bills(card, evs, today):
                 status = PARTIAL if by_due >= min_due else MISSED
                 left = max(closing - since, ZERO)      # paid some more after the due date: less is left now
         b = Bill(s, due, opening, charges, payments, credits, closing, min_due, paid, left, status, cyc, days=(due - today).days,
-                 usd=usd, usd_new=sum((e.usd for e in cyc if e.usd > 0), ZERO))
+                 usd=usd, usd_new=sum((e.usd for e in cyc if e.usd > 0), ZERO),
+                 until=last if any(due < e.date <= last for e in after) else None)
         if card.interest_rate and status in (OPEN, PARTIAL, MISSED) and left > 0:
             b.interest = q(left * card.interest_rate / 1200)
         out.append(b)

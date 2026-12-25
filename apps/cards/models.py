@@ -66,6 +66,8 @@ class CardBank(_Named):
     hotline = models.CharField(_("Customer care number"), max_length=30, blank=True, default="")
     # where complaints go: the letter about a wrong charge opens in the email app already addressed to it
     email = models.EmailField(_("Email for complaints"), blank=True, default="")
+    # What this bank's statement PDF calls its figures, when the app was shown (bank_pdf.learn): {"total": "Total Payable Now", …}
+    pdf_labels = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta(_Named.Meta):
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_bank_unique_per_user")]
@@ -171,6 +173,10 @@ class Card(models.Model):
     # Lost or stolen: blocked at the bank from this day until the new card comes (care.py). What's owed goes on as
     # before — the account is the same — but the card isn't suggested for anything, and repeating purchases wait.
     lost_on = models.DateField(_("Blocked on"), null=True, blank=True, editable=False)
+    # Closing the card for good (closing.py): the day the bank was asked and its number for it, then the day it was closed.
+    close_asked = models.DateField(_("Asked the bank to close it on"), null=True, blank=True, editable=False)
+    close_ref = models.CharField(_("Their number for it"), max_length=60, blank=True, default="", editable=False)
+    closed_on = models.DateField(_("Closed on"), null=True, blank=True, editable=False)
     # The dollar (USD) part of a dual-currency card: part of the same limit. What you spend in dollars × the card's
     # rate comes off the taka limit too (services.usd_state); each record keeps the rate it was made at.
     usd_limit = models.DecimalField(_("Dollar limit"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
@@ -253,8 +259,9 @@ class Card(models.Model):
 class CardChange(models.Model):
     """Something about the card itself that changed, kept as its history: the limit raised or lowered, the card
     blocked (lost, stolen), a new card with a new number, or the bank's rates and fees (`note`: rules.write_terms)."""
-    LIMIT, LOST, NEW, TERMS = "limit", "lost", "new", "terms"
-    KINDS = ((LIMIT, _("Credit limit changed")), (LOST, _("Card blocked")), (NEW, _("New card")), (TERMS, _("The bank's rates or fees changed")))
+    LIMIT, LOST, NEW, TERMS, CLOSED = "limit", "lost", "new", "terms", "close"
+    KINDS = ((LIMIT, _("Credit limit changed")), (LOST, _("Card blocked")), (NEW, _("New card")), (TERMS, _("The bank's rates or fees changed")),
+             (CLOSED, _("Card closed for good")))
 
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="changes")
     kind = models.CharField(_("What happened"), max_length=5, choices=KINDS, default=LIMIT)
@@ -308,6 +315,12 @@ class MfsFees(models.Model):
 MERCHANT_STATEMENT_DAYS = [(0, _("Never")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 
 
+class TextVia(models.TextChoices):
+    """How a merchant is reminded on their phone (merchant_text.py), when the admin has turned that way on."""
+    SMS = "sms", _("SMS")
+    WHATSAPP = "whatsapp", _("WhatsApp")
+
+
 class Merchant(models.Model):
     """A shop or agent you pay by card (QR / POS) to get cash back: they hand the money over — less their
     cut — in cash, to bKash or your bank, or pay one of your card bills for you."""
@@ -320,6 +333,10 @@ class Merchant(models.Model):
     email = models.EmailField(_("Email"), blank=True, default="")
     mail_on = models.BooleanField(_("Email them a reminder before the money is needed"), default=True)
     mail_sent = models.JSONField(default=dict, blank=True, editable=False)
+    # The same reminders on their phone (cards/merchant_text.py): sent by the app through the admin's SMS gateway or
+    # WhatsApp account. `text_sent` keeps what went, like mail_sent.
+    text_via = models.CharField(_("Remind them on their phone"), max_length=8, choices=TextVia.choices, blank=True, default="")
+    text_sent = models.JSONField(default=dict, blank=True, editable=False)
     # Their monthly statement by email: empty = the admin's day (ServerSettings.merchant_statement_day, with the
     # reminders on), 0 = never, 1–28 or 31 (the month's last day) = their own day, even with the reminders off.
     statement_day = models.PositiveSmallIntegerField(_("Email them their statement every month"), null=True, blank=True,

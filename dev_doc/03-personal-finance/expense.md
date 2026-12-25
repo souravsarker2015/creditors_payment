@@ -29,6 +29,10 @@
 
 ড্যাশবোর্ড: মোট, ক্যাটাগরিভিত্তিক ভাগ ও ranking, সাম্প্রতিক ১০, ১২ মাসের trend, আগামী recurring, বাজেটের অবস্থা (বাজার-বাজেট বাদে)।
 
+## PDF ও Excel download ([report.py](../../apps/expense/report.py), ২৫ ডিসেম্বর ২০২৬)
+
+খাতার পাতায় "Download" মেনু (`?export=pdf|xlsx`): পাতায় যে filter আছে সেটাই ফাইলে যায়। থাকে মোট, সবচেয়ে বড় তিন ক্যাটাগরি ও তাদের ভাগ, চাইলে সইয়ের জায়গা। Wallet, কার্ড বা নোটের কলাম শুধু তখন, যখন কোনো সারিতে তা আছে। এই Excel আবার import করা যায়।
+
 ## Excel / ব্যাংক statement import (`importing.py`)
 
 Excel শিট (`.xlsx`) বা ব্যাংক/bKash-এর statement (Excel বা CSV) — `sheets.dict_reader` দুটোই পড়ে।

@@ -9,8 +9,9 @@ Bank charges you may not owe (fee_flags)
     * an annual fee when the bank's target for skipping it was reached, or one
       well above the fee set on the card (more than the fee + 15% VAT);
     * the same charge twice on one bill;
-    * by Bangladesh Bank's rules (rules.py): a second late fee for the same missed bill, more interest than
-      the most allowed a year could come to, and a charge from before you had the card.
+    * by Bangladesh Bank's rules (rules.py): a second late fee for the same missed bill, or on a later one with
+      nothing new spent since; a late fee when only the bank's own fees were unpaid; more interest than the most
+      allowed a year could come to; and a charge from before you had the card.
 
     Each is a FeeFlag: what's odd, why, and what to do (call the bank). Once you
     say it's right, or record the money back, it's checked (CardEntry.fee_checked)
@@ -68,15 +69,19 @@ def _d(d, fmt="j M"):
     return date_format(d, fmt)
 
 
+WHOLE_DAYS = 45            # a card added longer ago than this has no unknown older bill left
+
+
 # ── Bank charges you may not owe ─────────────────────────────────────────────
 
 @dataclass
 class FeeFlag:
     entry: CardEntry
-    why: str                  # late_paid · interest_paid · annual_waived · annual_free · annual_more · twice · before_card · late_again · interest_high
+    why: str                  # late_paid · interest_paid · annual_waived · annual_free · annual_more · twice · before_card · too_early · late_again · late_nonew · late_fees · interest_high
     title: str
     text: str
     vat: CardEntry = None     # the VAT the bank put on it, if recorded: it comes back with it
+    rule: str = ""            # which of Bangladesh Bank's rules it's against, for the letter (letter._rule)
 
     @property
     def back(self):
@@ -106,11 +111,22 @@ def _vat_for(st, e, used):
     return None
 
 
+def _nothing_due_yet(st, e):
+    """A late fee or interest before any bill's pay-by date. Only when the records are whole: nothing was owed when the card was added, and
+    it's new or was added long enough ago that the fee can't be about a bill from before."""
+    c = st.card
+    if _bill_before(st, e.date) or c.opening_balance or not (c.opened_on or e.date >= c.opening_date + timedelta(days=WHOLE_DAYS)):
+        return False
+    return e.charge_type == ChargeType.LATE or not any(x.entry is not None and x.kind == EntryKind.CASH and x.date <= e.date for x in st.events)
+
+
 def _why(st, e, charges, today):
     """(why, the bill or waiver it's about) for a charge that looks wrong, or None."""
     c = st.card
     if c.opened_on and e.date < c.opened_on:
         return "before_card", c.opened_on
+    if e.charge_type in (ChargeType.LATE, ChargeType.INTEREST) and _nothing_due_yet(st, e):
+        return "too_early", next((b for b in st.bills if b.due > e.date), None)
     if e.charge_type == ChargeType.LATE:
         b = _bill_before(st, e.date)
         if b and b.status in (sv.PAID, sv.PARTIAL, sv.NONE):
@@ -149,6 +165,12 @@ def _why(st, e, charges, today):
                       and _bill_before(st, x.date) is b), None) if b else None
         if first:
             return "late_again", (b, first)
+        last = next((x for x in reversed(charges) if x.charge_type == ChargeType.LATE and (x.date, x.pk) < (e.date, e.pk)), None) if b else None
+        was = _bill_before(st, last.date) if last else None
+        if was and was.status in rules.UNPAID and rules.no_new_debt(st, was, b):
+            return "late_nonew", (b, last)
+        if b and rules.fees_only(st, b):
+            return "late_fees", b
     if e.charge_type == ChargeType.INTEREST:
         cap = rules.caps().rate
         most = rules.most_interest(st, e, _bill_before(st, e.date), cap)
@@ -178,15 +200,18 @@ def _flag(st, e, why, about, vat):
         elif b.status == sv.PAID:
             text = _("The %(bill)s bill was paid in full by its date (%(due)s), so there should be no late fee.") % {
                 "bill": _d(b.date), "due": _d(b.due)}
+            text += _next_day(b)
         else:
             text = _("The minimum of the %(bill)s bill (%(min)s) was paid by its date (%(due)s), so there should be no late fee.") % {
                 "bill": _d(b.date), "min": money(b.min_due), "due": _d(b.due)}
+            text += _next_day(b)
     elif why == "interest_paid":
         b = about
         title = _("%(card)s: interest of %(a)s you may not owe") % {"card": c, "a": a}
         text = (_("Nothing was owed on the %(bill)s bill, so there should be no interest.") if b.status == sv.NONE else
                 _("The %(bill)s bill was paid in full by its date (%(due)s), so there should be no interest.")) % {
             "bill": _d(b.date), "due": _d(b.due)}
+        text += _next_day(b)
     elif why == "annual_waived":
         w = about
         title = _("%(card)s: an annual fee of %(a)s the bank should have skipped") % {"card": w.card, "a": a}
@@ -206,6 +231,13 @@ def _flag(st, e, why, about, vat):
         title = _("%(card)s: an annual fee of %(a)s, more than the card's %(fee)s") % {"card": c, "a": a, "fee": money(c.annual_fee)}
         text = _("The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, "
                  "change it under Edit card.") % {"fee": money(c.annual_fee), "vat": money(sv.q(c.annual_fee * VAT))}
+    elif why == "too_early":
+        b = about
+        title = (_("%(card)s: a late fee of %(a)s you may not owe") if e.charge_type == ChargeType.LATE else
+                 _("%(card)s: interest of %(a)s you may not owe")) % {"card": c, "a": a}
+        text = _("No bill had reached its pay-by date yet, so nothing was late.")
+        if b:
+            text += " " + _("The first one, of %(bill)s, is to pay by %(due)s.") % {"bill": _d(b.date), "due": _d(b.due)}
     elif why == "before_card":
         title = _("%(card)s: %(what)s of %(a)s from before you had the card") % {"card": c, "what": e.title, "a": a}
         text = _("You got this card on %(d)s. A bank can't charge anything before a card is in use. If the date under Edit card is wrong, "
@@ -215,11 +247,21 @@ def _flag(st, e, why, about, vat):
         title = _("%(card)s: a second late fee of %(a)s for the same bill") % {"card": c, "a": a}
         text = _("The late fee for the bill due on %(due)s was charged on %(d)s already. By Bangladesh Bank's rules a late fee is charged only "
                  "once for a missed bill.") % {"due": _d(b.due), "d": _d(first.date)}
+    elif why == "late_nonew":
+        b, first = about
+        title = _("%(card)s: another late fee of %(a)s, with nothing new spent") % {"card": c, "a": a}
+        text = _("A late fee was charged on %(d)s already, and nothing new has gone on the card since. By Bangladesh Bank's rules it can only be "
+                 "charged again when there's new spending.") % {"d": _d(first.date)}
+    elif why == "late_fees":
+        b = about
+        title = _("%(card)s: a late fee of %(a)s on the bank's own fees") % {"card": c, "a": a}
+        text = _("Only the bank's own fees were unpaid on the %(bill)s bill, no purchase or cash. By Bangladesh Bank's rules there's no late fee on "
+                 "those (interest may still be charged).") % {"bill": _d(b.date)}
     elif why == "interest_high":
         most, cap = about
         title = _("%(card)s: interest of %(a)s looks too high") % {"card": c, "a": a}
-        text = _("At %(cap)s a year, the most Bangladesh Bank allows, it would come to about %(most)s at most on what you owed. Ask the bank how "
-                 "it was counted — or some purchases may be missing here.") % {"cap": rules.pct(cap), "most": money(most)}
+        text = _("At %(cap)s a year, the most Bangladesh Bank allows, it comes to about %(most)s at most: counted from the day after the pay-by date, "
+                 "only on what was unpaid. Ask the bank how it was counted — or some records may be missing here.") % {"cap": rules.pct(cap), "most": money(most)}
     else:
         first = about
         title = _("%(card)s: %(what)s charged twice — %(a)s") % {"card": c, "what": e.title, "a": a}
@@ -229,16 +271,26 @@ def _flag(st, e, why, about, vat):
         text += " " + _("The %(v)s VAT on it should come back with it.") % {"v": money(vat.amount)}
     if why != "twice":
         text += " " + _("Call the bank (or write in its app) and ask them to take it off. When they do, tap “Got it back”.")
-    return FeeFlag(e, why, title, text, vat)
+    rule = why if why in ("late_again", "late_nonew", "late_fees", "interest_high", "before_card") else \
+        "late_day" if why in ("late_paid", "interest_paid") and about.until else ""
+    return FeeFlag(e, why, title, text, vat, rule)
 
 
-def fee_flags(st, today, only=None):
-    """Bank charges on the card (a CardState) that look wrong, newest first. `only`: just this entry's flag."""
+def _next_day(b):
+    """" It was paid on Sunday 27 Dec…" — on time, because the date itself was a day banks are closed."""
+    if not b.until:
+        return ""
+    return " " + _("That date was a day banks are closed, so paying by the next working day, %(d)s, is on time too.") % {"d": _d(b.until, "l, j M")}
+
+
+def fee_flags(st, today, only=None, told=False):
+    """Bank charges on the card (a CardState) that look wrong, newest first. `only`: just this entry's flag. `told`: the bank was told
+    about it already, and what's wrong is wanted all the same (for the letter)."""
     charges = [x.entry for x in st.events if x.entry is not None and x.kind == EntryKind.CHARGE and x.entry.amount > 0
                and x.date <= today]
     out, used = [], set()
     for e in sorted(charges, key=lambda x: (x.date, x.pk)):
-        if e.fee_checked or e.disputed_on or e.charge_type == ChargeType.VAT or (only is not None and e.pk != only):
+        if (e.fee_checked or e.disputed_on) and not told or e.charge_type == ChargeType.VAT or (only is not None and e.pk != only):
             continue
         r = _why(st, e, charges, today)
         if r:
@@ -247,12 +299,12 @@ def fee_flags(st, today, only=None):
     return out
 
 
-def flag_for(entry, today, st=None):
+def flag_for(entry, today, st=None, told=False):
     """The one charge's flag, or None (the record's own page, the message after saving it)."""
-    if entry.kind != EntryKind.CHARGE or entry.fee_checked or entry.disputed_on:
+    if entry.kind != EntryKind.CHARGE or (entry.fee_checked or entry.disputed_on) and not told:
         return None
     st = st or sv.card_state(entry.card, today)
-    return next(iter(fee_flags(st, today, only=entry.pk)), None)
+    return next(iter(fee_flags(st, today, only=entry.pk, told=told)), None)
 
 
 # ── Asking for a higher limit ────────────────────────────────────────────────

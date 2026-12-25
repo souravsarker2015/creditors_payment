@@ -45,8 +45,8 @@
 
     <section class="card" aria-labelledby="pdf-fig">
       <div class="card-header"><div><h2 class="card-title" id="pdf-fig">{% translate "The bill's figures" %}</h2>
-        <p class="card-subtitle">{% if stmt.total is None %}{% translate "The total wasn't found: type it from the statement." %}{% else %}{% translate "Compare them with the statement, and correct any that was read wrong." %}{% endif %}</p></div></div>
-      <div class="card-body form-stack">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+        <p class="card-subtitle">{% if stmt.total is None %}{% translate "The total wasn't found: pick it below, or type it." %}{% else %}{% translate "Compare them with the statement, and correct any that was read wrong." %}{% endif %}</p></div></div>
+      <div class="card-body form-stack">{% include "cards/_pdf_figures.html" %}</div>
     </section>
 
     <div class="mr-bar is-card">

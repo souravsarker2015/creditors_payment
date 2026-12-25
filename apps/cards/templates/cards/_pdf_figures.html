@@ -1,0 +1,32 @@
+{% load i18n ui %}{% comment %}The bill's figures from a PDF; under each, the statement's own amounts or dates to pick from when it's wrong or missing. The words beside
+the picked one are kept for the bank (bank_pdf.learn). Needs: figs ([(field, picks)]), made_picks, c.{% endcomment %}
+{% for field, picks in figs %}<div x-data="pdfPick()">
+  {% include "partials/field.html" %}
+  {% if picks %}<label class="pdf-pick"><span>{% if field.value is None %}{% translate "Not found. Which one is it?" %}{% else %}{% translate "Not right? Pick the right one" %}{% endif %}</span>
+    <select class="form-input input-compact" data-native @change="take($event)">
+      <option value="">{% translate "From the statement…" %}</option>
+      {% for p in picks %}<option value="{{ p.raw }}" data-words="{{ p.label }}">{% if p.is_date %}{{ p.value|date:"j M Y" }}{% elif p.usd or field.name == "usd" %}{{ p.value|usd }}{% else %}{{ p.value|money }}{% endif %}{% if p.label %} · {{ p.label }}{% endif %}</option>{% endfor %}
+    </select>
+    <input type="hidden" name="where_{{ field.name }}" x-ref="words">
+    <small x-show="taught" x-cloak>{% if c.bank %}{% blocktranslate with b=c.bank.name %}The app will look there on every {{ b }} statement.{% endblocktranslate %}{% else %}{% translate "Pick this card's bank under Edit card, and the app remembers it for next month." %}{% endif %}</small></label>{% endif %}
+</div>{% endfor %}
+{% if made_picks %}<div x-data="pdfPick()"><label class="pdf-pick"><span>{% translate "Which day was the statement made? (It helps read the list next month)" %}</span>
+  <select class="form-input input-compact" data-native @change="take($event)"><option value="">{% translate "From the statement…" %}</option>
+    {% for p in made_picks %}{% if p.label %}<option value="{{ p.raw }}" data-words="{{ p.label }}">{{ p.value|date:"j M Y" }} · {{ p.label }}</option>{% endif %}{% endfor %}</select>
+  <input type="hidden" name="where_made" x-ref="words"></label></div>{% endif %}
+<script>
+  document.addEventListener("alpine:init", function () {
+    Alpine.data("pdfPick", function () {
+      return {
+        taught: false,
+        take: function (e) {
+          var o = e.target.selectedOptions[0], input = this.$root.querySelector(".field input:not([type=hidden])[name], .field input[name]");
+          this.$refs.words.value = o.dataset.words || "";
+          this.taught = !!o.dataset.words;
+          if (!o.value || !input) return;
+          if (input._flatpickr) input._flatpickr.setDate(o.value, true); else { input.value = o.value; input.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      };
+    });
+  });
+</script>

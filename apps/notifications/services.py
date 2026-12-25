@@ -206,6 +206,10 @@ def _for_admins(user, s):
     if s.drive_error and s.drive_on:
         out.append((Kind.APP, Level.WARN, _("The backup copy to Google Drive isn't going"), s.drive_error,
                     reverse("server_settings") + "#drive", f"drive:{timezone.localdate().isoformat()}"))
+    texts = (s.text_log or [])[:1] if s.sms_on or s.wa_on else []
+    if texts and not texts[0].get("ok"):
+        out.append((Kind.APP, Level.WARN, _("A message to a merchant didn't go"), texts[0].get("error") or "",
+                    reverse("server_settings") + "#texts", f"text-failed:{texts[0].get('at', '')[:10]}"))
     failed = _failed_mail()
     if failed:
         last = failed[0]

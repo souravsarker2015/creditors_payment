@@ -33,6 +33,11 @@
         if (html != null) e.innerHTML = html;
         return e;
     }
+    // the look of the box it stands in for; in a .form-stack a select has it without a class of its own
+    function boxClass(select, own) {
+        var c = select.className.replace(own, "").trim();
+        return /\bform-(input|control|select)\b/.test(c) || !select.closest(".form-stack") ? c : (c + " form-input").trim();
+    }
     function fire(target, type) { target.dispatchEvent(new Event(type, { bubbles: true })); }
     function labelFor(field) {
         var lab = field.id && d.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(field.id) : field.id) + '"]');
@@ -262,7 +267,7 @@
             var label = o ? o.text.trim() : "";
             var blank = !o || !o.value;
             text.textContent = blank && /^-+$/.test(label) ? t("choose", "Choose…") : label;
-            trigger.className = (select.className.replace(/\bftp-native\b/, "") + " ftp-trigger").trim();
+            trigger.className = (boxClass(select, /\bftp-native\b/) + " ftp-trigger").trim();
             trigger.classList.toggle("is-placeholder", blank);
             trigger.disabled = select.disabled;
             trigger.hidden = select.hidden || select.style.display === "none";
@@ -355,7 +360,7 @@
                     chips.appendChild(more);
                 }
             }
-            trigger.className = (select.className.replace(/\bftp-native\b|\bis-multi\b/g, "") + " ftp-trigger ftp-multi").trim();
+            trigger.className = (boxClass(select, /\bftp-native\b|\bis-multi\b/g) + " ftp-trigger ftp-multi").trim();
             trigger.disabled = select.disabled;
             var lab = labelFor(select);
             trigger.setAttribute("aria-label", (lab ? lab + ": " : "") + (picked.length ? picked.map(function (o) { return o.text.trim(); }).join(", ") : t("noneChosen", "none chosen")));

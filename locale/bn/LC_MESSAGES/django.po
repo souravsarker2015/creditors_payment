@@ -52248,3 +52248,1021 @@ msgid "%(n)s new thing in FinTrack"
 msgid_plural "%(n)s new things in FinTrack"
 msgstr[0] "FinTrack-এ নতুন %(n)sটি"
 msgstr[1] "FinTrack-এ নতুন %(n)sটি"
+
+msgid "Access token"
+msgstr "অ্যাক্সেস টোকেন"
+
+msgid "25% (paragraph 7c). A card, or interest on a bill, over it is pointed out. 0: don't check."
+msgstr "২৫% (অনুচ্ছেদ 7(c))। কোনো কার্ড বা বিলের সুদ এর বেশি হলে দেখিয়ে দেওয়া হয়। ০: দেখা হবে না।"
+
+msgid "50% (paragraph 6g). A card set to more is pointed out. 0: don't check."
+msgstr "৫০% (অনুচ্ছেদ 6(g))। কোনো কার্ডে এর বেশি দেওয়া থাকলে দেখিয়ে দেওয়া হয়। ০: দেখা হবে না।"
+
+msgid "10% (paragraph 6h). A card with more of your own money on it than this is pointed out. 0: don't check."
+msgstr "১০% (অনুচ্ছেদ 6(h))। কার্ডে নিজের টাকা এর বেশি জমা থাকলে দেখিয়ে দেওয়া হয়। ০: দেখা হবে না।"
+
+msgid "30 (paragraph 10g). After them, the letter to Bangladesh Bank is offered. 0: not counted."
+msgstr "৩০ দিন (অনুচ্ছেদ 10(g))। এরপর বাংলাদেশ ব্যাংকে চিঠি লেখার সুযোগ দেখানো হয়। ০: দিন গোনা হবে না।"
+
+msgid "12 months (paragraph 16e). People are told two months before."
+msgstr "১২ মাস (অনুচ্ছেদ 16(e))। দুই মাস আগে জানানো হয়।"
+
+msgid "Besides Fridays, Saturdays and the national days, which the app knows. One a line: 2027-03-08 to 2027-03-12 Eid-ul-Fitr. Bangladesh Bank publishes the next year's list each November; the Eids can move by a day with the moon."
+msgstr "শুক্র, শনি ও জাতীয় দিবস অ্যাপ নিজেই জানে, সেগুলো লিখতে হবে না। এক লাইনে একটা: 2027-03-08 to 2027-03-12 ঈদুল ফিতর। বাংলাদেশ ব্যাংক প্রতি নভেম্বরে পরের বছরের তালিকা দেয়; চাঁদ দেখার ওপর ঈদ এক দিন আগে-পরে হতে পারে।"
+
+msgid "Merchants set to SMS get their reminders on the same days as the email. Each message costs money at the SMS company."
+msgstr "যেসব মার্চেন্টের জন্য SMS বাছা আছে, তারা ইমেইলের দিনগুলোতেই মনে করানোর SMS পাবেন। প্রতিটি মেসেজের জন্য SMS কোম্পানি টাকা কাটে।"
+
+msgid "The approved name or number the message comes from. Empty: the company's own."
+msgstr "যে অনুমোদিত নাম বা নম্বর থেকে মেসেজ যাবে। খালি রাখলে কোম্পানির নিজেরটা যাবে।"
+
+msgid "From the company's API page. Use the https one if there is one: the key travels with it."
+msgstr "কোম্পানির API পেজে পাবেন। https ঠিকানা থাকলে সেটাই দিন, কারণ কী এর সাথেই যায়।"
+
+msgid "One a line, as on the company's API page: their name = what goes there. {key}, {sender}, {to} (8801…), {local} (01…) and {text} are filled in."
+msgstr "এক লাইনে একটা, কোম্পানির API পেজে যেমন আছে: তাদের নাম = যা বসবে। {key}, {sender}, {to} (8801…), {local} (01…) ও {text} নিজে থেকে বসে যায়।"
+
+msgid "Words in the answer when a message was taken, e.g. \"success\". Empty: any normal answer counts."
+msgstr "মেসেজ নেওয়া হলে উত্তরে যে কথা থাকে, যেমন \"success\"। খালি রাখলে যেকোনো স্বাভাবিক উত্তরই ঠিক ধরা হবে।"
+
+msgid "Merchants set to WhatsApp get their reminders on the same days as the email. Meta charges for each."
+msgstr "যেসব মার্চেন্টের জন্য WhatsApp বাছা আছে, তারা ইমেইলের দিনগুলোতেই মনে করানোর মেসেজ পাবেন। প্রতিটির জন্য Meta টাকা কাটে।"
+
+msgid "A long number on Meta's API Setup page. Not the phone number itself."
+msgstr "Meta-র API Setup পেজের একটা লম্বা সংখ্যা। ফোন নম্বরটা নয়।"
+
+msgid "Exactly as at Meta, e.g. money_needed."
+msgstr "Meta-তে যেমন আছে ঠিক তেমন, যেমন money_needed।"
+
+msgid "The code it was approved in: bn, en or en_US."
+msgstr "যে ভাষায় অনুমোদন হয়েছে তার কোড: bn, en বা en_US।"
+
+msgid "Leave it, unless Meta says this one is ending."
+msgstr "যেমন আছে থাক, যদি না Meta বলে এটা বন্ধ হচ্ছে।"
+
+msgid "SMS and WhatsApp together, tries included, so a mistake can't run up a bill. 0: no limit."
+msgstr "SMS আর WhatsApp মিলিয়ে, ব্যর্থ চেষ্টাসহ, যাতে ভুলে বড় বিল না ওঠে। ০: কোনো সীমা নেই।"
+
+msgid "70 letters of Bangla are paid as one SMS, or 160 of English: English is often half the price."
+msgstr "বাংলার ৭০ অক্ষর বা ইংরেজির ১৬০ অক্ষরে এক SMS-এর দাম: ইংরেজিতে প্রায়ই অর্ধেক খরচ।"
+
+msgid "It's only digits. Copy the “Phone number ID”, not the phone number."
+msgstr "এটা শুধু সংখ্যা। “Phone number ID” কপি করুন, ফোন নম্বর নয়।"
+
+msgid "Template names have only small letters, digits and _."
+msgstr "টেমপ্লেটের নামে শুধু ছোট হাতের ইংরেজি অক্ষর, সংখ্যা আর _ থাকে।"
+
+msgid "Write it like bn or en_US."
+msgstr "bn বা en_US এভাবে লিখুন।"
+
+msgid "Write it like v26.0."
+msgstr "v26.0 এভাবে লিখুন।"
+
+msgid "Before turning it on, fill in %(what)s."
+msgstr "চালু করার আগে এগুলো দিন: %(what)s।"
+
+msgid "This line can't be read: “%(t)s”. Write it like number={to}."
+msgstr "এই লাইনটা পড়া যায়নি: “%(t)s”। number={to} এভাবে লিখুন।"
+
+msgid "12 months"
+msgstr "১২ মাস"
+
+msgid "24 months"
+msgstr "২৪ মাস"
+
+msgid "Another gateway"
+msgstr "অন্য গেটওয়ে"
+
+msgid "POST, as a form"
+msgstr "POST, ফর্ম হিসেবে"
+
+msgid "POST, as JSON"
+msgstr "POST, JSON হিসেবে"
+
+msgid "GET, in the address"
+msgstr "GET, ঠিকানার ভেতরে"
+
+msgid "Most that can be paid ahead, of the limit"
+msgstr "লিমিটের কত অংশ আগাম দেওয়া যায়"
+
+msgid "Days the bank has to answer a complaint"
+msgstr "অভিযোগের উত্তর দিতে ব্যাংকের সময় (দিন)"
+
+msgid "A card unused this long counts as dormant"
+msgstr "এত দিন ব্যবহার না হলে কার্ড ঘুমন্ত (dormant)"
+
+msgid "Days the banks are closed"
+msgstr "ব্যাংক বন্ধের দিন"
+
+msgid "Send SMS"
+msgstr "SMS পাঠানো"
+
+msgid "SMS company"
+msgstr "SMS কোম্পানি"
+
+msgid "Sender ID"
+msgstr "সেন্ডার আইডি"
+
+msgid "Its address for sending"
+msgstr "মেসেজ পাঠানোর ঠিকানা"
+
+msgid "How it's sent"
+msgstr "যেভাবে পাঠানো হয়"
+
+msgid "What it's sent with"
+msgstr "সাথে যা যা যায়"
+
+msgid "Its answer when it worked has"
+msgstr "ঠিকমতো গেলে উত্তরে থাকে"
+
+msgid "Send WhatsApp messages"
+msgstr "WhatsApp মেসেজ পাঠানো"
+
+msgid "Phone number ID"
+msgstr "ফোন নম্বর আইডি (Phone number ID)"
+
+msgid "API version"
+msgstr "API ভার্সন"
+
+msgid "Name of the approved template"
+msgstr "অনুমোদিত টেমপ্লেটের নাম"
+
+msgid "Language of the template"
+msgstr "টেমপ্লেটের ভাষা"
+
+msgid "Language of the SMS"
+msgstr "SMS-এর ভাষা"
+
+msgid "Most messages in a month"
+msgstr "মাসে সর্বোচ্চ কত মেসেজ"
+
+msgid "SMS and WhatsApp"
+msgstr "SMS ও WhatsApp"
+
+msgid "Both on"
+msgstr "দুটোই চালু"
+
+msgid "SMS on"
+msgstr "SMS চালু"
+
+msgid "WhatsApp on"
+msgstr "WhatsApp চালু"
+
+msgid "Reminders to merchants' phones"
+msgstr "মার্চেন্টের ফোনে মনে করানো"
+
+msgid "Checked against the circular itself: BRPD-1 Circular No. 9 of 15 March 2026. Change these when the rules change."
+msgstr "মূল সার্কুলারের সাথে মিলিয়ে দেখা: BRPD-1 সার্কুলার নং ৯, ১৫ মার্চ ২০২৬। নিয়ম বদলালে এখানে বদলান।"
+
+msgid "Every rule the app knows"
+msgstr "অ্যাপ যেসব নিয়ম জানে"
+
+msgid "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)."
+msgstr "শেষ তারিখ ব্যাংক বন্ধের দিনে পড়লে পরের কর্মদিবসে দিলেও সময়মতো ধরা হয় (অনুচ্ছেদ 10(f))।"
+
+msgid "Add the Eids and the others that move each year from Bangladesh Bank's list."
+msgstr "ঈদসহ যেসব ছুটি প্রতি বছর সরে, বাংলাদেশ ব্যাংকের তালিকা দেখে সেগুলো যোগ করুন।"
+
+msgid "Bangladesh Bank's circulars"
+msgstr "বাংলাদেশ ব্যাংকের সার্কুলার"
+
+msgid "SMS and WhatsApp to merchants"
+msgstr "মার্চেন্টকে SMS ও WhatsApp"
+
+msgid "For merchants who don't read email: the reminder that you need your money goes to their phone. Both ways are off until you turn them on, and the company you use charges for each message."
+msgstr "যেসব মার্চেন্ট ইমেইল দেখেন না তাদের জন্য: আপনার টাকা দরকার, এই মনে করানো তাদের ফোনে যায়। আপনি চালু না করা পর্যন্ত দুটোই বন্ধ, আর প্রতিটি মেসেজের জন্য কোম্পানি টাকা কাটে।"
+
+msgid "Works on every phone"
+msgstr "সব ফোনেই চলে"
+
+msgid "Not set up"
+msgstr "সেট করা হয়নি"
+
+msgid "Ready, but off"
+msgstr "তৈরি, তবে বন্ধ"
+
+msgid "Make an account at"
+msgstr "অ্যাকাউন্ট খুলুন:"
+
+msgid "and add some balance."
+msgstr "তারপর কিছু টাকা ভরুন।"
+
+msgid "Copy your API key from its Developers page and paste it here."
+msgstr "সেখানকার Developers পেজ থেকে API কী কপি করে এখানে দিন।"
+
+msgid "Save, send yourself a test, then turn it on."
+msgstr "সেভ করুন, নিজেকে একটা টেস্ট পাঠান, তারপর চালু করুন।"
+
+msgid "Any other company works if it takes messages from a web address. Its API page says the address and the names to use."
+msgstr "ওয়েব ঠিকানা দিয়ে মেসেজ নেয় এমন যেকোনো কোম্পানি চলবে। ঠিকানা ও নামগুলো তাদের API পেজে লেখা থাকে।"
+
+msgid "Try it on a phone"
+msgstr "একটা ফোনে পরীক্ষা করুন"
+
+msgid "Ask what's left"
+msgstr "কত টাকা আছে দেখুন"
+
+msgid "Delete the saved key? It's turned off too, and no message goes until you put in a new one."
+msgstr "সেভ করা কী মুছবেন? এটা বন্ধও হয়ে যাবে, আর নতুন কী না দেওয়া পর্যন্ত কোনো মেসেজ যাবে না।"
+
+msgid "Delete the key"
+msgstr "কী মুছুন"
+
+msgid "Through your own Meta business account"
+msgstr "আপনার নিজের Meta বিজনেস অ্যাকাউন্ট দিয়ে"
+
+msgid "and make a business app with WhatsApp in it. Copy the phone number ID from its API Setup page."
+msgstr "। একটা বিজনেস অ্যাপ বানান ও তাতে WhatsApp যোগ করুন। API Setup পেজ থেকে Phone number ID কপি করুন।"
+
+msgid "Under Business settings → System users make a token that doesn't expire, with the permission whatsapp_business_messaging."
+msgstr "Business settings → System users থেকে মেয়াদ শেষ হয় না এমন একটা টোকেন বানান, whatsapp_business_messaging অনুমতিসহ।"
+
+msgid "In WhatsApp Manager make a message template of the kind “Utility” with exactly this text, and wait until Meta approves it:"
+msgstr "WhatsApp Manager-এ “Utility” ধরনের একটা মেসেজ টেমপ্লেট বানান, লেখা হবে ঠিক এটা। তারপর Meta-র অনুমোদন পর্যন্ত অপেক্ষা করুন:"
+
+msgid "For both"
+msgstr "দুটোর জন্যই"
+
+msgid "The last messages"
+msgstr "শেষ মেসেজগুলো"
+
+msgid "No holidays for %(y)s yet"
+msgstr "%(y)s সালের ছুটি এখনো দেওয়া হয়নি"
+
+msgid "৳%(b)s was left at the company on %(d)s."
+msgstr "%(d)s তারিখে কোম্পানিতে ৳%(b)s ছিল।"
+
+msgid "%(n)s went this month; %(left)s more may go."
+msgstr "এ মাসে %(n)sটি গেছে; আরও %(left)sটি যেতে পারবে।"
+
+msgid "The key is deleted here, and it's off."
+msgstr "এখান থেকে কী মুছে ফেলা হয়েছে, আর এটা এখন বন্ধ।"
+
+msgid "Saved, and it's on. Pick it on each merchant who should get it."
+msgstr "সেভ হয়েছে, এখন চালু। যে মার্চেন্টকে পাঠাতে চান তার পেজে এটা বেছে দিন।"
+
+msgid "Saved, and it's off. Send yourself a test, then turn it on."
+msgstr "সেভ হয়েছে, এখনো বন্ধ। নিজেকে একটা টেস্ট পাঠান, তারপর চালু করুন।"
+
+msgid "FinTrack test message. It works."
+msgstr "FinTrack টেস্ট মেসেজ। ঠিকমতো কাজ করছে।"
+
+msgid "Save the API key first."
+msgstr "আগে API কী সেভ করুন।"
+
+msgid "Look at the phone."
+msgstr "ফোনটা দেখুন।"
+
+msgid "The company took the message. It should be on the phone in a minute."
+msgstr "কোম্পানি মেসেজ নিয়েছে। এক মিনিটের মধ্যে ফোনে আসার কথা।"
+
+msgid "Left at the SMS company: ৳%(b)s."
+msgstr "SMS কোম্পানিতে আছে: ৳%(b)s।"
+
+msgid "It didn't go: %(why)s"
+msgstr "যায়নি: %(why)s"
+
+msgid "Close this card"
+msgstr "কার্ডটা বন্ধ করুন"
+
+msgid "%(card)s: never used since you got it"
+msgstr "%(card)s: নেওয়ার পর একবারও ব্যবহার হয়নি"
+
+msgid "%(card)s: not used since %(d)s"
+msgstr "%(card)s: %(d)s-এর পর ব্যবহার হয়নি"
+
+msgid "Don't need it? Close it."
+msgstr "দরকার নেই? বন্ধ করে দিন।"
+
+msgid "On %(on)s the bank marks a card this quiet as dormant. A small purchase keeps it in use."
+msgstr "এত দিন ব্যবহার না হলে %(on)s তারিখে ব্যাংক কার্ডটাকে ঘুমন্ত (dormant) ধরবে। ছোট একটা কেনাকাটা করলেই চালু থাকবে।"
+
+msgid "The bank may have marked it as dormant by now. A small purchase brings it back, or ask the bank."
+msgstr "ব্যাংক হয়তো এখন কার্ডটাকে ঘুমন্ত (dormant) ধরেছে। ছোট একটা কেনাকাটা করুন, না হলে ব্যাংককে বলুন।"
+
+msgid "After %(off)s the bank may switch it off for good. Want to keep it? Tell the bank, or buy something small."
+msgstr "%(off)s-এর পর ব্যাংক এটা একেবারে বন্ধ করে দিতে পারে। রাখতে চান? ব্যাংককে জানান, না হলে ছোট কিছু কিনুন।"
+
+msgid "Not worth its %(a)s a year? Close it."
+msgstr "বছরে %(a)s দেওয়ার মতো নয়? বন্ধ করে দিন।"
+
+msgid "Write to Bangladesh Bank"
+msgstr "বাংলাদেশ ব্যাংকে লিখুন"
+
+msgid "%(card)s: %(a)s too much paid ahead"
+msgstr "%(card)s: %(a)s বেশি আগাম দেওয়া"
+
+msgid "You've paid %(p)s more than you owe. A card may hold %(m)s of your own money (%(cap)s of its limit), and the bank can charge a fee for more. Use the card for your next purchases, or ask the bank to send it back."
+msgstr "দেনার চেয়ে %(p)s বেশি দিয়েছেন। কার্ডে নিজের টাকা সর্বোচ্চ %(m)s (লিমিটের %(cap)s) রাখা যায়, এর বেশিতে ব্যাংক ফি কাটতে পারে। পরের কেনাকাটা এই কার্ডে করুন, না হলে ব্যাংককে ফেরত দিতে বলুন।"
+
+msgid "%(card)s: the bank's %(n)s days to answer are over"
+msgstr "%(card)s: ব্যাংকের উত্তর দেওয়ার %(n)s দিন শেষ"
+
+msgid "You told them on %(on)s that “%(what)s” (%(a)s) is wrong. If it still isn't settled, write to Bangladesh Bank: the letter is ready."
+msgstr "%(on)s তারিখে জানিয়েছিলেন “%(what)s” (%(a)s) ভুল। এখনো মীমাংসা না হলে বাংলাদেশ ব্যাংকে লিখুন: চিঠি তৈরি আছে।"
+
+msgid "It's closed"
+msgstr "বন্ধ হয়ে গেছে"
+
+msgid "%(card)s: has the bank closed it?"
+msgstr "%(card)s: ব্যাংক কি বন্ধ করেছে?"
+
+msgid "You asked on %(on)s. With nothing owed it has %(n)s working days, up to %(by)s. Call and ask, and get it in writing."
+msgstr "%(on)s তারিখে বলেছিলেন। দেনা না থাকলে ব্যাংকের সময় %(n)s কর্মদিবস, %(by)s পর্যন্ত। ফোন করে জানুন, আর লিখিত নিন।"
+
+msgid "%(card)s: pay the bill today and it's still on time"
+msgstr "%(card)s: আজ বিল দিলেও সময়মতো ধরা হবে"
+
+msgid "%(card)s: pay the bill by %(d)s and it's still on time"
+msgstr "%(card)s: %(d)s-এর মধ্যে বিল দিলেও সময়মতো ধরা হবে"
+
+msgid "It was due %(due)s, a day banks are closed. By Bangladesh Bank's rules a payment on the next working day counts as on time. Pay all %(left)s and there's no interest."
+msgstr "শেষ তারিখ ছিল %(due)s, সেদিন ব্যাংক বন্ধ। বাংলাদেশ ব্যাংকের নিয়মে পরের কর্মদিবসে দিলেও সময়মতো ধরা হয়। পুরো %(left)s দিন, তাহলে সুদ নেই।"
+
+msgid "It was due %(due)s. Pay at least the minimum, %(min)s, right away — a late fee%(fee)s and interest are likely. Pay all %(left)s to stop the interest. Under the minimum, the bank also reports the card to the credit bureau (CIB)."
+msgstr "শেষ তারিখ ছিল %(due)s। এখনই অন্তত মিনিমাম %(min)s দিন — লেট ফি%(fee)s ও সুদ লাগতে পারে। সুদ থামাতে পুরো %(left)s দিন। মিনিমামের কম দিলে ব্যাংক কার্ডটা ক্রেডিট ব্যুরোতে (CIB) জানায়।"
+
+msgid "Banks are closed that day, so pay before it. If you can't, %(d)s still counts as on time."
+msgstr "সেদিন ব্যাংক বন্ধ, তাই আগেই দিন। না পারলে %(d)s তারিখে দিলেও সময়মতো ধরা হবে।"
+
+msgid "The same days as the email. A short message in Bangla or English; the site pays for each one."
+msgstr "ইমেইলের দিনগুলোতেই। বাংলা বা ইংরেজিতে ছোট একটা মেসেজ; প্রতিটির খরচ সাইটের।"
+
+msgid "Asked the bank on"
+msgstr "ব্যাংককে বলেছেন"
+
+msgid "Their number for it"
+msgstr "ব্যাংকের দেওয়া নম্বর"
+
+msgid "A mobile number is needed for the messages, like 01712345678."
+msgstr "মেসেজের জন্য মোবাইল নম্বর লাগবে, যেমন 01712345678।"
+
+msgid "paragraph 7(l)(i): a late fee may be charged only once if there is no new transaction. One was charged already, and nothing new was bought or taken on the card since. Please take this one back."
+msgstr "অনুচ্ছেদ 7(l)(i) অনুযায়ী নতুন লেনদেন না থাকলে বিলম্ব ফি একবারই নেওয়া যায়। একবার নেওয়া হয়েছে, এরপর কার্ডে নতুন কোনো কেনাকাটা বা নগদ উত্তোলন হয়নি। অনুগ্রহ করে এই ফি ফেরত দিন।"
+
+msgid "paragraph 7(k)(ii): no penalty may be added when only the bank's own fees are unpaid. There was no purchase or cash unpaid on that bill. Please take this late fee back."
+msgstr "অনুচ্ছেদ 7(k)(ii) অনুযায়ী শুধু ব্যাংকের নিজস্ব ফি বাকি থাকলে জরিমানা যোগ করা যায় না। ওই বিলে কোনো কেনাকাটা বা নগদ উত্তোলন বাকি ছিল না। অনুগ্রহ করে এই বিলম্ব ফি ফেরত দিন।"
+
+msgid "paragraph 10(f): when the due date is a Friday, a Saturday or a holiday, payment on the next working day is on time. I paid by then. Please take this charge back."
+msgstr "অনুচ্ছেদ 10(f) অনুযায়ী পরিশোধের শেষ তারিখ শুক্রবার, শনিবার বা ছুটির দিন হলে পরের কর্মদিবসে পরিশোধ সময়মতো বলে গণ্য হয়। আমি তার মধ্যেই পরিশোধ করেছি। অনুগ্রহ করে এই চার্জ ফেরত দিন।"
+
+msgid "paragraph 7(k)(i): no fee may be charged before the card is activated. Please take this charge back."
+msgstr "অনুচ্ছেদ 7(k)(i) অনুযায়ী কার্ড সক্রিয় করার আগে কোনো ফি নেওয়া যায় না। অনুগ্রহ করে এই চার্জ ফেরত দিন।"
+
+msgid "paragraph 7(l)(i): a late fee may be charged only once for the same unpaid bill. One was charged for it already. Please take this one back."
+msgstr "অনুচ্ছেদ 7(l)(i) অনুযায়ী একই অপরিশোধিত বিলের জন্য বিলম্ব ফি একবারই নেওয়া যায়। এর জন্য একবার নেওয়া হয়েছে। অনুগ্রহ করে এই ফি ফেরত দিন।"
+
+msgid "As I understand Bangladesh Bank's guidelines on credit cards (BRPD-1 Circular No. 9 of 15 March 2026), %(says)s"
+msgstr "বাংলাদেশ ব্যাংকের ক্রেডিট কার্ড নীতিমালা (বিআরপিডি-১ সার্কুলার নং ৯, ১৫ মার্চ ২০২৬) আমি যেমন বুঝেছি, %(says)s"
+
+msgid "I reported this card lost or stolen on %(d)s. This was charged after that, and I did not make or allow it. As I understand paragraph 12(g) of Bangladesh Bank's guidelines on credit cards (BRPD-1 Circular No. 9 of 15 March 2026), the bank is liable for it and returns it within %(n)s working days."
+msgstr "আমি %(d)s তারিখে কার্ডটি হারানো বা চুরি যাওয়ার কথা জানিয়েছি। এই লেনদেন তার পরে হয়েছে; আমি এটি করিনি বা অনুমতি দিইনি। বাংলাদেশ ব্যাংকের ক্রেডিট কার্ড নীতিমালার (বিআরপিডি-১ সার্কুলার নং ৯, ১৫ মার্চ ২০২৬) অনুচ্ছেদ 12(g) আমি যেমন বুঝেছি, এর দায় ব্যাংকের এবং %(n)s কর্মদিবসের মধ্যে টাকা ফেরত দিতে হয়।"
+
+msgid "my bank"
+msgstr "আমার ব্যাংক"
+
+msgid "Complaint against %(bank)s about a credit card charge"
+msgstr "ক্রেডিট কার্ডের একটি চার্জ নিয়ে %(bank)s-এর বিরুদ্ধে অভিযোগ"
+
+msgid "Please look into it and have the bank put it right. I attach my complaint to the bank, its answer if there was one, and the card's bill."
+msgstr "অনুগ্রহ করে বিষয়টি দেখে ব্যাংককে সংশোধনের নির্দেশ দিন। ব্যাংকে দেওয়া আমার অভিযোগ, ব্যাংকের উত্তর (পেয়ে থাকলে) ও কার্ডের বিল সংযুক্ত করলাম।"
+
+msgid "Please close my credit card%(ending)s"
+msgstr "আমার ক্রেডিট কার্ড%(ending)s বন্ধ করার অনুরোধ"
+
+msgid "If anything is still due, please tell me the exact amount before you close it."
+msgstr "কোনো টাকা বাকি থাকলে বন্ধ করার আগে সঠিক পরিমাণ জানাবেন।"
+
+msgid "paragraphs 7(c), 7(f) and 7(l)(ii): interest may not be over %(r)s a year, only on what is unpaid, only from the day after the due date, and not on late fees. This charge looks higher. Please show me how it was counted, and take back what is over."
+msgstr "অনুচ্ছেদ 7(c), 7(f) ও 7(l)(ii) অনুযায়ী সুদ বছরে %(r)s-এর বেশি হতে পারে না; শুধু অপরিশোধিত অংশের ওপর, পরিশোধের শেষ তারিখের পরদিন থেকে, এবং বিলম্ব ফির ওপর নয়। এই চার্জ তার চেয়ে বেশি মনে হচ্ছে। কীভাবে হিসাব করা হয়েছে জানান, এবং বাড়তি অংশ ফেরত দিন।"
+
+msgid "I complained to the bank on %(d)s, %(n)s days ago%(ref)s. It has not been settled. By paragraph 10(g) of your guidelines the bank has to explain an objected bill within 30 calendar days."
+msgstr "আমি %(d)s তারিখে, %(n)s দিন আগে ব্যাংকে অভিযোগ করেছি%(ref)s। এখনো নিষ্পত্তি হয়নি। আপনাদের নীতিমালার অনুচ্ছেদ 10(g) অনুযায়ী আপত্তি জানানো বিলের ব্যাখ্যা ব্যাংককে ৩০ দিনের মধ্যে দিতে হয়।"
+
+msgid "Bangladesh Bank, Head Office, Motijheel, Dhaka"
+msgstr "বাংলাদেশ ব্যাংক, প্রধান কার্যালয়, মতিঝিল, ঢাকা"
+
+msgid "I hold a credit card of %(bank)s: %(card)s%(ending)s. I believe the following charge on it is wrong:"
+msgstr "আমি %(bank)s-এর একটি ক্রেডিট কার্ড ব্যবহার করি: %(card)s%(ending)s। এতে নিচের চার্জটি ভুল বলে মনে করি:"
+
+msgid "Please close my %(card)s credit card%(ending)s for good, with any supplementary card on it. Nothing is owed on it by my records."
+msgstr "অনুগ্রহ করে আমার %(card)s ক্রেডিট কার্ড%(ending)s স্থায়ীভাবে বন্ধ করুন, এর সাথের সাপ্লিমেন্টারি কার্ডসহ। আমার হিসাবে এতে কোনো টাকা বাকি নেই।"
+
+msgid "As I understand paragraph 16(c) of Bangladesh Bank's guidelines on credit cards (BRPD-1 Circular No. 9 of 15 March 2026), this is done within %(n)s working days. Please confirm the closure, and that nothing is owed, in writing."
+msgstr "বাংলাদেশ ব্যাংকের ক্রেডিট কার্ড নীতিমালার (বিআরপিডি-১ সার্কুলার নং ৯, ১৫ মার্চ ২০২৬) অনুচ্ছেদ 16(c) আমি যেমন বুঝেছি, এটি %(n)s কর্মদিবসের মধ্যে করতে হয়। কার্ড বন্ধ হওয়া ও কোনো টাকা বাকি না থাকার বিষয়টি লিখিতভাবে জানাবেন।"
+
+msgid "What I wrote to the bank:"
+msgstr "ব্যাংককে যা লিখেছিলাম:"
+
+msgid "Customers' Interests Protection Centre"
+msgstr "গ্রাহক স্বার্থ সংরক্ষণ কেন্দ্র (সিআইপিসি)"
+
+msgid "Please send the %(a)s that is on the card as my own money to my bank account:"
+msgstr "কার্ডে আমার নিজের জমা থাকা %(a)s অনুগ্রহ করে আমার ব্যাংক হিসাবে পাঠান:"
+
+msgid " (complaint number %(r)s)"
+msgstr " (অভিযোগ নম্বর %(r)s)"
+
+msgid "Asked the bank to close it on"
+msgstr "ব্যাংককে বন্ধ করতে বলেছেন"
+
+msgid "Remind them on their phone"
+msgstr "ফোনে মনে করিয়ে দিন"
+
+msgid "Card closed for good"
+msgstr "কার্ড একেবারে বন্ধ"
+
+msgid "Check both days on your last bill, and put them right under Edit card. If they're right, ask the bank."
+msgstr "শেষ বিলে দুটো তারিখই দেখুন, ভুল থাকলে “কার্ড এডিট” থেকে ঠিক করুন। ঠিক থাকলে ব্যাংককে জিজ্ঞেস করুন।"
+
+msgid "Only %(n)s days from the bill to the pay-by date, not the %(m)s promised"
+msgstr "বিল থেকে শেষ তারিখ মাত্র %(n)s দিন, নিয়মের %(m)s দিন নয়"
+
+msgid "%(n)s days to pay a bill: at least %(m)s are yours"
+msgstr "বিল দিতে সময় %(n)s দিন: নিয়মে অন্তত %(m)s দিন পাওয়ার কথা"
+
+msgid "Ends in"
+msgstr "শেষ চার সংখ্যা"
+
+msgid "Used"
+msgstr "ব্যবহার"
+
+msgid "Bill to pay"
+msgstr "বাকি বিল"
+
+msgid "Pay by"
+msgstr "শেষ তারিখ"
+
+msgid "Bill day"
+msgstr "বিলের দিন"
+
+msgid "My credit cards"
+msgstr "আমার ক্রেডিট কার্ড"
+
+msgid "Pay each bill in full by its pay-by date: then a purchase costs no interest."
+msgstr "প্রতিটি বিল শেষ তারিখের মধ্যে পুরো দিন: তাহলে কেনাকাটায় সুদ লাগে না।"
+
+msgid "Where every card stands on %(d)s, the most urgent first."
+msgstr "%(d)s তারিখে কোন কার্ডের কী অবস্থা, সবচেয়ে জরুরি আগে।"
+
+msgid "%(n)s in use"
+msgstr "%(n)sটি চালু"
+
+msgid "Bills to pay now"
+msgstr "এখন দেওয়ার বিল"
+
+msgid "%(n)s stopped"
+msgstr "%(n)sটি বন্ধ রাখা"
+
+msgid "It was due on %(d)s, a day banks are closed. Pay by %(l)s and it's still on time."
+msgstr "শেষ তারিখ ছিল %(d)s, সেদিন ব্যাংক বন্ধ। %(l)s-এর মধ্যে দিলে সময়মতোই ধরা হবে।"
+
+msgid "Banks are closed that day, so pay before it. %(l)s still counts as on time."
+msgstr "সেদিন ব্যাংক বন্ধ, তাই আগেই দিন। %(l)s তারিখে দিলেও সময়মতো ধরা হবে।"
+
+msgid "The bank had until %(d)s to answer you. Write to Bangladesh Bank now."
+msgstr "ব্যাংকের উত্তর দেওয়ার সময় ছিল %(d)s পর্যন্ত। এখন বাংলাদেশ ব্যাংকে লিখুন।"
+
+msgid "The bank has until %(d)s to answer you. After that, Bangladesh Bank can step in."
+msgstr "ব্যাংকের উত্তর দেওয়ার সময় %(d)s পর্যন্ত। এরপর বাংলাদেশ ব্যাংক দেখতে পারে।"
+
+msgid "On the same days as the email."
+msgstr "ইমেইলের দিনগুলোতেই।"
+
+msgid "They don't read email? Remind them on their phone"
+msgstr "ইমেইল দেখেন না? ফোনে মনে করিয়ে দিন"
+
+msgid "By SMS or WhatsApp, a couple of days before the money is needed. Pick it under Edit."
+msgstr "টাকা দরকার হওয়ার দু-এক দিন আগে SMS বা WhatsApp-এ। এডিট থেকে বেছে নিন।"
+
+msgid "Send it"
+msgstr "পাঠান"
+
+msgid "Send it now"
+msgstr "এখনই পাঠান"
+
+msgid "Pick a way"
+msgstr "একটা বেছে নিন"
+
+msgid "%(v)s reminders are on"
+msgstr "%(v)s-এ মনে করানো চালু"
+
+msgid "Send %(m)s a reminder by %(v)s now? It costs a little."
+msgstr "%(m)s-কে এখন %(v)s-এ মনে করিয়ে দেবেন? সামান্য খরচ আছে।"
+
+msgid "The total wasn't found: pick it below, or type it."
+msgstr "মোট টাকা পাওয়া যায়নি: নিচে থেকে বেছে নিন, না হলে লিখুন।"
+
+msgid "Being closed"
+msgstr "বন্ধ হচ্ছে"
+
+msgid "Close, stop using or delete"
+msgstr "বন্ধ, ব্যবহার থামানো বা মুছে ফেলা"
+
+msgid "Done with this card? Close it at the bank, step by step. Delete only a card added by mistake."
+msgstr "কার্ডটা আর লাগবে না? ধাপে ধাপে ব্যাংকে বন্ধ করুন। শুধু ভুলে যোগ করা কার্ডই মুছুন।"
+
+msgid "Close it for good"
+msgstr "একেবারে বন্ধ করুন"
+
+msgid "Closed on %(d)s. Its history and totals stay."
+msgstr "%(d)s তারিখে বন্ধ। এর হিসাব ও মোট থেকে যাবে।"
+
+msgid "Charged after you reported the card lost on %(d)s"
+msgstr "%(d)s তারিখে কার্ড হারানোর কথা জানানোর পরে কাটা হয়েছে"
+
+msgid "Letter to Bangladesh Bank"
+msgstr "বাংলাদেশ ব্যাংকে চিঠি"
+
+msgid "Who is it to?"
+msgstr "কাকে লিখছেন?"
+
+msgid "Bangladesh Bank"
+msgstr "বাংলাদেশ ব্যাংক"
+
+msgid "For when the bank hasn't settled it. Send your complaint to the bank, its answer and the bill along with it."
+msgstr "ব্যাংক মীমাংসা না করলে এটা। সাথে ব্যাংকে দেওয়া অভিযোগ, তাদের উত্তর ও বিল পাঠান।"
+
+msgid "The bank still has until %(d)s to answer you. Wait until then, unless it has said no."
+msgstr "ব্যাংকের উত্তর দেওয়ার সময় এখনো %(d)s পর্যন্ত। ব্যাংক “না” বলে না থাকলে ততদিন অপেক্ষা করুন।"
+
+msgid "Show it where they are, once. Next month it finds them by itself."
+msgstr "কোনটা কোথায় একবার দেখিয়ে দিন। পরের মাসে নিজেই খুঁজে নেবে।"
+
+msgid "Which figure is which?"
+msgstr "কোনটা কোন সংখ্যা?"
+
+msgid "For the bill of %(d)s. Pick each one from the statement, or type it. Only the words beside a figure are remembered."
+msgstr "%(d)s তারিখের বিলের জন্য। স্টেটমেন্ট থেকে একে একে বেছে নিন, না হলে লিখুন। শুধু সংখ্যার পাশের কথাগুলো মনে রাখা হয়।"
+
+msgid "The app also checks every bank charge you write down: a late fee you don't owe or a second one, interest that's too high, an annual fee in a free year."
+msgstr "আপনি যে ব্যাংক চার্জ লেখেন অ্যাপ সেগুলোও দেখে: যে লেট ফি দেওয়ার কথা নয় বা দ্বিতীয়বার কাটা, বেশি সুদ, ফ্রি বছরে বার্ষিক ফি।"
+
+msgid "Only on what you haven't paid, not on the whole bill, and only from the day after the pay-by date. Never from the day you bought something, and never on late fees."
+msgstr "শুধু যা বাকি আছে তার ওপর, পুরো বিলের ওপর নয়; আর শেষ তারিখের পরদিন থেকে। কেনার দিন থেকে কখনো নয়, লেট ফির ওপরও নয়।"
+
+msgid "One late fee, not again and again"
+msgstr "লেট ফি একবারই, বারবার নয়"
+
+msgid "If you've spent nothing new since, the bank can't charge a second one. And none at all when only its own fees were unpaid, such as the annual fee."
+msgstr "এরপর নতুন খরচ না করলে ব্যাংক দ্বিতীয়বার লেট ফি নিতে পারে না। আর শুধু ব্যাংকের নিজের ফি (যেমন বার্ষিক ফি) বাকি থাকলে একেবারেই না।"
+
+msgid "Pay-by date on a holiday? The next working day counts"
+msgstr "শেষ তারিখ ছুটির দিনে? পরের কর্মদিবসও চলে"
+
+msgid "When the date is a Friday, a Saturday or a bank holiday, a payment on the next working day is still on time: no late fee, no interest."
+msgstr "তারিখটা শুক্র, শনি বা ব্যাংক ছুটির দিন হলে পরের কর্মদিবসে দিলেও সময়মতো: লেট ফি নেই, সুদ নেই।"
+
+msgid "The app knows the holidays and shows that day on the bill. Pay before it anyway, in case a payment is slow."
+msgstr "অ্যাপ ছুটিগুলো জানে, আর বিলে সেই দিনটা দেখায়। তবু আগেই দিন, টাকা পৌঁছাতে দেরি হতে পারে।"
+
+msgid "The bank has to send a bill every month, at least that long before interest starts. Didn't get it? A copy is free, within 5 working days."
+msgstr "সুদ শুরু হওয়ার অন্তত এত দিন আগে ব্যাংককে প্রতি মাসে বিল পাঠাতে হয়। পাননি? কপি বিনা খরচে, ৫ কর্মদিবসের মধ্যে।"
+
+msgid "The app checks the days of each of your cards, above."
+msgstr "ওপরে অ্যাপ আপনার প্রতিটি কার্ডের দিন মিলিয়ে দেখে।"
+
+msgid "The bank has to tell you in writing, by email or by SMS, before it changes the interest, a charge or a benefit. Don't agree? You can close the card with no fee for closing it."
+msgstr "সুদ, চার্জ বা সুবিধা বদলানোর আগে ব্যাংককে লিখে, ইমেইলে বা SMS-এ জানাতে হয়। রাজি নন? কোনো ফি ছাড়াই কার্ড বন্ধ করতে পারেন।"
+
+msgid "Cash from the card may have no free days: interest can run from the day you take it, even if the bill is paid in full."
+msgstr "কার্ড থেকে নগদ তুললে সুদমুক্ত দিন না-ও থাকতে পারে: পুরো বিল দিলেও তোলার দিন থেকে সুদ চলতে পারে।"
+
+msgid "Don't pay ahead too much"
+msgstr "বেশি আগাম দেবেন না"
+
+msgid "A card may only hold a little of your own money. The bank can charge a fee for what's over that."
+msgstr "কার্ডে নিজের টাকা অল্পই রাখা যায়। এর বেশিতে ব্যাংক ফি কাটতে পারে।"
+
+msgid "The app tells you when a payment takes a card past it."
+msgstr "কোনো পেমেন্টে সীমা পেরোলে অ্যাপ জানায়।"
+
+msgid "A card you haven't activated can't cost you anything, not even its annual fee. No insurance or higher limit without your yes, either."
+msgstr "সক্রিয় না করা কার্ডে কোনো খরচ নেই, বার্ষিক ফিও না। আপনার সম্মতি ছাড়া ইনস্যুরেন্স বা লিমিট বাড়ানোও নয়।"
+
+msgid "Lost card: what's charged after you call is the bank's"
+msgstr "কার্ড হারালে: জানানোর পরের খরচ ব্যাংকের"
+
+msgid "Call first, and write down the time. Then tap “Card lost or stolen?” on the card's page."
+msgstr "আগে ফোন করুন, সময়টা লিখে রাখুন। তারপর কার্ডের পেজে “কার্ড হারিয়েছে বা চুরি গেছে?” চাপুন।"
+
+msgid "The bank has to answer your complaint"
+msgstr "ব্যাংককে অভিযোগের উত্তর দিতেই হবে"
+
+msgid "It has to explain a bill you object to, with papers if needed, and give you a number even for a phone call. If you were right, the interest and charges on it come back too."
+msgstr "যে বিলে আপত্তি করেন তার ব্যাখ্যা দিতে হয়, দরকারে কাগজসহ; ফোনে বললেও একটা নম্বর দিতে হয়। আপনি ঠিক হলে এর ওপর কাটা সুদ ও চার্জও ফেরত আসে।"
+
+msgid "Tap “I've told the bank” on the charge: the app counts the days, and writes to Bangladesh Bank with you after them."
+msgstr "চার্জের পেজে “ব্যাংককে জানিয়েছি” চাপুন: অ্যাপ দিন গোনে, আর সময় শেষ হলে বাংলাদেশ ব্যাংকে লিখতে সাহায্য করে।"
+
+msgid "With nothing owed, the bank has to close it in that time, tell you, and send any money left on it to your bank account."
+msgstr "দেনা না থাকলে এই সময়ের মধ্যে ব্যাংককে কার্ড বন্ধ করে জানাতে হয়, আর কার্ডে থাকা টাকা আপনার ব্যাংক হিসাবে পাঠাতে হয়।"
+
+msgid "“Close it for good” on the card's page goes through it step by step."
+msgstr "কার্ডের পেজে “একেবারে বন্ধ করুন” ধাপে ধাপে দেখিয়ে দেয়।"
+
+msgid "A card nobody uses goes to sleep"
+msgstr "ব্যবহার না হলে কার্ড ঘুমিয়ে পড়ে"
+
+msgid "Not used or paid for 12 months, it's marked dormant. After 24 months the bank tells you and may switch it off, unless you ask to keep it."
+msgstr "১২ মাস কোনো কেনাকাটা বা পেমেন্ট না হলে কার্ড ঘুমন্ত (dormant) ধরা হয়। ২৪ মাস পর ব্যাংক জানিয়ে বন্ধ করে দিতে পারে, যদি না আপনি রাখতে বলেন।"
+
+msgid "The app reminds you before that, so you can buy something small, or close it."
+msgstr "তার আগেই অ্যাপ মনে করিয়ে দেয়, যাতে ছোট কিছু কেনেন বা বন্ধ করে দেন।"
+
+msgid "Collectors may not frighten or shame you, your family or your friends, and may call or visit only in office hours."
+msgstr "টাকা আদায়কারী আপনাকে, পরিবার বা বন্ধুদের ভয় দেখাতে বা অপমান করতে পারবে না; ফোন বা দেখা শুধু অফিস সময়ে।"
+
+msgid "Pay at least the minimum: it's what gets reported"
+msgstr "অন্তত মিনিমাম দিন: না দিলে সেটাই জানানো হয়"
+
+msgid "When the minimum isn't fully paid by its date, the bank reports the card to the credit bureau (CIB). That makes the next loan or card harder to get."
+msgstr "সময়মতো পুরো মিনিমাম না দিলে ব্যাংক কার্ডটা ক্রেডিট ব্যুরোতে (CIB) জানায়। এতে পরের ঋণ বা কার্ড পাওয়া কঠিন হয়।"
+
+msgid "Short this month? The minimum first, on every card, then the rest where the interest is highest."
+msgstr "এ মাসে টাকা কম? আগে সব কার্ডে মিনিমাম, তারপর যেটায় সুদ বেশি সেটায়।"
+
+msgid "“Write the letter” on the charge's page makes one in Bangla or English, with the rule and its paragraph in it. Keep the answer."
+msgstr "চার্জের পেজে “চিঠি লিখুন” বাংলা বা ইংরেজিতে চিঠি বানায়, নিয়ম ও অনুচ্ছেদসহ। উত্তরটা রেখে দিন।"
+
+msgid "From Bangladesh Bank's own circular: BRPD-1 Circular No. 9 of 15 March 2026, “Guidelines on Credit Card Operations”. The app's words are a short version, so before a dispute read the paragraph itself, and your card's own terms."
+msgstr "বাংলাদেশ ব্যাংকের নিজের সার্কুলার থেকে: BRPD-1 সার্কুলার নং ৯, ১৫ মার্চ ২০২৬, “Guidelines on Credit Card Operations”। অ্যাপের কথাগুলো সংক্ষেপ, তাই বিরোধে যাওয়ার আগে মূল অনুচ্ছেদ ও কার্ডের নিজের শর্ত পড়ে নিন।"
+
+msgid "Open the circular (PDF)"
+msgstr "সার্কুলার খুলুন (PDF)"
+
+msgid "Paragraph %(p)s"
+msgstr "অনুচ্ছেদ %(p)s"
+
+msgid "At least %(n)s days to pay a bill"
+msgstr "বিল দিতে অন্তত %(n)s দিন"
+
+msgid "Don't pay ahead more than %(p)s of the limit"
+msgstr "লিমিটের %(p)s-এর বেশি আগাম দেবেন না"
+
+msgid "The bank must take your call day and night and block the card at once. Anything charged after that, which you didn't allow, comes back within %(n)s working days."
+msgstr "ব্যাংককে দিনরাত ফোন ধরতে হয় ও সাথে সাথে কার্ড আটকাতে হয়। এরপর আপনার অনুমতি ছাড়া যা কাটা হয়, %(n)s কর্মদিবসের মধ্যে ফেরত আসে।"
+
+msgid "%(n)s days to answer your complaint"
+msgstr "অভিযোগের উত্তর %(n)s দিনে"
+
+msgid "Closing a card takes %(n)s working days"
+msgstr "কার্ড বন্ধ করতে %(n)s কর্মদিবস"
+
+msgid "%(n)s days after your complaint, the app writes that letter too. Send your complaint, the bank's answer and the bill with it."
+msgstr "অভিযোগের %(n)s দিন পর অ্যাপ সেই চিঠিও লিখে দেয়। সাথে আপনার অভিযোগ, ব্যাংকের উত্তর ও বিল পাঠান।"
+
+msgid "Learned. Next month the app finds it on %(b)s's statement by itself."
+msgstr "শিখে নিয়েছে। পরের মাসে %(b)s-এর স্টেটমেন্টে অ্যাপ নিজেই খুঁজে নেবে।"
+
+msgid "Taken back. The card is in use as before."
+msgstr "ফিরিয়ে নেওয়া হয়েছে। কার্ড আগের মতোই চালু।"
+
+msgid "Noted. If it isn't closed by %(d)s, you'll be told to ask again."
+msgstr "লেখা হলো। %(d)s-এর মধ্যে বন্ধ না হলে আবার জিজ্ঞেস করতে মনে করানো হবে।"
+
+msgid "%(via)s sent to %(m)s."
+msgstr "%(m)s-কে %(via)s পাঠানো হয়েছে।"
+
+msgid "%(card)s is closed. Its records and totals stay here."
+msgstr "%(card)s বন্ধ হয়েছে। এর হিসাব ও মোট এখানে থাকবে।"
+
+msgid "A card may hold %(m)s of your own money at most. The bank can charge a fee for more, so ask it to send the rest back."
+msgstr "কার্ডে নিজের টাকা সর্বোচ্চ %(m)s রাখা যায়। এর বেশিতে ব্যাংক ফি কাটতে পারে, তাই বাকিটা ফেরত দিতে বলুন।"
+
+msgid "That date was a day banks are closed, so paying by the next working day, %(d)s, is on time too."
+msgstr "ওই তারিখে ব্যাংক বন্ধ ছিল, তাই পরের কর্মদিবস %(d)s-এর মধ্যে দিলেও সময়মতো।"
+
+msgid "%(card)s: another late fee of %(a)s, with nothing new spent"
+msgstr "%(card)s: নতুন খরচ ছাড়াই আবার %(a)s লেট ফি"
+
+msgid "A late fee was charged on %(d)s already, and nothing new has gone on the card since. By Bangladesh Bank's rules it can only be charged again when there's new spending."
+msgstr "%(d)s তারিখে একবার লেট ফি কাটা হয়েছে, এরপর কার্ডে নতুন কোনো খরচ নেই। বাংলাদেশ ব্যাংকের নিয়মে নতুন খরচ হলেই কেবল আবার কাটা যায়।"
+
+msgid "%(card)s: a late fee of %(a)s on the bank's own fees"
+msgstr "%(card)s: ব্যাংকের নিজের ফির ওপর %(a)s লেট ফি"
+
+msgid "Only the bank's own fees were unpaid on the %(bill)s bill, no purchase or cash. By Bangladesh Bank's rules there's no late fee on those (interest may still be charged)."
+msgstr "%(bill)s বিলে শুধু ব্যাংকের নিজের ফি বাকি ছিল, কোনো কেনাকাটা বা নগদ নয়। বাংলাদেশ ব্যাংকের নিয়মে এতে লেট ফি নেই (তবে সুদ লাগতে পারে)।"
+
+msgid "At %(cap)s a year, the most Bangladesh Bank allows, it comes to about %(most)s at most: counted from the day after the pay-by date, only on what was unpaid. Ask the bank how it was counted — or some records may be missing here."
+msgstr "বাংলাদেশ ব্যাংকের সর্বোচ্চ হার বছরে %(cap)s ধরলে সবচেয়ে বেশি প্রায় %(most)s হয়: শেষ তারিখের পরদিন থেকে, শুধু বাকি টাকার ওপর। ব্যাংককে জিজ্ঞেস করুন কীভাবে হিসাব করেছে — অথবা এখানে কিছু রেকর্ড বাদ পড়ে থাকতে পারে।"
+
+msgid "A message to a merchant didn't go"
+msgstr "একজন মার্চেন্টের মেসেজ যায়নি"
+
+msgid "Line %(n)s: the last day comes before the first, or is more than %(d)s days after it."
+msgstr "লাইন %(n)s: শেষ দিন প্রথম দিনের আগে, অথবা %(d)s দিনের বেশি পরে।"
+
+msgid "Line %(n)s couldn't be read: “%(t)s”. Write it like 2027-03-08 to 2027-03-12 Eid-ul-Fitr."
+msgstr "লাইন %(n)s পড়া যায়নি: “%(t)s”। এভাবে লিখুন: 2027-03-08 to 2027-03-12 ঈদুল ফিতর।"
+
+msgid "Nothing is owed on it"
+msgstr "এতে কোনো দেনা নেই"
+
+msgid "When the card is closed, the bank has to send it to your bank account. Give them the account number."
+msgstr "কার্ড বন্ধ হলে ব্যাংককে এটা আপনার ব্যাংক হিসাবে পাঠাতে হয়। হিসাব নম্বরটা দিন।"
+
+msgid "No subscription is charged to it"
+msgstr "এতে কোনো সাবস্ক্রিপশন কাটা হয় না"
+
+msgid "Turn off its auto-debit"
+msgstr "অটো-ডেবিট বন্ধ করুন"
+
+msgid "At the bank first, then here. Otherwise it could take money for a last small bill."
+msgstr "আগে ব্যাংকে, তারপর এখানে। না হলে শেষ ছোট বিলের জন্য টাকা কেটে নিতে পারে।"
+
+msgid "Tell them before you ask the bank."
+msgstr "ব্যাংককে বলার আগে তাদের জানান।"
+
+msgid "Get the money back before the card is closed."
+msgstr "কার্ড বন্ধ হওয়ার আগেই টাকা ফেরত নিন।"
+
+msgid "Pay the %(a)s you still owe"
+msgstr "বাকি %(a)s দিয়ে দিন"
+
+msgid "Ask the bank for the exact amount too: a last fee or interest may not be here yet."
+msgstr "ব্যাংক থেকেও সঠিক অঙ্ক জেনে নিন: শেষ কোনো ফি বা সুদ এখানে না-ও থাকতে পারে।"
+
+msgid "The bank has %(a)s of yours"
+msgstr "ব্যাংকের কাছে আপনার %(a)s আছে"
+
+msgid "They're gone once the card is closed."
+msgstr "কার্ড বন্ধ হলেই এগুলো শেষ।"
+
+msgid "Your points"
+msgstr "আপনার পয়েন্ট"
+
+msgid "No points left on it"
+msgstr "কোনো পয়েন্ট বাকি নেই"
+
+msgid "Ask before %(d)s, and there's no next annual fee"
+msgstr "%(d)s-এর আগে বলুন, তাহলে পরের বার্ষিক ফি লাগবে না"
+
+msgid "%(a)s comes on that bill if the card is still open."
+msgstr "কার্ড চালু থাকলে ওই বিলে %(a)s আসবে।"
+
+msgid "%(e)s of it is EMI still to come. Ask the bank what it takes to close them early."
+msgstr "এর %(e)s সামনের কিস্তি (EMI)। আগেভাগে শেষ করতে কত লাগবে ব্যাংককে জিজ্ঞেস করুন।"
+
+msgid "%(m)s, Tk %(a)s is needed by %(d)s to pay a card bill. Thank you. - %(who)s"
+msgstr "%(m)s, কার্ডের বিলের জন্য %(d)s-এর মধ্যে ৳%(a)s দরকার। - %(who)s"
+
+msgid "%(m)s, Tk %(a)s was needed by %(d)s to pay a card bill. Please send it today. - %(who)s"
+msgstr "%(m)s, %(d)s-এ ৳%(a)s দরকার ছিল, আজই দিন প্লিজ। - %(who)s"
+
+msgid "%(m)s, Tk %(a)s is needed today to pay a card bill. Thank you. - %(who)s"
+msgstr "%(m)s, কার্ডের বিলের জন্য আজই ৳%(a)s দরকার। - %(who)s"
+
+msgid "The email opens addressed to Bangladesh Bank's complaint desk, %(m)s. You can also call %(t)s."
+msgstr "ইমেইল খুলবে বাংলাদেশ ব্যাংকের অভিযোগ ডেস্কের ঠিকানায়, %(m)s। %(t)s নম্বরে ফোনও করতে পারেন।"
+
+msgid "Not found. Which one is it?"
+msgstr "পাওয়া যায়নি। কোনটা?"
+
+msgid "Not right? Pick the right one"
+msgstr "ঠিক নেই? ঠিকটা বেছে নিন"
+
+msgid "From the statement…"
+msgstr "স্টেটমেন্ট থেকে…"
+
+msgid "Pick this card's bank under Edit card, and the app remembers it for next month."
+msgstr "“কার্ড এডিট”-এ কার্ডের ব্যাংক বেছে দিন, তাহলে পরের মাসের জন্য অ্যাপ মনে রাখবে।"
+
+msgid "Which day was the statement made? (It helps read the list next month)"
+msgstr "স্টেটমেন্ট কোন দিনের? (পরের মাসে তালিকা পড়তে সুবিধা হয়)"
+
+msgid "The app will look there on every %(b)s statement."
+msgstr "%(b)s-এর প্রতিটি স্টেটমেন্টে অ্যাপ সেখানেই দেখবে।"
+
+msgid "Close a card"
+msgstr "কার্ড বন্ধ করা"
+
+msgid "Keep the bank's letter that says so. The card's records and totals stay here."
+msgstr "ব্যাংকের বন্ধের চিঠি রেখে দিন। কার্ডের হিসাব ও মোট এখানে থাকবে।"
+
+msgid "It isn't closed: use it again"
+msgstr "বন্ধ হয়নি: আবার চালু করুন"
+
+msgid "The bank has until today"
+msgstr "ব্যাংকের সময় আজ পর্যন্ত"
+
+msgid "Cut the card in two once it's closed."
+msgstr "বন্ধ হলে কার্ডটা কেটে দুই টুকরা করুন।"
+
+msgid "Has the bank told you it's closed? The card is taken out of use here. Its records stay."
+msgstr "ব্যাংক কি বন্ধ হওয়ার কথা জানিয়েছে? এখানে কার্ডটা আর ব্যবহারে থাকবে না। হিসাব থেকে যাবে।"
+
+msgid "Yes, it's closed"
+msgstr "হ্যাঁ, বন্ধ হয়েছে"
+
+msgid "I'm keeping it"
+msgstr "কার্ডটা রাখছি"
+
+msgid "Ready to close"
+msgstr "বন্ধ করার জন্য তৈরি"
+
+msgid "Before you ask the bank"
+msgstr "ব্যাংককে বলার আগে"
+
+msgid "I've asked the bank"
+msgstr "ব্যাংককে বলেছি"
+
+msgid "By phone, email, the bank's app or at a branch. Ask for a number."
+msgstr "ফোনে, ইমেইলে, ব্যাংকের অ্যাপে বা শাখায়। একটা নম্বর চেয়ে নিন।"
+
+msgid "Something above isn't settled yet. The bank can refuse until it is."
+msgstr "ওপরের কিছু এখনো মেটেনি। ততক্ষণ ব্যাংক না করতে পারে।"
+
+msgid "Save and count the days"
+msgstr "সেভ করে দিন গোনা শুরু করুন"
+
+msgid "Closing a card lowers your total limit, so what you owe on the others becomes a bigger share of it. An old card without a yearly fee can be worth keeping."
+msgstr "কার্ড বন্ধ করলে মোট লিমিট কমে, তাই অন্য কার্ডের দেনা মোটের বড় অংশ হয়ে যায়। বার্ষিক ফি নেই এমন পুরোনো কার্ড রেখে দেওয়াও ভালো হতে পারে।"
+
+msgid "Close %(c)s"
+msgstr "%(c)s বন্ধ করুন"
+
+msgid "Closed on %(d)s"
+msgstr "%(d)s তারিখে বন্ধ"
+
+msgid "It should have been closed by %(d)s"
+msgstr "%(d)s-এর মধ্যে বন্ধ হওয়ার কথা ছিল"
+
+msgid "You asked on %(a)s. With nothing owed, the bank has until %(d)s."
+msgstr "%(a)s তারিখে বলেছেন। দেনা না থাকলে ব্যাংকের সময় %(d)s পর্যন্ত।"
+
+msgid "The API key isn't right."
+msgstr "API কী ঠিক নয়।"
+
+msgid "The company's server has a problem. Try again later."
+msgstr "কোম্পানির সার্ভারে সমস্যা। পরে আবার চেষ্টা করুন।"
+
+msgid "The account there has ended or is closed."
+msgstr "সেখানকার অ্যাকাউন্টের মেয়াদ শেষ বা বন্ধ।"
+
+msgid "The sender ID isn't approved for this account."
+msgstr "এই অ্যাকাউন্টে সেন্ডার আইডিটা অনুমোদিত নয়।"
+
+msgid "The message is empty."
+msgstr "মেসেজ খালি।"
+
+msgid "The message is too long."
+msgstr "মেসেজ বেশি লম্বা।"
+
+msgid "The phone number isn't right."
+msgstr "ফোন নম্বর ঠিক নয়।"
+
+msgid "No balance left. Top up the account."
+msgstr "টাকা শেষ। অ্যাকাউন্টে টাকা ভরুন।"
+
+msgid "The company blocked the message's words."
+msgstr "মেসেজের কোনো কথা কোম্পানি আটকে দিয়েছে।"
+
+msgid "This way is turned off."
+msgstr "এটা বন্ধ আছে।"
+
+msgid "the API key"
+msgstr "API কী"
+
+msgid "the access token"
+msgstr "অ্যাক্সেস টোকেন"
+
+msgid "the phone number ID"
+msgstr "ফোন নম্বর আইডি"
+
+msgid "the template's name"
+msgstr "টেমপ্লেটের নাম"
+
+msgid "No answer came, so it may or may not have gone."
+msgstr "কোনো উত্তর আসেনি, তাই গেছে কি না নিশ্চিত নয়।"
+
+msgid "The company's server couldn't be reached."
+msgstr "কোম্পানির সার্ভারে পৌঁছানো যায়নি।"
+
+msgid "The SMS company said: %(m)s"
+msgstr "SMS কোম্পানি বলেছে: %(m)s"
+
+msgid "The access token has ended or isn't right. Make a new one that doesn't expire."
+msgstr "অ্যাক্সেস টোকেনের মেয়াদ শেষ বা ভুল। মেয়াদ শেষ হয় না এমন একটা নতুন বানান।"
+
+msgid "The template has another number of places than four. Make it from the text here."
+msgstr "টেমপ্লেটে চারটির বদলে অন্য সংখ্যক ফাঁকা জায়গা আছে। এখানকার লেখা দিয়ে বানান।"
+
+msgid "There's no approved template with this name in this language."
+msgstr "এই নামে এই ভাষায় কোনো অনুমোদিত টেমপ্লেট নেই।"
+
+msgid "This number isn't on WhatsApp, or can't get the message."
+msgstr "এই নম্বরে WhatsApp নেই, অথবা মেসেজ পেতে পারে না।"
+
+msgid "A test number can only write to numbers you added at Meta."
+msgstr "টেস্ট নম্বর থেকে শুধু Meta-তে যোগ করা নম্বরেই মেসেজ যায়।"
+
+msgid "Meta needs a way to pay for messages. Add one to the account."
+msgstr "মেসেজের দাম দিতে Meta-র একটা পেমেন্ট পদ্ধতি লাগবে। অ্যাকাউন্টে যোগ করুন।"
+
+msgid "WhatsApp said: %(m)s"
+msgstr "WhatsApp বলেছে: %(m)s"
+
+msgid "Still to be filled in: %(what)s."
+msgstr "এখনো দেওয়া বাকি: %(what)s।"
+
+msgid "the gateway's address"
+msgstr "গেটওয়ের ঠিকানা"
+
+msgid "where the number and the message go"
+msgstr "নম্বর ও মেসেজ কোথায় বসবে"
+
+msgid "This month's most messages (%(n)s) was reached."
+msgstr "এ মাসের সর্বোচ্চ মেসেজ (%(n)s) শেষ।"
+
+msgid "Something went wrong here. The server's log says what."
+msgstr "এখানে কিছু ভুল হয়েছে। সার্ভারের লগে লেখা আছে।"
+
+msgid "No wallet"
+msgstr "ওয়ালেট ছাড়া"
+
+msgid "What was spent, and on what."
+msgstr "কত খরচ হলো, আর কিসে।"
+
+msgid "Last received"
+msgstr "শেষ পাওয়া"
+
+msgid "Where money comes from, and how much each has brought in."
+msgstr "টাকা কোথা থেকে আসে, আর কোনটা থেকে কত এসেছে।"
+
+msgid "Income from this source, the newest first."
+msgstr "এই উৎসের আয়, নতুন আগে।"
+
+msgid "%(n)s message this month"
+msgid_plural "%(n)s messages this month"
+msgstr[0] "এ মাসে %(n)sটি মেসেজ"
+msgstr[1] "এ মাসে %(n)sটি মেসেজ"
+
+msgid "%(n)s message went this month."
+msgid_plural "%(n)s messages went this month."
+msgstr[0] "এ মাসে %(n)sটি মেসেজ গেছে।"
+msgstr[1] "এ মাসে %(n)sটি মেসেজ গেছে।"
+
+msgid "Paid as %(n)s SMS."
+msgid_plural "Paid as %(n)s SMS."
+msgstr[0] "%(n)sটি SMS-এর দাম লাগবে।"
+msgstr[1] "%(n)sটি SMS-এর দাম লাগবে।"
+
+msgid "Didn't make it yourself? Then the bank has to give it back within %(n)s working day."
+msgid_plural "Didn't make it yourself? Then the bank has to give it back within %(n)s working days."
+msgstr[0] "নিজে করেননি? তাহলে ব্যাংককে %(n)s কর্মদিবসের মধ্যে ফেরত দিতে হবে।"
+msgstr[1] "নিজে করেননি? তাহলে ব্যাংককে %(n)s কর্মদিবসের মধ্যে ফেরত দিতে হবে।"
+
+msgid "Move %(n)s subscription to another card"
+msgid_plural "Move %(n)s subscriptions to another card"
+msgstr[0] "%(n)sটি সাবস্ক্রিপশন অন্য কার্ডে নিন"
+msgstr[1] "%(n)sটি সাবস্ক্রিপশন অন্য কার্ডে নিন"
+
+msgid "%(n)s family card stops too"
+msgid_plural "%(n)s family cards stop too"
+msgstr[0] "পরিবারের %(n)sটি কার্ডও বন্ধ হবে"
+msgstr[1] "পরিবারের %(n)sটি কার্ডও বন্ধ হবে"
+
+msgid "%(n)s complaint is still open"
+msgid_plural "%(n)s complaints are still open"
+msgstr[0] "%(n)sটি অভিযোগ এখনো চলছে"
+msgstr[1] "%(n)sটি অভিযোগ এখনো চলছে"
+
+msgid "Use your %(n)s point first"
+msgid_plural "Use your %(n)s points first"
+msgstr[0] "আগে আপনার %(n)s পয়েন্ট ব্যবহার করুন"
+msgstr[1] "আগে আপনার %(n)s পয়েন্ট ব্যবহার করুন"
+
+msgid "Settle these first, ask the bank, and it has %(n)s working day to close it."
+msgid_plural "Settle these first, ask the bank, and it has %(n)s working days to close it."
+msgstr[0] "আগে এগুলো মেটান, তারপর ব্যাংককে বলুন। বন্ধ করতে ব্যাংকের সময় %(n)s কর্মদিবস।"
+msgstr[1] "আগে এগুলো মেটান, তারপর ব্যাংককে বলুন। বন্ধ করতে ব্যাংকের সময় %(n)s কর্মদিবস।"
+
+msgid "%(n)s working day left for the bank"
+msgid_plural "%(n)s working days left for the bank"
+msgstr[0] "ব্যাংকের হাতে আর %(n)s কর্মদিবস"
+msgstr[1] "ব্যাংকের হাতে আর %(n)s কর্মদিবস"
+
+msgid "%(n)s of %(of)s done"
+msgid_plural "%(n)s of %(of)s done"
+msgstr[0] "%(of)sটির মধ্যে %(n)sটি শেষ"
+msgstr[1] "%(of)sটির মধ্যে %(n)sটি শেষ"
+
+msgid "What you see, as a file"
+msgstr "যা দেখছেন, ফাইল হিসেবে"
+
+msgid "All your cards on one page"
+msgstr "সব কার্ড এক পাতায়"
+
+msgid "The admin has this turned off just now, so nothing goes to their phone."
+msgstr "অ্যাডমিন এখন এটা বন্ধ রেখেছেন, তাই তাঁদের ফোনে কিছু যায় না।"
+
+msgid "No bill had reached its pay-by date yet, so nothing was late."
+msgstr "তখনো কোনো বিলের শেষ তারিখ আসেনি, তাই কিছুই দেরি হয়নি।"
+
+msgid "The first one, of %(bill)s, is to pay by %(due)s."
+msgstr "প্রথমটা %(bill)s-এর বিল, দেওয়ার শেষ দিন %(due)s।"
+
+msgid "Go to this site:"
+msgstr "এই সাইটে যান:"

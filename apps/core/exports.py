@@ -658,5 +658,16 @@ def respond(report, fmt, request=None):
     return FORMATS[fmt](report)
 
 
+def wanted(request):
+    """The file asked for: "pdf", "xlsx" (an old ?export=csv bookmark too), or "" for the page itself."""
+    fmt = request.GET.get("export", "")
+    return "xlsx" if fmt == "csv" else fmt if fmt in FORMATS else ""
+
+
+def query_pairs(request):
+    """What the page shows (its filters), for every link of the Download menu (partials/download_menu.html)."""
+    return [(k, v) for k in request.GET for v in request.GET.getlist(k) if v and k not in ("page", "export") and not k.startswith("sign")]
+
+
 def money_total(values):
     return sum((Decimal(v or 0) for v in values), Decimal(0))

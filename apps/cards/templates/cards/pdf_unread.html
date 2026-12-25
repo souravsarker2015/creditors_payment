@@ -7,7 +7,16 @@
     <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Check the bill" %}</a>
     <h1 class="page-title">{% blocktranslate with c=c.name %}{{ c }}: the bank's statement{% endblocktranslate %}</h1></div></header>
   <div class="callout" data-tone="warn" role="status">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{{ why }}</p>
-    <p class="cc-alert-acts"><a href="{{ back }}" class="btn btn-primary btn-sm">{% translate "Type the figures" %}</a></p></div></div>
+    {% if form %}<p class="callout-text">{% translate "Show it where they are, once. Next month it finds them by itself." %}</p>{% else %}<p class="cc-alert-acts"><a href="{{ back }}" class="btn btn-primary btn-sm">{% translate "Type the figures" %}</a></p>{% endif %}</div></div>
+  {% if form %}
+  <form method="post" action="{% url 'card_bill_pdf_save' c.pk b.date|date:'Y-m-d' %}" class="card" data-online-only>{% csrf_token %}
+    <div class="card-header"><div><h2 class="card-title">{% translate "Which figure is which?" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with d=b.date|date:"j M Y" %}For the bill of {{ d }}. Pick each one from the statement, or type it. Only the words beside a figure are remembered.{% endblocktranslate %}</p></div></div>
+    <div class="card-body form-stack">{% include "cards/_pdf_figures.html" %}</div>
+    <div class="card-footer form-actions"><a href="{{ back }}" class="btn btn-ghost">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Check the bill" %}</button></div>
+  </form>
+  {% endif %}
   {% include "cards/_pdf_layout.html" %}
 </div>
 {% endblock %}

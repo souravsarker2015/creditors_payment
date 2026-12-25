@@ -10,6 +10,7 @@ from django.urls import reverse
 from apps.accounts.models import ServerSettings
 
 from .. import alerts as al
+from .. import letter as lt
 from .. import rules
 from .. import services as sv
 from .. import watch as wt
@@ -44,6 +45,7 @@ class ChargeRuleTests(Base):
         self.entry(EntryKind.SPEND, 40000, date(2026, 3, 20))          # on the 5 April bill, due 25 April, never paid
         first = self.charge(500, date(2026, 4, 27))
         again = self.charge(600, date(2026, 5, 20))                    # the same missed bill
+        self.entry(EntryKind.SPEND, 2000, date(2026, 4, 20))           # something new, on the 5 May bill
         nxt = self.charge(500, date(2026, 5, 28))                      # the next bill's own late fee
         self.assertEqual(self.why(), {again.pk: "late_again"})
         self.assertNotIn(first.pk, self.why())
@@ -51,13 +53,52 @@ class ChargeRuleTests(Base):
         flag = wt.flag_for(again, TODAY)
         self.assertIn("only once", flag.text)
 
-    def test_interest_over_the_most_allowed(self):
+    def test_another_late_fee_with_nothing_new_spent(self):
+        """7(l)(i): once only, if there is no new transactional liability — on a later bill too."""
         self.entry(EntryKind.SPEND, 40000, date(2026, 3, 20))
-        fair = self.charge(1600, date(2026, 5, 5), ChargeType.INTEREST)      # two months at 24%
+        self.charge(500, date(2026, 4, 27))
+        nxt = self.charge(500, date(2026, 5, 28))
+        self.assertEqual(self.why(), {nxt.pk: "late_nonew"})
+        flag = wt.flag_for(nxt, TODAY)
+        self.assertIn("nothing new has gone on the card", flag.text)
+        self.assertIn("7(l)(i)", lt.write(nxt, "rule", "en", TODAY, flag=flag.rule)[1])
+        self.assertIn("7(l)(i)", lt.write(nxt, "rule", "bn", TODAY, flag=flag.rule)[1])
+
+    def test_late_fee_when_only_the_banks_fees_were_unpaid(self):
+        """7(k)(ii): no penalty when nothing bought or taken out is unpaid."""
+        self.charge(3450, date(2026, 3, 20), ChargeType.ANNUAL)
+        late = self.charge(500, date(2026, 4, 28))
+        self.assertEqual(self.why(), {late.pk: "late_fees"})
+        # the purchase was paid, the fee wasn't: still only a fee
+        self.entry(EntryKind.SPEND, 1000, date(2026, 3, 21))
         self.assertEqual(self.why(), {})
-        high = self.charge(1500, date(2026, 6, 5), ChargeType.INTEREST)      # one month more: 24% would be about ৳830
+        CardEntry.objects.create(card=self.card, kind=EntryKind.PAY, amount=Decimal(1000), date=date(2026, 4, 20))
+        self.card.min_due_rate = Decimal(50)              # less than the minimum was paid
+        self.card.save()
+        self.assertEqual(self.why(), {late.pk: "late_fees"})
+
+    def test_paid_on_the_working_day_after_a_closed_one(self):
+        """10(f): 25 April 2026 is a Saturday, so Sunday the 26th is on time."""
+        self.entry(EntryKind.SPEND, 40000, date(2026, 3, 20))
+        self.entry(EntryKind.PAY, 40000, date(2026, 4, 26))
+        late, interest = self.charge(500, date(2026, 4, 27)), self.charge(700, date(2026, 5, 5), ChargeType.INTEREST)
+        self.assertEqual(self.why(), {late.pk: "late_paid", interest.pk: "interest_paid"})
+        flag = wt.flag_for(late, TODAY)
+        self.assertIn("next working day", flag.text)
+        self.assertIn("10(f)", self.client.get(reverse("card_letter", args=[late.pk]) + "?lang=en").context["text"])
+        CardEntry.objects.filter(kind=EntryKind.PAY).update(date=date(2026, 4, 27))      # a day more: late
+        self.assertEqual(self.why(), {interest.pk: "interest_high"})                       # two days on ৳40,000 is ৳55, not ৳700
+
+    def test_interest_over_the_most_allowed(self):
+        """Counted from the day after the pay-by date (7f), never from the purchase."""
+        self.entry(EntryKind.SPEND, 40000, date(2026, 3, 20))
+        fair = self.charge(270, date(2026, 5, 5), ChargeType.INTEREST)       # 26 April to 5 May: 10 days, ৳273.97 at 25%
+        self.assertEqual(self.why(), {})
+        high = self.charge(1500, date(2026, 6, 5), ChargeType.INTEREST)      # one month more: 25% is about ৳860
         self.assertEqual(self.why(), {high.pk: "interest_high"})
         self.assertNotIn(fair.pk, self.why())
+        CardEntry.objects.filter(pk=fair.pk).update(amount=1100)             # as if it ran from the day it was bought
+        self.assertEqual(self.why()[fair.pk], "interest_high")
         ServerSettings.objects.update_or_create(pk=1, defaults={"card_rate_cap": 0})     # the admin turned the check off
         self.assertEqual(self.why(), {})
 
@@ -73,10 +114,39 @@ class ChargeRuleTests(Base):
         self.charge(500, date(2026, 4, 27))
         again = self.charge(600, date(2026, 5, 20))
         r = self.client.get(reverse("card_letter", args=[again.pk]) + "?lang=en")
-        self.assertContains(r, "it may be charged only once")
+        self.assertContains(r, "may be charged only once")
         bought = self.entry(EntryKind.SPEND, 900, date(2026, 6, 1))
         r = self.client.get(reverse("card_letter", args=[bought.pk]) + "?lang=en&why=rule")     # not a reason for a purchase
-        self.assertNotContains(r, "guideline on credit cards")
+        self.assertNotContains(r, "guidelines on credit cards")
+
+    def test_no_interest_on_late_fees_or_on_what_is_not_due_yet(self):
+        self.entry(EntryKind.SPEND, 10000, date(2026, 3, 20))
+        self.charge(2000, date(2026, 4, 1))                                  # a big late fee on the same bill (7l-ii)
+        self.entry(EntryKind.SPEND, 90000, date(2026, 4, 20))                # not due before 25 May
+        i = self.charge(75, date(2026, 5, 5), ChargeType.INTEREST)
+        st = sv.card_state(self.card, TODAY)
+        most = rules.most_interest(st, i, wt._bill_before(st, i.date), Decimal(25))
+        self.assertEqual(most, Decimal("68.49"))                             # 10 days on ৳10,000
+
+    def test_cash_has_interest_from_the_day_it_was_taken(self):
+        self.entry(EntryKind.CASH, 10000, date(2026, 4, 25))
+        i = self.charge(70, date(2026, 5, 5), ChargeType.INTEREST)
+        st = sv.card_state(self.card, TODAY)
+        self.entry(EntryKind.SPEND, 100, date(2026, 3, 1))
+        st = sv.card_state(self.card, TODAY)
+        self.assertEqual(rules.most_interest(st, i, wt._bill_before(st, i.date), Decimal(25)), Decimal("78.15"))     # 11 days, and ৳100 unpaid since 25 March
+
+
+class PaidAheadTests(Base):
+    def test_more_than_a_tenth_of_the_limit(self):
+        self.entry(EntryKind.PAY, 20000, date(2026, 6, 10))
+        self.assertEqual(rules.credit_over(sv.card_state(self.card, TODAY)), 0)
+        self.entry(EntryKind.PAY, 5000, date(2026, 6, 11))
+        self.assertEqual(rules.credit_over(sv.card_state(self.card, TODAY)), 5000)
+        a = next(a for a in al.build(self.user, TODAY) if a.key == f"ahead:{self.card.pk}:2026-06")
+        self.assertIn("20,000", a.text)
+        ServerSettings.objects.update_or_create(pk=1, defaults={"card_credit_cap": 0})
+        self.assertEqual(rules.credit_over(sv.card_state(self.card, TODAY)), 0)
 
 
 class TermsTests(Base):

@@ -4,6 +4,7 @@ from django.http import HttpResponse
 import django.utils.timezone
 from django.contrib.auth.decorators import login_required
 from apps.core import jobs
+from apps.core.exports import query_pairs, respond, wanted
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db import transaction
@@ -17,6 +18,7 @@ from decimal import Decimal, InvalidOperation
 from apps.core.csvsafe import safe_writer
 from apps.core.templatetags.ui import money
 from apps.trash.undo import delete_with_undo
+from . import report
 from .models import ExpenseCategory, Expense, RecurringExpense, generate_due_recurring_expense
 from django.urls import reverse
 from django.utils import timezone
@@ -286,17 +288,8 @@ def expense_list_view(request):
     total_entries = filtered_expenses.count()
     avg_expense = whole(total_spent / total_entries) if total_entries > 0 else 0
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [
-            (ex.date.isoformat(), ex.category.name if ex.category else _("General"), ex.amount,
-             ex.wallet.name if ex.wallet else "", ex.note, ex.card_entry.card.name if getattr(ex, "card_entry", None) else "")
-            for ex in filtered_expenses
-        ]
-        return _csv_response(
-            "expenses.csv",
-            [_("Date"), _("Category"), _("Amount"), _("Wallet"), _("Note"), _("Credit card")],
-            rows,
-        )
+    if wanted(request):
+        return respond(report.build(request.user, filtered_expenses, filters), wanted(request), request)
 
     paginator = Paginator(filtered_expenses, 15)
     page_number = request.GET.get("page")
@@ -326,6 +319,7 @@ def expense_list_view(request):
             days[-1]["rows"].append(r)
 
     context = {
+        "dl_pairs": query_pairs(request),
         "days": days,
         "today": timezone.localdate(),
         **_filter_context(filters),

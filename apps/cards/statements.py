@@ -180,3 +180,41 @@ def merchant_pdf(user, row, today, lang="bn"):
 
     with translation.override(lang):
         return bytes(as_pdf(merchant_report(user, row, today, to_merchant=True)).content)
+
+
+def cards_report(user, rows, today):
+    """My cards on one page: each with its limit, what's owed, the bill to pay and by when, its bill and pay-by days, and its yearly fee.
+    `rows`: the page's own (views.card_list_view), the most urgent first. Only the last four digits, and never a CVV or PIN: none is kept."""
+    usd = any(r["c"].has_usd for r in rows)
+    cols = [Col("#", "int", 0.4), Col(_("Card"), "text", 2.3), Col(_("Bank"), "text", 1.5, only="xlsx"), Col(_("Ends in"), "text", 0.8, only="xlsx"),
+            Col(_("Limit"), "money", 1.2), Col(_("You owe"), "money", 1.2), Col(_("Free to use"), "money", 1.2), Col(_("Used"), "pct", 0.65),
+            *([Col(_("Owed in dollars"), "text", 0.95)] if usd else []),
+            Col(_("Bill to pay"), "money", 1.2), Col(_("Pay by"), "date", 1.15, tone=True), Col(_("Minimum"), "money", 1.0, only="xlsx"),
+            Col(_("Bill day"), "int", 0.6, only="xlsx"), Col(_("Annual fee"), "money", 1.0, only="xlsx"),
+            Col(_("Interest a year"), "pct", 0.8, only="xlsx"), Col(_("Expires"), "text", 0.8, only="xlsx"), Col(_("Status"), "text", 1.0, only="xlsx")]
+    out, tones = [], []
+    owed = limit = free = to_pay = minimum = ZERO
+    for i, r in enumerate(rows, 1):
+        c, st = r["c"], r["st"]
+        b, have = st.to_pay, st.available
+        owed += max(st.owed, ZERO)
+        if c.is_active and c.limit:
+            limit, free = limit + c.limit, free + max(have, ZERO)
+        if b:
+            to_pay, minimum = to_pay + b.left, minimum + max(b.min_due - b.paid, ZERO)
+        out.append([i, c.name + (f" ···{c.last4}" if c.last4 else ""), str(c.bank or ""), c.last4 or "", c.limit, st.owed, have if c.is_active else None,
+                    st.use_pct, *([f"${st.usd.owed:,.2f}" if st.usd else ""] if usd else []), b.left if b else None, b.due if b else None,
+                    max(b.min_due - b.paid, ZERO) if b else None, c.statement_day, c.annual_fee, c.interest_rate, c.expiry or "",
+                    _("In use") if c.is_active else _("Closed") if c.closed_on else _("Stopped")])
+        tones.append("muted" if not c.is_active else "critical" if (b and b.overdue) or st.over else "warn" if b and b.days <= sv.SOON_DAYS else None)
+    n = sum(1 for r in rows if r["c"].is_active)
+    return Report(
+        title=_("My credit cards"), filename="my-cards", columns=cols, rows=out, tones=tones,
+        totals=[_("Total"), "", "", "", limit or None, owed, free if limit else None, None, *([""] if usd else []), to_pay or None, None, minimum or None,
+                None, None, None, "", ""],
+        subtitle=_("Where every card stands on %(d)s, the most urgent first.") % {"d": date_format(today, "j F Y")},
+        filters=[_("%(n)s in use") % {"n": n}, *([_("%(n)s stopped") % {"n": len(rows) - n}] if len(rows) > n else [])],
+        summary=[(_("You owe on all cards"), money(owed), "critical" if owed else "good"), (_("Bills to pay now"), money(to_pay), "warn" if to_pay else "good"),
+                 *([(_("Free to use"), money(free), "good")] if limit else [])],
+        prepared_for=_who(user),
+        note=_("Pay each bill in full by its pay-by date: then a purchase costs no interest."))

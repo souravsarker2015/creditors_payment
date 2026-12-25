@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Letter to the bank" %} | FinTrack{% endblock %}
+{% block title %}{% if central %}{% translate "Letter to Bangladesh Bank" %}{% else %}{% translate "Letter to the bank" %}{% endif %} | FinTrack{% endblock %}
 {% block content %}
 <div class="page-narrow stack">
   <header class="page-header !mb-0"><div class="min-w-0">
     <a href="{% url 'card_entry_detail' e.pk %}#dispute" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
-    <h1 class="page-title">{% translate "Letter to the bank" %}</h1>
+    <h1 class="page-title">{% if central %}{% translate "Letter to Bangladesh Bank" %}{% else %}{% translate "Letter to the bank" %}{% endif %}</h1>
     <p class="page-subtitle">{% blocktranslate with a=e.amount|money d=e.date|date:"j M Y" c=e.card.name %}About {{ a }} on {{ c }}, {{ d }}. Pick what's wrong, look it over, and send it.{% endblocktranslate %}</p>
   </div></header>
 
   <form method="get" class="card card-body form-stack" id="lt-pick">
+    {% if e.disputed_on %}<fieldset class="lt-set"><legend class="label">{% translate "Who is it to?" %}</legend>
+      <div class="lt-opts"><label class="lt-opt"><input type="radio" name="to" value="bank"{% if not central %} checked{% endif %} onchange="this.form.submit()"><span>{% if e.card.bank %}{{ e.card.bank.name }}{% else %}{% translate "The bank" %}{% endif %}</span></label><label class="lt-opt"><input type="radio" name="to" value="bb"{% if central %} checked{% endif %} onchange="this.form.submit()"><span>{% translate "Bangladesh Bank" %}</span></label></div>
+      {% if central %}<p class="help">{% if answer_by and answer_by >= today %}{% blocktranslate with d=answer_by|date:"j M Y" %}The bank still has until {{ d }} to answer you. Wait until then, unless it has said no.{% endblocktranslate %}{% else %}{% translate "For when the bank hasn't settled it. Send your complaint to the bank, its answer and the bill along with it." %}{% endif %}</p>{% endif %}</fieldset>{% endif %}
     <fieldset class="lt-set"><legend class="label">{% translate "What's wrong?" %}</legend>
       <div class="lt-opts">{% for v, label in reasons %}<label class="lt-opt"><input type="radio" name="why" value="{{ v }}"{% if v == why %} checked{% endif %} onchange="this.form.submit()"><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
     {% if why == "amount" %}<div class="field"><label class="label" for="lt-right">{% translate "What should it have been?" %}</label>
@@ -19,26 +22,7 @@
     <noscript><button type="submit" class="btn btn-secondary">{% translate "Show the letter" %}</button></noscript>
   </form>
 
-  <form method="post" class="card" x-data="{ text: $refs.t.value, copied: false, can: !!navigator.share,
-        copy() { var me = this, done = function () { me.copied = true; setTimeout(function () { me.copied = false; }, 2500); };
-                 if (navigator.clipboard) navigator.clipboard.writeText(this.text).then(done, function () { me.$refs.t.select(); }); else { this.$refs.t.select(); document.execCommand('copy'); done(); } },
-        share() { navigator.share({ title: this.$refs.s.value, text: this.text }).catch(function () {}); } }">{% csrf_token %}
-    <input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="subject" value="{{ subject }}" x-ref="s">
-    <div class="card-header"><div><h2 class="card-title"><label for="lt-text">{% translate "The letter" %}</label></h2><p class="card-subtitle">{% translate "Change anything you like before you send it." %}</p></div></div>
-    <div class="card-body">
-      <textarea id="lt-text" name="text" class="form-input lt-text" rows="22" lang="{{ lang }}" x-ref="t" x-model="text" maxlength="6000">{{ text }}</textarea>
-      <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write the full card number, PIN, CVV or OTP in it — the bank doesn't need them." %}</span></p>
-      <div class="dsp-actions">
-        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="download" %}{% translate "Download PDF" %}</button>
-        <button type="button" class="btn btn-secondary" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied" as t_copied %}{{ t_copied|escapejs }}' : '{% translate "Copy the text" as t_copy %}{{ t_copy|escapejs }}'">{% translate "Copy the text" %}</span></button>
-        <button type="button" class="btn btn-secondary" x-show="can" x-cloak @click="share()">{% include "partials/icon.html" with name="arrow-right" %}{% translate "Send with…" %}</button>
-        <a class="btn btn-secondary" :href="'mailto:{{ e.card.bank.email|default:''|urlencode:'@' }}?subject=' + encodeURIComponent($refs.s.value) + '&body=' + encodeURIComponent(text)" href="#">{% include "partials/icon.html" with name="mail" %}{% translate "Open in email" %}</a>
-      </div>
-      {% with bank=e.card.bank %}{% if bank.email %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span>{% blocktranslate with b=bank.name m=bank.email %}The email opens addressed to {{ b }}, {{ m }}.{% endblocktranslate %} <a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% translate "Change" %}</a></span></p>
-      {% elif bank %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% blocktranslate with b=bank.name %}Save {{ b }}'s complaint email once{% endblocktranslate %}</a>{% translate ", and the letter opens already addressed. It's on the bank's website, under “Complaint cell”." %}</span></p>
-      {% else %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_edit' e.card.pk %}" class="link">{% translate "Pick this card's bank" %}</a>{% translate ", and its email can be saved for next time." %}</span></p>{% endif %}{% endwith %}
-    </div>
-  </form>
+  {% include "cards/_letter_text.html" with card=e.card %}
 
   {% if not e.disputed_on %}<p class="help">{% translate "Sent it? Press “I've told the bank” on the charge's page, and the app reminds you until it's settled." %} <a href="{% url 'card_entry_detail' e.pk %}#dispute" class="link">{% translate "Go there" %}</a></p>{% endif %}
 </div>

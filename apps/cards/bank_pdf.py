@@ -6,7 +6,9 @@ many SMS: many.Row), and what only the app has. Nothing of the file is kept, nor
 
 Every bank lays its statement out in its own way and none of them says how, so figures are found by their labels — the amount
 after "Minimum Amount Due", or the one under it in a table — and a line is anything that starts with a date and ends with an
-amount. What isn't found is simply left for the person to type (cards/bill_check.html).
+amount. What isn't found is left for the person to type, or to point out: the page offers every amount and date of the file with
+the words beside it (`picks`), and the words they choose are kept for that bank (`learn`, CardBank.pdf_labels). From then on they're
+looked for before the app's own.
 """
 import io
 import re
@@ -40,6 +42,10 @@ LABELS = {
                         r"net\s*(?:payable|outstanding)", re.I),
     "made": re.compile(r"(?:statement|bill(?:ing)?)\s*(?:generation\s*)?date|date\s*of\s*statement", re.I),
 }
+KINDS = ("total", "min_due", "due", "usd", "made")        # what a bank can be taught
+DAYS = re.compile(DAY, re.I)
+TAIL_CUR = re.compile(r"[\s:(]*(?:usd|us\$|\$|bdt|tk\.?|৳)?[\s:(]*$", re.I)
+LABEL_MAX, MAX_PICKS = 60, 60
 IN_USD = re.compile(r"\busd\b|us\s?\$|\bdollar", re.I)
 IN_BDT = re.compile(r"\bbdt\b|\btk\b|taka|৳|local currency", re.I)
 NOT_A_LINE = re.compile(r"\b(?:opening|previous|closing|last)\s+(?:balance|bill|outstanding|statement)|\b(?:sub|grand)?\s*-?total\b|balance\s+(?:brought|carried|b/?f|c/?f)|credit limit|available", re.I)
@@ -53,8 +59,8 @@ class Locked(Exception):
 
 
 class Unreadable(Exception):
-    """str() is what to tell the person. `layout`: how the file is laid out, when there was text in it (mask)."""
-    layout = ""
+    """str() is what to tell the person. `layout`: how the file is laid out, when there was text in it (mask); `picks`: its figures."""
+    layout, picks = "", ()
 
 
 @dataclass
@@ -76,10 +82,27 @@ class Statement:
     last4: list = field(default_factory=list)
     layout: str = ""                # its text with names and numbers hidden (mask): to teach the app a bank's layout
     lines: list = field(default_factory=list)
+    picks: list = field(default_factory=list)       # Pick: every amount and date outside the list, to point one out
 
     @property
     def found(self):
         return self.total is not None or bool(self.lines)
+
+
+@dataclass
+class Pick:
+    value: object                   # Decimal or date
+    label: str = ""                 # the words the app would find it by next time; "" when it couldn't
+    usd: bool = False
+
+    @property
+    def is_date(self):
+        return isinstance(self.value, date)
+
+    @property
+    def raw(self):
+        """As the form's field takes it."""
+        return self.value.isoformat() if self.is_date else f"{self.value:.2f}"
 
 
 # ── Taking the file apart ────────────────────────────────────────────────────
@@ -144,17 +167,19 @@ def _date(text, made=None):
     return None
 
 
-def _value(kind, lines, i, m):
-    """The figure of the label `m` on line i: after it on the line, or under it (a table's heading row)."""
-    rx = re.compile(DAY, re.I) if kind in ("due", "made") else SIGNED
+def _value(kind, lines, i, m, known=()):
+    """The figure of the label `m` on line i: after it on the line, or under it (a table's heading row). `known`: the labels the bank was
+    taught, which count as labels too."""
+    rx = DAYS if kind in ("due", "made") else SIGNED
     line = lines[i]
-    stop = min((x.start() for r in LABELS.values() for x in r.finditer(line) if x.start() >= m.end()), default=len(line))
+    labels = [*LABELS.values(), *known]
+    stop = min((x.start() for r in labels for x in r.finditer(line) if x.start() >= m.end()), default=len(line))
     v = rx.search(line, m.end(), stop)
     if v:
         return v
     centre = (m.start() + m.end()) / 2
     for below in lines[i + 1:i + 4]:
-        if any(r.search(below) for r in LABELS.values()) and not rx.search(below):
+        if any(r.search(below) for r in labels) and not rx.search(below):
             continue
         found = [x for x in rx.finditer(below) if x.group(0).strip()]
         if found:
@@ -163,9 +188,38 @@ def _value(kind, lines, i, m):
     return None
 
 
+def _taught(lines, out, words):
+    """The figures by the words the person pointed out for this bank ({"total": "Net Payable Now"}), before the app's own labels."""
+    labels = {k: _label_rx(v) for k, v in words.items() if k in KINDS and isinstance(v, str) and v.strip()}
+    known = tuple(labels.values())
+    for kind, rx in labels.items():
+        v = _first(kind, rx, lines, known)
+        if v is None:
+            continue
+        if kind in ("due", "made"):
+            setattr(out, kind, _date(v.group(0)))
+        else:
+            num = Decimal(v.group("num").replace(",", ""))
+            setattr(out, kind, -num if kind == "total" and _is_credit(v) else num)
+
+
+def _label_rx(words):
+    return re.compile(r"(?<!\w)" + r"\s+".join(re.escape(w) for w in words.split()) + r"(?!\w)", re.I)
+
+
+def _first(kind, rx, lines, known=()):
+    """The first figure these words lead to."""
+    for i, line in enumerate(lines):
+        for m in rx.finditer(line):
+            v = _value(kind, lines, i, m, known)
+            if v is not None:
+                return v
+    return None
+
+
 def _figures(lines, out):
     """The total, the minimum, the dates and the dollar part, by their labels."""
-    made = None
+    made = out.made
     for i, line in enumerate(lines):
         for m in LABELS["made"].finditer(line):
             v = _value("made", lines, i, m)
@@ -213,9 +267,9 @@ def _is_credit(m):
 
 
 def _list(lines, out):
-    """Every line of the transaction list."""
-    part = ""
-    for line in lines:
+    """Every line of the transaction list. Returns which lines those are."""
+    part, listed = "", set()
+    for n, line in enumerate(lines):
         m = LINE.match(line)
         if not m:
             if not re.search(AMT, line):
@@ -243,20 +297,82 @@ def _list(lines, out):
         note = re.sub(r"\s+(?:bd|bgd|dhaka bd|us|usa)$", "", note, flags=re.I)
         if len(re.findall(r"[^\W\d_]", note)) < 2:       # dates and amounts alone: the figures' table, not a purchase
             continue
+        listed.add(n)
         credit = _is_credit(last) or bool(re.search(r"\bcr\b", rest[last.end():], re.I))
         amount = Decimal(last.group("num").replace(",", ""))
         if not cur and re.search(r"\b(?:usd|us\$)\s*$", rest[:last.start()], re.I):
             cur = "usd"
         out.lines.append(Line(day, sm.nice(note[:80].strip()), amount, cur in ("usd", "us$", "$") or not cur and part == "usd", credit))
+    return listed
 
 
-def parse(text):
-    """A statement's text → its figures and lines."""
+def _words_of(lines, i, m, before):
+    """The words an amount or a date is found by: the ones before it on its line, or the heading above it in a table."""
+    chunk = [x for x in re.split(r"\s{2,}|[:|]", TAIL_CUR.sub("", lines[i][before:m.start()].rstrip(" :.-–|="))) if x.strip()]
+    if chunk and _is_label(chunk[-1]):
+        return " ".join(chunk[-1].split())
+    centre = (m.start() + m.end()) / 2
+    for up in reversed(lines[max(0, i - 3):i]):
+        near = [x for x in re.finditer(r"\S+(?: \S+)*", up) if abs((x.start() + x.end()) / 2 - centre) <= 22]
+        if near:
+            best = min(near, key=lambda x: abs((x.start() + x.end()) / 2 - centre))
+            if _is_label(best.group(0)):
+                return best.group(0).strip(" :.-–|")
+    return ""
+
+
+def _is_label(words):
+    """Words only: with a digit in it, it's another figure (or someone's address), not a name for one."""
+    words = words.strip(" :.-–|")
+    return 3 <= len(words) <= LABEL_MAX and len(re.findall(r"[^\W\d_]", words)) >= 3 and not re.search(r"\d", words)
+
+
+def _picks(lines, listed):
+    """Every amount and date of the statement outside its list of purchases, with the words that lead to it."""
+    out, seen = [], set()
+    for i, line in enumerate(lines):
+        if i in listed:
+            continue
+        end = 0
+        found = sorted([*((m, True) for m in DAYS.finditer(line)), *((m, False) for m in SIGNED.finditer(line))], key=lambda x: x[0].start())
+        for m, is_day in found:
+            if m.start() < end:
+                continue
+            value = _date(m.group(0)) if is_day else Decimal(m.group("num").replace(",", ""))
+            if value is None:
+                continue
+            if not is_day and _is_credit(m):
+                value = -value
+            label, end = _words_of(lines, i, m, end), m.end()
+            if label:                                # the same words may lead to another figure first: then they're no use
+                v = _first("due" if is_day else "total", _label_rx(label), lines)
+                if v is None or v.group(0) != m.group(0):
+                    label = ""
+            if (value, label) not in seen and (label or value not in {v for v, _w in seen}) and (is_day or value):
+                seen.add((value, label))
+                out.append(Pick(value, label, not is_day and (m.group("cur") or "").lower() in ("usd", "us$", "$")))
+    return out[:MAX_PICKS]
+
+
+def learn(bank, words):
+    """Keep what the person pointed out: {"total": "Net Payable Now"}. Only words are kept, never a figure. True when something is new."""
+    new = {k: " ".join(v.split()) for k, v in words.items() if k in KINDS and isinstance(v, str) and _is_label(v)}
+    old = bank.pdf_labels if isinstance(bank.pdf_labels, dict) else {}
+    if all(old.get(k) == v for k, v in new.items()):
+        return False
+    bank.pdf_labels = {**old, **new}
+    bank.save(update_fields=["pdf_labels"])
+    return True
+
+
+def parse(text, words=None):
+    """A statement's text → its figures and lines. `words`: what this bank calls its figures (CardBank.pdf_labels)."""
     text = sm._ascii(text)
     lines = [ln.rstrip() for ln in text.split("\n") if ln.strip()]
     out = Statement(last4=list(dict.fromkeys(a or b for a, b in CARD_NO.findall(text))))
+    _taught(lines, out, words if isinstance(words, dict) else {})
     _figures(lines, out)
-    _list(lines, out)
+    out.picks = _picks(lines, _list(lines, out))
     return out
 
 
@@ -287,13 +403,13 @@ def mask(text):
     return "\n".join(out[:LAYOUT_LINES])
 
 
-def read(data, password=""):
+def read(data, password="", words=None):
     text = text_of(data, password)
-    out = parse(text)
+    out = parse(text, words)
     out.layout = mask(text)
     if not out.found:
         err = Unreadable(_("The app couldn't find the bill's figures in it. Type them instead."))
-        err.layout = out.layout
+        err.layout, err.picks = out.layout, out.picks
         raise err
     return out
 

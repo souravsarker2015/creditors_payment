@@ -41,6 +41,8 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |
 | `month_email_on` (চালু), `zakat_days` ("30, 7, 1") | মাসের হিসাবের ইমেইল; যাকাতের দিনের মনে করানো — `#notify` |
+| `card_credit_cap` (১০), `card_answer_days` (৩০), `card_dormant_months` (১২), `bank_holidays` | কার্ডে আগাম টাকার সীমা, অভিযোগের উত্তরের দিন, ঘুমন্ত কার্ডের মাস, ব্যাংকের ছুটি — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
+| `sms_*`, `wa_*`, `text_*` | merchant-কে SMS ও WhatsApp (শুরুতে বন্ধ) — `#texts`, দেখুন [SMS ও WhatsApp](sms-and-whatsapp.md) |
 | `card_rate_cap` (২৫), `card_cash_cap` (৫০) | বাংলাদেশ ব্যাংকের সীমা: বছরে সর্বোচ্চ সুদ, limit-এর কত % cash; ০ = যাচাই নয় — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
 | `push_on`, `push_quiet_critical`, `push_key` (এনক্রিপ্ট করা), `push_public` | অ্যাপ বন্ধ থাকলেও notification — `#notify`, দেখুন [Web Push](phone-push.md) |
 | `drive_on`, `drive_client_id`, `drive_client_secret`/`drive_token` (এনক্রিপ্ট করা), `drive_keep` (১০), `drive_sent_at`, `drive_size`, `drive_error`, … | Google Drive-এ দ্বিতীয় কপি — `#drive`, দেখুন [Google Drive](google-drive-backup.md) |
@@ -224,6 +226,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - worker না চললে Copy-যোগ্য `email_backup --if-due` command দেখায়।
   - **"Email me a backup now"** (`action=backup_now`): worker চললে `tasks.email_backup`-এ দেয় (বড় ফাইলে সময় লাগে)। না চললে বা queue ভাঙলে তখনই পাতা থেকে পাঠায়, আর ফল দেখায় (কাকে, কত বড়, attach হলো কিনা)।
   - নিচে সার্ভারের সাপ্তাহিক কপির তালিকা, Download লিংকসহ।
+- **SMS and WhatsApp to merchants** (`#texts`, `SmsForm`, `WhatsAppForm`, `TextLimitForm`): দুই পথের সেটআপ, পরীক্ষার মেসেজ, মাসের সীমা, শেষ মেসেজগুলো — [SMS ও WhatsApp](sms-and-whatsapp.md)।
 - **A second copy in Google Drive** (`#drive`, `DriveForm`, `DriveKeepForm`): সংযোগের ধাপ, কোড, "Copy one now" — [Google Drive](google-drive-backup.md)।
 - **Outside health check** (`HealthSettingsForm`, `action=health`):
   - ঠিকানা আর কত মিনিট পরপর।

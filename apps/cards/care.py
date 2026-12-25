@@ -3,7 +3,9 @@ auto-debit written down for you.
 
   * A complaint (dispute): on a purchase, a bank charge or money taken out — when you told the bank, and their
     number for it. It stays on the bill (the bank counts it until it's settled); you're reminded every so many days
-    (the admin's ServerSettings.card_dispute_days). “Money back for this” / “Got it back” closes it.
+    (the admin's ServerSettings.card_dispute_days), and told when the bank's 30 days to answer are over (answer_by):
+    then a letter to Bangladesh Bank is ready. “Money back for this” / “Got it back” closes it.
+  * A charge made after the card was reported lost (after_loss) is the bank's to give back.
   * A lost card: blocked from a day. What's owed and its bills go on (the account is the same), but nothing suggests
     using it and its repeating purchases wait. When the new card comes, its number and date are changed in one go,
     and you're told which subscriptions need the new number.
@@ -53,6 +55,28 @@ def told_bank(e, on, ref=""):
     """Start a complaint (or change the open one's day and number)."""
     e.disputed_on, e.dispute_ref, e.dispute_closed, e.dispute_result = on, ref.strip()[:60], None, ""
     e.save(update_fields=["disputed_on", "dispute_ref", "dispute_closed", "dispute_result"])
+
+
+def answer_days():
+    """The days a bank has to explain a bill you objected to (circular 9 of March 2026, 10g). 0: not counted."""
+    from apps.accounts.models import ServerSettings
+
+    return ServerSettings.current().card_answer_days
+
+
+def answer_by(e, days=None):
+    """The day the bank's answer has to be here, for an open complaint. None when there's none, or it isn't counted."""
+    days = answer_days() if days is None else days
+    return e.disputed_on + timedelta(days=days) if e.disputing and days else None
+
+
+def after_loss(e):
+    """The day the card was reported lost, when this was charged on it afterwards and before a new one came: the bank is liable for it
+    (12g). None otherwise. A repeating purchase is yours, so it doesn't count."""
+    if e.kind not in (EntryKind.SPEND, EntryKind.CASH, EntryKind.MERCHANT) or e.repeat_id:
+        return None
+    last = e.card.changes.filter(kind__in=(CardChange.LOST, CardChange.NEW), date__lt=e.date).order_by("-date", "-pk").first()
+    return last.date if last and last.kind == CardChange.LOST else None
 
 
 def back_url(e):

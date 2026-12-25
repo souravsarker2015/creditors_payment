@@ -19,12 +19,13 @@
         <label for="expense-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Bring in expenses from an Excel sheet or a bank statement (Excel or CSV): a Date and an Amount (or Debit) column, and if you like Category, Wallet and Note. Rows already recorded are skipped.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'expense_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
+      {% if total_entries %}{% url 'expense_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="exl" %}{% endif %}
       <a href="{% url 'expense_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Log New Expense" %}</a>
     </div>
   </header>
 
   {% url 'expense_list' as reset_url %}
-  {% include "expense/_filters.html" with reset_url=reset_url show_sort=True show_export=True %}
+  {% include "expense/_filters.html" with reset_url=reset_url show_sort=True %}
 
   <dl class="stat-grid">
     <div class="stat" data-tone="critical">

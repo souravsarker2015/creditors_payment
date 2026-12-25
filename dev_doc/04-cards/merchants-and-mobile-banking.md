@@ -68,6 +68,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
   - `merchant_mail_late` (০ = কখনো না, ১/২/৩/৭) — দেরি হলে প্রথম দিন, তারপর প্রতি n দিনে (`…:late0`, `…:late1`…)।
 - **ইমেইল:** বাংলায়, নিচে ইংরেজিতে (`email/merchant.html`, `merchant_part.html/.txt`)। কত ফেরত দিতে হবে, কবে, প্রতিটি পেমেন্ট (দিন, অঙ্ক, তাঁর কমিশন, এখনো তাঁর কাছে, কবে লাগবে), আগে কত ফেরত দিয়েছেন। Bcc-তে আপনি, Reply-To আপনার ইমেইল।
 - **চলে:** `email.run_merchants()` (worker-এর দৈনিক `run_daily`, আপনার নিজের ইমেইল-সুইচ যা-ই হোক) আর দিনের প্রথম পাতা (`_after`)।
+- **SMS বা WhatsApp (২৫ ডিসেম্বর ২০২৬):** একই দিনগুলোতে ফোনেও মনে করানো যায়, admin চালু করলে — [SMS ও WhatsApp](../07-platform/sms-and-whatsapp.md)।
 - **আপনার নিজের সতর্কতা** একই দিনে: `alerts.merchant_step()` — ৭ দিন আগে, admin-এর দিনগুলোতে, সেই দিনে, দেরি হলে। লেখায় "Rahim Store is reminded by email too." (ইমেইল থাকলে)।
 - **merchant-এর পাতা** (`#reminders`, `_merchant_mail.html`): "What they hold, and by when" — প্রতিটি পেমেন্ট দিন → কবে লাগবে, কোন কার্ড ও বিল, কত দিন সময়, কত দিন বাকি/দেরি (লাল/হলুদ); নিচে ইমেইল-মনে-করানোর অবস্থা ("Rahim gets a reminder at … on 18 Jan, 19 Jan, 20 Jan — you get a copy.", শেষটি কবে), "Email a reminder now" (`card_merchant_mail`, POST; key `…:now<দিন>`), আর ইমেইল যোগ/বদল।
 

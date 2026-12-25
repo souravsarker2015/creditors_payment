@@ -17,6 +17,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
+from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
 from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.http import require_POST
@@ -26,7 +27,7 @@ from apps.core.nav import back_to
 from . import signins, totp, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
-    LIMIT_FIELDS, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
 from .models import (
@@ -472,6 +473,7 @@ def server_settings_view(request):
     limits_form = LimitsForm(instance=s, prefix="limits", request=request)
     lock_form = BackupLockForm(prefix="lock")
     drive_form = DriveForm(instance=s, prefix="drive")
+    sms_form, wa_form, text_form = _text_forms(s)
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "limits":
@@ -648,6 +650,10 @@ def server_settings_view(request):
                              else _("The background worker isn't running, so see “How it gets sent” below."))
                     messages.success(request, _("Saved. A backup goes to %(to)s %(every)s.") % {"to": obj.backup_often_to, "every": every} + " " + first)
                 return redirect(reverse("server_settings") + "#often")
+        elif action in ("sms", "whatsapp", "texts", "text_test", "text_balance", "sms_clear", "whatsapp_clear"):
+            done, sms_form, wa_form, text_form = _text_action(request, s, action)
+            if done:
+                return done
         elif action in ("drive_start", "drive_cancel", "drive_save", "drive_now", "drive_off"):
             done, drive_form = _drive_action(request, s, action)
             if done:
@@ -709,9 +715,10 @@ def server_settings_view(request):
         "fail_ping": bool(jobs.fail_url(s.ping_url)),
         "hour_fields": [jobs_form[n] for n in ("card_alert_hour", "remind_hour", "summary_hour")],
         "ai_form": ai_form, "ai": _ai_status(s),
-        "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
+        "notify_form": notify_form, "card_use_form": card_use_form, "no_holidays": _no_holidays(s), "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
         "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
         **_blocks(s),
+        "sms_form": sms_form, "wa_form": wa_form, "text_form": text_form, "texts": _text_state(),
         "drive_form": drive_form, "drive_keep_form": DriveKeepForm(instance=ServerSettings.current(), prefix="drivekeep"),
         "drive_connected": drive.connected(s), "drive_pending": drive.pending(),
         "lock_form": lock_form, "locked": bool(s.backup_lock), "lock_unreadable": _lock_unreadable(s),
@@ -870,6 +877,81 @@ def _email_backup_now(request, often=False):
                 else _("This backup is %(size)s — too big to attach, so %(to)s got a link to the copy on the server."))
         messages.success(request, what % {"to": ", ".join(r.to), "size": backup_mail.size_text(r.size)})
     return redirect(back)
+
+
+def _no_holidays(s):
+    """The year whose bank holidays aren't written down yet: this one, or in December the next. None: they're there."""
+    from django.core.exceptions import ValidationError
+
+    from apps.cards import bankdays
+
+    today = timezone.localdate()
+    year = today.year + (today.month == 12)
+    try:
+        return None if any(a.year == year for a, _b, _n in bankdays.read(s.bank_holidays)) else year
+    except ValidationError:
+        return year
+
+
+def _text_forms(s):
+    return SmsForm(instance=s, prefix="sms"), WhatsAppForm(instance=s, prefix="wa"), TextLimitForm(instance=s, prefix="texts")
+
+
+def _text_state():
+    """What the Messages card shows: what's on, how many went this month, and the last ones."""
+    from django.utils.dateparse import parse_datetime
+
+    from apps.core import texting
+
+    s = ServerSettings.current()
+    left = texting.left_this_month(s)
+    return {"ways": texting.ways(s), "sms_lacks": texting.missing("sms", s), "wa_lacks": texting.missing("whatsapp", s),
+            "used": s.text_count if s.text_month == f"{timezone.localdate():%Y-%m}" else 0, "left": left, "full": left == 0,
+            "log": [{**x, "at": parse_datetime(x.get("at") or "")} for x in (s.text_log or [])[:8]], "templates": texting.TEMPLATE,
+            "balance": s.text_balance if s.sms_gateway == "alpha" else "", "balance_at": s.text_balance_at, "alpha": s.sms_gateway == "alpha"}
+
+
+def _text_action(request, s, action):
+    """The Messages card's buttons (core/texting.py): (the answer or None, the three forms)."""
+    from apps.core import texting
+
+    back = redirect(reverse("server_settings") + "#texts")
+    sms, wa, texts = _text_forms(s)
+    if action in ("sms", "whatsapp", "texts"):
+        cls, prefix, names = {"sms": (SmsForm, "sms", (*SMS_FIELDS, "sms_key")), "whatsapp": (WhatsAppForm, "wa", (*WA_FIELDS, "wa_token")),
+                              "texts": (TextLimitForm, "texts", TEXT_FIELDS)}[action]
+        form = cls(request.POST, instance=ServerSettings.current(), prefix=prefix)     # its own copy: the page still shows what's saved
+        if not form.is_valid():
+            return None, form if action == "sms" else sms, form if action == "whatsapp" else wa, form if action == "texts" else texts
+        obj = form.save(commit=False)
+        if action != "texts":
+            form.lock_secret(obj)
+        obj.updated_by = request.user
+        obj.save(update_fields=[*names, "updated_at", "updated_by"])
+        on = {"sms": obj.sms_on, "whatsapp": obj.wa_on}.get(action)
+        messages.success(request, _("Saved.") if on is None else _("Saved, and it's on. Pick it on each merchant who should get it.") if on else
+                         _("Saved, and it's off. Send yourself a test, then turn it on."))
+    elif action in ("sms_clear", "whatsapp_clear"):
+        names = ("sms_on", "sms_key") if action == "sms_clear" else ("wa_on", "wa_token")
+        ServerSettings.objects.filter(pk=1).update(**{names[0]: False, names[1]: ""})
+        messages.success(request, _("The key is deleted here, and it's off."))
+    elif action == "text_balance":
+        try:
+            left = texting.balance()
+            messages.success(request, _("Left at the SMS company: ৳%(b)s.") % {"b": left} if left else _("Save the API key first."))
+        except texting.TextError as exc:
+            messages.error(request, str(exc))
+    else:                                        # a test to a phone the admin types
+        via = request.POST.get("via") if request.POST.get("via") in (texting.SMS, texting.WHATSAPP) else texting.SMS
+        r = texting.send(via, request.POST.get("phone", "")[:30], _("FinTrack test message. It works."), ("FinTrack", request.user.username, "100",
+                         date_format(timezone.localdate(), "j F Y")), test=True)
+        if r.unsure:
+            messages.warning(request, r.error + " " + _("Look at the phone."))
+        elif r.ok:
+            messages.success(request, _("The company took the message. It should be on the phone in a minute."))
+        else:
+            messages.error(request, _("It didn't go: %(why)s") % {"why": r.error})
+    return back, sms, wa, texts
 
 
 def _drive_action(request, s, action):

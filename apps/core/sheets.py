@@ -273,6 +273,10 @@ def dict_reader(upload, **csv_kwargs):
         rows = [r for r in _xlsx_rows(data)]
         while rows and not any(rows[0]):
             rows.pop(0)
+        # a report (exports.py) or a bank's sheet has its title above the table: the first row with several columns begins it
+        if rows and sum(map(bool, rows[0])) == 1:
+            start = next((i for i, r in enumerate(rows[:12]) if sum(map(bool, r)) >= 3), 0)
+            rows = rows[start:]
         if not rows:
             return _SheetReader(None, [])
         return _SheetReader([h.strip() for h in rows[0]], [r for r in rows[1:] if any(r)])

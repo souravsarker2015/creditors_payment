@@ -79,6 +79,14 @@
         <span class="sv-tile-meta">{% if s.drive_sent_at %}{% blocktranslate with when=s.drive_sent_at|date:"j M, H:i" %}Last copy {{ when }}{% endblocktranslate %}{% else %}{% translate "A second copy of backups" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#texts" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if texts.full or texts.log and not texts.log.0.ok %}warn{% elif texts.ways %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="chat" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "SMS and WhatsApp" %}</span>
+        <span class="sv-tile-value">{% if "sms" in texts.ways and "whatsapp" in texts.ways %}{% translate "Both on" %}{% elif "sms" in texts.ways %}{% translate "SMS on" %}{% elif "whatsapp" in texts.ways %}{% translate "WhatsApp on" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if texts.ways %}{% blocktranslate count n=texts.used %}{{ n }} message this month{% plural %}{{ n }} messages this month{% endblocktranslate %}{% else %}{% translate "Reminders to merchants' phones" %}{% endif %}</span>
+      </span>
+    </a>
     <a href="#limits" class="sv-tile">
       <span class="sv-tile-icon" data-tone="{% if shut_out %}warn{% else %}good{% endif %}">{% include "partials/icon.html" with name="shield" %}</span>
       <span class="min-w-0">
@@ -659,11 +667,18 @@
         {% with field=card_use_form.card_dispute_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub">{% translate "Bangladesh Bank's rules for cards" %}</h3>
-      <p class="help">{% translate "Change these when the rules change. The app took them from newspaper reports of the guideline, not from the circular itself." %}</p>
+      <p class="help">{% translate "Checked against the circular itself: BRPD-1 Circular No. 9 of 15 March 2026. Change these when the rules change." %} <a href="{% url 'card_rights' %}" class="link">{% translate "Every rule the app knows" %}</a></p>
       <div class="form-grid sv-hours">
         {% with field=card_use_form.card_rate_cap %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.card_cash_cap %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.card_credit_cap %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.card_answer_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.card_dormant_months %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub" id="holidays">{% translate "Days the banks are closed" %}</h3>
+      <p class="help">{% translate "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)." %}</p>
+      {% if no_holidays %}<div class="callout" data-tone="warn">{% include "partials/icon.html" with name="calendar" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with y=no_holidays|stringformat:"d" %}No holidays for {{ y }} yet{% endblocktranslate %}</p><p class="callout-text">{% translate "Add the Eids and the others that move each year from Bangladesh Bank's list." %} <a href="https://www.bb.org.bd/en/index.php/mediaroom/circular" target="_blank" rel="noopener noreferrer" class="link">{% translate "Bangladesh Bank's circulars" %}</a></p></div></div>{% endif %}
+      {% with field=card_use_form.bank_holidays %}{% include "partials/field.html" %}{% endwith %}
       <h3 class="sv-sub">{% translate "Merchants who hold your money" %}</h3>
       <div class="form-grid sv-hours">
         {% with field=card_use_form.merchant_mail_days %}{% include "partials/field.html" %}{% endwith %}
@@ -677,6 +692,93 @@
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
       </div>
     </form>
+  </section>
+
+  {# ── SMS and WhatsApp to merchants ── #}
+  <section class="card" id="texts">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="chat" %}</span>{% translate "SMS and WhatsApp to merchants" %}</h2>
+        <p class="card-subtitle">{% translate "For merchants who don't read email: the reminder that you need your money goes to their phone. Both ways are off until you turn them on, and the company you use charges for each message." %}</p>
+      </div>
+    </div>
+    <div class="card-body tx-body">
+      <details class="tx-way"{% if s.sms_on or sms_form.errors %} open{% endif %} x-data="{ gw: '{{ sms_form.sms_gateway.value|escapejs }}' }">
+        <summary><span class="tx-ico">{% include "partials/icon.html" with name="chat" %}</span><span class="tx-name"><b>SMS</b><small>{% translate "Works on every phone" %}</small></span>{% if s.sms_on %}<span class="badge badge-dot" data-tone="good">{% translate "On" %}</span>{% elif texts.sms_lacks %}<span class="badge badge-outline">{% translate "Not set up" %}</span>{% else %}<span class="badge badge-dot" data-tone="warn">{% translate "Ready, but off" %}</span>{% endif %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="tx-in">
+        <ol class="gd-steps" x-show="gw === 'alpha'">
+          <li>{% translate "Make an account at" %} <a href="https://alpha.net.bd/SMS/" target="_blank" rel="noopener noreferrer" class="link">Alpha SMS</a> {% translate "and add some balance." %}</li>
+          <li>{% translate "Copy your API key from its Developers page and paste it here." %}</li>
+          <li>{% translate "Save, send yourself a test, then turn it on." %}</li>
+        </ol>
+        <p class="help" x-show="gw === 'custom'" x-cloak>{% translate "Any other company works if it takes messages from a web address. Its API page says the address and the names to use." %}</p>
+        <form method="post" class="form-stack" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="sms">
+          <div class="form-grid form-grid-2">
+            {% with field=sms_form.sms_gateway %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=sms_form.secret %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=sms_form.sms_sender %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=sms_form.sms_url %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=sms_form.sms_way %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=sms_form.sms_good %}{% include "partials/field.html" %}{% endwith %}
+          </div>
+          {% with field=sms_form.sms_fields %}{% include "partials/field.html" %}{% endwith %}
+          <label class="choice choice-2line"><input type="checkbox" name="{{ sms_form.sms_on.html_name }}"{% if sms_form.sms_on.value %} checked{% endif %}><span><strong>{{ sms_form.sms_on.label }}</strong><small>{{ sms_form.sms_on.help_text }}</small></span></label>{% for e in sms_form.sms_on.errors %}<p class="field-error" role="alert">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+          <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+        </form>
+        {% if not texts.sms_lacks %}<form method="post" class="tx-test">{% csrf_token %}<input type="hidden" name="action" value="text_test"><input type="hidden" name="via" value="sms">
+          <label><span>{% translate "Try it on a phone" %}</span><input type="tel" name="phone" class="form-input input-compact" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01712345678"></label>
+          <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send a test" %}</button></form>{% endif %}
+        <div class="sv-foot">
+          {% if texts.alpha and sms_form.has_secret %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="text_balance"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="wallet" %}{% translate "Ask what's left" %}</button></form>{% endif %}
+          {% if sms_form.has_secret %}<form method="post" data-confirm="{% translate "Delete the saved key? It's turned off too, and no message goes until you put in a new one." %}">{% csrf_token %}<input type="hidden" name="action" value="sms_clear"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="trash" %}{% translate "Delete the key" %}</button></form>{% endif %}
+          {% if texts.balance %}<p class="help sv-foot-note">{% blocktranslate with b=texts.balance d=texts.balance_at|date:"j M, H:i" %}৳{{ b }} was left at the company on {{ d }}.{% endblocktranslate %}</p>{% endif %}
+        </div>
+        </div>
+      </details>
+
+      <details class="tx-way"{% if s.wa_on or wa_form.errors %} open{% endif %}>
+        <summary><span class="tx-ico" data-wa>{% include "partials/icon.html" with name="phone" %}</span><span class="tx-name"><b>WhatsApp</b><small>{% translate "Through your own Meta business account" %}</small></span>{% if s.wa_on %}<span class="badge badge-dot" data-tone="good">{% translate "On" %}</span>{% elif texts.wa_lacks %}<span class="badge badge-outline">{% translate "Not set up" %}</span>{% else %}<span class="badge badge-dot" data-tone="warn">{% translate "Ready, but off" %}</span>{% endif %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="tx-in">
+        <ol class="gd-steps">
+          <li>{% translate "Go to this site:" %} <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer" class="link">Meta for Developers</a> {% translate "and make a business app with WhatsApp in it. Copy the phone number ID from its API Setup page." %}</li>
+          <li>{% translate "Under Business settings → System users make a token that doesn't expire, with the permission whatsapp_business_messaging." %}</li>
+          <li>{% translate "In WhatsApp Manager make a message template of the kind “Utility” with exactly this text, and wait until Meta approves it:" %}
+            {% for lang, text in texts.templates.items %}<div class="sv-cmd" x-data="{ ok: false }"><code lang="{{ lang }}" x-ref="t">{{ text }}</code><button type="button" class="sv-cmd-copy" @click="(navigator.clipboard ? navigator.clipboard.writeText($refs.t.textContent) : Promise.reject()).then(() => { ok = true; setTimeout(() => ok = false, 2000); }, () => { getSelection().selectAllChildren($refs.t); })">{% include "partials/icon.html" with name="copy" %}<span x-text="ok ? '{% translate "Copied" as t %}{{ t|escapejs }}' : '{% translate "Copy" as t2 %}{{ t2|escapejs }}'">{{ t2 }}</span></button></div>{% endfor %}</li>
+          <li>{% translate "Save, send yourself a test, then turn it on." %}</li>
+        </ol>
+        <form method="post" class="form-stack" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="whatsapp">
+          <div class="form-grid form-grid-2">
+            {% with field=wa_form.wa_phone_id %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=wa_form.secret %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=wa_form.wa_template %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=wa_form.wa_lang %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=wa_form.wa_version %}{% include "partials/field.html" %}{% endwith %}
+          </div>
+          <label class="choice choice-2line"><input type="checkbox" name="{{ wa_form.wa_on.html_name }}"{% if wa_form.wa_on.value %} checked{% endif %}><span><strong>{{ wa_form.wa_on.label }}</strong><small>{{ wa_form.wa_on.help_text }}</small></span></label>{% for e in wa_form.wa_on.errors %}<p class="field-error" role="alert">{% include "partials/icon.html" with name="alert" %}{{ e }}</p>{% endfor %}
+          <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+        </form>
+        {% if not texts.wa_lacks %}<form method="post" class="tx-test">{% csrf_token %}<input type="hidden" name="action" value="text_test"><input type="hidden" name="via" value="whatsapp">
+          <label><span>{% translate "Try it on a phone" %}</span><input type="tel" name="phone" class="form-input input-compact" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01712345678"></label>
+          <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send a test" %}</button></form>{% endif %}
+        <div class="sv-foot">{% if wa_form.has_secret %}<form method="post" data-confirm="{% translate "Delete the saved key? It's turned off too, and no message goes until you put in a new one." %}">{% csrf_token %}<input type="hidden" name="action" value="whatsapp_clear"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="trash" %}{% translate "Delete the key" %}</button></form>{% endif %}</div>
+        </div>
+      </details>
+
+      <form method="post" class="form-stack" novalidate>{% csrf_token %}<input type="hidden" name="action" value="texts">
+        <h3 class="sv-sub">{% translate "For both" %}</h3>
+        <div class="form-grid sv-hours">
+          {% with field=text_form.text_month_max %}{% include "partials/field.html" %}{% endwith %}
+            {% with field=text_form.text_lang %}{% include "partials/field.html" %}{% endwith %}
+        </div>
+        <p class="help">{% if texts.left is None %}{% blocktranslate count n=texts.used %}{{ n }} message went this month.{% plural %}{{ n }} messages went this month.{% endblocktranslate %}{% else %}{% blocktranslate with n=texts.used left=texts.left %}{{ n }} went this month; {{ left }} more may go.{% endblocktranslate %}{% endif %}</p>
+        <div class="form-actions !justify-start"><button type="submit" class="btn btn-secondary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+      </form>
+
+      {% if texts.log %}
+      <div><h3 class="sv-sub">{% translate "The last messages" %}</h3>
+        <ul class="tx-log">{% for x in texts.log %}<li data-ok="{{ x.ok|yesno:'1,0' }}">{% include "partials/icon.html" with name=x.ok|yesno:"check,x" %}<span><b>{% if x.via == "sms" %}SMS{% else %}WhatsApp{% endif %}</b> {{ x.to }}{% if x.error %}<small>{{ x.error }}</small>{% endif %}</span><time>{{ x.at|date:"j M, H:i" }}</time></li>{% endfor %}</ul></div>
+      {% endif %}
+    </div>
   </section>
 
   {# ── Limits against misuse ── #}

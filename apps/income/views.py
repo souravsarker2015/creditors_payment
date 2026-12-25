@@ -5,12 +5,13 @@ from django.http import HttpResponse
 import django.utils.timezone
 from django.contrib.auth.decorators import login_required
 from apps.core import jobs
+from apps.core.exports import query_pairs, respond, wanted
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
 from apps.core.flow import record_next
-from django.db.models import F, Sum, Q, DecimalField, Value
+from django.db.models import Count, F, Max, Q, DecimalField, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
 from django.utils import dateformat
@@ -19,6 +20,7 @@ from datetime import date as date_cls
 
 from apps.core.templatetags.ui import bd_number, money
 from apps.trash.undo import delete_with_undo
+from . import report
 from .models import IncomeSource, IncomeTransaction, RecurringIncome, generate_due_recurring_income
 from django.urls import reverse
 from django.utils import timezone
@@ -253,13 +255,9 @@ def income_source_list_view(request):
         .order_by("-date__year")
     )
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [(src.name, src.total_amt) for src in sources]
-        return _csv_response(
-            "income_sources.csv",
-            [_("Source"), _("Total Earned")],
-            rows,
-        )
+    if wanted(request):
+        listed = sources.annotate(times=Count("transactions", filter=tx_filter_q), last_date=Max("transactions__date", filter=tx_filter_q))
+        return respond(report.sources(request.user, listed, filters, status), wanted(request), request)
 
     paginator = Paginator(sources, 9)
     page_number = request.GET.get("page")
@@ -270,6 +268,7 @@ def income_source_list_view(request):
     base_query_string = base_query.urlencode()
 
     context = {
+        "dl_pairs": query_pairs(request),
         "page_obj": page_obj,
         "pagination_window": _build_pagination_window(page_obj),
         "total_sources": total_sources,
@@ -457,16 +456,13 @@ def income_source_detail_view(request, pk):
         .order_by("-date__year")
     )
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [(tx.date.isoformat(), tx.amount, tx.note) for tx in transactions]
-        return _csv_response(
-            f"{source.name}_transactions.csv",
-            [_("Date"), _("Amount"), _("Note")],
-            rows,
-        )
+    if wanted(request):
+        period = report._period(None, date_from, date_to) or (_period_label(selected_year, selected_month) if selected_year or selected_month else "")
+        return respond(report.one_source(request.user, source, transactions.select_related("wallet"), period, total_source_income), wanted(request), request)
 
     context = {
         "source": source,
+        "dl_pairs": query_pairs(request),
         "transactions": transactions,
         "form": form,
         "total_source_income": total_source_income,

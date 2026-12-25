@@ -34,6 +34,7 @@
     </div>
     <div class="page-actions">
       <a href="{% url 'card_guide' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="book" %}{% translate "Guide" %}</a>
+      {% if rows %}{% url 'card_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url label=_("All your cards on one page") sign_name=user.get_full_name id="cls" %}{% endif %}
       <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
     </div>
   </header>

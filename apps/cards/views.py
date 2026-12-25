@@ -30,6 +30,7 @@ from apps.wallets.services import warn_if_short
 
 from . import alerts as al
 from . import care, guard
+from . import closing as cl
 from . import check as ck
 from . import from_sms as fs
 from . import plan as pl
@@ -40,8 +41,9 @@ from . import services as sv
 from . import sms as sm
 from . import usdfix as uf
 from . import watch as wt
+from .bankdays import Days
 from .money import where as where_now
-from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
+from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
 from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota
 
@@ -319,6 +321,12 @@ def card_list_view(request):
                    "free": float(st.available) if st.available is not None else -1.0,
                    "name": c.name.lower(), "find": " ".join(str(x) for x in (c.name, c.bank or "", c.network or "", c.last4 or "")).lower(),
                    "due": st.to_pay.due.toordinal() if st.to_pay else far}
+    from apps.core.exports import respond, wanted
+
+    if wanted(request):
+        from .statements import cards_report
+
+        return respond(cards_report(request.user, rows, today), wanted(request), request)
     active = [r for r in rows if r["c"].is_active]
     limit = sum((r["c"].limit or ZERO for r in active), ZERO)
     return render(request, "cards/list.html", {
@@ -1441,7 +1449,9 @@ def rights_view(request):
     return render(request, "cards/rights.html", {
         "rows": rows, "rate_cap": rules.pct(c.rate) if c.rate else "", "cash_cap": rules.pct(c.cash) if c.cash else "", "notice": rules.NOTICE_DAYS,
         "tel": rules.CENTRAL_TEL, "mail": rules.CENTRAL_MAIL, "over": sum(1 for _c, ch in rows for x in ch if x.ok is False),
-        "blank": not any(x.ok is not None for _c, ch in rows for x in ch)})
+        "blank": not any(x.ok is not None for _c, ch in rows for x in ch if x.what == "rate"),
+        "source": rules.SOURCE, "bill_days": rules.BILL_DAYS, "refund_days": rules.REFUND_DAYS, "close_days": rules.CLOSE_DAYS, "answer_days": care.answer_days(),
+        "credit_cap": rules.pct(c.credit) if c.credit else ""})
 
 
 @login_required
@@ -1524,6 +1534,8 @@ def card_toggle_view(request, pk):
     c = _card(request, pk)
     c.is_active = not c.is_active
     c.save(update_fields=["is_active"])
+    if c.is_active and (c.closed_on or c.close_asked):
+        cl.reopen(c)
     messages.success(request, (_("%(name)s is in use again.") if c.is_active else _("%(name)s is no longer offered for new entries.")) % {"name": c.name})
     return redirect(_next(request, reverse("card_detail", args=[c.pk])))
 
@@ -1684,14 +1696,16 @@ def bill_pdf_view(request, pk):
     try:
         if up.size > bp.MAX_BYTES:
             raise bp.Unreadable(_("The file is too big: up to 5 MB."))
-        stmt = bp.read(up.read(), request.POST.get("password", ""))
+        stmt = bp.read(up.read(), request.POST.get("password", ""), c.bank.pdf_labels if c.bank else None)
     except bp.Locked as err:
         messages.warning(request, _("That password didn't open it. Choose the file again and check the password.") if err.args[0] else
                          _("The file has a password. Choose it again and type the password too: the bank's email says what it is."))
         return redirect(back)
     except bp.Unreadable as err:
-        if err.layout:                                     # read, but in a layout the app doesn't know: it can be copied and taught
-            return render(request, "cards/pdf_unread.html", {"c": c, "why": str(err), "layout": err.layout, "back": back})
+        if err.layout:                                     # read, but in a layout the app doesn't know: the person shows it where they are
+            form = _pdf_form(c, latest, {}) if err.picks else None
+            return render(request, "cards/pdf_unread.html", {"c": c, "b": latest, "why": str(err), "layout": err.layout, "back": back, "form": form,
+                                                             "figs": _pdf_figs(form, err.picks) if form else [], "made_picks": [p for p in err.picks if p.is_date]})
         messages.error(request, str(err))
         return redirect(back)
     wrong = ""
@@ -1708,13 +1722,30 @@ def bill_pdf_view(request, pk):
             "d": date_format(stmt.made, "j M Y") if stmt.made else "—", "card": c})
         return redirect(back)
     c, _st, b = _bill(request, c.pk, day.isoformat())
-    form = BillCheckForm(card=c, instance=BillCheck(card=c, bill_date=b.date), initial={"total": stmt.total, "min_due": stmt.min_due, "due": stmt.due, "usd": stmt.usd})
+    form = _pdf_form(c, b, {"total": stmt.total, "min_due": stmt.min_due, "due": stmt.due, "usd": stmt.usd})
+    return render(request, "cards/bank_pdf.html", {
+        "figs": _pdf_figs(form, stmt.picks), "made_picks": [] if stmt.made else [p for p in stmt.picks if p.is_date],
+        "c": c, "b": b, "stmt": stmt, "layout": stmt.layout, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
+        "pick": many.choices(request.user), "today": today, "back": reverse("card_bill_check", args=[c.pk, b.date.isoformat()])})
+
+
+def _learn_bank(bank, post):
+    from . import bank_pdf as bp
+
+    return bp.learn(bank, {k: post.get(f"where_{k}", "") for k in bp.KINDS})
+
+
+def _pdf_form(c, b, initial):
+    form = BillCheckForm(card=c, instance=BillCheck(card=c, bill_date=b.date), initial=initial)
     form.fields["total"].widget.attrs.pop("autofocus", None)
     for f in form.fields.values():
         f.widget.attrs.pop("x-model", None)
-    return render(request, "cards/bank_pdf.html", {
-        "c": c, "b": b, "stmt": stmt, "layout": stmt.layout, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
-        "pick": many.choices(request.user), "today": today, "back": reverse("card_bill_check", args=[c.pk, b.date.isoformat()])})
+    return form
+
+
+def _pdf_figs(form, picks):
+    """The bill's figures, each with what the statement has that could be it (bank_pdf.Pick), to point out one that was read wrong."""
+    return [(f, [p for p in picks if p.is_date == (f.name == "due") and (f.name != "usd" or p.usd or not any(x.usd for x in picks))]) for f in form]
 
 
 @login_required
@@ -1728,6 +1759,8 @@ def bill_pdf_save_view(request, pk, day):
     check = reverse("card_bill_check", args=[c.pk, b.date.isoformat()])
     both = [int(x) for x in request.POST.getlist("both")[:1000] if x.isdigit()]
     CardEntry.objects.filter(card=c, pk__in=both).update(on_statement=True)
+    if c.bank and _learn_bank(c.bank, request.POST):
+        messages.success(request, _("Learned. Next month the app finds it on %(b)s's statement by itself.") % {"b": c.bank.name})
     form = BillCheckForm(request.POST, card=c, instance=BillCheck(card=c, bill_date=b.date))
     if form.is_valid():
         form.save()
@@ -2075,6 +2108,9 @@ def _after_save(request, e, created):
             messages.warning(request, _uf_said(fix))
         elif st.owed < 0:
             messages.info(request, _("You've paid %(extra)s more than you owe — the bank keeps it as credit for your next bill.") % {"extra": money(-st.owed)})
+            if rules.credit_over(st) >= 1:       # more of your own money than a card may hold
+                messages.warning(request, _("A card may hold %(m)s of your own money at most. The bank can charge a fee for more, so ask it to send the rest back.") % {
+                    "m": money(rules.credit_most(c))})
         warn_if_short(request, e.wallet_id)
     else:
         messages.success(request, _("Saved: %(what)s, %(amount)s on %(card)s.") % {"what": e.title, "amount": money(e.amount), "card": c})
@@ -2563,6 +2599,7 @@ def entry_detail_view(request, pk, sms=None):
         "can_dispute": care.can_dispute(e), "back_url": care.back_url(e) if e.disputing else "",
         "dispute_form": DisputeForm(initial={"on": e.disputed_on or today, "ref": e.dispute_ref}, entry=e),
         "dispute_days": (today - e.disputed_on).days if e.disputing else 0, "dispute_every": care.dispute_days(),
+        "answer_by": care.answer_by(e), "today": today, "after_loss": care.after_loss(e) if not e.dispute_closed else None, "refund_days": rules.REFUND_DAYS,
         "copy_url": reverse("card_entry_new", args=[e.kind]) + f"?copy={e.pk}" if e.kind in sv_kinds() and not e.linked else "",
         "source": e.bazar or e.expense, "where": _where(e) if e.linked else "",
         "twins": [{"kind": k, "r": r, "key": f"{k}:{r.pk}"} for k, r in pbc_twins(e)],
@@ -2786,17 +2823,60 @@ def letter_view(request, pk):
     lang = ask.get("lang") if ask.get("lang") in dict(lt.LANGS) else (request.LANGUAGE_CODE if request.LANGUAGE_CODE in dict(lt.LANGS) else "en")
     if request.method == "POST" and request.POST.get("text", "").strip():
         return lt.as_pdf(request.POST["text"][:6000], request.POST.get("subject", "")[:200], lang, f"complaint-{e.date:%Y-%m-%d}-{e.pk}")
-    options = lt.reasons(e)
+    flag, lost = wt.flag_for(e, _today(), told=True), care.after_loss(e)
+    options = lt.reasons(e, flag.why if flag else "", lost)
     why = ask.get("why") if ask.get("why") in dict(options) else ""
     if not why:                                  # what the app found odd about it, when that's a reason too
-        flag = wt.flag_for(e, _today())
-        found = {"late_again": "rule", "interest_high": "rule", "twice": "twice"}.get(flag.why, "fee") if flag else ""
+        found = ("rule" if flag.rule else "twice" if flag.why == "twice" else "fee") if flag else ""
         why = found if found in dict(options) else options[0][0]
+    central = ask.get("to") == lt.BB and bool(e.disputed_on)
     right = _dec(ask.get("right"))
     right = right if right and 0 < right < 10 ** 10 else None
-    subject, text = lt.write(e, why, lang, _today(), right)
-    return render(request, "cards/letter.html", {"e": e, "reasons": options, "why": why, "langs": lt.LANGS, "lang": lang, "right": right,
-                                                 "subject": subject, "text": text})
+    subject, text = (lt.to_central if central else lt.write)(e, why, lang, _today(), right, flag.rule if flag else "", lost)
+    return render(request, "cards/letter.html", {
+        "e": e, "reasons": options, "why": why, "langs": lt.LANGS, "lang": lang, "right": right, "subject": subject, "text": text,
+        "central": central, "tel": rules.CENTRAL_TEL, "answer_by": care.answer_by(e), "today": _today(),
+        "mail_to": rules.CENTRAL_MAIL if central else e.card.bank.email if e.card.bank_id else ""})
+
+
+@login_required
+def card_close_view(request, pk):
+    """Closing a card for good (closing.py): what to settle first, the letter, the day the bank was asked and its deadline, then closed."""
+    from . import letter as lt
+
+    c, today = _card(request, pk), _today()
+    here = reverse("card_close", args=[c.pk])
+    form = CloseForm(initial={"on": c.close_asked or today, "ref": c.close_ref})
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "pdf" and request.POST.get("text", "").strip():
+            return lt.as_pdf(request.POST["text"][:6000], request.POST.get("subject", "")[:200], request.POST.get("lang", "en"), f"close-card-{c.pk}")
+        if action == "ask" and not c.closed_on:
+            form = CloseForm(request.POST)
+            if form.is_valid():
+                cl.ask(c, form.cleaned_data["on"], form.cleaned_data["ref"])
+                messages.success(request, _("Noted. If it isn't closed by %(d)s, you'll be told to ask again.") % {"d": date_format(cl.due(c), "j M Y")})
+                return redirect(here)
+        elif action == "forget" and not c.closed_on:
+            cl.forget(c)
+            messages.success(request, _("Taken back. The card is in use as before."))
+            return redirect(here)
+        elif action == "done" and not c.closed_on:
+            cl.done(c, today)
+            messages.success(request, _("%(card)s is closed. Its records and totals stay here.") % {"card": c})
+            return redirect("card_list")
+        else:
+            return redirect(here)
+    st = sv.card_state(c, today)
+    steps = cl.steps(st, today)
+    lang = request.GET.get("lang") if request.GET.get("lang") in dict(lt.LANGS) else (request.LANGUAGE_CODE if request.LANGUAGE_CODE in dict(lt.LANGS) else "en")
+    subject, text = lt.closing(c, lang, today, -st.owed if st.owed < 0 else None)
+    due = cl.due(c)
+    return render(request, "cards/close.html", {
+        "c": c, "st": st, "steps": steps, "ready": cl.ready(steps), "form": form, "due": due, "today": today,
+        "left": Days().left(today, due) if due else 0, "late": bool(due and today > due), "close_days": rules.CLOSE_DAYS,
+        "settled": sum(1 for s in steps if s.ok), "to_settle": sum(1 for s in steps if s.ok is not None),
+        "langs": lt.LANGS, "lang": lang, "subject": subject, "text": text, "mail_to": c.bank.email if c.bank_id else ""})
 
 
 def _first_error(form):
@@ -4070,7 +4150,7 @@ def merchant_detail_view(request, merchant):
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "here": reverse("card_merchant_detail", args=[m.pk]),
-        "open": _open_money(row, today), "mail": _merchant_mail(row, today),
+        "open": _open_money(row, today), "mail": _merchant_mail(row, today), "txt": _merchant_text(row, today),
     })
 
 
@@ -4091,6 +4171,43 @@ def _merchant_mail(row, today):
     statement = _iso(max([v for k, v in (m.mail_sent or {}).items() if k.startswith("statement:")], default=None))
     return {"on": mm.can_email(m), "plan": mm.plan_text(row, today), "last": _iso(mm.last_sent(m)),
             "monthly": mm.next_statement(today, m), "own_day": m.statement_day is not None, "statement_last": statement}
+
+
+def _merchant_text(row, today):
+    """Their reminders by SMS or WhatsApp, for the merchant's page. None: the admin hasn't turned either on."""
+    from apps.core import texting
+
+    from . import merchant_mail as mm
+    from . import merchant_text as mt
+
+    m, ways = row.merchant, texting.ways()
+    if not ways:
+        return None
+    on = mt.can_text(m, ways)
+    shown = mt.words(row.merchant.user, row, mm.Step("", "before", 1)) if on and m.text_via == texting.SMS and row.owed > 0 and row.needed_by else ""
+    return {"on": on, "via": m.get_text_via_display(), "last": _iso(mt.last_sent(m)), "text": shown, "parts": texting.parts(shown) if shown else 0}
+
+
+@login_required
+@require_POST
+def merchant_text_view(request, merchant):
+    """"Send it now" by SMS or WhatsApp: the message they get on the days before."""
+    from apps.core.ratelimit import mail_blocked
+
+    from . import merchant_text as mt
+
+    m = _merchant(request, merchant)
+    back = redirect(reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
+    if not mt.can_text(m) or mail_blocked(request):
+        return back
+    r = mt.send_now(request.user, sv.merchant_rows(request.user, _today(), only=m)[0], _today())
+    if r is None:
+        messages.info(request, _("%(m)s doesn't hold any of your money now — nothing to remind them of.") % {"m": m.name})
+    elif r.ok:
+        messages.success(request, _("%(via)s sent to %(m)s.") % {"via": m.get_text_via_display(), "m": m.name} if not r.unsure else r.error)
+    else:
+        messages.error(request, _("It didn't go: %(why)s") % {"why": r.error})
+    return back
 
 
 def _iso(s):

@@ -1,0 +1,22 @@
+{% load i18n %}{% comment %}A letter, ready to change, copy, send, or make into a PDF (posted back to the same page). Needs: lang, subject, text, card, mail_to (an address or ""). Optional: switch (the language is picked on the letter itself; needs langs), central (to Bangladesh Bank), tel, action (where it's posted).{% endcomment %}
+<form method="post"{% if action %} action="{{ action }}"{% endif %} class="card" x-data="{ text: $refs.t.value, copied: false, can: !!navigator.share,
+      copy() { var me = this, done = function () { me.copied = true; setTimeout(function () { me.copied = false; }, 2500); };
+               if (navigator.clipboard) navigator.clipboard.writeText(this.text).then(done, function () { me.$refs.t.select(); }); else { this.$refs.t.select(); document.execCommand('copy'); done(); } },
+      share() { navigator.share({ title: this.$refs.s.value, text: this.text }).catch(function () {}); } }">{% csrf_token %}{% if central %}<input type="hidden" name="to" value="bb">{% endif %}<input type="hidden" name="action" value="pdf">
+  <input type="hidden" name="lang" value="{{ lang }}"><input type="hidden" name="subject" value="{{ subject }}" x-ref="s">
+  <div class="card-header"><div><h2 class="card-title"><label for="lt-text">{% translate "The letter" %}</label></h2><p class="card-subtitle">{% translate "Change anything you like before you send it." %}</p></div>
+    {% if switch %}<nav class="cx-lang" aria-label="{% translate "Letter in" %}">{% for v, label in langs %}<a href="?lang={{ v }}#lt-text" class="btn btn-{% if v == lang %}secondary{% else %}ghost{% endif %} btn-sm" lang="{{ v }}"{% if v == lang %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}</div>
+  <div class="card-body">
+    <textarea id="lt-text" name="text" class="form-input lt-text" rows="22" lang="{{ lang }}" x-ref="t" x-model="text" maxlength="6000">{{ text }}</textarea>
+    <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write the full card number, PIN, CVV or OTP in it — the bank doesn't need them." %}</span></p>
+    <div class="dsp-actions">
+      <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="download" %}{% translate "Download PDF" %}</button>
+      <button type="button" class="btn btn-secondary" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied" as t_copied %}{{ t_copied|escapejs }}' : '{% translate "Copy the text" as t_copy %}{{ t_copy|escapejs }}'">{% translate "Copy the text" %}</span></button>
+      <button type="button" class="btn btn-secondary" x-show="can" x-cloak @click="share()">{% include "partials/icon.html" with name="arrow-right" %}{% translate "Send with…" %}</button>
+      <a class="btn btn-secondary" :href="'mailto:{{ mail_to|default:''|urlencode:'@' }}?subject=' + encodeURIComponent($refs.s.value) + '&body=' + encodeURIComponent(text)" href="#">{% include "partials/icon.html" with name="mail" %}{% translate "Open in email" %}</a>
+    </div>
+    {% if central %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span>{% blocktranslate with m=mail_to t=tel %}The email opens addressed to Bangladesh Bank's complaint desk, {{ m }}. You can also call {{ t }}.{% endblocktranslate %}</span></p>{% else %}{% with bank=card.bank %}{% if bank.email %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span>{% blocktranslate with b=bank.name m=bank.email %}The email opens addressed to {{ b }}, {{ m }}.{% endblocktranslate %} <a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% translate "Change" %}</a></span></p>
+    {% elif bank %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_lists' %}?next={{ request.get_full_path|urlencode }}#bank-{{ bank.pk }}" class="link">{% blocktranslate with b=bank.name %}Save {{ b }}'s complaint email once{% endblocktranslate %}</a>{% translate ", and the letter opens already addressed. It's on the bank's website, under “Complaint cell”." %}</span></p>
+    {% else %}<p class="help lt-safe">{% include "partials/icon.html" with name="mail" %}<span><a href="{% url 'card_edit' card.pk %}" class="link">{% translate "Pick this card's bank" %}</a>{% translate ", and its email can be saved for next time." %}</span></p>{% endif %}{% endwith %}{% endif %}
+  </div>
+</form>

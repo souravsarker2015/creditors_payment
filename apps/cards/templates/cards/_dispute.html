@@ -8,10 +8,12 @@ Needs: e, c, can_dispute, dispute_form, back_url, dispute_days, dispute_every.
     <div class="min-w-0">
       <h2 class="dsp-title" id="dsp-title">{% if dispute_days %}{% blocktranslate count n=dispute_days %}Waiting on the bank for {{ n }} day{% plural %}Waiting on the bank for {{ n }} days{% endblocktranslate %}{% else %}{% translate "You told the bank today" %}{% endif %}</h2>
       <p class="help">{% blocktranslate with d=e.disputed_on|date:"j M Y" %}Told them on {{ d }}.{% endblocktranslate %}{% if e.dispute_ref %} {% blocktranslate with r=e.dispute_ref %}Their number: {{ r }}.{% endblocktranslate %}{% endif %} {% translate "It stays on the bill until they settle it, so pay the bill as usual — a refund comes off the next one." %}{% if dispute_every %} {% blocktranslate count n=dispute_every %}You're reminded every {{ n }} day.{% plural %}You're reminded every {{ n }} days.{% endblocktranslate %}{% endif %}</p>
+      {% if answer_by %}<p class="dsp-by" data-tone="{% if answer_by < today %}critical{% else %}info{% endif %}">{% include "partials/icon.html" with name="calendar" %}<span>{% if answer_by < today %}{% blocktranslate with d=answer_by|date:"j M Y" %}The bank had until {{ d }} to answer you. Write to Bangladesh Bank now.{% endblocktranslate %}{% else %}{% blocktranslate with d=answer_by|date:"j M Y" %}The bank has until {{ d }} to answer you. After that, Bangladesh Bank can step in.{% endblocktranslate %}{% endif %}</span></p>{% endif %}
     </div>
   </header>
   <div class="dsp-actions">
-    <a href="{{ back_url }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Got it back" %}</a>
+    {% if answer_by and answer_by < today %}<a href="{% url 'card_letter' e.pk %}?to=bb" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Write to Bangladesh Bank" %}</a>{% endif %}
+    <a href="{{ back_url }}" class="btn btn-{% if answer_by and answer_by < today %}secondary{% else %}primary{% endif %} btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Got it back" %}</a>
     {% include "cards/_call_bank.html" %}
     <a href="{% url 'card_letter' e.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Write the letter" %}</a>
     <form method="post" action="{% url 'card_dispute' e.pk %}" data-confirm="{% translate "Close it? The bank says the charge is right, so it stays on the card and you're not reminded any more." %}" data-confirm-ok="{% translate "Close it" %}" data-confirm-tone="plain">

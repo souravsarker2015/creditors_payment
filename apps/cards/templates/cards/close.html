@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Close a card" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{% url 'card_detail' c.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+    <h1 class="page-title">{% blocktranslate with c=c.name %}Close {{ c }}{% endblocktranslate %}</h1>
+    <p class="page-subtitle">{% blocktranslate count n=close_days %}Settle these first, ask the bank, and it has {{ n }} working day to close it.{% plural %}Settle these first, ask the bank, and it has {{ n }} working days to close it.{% endblocktranslate %}</p>
+  </div></header>
+
+  {% if c.closed_on %}
+  <div class="callout" data-tone="good" role="status">{% include "partials/icon.html" with name="check" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with d=c.closed_on|date:"j M Y" %}Closed on {{ d }}{% endblocktranslate %}</p>
+    <p class="callout-text">{% translate "Keep the bank's letter that says so. The card's records and totals stay here." %}</p>
+    <form method="post" action="{% url 'card_toggle' c.pk %}" class="cc-alert-acts">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "It isn't closed: use it again" %}</button></form></div></div>
+  {% else %}
+
+  {% if c.close_asked %}
+  <section class="card dsp" aria-labelledby="cl-wait">
+    <header class="dsp-head"><span class="dsp-icon">{% include "partials/icon.html" with name="clock" %}</span>
+      <div class="min-w-0"><h2 class="dsp-title" id="cl-wait">{% if late %}{% blocktranslate with d=due|date:"j M Y" %}It should have been closed by {{ d }}{% endblocktranslate %}{% elif left %}{% blocktranslate count n=left %}{{ n }} working day left for the bank{% plural %}{{ n }} working days left for the bank{% endblocktranslate %}{% else %}{% translate "The bank has until today" %}{% endif %}</h2>
+        <p class="help">{% blocktranslate with a=c.close_asked|date:"j M Y" d=due|date:"l, j M" %}You asked on {{ a }}. With nothing owed, the bank has until {{ d }}.{% endblocktranslate %}{% if c.close_ref %} {% blocktranslate with r=c.close_ref %}Their number: {{ r }}.{% endblocktranslate %}{% endif %} {% translate "Cut the card in two once it's closed." %}</p></div></header>
+    <div class="dsp-actions">
+      <form method="post" data-confirm="{% translate "Has the bank told you it's closed? The card is taken out of use here. Its records stay." %}" data-confirm-ok="{% translate "Yes, it's closed" %}" data-confirm-tone="plain">{% csrf_token %}<input type="hidden" name="action" value="done"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "It's closed" %}</button></form>
+      {% include "cards/_call_bank.html" %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="forget"><button type="submit" class="btn btn-ghost btn-sm">{% translate "I'm keeping it" %}</button></form>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="card" aria-labelledby="cx-steps">
+    <div class="card-header"><div class="min-w-0"><h2 class="card-title" id="cx-steps">{% if ready %}{% translate "Ready to close" %}{% else %}{% translate "Before you ask the bank" %}{% endif %}</h2>
+      <p class="card-subtitle">{% blocktranslate count n=settled with of=to_settle %}{{ n }} of {{ of }} done{% plural %}{{ n }} of {{ of }} done{% endblocktranslate %}</p></div>
+      <progress class="cx-bar" max="{{ to_settle }}" value="{{ settled }}" aria-hidden="true"></progress></div>
+    <ul class="cx-steps">
+      {% for s in steps %}
+      <li data-tone="{% if s.ok %}good{% elif s.ok is None %}info{% else %}warn{% endif %}">
+        <span class="cx-dot">{% if s.ok %}{% include "partials/icon.html" with name="check" %}{% elif s.ok is None %}{% include "partials/icon.html" with name="info" %}{% endif %}</span>
+        <div class="min-w-0"><p class="cx-what">{{ s.title }}{% if s.ok %}<span class="sr-only"> ({% translate "done" %})</span>{% endif %}</p>{% if s.text %}<p class="help">{{ s.text }}</p>{% endif %}</div>
+        {% if s.url and not s.ok %}<a href="{{ s.url }}" class="btn btn-secondary btn-sm">{{ s.action }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <details class="card wallet-correct" {% if ready and not c.close_asked %}open{% endif %}>
+    <summary class="card-header"><div><h2 class="card-title">{% if c.close_asked %}{% translate "Change the day or the number" %}{% else %}{% translate "I've asked the bank" %}{% endif %}</h2><p class="card-subtitle">{% translate "By phone, email, the bank's app or at a branch. Ask for a number." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <form method="post" class="card-body form-stack" novalidate>{% csrf_token %}<input type="hidden" name="action" value="ask">
+      {% if not ready %}<p class="help">{% translate "Something above isn't settled yet. The bank can refuse until it is." %}</p>{% endif %}
+      <div class="ls-fields">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+      <div class="dsp-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="flag" %}{% translate "Save and count the days" %}</button>{% if not c.close_asked %}{% include "cards/_call_bank.html" %}{% endif %}</div></form>
+  </details>
+
+  {% include "cards/_letter_text.html" with card=c central=False switch=True %}
+  {% endif %}
+  <p class="help">{% translate "Closing a card lowers your total limit, so what you owe on the others becomes a bigger share of it. An old card without a yearly fee can be worth keeping." %} <a href="{% url 'card_rights' %}#close" class="link">{% translate "Your rights" %}</a></p>
+</div>
+{% endblock %}

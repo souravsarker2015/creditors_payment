@@ -205,6 +205,21 @@ BLOCK_AFTER = [(0, _("Never offer")), (2, _("2 times in a week")), (3, _("3 time
                (10, _("10 times in a week"))]
 STATEMENT_DAYS = [(0, pgettext_lazy("switch", "Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 DISPUTE_DAYS = [(0, _("Never")), (7, _("7 days")), (14, _("14 days")), (15, _("15 days")), (30, _("30 days")), (45, _("45 days"))]
+DORMANT_MONTHS = [(0, _("Never")), (6, _("6 months")), (12, _("12 months")), (24, _("24 months"))]
+SMS_GATEWAYS = [("alpha", "Alpha SMS (sms.net.bd)"), ("custom", _("Another gateway"))]
+SMS_WAYS = [("post", _("POST, as a form")), ("json", _("POST, as JSON")), ("get", _("GET, in the address"))]
+# Bangladesh Bank's holidays for the banks in 2027 that move each year (SDAD Circular Letter 25, 29 November 2026). The fixed ones are
+# in cards/bankdays.FIXED; the admin adds the next years.
+BANK_HOLIDAYS = """2027-01-24 Shab-e-Barat
+2027-03-07 Shab-e-Qadr
+2027-03-08 to 2027-03-12 Eid-ul-Fitr
+2027-05-15 to 2027-05-20 Eid-ul-Azha
+2027-06-16 Ashura
+2027-08-05 July Mass Uprising Day
+2027-08-15 Eid-e-Milad-un-Nabi
+2027-08-25 Janmashtami
+2027-10-09 to 2027-10-10 Durga Puja
+2027-11-07 National Revolution and Solidarity Day"""
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
@@ -327,6 +342,32 @@ class ServerSettings(models.Model):
     card_rate_cap = models.DecimalField(_("Most interest a year"), max_digits=5, decimal_places=2, default=25,
                                         validators=[MinValueValidator(0), MaxValueValidator(100)])
     card_cash_cap = models.PositiveSmallIntegerField(_("Most of a limit that can be taken as cash"), default=50, validators=[MaxValueValidator(100)])
+    card_credit_cap = models.PositiveSmallIntegerField(_("Most that can be paid ahead, of the limit"), default=10, validators=[MaxValueValidator(100)])
+    card_answer_days = models.PositiveSmallIntegerField(_("Days the bank has to answer a complaint"), default=30, validators=[MaxValueValidator(180)])
+    card_dormant_months = models.PositiveSmallIntegerField(_("A card unused this long counts as dormant"), choices=DORMANT_MONTHS, default=12)
+    bank_holidays = models.TextField(_("Days the banks are closed"), blank=True, default=BANK_HOLIDAYS)      # cards/bankdays.read
+    # ── Messages to merchants on their phone (core/texting.py): each way off until an admin turns it on ──
+    sms_on = models.BooleanField(_("Send SMS"), default=False)
+    sms_gateway = models.CharField(_("SMS company"), max_length=10, choices=SMS_GATEWAYS, default="alpha")
+    sms_key = models.TextField(blank=True, editable=False)                                   # encrypted: core.mailer.lock / unlock
+    sms_sender = models.CharField(_("Sender ID"), max_length=30, blank=True, default="")
+    sms_url = models.URLField(_("Its address for sending"), max_length=300, blank=True, default="")
+    sms_way = models.CharField(_("How it's sent"), max_length=4, choices=SMS_WAYS, default="post")
+    sms_fields = models.TextField(_("What it's sent with"), blank=True, default="api_key={key}\nsenderid={sender}\nnumber={to}\nmessage={text}")
+    sms_good = models.CharField(_("Its answer when it worked has"), max_length=100, blank=True, default="")
+    wa_on = models.BooleanField(_("Send WhatsApp messages"), default=False)
+    wa_token = models.TextField(blank=True, editable=False)                                  # encrypted
+    wa_phone_id = models.CharField(_("Phone number ID"), max_length=40, blank=True, default="")
+    wa_version = models.CharField(_("API version"), max_length=8, default="v26.0")
+    wa_template = models.CharField(_("Name of the approved template"), max_length=120, blank=True, default="")
+    wa_lang = models.CharField(_("Language of the template"), max_length=10, default="bn")
+    text_lang = models.CharField(_("Language of the SMS"), max_length=2, choices=[("bn", "বাংলা"), ("en", "English")], default="bn")
+    text_month_max = models.PositiveIntegerField(_("Most messages in a month"), default=100)
+    text_month = models.CharField(max_length=7, blank=True, default="", editable=False)      # the month text_count is of: "2026-12"
+    text_count = models.PositiveIntegerField(default=0, editable=False)
+    text_log = models.JSONField(default=list, blank=True, editable=False)                    # the last ones, newest first (texting.LOG)
+    text_balance = models.CharField(max_length=40, blank=True, default="", editable=False)   # what the SMS company said is left
+    text_balance_at = models.DateTimeField(null=True, blank=True, editable=False)
     # ── How last month went, by email on the 1st (overview/month_mail.py) — worker only ──
     month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
     # ── A person's zakat day (zakat/services.reminder) ──

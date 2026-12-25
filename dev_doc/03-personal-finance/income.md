@@ -23,8 +23,8 @@
 | URL (`income/` এর নিচে) | কাজ |
 |---|---|
 | `dashboard/` | মোট, উৎসভিত্তিক ভাগ, ১২ মাসের trend, মাস তুলনা, আগামী ৩০ দিনের recurring (সর্বোচ্চ ৫) |
-| `sources/` | উৎসের লিস্ট, `?export=xlsx` (Excel) |
-| `sources/<pk>/` | ইতিহাস + নতুন এন্ট্রি, `?export=xlsx` |
+| `sources/` | উৎসের লিস্ট, `?export=xlsx` বা `pdf` ([report.py](../../apps/income/report.py)): কতবার, শেষ কবে, মোটের কত %, মোট |
+| `sources/<pk>/` | ইতিহাস + নতুন এন্ট্রি, `?export=xlsx` বা `pdf` |
 | `sources/<pk>/statement/` | প্রিন্ট বিবরণী |
 | `transactions/<pk>/edit|delete/` | এন্ট্রি |
 | `recurring/...` | সময়সূচি যোগ/সম্পাদনা/pause/মোছা |

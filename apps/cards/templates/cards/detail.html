@@ -9,7 +9,7 @@
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 class="page-title">{{ c.name }}</h1>
-        {% if not c.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% elif c.lost_on %}<span class="badge" data-tone="critical">{% translate "Card blocked" %}</span>{% endif %}
+        {% if c.closed_on %}<span class="badge" data-tone="muted">{% translate "Closed" %}</span>{% elif not c.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% elif c.close_asked %}<a href="{% url 'card_close' c.pk %}" class="badge" data-tone="info">{% translate "Being closed" %}</a>{% elif c.lost_on %}<span class="badge" data-tone="critical">{% translate "Card blocked" %}</span>{% endif %}
       </div>
       <p class="page-subtitle">{% if c.bank %}{{ c.bank }} · {% endif %}{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}{% if c.masked %} · {{ c.masked }}{% endif %}</p>
     </div>
@@ -376,8 +376,9 @@
       </details>
 
       <section class="card">
-        <div class="card-header"><div><h2 class="card-title">{% translate "Stop using or delete" %}</h2><p class="card-subtitle">{% translate "Closed the card? Stop using it — its history and totals stay. Delete only a card added by mistake." %}</p></div></div>
+        <div class="card-header"><div><h2 class="card-title">{% translate "Close, stop using or delete" %}</h2><p class="card-subtitle">{% if c.closed_on %}{% blocktranslate with d=c.closed_on|date:"j M Y" %}Closed on {{ d }}. Its history and totals stay.{% endblocktranslate %}{% else %}{% translate "Done with this card? Close it at the bank, step by step. Delete only a card added by mistake." %}{% endif %}</p></div></div>
         <div class="card-body !pt-0 wallet-manage">
+          {% if not c.closed_on %}<a href="{% url 'card_close' c.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Close it for good" %}</a>{% endif %}
           <form method="post" action="{% url 'card_toggle' c.pk %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-secondary btn-sm">{% if c.is_active %}{% include "partials/icon.html" with name="pause" %}{% translate "Stop using this card" %}{% else %}{% include "partials/icon.html" with name="play" %}{% translate "Use this card again" %}{% endif %}</button>

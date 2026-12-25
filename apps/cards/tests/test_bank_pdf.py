@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .. import bank_pdf as bp
 from .. import services as sv
-from ..models import BillCheck, Card, CardEntry
+from ..models import BillCheck, Card, CardBank, CardEntry
 from .test_care import Base
 
 
@@ -192,6 +192,43 @@ class LayoutTests(Base):
         r = self.send([[(10, "SOMETHING ELSE ENTIRELY FOR RAHIM UDDIN")], [(10, "Nothing here says what is owed or when, at all.")]])
         self.assertContains(r, "Copy the layout")
         self.assertNotContains(r, "RAHIM")
+
+    ODD = [[(10, "Your money matters, dear customer")], [(10, "Prepared on"), (60, "Kindly settle until"), (110, "Net figure now"), (155, "Least figure")],
+           [(10, "05-DEC-2026"), (60, "25-DEC-2026"), (110, "12,345.50"), (155, "617.28")], [(10, "Unused: BDT 90,000.00")]]
+
+    def test_every_figure_with_its_words(self):
+        with self.assertRaises(bp.Unreadable) as err:
+            bp.read(pdf(self.ODD))
+        self.assertEqual([(p.raw, p.label) for p in err.exception.picks], [
+            ("2026-12-05", "Prepared on"), ("2026-12-25", "Kindly settle until"), ("12345.50", "Net figure now"), ("617.28", "Least figure"), ("90000.00", "Unused")])
+
+    def test_once_shown_it_finds_them_by_itself(self):
+        bank = CardBank.objects.create(user=self.me, name="Odd Bank")
+        Card.objects.filter(pk=self.card.pk).update(bank=bank)
+        r = self.send(self.ODD)
+        self.assertContains(r, "Which figure is which?")
+        self.assertContains(r, 'data-words="Net figure now"')
+        day = r.context["b"].date.isoformat()
+        r = self.client.post(reverse("card_bill_pdf_save", args=[self.card.pk, day]), {
+            "total": "12345.50", "min_due": "617.28", "due": "2026-12-25", "where_total": "Net figure now", "where_min_due": "Least figure",
+            "where_due": "Kindly settle until", "where_made": "Prepared on", "where_usd": "", "where_other": "x"}, follow=True)
+        self.assertContains(r, "Learned.")
+        self.assertEqual(BillCheck.objects.get(card=self.card).total, D("12345.50"))
+        bank.refresh_from_db()
+        self.assertEqual(bank.pdf_labels, {"total": "Net figure now", "min_due": "Least figure", "due": "Kindly settle until", "made": "Prepared on"})
+        s = bp.read(pdf(self.ODD), "", bank.pdf_labels)
+        self.assertEqual((s.made, s.due, s.total, s.min_due), (date(2026, 12, 5), date(2026, 12, 25), D("12345.50"), D("617.28")))
+        r = self.send(self.ODD)
+        self.assertTemplateUsed(r, "cards/bank_pdf.html")
+
+    def test_only_words_are_learned(self):
+        bank = CardBank.objects.create(user=self.me, name="Odd Bank")
+        self.assertFalse(bp.learn(bank, {"total": "House 12, Road 5", "due": "x", "min_due": "a" * 90, "color": "Net figure"}))
+        self.assertEqual(bank.pdf_labels, {})
+
+    def test_words_from_a_bad_backup_do_no_harm(self):
+        for words in ({"total": 5, "due": None, "x": "y"}, [], "abc", {"total": "(((", "due": "   "}):
+            self.assertEqual(bp.read(pdf(TABLE), "", words).total, D("12345.50"))
 
     def test_it_is_there_when_read_too(self):
         r = self.send(TABLE)

@@ -45,7 +45,8 @@
   - শিটের চেহারা: header গাঢ় সবুজে সাদা লেখা, জমানো (freeze) ও autofilter; সংখ্যা আসল সংখ্যা (যোগ হয়), তারিখ আসল তারিখ; `"01711…"` এর মতো 0 দিয়ে শুরু লেখা text-ই থাকে (ফোন নম্বর); কলামের চওড়া লেখার মাপে; একটা বাদে একটা সারি হালকা রং; landscape A4।
   - কয়েক অংশের রিপোর্টে `w.title(...)` (বড় লেখা), `w.header(...)` (প্রতি অংশের কলামের নাম), `w.total(...)` (মোটা মোটের সারি)। শুধু `writerow` দিলে প্রথম সারি header, আর ফাঁকা সারির পরের সারি নতুন অংশের header।
   - লেখা কখনো সূত্র হয় না (`data_type = "s"`)।
-- **Import:** `sheets.dict_reader(file)` — `.xlsx` (প্রথম শিট, প্রথম ভরা সারি = কলামের নাম) বা পুরোনো `.csv`; ফল `csv.DictReader`-এর মতো (`.fieldnames`, প্রতিটি সারি dict, সব মান text; তারিখ `YYYY-MM-DD`, পূর্ণসংখ্যা দশমিক ছাড়া)। পড়া না গেলে `sheets.Unreadable`। text পড়া importer-এর জন্য (কাজের তালিকা, prep প্রশ্ন) `sheets.text_from(data)`।
+- **Import:** `sheets.dict_reader(file)` — `.xlsx` (প্রথম শিট, প্রথম ভরা সারি = কলামের নাম; উপরে শুধু শিরোনাম থাকলে তা বাদ দিয়ে, যেমন `exports.Report`-এর ফাইলে) বা পুরোনো `.csv`; ফল `csv.DictReader`-এর মতো (`.fieldnames`, প্রতিটি সারি dict, সব মান text; তারিখ `YYYY-MM-DD`, পূর্ণসংখ্যা দশমিক ছাড়া)। পড়া না গেলে `sheets.Unreadable`। text পড়া importer-এর জন্য (কাজের তালিকা, prep প্রশ্ন) `sheets.text_from(data)`।
+- `exports.wanted(request)` বলে কোন ফাইল চাওয়া হয়েছে (pdf / xlsx / কিছুই না), `exports.query_pairs(request)` পাতার filter-গুলো Download মেনুর লিংকে দেয়।
 - `export=xlsx` ও পুরোনো `export=csv` দুটোই একই Excel দেয় (পুরোনো bookmark ভাঙে না)।
 
 ## রঙিন নোট (colornote) — ছোট rich-text editor
