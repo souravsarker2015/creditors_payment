@@ -685,6 +685,13 @@
         {% with field=card_use_form.split_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.charge_check_day %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub" id="emi-word">{% translate "Merchant or EMI?" %}</h3>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.emi_tell_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.emi_tell_least %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.emi_usual_rate %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.emi_usual_fee %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <h3 class="sv-sub" id="holidays">{% translate "Days the banks are closed" %}</h3>
       <p class="help">{% translate "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)." %}</p>
       {% if no_holidays %}<div class="callout" data-tone="warn">{% include "partials/icon.html" with name="calendar" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with y=no_holidays|stringformat:"d" %}No holidays for {{ y }} yet{% endblocktranslate %}</p><p class="callout-text">{% translate "Add the Eids and the others that move each year from Bangladesh Bank's list." %} <a href="https://www.bb.org.bd/en/index.php/mediaroom/circular" target="_blank" rel="noopener noreferrer" class="link">{% translate "Bangladesh Bank's circulars" %}</a></p></div></div>{% endif %}

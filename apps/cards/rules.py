@@ -161,7 +161,9 @@ def _bears(st, evs, day):
             continue                                     # the bank may count the day it's paid too
         late = x.kind == "charge" and x.entry is not None and x.entry.charge_type == "late"
         after = cut is None or x.date > cut
-        if x.billable < 0:
+        if x.fresh:                                      # an EMI of something bought since: off what still has free days
+            free = max(free + x.billable, ZERO) if after else free
+        elif x.billable < 0:
             fees = max(fees + x.billable, ZERO)
             if after:
                 left = -x.billable
@@ -191,7 +193,7 @@ def fees_only(st, b):
 
     cut, owed, debt = sv.cutoff(st.card, b.date), ZERO, ZERO
     for x in sorted(st.events, key=lambda x: (x.date, x.order)):
-        if x.date > b.due or x.date > cut and x.billable > 0:
+        if x.date > b.due or x.date > cut and not x.lowers:
             continue
         if x.billable > 0 and not (x.kind == "charge"):
             debt += x.billable

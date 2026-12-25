@@ -17,7 +17,9 @@ How a bill is made (the usual way banks in Bangladesh do it):
     interest. Less than that: interest, and below the minimum a late fee too —
     the app warns, and you record what the bank actually charged.
 
-    An EMI takes its amount off the bill it was made on; then one installment
+    An EMI takes its amount off the bill it was made on — or, for something
+    bought since that bill (EmiPlan.new_buy), off the next one, where the
+    purchase itself is: the bill already made stays as it is. Then one installment
     (its share of the amount + that month's interest) lands on each bill after.
     What you owe on the card in total doesn't change by turning it into EMI,
     only when you have to pay it.
@@ -254,6 +256,12 @@ class Event:
     usd: Decimal = ZERO        # change in the dollars owed on the card's dollar part
     ref: CardEntry = None      # a dollar rate difference: the payment (or refund) it comes from
     booked: Decimal = ZERO     # change in the taka the dollars owed stand for (at the rates they were spent at)
+    fresh: bool = False        # an EMI of something bought since the last bill: takes nothing off that bill
+
+    @property
+    def lowers(self):
+        """Brings a bill already made down: a payment, a refund, or a part of that bill turned into EMI."""
+        return self.billable < 0 and not self.fresh
 
 
 def _entries(card):
@@ -340,7 +348,7 @@ def events(card, entries=None, plans=None, others=None):
         rows = schedule(p, card)
         if p.fee:
             out.append(Event(p.start, p.fee, p.fee, "emi_fee", _("EMI processing fee"), p.title, plan=p, order=1))
-        out.append(Event(p.start, ZERO, -p.amount, "emi_move", _("Turned into EMI"), _("%(title)s · %(n)s months") % {"title": p.title, "n": p.months}, plan=p, order=2))
+        out.append(Event(p.start, ZERO, -p.amount, "emi_move", _("Turned into EMI"), _("%(title)s · %(n)s months") % {"title": p.title, "n": p.months}, plan=p, order=2, fresh=p.new_buy))
         for r in rows:
             day = cutoff(card, r.date)                # on its bill: dated the bill's last day
             if p.closed_on and day > p.closed_on:
@@ -351,6 +359,8 @@ def events(card, entries=None, plans=None, others=None):
             rest = p.amount - sum((r.principal for r in done), ZERO)
             if rest > 0:
                 out.append(Event(p.closed_on, ZERO, rest, "emi_close", _("EMI paid off early"), p.title, plan=p, order=1))
+                if p.close_fee:
+                    out.append(Event(p.closed_on, p.close_fee, p.close_fee, "emi_fee", _("Fee for paying the EMI off early"), p.title, plan=p, order=1))
     last = float("inf")                       # a record not saved yet (checked before saving): after the others that day
     out.sort(key=lambda e: (e.date, e.order, (e.entry.pk or last) if e.entry else (e.ref.pk or last) if e.ref else 0))
     return out
@@ -437,7 +447,7 @@ def bills(card, evs, today):
         due = due_for(card, s)
         until = min(cutoff(card, dates[i + 1]), today) if i + 1 < len(dates) else today
         # what brings the bill down after it's made: payments, and refunds or an EMI made before it's paid
-        after = [e for e in evs if cut < e.date <= until and e.billable < 0]
+        after = [e for e in evs if cut < e.date <= until and e.lowers]
         # a pay-by date on a day banks are closed: paid on the next working day is on time too
         last = closed.last_day(due) if any(due < e.date <= due + timedelta(days=LONGEST) for e in after) else due
         by_due = -sum((e.billable for e in after if e.date <= last), ZERO)

@@ -4,7 +4,7 @@ import dataclasses
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -86,7 +86,8 @@ def income_answer_view(request):
 @login_required
 def emi_compare_view(request):
     """Merchant or EMI? — ?bill=<card>-<day>&amount=&rate=&flat=1&fee=&least=&months=: nothing is saved. Without a rate it
-    says up to which rate EMI is the cheaper one, to know before calling the bank."""
+    says up to which rate EMI is the cheaper one, to know before calling the bank. The bank's terms, once kept
+    (emi_terms_view), fill themselves in — again when another bank's bill is picked (`from`: the bill they were typed for)."""
     from apps.accounts.models import UserProfile
 
     from .models import EmiPlan
@@ -108,9 +109,17 @@ def emi_compare_view(request):
     if amount > bill.amount:
         errors["amount"] = _("The bill is %(a)s: no more than that can go into EMI.") % {"a": money(bill.amount)}
         amount = bill.amount
-    last = None if g else EmiPlan.objects.filter(card__user=request.user, card=bill.card).order_by("-start", "-pk").first()
-    typed = g.get("rate", "").replace("%", "").strip() if g else (f"{last.rate.normalize():f}" if last else "")
-    flat = g.get("flat") == "1" if g else bool(last and last.flat)
+    terms = ec.terms_of(bill.card)
+    if terms and ("rate" not in g or g.get("from", at["key"]) != at["key"]):
+        g = g.copy()
+        g.update({"rate": f"{terms.rate.normalize():f}", "fee": _plain(terms.fee), "least": _plain(terms.least)})
+        g["flat"] = "1" if terms.flat else ""
+    elif "rate" not in g:
+        last = EmiPlan.objects.filter(card__user=request.user, card=bill.card).order_by("-start", "-pk").first()
+        if last:
+            g = g.copy()
+            g["rate"], g["flat"] = f"{last.rate.normalize():f}", "1" if last.flat else ""
+    typed, flat = g.get("rate", "").replace("%", "").strip(), g.get("flat") == "1"
     rate = _amount(typed) if typed else None
     if typed and (rate is None or rate > ec.RATE_MOST):
         errors["rate"], rate = _("Enter a yearly rate from 0 to 60, like 12."), None
@@ -124,5 +133,36 @@ def emi_compare_view(request):
     fee = ec.fee_of(amount, pct, least)
     c = ec.compare(setup, saved, before, bill, amount, rate, flat, fee, months)
     ctx.update(c=c, at=at, amount=amount, months=months, lengths=ec.MONTHS, errors=errors, typed=typed, flat=flat,
-               pct=g.get("fee", ""), least=g.get("least", ""), fee=fee)
+               pct=g.get("fee", ""), least=g.get("least", ""), fee=fee, terms=terms,
+               keep=not errors and rate is not None and bill.card.bank is not None
+               and (terms is None or (terms.rate, terms.flat, terms.fee, terms.least) != (rate, flat, pct, least)))
     return render(request, "cards/emi_compare.html", ctx)
+
+
+def _plain(v):
+    """1.00 → "1"; nothing for 0: an empty box."""
+    return f"{v.normalize():f}" if v else ""
+
+
+@login_required
+@require_POST
+def emi_terms_view(request):
+    """Keep a bank's EMI terms (`bank`, `rate`, `flat`, `fee`, `least`), or forget them (`forget`)."""
+    from .models import CardBank
+    from .views import _amount
+
+    p = request.POST
+    bank = get_object_or_404(CardBank, pk=p["bank"] if p.get("bank", "").isdecimal() else 0, user=request.user)
+    here = back_to(request, p.get("next"), reverse("card_emi_compare"))
+    if p.get("forget"):
+        bank.emi_rate, bank.emi_flat, bank.emi_fee, bank.emi_fee_least = None, False, 0, 0
+        messages.success(request, _("Forgotten: %(b)s's EMI terms.") % {"b": bank.name})
+    else:
+        rate, fee, least = (_amount(p.get(n)) for n in ("rate", "fee", "least"))
+        if not p.get("rate", "").strip() or rate is None or rate > ec.RATE_MOST or fee is None or fee > 20 or least is None:
+            messages.error(request, _("Enter a yearly rate from 0 to 60, like 12."))
+            return redirect(here)
+        bank.emi_rate, bank.emi_flat, bank.emi_fee, bank.emi_fee_least = rate, p.get("flat") == "1", fee, least
+        messages.success(request, _("Saved: %(b)s's EMI terms. They fill in by themselves, and the app tells you when EMI would cost less.") % {"b": bank.name})
+    bank.save(update_fields=["emi_rate", "emi_flat", "emi_fee", "emi_fee_least"])
+    return redirect(here)

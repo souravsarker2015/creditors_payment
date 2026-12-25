@@ -55,6 +55,7 @@ urlpatterns = [
     path("<int:pk>/emi/", views.emi_form_view, name="card_emi_add"),
     path("emi/", views.emi_form_view, name="card_emi_new"),
     path("emi/compare/", plan_views.emi_compare_view, name="card_emi_compare"),
+    path("emi/terms/", plan_views.emi_terms_view, name="card_emi_terms"),
     path("emi/<int:emi>/", views.emi_detail_view, name="card_emi_detail"),
     path("emi/<int:emi>/edit/", views.emi_form_view, name="card_emi_edit"),
     path("emi/<int:emi>/payoff/", views.emi_payoff_view, name="card_emi_payoff"),

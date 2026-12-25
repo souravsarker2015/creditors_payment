@@ -208,7 +208,8 @@
   {% endif %}
 
   {% include "cards/_plan_try.html" %}
-  {% if plan.cost >= 100 or plan.short %}
+  {% if emi_tip %}{% include "cards/_emi_tip.html" with t=emi_tip %}
+  {% elif plan.cost >= 100 or plan.short %}
   <a class="card ec-link" href="{% url 'card_emi_compare' %}">{% include "partials/icon.html" with name="repeat" %}<span class="min-w-0"><b>{% translate "Merchant or EMI?" %}</b>
     <span>{% if plan.cost >= 100 %}{% blocktranslate with a=plan.cost|money %}Moving your bills from card to card costs {{ a }} in this plan. See if turning a bill into EMI would cost less.{% endblocktranslate %}{% else %}{% translate "A bill can't be paid in full in this plan. See if turning it into EMI would help." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
   {% endif %}

@@ -69,6 +69,11 @@ class CardBank(_Named):
     email = models.EmailField(_("Email for complaints"), blank=True, default="")
     # What this bank's statement PDF calls its figures, when the app was shown (bank_pdf.learn): {"total": "Total Payable Now", …}
     pdf_labels = models.JSONField(default=dict, blank=True, editable=False)
+    # What this bank asks for turning a bill into EMI (emi_compare.Terms), kept from "Merchant or EMI?". No rate: not known
+    emi_rate = models.DecimalField(_("EMI: interest a year"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE, editable=False)
+    emi_flat = models.BooleanField(_("EMI: the rate is flat"), default=False, editable=False)
+    emi_fee = models.DecimalField(_("EMI: processing fee, %"), max_digits=5, decimal_places=2, default=0, validators=RATE, editable=False)
+    emi_fee_least = models.DecimalField(_("EMI: the fee is at least"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)], editable=False)
 
     class Meta(_Named.Meta):
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_bank_unique_per_user")]
@@ -831,7 +836,10 @@ class EmiPlan(models.Model):
     flat = models.BooleanField(_("The bank calls it a flat rate"), default=False)
     fee = models.DecimalField(_("Processing fee"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     start = models.DateField(_("Started on"), default=date.today)
+    # Turned into EMI after a bill was made: does it come off that bill, or was it bought since (that bill then stays as it is)?
+    new_buy = models.BooleanField(_("Bought since the last bill"), default=False)
     closed_on = models.DateField(_("Paid off early on"), null=True, blank=True)
+    close_fee = models.DecimalField(_("The bank's fee for paying it off early"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 

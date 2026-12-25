@@ -1574,9 +1574,13 @@ class OfferForm(forms.ModelForm):
 
 
 class EmiForm(forms.ModelForm):
+    new_buy = forms.TypedChoiceField(label=_("Is it on the bill you have now?"), choices=[("False", _("Yes")), ("True", _("No, bought since"))],
+                                     coerce=lambda v: v == "True", empty_value=False, required=False,
+                                     help_text=_("If yes, it comes off that bill. If no, that bill still has to be paid in full."))
+
     class Meta:
         model = EmiPlan
-        fields = ["card", "title", "amount", "months", "rate", "flat", "fee", "start", "note"]
+        fields = ["card", "title", "new_buy", "amount", "months", "rate", "flat", "fee", "start", "note"]
         widgets = {
             "card": forms.Select(attrs={"class": "form-input"}),
             "title": _input(placeholder=_("e.g. Laptop, the March bill")),
@@ -1606,6 +1610,7 @@ class EmiForm(forms.ModelForm):
         self.fields["rate"].required = self.fields["fee"].required = False
         self.fields["rate"].percent = True
         self.fields["fee"].taka = True
+        self.fields["new_buy"].seg_plain = True
         for name, model in (("amount", "amount"), ("months", "months"), ("rate", "rate"), ("flat", "flat"), ("start", "start")):
             self.fields[name].widget.attrs["x-model"] = model
 
@@ -1797,6 +1802,22 @@ class NewCardForm(_DayForm):
 class PayOffForm(forms.Form):
     closed_on = forms.DateField(label=_("Paid off on"), initial=date.today,
                                 widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+    close_fee = forms.DecimalField(label=_("The bank's fee for it"), min_value=0, max_digits=12, decimal_places=2, required=False, widget=_num(**MONEY),
+                                   help_text=_("Empty if there was none. It goes on the next bill too."))
+
+    def __init__(self, *args, emi, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.emi = emi
+        self.fields["close_fee"].taka = True
+
+    def clean_closed_on(self):
+        d = self.cleaned_data["closed_on"]
+        if d < self.emi.start:
+            raise forms.ValidationError(_("The EMI only started on %(d)s.") % {"d": date_format(self.emi.start, "j M Y")})
+        return d
+
+    def clean_close_fee(self):
+        return self.cleaned_data.get("close_fee") or Decimal(0)
 
 
 # ── The + beside a dropdown (apps/core/quick_create.py) ─────────────────────

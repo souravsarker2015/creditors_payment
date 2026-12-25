@@ -717,7 +717,7 @@ NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_pol
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "bank_holidays")
+                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "bank_holidays")
 TEXT_FIELDS = ("text_lang", "text_month_max")
 SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
 WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
@@ -784,6 +784,10 @@ class CardUseSettingsForm(forms.ModelForm):
             "offer_end_days": _("A free or cheaper charge someone has saved with its dates: a word on the day it starts, and this many days before its last. Card offers at shops are told of as long before they end. 0: on the last day itself."),
             "split_days": _("Wallets take only so much a day. The pay plan can send ৳50,000 today and the rest tomorrow when that's cheaper than a merchant. Each person can change it on their plan. 1: never split."),
             "charge_check_day": _("A word when last month's charges wait to be checked against what the banks and wallets really took. 0: never."),
+            "emi_tell_days": _("When turning a card bill into EMI would cost less than moving it through merchants: one word, while there's time to call the bank. 0: never."),
+            "emi_tell_least": _("A smaller saving isn't worth a call."),
+            "emi_usual_rate": _("Used while someone hasn't saved their own bank's terms. A little on the high side, so the word is only given when it's safe. Not a flat rate."),
+            "emi_usual_fee": _("% of the amount, VAT counted in. Used together with the usual rate."),
             "bank_holidays": _("Besides Fridays, Saturdays and the national days, which the app knows. One a line: 2027-03-08 to 2027-03-12 Eid-ul-Fitr. "
                                "Bangladesh Bank publishes the next year's list each November; the Eids can move by a day with the moon."),
             "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
@@ -809,6 +813,10 @@ class CardUseSettingsForm(forms.ModelForm):
                    "offer_end_days": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 14, "step": 1, "inputmode": "numeric"}),
                    "split_days": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 7, "step": 1, "inputmode": "numeric"}),
                    "charge_check_day": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 28, "step": 1, "inputmode": "numeric"}),
+                   "emi_tell_days": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 30, "step": 1, "inputmode": "numeric"}),
+                   "emi_tell_least": forms.NumberInput(attrs={"class": "form-input", "min": 0, "step": 100, "inputmode": "numeric"}),
+                   "emi_usual_rate": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 60, "step": "0.01", "inputmode": "decimal"}),
+                   "emi_usual_fee": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 20, "step": "0.01", "inputmode": "decimal"}),
                    "bank_holidays": forms.Textarea(attrs={"class": "form-input sv-days", "rows": 11, "spellcheck": "false"}),
                    "card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
@@ -819,9 +827,9 @@ class CardUseSettingsForm(forms.ModelForm):
         for name in CARD_USE_FIELDS:
             self.fields[name].hide_optional = True
             self.fields[name].required = False
-        for name in ("card_use_target", "card_rate_cap", "card_cash_cap", "card_credit_cap"):
+        for name in ("card_use_target", "card_rate_cap", "card_cash_cap", "card_credit_cap", "emi_usual_rate", "emi_usual_fee"):
             self.fields[name].percent = True
-        for name in ("mfs_day_limit", "mfs_month_limit", "mfs_link_limit"):
+        for name in ("mfs_day_limit", "mfs_month_limit", "mfs_link_limit", "emi_tell_least"):
             self.fields[name].taka = True
 
     def clean_bank_holidays(self):
@@ -850,7 +858,7 @@ class CardUseSettingsForm(forms.ModelForm):
     def clean(self):
         return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
                                   "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day"))
+                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee"))
 
 
 class StatusApiForm(forms.ModelForm):

@@ -34,6 +34,7 @@
 | ইমেইল নেই এমন merchant-এর হিসাব | তাঁর statement-এর দিন, ফোন আছে, এ মাসে পাঠানো হয়নি। key = `wastmt:<merchant>:<YYYY-MM>` | শুধু পাতা ও ঘণ্টায়। বোতাম: "Send on WhatsApp", "I've sent it" |
 | সদস্য আর ব্যবহার করেন না | লিংক থেকে "Not any more" (`PlanAnswer.uses` False), তিনি এখনো প্ল্যানে। key = `planno:<rep>:<addon>:<দিন>` | হ্যাঁ (info): "Rina doesn't use Netflix any more"। বোতাম: "Have a look" → `repeats/#rp-family` |
 | কার্ডের মেয়াদ | ২ মাসের মধ্যে | হ্যাঁ |
+| ইএমআইয়ে খরচ কম | `emi_step()`: শেষ তারিখের `emi_tell_days` দিন আগে, অন্তত `emi_tell_least` বাঁচলে। key = `emi:<card>:<বিলের দিন>` — [emi.md](emi.md) | হ্যাঁ (info)। বোতাম: "Compare" |
 | ট্রায়াল শেষে প্রথম চার্জ | `trial_until` পেরিয়েছে (৪০ দিনের মধ্যে) আর তার পরে প্রথম কেনাকাটা লেখা হয়েছে। key = `paidnow:<id>:<ট্রায়ালের দিন>` (একবার) | হ্যাঁ (info): "ChatGPT Pro is paid now: $20"। বোতাম: "Keep or cancel" |
 | স্টেটমেন্টে নেই | `repeats.unseen()`: মিলিয়ে দেখা শেষ দুই স্টেটমেন্টে টিক পড়েনি। key = `unseen:<id>:<নতুন বিলের দিন>` | হ্যাঁ (info): "Is Netflix still charged?"। বোতাম: "Have a look" |
 | ব্যাংকে অভিযোগ মেটেনি | প্রতি `card_dispute_days` দিনে। key = `dispute:<entry>:<n>` — দেখুন [looking-after-a-card.md](looking-after-a-card.md) | হ্যাঁ (warn)। বোতাম: "Got it back" |

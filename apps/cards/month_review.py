@@ -341,7 +341,7 @@ def _lines(states, month, end, today, said, held):
             on = None
             if state in ("paid", "late"):
                 left = b.closing
-                for e in sorted((e for e in st.events if e.date > sv.cutoff(st.card, b.date) and e.billable < 0 and e.date <= today), key=lambda e: e.date):
+                for e in sorted((e for e in st.events if e.date > sv.cutoff(st.card, b.date) and e.lowers and e.date <= today), key=lambda e: e.date):
                     left += e.billable
                     if left <= 0:
                         on = e.date

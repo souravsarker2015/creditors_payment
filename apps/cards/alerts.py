@@ -362,6 +362,23 @@ def ch_text(rule):
     return " · ".join(Charge(rule.rate, "rule", rule).parts())
 
 
+def emi_step(today, plan):
+    """A bill that EMI would clearly cost less for, while there's time to call the bank (emi_compare.tip) — once a bill."""
+    from . import emi_compare as ec
+
+    t = ec.tip(plan, today)
+    if t is None:
+        return []
+    c, o = t.bill.card, t.option
+    url = reverse("card_emi_compare") + f"?bill={t.key}"
+    v = {"c": c.name, "a": money(t.amount), "s": money(o.saves.quantize(Decimal(1))), "n": o.months, "e": money(o.each), "d": _d(t.bill.due),
+         "b": t.terms.bank.name if t.known else "", "r": f"{Decimal(t.terms.rate).normalize():f}", "f": f"{Decimal(t.terms.fee).normalize():f}"}
+    text = (_("By %(b)s's terms: %(a)s over %(n)s months, %(e)s a month. Ask the bank before %(d)s.") if t.known else
+            _("Even if the bank takes %(r)s%% a year and a %(f)s%% fee: %(a)s over %(n)s months, %(e)s a month. Ask the bank its rate before %(d)s.")) % v
+    return [Alert(f"emi:{c.pk}:{t.bill.date.isoformat()}", "info", _("EMI could save you about %(s)s on the %(c)s bill") % v, text, url,
+                  _("Compare"), url, t.bill.due)]
+
+
 def pace_step(today, plan):
     """The last week of the month, when some of this month's bills still wait for your own money: "December:
     ৳12,000 of your own money still to put in". Emailed once a month; on the dashboard until it's paid."""
@@ -655,7 +672,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
     if plan is None and states:
         plan = _plan_for(user, today, states, merchants)
-    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + (income_step(user, today) if plan and plan.bills else [])
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()

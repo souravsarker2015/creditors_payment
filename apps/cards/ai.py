@@ -59,14 +59,17 @@ TOOLS = [
         "name": "try_purchase",
         "description": "Buying something on one card today: does it fit the card's free limit, and how the pay plan "
                        "changes (clear-by date, merchants' cuts, anything not covered). Use for 'can I buy…', 'which "
-                       "card for…'. Call it once per card to compare cards.",
+                       "card for…'. Call it once per card to compare cards. For the shop's EMI give installments and its yearly "
+                       "rate (mostly 0): it sets it beside buying at once.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "card": {"type": "string", "description": "The card's name, as in FACTS."},
                 "amount": {"type": "number", "description": "The price in taka."},
+                "installments": {"type": "integer", "description": "Months of EMI, 2 to 36. 0: paid at once."},
+                "rate": {"type": "number", "description": "The EMI's interest a year in %. 0 for a 0% EMI or paid at once."},
             },
-            "required": ["card", "amount"],
+            "required": ["card", "amount", "installments", "rate"],
             "additionalProperties": False,
         },
         "strict": True,
@@ -238,6 +241,14 @@ def facts(c):
         if tg:
             lines.append("Own money a month to stop using merchants within: " + "; ".join(
                 f"{n} months {money(v)}" for n, v in tg) + ".")
+        from . import emi_compare as ec
+
+        tip = ec.tip(p, c.today, 31)
+        if tip:
+            lines.append(f"EMI would cost less: turning {money(tip.amount)} of the {tip.bill.card.name} bill (pay by {_d(tip.bill.due)}) into {tip.option.months} "
+                         f"installments of {money(tip.option.each)} saves about {money(tip.saves)} against merchants, "
+                         + (f"by {tip.terms.bank.name}'s saved terms" if tip.known else "even at a bank's usual rate and fee")
+                         + '. In the app: "Merchant or EMI?". It must be asked of the bank before the pay-by date.')
         lines.append("Steps, month by month:")
         for m in p.months[:FACT_MONTHS]:
             lines.append(_month_block(m))
@@ -307,8 +318,35 @@ def _waive_line(w):
     return out + ". Only purchases and merchant (QR) payments count, not cash or fees."
 
 
-def try_purchase(c, card, amount):
+def try_emi(c, card, amount, months, rate):
+    """A purchase in installments, beside the same one paid at once (emi_compare.buy)."""
+    from . import emi_compare as ec
+
+    try:
+        months, rate = int(months), Decimal(str(rate))
+    except (ArithmeticError, TypeError, ValueError):
+        raise ValueError("Installments are a number of months, the rate a yearly %.")
+    if not 2 <= months <= 36 or not rate.is_finite() or not 0 <= rate <= ec.RATE_MOST:
+        raise ValueError("Installments go from 2 to 36 months, the rate from 0 to 60% a year.")
+    free = sv.free_limit(card, c.today)
+    w = ec.buy(c.setup, (c.monthly, c.overrides), card, amount, free, months, rate, False, ZERO)
+    out = [f"EMI CHECK: {money(amount)} on {card.name} in {months} installments at {rate.normalize():f}% a year, bought today."]
+    if not w.fits:
+        return "\n".join([*out, f"- Fits: NO. {card.name} has only {money(max(free, ZERO))} free, and an EMI takes the whole price from the limit at first."])
+    out.append(f"- {money(w.each)} a month, the first on the bill of {_d(w.bill)}, to pay by {_d(w.due)}. Interest in all: {money(w.interest)}.")
+    out.append(f"- Extra cost in all (interest and more merchants' cuts): {money(max(w.extra_cost, ZERO))}. Bought at once: {money(max(w.once.extra_cost, ZERO))}.")
+    if w.short:
+        out.append("- Some bills can't be paid with the money planned.")
+    out.append(f"- All clear by {_d(w.after.free_by) if w.after.free_by else 'not within 3 years'} (at once: "
+               f"{_d(w.once.after.free_by) if w.once.after.free_by else 'not within 3 years'}).")
+    out.append("- The bank's processing fee isn't counted: ask about it.")
+    return "\n".join(out)
+
+
+def try_purchase(c, card, amount, installments=0, rate=0):
     card, amount = _card(c, card), _amount(amount)
+    if installments:
+        return try_emi(c, card, amount, installments, rate)
     free = sv.free_limit(card, c.today)
     w = pl.what_if(c.setup, c.monthly, c.overrides, card, amount, free)
     out = [f"PURCHASE CHECK: {money(amount)} on {card.name}, bought today."]
@@ -383,7 +421,7 @@ def call_tool(c):
     def run(name, data):
         with translation.override("en"):
             if name == "try_purchase":
-                return try_purchase(c, data.get("card"), data.get("amount"))
+                return try_purchase(c, data.get("card"), data.get("amount"), data.get("installments") or 0, data.get("rate") or 0)
             if name == "try_own_money":
                 return try_own_money(c, data.get("amount"), data.get("month", ""))
             if name == "month_steps":

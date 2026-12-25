@@ -54,6 +54,7 @@ saved here. Needs: bills, back, set; with a bill: c (Compare), at, amount, month
   </section>
 
   <form method="get" class="card" action="{% url 'card_emi_compare' %}#answer" novalidate>
+    <input type="hidden" name="from" value="{{ at.key }}">
     <div class="card-body form-stack">
       <div class="field">
         <label class="label" for="ec-bill">{% translate "Which bill" %}</label>
@@ -96,6 +97,20 @@ saved here. Needs: bills, back, set; with a bill: c (Compare), at, amount, month
     <div class="card-footer form-actions"><button type="submit" class="btn btn-primary btn-lg">{% translate "Compare" %}</button></div>
   </form>
 
+  {% if keep or terms %}
+  <form method="post" action="{% url 'card_emi_terms' %}" class="callout ec-terms" data-tone="{% if keep %}info{% else %}good{% endif %}">
+    {% csrf_token %}{% include "partials/icon.html" with name="bank" %}
+    <input type="hidden" name="bank" value="{{ c.bill.card.bank_id }}"><input type="hidden" name="next" value="{% url 'card_emi_compare' %}?bill={{ at.key }}">
+    <div class="min-w-0">
+      {% if keep %}<input type="hidden" name="rate" value="{{ c.rate|stringformat:'s' }}"><input type="hidden" name="flat" value="{% if flat %}1{% endif %}"><input type="hidden" name="fee" value="{{ pct }}"><input type="hidden" name="least" value="{{ least }}">
+      <p class="callout-title">{% blocktranslate with b=c.bill.card.bank.name %}Are these {{ b }}'s real terms?{% endblocktranslate %}</p>
+      <p class="callout-text">{% translate "Keep them: they fill in by themselves next time, and the app tells you before a bill's pay-by date when EMI would cost less." %}</p>
+      <p class="ec-tip-acts"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Keep these terms" %}</button></p>
+      {% else %}<p class="callout-text !mt-0">{% blocktranslate with b=c.bill.card.bank.name %}Filled in with {{ b }}'s terms you saved.{% endblocktranslate %} <button type="submit" name="forget" value="1" class="link">{% translate "Forget them" %}</button></p>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+
   {% if c.options %}
   <section class="card" aria-labelledby="ec-h">
     <div class="card-header"><div><h2 class="card-title" id="ec-h">{% translate "Side by side" %}</h2>
@@ -113,7 +128,7 @@ saved here. Needs: bills, back, set; with a bill: c (Compare), at, amount, month
       {% endfor %}
     </ul>
     {% with o=c.best|default:c.pick %}
-    <div class="card-footer form-actions"><a class="btn btn-secondary" href="{% url 'card_emi_add' c.bill.card.pk %}?amount={{ c.amount|stringformat:'s' }}&amp;months={{ o.months }}&amp;rate={{ c.rate|stringformat:'s' }}&amp;fee={{ c.fee|stringformat:'s' }}{% if c.flat %}&amp;flat=1{% endif %}">{% translate "The bank did it? Record the EMI" %}</a></div>
+    <div class="card-footer form-actions"><a class="btn btn-secondary" href="{% url 'card_emi_add' c.bill.card.pk %}?amount={{ c.amount|stringformat:'s' }}&amp;months={{ o.months }}&amp;rate={{ c.rate|stringformat:'s' }}&amp;fee={{ c.fee|stringformat:'s' }}{% if c.flat %}&amp;flat=1{% endif %}{% if not c.bill.current %}&amp;new=1{% endif %}">{% translate "The bank did it? Record the EMI" %}</a></div>
     {% endwith %}
   </section>
   {% endif %}

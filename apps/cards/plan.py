@@ -684,6 +684,8 @@ class Plan:
     waiting: list = field(default_factory=list)    # [(wallet, card money in it that's for the bills)]
     healthy: bool = False        # kept each card under its healthy level on its bill days, where it could
     wallets: bool = False        # could send money through bKash, Nagad… (Setup.purses)
+    setup: object = field(default=None, repr=False, compare=False)       # what it was worked out from: to work out another beside it
+    overrides: dict = field(default=None, repr=False, compare=False)     # …with these months' own amounts
 
     @property
     def cost_name(self):
@@ -916,7 +918,7 @@ def merchant_record(states, today):
             if b.closing <= 0 or b.due < year_ago or b.due >= today:
                 continue
             cut, end = sv.cutoff(c, b.date), sv.cutoff(c, sv.bill_after(c, b.date))
-            by_due = -sum((e.billable for e in st.events if cut < e.date <= b.due and e.billable < 0), ZERO)
+            by_due = -sum((e.billable for e in st.events if cut < e.date <= b.due and e.lowers), ZERO)
             for e in st.events:
                 x = e.entry
                 if not (cut < e.date <= end and x is not None and x.kind == EntryKind.PAY and x.route == PayRoute.MERCHANT
@@ -1278,7 +1280,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
                 emi_due=setup.emi_due, payday=setup.payday, lead=setup.lead, way_late=setup.way_late,
                 paid_now=setup.paid_now, healthy=setup.healthy, wallets=setup.purses is not None,
-                waiting=[(p.wallet, p.left) for p in setup.held])
+                waiting=[(p.wallet, p.left) for p in setup.held], setup=setup, overrides=overrides)
     return plan
 
 

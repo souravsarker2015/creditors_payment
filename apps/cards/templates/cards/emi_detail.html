@@ -28,9 +28,11 @@
     </div>
     <dl class="card-body !pt-0">
       <div class="kv"><dt class="kv-label">{% translate "Turned into EMI" %}</dt><dd class="kv-value">{{ p.amount|money }}</dd></div>
+      {% if p.new_buy %}<div class="kv"><dt class="kv-label">{% translate "What it was" %}</dt><dd class="kv-value">{% translate "Bought since the last bill" %}</dd></div>{% endif %}
       <div class="kv"><dt class="kv-label">{% translate "Interest a year" %}</dt><dd class="kv-value">{{ p.rate|floatformat:"-2" }}%{% if p.flat %} {% translate "flat" %}{% endif %}</dd></div>
       {% if st.interest_total %}<div class="kv"><dt class="kv-label">{% translate "Interest in all" %}</dt><dd class="kv-value" data-tone="warn">{{ st.interest_total|money }}</dd></div>{% endif %}
       {% if p.fee %}<div class="kv"><dt class="kv-label">{% translate "Processing fee" %}</dt><dd class="kv-value">{{ p.fee|money }}</dd></div>{% endif %}
+      {% if p.close_fee %}<div class="kv"><dt class="kv-label">{% translate "Fee for paying it off early" %}</dt><dd class="kv-value">{{ p.close_fee|money }}</dd></div>{% endif %}
       <div class="kv"><dt class="kv-label">{% translate "Paid so far" %}</dt><dd class="kv-value" data-tone="good">{{ paid|money }}</dd></div>
       <div class="kv kv-total"><dt class="kv-label">{% translate "Still to come" %}</dt><dd class="kv-value">{{ st.left|money }}</dd></div>
       {% if p.note %}<div class="kv"><dt class="kv-label">{% translate "Note" %}</dt><dd class="kv-value">{{ p.note }}</dd></div>{% endif %}
@@ -49,6 +51,27 @@
       {% endfor %}
     </ul>
   </section>
+
+  {% if early %}
+  <section class="card" id="early" aria-labelledby="early-h">
+    <div class="card-body">
+      <p class="hero-label">{% translate "Pay it off early?" %}</p>
+      <h2 class="ec-verdict" id="early-h">{% if early.short %}{% translate "Let it run: a bill couldn't be paid in full" %}{% elif early.worth %}{% blocktranslate with a=early.saves|money %}Paying it off now saves you {{ a }}{% endblocktranslate %}{% elif early.extra >= 1 %}{% blocktranslate with a=early.extra|money %}Let it run: paying it off now costs {{ a }} more{% endblocktranslate %}{% else %}{% translate "It makes no difference" %}{% endif %}</h2>
+      <dl class="plan-try-facts">
+        <div><dt>{% translate "On the next bill at once" %}</dt><dd>{{ early.rest|money }} <small>{% blocktranslate with d=early.due|date:"j M Y" %}by {{ d }}{% endblocktranslate %}</small></dd></div>
+        <div><dt>{% translate "Interest you no longer pay" %}</dt><dd>{{ early.interest|money }}</dd></div>
+        {% if early.fee %}<div><dt>{% translate "The bank's fee for it" %}</dt><dd>{{ early.fee|money }}</dd></div>{% endif %}
+        {% if early.cuts >= 1 %}<div><dt>{% translate "Extra merchants' cut" %}</dt><dd>+{{ early.cuts|floatformat:"0"|money }}</dd></div>{% endif %}
+      </dl>
+      <form method="get" action="#early" class="ec-early">
+        <label class="label" for="early-fee">{% translate "The bank's fee, % of what's left" %}</label>
+        <div class="ec-early-row"><div class="input-affix has-end"><input id="early-fee" name="fee" class="form-input" inputmode="decimal" autocomplete="off" value="{{ pct }}" placeholder="{% translate 'e.g. 1' %}"><span class="affix affix-end" aria-hidden="true">%</span></div>
+          <button type="submit" class="btn btn-secondary">{% translate "Check" %}</button></div>
+        <p class="help">{% translate "Ask the bank first what it takes for this, and if the interest still to come is really taken off." %}</p>
+      </form>
+    </div>
+  </section>
+  {% endif %}
 
   {% if payoff %}
   <details class="card wallet-correct">

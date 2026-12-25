@@ -42,6 +42,7 @@ from . import rules
 from . import review as rv
 from . import salary as sl
 from . import many
+from . import emi_compare as ec
 from . import month_review as mr
 from . import services as sv
 from . import sms as sm
@@ -696,7 +697,7 @@ def plan_view(request):
     own_paid = setup.paid_now
     wallets = sum((held.get(w.pk, w.opening_balance) for w in Wallet.objects.filter(user=request.user, is_active=True)), ZERO)
     active = [st for st in states if st.card.is_active]
-    whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today)
+    whatif, try_card, try_amount, try_emi = _try(request, setup, monthly, overrides, active, today)
     data = profile.card_plan or {}
     since = pl.since_from(data, today)
     prog = pl.progress(request.user, today, states, since)
@@ -712,7 +713,8 @@ def plan_view(request):
         "own_paid": own_paid, "wallets": wallets, "aside": _aside(request.user, data, today),
         "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, _spare(setup, plan, wallets, today), today),
         "overs": [st for st in active if st.over > 0],
-        "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
+        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_emi": try_emi,
+        "emi_tip": ec.tip(plan, today, 31),
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "came": sl.ask(request.user, today, profile, setup, plan), "quiet": sl.stopped(data),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
@@ -780,8 +782,10 @@ def _ai_box(request):
 
 
 def _try(request, setup, monthly, overrides, active, today):
-    """Thinking of buying something? — ?try_card=…&try_amount=…: (plan.WhatIf or None, the card asked, the amount asked)."""
+    """Thinking of buying something? — ?try_card=…&try_amount=…: (plan.WhatIf or None, the card asked, the amount asked,
+    how it would be paid: _try_emi). In installments it's an emi_compare.Buy."""
     whatif, try_card, try_amount = None, request.GET.get("try_card", ""), request.GET.get("try_amount", "")
+    how = _try_emi(request)
     if try_card or try_amount:
         card = next((st.card for st in active if str(st.card.pk) == try_card), None)
         amt = _amount(try_amount)
@@ -789,9 +793,33 @@ def _try(request, setup, monthly, overrides, active, today):
             messages.error(request, _("Pick the card you'd buy it with."))
         elif not amt:
             messages.error(request, _("Enter an amount in taka, like 30000."))
-        else:
-            whatif = pl.what_if(setup, monthly, overrides, card, amt, sv.free_limit(card, today))
-    return whatif, try_card, try_amount
+        elif not how["wrong"]:                       # a rate mistyped: no answer worked out from 0% instead
+            free = sv.free_limit(card, today)
+            if how["months"]:
+                whatif = ec.buy(setup, (monthly, overrides), card, amt, free, how["months"], how["rate"], how["flat"], ec.fee_of(amt, how["fee"], 0))
+            else:
+                whatif = pl.what_if(setup, monthly, overrides, card, amt, free)
+    return whatif, try_card, try_amount, how
+
+
+TRY_MONTHS = (3, 6, 9, 12, 18, 24, 36)
+
+
+def _try_emi(request):
+    """How it would be paid: ?try_months=6&try_rate=&try_flat=1&try_fee= — `months` 0: at once. A shop's EMI is mostly 0%."""
+    g = request.GET
+    months = int(g["try_months"]) if g.get("try_months", "").isdecimal() and int(g["try_months"]) in TRY_MONTHS else 0
+    out = {"months": months, "flat": g.get("try_flat") == "1", "lengths": TRY_MONTHS, "rate": ZERO, "fee": ZERO, "wrong": False}
+    for name, most, wrong in (("rate", ec.RATE_MOST, _("Enter a yearly rate from 0 to 60, like 12.")), ("fee", 20, _("Enter a %% from 0 to 20, like 1.") % {})):
+        raw = g.get(f"try_{name}", "").replace("%", "").strip()
+        v = _amount(raw)
+        if months and (v is None or v > most):
+            messages.error(request, wrong)
+            out["wrong"] = True
+        elif v is not None:
+            out[name] = v
+        out[f"{name}_typed"] = raw
+    return out
 
 
 def _try_cards(active):
@@ -893,13 +921,13 @@ def today_view(request):
     prog = pl.progress(request.user, today, states, pl.since_from(data, today)) if plan and "monthly" in data else None
     steps, nxt = _today_steps(plan, today) if plan else ([], [])
     active = [st for st in states if st.card.is_active]
-    whatif, try_card, try_amount = _try(request, setup, monthly, overrides, active, today) if plan else (None, "", "")
+    whatif, try_card, try_amount, try_emi = _try(request, setup, monthly, overrides, active, today) if plan else (None, "", "", None)
     from apps.core import ai as core_ai
 
     return render(request, "cards/today.html", {
         "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data, "ai_ready": core_ai.ready(),
         "goal": _goal_offer(request.user, plan, today) if plan and "monthly" in data else None,
-        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active),
+        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active), "try_emi": try_emi,
         "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
@@ -2756,6 +2784,18 @@ def entry_link_view(request, pk):
     return redirect("card_entry_detail", pk=e.pk)
 
 
+def _emi_url(e, st, on_bill, today):
+    """The EMI form filled in from this purchase: while it's still to be paid, and not on an EMI already."""
+    if e.kind != EntryKind.SPEND or e.in_usd or not e.card.is_active or e.date > today or e.amount < 1000 \
+            or any(p.amount == e.amount and p.start >= e.date for p in e.card.emis.all()):
+        return ""
+    due = st.to_pay
+    if on_bill and (due is None or due.date != on_bill.date):          # that bill is paid
+        return ""
+    amount = min(e.amount, due.left) if on_bill else e.amount
+    return reverse("card_emi_add", args=[e.card_id]) + "?" + urlencode({"amount": f"{amount.normalize():f}", "title": (e.note or str(e.title))[:120], "new": "" if on_bill else "1"})
+
+
 @login_required
 def entry_detail_view(request, pk, sms=None):
     """Everything about one record: what it was, what it did to the card and the wallet, and which bill it's on."""
@@ -2791,7 +2831,7 @@ def entry_detail_view(request, pk, sms=None):
     share_mine = share_mine if share_mine and share_mine >= 1 else None     # all of it is theirs (a paisa of rounding left): no "You" line
     return render(request, "cards/entry_detail.html", {
         "shares": shares, "share_mine": share_mine,
-        "rep_price": rep_price, "repeat_url": repeat_url,
+        "rep_price": rep_price, "repeat_url": repeat_url, "emi_url": _emi_url(e, st, on_bill, today),
         "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
         if e.kind == EntryKind.SPEND and e.card.is_active else "",
         "e": e, "c": e.card, "parts": list(e.splits.select_related("category")) if e.splits.count() > 1 else [], "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
@@ -4161,6 +4201,7 @@ def emi_form_view(request, pk=None, emi=None):
             if v is not None:
                 initial[name] = f"{v.normalize():f}"
         initial["flat"] = request.GET.get("flat") == "1"
+        initial["new_buy"] = request.GET.get("new") == "1"
     if not Card.objects.filter(user=request.user, is_active=True).exists() and not obj:
         messages.info(request, _("Add your card first."))
         return redirect("card_create")
@@ -4190,12 +4231,23 @@ def emi_form_view(request, pk=None, emi=None):
 
 @login_required
 def emi_detail_view(request, emi):
-    """One EMI: each month's installment, what's paid and left, and paying it off early."""
+    """One EMI: each month's installment, what's paid and left, whether paying it off early would save (?fee=: the bank's % for
+    that, on what's left), and paying it off early."""
+    from apps.accounts.models import UserProfile
+
     p = get_object_or_404(EmiPlan.objects.select_related("card"), pk=emi, card__user=request.user)
-    st = sv.emi_state(p, _today())
+    today = _today()
+    st, early, pct = sv.emi_state(p, today), None, request.GET.get("fee", "").replace("%", "").strip()
+    if not st.done:
+        rate = _amount(pct)
+        if rate is None or rate > 20:
+            messages.error(request, _("Enter a %% from 0 to 20, like 1.") % {})
+            rate, pct = ZERO, ""
+        profile, _created = UserProfile.objects.get_or_create(user=request.user)
+        early = ec.pay_off(pl.prepare(request.user, today), pl.saved(profile, today), st, sv.q(st.left * rate / 100))
     return render(request, "cards/emi_detail.html", {
-        "p": p, "c": p.card, "st": st,
-        "payoff": PayOffForm() if not p.closed_on else None,
+        "p": p, "c": p.card, "st": st, "early": early, "pct": pct,
+        "payoff": PayOffForm(emi=p, initial={"closed_on": today, "close_fee": early.fee if early and early.fee else None}) if not p.closed_on else None,
         "paid": sum((r.total for r in st.billed), ZERO),
         "total": sum((r.total for r in st.rows), ZERO),
         "back": _next(request, reverse("card_detail", args=[p.card_id]) + "?tab=emis"),
@@ -4207,17 +4259,32 @@ def emi_detail_view(request, emi):
 def emi_payoff_view(request, emi):
     p = get_object_or_404(EmiPlan, pk=emi, card__user=request.user)
     if "reopen" in request.POST:
-        p.closed_on = None
-        p.save(update_fields=["closed_on"])
+        try:                                         # the interest still to come needs its room again
+            with guard.within([p.card_id], p.closed_on or p.start):
+                p.closed_on, p.close_fee = None, 0
+                p.save(update_fields=["closed_on", "close_fee"])
+        except guard.OverLimit as err:
+            messages.error(request, _("Not undone: with its interest back, %(card)s would go %(over)s over its limit.") % {"card": err.card, "over": err.amount})
+            return redirect("card_emi_detail", emi=p.pk)
         messages.success(request, _("The EMI runs again."))
         return redirect("card_emi_detail", emi=p.pk)
-    form = PayOffForm(request.POST)
-    if form.is_valid():
-        p.closed_on = form.cleaned_data["closed_on"]
-        p.save(update_fields=["closed_on"])
-        st = sv.emi_state(p, _today())
-        rest = p.amount - sum((r.principal for r in st.billed), ZERO)
-        messages.success(request, _("EMI paid off early. The %(rest)s left goes on the next bill — pay it with the bill.") % {"rest": money(rest)})
+    form = PayOffForm(request.POST, emi=p)
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for e in errors:
+                messages.error(request, e)
+        return redirect("card_emi_detail", emi=p.pk)
+    try:
+        with guard.within([p.card_id], form.cleaned_data["closed_on"]):
+            p.closed_on, p.close_fee = form.cleaned_data["closed_on"], form.cleaned_data["close_fee"]
+            p.save(update_fields=["closed_on", "close_fee"])
+    except guard.OverLimit as err:
+        messages.error(request, _("With that fee, %(card)s would go %(over)s over its limit of %(limit)s. Pay it down first.") % {
+            "card": err.card, "over": err.amount, "limit": money(err.card.limit)})
+        return redirect("card_emi_detail", emi=p.pk)
+    st = sv.emi_state(p, _today())
+    rest = p.amount - sum((r.principal for r in st.billed), ZERO)
+    messages.success(request, _("EMI paid off early. The %(rest)s left goes on the next bill — pay it with the bill.") % {"rest": money(rest + p.close_fee)})
     return redirect("card_emi_detail", emi=p.pk)
 
 

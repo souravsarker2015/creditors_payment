@@ -1,0 +1,13 @@
+{% load i18n %}{% comment %}
+EMI would cost less for a bill due soon (emi_compare.Tip): what it saves, by whose terms, and the bank to call. Needs: t.
+{% endcomment %}{% with c=t.bill.card o=t.option %}<section class="card ec-tip" id="emi" aria-labelledby="ec-tip-h">
+  <div class="card-body">
+    <p class="ec-tip-tag">{% include "partials/icon.html" with name="repeat" %}{% translate "Merchant or EMI?" %}</p>
+    <h2 class="ec-verdict" id="ec-tip-h">{% blocktranslate with a=t.saves|floatformat:"0"|money c=c.name %}EMI could save you about {{ a }} on the {{ c }} bill{% endblocktranslate %}</h2>
+    <p class="help">{% blocktranslate with a=t.amount|money n=o.months e=o.each|money %}{{ a }} over {{ n }} months, {{ e }} a month.{% endblocktranslate %}
+      {% if t.known %}{% blocktranslate with b=t.terms.bank.name %}Counted with {{ b }}'s terms you saved.{% endblocktranslate %}{% else %}{% blocktranslate with r=t.terms.rate|floatformat:"-2" f=t.terms.fee|floatformat:"-2" %}Counted with {{ r }}% a year and a {{ f }}% fee. Ask your bank for its own.{% endblocktranslate %}{% endif %}
+      <b>{% blocktranslate with d=t.bill.due|date:"j M" %}Ask before {{ d }}.{% endblocktranslate %}</b></p>
+    <p class="ec-tip-acts"><a class="btn btn-primary btn-sm" href="{% url 'card_emi_compare' %}?bill={{ t.key }}">{% translate "Compare" %}</a>
+      {% if c.bank.tel %}<a class="btn btn-secondary btn-sm" href="tel:{{ c.bank.tel }}">{% include "partials/icon.html" with name="phone" %}{% blocktranslate with b=c.bank.name %}Call {{ b }}{% endblocktranslate %}</a>{% endif %}</p>
+  </div>
+</section>{% endwith %}

@@ -355,6 +355,11 @@ class ServerSettings(models.Model):
     split_days = models.PositiveSmallIntegerField(_("Pay plan: send a big amount over at most this many days"), default=3,
                                                   validators=[MinValueValidator(1), MaxValueValidator(7)])
     charge_check_day = models.PositiveSmallIntegerField(_("Charge check: ask on this day of the month"), default=3, validators=[MaxValueValidator(28)])
+    # Merchant or EMI? (cards/emi_compare.tip): a word before a bill's pay-by date when EMI would clearly cost less
+    emi_tell_days = models.PositiveSmallIntegerField(_("EMI: say so this many days before the pay-by date"), default=7, validators=[MaxValueValidator(30)])
+    emi_tell_least = models.PositiveIntegerField(_("EMI: only when it saves at least"), default=500, validators=[MaxValueValidator(1000000)])
+    emi_usual_rate = models.DecimalField(_("EMI: a bank's usual rate a year"), max_digits=5, decimal_places=2, default=22, validators=[MinValueValidator(0), MaxValueValidator(60)])
+    emi_usual_fee = models.DecimalField(_("EMI: a bank's usual fee"), max_digits=5, decimal_places=2, default=2, validators=[MinValueValidator(0), MaxValueValidator(20)])
     bank_holidays = models.TextField(_("Days the banks are closed"), blank=True, default=BANK_HOLIDAYS)      # cards/bankdays.read
     # ── Messages to merchants on their phone (core/texting.py): each way off until an admin turns it on ──
     sms_on = models.BooleanField(_("Send SMS"), default=False)

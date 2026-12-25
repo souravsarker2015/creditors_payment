@@ -112,7 +112,7 @@
 
 `free_by` (কবে সব শোধ), `own_from` (কবে থেকে নিজের টাকাই যথেষ্ট), মোট cut, short, এবং ৩/৬/১২ মাসে চক্র শেষ করতে মাসে কত লাগবে (`targets`, ১০০-র ধাপে binary search)।
 
-**What-if:** `with_purchase()` + `what_if()` — একটি কেনা করলে plan কীভাবে বদলায়। `simulate()` pure ফাংশন; database ছোঁয় না।
+**What-if:** `with_purchase()` + `what_if()` — একটি কেনা করলে plan কীভাবে বদলায়। `simulate()` pure ফাংশন; database ছোঁয় না। ফেরত `Plan`-এ `setup` ও `overrides` থাকে, তাই একই তথ্য থেকে আবার হিসাব করা যায় (`emi_compare.tip`)।
 
 ### AI সহকারী (`#ai`)
 
@@ -214,7 +214,7 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 ### "Card step today"-তে "Thinking of buying something?"
 
-ভাঁজ করা বাক্স (`td-try`) — একই [_plan_try.html](../../apps/cards/templates/cards/_plan_try.html) (`bare=True`, `try_action=card_today`), হিসাব `views._try` (Plan পাতার সাথে ভাগ করা)। `?try_card=…&try_amount=…` থাকলে খোলা অবস্থায় ফলাফলসহ।
+ভাঁজ করা বাক্স (`td-try`) — একই [_plan_try.html](../../apps/cards/templates/cards/_plan_try.html) (`bare=True`, `try_action=card_today`), হিসাব `views._try` (Plan পাতার সাথে ভাগ করা)। কিস্তিতে কিনলে (`try_months`, `try_rate`, `try_fee`, `try_flat`) কী হয় তা-ও দেখায় — [emi.md](emi.md)। `?try_card=…&try_amount=…` থাকলে খোলা অবস্থায় ফলাফলসহ।
 
 ### মাসিক ইমেইলে পে প্ল্যান (`alerts.plan_digest`)
 

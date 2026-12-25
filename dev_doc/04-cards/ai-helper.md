@@ -67,7 +67,7 @@ Account → Email & background jobs → **AI helper** (`server_settings#ai`, `Se
     - কোন কার্ডে CHARGE আর কোন বিলে PAY, স্পষ্ট করে লেখা।
   - রেকর্ড নিজে কখনো যায় না।
 - **Tools** (অ্যাপের হিসাব; `strict`):
-  - `try_purchase(card, amount)` = `plan.what_if`: limit-এ ধরে কি না, কোন বিলে যায়, কবে শোধ হবে আগে ও পরে, বাড়তি cut, রায়।
+  - `try_purchase(card, amount, installments, rate)` = `plan.what_if`, আর `installments` ২ বা বেশি হলে `emi_compare.buy` (একবারে কেনার সাথে তুলনাসহ): limit-এ ধরে কি না, কোন বিলে যায়, কবে শোধ হবে আগে ও পরে, বাড়তি cut, রায়।
   - `try_own_money(amount, month)` = অন্য অঙ্ক দিয়ে `plan.simulate` (প্রতি মাসে, বা এক মাসে)।
   - `month_steps(month)` = পরের কোনো মাসের ধাপ।
 - **আগেই যাচাই (`checked`)** — প্রশ্নে টাকার অঙ্ক থাকলে, আর কেনার কথা বা কার্ডের নাম থাকলে, অ্যাপ নিজেই `try_purchase` চালিয়ে তালিকায় জুড়ে দেয় ("CHECKED FOR THIS QUESTION")।
