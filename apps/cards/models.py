@@ -827,6 +827,8 @@ class EmiPlan(models.Model):
     amount = models.DecimalField(_("Amount turned into EMI"), max_digits=12, decimal_places=2, validators=[MinValueValidator(1)])
     months = models.PositiveSmallIntegerField(_("Months"), validators=[MinValueValidator(2), MaxValueValidator(60)])
     rate = models.DecimalField(_("Interest a year"), max_digits=5, decimal_places=2, default=0, validators=RATE)
+    # Many banks give the rate "flat": on the whole amount every month until the end (services.flat_interest)
+    flat = models.BooleanField(_("The bank calls it a flat rate"), default=False)
     fee = models.DecimalField(_("Processing fee"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     start = models.DateField(_("Started on"), default=date.today)
     closed_on = models.DateField(_("Paid off early on"), null=True, blank=True)
@@ -1000,6 +1002,7 @@ class CardOffer(models.Model):
     shop = models.CharField(_("Where"), max_length=80)
     kind = models.CharField(_("What do you get?"), max_length=4, choices=OfferKind.choices, default=OfferKind.OFF)
     rate = models.DecimalField(_("How much off or back"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    fixed = models.DecimalField(_("Or a fixed amount"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])      # "flat ৳100 off"
     most = models.DecimalField(_("At most"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     least = models.DecimalField(_("Spend at least"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     until = models.DateField(_("Last day"), null=True, blank=True)
@@ -1012,6 +1015,26 @@ class CardOffer(models.Model):
 
     def __str__(self):
         return f"{self.shop} · {self.card or self.bank}"
+
+
+class PlanMonthSaid(models.Model):
+    """What the pay plan said for a month, kept so the month can be looked back on: what you meant to do beside what you did
+    (month_review.py). Written once when the month begins (or the plan does), and again when you change the plan yourself."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="plan_months")
+    month = models.DateField(_("Month"))                       # the 1st
+    made_on = models.DateField(_("Worked out on"))
+    own = models.DecimalField(_("Your own money to pay in"), max_digits=14, decimal_places=2, default=0)
+    through = models.DecimalField(_("Through merchants and other cards"), max_digits=14, decimal_places=2, default=0)
+    cost = models.DecimalField(_("Cuts and charges"), max_digits=12, decimal_places=2, default=0)
+    bills = models.JSONField(default=list, blank=True)         # [{"card": name, "date", "due", "amount", "how": [[kind, amount, who]]}]
+
+    class Meta:
+        ordering = ["-month"]
+        constraints = [models.UniqueConstraint(fields=["user", "month"], name="plan_month_said_once")]
+        verbose_name = _("pay plan for a month")
+
+    def __str__(self):
+        return f"{self.user_id} · {self.month:%Y-%m}"
 
 
 class CardAsk(models.Model):

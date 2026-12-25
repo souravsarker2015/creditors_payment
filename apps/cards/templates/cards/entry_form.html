@@ -446,13 +446,13 @@ document.addEventListener("alpine:init", function () {
       },
       // the banks' offers at the shop being typed: a word of its name is in the note
       deals: function () {
-        var self = this, plain = function (t) { return String(t || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().split(" "); };
+        var self = this, plain = function (t) { return String(t || "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().split(" "); };
         var said = plain(this.noteText), a = this.num(this.amount), skip = ["any", "all", "the", "and", "shop", "store", "online", "যেকোনো", "সব"];
         if (!this.noteText.trim()) return [];
         return g.offers.filter(function (o) {
           return (!o.last || !self.day || self.day <= o.last) && plain(o.shop).some(function (w) { return w.length >= 3 && skip.indexOf(w) < 0 && said.indexOf(w) >= 0; });
         }).map(function (o) {
-          var off = o.least && a < o.least, back = off ? 0 : a * o.rate / 100;
+          var off = o.least && a < o.least, back = off ? 0 : o.fixed ? Math.min(o.fixed, a) : a * o.rate / 100;
           return Object.assign({}, o, { gain: o.most ? Math.min(back, o.most) : back, short: off && a > 0 ? o.least - a : 0, to: o.cards.indexOf(self.card) >= 0 ? "" : o.cards.filter(function (c) { return !self.over(c); })[0] || o.cards[0] });
         }).sort(function (x, y) { return y.gain - x.gain; }).slice(0, 3);
       },

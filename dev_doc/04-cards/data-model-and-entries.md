@@ -14,7 +14,9 @@
 | `CardRepeat` | নিয়মিত কেনাকাটা (নেটফ্লিক্স, মোবাইল প্যাকেজ); `CardEntry.repeat` = কোনটি থেকে লেখা — দেখুন [split-repeat-summary.md](split-repeat-summary.md) |
 | `CardChange` | কার্ডের ইতিহাস: limit বদল, ব্লক, নতুন কার্ড — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
 | `LoungeVisit` | এয়ারপোর্ট লাউঞ্জে যাওয়া — দেখুন [looking-after-a-card.md](looking-after-a-card.md) |
-| `EmiPlan` | কিস্তিতে রূপান্তর |
+| `EmiPlan` | কিস্তিতে রূপান্তর (`flat` = ফ্ল্যাট রেট) — [emi.md](emi.md) |
+| `CardOffer` | কার্ডের অফার — [best-card-and-offers.md](best-card-and-offers.md) |
+| `PlanMonthSaid` | মাসের শুরুতে pay plan কী বলেছিল — [month-review.md](month-review.md) |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা (`for_bills`, `for_card`: কোন বিলের জন্য রাখা) |
 | `ChargeCheck` | কোন মাসে, কোন পথে ব্যাংক বা ওয়ালেট আসলে কত কেটেছে — [charge-check.md](charge-check.md) |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের সাধারণ চার্জ ও দিনে/মাসে সর্বোচ্চ (Wallet-এর সাথে one-to-one) |

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load i18n %}{% comment %}
+Merchant or EMI? — one bill turned into installments, against going on as the pay plan does (emi_compare.py). Nothing is
+saved here. Needs: bills, back, set; with a bill: c (Compare), at, amount, months, lengths, typed, flat, pct, least, errors.
+{% endcomment %}
+{% block title %}{% translate "Merchant or EMI?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Merchant or EMI?" %}</h1>
+      <p class="page-subtitle">{% translate "Which costs less: moving a bill from card to card, or letting the bank turn it into installments. It only compares; nothing is saved." %}</p>
+    </div>
+  </header>
+
+  {% if not bills %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
+    <h2 class="empty-title">{% translate "No bill to compare" %}</h2>
+    <p class="empty-text">{% translate "There's no card bill to pay in the next two months." %}</p>
+    <a href="{% url 'card_plan' %}" class="btn btn-primary">{% translate "Open the pay plan" %}</a>
+  </div>
+  {% else %}
+  {% if not set %}<div class="callout" data-tone="info">{% include "partials/icon.html" with name="info" %}<p class="callout-text !mt-0">{% translate "The plan doesn't know yet how much of your own money goes to the cards each month, so it counts none. Set it first and this answer gets right." %} <a class="link" href="{% url 'card_plan' %}#own">{% translate "Set it" %}</a></p></div>{% endif %}
+
+  <section class="card ec-say" id="answer" aria-live="polite" data-tone="{% if c.rate is None %}info{% elif c.worth or c.rescues %}good{% else %}muted{% endif %}">
+    <div class="card-body">
+      <p class="hero-label">{{ c.bill.card.name }} · {% blocktranslate with d=c.bill.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %} · {{ c.amount|money }}</p>
+      {% if c.rate is None %}
+        {% if c.upto is not None %}
+        <p class="ec-verdict">{% blocktranslate with p=c.upto|floatformat:"-1" n=c.months %}EMI costs less if the bank takes up to {{ p }}% a year{% endblocktranslate %}</p>
+        <p class="help">{% blocktranslate with n=c.months p=c.upto_flat|floatformat:"-1" %}For {{ n }} months. If the bank says “flat”, only up to {{ p }}%. Ask the bank for its rate, then type it below.{% endblocktranslate %}</p>
+        {% else %}
+        <p class="ec-verdict">{% translate "EMI won't save you anything here" %}</p>
+        <p class="help">{% if c.before.cost < 1 %}{% translate "Your own money pays the bills in this plan, so no merchant takes a cut." %}{% else %}{% blocktranslate with n=c.months %}Over {{ n }} months it costs no less than going on as now, even at 0%.{% endblocktranslate %}{% endif %}</p>
+        {% endif %}
+      {% elif c.worth %}
+        <p class="ec-verdict">{% blocktranslate with n=c.best.months a=c.best.saves|money %}EMI for {{ n }} months saves you {{ a }}{% endblocktranslate %}</p>
+        <p class="help">{% blocktranslate with e=c.best.each|money %}{{ e }} comes on this card's bill each month.{% endblocktranslate %}{% if c.rescues %} {% translate "And every bill can then be paid in full." %}{% endif %}</p>
+      {% elif c.rescues %}
+        <p class="ec-verdict">{% translate "EMI costs more, but every bill gets paid" %}</p>
+        <p class="help">{% translate "As it is now, a bill can't be paid in full, and the bank would add interest and a late fee to it." %}</p>
+      {% elif c.best %}
+        <p class="ec-verdict">{% if c.best.extra >= 1 %}{% translate "Go on as now: it costs less" %}{% else %}{% translate "Go on as now" %}{% endif %}</p>
+        <p class="help">{% if c.best.extra >= 1 %}{% blocktranslate with n=c.best.months a=c.best.extra|money %}Even the cheapest EMI here, {{ n }} months, costs {{ a }} more.{% endblocktranslate %}{% else %}{% translate "The cheapest EMI here costs the same, and it's one more thing to look after." %}{% endif %}</p>
+      {% else %}
+        <p class="ec-verdict">{% translate "Go on as now" %}</p>
+        <p class="help">{% translate "With EMI some bill couldn't be paid in full: the installments and your other bills together are too much." %}</p>
+      {% endif %}
+      {% if c.rate is not None and c.upto is not None %}<p class="help">{% if c.flat %}{% blocktranslate with n=c.months p=c.upto_flat|floatformat:"-1" %}For {{ n }} months, EMI is worth it up to {{ p }}% flat.{% endblocktranslate %}{% else %}{% blocktranslate with n=c.months p=c.upto|floatformat:"-1" %}For {{ n }} months, EMI is worth it up to {{ p }}% a year.{% endblocktranslate %}{% endif %}</p>{% endif %}
+      {% if c.real_rate %}<p class="help">{% blocktranslate with f=c.rate|floatformat:"-2" r=c.real_rate|floatformat:"-1" %}{{ f }}% flat is really about {{ r }}% a year: the interest stays on the whole amount though you pay some back every month.{% endblocktranslate %}</p>{% endif %}
+    </div>
+  </section>
+
+  <form method="get" class="card" action="{% url 'card_emi_compare' %}#answer" novalidate>
+    <div class="card-body form-stack">
+      <div class="field">
+        <label class="label" for="ec-bill">{% translate "Which bill" %}</label>
+        <select id="ec-bill" name="bill" class="form-input" @change="$el.form.elements.amount.value = ''; $el.form.requestSubmit()">
+          {% for b in bills %}<option value="{{ b.key }}"{% if b.key == at.key %} selected{% endif %}>{{ b.bill.card.name }} · {{ b.bill.due|date:"j M" }} · {{ b.bill.amount|money }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field{% if errors.amount %} has-error{% endif %}">
+        <label class="label" for="ec-amount">{% translate "How much into EMI" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ec-amount" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{{ amount|floatformat:'-2u' }}"></div>
+        <p class="help">{% if at.need >= 1 %}{% blocktranslate with a=at.need|money %}Your own money doesn't reach {{ a }} of this bill.{% endblocktranslate %}{% else %}{% translate "Your own money pays all of this bill." %}{% endif %}</p>
+        {% if errors.amount %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ errors.amount }}</p>{% endif %}
+      </div>
+      <div class="ec-two">
+        <div class="field{% if errors.rate %} has-error{% endif %}">
+          <label class="label" for="ec-rate">{% translate "The bank's rate a year" %}</label>
+          <div class="input-affix has-end"><input id="ec-rate" name="rate" class="form-input" inputmode="decimal" autocomplete="off" value="{{ typed }}" placeholder="{% translate 'e.g. 12' %}"><span class="affix affix-end" aria-hidden="true">%</span></div>
+          {% if errors.rate %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ errors.rate }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label class="label" for="ec-months">{% translate "Months" %}</label>
+          <select id="ec-months" name="months" class="form-input">{% for n in lengths %}<option value="{{ n }}"{% if n == months %} selected{% endif %}>{% blocktranslate %}{{ n }} months{% endblocktranslate %}</option>{% endfor %}</select>
+        </div>
+      </div>
+      <div class="field"><label class="check" for="ec-flat"><input type="checkbox" class="form-checkbox" id="ec-flat" name="flat" value="1"{% if flat %} checked{% endif %}><span><span class="check-label">{% translate "The bank calls it a flat rate" %}</span><span class="help mt-0.5 block">{% translate "Ask them: “flat or reducing?” Flat costs nearly twice as much at the same number." %}</span></span></label></div>
+      <div class="ec-two">
+        <div class="field{% if errors.fee %} has-error{% endif %}">
+          <label class="label" for="ec-fee">{% translate "Processing fee" %}</label>
+          <div class="input-affix has-end"><input id="ec-fee" name="fee" class="form-input" inputmode="decimal" autocomplete="off" value="{{ pct }}" placeholder="{% translate 'e.g. 1' %}"><span class="affix affix-end" aria-hidden="true">%</span></div>
+          {% if errors.fee %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ errors.fee }}</p>{% endif %}
+        </div>
+        <div class="field{% if errors.least %} has-error{% endif %}">
+          <label class="label" for="ec-least">{% translate "At least" %}</label>
+          <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ec-least" name="least" class="form-input" inputmode="decimal" autocomplete="off" value="{{ least }}" placeholder="{% translate 'e.g. 150' %}"></div>
+          {% if errors.least %}<p class="field-error">{% include "partials/icon.html" with name="alert" %}{{ errors.least }}</p>{% endif %}
+        </div>
+      </div>
+      <p class="help">{% translate "Banks often say “1% or ৳150, whichever is higher”. If VAT is added to the fee, count it in: 1% becomes 1.15%." %}</p>
+    </div>
+    <div class="card-footer form-actions"><button type="submit" class="btn btn-primary btn-lg">{% translate "Compare" %}</button></div>
+  </form>
+
+  {% if c.options %}
+  <section class="card" aria-labelledby="ec-h">
+    <div class="card-header"><div><h2 class="card-title" id="ec-h">{% translate "Side by side" %}</h2>
+      <p class="card-subtitle">{% translate "Everything each way costs until the cards are clear, or for the next 3 years." %}</p></div></div>
+    <ul class="ec-rows">
+      <li class="ec-row is-now"><p class="ec-name"><b>{% translate "As now" %}</b><span>{% if c.before.short %}{% translate "A bill can't be paid in full" %}{% else %}{% translate "merchants and other cards" %}{% endif %}</span></p>
+        <p class="ec-cost"><b>{{ c.before.cost|money }}</b></p></li>
+      {% for o in c.options %}
+      <li class="ec-row{% if o == c.best and c.worth %} is-best{% endif %}">
+        <p class="ec-name"><b>{% blocktranslate with n=o.months %}{{ n }} months{% endblocktranslate %}</b>{% if o == c.best and c.worth %} <span class="badge" data-tone="good">{% translate "Cheapest" %}</span>{% endif %}
+          <span>{% blocktranslate with e=o.each|money %}{{ e }} a month{% endblocktranslate %} · {% blocktranslate with b=o.bank|money m=o.after.cost|money %}bank {{ b }} + cuts {{ m }}{% endblocktranslate %}</span></p>
+        <p class="ec-cost"><b>{{ o.cost|money }}</b>
+          {% if o.short %}<span data-tone="critical">{% translate "A bill can't be paid in full" %}</span>{% elif o.saves >= 1 %}<span data-tone="good">{% blocktranslate with a=o.saves|money %}saves {{ a }}{% endblocktranslate %}</span>{% elif o.extra >= 1 %}<span>{% blocktranslate with a=o.extra|money %}{{ a }} more{% endblocktranslate %}</span>{% else %}<span>{% translate "the same" %}</span>{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% with o=c.best|default:c.pick %}
+    <div class="card-footer form-actions"><a class="btn btn-secondary" href="{% url 'card_emi_add' c.bill.card.pk %}?amount={{ c.amount|stringformat:'s' }}&amp;months={{ o.months }}&amp;rate={{ c.rate|stringformat:'s' }}&amp;fee={{ c.fee|stringformat:'s' }}{% if c.flat %}&amp;flat=1{% endif %}">{% translate "The bank did it? Record the EMI" %}</a></div>
+    {% endwith %}
+  </section>
+  {% endif %}
+
+  <section class="card"><ul class="card-body mv-tips">
+    <li>{% include "partials/icon.html" with name="info" %}<span>{% translate "Ask the bank before the pay-by date. Once it has passed, they may say no." %}</span></li>
+    <li>{% include "partials/icon.html" with name="cards" %}<span>{% translate "The amount stays on the card's limit and comes free bit by bit, as you pay each installment. The comparison counts that." %}</span></li>
+    <li>{% include "partials/icon.html" with name="alert" %}<span>{% translate "Ask what paying it off early costs: there may be a fee for that." %}</span></li>
+  </ul></section>
+  {% endif %}
+</div>
+{% endblock %}

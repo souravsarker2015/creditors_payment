@@ -141,7 +141,14 @@ def send_summary(user, today=None, request=None, force=False, month=None):
         except Exception:  # noqa: BLE001 — the month's summary goes out without it
             log.exception("pay plan for the card summary of user %s", user.pk)
             plan = None
-        ctx = {"user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today,
+        try:
+            from . import month_review
+
+            back_on = month_review.review(user, month, today)       # what the plan said, what was done
+        except Exception:  # noqa: BLE001
+            log.exception("the month's review for the card summary of user %s", user.pk)
+            back_on = None
+        ctx = {"back_on": back_on if back_on and back_on.said else None, "user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today,
                "plan": plan, "plan_page": reverse("card_plan")}
         subj = (_("Your cards in %(m)s so far: %(a)s spent") if s.so_far else _("Your cards in %(m)s: %(a)s spent")) % {
             "m": date_format(month, "F"), "a": money(s.total)}
@@ -173,11 +180,22 @@ def run_daily(today=None):
     counts = {"sent": 0, "nothing": 0, "failed": 0, "summaries": 0}
     for user in pending(today):
         make_due(user, today)       # repeating purchases due: entered first
+        _remember_plan(user, today)
         if user.profile.card_alerts:
             counts[send(user, today)] += 1
         counts["summaries"] += send_summary(user, today) == "sent"
     counts["merchants"] = run_merchants(today)
     return counts
+
+
+def _remember_plan(user, today):
+    """What the pay plan says for the month that has begun, kept to look back on (month_review.py)."""
+    from . import month_review
+
+    try:
+        month_review.remember(user, today)
+    except Exception:  # noqa: BLE001 — the day's warnings go out without it
+        log.exception("this month's pay plan of user %s", user.pk)
 
 
 def run_merchants(today=None):

@@ -1505,11 +1505,12 @@ class OfferForm(forms.ModelForm):
 
     class Meta:
         model = CardOffer
-        fields = ["shop", "kind", "rate", "most", "least", "until", "note"]
+        fields = ["shop", "kind", "rate", "fixed", "most", "least", "until", "note"]
         widgets = {
             "shop": _input(placeholder=_("e.g. Shwapno, or: any restaurant"), autocomplete="off"),
             "kind": forms.RadioSelect,
             "rate": _num(**{**RATE, "placeholder": _("e.g. 10")}),
+            "fixed": _num(**{**MONEY, "placeholder": _("e.g. 100")}),
             "most": _num(**{**MONEY, "placeholder": _("e.g. 500")}),
             "least": _num(**{**MONEY, "placeholder": _("e.g. 2000")}),
             "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
@@ -1517,6 +1518,7 @@ class OfferForm(forms.ModelForm):
         }
         help_texts = {
             "shop": _("When you write down a purchase there, the app reminds you of the offer."),
+            "fixed": _("For “flat ৳100 off”: the taka, and leave the % empty."),
             "most": _("The most you get each time. Empty: no limit, or you don't know."),
             "least": _("Empty: any amount."),
             "until": _("Empty: no end date. The app says so shortly before the last day."),
@@ -1539,11 +1541,11 @@ class OfferForm(forms.ModelForm):
         if x.pk:
             self.initial["who"] = f"c-{x.card_id}" if x.card_id else f"b-{x.bank_id}"
         self.fields["kind"].seg = "kind"
-        self.fields["rate"].percent, self.fields["most"].taka, self.fields["least"].taka = True, True, True
-        for name in ("rate", "most"):
+        self.fields["rate"].percent = self.fields["fixed"].taka = self.fields["most"].taka = self.fields["least"].taka = True
+        for name in ("rate", "fixed", "most"):
             self.fields[name].show_when = "kind === 'off' || kind === 'back'"
         self.fields["rate"].hide_optional = True
-        self.order_fields(["who", "shop", "kind", "rate", "most", "least", "until", "note"])
+        self.order_fields(["who", "shop", "kind", "rate", "fixed", "most", "least", "until", "note"])
 
     def clean_shop(self):
         return " ".join(self.cleaned_data["shop"].split())
@@ -1551,10 +1553,15 @@ class OfferForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         if data.get("kind") in (OfferKind.OFF, OfferKind.BACK):
-            if not data.get("rate") and "rate" not in self.errors:
-                self.add_error("rate", _("Put in the %, e.g. 10."))
+            data["rate"], data["fixed"] = data.get("rate") or None, data.get("fixed") or None
+            if data["rate"] and data["fixed"]:
+                self.add_error("fixed", _("One of the two: the %, or a fixed amount."))
+            elif not data["rate"] and not data["fixed"] and not {"rate", "fixed"} & set(self.errors):
+                self.add_error("rate", _("Put in the %, e.g. 10, or a fixed amount below."))
+            if data.get("fixed"):
+                data["most"] = None
         else:
-            data["rate"] = data["most"] = None
+            data["rate"] = data["fixed"] = data["most"] = None
         for name in ("most", "least"):
             data[name] = data.get(name) or None                  # 0 means there isn't one
         if data.get("until") and data["until"] < timezone.localdate() and data["until"] != self.initial.get("until"):
@@ -1569,7 +1576,7 @@ class OfferForm(forms.ModelForm):
 class EmiForm(forms.ModelForm):
     class Meta:
         model = EmiPlan
-        fields = ["card", "title", "amount", "months", "rate", "fee", "start", "note"]
+        fields = ["card", "title", "amount", "months", "rate", "flat", "fee", "start", "note"]
         widgets = {
             "card": forms.Select(attrs={"class": "form-input"}),
             "title": _input(placeholder=_("e.g. Laptop, the March bill")),
@@ -1582,6 +1589,7 @@ class EmiForm(forms.ModelForm):
         }
         help_texts = {
             "rate": _("% a year. 0 for a 0% EMI."),
+            "flat": _("Flat: interest on the whole amount every month, though you've paid some back. 12% flat is really about 21% a year."),
             "fee": _("One-time, added to the next bill. Often 0–1% of the amount."),
             "start": _("The day the bank turned it into EMI. The first installment comes on the bill after."),
         }
@@ -1598,7 +1606,7 @@ class EmiForm(forms.ModelForm):
         self.fields["rate"].required = self.fields["fee"].required = False
         self.fields["rate"].percent = True
         self.fields["fee"].taka = True
-        for name, model in (("amount", "amount"), ("months", "months"), ("rate", "rate"), ("start", "start")):
+        for name, model in (("amount", "amount"), ("months", "months"), ("rate", "rate"), ("flat", "flat"), ("start", "start")):
             self.fields[name].widget.attrs["x-model"] = model
 
     def clean(self):

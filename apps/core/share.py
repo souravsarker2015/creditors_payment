@@ -5,7 +5,7 @@ Android sends it with no form of ours before it, so there is no CSRF token to ch
 page only carries what was shared to a form of the app's own, and the person goes on from there:
 
   a statement PDF        → which card it is of, its password, and the statement reader (cards/bank_pdf.py)
-  a bank's SMS on a card → the SMS reader (cards/from_sms.py), at once
+  a bank's SMS on a card → the SMS reader (cards/from_sms.py), at once; its offer → the offer form (cards/offer_sms.py)
   anything else          → a task, a note, something to read (Productivity), for those who have it
 
 The PDF goes back to the phone inside the page (never to the disk or the database), and is sent on from there.
@@ -28,11 +28,14 @@ def card_sms(user, text):
     from django.utils import timezone
 
     from apps.cards.models import Card
-    from apps.cards.sms import MANY_CHARS, read_new, split
+    from apps.cards.sms import MANY_CHARS, is_offer, read_new, split
 
     parts = split(text[:MANY_CHARS]) or [text]
     x = read_new(parts[0], timezone.localdate())
-    if not (x.last4 or "card" in text.lower()) or not (x.amounts or x.usd) or x.nothing:
+    if is_offer(parts[0]):                             # "10% cashback at Shwapno with your EBL card" — not every shop's own advert
+        if not re.search(r"card|কার্ড|visa|master|amex|american express|\bbank\b|ব্যাংক", text, re.I):
+            return ""
+    elif not (x.last4 or "card" in text.lower()) or not (x.amounts or x.usd) or x.nothing:
         return ""
     return text[:MANY_CHARS] if Card.objects.filter(user=user, is_active=True).exists() else ""
 

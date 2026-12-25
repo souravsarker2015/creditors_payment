@@ -4,7 +4,13 @@
 
 {{ s.headline }}
 {% translate "Paid to your cards" %}: {{ s.paid|money }}{% if s.taken %} · {% translate "Taken as cash" %}: {{ s.taken|money }}{% endif %}{% if s.caps %} · {% translate "Caps kept" %}: {% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}{% endif %}
-{% if s.cards %}
+{% if back_on %}
+{% translate "The plan, and what you did" %}
+  {{ back_on.headline }}
+{% for tone, x in back_on.why %}  - {{ x }}
+{% endfor %}  {% translate "Your own money" %}: {% translate "The plan" %} {{ back_on.said.own|money }} · {% if back_on.so_far %}{% translate "So far" %}{% else %}{% translate "You did" %}{% endif %} {{ back_on.did.own|money }}
+  {% translate "What it cost in all" %}: {% translate "The plan" %} {{ back_on.said.cost|money }} · {% if back_on.so_far %}{% translate "So far" %}{% else %}{% translate "You did" %}{% endif %} {{ back_on.did.total|money }}
+{% endif %}{% if s.cards %}
 {% translate "Each card, by category" %}
 {% for c in s.cards %}  {{ c.card.name }}: {{ c.total|money }}
 {% for cat, a in c.by_cat %}{% if a > 0 %}    {% if cat %}{{ cat.name }}{% else %}{% translate "“What for?” not given" %}{% endif %}: {{ a|money }}

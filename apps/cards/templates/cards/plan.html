@@ -21,6 +21,7 @@
   {% else %}
 
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   {% if prog and set %}
@@ -207,6 +208,10 @@
   {% endif %}
 
   {% include "cards/_plan_try.html" %}
+  {% if plan.cost >= 100 or plan.short %}
+  <a class="card ec-link" href="{% url 'card_emi_compare' %}">{% include "partials/icon.html" with name="repeat" %}<span class="min-w-0"><b>{% translate "Merchant or EMI?" %}</b>
+    <span>{% if plan.cost >= 100 %}{% blocktranslate with a=plan.cost|money %}Moving your bills from card to card costs {{ a }} in this plan. See if turning a bill into EMI would cost less.{% endblocktranslate %}{% else %}{% translate "A bill can't be paid in full in this plan. See if turning it into EMI would help." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% endif %}
 
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Month by month" %}</h2>
@@ -268,6 +273,8 @@
         <li>{% translate "That lands on the other card's next bill, and the plan pays it the same way. Paying a bill frees room on its card for later." %}</li>
         <li>{% translate "A card is never planned past its limit. Each bill is paid in full by its date, so there's no interest — only the merchant's cut." %}</li>
       </ol>
+      {% if quiet %}<div class="sal-quiet"><p class="help">{% translate "When money comes in, the app asks how much of it is for the cards. Not for these:" %}</p>
+        {% for n in quiet %}<form method="post" action="{% url 'card_plan_income' %}">{% csrf_token %}<input type="hidden" name="action" value="again"><input type="hidden" name="source" value="{{ n }}"><span>{{ n }}</span> <button type="submit" class="link">{% translate "Ask again" %}</button></form>{% endfor %}</div>{% endif %}
     </div>
   </section>
   {% else %}

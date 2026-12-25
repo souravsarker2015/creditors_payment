@@ -296,7 +296,15 @@ def keep_records(today):
     users = get_user_model().objects.filter(is_active=True)
     entered = 0
 
-    def told(user, rows, one, many, url):
+    def for_cards(user):
+        """(words, address) when the money that came in should be asked about for the cards (cards/salary.py)."""
+        from apps.accounts.models import UserProfile
+        from apps.cards import salary
+
+        data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+        return (_("Tap to say how much of it is for your cards this month."), reverse("card_plan") + "#income") if salary.words(user, today, data) else None
+
+    def told(user, rows, one, many, url, ask=None):
         """One notification for what was entered: the thing itself when it's one, else how many and how much."""
         rows = list(rows)
         if not rows:
@@ -304,7 +312,8 @@ def keep_records(today):
         with translation.override(notify._language(user)):
             total = money(sum(r[1] for r in rows))
             if len(rows) == 1:
-                notify.entered(user, one % {"name": rows[0][0], "amount": total}, _("Entered for you on its day."), url)
+                more = ask(user) if ask else None
+                notify.entered(user, one % {"name": rows[0][0], "amount": total}, more[0] if more else _("Entered for you on its day."), more[1] if more else url)
             else:
                 notify.entered(user, many % {"n": len(rows), "amount": total}, ", ".join(sorted({str(r[0]) for r in rows}))[:400], url)
 
@@ -316,7 +325,7 @@ def keep_records(today):
             told(user, IncomeTransaction.objects.filter(source__user=user, recurring_source__isnull=False, created_at__gte=started)
                  .values_list("source__name", "amount"),
                  _("Income entered: %(name)s, %(amount)s"), _("%(n)s regular income entries entered: %(amount)s in all"),
-                 reverse("recurring_income_list"))
+                 reverse("recurring_income_list"), for_cards)
     due_spend = RecurringExpense.objects.filter(is_active=True, next_run_date__lte=today).values_list("user", flat=True)
     for user in users.filter(pk__in=due_spend):
         n = generate_due_recurring_expense(user)

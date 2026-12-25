@@ -1,0 +1,128 @@
+"""The pay plan's own small pages and answers: the salary that came in (salary.py), and a bill into EMI against going on
+through merchants (emi_compare.py)."""
+import dataclasses
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.core.nav import back_to
+from apps.core.templatetags.ui import money
+
+from . import emi_compare as ec
+from . import month_review as mr
+from . import plan as pl
+from . import salary as sl
+
+
+@login_required
+@require_POST
+def income_answer_view(request):
+    """"How much of it is for your cards this month?" — `amount`: still to put in this month, as on the plan's page. `skip`:
+    nothing changes; `never`: don't ask about that source again; `again`: do ask again."""
+    from apps.accounts.models import UserProfile
+
+    from .views import _amount, _impact
+
+    today, p = timezone.localdate(), request.POST
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    data = dict(profile.card_plan or {})
+    here = back_to(request, p.get("next"), reverse("card_plan"))
+    action = p.get("action", "save")
+    if action == "again":
+        done, stop = sl._kept(data)
+        data["income"] = {"done": done, "never": [n for n in stop if n != p.get("source")]}
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+        messages.success(request, _("Done: the app asks about that income again."))
+        return redirect(here)
+    rows = sl.waiting(request.user, today, data)
+    keys = [sl.key_of(t) for t in rows if sl.key_of(t) in p.getlist("key")]      # only what was on the page: a new one is asked about by itself
+    if action in ("skip", "never"):
+        source = next((t.source.name for t in rows if t.source.name == p.get("source")), "") if action == "never" else ""
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=sl.answered(data, today, keys, source))
+        messages.success(request, _("Done: money from %(s)s isn't asked about any more. You can turn it back on at the bottom of the pay plan.") % {"s": source} if source else
+                         _("Fine. The plan stays as it is."))
+        return redirect(here)
+    amount = _amount(p.get("amount")) if p.get("amount", "").strip() else None
+    if amount is None:
+        messages.error(request, _("Enter an amount in taka, like 30000."))
+        return redirect(here + ("" if "#" in here else "#income"))
+    setup = pl.prepare(request.user, today)
+    before = pl.saved(profile, today)
+    was, key = pl.simulate(setup, *before), pl.month_key(today)
+    pot = pl.pot_now(setup, *before)                         # like the plan's own form (plan_view, "month")
+    whole = amount + setup.paid_now
+    months = {k: v for k, v in (data.get("months") or {}).items() if k >= key}
+    if p.get("usual"):
+        if "monthly" not in data:
+            data.setdefault("since", today.isoformat())       # the first amount: progress is counted from today
+        data["monthly"] = str(whole)
+        months.pop(key, None)
+    elif "monthly" in data and whole == before[0]:
+        months.pop(key, None)                                # the usual amount: no month of its own
+    else:
+        months[key] = str(whole)
+    data["months"] = months
+    if p.get("payday", "").isdigit() and 1 <= int(p["payday"]) <= 31:
+        data["payday"] = int(p["payday"])
+    pl.set_kept(data, today, pot)
+    profile.card_plan = sl.answered(data, today, keys)
+    UserProfile.objects.filter(pk=profile.pk).update(card_plan=profile.card_plan)
+    messages.success(request, _("Saved: %(a)s for your cards in %(m)s. Below is what to pay with it.") % {"a": money(amount), "m": date_format(today, "F")})
+    after = dataclasses.replace(setup, pot=pot, payday=pl.payday_from(data))
+    now = pl.simulate(after, *pl.saved(profile, today))
+    change = _impact(was, now)
+    if change:
+        messages.info(request, change)
+    mr.remember(request.user, today, now, was)
+    return redirect(reverse("card_plan") + "#glance")
+
+
+@login_required
+def emi_compare_view(request):
+    """Merchant or EMI? — ?bill=<card>-<day>&amount=&rate=&flat=1&fee=&least=&months=: nothing is saved. Without a rate it
+    says up to which rate EMI is the cheaper one, to know before calling the bank."""
+    from apps.accounts.models import UserProfile
+
+    from .models import EmiPlan
+    from .views import _amount
+
+    today, g = timezone.localdate(), request.GET
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    setup, saved = pl.prepare(request.user, today), pl.saved(profile, today)
+    before = pl.simulate(setup, *saved)
+    bills = [{"key": f"{b.card.pk}-{b.date:%Y%m%d}", "bill": b, "need": n} for b, n in ec.choices(setup, before)]
+    ctx = {"bills": bills, "today": today, "set": "monthly" in (profile.card_plan or {}), "before": before,
+           "back": back_to(request, g.get("next"), reverse("card_plan"))}
+    if not bills:
+        return render(request, "cards/emi_compare.html", ctx)
+    at = next((b for b in bills if b["key"] == g.get("bill")), bills[0])
+    bill, errors = at["bill"], {}
+    usual = at["need"] if at["need"] >= 1 else bill.amount
+    amount = _amount(g.get("amount")) or usual
+    if amount > bill.amount:
+        errors["amount"] = _("The bill is %(a)s: no more than that can go into EMI.") % {"a": money(bill.amount)}
+        amount = bill.amount
+    last = None if g else EmiPlan.objects.filter(card__user=request.user, card=bill.card).order_by("-start", "-pk").first()
+    typed = g.get("rate", "").replace("%", "").strip() if g else (f"{last.rate.normalize():f}" if last else "")
+    flat = g.get("flat") == "1" if g else bool(last and last.flat)
+    rate = _amount(typed) if typed else None
+    if typed and (rate is None or rate > ec.RATE_MOST):
+        errors["rate"], rate = _("Enter a yearly rate from 0 to 60, like 12."), None
+    pct = _amount(g.get("fee"))
+    if pct is None or pct > 20:
+        errors["fee"], pct = _("Enter a %% from 0 to 20, like 1.") % {}, 0
+    least = _amount(g.get("least"))
+    if least is None or least > amount:
+        errors["least"], least = _("Enter an amount in taka, like 30000."), 0
+    months = int(g["months"]) if g.get("months", "").isdecimal() and int(g["months"]) in ec.MONTHS else 12
+    fee = ec.fee_of(amount, pct, least)
+    c = ec.compare(setup, saved, before, bill, amount, rate, flat, fee, months)
+    ctx.update(c=c, at=at, amount=amount, months=months, lengths=ec.MONTHS, errors=errors, typed=typed, flat=flat,
+               pct=g.get("fee", ""), least=g.get("least", ""), fee=fee)
+    return render(request, "cards/emi_compare.html", ctx)

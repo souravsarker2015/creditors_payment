@@ -2,15 +2,16 @@
 {% load i18n %}
 {% block title %}{{ title }} | FinTrack{% endblock %}
 {% block content %}
-<div class="page-narrow stack" x-data="{ amount: '{{ form.amount.value|default_if_none:''|stringformat:'s'|escapejs }}', months: '{{ form.months.value|default_if_none:12|stringformat:'s' }}', rate: '{{ form.rate.value|default_if_none:''|stringformat:'s'|escapejs }}', start: '',
+<div class="page-narrow stack" x-data="{ amount: '{{ form.amount.value|default_if_none:''|stringformat:'s'|escapejs }}', months: '{{ form.months.value|default_if_none:12|stringformat:'s' }}', rate: '{{ form.rate.value|default_if_none:''|stringformat:'s'|escapejs }}', flat: {% if form.flat.value %}true{% else %}false{% endif %}, start: '',
      each() { var p = parseFloat(this.amount) || 0, n = parseInt(this.months) || 1, i = (parseFloat(this.rate) || 0) / 1200;
+              if (this.flat) return p * (1 + i * n) / n;
               return i ? p * i / (1 - Math.pow(1 + i, -n)) : p / n; },
      taka(v) { return '৳' + (Math.round(v * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: Math.round(v * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } }">
   <header class="page-header !mb-0">
     <div>
       <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
       <h1 class="page-title">{{ title }}</h1>
-      {% if not obj %}<p class="page-subtitle">{% translate "When the bank turns a purchase or a bill into monthly installments. What you owe doesn't change — only when you pay it." %}</p>{% endif %}
+      {% if not obj %}<p class="page-subtitle">{% translate "When the bank turns a purchase or a bill into monthly installments. What you owe doesn't change — only when you pay it." %} <a class="link" href="{% url 'card_emi_compare' %}">{% translate "Merchant or EMI? See which costs less" %}</a></p>{% endif %}
     </div>
   </header>
   <form method="post" class="card" novalidate>

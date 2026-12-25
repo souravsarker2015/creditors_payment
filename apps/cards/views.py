@@ -40,7 +40,9 @@ from . import offers as of
 from . import plan as pl
 from . import rules
 from . import review as rv
+from . import salary as sl
 from . import many
+from . import month_review as mr
 from . import services as sv
 from . import sms as sm
 from . import usdfix as uf
@@ -234,6 +236,8 @@ def dashboard_view(request):
     profile = getattr(request.user, "profile", None)
     soon = sv.coming_dates(states, today, merchants, days=13) if active else []
     plan = pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None
+    if plan and plan.bills:
+        mr.remember(request.user, today, plan, states=states)    # what the plan says for this month, once (month_review.py)
     shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
     tips = [a for a in _tips(states, today, merchants, request.user, plan) if not a.key.startswith(shown)]
     urgent = [a for a in tips if a.level in ("critical", "warn")]
@@ -289,6 +293,8 @@ def dashboard_view(request):
         "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
+        "came": sl.ask(request.user, today, profile, plan=plan) if states else None,      # the salary came: how much for the cards?
+        "ended": mr.last_month(request.user, today, states) if states else None,          # the month just ended: the plan and what you did
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
         "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear
         "fresh": pl.fresh_bills(states, plan, today) if plan_set and plan else [],   # statement day: the new bill, and how it's paid
@@ -620,7 +626,7 @@ def _amount(raw):
         v = Decimal(text)
     except Exception:
         return None
-    return v if 0 <= v < Decimal("1e10") else None
+    return v if v.is_finite() and 0 <= v < Decimal("1e10") else None
 
 
 @login_required
@@ -673,15 +679,18 @@ def plan_view(request):
         profile.card_plan = data
         profile.save(update_fields=["card_plan"])
         if action in ("month", "reset", "monthly") and (action == "reset" or amount is not None):
-            change = _impact(was, pl.simulate(setup, *pl.saved(profile, today)))
+            now = pl.simulate(setup, *pl.saved(profile, today))
+            change = _impact(was, now)
             if change:
                 messages.info(request, change)
+            mr.remember(request.user, today, now, was)
         return redirect(reverse("card_plan") + (f"#{to}" if to in ("glance", "own", "sooner") else f"#m-{key}" if key else ""))
     monthly, overrides = pl.saved(profile, today)
     states = sv.states(request.user, today)
     merchants = sv.merchant_rows(request.user, today)
     setup = pl.prepare(request.user, today, states, merchants)
     plan = pl.simulate(setup, monthly, overrides)
+    mr.remember(request.user, today, plan, states=states)       # what it says for this month, once: to look back on (month_review.py)
     held = balances(request.user)
     pl.own_sources(request.user, plan.soon + (plan.months[0].bills if plan.months else []), pl.balances_of(request.user, setup) if setup.held else held)
     own_paid = setup.paid_now
@@ -705,6 +714,7 @@ def plan_view(request):
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount,
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
+        "came": sl.ask(request.user, today, profile, setup, plan), "quiet": sl.stopped(data),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(), "ai": _ai_box(request) if states else None,
         "health": _health_offer(setup, plan, monthly, overrides),
@@ -725,9 +735,11 @@ def _kept_setting(request, profile, data, setup, before, was, today):
     profile.save(update_fields=["card_plan"])
     messages.success(request, _("Saved: %(a)s kept from before. The plan uses it for the next bill.") % {"a": money(amount)} if amount
                      else _("Saved: nothing kept from before. The plan counts only each month's money."))
-    change = _impact(was, pl.simulate(dataclasses.replace(setup, pot=pot), *before))
+    now = pl.simulate(dataclasses.replace(setup, pot=pot), *before)
+    change = _impact(was, now)
     if change:
         messages.info(request, change)
+    mr.remember(request.user, today, now, was)
     return redirect(reverse("card_plan") + "#glance")
 
 
@@ -892,6 +904,7 @@ def today_view(request):
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
+        "came": sl.ask(request.user, today, profile, setup, plan) if plan else None,
         "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
         "fresh": pl.fresh_bills(states, plan, today) if plan else [],          # statement day: the new bill, and how it's paid
         "fixes": uf.fixes(request.user, today, states),                     # a dollar bill paid in taka: call the bank
@@ -2840,6 +2853,10 @@ def sms_view(request):
             return _many_page(request, *many.from_messages(request.user, texts, today, moves=bool(waiting)), found=len(texts))
         raw = raw[:2000]
         f = fs.find(request.user, raw, today)
+        if f.sms.nothing == "offer":                              # the bank advertising: the offer form, filled in
+            from .use_views import offer_read
+
+            return offer_read(request, raw)
         if waiting and not f.sms.shop and not f.sms.nothing:      # "moved to your dollar part": finish the move that's waiting
             fix = next((x for x in waiting if x.card.last4 and x.card.last4 in f.sms.last4), None)
             if fix is None and len(waiting) == 1 and not (f.sms.last4 and waiting[0].card.last4):
@@ -3332,6 +3349,7 @@ def summary_view(request):
     s = sm.month_summary(request.user, month, today)
     first = sm.months_with_entries(request.user)
     return render(request, "cards/summary.html", {
+        "back_on": mr.review(request.user, month, today),
         "s": s, "today": today,
         "prev": wt.prev_month(month) if first and wt.prev_month(month) >= first else None,
         "next": wt.next_month(month) if wt.next_month(month) <= today else None,
@@ -4138,6 +4156,11 @@ def emi_form_view(request, pk=None, emi=None):
             if request.GET.get("amount"):
                 initial["amount"] = request.GET["amount"]
             initial["title"] = request.GET.get("title", "")
+        for name in ("months", "rate", "fee"):       # from "Merchant or EMI?" (plan_views.emi_compare_view)
+            v = _amount(request.GET[name]) if request.GET.get(name) else None
+            if v is not None:
+                initial[name] = f"{v.normalize():f}"
+        initial["flat"] = request.GET.get("flat") == "1"
     if not Card.objects.filter(user=request.user, is_active=True).exists() and not obj:
         messages.info(request, _("Add your card first."))
         return redirect("card_create")

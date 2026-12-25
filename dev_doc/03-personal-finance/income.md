@@ -42,3 +42,7 @@
 ## টেস্ট
 
 [apps/income/tests/](../../apps/income/tests/)
+
+## কার্ড থাকলে
+
+আয় লেখার পর উৎসের পাতাতেই (`views._for_cards`) জিজ্ঞেস করে, এর কত টাকা এ মাসে কার্ড শোধে যাবে — [বেতন এলে](../04-cards/salary-to-plan.md)।

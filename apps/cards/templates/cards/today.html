@@ -28,6 +28,7 @@
   {% if fixes %}{% include "cards/_usd_fix.html" %}{% endif %}
   {% if fresh %}{% include "cards/_fresh_bill.html" %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
+  {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   <section class="td-now" aria-labelledby="td-now-h">

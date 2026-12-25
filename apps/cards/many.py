@@ -66,7 +66,7 @@ class Row:
 @dataclass
 class Skip:
     """A message with nothing to write down."""
-    why: str                                       # "otp", "failed", "bill", "move" or "unread"
+    why: str                                       # "otp", "failed", "bill", "offer", "move" or "unread"
     card: Card = None
     amount: Decimal = None
     shop: str = ""
@@ -125,7 +125,7 @@ def from_messages(user, texts, today, moves=False):
         f = fs.find(user, text, today)
         x = f.sms
         if x.nothing or not (x.amounts or x.usd):
-            skips.append(Skip(x.nothing or "unread", f.card, x.amount, x.shop, "" if x.nothing else text[:80]))
+            skips.append(Skip(x.nothing or "unread", f.card, x.amount, x.shop, text if x.nothing == "offer" else "" if x.nothing else text[:80]))
             continue
         if moves and sm.MOVED.search(text) and not x.shop:
             skips.append(Skip("move", f.card, url=reverse("card_detail", args=[f.card.pk]) + "#usd-fix" if f.card else reverse("card_dashboard")))

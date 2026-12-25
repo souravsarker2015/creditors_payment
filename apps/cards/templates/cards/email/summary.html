@@ -18,6 +18,18 @@
   </td></tr></table>
 </td></tr>
 
+{% if back_on %}
+<tr><td style="padding:18px 22px 0;">
+  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "The plan, and what you did" %}</h2>
+  <p style="margin:0 0 8px;padding:10px 12px;border-radius:8px;background:{% if back_on.tone == "good" %}#e2efe9{% else %}#fdf6e7{% endif %};font-size:14px;line-height:1.5;color:{% if back_on.tone == "good" %}#0f5c4d{% else %}#7c4a03{% endif %};"><b>{{ back_on.headline }}</b>{% for tone, x in back_on.why %}<br>{{ x }}{% endfor %}</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;">
+    <tr><td style="padding:8px 12px;"></td><td align="right" style="padding:8px 12px;color:#6b7280;">{% translate "The plan" %}</td><td align="right" style="padding:8px 12px;color:#6b7280;">{% if back_on.so_far %}{% translate "So far" %}{% else %}{% translate "You did" %}{% endif %}</td></tr>
+    <tr><td style="padding:8px 12px;border-top:1px solid #f1f1f1;">{% translate "Your own money" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ back_on.said.own|money }}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ back_on.did.own|money }}</td></tr>
+    <tr><td style="padding:8px 12px;border-top:1px solid #f1f1f1;font-weight:bold;">{% translate "What it cost in all" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;font-weight:bold;">{{ back_on.said.cost|money }}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;font-weight:bold;">{{ back_on.did.total|money }}</td></tr>
+  </table>
+</td></tr>
+{% endif %}
+
 {% if s.cards %}
 <tr><td style="padding:18px 22px 0;">
   <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Each card, by category" %}</h2>

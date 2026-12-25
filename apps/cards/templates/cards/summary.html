@@ -43,6 +43,8 @@
     </div>
   </section>
 
+  {% if back_on and not back_on.empty %}{% include "cards/_month_plan.html" with r=back_on %}{% endif %}
+
   {% if s.cards %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Each card, by category" %}</h2>

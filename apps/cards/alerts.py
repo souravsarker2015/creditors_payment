@@ -432,6 +432,21 @@ def payday_step(today, plan):
     return [Alert(f"plan:payday:{pd:%Y%m%d}", "info", title, text, plan_url, act, act_url, pd)]
 
 
+def income_step(user, today):
+    """Money came in: how much of it is for the cards? (salary.py) — emailed once; the pages ask it themselves (_salary_ask.html)."""
+    from apps.accounts.models import UserProfile
+
+    from . import salary as sl
+
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    said = sl.words(user, today, data)
+    if said is None:
+        return []
+    t = sl.waiting(user, today, data)[0]
+    url = reverse("card_plan") + "#income"
+    return [Alert(f"income:{t.date:%Y%m%d}:{t.amount:.0f}", "info", *said, url, _("Answer"), url, t.date, dashboard=False)]
+
+
 def ask_steps(user, today):
     """A bill a merchant was to pay, or cash they were to hand back, marked done on its day: from the day after, "Did
     Rahim pay it?" — emailed once; the dashboard, the plan and the today page ask it themselves (_merchant_ask.html)."""
@@ -640,7 +655,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
     if plan is None and states:
         plan = _plan_for(user, today, states, merchants)
-    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today)
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + (income_step(user, today) if plan and plan.bills else [])
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()

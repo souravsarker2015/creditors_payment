@@ -479,6 +479,24 @@ class KeepRecordsTests(TestCase):
         self.assertEqual([c.args[0] for c in autosave.call_args_list], [user])
 
 
+    def test_a_salary_entered_by_itself_asks_about_the_cards(self):
+        """The regular salary's notification leads to "how much of it is for your cards?" — only for someone with a card."""
+        from apps.cards.models import Card
+        from apps.income.models import IncomeSource, RecurringIncome
+
+        today = timezone.localdate()
+        for name in ("rahim", "karim"):
+            user = User.objects.create_user(name, f"{name}@example.com", "pw")
+            RecurringIncome.objects.create(source=IncomeSource.objects.create(user=user, name="Salary"), amount=D("80000"), frequency="MONTHLY",
+                                           next_run_date=today)
+        Card.objects.create(user=User.objects.get(username="rahim"), name="City Amex", limit=D("100000"), statement_day=5, due_day=25)
+        with mock.patch("apps.notifications.services.entered") as told:
+            self.assertEqual(jobs.keep_records(today), 2)
+        said = {c.args[0].username: c.args[1:] for c in told.call_args_list}
+        self.assertEqual(said["rahim"], ("Income entered: Salary, ৳80,000", "Tap to say how much of it is for your cards this month.", reverse("card_plan") + "#income"))
+        self.assertEqual(said["karim"], ("Income entered: Salary, ৳80,000", "Entered for you on its day.", reverse("recurring_income_list")))
+
+
 class AttachmentTimeoutTests(TestCase):
     """A backup (a file attached) waits longer for the mail server's "got it" than a plain message: Gmail checks the
     file first, and a 15-second wait gave up while the mail was still arriving ("not sent", yet it came)."""

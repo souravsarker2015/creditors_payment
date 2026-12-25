@@ -153,16 +153,42 @@ def emi_amount(amount, months, rate):
     return q(amount * i / (1 - (1 + i) ** -months))
 
 
+def flat_interest(amount, months, rate):
+    """A "flat" rate: interest on the whole amount every month until the end, whatever's paid back already."""
+    return q(Decimal(amount) * Decimal(rate or 0) * months / Decimal(1200))
+
+
+def real_rate(amount, months, flat):
+    """A flat yearly % as the yearly % on what's still owed that makes the same installments: 12% flat is about 21%."""
+    each = (Decimal(amount) + flat_interest(amount, months, flat)) / months
+    lo, hi = ZERO, Decimal(200)
+    for _i in range(24):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if emi_amount(amount, months, mid) < each else (lo, mid)
+    return hi.quantize(Decimal("0.1"))
+
+
+def emi_each(plan):
+    """A plan's monthly installment, by the way its bank counts the interest."""
+    if plan.flat:
+        return q((plan.amount + flat_interest(plan.amount, plan.months, plan.rate)) / plan.months)
+    return emi_amount(plan.amount, plan.months, plan.rate)
+
+
 def schedule(plan, card=None):
     card = card or plan.card
-    each = emi_amount(plan.amount, plan.months, plan.rate)
+    each = emi_each(plan)
     i = Decimal(plan.rate or 0) / Decimal(1200)
+    flat = flat_interest(plan.amount, plan.months, plan.rate) if plan.flat else None
     left, rows = Decimal(plan.amount), []
     s = bill_for(card, plan.start)
     if plan.start == cutoff(card, s):         # turned into EMI on a bill's last day: the first installment is on the next bill
         s = bill_after(card, s)
     for n in range(1, plan.months + 1):
-        interest = q(left * i)
+        if flat is None:
+            interest = q(left * i)
+        else:                                 # the same interest every month; the last one takes the paisa left over
+            interest = flat - q(flat / plan.months) * (n - 1) if n == plan.months else q(flat / plan.months)
         principal = left if n == plan.months else min(left, each - interest)
         rows.append(Installment(n, s, principal, interest))
         left -= principal
@@ -208,7 +234,7 @@ def emi_state(plan, today, card=None):
     closed = bool(plan.closed_on and plan.closed_on <= today)
     left = ZERO if closed else plan.amount - sum((r.principal for r in billed), ZERO)
     nxt = None if closed else next((r for r in rows if cutoff(card or plan.card, r.date) > end), None)
-    return EmiState(plan, rows, emi_amount(plan.amount, plan.months, plan.rate), billed, left, nxt, closed)
+    return EmiState(plan, rows, emi_each(plan), billed, left, nxt, closed)
 
 
 # ── What happened on a card, in order ────────────────────────────────────────

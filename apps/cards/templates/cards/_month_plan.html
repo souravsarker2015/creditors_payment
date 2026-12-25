@@ -1,0 +1,35 @@
+{% load i18n ui %}{% comment %}
+A month against its plan (month_review.Review): what it cost beside what the plan said, why, and each bill. Needs: r.
+Optional: compact (the dashboard: the headline, the reasons and a link).
+{% endcomment %}
+<section class="card mv-plan" id="plan" aria-labelledby="mp-h">
+  <div class="card-header"><div><h2 class="card-title" id="mp-h">{% if r.said %}{% translate "The plan, and what you did" %}{% else %}{% translate "Paying the cards" %}{% endif %}</h2>
+    {% if r.from_later and not compact %}<p class="card-subtitle">{% blocktranslate with d=r.said.made_on|date:"j M" %}The plan was first worked out on {{ d }}. What you'd done by then is in both columns.{% endblocktranslate %}</p>{% endif %}</div>
+    {% if compact %}<a href="{% url 'card_summary' %}?month={{ r.month|date:'Y-m' }}" class="btn btn-ghost btn-sm">{% translate "See the month" %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>
+  <div class="card-body mp-body">
+    <p class="mp-head"{% if r.said and not r.so_far %} data-tone="{{ r.tone }}"{% endif %}>{% if r.said and not r.so_far %}{% if r.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}{% endif %}<span>{{ r.headline }}</span></p>
+    {% if r.why %}<ul class="mp-why">{% for tone, x in r.why %}<li data-tone="{{ tone }}">{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if not compact %}
+    <table class="mp-table">
+      <thead><tr><th scope="col"><span class="sr-only">{% translate "What" %}</span></th>{% if r.said %}<th scope="col">{% translate "The plan" %}</th>{% endif %}<th scope="col">{% if r.so_far %}{% translate "So far" %}{% else %}{% translate "You did" %}{% endif %}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">{% translate "Your own money" %}</th>{% if r.said %}<td>{{ r.said.own|money }}</td>{% endif %}<td>{{ r.did.own|money }}</td></tr>
+        <tr><th scope="row">{% translate "Through merchants and other cards" %}</th>{% if r.said %}<td>{{ r.said.through|money }}</td>{% endif %}<td>{{ r.did.through|money }}</td></tr>
+        <tr><th scope="row">{% translate "Cuts and charges" %}</th>{% if r.said %}<td>{{ r.said.cost|money }}</td>{% endif %}<td>{{ r.did.cost|money }}</td></tr>
+        <tr><th scope="row">{% translate "Late fee and interest" %}</th>{% if r.said %}<td>{{ 0|money }}</td>{% endif %}<td{% if r.did.late %} class="tone-critical"{% endif %}>{{ r.did.late|money }}</td></tr>
+        <tr class="mp-sum"><th scope="row">{% translate "What it cost in all" %}</th>{% if r.said %}<td>{{ r.said.cost|money }}</td>{% endif %}<td>{{ r.did.total|money }}</td></tr>
+      </tbody>
+    </table>
+    {% if r.bills %}
+    <h3 class="mp-sub">{% if r.came_due %}{% blocktranslate count n=r.came_due with k=r.on_time %}{{ k }} of {{ n }} bill paid in full on time{% plural %}{{ k }} of {{ n }} bills paid in full on time{% endblocktranslate %}{% else %}{% translate "The month's bills" %}{% endif %}</h3>
+    <ul class="mp-bills">{% for b in r.bills %}
+      <li data-state="{{ b.state }}"><p class="mp-bill"><b>{% if b.pk %}<a href="{% url 'card_detail' b.pk %}" class="link">{{ b.card }}</a>{% else %}{{ b.card }}{% endif %}</b><span>{{ b.amount|money }}</span>
+        <span class="mp-state">{% if b.state == "paid" %}{% include "partials/icon.html" with name="check" %}{% if b.on %}{% blocktranslate with d=b.on|date:"j M" %}paid {{ d }}{% endblocktranslate %}{% else %}{% translate "paid" %}{% endif %}{% elif b.state == "late" %}{% blocktranslate with d=b.on|date:"j M" e=b.due|date:"j M" %}paid late: {{ d }}, not by {{ e }}{% endblocktranslate %}{% elif b.state == "part" %}{% translate "only a part paid" %}{% elif b.state == "missed" %}{% translate "not even the minimum paid" %}{% else %}{% blocktranslate with d=b.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}{% endif %}</span></p>
+        {% if b.said %}<p class="mp-how"><small>{% translate "Plan" %}</small> {{ b.said|join:" + " }}</p>{% endif %}
+        {% if b.did %}<p class="mp-how"><small>{% translate "Done" %}</small> {{ b.did|join:" + " }}</p>{% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+    <p class="mp-owed">{% blocktranslate with a=r.did.then|money b=r.did.now|money %}Owed on all cards: {{ a }} at the start, {{ b }} at the end.{% endblocktranslate %}{% if r.did.bought >= 1 %} {% blocktranslate with a=r.did.bought|money %}{{ a }} of new purchases is in that.{% endblocktranslate %}{% endif %}</p>
+    {% if not r.said %}<p class="help">{% translate "There was no pay plan saved for this month. Save how much of your own money you put in, and next month both are here side by side." %} <a href="{% url 'card_plan' %}" class="link">{% translate "Open the pay plan" %}</a></p>{% endif %}
+    {% endif %}
+  </div>
+</section>

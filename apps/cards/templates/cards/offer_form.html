@@ -2,13 +2,39 @@
 {% load i18n %}
 {% block title %}{{ title }} | FinTrack{% endblock %}
 {% block content %}
-<div class="page-narrow">
-  <header class="page-header"><div>
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
     <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
     <h1 class="page-title">{{ title }}</h1>
-    {% if not obj %}<p class="page-subtitle">{% translate "From the bank's SMS or app. The card, the shop and what you get are enough." %}</p>{% endif %}
+    {% if not obj and not got %}<p class="page-subtitle">{% translate "Paste the bank's message and the form fills itself in, or type it yourself. The card, the shop and what you get are enough." %}</p>{% endif %}
   </div></header>
-  <form method="post" class="card of-form" novalidate x-data="{ kind: '{{ form.kind.value|default:'off'|escapejs }}' }">
+
+  {% if got %}
+  <div class="callout" data-tone="{% if got.over %}warn{% elif got.any %}good{% else %}warn{% endif %}" role="status">{% if got.any and not got.over %}{% include "partials/icon.html" with name="sparkles" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}
+    <div class="min-w-0"><p class="callout-title">{% if got.over %}{% blocktranslate with d=got.until|date:"j M Y" %}This offer ended on {{ d }}{% endblocktranslate %}{% elif got.any %}{% translate "Filled in from the message. Look it over, then save." %}{% else %}{% translate "Nothing could be read from it" %}{% endif %}</p>
+      {% if got.over %}<p class="callout-text">{% translate "If the bank made it longer, change the last day below." %}</p>{% endif %}
+      {% if got.any and got.missing %}<p class="callout-text">{% blocktranslate with w=got.missing|join:", " %}The message doesn't say: {{ w }}.{% endblocktranslate %}</p>{% endif %}
+      {% if got.bank %}<p class="callout-text">{% blocktranslate with b=got.bank %}It's from {{ b }}, and none of your cards here is from that bank. Pick the card it really works with.{% endblocktranslate %}</p>{% elif got.any and not got.named and not one_card %}<p class="callout-text">{% translate "It doesn't say which bank or card either: pick the card." %}</p>{% endif %}
+      {% if not got.any %}<p class="callout-text">{% translate "Paste the whole message, or type the offer below." %}</p>{% endif %}
+      {% if more %}<p class="callout-text">{% blocktranslate count n=more %}You pasted {{ n }} more offer. This is the first: save it, then paste the next one.{% plural %}You pasted {{ n }} more offers. This is the first: save it, then paste the next ones one by one.{% endblocktranslate %}</p>{% endif %}
+      <blockquote class="of-raw">{{ raw|truncatechars:400 }}</blockquote></div></div>
+  {% elif not obj and not form.is_bound %}
+  <form method="post" class="card" action="{% url 'card_offer_add' %}" data-online-only x-data="{ text: '', can: !!(navigator.clipboard && navigator.clipboard.readText), no: false,
+      paste() { var me = this; navigator.clipboard.readText().then(function (t) { if (!t.trim()) { me.no = true; return; } me.text = t; me.$nextTick(function () { me.$root.requestSubmit(); }); }, function () { me.no = true; me.$refs.t.focus(); }); } }">{% csrf_token %}<input type="hidden" name="action" value="read">
+    <div class="card-body form-stack">
+      <div class="field"><label class="label" for="of-sms">{% translate "The bank's message" %}</label>
+        <textarea id="of-sms" name="sms" class="form-input" rows="3" maxlength="6000" required x-ref="t" x-model="text" placeholder="{% translate 'e.g. Enjoy 15% cashback up to BDT 250 at Shwapno with your credit card. Min. spend BDT 2,000. Valid till 31 Dec.' %}"></textarea>
+        <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "It's only read here, never saved or sent to anyone." %}</span></p></div>
+      <p class="help" x-show="no" x-cloak role="status">{% translate "The browser didn't let the app read the clipboard. Press and hold in the box, then choose Paste." %}</p>
+      <div class="dsp-actions">
+        <button type="button" class="btn btn-primary btn-lg" x-show="can && !text.trim()" x-cloak @click="paste()">{% include "partials/icon.html" with name="copy" %}{% translate "Paste and fill in" %}</button>
+        <button type="submit" class="btn btn-primary btn-lg" x-show="!can || text.trim()">{% include "partials/icon.html" with name="sparkles" %}{% translate "Fill in the form" %}</button></div>
+    </div>
+  </form>
+  <p class="of-or" aria-hidden="true"><span>{% translate "or type it" %}</span></p>
+  {% endif %}
+
+  <form method="post" class="card of-form" novalidate{% if not obj %} action="{% url 'card_offer_add' %}"{% endif %} x-data="{ kind: '{{ form.kind.value|default:'off'|escapejs }}' }">
     {% csrf_token %}
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
@@ -16,7 +42,7 @@
     </div>
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
-      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      <button type="submit" class="btn {% if obj or got or form.is_bound %}btn-primary{% else %}btn-secondary{% endif %} btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
     </div>
   </form>
 </div>

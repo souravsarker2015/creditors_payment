@@ -14,8 +14,10 @@ from apps.core.nav import back_to
 from apps.trash.undo import delete_with_undo
 
 from . import best_day as bd
+from . import offer_sms as osm
 from . import offers as of
 from . import services as sv
+from . import sms as sm
 from .forms import OfferForm
 from .models import Card, CardOffer
 
@@ -67,6 +69,8 @@ def offer_form_view(request, pk=None):
     if obj is None and not Card.objects.filter(user=request.user, is_active=True).exists():
         messages.info(request, _("Add your card first."))
         return redirect("card_create")
+    if obj is None and request.method == "POST" and request.POST.get("action") == "read":
+        return offer_read(request, request.POST.get("sms", ""))
     card = request.GET.get("card", "")
     form = OfferForm(request.POST or None, instance=obj, user=request.user, initial={"who": f"c-{card}"} if card.isdecimal() else None)
     if request.method == "POST" and form.is_valid():
@@ -76,6 +80,17 @@ def offer_form_view(request, pk=None):
         return redirect("card_offers")
     return render(request, "cards/offer_form.html", {"form": form, "obj": obj, "back": reverse("card_offers"),
                                                       "title": _("Edit the offer") if obj else _("Save an offer")})
+
+
+def offer_read(request, text):
+    """The bank's message → the form filled in, to look over and save (offer_sms.py). Also where the SMS reader and what the
+    phone shared bring an offer (views.sms_view)."""
+    parts = [t for t in sm.split(text) if sm.is_offer(t)]
+    raw = (parts[0] if parts else text)[:osm.LONGEST]
+    got = osm.read_for(request.user, raw, timezone.localdate())
+    return render(request, "cards/offer_form.html", {
+        "form": OfferForm(user=request.user, initial=got.initial()), "obj": None, "back": reverse("card_offers"), "title": _("Save an offer"),
+        "got": got, "raw": raw, "more": max(len(parts) - 1, 0), "one_card": Card.objects.filter(user=request.user, is_active=True).count() == 1})
 
 
 @login_required

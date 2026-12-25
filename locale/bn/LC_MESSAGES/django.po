@@ -54903,3 +54903,505 @@ msgid "%(n)s old offer"
 msgid_plural "%(n)s old offers"
 msgstr[0] "%(n)sটা পুরোনো অফার"
 msgstr[1] "%(n)sটা পুরোনো অফার"
+
+msgid "For “flat ৳100 off”: the taka, and leave the % empty."
+msgstr "“সরাসরি ৳100 ছাড়” হলে টাকাটা লিখুন, আর % খালি রাখুন।"
+
+msgid "Flat: interest on the whole amount every month, though you've paid some back. 12% flat is really about 21% a year."
+msgstr "ফ্ল্যাট মানে প্রতি মাসে পুরো টাকার ওপর সুদ, যদিও কিছুটা শোধ হয়ে গেছে। 12% ফ্ল্যাট আসলে বছরে প্রায় 21%।"
+
+msgid "One of the two: the %, or a fixed amount."
+msgstr "দুটোর একটা দিন: % অথবা নির্দিষ্ট টাকা।"
+
+msgid "e.g. 100"
+msgstr "যেমন 100"
+
+msgid "Put in the %, e.g. 10, or a fixed amount below."
+msgstr "% লিখুন, যেমন 10, অথবা নিচে নির্দিষ্ট টাকা দিন।"
+
+msgid "The bank calls it a flat rate"
+msgstr "ব্যাংক এটাকে ফ্ল্যাট রেট বলে"
+
+msgid "Or a fixed amount"
+msgstr "অথবা নির্দিষ্ট টাকা"
+
+msgid "Worked out on"
+msgstr "হিসাবের তারিখ"
+
+msgid "Your own money to pay in"
+msgstr "নিজের যত টাকা দেওয়ার কথা"
+
+msgid "Through merchants and other cards"
+msgstr "মার্চেন্ট ও অন্য কার্ড দিয়ে"
+
+msgid "pay plan for a month"
+msgstr "এক মাসের শোধের পরিকল্পনা"
+
+msgid "%(a)s off"
+msgstr "%(a)s ছাড়"
+
+msgid "%(a)s cashback"
+msgstr "%(a)s ক্যাশব্যাক"
+
+msgid "The plan, and what you did"
+msgstr "পরিকল্পনা, আর আপনি যা করেছেন"
+
+msgid "The plan"
+msgstr "পরিকল্পনা"
+
+msgid "So far"
+msgstr "এ পর্যন্ত"
+
+msgid "You did"
+msgstr "আপনি করেছেন"
+
+msgid "Your own money"
+msgstr "আপনার নিজের টাকা"
+
+msgid "What it cost in all"
+msgstr "মোট খরচ হলো"
+
+msgid "flat"
+msgstr "ফ্ল্যাট"
+
+msgid "Merchant or EMI? See which costs less"
+msgstr "মার্চেন্ট নাকি ইএমআই? কোনটায় খরচ কম দেখুন"
+
+msgid "An offer from the bank"
+msgstr "ব্যাংকের অফার"
+
+msgid "Save the offer"
+msgstr "অফার সেভ করুন"
+
+msgid "Paste the bank's message and the form fills itself in, or type it yourself. The card, the shop and what you get are enough."
+msgstr "ব্যাংকের মেসেজটা পেস্ট করুন, ফর্ম নিজেই ভরে যাবে। নিজে লিখলেও হবে: কার্ড, দোকান আর কী পাবেন, এটুকুই যথেষ্ট।"
+
+msgid "Nothing could be read from it"
+msgstr "এখান থেকে কিছু পড়া যায়নি"
+
+msgid "If the bank made it longer, change the last day below."
+msgstr "ব্যাংক মেয়াদ বাড়িয়ে থাকলে নিচে শেষ দিনটা বদলে দিন।"
+
+msgid "It doesn't say which bank or card either: pick the card."
+msgstr "কোন ব্যাংক বা কার্ডের, তাও লেখা নেই: কার্ডটা বেছে নিন।"
+
+msgid "Paste the whole message, or type the offer below."
+msgstr "পুরো মেসেজটা পেস্ট করুন, অথবা নিচে অফারটা লিখুন।"
+
+msgid "The bank's message"
+msgstr "ব্যাংকের মেসেজ"
+
+msgid "e.g. Enjoy 15%% cashback up to BDT 250 at Shwapno with your credit card. Min. spend BDT 2,000. Valid till 31 Dec."
+msgstr "যেমন Enjoy 15%% cashback up to BDT 250 at Shwapno with your credit card. Min. spend BDT 2,000. Valid till 31 Dec."
+
+msgid "Paste and fill in"
+msgstr "পেস্ট করে ভরুন"
+
+msgid "or type it"
+msgstr "অথবা নিজে লিখুন"
+
+msgid "This offer ended on %(d)s"
+msgstr "এই অফার %(d)s শেষ হয়ে গেছে"
+
+msgid "The message doesn't say: %(w)s."
+msgstr "মেসেজে লেখা নেই: %(w)s।"
+
+msgid "It's from %(b)s, and none of your cards here is from that bank. Pick the card it really works with."
+msgstr "এটা %(b)s-এর অফার, আর এখানে আপনার ওই ব্যাংকের কোনো কার্ড নেই। যে কার্ডে সত্যিই চলবে, সেটা বেছে নিন।"
+
+msgid "Merchant or EMI?"
+msgstr "মার্চেন্ট নাকি ইএমআই?"
+
+msgid "A bill can't be paid in full in this plan. See if turning it into EMI would help."
+msgstr "এই পরিকল্পনায় একটা বিল পুরো শোধ হয় না। ইএমআই করলে কাজ হয় কি না দেখুন।"
+
+msgid "When money comes in, the app asks how much of it is for the cards. Not for these:"
+msgstr "টাকা এলে অ্যাপ জিজ্ঞেস করে তার কতটা কার্ডের জন্য। এগুলোর বেলায় করে না:"
+
+msgid "Ask again"
+msgstr "আবার জিজ্ঞেস করুন"
+
+msgid "Moving your bills from card to card costs %(a)s in this plan. See if turning a bill into EMI would cost less."
+msgstr "এই পরিকল্পনায় এক কার্ডের বিল আরেক কার্ডে সরাতে %(a)s খরচ হয়। একটা বিল ইএমআই করলে খরচ কমে কি না দেখুন।"
+
+msgid "An offer: 10%% cashback at a shop, buy one get one"
+msgstr "অফার: দোকানে 10%% ক্যাশব্যাক, একটা কিনলে একটা ফ্রি"
+
+msgid "Tap to say how much of it is for your cards this month."
+msgstr "এর কতটা এ মাসে কার্ডের জন্য, চাপ দিয়ে জানান।"
+
+msgid "%(m)s: %(a)s of your own money paid to the cards, %(c)s in cuts, charges and late fees."
+msgstr "%(m)s: কার্ডে নিজের টাকা গেছে %(a)s, আর কাটা অংশ, চার্জ ও লেট ফিতে %(c)s।"
+
+msgid "%(m)s so far: %(a)s of %(b)s of your own money paid, and %(c)s of the planned %(d)s in cuts and charges."
+msgstr "%(m)s, এ পর্যন্ত: নিজের %(b)s-এর মধ্যে %(a)s দেওয়া হয়েছে, আর কাটা অংশ ও চার্জ ধরা ছিল %(d)s, লেগেছে %(c)s।"
+
+msgid "%(m)s cost %(a)s more than the plan said."
+msgstr "%(m)s মাসে পরিকল্পনার চেয়ে %(a)s বেশি খরচ হয়েছে।"
+
+msgid "%(m)s cost %(a)s less than the plan said."
+msgstr "%(m)s মাসে পরিকল্পনার চেয়ে %(a)s কম খরচ হয়েছে।"
+
+msgid "%(a)s of card money from %(w)s"
+msgstr "%(w)s থেকে কার্ডের %(a)s"
+
+msgid "%(a)s paid by %(w)s"
+msgstr "%(w)s শোধ করেছেন %(a)s"
+
+msgid "%(c)s and %(m)s"
+msgstr "%(c)s ও %(m)s"
+
+msgid "%(a)s more went through merchants and other cards than planned: %(c)s more in cuts and charges."
+msgstr "পরিকল্পনার চেয়ে %(a)s বেশি গেছে মার্চেন্ট ও অন্য কার্ড দিয়ে: কাটা অংশ ও চার্জে %(c)s বেশি লেগেছে।"
+
+msgid "%(a)s less went through merchants and other cards than planned: %(c)s saved."
+msgstr "পরিকল্পনার চেয়ে %(a)s কম গেছে মার্চেন্ট ও অন্য কার্ড দিয়ে: %(c)s বেঁচেছে।"
+
+msgid "The way you used was dearer than the plan counted: %(b)s%% instead of %(a)s%%. That cost %(c)s."
+msgstr "যেভাবে টাকা সরিয়েছেন, তাতে পরিকল্পনার চেয়ে খরচ বেশি: %(a)s%% এর জায়গায় %(b)s%%। এতে %(c)s বেশি গেছে।"
+
+msgid "The way you used was cheaper than the plan counted: %(b)s%% instead of %(a)s%%. That saved %(c)s."
+msgstr "যেভাবে টাকা সরিয়েছেন, তাতে পরিকল্পনার চেয়ে খরচ কম: %(a)s%% এর জায়গায় %(b)s%%। এতে %(c)s বেঁচেছে।"
+
+msgid "%(m)s went just as the plan said: %(c)s in cuts and charges."
+msgstr "%(m)s ঠিক পরিকল্পনামতো গেছে: কাটা অংশ ও চার্জে %(c)s।"
+
+msgid "%(m)s went just as the plan said, and it cost nothing."
+msgstr "%(m)s ঠিক পরিকল্পনামতো গেছে, কোনো খরচও হয়নি।"
+
+msgid "%(a)s of your own"
+msgstr "নিজের %(a)s"
+
+msgid "%(a)s through %(w)s"
+msgstr "%(w)s দিয়ে %(a)s"
+
+msgid "%(a)s that %(w)s owes you"
+msgstr "%(w)s-এর কাছে পাওনা %(a)s"
+
+msgid "%(a)s waiting in %(w)s"
+msgstr "%(w)s-এ রাখা %(a)s"
+
+msgid "%(a)s couldn't be paid"
+msgstr "%(a)s শোধ করার উপায় ছিল না"
+
+msgid "Late fee and interest: %(a)s. The plan has none, because every bill is paid in full by its date."
+msgstr "লেট ফি ও সুদ: %(a)s। পরিকল্পনায় এটা থাকে না, কারণ সেখানে প্রতিটা বিল সময়মতো পুরো শোধ হয়।"
+
+msgid "another card"
+msgstr "অন্য কার্ড"
+
+msgid "You put in %(a)s less of your own money than planned."
+msgstr "পরিকল্পনার চেয়ে নিজের টাকা %(a)s কম দিয়েছেন।"
+
+msgid "You put in %(a)s more of your own money than planned."
+msgstr "পরিকল্পনার চেয়ে নিজের টাকা %(a)s বেশি দিয়েছেন।"
+
+msgid "“up to”: some shops give less"
+msgstr "“সর্বোচ্চ”: কোনো কোনো দোকানে কম দেয়"
+
+msgid "the first purchase only"
+msgstr "শুধু প্রথম কেনাকাটায়"
+
+msgid "online only"
+msgstr "শুধু অনলাইনে"
+
+msgid "the shop"
+msgstr "দোকান"
+
+msgid "what you get"
+msgstr "কী পাবেন"
+
+msgid "the last day"
+msgstr "শেষ দিন"
+
+msgid "only on %(d)s"
+msgstr "শুধু %(d)s"
+
+msgid "weekends only"
+msgstr "শুধু সাপ্তাহিক ছুটির দিনে"
+
+msgid "code %(c)s"
+msgstr "কোড %(c)s"
+
+msgid "up to %(n)s months"
+msgstr "সর্বোচ্চ %(n)s মাস"
+
+msgid "how much you get"
+msgstr "কত টাকা পাবেন"
+
+msgid "%(a)s a month at most"
+msgstr "মাসে সর্বোচ্চ %(a)s"
+
+msgid "%(a)s a day at most"
+msgstr "দিনে সর্বোচ্চ %(a)s"
+
+msgid "%(a)s a week at most"
+msgstr "সপ্তাহে সর্বোচ্চ %(a)s"
+
+msgid "%(a)s a year at most"
+msgstr "বছরে সর্বোচ্চ %(a)s"
+
+msgid "%(t)s in all"
+msgstr "মোট %(t)s"
+
+msgid "%(t)s a month"
+msgstr "মাসে %(t)s"
+
+msgid "%(t)s a day"
+msgstr "দিনে %(t)s"
+
+msgid "%(t)s a week"
+msgstr "সপ্তাহে %(t)s"
+
+msgid "Done: the app asks about that income again."
+msgstr "হয়েছে: ওই আয়ের কথা অ্যাপ আবার জিজ্ঞেস করবে।"
+
+msgid "Saved: %(a)s for your cards in %(m)s. Below is what to pay with it."
+msgstr "সেভ হয়েছে: %(m)s মাসে কার্ডের জন্য %(a)s। এটা দিয়ে কী কী শোধ করবেন, নিচে দেখুন।"
+
+msgid "The bill is %(a)s: no more than that can go into EMI."
+msgstr "বিল %(a)s: এর বেশি ইএমআই করা যায় না।"
+
+msgid "Enter a yearly rate from 0 to 60, like 12."
+msgstr "বছরে 0 থেকে 60-এর মধ্যে একটা হার লিখুন, যেমন 12।"
+
+msgid "Fine. The plan stays as it is."
+msgstr "ঠিক আছে। পরিকল্পনা যেমন আছে তেমনই থাকল।"
+
+msgid "Enter a %% from 0 to 20, like 1."
+msgstr "0 থেকে 20-এর মধ্যে একটা %% লিখুন, যেমন 1।"
+
+msgid "Done: money from %(s)s isn't asked about any more. You can turn it back on at the bottom of the pay plan."
+msgstr "হয়েছে: %(s)s থেকে টাকা এলে আর জিজ্ঞেস করা হবে না। শোধের পরিকল্পনার একদম নিচে আবার চালু করতে পারবেন।"
+
+msgid "%(a)s came in: how much is for your cards?"
+msgstr "%(a)s এসেছে: কার্ডের জন্য কত?"
+
+msgid "%(n)s. Say it once, and the pay plan shows what to pay with it, card by card."
+msgstr "%(n)s। একবার বলে দিন, তারপর কোন কার্ডে কত দেবেন পরিকল্পনাই দেখাবে।"
+
+msgid "Paying the cards"
+msgstr "কার্ড শোধ"
+
+msgid "See the month"
+msgstr "মাসটা দেখুন"
+
+msgid "Late fee and interest"
+msgstr "লেট ফি ও সুদ"
+
+msgid "The month's bills"
+msgstr "মাসের বিলগুলো"
+
+msgid "only a part paid"
+msgstr "আংশিক শোধ"
+
+msgid "not even the minimum paid"
+msgstr "ন্যূনতম টাকাও দেওয়া হয়নি"
+
+msgid "There was no pay plan saved for this month. Save how much of your own money you put in, and next month both are here side by side."
+msgstr "এ মাসের কোনো পরিকল্পনা সেভ করা ছিল না। নিজের কত টাকা দেবেন সেভ করে রাখুন, পরের মাসে দুটোই এখানে পাশাপাশি দেখবেন।"
+
+msgid "The plan was first worked out on %(d)s. What you'd done by then is in both columns."
+msgstr "পরিকল্পনার হিসাব প্রথম হয়েছে %(d)s। তার আগে যা করেছেন, তা দুই কলামেই ধরা আছে।"
+
+msgid "paid late: %(d)s, not by %(e)s"
+msgstr "দেরিতে শোধ: %(d)s, শেষ তারিখ ছিল %(e)s"
+
+msgid "Owed on all cards: %(a)s at the start, %(b)s at the end."
+msgstr "সব কার্ডে দেনা: শুরুতে %(a)s, শেষে %(b)s।"
+
+msgid "%(a)s of new purchases is in that."
+msgstr "এর মধ্যে নতুন কেনাকাটা %(a)s।"
+
+msgid "Money came in"
+msgstr "টাকা এসেছে"
+
+msgid "As usual"
+msgstr "প্রতি মাসের মতো"
+
+msgid "As in the plan now"
+msgstr "এখন পরিকল্পনায় যা আছে"
+
+msgid "no cuts or charges"
+msgstr "কোনো কাটা অংশ বা চার্জ নেই"
+
+msgid "cards clear in 3+ years"
+msgstr "কার্ড দেনামুক্ত হতে 3 বছরের বেশি"
+
+msgid "That's more than came in. Fine, if the rest is from your savings."
+msgstr "যত টাকা এসেছে, এটা তার চেয়ে বেশি। বাকিটা জমানো টাকা থেকে দিলে ঠিক আছে।"
+
+msgid "The same every month from now on"
+msgstr "এখন থেকে প্রতি মাসে এটাই"
+
+msgid "Put it in the plan"
+msgstr "পরিকল্পনায় বসান"
+
+msgid "Leave the plan as it is"
+msgstr "পরিকল্পনা যেমন আছে থাক"
+
+msgid "How much of it goes to paying your cards in %(m)s?"
+msgstr "%(m)s মাসে এর কত টাকা কার্ড শোধে যাবে?"
+
+msgid "Every bill to %(d)s"
+msgstr "%(d)s পর্যন্ত সব বিল"
+
+msgid "cuts and charges: %(a)s"
+msgstr "কাটা অংশ ও চার্জ: %(a)s"
+
+msgid "cards clear in %(d)s"
+msgstr "কার্ড দেনামুক্ত: %(d)s"
+
+msgid "With %(a)s no bill needs another card or a merchant till your next money comes. That saves %(b)s."
+msgstr "%(a)s দিলে পরের টাকা আসা পর্যন্ত কোনো বিলে অন্য কার্ড বা মার্চেন্ট লাগবে না। এতে %(b)s বাঁচে।"
+
+msgid "%(a)s has gone to the cards this month already: don't count it here."
+msgstr "এ মাসে কার্ডে এর মধ্যেই %(a)s গেছে: এখানে সেটা ধরবেন না।"
+
+msgid "The %(a)s you kept from before is used too, on top of this."
+msgstr "আগে থেকে রাখা %(a)s এর সাথে বাড়তি হিসেবে কাজে লাগবে।"
+
+msgid "My money comes around day %(d)s of the month"
+msgstr "মাসের %(d)s তারিখের দিকে আমার টাকা আসে"
+
+msgid "Don't ask about %(s)s again"
+msgstr "%(s)s নিয়ে আর জিজ্ঞেস করবেন না"
+
+msgid "Which costs less: moving a bill from card to card, or letting the bank turn it into installments. It only compares; nothing is saved."
+msgstr "কোনটায় খরচ কম: বিলটা এক কার্ড থেকে আরেক কার্ডে সরানো, নাকি ব্যাংককে দিয়ে কিস্তি করানো। এখানে শুধু তুলনা হয়, কিছু সেভ হয় না।"
+
+msgid "No bill to compare"
+msgstr "তুলনা করার মতো বিল নেই"
+
+msgid "There's no card bill to pay in the next two months."
+msgstr "আগামী দুই মাসে শোধ করার কোনো কার্ডের বিল নেই।"
+
+msgid "The plan doesn't know yet how much of your own money goes to the cards each month, so it counts none. Set it first and this answer gets right."
+msgstr "প্রতি মাসে নিজের কত টাকা কার্ডে দেন, পরিকল্পনা এখনো জানে না, তাই শূন্য ধরেছে। আগে সেটা ঠিক করুন, তাহলে উত্তরটা সঠিক হবে।"
+
+msgid "EMI won't save you anything here"
+msgstr "এখানে ইএমআই করে কিছু বাঁচবে না"
+
+msgid "Your own money pays the bills in this plan, so no merchant takes a cut."
+msgstr "এই পরিকল্পনায় নিজের টাকাতেই বিল শোধ হয়, তাই কোনো মার্চেন্টকে কিছু দিতে হয় না।"
+
+msgid "And every bill can then be paid in full."
+msgstr "আর তখন প্রতিটা বিল পুরো শোধ করা যাবে।"
+
+msgid "EMI costs more, but every bill gets paid"
+msgstr "ইএমআইতে খরচ বেশি, তবে সব বিল শোধ হয়"
+
+msgid "As it is now, a bill can't be paid in full, and the bank would add interest and a late fee to it."
+msgstr "এখন যেভাবে আছে, একটা বিল পুরো শোধ হয় না, আর ব্যাংক তাতে সুদ ও লেট ফি বসাবে।"
+
+msgid "Go on as now: it costs less"
+msgstr "এখন যেমন চলছে চলুক: এতেই খরচ কম"
+
+msgid "Go on as now"
+msgstr "এখন যেমন চলছে চলুক"
+
+msgid "The cheapest EMI here costs the same, and it's one more thing to look after."
+msgstr "সবচেয়ে সস্তা ইএমআইতেও খরচ একই, বরং দেখভালের একটা ঝামেলা বাড়ে।"
+
+msgid "With EMI some bill couldn't be paid in full: the installments and your other bills together are too much."
+msgstr "ইএমআই করলে কোনো একটা বিল পুরো শোধ হবে না: কিস্তি আর অন্য বিল মিলে বেশি হয়ে যায়।"
+
+msgid "Which bill"
+msgstr "কোন বিল"
+
+msgid "How much into EMI"
+msgstr "কত টাকা ইএমআই হবে"
+
+msgid "Your own money pays all of this bill."
+msgstr "এই বিলের পুরোটাই নিজের টাকায় শোধ হয়।"
+
+msgid "The bank's rate a year"
+msgstr "ব্যাংকের বার্ষিক হার"
+
+msgid "Ask them: “flat or reducing?” Flat costs nearly twice as much at the same number."
+msgstr "ব্যাংককে জিজ্ঞেস করুন: “ফ্ল্যাট নাকি রিডিউসিং?” একই হারে ফ্ল্যাটে খরচ প্রায় দ্বিগুণ।"
+
+msgid "e.g. 150"
+msgstr "যেমন 150"
+
+msgid "Banks often say “1%% or ৳150, whichever is higher”. If VAT is added to the fee, count it in: 1%% becomes 1.15%%."
+msgstr "ব্যাংক প্রায়ই বলে “1%% বা ৳150, যেটা বেশি”। ফির ওপর ভ্যাট থাকলে সেটাও ধরুন: 1%% হবে 1.15%%।"
+
+msgid "Compare"
+msgstr "তুলনা করুন"
+
+msgid "Side by side"
+msgstr "পাশাপাশি"
+
+msgid "Everything each way costs until the cards are clear, or for the next 3 years."
+msgstr "কার্ড দেনামুক্ত হওয়া পর্যন্ত, বা আগামী 3 বছরে, কোনটায় মোট কত খরচ।"
+
+msgid "A bill can't be paid in full"
+msgstr "একটা বিল পুরো শোধ হয় না"
+
+msgid "merchants and other cards"
+msgstr "মার্চেন্ট ও অন্য কার্ড"
+
+msgid "the same"
+msgstr "একই"
+
+msgid "The bank did it? Record the EMI"
+msgstr "ব্যাংক করে দিয়েছে? ইএমআই লিখে রাখুন"
+
+msgid "Ask the bank before the pay-by date. Once it has passed, they may say no."
+msgstr "শেষ তারিখের আগেই ব্যাংককে বলুন। তারিখ পার হলে রাজি না-ও হতে পারে।"
+
+msgid "The amount stays on the card's limit and comes free bit by bit, as you pay each installment. The comparison counts that."
+msgstr "টাকাটা কার্ডের লিমিটেই আটকে থাকে, একেকটা কিস্তি শোধ করলে একটু একটু করে খালি হয়। তুলনায় সেটা ধরা আছে।"
+
+msgid "Ask what paying it off early costs: there may be a fee for that."
+msgstr "আগেভাগে শোধ করলে কত লাগবে জেনে নিন: তার জন্য ফি থাকতে পারে।"
+
+msgid "EMI costs less if the bank takes up to %(p)s%% a year"
+msgstr "ব্যাংক বছরে %(p)s%% পর্যন্ত নিলে ইএমআইতে খরচ কম"
+
+msgid "For %(n)s months. If the bank says “flat”, only up to %(p)s%%. Ask the bank for its rate, then type it below."
+msgstr "%(n)s মাসের জন্য। ব্যাংক “ফ্ল্যাট” বললে মাত্র %(p)s%% পর্যন্ত। ব্যাংকের কাছে হারটা জেনে নিচে লিখুন।"
+
+msgid "Over %(n)s months it costs no less than going on as now, even at 0%%."
+msgstr "%(n)s মাসে 0%% হলেও এখনকার চেয়ে খরচ কমে না।"
+
+msgid "EMI for %(n)s months saves you %(a)s"
+msgstr "%(n)s মাসের ইএমআইতে %(a)s বাঁচবে"
+
+msgid "%(e)s comes on this card's bill each month."
+msgstr "প্রতি মাসে এই কার্ডের বিলে %(e)s আসবে।"
+
+msgid "Even the cheapest EMI here, %(n)s months, costs %(a)s more."
+msgstr "সবচেয়ে সস্তা ইএমআই %(n)s মাসের, তাতেও %(a)s বেশি লাগে।"
+
+msgid "For %(n)s months, EMI is worth it up to %(p)s%% flat."
+msgstr "%(n)s মাসের ইএমআই %(p)s%% ফ্ল্যাট পর্যন্ত লাভজনক।"
+
+msgid "For %(n)s months, EMI is worth it up to %(p)s%% a year."
+msgstr "%(n)s মাসের ইএমআই বছরে %(p)s%% পর্যন্ত লাভজনক।"
+
+msgid "%(f)s%% flat is really about %(r)s%% a year: the interest stays on the whole amount though you pay some back every month."
+msgstr "%(f)s%% ফ্ল্যাট আসলে বছরে প্রায় %(r)s%%: প্রতি মাসে কিছুটা শোধ করলেও সুদ পুরো টাকার ওপরেই থাকে।"
+
+msgid "Your own money doesn't reach %(a)s of this bill."
+msgstr "এই বিলের %(a)s নিজের টাকায় কুলায় না।"
+
+msgid "%(e)s a month"
+msgstr "মাসে %(e)s"
+
+msgid "bank %(b)s + cuts %(m)s"
+msgstr "ব্যাংক %(b)s + কাটা অংশ %(m)s"
+
+msgid "saves %(a)s"
+msgstr "%(a)s বাঁচে"
+
+msgid "You pasted %(n)s more offer. This is the first: save it, then paste the next one."
+msgid_plural "You pasted %(n)s more offers. This is the first: save it, then paste the next ones one by one."
+msgstr[0] "আরও %(n)sটা অফার পেস্ট করেছেন। এটা প্রথমটা: সেভ করে তারপর পরেরটা পেস্ট করুন।"
+msgstr[1] "আরও %(n)sটা অফার পেস্ট করেছেন। এটা প্রথমটা: সেভ করে তারপর পরেরগুলো একটা একটা করে পেস্ট করুন।"
+
+msgid "%(k)s of %(n)s bill paid in full on time"
+msgid_plural "%(k)s of %(n)s bills paid in full on time"
+msgstr[0] "%(n)sটা বিলের %(k)sটা সময়মতো পুরো শোধ"
+msgstr[1] "%(n)sটা বিলের %(k)sটা সময়মতো পুরো শোধ"

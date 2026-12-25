@@ -408,6 +408,13 @@ def income_source_edit_view(request, pk):
         "form": form, "title": _("Edit %(name)s") % {"name": source.name}, "back_url": reverse("income_source_detail", args=[source.pk])})
 
 
+def _for_cards(user):
+    """Money just came in: how much of it is for the cards? (cards/salary.py). None without cards or once answered."""
+    from apps.cards import salary
+
+    return salary.ask(user, django.utils.timezone.localdate(), getattr(user, "profile", None))
+
+
 @login_required
 def income_source_detail_view(request, pk):
     source = get_object_or_404(IncomeSource, pk=pk, user=request.user)
@@ -474,6 +481,7 @@ def income_source_detail_view(request, pk):
         "selected_year": selected_year,
         "date_from": date_from.isoformat() if date_from else "",
         "date_to": date_to.isoformat() if date_to else "",
+        "came": _for_cards(request.user),
     }
     return render(request, "income/source_detail.html", context)
 

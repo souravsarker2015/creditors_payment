@@ -116,13 +116,27 @@ FROM = re.compile(r"\bfrom\s+([A-Za-z][\w&'’*./ -]{1,38}?)" + SHOP_END, re.I)
 NOT_SHOP = re.compile(r"^(?:your|the|any|our|a|an|atm|merchant|pos)\b", re.I)
 
 
+# "Enjoy 15% cashback at Shwapno": nothing has happened, the bank would like it to (offer_sms.py reads it)
+DEAL = re.compile(r"\d\s*(?:%|percent|শতাংশ)[^.\n]{0,30}(?:cash\s?-?back|earn\s?-?back|discount|\boff\b|saving|ছাড়|ছাড়|ক্যাশব্যাক|ডিসকাউন্ট)|buy\s*(?:1|one)\W*get|\bbogo\b|\bb1g1\b|"
+                  r"\b0\s*%[^.\n]{0,18}(?:emi|instal|interest)|\bsave (?:up ?to )?(?:(?:bdt|tk|taka|৳)[\s.]*)?\d|টাকা\s*(?:ছাড়|ছাড়|ক্যাশব্যাক)|(?:enjoy|get|grab|save|avail|offer|flat|উপভোগ|অফার)\b[^\n]{0,60}(?:cash\s?-?back|discount|\boff\b|saving|ছাড়|ছাড়|ক্যাশব্যাক)", re.I)
+WILL = re.compile(r"\b(?:will|shall|to|can|may|must|would|not) be (?:\w+ ){0,2}\w+|\bis (?:\w+ )?(?:credited|adjusted) (?:within|after|by)\b", re.I)
+HAPPENED = re.compile(r"\b(?:debited|credited|charged|spent|refunded|reversed|withdrawn|deducted|posted|purchased|received|earned|transferred|approved|declined)\b|\byou(?:'ve| have) (?:got|won|paid|used)\b|"
+                      r"avail\w*\.? (?:cr\w*\.? )?(?:limit|bal)|\bbalance\b|\boutstanding\b|\bdue\b|\bstatement\b|\btxn\b.{0,20}\bat\b.{0,60}\d:\d\d|হয়েছে|হয়েছে|ব্যালেন্স", re.I)
+
+
+def is_offer(text):
+    """The bank advertising, not telling you what happened."""
+    text = _ascii(text or "")[:2000]
+    return bool(DEAL.search(text) and not HAPPENED.search(WILL.sub(" ", text)) and not OTP.search(text))
+
+
 @dataclass
 class NewSms(Sms):
     kind: str = ""                                   # an EntryKind value; "" when it doesn't say
     usd: list = field(default_factory=list)          # dollars, the likeliest first
     shop: str = ""
     charge: str = ""                                 # a ChargeType value, for a fee
-    nothing: str = ""                                # why there's nothing to write down: "otp", "failed" or "bill"
+    nothing: str = ""                                # why there's nothing to write down: "otp", "failed", "bill" or "offer"
 
 
 SMALL_WORDS = {"YOU", "FEE", "HUT", "THE", "AND", "FOR", "OF", "NEW", "TEA", "BAR", "AIR", "MY", "AT", "TO", "BY", "ON", "IN"}
@@ -165,6 +179,9 @@ def read_new(text, today):
     if OTP.search(text):
         out.nothing = "otp"
         return out
+    if is_offer(text):
+        out.nothing = "offer"
+        return out
     out.shop = _shop(text, AT)
     out.kind = _kind(text, out.shop)
     if REFUSED.search(text) and out.kind != "refund":
@@ -198,7 +215,7 @@ STAMP = re.compile(r"^\W*(?:(?:\d{1,4}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/., ]*(?:
 
 def _event(text):
     """This text says something happened by itself: "bill" for a statement, True for the rest."""
-    if OTP.search(text):
+    if OTP.search(text) or is_offer(text):
         return True
     clean = _amounts(text, AMOUNT, NOT_NEW, IT, only=True) or _amounts(text, USD, NOT_NEW, IT, only=True)
     if BILL.search(text) and not PAID.search(text) and not _shop(text, AT):

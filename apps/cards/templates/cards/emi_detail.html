@@ -28,7 +28,7 @@
     </div>
     <dl class="card-body !pt-0">
       <div class="kv"><dt class="kv-label">{% translate "Turned into EMI" %}</dt><dd class="kv-value">{{ p.amount|money }}</dd></div>
-      <div class="kv"><dt class="kv-label">{% translate "Interest a year" %}</dt><dd class="kv-value">{{ p.rate|floatformat:"-2" }}%</dd></div>
+      <div class="kv"><dt class="kv-label">{% translate "Interest a year" %}</dt><dd class="kv-value">{{ p.rate|floatformat:"-2" }}%{% if p.flat %} {% translate "flat" %}{% endif %}</dd></div>
       {% if st.interest_total %}<div class="kv"><dt class="kv-label">{% translate "Interest in all" %}</dt><dd class="kv-value" data-tone="warn">{{ st.interest_total|money }}</dd></div>{% endif %}
       {% if p.fee %}<div class="kv"><dt class="kv-label">{% translate "Processing fee" %}</dt><dd class="kv-value">{{ p.fee|money }}</dd></div>{% endif %}
       <div class="kv"><dt class="kv-label">{% translate "Paid so far" %}</dt><dd class="kv-value" data-tone="good">{{ paid|money }}</dd></div>

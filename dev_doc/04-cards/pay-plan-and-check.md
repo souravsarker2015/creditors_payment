@@ -255,6 +255,12 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 `cut = charge − net` — দুই পথেই। merchant যে পয়সা ফেরত দেয় না তা-ও তার cut (দেখুন [merchant চক্র](merchants-and-mobile-banking.md))। তাই "merchant-এর কাছে ৳০.০৩ পাওনা" জাতীয় অবশিষ্ট থাকে না।
 
+### আলাদা ডকে
+
+- [বেতন এলে: কত টাকা কার্ডের জন্য](salary-to-plan.md) (`#income`, `card_plan["income"]`)
+- [মাস শেষে: প্ল্যান কী বলেছিল, কী করেছেন](month-review.md) (`PlanMonthSaid`)
+- [মার্চেন্ট নাকি ইএমআই?](emi.md) (`cards/emi/compare/`)
+
 ### যাচাই (tests)
 
 - [test_plan_cycle.py](../../apps/cards/tests/test_plan_cycle.py) — ৩ কার্ড (City Amex ৩ লাখ, EBL ২ লাখ, UCB ২ লাখ), Rahim ১.৫%, বেতন থেকে ৳৩০,০০০: ২,১৩,১৯৮ নেওয়া → মাসে মাসে হাতে হিসাব করা প্রতিটি অঙ্ক; plan মেনে চললে plan একই থাকে; কম বেতনের মাস; অপেক্ষার সীমা।

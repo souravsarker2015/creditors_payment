@@ -1,0 +1,30 @@
+{% load i18n %}{% comment %}
+Money came in (salary.Ask): "how much of it is for your cards this month?" — a tap fills the box, and what each amount
+costs is beside it. Needs: came. Optional: here (where to come back to when it's skipped).
+{% endcomment %}
+<section class="ma sal" id="income" aria-labelledby="sal-h" x-data="{ amt: '{% if came.choices %}{{ came.start|floatformat:'-2' }}{% endif %}', num() { var n = parseFloat(String(this.amt).replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); }).replace(/,/g, '')); return isNaN(n) ? 0 : n; } }">
+  <h2 class="ma-head" id="sal-h">{% include "partials/icon.html" with name="wallet" %}<span>{% translate "Money came in" %}</span></h2>
+  <form method="post" action="{% url 'card_plan_income' %}" class="ma-q sal-q" data-online-only>{% csrf_token %}
+    {% for k in came.keys %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+    <p class="sal-came"><b>{{ came.total|money }}</b> <span>{% for t in came.rows|slice:":3" %}{{ t.source.name }}, {{ t.date|date:"j M" }}{% if not forloop.last %} · {% endif %}{% endfor %}{% if came.wallet %} · {% blocktranslate with w=came.wallet.name %}into {{ w }}{% endblocktranslate %}{% endif %}</span></p>
+    <label class="ma-title" for="sal-amt">{% blocktranslate with m=came.month|date:"F" %}How much of it goes to paying your cards in {{ m }}?{% endblocktranslate %}</label>
+    {% if came.choices %}<div class="sal-opts">
+      {% for c in came.choices %}<button type="button" class="sal-opt" :class="num() === {{ c.amount|stringformat:'s' }} && 'is-on'" :aria-pressed="num() === {{ c.amount|stringformat:'s' }}" @click="amt = '{{ c.amount|floatformat:'-2' }}'">
+        <small>{% if c.kind == "usual" %}{% translate "As usual" %}{% elif c.kind == "now" %}{% translate "As in the plan now" %}{% else %}{% blocktranslate with d=came.until|date:"j M" %}Every bill to {{ d }}{% endblocktranslate %}{% endif %}</small>
+        <b>{{ c.amount|money }}</b>
+        <small>{% if c.cost >= 1 %}{% blocktranslate with a=c.cost|money %}cuts and charges: {{ a }}{% endblocktranslate %}{% else %}{% translate "no cuts or charges" %}{% endif %}</small>
+        <small>{% if c.plan.free_by %}{% blocktranslate with d=c.plan.free_by|date:"M Y" %}cards clear in {{ d }}{% endblocktranslate %}{% else %}{% translate "cards clear in 3+ years" %}{% endif %}</small></button>{% endfor %}
+    </div>{% endif %}
+    <div class="input-affix has-start sal-amt"><span class="affix affix-start" aria-hidden="true">৳</span><input id="sal-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required x-model="amt" placeholder="{% translate 'e.g. 30000' %}"></div>
+    {% if came.saves >= 1 %}<p class="sal-tip">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with a=came.need|money b=came.saves|money %}With {{ a }} no bill needs another card or a merchant till your next money comes. That saves {{ b }}.{% endblocktranslate %}</span></p>{% endif %}
+    {% if came.paid or came.kept %}<p class="help">{% if came.paid %}{% blocktranslate with a=came.paid|money %}{{ a }} has gone to the cards this month already: don't count it here.{% endblocktranslate %} {% endif %}{% if came.kept %}{% blocktranslate with a=came.kept|money %}The {{ a }} you kept from before is used too, on top of this.{% endblocktranslate %}{% endif %}</p>{% endif %}
+    <p class="help sal-over" x-show="num() > {{ came.total|stringformat:'s' }}" x-cloak role="status">{% translate "That's more than came in. Fine, if the rest is from your savings." %}</p>
+    <label class="check"><input type="checkbox" name="usual" value="1"{% if not came.set %} checked{% endif %}><span><span class="check-label">{% translate "The same every month from now on" %}</span></span></label>
+    {% if came.payday %}<label class="check"><input type="checkbox" name="payday" value="{{ came.payday }}" checked><span><span class="check-label">{% blocktranslate with d=came.payday %}My money comes around day {{ d }} of the month{% endblocktranslate %}</span></span></label>{% endif %}
+    <div class="ma-acts">
+      <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Put it in the plan" %}</button>
+      <button type="submit" name="action" value="skip" class="btn btn-ghost" formnovalidate>{% translate "Leave the plan as it is" %}</button>
+    </div>
+    {% if came.source %}<p class="ma-why"><input type="hidden" name="source" value="{{ came.source }}"><button type="submit" name="action" value="never" class="link" formnovalidate>{% blocktranslate with s=came.source %}Don't ask about {{ s }} again{% endblocktranslate %}</button></p>{% endif %}
+  </form>
+</section>

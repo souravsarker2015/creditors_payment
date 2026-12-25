@@ -12,7 +12,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `card` | কার্ডের বিলের শেষ তারিখ কাছে; নিয়মিত কেনাকাটা কার্ডে জায়গা না থাকায় লেখা যায়নি (`missed_on`); কার্ড সুস্থ ব্যবহারের সীমার বাইরে আর বিলের দিন `card_use_days`-এর মধ্যে ([healthy-use.md](../04-cards/healthy-use.md)); annual fee মওকুফের মনে করানো, পিছিয়ে থাকা আর সুখবর (`card-waive:`, স্তর `good`-সহ — [alerts-dates-waiver.md](../04-cards/alerts-dates-waiver.md)) | `forecast()`-এর `bill`, `CardRepeat.missed_on`, `cards.services.use_due` |
 | `budget` | বাজেট সীমার কাছে (warn) বা ছাড়িয়ে গেছে (critical) | `budgets.services.statuses` |
 | `short` | এ সপ্তাহের বাকি দিতে গিয়ে ওয়ালেটে টাকা কম পড়বে | `forecast().short` |
-| `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save | `jobs.keep_records` |
+| `entered` | worker আপনার হয়ে যা লিখেছে: নিয়মিত আয়, নিয়মিত খরচ, কার্ডের নিয়মিত কেনাকাটা, auto-save। কার্ড থাকলে আয়ের খবরে চাপ দিলে ["কত টাকা কার্ডের জন্য?"](../04-cards/salary-to-plan.md) খোলে | `jobs.keep_records` |
 | `goal` | সঞ্চয়ের লক্ষ্য পূরণ (auto-save থেমেছে) | `services.goal_reached` |
 | `goal` (আরও) | লক্ষ্যের দিন পার (`goal-late:`), বা পরিকল্পনার চেয়ে পিছিয়ে (`goal-behind:`, মাসে একবার) | `sources.goals` |
 | `card` (আরও) | কার্ডের অন্য সতর্কতা: limit পার, merchant-এর টাকা, পয়েন্টের মেয়াদ, ট্রায়াল, বাতিলের দিন, অভিযোগ, হারানো কার্ড, নতুন নম্বর, কার্ডের মেয়াদ, অটো-ডেবিটে টাকা কম (`sources.CARD_KEYS`) | `sources.cards` ← `cards.alerts.build` |

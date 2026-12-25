@@ -72,6 +72,8 @@
   {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
   {% if fresh %}{% include "cards/_fresh_bill.html" with here=request.get_full_path %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
+  {% if ended %}{% include "cards/_month_plan.html" with r=ended compact=True %}{% endif %}
+  {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" with here=request.get_full_path %}{% endif %}
   {% if goal %}{% include "cards/_plan_goal.html" with compact=True here=request.get_full_path %}{% endif %}
 

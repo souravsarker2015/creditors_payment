@@ -33,6 +33,8 @@
   </div>
   {% endif %}
 
+  {% if came %}{% include "cards/_salary_ask.html" with here=request.path %}{% endif %}
+
   <dl class="stat-grid">
     <div class="stat" data-tone="good">
       <dt class="stat-label">{% translate "Total earned from this source" %}</dt>

@@ -39,6 +39,8 @@ class Live:
     def what(self):
         """"10% cashback, up to ৳500"."""
         o = self.offer
+        if o.kind in (OfferKind.OFF, OfferKind.BACK) and o.fixed:
+            return (_("%(a)s off") if o.kind == OfferKind.OFF else _("%(a)s cashback")) % {"a": money(o.fixed)}
         if o.kind in (OfferKind.OFF, OfferKind.BACK):
             text = (_("%(r)s%% off") if o.kind == OfferKind.OFF else _("%(r)s%% cashback")) % {"r": f"{o.rate or 0:f}".rstrip("0").rstrip(".")}
             return text + (_(", up to %(a)s") % {"a": money(o.most)} if o.most else "")
@@ -57,8 +59,10 @@ class Live:
         return self.offer.card.name
 
     def gain(self, amount):
-        """What it saves on a purchase of `amount`: nothing below its least, or when it isn't a %."""
+        """What it saves on a purchase of `amount`: nothing below its least, or when it's no sum of money (a free meal, an EMI)."""
         o = self.offer
+        if o.fixed and not (o.least and amount < o.least):
+            return min(o.fixed, amount)
         if not o.rate or o.least and amount < o.least:
             return Decimal(0)
         got = (amount * o.rate / 100).quantize(Decimal("0.01"))
@@ -67,7 +71,7 @@ class Live:
     def js(self):
         o = self.offer
         return {"cards": [str(c.pk) for c in self.cards], "shop": o.shop, "what": self.what, "names": self.names, "terms": self.terms, "until": date_format(o.until, "j M") if o.until else "",
-                "last": o.until.isoformat() if o.until else "", "rate": float(o.rate or 0), "most": float(o.most or 0), "least": float(o.least or 0)}
+                "last": o.until.isoformat() if o.until else "", "rate": float(o.rate or 0), "fixed": float(o.fixed or 0), "most": float(o.most or 0), "least": float(o.least or 0)}
 
 
 def live(user, today):
