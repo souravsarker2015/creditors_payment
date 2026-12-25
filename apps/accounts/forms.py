@@ -480,7 +480,10 @@ class OftenBackupForm(forms.ModelForm):
             data["backup_often_hours"] = int(every)
         elif not data.get("backup_often_hours"):
             self.add_error("backup_often_hours", _("How many hours? Any number from 1 to 720."))
-        if data.get("backup_often_hours") and not extra_addresses(data.get("backup_often_to")) and "backup_often_to" not in self.errors:
+        from apps.core import drive
+
+        if (data.get("backup_often_hours") and not extra_addresses(data.get("backup_often_to")) and "backup_often_to" not in self.errors
+                and not drive.ready(self.instance)):
             self.add_error("backup_often_to", _("Where should it go? Give an email address."))
         if not data.get("backup_often_keep"):
             data["backup_often_keep"] = self.instance.backup_often_keep or 8
@@ -708,9 +711,10 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "zakat_days")
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "zakat_days",
+                 "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
-                   "merchant_statement_day")
+                   "merchant_statement_day", "card_rate_cap", "card_cash_cap")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
                 "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
                 "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
@@ -729,6 +733,8 @@ class NotifySettingsForm(forms.ModelForm):
         help_texts = {
             "notify_due_days": _("Loans, collections, shop dues, installments and card bills show up this many days before their date — and again when late."),
             "notify_keep_days": _("Older ones are removed by themselves, read or not."),
+            "push_on": _("Each person turns it on for their own phone or computer, on their Notifications page. The text is sealed: only that device can read it."),
+            "push_quiet_critical": _("Otherwise they wait until the quiet hours end. The last hour's dollar reminders have their own switch, under Quiet hours."),
             "notify_poll": _("Each check is one tiny question to the server. Less often: a little less work for a small server."),
             "digest_on": _("From the background worker: on a day someone hasn't opened FinTrack, one short email with what's waiting "
                            "in their bell that needs them. Each person can turn it off on their Notifications page."),
@@ -760,6 +766,8 @@ class CardUseSettingsForm(forms.ModelForm):
             "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
             "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
             "card_dispute_days": _("When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled."),
+            "card_rate_cap": _("25% since Bangladesh Bank's guideline of March 2026. A card, or interest on a bill, over it is pointed out. 0: don't check."),
+            "card_cash_cap": _("50% by the same guideline. A card set to more is pointed out. 0: don't check."),
             "card_waive_days": _("For a card whose bank skips the annual fee after enough use: a reminder on each of these days before "
                                  "the fee bill while it's short — e.g. 60, 30, 14, 7, 3. Empty: no reminders. The good news when "
                                  "the target is reached always comes."),
@@ -772,7 +780,9 @@ class CardUseSettingsForm(forms.ModelForm):
             "merchant_statement_day": _("Their statement as a PDF — every payment, what came back, what they still hold — "
                                         "to each merchant with an email who holds money or had something move that month. You get a copy."),
         }
-        widgets = {"card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
+        widgets = {"card_rate_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": "0.01", "inputmode": "decimal"}),
+                   "card_cash_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
+                   "card_use_target": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_waive_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "60, 30, 14, 7, 3"}),
                    "merchant_mail_days": forms.TextInput(attrs={"class": "form-input", "inputmode": "numeric", "placeholder": "2, 1"})}
 
@@ -781,7 +791,8 @@ class CardUseSettingsForm(forms.ModelForm):
         for name in CARD_USE_FIELDS:
             self.fields[name].hide_optional = True
             self.fields[name].required = False
-        self.fields["card_use_target"].percent = True
+        for name in ("card_use_target", "card_rate_cap", "card_cash_cap"):
+            self.fields[name].percent = True
 
     def clean_card_waive_days(self):
         """Tidied: "60,30, 14" → "60, 30, 14" (largest first)."""
@@ -799,7 +810,8 @@ class CardUseSettingsForm(forms.ModelForm):
         return ", ".join(str(d) for d in day_list(value))
 
     def clean(self):
-        return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day"))
+        return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
+                                  "card_rate_cap", "card_cash_cap"))
 
 
 class StatusApiForm(forms.ModelForm):
@@ -1012,6 +1024,45 @@ class LimitsForm(forms.ModelForm):
 
     def clean(self):
         return _keep_saved(self, [n for n in LIMIT_FIELDS if n not in ("limit_skip_ips", "limit_block_ips")])
+
+
+class DriveForm(forms.ModelForm):
+    """The Google client that lets backups go to an admin's Drive (core/drive.py). The secret is never shown again."""
+
+    secret = forms.CharField(label=_("Client secret"), strip=True, max_length=200,
+                             widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}))
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = ("drive_client_id",)
+        widgets = {"drive_client_id": forms.TextInput(attrs={"placeholder": "1234-abc.apps.googleusercontent.com", "spellcheck": "false", "autocomplete": "off"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["drive_client_id"].required = True
+        if self.instance.drive_client_secret:
+            self.fields["secret"].required = False
+            self.fields["secret"].help_text = _("Saved. Leave it empty to use the saved one.")
+
+    def clean_drive_client_id(self):
+        value = self.cleaned_data["drive_client_id"].strip()
+        if not value.endswith(".apps.googleusercontent.com"):
+            raise forms.ValidationError(_("A client ID ends with .apps.googleusercontent.com. Copy it from the client you made."))
+        return value
+
+
+class DriveKeepForm(forms.ModelForm):
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = ("drive_on", "drive_keep")
+        help_texts = {
+            "drive_on": _("The weekly and the regular backup each go there when they're made, locked with your backup password if you set one."),
+            "drive_keep": _("Of each kind (weekly and regular). The oldest are deleted from Drive as new ones come; nothing else in your Drive is touched."),
+        }
 
 
 class BackupLockForm(forms.Form):

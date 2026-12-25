@@ -24,6 +24,22 @@ def send_email(self, packed):
             raise self.retry(exc=exc, countdown=60 * (self.request.retries + 1))
 
 
+@shared_task(name="fintrack.drive_copy", ignore_result=True)
+def drive_copy():
+    """"Copy one now" to Google Drive on the admin page (core/drive.py)."""
+    from . import backup_mail
+
+    backup_mail.drive_now()
+
+
+@shared_task(name="fintrack.push_test", ignore_result=True)
+def push_test(user_id):
+    """"Send a test" on the Notifications page (apps/notifications/push.py)."""
+    from apps.notifications import push
+
+    push.try_it(user_id)
+
+
 @shared_task(name="fintrack.email_backup", ignore_result=True)
 def email_backup(often=False):
     """"Email me a backup now" / "Send one now" on the admin page, with background jobs on (core/backup_mail.py)."""

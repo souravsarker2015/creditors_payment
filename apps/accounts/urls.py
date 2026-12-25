@@ -15,6 +15,7 @@ urlpatterns = [
     path("account/sign-ins/<int:pk>/out/", views.sign_out_device_view, name="sign_out_device"),
     path("account/sign-ins/out-everywhere-else/", views.sign_out_others_view, name="sign_out_others"),
     path("account/email-and-jobs/", views.server_settings_view, name="server_settings"),
+    path("account/email-and-jobs/drive/", views.drive_poll_view, name="server_settings_drive"),
     path("users/", views.user_list_view, name="user_list"),
     path("users/add/", views.user_create_view, name="user_create"),
     path("users/<int:pk>/", views.user_edit_view, name="user_edit"),

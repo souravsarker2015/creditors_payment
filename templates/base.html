@@ -963,6 +963,9 @@
             if (!e.target.closest('a[href="{% url 'logout' %}"]')) return;
             try {
                 Object.keys(localStorage).forEach(function (k) { if (k.indexOf("ft-calc-history:") === 0) localStorage.removeItem(k); });
+                localStorage.removeItem("ft-bell-push");
+                // this person's notifications stop on this device too (core/pwa.py)
+                navigator.serviceWorker?.controller?.postMessage({ type: "forget", out: true });
             } catch (err) { /* storage unavailable: nothing to clear */ }
         });
     })();

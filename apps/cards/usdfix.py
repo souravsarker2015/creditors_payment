@@ -348,11 +348,18 @@ def send(user, now=None, request=None, quiet_until=None):
         ctx = {"rows": rows, "user": user, "base": base, "now": now}
         msg = EmailMultiAlternatives(subj, render_to_string("cards/email/usd_fix.txt", ctx), None, [user.email])
         msg.attach_alternative(render_to_string("cards/email/usd_fix.html", ctx), "text/html")
+        push_words = subj, reverse("card_detail", args=[first["f"].card.pk]) + "#usd-fix"
     try:
         msg.send()
     except Exception:  # noqa: BLE001 — a mail outage must never break a page
         log.exception("dollar move reminder to user %s", user.pk)
         return "failed"
+    if any(s in LAST_HOUR for _f, s in todo):                 # minutes count: on the phone too, whether the app is open or not
+        from apps.notifications import push
+
+        if push.offered():
+            with translation.override(lang):
+                push.send(user, push_words[0], _("Tap to see what to say to the bank."), push_words[1], tag="usd-fix", urgent=True)
     fresh = dict(UserProfile.objects.get(pk=profile.pk).card_alerts_sent or {})     # the daily warnings may have just saved theirs
     for f, s in todo:                                         # a step missed (the app wasn't opened) isn't sent later
         for k in _KEYS[:_KEYS.index(s) + 1]:

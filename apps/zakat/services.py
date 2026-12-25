@@ -176,6 +176,28 @@ def give(user, amount, date, wallet=None, note="", day=None, due=ZERO):
         return ZakatPayment.objects.create(user=user, expense=e, zakat_day=day, due=due)
 
 
+def not_listed(user):
+    """Expenses that say they're zakat (their category, or the note) but aren't in the list yet: written down before the list was
+    here, or straight on the expenses page. The latest first."""
+    from django.db.models import Q
+
+    from apps.expense.models import Expense
+
+    named = Q()
+    for n in NAMES:
+        named |= Q(category__name__icontains=n) | Q(note__icontains=n)
+    return Expense.objects.filter(named, user=user, zakat__isnull=True).select_related("category", "wallet").order_by("-date", "-pk")
+
+
+def add_listed(user, pks):
+    """Those of them ticked, put in the list under the year they were given; the expenses themselves don't change."""
+    from .models import ZakatPayment
+
+    rows = list(not_listed(user).filter(pk__in=pks))
+    ZakatPayment.objects.bulk_create([ZakatPayment(user=user, expense=e) for e in rows], ignore_conflicts=True)
+    return rows
+
+
 def _positive_balances(qs, out_type, back_type):
     rows = qs.annotate(
         out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),

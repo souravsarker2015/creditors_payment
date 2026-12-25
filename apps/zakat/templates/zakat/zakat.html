@@ -63,6 +63,17 @@
   </section>
   {% endif %}
 
+  {% if older %}
+  <details class="card wallet-correct zk-pay" id="older">
+    <summary class="card-header"><div><h2 class="card-title">{% blocktranslate count n=older|length %}{{ n }} expense looks like zakat{% plural %}{{ n }} expenses look like zakat{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "They're in your expenses but not in the list here. Add them in one tap: nothing is counted twice." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <form method="post" action="{% url 'zakat' %}#given" class="card-body form-stack">{% csrf_token %}<input type="hidden" name="action" value="listed">
+      <ul class="zk-older">{% for e in older %}
+        <li><label class="zk-done"><input type="checkbox" name="expense" value="{{ e.pk }}" checked><span><b>{{ e.amount|money }}</b> · {{ e.date|date:"j M Y" }}{% if e.note %}<small>{{ e.note|truncatechars:80 }}</small>{% elif e.category %}<small>{{ e.category.name }}</small>{% endif %}</span></label></li>{% endfor %}</ul>
+      <div class="dsp-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add the ticked ones" %}</button></div>
+    </form>
+  </details>
+  {% endif %}
+
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
     {% if inactive_open %}<p class="dash-inactive-note">{% include "partials/icon.html" with name="info" %}<span>{% translate "Not counted below — people and shops you marked inactive:" %}

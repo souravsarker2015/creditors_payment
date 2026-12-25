@@ -9,7 +9,9 @@
 {% blocktranslate with name=name %}It's saved on the server as {{ name }}. Download it from Backup & restore:{% endblocktranslate %}
 {{ backup_url }}{% endif %}
 
-{% translate "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it." %}
+{% if r.on_drive %}{% translate "A copy is in your Google Drive too, in the folder “FinTrack backups”." %}
+
+{% endif %}{% translate "Keep it private: it holds all your records and sign-ins (passwords stay scrambled). Don't forward it." %}
 
 {% translate "To bring it back: Backup & restore → Restore from a backup." %}{% if r.locked %} {% translate "It asks for the password. On another computer with the app: python manage.py unlock_backup <file>" %}{% endif %}
 {% if often %}{% blocktranslate count n=keep %}The server also keeps the newest {{ n }} of these copies.{% plural %}The server also keeps the newest {{ n }} of these copies.{% endblocktranslate %}

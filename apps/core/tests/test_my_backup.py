@@ -106,6 +106,33 @@ class DownloadTests(MyBackupBase):
         self.assertNotIn("feed", settings_csv.splitlines()[0].lower())
         self.assertNotIn(b"Karim", z.read("backup/data.json"))
 
+    def test_locked_with_a_password_and_opened_again(self):
+        self.client.force_login(self.me)
+        url, up = reverse("my_data"), reverse("my_data_upload")
+        for a, b in (("short", "short"), ("long-enough-1", "long-enough-2")):
+            self.assertRedirects(self.client.post(url, {"lock": a, "lock2": b}), reverse("my_data_page"))
+        r = self.client.post(url, {"lock": "my-own-pass", "lock2": "my-own-pass"})
+        self.assertIn('.zip.locked"', r["Content-Disposition"])
+        self.assertNotIn(b"Dutch-Bangla", r.content)
+        self.assertFalse(zipfile.is_zipfile(io.BytesIO(r.content)))
+        send = lambda **kw: self.client.post(up, {"backup": SimpleUploadedFile("mine.zip.locked", r.content), **kw})
+        for kw in ({}, {"password": "wrong-pass"}):
+            self.assertRedirects(send(**kw), reverse("my_data_page") + "?locked=1#restore", fetch_redirect_response=False)
+            self.assertNotIn("my_backup_pending", self.client.session)
+        self.assertRedirects(send(password="my-own-pass"), reverse("my_data_restore"))
+        page = self.client.get(reverse("my_data_restore"))
+        self.assertContains(page, "?download=1")
+        plain = b"".join(self.client.get(reverse("my_data_restore") + "?download=1").streaming_content)
+        self.assertIn("creditors-creditor.csv", zipfile.ZipFile(io.BytesIO(plain)).namelist())
+        Creditor.objects.filter(user=self.me).update(name="Changed")
+        self.client.post(reverse("my_data_restore"), {"confirm": "yes"})
+        self.assertEqual(Creditor.objects.get(user=self.me).name, "Dutch-Bangla Bank")
+
+    def test_empty_password_is_the_plain_file(self):
+        self.client.force_login(self.me)
+        r = self.client.post(reverse("my_data"), {"lock": ""})
+        self.assertTrue(zipfile.is_zipfile(io.BytesIO(r.content)))
+
     def test_page_and_download_need_sign_in(self):
         for name in ("my_data", "my_data_page", "my_data_restore"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)

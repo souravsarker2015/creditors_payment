@@ -123,7 +123,7 @@
       <div><dt>{% translate "Reward points" %}</dt><dd>{% translate "Points the bank gives on purchases (often QR / POS payments too), to use for a bill credit, vouchers or miles. The app counts them from what you record. Most banks take points back after a few years: put how long under Edit card, and the app uses the oldest first and warns you a month before any go." %}</dd></div>
       <div><dt>{% translate "The bill" %}</dt><dd>{% translate "Everything new since the last bill, plus whatever was left unpaid from it." %}</dd></div>
       <div><dt>{% translate "Minimum payment" %}</dt><dd>{% translate "The least you must pay by the pay-by day to avoid a late fee — usually 5% of the bill, at least ৳500. Interest still runs on the rest." %}</dd></div>
-      <div><dt>{% translate "Interest" %}</dt><dd>{% translate "What the bank charges, about 20–27% a year, when a bill isn't paid in full." %}</dd></div>
+      <div><dt>{% translate "Interest" %}</dt><dd>{% translate "What the bank charges, up to 25% a year, when a bill isn't paid in full." %}</dd></div>
       <div><dt>{% translate "Card fee (to bKash / Nagad)" %}</dt><dd>{% translate "What the card's bank takes when you send money from the card to a wallet: 0%, 1%, 1.5%, 2%… It is added to what you owe on the card." %}</dd></div>
       <div><dt>{% translate "Mobile banking fee" %}</dt><dd>{% translate "What bKash, Nagad or Rocket take when you pay a card bill from them, or send money to a bank. It comes out of the wallet." %}</dd></div>
       <div><dt>{% translate "EMI" %}</dt><dd>{% translate "A bill or a purchase split into equal monthly payments, one on each bill. Often 0% for a few months; sometimes with interest or a fee." %}</dd></div>
@@ -148,6 +148,12 @@
       <li>{% include "partials/icon.html" with name="lock" %}<span>{% translate "Never type the full card number, the CVV or the PIN. The app doesn't need them — at most the last 4 digits, and only if you want." %}</span></li>
     </ul>
   </section>
+
+  <a href="{% url 'card_rights' %}" class="cc-guide-link">
+    <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="shield" %}</span>
+    <span><b>{% translate "Your rights as a cardholder" %}</b><small>{% translate "The most interest a bank may take, one late fee for one bill, 30 days' notice — and what to do when it's wrong." %}</small></span>
+    {% include "partials/icon.html" with name="arrow-right" %}
+  </a>
 
   <div class="flex flex-wrap gap-2">
     <a href="{% url 'card_dashboard' %}" class="btn btn-primary">{% include "partials/icon.html" with name="cards" %}{% translate "Go to my cards" %}</a>

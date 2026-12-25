@@ -5,6 +5,8 @@
 - `manifest.webmanifest`, `/sw.js` (root scope), `/offline/`।
 - পাতা সবসময় আগে network থেকে; ব্যর্থ বা ধীর হলে রাখা কপি। static ও CDN library cache হয়।
 - `X-FT-Offline` চিহ্নিত পাতা ফোনে রাখা হয়।
+- service worker-এর `push` অংশ অ্যাপ বন্ধ থাকলেও notification দেখায় ([Web Push](phone-push.md)); sign out করলে সেই ফোনের subscription উঠে যায়।
+- manifest-এর `share_target`: ফোনের অন্য অ্যাপ থেকে SMS, PDF বা লিংক নেওয়া ([ফোন থেকে Share](share-from-phone.md))।
 
 ## Offline সেভ ([offline.py](../../apps/core/offline.py), [offline.js](../../static/js/offline.js))
 

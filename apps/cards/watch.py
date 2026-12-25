@@ -8,7 +8,9 @@ Bank charges you may not owe (fee_flags)
       interest still owed from a bill paid late can come one bill later);
     * an annual fee when the bank's target for skipping it was reached, or one
       well above the fee set on the card (more than the fee + 15% VAT);
-    * the same charge twice on one bill.
+    * the same charge twice on one bill;
+    * by Bangladesh Bank's rules (rules.py): a second late fee for the same missed bill, more interest than
+      the most allowed a year could come to, and a charge from before you had the card.
 
     Each is a FeeFlag: what's odd, why, and what to do (call the bank). Once you
     say it's right, or record the money back, it's checked (CardEntry.fee_checked)
@@ -54,7 +56,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import money
 
-from . import services as sv
+from . import rules, services as sv
 from .models import AddonCap, AddonCard, AddonSettle, CardCap, CardEntry, CardSplit, ChargeType, EntryKind
 
 ZERO = Decimal(0)
@@ -71,7 +73,7 @@ def _d(d, fmt="j M"):
 @dataclass
 class FeeFlag:
     entry: CardEntry
-    why: str                  # late_paid · interest_paid · annual_waived · annual_free · annual_more · twice
+    why: str                  # late_paid · interest_paid · annual_waived · annual_free · annual_more · twice · before_card · late_again · interest_high
     title: str
     text: str
     vat: CardEntry = None     # the VAT the bank put on it, if recorded: it comes back with it
@@ -107,6 +109,8 @@ def _vat_for(st, e, used):
 def _why(st, e, charges, today):
     """(why, the bill or waiver it's about) for a charge that looks wrong, or None."""
     c = st.card
+    if c.opened_on and e.date < c.opened_on:
+        return "before_card", c.opened_on
     if e.charge_type == ChargeType.LATE:
         b = _bill_before(st, e.date)
         if b and b.status in (sv.PAID, sv.PARTIAL, sv.NONE):
@@ -139,6 +143,17 @@ def _why(st, e, charges, today):
                       and sv.bill_for(c, x.date) == b and (x.date, x.pk) < (e.date, e.pk)), None)
         if first:
             return "twice", first
+    if e.charge_type == ChargeType.LATE:
+        b = _bill_before(st, e.date)
+        first = next((x for x in charges if x.charge_type == ChargeType.LATE and (x.date, x.pk) < (e.date, e.pk)
+                      and _bill_before(st, x.date) is b), None) if b else None
+        if first:
+            return "late_again", (b, first)
+    if e.charge_type == ChargeType.INTEREST:
+        cap = rules.caps().rate
+        most = rules.most_interest(st, e, _bill_before(st, e.date), cap)
+        if most is not None and e.amount > most * rules.SLACK + 1:
+            return "interest_high", (most, cap)
     return None
 
 
@@ -191,6 +206,20 @@ def _flag(st, e, why, about, vat):
         title = _("%(card)s: an annual fee of %(a)s, more than the card's %(fee)s") % {"card": c, "a": a, "fee": money(c.annual_fee)}
         text = _("The fee set on this card is %(fee)s (%(vat)s with 15%% VAT). Ask the bank why it's more. If it raised the fee, "
                  "change it under Edit card.") % {"fee": money(c.annual_fee), "vat": money(sv.q(c.annual_fee * VAT))}
+    elif why == "before_card":
+        title = _("%(card)s: %(what)s of %(a)s from before you had the card") % {"card": c, "what": e.title, "a": a}
+        text = _("You got this card on %(d)s. A bank can't charge anything before a card is in use. If the date under Edit card is wrong, "
+                 "put it right there.") % {"d": _d(about, "j M Y")}
+    elif why == "late_again":
+        b, first = about
+        title = _("%(card)s: a second late fee of %(a)s for the same bill") % {"card": c, "a": a}
+        text = _("The late fee for the bill due on %(due)s was charged on %(d)s already. By Bangladesh Bank's rules a late fee is charged only "
+                 "once for a missed bill.") % {"due": _d(b.due), "d": _d(first.date)}
+    elif why == "interest_high":
+        most, cap = about
+        title = _("%(card)s: interest of %(a)s looks too high") % {"card": c, "a": a}
+        text = _("At %(cap)s a year, the most Bangladesh Bank allows, it would come to about %(most)s at most on what you owed. Ask the bank how "
+                 "it was counted — or some purchases may be missing here.") % {"cap": rules.pct(cap), "most": money(most)}
     else:
         first = about
         title = _("%(card)s: %(what)s charged twice — %(a)s") % {"card": c, "what": e.title, "a": a}

@@ -17,6 +17,7 @@
 | annual fee মওকুফ — লক্ষ্য পূরণ | `w.done`। key = `waived:<card>:<ফি-বিল>` (বছরে একবার) | হ্যাঁ, নতুন স্তর **`good`** (সবুজ, ইমেইলে "Good news")। "UCB: target reached — no ৳3,450 annual fee this year" |
 | বিল ব্যাংকের স্টেটমেন্টের সাথে মেলানো হয়নি | `bill_to_check(wait=3)`: সবচেয়ে নতুন বিল ৩–২০ দিন আগের, শূন্য নয়, চালু কার্ড। key = `stmt:<card>:<বিলের তারিখ>` | হ্যাঁ (info)। বোতাম: "Check the bill" |
 | রিওয়ার্ড পয়েন্ট শিগগির যাবে | `points_state().soon`, ৩০ দিনের মধ্যে। key = `points:<card>:<শেষ দিন>:30` (৮–৩০ দিন, info) আর `:7` (শেষ সপ্তাহ, warn) | হ্যাঁ। বোতাম: "Use points" → `?points=N` |
+| কার্ডের সুদ বাংলাদেশ ব্যাংকের সীমার বেশি | `rules.rate_over()`, admin-এর `card_rate_cap`। key = `rate:<card>:<হার>` (হার না বদলালে একবার) — [নিয়ম](card-rules.md) | হ্যাঁ, `info` স্তরে |
 | ব্যাংক চার্জ ভুল হতে পারে | `watch.fee_flags()`: সময়মতো শোধের পরে লেট ফি/সুদ, মওকুফ হওয়ার কথা বা বেশি বার্ষিক ফি, একই চার্জ দুবার। key = `fee:<entry>` | হ্যাঁ (warn)। বোতাম: "Got it back" → refund `?fee=<entry>` |
 | লিমিট বাড়াতে বলুন | `watch.limit_nudge()`: টানা ৬, ১২, ১৮… বিল সময়মতো, ব্যবহার ≥ কার্ডের সুস্থ সীমা (সাধারণ ৩০%), ৬ মাসে "I asked"/"Not now" চাপা হয়নি। key = `limit:<card>:<৬-এর গুণিতক>` | হ্যাঁ (info) |
 | অ্যাড-অন কার্ডের মাসিক সীমা | সীমার ≥৮০% / পার। key = `addon:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |

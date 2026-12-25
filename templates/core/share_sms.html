@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "A bank message" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div><h1 class="page-title">{% translate "A bank message about your card" %}</h1>
+    <p class="page-subtitle">{% translate "Opening it filled in. Nothing is saved until you press Save." %}</p></div></header>
+  <form method="post" action="{% url 'card_sms' %}" class="card card-body form-stack" id="share-sms" data-online-only>{% csrf_token %}
+    <div class="field"><label class="label" for="share-text">{% translate "The message" %}</label><textarea id="share-text" name="sms" rows="5" class="form-input">{{ sms }}</textarea></div>
+    <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="cards" %}{% translate "Record it on the card" %}</button></div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  /* Straight on to the filled-in record — but not when someone came back here with the Back button */
+  window.addEventListener("load", function () {
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!nav || nav.type === "navigate") document.querySelector("#share-sms button[type=submit]").click();
+  });
+</script>
+{% endblock %}

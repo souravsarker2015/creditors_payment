@@ -6,7 +6,7 @@ again every few seconds while a page is open (the admin's choice).
 {% endcomment %}
 <dialog id="ntf" class="ncal ntf" popover aria-labelledby="ntf-title" data-no-ptr
         data-panel="{% url 'notifications_panel' %}" data-count="{% url 'notifications_count' %}" data-read-all="{% url 'notifications_read_all' %}"
-        data-poll="{{ bell.poll }}" data-loading="{% translate 'Loading…' %}" data-failed="{% translate 'Couldn’t load — check your connection and try again.' %}">
+        data-poll="{{ bell.poll }}" data-push-key="{{ bell.push_key }}" data-push="{% url 'notifications_push' %}" data-loading="{% translate 'Loading…' %}" data-failed="{% translate 'Couldn’t load — check your connection and try again.' %}">
     <header class="ncal-head">
         <h2 id="ntf-title" class="ncal-title">{% include "partials/icon.html" with name="bell" %}{% translate "Notifications" %}<span class="ntf-pill" data-bell-pill data-text="{% translate '{n} new' %}"{% if not bell.unread %} hidden{% endif %}>{% blocktranslate with n=bell.unread %}{{ n }} new{% endblocktranslate %}</span></h2>
         <button type="button" class="btn btn-ghost btn-sm" data-bell-read-all{% if not bell.unread %} hidden{% endif %}>{% include "partials/icon.html" with name="check" %}{% translate "Mark all read" %}</button>

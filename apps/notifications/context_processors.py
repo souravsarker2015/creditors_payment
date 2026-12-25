@@ -10,4 +10,5 @@ def bell(request):
     s = ServerSettings.current()
     if not s.notify_on:
         return {"bell": None}
-    return {"bell": {"unread": Notification.objects.filter(user=user, read_at__isnull=True).count(), "poll": s.notify_poll}}
+    return {"bell": {"unread": Notification.objects.filter(user=user, read_at__isnull=True).count(), "poll": s.notify_poll,
+                     "push_key": s.push_public if s.push_on else ""}}

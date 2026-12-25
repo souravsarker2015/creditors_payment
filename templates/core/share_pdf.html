@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "The bank's statement" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0"><h1 class="page-title">{% translate "A statement PDF" %}</h1>
+    <p class="page-subtitle">{% translate "The app reads it, fills in the bill's figures and finds what you haven't recorded." %}</p></div></header>
+  <form method="post" enctype="multipart/form-data" class="card card-body form-stack" data-online-only x-data="sharedPdf" :action="where[card]" @submit="busy = true">{% csrf_token %}
+    <p class="shr-file">{% include "partials/icon.html" with name="doc-check" %}<span>{{ name }}</span></p>
+    <input type="file" name="file" x-ref="file" accept="application/pdf,.pdf" class="sr-only" tabindex="-1" aria-hidden="true">
+    <fieldset class="field"><legend class="label">{% translate "Which card is it of?" %}</legend>
+      <div class="shr-cards">{% for c in cards %}
+        <label class="shr-card"><input type="radio" name="card" value="{{ c.pk }}" x-model="card" required><span><b>{{ c.name }}</b>{% if c.masked %}<small>{{ c.masked }}</small>{% endif %}</span></label>{% endfor %}</div>
+      {% if cards|length > 1 %}<p class="help">{% translate "Not sure? Pick any: if the card's last 4 digits are on the statement, the app finds the right one." %}</p>{% endif %}</fieldset>
+    <div class="field"><label class="label" for="shr-pass">{% translate "Its password" %} <span class="optional">{% translate "(if it has one)" %}</span></label>
+      <input type="password" class="form-input" id="shr-pass" name="password" maxlength="64" autocomplete="off" data-lpignore="true"></div>
+    <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary btn-lg" :disabled="!card || !ready || busy">{% include "partials/icon.html" with name="sparkles" %}{% translate "Read the PDF" %}</button></div>
+    <p class="help" x-show="failed" x-cloak>{% translate "This browser can't pass the file on. Open the card's bill and choose the PDF there." %} <a href="{% url 'card_dashboard' %}" class="link">{% translate "Credit cards" %}</a></p>
+    <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "The file and its password are only read on this server, never saved or sent to anyone." %}</span></p>
+  </form>
+</div>
+{{ data|json_script:"shr-data" }}
+{{ name|json_script:"shr-name" }}
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("sharedPdf", function () {
+    return {
+      card: "{% if cards|length == 1 %}{{ cards.0.pk }}{% endif %}", ready: false, failed: false, busy: false,
+      where: { {% for c in cards %}"{{ c.pk }}": "{% url 'card_bill_pdf' c.pk %}"{% if not forloop.last %}, {% endif %}{% endfor %} },
+      init: function () {
+        try {
+          var raw = atob(JSON.parse(document.getElementById("shr-data").textContent)), bytes = new Uint8Array(raw.length), i;
+          for (i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          var box = new DataTransfer();
+          box.items.add(new File([bytes], JSON.parse(document.getElementById("shr-name").textContent), { type: "application/pdf" }));
+          this.$refs.file.files = box.files;
+          this.ready = this.$refs.file.files.length === 1;
+        } catch (e) { this.ready = false; }
+        this.failed = !this.ready;
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

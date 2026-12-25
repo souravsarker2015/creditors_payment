@@ -37,6 +37,7 @@ class Notification(models.Model):
     key = models.CharField(max_length=150, blank=True, default="")
     created_at = models.DateTimeField(default=timezone.now)
     read_at = models.DateTimeField(null=True, blank=True)
+    pushed_at = models.DateTimeField(null=True, blank=True, editable=False)      # looked at for the phone push (push.py), sent or not
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -49,3 +50,24 @@ class Notification(models.Model):
     @property
     def is_unread(self):
         return self.read_at is None
+
+
+class PushDevice(models.Model):
+    """A phone or computer that gets notifications with FinTrack closed (push.py). The address and keys are the
+    browser's own; they work only with this site's key, so they're left out of one person's "My data" file."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_devices")
+    endpoint = models.TextField()
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=60)
+    name = models.CharField(_("Device"), max_length=60, blank=True, default="")          # "Chrome on Android"
+    created_at = models.DateTimeField(default=timezone.now)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    failing_since = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["user", "endpoint"], name="one_push_device_each")]
+
+    def __str__(self):
+        return self.name

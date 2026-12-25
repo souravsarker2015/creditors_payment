@@ -10,7 +10,7 @@
 
 ## ডেটা মডেল
 
-- **Shop:** `user`, `name`, `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।
+- **Shop:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `shops/0010_name_bn`), `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।
 - **Transaction:** `shop`, `transaction_type` (`PURCHASE` = বাকিতে কেনা / `PAYMENT` = পরিশোধ), `amount`, `wallet`, `receipt` (দোকানের খাতার ছবি), `date`, `note`।
 
 Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Bakery, Hardware Store, Clothing, Electronics, Stationery, Restaurant, Other।
@@ -32,9 +32,12 @@ Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Baker
 
 `_parse_balance_summary_filter` আলাদা ফিল্টার দেয়: `due_year`, `due_month` (একাধিক), `due_date_from`, `due_date_to`। এর যেকোনো একটি সেট থাকলে এটি Transaction History-র সাধারণ year/month ফিল্টারের **জায়গা নেয়**। from > to হলে দুটো অদলবদল হয়।
 
-## Excel
+## তালিকা, PDF ও Excel (২৫ ডিসেম্বর ২০২৬)
 
-ড্যাশবোর্ড/লিস্ট/Excel download ও import আচরণ পাওনাদারের মতো; opening balance হলে `PURCHASE` এন্ট্রি হয়।
+- তালিকা এখন পাওনাদার ও দেনাদারের একই engine-এ চলে ([party_list.py](../../apps/core/party_list.py) `shops()`, template `core/party_list.html`): একই ফিল্টার, কার্ড বা টেবিল, একই PDF ও Excel (সারাংশ, বাংলা নাম, রঙিন নোট, সইয়ের জায়গা)। নিয়মগুলো [পাওনাদারের ডকে](creditors.md)।
+- দোকানের নোট এখন রঙিন ([shared-utilities.md](../07-platform/shared-utilities.md))।
+- Import-এ "Name in Bangla" কলাম আছে; opening balance হলে `PURCHASE` এন্ট্রি হয়।
+- Test: [test_shop_list.py](../../apps/shops/tests/test_shop_list.py)।
 
 ## টেস্ট
 

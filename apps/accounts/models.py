@@ -8,7 +8,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 
 class ThemeMode(models.TextChoices):
@@ -95,6 +95,9 @@ class UserProfile(models.Model):
     # (apps/notifications/digest.py, from the worker). digest_sent_at: the last one, so the same news isn't sent twice.
     notify_email = models.BooleanField(_("Email me in the morning when something needs me"), default=True)
     digest_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # On the phone with the app closed (notifications/push.py): only what needs me, or everything; the text on the lock screen or not.
+    push_everything = models.BooleanField(_("Push everything, not only what needs me"), default=False)
+    push_details = models.BooleanField(_("Show what it's about on the lock screen"), default=True)
     # Your money last month, by email in the first days of the next one (overview/month_mail.py), from the worker.
     month_email = models.BooleanField(_("Email me how each month went"), default=True)
     month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
@@ -200,7 +203,7 @@ SHUT_OUT = [(10, _("10 minutes")), (30, _("30 minutes")), (60, _("1 hour")), (24
 MAIL_BY_HAND = [(5, _("5 an hour")), (10, _("10 an hour")), (20, _("20 an hour")), (50, _("50 an hour"))]
 BLOCK_AFTER = [(0, _("Never offer")), (2, _("2 times in a week")), (3, _("3 times in a week")), (5, _("5 times in a week")),
                (10, _("10 times in a week"))]
-STATEMENT_DAYS = [(0, _("Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
+STATEMENT_DAYS = [(0, pgettext_lazy("switch", "Off")), *[(d, str(d)) for d in range(1, 29)], (31, _("The last day of the month"))]
 DISPUTE_DAYS = [(0, _("Never")), (7, _("7 days")), (14, _("14 days")), (15, _("15 days")), (30, _("30 days")), (45, _("45 days"))]
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
@@ -247,6 +250,18 @@ class ServerSettings(models.Model):
     backup_often_checked_at = models.DateTimeField(null=True, blank=True, editable=False)  # the last look that went fine: sent, or nothing had changed
     backup_often_hash = models.CharField(max_length=64, blank=True, editable=False)        # what the records looked like then (backup_mail.fingerprint)
     backup_often_error = models.CharField(max_length=300, blank=True, editable=False)      # why the last one didn't go ("" when it did)
+    # A second copy of each backup in Google Drive (core/drive.py). The secret and the key are encrypted like the SMTP password.
+    drive_on = models.BooleanField(_("Copy each backup to Google Drive"), default=False)
+    drive_client_id = models.CharField(_("Client ID"), max_length=200, blank=True)
+    drive_client_secret = models.TextField(blank=True, editable=False)
+    drive_token = models.TextField(blank=True, editable=False)
+    drive_token_at = models.DateTimeField(null=True, blank=True, editable=False)
+    drive_folder = models.CharField(max_length=200, blank=True, editable=False)            # the app's own folder there
+    drive_keep = models.PositiveSmallIntegerField(_("Copies kept in Google Drive"), default=10,
+                                                  validators=[MinValueValidator(1), MaxValueValidator(100)])
+    drive_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    drive_size = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
+    drive_error = models.CharField(max_length=300, blank=True, editable=False)             # why the last copy didn't go ("" when it did)
     # The outside health check: the worker visits this address every few minutes (core/jobs.py).
     ping_url = models.URLField(_("Ping address"), max_length=500, blank=True)
     ping_every = models.PositiveSmallIntegerField(_("Ping every"), choices=PING_EVERY, default=1)
@@ -273,6 +288,11 @@ class ServerSettings(models.Model):
     notify_due_days = models.PositiveSmallIntegerField(_("Warn about money due this many days ahead"), choices=NOTIFY_DAYS, default=3)
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)
+    # On phones and computers with the app closed (notifications/push.py) — worker only. The keys are made by the app.
+    push_on = models.BooleanField(_("Let people get notifications with FinTrack closed"), default=True)
+    push_quiet_critical = models.BooleanField(_("Let “Needs you” ones through in quiet hours"), default=False)
+    push_key = models.TextField(blank=True, editable=False)                                # encrypted: core.mailer.lock / unlock
+    push_public = models.CharField(max_length=120, blank=True, editable=False)
     # ── Server status API (apps/core/server_status.py): off until an admin turns it on ──
     status_api_on = models.BooleanField(_("Turn on the server status API"), default=False)
     status_token_hash = models.CharField(max_length=64, blank=True, editable=False)    # sha256 of the token: the token itself is shown once
@@ -303,6 +323,10 @@ class ServerSettings(models.Model):
                                                               choices=STATEMENT_DAYS, default=0)
     # ── A charge the bank was told is wrong (cards/care.py), not settled: ask them again every so many days ──
     card_dispute_days = models.PositiveSmallIntegerField(_("Remind about an open complaint to the bank every"), choices=DISPUTE_DAYS, default=15)
+    # ── Bangladesh Bank's rules for cards (cards/rules.py): a card or a charge over them is pointed out ──
+    card_rate_cap = models.DecimalField(_("Most interest a year"), max_digits=5, decimal_places=2, default=25,
+                                        validators=[MinValueValidator(0), MaxValueValidator(100)])
+    card_cash_cap = models.PositiveSmallIntegerField(_("Most of a limit that can be taken as cash"), default=50, validators=[MaxValueValidator(100)])
     # ── How last month went, by email on the 1st (overview/month_mail.py) — worker only ──
     month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
     # ── A person's zakat day (zakat/services.reminder) ──

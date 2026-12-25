@@ -81,7 +81,22 @@ def notification_list_view(request):
         "settings": s,
         "digest": _digest_state(request.user, s),
         "month_mail": _month_state(request.user, s),
+        "push": _push_state(request.user, s),
     })
+
+
+def _push_state(user, s):
+    """Notifications with the app closed: the person's devices and choices — None when the admin has it off, or
+    there's no worker to send them. The site's keys are made here the first time, so the page can offer it."""
+    from apps.accounts.models import UserProfile
+
+    from . import push
+
+    if not push.offered(s):
+        return None
+    p = UserProfile.objects.filter(user=user).values("push_everything", "push_details").first() or {}
+    return {"key": push.keys(s)[1], "devices": list(user.push_devices.all()),
+            "everything": p.get("push_everything", False), "details": p.get("push_details", True)}
 
 
 def _digest_state(user, s):
@@ -186,6 +201,52 @@ def read_all_view(request):
 
 @login_required
 @require_POST
+def push_view(request):
+    """This device signs up for notifications with the app closed, or stops (static/js/bell.js)."""
+    from . import push
+    from .models import PushDevice
+
+    endpoint = request.POST.get("endpoint", "")
+    if request.POST.get("off"):
+        PushDevice.objects.filter(user=request.user, endpoint=endpoint).delete()
+        return JsonResponse({"ok": True})
+    if not push.offered():
+        return JsonResponse({"ok": False}, status=409)
+    d = push.add_device(request.user, endpoint, request.POST.get("p256dh", ""), request.POST.get("auth", ""),
+                        push.device_name(request.META.get("HTTP_USER_AGENT", "")))
+    return JsonResponse({"ok": d is not None}, status=200 if d else 400)
+
+
+@login_required
+@require_POST
+def push_test_view(request):
+    """A test to this person's devices — from the worker, the way the real ones go."""
+    from apps.core import tasks
+
+    if not request.user.push_devices.exists():
+        messages.info(request, _("Turn it on for a device first."))
+    else:
+        try:
+            tasks.push_test.apply_async(args=[request.user.pk], retry=False)
+        except Exception:  # noqa: BLE001 — the queue is down
+            messages.error(request, _("The background worker can't be reached right now. Try again in a minute."))
+        else:
+            messages.success(request, _("A test is on its way. It should show on your devices in a few seconds."))
+    return _back(request)
+
+
+@login_required
+@require_POST
+def push_remove_view(request, pk):
+    from .models import PushDevice
+
+    if PushDevice.objects.filter(pk=pk, user=request.user).delete()[0]:
+        messages.success(request, _("That device won't get notifications any more."))
+    return _back(request)
+
+
+@login_required
+@require_POST
 def clear_view(request):
     """Remove the ones already read (the unread ones stay)."""
     n = Notification.objects.filter(user=request.user, read_at__isnull=False).delete()[0]
@@ -211,6 +272,10 @@ def settings_view(request):
     if request.POST.get("month_shown"):
         profile.month_email = bool(request.POST.get("month_email"))
         fields.append("month_email")
+    if request.POST.get("push_shown"):
+        profile.push_everything = request.POST.get("push_what") == "all"
+        profile.push_details = bool(request.POST.get("push_details"))
+        fields += ["push_everything", "push_details"]
     profile.save(update_fields=fields)
     if off:
         mark_read(Notification.objects.filter(user=request.user, kind__in=off))

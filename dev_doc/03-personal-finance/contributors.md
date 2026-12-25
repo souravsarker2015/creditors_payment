@@ -10,7 +10,7 @@
 
 ## ডেটা মডেল
 
-- **Contributor:** `user`, `name`, `category` (`ContributorCategory`), `phone`, `note`, `is_active`।
+- **Contributor:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `contributors/0009_name_bn`), `category` (`ContributorCategory`), `phone`, `note`, `is_active`।
 - **Contribution:** `contributor`, `amount` (> 0), `date`, `wallet`, `note`।
 
 ## বিজনেস লজিক
@@ -26,13 +26,13 @@
 
 বিবরণী পাতায় **PDF** ও **Excel** (`<pk>/statement/?export=pdf|xlsx`, বছর/মাসের ফিল্টারসহ): কবে কত দিয়েছেন আর এ পর্যন্ত মোট ([core/statements.py](../../apps/core/statements.py) `respond_given`, ২৫ ডিসেম্বর ২০২৬)। Test: [test_statement_file.py](../../apps/contributors/tests/test_statement_file.py)।
 
-লিস্টে সার্চ, ক্যাটাগরি, status, sort, `?export=xlsx` (Excel)।
+লিস্টে সার্চ, ক্যাটাগরি, status, sort। `?export=pdf|xlsx`: ফিল্টারে যাঁরা আছেন তাঁদের তালিকা, কতবার ও শেষ কবে দিয়েছেন, মোট, বাংলা নাম আর রঙিন নোট (`views._list_report`, ২৫ ডিসেম্বর ২০২৬)।
 
 ## Excel import
 
-কলাম: `Name, Phone, Category, Note, Opening Contribution`।
+কলাম: `Name, Name in Bangla, Phone, Category, Note, Opening Contribution, Date`।
 
-অন্য ledger থেকে পার্থক্য: এই ভিউ `ImportRows` ব্যবহার করে **না**, নিজস্ব লুপ চালায়। ফলে টাকার ঘরে `,` বা `৳` থাকলে মান পড়া যায় না এবং **কোনো সতর্কতা ছাড়াই 0 ধরা হয়**। এন্ট্রির তারিখ সব সময় আজ। উন্নতি করতে চাইলে `ImportRows`-এ সরানো যেতে পারে।
+অন্য ledger-এর মতোই `ImportRows` দিয়ে পড়া হয় (২৫ ডিসেম্বর ২০২৬): `5,000` বা `৳5000` ঠিকমতো পড়ে। অঙ্ক পড়া না গেলে মানুষটি যোগ হয়, আর কোন সারিতে সমস্যা তা বলে দেয়; চুপচাপ 0 ধরা হয় না। তারিখ না দিলে আজকের।
 
 ## টেস্ট
 

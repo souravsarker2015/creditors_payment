@@ -25,7 +25,7 @@
 
   {% url 'contributor_list' as reset_url %}
   {% translate "Name, phone or note" as search_placeholder %}
-  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder %}
+  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder pdf=True %}
 
   <div id="results" class="stack">
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
@@ -54,7 +54,7 @@
       <div class="entity-head">
         <a href="{{ detail_url }}" class="avatar">{{ contributor.name|first }}</a>
         <div class="min-w-0 flex-1">
-          <h3 class="entity-name"><a href="{{ detail_url }}">{{ contributor.name }}</a></h3>
+          <h3 class="entity-name"><a href="{{ detail_url }}">{{ contributor.name }}</a></h3>{% if contributor.name_bn %}<p class="pl-bn" lang="bn">{{ contributor.name_bn }}</p>{% endif %}
           <p class="entity-meta">{% with c=contributor.get_category_display %}{{ c }}{% if contributor.phone %}{% if c %} · {% endif %}{{ contributor.phone }}{% endif %}{% endwith %}</p>
         </div>
         {% url 'contributor_update' contributor.pk as edit_url %}{% url 'contributor_toggle_active' contributor.pk as toggle_url %}
@@ -65,7 +65,7 @@
         <p class="entity-figure-label">{% translate "Total Support" %}</p>
         <p class="entity-figure" data-tone="good">{{ contributor.total_amount|default:0|money }}</p>
       </div>
-      {% if contributor.note %}<p class="text-xs leading-relaxed line-clamp-2" style="color: var(--text-muted);">{{ contributor.note }}</p>{% endif %}
+      {% if contributor.note %}<p class="text-xs leading-relaxed line-clamp-2" style="color: var(--text-muted);">{{ contributor.note|colornote }}</p>{% endif %}
       <div class="entity-foot">
         <a href="{{ detail_url }}" class="btn btn-secondary btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
       </div>

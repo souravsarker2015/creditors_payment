@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from datetime import date as date_cls
 from django.shortcuts import render, get_object_or_404, redirect
 from apps.core.templatetags.ui import plain_amount
@@ -6,7 +6,7 @@ from django.http import HttpResponse
 import django.utils.timezone
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Sum, Q, DecimalField, Value
+from django.db.models import Count, DecimalField, Max, Q, Sum, Value
 from django.views.decorators.http import require_POST
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -21,7 +21,7 @@ from django.urls import reverse
 from apps.core.stats import month_compare, ranked, trend_summary
 from apps.core.status import ZERO, apply_status_filter, counted, toggle_active
 from .forms import ContributorForm, ContributionForm
-from apps.core.ledger_views import party_search, _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
+from apps.core.ledger_views import ImportRows, party_search, _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement  # shared by every ledger app
 
 
 MONTH_CHOICES = [(i, date_cls(2000, i, 1)) for i in range(1, 13)]
@@ -121,6 +121,42 @@ def contributor_dashboard(request):
     }
     return render(request, 'contributors/dashboard.html', context)
 
+def _list_report(request, contributors, status, query, categories, filter_type):
+    """The list as a file: everyone the filters show, what each has given, and the total (apps/core/exports.py)."""
+    from apps.core.exports import Col, Report
+
+    people = list(contributors.annotate(times=Count("contributions"), last_date=Max("contributions__date")))
+    with_bn = any(p.name_bn for p in people)
+    with_note = any((p.note or "").strip() for p in people)
+    cols = [Col("#", "int", 0.45), Col(_("Contributor"), "text", 2.4, only="xlsx" if with_bn else ""),
+            *([Col(_("Contributor"), "text", 2.4, only="pdf"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx")] if with_bn else []),
+            Col(_("Category"), "text", 1.4), Col(_("Phone"), "text", 1.3), Col(_("Times"), "int", 0.7),
+            Col(_("Last given"), "date", 1.3), Col(_("Total Given"), "money", 1.4),
+            *([Col(_("Note"), "note", 3.2)] if with_note else [])]
+    rows, tones = [], []
+    for i, p in enumerate(people, 1):
+        names = [p.name, *([f"{p.name}\n{p.name_bn}" if p.name_bn else p.name, p.name_bn] if with_bn else [])]
+        rows.append([i, *names, p.get_category_display(), p.phone or "", p.times, p.last_date, p.total_amount,
+                     *([(p.note or "").strip()] if with_note else [])])
+        tones.append(None if p.is_active else "muted")
+    total = sum((p.total_amount for p in people), Decimal(0))
+    times = sum(p.times for p in people)
+    filters = [{"active": _("Active"), "inactive": _("Inactive"), "all": _("Active and inactive")}[status]]
+    if query:
+        filters.append(f"{_('Search')}: “{query}”")
+    if categories:
+        names = dict(pc.choices(ContributorCategory, request.user))
+        label = _("Excluding") if filter_type == "exclude" else _("Categories")
+        filters.append(f"{label}: " + ", ".join(str(names.get(c, c)) for c in categories))
+    return Report(
+        title=_("Contributors"), filename="contributors", columns=cols, rows=rows, tones=tones,
+        totals=[_("Total (%(n)s)") % {"n": len(people)}, *([""] * (3 if with_bn else 1)), "", "", times, None, total, *([""] if with_note else [])],
+        subtitle=_("People and organisations who support you, and how much each has given."), filters=filters,
+        summary=[(_("Total Funding"), money(total), "good"), (_("People"), str(len(people)), None),
+                 (_("Avg. Contribution"), money(total / len(people) if people else 0), None)],
+        prepared_for=request.user.get_full_name() or request.user.username)
+
+
 @login_required
 def contributor_list(request):
     valid_filter_types = {"include", "exclude"}
@@ -162,13 +198,11 @@ def contributor_list(request):
         total_contribution_amount / total_contributors if total_contributors > 0 else 0
     )
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [(c.name, c.get_category_display(), c.total_amount) for c in contributors]
-        return _csv_response(
-            "contributors.csv",
-            [_("Contributor"), _("Category"), _("Total Given")],
-            rows,
-        )
+    from apps.core.exports import FORMATS, respond
+
+    fmt = request.GET.get("export", "")
+    if fmt in FORMATS:
+        return respond(_list_report(request, contributors, status, search_query, selected_categories, filter_type), fmt, request)
 
     paginator = Paginator(contributors, 9)
     page_number = request.GET.get("page")
@@ -199,10 +233,10 @@ def contributor_list(request):
 
 @login_required
 def contributor_import_template_view(request):
-    rows = [(_("Sajal Saha"), "01711000000", _("Sponsor"), _("Monthly sponsor"), "1000")]
+    rows = [(_("Sajal Saha"), "সজল সাহা", "01711000000", _("Sponsor"), _("Monthly sponsor"), "1000", "2025-01-15")]
     return _csv_response(
         "contributor_import_template.csv",
-        [_("Name"), _("Phone"), _("Category"), _("Note"), _("Opening Contribution")],
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Contribution"), _("Date")],
         rows,
     )
 
@@ -211,82 +245,39 @@ def contributor_import_template_view(request):
 def contributor_import_view(request):
     if request.method != "POST":
         return redirect("contributor_list")
-
-    csv_file = request.FILES.get("csv_file")
-    if not csv_file:
-        messages.error(request, _("Please choose an Excel file to import."))
-        return redirect("contributor_list")
-
-    from apps.core import sheets
-
-    try:
-        reader = sheets.dict_reader(csv_file)
-    except sheets.Unreadable:
-        messages.error(request, _("Could not read that file. Please upload the Excel sheet (.xlsx) — start from the sample."))
-        return redirect("contributor_list")
-    if not reader.fieldnames:
-        messages.error(request, _("The file appears to be empty."))
-        return redirect("contributor_list")
-
-    fieldnames = sheets.header_map(reader.fieldnames)
-    if "name" not in fieldnames:
-        messages.error(request, _("The sheet must have a 'Name' column."))
+    rows = ImportRows.open(request)
+    if rows is None:
         return redirect("contributor_list")
 
     pc.ensure_starters(ContributorCategory, request.user, request.user.contributors.all())
 
-    existing_names = {n.lower() for n in Contributor.objects.filter(user=request.user).values_list("name", flat=True)}
+    existing_names = {" ".join(n.split()).lower() for n in request.user.contributors.values_list("name", flat=True)}
     today = django.utils.timezone.localdate()
-
     created = 0
-    skipped_duplicate = 0
-    skipped_blank = 0
 
-    for row in reader:
-        name = _row_value(row, fieldnames, "name")
+    for line, row in rows:
+        name = " ".join(rows.value(row, "name").split())
         if not name:
-            skipped_blank += 1
+            rows.blanks += 1
             continue
         if name.lower() in existing_names:
-            skipped_duplicate += 1
+            rows.duplicates += 1
             continue
 
-        phone = _row_value(row, fieldnames, "phone")
-        note = _row_value(row, fieldnames, "note")
-        category = pc.find(ContributorCategory, request.user, _row_value(row, fieldnames, "category"))   # by name or old code; a new name becomes a new category
-
-        raw_amount = _row_value(row, fieldnames, "opening contribution") or _row_value(row, fieldnames, "opening_contribution")
-        try:
-            opening_amount = Decimal(raw_amount) if raw_amount else Decimal("0")
-        except InvalidOperation:
-            opening_amount = Decimal("0")
-
+        category = pc.find(ContributorCategory, request.user, rows.value(row, "category"))   # by name or old code; a new name becomes a new category
+        opening = rows.amount(row, line, "opening contribution", "opening_contribution")
+        since = rows.date(row, line, "date", "opening date")
         contributor = Contributor.objects.create(
-            user=request.user, name=name, phone=phone, note=note, category=category
+            user=request.user, name=name, name_bn=" ".join(rows.value(row, "name in bangla", "name_bn", "bangla name").split())[:200],
+            phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
         )
-        if opening_amount > 0:
-            Contribution.objects.create(
-                contributor=contributor,
-                amount=opening_amount,
-                date=today,
-                note=_("Opening balance (imported)"),
-            )
+        if opening:
+            Contribution.objects.create(contributor=contributor, amount=opening, date=min(since or today, today), note=_("Opening balance (imported)"))
 
         existing_names.add(name.lower())
         created += 1
 
-    if created:
-        messages.success(request, _("Imported %(count)s contributor(s).") % {"count": created})
-    skipped_total = skipped_duplicate + skipped_blank
-    if skipped_total:
-        messages.warning(
-            request,
-            _("Skipped %(count)s row(s): %(dup)s duplicate name(s), %(blank)s blank name(s).")
-            % {"count": skipped_total, "dup": skipped_duplicate, "blank": skipped_blank},
-        )
-    if not created and not skipped_total:
-        messages.error(request, _("No rows found to import."))
-
+    rows.report(request, created, _("Imported %(count)s contributor(s)."))
     return redirect("contributor_list")
 
 
@@ -409,7 +400,7 @@ def contributor_statement_view(request, pk):
         request,
         entity_label=_("Contributor"),
         entity_name=contributor.name,
-        entity_meta=[(_("Phone"), contributor.phone), (_("Category"), contributor.get_category_display())],
+        entity_meta=[(_("Name in Bangla"), contributor.name_bn), (_("Phone"), contributor.phone), (_("Category"), contributor.get_category_display())],
         period_label=_period_label(selected_year, selected_month),
         summary_rows=[
             (_("Total Given"), bd_number(total_amount), "positive"),

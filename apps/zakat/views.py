@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import money
 from apps.wallets.services import warn_if_short
@@ -39,6 +39,14 @@ def zakat_view(request):
         if can_finish:
             _next_year(request, settings, today)
         return redirect("zakat")
+    if action == "listed":                               # zakat already in the expenses: into the list
+        added = services.add_listed(request.user, [int(x) for x in request.POST.getlist("expense")[:500] if x.isdecimal()])
+        if added:
+            messages.success(request, ngettext("%(n)s payment is in the list now: %(a)s.", "%(n)s payments are in the list now: %(a)s.", len(added)) % {
+                "n": len(added), "a": money(sum(e.amount for e in added))})
+        else:
+            messages.info(request, _("Tick the ones to add."))
+        return redirect(reverse("zakat") + "#given")
     paid_form = None
     if action == "paid":
         paid_form = ZakatPaidForm(request.POST, user=request.user, days=days, can_finish=can_finish)
@@ -71,7 +79,7 @@ def zakat_view(request):
         paid_form = ZakatPaidForm(user=request.user, days=days, can_finish=can_finish, initial={
             "amount": f"{amount:.0f}" if amount else "", "date": today, "done": True})
     return render(request, "zakat/zakat.html", {
-        "given": rows, "paid_form": paid_form, "paid_open": bool(paid_form.errors) or can_finish, "can_finish": can_finish,
+        "older": services.not_listed(request.user)[:100], "given": rows, "paid_form": paid_form, "paid_open": bool(paid_form.errors) or can_finish, "can_finish": can_finish,
         "form": form, "sheet": sheet, "day": settings.zakat_on, "day_left": day_left, "has_farm": any(l.key.startswith("farm_") for l in sheet.lines),
         "gold_nisab_g": GOLD_NISAB_G, "silver_nisab_g": SILVER_NISAB_G,
         "inactive_open": inactive_open(request.user),       # left out of the lines: said, so it can be weighed by hand

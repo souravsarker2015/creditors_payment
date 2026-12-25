@@ -2134,8 +2134,10 @@ def export_view(request):
 @login_required
 def share_view(request):
     """What another app shared (a link, some text): keep it as a task, a note
-    or something to read — one tap. (The app's share target, so someone
-    without Productivity is just taken home.)"""
+    or something to read — one tap. Phones that installed the app long ago still
+    share to this address; new ones POST to core/share.py, which shows the same page."""
+    from apps.core.share import card_sms
+
     if not can_use(request.user):
         messages.info(request, _("Shared items are kept in Productivity, which isn't turned on for you."))
         return redirect("home")
@@ -2147,19 +2149,7 @@ def share_view(request):
         if m:
             url, text = m.group(0), (text[:m.start()] + text[m.end():]).strip()
     return render_work(request, "work/share.html", {"title": title or text[:200], "text": text, "url": url,
-                                                      "card_sms": _card_sms(request.user, request.GET.get("text", "") or title)})
-
-
-def _card_sms(user, text):
-    """The shared text when it's a bank's message about a card (and there's a card to put it on), else ""."""
-    from apps.cards.models import Card
-    from apps.cards.sms import read_new
-
-    x = read_new(text, _today())
-    if not (x.last4 or "card" in text.lower()) or not (x.amounts or x.usd) or x.nothing:
-        return ""
-    return text[:2000] if Card.objects.filter(user=user, is_active=True).exists() else ""
-
+                                                      "card_sms": card_sms(request.user, request.GET.get("text", "") or title)})
 
 
 # ── End of the day ────────────────────────────────────────────────────────

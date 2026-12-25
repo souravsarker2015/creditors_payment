@@ -1,0 +1,9 @@
+{% load i18n %}{% comment %}A bank's PDF read wrong: how it's laid out, with every name and number hidden, to copy and pass on. Needs: layout.{% endcomment %}{% if layout %}
+<details class="card pdf-lay" x-data="{ ok: false }">
+  <summary>{% include "partials/icon.html" with name="wrench" %}<span><b>{% translate "Something read wrong? Copy its layout" %}</b><small>{% translate "So the app can be taught this bank's statement. Names and numbers are hidden." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <div class="card-body form-stack">
+    <p class="help">{% translate "Every digit is 0 and every word the app doesn't need is xxxx. Look it over, copy it, and send it to whoever looks after your FinTrack." %}</p>
+    <textarea class="form-input pdf-lay-text" rows="10" readonly x-ref="t" aria-label="{% translate "The statement's layout" %}" @focus="$el.select()">{{ layout }}</textarea>
+    <div><button type="button" class="btn btn-secondary btn-sm" @click="$refs.t.focus(); $refs.t.select(); (navigator.clipboard ? navigator.clipboard.writeText($refs.t.value) : Promise.reject()).catch(function () { document.execCommand('copy'); }).then(() => { ok = true; setTimeout(() => ok = false, 2500); })">{% include "partials/icon.html" with name="copy" %}<span x-text="ok ? '{% translate "Copied" as t %}{{ t|escapejs }}' : '{% translate "Copy the layout" as t2 %}{{ t2|escapejs }}'">{{ t2 }}</span></button></div>
+  </div>
+</details>{% endif %}

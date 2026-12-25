@@ -194,7 +194,7 @@ class LetterTests(Base):
 
     def test_a_fee_has_its_own_reasons_and_a_payment_has_no_letter(self):
         fee = self.entry("charge", "575", 4, charge_type="late")
-        self.assertEqual([v for v, _l in lt.reasons(fee)], ["twice", "amount", "fee"])
+        self.assertEqual([v for v, _l in lt.reasons(fee)], ["twice", "amount", "fee", "rule"])
         pay = self.entry("pay", "100", 1, route="direct")
         self.assertEqual(self.client.get(reverse("card_letter", args=[pay.pk])).status_code, 404)
 

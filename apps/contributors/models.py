@@ -37,6 +37,7 @@ class ContributorCategory(PersonCategory):
 class Contributor(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="contributors")
     name = models.CharField(max_length=255, verbose_name=_("Name"))
+    name_bn = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Name in Bangla"))
     category = models.ForeignKey(
         ContributorCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="contributors",
         verbose_name=_("Category"),

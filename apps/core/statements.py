@@ -91,11 +91,12 @@ def respond_given(request, fmt, *, person, contributions, one, year=None, month=
     if year or month:
         summary += [(_("Given This Period"), money(period), None), (_("Period"), period_label, None)]
     facts = [x for x in (person.phone, person.get_category_display() if person.category_id else "") if x]
+    who = person.name + (f" ({person.name_bn})" if person.name_bn else "")
     report = Report(
         title=_("Statement of Contributions"), filename=f"statement-{person.name}",
         columns=[Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("Note"), "note", 4.2), Col(_("Given"), "money", 1.5), Col(_("Total so far"), "money", 1.6)],
         rows=rows, totals=[_("This period") if (year or month) else _("Total"), "", "", period, total] if shown else None, tones=tones,
-        subtitle=" · ".join([f"{one}: {person.name}", *facts]), filters=[period_label] if (year or month) else [_("All time")],
+        subtitle=" · ".join([f"{one}: {who}", *facts]), filters=[period_label] if (year or month) else [_("All time")],
         summary=summary, prepared_for=user.get_full_name() or user.username,
         note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note",
     )

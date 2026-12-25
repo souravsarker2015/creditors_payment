@@ -98,7 +98,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="shield" %}</span>{% translate "Two-step sign-in" %}
-          {% if tf %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}</h2>
+          {% if tf %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
         <p class="card-subtitle">{% translate "A code from an authenticator app on your phone, asked after your password." %}</p>
       </div>
     </div>

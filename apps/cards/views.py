@@ -33,6 +33,7 @@ from . import care, guard
 from . import check as ck
 from . import from_sms as fs
 from . import plan as pl
+from . import rules
 from . import review as rv
 from . import many
 from . import services as sv
@@ -200,6 +201,9 @@ def _subs_tile(user, today):
             "breaks": sum(1 for r in reps if rp.on_hold(r, today))}
 
 
+DASH_TABS = ("now", "use", "money", "spend", "year")
+
+
 @login_required
 def dashboard_view(request):
     today = _today()
@@ -227,7 +231,11 @@ def dashboard_view(request):
     plan = pl.simulate(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None
     shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
     tips = [a for a in _tips(states, today, merchants, request.user, plan) if not a.key.startswith(shown)]
+    urgent = [a for a in tips if a.level in ("critical", "warn")]
+    tab = request.GET.get("tab")
     return render(request, "cards/dashboard.html", {
+        "tab": tab if tab in DASH_TABS else "now",
+        "todo_count": len(to_pay) + sum(1 for a in urgent if not a.key.startswith("bill:")),    # bills waiting, and what else needs you
         "where": where_now(request.user, states, merchants) if states else None,     # cards, merchants, wallets in one look
         "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
         # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
@@ -254,7 +262,7 @@ def dashboard_view(request):
         "mfs": sv.mfs_rows(request.user, today),
         "cost": sv.borrowing_cost(states, today),
         # the bills to pay have their own panel right above: only the other warnings (and what the bank will take by itself)
-        "urgent": [a for a in tips if a.level in ("critical", "warn")], "notes": [a for a in tips if a.level not in ("critical", "warn")],
+        "urgent": urgent, "notes": [a for a in tips if a.level not in ("critical", "warn")],
         "same_colour": len({s.card.color for s in active}) < min(len(active), len(CardColor.values)),
         "ready": al.ready(request.user, today, states, merchants),
         "use_today": (use := sv.use_today(states, today)[:4]),
@@ -1390,6 +1398,7 @@ def _limit_note(request, c, old):
 def card_form_view(request, pk=None):
     obj = _card(request, pk) if pk else None
     old_limit = obj.limit if obj else None       # (the form changes obj in place while checking it)
+    old_terms = rules.terms_of(obj) if obj else {}
     old_auto = bool(obj and obj.auto_pay and obj.auto_pay_wallet_id and obj.auto_pay_write)
     sv.ensure_networks(request.user)
     form = CardForm(request.POST or None, instance=obj, user=request.user)
@@ -1401,6 +1410,7 @@ def card_form_view(request, pk=None):
             c.limit_nudged = _today()          # just raised: no "ask for a higher limit" for six months
         c.save()
         care.limit_changed(c, old_limit, _today())
+        _terms_note(request, rules.note_terms(c, old_terms, _today()) if old_terms else [])
         if c.auto_pay and c.auto_pay_write and not old_auto:
             care.start_auto_pay(c, _today())      # an older bill wasn't taken by it: never written down
         if old_limit and c.limit and c.limit != old_limit:
@@ -1413,6 +1423,25 @@ def card_form_view(request, pk=None):
         "title": _("Edit card") if obj else _("Add a credit card"),
         "back": reverse("card_detail", args=[obj.pk]) if obj else reverse("card_dashboard"),
     })
+
+
+def _terms_note(request, changed):
+    """The bank put a rate or fee up: what it was, and that they had to say so a month before."""
+    worse = [t for t in changed if t.worse]
+    if worse:
+        messages.info(request, _("%(what)s. Kept in the card's history. The bank has to tell you %(n)s days before a change like this — "
+                                 "if it didn't, call and ask.") % {"what": ", ".join(t.text for t in worse), "n": rules.NOTICE_DAYS})
+
+
+@login_required
+def rights_view(request):
+    """Your rights as a cardholder: your own cards against the rules, then the rules in plain words and what to do with each."""
+    c = rules.caps()
+    rows = [(card, rules.checks(card, c)) for card in Card.objects.filter(user=request.user, is_active=True).select_related("bank")]
+    return render(request, "cards/rights.html", {
+        "rows": rows, "rate_cap": rules.pct(c.rate) if c.rate else "", "cash_cap": rules.pct(c.cash) if c.cash else "", "notice": rules.NOTICE_DAYS,
+        "tel": rules.CENTRAL_TEL, "mail": rules.CENTRAL_MAIL, "over": sum(1 for _c, ch in rows for x in ch if x.ok is False),
+        "blank": not any(x.ok is not None for _c, ch in rows for x in ch)})
 
 
 @login_required
@@ -1661,6 +1690,8 @@ def bill_pdf_view(request, pk):
                          _("The file has a password. Choose it again and type the password too: the bank's email says what it is."))
         return redirect(back)
     except bp.Unreadable as err:
+        if err.layout:                                     # read, but in a layout the app doesn't know: it can be copied and taught
+            return render(request, "cards/pdf_unread.html", {"c": c, "why": str(err), "layout": err.layout, "back": back})
         messages.error(request, str(err))
         return redirect(back)
     wrong = ""
@@ -1682,7 +1713,7 @@ def bill_pdf_view(request, pk):
     for f in form.fields.values():
         f.widget.attrs.pop("x-model", None)
     return render(request, "cards/bank_pdf.html", {
-        "c": c, "b": b, "stmt": stmt, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
+        "c": c, "b": b, "stmt": stmt, "layout": stmt.layout, "cmp": bp.compare(request.user, c, stmt, b.date, today), "form": form, "wrong_card": wrong,
         "pick": many.choices(request.user), "today": today, "back": reverse("card_bill_check", args=[c.pk, b.date.isoformat()])})
 
 
@@ -2756,7 +2787,11 @@ def letter_view(request, pk):
     if request.method == "POST" and request.POST.get("text", "").strip():
         return lt.as_pdf(request.POST["text"][:6000], request.POST.get("subject", "")[:200], lang, f"complaint-{e.date:%Y-%m-%d}-{e.pk}")
     options = lt.reasons(e)
-    why = ask.get("why") if ask.get("why") in dict(options) else options[0][0]
+    why = ask.get("why") if ask.get("why") in dict(options) else ""
+    if not why:                                  # what the app found odd about it, when that's a reason too
+        flag = wt.flag_for(e, _today())
+        found = {"late_again": "rule", "interest_high": "rule", "twice": "twice"}.get(flag.why, "fee") if flag else ""
+        why = found if found in dict(options) else options[0][0]
     right = _dec(ask.get("right"))
     right = right if right and 0 < right < 10 ** 10 else None
     subject, text = lt.write(e, why, lang, _today(), right)

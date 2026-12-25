@@ -12,7 +12,7 @@
 | POST `sms=` | পড়ে। সব নিশ্চিত হলে সোজা ভরা ফর্মে, নাহলে একই পাতায় যেটুকু জানা নেই তা জিজ্ঞেস করে |
 | POST `action=go` | পাতায় বাছা কার্ড, ধরন, অঙ্ক দিয়ে ফর্মে যায় |
 
-ঢোকার জায়গা: কার্ডের পাতার দ্রুত কাজ, "Record" মেনু, রেকর্ডের ফর্মে "Fill it in from an SMS", launcher shortcut, আর ফোনের Share ([Productivity](../06-productivity/developer-and-data.md)-র share পাতা: SMS-টা কার্ডের হলে "Record it on the card"; Productivity চালু থাকতে হবে)।
+ঢোকার জায়গা: কার্ডের পাতার দ্রুত কাজ, "Record" মেনু, রেকর্ডের ফর্মে "Fill it in from an SMS", launcher shortcut, আর ফোনের Share ([ফোন থেকে Share](../07-platform/share-from-phone.md)): SMS-টা কার্ডের হলে সোজা এই পাতায় আসে, Productivity চালু না থাকলেও।
 
 ## নিয়ম
 

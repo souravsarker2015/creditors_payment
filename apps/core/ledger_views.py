@@ -126,7 +126,7 @@ def party_search(qs, query):
     if not query:
         return qs
     condition = Q(name__icontains=query) | Q(note__icontains=query)
-    if any(f.name == "name_bn" for f in qs.model._meta.get_fields()):      # creditors and debtors: the name in Bangla too
+    if any(f.name == "name_bn" for f in qs.model._meta.get_fields()):      # the name in Bangla too
         condition |= Q(name_bn__icontains=query)
     digits = "".join(ch for ch in query if ch.isdigit())
     if digits:

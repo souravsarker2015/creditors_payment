@@ -8,6 +8,9 @@
 | সাধারণ utility, search, রসিদ, Excel download/import, রঙিন নোট | [shared-utilities.md](shared-utilities.md) |
 | ইমেইল সার্ভার (SMTP) ও ব্যাকগ্রাউন্ডের কাজ (Celery beat + worker), quiet hours, সাপ্তাহিক ও কয়েক ঘণ্টা পরপর backup ইমেইলে, health check | [email-and-background-jobs.md](email-and-background-jobs.md) |
 | Notification: উপরের বারের ঘণ্টা, panel, পুরো তালিকা, কী কী পাবেন, ডিভাইসে pop-up | [notifications.md](notifications.md) |
+| অ্যাপ বন্ধ থাকলেও ফোনে notification (Web Push) | [phone-push.md](phone-push.md) |
+| Backup-এর দ্বিতীয় কপি Google Drive-এ | [google-drive-backup.md](google-drive-backup.md) |
+| ফোনের অন্য অ্যাপ থেকে Share (SMS, স্টেটমেন্ট PDF, লিংক) | [share-from-phone.md](share-from-phone.md) |
 | অপব্যবহার ঠেকানোর সীমা: সাইন ইন, রিসেট, মিনিটে পাতা, স্ক্যানার বন্ধ, বারবার ফিরে আসা ঠিকানা চিরতরে বা ৩০ দিন আটকানো, বাটনের ইমেইল (admin-এর সংখ্যা) | [rate-limits.md](rate-limits.md) |
 | উপরের বারের Calculator: সাধারণ ও সায়েন্টিফিক, ঋণ/সঞ্চয়/কার্ডের হিসাব | [calculator.md](calculator.md) |
 | সার্ভারের অবস্থা (মেমরি, ডিস্ক, সতর্কতা) ও status API (token, IP, health) | [server-status-api.md](server-status-api.md) |

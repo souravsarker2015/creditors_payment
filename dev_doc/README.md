@@ -26,8 +26,8 @@
 - [খাতার সাধারণ নিয়ম](03-personal-finance/00-shared-ledger-rules.md)
 - [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF download মোটসহ, বাংলায় নাম, rich-text নোট (মোটা/বাঁকা/দাগ, লেখার রং, হাইলাইট), সই করার জায়গা, বিবরণী PDF
 - [দেনাদার (debtors)](03-personal-finance/debtors.md) — পাওনাদারের মতোই (বাংলায় নাম, rich-text নোট, বিবরণী PDF)
-- [দোকানের বাকি](03-personal-finance/shops.md)
-- [Contributors](03-personal-finance/contributors.md)
+- [দোকানের বাকি](03-personal-finance/shops.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
+- [Contributors](03-personal-finance/contributors.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Wallets](03-personal-finance/wallets.md)
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
@@ -47,6 +47,7 @@
 - [কার্ডের পাতা: দ্রুত কাজ, এরপর কোন বিল, কার্ডের টাকা এখন কোথায়](04-cards/dashboard-where-money.md)
 - [ব্যাংকের SMS থেকে নতুন রেকর্ড](04-cards/record-from-sms.md) — একটা বা এক সপ্তাহের সব একসাথে
 - [ব্যাংকের স্টেটমেন্ট PDF পড়া](04-cards/statement-pdf.md)
+- [বাংলাদেশ ব্যাংকের নিয়ম ও আপনার অধিকার](04-cards/card-rules.md) — সুদ ও cash-এর সীমা, নিয়মের বাইরের চার্জ, ব্যাংকের বদলের ইতিহাস
 - [বিল চক্র ও limit](04-cards/billing-and-limits.md) — কোনো বদল, মোছা বা Undo-তেও limit পার নয়
 - [EMI](04-cards/emi.md)
 - [Merchant ও মোবাইল ব্যাংকিং](04-cards/merchants-and-mobile-banking.md)
@@ -97,7 +98,7 @@
 ## 07 — Platform
 
 - [সূচি](07-platform/README.md)
-- [Backup ও restore](07-platform/backup-restore.md)
+- [Backup ও restore](07-platform/backup-restore.md) — My data-তে নিজের পাসওয়ার্ড
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
 - [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), rich-text নোট (`colornote.py` — লেখার রং, হাইলাইট, মোটা/বাঁকা/দাগ)
@@ -105,6 +106,9 @@
 - [উপরের বারের Calculator](07-platform/calculator.md) — সাধারণ ও সায়েন্টিফিক (sin/cos/tan, log, √, xʸ, n!, π, Deg/Rad, Ans); ঋণের EMI ও বছর ধরে হিসাব, কত ঋণ নেওয়া যায়, আগে শোধ, ফ্ল্যাট রেট → আসল রেট, FDR/সঞ্চয়পত্র, DPS, লক্ষ্যের সঞ্চয়, কার্ডে শুধু ন্যূনতম, কার্ডে নগদ তোলার খরচ
 - [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত আয়, খরচ, কার্ড কেনাকাটা আর auto-save লেখে (তখন পাতা এগুলো করে না), notification দেখে, দিনে একবার পুরোনো জিনিস গোছায়; রাতে চুপ থাকা (quiet hours); সাপ্তাহিক backup ইমেইলে; কয়েক ঘণ্টা পরপর (৩/৬/১২/২৪ বা যেকোনো ঘণ্টা) backup নির্দিষ্ট ঠিকানায়, শুধু কিছু বদলালে; বাইরের health check (healthchecks.io-তে কাজ ব্যর্থ হলে সঙ্গে সঙ্গে `/fail`); ইমেইলের backup পাসওয়ার্ডে তালা দেওয়া; সকালের সারাংশ ইমেইল; মাসের শুরুতে গত মাসের টাকার হিসাব ইমেইলে; অটো-ডেবিট লেখা; "Your progress" ইমেইলও worker থেকে
 - [Notification (ঘণ্টা)](07-platform/notifications.md) — দেওয়া-পাওয়ার টাকা, কার্ডের বিল, বাজেট, টাকা কম পড়া, অ্যাপ যা আপনার হয়ে লিখেছে, লক্ষ্য পূরণ ও পিছিয়ে থাকা, যাকাতের দিন, খামার, দেরি হওয়া কাজ, interview ও পরীক্ষা, admin-এর সতর্কতা; worker ঘণ্টায় দেখে, না থাকলে পাতা; panel ও পুরো পাতা, কী পাবেন বাছা, ডিভাইসে pop-up; যেদিন অ্যাপ খোলেননি সেদিন সকালে জরুরিগুলোর ইমেইল
+- [অ্যাপ বন্ধ থাকলেও ফোনে notification](07-platform/phone-push.md)
+- [Google Drive-এ backup-এর দ্বিতীয় কপি](07-platform/google-drive-backup.md)
+- [ফোনের অন্য অ্যাপ থেকে Share](07-platform/share-from-phone.md) — ব্যাংকের SMS, স্টেটমেন্ট PDF, লিংক
 - [অপব্যবহার ঠেকানোর সীমা](07-platform/rate-limits.md) — ভুল পাসওয়ার্ড, দুই-ধাপের কোড, নতুন অ্যাকাউন্ট, রিসেট, মিনিটে পাতা, না-থাকা পাতা চাওয়া robot বন্ধ করা, বাটনের ইমেইল — সব সংখ্যা admin-এর; কী আটকানো হলো, "Let in now"; সপ্তাহে বারবার বন্ধ হওয়া ঠিকানা চিরতরে বা ৩০ দিনের জন্য আটকানোর প্রস্তাব (403)
 - [সার্ভারের অবস্থা ও status API](07-platform/server-status-api.md) — admin পাতায় মেমরি/ডিস্ক/ডেটাবেস/Redis; চালু করলে `/api/status/` (token, IP তালিকা, প্রশ্নের সীমা) আর `/api/health/` uptime monitor-এর জন্য
 - [নিজের VPS-এ চালানো](07-platform/vps-setup.md) — Oracle-এর ফ্রি VM-এ gunicorn + nginx + PostgreSQL + Celery, দুটি firewall, SQLite থেকে অ্যাপের Backup/Restore দিয়ে সরানো, `deploy/update.sh`

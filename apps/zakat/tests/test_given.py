@@ -98,3 +98,19 @@ class GivenTests(TestCase):
         [g] = services.given(self.me)
         self.assertEqual((g.day, g.year, g.paid), (None, self.today.year, D("500")))
         self.assertContains(self.client.get(reverse("zakat")), "Zakat you've given")
+
+    def test_older_expenses_go_into_the_list(self):
+        z = ExpenseCategory.objects.create(user=self.me, name="যাকাত")
+        food = ExpenseCategory.objects.create(user=self.me, name="Food")
+        add = lambda who, cat, note="", days=400: Expense.objects.create(user=who, category=cat, amount=D("3000"), date=self.today - timedelta(days=days), note=note)
+        a, b, _other = add(self.me, z), add(self.me, food, "Zakat to a neighbour", 30), add(self.me, food, "Rice")
+        karim = User.objects.create_user("karim", password="x-long-pass-1")
+        theirs = add(karim, None, "zakat")
+        self.assertEqual(list(self.client.get(reverse("zakat")).context["older"]), [b, a])
+        r = self.client.post(reverse("zakat"), {"action": "listed", "expense": [a.pk, theirs.pk, "x"]}, follow=True)
+        self.assertEqual(ZakatPayment.objects.get().expense, a)                 # only my own, and only the ticked one
+        self.assertEqual(list(r.context["older"]), [b])
+        self.assertEqual(r.context["given"][0].year, a.date.year)
+        self.assertEqual(Expense.objects.filter(user=self.me).count(), 3)       # nothing is written twice
+        self.client.post(reverse("zakat"), {"action": "listed", "expense": [a.pk]})
+        self.assertEqual(ZakatPayment.objects.count(), 1)

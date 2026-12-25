@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import dollars, money
 
+from . import rules
 from . import services as sv
 from . import merchant_mail as mmail
 from . import watch as wt
@@ -517,6 +518,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()
+    caps = rules.caps()
     for s in states:
         c, b = s.card, s.to_pay
         url = reverse("card_detail", args=[c.pk])
@@ -650,6 +652,14 @@ def build(user, today, states=None, merchants=None, plan=None):
             out.append(Alert(
                 f.key, "warn", f.title, f.text, reverse("card_entry_detail", args=[e.pk]),
                 _("Got it back"), reverse("card_entry_add", args=[c.pk, "refund"]) + f"?fee={e.pk}", e.date))
+        if c.is_active and rules.rate_over(c, caps.rate):
+            out.append(Alert(
+                f"rate:{c.pk}:{rules.pct(c.interest_rate)}", "info",
+                _("%(card)s: interest of %(r)s a year is over the %(cap)s allowed") % {
+                    "card": c, "r": rules.pct(c.interest_rate), "cap": rules.pct(caps.rate)},
+                _("Bangladesh Bank set %(cap)s as the most in March 2026. Check the rate on your last bill: if it's lower now, change it under "
+                  "Edit card; if not, ask the bank.") % {"cap": rules.pct(caps.rate)},
+                reverse("card_rights"), _("Your rights"), reverse("card_rights"), today))
         n = wt.limit_nudge(s, today)
         if n:                                        # 6, 12, 18… bills in a row paid on time: ask for a higher limit
             out.append(Alert(

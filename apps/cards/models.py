@@ -34,7 +34,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models
 from django.utils import timezone
 from django.utils.dates import MONTHS as MONTH_NAMES
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 MONTHS = list(MONTH_NAMES.items())
 DAY = [MinValueValidator(1), MaxValueValidator(31)]
@@ -107,7 +107,7 @@ class WaiveRule(models.TextChoices):
 
 class AutoPay(models.TextChoices):
     """The bank takes the bill from an account by itself on the pay-by day (auto-debit / standing instruction)."""
-    NONE = "", _("Off")
+    NONE = "", pgettext_lazy("switch", "Off")
     MIN = "min", _("Minimum")
     FULL = "full", _("Whole bill")
 
@@ -252,16 +252,16 @@ class Card(models.Model):
 
 class CardChange(models.Model):
     """Something about the card itself that changed, kept as its history: the limit raised or lowered, the card
-    blocked (lost, stolen), a new card with a new number."""
-    LIMIT, LOST, NEW = "limit", "lost", "new"
-    KINDS = ((LIMIT, _("Credit limit changed")), (LOST, _("Card blocked")), (NEW, _("New card")))
+    blocked (lost, stolen), a new card with a new number, or the bank's rates and fees (`note`: rules.write_terms)."""
+    LIMIT, LOST, NEW, TERMS = "limit", "lost", "new", "terms"
+    KINDS = ((LIMIT, _("Credit limit changed")), (LOST, _("Card blocked")), (NEW, _("New card")), (TERMS, _("The bank's rates or fees changed")))
 
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="changes")
     kind = models.CharField(_("What happened"), max_length=5, choices=KINDS, default=LIMIT)
     date = models.DateField(_("Date"), default=date.today)
     limit_was = models.DecimalField(_("Limit before"), max_digits=12, decimal_places=2, null=True, blank=True)
     limit_now = models.DecimalField(_("Limit after"), max_digits=12, decimal_places=2, null=True, blank=True)
-    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    note = models.CharField(_("Note"), max_length=300, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -270,6 +270,17 @@ class CardChange(models.Model):
 
     def __str__(self):
         return f"{self.card} · {self.get_kind_display()} · {self.date}"
+
+    @property
+    def terms(self):
+        """What changed, for a line about rates and fees: [rules.Term]."""
+        from .rules import read_terms
+
+        return read_terms(self.note) if self.kind == self.TERMS else []
+
+    @property
+    def worse(self):
+        return any(t.worse for t in self.terms)
 
     @property
     def raised(self):

@@ -36,7 +36,7 @@ due task, reminder, day planner block, goal, পরীক্ষা, interview, j
 
 ## Share target — `share/`
 
-শেয়ার করা লেখাটা কার্ড নিয়ে ব্যাংকের SMS হলে উপরে "Record it on the card" আসে ([SMS থেকে রেকর্ড](../04-cards/record-from-sms.md))।
+এখন ফোনের Share আসে `core/share/`-এ (POST), সেখান থেকে link/text এই পাতার form-এ দেখানো হয়: [ফোন থেকে Share](../07-platform/share-from-phone.md)। GET `share/` রাখা আছে আগে install করা অ্যাপের জন্য।
 
 ফোনের অন্য app থেকে শেয়ার করা link/text → task, note বা পড়ার তালিকায়।
 

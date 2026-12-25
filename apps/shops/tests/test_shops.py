@@ -201,11 +201,11 @@ class ShopCategoryTests(TestCase):
         self.assertEqual(response.status_code, 200)
         page_obj = response.context["page_obj"]
         self.assertEqual(page_obj.paginator.num_pages, 2)
-        self.assertEqual(len(list(page_obj)), 9)
+        self.assertEqual(len(list(page_obj)), 12)
 
         response_page_2 = self.client.get(reverse("shop_list"), {"page": 2})
         self.assertEqual(response_page_2.status_code, 200)
-        self.assertEqual(len(list(response_page_2.context["page_obj"])), 8)
+        self.assertEqual(len(list(response_page_2.context["page_obj"])), 5)
 
     def test_shop_detail_add_transaction(self):
         response = self.client.post(

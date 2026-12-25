@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}
-The Creditors and Debtors lists (apps/core/party_list.py): filters, Active/Inactive tabs whose totals follow,
+The Creditors, Debtors and Shops lists (apps/core/party_list.py): filters, Active/Inactive tabs whose totals follow,
 cards or a table, and Excel / PDF downloads of everything the filters show, with the totals (and a place to sign).
 {% endcomment %}
 
@@ -34,12 +34,12 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if side.key == 'creditors' %}warn{% else %}info{% endif %}">
+    <div class="stat" data-tone="{% if side.owe %}warn{% else %}info{% endif %}">
       <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, filters and the Active/Inactive tab below." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
       <dd class="stat-value">{{ totals.left|money }}</dd>
       <dd class="pl-stat-sub">{% blocktranslate count counter=totals.open_count %}{{ counter }} still open{% plural %}{{ counter }} still open{% endblocktranslate %}</dd>
     </div>
-    <div class="stat" data-tone="{% if side.key == 'creditors' %}critical{% else %}accent{% endif %}">
+    <div class="stat" data-tone="{% if side.owe %}critical{% else %}accent{% endif %}">
       <dt class="stat-label">{{ words.total_out }}</dt>
       <dd class="stat-value">{{ totals.out|money }}</dd>
     </div>
@@ -134,11 +134,11 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
           <td>{% if p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="num">{{ p.out_amt|money }}</td>
           <td class="num pl-good">{{ p.back_amt|money }}</td>
-          <td class="num"><b class="{% if p.remaining_amt > 0 %}{% if side.key == 'creditors' %}pl-bad{% else %}pl-info{% endif %}{% else %}pl-good{% endif %}">{{ p.remaining_amt|money }}</b></td>
+          <td class="num"><b class="{% if p.remaining_amt > 0 %}{% if side.owe %}pl-bad{% else %}pl-info{% endif %}{% else %}pl-good{% endif %}">{{ p.remaining_amt|money }}</b></td>
           <td><span class="pl-progress"><span class="pl-mini-meter"><span style="width: {{ p.pct }}%"></span></span><span class="num">{{ p.pct }}%</span></span></td>
           <td>{% if p.last_date %}<span{% if p.days_quiet > 90 and p.remaining_amt > 0 %} class="pl-quiet" data-tip="{% blocktranslate count counter=p.days_quiet %}Nothing moved for {{ counter }} day{% plural %}Nothing moved for {{ counter }} days{% endblocktranslate %}"{% endif %}>{{ p.last_date|date:"j M Y" }}</span>{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="pl-actions">
-            {% if p.remaining_amt > 0 and p.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="icon-btn" data-no-prefetch data-tip="{% if side.key == 'creditors' %}{% translate 'Paid back' %}{% else %}{% translate 'Got money back' %}{% endif %}" aria-label="{% if side.key == 'creditors' %}{% translate 'Paid back' %}{% else %}{% translate 'Got money back' %}{% endif %}">{% include "partials/icon.html" with name="check" %}</a>{% endif %}
+            {% if p.remaining_amt > 0 and p.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="icon-btn" data-no-prefetch data-tip="{{ words.done }}" aria-label="{{ words.done }}">{% include "partials/icon.html" with name="check" %}</a>{% endif %}
             {% url urls.edit p.pk as edit_url %}{% url urls.toggle p.pk as toggle_url %}
             {% include "partials/entity_menu.html" with edit_url=edit_url toggle_url=toggle_url active=p.is_active detail_url=detail_url %}
           </td>
@@ -183,7 +183,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
 
       <div>
         <p class="entity-figure-label">{{ words.left }}</p>
-        <p class="entity-figure" data-tone="{% if cr.remaining_amt > 0 %}{% if side.key == 'creditors' %}critical{% else %}info{% endif %}{% else %}good{% endif %}">{{ cr.remaining_amt|money }}</p>
+        <p class="entity-figure" data-tone="{% if cr.remaining_amt > 0 %}{% if side.owe %}critical{% else %}info{% endif %}{% else %}good{% endif %}">{{ cr.remaining_amt|money }}</p>
       </div>
 
       <div class="entity-progress">
@@ -197,7 +197,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       </dl>
 
       <div class="entity-foot">
-        {% if cr.remaining_amt > 0 and cr.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% if side.key == 'creditors' %}{% translate "Paid back" %}{% else %}{% translate "Got money back" %}{% endif %}</a>{% endif %}
+        {% if cr.remaining_amt > 0 and cr.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{{ words.done }}</a>{% endif %}
         <a href="{{ detail_url }}" class="btn btn-secondary btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
       </div>
     </article>

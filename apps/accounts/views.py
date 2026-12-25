@@ -26,7 +26,7 @@ from apps.core.nav import back_to
 from . import signins, totp, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
-    LIMIT_FIELDS, BackupLockForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    LIMIT_FIELDS, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, signup_counted, signup_limited,
 )
 from .models import (
@@ -455,6 +455,8 @@ def user_edit_view(request, pk):
 @_admin_only
 def server_settings_view(request):
     """The SMTP server (else the .env's) and who sends the timed emails — the pages or Celery (core/jobs.py)."""
+    from apps.core import drive
+    from apps.notifications.models import PushDevice
     from apps.core import jobs, mailer
 
     s = ServerSettings.load()
@@ -469,6 +471,7 @@ def server_settings_view(request):
     status_form = StatusApiForm(instance=s, prefix="status")
     limits_form = LimitsForm(instance=s, prefix="limits", request=request)
     lock_form = BackupLockForm(prefix="lock")
+    drive_form = DriveForm(instance=s, prefix="drive")
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "limits":
@@ -645,6 +648,10 @@ def server_settings_view(request):
                              else _("The background worker isn't running, so see “How it gets sent” below."))
                     messages.success(request, _("Saved. A backup goes to %(to)s %(every)s.") % {"to": obj.backup_often_to, "every": every} + " " + first)
                 return redirect(reverse("server_settings") + "#often")
+        elif action in ("drive_start", "drive_cancel", "drive_save", "drive_now", "drive_off"):
+            done, drive_form = _drive_action(request, s, action)
+            if done:
+                return done
         elif action == "often_now":
             return _email_backup_now(request, often=True)
         elif action == "health":
@@ -682,7 +689,7 @@ def server_settings_view(request):
         "often_form": often_form, "often_to": backup_mail.often_recipients(s), "often_copies": often_copies,
         "often_overdue": backup_mail.overdue_often(s), **_often_next(s),
         "often_disk": often_copies[0]["size"] * (s.backup_often_keep or 8) if often_copies else None,
-        "today": timezone.localtime(),
+        "today": timezone.localtime(), "push_devices": PushDevice.objects.count(),
         "often_unchanged": bool(s.backup_often_checked_at and s.backup_often_sent_at and s.backup_often_checked_at > s.backup_often_sent_at),
         "s": s, "smtp": smtp,
         "unreadable": bool(s.smtp_host) and mailer.unlock(s.smtp_password) is None,
@@ -705,6 +712,8 @@ def server_settings_view(request):
         "notify_form": notify_form, "card_use_form": card_use_form, "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
         "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
         **_blocks(s),
+        "drive_form": drive_form, "drive_keep_form": DriveKeepForm(instance=ServerSettings.current(), prefix="drivekeep"),
+        "drive_connected": drive.connected(s), "drive_pending": drive.pending(),
         "lock_form": lock_form, "locked": bool(s.backup_lock), "lock_unreadable": _lock_unreadable(s),
         "new_token": request.session.pop("status_token_once", None),
         "api_base": request.build_absolute_uri("/api/"),
@@ -861,6 +870,75 @@ def _email_backup_now(request, often=False):
                 else _("This backup is %(size)s — too big to attach, so %(to)s got a link to the copy on the server."))
         messages.success(request, what % {"to": ", ".join(r.to), "size": backup_mail.size_text(r.size)})
     return redirect(back)
+
+
+def _drive_action(request, s, action):
+    """The Google Drive card's buttons (core/drive.py): (the answer, the form) — no answer: the form has something to fix."""
+    from apps.core import backup_mail, drive, jobs, mailer
+
+    back = redirect(reverse("server_settings") + "#drive")
+    form = DriveForm(instance=s, prefix="drive")
+    if action == "drive_start":
+        form = DriveForm(request.POST, instance=s, prefix="drive")
+        if not form.is_valid():
+            return None, form
+        secret = form.cleaned_data["secret"] or mailer.unlock(ServerSettings.current().drive_client_secret)
+        if not secret:
+            form.add_error("secret", _("The saved secret can't be read here. Paste it again."))
+            return None, form
+        try:
+            drive.start(form.cleaned_data["drive_client_id"], secret)
+        except drive.DriveError as exc:
+            form.add_error(None, str(exc))
+            return None, form
+    elif action == "drive_cancel":
+        drive.cancel()
+    elif action == "drive_save":
+        keep = DriveKeepForm(request.POST, instance=s, prefix="drivekeep")
+        if keep.is_valid():
+            keep.save(commit=False).save(update_fields=["drive_on", "drive_keep", "updated_at"])
+            messages.success(request, _("Saved. Each backup goes to Google Drive too.") if s.drive_on else _("Saved. Copies to Google Drive are paused."))
+        else:
+            messages.error(request, _("How many copies to keep: any number from 1 to 100."))
+    elif action == "drive_off":
+        drive.disconnect()
+        messages.success(request, _("Google Drive is disconnected. The copies already there stay."))
+    elif not drive.connected(s):
+        messages.error(request, _("Connect Google Drive first."))
+    else:
+        handed = False
+        if jobs.background():
+            try:
+                from apps.core.tasks import drive_copy
+
+                drive_copy.apply_async(retry=False)
+                handed = True
+            except Exception:  # noqa: BLE001 — the queue is down: do it here instead
+                logger.exception("handing the Drive copy to the worker")
+        if handed:
+            messages.success(request, _("The worker is making a backup and copying it to Google Drive. Open this page again in a minute to see it."))
+        elif backup_mail.drive_now():
+            messages.success(request, _("A backup is in your Google Drive, in the folder “FinTrack backups”."))
+        else:
+            messages.error(request, ServerSettings.current().drive_error)
+    return back, form
+
+
+@_admin_only
+@require_POST
+def drive_poll_view(request):
+    """The open page asks: has the admin typed the code at Google yet?"""
+    from django.http import JsonResponse
+
+    from apps.core import drive
+
+    try:
+        state, error = drive.poll(), ""
+    except drive.DriveError as exc:
+        state, error = "failed", str(exc)
+    if state == "connected":
+        messages.success(request, _("Google Drive is connected. From now on each backup goes there too — press “Copy one now” to see the first."))
+    return JsonResponse({"state": state, "error": error})
 
 
 def _test_ping(request, url):

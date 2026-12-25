@@ -1,4 +1,4 @@
-"""The Creditors and Debtors lists: one engine for both (the same page, different words).
+"""The Creditors, Debtors and Shops lists: one engine for all three (the same page, different words).
 
 Filters: a search (name, phone, note), categories (include or leave out), paid or still open, when it's due
 (late / within 7 days / this month / no date), how much is still open (from–to), and nothing moved for months.
@@ -53,6 +53,7 @@ class Side:
     back_type: str            # REPAY / RECEIVE
     words: dict               # see creditors() / debtors()
     urls: dict
+    owe: bool = True          # you owe them (creditors, shops); False: they owe you
 
 
 def creditors():
@@ -64,7 +65,7 @@ def creditors():
         "out": _("Borrowed"), "back": _("Repaid"), "left": _("Still owed"),
         "total_out": _("Total Borrowed"), "total_back": _("Total Paid"), "total_left": _("Remaining Debt"),
         "settled": _("Paid Completely"), "open": _("Unpaid"), "progress": _("Repayment Progress"),
-        "set_aside": _("still owed"),
+        "set_aside": _("still owed"), "done": _("Paid back"), "progress_col": _("Paid back"),
     }, {"list": "creditor_list", "detail": "creditor_detail", "edit": "creditor_edit", "toggle": "creditor_toggle_active",
         "create": "creditor_create", "record": "REPAY"})
 
@@ -78,9 +79,23 @@ def debtors():
         "out": _("Lent"), "back": _("Received"), "left": _("Still to collect"),
         "total_out": _("Total Lent"), "total_back": _("Total Received"), "total_left": _("Remaining to Collect"),
         "settled": _("Fully Collected"), "open": _("Unpaid"), "progress": _("Collection Progress"),
-        "set_aside": _("still to collect"),
+        "set_aside": _("still to collect"), "done": _("Got money back"), "progress_col": _("Collected"),
     }, {"list": "debtor_list", "detail": "debtor_detail", "edit": "debtor_edit", "toggle": "debtor_toggle_active",
-        "create": "debtor_create", "record": "RECEIVE"})
+        "create": "debtor_create", "record": "RECEIVE"}, owe=False)
+
+
+def shops():
+    from apps.shops.models import Shop, ShopCategory, Transaction
+
+    return Side("shops", Shop, ShopCategory, Transaction.PURCHASE, Transaction.PAYMENT, {
+        "title": _("Shop Dues (বাকি)"), "one": _("Shop"),
+        "subtitle": _("Local shops you buy from on credit (বাকি), and how much you still owe each one."),
+        "out": _("Bought on credit"), "back": _("Paid"), "left": _("Current Due"),
+        "total_out": _("Total Due (বাকি)"), "total_back": _("Total Paid"), "total_left": _("Current Due"),
+        "settled": _("Paid Completely"), "open": _("Unpaid"), "progress": _("Paid Off"),
+        "set_aside": _("still owed"), "done": _("Paid the shop"), "progress_col": _("Paid Off"),
+    }, {"list": "shop_list", "detail": "shop_detail", "edit": "shop_edit", "toggle": "shop_toggle_active",
+        "create": "shop_create", "record": "PAYMENT"})
 
 
 def _amount(raw):
@@ -314,7 +329,7 @@ class PartyList:
                 *([Col(w["one"], "text", 2.4, only="pdf"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx")] if with_bn else []),
                 Col(_("Category"), "text", 1.3), Col(_("Phone"), "text", 1.25),
                 Col(_("Due date"), "date", 1.3), Col(w["out"], "money", 1.3), Col(w["back"], "money", 1.3), Col(w["left"], "money", 1.3),
-                Col(_("Paid back") if self.side.key == "creditors" else _("Collected"), "pct", 0.8),
+                Col(w["progress_col"], "pct", 0.8),
                 Col(_("Last activity"), "date", 1.3), Col(_("Status"), "text", 1.45, tone=True),
                 *([Col(_("Note"), "note", 3.2)] if with_note else [])]
         rows, tones = [], []
@@ -337,12 +352,12 @@ class PartyList:
         blank = [""] * (3 if with_bn else 1)
         totals = [_("Total (%(n)s)") % {"n": t.count}, *blank, "", "", None, t.out, t.back, t.left, t.pct, None, "",
                   *([""] if with_note else [])]
-        summary = [(w["total_left"], money(t.left), "critical" if self.side.key == "creditors" and t.left > 0 else None),
+        summary = [(w["total_left"], money(t.left), "critical" if self.side.owe and t.left > 0 else None),
                    (w["total_out"], money(t.out), None), (w["total_back"], money(t.back), "good")]
         if t.late_count:
             summary.append((_("Late"), f"{money(t.late_amount)} · {t.late_count}", "critical"))
         else:
-            summary.append((_("People"), str(t.count), None))
+            summary.append((_("Shops") if self.side.key == "shops" else _("People"), str(t.count), None))
         note = ""
         if self.set_aside:
             note = _("Not counted: %(n)s inactive, %(amount)s %(what)s.") % {

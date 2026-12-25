@@ -202,6 +202,7 @@
 
 - **অ্যাপ খুললেই চেক** (`usdfix.EmailMiddleware`, settings-এ `CardAlertMiddleware`-এর পরে): যেকোনো GET HTML পাতায় (HTMX বাদ) — `card_alerts` চালু আর ইমেইল থাকলে। খরচ কম: cache-এ `usdfix-next:<user>` = পরের ধাপের সময় (কিছু না থাকলে রাত ১২টা); তার আগে কোনো হিসাবই হয় না। দুই ট্যাব একসাথে — `usdfix-lock:<user>` (৯০ সেকেন্ড)। হিসাব ও ইমেইল **response পাঠানোর পরে**।
 - **ব্যাকগ্রাউন্ডের কাজ চালু থাকলে** পাতা খুলে চেক বন্ধ থাকে, আর Celery worker প্রতি মিনিটে `usdfix.run_all()` চালায়। তাই ১৫ মিনিটের মনে করানোও অ্যাপ না খুললেও ঠিক সময়ে যায়। worker থামলে আবার পাতা খুললেই চেক হয়। দেখুন [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)।
+- **শেষ ঘণ্টায় ফোনেও (২৫ ডিসেম্বর ২০২৬):** ১ ঘণ্টা, ৩০ মিনিট ও ১৫ মিনিটের ধাপ (`LAST_HOUR`) ইমেইলের সাথে ফোনের notification-এও যায়, অ্যাপ বন্ধ থাকলেও। শুধু যে ডিভাইসে চালু করা আছে: [Web Push](../07-platform/phone-push.md)।
 - কোনো `CardEntry` সংরক্ষণ/মুছলে (`apps.py`-র signal) `usdfix-next` মুছে যায় — নতুন পেমেন্টের পরের পাতাতেই আবার দেখা হয়।
 - প্রতিটি ধাপ একবারই (`card_alerts_sent`-এ key `usdfix:<card pk>:<due YYYYMMDD>:<ধাপ>`)। অ্যাপ না খোলায় যে ধাপগুলো ফসকে গেছে, সেগুলো পরে আলাদা করে যায় না — শুধু এখনকারটা (আগেরগুলোও sent ধরা হয়)।
 - ইমেইল (`cards/email/usd_fix.html` / `.txt`): বিষয় "7 days left: call the bank to move ৳3,600 to City Amex's dollar part" / "2 h 55 min left: …" / "Late: City Amex's dollar part still shows unpaid — call the bank today"; ভেতরে কী বলবেন, "Done? Tick it off" (কার্ডের পাতার `#usd-fix`)।

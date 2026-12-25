@@ -12,7 +12,8 @@ from django.utils.translation import gettext_lazy, pgettext
 
 from apps.core.templatetags.ui import money, usd
 
-from .models import EntryKind
+from .models import ChargeType, EntryKind
+from .rules import caps, pct
 
 LANGS = (("bn", "বাংলা"), ("en", "English"))
 REASONS = (
@@ -22,17 +23,30 @@ REASONS = (
     ("missing", gettext_lazy("I paid, but got nothing")),
     ("cancelled", gettext_lazy("I'd cancelled it or sent it back")),
     ("fee", gettext_lazy("A fee that shouldn't be there")),
+    ("rule", gettext_lazy("It's over Bangladesh Bank's rules")),
 )
+RULES = (ChargeType.LATE, ChargeType.INTEREST)        # the charges the rules put a limit on
 
 
 def reasons(e):
     """The reasons that fit this charge: a bank's own fee isn't something bought, and the other way round."""
-    skip = ("missing", "cancelled", "notme") if e.kind == EntryKind.CHARGE else ("fee",)
+    skip = ("missing", "cancelled", "notme") if e.kind == EntryKind.CHARGE else ("fee", "rule")
+    if e.charge_type not in RULES:
+        skip += ("rule",)
     return [r for r in REASONS if r[0] not in skip]
 
 
-def _why(reason, right):
+def _rule(e):
+    if e.charge_type == ChargeType.LATE:
+        return _("A late fee has already been charged for this bill. As I understand Bangladesh Bank's guideline on credit cards (March 2026), "
+                 "it may be charged only once. Please take this one back.")
+    return _("As I understand Bangladesh Bank's guideline on credit cards (March 2026), interest may not be over %(r)s a year, and only on what "
+             "is unpaid. This charge looks higher. Please show me how it was counted, and take back what is over.") % {"r": pct(caps().rate or 25)}
+
+
+def _why(reason, right, e):
     return {
+        "rule": _rule(e) if reason == "rule" else "",
         "notme": _("I did not make this transaction, and I did not allow anyone else to. Please also check whether my card has been misused."),
         "twice": _("I made this payment once, but it has been charged twice. Please take the second one back."),
         "amount": _("The amount is wrong: it should be %(a)s. Please take back the difference.") % {"a": money(right)} if right
@@ -75,7 +89,7 @@ def write(e, reason, lang, today, right=None):
             _("Dear Sir or Madam,"),
             _("I hold your %(card)s credit card%(ending)s. The following charge on it is wrong:") % {"card": c.name, "ending": ending},
             "\n".join(facts),
-            _why(reason, right),
+            _why(reason, right, e),
             told,
             _("Please look into it, put the money back on my card along with any interest, fee or VAT charged because of it, and let me know "
               "your decision in writing."),

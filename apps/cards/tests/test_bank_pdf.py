@@ -165,3 +165,35 @@ class PageTests(Base):
     def test_a_statement_of_another_time(self):
         r = self.client.post(self.url, {"file": SimpleUploadedFile("s.pdf", pdf([[(10, "Statement Date: 20/03/2020")], [(10, "Total Amount Due 5,000.00 for the month")]]))}, follow=True)
         self.assertContains(r, "no bill near that day")
+
+
+class LayoutTests(Base):
+    """A statement read wrong: its layout to copy, with nothing of the person in it."""
+
+    def setUp(self):
+        super().setUp()
+        Card.objects.filter(pk=self.card.pk).update(last4="1234", statement_day=5, due_day=25)
+        self.entry("spend", "2500", 60)
+
+    def send(self, rows):
+        c = Card.objects.filter(user=self.me).first()
+        return self.client.post(reverse("card_bill_pdf", args=[c.pk]),
+                                {"file": SimpleUploadedFile("s.pdf", pdf(rows), "application/pdf")})
+
+    def test_names_and_numbers_are_hidden(self):
+        text = bp.mask("Mr. RAHIM Uddin, House 12\nCard Number: 4567 12XX XXXX 1234\nPayment Due Date 25-DEC-2026  Total Outstanding 12,345.50\n"
+                       "24 Dec SHWAPNO Dhanmondi ৳১,২০০.০০ করিম")
+        for secret in ("RAHIM", "Uddin", "4567", "1234", "12,345", "SHWAPNO", "Dhanmondi", "১", "করিম", "25-"):
+            self.assertNotIn(secret, text)
+        self.assertIn("Payment Due Date 00-DEC-0000  Total Outstanding 00,000.00", text)
+        self.assertIn("Card Number: 0000", text)
+
+    def test_a_layout_the_app_does_not_know(self):
+        r = self.send([[(10, "SOMETHING ELSE ENTIRELY FOR RAHIM UDDIN")], [(10, "Nothing here says what is owed or when, at all.")]])
+        self.assertContains(r, "Copy the layout")
+        self.assertNotContains(r, "RAHIM")
+
+    def test_it_is_there_when_read_too(self):
+        r = self.send(TABLE)
+        self.assertContains(r, "Copy its layout")
+        self.assertContains(r, "Payment Due Date")

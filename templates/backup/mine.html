@@ -46,11 +46,22 @@
           <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "Sealed: a file that was damaged or changed is refused when you restore it." %}</span></li>
         </ul>
         <a href="{% url 'my_data' %}" class="btn btn-primary btn-block" download>{% include "partials/icon.html" with name="download" %}{% translate "Download my data" %}</a>
+        <details class="md-lock">
+          <summary>{% include "partials/icon.html" with name="lock" %}<span>{% translate "Lock it with a password" %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+          <form method="post" action="{% url 'my_data' %}" class="form-stack" data-online-only x-data="{ a: '', b: '' }">{% csrf_token %}
+            <p class="help">{% translate "For a copy you keep in Google Drive, on a USB stick or in an email: without the password nobody can open it." %}</p>
+            <div class="field"><label class="label" for="md-a">{% translate "Password for the file" %}</label><input type="password" id="md-a" name="lock" class="form-input" x-model="a" minlength="{{ lock_min }}" maxlength="128" autocomplete="new-password" required></div>
+            <div class="field"><label class="label" for="md-b">{% translate "The same again" %}</label><input type="password" id="md-b" name="lock2" class="form-input" x-model="b" maxlength="128" autocomplete="new-password" required>
+              <p class="help" x-show="b && a !== b" x-cloak style="color: var(--status-critical);">{% translate "Not the same yet." %}</p></div>
+            <button type="submit" class="btn btn-secondary btn-block" :disabled="a.length < {{ lock_min }} || a !== b">{% include "partials/icon.html" with name="lock" %}{% translate "Download it locked" %}</button>
+            <p class="help md-warn">{% include "partials/icon.html" with name="alert" %}<span>{% translate "Write the password down somewhere safe. It isn't kept here, so nobody can open the file if you forget it. The Excel sheets inside can be read only after unlocking it here." %}</span></p>
+          </form>
+        </details>
         <p class="help">{% translate "Your password and two-step sign-in are never in the file. Farm records have their own download under Farm setup." %}</p>
       </div>
     </section>
 
-    <section class="card" x-data="{ name: '' }">
+    <section class="card" id="restore" x-data="{ name: '', ask: {{ ask_password|yesno:'true,false' }} }">
       <div class="card-header">
         <span class="backup-icon" data-tone="critical">{% include "partials/icon.html" with name="upload" %}</span>
         <div>
@@ -64,11 +75,12 @@
           <p>{% translate "Restoring replaces your records with the backup's — nothing is added twice. Your records from now are saved first, so you can undo it." %}</p>
         </div>
         <label class="backup-drop" :class="name && 'has-file'">
-          <input type="file" name="backup" accept=".zip,application/zip" required class="sr-only" @change="name = $event.target.files.length ? $event.target.files[0].name : ''">
+          <input type="file" name="backup" accept=".zip,.locked,application/zip,application/octet-stream" required class="sr-only" @change="name = $event.target.files.length ? $event.target.files[0].name : ''; if (/\.locked/i.test(name)) ask = true">
           <span class="backup-drop-icon">{% include "partials/icon.html" with name="upload" %}</span>
           <span class="backup-drop-text" x-text="name || '{{ _("Choose your backup file (.zip)")|escapejs }}'">{% translate "Choose your backup file (.zip)" %}</span>
           <span class="backup-drop-hint">{% translate "The file from “Download my data” — from this server or another one" %}</span>
         </label>
+        <div class="field" x-show="ask"{% if not ask_password %} x-cloak{% endif %}><label class="label" for="md-open">{% translate "The password you locked it with" %}</label><input type="password" id="md-open" name="password" class="form-input" maxlength="128" autocomplete="off" data-lpignore="true"></div>
         <button type="submit" class="btn btn-secondary btn-block" :disabled="!name">{% include "partials/icon.html" with name="search" %}{% translate "Check the file" %}</button>
         {% csrf_token %}
       </form>

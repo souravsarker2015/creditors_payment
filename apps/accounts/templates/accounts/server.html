@@ -35,7 +35,7 @@
       <span class="sv-tile-icon" data-tone="{% if often_overdue %}warn{% elif s.often_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="history" %}</span>
       <span class="min-w-0">
         <span class="sv-tile-label">{% translate "Backup every few hours" %}</span>
-        <span class="sv-tile-value">{% if s.often_on %}{% blocktranslate count n=s.backup_often_hours %}Every hour{% plural %}Every {{ n }} hours{% endblocktranslate %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-value">{% if s.often_on %}{% blocktranslate count n=s.backup_often_hours %}Every hour{% plural %}Every {{ n }} hours{% endblocktranslate %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if often_overdue %}{% translate "Not going out — look here" %}{% elif s.backup_often_sent_at %}{% blocktranslate with when=s.backup_often_sent_at|date:"j M, H:i" %}Last sent {{ when }}{% endblocktranslate %}{% elif s.often_on %}{% translate "None sent yet" %}{% else %}{% translate "A fresh copy to your inbox, all day" %}{% endif %}</span>
       </span>
     </a>
@@ -43,7 +43,7 @@
       <span class="sv-tile-icon" data-tone="{% if backup_overdue %}warn{% elif s.backup_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="archive" %}</span>
       <span class="min-w-0">
         <span class="sv-tile-label">{% translate "Weekly backup by email" %}</span>
-        <span class="sv-tile-value">{% if s.backup_on %}{% blocktranslate with day=s.get_backup_day_display time=s.get_backup_hour_display %}{{ day }}s at {{ time }}{% endblocktranslate %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-value">{% if s.backup_on %}{% blocktranslate with day=s.get_backup_day_display time=s.get_backup_hour_display %}{{ day }}s at {{ time }}{% endblocktranslate %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if s.backup_sent_at %}{% blocktranslate with when=s.backup_sent_at|date:"j M, H:i" %}Last sent {{ when }}{% endblocktranslate %}{% elif s.backup_on %}{% translate "None sent yet" %}{% else %}{% translate "Keeps a copy of everything off the server" %}{% endif %}</span>
       </span>
     </a>
@@ -51,7 +51,7 @@
       <span class="sv-tile-icon" data-tone="{% if last_ping and not last_ping.ok %}warn{% elif s.ping_url %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="heart" %}</span>
       <span class="min-w-0">
         <span class="sv-tile-label">{% translate "Outside health check" %}</span>
-        <span class="sv-tile-value">{% if s.ping_url %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-value">{% if s.ping_url %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if last_ping %}{% if last_ping.ok %}{% blocktranslate with at=last_ping.at|time:"H:i" %}Answered at {{ at }}{% endblocktranslate %}{% else %}{% blocktranslate with at=last_ping.at|time:"H:i" %}No answer at {{ at }}{% endblocktranslate %}{% endif %}{% elif s.ping_url %}{% translate "Not visited yet" %}{% else %}{% translate "An email if the server stops" %}{% endif %}</span>
       </span>
     </a>
@@ -59,7 +59,7 @@
       <span class="sv-tile-icon" data-tone="{% if ai.ready %}good{% elif ai.on %}warn{% else %}muted{% endif %}">{% include "partials/icon.html" with name="sparkles" %}</span>
       <span class="min-w-0">
         <span class="sv-tile-label">{% translate "AI helper" %}</span>
-        <span class="sv-tile-value">{% if ai.ready %}{% translate "On" %}{% elif ai.on %}{% translate "No key yet" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-value">{% if ai.ready %}{% translate "On" %}{% elif ai.on %}{% translate "No key yet" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if ai.limit %}{% blocktranslate with used=ai.used|floatformat:"0g" limit=ai.limit|floatformat:"0g" %}{{ used }} of {{ limit }} tokens this month{% endblocktranslate %}{% else %}{% blocktranslate with used=ai.used|floatformat:"0g" %}{{ used }} tokens this month{% endblocktranslate %}{% endif %}</span>
       </span>
     </a>
@@ -67,8 +67,16 @@
       <span class="sv-tile-icon" data-tone="{% if s.notify_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="bell" %}</span>
       <span class="min-w-0">
         <span class="sv-tile-label">{% translate "Notifications" %}</span>
-        <span class="sv-tile-value">{% if s.notify_on %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}</span>
+        <span class="sv-tile-value">{% if s.notify_on %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
         <span class="sv-tile-meta">{% if status.background %}{% translate "Checked hourly by the worker" %}{% else %}{% translate "Checked when pages open" %}{% endif %}</span>
+      </span>
+    </a>
+    <a href="#drive" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if s.drive_error %}warn{% elif drive_connected and s.drive_on %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="upload" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Google Drive" %}</span>
+        <span class="sv-tile-value">{% if not drive_connected %}{% translate "Not connected" %}{% elif s.drive_on %}{% translate "On" %}{% else %}{% translate "Paused" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if s.drive_sent_at %}{% blocktranslate with when=s.drive_sent_at|date:"j M, H:i" %}Last copy {{ when }}{% endblocktranslate %}{% else %}{% translate "A second copy of backups" %}{% endif %}</span>
       </span>
     </a>
     <a href="#limits" class="sv-tile">
@@ -412,6 +420,69 @@
   </section>
 
   {# ── Outside health check ── #}
+  <section class="card" id="drive">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="upload" %}</span>{% translate "A second copy in Google Drive" %}</h2>
+        <p class="card-subtitle">{% translate "Each backup also goes to your own Google Drive, however big it is. So if the email is lost or refused, there's still a copy outside this server." %}</p>
+      </div>
+    </div>
+    {% if drive_connected %}
+    <div class="card-body !pb-0 sv-status">
+      {% if s.drive_error %}<div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "The last copy didn't go" %}</p><p class="callout-text">{{ s.drive_error }}</p></div></div>{% endif %}
+      <ul class="sv-checks">
+        <li data-ok="{{ s.drive_on|yesno:'1,0' }}">{% include "partials/icon.html" with name=s.drive_on|yesno:"check,x" %}<span>{% if s.drive_on %}{% translate "Connected: each backup is copied there when it's made" %}{% else %}{% translate "Connected, but paused" %}{% endif %}</span></li>
+        {% if s.drive_sent_at %}<li data-ok="1">{% include "partials/icon.html" with name="history" %}<span>{% blocktranslate with when=s.drive_sent_at|date:"j M Y, H:i" size=s.drive_size|filesizeformat %}Last copy {{ when }} ({{ size }}), checked against Google's own checksum{% endblocktranslate %}</span></li>{% endif %}
+        {% if not s.backup_on and not s.often_on %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "No backup is scheduled, so nothing goes by itself yet. Turn on the regular or the weekly backup above." %}</span></li>{% endif %}
+        <li data-ok="1">{% include "partials/icon.html" with name="shield" %}<span>{% translate "FinTrack can only see the files it puts there, nothing else in your Drive." %}</span></li>
+      </ul>
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="drive_save">
+      <label class="choice choice-2line"><input type="checkbox" name="{{ drive_keep_form.drive_on.html_name }}"{% if drive_keep_form.drive_on.value %} checked{% endif %}><span><strong>{{ drive_keep_form.drive_on.label }}</strong><small>{{ drive_keep_form.drive_on.help_text }}</small></span></label>
+      <div class="form-grid form-grid-2">{% with field=drive_keep_form.drive_keep %}{% include "partials/field.html" %}{% endwith %}</div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+    <div class="card-footer sv-foot">
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="drive_now"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="upload" %}{% translate "Copy one now" %}</button></form>
+      {% if s.drive_folder %}<a href="https://drive.google.com/drive/folders/{{ s.drive_folder|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="link" %}{% translate "Open the folder" %}</a>{% endif %}
+      <form method="post" data-confirm="{% translate 'Disconnect Google Drive? New backups stop going there. The copies already there stay.' %}">{% csrf_token %}<input type="hidden" name="action" value="drive_off"><button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="x" %}{% translate "Disconnect" %}</button></form>
+    </div>
+    {% elif drive_pending %}
+    <div class="card-body" x-data="driveWait('{% url 'server_settings_drive' %}', {{ drive_pending.every }})">
+      <div class="gd-code" x-show="!error">
+        <p>{% translate "On your phone or computer, open this address and type the code:" %}</p>
+        <a href="{{ drive_pending.url }}" target="_blank" rel="noopener noreferrer" class="gd-url">{{ drive_pending.url }}</a>
+        <strong class="gd-big" translate="no">{{ drive_pending.code }}</strong>
+        <p class="help">{% translate "Pick your Google account and allow the box about files in Google Drive. If Google warns that it hasn't checked the app: it's your own app, so choose “Advanced” and go on." %}</p>
+        <p class="gd-wait" role="status"><span class="gd-dot"></span>{% translate "Waiting for you to say yes…" %}</p>
+      </div>
+      <div class="callout" data-tone="warn" x-show="error" x-cloak>{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-text" x-text="error"></p></div></div>
+      <form method="post" class="form-actions">{% csrf_token %}<input type="hidden" name="action" value="drive_cancel"><button type="submit" class="btn btn-ghost btn-sm">{% translate "Start over" %}</button></form>
+    </div>
+    {% else %}
+    <div class="card-body !pb-0">
+      <ol class="gd-steps">
+        <li>{% translate "Open" %} <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer" class="link">Google Cloud</a> {% translate "and make a project (free, no card needed). Call it FinTrack." %}</li>
+        <li>{% translate "Turn on the" %} <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer" class="link">Google Drive API</a>.</li>
+        <li>{% translate "Fill in the" %} <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer" class="link">Google Auth Platform</a> {% translate "page (app name, your email, “External”). Then under Audience press “Publish app”: left in “Testing”, Google ends the connection after 7 days." %}</li>
+        <li>{% translate "Under" %} <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer" class="link">Clients</a> {% translate "make one of the type “TVs and Limited Input devices”. Paste its ID and secret here." %}</li>
+      </ol>
+    </div>
+    <form method="post" class="card-body form-stack" novalidate autocomplete="off">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="drive_start">
+      {% for e in drive_form.non_field_errors %}<div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-text">{{ e }}</p></div></div>{% endfor %}
+      <div class="form-grid form-grid-2">
+        {% with field=drive_form.drive_client_id %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=drive_form.secret %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="link" %}{% translate "Connect Google Drive" %}</button></div>
+    </form>
+    {% endif %}
+  </section>
+
   <section class="card" id="health">
     <div class="card-header">
       <div>
@@ -547,6 +618,11 @@
       <div class="form-grid sv-hours">
         {% with field=notify_form.digest_hour %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <h3 class="sv-sub">{% translate "On phones, with the app closed" %}</h3>
+      <label class="choice choice-2line"><input type="checkbox" name="{{ notify_form.push_on.html_name }}" {% if notify_form.push_on.value %}checked{% endif %}>
+        <span><b>{{ notify_form.push_on.label }}</b><small>{{ notify_form.push_on.help_text }}{% if not status.background %} {% translate "It needs the background worker, which isn't running here." %}{% endif %}{% if push_devices %} {% blocktranslate count n=push_devices %}{{ n }} device gets them now.{% plural %}{{ n }} devices get them now.{% endblocktranslate %}{% endif %}</small></span></label>
+      <label class="choice choice-2line"><input type="checkbox" name="{{ notify_form.push_quiet_critical.html_name }}" {% if notify_form.push_quiet_critical.value %}checked{% endif %}>
+        <span><b>{{ notify_form.push_quiet_critical.label }}</b><small>{{ notify_form.push_quiet_critical.help_text }}</small></span></label>
       <h3 class="sv-sub">{% translate "Now and then" %}</h3>
       <label class="choice choice-2line"><input type="checkbox" name="{{ notify_form.month_email_on.html_name }}" {% if notify_form.month_email_on.value %}checked{% endif %}>
         <span><b>{{ notify_form.month_email_on.label }}</b><small>{{ notify_form.month_email_on.help_text }}{% if not status.background %} {% translate "It needs the background worker, which isn't running here." %}{% endif %}</small></span></label>
@@ -581,6 +657,12 @@
       <h3 class="sv-sub">{% translate "Complaints to the bank" %}</h3>
       <div class="form-grid sv-hours">
         {% with field=card_use_form.card_dispute_days %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub">{% translate "Bangladesh Bank's rules for cards" %}</h3>
+      <p class="help">{% translate "Change these when the rules change. The app took them from newspaper reports of the guideline, not from the circular itself." %}</p>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.card_rate_cap %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.card_cash_cap %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub">{% translate "Merchants who hold your money" %}</h3>
       <div class="form-grid sv-hours">
@@ -821,4 +903,30 @@
     {% endif %}
   </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if drive_pending %}
+<script>
+  // Google Drive: the code is on the screen — ask every few seconds whether it was typed and allowed (core/drive.py).
+  function driveWait(url, every) {
+    return {
+      error: "",
+      init() { this.timer = setInterval(() => this.ask(), every * 1000); },
+      destroy() { clearInterval(this.timer); },
+      ask() {
+        const token = document.querySelector("#drive input[name=csrfmiddlewaretoken]").value;
+        fetch(url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest" } })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.state === "waiting") return;
+            clearInterval(this.timer);
+            if (d.state === "connected") { location.hash = "drive"; location.reload(); } else { this.error = d.error; }
+          })
+          .catch(() => { /* no signal: asked again */ });
+      },
+    };
+  }
+</script>
+{% endif %}
 {% endblock %}

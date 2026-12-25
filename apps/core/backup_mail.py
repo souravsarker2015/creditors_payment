@@ -39,7 +39,7 @@ PREFIX = "weekly-backup"
 OFTEN_PREFIX = "auto-backup"
 # What changes without anyone touching their records: left out of the fingerprint, so the worker's own minute-by-
 # minute bookkeeping never counts as "something changed". (A field missed here only means a backup too many.)
-FINGERPRINT_SKIP_MODELS = {"accounts.serversettings", "notifications.notification", "accounts.signin", "core.offlinereceipt"}
+FINGERPRINT_SKIP_MODELS = {"accounts.serversettings", "notifications.notification", "notifications.pushdevice", "accounts.signin", "core.offlinereceipt"}
 FINGERPRINT_SKIP_FIELDS = {"accounts.user": {"last_login"}, "auth.user": {"last_login"},
                            "accounts.userprofile": {"card_alerts_checked_on"},
                            "accounts.twofactor": {"last_used_at", "last_step"},
@@ -77,6 +77,7 @@ class Sent:
     records: int
     files: int
     to: list
+    on_drive: bool = False     # a copy is in Google Drive too (core/drive.py)
     locked: bool = False       # sealed with the admin's backup password (core/backup_lock.py)
 
 
@@ -195,7 +196,10 @@ def send(now=None, often=False):
 
     s = ServerSettings.current()
     people = often_recipients(s) if often else recipients(s)
-    if not people:
+    from . import drive
+
+    to_drive = drive.ready(s)
+    if not people and not to_drive:
         raise NoOneToSend
     now = timezone.localtime(now)
     keep = max((s.backup_often_keep if often else s.backup_keep) or 0, 1)
@@ -209,7 +213,8 @@ def send(now=None, often=False):
     limit = max_bytes(s)
     attached = size <= limit
     blob, file_name, file_type = None, path.name, "application/zip"
-    if attached and secret:
+    prefix, on_drive = OFTEN_PREFIX if often else PREFIX, False
+    if secret and (attached or to_drive):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:          # only the sealed copy leaves the server
@@ -224,14 +229,19 @@ def send(now=None, often=False):
             if not same:
                 raise Damaged(_("the locked copy doesn't open with its password"))
             opened.unlink()
-            blob = sealed.read_bytes()
+            if to_drive:
+                on_drive = drive.copy(sealed, prefix)
+            blob = sealed.read_bytes() if attached and people and sealed.stat().st_size <= limit else None
         file_name, file_type = path.name + backup_lock.SUFFIX, "application/octet-stream"
-        attached = len(blob) <= limit
-        blob = blob if attached else None
-    elif attached:
-        blob = path.read_bytes()
+        attached = blob is not None
+    else:
+        if to_drive:
+            on_drive = drive.copy(path, prefix)
+        blob = path.read_bytes() if attached and people else None
     result = Sent(path, size, attached, manifest["total"], len(manifest["files"]) - 1, [p.email for p in people],
-                  locked=bool(secret))
+                  locked=bool(secret), on_drive=on_drive)
+    if not people and not on_drive:                         # Drive was the only place, and it didn't go
+        raise drive.DriveError(ServerSettings.current().drive_error)
     base = site_url()
     for person in people:
         with translation.override(person.language):
@@ -254,6 +264,30 @@ def send(now=None, often=False):
     # the regular one counts from the tick's own time (its periods follow it); the weekly one from the moment it went
     ServerSettings.objects.filter(pk=1).update(**{"backup_often_sent_at": now} if often else {"backup_sent_at": timezone.now()})
     return result
+
+
+def drive_now():
+    """"Copy one now" on the admin page: a backup made and sent to Google Drive only. Returns whether it's there."""
+    import tempfile
+
+    from . import backup_lock, drive
+
+    s = _settings()
+    if backup_lock.unreadable(s):
+        drive._save(drive_error=str(LockUnreadable()))
+        return False
+    try:
+        path, _manifest = _write(max(s.backup_keep or 0, 1))
+    except Damaged as exc:
+        drive._save(drive_error=str(exc)[:300])
+        return False
+    secret = backup_lock.password(s)
+    if not secret:
+        return drive.copy(path, PREFIX)
+    with tempfile.TemporaryDirectory() as tmp:
+        sealed = Path(tmp) / (path.name + backup_lock.SUFFIX)
+        backup_lock.lock_file(path, sealed, secret)
+        return drive.copy(sealed, PREFIX)
 
 
 def send_often_now(now=None, fp=None):

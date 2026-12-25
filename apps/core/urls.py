@@ -6,6 +6,7 @@ from .delete_check import delete_check_view
 from .launcher import launcher_view
 from .offline import offline_pages_view, offline_settings_view
 from .quick_create import quick_create_view
+from .share import share_in_view
 
 urlpatterns = [
     path("my-data.zip", my_data_view, name="my_data"),
@@ -17,6 +18,7 @@ urlpatterns = [
     path("delete-check/", delete_check_view, name="delete_check"),
     path("offline-pages/", offline_pages_view, name="offline_pages"),
     path("offline/", offline_settings_view, name="offline_settings"),
+    path("share/", share_in_view, name="share_in"),
     path("shortcuts/", launcher_view, name="launcher"),
     path("quick-add/<slug:kind>/", quick_create_view, name="quick_create"),
 ]

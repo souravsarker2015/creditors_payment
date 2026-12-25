@@ -75,7 +75,7 @@
   </div>
   {% endif %}
 
-  <section class="card" id="choose" x-data="ntfDevice()">
+  <section class="card" id="choose" x-data="ntfDevice('{% if push %}{{ push.key }}{% endif %}')">
     <header class="card-header">
       <div>
         <h2 class="card-title">{% translate "Choose what you get" %}</h2>
@@ -119,15 +119,38 @@
       <div class="ntf-device" x-show="supported" x-cloak>
         <div>
           <b>{% translate "Show them on this device too" %}</b>
-          <small x-show="state !== 'denied'">{% translate "A pop-up from your phone or computer when a new one comes in, while FinTrack is open in a tab or as the app." %}</small>
+          <small x-show="state !== 'denied'">{% if push %}{% translate "Your phone or computer tells you when something needs you, even when FinTrack is closed." %}{% else %}{% translate "A pop-up from your phone or computer when a new one comes in, while FinTrack is open in a tab or as the app." %}{% endif %}</small>
+          <small x-show="failed" x-cloak class="is-bad">{% translate "This browser couldn't sign up for notifications. Check your connection, or try Chrome, then try again." %}</small>
           <small x-show="state === 'denied'" class="is-bad">{% translate "This browser has blocked notifications from FinTrack. Allow them in the site settings, then try again." %}</small>
         </div>
-        <button type="button" class="btn btn-sm" :class="on ? 'btn-soft' : 'btn-secondary'" @click="toggle()" :aria-pressed="on.toString()">
+        <button type="button" class="btn btn-sm" :class="on ? 'btn-soft' : 'btn-secondary'" @click="toggle()" :aria-pressed="on.toString()" :disabled="busy">
           <span x-show="on">{% translate "On for this device" %}</span><span x-show="!on">{% translate "Turn on" %}</span>
         </button>
       </div>
+      <p class="ntf-hint" x-show="iphone" x-cloak>{% include "partials/icon.html" with name="info" %}<span>{% translate "On an iPhone or iPad: first open FinTrack in Safari, tap Share → “Add to Home Screen”, then open it from there and turn this on." %}</span></p>
+      {% if push %}
+      <input type="hidden" name="push_shown" value="1">
+      <fieldset class="ntf-push">
+        <legend>{% translate "With FinTrack closed, tell me about" %}</legend>
+        <label class="choice"><input type="radio" name="push_what" value="needs"{% if not push.everything %} checked{% endif %}><span>{% translate "Only what needs me" %}</span></label>
+        <label class="choice"><input type="radio" name="push_what" value="all"{% if push.everything %} checked{% endif %}><span>{% translate "Everything ticked above" %}</span></label>
+        <label class="choice"><input type="checkbox" name="push_details" value="1"{% if push.details %} checked{% endif %}><span>{% translate "Show names and amounts on the lock screen" %}</span></label>
+      </fieldset>
+      {% endif %}
       <div class="flex justify-end"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>
+    {% if push.devices %}
+    <div class="card-footer ntf-devices">
+      <h3>{% translate "Devices that get them" %}</h3>
+      <ul>
+        {% for d in push.devices %}
+        <li>{% include "partials/icon.html" with name="phone" %}<span><b>{{ d.name }}</b><small>{% if d.failing_since %}{% blocktranslate with when=d.failing_since|date:"j M" %}Not reachable since {{ when }}{% endblocktranslate %}{% elif d.last_ok_at %}{% blocktranslate with when=d.last_ok_at|date:"j M, g:i A" %}Last one {{ when }}{% endblocktranslate %}{% else %}{% blocktranslate with when=d.created_at|date:"j M" %}Added {{ when }}{% endblocktranslate %}{% endif %}</small></span>
+          <form method="post" action="{% url 'notifications_push_remove' d.pk %}" data-confirm="{% translate 'Stop notifications on this device?' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'notifications' %}#choose"><button type="submit" class="icon-btn" aria-label="{% blocktranslate with name=d.name %}Remove {{ name }}{% endblocktranslate %}">{% include "partials/icon.html" with name="x" %}</button></form></li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'notifications_push_test' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'notifications' %}#choose"><button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Send a test" %}</button></form>
+    </div>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

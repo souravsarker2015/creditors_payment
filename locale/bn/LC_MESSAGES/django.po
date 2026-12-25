@@ -51572,3 +51572,679 @@ msgid "%(m)s messages read, %(n)s of them to record. Untick what you don't want;
 msgid_plural "%(m)s messages read, %(n)s of them to record. Untick what you don't want; tap one to change it."
 msgstr[0] "%(m)sটা মেসেজ পড়া হয়েছে, %(n)sটা রেকর্ড করার মতো। না চাইলে টিক তুলে দিন; বদলাতে চাপ দিন।"
 msgstr[1] "%(m)sটা মেসেজ পড়া হয়েছে, %(n)sটা রেকর্ড করার মতো। না চাইলে টিক তুলে দিন; বদলাতে চাপ দিন।"
+
+msgid "Each person turns it on for their own phone or computer, on their Notifications page. The text is sealed: only that device can read it."
+msgstr "প্রত্যেকে নিজের ফোন বা কম্পিউটারে, নিজের নোটিফিকেশন পাতা থেকে চালু করে। লেখাটা সিল করা থাকে: শুধু সেই ডিভাইসই পড়তে পারে।"
+
+msgid "Otherwise they wait until the quiet hours end. The last hour's dollar reminders have their own switch, under Quiet hours."
+msgstr "না হলে চুপ থাকার সময় শেষ হওয়া পর্যন্ত অপেক্ষা করে। শেষ ঘণ্টার ডলার মনে করানোর আলাদা সুইচ আছে, “রাতে চুপ থাকা” অংশে।"
+
+msgid "25% since Bangladesh Bank's guideline of March 2026. A card, or interest on a bill, over it is pointed out. 0: don't check."
+msgstr "বাংলাদেশ ব্যাংকের মার্চ 2026-এর নির্দেশনা থেকে 25%। কোনো কার্ড বা বিলের সুদ এর বেশি হলে জানানো হয়। 0: দেখার দরকার নেই।"
+
+msgid "50% by the same guideline. A card set to more is pointed out. 0: don't check."
+msgstr "একই নির্দেশনায় 50%। কোনো কার্ডে এর বেশি দেওয়া থাকলে জানানো হয়। 0: দেখার দরকার নেই।"
+
+msgid "Client secret"
+msgstr "ক্লায়েন্ট সিক্রেট"
+
+msgid "Saved. Leave it empty to use the saved one."
+msgstr "সেভ করা আছে। সেটাই ব্যবহার করতে খালি রাখুন।"
+
+msgid "The weekly and the regular backup each go there when they're made, locked with your backup password if you set one."
+msgstr "সাপ্তাহিক আর নিয়মিত ব্যাকআপ তৈরি হলেই ওখানে যায়; ব্যাকআপের পাসওয়ার্ড দেওয়া থাকলে তালাবদ্ধ হয়ে।"
+
+msgid "Of each kind (weekly and regular). The oldest are deleted from Drive as new ones come; nothing else in your Drive is touched."
+msgstr "প্রতি ধরনের (সাপ্তাহিক ও নিয়মিত)। নতুন এলে সবচেয়ে পুরনোটা Drive থেকে মুছে যায়; আপনার Drive-এর আর কিছু ছোঁয়া হয় না।"
+
+msgid "A client ID ends with .apps.googleusercontent.com. Copy it from the client you made."
+msgstr "ক্লায়েন্ট আইডির শেষে .apps.googleusercontent.com থাকে। আপনার বানানো ক্লায়েন্ট থেকে কপি করুন।"
+
+msgid "Push everything, not only what needs me"
+msgstr "শুধু জরুরি নয়, সবই ফোনে পাঠান"
+
+msgid "Show what it's about on the lock screen"
+msgstr "লক স্ক্রিনে বিস্তারিত দেখান"
+
+msgid "Copy each backup to Google Drive"
+msgstr "প্রতিটি ব্যাকআপের কপি Google Drive-এ রাখুন"
+
+msgid "Client ID"
+msgstr "ক্লায়েন্ট আইডি"
+
+msgid "Copies kept in Google Drive"
+msgstr "Google Drive-এ কয়টা কপি থাকবে"
+
+msgid "Let people get notifications with FinTrack closed"
+msgstr "FinTrack বন্ধ থাকলেও নোটিফিকেশন পাওয়ার সুযোগ দিন"
+
+msgid "Let “Needs you” ones through in quiet hours"
+msgstr "রাতে চুপ থাকার সময়েও “আপনার কাজ আছে” গুলো যেতে দিন"
+
+msgid "Most interest a year"
+msgstr "বছরে সর্বোচ্চ সুদ"
+
+msgid "Most of a limit that can be taken as cash"
+msgstr "লিমিটের সর্বোচ্চ যতটা ক্যাশ তোলা যায়"
+
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgid "Not connected"
+msgstr "যুক্ত নয়"
+
+msgid "A second copy of backups"
+msgstr "ব্যাকআপের দ্বিতীয় কপি"
+
+msgid "A second copy in Google Drive"
+msgstr "Google Drive-এ দ্বিতীয় কপি"
+
+msgid "Each backup also goes to your own Google Drive, however big it is. So if the email is lost or refused, there's still a copy outside this server."
+msgstr "প্রতিটি ব্যাকআপ আপনার নিজের Google Drive-এও যায়, যত বড়ই হোক। তাই ইমেইল হারালে বা না গেলেও এই সার্ভারের বাইরে একটা কপি থাকে।"
+
+msgid "The last copy didn't go"
+msgstr "শেষ কপিটা যায়নি"
+
+msgid "Connected: each backup is copied there when it's made"
+msgstr "যুক্ত আছে: ব্যাকআপ তৈরি হলেই কপি যায়"
+
+msgid "Connected, but paused"
+msgstr "যুক্ত আছে, তবে থামানো"
+
+msgid "No backup is scheduled, so nothing goes by itself yet. Turn on the regular or the weekly backup above."
+msgstr "কোনো ব্যাকআপের সময় ঠিক করা নেই, তাই নিজে থেকে কিছু যাবে না। উপরে নিয়মিত বা সাপ্তাহিক ব্যাকআপ চালু করুন।"
+
+msgid "FinTrack can only see the files it puts there, nothing else in your Drive."
+msgstr "FinTrack শুধু নিজের রাখা ফাইলগুলোই দেখতে পায়, আপনার Drive-এর আর কিছু নয়।"
+
+msgid "Copy one now"
+msgstr "এখনই একটা কপি পাঠান"
+
+msgid "Open the folder"
+msgstr "ফোল্ডার খুলুন"
+
+msgid "Disconnect Google Drive? New backups stop going there. The copies already there stay."
+msgstr "Google Drive বিচ্ছিন্ন করবেন? নতুন ব্যাকআপ আর যাবে না। আগের কপিগুলো থেকে যাবে।"
+
+msgid "Disconnect"
+msgstr "বিচ্ছিন্ন করুন"
+
+msgid "On your phone or computer, open this address and type the code:"
+msgstr "ফোনে বা কম্পিউটারে এই ঠিকানা খুলে কোডটা লিখুন:"
+
+msgid "Pick your Google account and allow the box about files in Google Drive. If Google warns that it hasn't checked the app: it's your own app, so choose “Advanced” and go on."
+msgstr "আপনার Google অ্যাকাউন্ট বেছে Google Drive-এর ফাইলের ঘরে টিক দিয়ে অনুমতি দিন। Google যদি বলে অ্যাপটি তারা যাচাই করেনি: এটা আপনার নিজের অ্যাপ, তাই “Advanced” চেপে এগিয়ে যান।"
+
+msgid "Waiting for you to say yes…"
+msgstr "আপনার অনুমতির অপেক্ষায়…"
+
+msgid "and make a project (free, no card needed). Call it FinTrack."
+msgstr "খুলে একটা প্রজেক্ট বানান (ফ্রি, কার্ড লাগে না)। নাম দিন FinTrack।"
+
+msgid "Turn on the"
+msgstr "চালু করুন"
+
+msgid "Fill in the"
+msgstr "পূরণ করুন"
+
+msgid "page (app name, your email, “External”). Then under Audience press “Publish app”: left in “Testing”, Google ends the connection after 7 days."
+msgstr "পাতাটি (অ্যাপের নাম, আপনার ইমেইল, “External”)। তারপর Audience-এ “Publish app” চাপুন: “Testing”-এ রেখে দিলে Google 7 দিন পর সংযোগ কেটে দেয়।"
+
+msgid "Under"
+msgstr "এই পাতায়"
+
+msgid "make one of the type “TVs and Limited Input devices”. Paste its ID and secret here."
+msgstr "“TVs and Limited Input devices” ধরনের একটা বানান। এর আইডি আর সিক্রেট এখানে পেস্ট করুন।"
+
+msgid "Connect Google Drive"
+msgstr "Google Drive যুক্ত করুন"
+
+msgid "On phones, with the app closed"
+msgstr "অ্যাপ বন্ধ থাকলেও ফোনে"
+
+msgid "Bangladesh Bank's rules for cards"
+msgstr "কার্ডের জন্য বাংলাদেশ ব্যাংকের নিয়ম"
+
+msgid "Change these when the rules change. The app took them from newspaper reports of the guideline, not from the circular itself."
+msgstr "নিয়ম বদলালে এগুলো বদলে দিন। অ্যাপ এগুলো নির্দেশনার খবর থেকে নিয়েছে, মূল সার্কুলার থেকে নয়।"
+
+msgid "Last copy %(when)s"
+msgstr "শেষ কপি %(when)s"
+
+msgid "Last copy %(when)s (%(size)s), checked against Google's own checksum"
+msgstr "শেষ কপি %(when)s (%(size)s), Google-এর নিজের চেকসামের সাথে মিলিয়ে দেখা"
+
+msgid "Google Drive is connected. From now on each backup goes there too — press “Copy one now” to see the first."
+msgstr "Google Drive যুক্ত হয়েছে। এখন থেকে প্রতিটি ব্যাকআপ ওখানেও যাবে — প্রথমটা দেখতে “এখনই একটা কপি পাঠান” চাপুন।"
+
+msgid "The saved secret can't be read here. Paste it again."
+msgstr "সেভ করা সিক্রেট এখানে পড়া যাচ্ছে না। আবার পেস্ট করুন।"
+
+msgid "How many copies to keep: any number from 1 to 100."
+msgstr "কয়টা কপি থাকবে: 1 থেকে 100-এর মধ্যে যেকোনো সংখ্যা।"
+
+msgid "Google Drive is disconnected. The copies already there stay."
+msgstr "Google Drive বিচ্ছিন্ন হয়েছে। আগের কপিগুলো থেকে গেছে।"
+
+msgid "Saved. Each backup goes to Google Drive too."
+msgstr "সেভ হয়েছে। প্রতিটি ব্যাকআপ Google Drive-এও যাবে।"
+
+msgid "Saved. Copies to Google Drive are paused."
+msgstr "সেভ হয়েছে। Google Drive-এ কপি পাঠানো থামানো আছে।"
+
+msgid "Connect Google Drive first."
+msgstr "আগে Google Drive যুক্ত করুন।"
+
+msgid "The worker is making a backup and copying it to Google Drive. Open this page again in a minute to see it."
+msgstr "পেছনে ব্যাকআপ তৈরি হয়ে Google Drive-এ যাচ্ছে। এক মিনিট পরে পাতাটা আবার খুলে দেখুন।"
+
+msgid "A backup is in your Google Drive, in the folder “FinTrack backups”."
+msgstr "আপনার Google Drive-এ “FinTrack backups” ফোল্ডারে একটা ব্যাকআপ আছে।"
+
+msgid "Your rights"
+msgstr "আপনার অধিকার"
+
+msgid "%(card)s: interest of %(r)s a year is over the %(cap)s allowed"
+msgstr "%(card)s: বছরে %(r)s সুদ, যা অনুমোদিত %(cap)s-এর বেশি"
+
+msgid "Bangladesh Bank set %(cap)s as the most in March 2026. Check the rate on your last bill: if it's lower now, change it under Edit card; if not, ask the bank."
+msgstr "বাংলাদেশ ব্যাংক মার্চ 2026-এ সর্বোচ্চ %(cap)s ঠিক করেছে। শেষ বিলে হারটা দেখুন: এখন কম হলে “কার্ড এডিট”-এ বদলে দিন; না হলে ব্যাংককে জিজ্ঞেস করুন।"
+
+msgid "Optional. How much of the limit can go to bKash / Nagad or cash. Up to half of it, by Bangladesh Bank's rules."
+msgstr "ঐচ্ছিক। লিমিটের কতটা বিকাশ / নগদ বা ক্যাশে নেওয়া যায়। বাংলাদেশ ব্যাংকের নিয়মে সর্বোচ্চ অর্ধেক।"
+
+msgid "% a year, charged when a bill isn't paid in full. The most a bank may take is 25% (Bangladesh Bank, March 2026)."
+msgstr "বছরে %, পুরো বিল না দিলে লাগে। ব্যাংক সর্বোচ্চ 25% নিতে পারে (বাংলাদেশ ব্যাংক, মার্চ 2026)।"
+
+msgid "It's over Bangladesh Bank's rules"
+msgstr "বাংলাদেশ ব্যাংকের নিয়মের বাইরে"
+
+msgid "A late fee has already been charged for this bill. As I understand Bangladesh Bank's guideline on credit cards (March 2026), it may be charged only once. Please take this one back."
+msgstr "এই বিলের জন্য একবার লেট ফি নেওয়া হয়েছে। ক্রেডিট কার্ড নিয়ে বাংলাদেশ ব্যাংকের নির্দেশনা (মার্চ 2026) আমি যেমন বুঝেছি, লেট ফি একবারই নেওয়া যায়। অনুগ্রহ করে এটি ফেরত দিন।"
+
+msgid "As I understand Bangladesh Bank's guideline on credit cards (March 2026), interest may not be over %(r)s a year, and only on what is unpaid. This charge looks higher. Please show me how it was counted, and take back what is over."
+msgstr "ক্রেডিট কার্ড নিয়ে বাংলাদেশ ব্যাংকের নির্দেশনা (মার্চ 2026) আমি যেমন বুঝেছি, সুদ বছরে %(r)s-এর বেশি হতে পারে না, আর শুধু বকেয়া অংশের উপর। এই চার্জটি বেশি মনে হচ্ছে। কীভাবে হিসাব করা হয়েছে জানান, আর বাড়তি অংশ ফেরত দিন।"
+
+msgid "The bank's rates or fees changed"
+msgstr "ব্যাংকের সুদ বা ফি বদলেছে"
+
+msgid "The bank has to tell you 30 days before."
+msgstr "ব্যাংককে 30 দিন আগে জানাতে হয়।"
+
+msgid "Spending"
+msgstr "কেনাকাটা"
+
+msgid "Email warnings and calendar"
+msgstr "ইমেইলে সতর্কবার্তা ও ক্যালেন্ডার"
+
+msgid "Add your email to get them"
+msgstr "পেতে ইমেইল যোগ করুন"
+
+msgid "Emails are on"
+msgstr "ইমেইল চালু"
+
+msgid "Emails are off"
+msgstr "ইমেইল বন্ধ"
+
+msgid "pay-by dates for your phone's calendar"
+msgstr "ফোনের ক্যালেন্ডারে শোধের তারিখ"
+
+msgid "None of your cards is in use now."
+msgstr "এখন কোনো কার্ড ব্যবহারে নেই।"
+
+msgid "Your rights as a cardholder"
+msgstr "কার্ডধারী হিসেবে আপনার অধিকার"
+
+msgid "The most interest a bank may take, one late fee for one bill, 30 days' notice — and what to do when it's wrong."
+msgstr "ব্যাংক সর্বোচ্চ কত সুদ নিতে পারে, এক বিলে একবার লেট ফি, 30 দিনের নোটিশ — আর ভুল হলে কী করবেন।"
+
+msgid "What the bank charges, up to 25% a year, when a bill isn't paid in full."
+msgstr "পুরো বিল না দিলে ব্যাংক যা নেয়, বছরে সর্বোচ্চ 25%।"
+
+msgid "What the bank charges, up to 25%% a year, when a bill isn't paid in full."
+msgstr "পুরো বিল না দিলে ব্যাংক যা নেয়, বছরে সর্বোচ্চ 25%%।"
+
+msgid "Tap to see what to say to the bank."
+msgstr "ব্যাংককে কী বলবেন দেখতে চাপুন।"
+
+msgid "%(what)s. Kept in the card's history. The bank has to tell you %(n)s days before a change like this — if it didn't, call and ask."
+msgstr "%(what)s। কার্ডের ইতিহাসে রাখা হলো। এমন বদলের %(n)s দিন আগে ব্যাংককে জানাতে হয় — না জানালে ফোন করে জিজ্ঞেস করুন।"
+
+msgid "%(card)s: %(what)s of %(a)s from before you had the card"
+msgstr "%(card)s: কার্ড পাওয়ার আগের তারিখে %(a)s %(what)s"
+
+msgid "You got this card on %(d)s. A bank can't charge anything before a card is in use. If the date under Edit card is wrong, put it right there."
+msgstr "এই কার্ড পেয়েছেন %(d)s। কার্ড চালু হওয়ার আগে ব্যাংক কোনো চার্জ নিতে পারে না। “কার্ড এডিট”-এর তারিখটা ভুল হলে সেখানে ঠিক করুন।"
+
+msgid "%(card)s: a second late fee of %(a)s for the same bill"
+msgstr "%(card)s: একই বিলে দ্বিতীয়বার লেট ফি %(a)s"
+
+msgid "The late fee for the bill due on %(due)s was charged on %(d)s already. By Bangladesh Bank's rules a late fee is charged only once for a missed bill."
+msgstr "%(due)s তারিখে শোধের বিলটির লেট ফি %(d)s-এ একবার নেওয়া হয়ে গেছে। বাংলাদেশ ব্যাংকের নিয়মে এক বিলে লেট ফি একবারই।"
+
+msgid "%(card)s: interest of %(a)s looks too high"
+msgstr "%(card)s: %(a)s সুদ বেশি মনে হচ্ছে"
+
+msgid "At %(cap)s a year, the most Bangladesh Bank allows, it would come to about %(most)s at most on what you owed. Ask the bank how it was counted — or some purchases may be missing here."
+msgstr "বাংলাদেশ ব্যাংকের অনুমোদিত সর্বোচ্চ বছরে %(cap)s ধরলেও আপনার দেনার উপর সুদ হতো বড়জোর %(most)s। কীভাবে হিসাব হয়েছে ব্যাংককে জিজ্ঞেস করুন — বা এখানে কিছু কেনাকাটা লেখা বাদ থাকতে পারে।"
+
+msgid "Times"
+msgstr "কতবার"
+
+msgid "Last given"
+msgstr "শেষ দেওয়া"
+
+msgid "The two passwords aren't the same. Type them again."
+msgstr "দুইটা পাসওয়ার্ড এক নয়। আবার লিখুন।"
+
+msgid "Use a password of at least %(n)s characters."
+msgstr "কমপক্ষে %(n)s অক্ষরের পাসওয়ার্ড দিন।"
+
+msgid "That password doesn't open this file. Choose the file again and check the password."
+msgstr "এই পাসওয়ার্ডে ফাইলটা খোলে না। ফাইলটা আবার বেছে পাসওয়ার্ড দেখে নিন।"
+
+msgid "This file is locked. Choose it again and type the password you locked it with."
+msgstr "ফাইলটা তালাবদ্ধ। আবার বেছে যে পাসওয়ার্ডে তালা দিয়েছিলেন সেটা লিখুন।"
+
+msgid "Device"
+msgstr "ডিভাইস"
+
+msgid "The backup copy to Google Drive isn't going"
+msgstr "Google Drive-এ ব্যাকআপের কপি যাচ্ছে না"
+
+msgid "Your phone or computer tells you when something needs you, even when FinTrack is closed."
+msgstr "কিছুতে আপনাকে দরকার হলে ফোন বা কম্পিউটার জানাবে, FinTrack বন্ধ থাকলেও।"
+
+msgid "This browser couldn't sign up for notifications. Check your connection, or try Chrome, then try again."
+msgstr "এই ব্রাউজারে নোটিফিকেশন চালু করা যায়নি। ইন্টারনেট দেখুন, বা Chrome-এ আবার চেষ্টা করুন।"
+
+msgid "On an iPhone or iPad: first open FinTrack in Safari, tap Share → “Add to Home Screen”, then open it from there and turn this on."
+msgstr "iPhone বা iPad-এ: আগে Safari-তে FinTrack খুলে Share → “Add to Home Screen” চাপুন, তারপর সেখান থেকে খুলে এটা চালু করুন।"
+
+msgid "With FinTrack closed, tell me about"
+msgstr "FinTrack বন্ধ থাকলে যা জানাবে"
+
+msgid "Only what needs me"
+msgstr "শুধু যেটাতে আমাকে দরকার"
+
+msgid "Everything ticked above"
+msgstr "উপরে টিক দেওয়া সবকিছু"
+
+msgid "Show names and amounts on the lock screen"
+msgstr "লক স্ক্রিনে নাম ও টাকার অঙ্ক দেখান"
+
+msgid "Devices that get them"
+msgstr "যেসব ডিভাইসে যায়"
+
+msgid "Stop notifications on this device?"
+msgstr "এই ডিভাইসে নোটিফিকেশন বন্ধ করবেন?"
+
+msgid "Send a test"
+msgstr "পরীক্ষা করে দেখুন"
+
+msgid "Not reachable since %(when)s"
+msgstr "%(when)s থেকে পৌঁছানো যাচ্ছে না"
+
+msgid "Last one %(when)s"
+msgstr "শেষটা %(when)s"
+
+msgid "Added %(when)s"
+msgstr "যোগ করা %(when)s"
+
+msgid "Turn it on for a device first."
+msgstr "আগে কোনো ডিভাইসে চালু করুন।"
+
+msgid "That device won't get notifications any more."
+msgstr "ওই ডিভাইসে আর নোটিফিকেশন যাবে না।"
+
+msgid "A test is on its way. It should show on your devices in a few seconds."
+msgstr "একটা পরীক্ষামূলক নোটিফিকেশন যাচ্ছে। কয়েক সেকেন্ডে ডিভাইসে দেখা যাবে।"
+
+msgid "The background worker can't be reached right now. Try again in a minute."
+msgstr "পেছনের কাজের প্রোগ্রামটির সাড়া মিলছে না। এক মিনিট পরে আবার চেষ্টা করুন।"
+
+msgid "e.g. রহিম স্টোর (optional)"
+msgstr "যেমন রহিম স্টোর (ঐচ্ছিক)"
+
+msgid "They're in your expenses but not in the list here. Add them in one tap: nothing is counted twice."
+msgstr "এগুলো খরচে আছে, কিন্তু এই তালিকায় নেই। এক চাপে যোগ করুন: কিছুই দুইবার গোনা হবে না।"
+
+msgid "Add the ticked ones"
+msgstr "টিক দেওয়াগুলো যোগ করুন"
+
+msgid "Tick the ones to add."
+msgstr "যেগুলো যোগ করবেন তাতে টিক দিন।"
+
+msgid "A copy is in your Google Drive too, in the folder “FinTrack backups”."
+msgstr "একটা কপি আপনার Google Drive-এও আছে, “FinTrack backups” ফোল্ডারে।"
+
+msgid "Lock it with a password"
+msgstr "পাসওয়ার্ড দিয়ে তালা দিন"
+
+msgid "For a copy you keep in Google Drive, on a USB stick or in an email: without the password nobody can open it."
+msgstr "যে কপি Google Drive, পেনড্রাইভ বা ইমেইলে রাখবেন তার জন্য: পাসওয়ার্ড ছাড়া কেউ খুলতে পারবে না।"
+
+msgid "Password for the file"
+msgstr "ফাইলের পাসওয়ার্ড"
+
+msgid "The same again"
+msgstr "আবার একই পাসওয়ার্ড"
+
+msgid "Not the same yet."
+msgstr "এখনও এক হয়নি।"
+
+msgid "Download it locked"
+msgstr "তালাবদ্ধ করে ডাউনলোড করুন"
+
+msgid "Write the password down somewhere safe. It isn't kept here, so nobody can open the file if you forget it. The Excel sheets inside can be read only after unlocking it here."
+msgstr "পাসওয়ার্ডটা নিরাপদ কোথাও লিখে রাখুন। এখানে রাখা হয় না, তাই ভুলে গেলে ফাইলটা কেউ খুলতে পারবে না। ভেতরের Excel শিটগুলো পড়তে আগে এখানে তালা খুলতে হবে।"
+
+msgid "The password you locked it with"
+msgstr "যে পাসওয়ার্ডে তালা দিয়েছিলেন"
+
+msgid "The password opened it. Only want to read the Excel sheets inside?"
+msgstr "পাসওয়ার্ডে খুলেছে। শুধু ভেতরের Excel শিটগুলো পড়তে চান?"
+
+msgid "Download it without the lock"
+msgstr "তালা ছাড়া ডাউনলোড করুন"
+
+msgid "The same list to print, or to send on WhatsApp."
+msgstr "একই তালিকা, ছাপাতে বা WhatsApp-এ পাঠাতে।"
+
+msgid "%(what)s %(was)s → %(now)s"
+msgstr "%(what)s %(was)s → %(now)s"
+
+msgid "Interest: not filled in"
+msgstr "সুদ: লেখা নেই"
+
+msgid "Put the rate under Edit card, and the app checks it for you."
+msgstr "“কার্ড এডিট”-এ হারটা লিখুন, অ্যাপ মিলিয়ে দেখবে।"
+
+msgid "The bank may refuse the part over it. Don't count on it for a bill."
+msgstr "এর বেশি অংশ ব্যাংক না-ও দিতে পারে। বিল দেওয়ার জন্য এর উপর ভরসা করবেন না।"
+
+msgid "Check it on your last bill. If it's right, ask the bank why it's over."
+msgstr "শেষ বিলে মিলিয়ে দেখুন। ঠিক থাকলে ব্যাংককে জিজ্ঞেস করুন কেন বেশি।"
+
+msgid "Cash up to %(p)s of the limit — more than the %(cap)s allowed"
+msgstr "লিমিটের %(p)s পর্যন্ত ক্যাশ — অনুমোদিত %(cap)s-এর বেশি"
+
+msgid "Cash up to %(p)s of the limit — within the %(cap)s allowed"
+msgstr "লিমিটের %(p)s পর্যন্ত ক্যাশ — অনুমোদিত %(cap)s-এর মধ্যে"
+
+msgid "Interest %(r)s a year — over the %(cap)s allowed"
+msgstr "বছরে %(r)s সুদ — অনুমোদিত %(cap)s-এর বেশি"
+
+msgid "Interest %(r)s a year — within the %(cap)s allowed"
+msgstr "বছরে %(r)s সুদ — অনুমোদিত %(cap)s-এর মধ্যে"
+
+msgid "Something read wrong? Copy its layout"
+msgstr "কিছু ভুল পড়েছে? বিন্যাসটা কপি করুন"
+
+msgid "So the app can be taught this bank's statement. Names and numbers are hidden."
+msgstr "যাতে অ্যাপকে এই ব্যাংকের স্টেটমেন্ট শেখানো যায়। নাম ও সংখ্যা লুকানো থাকে।"
+
+msgid "Every digit is 0 and every word the app doesn't need is xxxx. Look it over, copy it, and send it to whoever looks after your FinTrack."
+msgstr "প্রতিটি অঙ্ক 0, আর যে শব্দ অ্যাপের দরকার নেই তা xxxx। দেখে নিয়ে কপি করুন, আর যিনি আপনার FinTrack দেখেন তাঁকে পাঠান।"
+
+msgid "The statement's layout"
+msgstr "স্টেটমেন্টের বিন্যাস"
+
+msgid "Copy the layout"
+msgstr "বিন্যাস কপি করুন"
+
+msgid "Type the figures"
+msgstr "অঙ্কগুলো লিখুন"
+
+msgid "What the bank may charge and what it may not, by Bangladesh Bank's credit card guideline of March 2026 — and what to do when something is off."
+msgstr "বাংলাদেশ ব্যাংকের মার্চ 2026-এর ক্রেডিট কার্ড নির্দেশনায় ব্যাংক কী নিতে পারে আর কী পারে না — আর গরমিল হলে কী করবেন।"
+
+msgid "Your cards against the rules"
+msgstr "নিয়মের সাথে আপনার কার্ড"
+
+msgid "Put each card's interest in, and the app checks it for you."
+msgstr "প্রতিটি কার্ডের সুদের হার লিখুন, অ্যাপ মিলিয়ে দেখবে।"
+
+msgid "Nothing over the rules in what you've put on your cards."
+msgstr "কার্ডে যা লিখেছেন তাতে নিয়মের বাইরে কিছু নেই।"
+
+msgid "Nothing to check yet."
+msgstr "এখনও মেলানোর কিছু নেই।"
+
+msgid "The app also checks every bank charge you write down: a late fee you don't owe, a second one for the same bill, interest that's too high, an annual fee in a free year."
+msgstr "আপনার লেখা প্রতিটি ব্যাংক চার্জও অ্যাপ মিলিয়ে দেখে: যে লেট ফি লাগার কথা নয়, একই বিলে দ্বিতীয়টা, বেশি সুদ, ফ্রি বছরে বার্ষিক ফি।"
+
+msgid "Interest has a ceiling"
+msgstr "সুদের একটা সর্বোচ্চ সীমা আছে"
+
+msgid "Only on what you haven't paid, not on the whole bill. Pay the whole bill by its date and there's none on purchases."
+msgstr "শুধু যা শোধ করেননি তার উপর, পুরো বিলের উপর নয়। সময়মতো পুরো বিল দিলে কেনাকাটায় কোনো সুদ নেই।"
+
+msgid "Charged more? Write it down under Bank charge and the app works out if it's too much."
+msgstr "বেশি নিয়েছে? “ব্যাংক চার্জ”-এ লিখুন, অ্যাপ হিসাব করে বলবে বেশি কি না।"
+
+msgid "One late fee for one missed bill"
+msgstr "এক বিলে লেট ফি একবারই"
+
+msgid "Miss a bill's date and the bank can charge a late fee once for it, not again and again."
+msgstr "বিলের তারিখ পার হলে ব্যাংক তার জন্য একবার লেট ফি নিতে পারে, বারবার নয়।"
+
+msgid "A second one? Open the charge and tap “Write the letter”: the reason is ready."
+msgstr "দ্বিতীয়বার নিয়েছে? চার্জটা খুলে “চিঠি লিখুন” চাপুন: কারণ লেখাই আছে।"
+
+msgid "The bank has to tell you in writing, by email or by SMS, before it changes the interest or any charge."
+msgstr "সুদ বা কোনো চার্জ বদলানোর আগে ব্যাংককে লিখে, ইমেইলে বা SMS-এ জানাতে হয়।"
+
+msgid "When a rate changes, put the new one under Edit card. The old one stays in the card's history, with the day."
+msgstr "হার বদলালে “কার্ড এডিট”-এ নতুনটা লিখুন। আগেরটা তারিখসহ কার্ডের ইতিহাসে থেকে যায়।"
+
+msgid "Cash has its own limit"
+msgstr "ক্যাশের আলাদা সীমা আছে"
+
+msgid "Cash from the card has no free days: interest runs from the day you take it, even if the bill is paid in full."
+msgstr "কার্ড থেকে ক্যাশ তুললে সুদমুক্ত সময় নেই: পুরো বিল দিলেও তোলার দিন থেকেই সুদ চলে।"
+
+msgid "Buying with the card is cheaper than taking cash, whenever the shop takes cards."
+msgstr "দোকানে কার্ড নিলে ক্যাশ তোলার চেয়ে কার্ডে কেনাই সস্তা।"
+
+msgid "No charge before the card is active"
+msgstr "কার্ড চালু হওয়ার আগে কোনো চার্জ নেই"
+
+msgid "A card you haven't activated can't cost you anything, not even its annual fee."
+msgstr "যে কার্ড চালু করেননি তার জন্য কোনো খরচ নেই, বার্ষিক ফি-ও না।"
+
+msgid "Put the day you got the card under Edit card. A charge from before it is pointed out."
+msgstr "“কার্ড এডিট”-এ কার্ড পাওয়ার দিনটা লিখুন। তার আগের কোনো চার্জ হলে অ্যাপ দেখিয়ে দেবে।"
+
+msgid "Lost card: a line open day and night"
+msgstr "কার্ড হারালে: দিনরাত খোলা নম্বর"
+
+msgid "The bank must have a helpline around the clock to block a lost or stolen card. Call first, then write down the complaint number."
+msgstr "হারানো বা চুরি যাওয়া কার্ড বন্ধ করতে ব্যাংকের 24 ঘণ্টার হেল্পলাইন থাকতে হয়। আগে ফোন করুন, তারপর অভিযোগ নম্বরটা লিখে রাখুন।"
+
+msgid "Save each bank's number once: “Call the bank” is then one tap everywhere."
+msgstr "প্রতিটি ব্যাংকের নম্বর একবার সেভ করুন: এরপর সব জায়গায় এক চাপেই ব্যাংকে ফোন।"
+
+msgid "Nobody may threaten you over a bill"
+msgstr "বিলের জন্য কেউ ভয় দেখাতে পারে না"
+
+msgid "Collectors may not frighten or shame you or your family, and may call only in office hours."
+msgstr "আদায়কারীরা আপনাকে বা পরিবারকে ভয় দেখাতে বা অপমান করতে পারে না, আর শুধু অফিস সময়েই ফোন করতে পারে।"
+
+msgid "Note the day, the time and the number, and tell the bank in writing."
+msgstr "দিন, সময় ও নম্বর লিখে রাখুন, আর ব্যাংককে লিখিতভাবে জানান।"
+
+msgid "The most a bank can lend on a card"
+msgstr "এক কার্ডে ব্যাংক সর্বোচ্চ কত দিতে পারে"
+
+msgid "৳20 lakh with no security, and up to ৳40 lakh against security such as an FDR."
+msgstr "জামানত ছাড়া ৳20 লাখ, আর এফডিআরের মতো জামানতে ৳40 লাখ পর্যন্ত।"
+
+msgid "A bigger limit helps only if you spend the same: the share you use gets smaller."
+msgstr "লিমিট বাড়লে লাভ তখনই, যখন খরচ একই থাকে: ব্যবহারের হার কমে।"
+
+msgid "The bank got it wrong? Three steps"
+msgstr "ব্যাংক ভুল করেছে? তিনটি ধাপ"
+
+msgid "Call the bank"
+msgstr "ব্যাংকে ফোন করুন"
+
+msgid "Ask for a complaint number. On the charge's page tap “I've told the bank” and put it in: the app reminds you until it's settled."
+msgstr "অভিযোগ নম্বর চেয়ে নিন। চার্জের পাতায় “ব্যাংককে জানিয়েছি” চেপে নম্বরটা লিখুন: মীমাংসা না হওয়া পর্যন্ত অ্যাপ মনে করাবে।"
+
+msgid "Write to it"
+msgstr "ব্যাংককে লিখুন"
+
+msgid "“Write the letter” on the charge's page makes one in Bangla or English, to email or print. Keep the answer."
+msgstr "চার্জের পাতায় “চিঠি লিখুন” বাংলা বা ইংরেজিতে চিঠি বানিয়ে দেয়, ইমেইল করতে বা ছাপাতে। উত্তরটা রেখে দিন।"
+
+msgid "Still not settled? Tell Bangladesh Bank"
+msgstr "তবু মীমাংসা হয়নি? বাংলাদেশ ব্যাংককে জানান"
+
+msgid "Send your complaint to the bank, its answer and the bill."
+msgstr "ব্যাংকে করা অভিযোগ, তাদের উত্তর আর বিলটা পাঠান।"
+
+msgid "These come from newspaper reports of the guideline of 15 March 2026, not from the circular itself, and your bank's own terms count too. Before a dispute, ask the bank or Bangladesh Bank for the exact words."
+msgstr "এগুলো 15 মার্চ 2026-এর নির্দেশনা নিয়ে খবরের কাগজ থেকে নেওয়া, মূল সার্কুলার থেকে নয়; আপনার ব্যাংকের নিজের শর্তও আছে। বিবাদের আগে ব্যাংক বা বাংলাদেশ ব্যাংকের কাছে ঠিক কথাটা জেনে নিন।"
+
+msgid "Change the numbers"
+msgstr "সংখ্যাগুলো বদলান"
+
+msgid "Interest: %(r)s a year at most"
+msgstr "সুদ: বছরে সর্বোচ্চ %(r)s"
+
+msgid "%(n)s days' notice before rates go up"
+msgstr "হার বাড়ানোর %(n)s দিন আগে নোটিশ"
+
+msgid "Cash: up to %(p)s of the limit"
+msgstr "ক্যাশ: লিমিটের %(p)s পর্যন্ত"
+
+msgid "Call %(t)s"
+msgstr "%(t)s নম্বরে ফোন"
+
+msgid "Google doesn't know that client ID and secret. Copy both again — and make sure the type is “TVs and Limited Input devices”."
+msgstr "Google এই ক্লায়েন্ট আইডি ও সিক্রেট চেনে না। দুটোই আবার কপি করুন — আর ধরনটা “TVs and Limited Input devices” কি না দেখুন।"
+
+msgid "The code ran out. Start again."
+msgstr "কোডের মেয়াদ শেষ। আবার শুরু করুন।"
+
+msgid "Google says you said no. Start again if that was a mistake."
+msgstr "Google বলছে আপনি “না” বলেছেন। ভুল হয়ে থাকলে আবার শুরু করুন।"
+
+msgid "The saved key can't be read on this server. Connect Google Drive again."
+msgstr "সেভ করা চাবি এই সার্ভারে পড়া যাচ্ছে না। Google Drive আবার যুক্ত করুন।"
+
+msgid "Google Drive didn't make the folder."
+msgstr "Google Drive ফোল্ডারটা বানায়নি।"
+
+msgid "Google Drive gave no place to send the file."
+msgstr "ফাইল পাঠানোর জায়গা Google Drive দেয়নি।"
+
+msgid "Google Drive didn't finish taking the file."
+msgstr "Google Drive ফাইলটা পুরো নেয়নি।"
+
+msgid "The copy in Google Drive came out different, so it was removed. It's tried again with the next backup."
+msgstr "Google Drive-এর কপিটা মেলেনি, তাই সরানো হয়েছে। পরের ব্যাকআপে আবার চেষ্টা হবে।"
+
+msgid "The box that lets FinTrack keep files in your Drive wasn't ticked. Start again and tick it."
+msgstr "FinTrack-কে Drive-এ ফাইল রাখতে দেওয়ার ঘরে টিক দেওয়া হয়নি। আবার শুরু করে টিক দিন।"
+
+msgid "Google refused (%(why)s)."
+msgstr "Google রাজি হয়নি (%(why)s)।"
+
+msgid "Google ended the connection after a week, because the project is still in “Testing”. In Google Cloud → Google Auth Platform → Audience press “Publish app”, then connect again here."
+msgstr "প্রজেক্ট এখনও “Testing”-এ, তাই এক সপ্তাহ পরে Google সংযোগ কেটে দিয়েছে। Google Cloud → Google Auth Platform → Audience-এ “Publish app” চেপে এখানে আবার যুক্ত করুন।"
+
+msgid "Google ended the connection. Connect Google Drive again."
+msgstr "Google সংযোগ কেটে দিয়েছে। Google Drive আবার যুক্ত করুন।"
+
+msgid "Google refused the key (%(why)s)."
+msgstr "Google চাবিটা নেয়নি (%(why)s)।"
+
+msgid "Your Google Drive is full."
+msgstr "আপনার Google Drive ভরে গেছে।"
+
+msgid "The Google Drive API isn't turned on in your Google Cloud project. Turn it on there (APIs & Services → Library → Google Drive API)."
+msgstr "আপনার Google Cloud প্রজেক্টে Google Drive API চালু নেই। সেখানে চালু করুন (APIs & Services → Library → Google Drive API)।"
+
+msgid "Google Drive refused (%(why)s)."
+msgstr "Google Drive রাজি হয়নি (%(why)s)।"
+
+msgid "Google didn't answer (%(why)s)."
+msgstr "Google সাড়া দেয়নি (%(why)s)।"
+
+msgid "Sign in first, then share it again."
+msgstr "আগে সাইন ইন করুন, তারপর আবার শেয়ার করুন।"
+
+msgid "Share it again from the other app: nothing of it was kept."
+msgstr "অন্য অ্যাপ থেকে আবার শেয়ার করুন: এর কিছুই রাখা হয়নি।"
+
+msgid "Add your card first, then share its statement again."
+msgstr "আগে কার্ড যোগ করুন, তারপর স্টেটমেন্টটা আবার শেয়ার করুন।"
+
+msgid "FinTrack can take a bank's SMS about a card, or a card statement as a PDF. This looks like neither."
+msgstr "FinTrack কার্ড নিয়ে ব্যাংকের SMS বা কার্ডের স্টেটমেন্ট PDF নিতে পারে। এটা কোনোটাই মনে হচ্ছে না।"
+
+msgid "Something in FinTrack needs you"
+msgstr "FinTrack-এ আপনাকে দরকার"
+
+msgid "Open the app to see it."
+msgstr "দেখতে অ্যাপটা খুলুন।"
+
+msgid "It works!"
+msgstr "কাজ করছে!"
+
+msgid "This is how FinTrack will tell you when something needs you, even when it's closed."
+msgstr "কিছুতে আপনাকে দরকার হলে FinTrack এভাবেই জানাবে, বন্ধ থাকলেও।"
+
+msgid "A statement PDF"
+msgstr "স্টেটমেন্ট PDF"
+
+msgid "The app reads it, fills in the bill's figures and finds what you haven't recorded."
+msgstr "অ্যাপ এটা পড়ে বিলের অঙ্ক বসায় আর যা লেখেননি তা খুঁজে দেয়।"
+
+msgid "Which card is it of?"
+msgstr "কোন কার্ডের?"
+
+msgid "Not sure? Pick any: if the card's last 4 digits are on the statement, the app finds the right one."
+msgstr "নিশ্চিত নন? যেকোনো একটা বাছুন: স্টেটমেন্টে কার্ডের শেষ 4 সংখ্যা থাকলে অ্যাপ ঠিক কার্ডটা খুঁজে নেয়।"
+
+msgid "This browser can't pass the file on. Open the card's bill and choose the PDF there."
+msgstr "এই ব্রাউজার ফাইলটা দিতে পারছে না। কার্ডের বিল খুলে সেখানে PDF বাছুন।"
+
+msgid "A bank message"
+msgstr "ব্যাংকের মেসেজ"
+
+msgid "A bank message about your card"
+msgstr "আপনার কার্ড নিয়ে ব্যাংকের মেসেজ"
+
+msgid "Opening it filled in. Nothing is saved until you press Save."
+msgstr "সব বসিয়ে খোলা হচ্ছে। “সেভ” না চাপা পর্যন্ত কিছুই সেভ হয় না।"
+
+msgid "The message"
+msgstr "মেসেজটা"
+
+msgid "%(n)s device gets them now."
+msgid_plural "%(n)s devices get them now."
+msgstr[0] "এখন %(n)sটি ডিভাইসে যায়।"
+msgstr[1] "এখন %(n)sটি ডিভাইসে যায়।"
+
+msgid "%(n)s expense looks like zakat"
+msgid_plural "%(n)s expenses look like zakat"
+msgstr[0] "%(n)sটি খরচ যাকাত মনে হচ্ছে"
+msgstr[1] "%(n)sটি খরচ যাকাত মনে হচ্ছে"
+
+msgid "%(n)s payment is in the list now: %(a)s."
+msgid_plural "%(n)s payments are in the list now: %(a)s."
+msgstr[0] "%(n)sটি তালিকায় যোগ হয়েছে: %(a)s।"
+msgstr[1] "%(n)sটি তালিকায় যোগ হয়েছে: %(a)s।"
+
+msgid "%(n)s thing to ask the bank about."
+msgid_plural "%(n)s things to ask the bank about."
+msgstr[0] "ব্যাংককে জিজ্ঞেস করার %(n)sটি বিষয় আছে।"
+msgstr[1] "ব্যাংককে জিজ্ঞেস করার %(n)sটি বিষয় আছে।"
+
+msgid "%(n)s new thing in FinTrack"
+msgid_plural "%(n)s new things in FinTrack"
+msgstr[0] "FinTrack-এ নতুন %(n)sটি"
+msgstr[1] "FinTrack-এ নতুন %(n)sটি"

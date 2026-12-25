@@ -4,10 +4,12 @@
     {% if limit_story and limit_story.pct %}<p class="card-subtitle">{% if limit_story.pct > 0 %}{% blocktranslate with a=limit_story.first|money b=limit_story.now|money p=limit_story.pct d=limit_story.since|date:"M Y" %}The limit grew from {{ a }} to {{ b }} since {{ d }} (+{{ p }}%).{% endblocktranslate %}{% else %}{% blocktranslate with a=limit_story.first|money b=limit_story.now|money d=limit_story.since|date:"M Y" %}The limit went from {{ a }} to {{ b }} since {{ d }}.{% endblocktranslate %}{% endif %}</p>{% endif %}</div></div>
   <ol class="ch-list">
     {% for x in changes %}
-    <li class="ch-row" data-tone="{% if x.kind == 'lost' %}critical{% elif x.kind == 'new' or x.raised %}good{% else %}warn{% endif %}">
+    <li class="ch-row" data-tone="{% if x.kind == 'lost' %}critical{% elif x.kind == 'new' or x.raised or x.kind == 'terms' and not x.worse %}good{% else %}warn{% endif %}">
       <span class="ch-dot" aria-hidden="true"></span>
       <div class="min-w-0"><p class="ch-what">{% if x.kind == "limit" %}{% if x.raised %}{% translate "Limit raised" %}{% else %}{% translate "Limit lowered" %}{% endif %}{% if x.pct %} <small>{% if x.raised %}+{% endif %}{{ x.pct }}%</small>{% endif %}{% else %}{{ x.get_kind_display }}{% endif %}</p>
-        <p class="ch-when">{{ x.date|date:"j M Y" }}{% if x.kind == "limit" %} · {{ x.limit_was|money }} → {{ x.limit_now|money }}{% elif x.note %} · {{ x.note }}{% endif %}</p></div>
+        <p class="ch-when">{{ x.date|date:"j M Y" }}{% if x.kind == "limit" %} · {{ x.limit_was|money }} → {{ x.limit_now|money }}{% elif x.note and x.kind != "terms" %} · {{ x.note }}{% endif %}</p>
+        {% for t in x.terms %}<p class="ch-term"{% if t.worse %} data-worse{% endif %}>{{ t.text }}</p>{% endfor %}
+        {% if x.worse %}<p class="ch-when">{% translate "The bank has to tell you 30 days before." %} <a href="{% url 'card_rights' %}#notice" class="link">{% translate "Your rights" %}</a></p>{% endif %}</div>
       <form method="post" action="{% url 'card_change_delete' x.pk %}" data-confirm="{% translate "Take this line out of the card's history? The card itself doesn't change." %}">{% csrf_token %}<button type="submit" class="icon-btn" aria-label="{% translate "Delete" %}"><span class="h-[1.125rem] w-[1.125rem]">{% include "partials/icon.html" with name="trash" %}</span></button></form>
     </li>
     {% endfor %}

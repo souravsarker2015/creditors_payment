@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your rights as a cardholder" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Your rights as a cardholder" %}</h1>
+      <p class="page-subtitle">{% translate "What the bank may charge and what it may not, by Bangladesh Bank's credit card guideline of March 2026 — and what to do when something is off." %}</p>
+    </div>
+  </header>
+
+  {% if rows %}
+  <section class="card" id="yours" aria-labelledby="rt-yours">
+    <div class="card-header"><div><h2 class="card-title" id="rt-yours">{% translate "Your cards against the rules" %}</h2>
+      <p class="card-subtitle">{% if over %}{% blocktranslate count n=over %}{{ n }} thing to ask the bank about.{% plural %}{{ n }} things to ask the bank about.{% endblocktranslate %}{% elif blank %}{% translate "Put each card's interest in, and the app checks it for you." %}{% else %}{% translate "Nothing over the rules in what you've put on your cards." %}{% endif %}</p></div></div>
+    <ul class="rt-cards">
+      {% for card, checks in rows %}
+      <li>
+        <p class="rt-name"><a href="{% url 'card_detail' card.pk %}" class="link">{{ card.name }}</a></p>
+        <ul class="rt-checks">
+          {% for x in checks %}
+          <li data-tone="{% if x.ok %}good{% elif x.ok is None %}muted{% else %}warn{% endif %}">{% if x.ok %}{% include "partials/icon.html" with name="check" %}{% elif x.ok is None %}{% include "partials/icon.html" with name="info" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}<span><b>{{ x.title }}</b>{% if x.text %}<small>{{ x.text }}</small>{% endif %}</span></li>
+          {% empty %}<li data-tone="muted">{% include "partials/icon.html" with name="info" %}<span>{% translate "Nothing to check yet." %}</span></li>
+          {% endfor %}
+        </ul>
+        <div class="rt-acts"><a href="{% url 'card_edit' card.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a>{% if card.bank.tel %}{% include "cards/_call_bank.html" with c=card %}{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="card-footer help">{% translate "The app also checks every bank charge you write down: a late fee you don't owe, a second one for the same bill, interest that's too high, an annual fee in a free year." %}</p>
+  </section>
+  {% endif %}
+
+  <div class="rt-grid">
+    <section class="card rt-rule" id="interest">
+      <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="percent" %}</span>
+      <h2>{% if rate_cap %}{% blocktranslate with r=rate_cap %}Interest: {{ r }} a year at most{% endblocktranslate %}{% else %}{% translate "Interest has a ceiling" %}{% endif %}</h2>
+      <p>{% translate "Only on what you haven't paid, not on the whole bill. Pay the whole bill by its date and there's none on purchases." %}</p>
+      <p class="rt-do">{% translate "Charged more? Write it down under Bank charge and the app works out if it's too much." %}</p>
+    </section>
+    <section class="card rt-rule" id="late">
+      <span class="ledger-icon" data-tone="warn">{% include "partials/icon.html" with name="clock" %}</span>
+      <h2>{% translate "One late fee for one missed bill" %}</h2>
+      <p>{% translate "Miss a bill's date and the bank can charge a late fee once for it, not again and again." %}</p>
+      <p class="rt-do">{% translate "A second one? Open the charge and tap “Write the letter”: the reason is ready." %}</p>
+    </section>
+    <section class="card rt-rule" id="notice">
+      <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="mail" %}</span>
+      <h2>{% blocktranslate with n=notice %}{{ n }} days' notice before rates go up{% endblocktranslate %}</h2>
+      <p>{% translate "The bank has to tell you in writing, by email or by SMS, before it changes the interest or any charge." %}</p>
+      <p class="rt-do">{% translate "When a rate changes, put the new one under Edit card. The old one stays in the card's history, with the day." %}</p>
+    </section>
+    <section class="card rt-rule" id="cash">
+      <span class="ledger-icon" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}</span>
+      <h2>{% if cash_cap %}{% blocktranslate with p=cash_cap %}Cash: up to {{ p }} of the limit{% endblocktranslate %}{% else %}{% translate "Cash has its own limit" %}{% endif %}</h2>
+      <p>{% translate "Cash from the card has no free days: interest runs from the day you take it, even if the bill is paid in full." %}</p>
+      <p class="rt-do">{% translate "Buying with the card is cheaper than taking cash, whenever the shop takes cards." %}</p>
+    </section>
+    <section class="card rt-rule" id="before">
+      <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="cards" %}</span>
+      <h2>{% translate "No charge before the card is active" %}</h2>
+      <p>{% translate "A card you haven't activated can't cost you anything, not even its annual fee." %}</p>
+      <p class="rt-do">{% translate "Put the day you got the card under Edit card. A charge from before it is pointed out." %}</p>
+    </section>
+    <section class="card rt-rule" id="lost">
+      <span class="ledger-icon" data-tone="critical">{% include "partials/icon.html" with name="lock" %}</span>
+      <h2>{% translate "Lost card: a line open day and night" %}</h2>
+      <p>{% translate "The bank must have a helpline around the clock to block a lost or stolen card. Call first, then write down the complaint number." %}</p>
+      <p class="rt-do">{% translate "Save each bank's number once: “Call the bank” is then one tap everywhere." %} <a href="{% url 'card_list' %}" class="link">{% translate "My cards" %}</a></p>
+    </section>
+    <section class="card rt-rule" id="collectors">
+      <span class="ledger-icon" data-tone="warn">{% include "partials/icon.html" with name="users" %}</span>
+      <h2>{% translate "Nobody may threaten you over a bill" %}</h2>
+      <p>{% translate "Collectors may not frighten or shame you or your family, and may call only in office hours." %}</p>
+      <p class="rt-do">{% translate "Note the day, the time and the number, and tell the bank in writing." %}</p>
+    </section>
+    <section class="card rt-rule" id="limit">
+      <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="shield" %}</span>
+      <h2>{% translate "The most a bank can lend on a card" %}</h2>
+      <p>{% translate "৳20 lakh with no security, and up to ৳40 lakh against security such as an FDR." %}</p>
+      <p class="rt-do">{% translate "A bigger limit helps only if you spend the same: the share you use gets smaller." %}</p>
+    </section>
+  </div>
+
+  <section class="card" id="complain" aria-labelledby="rt-how">
+    <div class="card-header"><div><h2 class="card-title" id="rt-how">{% translate "The bank got it wrong? Three steps" %}</h2></div></div>
+    <ol class="rt-steps card-body">
+      <li><b>{% translate "Call the bank" %}</b><span>{% translate "Ask for a complaint number. On the charge's page tap “I've told the bank” and put it in: the app reminds you until it's settled." %}</span></li>
+      <li><b>{% translate "Write to it" %}</b><span>{% translate "“Write the letter” on the charge's page makes one in Bangla or English, to email or print. Keep the answer." %}</span></li>
+      <li><b>{% translate "Still not settled? Tell Bangladesh Bank" %}</b><span>{% translate "Send your complaint to the bank, its answer and the bill." %}</span>
+        <span class="rt-acts"><a href="tel:{{ tel }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="phone" %}{% blocktranslate with t=tel %}Call {{ t }}{% endblocktranslate %}</a><a href="mailto:{{ mail }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="mail" %}{{ mail }}</a></span></li>
+    </ol>
+  </section>
+
+  <p class="rt-src">{% include "partials/icon.html" with name="info" %}<span>{% translate "These come from newspaper reports of the guideline of 15 March 2026, not from the circular itself, and your bank's own terms count too. Before a dispute, ask the bank or Bangladesh Bank for the exact words." %}{% if user.is_superuser %} <a href="{% url 'server_settings' %}#carduse" class="link">{% translate "Change the numbers" %}</a>{% endif %}</span></p>
+</div>
+{% endblock %}

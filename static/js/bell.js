@@ -4,8 +4,9 @@
      a sheet from the bottom on a phone (the calendar's CSS).
    - While a page is open and in front, the unread number is asked again every few seconds (the admin's choice,
      data-poll; 0: only when a page opens) and when the tab comes back to the front.
-   - "Show them on this device too" (Notifications page, kept per device): a new one also pops up as a phone or
-     computer notification while FinTrack is open; a tap opens it. The installed app's icon shows the number.
+   - "Show them on this device too" (Notifications page, kept per device): with the background worker, the browser
+     signs up for push (notifications/push.py) and they come with FinTrack closed too. Without it, a new one pops up
+     while FinTrack is open. A tap opens it. The installed app's icon shows the number.
    Nothing here is needed: without JavaScript the bell is a link to the Notifications page's own controls. */
 (function () {
   "use strict";
@@ -27,10 +28,53 @@
     if (navigator.setAppBadge) { try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* not an installed app */ } }
   }
 
+  var PUSH = "ft-bell-push";                                    // the site key this device signed up with ("" = pop-ups only)
+  var canPush = "PushManager" in window && "serviceWorker" in navigator;
+  function pushed() { return !!store(PUSH); }                   // the worker tells this device: the page needn't
+
+  function bytes(key) {
+    var s = atob((key + "===".slice((key.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function tell(fields) {
+    var body = new URLSearchParams(fields);
+    return fetch(box().getAttribute("data-push"), { method: "POST", body: body, credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); });
+  }
+
+  // Sign this device up with the site's key (again, if the key has changed), and tell the server.
+  function subscribe(key) {
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub && sub.options && sub.options.applicationServerKey && b64(sub.options.applicationServerKey) !== key) return sub.unsubscribe().then(function () { return null; });
+        return sub;
+      }).then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }); });
+    }).then(function (sub) {
+      return tell({ endpoint: sub.endpoint, p256dh: b64(sub.getKey("p256dh")), auth: b64(sub.getKey("auth")) });
+    }).then(function () { store(PUSH, key); });
+  }
+  function unsubscribe() {
+    store(PUSH, "");
+    return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return;
+      return tell({ endpoint: sub.endpoint, off: "1" }).catch(function () {}).then(function () { return sub.unsubscribe(); });
+    }).catch(function () {});
+  }
+  // Once a day: the browser may have changed its address, the site its key, or the server lost the device.
+  function keepUp() {
+    var key = box().getAttribute("data-push-key"), at = "ft-bell-push-at";
+    if (!canPush || !key || !deviceOn() || store(PUSH) === "") return;
+    if (store(PUSH) === key && Date.now() - (+store(at) || 0) < 86400000) return;
+    store(at, String(Date.now()));
+    subscribe(key).catch(function () {});
+  }
+
   function deviceOn() { return "Notification" in window && Notification.permission === "granted" && store(DEVICE) === "1"; }
 
   function popUp(items) {
-    if (!items.length || !deviceOn()) return;
+    if (!items.length || !deviceOn() || pushed()) return;
     var icon = (d.querySelector('link[rel="apple-touch-icon"]') || {}).href;
     items.slice(0, 3).forEach(function (n) {
       var opts = { body: n.body || "", tag: "ntf-" + n.id, data: { url: n.open }, icon: icon };
@@ -100,6 +144,7 @@
     if (every > 0) timer = setInterval(function () { if (!d.hidden) ask(); }, every * 1000);
     d.addEventListener("visibilitychange", function () { if (!d.hidden && every > 0) ask(); });
     ask(true);
+    keepUp();
   }
 
   d.addEventListener("click", function (e) {                    // the button it opened from, to sit under it
@@ -116,18 +161,25 @@
   });
 
   // The Notifications page's "Show them on this device too".
-  window.ntfDevice = function () {
+  window.ntfDevice = function (key) {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
     return {
+      busy: false, failed: false, iphone: ios && !app,
       supported: "Notification" in window,
       state: "Notification" in window ? Notification.permission : "unsupported",
       on: deviceOn(),
       toggle: function () {
         var self = this;
-        if (this.on) { store(DEVICE, "0"); this.on = false; return; }
+        this.failed = false;
+        if (this.on) { store(DEVICE, "0"); this.on = false; if (canPush) unsubscribe(); return; }
         var ask = Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
         Promise.resolve(ask).then(function (p) {
           self.state = p;
-          if (p === "granted") { store(DEVICE, "1"); self.on = true; }
+          if (p !== "granted") return;
+          if (!key || !canPush) { store(DEVICE, "1"); self.on = true; return; }
+          self.busy = true;
+          return subscribe(key).then(function () { store(DEVICE, "1"); self.on = true; location.hash = "choose"; location.reload(); })
+            .catch(function () { self.failed = true; }).then(function () { self.busy = false; });
         });
       }
     };

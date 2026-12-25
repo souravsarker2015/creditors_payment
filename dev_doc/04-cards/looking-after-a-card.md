@@ -37,7 +37,7 @@
 
 GET `entry/<id>/letter/` (`card_letter`): অভিযোগের তৈরি চিঠি। "Is this one wrong?" আর "Waiting on the bank" দুই জায়গা থেকেই "Write the letter"।
 
-- `?why=` কারণ: `notme`, `twice`, `amount` (`?right=` ঠিক অঙ্ক), `missing`, `cancelled`, `fee`। ব্যাংক চার্জে শুধু `twice`, `amount`, `fee` (`letter.reasons`)।
+- `?why=` কারণ: `notme`, `twice`, `amount` (`?right=` ঠিক অঙ্ক), `missing`, `cancelled`, `fee`। ব্যাংক চার্জে শুধু `twice`, `amount`, `fee`, আর লেট ফি ও সুদে `rule` ([বাংলাদেশ ব্যাংকের নিয়ম](card-rules.md))। অ্যাপ চার্জটায় কোনো ভুল ধরে থাকলে চিঠি সেই কারণেই খোলে (`letter.reasons`)।
 - `?lang=` `bn` / `en` — অ্যাপের ভাষা যা-ই হোক।
 - চিঠিতে থাকে: ব্যাংকের নাম, কার্ডের নাম ও শেষ ৪ সংখ্যা, তারিখ, টাকা (ডলার হলে দুটোই), কোথায় কেনা, কারণ, অভিযোগ লেখা থাকলে তার তারিখ ও নম্বর, ব্যবহারকারীর নাম ও ফোন।
 - পাতায় লেখা বদলানো যায়; copy, share, ইমেইলে খোলা, অথবা POST → **যা লেখা আছে তা-ই** PDF (A4)। কিছু জমা রাখা হয় না।
@@ -79,7 +79,7 @@ POST `<card>/lost/` (`card_lost`): `action` = `block` / `found` / `new`।
 | ঘর | কী |
 |---|---|
 | `card`, `date`, `note` | কোন কার্ড, কবে, নোট |
-| `kind` | `limit` = limit বদল, `lost` = ব্লক, `new` = নতুন কার্ড |
+| `kind` | `limit` = limit বদল, `lost` = ব্লক, `new` = নতুন কার্ড, `terms` = ব্যাংক সুদ বা চার্জ বদলেছে ([বিস্তারিত](card-rules.md)) |
 | `limit_was`, `limit_now` | limit-এর আগের ও পরের মান |
 
 - কার্ড edit করে limit বদলালে নিজে থেকে লাইন হয় (`care.limit_changed`)। এই feature-এর আগের বদলগুলো নেই।

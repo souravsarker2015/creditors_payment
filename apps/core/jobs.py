@@ -18,7 +18,7 @@ then they go. Through anyway, if the admin leaves them ticked: the last hour's d
 reminders at the time they were set for. Password links and security notices are never held. Records are
 still entered (no email in that).
 
-Also from the tick: the weekly backup email (core/backup_mail.py) and the outside health check — a visit to an
+Also from the tick: notifications on phones with the app closed (notifications/push.py), the weekly backup email (core/backup_mail.py) and the outside health check — a visit to an
 address the admin pasted (healthchecks.io and the like), which emails them if the visits stop: the one failure
 the app can't report itself, because the server is the thing that's down.
 
@@ -397,6 +397,10 @@ def _due_jobs(s, now, quiet=False):
         from apps.notifications.services import scan_all
 
         yield "notifications", lambda: scan_all(today)
+    if s.notify_on and s.push_on:
+        from apps.notifications import push
+
+        yield "phone notifications", lambda: push.run_due(now, quiet)
     if cache.add(f"jobs:upkeep:{today}", 1, 60 * 60 * 25):
         yield "upkeep", lambda: upkeep(now)
     # the regular backup: at night only if the admin lets it; a failure is tried again the next hour

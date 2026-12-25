@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import models
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
@@ -88,13 +89,39 @@ def build_zip(user):
     return out.getvalue(), made
 
 
+def _sealed(data, password):
+    """The zip locked with the person's own password (backup_lock.py): it's never kept, so nobody can open the file without it."""
+    import tempfile
+    from pathlib import Path
+
+    from . import backup_lock
+
+    with tempfile.TemporaryDirectory(prefix="ft-mine-") as d:
+        plain, locked = Path(d) / "mine.zip", Path(d) / "mine.locked"
+        plain.write_bytes(data)
+        backup_lock.lock_file(plain, locked, password)
+        return locked.read_bytes()
+
+
 @login_required
 def my_data_view(request):
+    """GET: the plain .zip. POST: the same, locked with the password typed (`lock`, `lock2`) — or plain when it's left empty."""
+    from . import backup_lock
     from .personal_backup import filename
 
-    data, _ = build_zip(request.user)
-    response = HttpResponse(data, content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="{filename(request.user)}"'
+    secret = request.POST.get("lock", "") if request.method == "POST" else ""
+    if secret and len(secret) < backup_lock.MIN_PASSWORD:
+        messages.error(request, _("Use a password of at least %(n)s characters.") % {"n": backup_lock.MIN_PASSWORD})
+        return redirect("my_data_page")
+    if secret and secret != request.POST.get("lock2", ""):
+        messages.error(request, _("The two passwords aren't the same. Type them again."))
+        return redirect("my_data_page")
+    data, _made = build_zip(request.user)
+    name, kind = filename(request.user), "application/zip"
+    if secret:
+        data, name, kind = _sealed(data, secret), name + backup_lock.SUFFIX, "application/octet-stream"
+    response = HttpResponse(data, content_type=kind)
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
     response["Cache-Control"] = "private, no-store"
     return response
 
@@ -124,6 +151,7 @@ def _drop_staged(request):
 
 @login_required
 def my_data_page_view(request):
+    from . import backup_lock
     from . import personal_backup as pb
 
     counts = pb.counts_for(request.user)
@@ -132,11 +160,13 @@ def my_data_page_view(request):
         "total": sum(counts.values()),
         "copies": pb.saved_copies(request.user),
         "has_pending": _staged(request) is not None,
+        "ask_password": request.GET.get("locked") == "1", "lock_min": backup_lock.MIN_PASSWORD,
     })
 
 
-def _stage(request, source):
+def _stage(request, source, password=""):
     from . import backup as bk
+    from . import backup_lock
     from . import personal_backup as pb
 
     _drop_staged(request)
@@ -148,6 +178,19 @@ def _stage(request, source):
         else:
             with open(source, "rb") as src:
                 shutil.copyfileobj(src, out)
+    if backup_lock.is_locked_file(staged):
+        opened = staged.with_name(f"u{request.user.pk}-{uuid.uuid4().hex}-unlocked.zip")
+        try:
+            if not password:
+                raise backup_lock.WrongPassword
+            backup_lock.unlock_file(staged, opened, password)
+        except (backup_lock.WrongPassword, ValueError):
+            messages.error(request, _("That password doesn't open this file. Choose the file again and check the password.") if password
+                           else _("This file is locked. Choose it again and type the password you locked it with."))
+            return redirect(reverse("my_data_page") + "?locked=1#restore")
+        finally:
+            staged.unlink(missing_ok=True)
+        staged = opened
     try:
         pb.read(staged)
     except bk.BackupError as exc:
@@ -165,7 +208,7 @@ def my_data_upload_view(request):
     if not upload:
         messages.error(request, _("Choose your backup file first."))
         return redirect("my_data_page")
-    return _stage(request, upload)
+    return _stage(request, upload, request.POST.get("password", ""))
 
 
 @login_required
@@ -194,6 +237,10 @@ def my_data_restore_view(request):
     if not path:
         messages.info(request, _("Choose your backup file to restore."))
         return redirect("my_data_page")
+    if request.method == "GET" and request.GET.get("download") and path.stem.endswith("-unlocked"):     # its Excel sheets, to read
+        response = FileResponse(open(path, "rb"), as_attachment=True, filename=pb.filename(request.user), content_type="application/zip")
+        response["Cache-Control"] = "private, no-store"
+        return response
     try:
         backup = pb.read(path)
     except bk.BackupError as exc:
@@ -230,7 +277,7 @@ def my_data_restore_view(request):
         "total_backup": backup.manifest.get("total", 0),
         "photos": len(backup.media),
         "other_account": backup.manifest.get("username") != request.user.get_username(),
-        "notes": backup.notes,
+        "notes": backup.notes, "unlocked": path.stem.endswith("-unlocked"),
     })
 
 

@@ -53,7 +53,8 @@ class Locked(Exception):
 
 
 class Unreadable(Exception):
-    """str() is what to tell the person."""
+    """str() is what to tell the person. `layout`: how the file is laid out, when there was text in it (mask)."""
+    layout = ""
 
 
 @dataclass
@@ -73,6 +74,7 @@ class Statement:
     usd: Decimal = None
     made: date = None
     last4: list = field(default_factory=list)
+    layout: str = ""                # its text with names and numbers hidden (mask): to teach the app a bank's layout
     lines: list = field(default_factory=list)
 
     @property
@@ -258,10 +260,41 @@ def parse(text):
     return out
 
 
+# the words a statement is read by, or that say what a column is: these stay when the rest is hidden
+PLAIN = frozenset("""statement bill billing date due payment pay payable minimum min amount amt total outstanding balance previous opening closing new last
+current net limit credit card cash available used unused transaction transactions trans txn posting posted post details description particulars merchant
+reference ref no number currency usd bdt tk taka us dollar local foreign international conversion rate purchase purchases advance withdrawal fee fees charge
+charges interest vat late annual received thank you emi instalment installment installments refund reversal reward points debit dr cr by before of the in on
+for and to from your this month monthly period account a c page summary generation generated sub grand brought carried forward auto""".split())
+MONTH_WORD = re.compile(rf"^{MONTH}$", re.I)
+WORD = re.compile(r"[^\W\d_]+(?:[\u0980-\u09ff]+)?", re.UNICODE)
+LAYOUT_LINES = 160
+
+
+def mask(text):
+    """A statement's text with every digit 0 and every word that isn't one of a statement's own (PLAIN, a month) as x's: how it is
+    laid out, and nothing about whose it is."""
+    def word(m):
+        w = m.group(0)
+        if w.lower() in PLAIN or MONTH_WORD.match(w) and len(w) <= 9:
+            return w
+        return "".join("X" if ch.isupper() else "x" for ch in w)
+
+    out = []
+    for ln in sm._ascii(text).split("\n"):
+        if ln.strip():
+            out.append(re.sub(r"\d", "0", WORD.sub(word, ln.rstrip())))
+    return "\n".join(out[:LAYOUT_LINES])
+
+
 def read(data, password=""):
-    out = parse(text_of(data, password))
+    text = text_of(data, password)
+    out = parse(text)
+    out.layout = mask(text)
     if not out.found:
-        raise Unreadable(_("The app couldn't find the bill's figures in it. Type them instead."))
+        err = Unreadable(_("The app couldn't find the bill's figures in it. Type them instead."))
+        err.layout = out.layout
+        raise err
     return out
 
 

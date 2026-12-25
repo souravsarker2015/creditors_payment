@@ -13,41 +13,23 @@ from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
 from apps.core.flow import record_initial, record_next, warn_if_overpaid
-from django.db.models import Case, DecimalField, F, IntegerField, Q, Sum, Value, When
+from django.db.models import DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
-from django.core.paginator import Paginator
 from django.utils import dateformat
 from django.utils.translation import gettext as _, gettext_lazy
 
 
 from apps.core.templatetags.ui import bd_number, money
-from apps.core.ledger_views import ImportRows, attach_running_balance, party_search
+from apps.core.ledger_views import ImportRows, attach_running_balance
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Shop, ShopCategory, Transaction, DUE_SOON_DAYS
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
-from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
-from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_iso_date, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
+from apps.core.status import counted, delete_record, open_balance, toggle_active
+from apps.core.ledger_views import _csv_response, _last_12_month_starts, _parse_iso_date, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
 
 MONTH_CHOICES = [(i, date_cls(2000, i, 1)) for i in range(1, 13)]
-
-SORT_OPTIONS = [
-    ("open", gettext_lazy("Still owed first")),
-    ("name", gettext_lazy("Name (A–Z)")),
-    ("-name", gettext_lazy("Name (Z–A)")),
-    ("-remaining", gettext_lazy("Remaining (High to Low)")),
-    ("remaining", gettext_lazy("Remaining (Low to High)")),
-]
-# "open" (the default): whoever still has a balance comes first, A–Z; the settled ones after them.
-OPEN_FIRST = Case(When(remaining_amt__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField())
-SORT_FIELDS = {
-    "open": [OPEN_FIRST, "name"],
-    "name": ["name"],
-    "-name": ["-name"],
-    "remaining": ["remaining_amt", "name"],
-    "-remaining": ["-remaining_amt", "name"],
-}
 
 
 def _parse_balance_summary_filter(request):
@@ -390,7 +372,7 @@ def shop_statement_view(request, pk):
         request,
         entity_label=_("Shop"),
         entity_name=shop.name,
-        entity_meta=[(_("Phone"), shop.phone), (_("Category"), shop.get_category_display())],
+        entity_meta=[(_("Name in Bangla"), shop.name_bn), (_("Phone"), shop.phone), (_("Category"), shop.get_category_display())],
         period_label=_period_label(selected_year, selected_month),
         summary_rows=[
             (_("Total Due"), bd_number(stats['due']), ""),
@@ -406,131 +388,33 @@ def shop_statement_view(request, pk):
 
 @login_required
 def shop_list_view(request):
-    valid_filter_types = {"include", "exclude"}
-    filter_type = request.GET.get("filter_type", "include").strip().lower()
-    if filter_type not in valid_filter_types:
-        filter_type = "include"
+    """The list: filters, Active/Inactive tabs, cards or a table, and downloads (apps/core/party_list.py)."""
+    from apps.core.exports import FORMATS, respond
+    from apps.core.party_list import PartyList, shops
 
-    pc.ensure_starters(ShopCategory, request.user, request.user.shops.all())
-    selected_categories = pc.selected(request, ShopCategory, request.user)   # ids; an old ?category=GROCERY link still works
-
-    valid_payment_statuses = {"ALL", "PAID", "UNPAID"}
-    payment_status = request.GET.get("payment_status", "ALL").strip().upper()
-    if payment_status not in valid_payment_statuses:
-        payment_status = "ALL"
-
-    search_query = request.GET.get("q", "").strip()
-
-    shops_base_qs = request.user.shops.select_related("category")
-    if selected_categories:
-        if filter_type == "exclude":
-            shops_base_qs = shops_base_qs.exclude(category_id__in=selected_categories)
-        else:
-            shops_base_qs = shops_base_qs.filter(category_id__in=selected_categories)
-
-    shops_base_qs = party_search(shops_base_qs, search_query)
-
-    status, shops_base_qs, status_counts = apply_status_filter(request, shops_base_qs)
-
-    shops_qs = shops_base_qs.annotate(
-        total_due_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.PURCHASE)),
-            Value(0, output_field=DecimalField()),
-        ),
-        total_paid_amt=Coalesce(
-            Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.PAYMENT)),
-            Value(0, output_field=DecimalField()),
-        ),
-    )
-
-    if payment_status == "PAID":
-        shops_qs = shops_qs.filter(total_due_amt__lte=F("total_paid_amt"))
-    elif payment_status == "UNPAID":
-        shops_qs = shops_qs.filter(total_due_amt__gt=F("total_paid_amt"))
-
-    sort = request.GET.get("sort", "open")
-    if sort not in SORT_FIELDS:
-        sort = "open"
-    shops_qs = shops_qs.annotate(
-        remaining_amt=F("total_due_amt") - F("total_paid_amt")
-    ).order_by(*SORT_FIELDS[sort])
-
-    stats = shops_qs.aggregate(
-        total_due=Coalesce(Sum("total_due_amt"), Value(0, output_field=DecimalField())),
-        total_paid=Coalesce(Sum("total_paid_amt"), Value(0, output_field=DecimalField())),
-    )
-    remaining = stats["total_due"] - stats["total_paid"]
-
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [
-            (
-                sh.name,
-                sh.get_category_display(),
-                sh.phone,
-                sh.due_date.isoformat() if sh.due_date else "",
-                sh.total_due_amt,
-                sh.total_paid_amt,
-                sh.total_due_amt - sh.total_paid_amt,
-                _("Paid Completely") if sh.total_due_amt <= sh.total_paid_amt else _("Unpaid"),
-            )
-            for sh in shops_qs
-        ]
-        return _csv_response(
-            "shops.csv",
-            [_("Shop"), _("Category"), _("Phone"), _("Due date"), _("Total Due"), _("Total Paid"), _("Remaining Due"), _("Status")],
-            rows,
-        )
-
-    paginator = Paginator(shops_qs, 9)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    # Calculate progress percentage manually to avoid complex template logic
-    today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    for sh in page_obj:
-        if sh.total_due_amt > 0:
-            sh.payment_percent = min(100, int((sh.total_paid_amt / sh.total_due_amt) * 100))
-        else:
-            sh.payment_percent = 0
-
-        sh.due_status = None
-        if sh.due_date and sh.remaining_amt > 0:
-            if sh.due_date < today:
-                sh.due_status = "overdue"
-            elif sh.due_date <= due_soon_cutoff:
-                sh.due_status = "due_soon"
-
-    base_query = request.GET.copy()
-    base_query.pop("page", None)
-    base_query_string = base_query.urlencode()
-
-    context = {
-        "page_obj": page_obj,
-        "pagination_window": _build_pagination_window(page_obj),
-        "total_due": stats["total_due"],
-        "total_paid": stats["total_paid"],
-        "remaining": remaining,
-        "selected_categories": selected_categories,
-        "category_choices": pc.choices(ShopCategory, request.user),
-        "filter_type": filter_type,
-        "payment_status": payment_status,
-        "search_query": search_query,
-        "status": status,
-        "status_counts": status_counts,
-        "sort": sort,
-        "sort_options": SORT_OPTIONS,
-        "base_query_string": base_query_string,
-    }
-    return render(request, "shops/shop_list.html", context)
+    pl = PartyList(request, shops())
+    fmt = request.GET.get("export", "")
+    if fmt in FORMATS:
+        return respond(pl.report(), fmt, request)
+    context = pl.context()
+    t = pl.totals
+    context.update({
+        "total_due": t.out, "total_paid": t.back, "remaining": t.left,        # the names the page used before
+        "dashboard_url": "shop_dashboard", "dashboard_label": _("Shop Dues (বাকি)"), "page_title": _("Manage Shops"),
+        "import_url": "shop_import", "import_template_url": "shop_import_template", "categories_url": "shop_categories",
+        "new_label": _("New Shop"), "first_label": _("Add Your First Shop"), "empty_title": _("No shops yet"),
+        "empty_text": _("Add a shop you buy from on credit to keep track of what you owe."),
+        "nomatch_title": _("No shops match your filters"), "search_placeholder": _("Name, phone or note"),
+    })
+    return render(request, "core/party_list.html", context)
 
 
 @login_required
 def shop_import_template_view(request):
-    rows = [(_("Rahim Store"), "01711000000", _("Grocery"), _("Monthly groceries on credit"), "3000", "2025-01-15", "")]
+    rows = [(_("Rahim Store"), "রহিম স্টোর", "01711000000", _("Grocery"), _("Monthly groceries on credit"), "3000", "2025-01-15", "")]
     return _csv_response(
         "shop_import_template.csv",
-        [_("Name"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
         rows,
     )
 
@@ -562,7 +446,8 @@ def shop_import_view(request):
         opening_balance = rows.amount(row, line, "opening balance", "opening_balance")
         since = rows.date(row, line, "date", "opening date")
         shop = Shop.objects.create(
-            user=request.user, name=name, phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
+            user=request.user, name=name, name_bn=" ".join(rows.value(row, "name in bangla", "name_bn", "bangla name").split())[:200],
+            phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
         if opening_balance:

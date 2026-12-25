@@ -11,14 +11,14 @@
       <div class="flex items-start gap-3">
         <span class="avatar avatar-lg">{{ contributor.name|first }}</span>
         <div class="min-w-0">
-          <h1 class="page-title">{{ contributor.name }}</h1>
+          <h1 class="page-title">{{ contributor.name }}</h1>{% if contributor.name_bn %}<p class="pl-bn-title" lang="bn">{{ contributor.name_bn }}</p>{% endif %}
           {% if not contributor.is_active %}<span class="badge mt-1.5" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
         </div>
       </div>
       <div class="meta-list">
         {% if contributor.category_id %}<span class="meta-item">{% include "partials/icon.html" with name="tag" %}{{ contributor.get_category_display }}</span>{% endif %}
         {% if contributor.phone %}<a href="tel:{{ contributor.phone }}" class="meta-item">{% include "partials/icon.html" with name="phone" %}{{ contributor.phone }}</a>{% endif %}
-        {% if contributor.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="2">{{ contributor.note }}</span></span>{% endif %}
+        {% if contributor.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ contributor.note|colornote }}</span></span>{% endif %}
       </div>
     </div>
     <div class="page-actions">

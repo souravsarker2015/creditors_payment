@@ -88,7 +88,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 - খুললে `notifications_panel` লোড করে। "Mark all read" POST করে (`X-CSRFToken`), ব্যাজ শূন্য করে।
 - পাতা দেখা অবস্থায় (`visibilityState`) প্রতি `notify_poll` সেকেন্ডে `notifications_count` জিজ্ঞেস করে। ০ = শুধু পাতা খুললে। ট্যাব লুকানো থাকলে জিজ্ঞেস করে না।
 - অ্যাপ হিসেবে install থাকলে আইকনে সংখ্যা (`navigator.setAppBadge`)। শর্টকাট **Alt+B**।
-- **"Show them on this device too"**: ব্রাউজারের অনুমতি নিয়ে নতুন notification এলে ফোন/কম্পিউটারে pop-up (`registration.showNotification`)। চালু/বন্ধ প্রতিটি ডিভাইসে আলাদা (`localStorage ft-bell-device`)। এটা কাজ করে যতক্ষণ FinTrack কোনো ট্যাবে বা অ্যাপ হিসেবে খোলা; পুরো বন্ধ থাকলে পাঠাতে Web Push লাগবে — [backlog](../backlog.md)-এ আছে।
+- **"Show them on this device too"**: ব্রাউজারের অনুমতি নিয়ে ফোন/কম্পিউটারে pop-up, প্রতিটি ডিভাইসে আলাদা। worker চালু থাকলে **অ্যাপ পুরো বন্ধ থাকলেও** আসে (২৫ ডিসেম্বর ২০২৬): [Web Push](phone-push.md)। worker না থাকলে শুধু অ্যাপ কোথাও খোলা থাকলে (`localStorage ft-bell-device`)।
 
 ## Admin (`ServerSettings`, পাতা `server_settings#notify`)
 
@@ -102,6 +102,8 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `digest_hour` | ০৮:০০ | কখন |
 | `month_email_on` | চালু | মাসের শুরুতে গত মাসের হিসাব ইমেইলে, সবার জন্য |
 | `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |
+| `push_on` | চালু | অ্যাপ বন্ধ থাকলেও ডিভাইসে পাঠানো ([Web Push](phone-push.md)) |
+| `push_quiet_critical` | বন্ধ | রাতে চুপ থাকার সময়েও "Needs you" যাবে কি না |
 
 ফর্ম `NotifySettingsForm`, `action=notify`। tile-এ দেখায় কে check করছে (worker ঘণ্টায় / পাতা খুললে)।
 

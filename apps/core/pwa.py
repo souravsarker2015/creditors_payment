@@ -45,8 +45,11 @@ def manifest_view(request):
         "icons": icons,
         # A long press on the app's icon: the person's own choice (All shortcuts → apps/core/launcher.py)
         "shortcuts": launcher.manifest_shortcuts(request, icons[:1]),
-        # Share a link or text from another app → keep it in Productivity (a task, a note, something to read).
-        "share_target": {"action": reverse("work:share"), "method": "GET", "params": {"title": "title", "text": "text", "url": "url"}},
+        # Shared from another app: a bank's SMS or statement PDF → the card; a link or text → Productivity (core/share.py). A POST,
+        # so what was shared is never in an address.
+        "share_target": {"action": reverse("share_in"), "method": "POST", "enctype": "multipart/form-data",
+                         "params": {"title": "title", "text": "text", "url": "url",
+                                    "files": [{"name": "file", "accept": ["application/pdf", ".pdf"]}]}},
     }
     return JsonResponse(data, content_type="application/manifest+json", json_dumps_params={"ensure_ascii": False})
 
@@ -62,6 +65,7 @@ def service_worker_view(request):
     config = {
         "version": _version(),
         "offline": reverse("offline"),
+        "icon": static("img/icons/icon-192.png"),
         "precache": [reverse("offline"), asset("css/app.css"), asset("css/tailwind.css"), asset("js/pickers.js"), asset("js/offline.js"), static("img/icons/icon-192.png")],
     }
     script = "const CONFIG = " + json.dumps(config) + ";\n" + SW_BODY
@@ -254,7 +258,20 @@ self.addEventListener("fetch", (event) => {
 });
 
 /* ── Messages from the page ── */
-/* ── Notifications (Productivity: focus ends, reminders): a tap opens the page ── */
+/* ── Notifications: pushed by the background worker with the app closed (notifications/push.py) ── */
+self.addEventListener("push", (event) => {
+  let n = {};
+  try { n = event.data.json(); } catch (e) { /* nothing readable: the plain words below */ }
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(n.title || "FinTrack", {
+      body: n.body || "", tag: n.tag || undefined, data: { url: n.url || "/" }, icon: CONFIG.icon, badge: CONFIG.icon,
+      requireInteraction: !!n.urgent, renotify: !!(n.tag && n.urgent),
+    }),
+    "setAppBadge" in self.navigator && n.unread ? self.navigator.setAppBadge(n.unread).catch(() => {}) : null,
+  ]));
+});
+
+/* A tap opens the page (also for Productivity: focus ends, reminders) */
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || "/work/", self.location.origin).href;
@@ -313,8 +330,11 @@ self.addEventListener("message", (event) => {
       tell(stopped ? "warm-stopped" : "warmed");
     })());
   } else if (msg.type === "forget") {
-    // Signed out: pages with someone's figures don't stay on the phone.
-    event.waitUntil(caches.delete(PAGES));
+    // Signed out: pages with someone's figures don't stay on the phone, and no more of their news comes to it.
+    event.waitUntil(Promise.all([
+      caches.delete(PAGES),
+      msg.out ? self.registration.pushManager?.getSubscription().then((s) => s && s.unsubscribe()).catch(() => {}) : null,
+    ]));
   }
 });
 """

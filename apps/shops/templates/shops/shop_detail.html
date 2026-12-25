@@ -11,7 +11,7 @@
       <div class="flex items-start gap-3">
         <span class="avatar avatar-lg">{{ shop.name|first }}</span>
         <div class="min-w-0">
-          <h1 class="page-title">{{ shop.name }}</h1>
+          <h1 class="page-title">{{ shop.name }}</h1>{% if shop.name_bn %}<p class="pl-bn-title" lang="bn">{{ shop.name_bn }}</p>{% endif %}
           <div class="mt-1 flex flex-wrap gap-1.5">
             {% if due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
@@ -24,7 +24,7 @@
         {% if shop.category_id %}<span class="meta-item">{% include "partials/icon.html" with name="tag" %}{{ shop.get_category_display }}</span>{% endif %}
         {% if shop.phone %}<a href="tel:{{ shop.phone }}" class="meta-item">{% include "partials/icon.html" with name="phone" %}{{ shop.phone }}</a>{% endif %}
         {% if shop.due_date %}<span class="meta-item" {% if due_status == 'overdue' %}style="color: var(--status-critical);"{% endif %}>{% include "partials/icon.html" with name="calendar" %}{% blocktranslate with date=shop.due_date|date:"j M Y" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
-        {% if shop.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="2">{{ shop.note }}</span></span>{% endif %}
+        {% if shop.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ shop.note|colornote }}</span></span>{% endif %}
       </div>
     </div>
     <div class="page-actions">

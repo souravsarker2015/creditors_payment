@@ -38,6 +38,10 @@
     {% include "backup/_counts.html" with compare=True %}
   </section>
 
+  {% if unlocked %}
+  <div class="callout" data-tone="info">{% include "partials/icon.html" with name="lock" %}<p>{% translate "The password opened it. Only want to read the Excel sheets inside?" %} <a href="{% url 'my_data_restore' %}?download=1" class="backup-link" download>{% translate "Download it without the lock" %}</a></p></div>
+  {% endif %}
+
   <section class="card backup-confirm">
     <div class="card-header">
       <span class="backup-icon" data-tone="critical">{% include "partials/icon.html" with name="restore" %}</span>

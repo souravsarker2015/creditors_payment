@@ -41,6 +41,9 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |
 | `month_email_on` (চালু), `zakat_days` ("30, 7, 1") | মাসের হিসাবের ইমেইল; যাকাতের দিনের মনে করানো — `#notify` |
+| `card_rate_cap` (২৫), `card_cash_cap` (৫০) | বাংলাদেশ ব্যাংকের সীমা: বছরে সর্বোচ্চ সুদ, limit-এর কত % cash; ০ = যাচাই নয় — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
+| `push_on`, `push_quiet_critical`, `push_key` (এনক্রিপ্ট করা), `push_public` | অ্যাপ বন্ধ থাকলেও notification — `#notify`, দেখুন [Web Push](phone-push.md) |
+| `drive_on`, `drive_client_id`, `drive_client_secret`/`drive_token` (এনক্রিপ্ট করা), `drive_keep` (১০), `drive_sent_at`, `drive_size`, `drive_error`, … | Google Drive-এ দ্বিতীয় কপি — `#drive`, দেখুন [Google Drive](google-drive-backup.md) |
 | `status_api_on`, `status_token_hash`/`_hint`/`_at`, `status_ips`, `status_health_open`, `status_rate`, `status_disk_warn`, `status_memory_warn` | status API ও সতর্কতার সীমা — দেখুন [সার্ভারের অবস্থা](server-status-api.md)। |
 | `ai_on`, `ai_provider`, `ai_base_url`, `ai_key` (এনক্রিপ্ট করা), `ai_key_for`, `ai_model`, `ai_fallback_model`, `ai_models`, `ai_effort`, `ai_max_tokens`, `ai_month_tokens`, `ai_day_asks` | AI সহকারী — বিস্তারিত [AI সহকারী](../04-cards/ai-helper.md)-তে। |
 
@@ -89,6 +92,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | সাপ্তাহিক backup ইমেইল | `backup_day`-এ, `backup_hour`-এর পর, দিনে একবার; ব্যর্থ হলে এক ঘণ্টা পরে আবার | `backup_mail.run_due(now)` |
 | রেকর্ড লেখা: নিয়মিত আয়, নিয়মিত খরচ, নিয়মিত কার্ড কেনাকাটা, কার্ডের অটো-ডেবিট (`care.record_auto_pay`) আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য (রাতেও — এতে ইমেইল যায় না) | `jobs.keep_records(today)`। যাদের কিছু বকেয়া শুধু তাদের জন্য `generate_due_transactions`, `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও মোট, প্ল্যান আর ইমেইল ঠিক থাকে। প্রত্যেকে প্রতি ধরনে একটা `entered` notification পান। worker চললে পাতাগুলো এটা **আর করে না** (`jobs.pages_do_it()`), দেখুন [Recurring](../03-personal-finance/recurring-schedules.md)। |
 | notification-এর check | ঘণ্টায় একবার, সবার জন্য (`notify_on` থাকলে) | `notifications.services.scan_all(today)` — দেখুন [Notification](notifications.md)। worker না থাকলে প্রতি মানুষের ঘণ্টার প্রথম পাতার পরে। |
+| ফোনের notification | প্রতি মিনিট (`notify_on` আর `push_on` থাকলে); চুপ থাকার সময়ে নয়, `push_quiet_critical` ছাড়া | `notifications.push.run_due(now, quiet)` — দেখুন [Web Push](phone-push.md) |
 | সকালের সারাংশ ইমেইল | `digest_hour`-এর পর, ১০ মিনিটে একবার দেখা; প্রত্যেককে দিনে বড়জোর একবার (`notify_on` আর `digest_on` থাকলে) | `notifications.digest.run_due(now)` — দেখুন [Notification](notifications.md#সকালের-ইমেইল-digestpy)। চুপ থাকার সময়ে নয়। |
 | গোছানো (upkeep) | দিনে একবার | `jobs.upkeep(now)`: `notify_keep_days`-এর চেয়ে পুরোনো notification, ৩০ দিনের বেশি পুরোনো Recently deleted (`trash.purge_old`), note-এর পুরোনো কপি (`note_history.sweep`, যাদের note আছে), মেয়াদ শেষ sign-in session, পুরোনো offline রসিদ, আর যেসব ঠিকানার ৩০ দিনের আটকানো শেষ (`ratelimit.drop_ended`)। worker না থাকলে যে পাতাগুলো এগুলো দেখায় সেগুলোই আগের মতো গোছায়। |
 
@@ -220,6 +224,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - worker না চললে Copy-যোগ্য `email_backup --if-due` command দেখায়।
   - **"Email me a backup now"** (`action=backup_now`): worker চললে `tasks.email_backup`-এ দেয় (বড় ফাইলে সময় লাগে)। না চললে বা queue ভাঙলে তখনই পাতা থেকে পাঠায়, আর ফল দেখায় (কাকে, কত বড়, attach হলো কিনা)।
   - নিচে সার্ভারের সাপ্তাহিক কপির তালিকা, Download লিংকসহ।
+- **A second copy in Google Drive** (`#drive`, `DriveForm`, `DriveKeepForm`): সংযোগের ধাপ, কোড, "Copy one now" — [Google Drive](google-drive-backup.md)।
 - **Outside health check** (`HealthSettingsForm`, `action=health`):
   - ঠিকানা আর কত মিনিট পরপর।
   - শেষ visit-এর ফল দেখায়। worker না চললে বলে যে সার্ভিস "down" দেখাবে।
