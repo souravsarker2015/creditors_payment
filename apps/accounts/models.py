@@ -355,6 +355,11 @@ class ServerSettings(models.Model):
     split_days = models.PositiveSmallIntegerField(_("Pay plan: send a big amount over at most this many days"), default=3,
                                                   validators=[MinValueValidator(1), MaxValueValidator(7)])
     charge_check_day = models.PositiveSmallIntegerField(_("Charge check: ask on this day of the month"), default=3, validators=[MaxValueValidator(28)])
+    # Money paid to a merchant by card: "did they give it to you?" (cards/open_money.py)
+    merchant_ask_days = models.PositiveSmallIntegerField(_("Ask if the merchant gave the money, this many days after"), default=1, validators=[MaxValueValidator(60)])
+    merchant_ask_again = models.PositiveSmallIntegerField(_("“Not yet”: ask again after this many days"), default=3, validators=[MinValueValidator(1), MaxValueValidator(60)])
+    # Everyday card shopping in the pay plan (cards/usual.py)
+    usual_days = models.PositiveSmallIntegerField(_("Everyday card shopping: look at the last"), default=90, validators=[MinValueValidator(30), MaxValueValidator(365)])
     # Merchant or EMI? (cards/emi_compare.tip): a word before a bill's pay-by date when EMI would clearly cost less
     emi_tell_days = models.PositiveSmallIntegerField(_("EMI: say so this many days before the pay-by date"), default=7, validators=[MaxValueValidator(30)])
     emi_tell_least = models.PositiveIntegerField(_("EMI: only when it saves at least"), default=500, validators=[MaxValueValidator(1000000)])

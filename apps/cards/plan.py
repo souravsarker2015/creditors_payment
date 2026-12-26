@@ -34,6 +34,7 @@ from decimal import ROUND_DOWN, Decimal
 from functools import lru_cache
 
 from . import services as sv
+from . import usual as us
 from .held import OWN_ROUTES, card_money
 from .held import purses as held_purses
 from .models import CardEntry, EntryKind, Merchant, PayRoute
@@ -379,6 +380,7 @@ class PlanBill:
     current: bool = False        # the bill waiting now (else: one still to come)
     carried: Decimal = ZERO      # short from an earlier bill, with the bank's interest / late fee, that moved here
     annual: Decimal = ZERO       # the card's annual fee, expected on this bill (not recorded yet)
+    usual: Decimal = ZERO        # everyday shopping still to come, expected on this bill (usual.py)
     pay_on: date = None
     parts: list = field(default_factory=list)
     # healthy use — a bill still to be made: the share of the limit its bill day shows (with the money paid before it),
@@ -664,7 +666,7 @@ class PlanMonth:
 @dataclass
 class Plan:
     months: list
-    total: Decimal               # everything still to pay on the cards (EMIs to come included)
+    total: Decimal               # everything still to pay on the cards (EMIs to come included; not yearly fees to come)
     monthly: Decimal
     today: date
     free_by: date = None         # all paid by this day (None: not within HORIZON months)
@@ -684,6 +686,7 @@ class Plan:
     waiting: list = field(default_factory=list)    # [(wallet, card money in it that's for the bills)]
     healthy: bool = False        # kept each card under its healthy level on its bill days, where it could
     wallets: bool = False        # could send money through bKash, Nagad… (Setup.purses)
+    usual: Decimal = ZERO        # everyday shopping counted, a month (0: not counted). Then `free_by` is the day all but that is paid
     setup: object = field(default=None, repr=False, compare=False)       # what it was worked out from: to work out another beside it
     overrides: dict = field(default=None, repr=False, compare=False)     # …with these months' own amounts
 
@@ -791,6 +794,8 @@ class Setup:
     purses: Purses = None        # the wallets a step can go through; None: none, or turned off (card_plan["wallets"])
     held: list = field(default_factory=list)       # [held.Purse] card money waiting in the wallets
     pot: Decimal = ZERO          # own money kept from the months before this one (kept_from_before)
+    usual: dict = field(default_factory=dict)      # pk → everyday shopping a month counted on that card (usual.py); empty: not counted
+    usual_bills: list = field(default_factory=list)     # [PlanBill] …on each bill to come, by pay-by date
 
 
 def paid_this_month(user, today, money=None):
@@ -1005,6 +1010,13 @@ def prepare(user, today, states=None, merchant_rows=None):
                 if reserve > 0:
                     reserves.append((c, reserve))
                 ways[c.pk] = [w for w in (best, _card_way(c)) if w is not None]
+    usual, usual_rows = {}, []
+    if bills and (a := us.amount_from(data)):
+        usual = us.shares(states, today, a)
+        usual_rows, keep = us.bills(states, today, end, usual)
+        for pk, x in keep.items():
+            if pk in rooms:
+                rooms[pk] -= x
     in_hand = card_money(user, today, data)
     rows = sv.merchant_rows(user, today) if merchant_rows is None else merchant_rows
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
@@ -1012,13 +1024,13 @@ def prepare(user, today, states=None, merchant_rows=None):
     no_way = not any(ways.values()) and not (purse and any(
         purse._known(cards[a], cards[b], w) for a in rooms for b in cards if a != b for w in purse.wallets))
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
-                 sum((b.amount for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
+                 sum((b.amount - b.annual for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
                  paid_this_month(user, today, in_hand), emi_due, payday_from(data),
                  *((records[best.merchant.pk].lead, records[best.merchant.pk]) if best and best.merchant.pk in records
                    and records[best.merchant.pk].worst else (LEAD, None)),
                  healthy=healthy_from(data), levels=levels, emis=emis, coming=coming, purses=purse,
                  held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [],
-                 pot=kept_from_before(data, today, states, in_hand))
+                 pot=kept_from_before(data, today, states, in_hand), usual=usual, usual_bills=usual_rows)
 
 
 def _annual_fees(st, today, end):
@@ -1106,24 +1118,38 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
             pending[key].amount += b.amount
             pending[key].carried += b.carried
             pending[key].annual += b.annual
+            pending[key].usual += b.usual
             return pending[key]
         pending[key] = b
         heapq.heappush(heap, (max(b.due, today), b.date, n, key))
         n += 1
         return b
 
+    coming, at = setup.usual_bills, 0
+
+    def more():
+        """Is there a bill to pay before `end`? Everyday shopping joins its bill only when that bill's turn comes: until
+        then it isn't owed yet (PlanMonth.left_after)."""
+        nonlocal at
+        while at < len(coming) and coming[at].due < end and (not heap or max(coming[at].due, today) <= heap[0][0]):
+            b = coming[at]
+            push(PlanBill(b.card, b.date, b.due, b.amount, usual=b.usual))
+            at += 1
+        return bool(heap) and heap[0][0] < end
+
     for b in setup.bills:
         push(PlanBill(b.card, b.date, b.due, b.amount, b.min_due, b.late, b.current, annual=b.annual))
     cost = short = ZERO
-    last, cur = None, 0
+    first = last = None
+    last_k = bill_k = cur = 0
 
     def close(j):
         m = months[j]
         m.kept = max(pot + sum((x.budget for x in months[:j + 1]), ZERO) - used, ZERO)
-        m.left_after = sum((x.amount for x in pending.values()), ZERO)
+        m.left_after = sum((x.amount - x.annual for x in pending.values()), ZERO)      # (a fee of a year to come isn't owed yet)
         m.rooms = [(setup.cards[pk], max(r, ZERO), max(-r, ZERO)) for pk, r in rooms.items()]   # (card, free, over its limit)
 
-    while heap and heap[0][0] < end:
+    while more():
         k = _month_index(heap[0][0], today)
         while cur < k:                                       # the months before this bill's month are done
             close(cur)
@@ -1260,12 +1286,21 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
                 rooms[c.pk] -= extra
                 moves[c.pk].append((b.pay_on, -extra, None))
         if b.card.pk in rooms:
-            rooms[b.card.pk] += b.amount - left             # paying the bill frees that much room on its card
-            moves[b.card.pk].append((b.pay_on, b.amount - left, b))
+            # paying the bill frees that much room on its card — but the room for everyday shopping is kept free all along
+            # (usual.py), so that part frees none: the next month's needs it
+            freed = b.amount - left - b.usual
+            rooms[b.card.pk] += freed
+            moves[b.card.pk].append((b.pay_on, freed, b))
         month.bills.append(b)
-        last = b.due
+        first = first or b.due
+        if b.amount - b.usual - b.annual >= ONE:             # a debt — not only that month's shopping, or a yearly fee to come
+            last, last_k = b.due, k
+        if not b.usual:
+            bill_k = k
     done = not heap and not setup.beyond
-    stop = cur if done else horizon - 1
+    # the cards are clear once the last debt is paid: a yearly fee two years on, or next month's shopping, isn't a debt yet.
+    # Shown until then, with a bill of the first year after it, or two months of shopping
+    stop = max(last_k, min(cur, last_k + 2) if setup.usual else min(bill_k, SHOW - 1)) if done else horizon - 1
     while cur <= stop:
         close(cur)
         cur += 1
@@ -1275,12 +1310,12 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
         months[i].kept_before = months[i - 1].kept
     if setup.purses is not None:
         _day_by_day(setup, [b for m in months[:stop + 1] for b in m.bills])
-    plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=last if done else None, cost=cost, short=short,
+    plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=(last or first) if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
                 emi_due=setup.emi_due, payday=setup.payday, lead=setup.lead, way_late=setup.way_late,
                 paid_now=setup.paid_now, healthy=setup.healthy, wallets=setup.purses is not None,
-                waiting=[(p.wallet, p.left) for p in setup.held], setup=setup, overrides=overrides)
+                waiting=[(p.wallet, p.left) for p in setup.held], setup=setup, overrides=overrides, usual=sum(setup.usual.values(), ZERO))
     return plan
 
 
@@ -1399,7 +1434,7 @@ def needed_for(setup, months, overrides=None):
         last = p.last_roll
         return last is None or p.months.index(last) < months
 
-    hi = Decimal(math.ceil(setup.total / 100) * 100)
+    hi = Decimal(math.ceil((sum((b.amount for b in setup.bills), ZERO) + sum(setup.usual.values(), ZERO)) / 100) * 100)
     if not ok(hi):
         return None
     lo = ZERO
@@ -2159,3 +2194,55 @@ def told_from(data):
             continue
     return out
 
+
+
+# ── Does the plan cover the bills due soon? ──────────────────────────────────
+
+@dataclass
+class Cover:
+    """How the plan pays every bill due by `until`, when it can: the answer to "short for the bills due by 2 Jan"."""
+    until: date
+    own: Decimal = ZERO
+    ready: Decimal = ZERO        # money merchants hold, and card money kept in the wallets
+    rolls: list = field(default_factory=list)      # [(Part, card whose bill it pays)]
+
+    @property
+    def by(self):
+        """The first day one of the steps through another card has to be done."""
+        return min((p.on for p, _c in self.rolls), default=None)
+
+
+def cover(plan, until):
+    """Cover — or None: no plan, nothing due by then, or some of it can't be paid."""
+    if plan is None or until is None:
+        return None
+    due = [b for b in plan.bills if b.due <= until]
+    if not due or any(b.short >= ONE for b in due):
+        return None
+    out = Cover(until)
+    for b in due:
+        out.own += b.own
+        out.ready += b.from_merchants + b._sum("held")
+        out.rolls += [(p, b.card) for p in b.parts if p.kind == "roll"]
+    return out
+
+
+def cover_text(c, wallets=None):
+    """ "৳30,000 from your own money · ৳1,82,742 on UCB through Rahim Store, by 31 Dec." """
+    from django.utils.formats import date_format
+    from django.utils.translation import gettext as _
+
+    from apps.core.templatetags.ui import money
+
+    bits = []
+    if c.ready >= 1:
+        bits.append(_("%(a)s from merchants and money kept for bills") % {"a": money(c.ready)})
+    if c.own >= 1:
+        bits.append(_("%(a)s from your own money") % {"a": money(c.own)})
+    for p, _card in c.rolls:
+        v = {"a": money(p.charge), "c": p.card.name, "m": p.merchant.name if p.merchant else p.wallet.name if p.wallet else "", "d": date_format(p.on, "j M")}
+        bits.append((_("%(a)s on %(c)s through %(m)s, by %(d)s") if v["m"] else _("%(a)s on %(c)s, by %(d)s")) % v)
+    text = " · ".join(bits) + "."
+    if wallets is not None and c.own - wallets >= 1:
+        text += " " + _("Your wallets here show %(a)s, so have the %(b)s ready.") % {"a": money(wallets), "b": money(c.own)}
+    return text

@@ -33,6 +33,8 @@ URL: `/cards/`
 25. [best-card-and-offers.md](best-card-and-offers.md) — মাসের কোন দিনে কোন কার্ডে সবচেয়ে বেশি সময় (ক্যালেন্ডার), দোকানে কার্ডের অফার মনে করানো
 26. [salary-to-plan.md](salary-to-plan.md) — বেতন এলে কত টাকা কার্ডের জন্য, জিজ্ঞেস করে প্ল্যানে বসানো
 27. [month-review.md](month-review.md) — মাস শেষে প্ল্যান কী বলেছিল, কী করেছেন, পার্থক্যে কত গেল বা বাঁচল
+28. [everyday-shopping.md](everyday-shopping.md) — কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা, দেনা শেষের আসল দিন
+29. [merchant-money-question.md](merchant-money-question.md) — merchant টাকাটা দিয়েছেন কি না জিজ্ঞেস, না দিলে বা খরচ হলে প্ল্যানে কী হয়
 
 ## কোড
 
@@ -47,6 +49,7 @@ URL: `/cards/`
 | [fee_sms.py](../../apps/cards/fee_sms.py) | ওয়ালেটের SMS থেকে চার্জ মেলানো |
 | [best_day.py](../../apps/cards/best_day.py), [offers.py](../../apps/cards/offers.py), [use_views.py](../../apps/cards/use_views.py) | কোন দিনে কোন কার্ড; কার্ডের অফার |
 | [held.py](../../apps/cards/held.py) | বিলের জন্য রাখা কার্ডের টাকা |
+| [usual.py](../../apps/cards/usual.py), [open_money.py](../../apps/cards/open_money.py) | রোজকার কেনাকাটা; merchant-এর কাছে থাকা টাকার প্রশ্ন |
 | [review.py](../../apps/cards/review.py) | বছরের কার্ড হিসাব-নিকাশ |
 | [watch.py](../../apps/cards/watch.py) | ভুল ব্যাংক চার্জ, লিমিট বাড়ানোর পরামর্শ, অ্যাড-অন কার্ডের হিসাব, ধরন অনুযায়ী যোগফল (`cat_sums`, ভাগসহ) |
 | [repeats.py](../../apps/cards/repeats.py) | নিয়মিত কেনাকাটা: দিন, আপনার হয়ে লেখা, এ মাসে বাকি |

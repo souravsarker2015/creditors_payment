@@ -67,7 +67,7 @@ Once a goal is reached (goal.reached): a cheer, then raise its target or start a
 <section class="pg-goal" id="goal" aria-labelledby="pg-goal-h">
   <span class="pg-goal-ico" aria-hidden="true">{% include "partials/icon.html" with name="heart" %}</span>
   <h2 class="pg-goal-title" id="pg-goal-h">{% if goal.free_by %}{% blocktranslate with d=goal.free_by|date:"j M" %}Your cards are clear by {{ d }} — what next?{% endblocktranslate %}{% else %}{% translate "Your cards are clear — keep the habit going" %}{% endif %}</h2>
-  <p class="pg-goal-text">{% blocktranslate with a=goal.amount|money t=goal.target|money %}You've been putting {{ a }} a month into the cards. Keep putting it aside — into savings this time. In six months that's {{ t }}: enough that a surprise never sends you back to a merchant.{% endblocktranslate %}</p>
+  <p class="pg-goal-text">{% if plan.usual %}{% blocktranslate with a=goal.amount|money t=goal.target|money %}With your everyday card shopping paid each month, {{ a }} a month is left over. Put it aside — into savings this time. In six months that's {{ t }}.{% endblocktranslate %}{% else %}{% blocktranslate with a=goal.amount|money t=goal.target|money %}You've been putting {{ a }} a month into the cards. Keep putting it aside — into savings this time. In six months that's {{ t }}: enough that a surprise never sends you back to a merchant.{% endblocktranslate %}{% endif %}</p>
   {% include "cards/_plan_goal_form.html" %}
   <p class="pg-goal-note">{% translate "It's an auto-save on the savings goal: each month the money is set aside for you. Pause or change it any time on the goal." %}</p>
 </section>

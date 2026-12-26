@@ -81,7 +81,7 @@ class SoonerTests(CycleBase):
 
     def test_no_emi_no_emi_hint(self):
         page = self.client.get(reverse("card_plan"))
-        self.assertContains(page, "The last bill paid")
+        self.assertContains(page, "Cards clear by")
         self.assertNotContains(page, "The last EMI installment")
 
 

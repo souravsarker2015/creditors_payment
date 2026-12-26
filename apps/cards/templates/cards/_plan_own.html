@@ -1,0 +1,54 @@
+{% load i18n %}{% comment %}Your own money for the cards: each month's amount, the payday, a month that's different, and what the plan counts on. (cards/plan.html){% endcomment %}
+  <section class="card plan-own" id="own">
+    <form method="post" class="plan-own-form">{% csrf_token %}
+      <input type="hidden" name="action" value="monthly">
+      <label for="plan-monthly" class="plan-own-label">{% translate "Your own money for the cards each month" %}</label>
+      <p class="help">{% translate "From your salary or any money of your own. Some month you can put in more, less or nothing? Change just that month below." %}</p>
+      <div class="plan-own-row">
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="plan-monthly" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{% if set %}{{ monthly|floatformat:'-2' }}{% endif %}" placeholder="{% translate 'e.g. 30000' %}"></div>
+        <button type="submit" class="btn btn-primary">{% translate "Save and work it out" %}</button>
+      </div>
+    </form>
+    {% if picks %}<div class="pk"><p class="help">{% translate "Not sure? Pick one to start with. You can change it any day:" %}</p>
+      <div class="pk-row">{% for p in picks %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="monthly"><input type="hidden" name="amount" value="{{ p.amount|stringformat:'s' }}">
+        <button type="submit" class="pk-opt"><b>{{ p.amount|money }}</b><small>{% if p.plan.free_by %}{% blocktranslate with d=p.plan.free_by|date:"M Y" %}cards clear in {{ d }}{% endblocktranslate %}{% else %}{% translate "cards clear in 3+ years" %}{% endif %}</small><small>{% if p.plan.cost >= 1 %}{% blocktranslate with a=p.plan.cost|money %}cuts and charges: {{ a }}{% endblocktranslate %}{% else %}{% translate "no cuts or charges" %}{% endif %}</small></button></form>{% endfor %}</div></div>{% endif %}
+    <div class="plan-payday">
+      <form method="post" class="plan-payday-form">{% csrf_token %}
+        <input type="hidden" name="action" value="payday"><input type="hidden" name="to" value="own">
+        <label for="plan-payday" class="plan-payday-label">{% include "partials/icon.html" with name="calendar" %}<span>{% translate "Your money comes on" %}</span></label>
+        <select id="plan-payday" name="payday" class="form-input">
+          <option value="">{% translate "Not set — any day of the month" %}</option>
+          {% for d in days %}<option value="{{ d|stringformat:'s' }}"{% if d == payday %} selected{% endif %}>{% blocktranslate %}day {{ d }}{% endblocktranslate %}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">{% translate "Save" %}</button>
+      </form>
+      <p class="help">{% if payday %}{% translate "On that day you get a reminder of what to pay from it. Bills due before it are paid from money you already have, or through a card." %}{% else %}{% translate "Set it to get a payday reminder — “Put ৳30,000 on City Amex” — and so the plan never counts on money that hasn't come yet." %}{% endif %}</p>
+      {% if payday_hint %}<form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="payday"><input type="hidden" name="to" value="own"><input type="hidden" name="payday" value="{{ payday_hint.day|stringformat:'s' }}">
+        <button type="submit" class="link">{% blocktranslate with n=payday_hint.name a=payday_hint.amount|money d=payday_hint.day %}Your income “{{ n }}” ({{ a }}) comes on day {{ d }} — use that{% endblocktranslate %}</button></form>{% endif %}
+    </div>
+    {% if plan.shown %}
+    <details class="plan-own-more"{% if overrides %} open{% endif %}>
+      <summary>{% include "partials/icon.html" with name="calendar" %}<span>{% translate "One month different? Less, more or nothing" %}</span></summary>
+      <form method="post" class="plan-own-month">{% csrf_token %}
+        <input type="hidden" name="action" value="month"><input type="hidden" name="to" value="own">
+        <div class="field"><label class="label" for="own-month">{% translate "Month" %}</label>
+          <select id="own-month" name="month" class="form-input">{% for m in plan.shown %}<option value="{{ m.key }}">{{ m.start|date:"F Y" }} · {% if m.custom %}{% blocktranslate with a=m.budget|money %}{{ a }}, set by you{% endblocktranslate %}{% else %}{{ m.budget|money }}{% endif %}</option>{% endfor %}</select></div>
+        <div class="field"><label class="label" for="own-month-amt">{% translate "You can put in" %}</label>
+          <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="own-month-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 10000 — or 0' %}" required></div></div>
+        <button type="submit" class="btn btn-secondary">{% translate "Save that month" %}</button>
+      </form>
+      {% if overrides %}<ul class="plan-own-set">{% for m in plan.shown %}{% if m.custom %}<li><span>{% blocktranslate with m=m.start|date:"F Y" a=m.whole|money %}{{ m }}: {{ a }}{% endblocktranslate %}</span>
+        <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="own"><button type="submit" class="link">{% translate "Use the usual amount" %}</button></form></li>{% endif %}{% endfor %}</ul>{% endif %}
+    </details>
+    {% endif %}
+    <ul class="plan-own-facts">
+      {% for w, a in plan.waiting %}<li>{% blocktranslate with w=w.name a=a|money %}{{ a }} of card money is waiting in {{ w }} — the plan pays bills from it first.{% endblocktranslate %}</li>{% endfor %}
+      {% for w in aside %}<li>{% blocktranslate with w=w.name %}The card money in {{ w }} is left out: you said it's for something else.{% endblocktranslate %} <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="aside"><input type="hidden" name="on" value="0"><input type="hidden" name="to" value="own"><input type="hidden" name="wallet" value="{{ w.pk }}"><button type="submit" class="link">{% translate "Count it again" %}</button></form></li>{% endfor %}
+      {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
+      {% with m0=plan.months.0 %}{% if own_paid %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
+      <li>{% blocktranslate with a=wallets|money %}In your wallets now: {{ a }}.{% endblocktranslate %}</li>
+      {% for c, d, f in plan.fees %}<li>{% blocktranslate with c=c.name a=f|money d=d|date:"j M Y" %}{{ c }}'s annual fee, {{ a }}, is counted on its bill of {{ d }} — record it as a bank charge when it comes, or remove the fee from the card if the bank waives it.{% endblocktranslate %}</li>{% endfor %}
+      {% for c, r in plan.reserves %}<li>{% blocktranslate with c=c.name a=r|money %}On {{ c }} the plan keeps {{ a }} free for the EMI interest still to come, so it never goes over its limit later.{% endblocktranslate %}</li>{% endfor %}
+    </ul>
+  </section>
+

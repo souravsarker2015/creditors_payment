@@ -33,7 +33,12 @@ Needs: to_pay ([CardState]), ready (alerts.Ready), next_bill (CardState or None)
     {% endwith %}{% endfor %}
   </ul>
   {% endif %}
-  {% if ready.bills %}
+  {% if ready.bills and cover %}
+  <div class="nb-ready" data-tone="info">{% include "partials/icon.html" with name="target" %}
+    <p><b>{% blocktranslate with d=ready.by|date:"j M" %}Your plan covers the bills due by {{ d }}.{% endblocktranslate %}</b>
+      <span>{{ cover }} <a href="{% url 'card_plan' %}#glance" class="link">{% translate "See the steps" %}</a></span></p>
+  </div>
+  {% elif ready.bills %}
   <div class="nb-ready" data-tone="{% if ready.short %}warn{% else %}good{% endif %}">{% if ready.short %}{% include "partials/icon.html" with name="info" %}{% else %}{% include "partials/icon.html" with name="check" %}{% endif %}
     <p>{% if ready.short %}<b>{% blocktranslate with a=ready.short|money d=ready.by|date:"j M" %}{{ a }} short for the bills due by {{ d }}.{% endblocktranslate %}</b>{% else %}<b>{% blocktranslate with a=ready.spare|money d=ready.by|date:"j M" %}You can pay everything due by {{ d }}, with {{ a }} left over.{% endblocktranslate %}</b>{% endif %}
       <span>{% blocktranslate with w=ready.wallets|money m=ready.merchants|money %}{{ w }} in your wallets, {{ m }} with merchants.{% endblocktranslate %}

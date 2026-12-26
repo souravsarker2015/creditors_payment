@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+Everyday card shopping in the plan (usual.py): what's counted — or what you've been spending, and what counting it changes. Needs: usual, plan.
+{% endcomment %}
+<section class="card us-card" id="usual" aria-labelledby="us-h">
+  <div class="card-header"><div><h2 class="card-title" id="us-h">{% include "partials/icon.html" with name="cart" %}{% translate "Everyday shopping on your cards" %}</h2>
+    <p class="card-subtitle">{% translate "Groceries, bills, petrol… you'll go on buying. Counted, the plan's dates are ones you can really expect." %}</p></div></div>
+  <div class="card-body us-body">
+    {% if usual.now %}
+    <p class="us-now"><b>{% blocktranslate with a=usual.now|money %}{{ a }} a month is counted{% endblocktranslate %}</b>{% if usual.cards|length > 1 %} <span>{% for c, a in usual.cards %}{{ c }} {{ a|money }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>{% endif %}</p>
+    {% if usual.differs %}<p class="help">{% blocktranslate with a=usual.habit.month|money n=usual.habit.days %}Lately it's been about {{ a }} a month (the last {{ n }} days).{% endblocktranslate %}</p>{% endif %}
+    {% elif usual.habit %}
+    <p class="us-now"><b>{% blocktranslate with a=usual.habit.month|money %}You buy about {{ a }} a month with your cards{% endblocktranslate %}</b> <span>{% blocktranslate count n=usual.habit.count with d=usual.habit.days %}{{ n }} purchase in the last {{ d }} days{% plural %}{{ n }} purchases in the last {{ d }} days{% endblocktranslate %}{% if usual.habit.left_out %} · {% blocktranslate with a=usual.habit.left_out.0.amount|money %}without big one-offs like {{ a }}{% endblocktranslate %}{% endif %}</span></p>
+    <p class="help">{% translate "The plan doesn't count it yet, so it pays back only what's on the cards today." %}</p>
+    {% else %}<p class="help">{% translate "Not counted yet. Once a few weeks of card shopping are recorded, the app suggests an amount. Know it already? Type it here." %}</p>{% endif %}
+    {% with a=usual.after %}{% if a and not usual.now %}<dl class="us-diff">
+      <div><dt>{% translate "Debt gone by" %}</dt><dd>{% if plan.free_by %}{{ plan.free_by|date:"M Y" }}{% else %}{% translate "3+ years" %}{% endif %} → <b>{% if a.free_by %}{{ a.free_by|date:"M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</b></dd></div>
+      <div><dt>{% translate "Need a merchant until" %}</dt><dd>{% if not plan.last_roll %}{% translate "Not needed" %}{% elif plan.own_from %}{{ plan.last_roll.start|date:"M Y" }}{% else %}{% translate "3+ years" %}{% endif %} → <b>{% if not a.last_roll %}{% translate "Not needed" %}{% elif a.own_from %}{{ a.last_roll.start|date:"M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</b></dd></div>
+    </dl>{% endif %}{% endwith %}
+    <form method="post" class="plan-own-row us-form">{% csrf_token %}<input type="hidden" name="action" value="usual"><input type="hidden" name="on" value="1"><input type="hidden" name="to" value="usual">
+      <label class="sr-only" for="us-amt">{% translate "Everyday shopping a month" %}</label>
+      <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="us-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required placeholder="{% translate 'e.g. 8000' %}" value="{% if usual.now %}{{ usual.now|floatformat:'-2u' }}{% elif usual.habit %}{{ usual.habit.month|floatformat:'-2u' }}{% endif %}"></div>
+      <button type="submit" class="btn {% if usual.now %}btn-secondary{% else %}btn-primary{% endif %}">{% if usual.now %}{% translate "Change" %}{% else %}{% translate "Count it" %}{% endif %}</button>
+    </form>
+    {% if usual.now or usual.habit and not usual.quiet %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="usual"><input type="hidden" name="on" value="0"><input type="hidden" name="to" value="{% if usual.now %}usual{% else %}glance{% endif %}">
+      <button type="submit" class="link">{% if usual.now %}{% translate "Don't count it" %}{% else %}{% translate "No thanks" %}{% endif %}</button></form>{% endif %}
+  </div>
+</section>

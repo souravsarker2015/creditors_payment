@@ -464,6 +464,25 @@ def income_step(user, today):
     return [Alert(f"income:{t.date:%Y%m%d}:{t.amount:.0f}", "info", *said, url, _("Answer"), url, t.date, dashboard=False)]
 
 
+def back_steps(user, today, merchants, plan=None):
+    """Paid a merchant by card, nothing written after it: "Did Rahim give you the ৳1,40,000?" (open_money.py) — once, and
+    again when a "not yet" is over. The dashboard, the plan and the today page ask it themselves (_money_back.html). In the
+    last week before it's needed the merchant's own warning says it (build)."""
+    from apps.accounts.models import UserProfile
+
+    from . import open_money as om
+
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
+    url = reverse("card_today") + "#back"
+    counts = plan is not None and any(p.kind == "merchant" for b in plan.bills for p in b.parts)
+    return [Alert(b.key, "warn", _("Did %(m)s give you the %(a)s?") % {"m": b.merchant.name, "a": money(b.amount)},
+                  (_("You paid them by card on %(d)s and nothing is written after it, so the pay plan counts on that money for the %(c)s bill due %(due)s. "
+                     "Got it, or used it already? One tap keeps the plan right.") if counts else
+                   _("You paid them by card on %(d)s and nothing is written after it. It's needed for the %(c)s bill due %(due)s. One tap: yes, not yet, or they keep it for the bill.")) % {
+                       "d": _d(b.last), "c": b.card.name, "due": _d(b.needed_by)}, url, _("Answer"), url, today, dashboard=False)
+            for b in om.waiting([r for r in merchants if r.days is None or r.days > SOON], today, data)]
+
+
 def ask_steps(user, today):
     """A bill a merchant was to pay, or cash they were to hand back, marked done on its day: from the day after, "Did
     Rahim pay it?" — emailed once; the dashboard, the plan and the today page ask it themselves (_merchant_ask.html)."""
@@ -672,7 +691,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
     if plan is None and states:
         plan = _plan_for(user, today, states, merchants)
-    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan)
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + back_steps(user, today, merchants, plan) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()
@@ -1077,7 +1096,14 @@ def build(user, today, states=None, merchants=None, plan=None):
             reverse("card_review") + f"?year={today.year - 1}", _("See the review"), reverse("card_review") + f"?year={today.year - 1}",
             today))
     r = ready(user, today, states, merchants)
-    if r.short > 0:
+    from . import plan as pl_
+    covered = pl_.cover(plan, r.by) if r.short > 0 and plan is not None and plan.monthly > 0 else None
+    if covered:                                   # not enough in the wallets, but the pay plan has a way for every bill
+        out.append(Alert(
+            f"cover:{r.by.isoformat()}", "info",
+            _("Bills due by %(by)s: %(due)s — your plan covers them") % {"by": _d(r.by), "due": money(r.due)},
+            pl_.cover_text(covered, r.wallets), reverse("card_plan") + "#glance", _("See the steps"), reverse("card_plan") + "#glance", r.by))
+    elif r.short > 0:
         tip = ""
         if r.room:
             card, free = r.room[0]

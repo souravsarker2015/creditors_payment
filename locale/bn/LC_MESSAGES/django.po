@@ -55594,3 +55594,239 @@ msgstr "থাকলে ওই বিল থেকে কমে যাবে। 
 
 msgid "What it was"
 msgstr "কী ছিল"
+
+msgid "Paid a merchant by card and nothing written after it? The app asks if the money came back, so the pay plan doesn't count on money that's already used. 0: never ask."
+msgstr "কার্ড দিয়ে মার্চেন্টকে টাকা দেওয়ার পর আর কিছু লেখা নেই? টাকাটা ফেরত এসেছে কি না অ্যাপ জিজ্ঞেস করে, যাতে খরচ হয়ে যাওয়া টাকার ওপর পরিকল্পনা ভরসা না করে। 0: কখনো জিজ্ঞেস করবে না।"
+
+msgid "Days."
+msgstr "দিন।"
+
+msgid "Days. The pay plan can count what people usually buy on their cards: worked out from this many days."
+msgstr "দিন। কার্ডে সাধারণত যা কেনা হয় তা শোধের পরিকল্পনায় ধরা যায়: এত দিনের কেনাকাটা থেকে হিসাব করা হয়।"
+
+msgid "Ask if the merchant gave the money, this many days after"
+msgstr "মার্চেন্ট টাকা দিয়েছেন কি না, এত দিন পরে জিজ্ঞেস করুন"
+
+msgid "“Not yet”: ask again after this many days"
+msgstr "“এখনো না”: এত দিন পরে আবার জিজ্ঞেস করুন"
+
+msgid "Everyday card shopping: look at the last"
+msgstr "কার্ডে রোজকার কেনাকাটা: শেষ যত দিন দেখবে"
+
+msgid "Pay plan: money with merchants, and everyday shopping"
+msgstr "শোধের পরিকল্পনা: মার্চেন্টের কাছে টাকা, আর রোজকার কেনাকাটা"
+
+msgid "Did %(m)s give you the %(a)s?"
+msgstr "%(m)s কি আপনাকে %(a)s দিয়েছেন?"
+
+msgid "See the steps"
+msgstr "ধাপগুলো দেখুন"
+
+msgid "You paid them by card on %(d)s and nothing is written after it, so the pay plan counts on that money for the %(c)s bill due %(due)s. Got it, or used it already? One tap keeps the plan right."
+msgstr "%(d)s তারিখে কার্ড দিয়ে তাঁদের টাকা দিয়েছেন, এরপর আর কিছু লেখা নেই। তাই পরিকল্পনা ধরে নিচ্ছে ওই টাকায় %(c)s-এর বিল দেওয়া হবে (শেষ দিন %(due)s)। টাকাটা পেয়েছেন, নাকি খরচ হয়ে গেছে? এক ট্যাপেই পরিকল্পনা ঠিক থাকবে।"
+
+msgid "You paid them by card on %(d)s and nothing is written after it. It's needed for the %(c)s bill due %(due)s. One tap: yes, not yet, or they keep it for the bill."
+msgstr "%(d)s তারিখে কার্ড দিয়ে তাঁদের টাকা দিয়েছেন, এরপর আর কিছু লেখা নেই। %(c)s-এর বিলের জন্য টাকাটা লাগবে (শেষ দিন %(due)s)। এক ট্যাপ: পেয়েছি, এখনো না, বা বিলের জন্য তাঁদের কাছেই থাকবে।"
+
+msgid "Bills due by %(by)s: %(due)s — your plan covers them"
+msgstr "%(by)s-এর মধ্যে বিল: %(due)s — আপনার পরিকল্পনায় সব মিটে যায়"
+
+msgid "Given at home, or used already"
+msgstr "বাসায় দিয়েছি, বা খরচ হয়ে গেছে"
+
+msgid "Cash in hand, your bank / debit card, or bKash: its balance goes up. Given at home or used already: no wallet changes."
+msgstr "হাতের নগদ, ব্যাংক / ডেবিট কার্ড, বা বিকাশ: সেটার ব্যালেন্স বাড়বে। বাসায় দিলে বা খরচ হয়ে গেলে: কোনো ওয়ালেট বদলাবে না।"
+
+msgid "Where is it now?"
+msgstr "টাকাটা এখন কোথায়?"
+
+msgid "%(a)s from merchants and money kept for bills"
+msgstr "মার্চেন্টের কাছের আর বিলের জন্য রাখা টাকা থেকে %(a)s"
+
+msgid "Your wallets here show %(a)s, so have the %(b)s ready."
+msgstr "আপনার ওয়ালেটে এখন আছে %(a)s, তাই %(b)s তৈরি রাখুন।"
+
+msgid "%(a)s on %(c)s through %(m)s, by %(d)s"
+msgstr "%(c)s থেকে %(m)s-এর মাধ্যমে %(a)s, %(d)s-এর মধ্যে"
+
+msgid "%(a)s on %(c)s, by %(d)s"
+msgstr "%(c)s থেকে %(a)s, %(d)s-এর মধ্যে"
+
+msgid "Your plan covers the bills due by %(d)s."
+msgstr "%(d)s পর্যন্ত সব বিল আপনার পরিকল্পনায় মিটে যায়।"
+
+msgid "With your everyday card shopping paid each month, %(a)s a month is left over. Put it aside — into savings this time. In six months that's %(t)s."
+msgstr "প্রতি মাসে কার্ডের রোজকার কেনাকাটা শোধ করেও মাসে %(a)s থাকে। এবার সেটা সঞ্চয়ে রাখুন। ছয় মাসে হবে %(t)s।"
+
+msgid "Card debt gone by"
+msgstr "কার্ডের দেনা শেষ হবে"
+
+msgid "in %(t)s. After that, only the month's shopping (%(a)s) is on them"
+msgstr "%(t)s পরে। এরপর কার্ডে থাকবে শুধু মাসের কেনাকাটা (%(a)s)"
+
+msgid "in %(t)s, with %(a)s a month of your own"
+msgstr "%(t)s পরে, মাসে নিজের %(a)s দিলে"
+
+msgid "Say below how much of your own money you can put in each month, and see the day your cards are clear."
+msgstr "মাসে নিজের কত টাকা দিতে পারবেন নিচে লিখুন, আর দেখুন কোন দিন কার্ডের দেনা শেষ হবে।"
+
+msgid "My money"
+msgstr "আমার টাকা"
+
+msgid "Buy or ask"
+msgstr "কেনা / প্রশ্ন"
+
+msgid "You also buy about %(a)s a month with your cards"
+msgstr "কার্ডে আপনি মাসে প্রায় %(a)s-এর কেনাকাটাও করেন"
+
+msgid "The plan doesn't count it yet. With it, the debt is gone in %(b)s, not %(a)s."
+msgstr "পরিকল্পনায় এটা এখনো ধরা নেই। ধরলে দেনা শেষ হবে %(b)s-এ, %(a)s-এ নয়।"
+
+msgid "The plan doesn't count it yet. Count it, and its dates are ones you can really expect."
+msgstr "পরিকল্পনায় এটা এখনো ধরা নেই। ধরলে তারিখগুলো সত্যিকারের হবে।"
+
+msgid "Bill by bill, step by step"
+msgstr "একটা একটা বিল, ধাপে ধাপে"
+
+msgid "Enter how much you got."
+msgstr "কত টাকা পেয়েছেন লিখুন।"
+
+msgid "%(a)s from %(m)s into %(w)s."
+msgstr "%(m)s-এর কাছ থেকে %(a)s, %(w)s-এ।"
+
+msgid "Written down: %(a)s from %(m)s, used already."
+msgstr "লেখা হলো: %(m)s-এর কাছ থেকে %(a)s, খরচ হয়ে গেছে।"
+
+msgid "%(m)s: nothing to answer now."
+msgstr "%(m)s: এখন উত্তর দেওয়ার কিছু নেই।"
+
+msgid "That's more than %(m)s owes you (%(a)s)."
+msgstr "%(m)s-এর কাছে আপনার পাওনার চেয়ে এটা বেশি (%(a)s)।"
+
+msgid "OK: %(m)s keeps %(a)s for the %(c)s bill. You're asked again on %(d)s if nothing is written by then."
+msgstr "ঠিক আছে: %(c)s-এর বিলের জন্য %(a)s %(m)s-এর কাছেই থাকবে। তার আগে কিছু লেখা না হলে %(d)s তারিখে আবার জিজ্ঞেস করা হবে।"
+
+msgid "OK: %(m)s still has %(a)s of yours. You're asked again on %(d)s."
+msgstr "ঠিক আছে: %(m)s-এর কাছে আপনার %(a)s এখনো আছে। %(d)s তারিখে আবার জিজ্ঞেস করা হবে।"
+
+msgid "Pick the day you got it: from %(a)s to today."
+msgstr "যেদিন পেয়েছেন সেই দিন বেছে নিন: %(a)s থেকে আজ পর্যন্ত।"
+
+msgid "Say where the money is now."
+msgstr "টাকাটা এখন কোথায় বলুন।"
+
+msgid "The plan now:"
+msgstr "পরিকল্পনা এখন:"
+
+msgid "They gave you %(paid)s, used already."
+msgstr "তাঁরা আপনাকে %(paid)s দিয়েছেন, খরচ হয়ে গেছে।"
+
+msgid "Done: the plan no longer counts everyday shopping."
+msgstr "হয়েছে: পরিকল্পনায় রোজকার কেনাকাটা আর ধরা হবে না।"
+
+msgid "OK. You can still add it under “My money”."
+msgstr "ঠিক আছে। চাইলে পরে “আমার টাকা” থেকে যোগ করতে পারবেন।"
+
+msgid "Saved: the plan counts %(a)s of everyday shopping on your cards each month."
+msgstr "সেভ হয়েছে: পরিকল্পনায় প্রতি মাসে কার্ডে %(a)s-এর রোজকার কেনাকাটা ধরা হবে।"
+
+msgid "Your money with a merchant"
+msgstr "মার্চেন্টের কাছে আপনার টাকা"
+
+msgid "%(n)s card payments, %(a)s to %(d)s"
+msgstr "কার্ডে %(n)s বার পেমেন্ট, %(a)s থেকে %(d)s"
+
+msgid "Paid by card on %(d)s"
+msgstr "%(d)s তারিখে কার্ড দিয়ে দেওয়া"
+
+msgid "needed for the %(c)s bill by %(d)s"
+msgstr "%(c)s-এর বিলের জন্য %(d)s-এর মধ্যে লাগবে"
+
+msgid "The plan pays the %(c)s bill with it."
+msgstr "এই টাকা দিয়েই পরিকল্পনায় %(c)s-এর বিল দেওয়া হচ্ছে।"
+
+msgid "If it's used already, %(a)s can't be paid: no card has room for it. Say so now, while there's time."
+msgstr "খরচ হয়ে গিয়ে থাকলে %(a)s দেওয়া যাবে না: কোনো কার্ডে জায়গা নেই। সময় থাকতে এখনই জানান।"
+
+msgid "If it's used already, %(a)s more goes through %(c)s."
+msgstr "খরচ হয়ে গিয়ে থাকলে আরও %(a)s %(c)s দিয়ে যাবে।"
+
+msgid "If it's used already, %(a)s more comes from your own money."
+msgstr "খরচ হয়ে গিয়ে থাকলে আরও %(a)s নিজের টাকা থেকে লাগবে।"
+
+msgid "Yes, I got it"
+msgstr "হ্যাঁ, পেয়েছি"
+
+msgid "They keep it for the bill"
+msgstr "বিলের জন্য তাঁদের কাছেই থাকবে"
+
+msgid "Given at home, or used"
+msgstr "বাসায় দিয়েছি, বা খরচ হয়েছে"
+
+msgid "the plan stops counting on it"
+msgstr "পরিকল্পনা এটার ওপর আর ভরসা করবে না"
+
+msgid "I still have it there"
+msgstr "টাকাটা এখনো সেখানেই আছে"
+
+msgid "Keep it for the %(c)s bill"
+msgstr "%(c)s-এর বিলের জন্য রেখে দিন"
+
+msgid "Which day"
+msgstr "কোন দিন"
+
+msgid "They paid one of your card bills with it?"
+msgstr "তাঁরা কি এটা দিয়ে আপনার কোনো কার্ডের বিল দিয়েছেন?"
+
+msgid "Record that bill payment"
+msgstr "সেই বিল শোধটা লিখুন"
+
+msgid "Not sure? Pick one to start with. You can change it any day:"
+msgstr "নিশ্চিত নন? শুরু করতে একটা বেছে নিন। যেকোনো দিন বদলাতে পারবেন:"
+
+msgid "Everyday shopping on your cards"
+msgstr "কার্ডে রোজকার কেনাকাটা"
+
+msgid "Groceries, bills, petrol… you'll go on buying. Counted, the plan's dates are ones you can really expect."
+msgstr "বাজার, বিল, তেল… এসব তো চলতেই থাকবে। এগুলো ধরলে পরিকল্পনার তারিখগুলো সত্যিকারের হবে।"
+
+msgid "%(a)s a month is counted"
+msgstr "মাসে %(a)s ধরা আছে"
+
+msgid "Lately it's been about %(a)s a month (the last %(n)s days)."
+msgstr "ইদানীং মাসে প্রায় %(a)s হচ্ছে (শেষ %(n)s দিন)।"
+
+msgid "You buy about %(a)s a month with your cards"
+msgstr "কার্ডে আপনি মাসে প্রায় %(a)s-এর কেনাকাটা করেন"
+
+msgid "without big one-offs like %(a)s"
+msgstr "%(a)s-এর মতো একবারের বড় কেনা বাদে"
+
+msgid "The plan doesn't count it yet, so it pays back only what's on the cards today."
+msgstr "পরিকল্পনায় এটা এখনো ধরা নেই, তাই শুধু আজ কার্ডে যা দেনা আছে সেটাই শোধ হচ্ছে।"
+
+msgid "Not counted yet. Once a few weeks of card shopping are recorded, the app suggests an amount. Know it already? Type it here."
+msgstr "এখনো ধরা নেই। কয়েক সপ্তাহের কেনাকাটা লেখা হলে অ্যাপ নিজেই একটা অঙ্ক বলবে। জানা থাকলে এখানে লিখুন।"
+
+msgid "Debt gone by"
+msgstr "দেনা শেষ"
+
+msgid "Everyday shopping a month"
+msgstr "মাসে রোজকার কেনাকাটা"
+
+msgid "e.g. 8000"
+msgstr "যেমন 8000"
+
+msgid "Count it"
+msgstr "ধরুন"
+
+msgid "Don't count it"
+msgstr "ধরবেন না"
+
+msgid "No thanks"
+msgstr "না, থাক"
+
+msgid "%(n)s purchase in the last %(d)s days"
+msgid_plural "%(n)s purchases in the last %(d)s days"
+msgstr[0] "শেষ %(d)s দিনে %(n)sটা কেনাকাটা"
+msgstr[1] "শেষ %(d)s দিনে %(n)sটা কেনাকাটা"

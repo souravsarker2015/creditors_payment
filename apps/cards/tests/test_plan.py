@@ -236,8 +236,9 @@ class MoreTests(Base):
         self.assertEqual((ebl.amount, ebl.annual), (D("70708") + D("3450"), D("3450")))
         roll = p.bills[0].parts[1]
         self.assertEqual(roll.free_after, D("300000") - 3 * D("3450") - D("70708"))   # 2026, 2027 and 2028 within the plan
-        later = [(b.date, b.amount) for b in p.bills if b.card == self.ebl and b.date.month == 4 and b.date.year > 2026]
-        self.assertEqual(later, [(date(2027, 4, 20), D("3450")), (date(2028, 4, 20), D("3450"))])
+        # the next years' fees keep their room (above), but aren't a debt: the plan ends when what's owed is paid
+        self.assertEqual([b.date for b in p.bills if b.annual and b.date.year > 2026], [])
+        self.assertLess(p.free_by, date(2027, 4, 1))
 
     def test_an_annual_fee_already_recorded_isnt_counted_again(self):
         self.ebl.annual_fee, self.ebl.annual_fee_month = D("3450"), 4

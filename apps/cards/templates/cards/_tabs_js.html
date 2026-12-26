@@ -1,0 +1,32 @@
+{% comment %}Tabs of a card page: x-data="cardTabs('now', ['now', 'use', …])" — buttons #tab-<name>, parts #panel-<name> (role="tabpanel").{% endcomment %}
+<script>
+document.addEventListener("alpine:init", function () {
+  // The tabs: the one in the address (?tab=), or the one that holds what the link points at (#use, #merchants…).
+  Alpine.data("cardTabs", function (start, names) {
+    return {
+      tab: start,
+      init: function () {
+        var self = this;
+        this.show();
+        window.addEventListener("hashchange", function () { self.show(); });
+      },
+      show: function () {
+        var to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), panel = to && to.closest("[role=tabpanel]");
+        if (!panel) return;
+        this.tab = panel.id.slice(6);
+        if (to.tagName === "DETAILS") to.open = true;
+        this.$nextTick(function () { to.scrollIntoView({ block: "start" }); });
+      },
+      go: function (t) {
+        this.tab = t;
+        try { var u = new URL(location.href); if (t === names[0]) u.searchParams.delete("tab"); else u.searchParams.set("tab", t); u.hash = ""; history.replaceState(history.state, "", u); } catch (e) {}
+      },
+      step: function (n) {
+        this.go(names[(names.indexOf(this.tab) + n + names.length) % names.length]);
+        var self = this;
+        this.$nextTick(function () { document.getElementById("tab-" + self.tab).focus(); });
+      },
+    };
+  });
+});
+</script>

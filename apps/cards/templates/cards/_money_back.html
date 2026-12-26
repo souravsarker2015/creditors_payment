@@ -1,0 +1,42 @@
+{% load i18n %}{% comment %}
+"Did Rahim give you the ৳1,40,000?" — paid a merchant by card and nothing written after it (open_money.py). Yes (where it is now) ·
+not yet · they keep it for the bill. With what the pay plan does if it's used already. Needs: money_back. Optional: here (where to come back to).
+{% endcomment %}
+<section class="ma" id="back" aria-labelledby="mb-h">
+  <h2 class="ma-head" id="mb-h">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Your money with a merchant" %}</span></h2>
+  {% for b in money_back.rows %}{% url 'card_money_back' b.merchant.pk as act %}
+  <div class="ma-q mb-q" x-data="{ got: false, where: 'used' }" data-online-only>
+    <p class="ma-title">{% blocktranslate with m=b.merchant.name a=b.amount|money %}Did {{ m }} give you the {{ a }}?{% endblocktranslate %}</p>
+    <p class="ma-sub">{% if b.count > 1 %}{% blocktranslate with n=b.count a=b.first|date:"j M" d=b.last|date:"j M" %}{{ n }} card payments, {{ a }} to {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=b.last|date:"j M" %}Paid by card on {{ d }}{% endblocktranslate %}{% endif %} · {% blocktranslate with c=b.card.name d=b.needed_by|date:"j M" %}needed for the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
+    {% if b.effect %}{% with e=b.effect %}
+    <p class="mb-why"{% if e.short >= 1 %} data-tone="critical"{% endif %}>{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with c=e.bill.card.name %}The plan pays the {{ c }} bill with it.{% endblocktranslate %}
+      {% if e.short >= 1 %}{% blocktranslate with a=e.short|money %}If it's used already, {{ a }} can't be paid: no card has room for it. Say so now, while there's time.{% endblocktranslate %}{% elif e.more >= 1 and e.cards %}{% blocktranslate with a=e.more|money c=e.cards|join:", " %}If it's used already, {{ a }} more goes through {{ c }}.{% endblocktranslate %}{% elif e.more >= 1 %}{% blocktranslate with a=e.more|money %}If it's used already, {{ a }} more comes from your own money.{% endblocktranslate %}{% endif %}</span></p>
+    {% endwith %}{% endif %}
+    <div class="ma-acts" x-show="!got">
+      <button type="button" class="btn btn-primary btn-sm" @click="got = true; $nextTick(() => $refs.first.focus())">{% include "partials/icon.html" with name="check" %}{% translate "Yes, I got it" %}</button>
+      <form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="notyet">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+        <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="clock" %}{% translate "Not yet" %}</button></form>
+      {% if b.can_hold %}<form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="hold">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+        <button type="submit" class="btn btn-ghost btn-sm">{% translate "They keep it for the bill" %}</button></form>{% endif %}
+    </div>
+    <form method="post" action="{{ act }}" class="mb-form" x-show="got" x-cloak>{% csrf_token %}<input type="hidden" name="answer" value="got">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <fieldset class="kp"><legend class="label">{% translate "Where is it now?" %}</legend>
+        <div class="kp-opts">
+          <label class="kp-opt"><input type="radio" name="where" value="used" x-model="where" x-ref="first" checked><span class="kp-t"><b>{% translate "Given at home, or used" %}</b><small>{% translate "the plan stops counting on it" %}</small></span></label>
+          {% for w in money_back.wallets %}<label class="kp-opt"><input type="radio" name="where" value="{{ w.pk }}" x-model="where"><span class="kp-t"><b>{{ w.name }}</b><small>{% translate "I still have it there" %}</small></span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <label class="check" x-show="where !== 'used'" x-cloak><input type="checkbox" name="keep" value="1" checked><span><span class="check-label">{% blocktranslate with c=b.card.name %}Keep it for the {{ c }} bill{% endblocktranslate %}</span></span></label>
+      <div class="mb-two">
+        <div class="field"><label class="label" for="mb-a-{{ b.merchant.pk }}">{% translate "How much" %}</label>
+          <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="mb-a-{{ b.merchant.pk }}" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required value="{{ b.amount|floatformat:'-2u' }}"></div></div>
+        <div class="field"><label class="label" for="mb-d-{{ b.merchant.pk }}">{% translate "Which day" %}</label>
+          <input type="date" id="mb-d-{{ b.merchant.pk }}" name="date" class="form-input" required min="{{ b.first|date:'Y-m-d' }}" max="{{ b.today|date:'Y-m-d' }}" value="{{ b.guess|date:'Y-m-d' }}"></div>
+      </div>
+      <div class="ma-acts"><button type="submit" class="btn btn-primary btn-sm">{% translate "Save" %}</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="got = false">{% translate "Cancel" %}</button></div>
+    </form>
+  </div>
+  {% endfor %}
+  <p class="ma-why">{% translate "They paid one of your card bills with it?" %} <a href="{% url 'card_entry_new' 'pay' %}?source=merchant&amp;merchant={{ money_back.rows.0.merchant.pk }}{% if here %}&amp;next={{ here|urlencode }}{% endif %}" class="link">{% translate "Record that bill payment" %}</a></p>
+</section>

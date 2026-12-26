@@ -18,6 +18,19 @@
 | `aside` | `{ওয়ালেটের নাম: ISO সময়}` — "It's for something else" চাপা; ওই সময়ের আগে আসা কার্ডের টাকা plan ধরে না (`held.set_aside`) |
 | `cash_late` | merchant দেরিতে টাকা ফেরত দিলে: `[merchant-এর নাম, যে দিন পাওয়ার কথা, কত দিন দেরি]` (শেষ ৬০টি; `plan.cash_late` শুধু শেষ `LATE_DAYS = 180` দিনের গোনে) |
 
+### পাতার সাজ (২৬ ডিসেম্বর ২০২৬)
+
+আগে ফোনে পাতাটা প্রায় ১০ পর্দা লম্বা ছিল। এখন উপরে প্রশ্ন (থাকলে) আর বড় করে দেনা শেষের দিন, তার নিচে চার ট্যাব (`views.PLAN_TABS`, `?tab=`):
+
+| ট্যাব | কী |
+|---|---|
+| `do` What to do | মাসে নিজের কত টাকা না বলা থাকলে সেটাই আগে (হিসাব করা কয়েকটা অঙ্কসহ, `_first_picks`); এ মাসে ও পরের মাসে কী করবেন; "Bill by bill, step by step" ভাঁজ করা (`#soon`) |
+| `money` My money | নিজের টাকা, বেতনের দিন, রোজকার কেনাকাটা, স্লাইডার |
+| `months` Months | সব মাস, বিকাশ/নগদ, সুস্থ ব্যবহার |
+| `ask` Buy or ask | কেনার আগে দেখা, AI |
+
+পুরোনো লিংক (`#own`, `#sooner`, `#try`, `#ai`, `#m-2027-01`…) নিজে থেকেই ঠিক ট্যাব খোলে: [_tabs_js.html](../../apps/cards/templates/cards/_tabs_js.html)-এর `cardTabs`, যা dashboard-ও ব্যবহার করে।
+
 ### প্রতিটি বিল (due date ক্রমে) মেটানোর অগ্রাধিকার
 
 0. কার্ড থেকে বিকাশ/নগদে পাঠানো, কিন্তু এখনো বিলে না যাওয়া টাকা (নিচে "ওয়ালেটে পড়ে থাকা কার্ডের টাকা")।
@@ -110,7 +123,7 @@
 
 ### আউটপুট
 
-`free_by` (কবে সব শোধ), `own_from` (কবে থেকে নিজের টাকাই যথেষ্ট), মোট cut, short, এবং ৩/৬/১২ মাসে চক্র শেষ করতে মাসে কত লাগবে (`targets`, ১০০-র ধাপে binary search)।
+`free_by` (কবে সব শোধ), `own_from` (কবে থেকে নিজের টাকাই যথেষ্ট), মোট cut, short, এবং ৩/৬/১২ মাসে চক্র শেষ করতে মাসে কত লাগবে (`targets`, ১০০-র ধাপে binary search)। `free_by` শেষ আসল দেনার দিন; ভবিষ্যতের annual fee বা মাসের কেনাকাটা দেনা নয় — [everyday-shopping.md](everyday-shopping.md)।
 
 **What-if:** `with_purchase()` + `what_if()` — একটি কেনা করলে plan কীভাবে বদলায়। `simulate()` pure ফাংশন; database ছোঁয় না। ফেরত `Plan`-এ `setup` ও `overrides` থাকে, তাই একই তথ্য থেকে আবার হিসাব করা যায় (`emi_compare.tip`)।
 
@@ -259,6 +272,8 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 - [বেতন এলে: কত টাকা কার্ডের জন্য](salary-to-plan.md) (`#income`, `card_plan["income"]`)
 - [মাস শেষে: প্ল্যান কী বলেছিল, কী করেছেন](month-review.md) (`PlanMonthSaid`)
+- [কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা](everyday-shopping.md) (`#usual`, `card_plan["usual"]`)
+- [merchant টাকাটা দিয়েছেন কি না](merchant-money-question.md) (`#back`, `card_plan["back_quiet"]`)
 - [মার্চেন্ট নাকি ইএমআই?](emi.md) (`cards/emi/compare/`)
 
 ### যাচাই (tests)

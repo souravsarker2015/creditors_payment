@@ -37,6 +37,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `worker_seen_at` | worker-এর শেষ tick-এর সময় (heartbeat)। |
 | `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
 | `merchant_mail_days` ("2, 1"), `merchant_mail_today` (চালু), `merchant_mail_late` (৩) | merchant-কে ইমেইলে মনে করানো: টাকা লাগার কত দিন আগে, সেদিন, দেরি হলে প্রতি কত দিনে — দেখুন [merchant](../04-cards/merchants-and-mobile-banking.md) |
+| `merchant_ask_days` (১), `merchant_ask_again` (৩), `usual_days` (৯০) | merchant টাকা দিয়েছেন কি না কত দিন পরে জিজ্ঞেস (০ = কখনো না), "এখনো না"-র কত দিন পরে আবার, রোজকার কেনাকাটা কত দিনের রেকর্ড থেকে — সেকশন `#plan-words`, দেখুন [প্রশ্ন](../04-cards/merchant-money-question.md), [কেনাকাটা](../04-cards/everyday-shopping.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |

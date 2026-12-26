@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Pay plan" %} | FinTrack{% endblock %}
 {% block content %}
-<div class="page-medium stack">
+<div class="page-medium stack" x-data="cardTabs('{{ tab }}', ['do', 'money', 'months', 'ask'])">
   <header class="page-header !mb-0">
     <div>
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
@@ -22,108 +22,93 @@
 
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
   {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if money_back %}{% include "cards/_money_back.html" with here=here %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
-  {% if prog and set %}
-  <section class="card pp-card" id="progress" aria-labelledby="pp-h">
-    <div class="card-header"><div><h2 class="card-title" id="pp-h">{% include "partials/icon.html" with name="trophy" %}{% translate "Your progress" %}</h2>
-      <p class="card-subtitle">{% translate "What you owed on all your cards then, against now — worked out from what you've recorded." %}</p></div></div>
-    {% include "cards/_plan_progress.html" %}
+  {% if plan.bills %}
+  <section class="hero pl-hero" aria-labelledby="pl-hero-h">
+    <div class="hero-inner">
+      <div class="min-w-0">
+        {% if set %}<p class="hero-label" id="pl-hero-h">{% if plan.usual %}{% translate "Card debt gone by" %}{% else %}{% translate "Cards clear by" %}{% endif %}</p>
+        <p class="hero-value">{% if plan.free_by %}{{ plan.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</p>
+        <p class="hero-sub">{% if plan.free_by %}{% if plan.usual %}{% blocktranslate with t=plan.free_by|timeuntil:today a=plan.usual|money %}in {{ t }}. After that, only the month's shopping ({{ a }}) is on them{% endblocktranslate %}{% else %}{% blocktranslate with t=plan.free_by|timeuntil:today a=plan.monthly|money %}in {{ t }}, with {{ a }} a month of your own{% endblocktranslate %}{% if plan.emis %} · {% translate "The last EMI installment" %}{% endif %}{% endif %}{% else %}{% translate "At this amount it doesn't end — put in more each month" %}{% endif %}</p>
+        {% else %}<p class="hero-label" id="pl-hero-h">{% translate "Still to pay on the cards" %}</p>
+        <p class="hero-value">{{ plan.total|money }}</p>
+        <p class="hero-sub">{% translate "Say below how much of your own money you can put in each month, and see the day your cards are clear." %}</p>{% endif %}
+      </div>
+      {% if set %}<dl class="pl-facts">
+        <div><dt>{% translate "Still to pay on the cards" %}</dt><dd>{{ plan.total|money }}</dd></div>
+        <div><dt>{% translate "Need a merchant until" %}</dt><dd>{% if not plan.last_roll %}{% translate "Not needed" %}{% elif plan.own_from %}{{ plan.last_roll.start|date:"M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</dd></div>
+        <div><dt>{% if plan.charged %}{% translate "Cuts and charges on the way" %}{% else %}{% translate "Merchants' cut on the way" %}{% endif %}</dt><dd>{{ plan.cost|money }}</dd></div>
+      </dl>{% endif %}
+    </div>
   </section>
-  {% endif %}
+  {% with s=plan.first_short %}{% if s %}
+  <div class="callout" data-tone="critical" role="alert">
+    {% include "partials/icon.html" with name="alert" %}
+    <div><p class="callout-title">{% blocktranslate with a=s.short|money c=s.card.name d=s.due|date:"j M Y" %}{{ a }} of the {{ c }} bill due {{ d }} can't be paid{% endblocktranslate %}</p>
+      <p class="callout-text">{% translate "Your own money isn't enough and no other card has room for it. Put in more of your own money that month, get back what merchants owe you, or ask the bank about EMI." %}</p></div>
+  </div>
+  {% endif %}{% endwith %}
+
+  {% for st in overs %}
+  <div class="callout" data-tone="critical" role="alert">
+    {% include "partials/icon.html" with name="alert" %}
+    <div><p class="callout-title">{% blocktranslate with c=st.card.name a=st.over|money %}{{ c }} is {{ a }} over its limit{% endblocktranslate %}</p>
+      <p class="callout-text">{% blocktranslate with a=st.over|money %}Pay at least {{ a }} on it now, before the bill — the bank may charge an over-limit fee. The plan doesn't use this card for other bills until it has room again.{% endblocktranslate %}</p>
+      <p class="cc-alert-acts"><a href="{% url 'card_entry_add' st.card.pk 'pay' %}?amount={{ st.over|stringformat:'s' }}&amp;next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% blocktranslate with a=st.over|money %}Pay {{ a }}{% endblocktranslate %}</a></p></div>
+  </div>
+  {% endfor %}
+
+  <nav class="seg cc-tabs cc-dash-tabs pl-tabs" role="tablist" aria-label="{% translate 'Pay plan' %}" @keydown.right.prevent="step(1)" @keydown.left.prevent="step(-1)">
+    <button type="button" role="tab" id="tab-do" aria-controls="panel-do" class="seg-item" :class="tab === 'do' && 'is-active'" :aria-selected="tab === 'do'" :tabindex="tab === 'do' ? 0 : -1" @click="go('do')">{% translate "What to do" %}</button>
+    <button type="button" role="tab" id="tab-money" aria-controls="panel-money" class="seg-item" :class="tab === 'money' && 'is-active'" :aria-selected="tab === 'money'" :tabindex="tab === 'money' ? 0 : -1" @click="go('money')">{% translate "My money" %}</button>
+    <button type="button" role="tab" id="tab-months" aria-controls="panel-months" class="seg-item" :class="tab === 'months' && 'is-active'" :aria-selected="tab === 'months'" :tabindex="tab === 'months' ? 0 : -1" @click="go('months')">{% translate "Months" %}</button>
+    <button type="button" role="tab" id="tab-ask" aria-controls="panel-ask" class="seg-item" :class="tab === 'ask' && 'is-active'" :aria-selected="tab === 'ask'" :tabindex="tab === 'ask' ? 0 : -1" @click="go('ask')">{% translate "Buy or ask" %}</button>
+  </nav>
+
+  <div class="stack" id="panel-do" role="tabpanel" aria-labelledby="tab-do" x-show="tab === 'do'"{% if tab != "do" %} x-cloak{% endif %}>
+  {% if not set %}{% include "cards/_plan_own.html" %}{% endif %}
   {% if pace and not prog %}<section class="card pace-card" id="pace">{% include "cards/_plan_pace.html" %}</section>{% endif %}
 
-  <section class="card plan-own" id="own">
-    <form method="post" class="plan-own-form">{% csrf_token %}
-      <input type="hidden" name="action" value="monthly">
-      <label for="plan-monthly" class="plan-own-label">{% translate "Your own money for the cards each month" %}</label>
-      <p class="help">{% translate "From your salary or any money of your own. Some month you can put in more, less or nothing? Change just that month below." %}</p>
-      <div class="plan-own-row">
-        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="plan-monthly" name="amount" class="form-input" inputmode="decimal" autocomplete="off" value="{% if set %}{{ monthly|floatformat:'-2' }}{% endif %}" placeholder="{% translate 'e.g. 30000' %}"></div>
-        <button type="submit" class="btn btn-primary">{% translate "Save and work it out" %}</button>
-      </div>
-    </form>
-    <div class="plan-payday">
-      <form method="post" class="plan-payday-form">{% csrf_token %}
-        <input type="hidden" name="action" value="payday"><input type="hidden" name="to" value="own">
-        <label for="plan-payday" class="plan-payday-label">{% include "partials/icon.html" with name="calendar" %}<span>{% translate "Your money comes on" %}</span></label>
-        <select id="plan-payday" name="payday" class="form-input">
-          <option value="">{% translate "Not set — any day of the month" %}</option>
-          {% for d in days %}<option value="{{ d|stringformat:'s' }}"{% if d == payday %} selected{% endif %}>{% blocktranslate %}day {{ d }}{% endblocktranslate %}</option>{% endfor %}
-        </select>
-        <button type="submit" class="btn btn-secondary btn-sm">{% translate "Save" %}</button>
-      </form>
-      <p class="help">{% if payday %}{% translate "On that day you get a reminder of what to pay from it. Bills due before it are paid from money you already have, or through a card." %}{% else %}{% translate "Set it to get a payday reminder — “Put ৳30,000 on City Amex” — and so the plan never counts on money that hasn't come yet." %}{% endif %}</p>
-      {% if payday_hint %}<form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="payday"><input type="hidden" name="to" value="own"><input type="hidden" name="payday" value="{{ payday_hint.day|stringformat:'s' }}">
-        <button type="submit" class="link">{% blocktranslate with n=payday_hint.name a=payday_hint.amount|money d=payday_hint.day %}Your income “{{ n }}” ({{ a }}) comes on day {{ d }} — use that{% endblocktranslate %}</button></form>{% endif %}
-    </div>
-    {% if plan.shown %}
-    <details class="plan-own-more"{% if overrides %} open{% endif %}>
-      <summary>{% include "partials/icon.html" with name="calendar" %}<span>{% translate "One month different? Less, more or nothing" %}</span></summary>
-      <form method="post" class="plan-own-month">{% csrf_token %}
-        <input type="hidden" name="action" value="month"><input type="hidden" name="to" value="own">
-        <div class="field"><label class="label" for="own-month">{% translate "Month" %}</label>
-          <select id="own-month" name="month" class="form-input">{% for m in plan.shown %}<option value="{{ m.key }}">{{ m.start|date:"F Y" }} · {% if m.custom %}{% blocktranslate with a=m.budget|money %}{{ a }}, set by you{% endblocktranslate %}{% else %}{{ m.budget|money }}{% endif %}</option>{% endfor %}</select></div>
-        <div class="field"><label class="label" for="own-month-amt">{% translate "You can put in" %}</label>
-          <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="own-month-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" placeholder="{% translate 'e.g. 10000 — or 0' %}" required></div></div>
-        <button type="submit" class="btn btn-secondary">{% translate "Save that month" %}</button>
-      </form>
-      {% if overrides %}<ul class="plan-own-set">{% for m in plan.shown %}{% if m.custom %}<li><span>{% blocktranslate with m=m.start|date:"F Y" a=m.whole|money %}{{ m }}: {{ a }}{% endblocktranslate %}</span>
-        <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="reset"><input type="hidden" name="month" value="{{ m.key }}"><input type="hidden" name="to" value="own"><button type="submit" class="link">{% translate "Use the usual amount" %}</button></form></li>{% endif %}{% endfor %}</ul>{% endif %}
-    </details>
-    {% endif %}
-    <ul class="plan-own-facts">
-      {% for w, a in plan.waiting %}<li>{% blocktranslate with w=w.name a=a|money %}{{ a }} of card money is waiting in {{ w }} — the plan pays bills from it first.{% endblocktranslate %}</li>{% endfor %}
-      {% for w in aside %}<li>{% blocktranslate with w=w.name %}The card money in {{ w }} is left out: you said it's for something else.{% endblocktranslate %} <form method="post" class="plan-inline">{% csrf_token %}<input type="hidden" name="action" value="aside"><input type="hidden" name="on" value="0"><input type="hidden" name="to" value="own"><input type="hidden" name="wallet" value="{{ w.pk }}"><button type="submit" class="link">{% translate "Count it again" %}</button></form></li>{% endfor %}
-      {% if plan.owed_by_merchants %}<li>{% blocktranslate with a=plan.owed_by_merchants|money %}Merchants still owe you {{ a }} — the plan uses it first.{% endblocktranslate %}</li>{% endif %}
-      {% with m0=plan.months.0 %}{% if own_paid %}<li>{% blocktranslate with a=own_paid|money m=today|date:"F" l=m0.budget|money %}Already paid to the cards from your own money in {{ m }}: {{ a }}. It's counted as {{ m }}'s money — {{ l }} of it is left to put in.{% endblocktranslate %}</li>{% endif %}{% endwith %}
-      <li>{% blocktranslate with a=wallets|money %}In your wallets now: {{ a }}.{% endblocktranslate %}</li>
-      {% for c, d, f in plan.fees %}<li>{% blocktranslate with c=c.name a=f|money d=d|date:"j M Y" %}{{ c }}'s annual fee, {{ a }}, is counted on its bill of {{ d }} — record it as a bank charge when it comes, or remove the fee from the card if the bank waives it.{% endblocktranslate %}</li>{% endfor %}
-      {% for c, r in plan.reserves %}<li>{% blocktranslate with c=c.name a=r|money %}On {{ c }} the plan keeps {{ a }} free for the EMI interest still to come, so it never goes over its limit later.{% endblocktranslate %}</li>{% endfor %}
-    </ul>
-  </section>
-
-  {% if plan.bills %}
   <section class="card pg-card" id="glance" aria-labelledby="pg-h">
     <div class="card-header"><div><h2 class="card-title" id="pg-h">{% include "partials/icon.html" with name="target" %}{% translate "What to do, this month and next" %}</h2>
       <p class="card-subtitle">{% translate "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it." %}</p></div></div>
     {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" kept_ask=set %}
   </section>
-  {% if health %}{% include "cards/_plan_health.html" %}{% endif %}
+  {% if usual.habit and not usual.now and not usual.quiet and set %}<a href="#usual" class="card ec-link us-link">{% include "partials/icon.html" with name="cart" %}<span class="min-w-0"><b>{% blocktranslate with a=usual.habit.month|money %}You also buy about {{ a }} a month with your cards{% endblocktranslate %}</b>
+    <span>{% if usual.after.free_by and plan.free_by and usual.after.free_by != plan.free_by %}{% blocktranslate with a=plan.free_by|date:"M Y" b=usual.after.free_by|date:"M Y" %}The plan doesn't count it yet. With it, the debt is gone in {{ b }}, not {{ a }}.{% endblocktranslate %}{% else %}{% translate "The plan doesn't count it yet. Count it, and its dates are ones you can really expect." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+  {% if plan.soon %}
+  <details class="card pl-soon" id="soon">
+    <summary><span class="min-w-0"><b>{% translate "Bill by bill, step by step" %}</b> <small>{% translate "The bills of the next few weeks, and exactly how to pay each. Record each step when you've done it — the plan updates by itself." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <div class="plan-bills">
+      {% for b in plan.soon %}{% include "cards/_plan_bill.html" with act=True %}{% endfor %}
+    </div>
+  </details>
+  {% endif %}
+
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
-  {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
+  {% if plan.no_way %}
+  <div class="callout" data-tone="warn">
+    {% include "partials/icon.html" with name="alert" %}
+    <div><p class="callout-title">{% translate "Add the merchant you use, with their cut" %}</p>
+      <p class="callout-text">{% translate "Until then the plan can't count what they keep, so the amounts through another card are without it." %}</p>
+      <p class="cc-alert-acts"><a href="{% url 'card_merchant_add' %}?next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Add a merchant" %}</a></p></div>
+  </div>
+  {% elif plan.way %}
+  <p class="help">{% blocktranslate with m=plan.way.merchant.name r=plan.way.rate|floatformat:"-2" %}Through another card the plan uses {{ m }}, the cheapest merchant ({{ r }}% cut). Change a merchant's cut on their page.{% endblocktranslate %}</p>
+  {% if plan.way_late %}{% with w=plan.way_late.recent.0 %}
+  <div class="callout" data-tone="info">
+    {% include "partials/icon.html" with name="clock" %}
+    <div><p class="callout-text">{% blocktranslate count n=plan.lead with m=plan.way.merchant.name c=w.0.name d=w.1|date:"j M" %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} day before each pay-by date instead of 2.{% plural %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} days before each pay-by date instead of 2.{% endblocktranslate %} <a href="{% url 'card_merchant_detail' plan.way.merchant.pk %}" class="link">{% translate "See how they've done" %}</a></p></div>
+  </div>
+  {% endwith %}{% endif %}
+  {% endif %}
+  </div>
 
-  <dl class="stat-grid">
-    <div class="stat" data-tone="accent">
-      <dt class="stat-label">{% translate "Still to pay on the cards" %}</dt>
-      <dd class="stat-value">{{ plan.total|money }}</dd>
-      <dd class="stat-hint">{% translate "Bills waiting, what's on the cards so far, and EMIs to come" %}</dd>
-    </div>
-    <div class="stat" data-tone="{% if not plan.last_roll %}good{% elif plan.own_from %}warn{% else %}critical{% endif %}">
-      <dt class="stat-label">{% translate "Need a merchant until" %}</dt>
-      {% if not plan.last_roll %}
-      <dd class="stat-value">{% translate "Not needed" %}</dd>
-      <dd class="stat-hint">{% translate "Your own money pays every bill" %}</dd>
-      {% elif plan.own_from %}
-      <dd class="stat-value">{{ plan.last_roll.start|date:"M Y" }}</dd>
-      <dd class="stat-hint">{% blocktranslate with d=plan.own_from|date:"F Y" %}From {{ d }} your own money pays every bill{% endblocktranslate %}</dd>
-      {% else %}
-      <dd class="stat-value">{% translate "3+ years" %}</dd>
-      <dd class="stat-hint">{% translate "At this amount it doesn't end — put in more each month" %}</dd>
-      {% endif %}
-    </div>
-    <div class="stat" data-tone="{% if plan.free_by %}good{% else %}critical{% endif %}">
-      <dt class="stat-label">{% translate "Cards clear by" %}</dt>
-      <dd class="stat-value">{% if plan.free_by %}{{ plan.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</dd>
-      <dd class="stat-hint">{% if plan.emis %}{% translate "The last EMI installment" %}{% elif plan.free_by %}{% translate "The last bill paid" %}{% else %}{% translate "Not within 3 years" %}{% endif %}</dd>
-    </div>
-    <div class="stat" data-tone="warn">
-      <dt class="stat-label">{% if plan.charged %}{% translate "Cuts and charges on the way" %}{% else %}{% translate "Merchants' cut on the way" %}{% endif %}</dt>
-      <dd class="stat-value">{{ plan.cost|money }}</dd>
-      <dd class="stat-hint">{% if plan.free_by %}{% translate "Until the cards are clear" %}{% else %}{% translate "In the next 3 years" %}{% endif %}</dd>
-    </div>
-  </dl>
-
+  <div class="stack" id="panel-money" role="tabpanel" aria-labelledby="tab-money" x-show="tab === 'money'"{% if tab != "money" %} x-cloak{% endif %}>
+  {% if set %}{% include "cards/_plan_own.html" %}{% endif %}
+  {% if usual %}{% include "cards/_plan_usual.html" %}{% endif %}
   {% if sooner %}{% include "cards/_plan_sooner.html" %}
   {% elif targets %}
   <section class="callout" data-tone="info">
@@ -145,6 +130,13 @@
   </section>
   {% endif %}
 
+  {% if prog and set %}
+  <section class="card pp-card" id="progress" aria-labelledby="pp-h">
+    <div class="card-header"><div><h2 class="card-title" id="pp-h">{% include "partials/icon.html" with name="trophy" %}{% translate "Your progress" %}</h2>
+      <p class="card-subtitle">{% translate "What you owed on all your cards then, against now — worked out from what you've recorded." %}</p></div></div>
+    {% include "cards/_plan_progress.html" %}
+  </section>
+  {% endif %}
   {% if wallet_hint %}
   <section class="callout" data-tone="good">
     {% include "partials/icon.html" with name="wallet" %}
@@ -157,67 +149,14 @@
   </section>
   {% endif %}
 
-  {% if plan.no_way %}
-  <div class="callout" data-tone="warn">
-    {% include "partials/icon.html" with name="alert" %}
-    <div><p class="callout-title">{% translate "Add the merchant you use, with their cut" %}</p>
-      <p class="callout-text">{% translate "Until then the plan can't count what they keep, so the amounts through another card are without it." %}</p>
-      <p class="cc-alert-acts"><a href="{% url 'card_merchant_add' %}?next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Add a merchant" %}</a></p></div>
-  </div>
-  {% elif plan.way %}
-  <p class="help">{% blocktranslate with m=plan.way.merchant.name r=plan.way.rate|floatformat:"-2" %}Through another card the plan uses {{ m }}, the cheapest merchant ({{ r }}% cut). Change a merchant's cut on their page.{% endblocktranslate %}</p>
-  {% if plan.way_late %}{% with w=plan.way_late.recent.0 %}
-  <div class="callout" data-tone="info">
-    {% include "partials/icon.html" with name="clock" %}
-    <div><p class="callout-text">{% blocktranslate count n=plan.lead with m=plan.way.merchant.name c=w.0.name d=w.1|date:"j M" %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} day before each pay-by date instead of 2.{% plural %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} days before each pay-by date instead of 2.{% endblocktranslate %} <a href="{% url 'card_merchant_detail' plan.way.merchant.pk %}" class="link">{% translate "See how they've done" %}</a></p></div>
-  </div>
-  {% endwith %}{% endif %}
-  {% endif %}
   {% if purse %}{% include "cards/_plan_purse.html" %}{% endif %}
-  {% for c in plan.no_limit %}
-  <div class="callout" data-tone="info">
-    {% include "partials/icon.html" with name="info" %}
-    <div><p class="callout-text">{% blocktranslate with c=c.name %}{{ c }} has no limit set, so the plan doesn't use it to pay other bills — it can't know the room on it.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}?next={{ here|urlencode }}" class="link">{% translate "Set its limit" %}</a></p></div>
   </div>
-  {% endfor %}
-  {% with s=plan.first_short %}{% if s %}
-  <div class="callout" data-tone="critical" role="alert">
-    {% include "partials/icon.html" with name="alert" %}
-    <div><p class="callout-title">{% blocktranslate with a=s.short|money c=s.card.name d=s.due|date:"j M Y" %}{{ a }} of the {{ c }} bill due {{ d }} can't be paid{% endblocktranslate %}</p>
-      <p class="callout-text">{% translate "Your own money isn't enough and no other card has room for it. Put in more of your own money that month, get back what merchants owe you, or ask the bank about EMI." %}</p></div>
-  </div>
-  {% endif %}{% endwith %}
 
-  {% for st in overs %}
-  <div class="callout" data-tone="critical" role="alert">
-    {% include "partials/icon.html" with name="alert" %}
-    <div><p class="callout-title">{% blocktranslate with c=st.card.name a=st.over|money %}{{ c }} is {{ a }} over its limit{% endblocktranslate %}</p>
-      <p class="callout-text">{% blocktranslate with a=st.over|money %}Pay at least {{ a }} on it now, before the bill — the bank may charge an over-limit fee. The plan doesn't use this card for other bills until it has room again.{% endblocktranslate %}</p>
-      <p class="cc-alert-acts"><a href="{% url 'card_entry_add' st.card.pk 'pay' %}?amount={{ st.over|stringformat:'s' }}&amp;next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% blocktranslate with a=st.over|money %}Pay {{ a }}{% endblocktranslate %}</a></p></div>
-  </div>
-  {% endfor %}
-
-  {% if plan.soon %}
-  <section class="card">
-    <div class="card-header"><div><h2 class="card-title">{% translate "Do now" %}</h2>
-      <p class="card-subtitle">{% translate "The bills of the next few weeks, and exactly how to pay each. Record each step when you've done it — the plan updates by itself." %}</p></div></div>
-    <div class="plan-bills">
-      {% for b in plan.soon %}{% include "cards/_plan_bill.html" with act=True %}{% endfor %}
-    </div>
-  </section>
-  {% endif %}
-
-  {% include "cards/_plan_try.html" %}
-  {% if emi_tip %}{% include "cards/_emi_tip.html" with t=emi_tip %}
-  {% elif plan.cost >= 100 or plan.short %}
-  <a class="card ec-link" href="{% url 'card_emi_compare' %}">{% include "partials/icon.html" with name="repeat" %}<span class="min-w-0"><b>{% translate "Merchant or EMI?" %}</b>
-    <span>{% if plan.cost >= 100 %}{% blocktranslate with a=plan.cost|money %}Moving your bills from card to card costs {{ a }} in this plan. See if turning a bill into EMI would cost less.{% endblocktranslate %}{% else %}{% translate "A bill can't be paid in full in this plan. See if turning it into EMI would help." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
-  {% endif %}
-
+  <div class="stack" id="panel-months" role="tabpanel" aria-labelledby="tab-months" x-show="tab === 'months'"{% if tab != "months" %} x-cloak{% endif %}>
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "Month by month" %}</h2>
       <p class="card-subtitle">{% translate "Tap a month to see each bill. A card is never planned past its limit." %}</p></div></div>
-    <div class="plan-months" x-data x-init="const d = /^#m-\d{4}-\d{2}$/.test(location.hash) && document.querySelector(location.hash); if (d) { d.open = true; $nextTick(() => d.scrollIntoView({ block: 'center' })) }">
+    <div class="plan-months">
       {% for m in plan.shown %}
       <details class="plan-month" id="m-{{ m.key }}"{% if forloop.first %} open{% endif %}>
         <summary class="plan-month-sum">
@@ -264,6 +203,13 @@
     </div>
   </section>
 
+  {% if health %}{% include "cards/_plan_health.html" %}{% endif %}
+  {% for c in plan.no_limit %}
+  <div class="callout" data-tone="info">
+    {% include "partials/icon.html" with name="info" %}
+    <div><p class="callout-text">{% blocktranslate with c=c.name %}{{ c }} has no limit set, so the plan doesn't use it to pay other bills — it can't know the room on it.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}?next={{ here|urlencode }}" class="link">{% translate "Set its limit" %}</a></p></div>
+  </div>
+  {% endfor %}
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "How the plan works" %}</h2></div></div>
     <div class="card-body !pt-0">
@@ -278,15 +224,37 @@
         {% for n in quiet %}<form method="post" action="{% url 'card_plan_income' %}">{% csrf_token %}<input type="hidden" name="action" value="again"><input type="hidden" name="source" value="{{ n }}"><span>{{ n }}</span> <button type="submit" class="link">{% translate "Ask again" %}</button></form>{% endfor %}</div>{% endif %}
     </div>
   </section>
+  </div>
+
+  <div class="stack" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" x-show="tab === 'ask'"{% if tab != "ask" %} x-cloak{% endif %}>
+  {% include "cards/_plan_try.html" %}
+  {% if emi_tip %}{% include "cards/_emi_tip.html" with t=emi_tip %}
+  {% elif plan.cost >= 100 or plan.short %}
+  <a class="card ec-link" href="{% url 'card_emi_compare' %}">{% include "partials/icon.html" with name="repeat" %}<span class="min-w-0"><b>{% translate "Merchant or EMI?" %}</b>
+    <span>{% if plan.cost >= 100 %}{% blocktranslate with a=plan.cost|money %}Moving your bills from card to card costs {{ a }} in this plan. See if turning a bill into EMI would cost less.{% endblocktranslate %}{% else %}{% translate "A bill can't be paid in full in this plan. See if turning it into EMI would help." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% endif %}
+
+  {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
+  </div>
   {% else %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
     <h3 class="empty-title">{% translate "Nothing to pay on your cards" %}</h3>
     <p class="empty-text">{% translate "No bill is waiting and nothing is on the cards. When you use a card, the plan shows how to pay it back." %}</p>
   </div>
+  {% if prog and set %}
+  <section class="card pp-card" id="progress" aria-labelledby="pp-h">
+    <div class="card-header"><div><h2 class="card-title" id="pp-h">{% include "partials/icon.html" with name="trophy" %}{% translate "Your progress" %}</h2>
+      <p class="card-subtitle">{% translate "What you owed on all your cards then, against now — worked out from what you've recorded." %}</p></div></div>
+    {% include "cards/_plan_progress.html" %}
+  </section>
+  {% endif %}
+  {% include "cards/_plan_own.html" %}
   {% if goal %}{% include "cards/_plan_goal.html" %}{% endif %}
   {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
   {% endif %}
   {% endif %}
 </div>
 {% endblock %}
+
+{% block extra_js %}{% include "cards/_tabs_js.html" %}{% endblock %}

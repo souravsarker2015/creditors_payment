@@ -167,7 +167,7 @@ def _step_lines(m):
     return out
 
 
-def _month_block(m):
+def _month_block(m, usual=ZERO):
     head = f"{_month_name(m.start)} (own money {money(m.budget + m.paid)}{', changed for this month' if m.custom else ''}"
     if m.kept_before:
         head += f", plus {money(m.kept_before)} kept from the months before"
@@ -178,7 +178,8 @@ def _month_block(m):
     lines = [f"- [{tag}] {x[2:]}" for x in _step_lines(m)] or [f"- [{tag}] No bills to pay."]
     if m.kept:
         lines.append(f"- Own money kept for later bills: {money(m.kept)}.")
-    lines.append(f"- Owed on all cards at the end of the month, with these steps done (new purchases not counted): {money(m.left_after)}.")
+    lines.append(f"- Owed on all cards at the end of the month, with these steps done "
+                 f"({'the everyday shopping included' if usual else 'new purchases not counted'}): {money(m.left_after)}.")
     return "\n".join([head, *lines])
 
 
@@ -233,6 +234,9 @@ def facts(c):
             lines.append("Nothing to pay on any card.")
             return "\n".join(lines)
         clear = f"all cards clear by {_d(p.free_by)}" if p.free_by else "not clear within 3 years at this amount"
+        if p.usual:
+            lines.append(f"Everyday shopping on the cards is counted in the plan: {money(p.usual)} a month (they said so). 'Clear' below means the debt is "
+                         "gone and only that month's shopping is on the cards.")
         lines.append(f"The plan: everything owed {money(p.total)}; {clear}; merchants' cuts{' and charges' if p.charged else ''} on the way {money(p.cost)}"
                      + (f"; NOT COVERED in all {money(p.short)}" if p.short else "") + ".")
         if p.own_from:
@@ -251,7 +255,7 @@ def facts(c):
                          + '. In the app: "Merchant or EMI?". It must be asked of the bank before the pay-by date.')
         lines.append("Steps, month by month:")
         for m in p.months[:FACT_MONTHS]:
-            lines.append(_month_block(m))
+            lines.append(_month_block(m, p.usual))
         if len(p.months) > FACT_MONTHS:
             lines.append(f"(Later months: use month_steps. The plan runs to {_month_name(p.months[-1].start)}.)")
         return "\n".join(lines)
@@ -405,7 +409,7 @@ def try_own_money(c, amount, month=""):
     out = [f"With {what}:", *_summary(p), f"Now (as saved): {' '.join(_summary(c.plan))}"]
     m = next((m for m in p.months if m.key == key), None)
     if m is not None:
-        out.append(_month_block(m))
+        out.append(_month_block(m, c.plan.usual))
     return "\n".join(out)
 
 
@@ -414,7 +418,7 @@ def month_steps(c, month):
     m = next((m for m in c.plan.months if m.key == key), None)
     if m is None:
         return "No bills in that month: the cards are clear by then." if c.plan.free_by else "That month is past the plan's 3 years."
-    return _month_block(m)
+    return _month_block(m, c.plan.usual)
 
 
 def call_tool(c):

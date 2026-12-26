@@ -276,6 +276,22 @@ ADDS_TO_CARD = {
 }
 
 # Through a merchant: what they did with the money — recorded with it in one go (a new record only).
+USED = "used"                        # money back that isn't in any wallet: given at home, or used already
+USED_NAME = _("Given at home, or used already")
+WHERE_HELP = _("Cash in hand, your bank / debit card, or bKash: its balance goes up. Given at home or used already: no wallet changes.")
+
+
+class WhereField(forms.ModelChoiceField):
+    """Where a merchant's money went: one of your wallets, or USED (no wallet; cleans to None)."""
+
+    def __init__(self, **kwargs):
+        from apps.wallets.models import Wallet
+        super().__init__(queryset=Wallet.objects.none(), **kwargs)
+
+    def clean(self, value):
+        return None if value == USED else super().clean(value)
+
+
 THEN = (("later", _("Later")), ("bill", _("Paid a card bill")), ("back", _("Gave it to me")))
 
 SOURCES = (("wallet", _("Wallet, bank or debit card")), ("card", _("Another credit card")), ("merchant", _("A merchant paid it")))
@@ -356,8 +372,8 @@ class EntryForm(forms.ModelForm):
     then = forms.ChoiceField(label=_("What did the merchant do with it?"), choices=THEN, required=False, initial="later")
     then_card = forms.ModelChoiceField(label=_("Whose bill?"), queryset=Card.objects.none(), required=False,
                                        widget=forms.Select(attrs={"class": "form-input", "x-model": "thenCard"}))
-    then_wallet = forms.ModelChoiceField(label=_("Into"), queryset=Card.objects.none(), required=False,
-                                         widget=forms.Select(attrs={"class": "form-input"}))
+    then_wallet = WhereField(label=_("Where is it now?"), required=False,
+                             widget=forms.Select(attrs={"class": "form-input", "x-model": "thenWallet"}))
     then_keep = forms.CharField(label=_("Is it for a card bill?"), required=False)       # "" · "any" · a card's pk (KeepMixin)
     # money out of a card: "no" (yours) · "any" · a card's pk; not sent at all (no bills, an old page): as it was (_keep_clean)
     keep = forms.CharField(label=_("Is it for a card bill?"), required=False)
@@ -580,8 +596,8 @@ class EntryForm(forms.ModelForm):
         f.hide_optional = True
         f.quick_add = "card_wallet"
         f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
-                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))]
-        f.help_text = _("Cash in hand, your bank / debit card, or bKash — its balance goes up.")
+                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
+        f.help_text = WHERE_HELP
         self.fields["then_amount"].hide_optional = True
         self.fields["then_amount"].taka = True
         self.fields["then_amount"].help_text = _("All of it, unless they kept some for later.")
@@ -800,10 +816,10 @@ class EntryForm(forms.ModelForm):
                 self.add_error("then_card", _("Pick the card whose bill they paid."))
             elif other == data.get("card"):
                 self.add_error("then_card", _("That's the card you just paid them with — pick the card whose bill they paid."))
-        elif data.get("then_wallet") is None:
+        elif data.get("then_wallet") is None and self["then_wallet"].value() != USED:
             self.add_error("then_wallet", _("Pick where the money went."))
         if data["then"] == "back":
-            data["then_keep"] = read_keep(self, "then_keep", self.user)
+            data["then_keep"] = read_keep(self, "then_keep", self.user) if data.get("then_wallet") else (False, None)
 
     def save_then(self, entry):
         """Through a merchant: the payment or the money back they made with it, as its own record. None if later."""
@@ -1444,6 +1460,7 @@ def read_keep(form, name, user):
 
 
 class MerchantReturnForm(forms.ModelForm):
+    wallet = WhereField(label=_("Into"), widget=forms.Select(attrs={"class": "form-input", "x-model": "wallet"}))
     keep = forms.CharField(label=_("Is it for a card bill?"), required=False)            # "" · "any" · a card's pk (read_keep)
 
     class Meta:
@@ -1451,7 +1468,6 @@ class MerchantReturnForm(forms.ModelForm):
         fields = ["merchant", "wallet", "amount", "date", "note"]
         widgets = {
             "merchant": forms.Select(attrs={"class": "form-input", "x-model": "merchant"}),
-            "wallet": forms.Select(attrs={"class": "form-input"}),
             "amount": _num(**MONEY, **{"x-model": "amount"}),
             "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "note": _input(placeholder=_("e.g. gave it in cash")),
@@ -1477,11 +1493,12 @@ class MerchantReturnForm(forms.ModelForm):
         order = {WalletKind.CASH: 0, WalletKind.BANK: 1, WalletKind.MOBILE: 2}
         f = self.fields["wallet"]
         f.queryset = wallets
-        f.required = True
         f.quick_add = "card_wallet"
         f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
-                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))]
-        f.help_text = _("Cash in hand, your bank / debit card, or bKash — its balance goes up.")
+                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
+        f.help_text = WHERE_HELP
+        if self.instance.pk and self.instance.wallet_id is None:
+            self.initial["wallet"] = USED
         self.fields["amount"].label = _("Amount you got")
         self.fields["note"].required = False
         self.user = user
@@ -1491,7 +1508,7 @@ class MerchantReturnForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
-        self.instance.for_bills, self.instance.for_card = read_keep(self, "keep", self.user)
+        self.instance.for_bills, self.instance.for_card = read_keep(self, "keep", self.user) if data.get("wallet") else (False, None)
         if data.get("amount") is not None and data["amount"] <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
         if data.get("date") and data["date"] > timezone.localdate():

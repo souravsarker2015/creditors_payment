@@ -29,6 +29,7 @@
   {% if fresh %}{% include "cards/_fresh_bill.html" %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if money_back %}{% include "cards/_money_back.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   <section class="td-now" aria-labelledby="td-now-h">
@@ -57,7 +58,7 @@
     <h2 class="td-label" id="td-next-h">{% translate "Coming next" %}</h2>
     <ul class="td-next">
       {% for m, g, act in next %}
-      <li><time class="td-next-day" datetime="{{ g.start|default:g.on|date:'Y-m-d' }}"><b>{{ g.start|default:g.on|date:"j" }}</b><span>{{ g.start|default:g.on|date:"M" }}</span></time>
+      <li>{% if g.start or g.on %}<time class="td-next-day" datetime="{{ g.start|default:g.on|date:'Y-m-d' }}"><b>{{ g.start|default:g.on|date:"j" }}</b><span>{{ g.start|default:g.on|date:"M" }}</span></time>{% else %}<span class="td-next-day td-next-ico" aria-hidden="true">{% if g.kind == "merchant" %}{% include "partials/icon.html" with name="banknotes" %}{% else %}{% include "partials/icon.html" with name="wallet" %}{% endif %}</span>{% endif %}
         <span class="td-next-what">{% if g.kind == "roll" %}{% if g.route == "wallet" %}{% blocktranslate with c=g.card.name w=g.wallet.name t=g.sent|money %}{{ c }}: send {{ t }} to {{ w }}{% endblocktranslate %}{% elif g.merchant %}{% blocktranslate with c=g.card.name m=g.merchant.name t=g.charge|money %}{{ c }}: pay {{ m }} {{ t }} by card{% endblocktranslate %}{% else %}{% blocktranslate with c=g.card.name a=g.amount|money %}{{ c }}: pay {{ a }} of your bills from it{% endblocktranslate %}{% endif %}{% elif g.kind == "held" %}{% blocktranslate with a=g.sent|money w=g.wallet.name %}{{ a }} of card money waiting in {{ w }}{% endblocktranslate %}{% elif g.kind == "own" %}{% blocktranslate with a=g.amount|money %}{{ a }} from your own money{% endblocktranslate %}{% elif g.kind == "merchant" %}{% blocktranslate with m=g.merchant.name a=g.amount|money %}{{ a }} that {{ m }} still owes you{% endblocktranslate %}{% else %}{% blocktranslate with a=g.amount|money %}{{ a }} can't be paid — no card has room{% endblocktranslate %}{% endif %}
           {% if g.tells and g.tell_from <= today %}{% include "cards/_plan_tell.html" with compact=True %}{% endif %}</span></li>
       {% endfor %}

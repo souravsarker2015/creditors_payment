@@ -1,0 +1,130 @@
+"""Paid a merchant by card, and nothing written after it: "Did Rahim give you the ৳1,40,000?"
+
+The pay plan pays bills with money merchants still hold (it's yours). But when the cash came back the next day and went to the
+house, and nobody wrote it down, the plan counts on money that isn't there — and the bill comes up short on its last day. So the
+app asks, from the admin's day after the payment (ServerSettings.merchant_ask_days), on the cards' dashboard, the today page and
+the plan, and once in the bell and the email (alerts.back_steps):
+  · yes: into a wallet, or already used (MerchantReturn without a wallet: no balance goes up)
+  · not yet: asked again in some days, with a WhatsApp word for the merchant
+  · they keep it for the bill: quiet until HOLD_DAYS before it's needed
+
+Quiet answers are kept in card_plan["back_quiet"] = {merchant's name: [asked again from, the last payment it was about]} —
+names, not ids: a restored backup has new ids. A payment made after the answer is asked about on its own.
+"""
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
+from decimal import Decimal
+
+from . import services as sv
+
+ZERO = Decimal(0)
+ONE = Decimal(1)
+HOLD_DAYS = 3            # "they keep it for the bill": asked this many days before the money is needed
+KEEP_DAYS = 120          # answers remembered
+
+
+@dataclass
+class Effect:
+    """What the plan does without that money."""
+    bill: object = None              # the first PlanBill that counted on it
+    more: Decimal = ZERO             # goes through other cards (or your own money) instead
+    cards: list = field(default_factory=list)      # …these cards, for that bill
+    short: Decimal = ZERO            # …and what no card has room for
+    cost: Decimal = ZERO             # more in cuts
+
+
+@dataclass
+class Back:
+    merchant: object
+    amount: Decimal                  # still with them, of the payments asked about
+    first: date                      # the first of those payments…
+    last: date                       # …and the last
+    card: object                     # the bill it's needed for
+    needed_by: date
+    count: int
+    today: date
+    again: str = ""                  # an earlier "not yet": the day it was to be asked again (a new word in the bell)
+    effect: Effect = None
+
+    @property
+    def guess(self):
+        """The day the money most likely came: the day after they were paid."""
+        return min(self.last + timedelta(days=1), self.today)
+
+    @property
+    def days(self):
+        return (self.today - self.last).days
+
+    @property
+    def can_hold(self):
+        """There's time to let them keep it until the bill."""
+        return self.needed_by - timedelta(days=HOLD_DAYS) > self.today
+
+    @property
+    def key(self):
+        """For the bell and the email: once for these payments, and once more when an answer's days are over."""
+        return f"back:{self.merchant.pk}:{self.last.isoformat()}" + (f":{self.again}" if self.again else "")
+
+
+def _quiet(data):
+    """{merchant's name: (asked again from, the last payment it was about)}"""
+    out = {}
+    for name, v in ((data or {}).get("back_quiet") or {}).items():
+        try:
+            out[name] = date.fromisoformat(v[0]), date.fromisoformat(v[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            continue
+    return out
+
+
+def waiting(rows, today, data):
+    """[Back] for each merchant with money of yours from a payment old enough to ask about, needed soonest first.
+    `rows`: services.merchant_rows."""
+    from apps.accounts.models import ServerSettings
+
+    after = ServerSettings.current().merchant_ask_days
+    if not after:
+        return []
+    quiet, out = _quiet(data), []
+    for r in rows:
+        if r.owed < ONE:
+            continue
+        until, upto = quiet.get(r.merchant.name, (None, None))
+        open_ = [o for o in sv.merchant_open(r) if o.left > 0 and (today - o.entry.date).days >= after
+                 and not (until and today < until and o.entry.date <= upto)]
+        amount = min(sum((o.left for o in open_), ZERO), r.owed)
+        if amount < ONE:
+            continue
+        need = min(open_, key=lambda o: o.needed_by)
+        days = [o.entry.date for o in open_]
+        out.append(Back(r.merchant, amount, min(days), max(days), need.card, need.needed_by, len(open_), today,
+                        until.isoformat() if until and until <= today and min(days) <= upto else ""))
+    return sorted(out, key=lambda b: (b.needed_by, b.merchant.name.lower()))
+
+
+def with_effect(backs, plan):
+    """The same, each with what the plan does if that money is used already (nothing when the plan doesn't count on it)."""
+    from . import plan as pl
+
+    if plan is None or plan.setup is None:
+        return backs
+    for b in backs:
+        bill = next((x for x in plan.bills if any(p.kind == "merchant" and p.merchant == b.merchant for p in x.parts)), None)
+        if bill is None:
+            continue
+        gone = pl.simulate(replace(plan.setup, merchants=[(m, max(a - b.amount, ZERO) if m.pk == b.merchant.pk else a, c)
+                                                          for m, a, c in plan.setup.merchants]), plan.monthly, plan.overrides)
+        now = next((x for x in gone.bills if x.card.pk == bill.card.pk and x.date == bill.date), None)
+        if now is None:
+            continue
+        b.effect = Effect(bill, now.own + now.rolled - bill.own - bill.rolled, list({p.card.pk: p.card for p in now.parts if p.kind == "roll"}.values()),
+                          max(gone.short - plan.short, ZERO), max(gone.cost - plan.cost, ZERO))
+    return backs
+
+
+def keep_quiet(data, back, until):
+    """card_plan with this merchant's payments (up to the last one asked about) not asked about before `until`."""
+    since = (back.today - timedelta(days=KEEP_DAYS)).isoformat()
+    kept = {k: [a.isoformat(), b.isoformat()] for k, (a, b) in _quiet(data).items() if b.isoformat() >= since}
+    kept[back.merchant.name] = [until.isoformat(), back.last.isoformat()]
+    return {**(data or {}), "back_quiet": kept}

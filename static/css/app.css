@@ -7395,3 +7395,44 @@ button.bd-day:hover { transform: translateY(-1px); }
 .plan-try-flat { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-size: 0.9375rem; }
 .plan-try-vs { display: flex; gap: 0.5rem; margin: 0.625rem 0; font-size: 0.9375rem; color: var(--text-primary); }
 .plan-try-vs svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.125rem; color: var(--text-muted); }
+
+/* ── Pay plan: the day you're free on top, then its four parts; money with a merchant; everyday shopping ── */
+.cc-tabs.pl-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 720px) { .cc-tabs.pl-tabs { grid-template-columns: repeat(4, auto); } }
+.pl-facts { flex: 1 1 16rem; display: grid; gap: 0.5rem; min-width: 0; }
+.pl-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; padding-top: 0.5rem; border-top: 1px solid rgb(255 255 255 / 0.12); }
+.pl-facts dt { font-size: 0.8125rem; opacity: 0.78; }
+.pl-facts dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.pl-soon > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem; cursor: pointer; list-style: none; }
+.pl-soon > summary::-webkit-details-marker { display: none; }
+.pl-soon > summary b { display: block; }
+.pl-soon > summary small { display: block; font-size: 0.8125rem; color: var(--text-secondary); }
+.pl-soon > summary > svg { flex: none; width: 1.125rem; height: 1.125rem; transition: transform 0.2s; }
+.pl-soon[open] > summary > svg { transform: rotate(180deg); }
+.pk { display: grid; gap: 0.5rem; margin-top: 0.875rem; }
+.pk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.pk-row form { display: grid; }
+.pk-opt { display: grid; gap: 0.125rem; padding: 0.625rem 0.75rem; text-align: left; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.pk-opt:hover, .pk-opt:focus-visible { border-color: var(--accent); }
+.pk-opt b { font-variant-numeric: tabular-nums; }
+.pk-opt small { font-size: 0.75rem; color: var(--text-secondary); }
+.mb-why { display: flex; align-items: flex-start; gap: 0.375rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.mb-why svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.125rem; }
+.mb-why[data-tone="critical"] { color: var(--status-critical); }
+.mb-form { display: grid; gap: 0.75rem; margin-top: 0.25rem; }
+.mb-form .kp-opts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.mb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.75rem; }
+.us-card .card-title { display: flex; align-items: center; gap: 0.375rem; }
+.us-card .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.us-body { display: grid; gap: 0.75rem; }
+.us-now b { display: block; }
+.us-now span { font-size: 0.8125rem; color: var(--text-secondary); }
+.us-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.5rem; }
+.us-diff > div { padding: 0.625rem 0.75rem; border-radius: var(--radius); background: var(--surface-2, var(--surface-muted, transparent)); border: 1px solid var(--border-soft); }
+.us-diff dt { font-size: 0.75rem; color: var(--text-secondary); }
+.us-diff dd { font-variant-numeric: tabular-nums; }
+.card-header + .pg, .card-header + .so-body { padding-top: 1rem; }
+.td-next-ico { place-items: center; align-self: stretch; min-height: 2.75rem; }
+.td-next-ico svg { width: 1.25rem; height: 1.25rem; color: var(--accent); }
+[role="tabpanel"] [id] { scroll-margin-top: 5rem; }          /* a link into a tab lands clear of the sticky top bar */
+@media (max-width: 345px) { .nb-main > .nb-acts { flex-wrap: wrap; } .nb-main > .nb-acts > .btn { flex: 1 1 100%; } }     /* ৳2,10,000 does not fit in half a small phone */
