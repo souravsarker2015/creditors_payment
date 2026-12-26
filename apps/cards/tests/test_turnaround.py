@@ -83,7 +83,7 @@ class ArrivalRulesTests(SimpleTestCase):
                 s.arrivals[m.pk] = [(today + timedelta(days=rnd.randint(1, 40)), part, pk)] + ([(today + timedelta(days=rnd.randint(1, 60)), a - part, pk)] if rnd.random() < 0.5 and a > part else [])
             s.lead = lead = rnd.choice([2, 5, 9])
             with mock.patch.object(pl, "LEAD", lead):
-                PlanRulesTests.check(self, s, D(rnd.choice([0, 10000, 40000])))
+                PlanRulesTests().check(s, D(rnd.choice([0, 10000, 40000])))
             p = pl.simulate(s, D(10000))
             got = {}
             for b in p.bills:

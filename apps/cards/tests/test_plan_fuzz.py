@@ -60,6 +60,9 @@ def _setup(rnd, today):
 
 
 class PlanRulesTests(SimpleTestCase):
+    def check_day(self, b, setup, where):
+        self.assertEqual(b.pay_on, max(setup.today, b.due - timedelta(days=pl.LEAD)), where)
+
     def check(self, setup, monthly, overrides=None):
         p = pl.simulate(setup, monthly, overrides)
         today = setup.today
@@ -77,7 +80,7 @@ class PlanRulesTests(SimpleTestCase):
             for b in m.bills:
                 where = f"{b.card.name} bill {b.date} due {b.due} ({b.amount})"
                 self.assertEqual(sum((x.amount for x in b.parts), ZERO), b.amount, where)
-                self.assertEqual(b.pay_on, max(today, b.due - timedelta(days=pl.LEAD)), where)
+                self.check_day(b, setup, where)
                 for x in b.parts:
                     self.assertGreater(x.amount, 0, where)
                     if x.kind == "own":
@@ -221,3 +224,67 @@ class PlanRulesTests(SimpleTestCase):
                     there += m.budget - m.own
                     self.assertGreaterEqual(there, 0, m.start)
                     self.assertEqual(m.kept, there, m.start)
+
+
+class KeptBackTests(SimpleTestCase):
+    """Your own money goes to the bill due first — unless a later bill then can't be paid while the first had room elsewhere."""
+
+    def setup(self, own_first=True):
+        """A ৳60,000 due 10 Jan, B ৳60,000 due 20 Jan. C has ৳70,000 free, A and B are full (B's room can't pay B; A's frees 55,000 less…)."""
+        cards = {k: Card(pk=k, name=n, limit=D(60000), statement_day=25, due_day=d, opening_date=date(2025, 1, 1)) for k, n, d in ((1, "A", 10), (2, "B", 12))}
+        cards[3] = Card(pk=3, name="C", limit=D(200000), statement_day=3, due_day=23, opening_date=date(2025, 1, 1))
+        bills = [pl.PlanBill(cards[1], date(2026, 12, 25), date(2027, 1, 10), D(60000), min_due=D(3000), current=True),
+                 pl.PlanBill(cards[2], date(2026, 12, 25), date(2027, 1, 12), D(60000), min_due=D(3000), current=True)]
+        m = Merchant(pk=9, name="M")
+        way = pl.Way("merchant", D(0), m)
+        # C may pay A's bill, not B's: there it's this bill or nothing
+        return pl.Setup(date(2027, 1, 2), cards, bills, {1: ZERO, 2: ZERO, 3: D(60000)}, {1: [], 2: [], 3: [way]}, [], D(120000), False, [], way)
+
+    def test_kept_back_for_the_one_with_no_other_way(self):
+        from unittest import mock
+
+        real = pl._candidates
+
+        def only_a(setup, rooms, bill, *a, **k):
+            return real(setup, rooms, bill, *a, **k) if bill.card.pk == 1 else []
+
+        with mock.patch.object(pl, "_candidates", only_a):
+            s = self.setup()
+            once = pl._run(s, D(60000), {}, pl.HORIZON)
+            a, b = [x for x in once.bills if x.due.month == 1 and x.card.pk in (1, 2)]
+            self.assertEqual((a.own, a.rolled, b.own, b.short), (D(60000), ZERO, ZERO, D(60000)))
+            p = pl.simulate(s, D(60000))
+            a, b = [x for x in p.bills if x.due.month == 1 and x.card.pk in (1, 2)]
+            self.assertEqual((a.own, a.rolled, a.short, b.own, b.short), (ZERO, D(60000), ZERO, D(60000), ZERO))
+            # ৳40,000 a month: B gets it, A goes through C — ৳20,000 of B is still short, not ৳60,000 less
+            p = pl.simulate(s, D(40000))
+            a, b = [x for x in p.bills if x.due.month == 1 and x.card.pk in (1, 2)]
+            self.assertEqual((a.short, b.own, b.short), (ZERO, D(40000), D(20000)))
+
+    def left(self, p, s):
+        """What's still owed when the plan ends: what was owed, and the cuts, less all that was paid with real money."""
+        return s.total + p.cost - sum((b.own + b.from_merchants for b in p.bills), ZERO)
+
+    def test_never_more_unpaid_and_nothing_changes_when_all_is_paid(self):
+        better = cheaper = 0
+        for seed in range(150):
+            rnd = random.Random(seed)
+            s = _setup(rnd, date(2026, rnd.randint(1, 12), rnd.randint(1, 28)))
+            m = D(rnd.choice([0, 10000, 30000, 60000]))
+            with self.subTest(seed=seed):
+                once, p = pl._run(s, m, {}, pl.HORIZON), pl.simulate(s, m)
+                self.assertLessEqual(p.short, once.short)
+                if once.short < 1:
+                    kept = pl._settled(s, m, {}, pl.HORIZON)
+                    self.assertEqual((kept.cost, kept.free_by, len(kept.bills)), (once.cost, once.free_by, len(once.bills)))
+                    # the plan itself may be another one (simulate: two orders) — only when it's the better one
+                    self.assertLessEqual(p.weighed, once.weighed)
+                    self.assertLessEqual(self.left(p, s), self.left(once, s) + 1)
+                    if once.free_by:
+                        self.assertIsNotNone(p.free_by)
+                    if p.cost != once.cost:
+                        self.assertTrue(p.by_day)
+                        cheaper += 1
+                better += p.short < once.short
+        self.assertGreater(better, 3)
+        self.assertGreater(cheaper, 2)

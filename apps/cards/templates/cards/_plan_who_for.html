@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}
+"Why Rahim?": the merchants beside each other for one step of the plan, and another picked for just this bill. Needs: who
+(choice.Compare), g, today, here.
+{% endcomment %}<details class="wf">
+  <summary><span>{% blocktranslate with m=g.merchant.name %}Why {{ m }}?{% endblocktranslate %}</span> <small>{{ who.why }}</small></summary>
+  <ul class="wf-list">
+    {% for r in who.rows %}{% with o=r.option %}
+    <li class="wf-row{% if r.on %} is-on{% endif %}">
+      <span class="wf-who"><b>{{ o.merchant.name }}</b> <span class="wf-tone" data-tone="{{ o.tone }}">{% if o.word %}{{ o.word.text }}{% if o.word.times %} · {{ o.word.kept }}/{{ o.word.times }}{% endif %}{% else %}{% translate "No times on record yet" %}{% endif %}</span></span>
+      <span class="wf-cut"><b>{% if r.cut < 1 %}{% translate "no cut" %}{% else %}{% blocktranslate with a=r.cut|money %}cut {{ a }}{% endblocktranslate %}{% endif %}</b>
+        <small{% if r.too_late %} class="is-late"{% endif %}>{% if r.too_late and not r.on %}{% translate "too late for this bill" %}{% elif r.too_late or r.by == today %}{% translate "pay them today" %}{% else %}{% blocktranslate with d=r.by|date:"j M" %}pay them by {{ d }}{% endblocktranslate %}{% endif %}</small></span>
+      {% if r.on %}<span class="wf-act wf-used">{% include "partials/icon.html" with name="check" %}{% if who.picked %}{% translate "Your pick" %}{% else %}{% translate "In the plan" %}{% endif %}</span>
+      {% else %}<form method="post" action="{% url 'card_plan' %}" class="wf-act">{% csrf_token %}<input type="hidden" name="action" value="via"><input type="hidden" name="merchant" value="{{ o.merchant.pk }}"><input type="hidden" name="next" value="{{ here }}">{% for k in who.keys %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}<button type="submit" class="btn btn-secondary btn-sm">{% translate "Use them" %}<span class="sr-only"> ({{ o.merchant.name }})</span></button></form>{% endif %}
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+  {% if who.picked %}<form method="post" action="{% url 'card_plan' %}" class="wf-auto">{% csrf_token %}<input type="hidden" name="action" value="via"><input type="hidden" name="merchant" value=""><input type="hidden" name="next" value="{{ here }}">{% for k in who.keys %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}<button type="submit" class="link">{% translate "Let the plan pick again" %}</button></form>
+  {% else %}<p class="wf-note">{% translate "“Use them” changes just this bill." %}</p>{% endif %}
+</details>

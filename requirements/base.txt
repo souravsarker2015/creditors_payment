@@ -10,5 +10,7 @@ fpdf2>=2.9.0
 uharfbuzz>=0.57.0
 # Notifications on phones with the app closed (apps/notifications/push.py)
 pywebpush>=2.5.0
+# Photos from a merchant's own page: checked, made smaller, what the phone wrote in them taken out (apps/cards/proof.py)
+pillow>=13.0.0
 # Reads a card's statement PDF (apps/cards/bank_pdf.py)
 pypdf>=7.4.2

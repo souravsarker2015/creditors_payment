@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+What a merchant has said on their own page and you've answered, with their photos (claims.told). Needs: told_you.
+{% endcomment %}
+<details class="card tl" id="told">
+  <summary><span class="min-w-0"><b>{% translate "What they've told you" %}</b> <small>{% translate "From their own page, with the photos they sent" %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <ul class="tl-list">{% for c in told_you %}
+    <li>{% if c.photo %}<a href="{% url 'card_claim_photo' c.pk %}" target="_blank" rel="noopener" aria-label="{% translate 'See the photo' %}"><img src="{% url 'card_claim_photo' c.pk %}" alt="" loading="lazy" width="48" height="48"></a>{% else %}<span class="tl-ico" aria-hidden="true">{% if c.amount %}{% include "partials/icon.html" with name="banknotes" %}{% else %}{% include "partials/icon.html" with name="clock" %}{% endif %}</span>{% endif %}
+      <span class="min-w-0"><b>{% if c.amount %}{% blocktranslate with a=c.amount|money h=c.get_how_display %}Gave {{ a }} · {{ h }}{% endblocktranslate %}{% else %}{% blocktranslate with t=c.until|date:"j M, g:i A" %}Asked for time until {{ t }}{% endblocktranslate %}{% endif %}</b>
+        <small>{{ c.said_at|date:"j M Y, g:i A" }}{% if c.note %} · “{{ c.note }}”{% endif %}</small></span>
+      <span class="badge" data-tone="{% if c.status == 'yes' %}good{% else %}critical{% endif %}">{% if c.status == "yes" %}{% translate "You said yes" %}{% else %}{% translate "You said no" %}{% endif %}</span></li>{% endfor %}
+  </ul>
+</details>

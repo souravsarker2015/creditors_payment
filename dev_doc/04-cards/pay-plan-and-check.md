@@ -37,7 +37,12 @@
 1. merchant-দের কাছে পাওনা টাকা (ওই কার্ডের জন্য যেটি, আগে)।
 2. নিজের টাকা (আগের মাসের উদ্বৃত্ত + এ মাসের টাকা — `payday` থাকলে এ মাসের টাকা কেবল যদি তা due-র **আগের দিনের মধ্যে** আসে: `payday ≤ max(আজ, due − 1)`)।
 3. অন্য কার্ড — merchant দিয়ে, সরাসরি কার্ড থেকে, বা বিকাশ/নগদ হয়ে (নিচে) — সস্তা পথ আগে, তারপর যেটিতে পরে শোধের সময় বেশি। **কখনো room-এর বেশি নয়।** সে কার্ডে নতুন বিল তৈরি হয়। পরিকল্পিত দিন পেরিয়ে গেলে (`pay_on > due − LEAD`: merchant-এর এক দিন লাগে) **কার্ড থেকে সরাসরি বিল দেওয়ার পথ আগে** (`_candidates`-এর `rush`) — জানা থাকলে; সেটা সঙ্গে সঙ্গে ব্যাংকে পৌঁছায়।
+   কোন merchant, আর কত দিন আগে: প্রতিটি বিলে আলাদা, [merchant-choice.md](merchant-choice.md)।
 4. কিছুই না পারলে `short` — সুদ ও late fee সহ পরের বিলে।
+
+**দুটো ক্রমের মধ্যে সস্তাটা** (`simulate` → `_settled` দুবার, `Plan.by_day`): "সস্তা পথ আগে" আর "প্রতি বাড়তি দিনে সস্তা"; কারণ ও উদাহরণ [merchant-choice.md](merchant-choice.md)-এ।
+
+**পরের বিলের জন্য নিজের টাকা রেখে দেওয়া** (`_settled`, `_run(keep=…)`, ২৬ ডিসেম্বর ২০২৬): নিজের টাকা আগের বিলটাতেই আগে যায়। তাতে পরের কোনো বিল `short` হলে, অথচ আগেরটা অন্য কার্ডে নেওয়া যেত, plan আবার হিসাব করে: ঠিক ওই পরিমাণ টাকা পরের বিলটার জন্য রেখে। ফলাফল নেওয়া হয় **কেবল যদি** মোট `short` কমে আর আগের কোনো বিল নতুন করে `short` না হয়। সর্বোচ্চ ৪টি বিলের (`AGAIN`) জন্য। কিছু `short` না থাকলে একবারই হিসাব হয়, আগের মতোই।
 
 ### বিল-দিনে সুস্থ রাখা (`Setup.healthy`, `PlanBill.shows`, [_plan_health.html](../../apps/cards/templates/cards/_plan_health.html))
 
@@ -112,7 +117,7 @@
 
 ### ধ্রুবক
 
-`HORIZON = 36` মাস, `SHOW = 12`, `LEAD = 2` (due-র ২ দিন আগে অন্য কার্ড ব্যবহার; দেরি করা merchant-এর জন্য বেশি, সর্বোচ্চ `MAX_LEAD = 7`), `LATE_DAYS = 180`, `PACE_DAYS = 7`।
+`HORIZON = 36` মাস, `SHOW = 12`, `LEAD = 2` (due-র ২ দিন আগে অন্য কার্ড ব্যবহার; দেরি করা merchant-এর জন্য বেশি, সর্বোচ্চ `MAX_LEAD = 7`), `CRUMB = 100`, `AGAIN = 4`, `LATE_DAYS = 180`, `PACE_DAYS = 7`।
 
 ### আরও যা ধরা হয়
 
@@ -165,7 +170,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 
 ### দেরি করা merchant-কে আগে বলা (`Setup.lead`, `Part.lead`, `Plan.way_late`)
 
-যে merchant-কে plan ব্যবহার করে (`way`) তিনি শেষ ১৮০ দিনে কোনো বিল দেরিতে দিয়ে থাকলে (`merchant_record`, দেখুন [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)) `lead` = ২ + সবচেয়ে বেশি দেরি (সর্বোচ্চ ৭): প্রতিটি বিলের `pay_on = due − lead`, `Part.lead`-এ রাখা — "দিন পেরিয়ে গেছে" (`Glance.missed`, `planned`) ও `_candidates`-এর `rush` সেটাই ধরে। Plan পাতায় নোট: "Rahim paid the City Amex bill of 25 Dec late, so the plan asks them 4 days before each pay-by date instead of 2." + "See how they've done"।
+প্রত্যেক merchant-এর নিজের `lead` (`Way.lead`), তাই একজনের দেরিতে অন্যদের ধাপ সরে না ([merchant-choice.md](merchant-choice.md))। একজন merchant শেষ ১৮০ দিনে কোনো বিল দেরিতে দিয়ে থাকলে (`merchant_record`, দেখুন [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)) `lead` = ২ + সবচেয়ে বেশি দেরি (সর্বোচ্চ ৭): প্রতিটি বিলের `pay_on = due − lead`, `Part.lead`-এ রাখা — "দিন পেরিয়ে গেছে" (`Glance.missed`, `planned`) ও `_candidates`-এর `rush` সেটাই ধরে। Plan পাতায় নোট: "Rahim paid the City Amex bill of 25 Dec late, so the plan asks them 4 days before each pay-by date instead of 2." + "See how they've done"।
 
 টাকা ফেরত দিতে সাধারণত এক দিনের বেশি লাগালেও `lead` বাড়ে (`Turn.lead`, সর্বোচ্চ ১৪): দুটোর মধ্যে বড়টা, `plan.lead_of`। তখন `Plan.way_slow` থাকে আর নোটে সেই কারণটা লেখা হয় ([merchant-turnaround.md](merchant-turnaround.md))।
 
@@ -243,9 +248,10 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 মাসিক টাকা, কোনো মাসের টাকা বা "usual"-এ ফেরার পরে বার্তা: "Merchants needed until Mar 2027 — was Jun 2027. Cards clear by 10 May 2027 — was 10 Aug 2027. Merchants' cut ৳4,971 — was ৳6,953." — যা বদলেছে শুধু সেটুকু; এই টাকায় কোনো বিল short হলে তা-ও। `to` (`glance` / `own` / `sooner`) থাকলে সেখানে ফেরত।
 
-### আরও আগে মুক্তি — স্লাইডার (`plan.sooner()`, `views._sooner`, [_plan_sooner.html](../../apps/cards/templates/cards/_plan_sooner.html))
+### "What if I pay more, or less?" — স্লাইডার (`plan.sooner()`, `plan.slower()`, `views._sooner`, [_plan_sooner.html](../../apps/cards/templates/cards/_plan_sooner.html))
 
 - `SOONER` = ১,০০০ … ২,০০,০০০ — মাসিক টাকার ওপর এত বেশি দিলে (হাতে বসানো মাস যেমন আছে) পুরো প্ল্যান আবার (`simulate`, ~১ ms)। যে ধাপে দেখার মতো কিছু বদলায় না (merchant কবে পর্যন্ত, কবে শেষ, cut, short) তা বাদ। থামে যখন merchant লাগে কেবল এ মাসে বা একদমই না (এরপর বেশি টাকা শুধু এ মাসের ধাপ ছোট করে), বা বাড়তি টাকা মোট দেনার বেশি।
+- **কম দিলে** (`LESS`, `slower`): এখনকার টাকা থেকে ধাপে ধাপে ০ পর্যন্ত। `at` = এখন যে ধাপে; `−`/`+` বোতাম, "Back to now"। খারাপ দিকে গেলে `until_w`/`free_w`/`cost_w` রং বদলায়। দুই মাসের টাকা একই বিলে যায় বলে সামান্য কমে শেষ দিন না-ও বদলাতে পারে, তখন শুধু cut বাড়ে।
 - প্রতিটি ধাপের সব লেখা ও টাকা server-এ তৈরি (`json_script`) — স্লাইডার কেবল একটা বেছে নেয়; ইন্টারনেট ছাড়াও চলে, বাংলাতেও। দেখায়: "+৳10,000 a month · ৳40,000 a month in all", merchant কবে পর্যন্ত / কার্ড কবে শেষ / cut — "3 months sooner", "৳1,982 less"।
 - চার্ট: প্রতি মাসের শেষে কার্ডে কত বাকি (`left_after`), সবচেয়ে উঁচু মাস = ১০০%; সর্বোচ্চ ২৪ মাস, আগে শেষ হওয়া প্ল্যানে বাকি মাস ০। স্লাইডার সরালে "As now" ড্যাশ দেওয়া রেখায় পেছনে। প্রতিটি বারে hover/focus-এ মাস ও টাকা।
 - "Use ৳40,000 a month" → `action=monthly`, `to=sooner`। নিচে আগের মতো ৩/৬/১২ মাসের লক্ষ্য (`targets`)।
@@ -283,6 +289,7 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 ### যাচাই (tests)
 
+- [test_plan_fuzz.py](../../apps/cards/tests/test_plan_fuzz.py)-এর `KeptBackTests` — পরের বিলের জন্য টাকা রাখলে কখনো বেশি বাকি থাকে না; সব বিল হয়ে গেলে plan হুবহু একই।
 - [test_plan_cycle.py](../../apps/cards/tests/test_plan_cycle.py) — ৩ কার্ড (City Amex ৩ লাখ, EBL ২ লাখ, UCB ২ লাখ), Rahim ১.৫%, বেতন থেকে ৳৩০,০০০: ২,১৩,১৯৮ নেওয়া → মাসে মাসে হাতে হিসাব করা প্রতিটি অঙ্ক; plan মেনে চললে plan একই থাকে; কম বেতনের মাস; অপেক্ষার সীমা।
 - [test_plan_sooner.py](../../apps/cards/tests/test_plan_sooner.py) — মাসে ৳১০,০০০ বেশি দিলে প্রতিটি মাস হাতে হিসাব করা; বেশি টাকায় কখনো খারাপ হয় না; স্লাইডারের লেখা; কোনো মাসে কম; "Mark as done" লিংক; দিন শুরু ও শেষ দিনের ইমেইল key; ক্যালেন্ডার ইভেন্ট।
 - [test_plan_progress.py](../../apps/cards/tests/test_plan_progress.py) — payday ২৬ ও ২০-এ বিলের নিজের টাকা/কার্ড ভাগ; payday সংরক্ষণ ও ভুল দিন; payday মনে করানো (১৯/২০/২৩ Dec, দেওয়ার পরে নেই) ও ক্যালেন্ডার; দিন পেরোনো ধাপ (২৩ নয়, ২৪-এ হ্যাঁ, পাতার লেখা, ইমেইল key একবার, late) ও তখন কার্ড-থেকে-সরাসরি পথ আগে; অগ্রগতি (১৪%, পরের লক্ষ্য ৳23,299.50), প্রথম সংরক্ষণে `since`, ভুল দিন, ৫০%-এর অভিনন্দন ও "Thanks!", সব শেষ; মাসিক ইমেইলে প্ল্যান।

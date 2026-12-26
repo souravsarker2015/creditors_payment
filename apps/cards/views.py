@@ -32,6 +32,7 @@ from apps.wallets.services import warn_if_short
 from . import alerts as al
 from . import care, guard
 from . import charges as chg
+from . import choice as ch
 from . import claims as clm
 from . import closing as cl
 from . import check as ck
@@ -663,7 +664,7 @@ def plan_view(request):
         was = pl.simulate(setup, *before)
         if action == "kept":
             return _kept_setting(request, profile, data, setup, before, was, today)
-        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split", "usual", "shop", "tour"):
+        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split", "usual", "shop", "tour", "via"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -724,7 +725,7 @@ def plan_view(request):
         "told": pl.told_from(data),
         "days": range(1, 32),
         "targets": pl.targets(setup, overrides) if setup.bills else [],
-        "sooner": _sooner(pl.sooner(setup, monthly, overrides)),
+        "sooner": _sooner(pl.sooner(setup, monthly, overrides), pl.slower(setup, monthly, overrides, plan)),
         "own_paid": own_paid, "wallets": wallets, "aside": _aside(request.user, data, today),
         "wallet_hint": _wallet_hint(setup, plan, monthly, overrides, _spare(setup, plan, wallets, today), today),
         "overs": [st for st in active if st.over > 0],
@@ -1481,6 +1482,22 @@ def _plan_setting(request, profile, data, action, today, to):
             change = _health_impact(old, new)
             if change:
                 messages.info(request, change)
+    elif action == "via":                       # another merchant for one bill (choice.py); none: the plan picks again
+        m = Merchant.objects.filter(user=request.user, is_active=True, pk=p.get("merchant")).first() if p.get("merchant", "").isdecimal() else None
+        names = set(Card.objects.filter(user=request.user).values_list("name", flat=True))
+        keys = [k for k in p.getlist("key")[:12] if k.rpartition("|")[0] in names and _iso(k.rpartition("|")[2])]
+        if not keys or (m is None and p.get("merchant")):
+            messages.error(request, _("That step has changed. Pick again."))
+            return redirect(_next(request, reverse("card_plan") + "#glance"))
+        monthly, overrides = pl.saved(profile, today)
+        old = pl.simulate(pl.prepare(request.user, today), monthly, overrides)
+        data = ch.set_via(data, keys, m.name if m else "", today)
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+        messages.success(request, _("Done: %(m)s for this bill. The plan is worked out again.") % {"m": m.name} if m else _("Done: the plan picks the merchant for this bill."))
+        change = _impact(old, pl.simulate(pl.prepare(request.user, today), monthly, overrides))
+        if change:
+            messages.info(request, change)
+        return redirect(_next(request, reverse("card_plan") + "#glance"))
     elif action == "wallets":                   # may it send money through bKash, Nagad… (plan.wallets_from)
         data["wallets"] = p.get("on") == "1"
         messages.success(request, _("Done: the plan counts the wallets too, when they're cheaper.") if data["wallets"] else
@@ -1617,48 +1634,68 @@ def _months_apart(a, b):
     return (b.year - a.year) * 12 + b.month - a.month
 
 
-def _sooner(steps):
-    """"Be free of the cards sooner": each step of the slider (plan.sooner), worked out here in words and taka so the
-    page only swaps text — the bars are what's still on the cards at the end of each month, as % of the tallest."""
-    if len(steps) < 2:
+def _apart(new, old):
+    """("3 months sooner", is it worse?) between two days — in days when they're in the same month."""
+    k = _months_apart(new, old)
+    if k:
+        return ((ngettext("%(n)s month sooner", "%(n)s months sooner", k) if k > 0 else ngettext("%(n)s month later", "%(n)s months later", -k)) % {"n": abs(k)}, k < 0)
+    d = (old - new).days
+    if not d:
+        return "", False
+    return (ngettext("%(n)s day sooner", "%(n)s days sooner", d) if d > 0 else ngettext("%(n)s day later", "%(n)s days later", -d)) % {"n": abs(d)}, d < 0
+
+
+def _sooner(steps, less=()):
+    """"What if I pay more, or less?": each step of the slider (plan.slower, then plan.sooner), worked out here in words and taka
+    so the page only swaps text — the bars are what's still on the cards at the end of each month, as % of the tallest. `at`:
+    the step it's on now."""
+    if not steps or len(steps) + len(less) < 2:
         return None
-    base = steps[0][1]
-    n = max((max((k for k, m in enumerate(p.months) if m.left_after > 0), default=-1) for _x, p in steps), default=-1) + 2
-    n = max(2, min(n, 24, len(base.months)))
-    top = max((m.left_after for _x, p in steps for m in p.months[:n]), default=ZERO) or 1
+    base, at = steps[0][1], len(less)
+    rows = [(-x, p) for x, p in less] + list(steps)
+
+    def until_clear(p):
+        return max((k for k, m in enumerate(p.months) if m.left_after > 0), default=-1) + 2
+
+    # as many months as the longest one needs — but not a chart of years because of "nothing at all"
+    n = max(2, min(24, until_clear(base) + 6, max(until_clear(p) for _x, p in rows)))
+    longest = max((p for _x, p in rows), key=lambda p: len(p.months)).months
+    n = min(n, max(len(longest), 2))
+    top = max((m.left_after for _x, p in rows for m in p.months[:n]), default=ZERO) or 1
     out = []
-    for x, p in steps:
+    for x, p in rows:
         last, last0 = p.last_roll, base.last_roll
+        until_w = free_w = False
         if last is None:
             until, until_d = _("Not needed"), (_("no merchant at all") if last0 else "")
         else:
             until = date_format(last.start, "M Y")
-            k = _months_apart(last.start, last0.start) if last0 else 0
-            until_d = ngettext("%(n)s month sooner", "%(n)s months sooner", k) % {"n": k} if k > 0 else ""
+            until_d, until_w = _apart(last.start, last0.start) if last0 else (_("needed now"), True)
         if p.free_by is None:
-            free, free_d = _("3+ years"), ""
+            free, free_d, free_w = _("3+ years"), _("much later") if base.free_by else "", base.free_by is not None
         else:
             free = date_format(p.free_by, "j M Y")
-            k = _months_apart(p.free_by, base.free_by) if base.free_by else 0
-            free_d = (ngettext("%(n)s month sooner", "%(n)s months sooner", k) % {"n": k} if k > 0
-                      else (_("within 3 years") if base.free_by is None else ""))
-        save = base.cost - p.cost
-        total = p.monthly
+            free_d, free_w = _apart(p.free_by, base.free_by) if base.free_by else (_("within 3 years"), False)
+        save, total = base.cost - p.cost, p.monthly
         out.append({
             "monthly": f"{total:f}",
-            "label": _("+%(a)s a month") % {"a": money(x)} if x else _("As now"),
-            "total": _("%(a)s a month in all") % {"a": money(total)},
+            "label": _("+%(a)s a month") % {"a": money(x)} if x > 0 else _("−%(a)s a month") % {"a": money(-x)} if x else _("As now"),
+            "end": f"+{money(x)}" if x > 0 else f"−{money(-x)}" if x else _("As now"),
+            "total": _("%(a)s a month in all") % {"a": money(total)} if total else _("nothing of your own"),
             "use": _("Use %(a)s a month") % {"a": money(total)},
-            "until": until, "until_d": until_d, "free": free, "free_d": free_d,
-            "cost": money(p.cost), "cost_d": _("%(a)s less") % {"a": money(save)} if save >= 1 else "",
+            "until": until, "until_d": until_d, "until_w": until_w, "free": free, "free_d": free_d, "free_w": free_w,
+            "cost": money(p.cost), "cost_d": _("%(a)s less") % {"a": money(save)} if save >= 1 else _("%(a)s more") % {"a": money(-save)} if save <= -1 else "",
+            "cost_w": save <= -1,
             "short": _("%(a)s of the bills still can't be paid") % {"a": money(p.short)} if p.short >= 1 else "",
             # a plan that's clear sooner has fewer months: nothing left on the cards in the rest
             "bars": [round(float(m.left_after * 100 / top), 1) for m in p.months[:n]] + [0.0] * (n - len(p.months[:n])),
             "tips": [money(m.left_after) for m in p.months[:n]] + [money(ZERO)] * (n - len(p.months[:n])),
         })
     stride = max(1, math.ceil(n / 6))
-    return {"steps": out, "months": [{"name": date_format(m.start, "F Y"), "short": date_format(m.start, "M y"), "show": k % stride == 0,
-                                      "tip": out[0]["tips"][k], "h": out[0]["bars"][k]} for k, m in enumerate(base.months[:n])]}
+    now = out[at]
+    return {"steps": out, "at": at, "now": now, "first": out[0], "last": out[-1],
+            "months": [{"name": date_format(m.start, "F Y"), "short": date_format(m.start, "M y"), "show": k % stride == 0,
+                        "tip": now["tips"][k], "h": now["bars"][k]} for k, m in enumerate(longest[:n])]}
 
 
 def _impact(before, after):
@@ -4833,11 +4870,13 @@ def merchant_detail_view(request, merchant):
     row = sv.merchant_rows(request.user, today, only=m)[0]
     data = getattr(getattr(request.user, "profile", None), "card_plan", None)
     turned, records = tr.turns([row], today, data), pl.merchant_record(sv.states(request.user, today), today)
+    words = ch.words([row], timezone.now(), records, data)
+    option = next((o for o in pl.merchant_options(request.user, records, turned, words) if o.merchant.pk == m.pk), None)
     page = Paginator(row.moves, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
         "record": records.get(m.pk),     # on time / late paying your bills
-        "turn": turned.get(m.pk), "lead": pl.lead_of(m.pk, records, turned),      # how long they take to give the money back, and what the plan makes of both
+        "turn": turned.get(m.pk), "lead": pl.lead_of(m.pk, records, turned, words), "option": option, "told_you": clm.told(m),      # how long they take to give the money back, and what the plan makes of both
         "nudge": (lambda t: {"text": t, "link": wt.wa_link(t, m.phone)})(_with_link(request, m, _remind_text(m, row.owed, due=row.needed_by))) if row.owed >= 1 else None,
         "remind": _remind(request), "claims": _claims(request.user, [row]), "rest": _rest(request), "their_page": _their_page(request, m, row),
         "card": next((c for c in rc.year(request.user, today.year, timezone.now(), records=records, data=data) if c.merchant.pk == m.pk), None),

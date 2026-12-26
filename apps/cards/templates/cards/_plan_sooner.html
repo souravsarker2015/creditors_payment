@@ -1,39 +1,43 @@
 {% load i18n %}{% comment %}
-Pay plan: "Be free of the cards sooner" — a slider of a bit more own money each month, and what it changes: when
+Pay plan: "What if I pay more, or less?" — a slider of a bit more or less own money each month, and what it changes: when
 merchants stop being needed, when the cards are clear, the merchants' cut, and what's still on the cards each month.
 Every step is worked out on the server (views._sooner); the slider only picks one. Needs: sooner, targets, monthly.
-{% endcomment %}{% with s0=sooner.steps.0 %}
+{% endcomment %}{% with s0=sooner.now at=sooner.at %}
 <section class="card so" id="sooner" aria-labelledby="so-h"
-         x-data="{ i: 0, s: JSON.parse($el.querySelector('#so-data').textContent), get st() { return this.s.steps[this.i] } }">
+         x-data="{ i: {{ at }}, s: JSON.parse($el.querySelector('#so-data').textContent), get st() { return this.s.steps[this.i] }, get top() { return this.s.steps.length - 1 }, pc(k) { return this.top ? k * 100 / this.top : 0 } }">
   {{ sooner|json_script:"so-data" }}
   <div class="card-header"><div>
-    <h2 class="card-title so-title" id="so-h">{% include "partials/icon.html" with name="target" %}{% translate "Be free of the cards sooner" %}</h2>
-    <p class="card-subtitle">{% translate "Slide to see what a little more of your own money each month changes. Months you set yourself stay as they are." %}</p>
+    <h2 class="card-title so-title" id="so-h">{% include "partials/icon.html" with name="target" %}{% translate "What if I pay more, or less?" %}</h2>
+    <p class="card-subtitle">{% translate "Slide to see how more or less of your own money each month moves the day your cards are clear. Nothing is saved until you press the button." %}</p>
   </div></div>
   <div class="so-body">
     <div class="so-pick">
       <p class="so-amt"><strong x-text="st.label">{{ s0.label }}</strong> <span x-text="st.total">{{ s0.total }}</span></p>
-      <input type="range" class="so-range" min="0" max="{{ sooner.steps|length|add:'-1'|stringformat:'s' }}" step="1" value="0" x-model.number="i"
-             :style="`--fill: ${s.steps.length > 1 ? i * 100 / (s.steps.length - 1) : 0}%`" style="--fill: 0%"
-             aria-label="{% translate 'More of your own money each month' %}" :aria-valuetext="st.label + ', ' + st.total" aria-valuetext="{{ s0.label }}, {{ s0.total }}">
-      <p class="so-ends"><span>{% translate "As now" %}</span><span>{% with last=sooner.steps|last %}{{ last.label }}{% endwith %}</span></p>
+      <div class="so-slide">
+      <button type="button" class="so-step" @click="i = Math.max(i - 1, 0)" :disabled="i === 0" aria-label="{% translate 'Less each month' %}">−</button>
+      <input type="range" class="so-range" min="0" max="{{ sooner.steps|length|add:'-1'|stringformat:'s' }}" step="1" value="{{ at }}" x-model.number="i"
+             :style="`--from: ${pc(Math.min(i, s.at))}%; --to: ${pc(Math.max(i, s.at))}%; --now: ${pc(s.at)}%`" :class="i < s.at && 'is-less'"
+             aria-label="{% translate 'More or less of your own money each month' %}" :aria-valuetext="st.label + ', ' + st.total" aria-valuetext="{{ s0.label }}, {{ s0.total }}">
+      <button type="button" class="so-step" @click="i = Math.min(i + 1, top)" :disabled="i === top" aria-label="{% translate 'More each month' %}">+</button>
+      </div>
+      <p class="so-ends"><span>{{ sooner.first.end }}</span><button type="button" class="link" x-show="i !== s.at" x-cloak @click="i = s.at">{% translate "Back to now" %}</button><span>{{ sooner.last.end }}</span></p>
     </div>
 
     <dl class="so-facts">
       <div class="so-fact">
         <dt>{% translate "Need a merchant until" %}</dt>
         <dd class="so-val" x-text="st.until">{{ s0.until }}</dd>
-        <dd class="so-delta" x-show="st.until_d" x-text="st.until_d" x-cloak></dd>
+        <dd class="so-delta" x-show="st.until_d" x-text="st.until_d" :class="st.until_w && 'is-worse'" x-cloak></dd>
       </div>
       <div class="so-fact">
         <dt>{% translate "Cards clear by" %}</dt>
         <dd class="so-val" x-text="st.free">{{ s0.free }}</dd>
-        <dd class="so-delta" x-show="st.free_d" x-text="st.free_d" x-cloak></dd>
+        <dd class="so-delta" x-show="st.free_d" x-text="st.free_d" :class="st.free_w && 'is-worse'" x-cloak></dd>
       </div>
       <div class="so-fact">
         <dt>{% if plan.charged %}{% translate "Cuts and charges on the way" %}{% else %}{% translate "Merchants' cut on the way" %}{% endif %}</dt>
         <dd class="so-val" x-text="st.cost">{{ s0.cost }}</dd>
-        <dd class="so-delta" x-show="st.cost_d" x-text="st.cost_d" x-cloak></dd>
+        <dd class="so-delta" x-show="st.cost_d" x-text="st.cost_d" :class="st.cost_w && 'is-worse'" x-cloak></dd>
       </div>
     </dl>
     <p class="so-short" x-show="st.short" x-cloak role="status">{% include "partials/icon.html" with name="alert" %}<span x-text="st.short"></span></p>
@@ -41,9 +45,9 @@ Every step is worked out on the server (views._sooner); the slider only picks on
     <figure class="so-chart">
       <figcaption class="so-cap">
         <span>{% translate "Still on the cards at the end of each month" %}</span>
-        <span class="so-legend" x-show="i > 0" x-cloak><span class="so-key is-base">{% translate "As now" %}</span><span class="so-key" x-text="st.label"></span></span>
+        <span class="so-legend" x-show="i !== s.at" x-cloak><span class="so-key is-base">{% translate "As now" %}</span><span class="so-key" x-text="st.label"></span></span>
       </figcaption>
-      <div class="so-bars" :class="i > 0 && 'is-moved'">
+      <div class="so-bars" :class="i !== s.at && 'is-moved'">
         {% for m in sooner.months %}
         <div class="so-col" tabindex="0" aria-label="{{ m.name }}: {{ m.tip }}"
              :aria-label="'{{ m.name|escapejs }}: ' + st.tips[{{ forloop.counter0 }}]">
@@ -59,8 +63,8 @@ Every step is worked out on the server (views._sooner); the slider only picks on
     <form method="post" class="so-use">{% csrf_token %}
       <input type="hidden" name="action" value="monthly"><input type="hidden" name="to" value="sooner">
       <input type="hidden" name="amount" :value="st.monthly" value="{{ s0.monthly }}">
-      <button type="submit" class="btn btn-primary" :disabled="i === 0" disabled x-text="st.use">{{ s0.use }}</button>
-      <span class="help" x-show="i === 0">{% translate "Move the slider to try a bigger amount." %}</span>
+      <button type="submit" class="btn btn-primary" :disabled="i === s.at" disabled x-text="st.use">{{ s0.use }}</button>
+      <span class="help" x-show="i === s.at">{% translate "Move the slider to try another amount." %}</span>
     </form>
 
     {% if targets %}

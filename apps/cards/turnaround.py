@@ -28,6 +28,7 @@ ONE = Decimal(1)
 LEAST = 2                # payments it takes to say anything
 LAST = 10                # …and only this many, the newest
 YEAR = 365               # …of the last year
+CRUMB = Decimal("0.02")  # a payment is back once all but this share of it is: ৳200 forgotten from ৳20,000 doesn't make them months late
 MOST_LEAD = 14           # days before a pay-by date, at most: a slower merchant is no use for a bill
 HELD_KEEP = 40           # "they keep it for the bill": how many of these are remembered
 
@@ -98,25 +99,33 @@ def let_hold(data, back):
     return {**(data or {}), "back_held": ([x for x in rows if x != row] + [row])[-HELD_KEEP:]}
 
 
+def crumb(amount):
+    """What may be missing from a payment that's given back, all the same: a rounded or forgotten bit."""
+    return max(ONE, amount * CRUMB)
+
+
 def taken(row, spans=()):
     """[(the day they were paid, days until all of it was back)] for a merchant (services.MerchantRow), oldest first."""
-    waiting, credit, out = [], ZERO, []
+    waiting, credit, out = [], ZERO, []                    # credit: given before it was owed (below 0: a crumb still to come)
     for m in reversed(row.moves):                          # oldest first
         if m["kind"] == "card":
             left = m["amount"] - credit
             credit = max(-left, ZERO)
             if left >= ONE:
-                waiting.append([m["date"], left])
+                waiting.append([m["date"], left, crumb(m["amount"])])
             continue
         back = -m["amount"]
         while waiting and back > 0:
-            paid, left = waiting[0]
-            if back <= left - ONE:                         # not all of it yet
+            paid, left, least = waiting[0]
+            if back <= left - least:                       # not all of it yet
                 waiting[0][1] = left - back
                 back = ZERO
                 break
-            back = max(back - left, ZERO)
+            back -= left                                   # (below 0: a crumb short — it's owed with the next one)
             waiting.pop(0)
+            if back < 0 and waiting:
+                waiting[0][1] -= back
+                back = ZERO
             if m["kind"] == "back" and not any(a <= paid <= b for a, b in spans):
                 out.append((paid, max((m["date"] - paid).days, 0)))
         credit += back

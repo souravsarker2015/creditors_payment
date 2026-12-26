@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -367,6 +368,11 @@ class ServerSettings(models.Model):
     promise_before = models.PositiveSmallIntegerField(_("A polite word this long before that time"), default=3, validators=[MaxValueValidator(72)])
     # A merchant's own page behind a secret link: "I've given it" (cards/claims.py)
     claim_link = models.BooleanField(_("Give each merchant a page of their own"), default=True)
+    claim_photo = models.BooleanField(_("They can add a photo as proof"), default=True)
+    claim_photo_mb = models.PositiveSmallIntegerField(_("The biggest photo they can send"), default=10, validators=[MinValueValidator(1), MaxValueValidator(25)])
+    # The pay plan's pick between merchants (cards/choice.py)
+    late_extra = models.DecimalField(_("Pay plan: count an often late merchant this much dearer"), max_digits=4, decimal_places=2, default=Decimal("0.50"),
+                                     validators=[MinValueValidator(0), MaxValueValidator(10)])
     # Everyday card shopping in the pay plan (cards/usual.py)
     usual_days = models.PositiveSmallIntegerField(_("Everyday card shopping: look at the last"), default=90, validators=[MinValueValidator(30), MaxValueValidator(365)])
     # This month's card shopping against the usual (cards/shop_limit.py)

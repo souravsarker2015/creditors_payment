@@ -39,6 +39,7 @@
         <p class="hero-value">{{ plan.total|money }}</p>
         <p class="hero-sub">{% translate "Say below how much of your own money you can put in each month, and see the day your cards are clear." %}</p>{% endif %}
         {% if not tour %}<p class="pl-walk"><a href="{% url 'card_plan' %}?tour=1#tour" class="link">{% include "partials/icon.html" with name="star" %}{% translate "Show me the plan step by step" %}</a></p>{% endif %}
+        {% if sooner and set %}<p class="pl-walk"><a href="#sooner" class="link">{% include "partials/icon.html" with name="scale" %}{% translate "What if I pay more, or less?" %}</a></p>{% endif %}
       </div>
       {% if set %}<dl class="pl-facts">
         <div><dt>{% translate "Still to pay on the cards" %}</dt><dd>{{ plan.total|money }}</dd></div>
@@ -108,20 +109,7 @@
       <p class="callout-text">{% translate "Until then the plan can't count what they keep, so the amounts through another card are without it." %}</p>
       <p class="cc-alert-acts"><a href="{% url 'card_merchant_add' %}?next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Add a merchant" %}</a></p></div>
   </div>
-  {% elif plan.way %}
-  <p class="help">{% blocktranslate with m=plan.way.merchant.name r=plan.way.rate|floatformat:"-2" %}Through another card the plan uses {{ m }}, the cheapest merchant ({{ r }}% cut). Change a merchant's cut on their page.{% endblocktranslate %}{% if not plan.way.rate %} <a href="{% url 'card_merchant_edit' plan.way.merchant.pk %}?next={{ here|urlencode }}" class="link">{% translate "Do they keep something? Put it in" %}</a>{% endif %}</p>
-  {% if plan.way_slow %}
-  <div class="callout" data-tone="info">
-    {% include "partials/icon.html" with name="clock" %}
-    <div><p class="callout-text">{% blocktranslate count n=plan.lead with m=plan.way.merchant.name t=plan.way_slow.full %}{{ m }}: {{ t }}. So the plan pays them {{ n }} day before each pay-by date, and the money is back in time.{% plural %}{{ m }}: {{ t }}. So the plan pays them {{ n }} days before each pay-by date, and the money is back in time.{% endblocktranslate %} <a href="{% url 'card_merchant_detail' plan.way.merchant.pk %}" class="link">{% translate "See how they've done" %}</a></p></div>
-  </div>
-  {% endif %}
-  {% if plan.way_late %}{% with w=plan.way_late.recent.0 %}
-  <div class="callout" data-tone="info">
-    {% include "partials/icon.html" with name="clock" %}
-    <div><p class="callout-text">{% blocktranslate count n=plan.lead with m=plan.way.merchant.name c=w.0.name d=w.1|date:"j M" %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} day before each pay-by date instead of 2.{% plural %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} days before each pay-by date instead of 2.{% endblocktranslate %} <a href="{% url 'card_merchant_detail' plan.way.merchant.pk %}" class="link">{% translate "See how they've done" %}</a></p></div>
-  </div>
-  {% endwith %}{% endif %}
+  {% elif plan.way %}{% include "cards/_plan_merchants.html" %}
   {% endif %}
   </div>
 
@@ -237,7 +225,8 @@
         <li>{% translate "Bills are paid in date order: the one waiting now, then the next bill (what's on the card so far), then the EMI installments." %}</li>
         <li>{% translate "A merchant who usually takes a few days is counted that way: their money isn't used for a bill due before it comes." %}</li>
         <li>{% translate "Each bill takes first what merchants still owe you, then your own money for that month (what wasn't needed earlier is kept for later)." %}</li>
-        <li>{% translate "The rest goes through another card: pay a merchant's QR with it, and they pay the bill or give you the cash. The cheapest merchant first, then the card that gives the longest time to pay back." %}</li>
+        <li>{% translate "The rest goes through another card: pay a merchant's QR with it, and they pay the bill or give you the cash. Which card and which merchant: always in time, and so that the whole plan costs you the least." %}</li>
+        <li>{% translate "Someone who is often late is paid some days earlier, and is left out when another costs hardly more. “Why…?” under a step shows them side by side, and you can pick another for that bill." %}</li>
         <li>{% translate "That lands on the other card's next bill, and the plan pays it the same way. Paying a bill frees room on its card for later." %}</li>
         <li>{% translate "A card is never planned past its limit. Each bill is paid in full by its date, so there's no interest — only the merchant's cut." %}</li>
       </ol>

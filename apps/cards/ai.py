@@ -235,7 +235,10 @@ def facts(c):
             if days:
                 lines.append(f"{m.name} said they'd give money back on " + ", ".join(_d(d) for d in days) + "; the plan counts on it from then.")
         if setup.way and setup.way.merchant:
-            lines.append(f"The merchant the plan uses: {setup.way.merchant.name}, cut {setup.way.rate}%.")
+            lines.append(f"The cheapest merchant: {setup.way.merchant.name}, cut {setup.way.rate}%.")
+            for o in setup.board if len(setup.board) > 1 or (setup.board and setup.board[0].word) else ():
+                kept = f"kept their time {o.word.kept} of {o.word.times} times lately" if o.word else "no times on record"
+                lines.append(f"Merchant {o.merchant.name}: cut {o.rate}%, {kept}, paid {o.lead} days before a pay-by date.")
         elif setup.no_way:
             lines.append("No merchant is saved, so the plan can't use one card to pay another.")
         if not setup.bills:

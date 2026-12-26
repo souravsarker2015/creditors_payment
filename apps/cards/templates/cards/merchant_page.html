@@ -1,4 +1,4 @@
-{% load i18n ui %}<!doctype html>{# A merchant's own page, no sign-in (claims.py). On its own: nothing is loaded from anywhere else, and it works without scripts #}
+{% load i18n ui %}<!doctype html>{# A merchant's own page, no sign-in (claims.py). On its own: nothing is loaded from anywhere else, and it works without scripts (the only one makes a big photo smaller before it's sent) #}
 <html lang="{{ lang }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
@@ -20,6 +20,7 @@ h1, h2, p { margin: 0; overflow-wrap: anywhere; } h1 { font-size: 1.0625rem; fon
 form { display: grid; gap: .875rem; margin-top: .875rem; } fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 label, legend { font-weight: 600; font-size: .9375rem; padding: 0; } label small { font-weight: 400; color: var(--soft); }
 input:not([type=radio]) { display: block; width: 100%; min-width: 0; margin-top: .3rem; min-height: 3rem; padding: .5rem .75rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: .75rem; }
+.pic input { padding: .5rem; font-weight: 400; font-size: .875rem; } .pic input::file-selector-button { min-height: 2rem; margin-inline-end: .625rem; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--go); font: inherit; font-weight: 600; cursor: pointer; }
 .taka { font-size: 1.375rem !important; font-weight: 700 !important; }
 .hows { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .4rem; }
 .hows label { position: relative; display: flex; align-items: center; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .75rem; font-weight: 500; cursor: pointer; }
@@ -51,7 +52,7 @@ footer { text-align: center; font-size: .8125rem; color: var(--soft); }
   {% if waits %}{% with c=waits.claim %}
   <section role="status">
     <h2>{% blocktranslate %}{{ who }} has been told{% endblocktranslate %}</h2>
-    <p class="note good" style="margin-top:.625rem">{% if c.amount %}{% blocktranslate with a=c.amount|money h=c.get_how_display t=c.said_at|date:"j M, g:i A" %}You wrote on {{ t }}: {{ a }} given ({{ h }}).{% endblocktranslate %}{% if c.until %} {% blocktranslate with t=c.until|date:"j M, g:i A" %}The rest by {{ t }}.{% endblocktranslate %}{% endif %}{% else %}{% blocktranslate with t=c.until|date:"j M, g:i A" %}You asked for time until {{ t }}.{% endblocktranslate %}{% endif %}{% if c.note %}<br>“{{ c.note }}”{% endif %}</p>
+    <p class="note good" style="margin-top:.625rem">{% if c.amount %}{% blocktranslate with a=c.amount|money h=c.get_how_display t=c.said_at|date:"j M, g:i A" %}You wrote on {{ t }}: {{ a }} given ({{ h }}).{% endblocktranslate %}{% if c.until %} {% blocktranslate with t=c.until|date:"j M, g:i A" %}The rest by {{ t }}.{% endblocktranslate %}{% endif %}{% else %}{% blocktranslate with t=c.until|date:"j M, g:i A" %}You asked for time until {{ t }}.{% endblocktranslate %}{% endif %}{% if c.note %}<br>“{{ c.note }}”{% endif %}{% if c.photo %}<br>{% translate "Your photo was sent too." %}{% endif %}</p>
     <p class="soft" style="margin-top:.625rem">{% blocktranslate %}{{ who }} will check and confirm. There's nothing more to do now.{% endblocktranslate %}</p>
     <form method="post">{% csrf_token %}<button class="plain" name="do" value="undo">{% translate "That was wrong, write it again" %}</button></form>
   </section>{% endwith %}
@@ -61,11 +62,12 @@ footer { text-align: center; font-size: .8125rem; color: var(--soft); }
   {% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
   <section id="given">
     <h2>{% translate "I've given it" %}</h2>
-    <form method="post">{% csrf_token %}<input type="hidden" name="do" value="given">
+    <form method="post"{% if photo_mb %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}<input type="hidden" name="do" value="given">
       <label>{% translate "How much (taka)" %}<input class="taka" name="amount" inputmode="decimal" autocomplete="off" required value="{% if typed.do == 'given' %}{{ typed.amount }}{% else %}{{ owed|floatformat:'-2u' }}{% endif %}"></label>
       <fieldset><legend>{% translate "How did you give it?" %}</legend>
         <div class="hows">{% for k, l in hows %}<label><input type="radio" name="how" value="{{ k }}" required{% if typed.how == k %} checked{% endif %}>{{ l }}</label>{% endfor %}</div></fieldset>
       <label>{% translate "Note" %} <small>({% translate "transaction number, who took it…" %})</small><input name="note" maxlength="200" autocomplete="off" value="{% if typed.do == 'given' %}{{ typed.note }}{% endif %}"></label>
+      {% if photo_mb %}<label class="pic">{% translate "Photo" %} <small>({% translate "the slip or a screenshot, if you have one" %})</small><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-shrink="2000"></label>{% endif %}
       <details{% if typed.do == "given" and typed.day %} open{% endif %}><summary>{% translate "Only a part of it? Say when you'll give the rest" %}</summary>
         <div class="two"><label>{% translate "Day" %}<input type="date" name="day" min="{{ today|date:'Y-m-d' }}" value="{% if typed.do == 'given' %}{{ typed.day }}{% endif %}"></label><label>{% translate "Time" %}<input type="time" name="time" value="{% if typed.do == 'given' and typed.time %}{{ typed.time }}{% else %}{{ usual_time }}{% endif %}"></label></div></details>
       <button>{% blocktranslate %}Tell {{ who }}{% endblocktranslate %}</button>
@@ -81,4 +83,4 @@ footer { text-align: center; font-size: .8125rem; color: var(--soft); }
   {% endif %}
 {% endif %}
   <footer>{% if not gone %}{% blocktranslate %}This page is only for you. {{ who }} keeps this account with FinTrack.{% endblocktranslate %}{% endif %}</footer>
-</main></body></html>
+</main>{% if photo_mb and owed and not waits %}{% include "partials/photo_shrink.html" %}{% endif %}</body></html>

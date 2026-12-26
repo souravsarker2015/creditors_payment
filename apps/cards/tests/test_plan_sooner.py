@@ -2,7 +2,7 @@
 Rahim 1.5%; ৳30,000 of salary; ৳2,13,198 paid to Rahim on 1 Dec, the City bill of 5 Dec waiting):
 
   "Mark as done" on each step of the month · a reminder when a step's days begin (email + phone calendar)
-  · "Be free of the cards sooner" (a bit more each month, and what it changes) · one month different
+  · "What if I pay more, or less?" (a bit more each month, and what it changes) · one month different
   · what a new amount changes, said when it's saved.
 """
 import json
@@ -62,14 +62,14 @@ class SoonerTests(CycleBase):
 
     def test_the_slider_on_the_page(self):
         page = self.client.get(reverse("card_plan"))
-        self.assertContains(page, "Be free of the cards sooner")
+        self.assertContains(page, "What if I pay more, or less?")
         data = json.loads(page.content.decode().split('<script id="so-data" type="application/json">')[1].split("</script>")[0])
         st = next(s for s in data["steps"] if s["label"] == "+৳10,000 a month")
         self.assertEqual((st["total"], st["use"], st["monthly"]), ("৳40,000 a month in all", "Use ৳40,000 a month", "40000"))
         self.assertEqual((st["until"], st["until_d"], st["free"], st["free_d"]), ("Mar 2027", "3 months sooner", "10 May 2027", "3 months sooner"))
         self.assertEqual((st["cost"], st["cost_d"]), ("৳4,971", "৳1,982 less"))
         self.assertEqual(st["tips"][:6], ["৳1,75,836", "৳1,75,836", "৳97,296", "৳58,169", "৳58,169", "৳0"])
-        self.assertEqual(data["steps"][0]["bars"][0], 100.0)                       # the tallest month as it is now
+        self.assertEqual(max(max(s["bars"]) for s in data["steps"]), 100.0)          # the tallest month of all
         self.assertEqual(len(data["months"]), len(st["bars"]))
         # "Use ৳40,000 a month": saved, and what it changes is said
         r = self.client.post(reverse("card_plan"), {"action": "monthly", "amount": "40000", "to": "sooner"})

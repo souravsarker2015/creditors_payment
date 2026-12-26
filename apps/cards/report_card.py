@@ -22,6 +22,16 @@ ONE = Decimal(1)
 GOOD, FAIR = 90, 60      # % of the times kept
 
 
+def tone_of(pct):
+    return "muted" if pct is None else "good" if pct >= GOOD else "warn" if pct >= FAIR else "critical"
+
+
+def word_of(tone):
+    from django.utils.translation import gettext as _
+
+    return {"muted": _("No times given yet"), "good": _("Keeps their word"), "warn": _("Mostly on time"), "critical": _("Often late")}[tone]
+
+
 def settled(row):
     """[(CardEntry, the day all its money was back or None)], the oldest first (the order of services.merchant_open).
     `row`: services.MerchantRow."""
@@ -30,10 +40,11 @@ def settled(row):
     out, need, got, day = [], ZERO, ZERO, None
     for e in cards:
         need += e.amount - e.fee
-        while backs and got <= need - ONE:                 # under ৳1 short is back: they keep the paisa
+        enough = need - tr.crumb(e.amount - e.fee)         # a rounded or forgotten bit doesn't make them late
+        while backs and got <= enough:
             day, amount = backs.pop(0)
             got += amount
-        out.append((e, (max(day, e.date) if day else e.date) if got > need - ONE else None))
+        out.append((e, (max(day, e.date) if day else e.date) if got > enough else None))
     return out
 
 
@@ -72,13 +83,11 @@ class ReportCard:
 
     @property
     def tone(self):
-        return "muted" if self.pct is None else "good" if self.pct >= GOOD else "warn" if self.pct >= FAIR else "critical"
+        return tone_of(self.pct)
 
     @property
     def word(self):
-        from django.utils.translation import gettext as _
-
-        return {"muted": _("No times given yet"), "good": _("Keeps their word"), "warn": _("Mostly on time"), "critical": _("Often late")}[self.tone]
+        return word_of(self.tone)
 
 
 def _rate(card, m):

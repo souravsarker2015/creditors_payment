@@ -331,3 +331,106 @@ class RestTests(ClaimBase):
         self.pay(at(26, 14))
         self.say()
         self.assertNotContains(self.answer(where="used"), 'id="rest"')
+
+
+def picture(kind="PNG", size=(1200, 2600), color="red", **kw):
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    b = BytesIO()
+    Image.new("RGB", size, color).save(b, kind, **kw)
+    return SimpleUploadedFile("Screenshot of bKash.png", b.getvalue(), content_type="image/png")
+
+
+class PhotoTests(ClaimBase):
+    """The slip or screenshot they add: opened, made small, written again — and shown to nobody but you."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.test import override_settings
+
+        super().setUp()
+        self.dir = tempfile.mkdtemp(prefix="fintrack-proof-")
+        o = override_settings(MEDIA_ROOT=self.dir)
+        o.enable()
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.addCleanup(o.disable)
+        self.pay()
+
+    def photo(self, c):
+        return reverse("card_claim_photo", args=[c.pk])
+
+    def test_it_waits_with_the_claim_and_stays_after_the_answer(self):
+        from PIL import Image
+
+        self.assertEqual(self.say(photo=picture()).status_code, 302)
+        c = self.claim()
+        self.assertIn("They sent a photo.", mail.outbox[-1].body)                # the email about their word
+        with Image.open(c.photo.open("rb")) as im:
+            self.assertEqual((im.format, im.size), ("JPEG", (923, 2000)))
+        self.assertTrue(c.photo.name.startswith(f"receipts/{self.me.pk}/claim-"))
+        self.assertContains(self.guest.get(self.url + "?lang=en"), "Your photo was sent too.")
+        self.assertNotContains(self.guest.get(self.url + "?lang=en"), c.photo.name)
+        self.assertContains(self.client.get(reverse("card_dashboard")), self.photo(c))
+        r = self.client.get(self.photo(c))
+        self.assertEqual((r.status_code, r["Content-Type"], r["X-Content-Type-Options"]), (200, "image/jpeg", "nosniff"))
+        self.assertTrue(b"".join(r.streaming_content).startswith(b"\xff\xd8"))
+        self.answer(where="used")
+        self.assertContains(self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk])), self.photo(c))
+
+    def test_nobody_else_sees_it(self):
+        from django.contrib.auth.models import User
+
+        self.say(photo=picture())
+        self.assertEqual(self.guest.get(self.photo(self.claim())).status_code, 302)
+        other = Client()
+        other.force_login(User.objects.create_user("other", password="x"))
+        self.assertEqual(other.get(self.photo(self.claim())).status_code, 404)
+
+    def test_what_the_phone_wrote_in_it_is_taken_out(self):
+        from PIL import Image
+
+        ex = Image.Exif()
+        ex[0x010F], ex[0x0112] = "Secret phone", 6
+        self.say(photo=picture("JPEG", (400, 200), exif=ex, comment=b"at home"))
+        raw = self.claim().photo.open("rb").read()
+        self.assertNotIn(b"Secret phone", raw)
+        self.assertNotIn(b"at home", raw)
+        with Image.open(self.claim().photo.open("rb")) as im:
+            self.assertEqual(im.size, (200, 400))                      # the right way up
+
+    def test_what_is_not_a_photo_is_refused(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        whole = picture().read()
+        for blob in (b"<svg onload=alert(1)>", b"GIF89a<script>", whole[:200], b"%PDF-1.7"):
+            r = self.say(photo=SimpleUploadedFile("slip.jpg", blob, content_type="image/jpeg"))
+            self.assertContains(r, "can&#x27;t be opened", status_code=400)
+        self.site(claim_photo_mb=1)
+        r = self.say(photo=SimpleUploadedFile("slip.jpg", b"x" * (1024 * 1024 + 1), content_type="image/jpeg"))
+        self.assertContains(r, "over 1 MB", status_code=400)
+        self.assertFalse(MerchantClaim.objects.exists())
+
+    def test_another_mistake_says_to_add_it_again(self):
+        self.assertContains(self.say(amount="", photo=picture()), "Add the photo again too.", status_code=400)
+
+    def test_turned_off_there_is_none(self):
+        self.site(claim_photo=False)
+        self.assertNotContains(self.guest.get(self.url), 'type="file"')
+        self.say(photo=picture())
+        self.assertFalse(self.claim().photo)
+        self.assertEqual(self.client.get(self.photo(self.claim())).status_code, 404)
+
+    def test_the_backup_carries_it(self):
+        import io
+        import zipfile
+
+        from apps.core.my_data import build_zip
+
+        self.say(photo=picture())
+        names = zipfile.ZipFile(io.BytesIO(build_zip(self.me)[0])).namelist()
+        self.assertIn("backup/media/" + self.claim().photo.name, names)

@@ -4,7 +4,7 @@ from datetime import date, time, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -22,6 +22,7 @@ from . import merchant_mail as mm
 from . import open_money as om
 from . import plan as pl
 from . import promise as pr
+from . import proof
 from . import report_card as rc
 from . import services as sv
 from .models import CardEntry, ClaimHow, Merchant, MerchantClaim
@@ -65,7 +66,7 @@ def _page(request, m, lang, error="", typed=None):
         "over": bool(times) and min(times) <= now, "waits": waits, "error": error, "typed": typed or {}, "lang": lang,
         "refused": last if last and last.status == MerchantClaim.NO and not waits and open_ else None,
         "done": last if last and last.status == MerchantClaim.YES and last.answered_at and now - last.answered_at < timedelta(days=3) else None,
-        "hows": ClaimHow.choices, "today": today, "usual_time": f"{pr._settings().promise_hour:02d}:00"}, status=400 if error else 200)
+        "hows": ClaimHow.choices, "today": today, "photo_mb": cl.takes_photo(), "usual_time": f"{pr._settings().promise_hour:02d}:00"}, status=400 if error else 200)
 
 
 def _say(request, m, lang):
@@ -103,13 +104,36 @@ def _say(request, m, lang):
             error = _("That's too far away. Pick an earlier day.")
     if not error and cl.too_many(m):
         error = _("You've written a lot today. Please call %(who)s instead.") % {"who": mm._who(m.user)}
+    photo, sent = None, request.FILES.get("photo") if given and cl.takes_photo() else None
+    if sent and not error:
+        try:
+            photo = proof.clean(sent, cl.takes_photo())
+        except proof.BadPhoto as e:
+            error = str(e)
+    elif sent:
+        error += " " + _("Add the photo again too.")         # a browser doesn't keep it
     if error:
         return _page(request, m, lang, error, {k: p.get(k, "") for k in ("do", "amount", "how", "day", "time", "note")})
-    cl.say(m, amount, p.get("how", ""), until, " ".join(p.get("note", "").split()), request.build_absolute_uri("/"))
+    cl.say(m, amount, p.get("how", ""), until, " ".join(p.get("note", "").split()), request.build_absolute_uri("/"), photo)
     return redirect(here)
 
 
 # ── Your side ───────────────────────────────────────────────────────────────
+
+@login_required
+def photo_view(request, pk):
+    """The photo a merchant sent with "I've given it": only for the person the money belongs to."""
+    c = get_object_or_404(MerchantClaim, pk=pk, merchant__user=request.user)
+    try:
+        r = FileResponse(c.photo.open("rb"), content_type="image/jpeg")
+    except (ValueError, OSError):                            # none, or its file is gone
+        raise Http404
+    r["Content-Disposition"] = f'inline; filename="{c.said_at:%Y-%m-%d}-{c.pk}.jpg"'
+    r["Cache-Control"] = "private, max-age=3600"
+    r["X-Content-Type-Options"] = "nosniff"
+    r["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return r
+
 
 @login_required
 @require_POST

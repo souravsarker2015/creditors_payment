@@ -118,6 +118,7 @@ urlpatterns = [
     path("merchants/report/", claim_views.report_view, name="card_merchant_report"),
     path("merchants/<int:merchant>/their-page/", claim_views.link_view, name="card_merchant_link"),
     path("claims/<int:pk>/", claim_views.answer_view, name="card_claim_answer"),
+    path("claims/<int:pk>/photo/", claim_views.photo_view, name="card_claim_photo"),
     path("p/<str:key>/", claim_views.page_view, name="card_merchant_page"),       # a merchant's own page: no sign-in, the key is secret
     path("merchants/<int:merchant>/time/", views.promise_view, name="card_promise"),
     path("merchants/<int:merchant>/remind/", views.merchant_mail_view, name="card_merchant_mail"),

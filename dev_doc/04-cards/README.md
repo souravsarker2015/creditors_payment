@@ -41,6 +41,7 @@ URL: `/cards/`
 33. [plan-walk.md](plan-walk.md) — pay plan প্রথমবার নিজের অঙ্ক দিয়ে ধাপে ধাপে দেখা
 34. [merchant-own-page.md](merchant-own-page.md) — merchant-এর নিজের পেজ: "টাকা দিয়েছি" বা "আরও সময় লাগবে", আপনি এক চাপে মেনে নেন; একটা অংশ এলে বাকিটা কবে
 35. [merchant-report-card.md](merchant-report-card.md) — কে কথা রাখেন, কে কত খরচ করান, বছর ধরে
+36. [merchant-choice.md](merchant-choice.md) — কোন বিলে কোন merchant: সস্তা, সময়মতো, আর কথা রাখেন এমন; "Why Rahim?"
 
 ## কোড
 

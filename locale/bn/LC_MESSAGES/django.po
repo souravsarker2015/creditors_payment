@@ -56726,3 +56726,226 @@ msgstr "যে বিলের তারিখ আগে, টাকাটা স
 
 msgid "from the payment of %(d)s"
 msgstr "%(d)s-এর পেমেন্টের বাকি"
+
+msgid "Of the bank slip or the bKash screenshot, with “I've given it”. It's made smaller, and the place and phone in it are taken out."
+msgstr "“টাকা দিয়েছি” বলার সময় ব্যাংক স্লিপ বা বিকাশের স্ক্রিনশটের ছবি। ছবিটা ছোট করা হয়, আর তার ভেতরে থাকা জায়গা ও ফোনের তথ্য মুছে দেওয়া হয়।"
+
+msgid "MB."
+msgstr "MB।"
+
+msgid "Percent. Only for choosing who to use: the plan takes someone who keeps their word when they cost at most this much more. 0: always the cheapest."
+msgstr "শতাংশ। শুধু কাকে নেওয়া হবে তা বাছতে: যিনি কথা রাখেন তাঁর খরচ এর বেশি না বাড়লে প্ল্যান তাঁকেই নেয়। 0: সব সময় সবচেয়ে সস্তা জন।"
+
+msgid "They can add a photo as proof"
+msgstr "প্রমাণ হিসেবে তাঁরা ছবি দিতে পারবেন"
+
+msgid "The biggest photo they can send"
+msgstr "সবচেয়ে বড় কত ছবি পাঠানো যাবে"
+
+msgid "Pay plan: count an often late merchant this much dearer"
+msgstr "পে প্ল্যান: যে মার্চেন্ট প্রায়ই দেরি করেন, তাঁকে এতটা বেশি খরচের ধরা হবে"
+
+msgid "Add the photo again too."
+msgstr "ছবিটাও আবার দিন।"
+
+msgid "They sent a photo."
+msgstr "তাঁরা একটা ছবি পাঠিয়েছেন।"
+
+msgid "%(m)s's photo"
+msgstr "%(m)s-এর পাঠানো ছবি"
+
+msgid "Tap to see it large. A photo can be of another day, so check the date and amount on it."
+msgstr "বড় করে দেখতে ট্যাপ করুন। ছবিটা অন্য দিনেরও হতে পারে, তাই তারিখ আর টাকার অঙ্ক মিলিয়ে নিন।"
+
+msgid "What if I pay more, or less?"
+msgstr "বেশি বা কম দিলে কী হবে?"
+
+msgid "Slide to see how more or less of your own money each month moves the day your cards are clear. Nothing is saved until you press the button."
+msgstr "স্লাইড করে দেখুন, মাসে নিজের টাকা বেশি বা কম দিলে কার্ড শোধ হওয়ার দিন কতটা এগোয় বা পেছায়। বোতাম না চাপা পর্যন্ত কিছু সেভ হয় না।"
+
+msgid "Less each month"
+msgstr "মাসে কম"
+
+msgid "More each month"
+msgstr "মাসে বেশি"
+
+msgid "More or less of your own money each month"
+msgstr "মাসে নিজের টাকা বেশি বা কম"
+
+msgid "Back to now"
+msgstr "এখনকারটায় ফিরুন"
+
+msgid "Move the slider to try another amount."
+msgstr "অন্য অঙ্ক দেখতে স্লাইডারটা সরান।"
+
+msgid "%(m)s usually needs more days than this. No card has room any earlier, so ask them to pay it the same day: it's due %(d)s."
+msgstr "%(m)s-এর সাধারণত এর চেয়ে বেশি দিন লাগে। এর আগে কোনো কার্ডে জায়গা নেই, তাই তাঁকে সেদিনই বিলটা দিতে বলুন: শেষ তারিখ %(d)s।"
+
+msgid "on time %(k)s of %(n)s"
+msgid_plural "on time %(k)s of %(n)s"
+msgstr[0] "%(n)s বারের %(k)s বার সময়মতো"
+msgstr[1] "%(n)s বারের %(k)s বার সময়মতো"
+
+msgid "%(m)s has been late after the time they gave, so the plan pays them %(n)s day before each pay-by date instead of 2. The bill isn't at risk."
+msgid_plural "%(m)s has been late after the time they gave, so the plan pays them %(n)s days before each pay-by date instead of 2. The bill isn't at risk."
+msgstr[0] "%(m)s নিজের বলা সময়ের পরে টাকা দিয়েছেন, তাই প্ল্যান তাঁকে বিলের শেষ তারিখের 2 দিন নয়, %(n)s দিন আগে টাকা দেয়। এতে বিল ঝুঁকিতে পড়ে না।"
+msgstr[1] "%(m)s নিজের বলা সময়ের পরে টাকা দিয়েছেন, তাই প্ল্যান তাঁকে বিলের শেষ তারিখের 2 দিন নয়, %(n)s দিন আগে টাকা দেয়। এতে বিল ঝুঁকিতে পড়ে না।"
+
+msgid "Your photo was sent too."
+msgstr "আপনার ছবিও পাঠানো হয়েছে।"
+
+msgid "the slip or a screenshot, if you have one"
+msgstr "স্লিপ বা স্ক্রিনশট, থাকলে"
+
+msgid "Someone who is often late is paid some days earlier, and is left out when another costs hardly more. “Why…?” under a step shows them side by side, and you can pick another for that bill."
+msgstr "যিনি প্রায়ই দেরি করেন, তাঁকে কয়েক দিন আগে টাকা দেওয়া হয়। অন্য কারও খরচ সামান্যই বেশি হলে তাঁকে বাদ রাখা হয়। ধাপের নিচে “কেন…?”-তে সবাইকে পাশাপাশি দেখা যায়, আর সেই বিলের জন্য অন্য কাউকে বেছে নেওয়া যায়।"
+
+msgid "%(n)s day sooner"
+msgid_plural "%(n)s days sooner"
+msgstr[0] "%(n)s দিন আগে"
+msgstr[1] "%(n)s দিন আগে"
+
+msgid "%(n)s day later"
+msgid_plural "%(n)s days later"
+msgstr[0] "%(n)s দিন পরে"
+msgstr[1] "%(n)s দিন পরে"
+
+msgid "%(n)s month later"
+msgid_plural "%(n)s months later"
+msgstr[0] "%(n)s মাস পরে"
+msgstr[1] "%(n)s মাস পরে"
+
+msgid "needed now"
+msgstr "এবার লাগবে"
+
+msgid "much later"
+msgstr "অনেক পরে"
+
+msgid "nothing of your own"
+msgstr "নিজের কোনো টাকা নয়"
+
+msgid "That step has changed. Pick again."
+msgstr "ধাপটা বদলে গেছে। আবার বেছে নিন।"
+
+msgid "Done: the plan picks the merchant for this bill."
+msgstr "হয়ে গেছে: এই বিলের মার্চেন্ট প্ল্যানই বেছে নেবে।"
+
+msgid "Done: %(m)s for this bill. The plan is worked out again."
+msgstr "হয়ে গেছে: এই বিলের জন্য %(m)s। প্ল্যান নতুন করে হিসাব করা হয়েছে।"
+
+msgid "−%(a)s a month"
+msgstr "মাসে −%(a)s"
+
+msgid "You picked them for this bill."
+msgstr "এই বিলের জন্য আপনিই তাঁকে বেছেছেন।"
+
+msgid "%(m)s would take %(a)s less, but has to be paid so early that no card can take it then."
+msgstr "%(m)s %(a)s কম কাটতেন, কিন্তু তাঁকে এত আগে টাকা দিতে হয় যে তখন কোনো কার্ডে জায়গা থাকে না।"
+
+msgid "As cheap as the others, and the safest of them."
+msgstr "খরচ অন্যদের সমান, আর তাঁদের মধ্যে সবচেয়ে নিরাপদ।"
+
+msgid "%(m)s would take %(a)s less, but needs %(n)s day: too late for this bill."
+msgid_plural "%(m)s would take %(a)s less, but needs %(n)s days: too late for this bill."
+msgstr[0] "%(m)s %(a)s কম কাটতেন, কিন্তু তাঁর %(n)s দিন লাগে: এই বিলের জন্য দেরি হয়ে গেছে।"
+msgstr[1] "%(m)s %(a)s কম কাটতেন, কিন্তু তাঁর %(n)s দিন লাগে: এই বিলের জন্য দেরি হয়ে গেছে।"
+
+msgid "%(m)s would take %(a)s less, but is often late."
+msgstr "%(m)s %(a)s কম কাটতেন, কিন্তু প্রায়ই দেরি করেন।"
+
+msgid "The cheapest for this bill, and in time."
+msgstr "এই বিলের জন্য সবচেয়ে সস্তা, আর সময়মতো হবে।"
+
+msgid "The cheapest for this bill."
+msgstr "এই বিলের জন্য সবচেয়ে সস্তা।"
+
+msgid "As cheap as %(m)s, and the safer of the two."
+msgstr "খরচ %(m)s-এর সমান, আর দুজনের মধ্যে বেশি নিরাপদ।"
+
+msgid "That photo can't be opened. Send a JPEG or PNG photo, or a screenshot."
+msgstr "ছবিটা খোলা যাচ্ছে না। JPEG বা PNG ছবি, অথবা একটা স্ক্রিনশট দিন।"
+
+msgid "The photo is too big. Try a screenshot of it."
+msgstr "ছবিটা বেশি বড়। এর একটা স্ক্রিনশট দিয়ে দেখুন।"
+
+msgid "Who the plan uses"
+msgstr "প্ল্যান কাকে নেয়"
+
+msgid "Your merchant in the plan"
+msgstr "প্ল্যানে আপনার মার্চেন্ট"
+
+msgid "First choice"
+msgstr "প্রথম পছন্দ"
+
+msgid "No times on record yet"
+msgstr "এখনো কোনো রেকর্ড নেই"
+
+msgid "%(r)s%% cut"
+msgstr "%(r)s%% কাটেন"
+
+msgid "paid %(n)s day before a pay-by date"
+msgid_plural "paid %(n)s days before a pay-by date"
+msgstr[0] "বিলের শেষ তারিখের %(n)s দিন আগে টাকা দেওয়া হয়"
+msgstr[1] "বিলের শেষ তারিখের %(n)s দিন আগে টাকা দেওয়া হয়"
+
+msgid "Often late, so the plan takes another when they cost less than %(p)s%% more."
+msgstr "প্রায়ই দেরি করেন, তাই অন্য কারও খরচ %(p)s%%-এর কম বেশি হলে প্ল্যান তাঁকেই নেয়।"
+
+msgid "Why %(m)s?"
+msgstr "কেন %(m)s?"
+
+msgid "cut %(a)s"
+msgstr "কাটবেন %(a)s"
+
+msgid "too late for this bill"
+msgstr "এই বিলের জন্য দেরি হয়ে গেছে"
+
+msgid "pay them today"
+msgstr "আজই টাকা দিন"
+
+msgid "pay them by %(d)s"
+msgstr "%(d)s-এর মধ্যে টাকা দিন"
+
+msgid "Your pick"
+msgstr "আপনার পছন্দ"
+
+msgid "In the plan"
+msgstr "প্ল্যানে আছেন"
+
+msgid "Use them"
+msgstr "তাঁকে নিন"
+
+msgid "Let the plan pick again"
+msgstr "প্ল্যানকেই আবার বাছতে দিন"
+
+msgid "“Use them” changes just this bill."
+msgstr "“তাঁকে নিন” চাপলে শুধু এই বিলটাই বদলায়।"
+
+msgid "What they've told you"
+msgstr "তাঁরা আপনাকে যা জানিয়েছেন"
+
+msgid "From their own page, with the photos they sent"
+msgstr "তাঁদের নিজের পেজ থেকে, পাঠানো ছবিসহ"
+
+msgid "Gave %(a)s · %(h)s"
+msgstr "%(a)s দিয়েছেন · %(h)s"
+
+msgid "Asked for time until %(t)s"
+msgstr "%(t)s পর্যন্ত সময় চেয়েছেন"
+
+msgid "You said yes"
+msgstr "আপনি হ্যাঁ বলেছেন"
+
+msgid "You said no"
+msgstr "আপনি না বলেছেন"
+
+msgid "For each bill: one who makes it in time, so that the whole plan costs the least."
+msgstr "প্রতিটি বিলে: সময়মতো পারবেন এমন একজন, যাতে পুরো প্ল্যানে খরচ সবচেয়ে কম হয়।"
+
+msgid "The rest goes through another card: pay a merchant's QR with it, and they pay the bill or give you the cash. Which card and which merchant: always in time, and so that the whole plan costs you the least."
+msgstr "বাকিটা যায় অন্য কার্ড দিয়ে: সেই কার্ডে মার্চেন্টের QR-এ টাকা দিন, তিনি বিলটা দেবেন বা আপনাকে নগদ দেবেন। কোন কার্ড আর কোন মার্চেন্ট: সব সময় সময়মতো, আর যাতে পুরো প্ল্যানে আপনার খরচ সবচেয়ে কম হয়।"
+
+msgid "%(m)s would take %(a)s less now, but has to be paid %(n)s day before: your money is due back sooner, so the whole plan would cost more."
+msgid_plural "%(m)s would take %(a)s less now, but has to be paid %(n)s days before: your money is due back sooner, so the whole plan would cost more."
+msgstr[0] "%(m)s এখন %(a)s কম কাটতেন, কিন্তু তাঁকে %(n)s দিন আগে টাকা দিতে হয়: তাতে কার্ডের টাকা তাড়াতাড়ি শোধ করতে হয়, আর পুরো প্ল্যানে খরচ বেশি হয়।"
+msgstr[1] "%(m)s এখন %(a)s কম কাটতেন, কিন্তু তাঁকে %(n)s দিন আগে টাকা দিতে হয়: তাতে কার্ডের টাকা তাড়াতাড়ি শোধ করতে হয়, আর পুরো প্ল্যানে খরচ বেশি হয়।"

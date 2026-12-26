@@ -492,6 +492,12 @@ class ClaimHow(models.TextChoices):
     BILL = "bill", _("Paid a card bill")
 
 
+def claim_photo_path(claim, filename):
+    import uuid
+
+    return f"receipts/{claim.merchant.user_id}/claim-{uuid.uuid4().hex}.jpg"
+
+
 class MerchantClaim(models.Model):
     """What a merchant said on their own page (cards/claims.py): "I've given back ৳50,000" and/or "I need until the 28th".
     It changes nothing by itself: you say yes (the money is written down, the new time is set) or no."""
@@ -504,6 +510,7 @@ class MerchantClaim(models.Model):
     how = models.CharField(_("How"), max_length=8, choices=ClaimHow.choices, blank=True, default="")
     until = models.DateTimeField(_("The rest by"), null=True, blank=True)       # …or all of it, when nothing's been given
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    photo = models.FileField(_("Photo"), upload_to=claim_photo_path, blank=True)      # the bank slip, the bKash screenshot (cards/proof.py)
     said_at = models.DateTimeField(default=timezone.now)
     status = models.CharField(max_length=6, choices=STATUS, default=OPEN)
     answered_at = models.DateTimeField(null=True, blank=True)

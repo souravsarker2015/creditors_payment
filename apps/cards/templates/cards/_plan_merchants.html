@@ -1,0 +1,21 @@
+{% load i18n %}{% comment %}
+The merchants the pay plan picks from (choice.py): their cut, how they keep their time, and how early the plan pays them. The
+first is the one it tries first. Needs: plan, here.
+{% endcomment %}{% with board=plan.setup.board %}
+<section class="card pm" id="merchants" aria-labelledby="pm-h">
+  <div class="card-header"><div><h2 class="card-title" id="pm-h">{% include "partials/icon.html" with name="scale" %}{% if board|length > 1 %}{% translate "Who the plan uses" %}{% else %}{% translate "Your merchant in the plan" %}{% endif %}</h2>
+    {% if board|length > 1 %}<p class="card-subtitle">{% translate "For each bill: one who makes it in time, so that the whole plan costs the least." %}</p>{% endif %}</div>
+    {% if board|length > 1 %}<a href="{% url 'card_merchant_report' %}" class="link">{% translate "Report card" %}</a>{% endif %}</div>
+  <ul class="pm-list">
+    {% for o in board %}
+    <li class="pm-row">
+      <p class="pm-top"><a href="{% url 'card_merchant_detail' o.merchant.pk %}" class="link"><b>{{ o.merchant.name }}</b></a>{% if forloop.first and board|length > 1 and not plan.by_day %} <span class="badge" data-tone="good">{% translate "First choice" %}</span>{% endif %} <span class="wf-tone" data-tone="{{ o.tone }}">{% if o.word %}{{ o.word.text }}{% if o.word.times %} · {{ o.word.kept }}/{{ o.word.times }}{% endif %}{% else %}{% translate "No times on record yet" %}{% endif %}</span></p>
+      <p class="pm-facts"><span>{% if o.rate %}{% blocktranslate with r=o.rate|floatformat:"-2" %}{{ r }}% cut{% endblocktranslate %}{% else %}{% translate "no cut" %} · <a href="{% url 'card_merchant_edit' o.merchant.pk %}?next={{ here|urlencode }}" class="link">{% translate "Do they keep something? Put it in" %}</a>{% endif %}</span> <span>{% blocktranslate count n=o.lead %}paid {{ n }} day before a pay-by date{% plural %}paid {{ n }} days before a pay-by date{% endblocktranslate %}</span></p>
+      {% if o.why == "slow" %}<p class="pm-why">{% blocktranslate count n=o.lead with m=o.merchant.name t=o.turn.full %}{{ m }}: {{ t }}. So the plan pays them {{ n }} day before each pay-by date, and the money is back in time.{% plural %}{{ m }}: {{ t }}. So the plan pays them {{ n }} days before each pay-by date, and the money is back in time.{% endblocktranslate %}</p>
+      {% elif o.why == "bill" %}<p class="pm-why">{% with w=o.record.recent.0 %}{% blocktranslate count n=o.lead with m=o.merchant.name c=w.0.name d=w.1|date:"j M" %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} day before each pay-by date instead of 2.{% plural %}{{ m }} paid the {{ c }} bill of {{ d }} late, so the plan asks them {{ n }} days before each pay-by date instead of 2.{% endblocktranslate %}{% endwith %}</p>
+      {% elif o.why == "word" %}<p class="pm-why">{% blocktranslate count n=o.lead with m=o.merchant.name %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} day before each pay-by date instead of 2. The bill isn't at risk.{% plural %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} days before each pay-by date instead of 2. The bill isn't at risk.{% endblocktranslate %}</p>{% endif %}
+      {% if o.extra %}<p class="pm-why">{% blocktranslate with m=o.merchant.name p=o.extra|floatformat:"-2" %}Often late, so the plan takes another when they cost less than {{ p }}% more.{% endblocktranslate %}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>{% endwith %}

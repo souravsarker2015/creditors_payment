@@ -38,6 +38,12 @@ KINDS = {ClaimHow.CASH: WalletKind.CASH, ClaimHow.BANK: WalletKind.BANK, ClaimHo
 
 # ── The link ────────────────────────────────────────────────────────────────
 
+def takes_photo(s=None):
+    """The biggest photo they can add, in MB (0: they can't)."""
+    s = s or pr._settings()
+    return s.claim_photo_mb if s.claim_photo else 0
+
+
 def link_works(m, s=None):
     return bool((s or pr._settings()).claim_link and m.link_on and m.is_active)
 
@@ -141,11 +147,14 @@ def too_many(m, now=None):
     return MerchantClaim.objects.filter(merchant=m, said_at__gte=(now or timezone.now()) - timedelta(days=1)).count() >= DAY_MOST
 
 
-def say(m, amount=ZERO, how="", until=None, note="", base=""):
-    """Their word is kept, and you're told. Returns the claim."""
+def say(m, amount=ZERO, how="", until=None, note="", base="", photo=None):
+    """Their word is kept, and you're told. `photo`: proof.clean's. Returns the claim."""
     now = timezone.now()
     MerchantClaim.objects.filter(merchant=m, status=MerchantClaim.OPEN).update(status=MerchantClaim.GONE, answered_at=now)
-    c = MerchantClaim.objects.create(merchant=m, amount=amount, how=how if amount else "", until=until, note=note[:200], said_at=now)
+    c = MerchantClaim(merchant=m, amount=amount, how=how if amount else "", until=until, note=note[:200], said_at=now)
+    if photo is not None and amount:
+        c.photo.save(photo.name, photo, save=False)
+    c.save()
     tell_you(c, base)
     return c
 
@@ -160,6 +169,8 @@ def words(c):
     else:
         title = _("%(m)s says they gave you %(a)s") % v
         text = _("Did you get it? One tap writes it down.")
+    if c.photo:
+        text += " " + _("They sent a photo.")
     if c.until:
         text += " " + _("They'll give the rest by %(t)s.") % v
     return title, text
@@ -207,6 +218,11 @@ def bells(user, today):
 
 
 # ── You answer ──────────────────────────────────────────────────────────────
+
+def told(m, most=8):
+    """What they've said on their page and you've answered, newest first — with the photos, to look at later."""
+    return m.claims.filter(status__in=(MerchantClaim.YES, MerchantClaim.NO))[:most]
+
 
 def answer(c, status):
     """Once: False when it was answered (or taken back) meanwhile."""
