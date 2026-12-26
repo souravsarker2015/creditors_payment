@@ -23,6 +23,7 @@ from datetime import date
 from decimal import Decimal
 
 from . import plan as pl
+from . import ready
 from . import services as sv
 
 ZERO = Decimal(0)
@@ -264,6 +265,12 @@ def _most(setup, info, cx, strict, until=None):
     (`strict`), or with next month fine. Every amount returned has been worked out itself."""
     if info.room is None:
         return None
+    asked = (info.card.pk, info.room, info.bill, info.due, info.hold_annual, info.hold_interest, info.late, strict, until, cx.on, cx.rate, cx.keep,
+             cx.merchant and cx.merchant.pk, cx.monthly, cx.overrides, ready.mark(cx.before.setup)[:1] if ready.mark(cx.before.setup) else None)
+    return ready.keep(setup, "most", asked, lambda: _find_most(setup, info, cx, strict, until))
+
+
+def _find_most(setup, info, cx, strict, until):
 
     until = max(info.due, until or info.due)
     near = pl._month_index(until, setup.today) + 1       # months to work out when only next month counts: much quicker
@@ -372,7 +379,7 @@ def check(user, today, amount, rate, merchant=None, card_pk=None, in_hand=None, 
     monthly = saved if monthly is None else Decimal(monthly)
     states = sv.states(user, today) if states is None else states
     setup = pl.prepare(user, today, states)
-    before = pl.simulate(setup, monthly, overrides)
+    before = pl.simulate_kept(setup, monthly, overrides)
     cx = Ctx(monthly, overrides, before, on, rate, merchant, bool(keep and merchant is not None))
     infos = card_infos(states, today, on)
     results = []

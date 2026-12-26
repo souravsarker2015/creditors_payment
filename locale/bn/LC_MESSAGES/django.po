@@ -56949,3 +56949,155 @@ msgid "%(m)s would take %(a)s less now, but has to be paid %(n)s day before: you
 msgid_plural "%(m)s would take %(a)s less now, but has to be paid %(n)s days before: your money is due back sooner, so the whole plan would cost more."
 msgstr[0] "%(m)s এখন %(a)s কম কাটতেন, কিন্তু তাঁকে %(n)s দিন আগে টাকা দিতে হয়: তাতে কার্ডের টাকা তাড়াতাড়ি শোধ করতে হয়, আর পুরো প্ল্যানে খরচ বেশি হয়।"
 msgstr[1] "%(m)s এখন %(a)s কম কাটতেন, কিন্তু তাঁকে %(n)s দিন আগে টাকা দিতে হয়: তাতে কার্ডের টাকা তাড়াতাড়ি শোধ করতে হয়, আর পুরো প্ল্যানে খরচ বেশি হয়।"
+
+msgid "Percent. Each merchant's report card shows what a cut this much lower would have saved, with a message ready to send them."
+msgstr "শতাংশ। প্রতিটি মার্চেন্টের রিপোর্ট কার্ডে দেখায়, cut এতটুকু কম হলে কত বাঁচত। তাঁকে পাঠানোর মেসেজও তৈরি থাকে।"
+
+msgid "Asking a merchant for a lower cut: how much lower"
+msgstr "মার্চেন্টের কাছে কম cut চাওয়া: কতটুকু কম"
+
+msgid "pay plans made ready"
+msgstr "পে প্ল্যান তৈরি রাখা"
+
+msgid "%(m)s would take %(a)s less, but can't do it this time."
+msgstr "%(m)s %(a)s কম নিতেন, কিন্তু এবার পারছেন না।"
+
+msgid "Saved: %(m)s takes %(r)s%% from now on, not %(o)s%%."
+msgstr "সেভ হয়েছে: %(m)s এখন থেকে %(r)s%% নেবেন, %(o)s%% নয়।"
+
+msgid "within 3 years now"
+msgstr "এখন ৩ বছরের মধ্যে"
+
+msgid "late with your money"
+msgstr "আপনার টাকা দিতে দেরি করছেন"
+
+msgid "can't this time"
+msgstr "এবার পারছেন না"
+
+msgid "%(n)sL"
+msgstr "%(n)s লাখ"
+
+msgid "%(n)sk"
+msgstr "%(n)s হা."
+
+msgid "That step has changed. Look at the plan again."
+msgstr "ধাপটা বদলে গেছে। প্ল্যানটা আবার দেখুন।"
+
+msgid "Done: the plan can use %(m)s for this bill again."
+msgstr "হয়েছে: এই বিলে প্ল্যান আবার %(m)s-কে ধরতে পারবে।"
+
+msgid "Nobody else can do all of it in time: %(a)s of the %(c)s bill has no way yet. Put in more of your own money, or add another merchant."
+msgstr "সময়মতো পুরোটা আর কেউ পারবেন না: %(c)s বিলের %(a)s দেওয়ার উপায় এখনো নেই। নিজের আরও টাকা দিন, বা আরেকজন মার্চেন্ট যোগ করুন।"
+
+msgid "Moved: the plan now pays the %(c)s bill with %(how)s."
+msgstr "সরানো হয়েছে: প্ল্যানে %(c)s বিল এখন দেওয়া হবে এভাবে: %(how)s।"
+
+msgid "Could you do it without a cut from now on? I'd like to keep coming to you. Thanks!"
+msgstr "এখন থেকে কি cut ছাড়া করা যায়? আমি আপনার কাছেই আসতে চাই। ধন্যবাদ!"
+
+msgid "Could you take %(to)s%% instead of %(r)s%% from now on? I'd like to keep coming to you. Thanks!"
+msgstr "এখন থেকে কি %(r)s%%-এর জায়গায় %(to)s%% নেওয়া যায়? আমি আপনার কাছেই আসতে চাই। ধন্যবাদ!"
+
+msgid "Hi %(m)s, in %(y)s I paid you %(a)s by card, in %(n)s payment."
+msgid_plural "Hi %(m)s, in %(y)s I paid you %(a)s by card, in %(n)s payments."
+msgstr[0] "%(m)s ভাই, %(y)s সালে আমি আপনাকে কার্ডে %(n)s বারে %(a)s দিয়েছি।"
+msgstr[1] "%(m)s ভাই, %(y)s সালে আমি আপনাকে কার্ডে %(n)s বারে %(a)s দিয়েছি।"
+
+msgid "Ask for a lower cut"
+msgstr "কম cut চেয়ে দেখুন"
+
+msgid "%(s)s%% less would have saved you %(a)s in %(year)s"
+msgstr "%(s)s%% কম হলে %(year)s সালে আপনার %(a)s বাঁচত"
+
+msgid "From %(r)s%% to %(to)s%%"
+msgstr "%(r)s%% থেকে %(to)s%%"
+
+msgid "Their cut now"
+msgstr "এখন cut"
+
+msgid "Ask for"
+msgstr "চাইবেন"
+
+msgid "Saved in %(year)s"
+msgstr "%(year)s সালে বাঁচত"
+
+msgid "Saved until you're clear"
+msgstr "শোধ হওয়া পর্যন্ত বাঁচবে"
+
+msgid "%(o)s takes %(x)s%%. That's a good reason to give."
+msgstr "%(o)s নেন %(x)s%%। এটা বলার মতো ভালো কারণ।"
+
+msgid "They agreed? Their new cut"
+msgstr "রাজি হয়েছেন? নতুন cut"
+
+msgid "Paying off the cards: %(m)s so far"
+msgstr "কার্ডের দেনা শোধ: %(m)s, এ পর্যন্ত"
+
+msgid "Paying off the cards in %(m)s"
+msgstr "কার্ডের দেনা শোধ: %(m)s"
+
+msgid "All your cards are clear"
+msgstr "আপনার সব কার্ড শোধ"
+
+msgid "%(a)s closer to clear"
+msgstr "দেনা %(a)s কমেছে"
+
+msgid "%(a)s more to pay off"
+msgstr "দেনা %(a)s বেড়েছে"
+
+msgid "As much left as before"
+msgstr "দেনা আগের মতোই আছে"
+
+msgid "Cards clear by <b>%(d)s</b>"
+msgstr "সব কার্ড শোধ হবে <b>%(d)s</b>"
+
+msgid "Cards clear in more than 3 years"
+msgstr "সব কার্ড শোধ হতে ৩ বছরের বেশি লাগবে"
+
+msgid "as when %(m)s began"
+msgstr "%(m)s মাসের শুরুতেও তা-ই ছিল"
+
+msgid "How much of what was left the month took off"
+msgstr "বাকি দেনার কতটা এই মাসে কমল"
+
+msgid "Left when %(m)s began"
+msgstr "%(m)s মাসের শুরুতে বাকি"
+
+msgid "Left now"
+msgstr "এখন বাকি"
+
+msgid "Left at its end"
+msgstr "মাস শেষে বাকি"
+
+msgid "You paid"
+msgstr "আপনি দিয়েছেন"
+
+msgid "Bills paid on time"
+msgstr "সময়মতো দেওয়া বিল"
+
+msgid "Left to pay off, at the end of each month"
+msgstr "প্রতি মাস শেষে কত দেনা বাকি"
+
+msgid "The %(a)s merchants still hold for you is already taken off."
+msgstr "মার্চেন্টদের কাছে আপনার যে %(a)s আছে, তা বাদ দিয়ে ধরা।"
+
+msgid "%(m)s is late? Pay it another way"
+msgstr "%(m)s দেরি করছেন? অন্যভাবে দিন"
+
+msgid "%(m)s can't? Use the next best"
+msgstr "%(m)s পারছেন না? পরের ভালো জনকে দিন"
+
+msgid "Left out this time"
+msgstr "এবার বাদ রাখা"
+
+msgid "<b>%(m)s</b> is late, so the %(c)s bill due %(d)s doesn't wait for that money. What comes later pays the bills after it."
+msgstr "<b>%(m)s</b> দেরি করছেন, তাই %(d)s তারিখের %(c)s বিল ওই টাকার অপেক্ষায় নেই। টাকাটা এলে পরের বিলে যাবে।"
+
+msgid "<b>%(m)s</b> can't do the %(c)s bill due %(d)s."
+msgstr "<b>%(m)s</b> %(d)s তারিখের %(c)s বিল দিতে পারছেন না।"
+
+msgid "Count on it again"
+msgstr "আবার হিসাবে ধরুন"
+
+msgid "They can after all"
+msgstr "এখন পারবেন"

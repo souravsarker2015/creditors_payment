@@ -2116,8 +2116,17 @@ def keep_paisa(merchant, today):
 
 
 def last_merchant_rate(merchant):
-    return CardEntry.objects.filter(merchant=merchant, kind=EntryKind.MERCHANT, fee_rate__isnull=False).order_by("-date", "-id") \
-        .values_list("fee_rate", flat=True).first()
+    """The cut they took last — since the one saved with them was agreed (Merchant.cut_from); None: none since."""
+    rows = CardEntry.objects.filter(merchant=merchant, kind=EntryKind.MERCHANT, fee_rate__isnull=False)
+    if merchant.cut_from:
+        rows = rows.filter(created_at__gte=merchant.cut_from)
+    return rows.order_by("-date", "-id").values_list("fee_rate", flat=True).first()
+
+
+def merchant_rate(merchant):
+    """What they take now, in %: the last cut, else the one saved with them."""
+    rate = last_merchant_rate(merchant)
+    return Decimal(merchant.fee_rate if rate is None else rate)
 
 
 # ── Paying: which way costs least ────────────────────────────────────────────

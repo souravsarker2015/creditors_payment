@@ -1,5 +1,6 @@
 """A merchant's own page (no sign-in) and what you do with what they say there (claims.py); the merchants' report card."""
 from datetime import date, time, timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -18,6 +19,7 @@ from apps.core.templatetags.ui import money
 from apps.wallets.models import Wallet
 
 from . import claims as cl
+from . import lower_cut as lc
 from . import merchant_mail as mm
 from . import open_money as om
 from . import plan as pl
@@ -211,6 +213,30 @@ def link_view(request, merchant):
 
 
 @login_required
+@require_POST
+def lower_cut_view(request, merchant):
+    """They agreed to a lower cut (lower_cut.agree): saved, and what the plan makes of it."""
+    from .views import _amount, _impact, _next
+
+    m = get_object_or_404(Merchant, pk=merchant, user=request.user)
+    back = _next(request, reverse("card_merchant_detail", args=[m.pk]) + "#report")
+    raw = request.POST.get("rate", "").replace("%", "").strip()
+    rate = _amount(raw) if raw else None
+    if rate is None or rate >= 100:
+        messages.error(request, _("Their cut should be a percent below 100, like 1.5."))
+        return redirect(back)
+    today, was = timezone.localdate(), sv.merchant_rate(m)
+    saved = pl.saved(getattr(request.user, "profile", None), today)
+    old = pl.simulate_kept(pl.prepare(request.user, today), *saved)
+    lc.agree(m, rate.quantize(Decimal("0.01")))
+    messages.success(request, _("Saved: %(m)s takes %(r)s%% from now on, not %(o)s%%.") % {"m": m.name, "r": lc.pct(m.fee_rate), "o": lc.pct(was)})
+    change = _impact(old, pl.simulate_kept(pl.prepare(request.user, today), *saved))
+    if change:
+        messages.info(request, change)
+    return redirect(back)
+
+
+@login_required
 def report_view(request):
     """Every merchant's report card for a year, side by side."""
     now = timezone.now()
@@ -221,7 +247,9 @@ def report_view(request):
         raise Http404
     y = int(raw) if raw else today.year
     data = getattr(getattr(request.user, "profile", None), "card_plan", None)
-    cards = rc.year(request.user, y, now, records=pl.merchant_record(sv.states(request.user, today), today), data=data)
+    states = sv.states(request.user, today)
+    cards = rc.year(request.user, y, now, records=pl.merchant_record(states, today), data=data)
+    asks = lc.lowers(request.user, cards, today, states)
     return render(request, "cards/merchant_report.html", {
-        "cards": cards, "year": y, "years": years, "cut": sum((c.cut for c in cards), 0), "given": sum((c.given for c in cards), 0),
+        "cards": cards, "asks": asks, "here": request.get_full_path(), "year": y, "years": years, "cut": sum((c.cut for c in cards), 0), "given": sum((c.given for c in cards), 0),
         "kept": sum(c.kept for c in cards), "times": sum(c.times for c in cards)})

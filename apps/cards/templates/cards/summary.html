@@ -17,6 +17,8 @@
     {% if next %}<a href="?month={{ next|date:'Y-m' }}" class="btn btn-ghost btn-sm">{{ next|date:"F" }}{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
   </nav>
 
+  {% if back_on and not back_on.empty and back_on.closer %}{% include "cards/_month_closer.html" with r=back_on %}{% endif %}
+
   {% if s.empty %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>

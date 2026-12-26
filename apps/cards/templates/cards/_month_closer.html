@@ -1,0 +1,22 @@
+{% load i18n plan_tags %}{% comment %}
+The month's card summary at the top of "Your month in short": how much closer to clear, what you paid and what it cost
+(month_review.Review, .closer). Needs: r.
+{% endcomment %}{% with c=r.closer d=r.did m=r.month|date:"F" %}
+<section class="card mcl" id="closer" data-tone="{{ c.tone }}" aria-labelledby="mcl-h">
+  <div class="mcl-top">
+    <h2 class="mcl-label" id="mcl-h">{% if r.so_far %}{% blocktranslate %}Paying off the cards: {{ m }} so far{% endblocktranslate %}{% else %}{% blocktranslate %}Paying off the cards in {{ m }}{% endblocktranslate %}{% endif %}</h2>
+    <p class="mcl-main">{% if c.clear and c.then >= 1 %}{% translate "All your cards are clear" %}{% elif c.down >= 1 %}{% blocktranslate with a=c.size|money %}{{ a }} closer to clear{% endblocktranslate %}{% elif c.down <= -1 %}{% blocktranslate with a=c.size|money %}{{ a }} more to pay off{% endblocktranslate %}{% else %}{% translate "As much left as before" %}{% endif %}</p>
+    {% if c.known %}{% with s=c.sooner.0 worse=c.sooner.1 %}<p class="mcl-day">{% if c.is_by %}{% blocktranslate with d=c.is_by|date:"j F Y" %}Cards clear by <b>{{ d }}</b>{% endblocktranslate %}{% else %}{% translate "Cards clear in more than 3 years" %}{% endif %} {% if s %}<span class="mcl-chip" data-tone="{% if worse %}warn{% else %}good{% endif %}">{{ s }}</span>{% elif c.is_by %}<span class="mcl-chip">{% blocktranslate %}as when {{ m }} began{% endblocktranslate %}</span>{% endif %}</p>{% endwith %}{% endif %}
+  </div>
+  {% if c.then >= 1 %}<div class="mcl-bar"><div class="meter" data-tone="{% if c.down >= 0 %}good{% else %}warn{% endif %}" role="progressbar" aria-valuenow="{{ c.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{% translate 'How much of what was left the month took off' %}"><span style="width: {{ c.pct }}%"></span></div>
+    <p class="mcl-ends"><span><small>{% blocktranslate %}Left when {{ m }} began{% endblocktranslate %}</small><b>{{ c.then|money }}</b></span><span><small>{% if r.so_far %}{% translate "Left now" %}{% else %}{% translate "Left at its end" %}{% endif %}</small><b>{{ c.now|money }}</b></span></p></div>{% endif %}
+  <dl class="mcl-facts">
+    <div><dt>{% translate "You paid" %}</dt><dd>{{ d.own|money }}</dd></div>
+    <div><dt>{% translate "Cuts and charges" %}</dt><dd>{{ d.cost|money }}</dd></div>
+    <div><dt>{% translate "Late fee and interest" %}</dt><dd{% if d.late >= 1 %} class="tone-critical"{% else %} class="tone-good"{% endif %}>{% if d.late >= 1 %}{{ d.late|money }}{% else %}{% translate "none" %}{% endif %}</dd></div>
+    {% if r.came_due %}<div><dt>{% translate "Bills paid on time" %}</dt><dd{% if r.on_time == r.came_due %} class="tone-good"{% else %} class="tone-warn"{% endif %}>{% blocktranslate with k=r.on_time n=r.came_due %}{{ k }} of {{ n }}{% endblocktranslate %}</dd></div>{% endif %}
+  </dl>
+  {% if c.trail %}<div class="mcl-trail"><h3>{% translate "Left to pay off, at the end of each month" %}</h3>
+    <ol class="mcl-bars">{% for day, a, h in c.bars %}<li{% if forloop.last %} class="is-now"{% endif %}><span class="mcl-val">{{ a|taka_short }}</span><span class="mcl-col"><span class="mcl-fill" style="height: {{ h|floatformat:"1u" }}%"></span></span><span class="mcl-m">{% if forloop.last and r.so_far %}{% translate "Now" %}{% else %}{{ day|date:"M" }}{% endif %}</span><span class="sr-only">: {{ a|money }}</span></li>{% endfor %}</ol></div>{% endif %}
+  <p class="mcl-note">{% if c.held >= 1 %}{% blocktranslate with a=c.held|money %}The {{ a }} merchants still hold for you is already taken off.{% endblocktranslate %} {% endif %}{% if d.bought >= 1 %}{% blocktranslate with a=d.bought|money %}{{ a }} of new purchases is in that.{% endblocktranslate %}{% endif %}</p>
+</section>{% endwith %}

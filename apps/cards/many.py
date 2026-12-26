@@ -221,7 +221,7 @@ def form_data(row):
         data["fee_rate"] = _saved_rate(row, "bill", only_saved=True)
     elif row.kind == EntryKind.MERCHANT:
         m = Merchant.objects.filter(pk=row.merchant, user=row.card.user).first()
-        data["fee_rate"] = str((sv.last_merchant_rate(m) or m.fee_rate or "") if m else "")
+        data["fee_rate"] = str((sv.merchant_rate(m) or "") if m else "")
     return data
 
 

@@ -709,7 +709,7 @@ def server_settings_view(request):
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
                       "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),
                       "notifications": _("notifications"),
-                      "upkeep": _("old things tidied"), "morning summary": _("morning summaries")},
+                      "upkeep": _("old things tidied"), "morning summary": _("morning summaries"), "pay plans": _("pay plans made ready")},
         "backup_to": backup_mail.recipients(s), "backup_copies": copies[:s.backup_keep or 4],
         "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),
         "backup_overdue": backup_mail.overdue(s), "last_ping": jobs.last_ping() if s.ping_url else None,

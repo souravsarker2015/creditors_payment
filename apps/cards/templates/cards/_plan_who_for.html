@@ -10,6 +10,7 @@
       <span class="wf-cut"><b>{% if r.cut < 1 %}{% translate "no cut" %}{% else %}{% blocktranslate with a=r.cut|money %}cut {{ a }}{% endblocktranslate %}{% endif %}</b>
         <small{% if r.too_late %} class="is-late"{% endif %}>{% if r.too_late and not r.on %}{% translate "too late for this bill" %}{% elif r.too_late or r.by == today %}{% translate "pay them today" %}{% else %}{% blocktranslate with d=r.by|date:"j M" %}pay them by {{ d }}{% endblocktranslate %}{% endif %}</small></span>
       {% if r.on %}<span class="wf-act wf-used">{% include "partials/icon.html" with name="check" %}{% if who.picked %}{% translate "Your pick" %}{% else %}{% translate "In the plan" %}{% endif %}</span>
+      {% elif r.no %}<span class="wf-act wf-no">{% if r.no == "late" %}{% translate "late with your money" %}{% else %}{% translate "can't this time" %}{% endif %}</span>
       {% else %}<form method="post" action="{% url 'card_plan' %}" class="wf-act">{% csrf_token %}<input type="hidden" name="action" value="via"><input type="hidden" name="merchant" value="{{ o.merchant.pk }}"><input type="hidden" name="next" value="{{ here }}">{% for k in who.keys %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}<button type="submit" class="btn btn-secondary btn-sm">{% translate "Use them" %}<span class="sr-only"> ({{ o.merchant.name }})</span></button></form>{% endif %}
     </li>
     {% endwith %}{% endfor %}

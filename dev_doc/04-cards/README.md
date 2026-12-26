@@ -42,6 +42,8 @@ URL: `/cards/`
 34. [merchant-own-page.md](merchant-own-page.md) — merchant-এর নিজের পেজ: "টাকা দিয়েছি" বা "আরও সময় লাগবে", আপনি এক চাপে মেনে নেন; একটা অংশ এলে বাকিটা কবে
 35. [merchant-report-card.md](merchant-report-card.md) — কে কথা রাখেন, কে কত খরচ করান, বছর ধরে
 36. [merchant-choice.md](merchant-choice.md) — কোন বিলে কোন merchant: সস্তা, সময়মতো, আর কথা রাখেন এমন; "Why Rahim?"
+37. [lower-cut.md](lower-cut.md) — merchant-এর কাছে কম cut চাওয়া: কত বাঁচত, তৈরি মেসেজ, রাজি হলে নতুন cut
+38. [plan-kept-ready.md](plan-kept-ready.md) — pay plan আগে থেকে তৈরি রাখা, যাতে পাতা সঙ্গে সঙ্গে খোলে
 
 ## কোড
 

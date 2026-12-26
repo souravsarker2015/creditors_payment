@@ -38,6 +38,7 @@ from functools import lru_cache
 from django.utils import timezone
 
 from . import choice as ch
+from . import ready
 from . import services as sv
 from . import turnaround as tr
 from . import usual as us
@@ -836,6 +837,10 @@ class Setup:
     arrivals: dict = field(default_factory=dict)   # merchant pk → [(day, amount, card pk)] what isn't expected back yet (turnaround.arrivals)
     said: set = field(default_factory=set)         # {(merchant pk, day)} of those: the day they said themselves (promise.py)
     way_slow: object = None      # the Turn of `way`'s merchant, when that's what makes `lead` longer
+    refused: dict = field(default_factory=dict)    # choice.via_key → {merchant pk: "no" or "late"}: who can't do that bill (card_plan["no"])
+    backup: dict = field(default_factory=dict)     # …→ [Way] the merchants to try for it instead of the usual ones
+    keep: bool = False           # read from the database: its answers may be kept ready (ready.py)
+    marked: object = field(default=None, init=False, repr=False, compare=False)      # its fingerprint, once made (ready.mark)
 
 
 def paid_this_month(user, today, money=None):
@@ -935,11 +940,11 @@ def merchant_options(user, records=None, turns=None, words=None):
     records, turns, words, late = records or {}, turns or {}, words or {}, None
     out = []
     for m in Merchant.objects.filter(user=user, is_active=True):
-        rate, word, extra = sv.last_merchant_rate(m), words.get(m.pk), ZERO
+        rate, word, extra = sv.merchant_rate(m), words.get(m.pk), ZERO
         if word and word.often:
             late = ServerSettings.current().late_extra if late is None else late
             extra = Decimal(late)
-        out.append(ch.Option(m, Decimal(m.fee_rate if rate is None else rate), lead_of(m.pk, records, turns, words), extra, word,
+        out.append(ch.Option(m, rate, lead_of(m.pk, records, turns, words), extra, word,
                              turns.get(m.pk), records.get(m.pk), LEAD))
     return ch.order(out)
 
@@ -954,10 +959,34 @@ def _best_merchant(user):
     return _way(rows[0]) if rows else None
 
 
+def _refused(data, board):
+    """(Setup.refused, Setup.backup) from card_plan["no"]: who can't do which bill, and who's worth trying for it then."""
+    by, out, instead = {o.merchant.name: o for o in board}, {}, {}
+    for k, names in ch.no_from(data).items():
+        pks = {by[n].merchant.pk: why for n, why in names.items() if n in by}
+        if pks:
+            out[k] = pks
+            instead[k] = [_way(o) for o in ch.useful([o for o in board if o.merchant.pk not in pks])]
+    return out, instead
+
+
 def _picks(data, board):
     """{choice.via_key: Way} — the merchants you picked yourself for a bill, those still in use."""
     by = {o.merchant.name: o for o in board}
-    return {k: _way(by[name]) for k, name in ch.via_from(data).items() if name in by}
+    no = ch.no_from(data)
+    return {k: _way(by[name]) for k, name in ch.via_from(data).items() if name in by and name not in no.get(k, ())}
+
+
+def refusals(plan):
+    """Who can't do a bill that's still to pay: [{"m": Merchant, "bill": PlanBill, "why": "no" or "late", "key"}] — to undo it."""
+    setup, out = plan.setup, []
+    if setup is None or not setup.refused:
+        return out
+    who = {o.merchant.pk: o.merchant for o in setup.board}
+    for b in plan.bills:
+        key = ch.via_key(b.card, b.date)
+        out += [{"m": who[pk], "bill": b, "why": why, "key": key} for pk, why in setup.refused.get(key, {}).items()]
+    return out
 
 
 @dataclass
@@ -1105,13 +1134,15 @@ def prepare(user, today, states=None, merchant_rows=None):
     record, turn = (records.get(best.merchant.pk), turned.get(best.merchant.pk)) if best else (None, None)
     lead = best.lead if best else LEAD
     late = record if record and record.worst and record.lead >= lead else None
+    refused, backup = _refused(data, board)
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
                  sum((b.amount - b.annual for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
                  paid_this_month(user, today, in_hand), emi_due, payday_from(data), lead, late,
                  healthy=healthy_from(data), levels=levels, emis=emis, coming=coming, purses=purse,
                  held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [],
                  pot=kept_from_before(data, today, states, in_hand), usual=usual, usual_bills=usual_rows,
-                 board=board, picks=_picks(data, board), turns=turned, arrivals=tr.arrivals(owing, turned, today), said=tr.said_days(owing), way_slow=turn if turn and turn.lead >= lead > LEAD and late is None else None)
+                 board=board, picks=_picks(data, board), turns=turned, arrivals=tr.arrivals(owing, turned, today), said=tr.said_days(owing), way_slow=turn if turn and turn.lead >= lead > LEAD and late is None else None,
+                 refused=refused, backup=backup, keep=True)
 
 
 def _annual_fees(st, today, end):
@@ -1167,9 +1198,14 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     return other if better else plan
 
 
+def simulate_kept(setup, monthly, overrides=None):
+    """simulate, kept ready for the pages (ready.py)."""
+    return ready.keep(setup, "plan", (monthly, overrides), lambda: simulate(setup, monthly, overrides))
+
+
 def _mixed(setup):
     """Is there more than one price to choose from?"""
-    return setup.purses is not None or len({w.rate + w.extra for ways in setup.ways.values() for w in ways}) > 1
+    return setup.purses is not None or len({w.rate + w.extra for ways in (*setup.ways.values(), *setup.backup.values()) for w in ways}) > 1
 
 
 def _settled(setup, monthly, overrides, horizon, by_day=False, than=None):
@@ -1233,7 +1269,7 @@ def _run(setup, monthly, overrides, horizon, keep=None, unless=None, by_day=Fals
     sent = {}                                                # through each wallet, by day and month (Purses)
     moves = {pk: [] for pk in rooms}                         # pk → [(day, change in room)], by day
     reached = today                                          # the latest day a bill so far is paid on
-    tight = setup.lead > LEAD or any((w.lead or 0) > LEAD for ws in setup.ways.values() for w in ws) or bool(setup.picks)
+    tight = setup.lead > LEAD or any((w.lead or 0) > LEAD for ws in setup.ways.values() for w in ws) or bool(setup.picks or setup.backup)
 
     def moved(pk, day, change, bill=None):
         bisect.insort(moves[pk], (day, change, bill), key=lambda x: x[0])
@@ -1323,9 +1359,12 @@ def _run(setup, monthly, overrides, horizon, keep=None, unless=None, by_day=Fals
                     sent[(purse.wallet.pk, "out", when)] = sent.get((purse.wallet.pk, "out", when), ZERO) + net
         # 1. money merchants still owe you — the one owing it for this card first. Not what isn't expected before the
         #    pay-by date: it stays for the bills after it
+        gone = {pk for pk, why in setup.refused.get(ch.via_key(b.card, b.date), {}).items() if why == "late"} if setup.refused else ()      # you're not waiting for them
         for row in sorted(owed_back, key=lambda r: r[2] != b.card.pk):
             if left <= 0:
                 break
+            if row[0].pk in gone:
+                continue
             take = min(left, row[1])
             if take > 0 and (row[3] is None or row[3] < b.due):
                 same = next((x for x in b.parts if x.kind == "merchant" and x.merchant.pk == row[0].pk), None)
@@ -1337,7 +1376,7 @@ def _run(setup, monthly, overrides, horizon, keep=None, unless=None, by_day=Fals
                 row[1] -= take
                 left -= take
         for row in owed_back if left >= ONE and setup.arrivals else ():
-            if row[1] >= ONE and (row[0].pk, b.card.pk, b.date) not in waits:
+            if row[1] >= ONE and row[3] is not None and row[0].pk not in gone and (row[0].pk, b.card.pk, b.date) not in waits:
                 waits[row[0].pk, b.card.pk, b.date] = Wait(row[0], min(left, sum((x[1] for x in owed_back if x[0].pk == row[0].pk), ZERO)), row[3], b,
                                                            0 if (row[0].pk, row[3]) in setup.said or row[0].pk not in setup.turns else setup.turns[row[0].pk].safe)
         # 2. your own money: what's left from the months before, and this month's once it has come — by the day before
@@ -1603,12 +1642,15 @@ def _candidates(setup, rooms, bill, on, left=ZERO, sent=None, late=False, by_day
     Past a merchant's day (Way.lead days before the pay-by date: the planned day was missed, or the bill is late), the ways that
     still make it come first, then the quickest merchant. `late`: everything on day `on`, whatever days they need.
     `by_day`: by the cost of every day gained, instead of the cost."""
-    pick, out = setup.picks.get(ch.via_key(bill.card, bill.date)) if setup.picks else None, []
+    key = ch.via_key(bill.card, bill.date) if setup.picks or setup.backup else None
+    pick, instead, out = setup.picks.get(key), setup.backup.get(key), []
     for place, (pk, room) in enumerate(rooms.items()):       # (as good: in the cards' own order)
         if pk == bill.card.pk or room < ONE:
             continue
-        card, ways = setup.cards[pk], []
-        for w in ([pick, *(w for w in setup.ways.get(pk, ()) if w.merchant != pick.merchant)] if pick else setup.ways.get(pk, ())):
+        card, ways, use = setup.cards[pk], [], setup.ways.get(pk, ())
+        if instead is not None:                              # someone said no for this bill: the others
+            use = [*instead, *(w for w in use if w.route != "merchant")]
+        for w in ([pick, *(w for w in use if w.merchant != pick.merchant)] if pick else use):
             day = on if late else _day_for(setup, w, bill)
             back_by = _back(setup, card, day)[1]
             if back_by <= bill.due:
@@ -1672,6 +1714,10 @@ def needed_for(setup, months, overrides=None):
 
 def targets(setup, overrides=None):
     """How much own money a month ends the card-to-card cycle in 3, 6 and 12 months."""
+    return ready.keep(setup, "targets", (overrides,), lambda: _targets(setup, overrides))
+
+
+def _targets(setup, overrides):
     out = []
     for n in (3, 6, 12):
         need = needed_for(setup, n, overrides)
@@ -1692,11 +1738,11 @@ def own_sources(user, bills, held=None):
                 p.src = routes[0] if routes and routes[0].known and routes[0].enough else None
 
 
-def balances_of(user, setup=None):
+def balances_of(user, setup=None, held=None):
     """What's in each wallet — with `setup`, less the card money waiting there for the bills: that isn't your own."""
     from apps.wallets.services import balances
 
-    held = dict(balances(user))
+    held = dict(balances(user) if held is None else held)
     for p in setup.held if setup else ():
         held[p.wallet.pk] = held.get(p.wallet.pk, ZERO) - p.left
     return held

@@ -99,7 +99,7 @@ class WholePlanTests(SimpleTestCase):
         self.assertEqual((p.cost, p.by_day), (D(2285 + 1863 + 977 + 535 + 87), True))
         alone = pl.simulate(self.setup(slow), D(30000))
         self.assertEqual((alone.cost, sum(1 for b in alone.bills for x in b.parts if x.kind == "roll")), (D(8219), 9))
-        c = ch.compare(SimpleNamespace(board=[ch.Option(KARIM, D("1.2"), 8), ch.Option(RAHIM, D("1.5"), 2)], today=date(2026, 12, 26), picks={}),
+        c = ch.compare(SimpleNamespace(board=[ch.Option(KARIM, D("1.2"), 8), ch.Option(RAHIM, D("1.5"), 2)], today=date(2026, 12, 26), picks={}, refused={}),
                        SimpleNamespace(kind="roll", route="merchant", merchant=RAHIM, items=[(p.bills[0], rolls[0])], amount=D(150000), cut=D(2285), due=date(2027, 1, 20)), p.by_day)
         self.assertEqual(c.why, "Karim would take ৳463 less now, but has to be paid 8 days before: your money is due back sooner, so the whole plan would cost more.")
 

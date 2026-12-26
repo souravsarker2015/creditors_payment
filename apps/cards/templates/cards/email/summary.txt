@@ -4,7 +4,8 @@
 
 {{ s.headline }}
 {% translate "Paid to your cards" %}: {{ s.paid|money }}{% if s.taken %} · {% translate "Taken as cash" %}: {{ s.taken|money }}{% endif %}{% if s.caps %} · {% translate "Caps kept" %}: {% blocktranslate with k=s.caps_kept n=s.caps|length %}{{ k }} of {{ n }}{% endblocktranslate %}{% endif %}
-{% if back_on %}
+{% if closer.words %}{{ closer.words }}
+{% endif %}{% if back_on %}
 {% translate "The plan, and what you did" %}
   {{ back_on.headline }}
 {% for tone, x in back_on.why %}  - {{ x }}

@@ -82,6 +82,7 @@
       <p class="card-subtitle">{% translate "Which card to use, how much, and when — and which bill it pays. Every amount keeps each card within its limit, whatever day in the dates given you do it." %}</p></div></div>
     {% include "cards/_plan_glance.html" with months=plan.months|slice:":2" kept_ask=set %}
   </section>
+  {% if nos %}{% include "cards/_plan_nos.html" %}{% endif %}
   {% for w in plan.waits|slice:":2" %}{% if w.bill in plan.soon %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="clock" %}

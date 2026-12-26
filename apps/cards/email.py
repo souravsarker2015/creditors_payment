@@ -144,11 +144,11 @@ def send_summary(user, today=None, request=None, force=False, month=None):
         try:
             from . import month_review
 
-            back_on = month_review.review(user, month, today)       # what the plan said, what was done
+            back_on = month_review.review(user, month, today, plan=lambda: _plan(user, today))       # what the plan said, what was done
         except Exception:  # noqa: BLE001
             log.exception("the month's review for the card summary of user %s", user.pk)
             back_on = None
-        ctx = {"back_on": back_on if back_on and back_on.said else None, "user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today,
+        ctx = {"back_on": back_on if back_on and back_on.said else None, "closer": back_on.closer if back_on else None, "user": user, "s": s, "base": base, "page": reverse("card_summary") + f"?month={month:%Y-%m}", "today": today,
                "plan": plan, "plan_page": reverse("card_plan")}
         subj = (_("Your cards in %(m)s so far: %(a)s spent") if s.so_far else _("Your cards in %(m)s: %(a)s spent")) % {
             "m": date_format(month, "F"), "a": money(s.total)}
@@ -162,6 +162,12 @@ def send_summary(user, today=None, request=None, force=False, month=None):
     if not force or month == wt.prev_month(today):
         _mark_sent(profile, key, today)
     return "sent"
+
+
+def _plan(user, today):
+    from . import plan as pl
+
+    return pl.simulate_kept(pl.prepare(user, today), *pl.saved(_profile(user), today))
 
 
 def _mark_sent(profile, key, today):

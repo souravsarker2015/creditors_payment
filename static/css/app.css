@@ -7626,3 +7626,74 @@ button.bd-day:hover { transform: translateY(-1px); }
 .tl-ico { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: calc(var(--radius) - 2px); background: var(--accent-soft); color: var(--accent); }
 .tl-ico svg { width: 1.25rem; height: 1.25rem; }
 @media (max-width: 379.98px) { .tl-list li { grid-template-columns: 3rem minmax(0, 1fr); } .tl-list .badge { grid-column: 2; justify-self: start; } }
+
+/* ── A merchant can't do a step: the next best one (cards/_plan_cant.html, _plan_nos.html) ── */
+.pg-cant { margin-top: .375rem; }
+.pg-cant-btn { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: .25rem .875rem; border: 1px solid var(--border); border-radius: 9999px; background: var(--surface); color: var(--text-secondary); font-size: .8125rem; font-weight: 600; text-align: start; cursor: pointer; }
+.pg-cant-btn svg { flex: none; width: .9375rem; height: .9375rem; }
+.pg-cant-btn span { min-width: 0; overflow-wrap: anywhere; }
+.pg-cant-btn:hover, .pg-cant-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.wf-no { font-size: .8125rem; color: var(--text-muted); }
+.pn { padding: 1rem 1.25rem; }
+.pn-h { font-size: .9375rem; font-weight: 650; }
+.pn-list { display: grid; gap: .75rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.pn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; font-size: .875rem; color: var(--text-secondary); }
+.pn-row p { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.pn-row b { color: var(--text-primary); }
+
+/* ── Asking a merchant for a lower cut (cards/_lower_cut.html) ── */
+.lc { border: 1px solid var(--border); border-radius: .875rem; }
+.lc-sum { display: flex; align-items: center; gap: .75rem; padding: .75rem .875rem; cursor: pointer; list-style: none; }
+.lc-sum::-webkit-details-marker { display: none; }
+.lc-sum > .min-w-0 { flex: 1; }
+.lc-sum b { display: block; font-weight: 650; }
+.lc-sum small { display: block; font-size: .8125rem; color: var(--text-secondary); }
+.lc-sum > svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--text-muted); transition: transform .15s; }
+.lc[open] > .lc-sum > svg { transform: rotate(180deg); }
+.lc-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: var(--accent-soft); color: var(--accent); }
+.lc-ico svg { width: 1.125rem; height: 1.125rem; }
+.lc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; padding: 0 .875rem .875rem; }
+.lc-facts, .mcl-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; margin: 0; }
+.lc-facts > div, .mcl-facts > div { min-width: 0; padding: .5rem .75rem; border-radius: .75rem; background: var(--surface-sunken); }
+.lc-facts dt, .mcl-facts dt { font-size: .8125rem; color: var(--text-secondary); }
+.lc-facts dd, .mcl-facts dd { margin: .125rem 0 0; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lc-tip { display: flex; gap: .5rem; font-size: .875rem; color: var(--text-secondary); }
+.lc-tip svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; }
+.lc-msg { padding: .75rem .875rem; border-radius: .875rem .875rem .875rem .25rem; background: var(--accent-soft); font-size: .9375rem; overflow-wrap: anywhere; }
+.lc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; font-size: .875rem; }
+.lc-yes { padding-top: .875rem; border-top: 1px solid var(--border-soft); }
+.lc-yes label { display: block; margin-bottom: .375rem; font-size: .875rem; font-weight: 600; }
+.lc-in { display: flex; align-items: center; gap: .5rem; }
+.lc-in .form-input { width: 5.5rem; }
+
+/* ── The month's card summary: how much closer to clear (cards/_month_closer.html) ── */
+.mcl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; padding: 1.25rem; border-radius: 1rem; background: linear-gradient(160deg, var(--accent-soft), transparent 45%), var(--surface); }
+.mcl[data-tone="warn"] { background: linear-gradient(160deg, color-mix(in srgb, var(--status-warn) 12%, transparent), transparent 45%), var(--surface); }
+.mcl[data-tone="muted"] { background: var(--surface); }
+.mcl-label, .mcl-trail h3 { font-family: inherit; }
+.mcl-label { font-size: .875rem; font-weight: 600; color: var(--text-secondary); }
+.mcl-main { margin-top: .125rem; font-size: clamp(1.375rem, 6vw, 1.875rem); font-weight: 750; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.mcl[data-tone="good"] .mcl-main { color: var(--status-good); }
+.mcl[data-tone="warn"] .mcl-main { color: var(--status-warn); }
+.mcl-day { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .5rem; font-size: .9375rem; color: var(--text-secondary); }
+.mcl-day b { color: var(--text-primary); }
+.mcl-chip { padding: .125rem .625rem; border-radius: 9999px; background: var(--surface-sunken); font-size: .8125rem; font-weight: 650; color: var(--text-secondary); }
+.mcl-chip[data-tone="good"] { color: var(--status-good); }
+.mcl-chip[data-tone="warn"] { color: var(--status-warn); }
+.mcl-ends { display: flex; justify-content: space-between; gap: .75rem; margin-top: .5rem; }
+.mcl-ends > span { min-width: 0; }
+.mcl-ends > span + span { text-align: end; }
+.mcl-ends small { display: block; font-size: .8125rem; color: var(--text-secondary); }
+.mcl-ends b { font-variant-numeric: tabular-nums; }
+.mcl-trail h3 { font-size: .875rem; font-weight: 600; color: var(--text-secondary); }
+.mcl-bars { display: flex; gap: .375rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.mcl-bars li { flex: 1 1 0; min-width: 0; max-width: 5rem; text-align: center; }
+.mcl-val, .mcl-m { display: block; font-size: .75rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mcl-col { display: flex; align-items: flex-end; justify-content: center; height: 5.5rem; margin: .25rem 0; border-bottom: 1px solid var(--border); }
+.mcl-fill { width: min(100%, 1.75rem); min-height: 2px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mcl-bars .is-now .mcl-fill { background: var(--accent); }
+.mcl-bars .is-now .mcl-val, .mcl-bars .is-now .mcl-m { font-weight: 700; color: var(--text-primary); }
+.mcl-note { font-size: .8125rem; color: var(--text-secondary); }
+.mcl-note:empty { display: none; }
+.mp-closer { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); }
+.mp-closer[data-tone="good"] { color: var(--status-good-text, var(--status-good)); }

@@ -7,6 +7,8 @@ from unittest import mock
 from django.core import mail
 from django.urls import reverse
 
+from apps.accounts.models import UserProfile
+
 from .. import month_review as mr
 from ..email import run_daily, send_summary
 from ..models import PlanMonthSaid
@@ -194,3 +196,94 @@ class MoneyBackToTheBank(MonthBase):
         for k in range(1, 4):
             r = self.see(step(date(2026, 12, 1), k))
             self.assertEqual((r.diff, r.did.own, r.did.through), (0, r.said.own, r.said.through), r.month)
+
+
+class CloserTests(MonthBase):
+    """How much closer to clear a month brought you (month_review.closer). 1 December: ৳2,13,198 on UCB, Rahim gives ৳2,10,000 back."""
+
+    def setUp(self):
+        super().setUp()
+        self.begin()
+        p = UserProfile.objects.get(user=self.me)
+        UserProfile.objects.filter(pk=p.pk).update(card_plan={**p.card_plan, "monthly": "30000"})
+
+    def plan_now(self):
+        return self.plan()
+
+    def test_the_months_figures(self):
+        self.live(date(2027, 2, 1), S)
+        r = self.see(date(2027, 1, 1))
+        c = r.closer
+        # what the cards owed on both days, by the separate books — less what Rahim still held
+        self.assertEqual(c.now + c.held, r.did.now)
+        self.assertEqual(c.down, c.then - c.now)
+        self.assertGreater(c.down, 0)
+        self.assertEqual(c.trail[-1], (date(2027, 1, 31), c.now))
+        self.assertEqual(c.trail[-2], (date(2026, 12, 31), c.then))
+        self.assertEqual([d for d, _a in c.trail], [date(2026, 12, 31), date(2027, 1, 31)])          # nothing on the cards before December
+        # your own money, less what the cuts put on the cards
+        self.assertAlmostEqual(c.down, r.did.own - r.did.cost, delta=1)
+        self.assertEqual(c.pct, int(c.down * 100 / c.then))
+        self.assertEqual(c.tone, "good")
+        page = self.client.get(reverse("card_summary") + "?month=2027-01")
+        self.assertContains(page, "Paying off the cards in January")
+        self.assertContains(page, "closer to clear")
+        self.assertContains(page, "Left to pay off, at the end of each month")
+
+    def test_the_day_youll_be_clear(self):
+        """Lived by the plan, both days are on record from the first of each month: the same day, or a few either way."""
+        self.live(date(2027, 2, 1), S)
+        a, b = (PlanMonthSaid.objects.get(month=date(2027, k, 1)) for k in (1, 2))
+        self.assertTrue(a.clear_known and b.clear_known)
+        c = self.see(date(2027, 1, 1)).closer
+        self.assertEqual((c.known, c.was_by, c.is_by), (True, a.free_by, b.free_by))
+        PlanMonthSaid.objects.filter(pk=b.pk).update(free_by=date(a.free_by.year, a.free_by.month, 1) - __import__("datetime").timedelta(days=40))
+        c = self.see(date(2027, 1, 1)).closer
+        self.assertRegex(c.sooner[0], r"^[12] months? sooner$")
+        self.assertIn(f"({c.sooner[0]})", c.words)
+        PlanMonthSaid.objects.filter(pk=b.pk).update(free_by=None)
+        c = self.see(date(2027, 1, 1)).closer
+        self.assertEqual((c.sooner, "Cards clear in more than 3 years (much later)" in c.words), (("much later", True), True))
+        PlanMonthSaid.objects.filter(pk=a.pk).update(free_by=None)
+        PlanMonthSaid.objects.filter(pk=b.pk).update(free_by=date(2029, 1, 1))
+        self.assertEqual(self.see(date(2027, 1, 1)).closer.sooner, ("within 3 years now", False))
+        PlanMonthSaid.objects.filter(pk=a.pk).update(clear_known=False)                           # noted before the app kept that day
+        c = self.see(date(2027, 1, 1)).closer
+        self.assertEqual((c.known, c.sooner, "clear by" in c.words), (False, ("", False), False))
+
+    def test_this_month_asks_todays_plan(self):
+        self.live(date(2027, 1, 8), S)
+        said = PlanMonthSaid.objects.get(month=date(2027, 1, 1))
+        c = mr.review(self.me, date(2027, 1, 1), self.now, plan=self.plan_now).closer
+        self.assertEqual((c.known, c.was_by, c.is_by), (True, said.free_by, self.plan().free_by))
+        self.assertFalse(mr.review(self.me, date(2027, 1, 1), self.now).closer.known)               # nobody to ask
+        asked = []
+        mr.review(self.me, date(2026, 12, 1), date(2027, 3, 20), plan=lambda: asked.append(1))       # long over: today's plan says nothing about it
+        self.assertEqual(asked, [])
+
+    def test_money_a_merchant_holds_is_not_left_to_pay(self):
+        """৳50,000 more to Rahim, no cut, nothing back yet: ৳50,000 more on the card, and he owes it — no closer, no further."""
+        self.set_today(date(2026, 12, 5))
+        before = self.see(date(2026, 12, 1)).closer
+        self.add("merchant", self.cards["EBL"], merchant=self.rahim.pk, amount="50000", fee_rate="0")
+        c = self.see(date(2026, 12, 1)).closer
+        self.assertEqual((c.now, c.held), (before.now, before.held + 50000))
+        self.assertContains(self.client.get(reverse("card_summary") + "?month=2026-12"), "merchants still hold for you is already taken off")
+
+    def test_words(self):
+        w = lambda then, now, **kw: mr.Closer(D(then), D(now), D(0), **kw).words
+        self.assertEqual(w(100, 0), "All your cards are clear")
+        self.assertEqual(w(0, 0), "")
+        self.assertEqual(w(50000, 38000), "৳12,000 closer to clear")
+        self.assertEqual(w(38000, 50000), "৳12,000 more to pay off")
+        self.assertEqual(w(38000, 38000), "As much left as before")
+        self.assertEqual(w(50000, 38000, was_by=date(2027, 5, 3), is_by=date(2027, 3, 3), known=True), "৳12,000 closer to clear · Cards clear by 3 Mar 2027 (2 months sooner)")
+
+    def test_the_email_and_the_dashboard(self):
+        self.live(date(2027, 2, 1), S)
+        send_summary(self.me, self.now, force=True, month=date(2027, 1, 1))
+        m = mail.outbox[-1]
+        words = self.see(date(2027, 1, 1)).closer.words
+        self.assertIn(words.split(" · ")[0], m.body)
+        self.assertIn("closer to clear", m.alternatives[0][0])
+        self.assertContains(self.client.get(reverse("card_dashboard")), "closer to clear")

@@ -1,0 +1,5 @@
+{% load i18n plan_tags %}{% comment %}
+One tap when a merchant can't do a step of the plan: "no" — they won't take it this time; "late" — they still hold the money that was
+to pay it. The plan is made again without them for that bill (views._cant). Needs: g, why, here.
+{% endcomment %}<form method="post" action="{% url 'card_plan' %}" class="pg-cant">{% csrf_token %}<input type="hidden" name="action" value="cant"><input type="hidden" name="why" value="{{ why }}"><input type="hidden" name="merchant" value="{{ g.merchant.pk }}"><input type="hidden" name="next" value="{{ here }}">{% step_keys g as keys %}{% for k in keys %}<input type="hidden" name="key" value="{{ k }}">{% endfor %}
+  <button type="submit" class="pg-cant-btn">{% include "partials/icon.html" with name="swap" %}<span>{% if why == "late" %}{% blocktranslate with m=g.merchant.name %}{{ m }} is late? Pay it another way{% endblocktranslate %}{% else %}{% blocktranslate with m=g.merchant.name %}{{ m }} can't? Use the next best{% endblocktranslate %}{% endif %}</span></button></form>

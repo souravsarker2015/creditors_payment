@@ -1,7 +1,7 @@
 """For the pay plan's pages."""
 from django import template
 
-from apps.cards.choice import compare
+from apps.cards.choice import compare, via_key
 from apps.cards.plan import held_done, wallet_done
 
 register = template.Library()
@@ -23,3 +23,23 @@ def held_done_url(bill, part, back):
 def who_for(plan, step):
     """The merchants beside each other for this step (choice.Compare), or None."""
     return compare(getattr(plan, "setup", None), step, plan.by_day) if plan else None
+
+
+@register.simple_tag
+def step_keys(step):
+    """The bills a step pays, as card_plan keeps them (choice.via_key)."""
+    return list(dict.fromkeys(via_key(b.card, b.date) for b, _p in step.items))
+
+
+@register.filter
+def taka_short(value):
+    """2.1L · 38k · 950: an amount over a narrow bar (the whole one is beside it for screen readers)."""
+    from decimal import Decimal
+
+    from django.utils.translation import gettext as _
+
+    v = Decimal(value or 0)
+    n = lambda x: f"{x:.1f}".rstrip("0").rstrip(".")
+    if v >= 99_950:
+        return _("%(n)sL") % {"n": n(v / 100_000) if v < 995_000 else f"{v / 100_000:.0f}"}
+    return _("%(n)sk") % {"n": n(v / 1000) if v < 9950 else f"{v / 1000:.0f}"} if v >= 1000 else f"{v:.0f}"

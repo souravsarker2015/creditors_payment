@@ -63,6 +63,7 @@ class ReportCard:
     bills: object = None         # plan.MerchantRecord: bills of yours they paid, on time or late (the last year)
     than: object = None          # the cheapest other merchant…
     more: Decimal = ZERO         # …and what this one cost over them, for the same money
+    pays: list = field(default_factory=list)       # [(amount, cut)] of each payment (lower_cut.py)
 
     @property
     def reached(self):
@@ -113,6 +114,7 @@ def year(user, y, now, rows=None, records=None, data=None):
             c.count += 1
             c.given += e.amount
             c.cut += e.fee
+            c.pays.append((e.amount, e.fee))
             c.missed += e.back_missed
             if e.back_at is None:
                 continue

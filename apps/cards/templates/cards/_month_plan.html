@@ -9,6 +9,7 @@ Optional: compact (the dashboard: the headline, the reasons and a link).
   <div class="card-body mp-body">
     <p class="mp-head"{% if r.said and not r.so_far %} data-tone="{{ r.tone }}"{% endif %}>{% if r.said and not r.so_far %}{% if r.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}{% endif %}<span>{{ r.headline }}</span></p>
     {% if r.why %}<ul class="mp-why">{% for tone, x in r.why %}<li data-tone="{{ tone }}">{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if compact and r.closer.words %}<p class="mp-closer" data-tone="{{ r.closer.tone }}">{{ r.closer.words }}</p>{% endif %}
     {% if not compact %}
     <table class="mp-table">
       <thead><tr><th scope="col"><span class="sr-only">{% translate "What" %}</span></th>{% if r.said %}<th scope="col">{% translate "The plan" %}</th>{% endif %}<th scope="col">{% if r.so_far %}{% translate "So far" %}{% else %}{% translate "You did" %}{% endif %}</th></tr></thead>

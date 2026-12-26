@@ -10,6 +10,7 @@
 - সাধারণত কত দিনে ফেরত দেন ([merchant-turnaround.md](merchant-turnaround.md)), আর আপনার কয়টা বিল সময়মতো দিয়েছেন (`plan.merchant_record`)। এ দুটো গত ১২ মাসের।
 - যে সময়গুলো রাখেননি তার তালিকা।
 - প্রায়ই দেরি করলে plan কী করে: [merchant-choice.md](merchant-choice.md)।
+- কম cut চাইলে কত বাঁচত, তৈরি মেসেজসহ: [lower-cut.md](lower-cut.md)।
 
 ## নিয়ম
 

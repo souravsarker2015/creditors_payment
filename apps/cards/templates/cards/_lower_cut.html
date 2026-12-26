@@ -1,0 +1,24 @@
+{% load i18n %}{% comment %}
+"Ask for a lower cut" on a merchant's report card (lower_cut.Lower): what a little less would have saved and will save, a message
+ready to send, and the new cut to save when they agree. Needs: ask, year, here.
+{% endcomment %}{% with m=ask.merchant r=ask.rate|floatformat:"-2" to=ask.to|floatformat:"-2" %}
+<details class="lc">
+  <summary class="lc-sum"><span class="lc-ico" aria-hidden="true">{% include "partials/icon.html" with name="chat" %}</span>
+    <span class="min-w-0"><b>{% translate "Ask for a lower cut" %}</b> <small>{% if ask.saved >= 1 %}{% blocktranslate with s=ask.step|floatformat:"-2" a=ask.saved|money %}{{ s }}% less would have saved you {{ a }} in {{ year }}{% endblocktranslate %}{% else %}{% blocktranslate %}From {{ r }}% to {{ to }}%{% endblocktranslate %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <div class="lc-body">
+    <dl class="lc-facts">
+      <div><dt>{% blocktranslate %}Their cut now{% endblocktranslate %}</dt><dd>{{ r }}%</dd></div>
+      <div><dt>{% translate "Ask for" %}</dt><dd>{{ to }}%</dd></div>
+      <div><dt>{% blocktranslate %}Saved in {{ year }}{% endblocktranslate %}</dt><dd class="tone-good">{{ ask.saved|money }}</dd></div>
+      {% if ask.ahead >= 1 %}<div><dt>{% translate "Saved until you're clear" %}</dt><dd class="tone-good">{{ ask.ahead|money }}</dd></div>{% endif %}
+    </dl>
+    {% if ask.other %}<p class="lc-tip">{% include "partials/icon.html" with name="scale" %}<span>{% blocktranslate with o=ask.other.merchant.name x=ask.other.rate|floatformat:"-2" %}{{ o }} takes {{ x }}%. That's a good reason to give.{% endblocktranslate %}</span></p>{% endif %}
+    <p class="lc-msg">“{{ ask.text }}”</p>
+    <p class="lc-acts"><a href="{{ ask.link }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="external" %}{% translate "Send on WhatsApp" %}</a>
+      {% if not m.phone %}<a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}" class="link">{% blocktranslate with m=m.name %}Add {{ m }}'s number — next time it goes straight to them{% endblocktranslate %}</a>{% endif %}</p>
+    <form method="post" action="{% url 'card_lower_cut' m.pk %}" class="lc-yes">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <label for="lc-{{ m.pk }}">{% translate "They agreed? Their new cut" %}</label>
+      <span class="lc-in"><input type="text" inputmode="decimal" name="rate" id="lc-{{ m.pk }}" class="form-input" value="{{ to }}" required maxlength="6"><span aria-hidden="true">%</span>
+        <button type="submit" class="btn btn-secondary">{% translate "Save" %}</button></span></form>
+  </div>
+</details>{% endwith %}

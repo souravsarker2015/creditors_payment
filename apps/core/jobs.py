@@ -393,6 +393,7 @@ def _due_jobs(s, now, quiet=False):
     """The jobs to run this tick. In quiet hours only what the admin lets through (and records: no email)."""
     from apps.business.core import summary as farm
     from apps.cards import email as card_email
+    from apps.cards import ready as plans
     from apps.cards import usdfix
     from apps.overview import month_mail, reminders
     from apps.productivity import emails as work_emails
@@ -412,6 +413,8 @@ def _due_jobs(s, now, quiet=False):
         yield "phone notifications", lambda: push.run_due(now, quiet)
     if cache.add(f"jobs:upkeep:{today}", 1, 60 * 60 * 25):
         yield "upkeep", lambda: upkeep(now)
+    if cache.add(f"jobs:plans:{today}:{plans.code()}", 1, 60 * 60 * 25):      # a new day (or a new version) is a new pay plan: ready before it's opened
+        yield "pay plans", plans.warm_all
     # the regular backup: at night only if the admin lets it; a failure is tried again the next hour
     if s.often_due(now) and (not quiet or s.backup_often_quiet) and cache.add(f"jobs:often:{today}:{now.hour}", 1, 60 * 70):
         yield "regular backup", lambda: backup_mail.run_often(now)

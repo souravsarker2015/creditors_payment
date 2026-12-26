@@ -69,7 +69,7 @@
   <section class="card rcd" id="report" aria-labelledby="rcd-h">
     <div class="card-header"><div><h2 class="card-title" id="rcd-h">{% include "partials/icon.html" with name="trophy" %}{% blocktranslate with y=today.year %}Report card, {{ y }}{% endblocktranslate %}</h2></div>
       <a href="{% url 'card_merchant_report' %}" class="link">{% translate "All merchants" %}</a></div>
-    <div class="rcd-body">{% include "cards/_report_card.html" %}{% if option.why == "word" %}<p class="rcd-more">{% include "partials/icon.html" with name="clock" %}<span>{% with o=option %}{% blocktranslate count n=o.lead with m=o.merchant.name %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} day before each pay-by date instead of 2. The bill isn't at risk.{% plural %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} days before each pay-by date instead of 2. The bill isn't at risk.{% endblocktranslate %}{% endwith %}</span></p>{% endif %}</div>
+    <div class="rcd-body">{% include "cards/_report_card.html" %}{% if option.why == "word" %}<p class="rcd-more">{% include "partials/icon.html" with name="clock" %}<span>{% with o=option %}{% blocktranslate count n=o.lead with m=o.merchant.name %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} day before each pay-by date instead of 2. The bill isn't at risk.{% plural %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} days before each pay-by date instead of 2. The bill isn't at risk.{% endblocktranslate %}{% endwith %}</span></p>{% endif %}{% if ask %}{% include "cards/_lower_cut.html" with year=today.year here=here|add:"#report" %}{% endif %}</div>
   </section>
   {% endif %}
 

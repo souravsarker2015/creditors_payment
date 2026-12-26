@@ -58,14 +58,16 @@
 - [কোন পথে কত খরচ হলো: merchant, ওয়ালেট, কার্ড থেকে কার্ড](04-cards/ways-compared.md)
 - [Pay plan ও check](04-cards/pay-plan-and-check.md) — এ মাসে ও পরের মাসে কোন কার্ডে কত, কবে; "Mark as done"; আরও আগে মুক্তির স্লাইডার; কোনো মাসে আলাদা টাকা; আপনার অগ্রগতি (% শোধ, অভিনন্দন); বেতনের দিন ও মনে করানো; দিন পেরোলে আজকের নিরাপদ পথ; মাসিক ইমেইলে প্ল্যান; এ মাসের গতি; সাফল্যের তালিকা; দেরি করা merchant-কে আগে বলা; "Card step today" (হোম স্ক্রিন শর্টকাট, "Thinking of buying?"); "Did Rahim pay it?" (বিল ও ফেরত টাকা); "Who pays on time"; আপনার বছর ও পরের বছরের লক্ষ্য; কার্ড শেষ হলে সঞ্চয়ের লক্ষ্য ও অগ্রগতি (পূর্ণ হলে কী এরপর); WhatsApp-এ মনে করানো; merchant-এর note; আবার দেনা জমলে সতর্কতা (অ্যাড-অন কার্ডের অংশ, এক চাপে মাসিক সীমা); merchant-কে আগের দিন জানানো (পাঠানো মনে রাখা); সঞ্চয়ের মাইলফলক; নতুন বিল ও plan-এর ভাগ (সেখানেই স্টেটমেন্ট মেলানো)
 - [বেতন এলে: কত টাকা কার্ডের জন্য](04-cards/salary-to-plan.md)
-- [মাস শেষে: প্ল্যান কী বলেছিল, আপনি কী করেছেন](04-cards/month-review.md)
+- [মাস শেষে: প্ল্যান কী বলেছিল, আপনি কী করেছেন, শোধের কত কাছে এলেন](04-cards/month-review.md)
 - [কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা](04-cards/everyday-shopping.md)
 - [merchant টাকাটা দিয়েছেন কি না](04-cards/merchant-money-question.md)
 - [merchant কবে, কয়টায় টাকা ফেরত দেবেন; না দিলে ইমেইল ও সতর্কতা](04-cards/merchant-give-back-time.md)
 - [merchant সাধারণত কত দিনে ফেরত দেন](04-cards/merchant-turnaround.md)
 - [merchant-এর নিজের পেজ: "টাকা দিয়েছি", "আরও সময় লাগবে"](04-cards/merchant-own-page.md)
 - [merchant-দের রিপোর্ট কার্ড](04-cards/merchant-report-card.md)
-- [কোন বিলে কোন merchant](04-cards/merchant-choice.md)
+- [কোন বিলে কোন merchant](04-cards/merchant-choice.md) — merchant না পারলে বা দেরি করলে এক চাপে পরের ভালো জন
+- [merchant-এর কাছে কম cut চাওয়া](04-cards/lower-cut.md)
+- [Pay plan আগে থেকে তৈরি রাখা](04-cards/plan-kept-ready.md)
 - [এ মাসের কার্ডের কেনাকাটা](04-cards/shopping-this-month.md)
 - [Pay plan প্রথমবার ধাপে ধাপে](04-cards/plan-walk.md)
 - [সতর্কতা, তারিখ, fee মওকুফ ও তার মনে করানো](04-cards/alerts-dates-waiver.md) — অটো-ডেবিট, ফি-তে VAT, প্রথম বছর ফ্রি, ক্যালেন্ডার বছর ধরে গোনা

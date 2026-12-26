@@ -18,6 +18,9 @@
   </td></tr></table>
 </td></tr>
 
+{% if closer.words %}
+<tr><td style="padding:14px 22px 0;"><p style="margin:0;font-size:15px;line-height:1.5;font-weight:bold;color:{% if closer.tone == "warn" %}#7c4a03{% else %}#0f5c4d{% endif %};">{{ closer.words }}</p></td></tr>
+{% endif %}
 {% if back_on %}
 <tr><td style="padding:18px 22px 0;">
   <h2 style="margin:0 0 6px;font-size:16px;">{% translate "The plan, and what you did" %}</h2>

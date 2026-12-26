@@ -155,7 +155,7 @@ def _plan_for(user, today, states, merchants):
     profile = UserProfile.objects.filter(user=user).first()
     if profile is None:
         return None
-    return pl.simulate(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
+    return pl.simulate_kept(pl.prepare(user, today, states, merchants), *pl.saved(profile, today))
 
 
 def cover_line(f):
@@ -1313,7 +1313,7 @@ def plan_digest(user, today, states=None):
     states = sv.states(user, today) if states is None else states
     if not states:
         return None
-    plan = pl.simulate(pl.prepare(user, today, states), *pl.saved(profile, today))
+    plan = pl.simulate_kept(pl.prepare(user, today, states), *pl.saved(profile, today))
     if not plan.bills:
         return None
     month = next((m for m in plan.months[:2] if m.bills), plan.months[0])

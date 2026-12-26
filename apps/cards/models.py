@@ -452,6 +452,9 @@ class Merchant(models.Model):
     link_on = models.BooleanField(_("Their own page"), default=True)
     link_key = models.CharField(max_length=40, blank=True, default="", editable=False, db_index=True)
     fee_rate = models.DecimalField(_("Their cut"), max_digits=5, decimal_places=2, default=0, validators=RATE)
+    # When that cut was agreed (services.merchant_rate): what they took on payments written down before it no longer counts as "their
+    # last cut". Empty: never changed since they were added.
+    cut_from = models.DateTimeField(null=True, blank=True, editable=False)
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1083,6 +1086,10 @@ class PlanMonthSaid(models.Model):
     own = models.DecimalField(_("Your own money to pay in"), max_digits=14, decimal_places=2, default=0)
     through = models.DecimalField(_("Through merchants and other cards"), max_digits=14, decimal_places=2, default=0)
     cost = models.DecimalField(_("Cuts and charges"), max_digits=12, decimal_places=2, default=0)
+    # When the cards would be clear, as the plan had it then (empty with `clear_known`: not within its 3 years). Never changed later:
+    # a month's end is the next month's beginning, so two rows say how much closer it got.
+    free_by = models.DateField(_("Cards clear by"), null=True, blank=True)
+    clear_known = models.BooleanField(default=False)
     bills = models.JSONField(default=list, blank=True)         # [{"card": name, "date", "due", "amount", "how": [[kind, amount, who]]}]
 
     class Meta:

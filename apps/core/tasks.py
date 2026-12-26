@@ -40,6 +40,17 @@ def push_test(user_id):
     push.try_it(user_id)
 
 
+@shared_task(name="fintrack.plan_ready", ignore_result=True)
+def plan_ready(user_id):
+    """A card record changed: the pay plan worked out again before it's opened (cards/ready.py)."""
+    from django.contrib.auth import get_user_model
+
+    from apps.cards import ready
+
+    if (user := get_user_model().objects.filter(pk=user_id, is_active=True).first()):
+        ready.warm(user)
+
+
 @shared_task(name="fintrack.email_backup", ignore_result=True)
 def email_backup(often=False):
     """"Email me a backup now" / "Send one now" on the admin page, with background jobs on (core/backup_mail.py)."""

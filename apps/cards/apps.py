@@ -17,6 +17,10 @@ class CardsConfig(AppConfig):
         if restoring not in GUARDS:                       # Undo never takes a card over its limit
             GUARDS.append(restoring)
 
+        from . import ready
+
+        ready.connect()                                   # …and the pay plan is made again before it's opened
+
         def changed(sender, instance, **kwargs):          # a record changed: dollar moves to remind about may have too
             from .models import Card
             from .usdfix import forget

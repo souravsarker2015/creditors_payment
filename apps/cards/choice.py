@@ -169,6 +169,35 @@ def set_via(data, keys, name, today):
     return {**(data or {}), "via": rows}
 
 
+# ── "Rahim can't do it" ──────────────────────────────────────────────────────
+
+NO, LATE = "no", "late"      # they said no to that bill · they're late with your money, so don't count on it for that bill
+
+
+def no_from(data):
+    """{via_key: {merchant name: "no" or "late"}}"""
+    x = (data or {}).get("no")
+    if not isinstance(x, dict):
+        return {}
+    out = {k: {n: why for n, why in v.items() if isinstance(n, str) and why in (NO, LATE)} for k, v in x.items() if isinstance(k, str) and isinstance(v, dict)}
+    return {k: v for k, v in out.items() if v}
+
+
+def set_no(data, keys, name, why, today):
+    """card_plan with this merchant out for these bills (`why`: NO, LATE; "" : back in). Your own pick of them for one goes too."""
+    old = (today - timedelta(days=90)).isoformat()
+    rows = {k: dict(v) for k, v in no_from(data).items() if k.rsplit("|", 1)[-1] >= old}
+    for k in keys:
+        if why:
+            rows.setdefault(k, {})[name] = why
+        elif k in rows:
+            rows[k].pop(name, None)
+    out = {**(data or {}), "no": {k: v for k, v in rows.items() if v}}
+    if why:
+        out["via"] = {k: v for k, v in via_from(data).items() if not (k in keys and v == name)}
+    return out
+
+
 # ── "Why Rahim?" ─────────────────────────────────────────────────────────────
 
 @dataclass
@@ -180,6 +209,7 @@ class Row:
     too_late: bool               # …and it has passed
     on: bool = False             # the one the plan uses
     more: Decimal = ZERO         # against the one used (below 0: less)
+    no: str = ""                 # you said they can't do this bill: NO or LATE (Setup.refused)
 
     @property
     def less(self):
@@ -209,11 +239,13 @@ class Compare:
             return _("You picked them for this bill.")
         x = min((r for r in self.rows[1:] if r.more <= -1), key=lambda r: r.more, default=None)
         if x is None:
-            same = [r for r in self.rows[1:] if abs(r.more) < 1]
+            same = [r for r in self.rows[1:] if abs(r.more) < 1 and not r.no]
             if not same:
                 return _("The cheapest for this bill, and in time.") if not self.used.too_late else _("The cheapest for this bill.")
             return _("As cheap as %(m)s, and the safer of the two.") % {"m": same[0].option.merchant.name} if len(same) == 1 else _("As cheap as the others, and the safest of them.")
         v = {"m": x.option.merchant.name, "a": money(x.less), "n": x.option.lead}
+        if x.no:
+            return _("%(m)s would take %(a)s less, but can't do it this time.") % v
         if x.too_late:
             return ngettext("%(m)s would take %(a)s less, but needs %(n)s day: too late for this bill.",
                             "%(m)s would take %(a)s less, but needs %(n)s days: too late for this bill.", x.option.lead) % v
@@ -231,16 +263,16 @@ def compare(setup, g, whole=False):
 
     if setup is None or g.kind != "roll" or g.route != "merchant" or g.merchant is None or len(setup.board) < 2 or not g.items:
         return None
-    rows = []
+    rows, keys = [], list(dict.fromkeys(via_key(b.card, b.date) for b, _p in g.items))
+    out = {pk: why for k in keys for pk, why in setup.refused.get(k, {}).items()}
     for o in setup.board:
         cut = merchant_gross(g.amount, o.rate) - g.amount if o.merchant.pk != g.merchant.pk else g.cut
         by = g.due - timedelta(days=o.lead)
-        rows.append(Row(o, cut, max(by, setup.today), by < setup.today, o.merchant.pk == g.merchant.pk))
+        rows.append(Row(o, cut, max(by, setup.today), by < setup.today, o.merchant.pk == g.merchant.pk, no=out.get(o.merchant.pk, "")))
     used = next((r for r in rows if r.on), None)
     if used is None:
         return None
     for r in rows:
         r.more = r.cut - used.cut
-    rows.sort(key=lambda r: (not r.on, r.cut, r.option.lead, r.option.merchant.name.lower()))
-    keys = list(dict.fromkeys(via_key(b.card, b.date) for b, _p in g.items))
+    rows.sort(key=lambda r: (not r.on, bool(r.no), r.cut, r.option.lead, r.option.merchant.name.lower()))
     return Compare(rows, all(k in setup.picks and setup.picks[k].merchant.pk == g.merchant.pk for k in keys), whole, keys)

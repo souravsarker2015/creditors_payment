@@ -103,7 +103,7 @@ def charges_view(request):
                       "limits": lims.get(w.pk)})
     every = [s for t in takes for s in t["squares"]] + [s for x in sends for s in x["squares"]]
     unknown = sum(1 for s in every if not s["charge"].known and s["charge"].allowed)
-    merchants = [{"name": r.merchant.name, "rate": float(sv.last_merchant_rate(r.merchant) or r.merchant.fee_rate or 0)}
+    merchants = [{"name": r.merchant.name, "rate": float(sv.merchant_rate(r.merchant))}
                  for r in sv.merchant_rows(user, today) if r.merchant.is_active]
     year = ch.paid(user, today.replace(month=1, day=1), today, book)
     amount = _amount(request.GET.get("amount"))

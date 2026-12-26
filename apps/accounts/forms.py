@@ -717,7 +717,7 @@ NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_pol
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_link", "claim_photo", "claim_photo_mb", "late_extra", "usual_days", "shop_near", "bank_holidays")
+                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_link", "claim_photo", "claim_photo_mb", "late_extra", "lower_cut", "usual_days", "shop_near", "bank_holidays")
 TEXT_FIELDS = ("text_lang", "text_month_max")
 SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
 WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
@@ -794,6 +794,7 @@ class CardUseSettingsForm(forms.ModelForm):
             "claim_link": _("A secret link in their emails and WhatsApp messages. There they say “I've given it” or ask for more time, without signing in. The person confirms it."),
             "claim_photo": _("Of the bank slip or the bKash screenshot, with “I've given it”. It's made smaller, and the place and phone in it are taken out."),
             "claim_photo_mb": _("MB."),
+            "lower_cut": _("Percent. Each merchant's report card shows what a cut this much lower would have saved, with a message ready to send them."),
             "late_extra": _("Percent. Only for choosing who to use: the plan takes someone who keeps their word when they cost at most this much more. 0: always the cheapest."),
             "usual_days": _("Days. The pay plan can count what people usually buy on their cards: worked out from this many days."),
             "shop_near": _("Percent, of an amount the person set themselves. Going over it is always said. 0: only when it's over."),
@@ -833,6 +834,7 @@ class CardUseSettingsForm(forms.ModelForm):
                    "promise_most": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 20, "step": 1, "inputmode": "numeric"}),
                    "promise_before": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 72, "step": 1, "inputmode": "numeric"}),
                    "claim_photo_mb": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 25, "step": 1, "inputmode": "numeric"}),
+                   "lower_cut": forms.NumberInput(attrs={"class": "form-input", "min": "0.05", "max": 5, "step": "0.05", "inputmode": "decimal"}),
                    "late_extra": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 10, "step": "0.05", "inputmode": "decimal"}),
                    "usual_days": forms.NumberInput(attrs={"class": "form-input", "min": 30, "max": 365, "step": 1, "inputmode": "numeric"}),
                    "shop_near": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
@@ -881,7 +883,7 @@ class CardUseSettingsForm(forms.ModelForm):
     def clean(self):
         return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
                                   "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
-                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_photo_mb", "late_extra", "usual_days", "shop_near"))
+                                  "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_photo_mb", "late_extra", "lower_cut", "usual_days", "shop_near"))
 
 
 class StatusApiForm(forms.ModelForm):

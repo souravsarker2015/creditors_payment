@@ -1,0 +1,9 @@
+{% load i18n %}{% comment %}
+Merchants left out of a bill because they can't do it, or are late (plan.refusals), with a way back. Needs: nos, here.
+{% endcomment %}<section class="card pn" id="nos" aria-labelledby="pn-h">
+  <h3 class="pn-h" id="pn-h">{% translate "Left out this time" %}</h3>
+  <ul class="pn-list">{% for x in nos %}
+    <li class="pn-row"><p>{% if x.why == "late" %}{% blocktranslate with m=x.m.name c=x.bill.card.name d=x.bill.due|date:"j M" %}<b>{{ m }}</b> is late, so the {{ c }} bill due {{ d }} doesn't wait for that money. What comes later pays the bills after it.{% endblocktranslate %}{% else %}{% blocktranslate with m=x.m.name c=x.bill.card.name d=x.bill.due|date:"j M" %}<b>{{ m }}</b> can't do the {{ c }} bill due {{ d }}.{% endblocktranslate %}{% endif %}</p>
+      <form method="post" action="{% url 'card_plan' %}">{% csrf_token %}<input type="hidden" name="action" value="can"><input type="hidden" name="merchant" value="{{ x.m.pk }}"><input type="hidden" name="key" value="{{ x.key }}"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn btn-secondary btn-sm">{% if x.why == "late" %}{% translate "Count on it again" %}{% else %}{% translate "They can after all" %}{% endif %}<span class="sr-only"> ({{ x.m.name }}, {{ x.bill.card.name }})</span></button></form></li>
+  {% endfor %}</ul>
+</section>

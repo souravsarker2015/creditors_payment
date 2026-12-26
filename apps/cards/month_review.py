@@ -22,6 +22,7 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from apps.core.templatetags.ui import money
 
@@ -34,6 +35,7 @@ ZERO = Decimal(0)
 ONE = Decimal(1)
 CENT = Decimal("0.01")
 LATE = (ChargeType.LATE, ChargeType.INTEREST)
+TRAIL = 6                    # months in the chart of what was left to pay off
 SMALL = Decimal(10)          # a difference under this isn't worth a sentence
 WORD_DAYS = 10               # the word about the month just ended shows this many days
 
@@ -105,7 +107,7 @@ def done(user, start, end, states, today, held=None):
 
 # ── What the plan said ───────────────────────────────────────────────────────
 
-def _how(b):
+def how(b):
     """[[kind, amount, who]]: how the plan pays a bill, its pieces of one kind together."""
     out = {}
     for p in b.parts:
@@ -132,7 +134,7 @@ def _rest(plan, today):
             elif p.kind == "held":
                 cost += p.cut
         if month <= b.due <= end:
-            bills.append({"card": b.card.name, "date": b.date.isoformat(), "due": b.due.isoformat(), "amount": f"{b.amount:.2f}", "how": _how(b)})
+            bills.append({"card": b.card.name, "date": b.date.isoformat(), "due": b.due.isoformat(), "amount": f"{b.amount:.2f}", "how": how(b)})
     return {"own": own.quantize(CENT), "through": through.quantize(CENT), "cost": cost.quantize(CENT)}, bills
 
 
@@ -162,12 +164,13 @@ def remember(user, today, plan=None, was=None, states=None):
     if not states:
         return None
     if plan is None:
-        plan = pl.simulate(pl.prepare(user, today, states), *pl.saved(profile, today))
+        plan = pl.simulate_kept(pl.prepare(user, today, states), *pl.saved(profile, today))
     got, bills = _rest(plan, today)
     so_far = done(user, month, today, states, today)
     for k in got:
         got[k] = max(got[k] + getattr(so_far, k), ZERO)
-    row, _made = PlanMonthSaid.objects.get_or_create(user=user, month=month, defaults={**got, "bills": bills, "made_on": today})
+    row, _made = PlanMonthSaid.objects.get_or_create(user=user, month=month, defaults={
+        **got, "bills": bills, "made_on": today, "free_by": plan.free_by, "clear_known": True})
     return row
 
 
@@ -186,6 +189,119 @@ class BillLine:
 
 
 @dataclass
+class Closer:
+    """How much closer to clear the month brought you: what was left to pay off when it began and at its end, and the day the cards
+    would be clear, as the plan had it then and has it now."""
+    then: Decimal                # left to pay off (`left`) when the month began…
+    now: Decimal                 # …and at its end, or today
+    held: Decimal                # with merchants at its end: already taken off `now`
+    was_by: date = None          # clear by, when it began,
+    is_by: date = None           # …and at its end: None with `known` — not within 3 years
+    known: bool = False          # both of those days are on record
+    trail: list = field(default_factory=list)      # [(the last day of a month, left to pay off)], the oldest first
+
+    @property
+    def down(self):
+        return self.then - self.now
+
+    @property
+    def size(self):
+        return abs(self.down)
+
+    @property
+    def clear(self):
+        return self.now < ONE
+
+    @property
+    def pct(self):
+        """How much of what was left the month took off."""
+        return max(0, min(100, int(self.down * 100 / self.then))) if self.then >= ONE else 0
+
+    @property
+    def tone(self):
+        return "good" if self.clear or self.down >= SMALL or self.sooner[0] and not self.sooner[1] else "warn" if self.down <= -SMALL else "muted"
+
+    @property
+    def sooner(self):
+        """("2 months sooner", is it worse?) — ("", False) when it's the same day or not known."""
+        if not self.known or self.was_by == self.is_by:
+            return "", False
+        if self.is_by is None:
+            return _("much later"), True
+        if self.was_by is None:
+            return _("within 3 years now"), False
+        return apart(self.is_by, self.was_by)
+
+    @property
+    def words(self):
+        """The month in one line: "৳12,000 closer to clear · Cards clear by 3 March 2027 (2 months sooner)". "" with nothing to say."""
+        if self.then < ONE and self.now < ONE:
+            return ""
+        if self.clear:
+            return _("All your cards are clear")
+        a = money(self.size)
+        out = (_("%(a)s closer to clear") % {"a": a} if self.down >= ONE else _("%(a)s more to pay off") % {"a": a} if self.down <= -ONE else
+               _("As much left as before"))
+        if self.known:
+            out += " · " + (_("Cards clear by %(d)s") % {"d": date_format(self.is_by, "j M Y")} if self.is_by else _("Cards clear in more than 3 years"))
+            if self.sooner[0]:
+                out += f" ({self.sooner[0]})"
+        return out
+
+    @property
+    def bars(self):
+        """[(day, amount, % of the most)] for the chart."""
+        top = max((a for _d, a in self.trail), default=ZERO) or ONE
+        return [(d, a, round(float(a * 100 / top), 1)) for d, a in self.trail]
+
+
+def apart(new, old):
+    """("3 months sooner", is it worse?) between two days — in days when they're in the same month."""
+    k = (old.year - new.year) * 12 + old.month - new.month
+    if k:
+        return ((ngettext("%(n)s month sooner", "%(n)s months sooner", k) if k > 0 else ngettext("%(n)s month later", "%(n)s months later", -k)) % {"n": abs(k)}, k < 0)
+    d = (old - new).days
+    if not d:
+        return "", False
+    return (ngettext("%(n)s day sooner", "%(n)s days sooner", d) if d > 0 else ngettext("%(n)s day later", "%(n)s days later", -d)) % {"n": abs(d)}, d < 0
+
+
+def left(user, day, states):
+    """(left to pay off at the end of `day`, how much merchants held then): what the cards owed, less the money merchants still had to
+    give back. A bill sent on through a merchant is on two cards until they pay it — that isn't more debt."""
+    owed = sum((max(sv._upto(st.events, day, "owed"), ZERO) for st in states), ZERO)
+    held = min(sum((max(r.owed, ZERO) for r in sv.merchant_rows(user, day)), ZERO), owed)
+    return owed - held, held
+
+
+def closer(user, month, today, states, plan=None, months=TRAIL):
+    """Closer for `month`. `plan`: a callable giving today's plan — only asked when the month's end is now."""
+    month = month.replace(day=1)
+    end, before = _end(month), month - timedelta(days=1)
+    upto = min(end, today)
+    trail, day = [], upto
+    for _k in range(months):
+        trail.append((day, *left(user, day, states)))
+        day = day.replace(day=1) - timedelta(days=1)
+    now, held = trail[0][1:]
+    then = trail[1][1] if len(trail) > 1 else left(user, before, states)[0]
+    rows = [(d, a) for d, a, _h in reversed(trail)]
+    while rows and rows[0][1] < ONE:                         # before there was anything on the cards
+        rows.pop(0)
+    x = Closer(then, now, held, trail=rows if len(rows) > 1 else [])
+    said = {r.month: r for r in PlanMonthSaid.objects.filter(user=user, month__in=[month, end + timedelta(days=1)])}
+    was, after = said.get(month), said.get(end + timedelta(days=1))
+    if was is None or not was.clear_known:
+        return x
+    x.was_by = was.free_by
+    if after is not None and after.clear_known:
+        x.is_by, x.known = after.free_by, True
+    elif plan is not None and today <= end + timedelta(days=WORD_DAYS) and (p := plan()) is not None:
+        x.is_by, x.known = p.free_by, True
+    return x
+
+
+@dataclass
 class Review:
     month: date
     end: date
@@ -194,6 +310,7 @@ class Review:
     said: PlanMonthSaid = None
     bills: list = field(default_factory=list)
     today: date = None
+    closer: Closer = None
 
     @property
     def diff(self):
@@ -296,7 +413,7 @@ def _rate(x):
     return f"{x or ZERO:f}".rstrip("0").rstrip(".") if "." in f"{x or ZERO:f}" else f"{x or ZERO:f}"
 
 
-def _say(kind, amount, who):
+def say(kind, amount, who):
     a = money(amount)
     return {"own": _("%(a)s of your own"), "roll": _("%(a)s through %(w)s"), "merchant": _("%(a)s that %(w)s owes you"), "held": _("%(a)s waiting in %(w)s"),
             "short": _("%(a)s couldn't be paid")}.get(kind, "%(a)s") % {"a": a, "w": who}
@@ -347,7 +464,7 @@ def _lines(states, month, end, today, said, held):
                         on = e.date
                         break
             words = {"held": _("%(a)s of card money from %(w)s"), "merchant": _("%(a)s paid by %(w)s")}
-            did = [words[k] % {"a": money(a), "w": w} if k in words else _say(k, a, w) for (k, w), a in how.items()]
+            did = [words[k] % {"a": money(a), "w": w} if k in words else say(k, a, w) for (k, w), a in how.items()]
             out.append(BillLine(st.card.name, b.due, b.closing, _told(t), did, state, on, st.card.pk))
     if end >= today:                                        # bills of this month still to be made
         for (card, _d), t in told.items():
@@ -365,14 +482,14 @@ def _told(t):
     for row in (t or {}).get("how") or []:
         try:
             kind, amount, who = row
-            out.append(_say(kind, Decimal(amount), who))
+            out.append(say(kind, Decimal(amount), who))
         except (TypeError, ValueError, ArithmeticError):
             continue
     return out
 
 
-def review(user, month, today, states=None):
-    """Review of `month` (this one: so far). None for one still to come."""
+def review(user, month, today, states=None, plan=None, months=TRAIL):
+    """Review of `month` (this one: so far). None for one still to come. `plan`: see closer."""
     month = month.replace(day=1)
     if month > today:
         return None
@@ -381,14 +498,15 @@ def review(user, month, today, states=None):
     upto = min(end, today)
     held = card_money(user, today)
     said = PlanMonthSaid.objects.filter(user=user, month=month).first()
-    return Review(month, upto, end > today, done(user, month, upto, states, today, held), said, _lines(states, month, end, today, said, held), today)
+    return Review(month, upto, end > today, done(user, month, upto, states, today, held), said, _lines(states, month, end, today, said, held), today,
+                  closer(user, month, today, states, plan, months))
 
 
-def last_month(user, today, states=None):
+def last_month(user, today, states=None, plan=None):
     """The month just ended, in its first WORD_DAYS days — when there was a plan for it. Else None."""
     if today.day > WORD_DAYS:
         return None
     month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
     if not PlanMonthSaid.objects.filter(user=user, month=month).exists():
         return None
-    return review(user, month, today, states)
+    return review(user, month, today, states, plan, 2)          # (no chart in one line)

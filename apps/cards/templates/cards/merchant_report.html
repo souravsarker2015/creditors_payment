@@ -21,7 +21,7 @@
   {% for card in cards %}
   <section class="card rcd" aria-labelledby="rcd-{{ card.merchant.pk }}">
     <div class="card-header"><h2 class="card-title" id="rcd-{{ card.merchant.pk }}"><a href="{% url 'card_merchant_detail' card.merchant.pk %}" class="link">{{ card.merchant.name }}</a>{% if forloop.first and cards|length > 1 and card.tone == "good" %} <span class="badge" data-tone="good">{% translate "Best this year" %}</span>{% endif %}</h2></div>
-    <div class="rcd-body">{% include "cards/_report_card.html" %}</div>
+    <div class="rcd-body">{% include "cards/_report_card.html" %}{% with ask=asks|lookup:card.merchant.pk %}{% if ask %}{% include "cards/_lower_cut.html" %}{% endif %}{% endwith %}</div>
   </section>
   {% endfor %}
   <p class="help">{% translate "Kept means all of it was back by the day they said. Bills they paid, and how long they take, are from the last 12 months." %} <a href="{% url 'card_ways' %}?year={{ year }}" class="link">{% translate "What each way cost" %}</a></p>

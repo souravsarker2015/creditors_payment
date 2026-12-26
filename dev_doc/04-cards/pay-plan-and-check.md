@@ -280,6 +280,8 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 
 - [বেতন এলে: কত টাকা কার্ডের জন্য](salary-to-plan.md) (`#income`, `card_plan["income"]`)
 - [মাস শেষে: প্ল্যান কী বলেছিল, কী করেছেন](month-review.md) (`PlanMonthSaid`)
+- [plan আগে থেকে তৈরি রাখা](plan-kept-ready.md) (`simulate_kept`)
+- [merchant পারছেন না, পরের ভালো জন](merchant-choice.md) (`Setup.refused`, `backup`)
 - [কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা](everyday-shopping.md) (`#usual`, `card_plan["usual"]`)
 - [merchant টাকাটা দিয়েছেন কি না](merchant-money-question.md) (`#back`, `card_plan["back_quiet"]`)
 - [merchant সাধারণত কত দিনে ফেরত দেন, আর প্ল্যান কীভাবে মানে](merchant-turnaround.md) (`Setup.turns`, `Setup.arrivals`, `Plan.waits`, `Part.comes`)

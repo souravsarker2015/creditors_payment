@@ -131,7 +131,7 @@ def context(user, today):
     monthly, overrides = pl.saved(profile, today)
     states = sv.states(user, today)
     setup = pl.prepare(user, today, states)
-    return Context(user, today, states, setup, monthly, overrides, pl.simulate(setup, monthly, overrides))
+    return Context(user, today, states, setup, monthly, overrides, pl.simulate_kept(setup, monthly, overrides))
 
 
 def _step_lines(m):
