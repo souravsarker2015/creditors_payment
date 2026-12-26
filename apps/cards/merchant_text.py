@@ -70,15 +70,33 @@ def send_promise(user, late):
         return texting.send(m.text_via, m.phone, "", [m.name, mm._who(user), _plain(late.amount), when_text(late.at)])
 
 
+def send_soon(user, near):
+    """A few hours before the time they said (promise.run_soon)."""
+    from .promise import when_text
+
+    m, s = near.merchant, texting._settings()
+    if m.text_via == texting.SMS:
+        with translation.override(s.text_lang):
+            text = _("%(m)s, a reminder: Tk %(a)s by %(t)s, as you said. Thank you. - %(who)s") % {
+                "m": m.name, "a": _plain(near.amount), "t": when_text(near.at), "who": mm._who(user)}
+        return texting.send(m.text_via, m.phone, text, ())
+    with translation.override("bn" if s.wa_lang.startswith("bn") else "en"):
+        return texting.send(m.text_via, m.phone, "", [m.name, mm._who(user), _plain(near.amount), when_text(near.at)])
+
+
 def run(user, today=None):
     """Today's reminders to this person's merchants on their phones. Returns how many went."""
     today, ways = today or timezone.localdate(), texting.ways()
     if not ways or not Merchant.objects.filter(user=user, is_active=True, text_via__in=ways).exclude(phone="").exists():
         return 0
+    from . import claims
+
     conf, n = mm.settings(), 0
-    for row in sv.merchant_rows(user, today):
+    rows = sv.merchant_rows(user, today)
+    said = {w.merchant.pk for w in claims.waiting(rows)}         # they say it's given: your answer first
+    for row in rows:
         m = row.merchant
-        st = mm.step_for(row, today, conf) if can_text(m, ways) else None
+        st = mm.step_for(row, today, conf) if can_text(m, ways) and m.pk not in said else None
         if st is None or st.key in (m.text_sent or {}):
             continue
         tries = f"mtext:{m.pk}:{st.key}"

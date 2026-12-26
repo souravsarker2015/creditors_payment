@@ -84,13 +84,17 @@ def _who(user):
 
 def message(user, row, step, today):
     """The email (EmailMultiAlternatives): in Bangla, then in English."""
+    from apps.business.core.summary import site_url
+
+    from . import claims
+
     m = row.merchant
-    open_ = sv.merchant_open(row)
+    open_, link = sv.merchant_open(row), claims.link(m, site_url())
     parts = {}
     for lang in ("bn", "en"):
         with translation.override(lang):
             ctx = {"m": m, "row": row, "open": open_, "step": step, "who": _who(user), "today": today,
-                   "owed": money(row.owed), "due": date_format(row.needed_by, "l, j F Y"), "lang": lang,
+                   "owed": money(row.owed), "due": date_format(row.needed_by, "l, j F Y"), "lang": lang, "link": link,
                    "late_days": -step.days if step.days < 0 else 0}
             parts[lang] = (render_to_string("cards/email/merchant_part.html", ctx), render_to_string("cards/email/merchant_part.txt", ctx),
                            _subject(row, step))
@@ -178,10 +182,14 @@ def run(user, today=None):
     today = today or timezone.localdate()
     if not Merchant.objects.filter(user=user, is_active=True).exclude(email="").exists():
         return 0
+    from . import claims
+
     conf, n, usual = settings(), 0, usual_day()
-    for row in sv.merchant_rows(user, today):
+    rows = sv.merchant_rows(user, today)
+    said = {w.merchant.pk for w in claims.waiting(rows)}         # they say it's given: your answer first
+    for row in rows:
         m = row.merchant
-        if can_email(m):
+        if can_email(m) and m.pk not in said:
             st = step_for(row, today, conf)
             if st and st.key not in (m.mail_sent or {}):
                 n += send(user, row, st, today) == "sent"

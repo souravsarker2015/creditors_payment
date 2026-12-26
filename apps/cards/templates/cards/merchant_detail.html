@@ -40,6 +40,8 @@
     </div>
   </section>
 
+  {% if claims %}{% include "cards/_claims.html" %}{% endif %}
+  {% if rest %}{% include "cards/_rest_ask.html" %}{% endif %}
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
 
   {% if m.is_active %}
@@ -59,6 +61,16 @@
   </dl>
 
   {% if open %}{% include "cards/_merchant_mail.html" %}{% endif %}
+
+  {% if their_page %}{% include "cards/_their_page.html" %}{% endif %}
+
+  {% if card %}
+  <section class="card rcd" id="report" aria-labelledby="rcd-h">
+    <div class="card-header"><div><h2 class="card-title" id="rcd-h">{% include "partials/icon.html" with name="trophy" %}{% blocktranslate with y=today.year %}Report card, {{ y }}{% endblocktranslate %}</h2></div>
+      <a href="{% url 'card_merchant_report' %}" class="link">{% translate "All merchants" %}</a></div>
+    <div class="rcd-body">{% include "cards/_report_card.html" %}</div>
+  </section>
+  {% endif %}
 
   {% if record or cash_late or turn %}
   <section class="card mr-card" aria-labelledby="mr-h">

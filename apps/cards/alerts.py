@@ -489,6 +489,11 @@ def back_steps(user, today, merchants, plan=None):
 
     from . import open_money as om
 
+    from . import claims
+
+    if claims.waiting_ids(user):                     # they say it's given: that's asked instead
+        said = {w.merchant.pk for w in claims.waiting(merchants)}
+        merchants = [r for r in merchants if r.merchant.pk not in said]
     data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
     url = reverse("card_today") + "#back"
     counts = plan is not None and any(p.kind == "merchant" for b in plan.bills for p in b.parts)

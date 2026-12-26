@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{{ title }}
+
+{% if c.how and c.how != "bill" %}{{ c.get_how_display }} · {% endif %}{{ text }}{% if c.note %}
+“{{ c.note }}”{% endif %}
+
+{% translate "Answer yes or no" %}: {{ url }}
+{% translate "Nothing changes in the app until you say yes." %}{% endautoescape %}

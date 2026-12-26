@@ -1,0 +1,39 @@
+{% load i18n %}{% comment %}
+What a merchant said on their own page (claims.py): "I've given it", "I need more time" — yes or no, in one tap. Needs: claims
+(views._claims). Optional: here (where to come back to).
+{% endcomment %}
+<section class="ma cq" id="claims" aria-labelledby="cq-h">
+  <h2 class="ma-head" id="cq-h">{% include "partials/icon.html" with name="chat" %}<span>{% translate "A merchant wrote to you" %}</span></h2>
+  {% for w in claims.rows %}{% with c=w.claim m=w.merchant %}{% url 'card_claim_answer' c.pk as act %}
+  <div class="ma-q" data-online-only>
+    <p class="ma-title">{% if not c.amount %}{% blocktranslate with m=m.name t=c.until|date:"j M, g:i A" %}{{ m }} asks for time until {{ t }}{% endblocktranslate %}{% elif w.is_bill %}{% blocktranslate with m=m.name a=c.amount|money %}{{ m }} says they paid {{ a }} of your card bill{% endblocktranslate %}{% else %}{% blocktranslate with m=m.name a=c.amount|money %}{{ m }} says they gave you {{ a }}{% endblocktranslate %}{% endif %}</p>
+    <p class="ma-sub">{{ c.said_at|date:"j M, g:i A" }}{% if c.how and not w.is_bill %} · {{ c.get_how_display }}{% endif %}{% if w.rest >= 1 and c.amount %} · {% blocktranslate with a=w.rest|money %}{{ a }} still with them after that{% endblocktranslate %}{% endif %}</p>
+    {% if c.note %}<p class="cq-note">“{{ c.note }}”</p>{% endif %}
+    {% if c.until and c.amount %}<p class="ma-sub">{% blocktranslate with t=c.until|date:"j M, g:i A" %}The rest by {{ t }}.{% endblocktranslate %}</p>{% endif %}
+    {% if w.too_late %}<p class="ma-sub pr-missed">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with c=w.first.card.name d=w.first.needed_by|date:"j M" %}Too late for the {{ c }} bill, due {{ d }}{% endblocktranslate %}</span></p>{% endif %}
+    {% if w.is_bill %}
+    <div class="ma-acts">
+      <a href="{% url 'card_entry_new' 'pay' %}?source=merchant&amp;merchant={{ m.pk }}&amp;amount={{ w.amount|stringformat:'s' }}{% if here %}&amp;next={{ here|urlencode }}{% endif %}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes, write the bill payment down" %}</a>
+      <form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="no">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}<button type="submit" class="btn btn-secondary btn-sm">{% translate "No, it isn't paid" %}</button></form>
+    </div>
+    {% else %}
+    <form method="post" action="{{ act }}" class="cq-form"{% if c.amount %} x-data="{ where: '{{ w.where }}' }"{% endif %}>{% csrf_token %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      {% if c.amount %}
+      <fieldset class="kp"><legend class="label">{% translate "Where is it now?" %}</legend>
+        <div class="kp-opts">
+          <label class="kp-opt"><input type="radio" name="where" value="used" x-model="where"{% if w.where == "used" %} checked{% endif %}><span class="kp-t"><b>{% translate "Given at home, or used" %}</b><small>{% translate "the plan stops counting on it" %}</small></span></label>
+          {% for x in claims.wallets %}{% with pk=x.pk|stringformat:"d" %}<label class="kp-opt"><input type="radio" name="where" value="{{ x.pk }}" x-model="where"{% if w.where == pk %} checked{% endif %}><span class="kp-t"><b>{{ x.name }}</b><small>{% translate "I still have it there" %}</small></span></label>{% endwith %}{% endfor %}
+        </div>
+      </fieldset>
+      <label class="check" x-show="where !== 'used'"{% if w.where == "used" %} x-cloak{% endif %}><input type="checkbox" name="keep" value="1" checked><span><span class="check-label">{% translate "Keep it for my card bills" %}</span><span class="help">{% translate "The one due first gets it." %}</span></span></label>
+      {% endif %}
+      <div class="ma-acts">
+        <button type="submit" name="answer" value="yes" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% if c.amount %}{% translate "Yes, I got it" %}{% else %}{% translate "Yes, that's all right" %}{% endif %}</button>
+        <button type="submit" name="answer" value="no" class="btn btn-secondary btn-sm">{% if c.amount %}{% translate "No, not yet" %}{% else %}{% translate "No, I need it sooner" %}{% endif %}</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+  {% endwith %}{% endfor %}
+  <p class="ma-why">{% translate "Nothing changes until you answer. If the amount isn't right, say no, or write down what you really got." %} {% with m=claims.rows.0.merchant %}<a href="{% url 'card_return_new' %}?merchant={{ m.pk }}{% if here %}&amp;next={{ here|urlencode }}{% endif %}" class="link">{% translate "Got money back" %}</a>{% endwith %}</p>
+</section>

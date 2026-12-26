@@ -29,6 +29,8 @@
   {% if fresh %}{% include "cards/_fresh_bill.html" %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if claims %}{% include "cards/_claims.html" %}{% endif %}
+  {% if rest %}{% include "cards/_rest_ask.html" %}{% endif %}
   {% if money_back %}{% include "cards/_money_back.html" %}{% endif %}
   {% if promises %}{% include "cards/_promises.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}

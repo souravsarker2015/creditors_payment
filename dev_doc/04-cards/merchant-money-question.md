@@ -21,12 +21,14 @@ merchant-এর কাছে পাওনা টাকা pay plan আগে ব
 | উত্তর | কী হয় |
 |---|---|
 | Yes, I got it → Given at home, or used | `MerchantReturn` তৈরি হয় `wallet = NULL` দিয়ে: পাওনা কমে, কোনো ওয়ালেট বাড়ে না, প্ল্যান আর ভরসা করে না |
-| Yes, I got it → কোনো ওয়ালেট | ওয়ালেট বাড়ে; "Keep it for the … bill" টিক থাকলে `for_bills`, `for_card` |
+| Yes, I got it → কোনো ওয়ালেট | ওয়ালেট বাড়ে; "Keep it for my card bills" টিক থাকলে `for_bills = True`, `for_card` ফাঁকা: যে বিল আগে আসে সেটাই পায়। (আগে একটা নির্দিষ্ট কার্ডের বিলে বাঁধা হতো; তাতে কাছের বিলে টান পড়তে পারত, অথচ merchant-এর কাছে থাকতে প্ল্যান টাকাটা কাছের বিলেই গুনেছিল।) |
 | Not yet | `merchant_ask_again` (৩) দিন চুপ; merchant-কে পাঠানোর WhatsApp বার্তা আসে |
 | They gave a time | দিন ও সময় লেখা হয় (`CardEntry.back_at`), সেই সময় পর্যন্ত চুপ; না এলে merchant ও আপনি জানেন |
 | They keep it for the bill | বলা সময় মুছে যায়; লাগার `HOLD_DAYS = 3` দিন আগ পর্যন্ত চুপ |
 
 চুপ থাকার হিসাব `card_plan["back_quiet"]` = `{merchant-এর নাম: [কবে আবার, শেষ কোন পেমেন্ট]}`। নাম রাখা হয়, id নয়, কারণ backup ফেরালে id বদলায়। উত্তরের পরের নতুন পেমেন্ট নিয়ে আলাদা করে জিজ্ঞেস করা হয়।
+
+একটা অংশ পেলে সাথে সাথে "বাকিটা কবে?" জিজ্ঞেস করা হয়। merchant নিজের পেজে কিছু বলে থাকলে এই প্রশ্নের বদলে সেটাই দেখায় ([merchant-own-page.md](merchant-own-page.md))।
 
 উত্তরের পরে এক লাইনে দেখায় প্ল্যানে কী বদলাল (`_impact`)।
 

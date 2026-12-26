@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with m=m.name %}Dear {{ m }},{% endblocktranslate %}
+
+{% blocktranslate with a=amount t=when %}Just a reminder: you said you'd give {{ who }} {{ a }} by {{ t }}.{% endblocktranslate %}
+{% translate "Cash, bKash or a bank transfer, whatever is easiest." %}
+{% include "cards/email/_claim_buttons.txt" %}
+{% translate "Thank you," %}
+{{ who }}{% endautoescape %}

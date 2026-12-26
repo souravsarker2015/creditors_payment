@@ -720,6 +720,8 @@
         {% with field=card_use_form.promise_wait %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.promise_again %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.promise_most %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.promise_before %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.claim_link %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>

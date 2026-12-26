@@ -10,6 +10,10 @@ says some of it is still with them:
 Still not back: the same again every promise_again hours, promise_most times in all (0: nothing is sent). The money written
 down as given back, or a card bill they paid, before that time: nothing goes.
 
+Some hours before it (ServerSettings.promise_before) they get a polite word, once — not when the time was set only shortly
+before. A merchant who has said on their own page that it's given, or asks for more time (claims.py), isn't reminded while that
+waits for your answer.
+
 Several payments of one merchant that are late at once go in one email. CardEntry.back_look is when to look next, back_told
 how often it was said; a new time starts both again (set_time). The background worker looks every minute (core/jobs.py);
 without it any page you open does, once a minute at most (PromiseMiddleware). In quiet hours only the first word goes, at the
@@ -21,7 +25,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
@@ -35,6 +39,7 @@ log = logging.getLogger(__name__)
 ZERO = Decimal(0)
 ONE = Decimal(1)
 RETRY = 15               # minutes: no email could be sent (the mail server was down)
+HOLD = 10                # minutes: looked at again this often while what they said waits for your answer
 STALE = timedelta(days=7)        # the time passed this long ago and nobody looked (the server was off, an old backup restored): only you are told
 LOOK_BACK = timedelta(days=30)   # written down as given back: looked at once a day this long, in case that record is deleted
 AHEAD = timedelta(days=366)      # a give-back day further than this is a slip
@@ -70,15 +75,24 @@ def problem(at, paid_on, taken_at=None, now=None):
     return ""
 
 
+def _too_near(at, s=None):
+    """Set so shortly before that a word before it would only be a nuisance (they've just said it)."""
+    return at is None or at - timezone.now() < timedelta(hours=(s or _settings()).promise_before + 1)
+
+
 def stamp(entry, at):
     """Set it on the entry (not saved): a new time starts the reminders again."""
     if entry.back_at != at:
-        entry.back_at, entry.back_look, entry.back_told = at, at, 0
+        entry.back_at, entry.back_look, entry.back_told, entry.back_soon = at, at, 0, _too_near(at)
 
 
 def set_time(entries, at):
-    """`at` for each of these payments (None: no time any more)."""
-    CardEntry.objects.filter(pk__in=[e.pk for e in entries]).update(back_at=at, back_look=at, back_told=0)
+    """`at` for each of these payments (None: no time any more). A new time for one they've just missed: that's kept
+    (back_missed), for their report card (report_card.py)."""
+    pks = [e.pk for e in entries]
+    if at is not None:
+        CardEntry.objects.filter(pk__in=pks, back_at__lte=timezone.now()).exclude(back_at=at).update(back_missed=F("back_missed") + 1)
+    CardEntry.objects.filter(pk__in=pks).update(back_at=at, back_look=at, back_told=0, back_soon=_too_near(at))
 
 
 # ── What's promised, for the pages ───────────────────────────────────────────
@@ -137,11 +151,25 @@ def _you_get_email(user):
 
 
 def told_text(user, m, s=None, ways=None):
-    """What happens if it isn't back by then, in a sentence ("" when the admin turned it off)."""
+    """What happens before that time, and if it isn't back by then, in a sentence or two ("" when the admin turned both off)."""
+    from django.utils.translation import ngettext
+
     from . import merchant_mail as mm
     from . import merchant_text as mt
 
-    if not (s or _settings()).promise_most:
+    s = s or _settings()
+    after = _after_text(user, m, s, ways)
+    if not s.promise_before or not (mm.can_email(m) or mt.can_text(m, ways)):
+        return after
+    return (ngettext("%(m)s gets a polite word %(n)s hour before.", "%(m)s gets a polite word %(n)s hours before.", s.promise_before) % {
+        "m": m.name, "n": s.promise_before} + " " + after).strip()
+
+
+def _after_text(user, m, s, ways):
+    from . import merchant_mail as mm
+    from . import merchant_text as mt
+
+    if not s.promise_most:
         return ""
     v = {"m": m.name}
     if mm.can_email(m):
@@ -205,6 +233,8 @@ def bells(user, now=None):
     uses, so it's there once, and marked read by itself when the money is written down."""
     from apps.notifications.models import Kind, Level
 
+    from . import claims
+
     s, now = _settings(), now or timezone.now()
     if not s.promise_most:
         return []
@@ -212,8 +242,9 @@ def bells(user, now=None):
     ids = set(CardEntry.objects.filter(card__user=user, kind=EntryKind.MERCHANT, merchant__isnull=False, back_at__lte=until).values_list("merchant", flat=True))
     if not ids:
         return []
-    out = []
-    for row in sv.merchant_rows(user, timezone.localtime(now).date()):
+    out, rows = [], sv.merchant_rows(user, timezone.localtime(now).date())
+    ids -= {w.merchant.pk for w in claims.waiting(rows)}              # they've said it's given: that's asked instead
+    for row in rows:
         if row.merchant.pk in ids and (late := _late(row, until)):
             title, text, url = _bell(late)
             out.append((Kind.CARD, Level.CRITICAL, title, text, url, late.key))
@@ -234,10 +265,12 @@ def run_all(now=None):
     from django.contrib.auth import get_user_model
 
     s, now = _settings(), now or timezone.now()
-    if not s.promise_most:
-        return 0
-    ids = set(_due(s, now).values_list("card__user", flat=True))
-    return sum(run(u, now) for u in get_user_model().objects.filter(pk__in=ids)) if ids else 0
+    ids = set(_due(s, now).values_list("card__user", flat=True)) if s.promise_most else set()
+    late = sum(run(u, now) for u in get_user_model().objects.filter(pk__in=ids)) if ids else 0
+    ids = set(_near(s, now).values_list("card__user", flat=True))
+    for u in get_user_model().objects.filter(pk__in=ids) if ids else ():
+        run_soon(u, now)
+    return late
 
 
 def run(user, now=None, request=None):
@@ -250,10 +283,17 @@ def run(user, now=None, request=None):
         by.setdefault(e.merchant_id, []).append(e)
     if not by:
         return 0
+    from . import claims
+
     wait, done = timedelta(minutes=s.promise_wait), 0
-    for row in sv.merchant_rows(user, timezone.localtime(now).date()):
+    rows = sv.merchant_rows(user, timezone.localtime(now).date())
+    said = {w.merchant.pk for w in claims.waiting(rows)}
+    for row in rows:
         mine = by.get(row.merchant.pk)
         if not mine:
+            continue
+        if row.merchant.pk in said:                  # they say it's given, or ask for more time: your answer first
+            CardEntry.objects.filter(pk__in=[e.pk for e in mine]).update(back_look=now - wait + timedelta(minutes=HOLD))
             continue
         open_ = {o.entry.pk for o in sv.merchant_open(row)} if row.owed >= ONE else set()
         claimed = []
@@ -280,12 +320,113 @@ def run(user, now=None, request=None):
     return done
 
 
+# ── A polite word before it ──────────────────────────────────────────────────
+
+@dataclass
+class Near:
+    """Money a merchant gives back in a few hours."""
+    row: object
+    items: list
+
+    merchant = Late.merchant
+    amount = Late.amount
+    at = Late.at
+
+
+def _near(s, now):
+    """The payments whose time is close, with someone to tell. Not in quiet hours: at their end, if it's still before the time."""
+    if not s.promise_before or s.is_quiet(now):
+        return CardEntry.objects.none()
+    return CardEntry.objects.filter(Q(merchant__mail_on=True) & ~Q(merchant__email="") | ~Q(merchant__text_via=""),
+                                    kind=EntryKind.MERCHANT, merchant__is_active=True, card__user__is_active=True, back_soon=False,
+                                    back_at__gt=now, back_at__lte=now + timedelta(hours=s.promise_before))
+
+
+def run_soon(user, now=None, request=None):
+    """This person's merchants who give money back in a few hours: a polite word, once. Returns how many merchants."""
+    from apps.business.core.summary import site_url
+
+    from . import claims
+    from . import merchant_mail as mm
+    from . import merchant_text as mt
+
+    s, now, by, done = _settings(), now or timezone.now(), {}, 0
+    for e in _near(s, now).filter(card__user=user):
+        by.setdefault(e.merchant_id, set()).add(e.pk)
+    if not by:
+        return 0
+    rows = sv.merchant_rows(user, timezone.localtime(now).date())
+    said = {w.merchant.pk for w in claims.waiting(rows)}
+    for row in rows:
+        m, pks = row.merchant, by.get(row.merchant.pk)
+        if not pks or m.pk in said:
+            continue
+        items = [o for o in sv.merchant_open(row) if o.entry.pk in pks] if row.owed >= ONE else []
+        rows_ = CardEntry.objects.filter(pk__in=pks, back_soon=False)
+        if not items:                                     # it's back already
+            rows_.update(back_soon=True)
+            continue
+        email, text = mm.can_email(m), mt.can_text(m)
+        if not (email or text) or not cache.add(f"promise-soon:{m.pk}:{int(now.timestamp()) // (RETRY * 60)}", 1, RETRY * 60) or not rows_.update(back_soon=True):
+            continue
+        near, went = Near(row, items), False
+        if email:
+            went = _send(lambda: soon_message(user, near, now, claims.link(m, site_url(request))), user)
+        if text:
+            try:
+                went = mt.send_soon(user, near).ok or went
+            except Exception:  # noqa: BLE001
+                log.exception("word before a give-back time to merchant %s", m.pk)
+        if went:
+            done += 1
+        else:                                             # the mail server was down: tried again in a while
+            CardEntry.objects.filter(pk__in=pks).update(back_soon=False)
+    return done
+
+
+def soon_message(user, near, now, link=""):
+    from django.template.loader import render_to_string
+
+    from . import merchant_mail as mm
+
+    def part(lang):
+        ctx = {"m": near.merchant, "who": mm._who(user), "amount": money(near.amount), "when": when_text(near.at), "now": now, "link": link, "lang": lang}
+        return (render_to_string("cards/email/promise_soon_part.html", ctx), render_to_string("cards/email/promise_soon_part.txt", ctx),
+                _("A reminder: %(a)s by %(t)s") % {"a": money(near.amount), "t": when_text(near.at)})
+
+    return both_ways(user, near.merchant, part)
+
+
+def both_ways(user, m, part, bcc=None):
+    """An email to a merchant in Bangla, then English. `part(lang)`: (html, text, subject) in that language."""
+    from django.core.mail import EmailMultiAlternatives
+    from django.template.loader import render_to_string
+    from django.utils.safestring import mark_safe
+
+    from . import merchant_mail as mm
+
+    parts = {}
+    for lang in ("bn", "en"):
+        with translation.override(lang):
+            parts[lang] = part(lang)
+    subject = f"{parts['bn'][2]} · {parts['en'][2]}"
+    msg = EmailMultiAlternatives(subject, parts["bn"][1].strip() + "\n\n— — —\n\n" + parts["en"][1].strip() + "\n", None, [m.email],
+                                 bcc=bcc, reply_to=[user.email] if user.email else None)
+    msg.attach_alternative(render_to_string("cards/email/merchant.html", {"bn": mark_safe(parts["bn"][0]), "en": mark_safe(parts["en"][0]),
+                                                                         "subject": subject, "who": mm._who(user)}), "text/html")
+    return msg
+
+
+# ── Said ─────────────────────────────────────────────────────────────────────
+
 def tell(user, late, now, merchant_too=True, request=None):
     """The bell, the merchant, then you. False when emails were to go and not one did."""
     from apps.accounts.models import UserProfile
+    from apps.business.core.summary import site_url
     from apps.notifications import services as notify
     from apps.notifications.models import Kind, Level
 
+    from . import claims
     from . import merchant_mail as mm
     from . import merchant_text as mt
 
@@ -298,7 +439,7 @@ def tell(user, late, now, merchant_too=True, request=None):
     how = ""                                  # how the merchant was told: email · text · failed
     if merchant_too and mm.can_email(m):
         tried += 1
-        ok = _send(lambda: merchant_message(user, late, now, copy=not you), user)
+        ok = _send(lambda: merchant_message(user, late, now, copy=not you, link=claims.link(m, site_url(request))), user)
         went += ok
         how = "email" if ok else "failed"
     if merchant_too and mt.can_text(m):
@@ -322,26 +463,20 @@ def _send(make, user):
     return True
 
 
-def merchant_message(user, late, now, copy=False):
-    """The merchant's email: in Bangla, then in English, with their statement. `copy`: you get none of your own, so a copy of this."""
-    from django.core.mail import EmailMultiAlternatives
+def merchant_message(user, late, now, copy=False, link=""):
+    """The merchant's email: in Bangla, then in English, with their statement. `copy`: you get none of your own, so a copy of this.
+    `link`: their own page (claims.py)."""
     from django.template.loader import render_to_string
-    from django.utils.safestring import mark_safe
 
     from . import merchant_mail as mm
 
-    who, parts = mm._who(user), {}
-    for lang in ("bn", "en"):
-        with translation.override(lang):
-            ctx = {"m": late.merchant, "late": late, "who": who, "amount": money(late.amount), "when": when_text(late.at), "now": now,
-                   "rest": max(late.row.owed - late.amount, ZERO)}
-            parts[lang] = (render_to_string("cards/email/promise_merchant_part.html", ctx), render_to_string("cards/email/promise_merchant_part.txt", ctx),
-                           _("%(a)s was to be back by %(t)s") % {"a": money(late.amount), "t": when_text(late.at)})
-    subject = f"{parts['bn'][2]} · {parts['en'][2]}"
-    msg = EmailMultiAlternatives(subject, parts["bn"][1].strip() + "\n\n— — —\n\n" + parts["en"][1].strip() + "\n", None, [late.merchant.email],
-                                 bcc=[user.email] if copy and user.email else None, reply_to=[user.email] if user.email else None)
-    msg.attach_alternative(render_to_string("cards/email/merchant.html", {"bn": mark_safe(parts["bn"][0]), "en": mark_safe(parts["en"][0]),
-                                                                         "subject": subject, "who": who}), "text/html")
+    def part(lang):
+        ctx = {"m": late.merchant, "late": late, "who": mm._who(user), "amount": money(late.amount), "when": when_text(late.at), "now": now,
+               "rest": max(late.row.owed - late.amount, ZERO), "link": link, "lang": lang}
+        return (render_to_string("cards/email/promise_merchant_part.html", ctx), render_to_string("cards/email/promise_merchant_part.txt", ctx),
+                _("%(a)s was to be back by %(t)s") % {"a": money(late.amount), "t": when_text(late.at)})
+
+    msg = both_ways(user, late.merchant, part, bcc=[user.email] if copy and user.email else None)
     mm._attach_statement(msg, user, late.row, timezone.localtime(now).date())
     return msg
 
@@ -404,8 +539,8 @@ def wanted(request):
 
     if jobs.background() or not cache.add(f"promise-look:{user.pk}", 1, 60):
         return False
-    s = _settings()
-    return bool(s.promise_most) and _due(s, timezone.now()).filter(card__user=user).exists()
+    s, now = _settings(), timezone.now()
+    return bool(s.promise_most and _due(s, now).filter(card__user=user).exists() or _near(s, now).filter(card__user=user).exists())
 
 
 def _after(user, base):
@@ -413,5 +548,6 @@ def _after(user, base):
 
     try:
         run(user, request=_Base(base))
+        run_soon(user, request=_Base(base))
     except Exception:  # noqa: BLE001 — never break the page
         log.exception("give-back time for user %s", user.pk)

@@ -1,0 +1,84 @@
+{% load i18n ui %}<!doctype html>{# A merchant's own page, no sign-in (claims.py). On its own: nothing is loaded from anywhere else, and it works without scripts #}
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>{% if gone %}FinTrack{% else %}{% blocktranslate %}{{ who }}'s money with you{% endblocktranslate %}{% endif %}</title>
+<style>
+:root { color-scheme: light dark; --bg: #f5f3ee; --card: #fff; --ink: #1f2a24; --soft: #5b665f; --line: #dfdbcf; --go: #0f5c4d; --go-ink: #fff; --warn: #9a4b06; --warn-bg: #fef3e2; --good-bg: #e7f3ee; --bad: #b42318; --bad-bg: #fdecea; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111a17; --card: #1a2521; --ink: #eef2ef; --soft: #a9b5ae; --line: #33413b; --go: #4fb79c; --go-ink: #06231c; --warn: #f3b562; --warn-bg: #34270f; --good-bg: #16332b; --bad: #ff9b8f; --bad-bg: #3a1a17; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", "Hind Siliguri", sans-serif; }
+main { max-width: 30rem; margin: 0 auto; padding: 1rem 1rem 3rem; display: grid; gap: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .875rem; color: var(--soft); }
+a { color: var(--go); } a.lang { min-height: 2.75rem; display: inline-flex; align-items: center; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.125rem; min-width: 0; }
+h1, h2, p { margin: 0; overflow-wrap: anywhere; } h1 { font-size: 1.0625rem; font-weight: 600; } h2 { font-size: 1.0625rem; }
+.sum { font-size: 2.25rem; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; margin: .25rem 0; }
+.soft { color: var(--soft); font-size: .9375rem; }
+.note { border-radius: .75rem; padding: .75rem .875rem; background: var(--warn-bg); color: var(--warn); }
+.note.good { background: var(--good-bg); color: var(--ink); } .note.bad { background: var(--bad-bg); color: var(--bad); }
+form { display: grid; gap: .875rem; margin-top: .875rem; } fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+label, legend { font-weight: 600; font-size: .9375rem; padding: 0; } label small { font-weight: 400; color: var(--soft); }
+input:not([type=radio]) { display: block; width: 100%; min-width: 0; margin-top: .3rem; min-height: 3rem; padding: .5rem .75rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: .75rem; }
+.taka { font-size: 1.375rem !important; font-weight: 700 !important; }
+.hows { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .4rem; }
+.hows label { position: relative; display: flex; align-items: center; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .75rem; font-weight: 500; cursor: pointer; }
+.hows input { position: absolute; opacity: 0; } .hows label:has(input:checked) { border-color: var(--go); background: var(--good-bg); box-shadow: inset 0 0 0 1px var(--go); font-weight: 650; }
+.hows label:has(input:focus-visible), input:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--go) 45%, transparent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: .625rem; } .two label { min-width: 0; } .two input { padding-inline: .6rem .4rem; font-size: .9375rem; }
+@media (max-width: 379.98px) { .two { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 350px) { .hows { grid-template-columns: minmax(0, 1fr); } }
+button { min-height: 3.25rem; width: 100%; border: 0; border-radius: .875rem; background: var(--go); color: var(--go-ink); font: inherit; font-weight: 700; font-size: 1.0625rem; cursor: pointer; }
+button.plain { background: transparent; color: var(--go); border: 1px solid var(--line); font-size: 1rem; }
+summary { cursor: pointer; font-weight: 600; min-height: 2.25rem; display: flex; align-items: center; color: var(--go); } details[open] summary { margin-bottom: .25rem; }
+ul { margin: .625rem 0 0; padding: 0; list-style: none; font-size: .9375rem; } li { display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0; border-top: 1px solid var(--line); }
+footer { text-align: center; font-size: .8125rem; color: var(--soft); }
+</style>
+</head>
+<body><main>
+  <header><span>FinTrack</span><a class="lang" href="{% if lang == 'en' %}?{% else %}?lang=en{% endif %}" lang="{% if lang == 'en' %}bn{% else %}en{% endif %}">{% if lang == "en" %}বাংলা{% else %}English{% endif %}</a></header>
+{% if gone %}
+  <section><h1>{% translate "This link doesn't work any more" %}</h1><p class="soft">{% translate "Ask the person who sent it for a new one." %}</p></section>
+{% else %}
+  <section>
+    <h1>{% blocktranslate with m=m.name %}{{ m }}, {{ who }}'s money with you{% endblocktranslate %}</h1>
+    <p class="sum">{{ owed|money }}</p>
+    {% if not owed %}<p class="note good">{% translate "All settled. There's nothing to give back. Thank you!" %}</p>
+    {% elif at %}<p class="{% if over %}note{% else %}soft{% endif %}">{% if over %}{% blocktranslate with t=at|date:"j M, g:i A" %}You said {{ t }}. That time is over.{% endblocktranslate %}{% else %}{% blocktranslate with t=at|date:"j M, g:i A" %}You said you'd give it by {{ t }}.{% endblocktranslate %}{% endif %}</p>{% endif %}
+    {% if open|length > 1 %}<details><summary>{% blocktranslate count n=open|length %}{{ n }} payment{% plural %}{{ n }} payments{% endblocktranslate %}</summary>
+      <ul>{% for o in open %}<li><span>{{ o.entry.date|date:"j M" }}{% if o.entry.taken_at %}, {{ o.entry.taken_at|time:"g:i A" }}{% endif %}</span><b>{{ o.left|money }}</b></li>{% endfor %}</ul></details>{% endif %}
+  </section>
+
+  {% if waits %}{% with c=waits.claim %}
+  <section role="status">
+    <h2>{% blocktranslate %}{{ who }} has been told{% endblocktranslate %}</h2>
+    <p class="note good" style="margin-top:.625rem">{% if c.amount %}{% blocktranslate with a=c.amount|money h=c.get_how_display t=c.said_at|date:"j M, g:i A" %}You wrote on {{ t }}: {{ a }} given ({{ h }}).{% endblocktranslate %}{% if c.until %} {% blocktranslate with t=c.until|date:"j M, g:i A" %}The rest by {{ t }}.{% endblocktranslate %}{% endif %}{% else %}{% blocktranslate with t=c.until|date:"j M, g:i A" %}You asked for time until {{ t }}.{% endblocktranslate %}{% endif %}{% if c.note %}<br>“{{ c.note }}”{% endif %}</p>
+    <p class="soft" style="margin-top:.625rem">{% blocktranslate %}{{ who }} will check and confirm. There's nothing more to do now.{% endblocktranslate %}</p>
+    <form method="post">{% csrf_token %}<button class="plain" name="do" value="undo">{% translate "That was wrong, write it again" %}</button></form>
+  </section>{% endwith %}
+  {% elif owed %}
+  {% if done %}<p class="note good" role="status">{% blocktranslate %}{{ who }} confirmed what you wrote. Thank you!{% endblocktranslate %}</p>{% endif %}
+  {% if refused %}<p class="note bad" role="status">{% if refused.amount %}{% blocktranslate with a=refused.amount|money t=refused.said_at|date:"j M, g:i A" %}{{ who }} hasn't got the {{ a }} you wrote about on {{ t }}. Please check where it went.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ who }} can't wait that long. Please give it sooner, or call.{% endblocktranslate %}{% endif %}</p>{% endif %}
+  {% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+  <section id="given">
+    <h2>{% translate "I've given it" %}</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="do" value="given">
+      <label>{% translate "How much (taka)" %}<input class="taka" name="amount" inputmode="decimal" autocomplete="off" required value="{% if typed.do == 'given' %}{{ typed.amount }}{% else %}{{ owed|floatformat:'-2u' }}{% endif %}"></label>
+      <fieldset><legend>{% translate "How did you give it?" %}</legend>
+        <div class="hows">{% for k, l in hows %}<label><input type="radio" name="how" value="{{ k }}" required{% if typed.how == k %} checked{% endif %}>{{ l }}</label>{% endfor %}</div></fieldset>
+      <label>{% translate "Note" %} <small>({% translate "transaction number, who took it…" %})</small><input name="note" maxlength="200" autocomplete="off" value="{% if typed.do == 'given' %}{{ typed.note }}{% endif %}"></label>
+      <details{% if typed.do == "given" and typed.day %} open{% endif %}><summary>{% translate "Only a part of it? Say when you'll give the rest" %}</summary>
+        <div class="two"><label>{% translate "Day" %}<input type="date" name="day" min="{{ today|date:'Y-m-d' }}" value="{% if typed.do == 'given' %}{{ typed.day }}{% endif %}"></label><label>{% translate "Time" %}<input type="time" name="time" value="{% if typed.do == 'given' and typed.time %}{{ typed.time }}{% else %}{{ usual_time }}{% endif %}"></label></div></details>
+      <button>{% blocktranslate %}Tell {{ who }}{% endblocktranslate %}</button>
+    </form>
+  </section>
+  <section id="time">
+    <h2>{% translate "I need more time" %}</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="do" value="later">
+      <div class="two"><label>{% translate "Day" %}<input type="date" name="day" required min="{{ today|date:'Y-m-d' }}" value="{% if typed.do == 'later' %}{{ typed.day }}{% endif %}"></label><label>{% translate "Time" %}<input type="time" name="time" value="{% if typed.do == 'later' and typed.time %}{{ typed.time }}{% else %}{{ usual_time }}{% endif %}"></label></div>
+      <button class="plain">{% blocktranslate %}Ask {{ who }}{% endblocktranslate %}</button>
+    </form>
+  </section>
+  {% endif %}
+{% endif %}
+  <footer>{% if not gone %}{% blocktranslate %}This page is only for you. {{ who }} keeps this account with FinTrack.{% endblocktranslate %}{% endif %}</footer>
+</main></body></html>

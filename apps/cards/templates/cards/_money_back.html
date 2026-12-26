@@ -30,7 +30,7 @@ not yet · they keep it for the bill. With what the pay plan does if it's used a
           {% for w in money_back.wallets %}<label class="kp-opt"><input type="radio" name="where" value="{{ w.pk }}" x-model="where"><span class="kp-t"><b>{{ w.name }}</b><small>{% translate "I still have it there" %}</small></span></label>{% endfor %}
         </div>
       </fieldset>
-      <label class="check" x-show="where !== 'used'" x-cloak><input type="checkbox" name="keep" value="1" checked><span><span class="check-label">{% blocktranslate with c=b.card.name %}Keep it for the {{ c }} bill{% endblocktranslate %}</span></span></label>
+      <label class="check" x-show="where !== 'used'" x-cloak><input type="checkbox" name="keep" value="1" checked><span><span class="check-label">{% translate "Keep it for my card bills" %}</span><span class="help">{% translate "The one due first gets it." %}</span></span></label>
       <div class="mb-two">
         <div class="field"><label class="label" for="mb-a-{{ b.merchant.pk }}">{% translate "How much" %}</label>
           <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="mb-a-{{ b.merchant.pk }}" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required value="{{ b.amount|floatformat:'-2u' }}"></div></div>

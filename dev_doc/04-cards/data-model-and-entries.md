@@ -18,6 +18,7 @@
 | `CardOffer` | কার্ডের অফার — [best-card-and-offers.md](best-card-and-offers.md) |
 | `PlanMonthSaid` | মাসের শুরুতে pay plan কী বলেছিল — [month-review.md](month-review.md) |
 | `Merchant`, `MerchantReturn` | merchant ও তার ফেরত দেওয়া টাকা (`for_bills`, `for_card`: কোন বিলের জন্য রাখা) |
+| `MerchantClaim` | merchant নিজের পেজে যা বলেছেন, আপনার উত্তরের অপেক্ষায় ([merchant-own-page.md](merchant-own-page.md)) |
 | `ChargeCheck` | কোন মাসে, কোন পথে ব্যাংক বা ওয়ালেট আসলে কত কেটেছে — [charge-check.md](charge-check.md) |
 | `MfsFees` | মোবাইল ব্যাংকিং ওয়ালেটের সাধারণ চার্জ ও দিনে/মাসে সর্বোচ্চ (Wallet-এর সাথে one-to-one) |
 | `MfsLink` | কোন কার্ড কখন কোন ওয়ালেটে যোগ করা হলো (প্রথম ২৪ ঘণ্টার সীমার জন্য) — [moving-money-charges.md](moving-money-charges.md) |
@@ -51,7 +52,7 @@
 
 `CardEntry.bazar`, `CardEntry.expense` (OneToOne, CASCADE): বাজার বা খরচ লেখার সময় "Paid with → Card" বাছলে তৈরি হওয়া রেকর্ড — সেখানেই বদলায় ও মোছে, আর খরচ হিসেবে একবারই গোনা হয় ([paid-by-card.md](paid-by-card.md))।
 
-`CardEntry.taken_at`, `back_at`, `back_look`, `back_told`: merchant কয়টায় টাকা নিলেন, কবে ফেরত দেবেন, আর মনে করানোর হিসাব; দেনা বা বিল বদলায় না ([merchant-give-back-time.md](merchant-give-back-time.md))।
+`CardEntry.taken_at`, `back_at`, `back_look`, `back_told`, `back_soon`, `back_missed`: merchant কয়টায় টাকা নিলেন, কবে ফেরত দেবেন, আর মনে করানোর হিসাব; দেনা বা বিল বদলায় না ([merchant-give-back-time.md](merchant-give-back-time.md))।
 
 `CardEntry.disputed_on`, `dispute_ref`, `dispute_closed`, `dispute_result`: ব্যাংককে জানানো ভুল চার্জ; দেনা বা বিল বদলায় না ([looking-after-a-card.md](looking-after-a-card.md))।
 

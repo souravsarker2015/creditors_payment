@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}
+One merchant's report card (report_card.py): times kept, how long they take, what they cost. Needs: card, year.
+{% endcomment %}
+<div class="rcd-top">
+  <span class="rcd-ring" data-tone="{{ card.tone }}" style="--p: {{ card.pct|default_if_none:0 }}" role="img" aria-label="{% if card.pct is None %}{{ card.word }}{% else %}{% blocktranslate with p=card.pct %}{{ p }}% of the times kept{% endblocktranslate %}{% endif %}"><b>{% if card.pct is None %}–{% else %}{{ card.pct }}%{% endif %}</b></span>
+  <div class="min-w-0"><p class="rcd-word">{{ card.word }}</p>
+    <p class="rcd-sub">{% if card.times %}{% blocktranslate count n=card.times with k=card.kept %}Gave the money by the time they said {{ k }} out of {{ n }} time{% plural %}Gave the money by the time they said {{ k }} out of {{ n }} times{% endblocktranslate %}{% else %}{% translate "Set the day and time they say, and it's counted here." %}{% endif %}{% if card.coming %} · {% blocktranslate count n=card.coming %}{{ n }} still to come{% plural %}{{ n }} still to come{% endblocktranslate %}{% endif %}</p></div>
+</div>
+<dl class="rcd-facts">
+  <div><dt>{% translate "Cost you" %}</dt><dd>{{ card.cut|money }}</dd><dd class="rcd-s">{% if card.per is None or not card.cut %}{% translate "no cut" %}{% else %}{% blocktranslate with p=card.per|floatformat:"2" %}৳{{ p }} for every ৳100{% endblocktranslate %}{% endif %}</dd></div>
+  <div><dt>{% translate "Paid to them" %}</dt><dd>{{ card.given|money }}</dd><dd class="rcd-s">{% blocktranslate count n=card.count %}{{ n }} payment{% plural %}{{ n }} payments{% endblocktranslate %}</dd></div>
+  {% if card.turn %}<div><dt>{% translate "Gives it back in" %}</dt><dd>{% if card.turn.usual <= 0 %}{% translate "the same day" %}{% else %}{% blocktranslate count n=card.turn.usual %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}{% endif %}</dd><dd class="rcd-s">{% blocktranslate count n=card.turn.longest %}at most {{ n }} day{% plural %}at most {{ n }} days{% endblocktranslate %}</dd></div>{% endif %}
+  {% if card.bills %}<div><dt>{% translate "Your bills they paid" %}</dt><dd>{% blocktranslate count n=card.bills.on_time %}{{ n }} on time{% plural %}{{ n }} on time{% endblocktranslate %}</dd><dd class="rcd-s">{% if card.bills.late %}{% blocktranslate count n=card.bills.late|length %}{{ n }} late{% plural %}{{ n }} late{% endblocktranslate %}{% else %}{% translate "never late" %}{% endif %}</dd></div>{% endif %}
+</dl>
+{% if card.than %}<p class="rcd-more">{% include "partials/icon.html" with name="scale" %}<span>{% blocktranslate with a=card.more|money m=card.than.name %}The same money through {{ m }} would have cost {{ a }} less.{% endblocktranslate %}</span></p>{% endif %}
+{% if card.late %}<details class="rcd-late"><summary>{% translate "Times they missed" %}</summary><ul>{% for e, day, came, n in card.late|slice:":8" %}<li>{% if came %}{% blocktranslate count n=n with a=e.amount|money d=day|date:"j M" c=came|date:"j M" %}{{ a }}: said {{ d }}, came {{ c }}, {{ n }} day late{% plural %}{{ a }}: said {{ d }}, came {{ c }}, {{ n }} days late{% endblocktranslate %}{% else %}{% blocktranslate with a=e.amount|money d=day|date:"j M" %}{{ a }}: said {{ d }}, not all back yet{% endblocktranslate %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}

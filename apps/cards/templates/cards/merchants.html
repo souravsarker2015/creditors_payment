@@ -11,6 +11,7 @@
     </div>
     <div class="page-actions">
       {% if has_cards %}<a href="{% url 'card_check' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="shield" %}{% translate "Check first" %}</a>{% endif %}
+      {% if given %}<a href="{% url 'card_merchant_report' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="trophy" %}{% translate "Report card" %}</a>{% endif %}
       <a href="{% url 'card_merchant_add' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a merchant" %}</a>
       {% if has_cards %}<a href="{% url 'card_entry_new' 'merchant' %}" class="btn btn-primary">{% include "partials/icon.html" with name="banknotes" %}{% translate "Cash through a merchant" %}</a>{% endif %}
     </div>

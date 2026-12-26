@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+Only a part came back: "When do they give the rest?" — asked once, straight after (views._rest). Needs: rest. Optional: here.
+{% endcomment %}
+<section class="ma ra" id="rest" aria-labelledby="ra-h">
+  <h2 class="ma-head" id="ra-h">{% include "partials/icon.html" with name="clock" %}<span>{% translate "And the rest?" %}</span></h2>
+  <div class="ma-q" data-online-only>
+    <p class="ma-title">{% blocktranslate with m=rest.m.name a=rest.amount|money %}When does {{ m }} give the other {{ a }}?{% endblocktranslate %}</p>
+    <p class="ma-sub">{% if rest.of %}{% blocktranslate with d=rest.of|date:"j M" %}from the payment of {{ d }}{% endblocktranslate %} · {% endif %}{% if rest.at %}{% blocktranslate with t=rest.at|date:"j M, g:i A" %}They said {{ t }}. Nothing to do if that still holds.{% endblocktranslate %} · {% endif %}{% blocktranslate with c=rest.card.name d=rest.needed_by|date:"j M" %}needed for the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
+    <form method="post" action="{% url 'card_promise' rest.m.pk %}" class="ra-form">{% csrf_token %}{% for e in rest.entries %}<input type="hidden" name="entry" value="{{ e.pk }}">{% endfor %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+      <div class="pr-chips">
+        <button type="submit" name="in" value="1" formnovalidate class="chip">{% translate "Tomorrow" %}</button>
+        <button type="submit" name="in" value="2" formnovalidate class="chip">{% translate "In 2 days" %}</button>
+        <button type="submit" name="in" value="7" formnovalidate class="chip">{% translate "In a week" %}</button>
+      </div>
+      <div class="pr-two">
+        <div class="field"><label class="label" for="ra-d">{% translate "Or pick the day" %}</label><input type="date" id="ra-d" name="day" class="form-input" required min="{{ rest.today|date:'Y-m-d' }}"></div>
+        <div class="field"><label class="label" for="ra-t">{% translate "Time" %}</label><input type="time" id="ra-t" name="time" class="form-input" value="{{ rest.usual_time }}"></div>
+      </div>
+      <div class="ma-acts"><button type="submit" class="btn btn-primary btn-sm">{% translate "Save the time" %}</button></div>
+    </form>
+  </div>
+  <p class="ma-why">{% translate "They haven't said? Leave it: the app asks you again in a few days." %}</p>
+</section>

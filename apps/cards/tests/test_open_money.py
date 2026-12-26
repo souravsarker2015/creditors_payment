@@ -77,7 +77,7 @@ class AskedTests(OpenBase):
     def test_in_a_wallet_kept_for_the_bill(self):
         self.answer(answer="got", where=str(self.bank.pk), keep="1", amount="100000", date="2026-12-14")
         back = MerchantReturn.objects.get()
-        self.assertEqual((back.wallet, back.for_bills, back.for_card), (self.bank, True, self.city))
+        self.assertEqual((back.wallet, back.for_bills, back.for_card), (self.bank, True, None))          # whichever bill comes first
         self.assertEqual(balances(self.me)[self.bank.pk], D(100000))
         self.assertEqual(sv.merchant_owed(self.rahim, self.now), D(40000))
         self.assertEqual([b.amount for b in self.asked()], [D(40000)])

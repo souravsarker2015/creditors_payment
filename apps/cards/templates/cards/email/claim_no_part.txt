@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with m=m.name %}Dear {{ m }},{% endblocktranslate %}
+
+{% blocktranslate with a=amount t=when %}You wrote on {{ t }} that you'd given {{ a }}. {{ who }} looked, and it hasn't come yet.{% endblocktranslate %}
+{% translate "Please check where it went. If it was sent to a bank or bKash, the transaction number helps." %}
+{% include "cards/email/_claim_buttons.txt" %}
+{% translate "Thank you," %}
+{{ who }}{% endautoescape %}

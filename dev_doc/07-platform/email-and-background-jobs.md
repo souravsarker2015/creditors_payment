@@ -40,6 +40,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `merchant_mail_days` ("2, 1"), `merchant_mail_today` (চালু), `merchant_mail_late` (৩) | merchant-কে ইমেইলে মনে করানো: টাকা লাগার কত দিন আগে, সেদিন, দেরি হলে প্রতি কত দিনে — দেখুন [merchant](../04-cards/merchants-and-mobile-banking.md) |
 | `merchant_ask_days` (১), `merchant_ask_again` (৩), `usual_days` (৯০) | merchant টাকা দিয়েছেন কি না কত দিন পরে জিজ্ঞেস (০ = কখনো না), "এখনো না"-র কত দিন পরে আবার, রোজকার কেনাকাটা কত দিনের রেকর্ড থেকে — সেকশন `#plan-words`, দেখুন [প্রশ্ন](../04-cards/merchant-money-question.md), [কেনাকাটা](../04-cards/everyday-shopping.md) |
 | `promise_hour` (১৮), `promise_wait` (০ মিনিট), `promise_again` (২৪ ঘণ্টা), `promise_most` (৩) | merchant-এর বলা সময়ে টাকা না এলে: শুধু দিন দিলে কয়টা, কত পরে, আবার কত পরে, মোট কতবার (০ = কিছুই যায় না) — সেকশন `#promise`, দেখুন [ফেরতের সময়](../04-cards/merchant-give-back-time.md) |
+| `promise_before` (৩ ঘণ্টা), `claim_link` (চালু) | বলা সময়ের এত আগে merchant-কে একবার মনে করানো (০ = না); merchant-দের [নিজের পেজ](../04-cards/merchant-own-page.md) |
 | `shop_near` (৮০) | নিজের ঠিক করা মাসের কেনাকাটার কত % শেষ হলে জানানো হবে (০ = শুধু পার হলে) — দেখুন [এ মাসের কেনাকাটা](../04-cards/shopping-this-month.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
@@ -94,7 +95,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | কাজ | কখন | ফাংশন |
 |---|---|---|
 | ডলারের মনে করানো | প্রতি মিনিট | `usdfix.run_all(now, skip_waiting=…)`। cache সবার মধ্যে ভাগ করা হলে (Redis বা ফাইল) পরের ধাপের সময়ের আগে কাউকে দেখা হয় না। |
-| merchant-এর বলা ফেরতের সময় ("merchant promises") | প্রতি মিনিট (`promise_most` ০ না হলে); চুপ থাকার সময়ে শুধু প্রথম খবর | `cards.promise.run_all(now)` — দেখুন [ফেরতের সময়](../04-cards/merchant-give-back-time.md) |
+| merchant-এর বলা ফেরতের সময় ("merchant promises") | প্রতি মিনিট (`promise_most` আর `promise_before` দুটোই ০ না হলে); চুপ থাকার সময়ে শুধু প্রথম খবর | `cards.promise.run_all(now)` — দেখুন [ফেরতের সময়](../04-cards/merchant-give-back-time.md) |
 | কার্ডের সতর্কতা, নিয়মিত কেনাকাটা, মাসিক সারাংশ | `card_alert_hour`-এর পর, প্রতি ৫ মিনিটে একবার (`CARDS_EVERY`) | `cards.email.run_daily(today)` |
 | সকালের টাকার মনে করানো | `remind_hour`-এর পর | `overview.reminders.run_due(now)` (এক ঘণ্টায় একবার চেষ্টা: `once_an_hour`) |
 | খামারের সন্ধ্যার সারাংশ | `summary_hour`-এর পর (তার আগে গতকালেরটা) | `business.core.summary.run_due(now)` |

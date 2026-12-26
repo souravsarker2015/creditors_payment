@@ -46,6 +46,7 @@ class PromiseBase(TestCase):
         self.city = Card.objects.create(user=self.me, name="City", limit=D(200000), statement_day=5, due_day=25, opening_date=start)
         self.rahim = Merchant.objects.create(user=self.me, name="Rahim", email="rahim@example.com", fee_rate=0)
         self.bank = Wallet.objects.create(user=self.me, name="Bank", kind="bank", opening_date=start)
+        self.site(promise_before=0)                  # the word before the time has its own tests (test_claims.SoonTests)
 
     def go(self, now):
         if getattr(self, "_p", None):

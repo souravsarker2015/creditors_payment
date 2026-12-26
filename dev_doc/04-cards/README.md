@@ -39,6 +39,8 @@ URL: `/cards/`
 31. [merchant-turnaround.md](merchant-turnaround.md) — merchant সাধারণত কত দিনে ফেরত দেন তা শেখা, আর প্ল্যানে তা মানা
 32. [shopping-this-month.md](shopping-this-month.md) — এ মাসের কার্ডের কেনাকাটা সাধারণের চেয়ে বেশি হলে জানানো
 33. [plan-walk.md](plan-walk.md) — pay plan প্রথমবার নিজের অঙ্ক দিয়ে ধাপে ধাপে দেখা
+34. [merchant-own-page.md](merchant-own-page.md) — merchant-এর নিজের পেজ: "টাকা দিয়েছি" বা "আরও সময় লাগবে", আপনি এক চাপে মেনে নেন; একটা অংশ এলে বাকিটা কবে
+35. [merchant-report-card.md](merchant-report-card.md) — কে কথা রাখেন, কে কত খরচ করান, বছর ধরে
 
 ## কোড
 
@@ -55,6 +57,8 @@ URL: `/cards/`
 | [held.py](../../apps/cards/held.py) | বিলের জন্য রাখা কার্ডের টাকা |
 | [usual.py](../../apps/cards/usual.py), [open_money.py](../../apps/cards/open_money.py) | রোজকার কেনাকাটা; merchant-এর কাছে থাকা টাকার প্রশ্ন |
 | [promise.py](../../apps/cards/promise.py), [turnaround.py](../../apps/cards/turnaround.py) | merchant-এর বলা ফেরতের সময় ও ইমেইল; সাধারণত কত দিন লাগে |
+| [claims.py](../../apps/cards/claims.py), [claim_views.py](../../apps/cards/claim_views.py) | merchant-এর নিজের পেজ, তাঁর কথা ও আপনার উত্তর |
+| [report_card.py](../../apps/cards/report_card.py) | merchant-দের রিপোর্ট কার্ড |
 | [shop_limit.py](../../apps/cards/shop_limit.py), [plan_tour.py](../../apps/cards/plan_tour.py) | এ মাসের কেনাকাটা; প্ল্যানের প্রথম দেখা |
 | [review.py](../../apps/cards/review.py) | বছরের কার্ড হিসাব-নিকাশ |
 | [watch.py](../../apps/cards/watch.py) | ভুল ব্যাংক চার্জ, লিমিট বাড়ানোর পরামর্শ, অ্যাড-অন কার্ডের হিসাব, ধরন অনুযায়ী যোগফল (`cat_sums`, ভাগসহ) |

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Merchants' report card" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% url 'card_merchants' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Merchants" %}</a>
+      <h1 class="page-title">{% blocktranslate %}Merchants' report card, {{ year }}{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% translate "Who gives your money back when they said they would, and what each one cost you." %}</p>
+    </div>
+    {% if years|length > 1 %}
+    <nav class="seg seg-sm rv-years" aria-label="{% translate 'Year' %}">{% for y in years|slice:":4" %}<a href="?year={{ y }}" class="seg-item{% if y == year %} is-active{% endif %}"{% if y == year %} aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}</nav>
+    {% endif %}
+  </header>
+  {% if cards %}
+  <dl class="stat-grid">
+    <div class="stat" data-tone="warn"><dt class="stat-label">{% translate "Cost you in all" %}</dt><dd class="stat-value">{{ cut|money }}</dd><dd class="stat-hint">{% blocktranslate with a=given|money %}on {{ a }} paid by card{% endblocktranslate %}</dd></div>
+    <div class="stat"><dt class="stat-label">{% translate "Times kept" %}</dt><dd class="stat-value">{% if times %}{{ kept }} / {{ times }}{% else %}–{% endif %}</dd><dd class="stat-hint">{% translate "money back by the day they said" %}</dd></div>
+  </dl>
+  {% for card in cards %}
+  <section class="card rcd" aria-labelledby="rcd-{{ card.merchant.pk }}">
+    <div class="card-header"><h2 class="card-title" id="rcd-{{ card.merchant.pk }}"><a href="{% url 'card_merchant_detail' card.merchant.pk %}" class="link">{{ card.merchant.name }}</a>{% if forloop.first and cards|length > 1 and card.tone == "good" %} <span class="badge" data-tone="good">{% translate "Best this year" %}</span>{% endif %}</h2></div>
+    <div class="rcd-body">{% include "cards/_report_card.html" %}</div>
+  </section>
+  {% endfor %}
+  <p class="help">{% translate "Kept means all of it was back by the day they said. Bills they paid, and how long they take, are from the last 12 months." %} <a href="{% url 'card_ways' %}?year={{ year }}" class="link">{% translate "What each way cost" %}</a></p>
+  {% else %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="chart" %}</div>
+    <h2 class="empty-title">{% blocktranslate %}No payments to merchants in {{ year }}{% endblocktranslate %}</h2>
+    <p class="empty-text">{% translate "Once you pay a merchant by card, how they did shows here." %}</p>
+    <a href="{% url 'card_merchants' %}" class="btn btn-primary">{% translate "Merchants" %}</a></div>
+  {% endif %}
+</div>
+{% endblock %}

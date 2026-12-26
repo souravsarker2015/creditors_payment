@@ -56324,3 +56324,405 @@ msgid "the longest was %(n)s day"
 msgid_plural "the longest was %(n)s days"
 msgstr[0] "সবচেয়ে বেশি লেগেছে %(n)s দিন"
 msgstr[1] "সবচেয়ে বেশি লেগেছে %(n)s দিন"
+
+msgid "Hours. Only the merchant gets it, and not when the time was set shortly before. 0: no word before."
+msgstr "ঘণ্টা। শুধু মার্চেন্ট পান, আর একটু আগেই সময় ঠিক করা হলে পান না। 0: আগে কিছু জানানো হয় না।"
+
+msgid "A secret link in their emails and WhatsApp messages. There they say “I've given it” or ask for more time, without signing in. The person confirms it."
+msgstr "তাঁদের ইমেইল আর WhatsApp মেসেজে একটা গোপন লিংক থাকে। সেখানে সাইন ইন ছাড়াই “টাকা দিয়েছি” বলা যায় বা সময় চাওয়া যায়। ব্যবহারকারী সেটা নিশ্চিত করেন।"
+
+msgid "A polite word this long before that time"
+msgstr "ওই সময়ের এতক্ষণ আগে একবার ভদ্রভাবে মনে করানো"
+
+msgid "Give each merchant a page of their own"
+msgstr "প্রত্যেক মার্চেন্টের নিজের একটা পেজ"
+
+msgid "%(m)s, a reminder: Tk %(a)s by %(t)s, as you said. Thank you. - %(who)s"
+msgstr "%(m)s, মনে করিয়ে দিচ্ছি: আপনি %(t)s-এর মধ্যে %(a)s টাকা দেবেন বলেছেন। ধন্যবাদ। - %(who)s"
+
+msgid "Their own page"
+msgstr "তাঁর নিজের পেজ"
+
+msgid "In cash"
+msgstr "নগদে"
+
+msgid "To the bank or debit card"
+msgstr "ব্যাংক বা ডেবিট কার্ডে"
+
+msgid "bKash, Nagad, Rocket…"
+msgstr "বিকাশ, নগদ, রকেট…"
+
+msgid "The rest by"
+msgstr "বাকিটা কবে"
+
+msgid "Waiting for you"
+msgstr "আপনার উত্তরের অপেক্ষায়"
+
+msgid "Taken back"
+msgstr "ফিরিয়ে নিয়েছেন"
+
+msgid "A reminder: %(a)s by %(t)s"
+msgstr "মনে করিয়ে দিচ্ছি: %(t)s-এর মধ্যে %(a)s"
+
+msgid "%(m)s gets a polite word %(n)s hour before."
+msgid_plural "%(m)s gets a polite word %(n)s hours before."
+msgstr[0] "%(n)s ঘণ্টা আগে %(m)s-কে একবার ভদ্রভাবে মনে করানো হবে।"
+msgstr[1] "%(n)s ঘণ্টা আগে %(m)s-কে একবার ভদ্রভাবে মনে করানো হবে।"
+
+msgid "Report card, %(y)s"
+msgstr "রিপোর্ট কার্ড, %(y)s"
+
+msgid "Report card"
+msgstr "রিপোর্ট কার্ড"
+
+msgid "Hi %(m)s, here's a page for my money with you. Tap “I've given it” there when you've given it: %(url)s"
+msgstr "%(m)s, আপনার কাছে আমার টাকার হিসাব এই পেজে আছে। টাকা দিলে সেখানে “টাকা দিয়েছি”-তে চাপ দেবেন: %(url)s"
+
+msgid "Given it already? Tap here: %(url)s"
+msgstr "দিয়ে দিয়েছেন? এখানে চাপ দিন: %(url)s"
+
+msgid "Write how much you gave."
+msgstr "কত টাকা দিয়েছেন লিখুন।"
+
+msgid "Pick a day and time."
+msgstr "একটা দিন ও সময় বেছে নিন।"
+
+msgid "That's too far away. Pick an earlier day."
+msgstr "দিনটা অনেক দূরে। আরও আগের একটা দিন বেছে নিন।"
+
+msgid "You've written a lot today. Please call %(who)s instead."
+msgstr "আজ অনেকবার লেখা হয়েছে। দয়া করে %(who)s-কে ফোন করুন।"
+
+msgid "Write the bill payment down, and this is done."
+msgstr "বিলের পেমেন্টটা লিখে ফেলুন, তাহলেই এটা শেষ।"
+
+msgid "That's more than the %(a)s you have."
+msgstr "আপনার কাছে আছে %(a)s, লেখা টাকাটা তার বেশি।"
+
+msgid "Say how you gave it."
+msgstr "কীভাবে দিয়েছেন বেছে নিন।"
+
+msgid "New link made. The old one opens nothing now, so send %(m)s this one."
+msgstr "নতুন লিংক তৈরি হয়েছে। আগেরটা আর খুলবে না, তাই %(m)s-কে এটা পাঠান।"
+
+msgid "Pick the day you'll give it."
+msgstr "যেদিন দেবেন সেই দিনটা বেছে নিন।"
+
+msgid "OK: %(m)s's time stays as it was."
+msgstr "ঠিক আছে: %(m)s-এর সময় আগের মতোই থাকল।"
+
+msgid "OK: %(a)s is still with %(m)s. They've been emailed that it hasn't come."
+msgstr "ঠিক আছে: %(a)s এখনো %(m)s-এর কাছে। টাকা যে আসেনি তা তাঁকে ইমেইলে জানানো হয়েছে।"
+
+msgid "OK: %(a)s is still with %(m)s."
+msgstr "ঠিক আছে: %(a)s এখনো %(m)s-এর কাছে।"
+
+msgid "%(m)s's page is on."
+msgstr "%(m)s-এর পেজ চালু হয়েছে।"
+
+msgid "%(m)s's page is off: their link opens nothing."
+msgstr "%(m)s-এর পেজ বন্ধ: তাঁর লিংক আর খুলবে না।"
+
+msgid "Did you get it? One tap writes it down."
+msgstr "পেয়েছেন? এক চাপেই লেখা হয়ে যাবে।"
+
+msgid "They'd give your money back by then. Is that all right?"
+msgstr "এর মধ্যে আপনার টাকা ফেরত দেবেন বলছেন। ঠিক আছে?"
+
+msgid "Check it with the bank, then write the bill payment down."
+msgstr "ব্যাংকে মিলিয়ে দেখে বিলের পেমেন্টটা লিখে ফেলুন।"
+
+msgid "%(m)s says they gave you %(a)s"
+msgstr "%(m)s বলছেন আপনাকে %(a)s দিয়েছেন"
+
+msgid "%(m)s asks for more time, until %(t)s"
+msgstr "%(m)s সময় চাইছেন, %(t)s পর্যন্ত"
+
+msgid "%(m)s says they paid %(a)s of your card bill"
+msgstr "%(m)s বলছেন আপনার কার্ডের বিলে %(a)s দিয়েছেন"
+
+msgid "They'll give the rest by %(t)s."
+msgstr "বাকিটা দেবেন %(t)s-এর মধ্যে।"
+
+msgid "%(who)s hasn't got the %(a)s yet"
+msgstr "%(who)s এখনো %(a)s পাননি"
+
+msgid "No times given yet"
+msgstr "এখনো কোনো সময় বলা হয়নি"
+
+msgid "Keeps their word"
+msgstr "কথা রাখেন"
+
+msgid "Mostly on time"
+msgstr "বেশির ভাগ সময় ঠিক সময়ে দেন"
+
+msgid "Often late"
+msgstr "প্রায়ই দেরি করেন"
+
+msgid "A merchant wrote to you"
+msgstr "মার্চেন্ট আপনাকে জানিয়েছেন"
+
+msgid "%(m)s asks for time until %(t)s"
+msgstr "%(m)s সময় চাইছেন, %(t)s পর্যন্ত"
+
+msgid "%(a)s still with them after that"
+msgstr "তারপরও তাঁর কাছে থাকবে %(a)s"
+
+msgid "The rest by %(t)s."
+msgstr "বাকিটা %(t)s-এর মধ্যে।"
+
+msgid "Yes, write the bill payment down"
+msgstr "হ্যাঁ, বিলের পেমেন্টটা লিখি"
+
+msgid "No, it isn't paid"
+msgstr "না, বিল দেওয়া হয়নি"
+
+msgid "Yes, that's all right"
+msgstr "হ্যাঁ, ঠিক আছে"
+
+msgid "No, not yet"
+msgstr "না, এখনো পাইনি"
+
+msgid "No, I need it sooner"
+msgstr "না, আরও আগে লাগবে"
+
+msgid "Nothing changes until you answer. If the amount isn't right, say no, or write down what you really got."
+msgstr "আপনি উত্তর না দেওয়া পর্যন্ত কিছুই বদলায় না। টাকার অঙ্ক ঠিক না হলে “না” বলুন, অথবা আসলে কত পেয়েছেন তা লিখুন।"
+
+msgid "%(p)s%% of the times kept"
+msgstr "%(p)s%% বার কথা রেখেছেন"
+
+msgid "Gave the money by the time they said %(k)s out of %(n)s time"
+msgid_plural "Gave the money by the time they said %(k)s out of %(n)s times"
+msgstr[0] "%(n)s বারের মধ্যে %(k)s বার বলা সময়ে টাকা দিয়েছেন"
+msgstr[1] "%(n)s বারের মধ্যে %(k)s বার বলা সময়ে টাকা দিয়েছেন"
+
+msgid "Set the day and time they say, and it's counted here."
+msgstr "কবে দেবেন বলেছেন তা লিখে রাখুন, এখানে হিসাব হবে।"
+
+msgid "%(n)s still to come"
+msgid_plural "%(n)s still to come"
+msgstr[0] "আরও %(n)sটা আসা বাকি"
+msgstr[1] "আরও %(n)sটা আসা বাকি"
+
+msgid "Cost you"
+msgstr "আপনার খরচ"
+
+msgid "no cut"
+msgstr "কোনো টাকা কাটেননি"
+
+msgid "৳%(p)s for every ৳100"
+msgstr "প্রতি ৳100-এ ৳%(p)s"
+
+msgid "%(n)s payment"
+msgid_plural "%(n)s payments"
+msgstr[0] "%(n)sটা পেমেন্ট"
+msgstr[1] "%(n)sটা পেমেন্ট"
+
+msgid "Gives it back in"
+msgstr "ফেরত দিতে লাগে"
+
+msgid "the same day"
+msgstr "সেদিনই"
+
+msgid "at most %(n)s day"
+msgid_plural "at most %(n)s days"
+msgstr[0] "সবচেয়ে বেশি %(n)s দিন"
+msgstr[1] "সবচেয়ে বেশি %(n)s দিন"
+
+msgid "Your bills they paid"
+msgstr "আপনার যে বিল দিয়েছেন"
+
+msgid "never late"
+msgstr "কখনো দেরি হয়নি"
+
+msgid "The same money through %(m)s would have cost %(a)s less."
+msgstr "একই টাকা %(m)s-এর মাধ্যমে নিলে %(a)s কম খরচ হতো।"
+
+msgid "Times they missed"
+msgstr "যে সময়গুলো রাখেননি"
+
+msgid "%(a)s: said %(d)s, came %(c)s, %(n)s day late"
+msgid_plural "%(a)s: said %(d)s, came %(c)s, %(n)s days late"
+msgstr[0] "%(a)s: বলেছেন %(d)s, এসেছে %(c)s, %(n)s দিন দেরি"
+msgstr[1] "%(a)s: বলেছেন %(d)s, এসেছে %(c)s, %(n)s দিন দেরি"
+
+msgid "%(a)s: said %(d)s, not all back yet"
+msgstr "%(a)s: বলেছেন %(d)s, এখনো সব আসেনি"
+
+msgid "And the rest?"
+msgstr "আর বাকিটা?"
+
+msgid "When does %(m)s give the other %(a)s?"
+msgstr "%(m)s বাকি %(a)s কবে দেবেন?"
+
+msgid "They said %(t)s. Nothing to do if that still holds."
+msgstr "বলেছেন %(t)s। সেটা ঠিক থাকলে কিছু করার নেই।"
+
+msgid "Or pick the day"
+msgstr "অথবা দিন বেছে নিন"
+
+msgid "They haven't said? Leave it: the app asks you again in a few days."
+msgstr "এখনো বলেননি? থাক, কয়েক দিন পর অ্যাপ আবার জিজ্ঞেস করবে।"
+
+msgid "%(m)s's own page"
+msgstr "%(m)s-এর নিজের পেজ"
+
+msgid "They see what they hold, and tap “I've given it” or ask for more time. No sign-in. Nothing changes until you confirm."
+msgstr "তাঁর কাছে কত টাকা আছে তা দেখতে পান, আর “টাকা দিয়েছি”-তে চাপ দেন বা সময় চান। সাইন ইন লাগে না। আপনি নিশ্চিত না করা পর্যন্ত কিছু বদলায় না।"
+
+msgid "Copy the link"
+msgstr "লিংক কপি করুন"
+
+msgid "See it as they do"
+msgstr "তিনি যেমন দেখেন"
+
+msgid "Sent it to the wrong person?"
+msgstr "ভুল মানুষকে পাঠিয়েছেন?"
+
+msgid "Make a new link? The old one stops working, also in emails already sent."
+msgstr "নতুন লিংক বানাবেন? আগেরটা আর কাজ করবে না, আগে পাঠানো ইমেইলেও না।"
+
+msgid "Make a new link"
+msgstr "নতুন লিংক বানান"
+
+msgid "Turn the page off"
+msgstr "পেজ বন্ধ করুন"
+
+msgid "Off: their link opens nothing, and it isn't in their emails."
+msgstr "বন্ধ: তাঁর লিংক খোলে না, ইমেইলেও থাকে না।"
+
+msgid "Turn it on"
+msgstr "চালু করুন"
+
+msgid "I've given it"
+msgstr "টাকা দিয়েছি"
+
+msgid "I need more time"
+msgstr "আরও সময় লাগবে"
+
+msgid "Given it, or need more time? Say so here:"
+msgstr "দিয়ে দিয়েছেন, নাকি আরও সময় লাগবে? এখানে জানান:"
+
+msgid "Answer yes or no"
+msgstr "হ্যাঁ বা না বলুন"
+
+msgid "Nothing changes in the app until you say yes."
+msgstr "আপনি হ্যাঁ না বলা পর্যন্ত অ্যাপে কিছু বদলায় না।"
+
+msgid "You wrote on %(t)s that you'd given %(a)s. %(who)s looked, and it hasn't come yet."
+msgstr "%(t)s-এ আপনি লিখেছেন %(a)s দিয়েছেন। %(who)s দেখেছেন, টাকাটা এখনো আসেনি।"
+
+msgid "Please check where it went. If it was sent to a bank or bKash, the transaction number helps."
+msgstr "টাকাটা কোথায় গেছে একটু দেখুন। ব্যাংক বা বিকাশে পাঠালে ট্রানজ্যাকশন নম্বরটা দিলে সুবিধা হয়।"
+
+msgid "Just a reminder: you said you'd give %(who)s %(a)s by %(t)s."
+msgstr "মনে করিয়ে দিচ্ছি: আপনি %(t)s-এর মধ্যে %(who)s-কে %(a)s ফেরত দেবেন বলেছেন।"
+
+msgid "Cash, bKash or a bank transfer, whatever is easiest."
+msgstr "নগদ, বিকাশ বা ব্যাংকে, আপনার যেভাবে সুবিধা।"
+
+msgid "%(who)s's money with you"
+msgstr "আপনার কাছে %(who)s-এর টাকা"
+
+msgid "Ask the person who sent it for a new one."
+msgstr "যিনি পাঠিয়েছেন তাঁর কাছে নতুন লিংক চান।"
+
+msgid "%(m)s, %(who)s's money with you"
+msgstr "%(m)s, আপনার কাছে %(who)s-এর টাকা"
+
+msgid "All settled. There's nothing to give back. Thank you!"
+msgstr "সব শোধ। আর কিছু ফেরত দিতে হবে না। ধন্যবাদ!"
+
+msgid "You said %(t)s. That time is over."
+msgstr "আপনি বলেছিলেন %(t)s। সেই সময় পেরিয়ে গেছে।"
+
+msgid "You said you'd give it by %(t)s."
+msgstr "আপনি %(t)s-এর মধ্যে দেবেন বলেছেন।"
+
+msgid "%(who)s has been told"
+msgstr "%(who)s-কে জানানো হয়েছে"
+
+msgid "You wrote on %(t)s: %(a)s given (%(h)s)."
+msgstr "আপনি %(t)s-এ লিখেছেন: %(a)s দিয়েছেন (%(h)s)।"
+
+msgid "You asked for time until %(t)s."
+msgstr "আপনি %(t)s পর্যন্ত সময় চেয়েছেন।"
+
+msgid "%(who)s will check and confirm. There's nothing more to do now."
+msgstr "%(who)s দেখে নিশ্চিত করবেন। এখন আর কিছু করতে হবে না।"
+
+msgid "That was wrong, write it again"
+msgstr "ভুল হয়েছে, আবার লিখি"
+
+msgid "%(who)s confirmed what you wrote. Thank you!"
+msgstr "আপনার লেখাটা %(who)s নিশ্চিত করেছেন। ধন্যবাদ!"
+
+msgid "%(who)s hasn't got the %(a)s you wrote about on %(t)s. Please check where it went."
+msgstr "%(t)s-এ আপনি যে %(a)s-এর কথা লিখেছেন, %(who)s তা পাননি। টাকাটা কোথায় গেছে একটু দেখুন।"
+
+msgid "%(who)s can't wait that long. Please give it sooner, or call."
+msgstr "%(who)s এত দিন অপেক্ষা করতে পারছেন না। দয়া করে আরও আগে দিন, বা ফোন করুন।"
+
+msgid "How much (taka)"
+msgstr "কত টাকা"
+
+msgid "How did you give it?"
+msgstr "কীভাবে দিয়েছেন?"
+
+msgid "transaction number, who took it…"
+msgstr "ট্রানজ্যাকশন নম্বর, কার হাতে দিয়েছেন…"
+
+msgid "Only a part of it? Say when you'll give the rest"
+msgstr "সব টাকা দেননি? বাকিটা কবে দেবেন বলুন"
+
+msgid "Tell %(who)s"
+msgstr "%(who)s-কে জানান"
+
+msgid "Ask %(who)s"
+msgstr "%(who)s-এর কাছে সময় চান"
+
+msgid "This page is only for you. %(who)s keeps this account with FinTrack."
+msgstr "এই পেজ শুধু আপনার জন্য। %(who)s এই হিসাব FinTrack-এ রাখেন।"
+
+msgid "Merchants' report card"
+msgstr "মার্চেন্টদের রিপোর্ট কার্ড"
+
+msgid "Merchants' report card, %(year)s"
+msgstr "মার্চেন্টদের রিপোর্ট কার্ড, %(year)s"
+
+msgid "Who gives your money back when they said they would, and what each one cost you."
+msgstr "কে কথামতো সময়ে টাকা ফেরত দেন, আর কার পেছনে আপনার কত খরচ হয়েছে।"
+
+msgid "Cost you in all"
+msgstr "মোট খরচ"
+
+msgid "on %(a)s paid by card"
+msgstr "কার্ডে দেওয়া %(a)s-এর ওপর"
+
+msgid "Times kept"
+msgstr "কথা রেখেছেন"
+
+msgid "money back by the day they said"
+msgstr "যেদিন বলেছেন তার মধ্যে টাকা এসেছে"
+
+msgid "Best this year"
+msgstr "এ বছরের সেরা"
+
+msgid "Kept means all of it was back by the day they said. Bills they paid, and how long they take, are from the last 12 months."
+msgstr "কথা রাখা মানে, যেদিন বলেছেন তার মধ্যে পুরো টাকা এসেছে। কোন বিল দিয়েছেন আর কত দিন লাগে, তা গত 12 মাসের হিসাব।"
+
+msgid "No payments to merchants in %(year)s"
+msgstr "%(year)s সালে মার্চেন্টকে কোনো পেমেন্ট নেই"
+
+msgid "Once you pay a merchant by card, how they did shows here."
+msgstr "কার্ডে কোনো মার্চেন্টকে টাকা দিলে তাঁর হিসাব এখানে দেখা যাবে।"
+
+msgid "Keep it for my card bills"
+msgstr "আমার কার্ডের বিলের জন্য রেখে দিন"
+
+msgid "The one due first gets it."
+msgstr "যে বিলের তারিখ আগে, টাকাটা সেটায় যাবে।"
+
+msgid "from the payment of %(d)s"
+msgstr "%(d)s-এর পেমেন্টের বাকি"

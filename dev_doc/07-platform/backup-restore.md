@@ -62,7 +62,7 @@ python manage.py unlock_backup weekly-backup-….zip.locked [--out restored.zip]
 ## My data ([my_data.py](../../apps/core/my_data.py), [personal_backup.py](../../apps/core/personal_backup.py))
 
 - টেবিল বাছাই স্বয়ংক্রিয় (`owned_models()` — `user`/`owner` ঘর ধরে)।
-- বাদ: two-factor, sign-in, offline receipt, Recently deleted; work settings-এর token।
+- বাদ: two-factor, sign-in, offline receipt, Recently deleted; work settings-এর token; `Merchant.link_key` (merchant-এর পেজের গোপন লিংক, ফেরানোর পরে নতুন তৈরি হয়)।
 - ব্যবসার ডেটা এতে নেই।
 - **নিজের পাসওয়ার্ড (২৫ ডিসেম্বর ২০২৬):** download-এর আগে পাসওয়ার্ড দিলে (দুবার লিখে, কমপক্ষে ৮ অক্ষর) ফাইলটা তালা দেওয়া `.locked` হয় (`my_data._sealed`, [backup_lock.py](../../apps/core/backup_lock.py))। খালি রাখলে আগের মতোই `.zip`। **পাসওয়ার্ড কোথাও রাখা হয় না**, তাই ভুলে গেলে ফাইলটা আর খোলা যায় না।
 - তালা দেওয়া ফাইল restore করতে একই পাসওয়ার্ড লাগে। যাচাইয়ের পাতা থেকে তালা খোলা `.zip`-ও নামানো যায় (`?download=1`), Excel শিটগুলো পড়ার জন্য।

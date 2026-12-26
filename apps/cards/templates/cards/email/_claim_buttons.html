@@ -1,0 +1,4 @@
+{% load i18n %}{% if link %}<tr><td style="padding:16px 22px 0;">{# The merchant's own page (claims.py). Needs: link, lang #}
+  <a href="{{ link }}{% if lang == 'en' %}?lang=en{% endif %}#given" style="display:inline-block;margin:0 6px 8px 0;padding:12px 20px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;">{% translate "I've given it" %}</a>
+  <a href="{{ link }}{% if lang == 'en' %}?lang=en{% endif %}#time" style="display:inline-block;margin:0 0 8px;padding:12px 20px;border-radius:8px;background:#eef2f0;color:#1f2a24;text-decoration:none;font-size:15px;font-weight:bold;">{% translate "I need more time" %}</a>
+</td></tr>{% endif %}

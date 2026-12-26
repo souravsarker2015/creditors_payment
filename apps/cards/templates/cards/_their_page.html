@@ -1,0 +1,24 @@
+{% load i18n %}{% comment %}
+A merchant's own page, to send them (claims.py). Needs: their_page (views._their_page), m.
+{% endcomment %}
+<section class="card tp" id="their-page" aria-labelledby="tp-h">
+  <div class="card-header"><div><h2 class="card-title" id="tp-h">{% include "partials/icon.html" with name="link" %}{% blocktranslate with m=m.name %}{{ m }}'s own page{% endblocktranslate %}</h2>
+    <p class="card-subtitle">{% translate "They see what they hold, and tap “I've given it” or ask for more time. No sign-in. Nothing changes until you confirm." %}</p></div></div>
+  <div class="tp-body">
+    {% if their_page.on %}
+    <div class="ma-acts">
+      <a href="{{ their_page.wa }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "Send on WhatsApp" %}</a>
+      <button type="button" class="btn btn-secondary btn-sm" x-data="{ done: false }" @click="navigator.clipboard.writeText('{{ their_page.url|escapejs }}').then(() => { done = true; setTimeout(() => done = false, 2000) })">{% include "partials/icon.html" with name="copy" %}<span x-text="done ? '{% filter escapejs %}{% translate "Copied" %}{% endfilter %}' : '{% filter escapejs %}{% translate "Copy the link" %}{% endfilter %}'">{% translate "Copy the link" %}</span></button>
+      <a href="{{ their_page.url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">{% translate "See it as they do" %}</a>
+    </div>
+    <details class="tp-more"><summary>{% translate "Sent it to the wrong person?" %}</summary>
+      <div class="ma-acts">
+        <form method="post" action="{% url 'card_merchant_link' m.pk %}" data-confirm="{% translate 'Make a new link? The old one stops working, also in emails already sent.' %}">{% csrf_token %}<button type="submit" name="do" value="new" class="btn btn-secondary btn-sm">{% translate "Make a new link" %}</button></form>
+        <form method="post" action="{% url 'card_merchant_link' m.pk %}">{% csrf_token %}<button type="submit" name="do" value="off" class="btn btn-ghost btn-sm">{% translate "Turn the page off" %}</button></form>
+      </div></details>
+    {% else %}
+    <p class="help">{% translate "Off: their link opens nothing, and it isn't in their emails." %}</p>
+    <form method="post" action="{% url 'card_merchant_link' m.pk %}" class="ma-acts">{% csrf_token %}<button type="submit" name="do" value="on" class="btn btn-secondary btn-sm">{% translate "Turn it on" %}</button></form>
+    {% endif %}
+  </div>
+</section>

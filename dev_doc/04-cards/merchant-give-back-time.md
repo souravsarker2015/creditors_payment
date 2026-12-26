@@ -14,8 +14,10 @@
 | `back_at` | কোন দিন, কয়টায় ফেরত দেবেন। ফাঁকা = কিছু বলেননি |
 | `back_look` | পরের বার কখন দেখতে হবে (ভেতরের হিসাব; index আছে) |
 | `back_told` | কতবার জানানো হয়েছে |
+| `back_soon` | সময়ের আগে একবার মনে করানো বাকি (migration `0043`) |
+| `back_missed` | কতবার সময় দিয়ে রাখেননি, তারপর নতুন সময় দিয়েছেন ([merchant-report-card.md](merchant-report-card.md)) |
 
-শুধু দিন দিলে সময় ধরা হয় admin-এর `promise_hour` (১৮টা)। নতুন সময় দিলে (`stamp`, `set_time`) মনে করানো আবার শুরু থেকে গোনা হয়। backup-এ চারটি ঘরই যায়।
+শুধু দিন দিলে সময় ধরা হয় admin-এর `promise_hour` (১৮টা)। নতুন সময় দিলে (`stamp`, `set_time`) মনে করানো আবার শুরু থেকে গোনা হয়। backup-এ সব ঘর যায়।
 
 ## কোথায় লেখা যায়
 
@@ -27,6 +29,10 @@
 
 Dashboard, pay plan, "Card step today" আর merchant-এর পাতায় "Money coming back to you" তালিকা দেখায় কে, কত, কবে, কোন বিলের জন্য, আর না এলে কী হবে।
 
+## সময়ের আগে (`run_soon`, `soon_message`)
+
+বলা সময়ের `promise_before` (৩) ঘণ্টা আগে merchant একবার ভদ্র একটা ইমেইল পান (SMS/WhatsApp চালু থাকলে সেটাও, `merchant_text.send_soon`)। আপনি কিছু পান না। সময়টা যদি এই ৩ ঘণ্টার ভেতরেই ঠিক করা হয়, তাহলে যায় না (`_too_near`)। নতুন সময় দিলে তার আগে আবার একবার। টাকা এসে গেলে যায় না।
+
 ## সময় হলে (`run_all`, `run`, `tell`)
 
 1. `back_look` + `promise_wait` মিনিট পেরোলে `services.merchant_open` দিয়ে দেখা হয় টাকাটা এখনো তাঁর কাছে কি না। ফেরত লেখা থাকলে, বা তিনি বিল দিয়ে থাকলে, **কিছুই যায় না**।
@@ -36,6 +42,8 @@ Dashboard, pay plan, "Card step today" আর merchant-এর পাতায়
 3. তারপরও না এলে প্রতি `promise_again` ঘণ্টায় আবার, মোট `promise_most` বার।
 
 একই merchant-এর কয়েকটি পেমেন্ট একসাথে দেরি হলে একটাই ইমেইল।
+
+merchant নিজের পেজে "টাকা দিয়েছি" বা "আরও সময় লাগবে" বলে থাকলে, আপনার উত্তর না আসা পর্যন্ত কিছু যায় না ([merchant-own-page.md](merchant-own-page.md))।
 
 ### নিরাপত্তা
 
@@ -50,7 +58,7 @@ worker প্রতি মিনিটে ("merchant promises")। worker না
 
 ## Admin (`/accounts/account/email-and-jobs/#promise`)
 
-`promise_hour` (১৮), `promise_wait` (০ মিনিট), `promise_again` (২৪ ঘণ্টা; ০ = একবারই), `promise_most` (৩; ০ = কিছুই যায় না), `quiet_promise` (চালু)।
+`promise_before` (৩ ঘণ্টা; ০ = আগে কিছু যায় না), `claim_link` (চালু), `promise_hour` (১৮), `promise_wait` (০ মিনিট), `promise_again` (২৪ ঘণ্টা; ০ = একবারই), `promise_most` (৩; ০ = কিছুই যায় না), `quiet_promise` (চালু)।
 
 ## অন্য জায়গায় প্রভাব
 
@@ -61,4 +69,4 @@ worker প্রতি মিনিটে ("merchant promises")। worker না
 
 ## টেস্ট
 
-[test_promise.py](../../apps/cards/tests/test_promise.py)
+[test_promise.py](../../apps/cards/tests/test_promise.py), সময়ের আগের কথা: [test_claims.py](../../apps/cards/tests/test_claims.py) (`SoonTests`)

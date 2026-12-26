@@ -62,6 +62,8 @@
   </nav>
 
   <div class="stack" id="panel-now" role="tabpanel" aria-labelledby="tab-now" x-show="tab === 'now'"{% if tab != "now" %} x-cloak{% endif %}>
+  {% if claims %}{% include "cards/_claims.html" with here=request.get_full_path %}{% endif %}
+  {% if rest %}{% include "cards/_rest_ask.html" with here=request.get_full_path %}{% endif %}
   {% if money_back %}{% include "cards/_money_back.html" with here=request.get_full_path %}{% endif %}
   {% if promises %}{% include "cards/_promises.html" %}{% endif %}
   {% include "cards/_bills_now.html" %}

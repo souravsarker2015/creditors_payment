@@ -1,0 +1,3 @@
+{% load i18n %}{% if link %}
+{% translate "Given it, or need more time? Say so here:" %} {{ link }}{% if lang == "en" %}?lang=en{% endif %}
+{% endif %}

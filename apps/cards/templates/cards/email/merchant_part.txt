@@ -6,6 +6,6 @@
 {% blocktranslate with a=row.back|money %}Already given back: {{ a }} — thank you.{% endblocktranslate %}{% endif %}
 
 {% blocktranslate with who=who %}It's for a credit card bill, so it can't wait past that day. Cash, bKash or a bank transfer — whatever is easiest. If you've already sent it, please reply to let {{ who }} know.{% endblocktranslate %}
-
+{% include "cards/email/_claim_buttons.txt" %}
 {% translate "Thank you," %}
 {{ who }}{% endautoescape %}

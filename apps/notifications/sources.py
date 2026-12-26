@@ -54,7 +54,7 @@ def cards(user, today):
     for a in al.build(user, today):
         if a.key.startswith(CARD_KEYS) or a.key.endswith(":autopay-short") or a.key.startswith(SPENT_KEYS) and a.key.endswith((":over", ":full")):
             out.append((Kind.CARD, LEVELS.get(a.level, Level.INFO), a.title, a.text, a.url, "card:" + a.key))
-    for part in (_dollar_moves, _debt_again, _promises):
+    for part in (_dollar_moves, _debt_again, _promises, _claims):
         try:
             out += part(user, today)
         except Exception:  # noqa: BLE001 — one part failing leaves the rest
@@ -84,6 +84,13 @@ def _promises(user, today):
     from apps.cards import promise
 
     return promise.bells(user)
+
+
+def _claims(user, today):
+    """A merchant says they've given the money, or asks for more time (cards/claims.py)."""
+    from apps.cards import claims
+
+    return claims.bells(user, today)
 
 
 def _debt_again(user, today):

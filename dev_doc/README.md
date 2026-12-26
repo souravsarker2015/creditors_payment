@@ -63,6 +63,8 @@
 - [merchant টাকাটা দিয়েছেন কি না](04-cards/merchant-money-question.md)
 - [merchant কবে, কয়টায় টাকা ফেরত দেবেন; না দিলে ইমেইল ও সতর্কতা](04-cards/merchant-give-back-time.md)
 - [merchant সাধারণত কত দিনে ফেরত দেন](04-cards/merchant-turnaround.md)
+- [merchant-এর নিজের পেজ: "টাকা দিয়েছি", "আরও সময় লাগবে"](04-cards/merchant-own-page.md)
+- [merchant-দের রিপোর্ট কার্ড](04-cards/merchant-report-card.md)
 - [এ মাসের কার্ডের কেনাকাটা](04-cards/shopping-this-month.md)
 - [Pay plan প্রথমবার ধাপে ধাপে](04-cards/plan-walk.md)
 - [সতর্কতা, তারিখ, fee মওকুফ ও তার মনে করানো](04-cards/alerts-dates-waiver.md) — অটো-ডেবিট, ফি-তে VAT, প্রথম বছর ফ্রি, ক্যালেন্ডার বছর ধরে গোনা

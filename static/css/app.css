@@ -7520,3 +7520,34 @@ button.bd-day:hover { transform: translateY(-1px); }
 }
 /* A link to a part of a page (#reminders, #tour…) lands below the sticky top bar. No weight: a rule of its own still wins. */
 :where(main [id]) { scroll-margin-top: 5rem; }
+
+/* What a merchant wrote on their own page (cards/claims.py), the rest of a part paid back, their report card, their link */
+.cq-note { padding: .5rem .75rem; border-left: 3px solid var(--border); color: var(--text-secondary); font-size: .875rem; overflow-wrap: anywhere; }
+.cq-form { display: grid; gap: .625rem; }
+.ra .pr-chips { margin-bottom: .625rem; }
+.ra .chip { min-height: 2.5rem; }
+.rcd .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.rcd .card-title, .tp .card-title { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.rcd .card-title svg, .tp .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.rcd .card-header .link { font-size: .875rem; }
+.rcd .card-title .link { font-size: inherit; }
+.rcd-body { display: grid; gap: .875rem; padding: 1rem 1.25rem 1.25rem; }
+.rcd-top { display: flex; align-items: center; gap: .875rem; }
+.rcd-ring { --c: var(--status-good); flex: none; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: radial-gradient(closest-side, var(--surface) 78%, transparent 80%), conic-gradient(var(--c) calc(var(--p) * 1%), var(--surface-sunken) 0); }
+.rcd-ring[data-tone="warn"] { --c: var(--status-warn); }
+.rcd-ring[data-tone="critical"] { --c: var(--status-critical); }
+.rcd-ring[data-tone="muted"] { --c: var(--border); }
+.rcd-ring b { font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.rcd-word { font-weight: 650; }
+.rcd-sub, .rcd-s { font-size: .8125rem; color: var(--text-secondary); }
+.rcd-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; margin: 0; }
+.rcd-facts > div { min-width: 0; padding: .625rem .75rem; border-radius: .75rem; background: var(--surface-sunken); }
+.rcd-facts dt { font-size: .8125rem; color: var(--text-secondary); }
+.rcd-facts dd { margin: 0; overflow-wrap: anywhere; }
+.rcd-facts dt + dd { font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.rcd-more { display: flex; gap: .5rem; font-size: .875rem; color: var(--status-warn); }
+.rcd-more svg { flex: none; width: 1.0625rem; height: 1.0625rem; margin-top: .15rem; }
+.rcd-late summary, .tp-more summary { cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--accent); min-height: 2rem; display: flex; align-items: center; }
+.rcd-late ul { display: grid; gap: .25rem; padding-left: 1rem; list-style: disc; font-size: .875rem; color: var(--text-secondary); }
+.tp-body { display: grid; gap: .5rem; padding: 1rem 1.25rem 1.25rem; }
+@media (max-width: 339.98px) { .cc-tabs.cc-dash-tabs .seg-item { font-size: .625rem; letter-spacing: -.02em; } }

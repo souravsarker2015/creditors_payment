@@ -21,6 +21,7 @@
     {% if rest >= 1 %}<tr><td colspan="2" style="padding:8px 10px;border-top:1px solid #f1f1f1;color:#6b7280;">{% blocktranslate with a=rest|money %}Another {{ a }} is with you too, for later.{% endblocktranslate %}</td></tr>{% endif %}
   </table>
 </td></tr>
+{% include "cards/email/_claim_buttons.html" %}
 <tr><td style="padding:14px 22px 6px;">
   <p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">{% blocktranslate %}Please give it today: cash, bKash or a bank transfer, whatever is easiest. If you've already given it, or need a little more time, reply to let {{ who }} know.{% endblocktranslate %}</p>
   <p style="margin:12px 0 0;font-size:14px;color:#374151;">{% translate "Thank you," %}<br><b>{{ who }}</b></p>

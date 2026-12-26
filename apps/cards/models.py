@@ -447,6 +447,10 @@ class Merchant(models.Model):
     # reminders on), 0 = never, 1–28 or 31 (the month's last day) = their own day, even with the reminders off.
     statement_day = models.PositiveSmallIntegerField(_("Email them their statement every month"), null=True, blank=True,
                                                      choices=MERCHANT_STATEMENT_DAYS)
+    # Their own page, opened with a secret link and no sign-in: what they still hold, "I've given it", "I need more time"
+    # (cards/claims.py). The key is made when it's first needed; a new one ends the old link.
+    link_on = models.BooleanField(_("Their own page"), default=True)
+    link_key = models.CharField(max_length=40, blank=True, default="", editable=False, db_index=True)
     fee_rate = models.DecimalField(_("Their cut"), max_digits=5, decimal_places=2, default=0, validators=RATE)
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
@@ -476,6 +480,36 @@ class MerchantReturn(models.Model):
 
     class Meta:
         ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.merchant} · {self.amount}"
+
+
+class ClaimHow(models.TextChoices):
+    CASH = "cash", _("In cash")
+    BANK = "bank", _("To the bank or debit card")
+    MOBILE = "mobile", _("bKash, Nagad, Rocket…")
+    BILL = "bill", _("Paid a card bill")
+
+
+class MerchantClaim(models.Model):
+    """What a merchant said on their own page (cards/claims.py): "I've given back ৳50,000" and/or "I need until the 28th".
+    It changes nothing by itself: you say yes (the money is written down, the new time is set) or no."""
+
+    OPEN, YES, NO, GONE = "open", "yes", "no", "gone"
+    STATUS = [(OPEN, _("Waiting for you")), (YES, _("Yes")), (NO, _("No")), (GONE, _("Taken back"))]
+
+    merchant = models.ForeignKey(Merchant, on_delete=models.CASCADE, related_name="claims", verbose_name=_("Merchant"))
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])   # 0: only more time
+    how = models.CharField(_("How"), max_length=8, choices=ClaimHow.choices, blank=True, default="")
+    until = models.DateTimeField(_("The rest by"), null=True, blank=True)       # …or all of it, when nothing's been given
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    said_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=6, choices=STATUS, default=OPEN)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-said_at", "-id"]
 
     def __str__(self):
         return f"{self.merchant} · {self.amount}"
@@ -724,6 +758,8 @@ class CardEntry(models.Model):
     back_at = models.DateTimeField(_("They'll give it back"), null=True, blank=True)
     back_look = models.DateTimeField(null=True, blank=True, db_index=True)       # when to look next (None: nothing left to do)
     back_told = models.PositiveSmallIntegerField(default=0)                      # how many times it's been said
+    back_soon = models.BooleanField(default=False)                               # the polite word before that time went (or isn't needed)
+    back_missed = models.PositiveSmallIntegerField(default=0)                    # times they gave before this one, and missed
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
