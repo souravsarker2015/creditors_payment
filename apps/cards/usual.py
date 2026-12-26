@@ -68,6 +68,11 @@ def _bought(states, first, last):
     return out
 
 
+def big_from(amounts):
+    """Above this, a purchase is a one-off. `amounts`: of the purchases it's one of."""
+    return max(median(amounts) * BIG_TIMES, BIG) if amounts else BIG
+
+
 def habit(states, today, days=None):
     """Habit — or None: too little bought, or too few days, to say anything about a month."""
     days = days or look_days()
@@ -79,7 +84,7 @@ def habit(states, today, days=None):
     span = min(days, seen)                         # records that begin later than that: only the days there are
     if span < LEAST_DAYS:
         return None
-    big = max(median([e.owed for e in buys]) * BIG_TIMES, BIG)
+    big = big_from([e.owed for e in buys])
     out = Habit(ZERO, span, 0)
     for c, e in rows:
         if abs(e.owed) > big:

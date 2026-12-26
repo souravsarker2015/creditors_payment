@@ -61,6 +61,7 @@ Account → Email & background jobs → **AI helper** (`server_settings#ai`, `Se
   - আজ, মাসে নিজের টাকা (মাস অনুযায়ী বদল, payday)।
   - রোজকার কেনাকাটা প্ল্যানে ধরা থাকলে মাসে কত, আর তখন "clear" মানে কী ([everyday-shopping.md](everyday-shopping.md))।
   - প্রতিটি কার্ড: limit · দেনা · ফ্রি · দেওয়ার বিল · পরের বিল · লিমিটের কত % ব্যবহার (সুস্থ সীমার বাইরে হলে বিলের দিনের আগে কত দিতে হবে — [healthy-use.md](healthy-use.md))।
+  - merchant সাধারণত কত দিনে ফেরত দেন, আর কোন দিন দেবেন বলেছেন।
   - merchant-এর পাওনা; plan যে merchant ব্যবহার করে; কবে সব শোধ; মোট cut; যা দেওয়া যাচ্ছে না।
   - ৩/৬/১২ মাসে চক্র শেষ করতে মাসে কত।
   - এ মাস ও পরের দুই মাসের ধাপ (`FACT_MONTHS = 3`):

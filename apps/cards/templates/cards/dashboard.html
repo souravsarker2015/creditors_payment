@@ -63,6 +63,7 @@
 
   <div class="stack" id="panel-now" role="tabpanel" aria-labelledby="tab-now" x-show="tab === 'now'"{% if tab != "now" %} x-cloak{% endif %}>
   {% if money_back %}{% include "cards/_money_back.html" with here=request.get_full_path %}{% endif %}
+  {% if promises %}{% include "cards/_promises.html" %}{% endif %}
   {% include "cards/_bills_now.html" %}
 
   {% if not steps.all %}{% include "cards/_steps.html" with compact=True %}{% endif %}
@@ -312,6 +313,7 @@
   </div>
 
   <div class="stack" id="panel-spend" role="tabpanel" aria-labelledby="tab-spend" x-show="tab === 'spend'"{% if tab != "spend" %} x-cloak{% endif %}>
+  {% url 'card_dashboard' as dash_url %}{% if shop %}{% include "cards/_shop_month.html" with here=dash_url|add:"?tab=spend#shop" %}{% endif %}
   <section class="card" id="recent">
     <div class="card-header"><div><h2 class="card-title">{% translate "Recent" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit or delete it." %}</p></div>
       {% if record_count %}<a href="{% url 'card_records' %}" class="btn btn-ghost btn-sm">{% blocktranslate count n=record_count %}All {{ n }} record{% plural %}All {{ n }} records{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>

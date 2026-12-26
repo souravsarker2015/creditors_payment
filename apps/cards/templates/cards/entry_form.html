@@ -96,6 +96,24 @@
         {% elif field.name == "then_date" %}
           <div x-show="then !== 'later'"{% if guide.then == "later" or not guide.then %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
           </div>
+        {% elif field.name == "back_day" %}
+          {% translate "Tomorrow" as t_tom %}
+          <fieldset class="pr-box"{% if form.then %} x-show="then === 'later'"{% if guide.then != "later" %} x-cloak{% endif %}{% endif %}>
+            <legend class="pr-h">{% include "partials/icon.html" with name="clock" %}{% translate "When will they give it back?" %}</legend>
+            <div class="chip-row pr-chips">
+              <button type="button" class="chip" :class="backIn() === 1 && 'is-active'" @click="setBack(1)">{{ t_tom }}</button>
+              <button type="button" class="chip" :class="backIn() === 2 && 'is-active'" @click="setBack(2)">{% translate "In 2 days" %}</button>
+              <button type="button" class="chip" :class="backIn() === 7 && 'is-active'" @click="setBack(7)">{% translate "In a week" %}</button>
+              {% translate "As usual: %(n)s days" as t_usual_days %}
+              <button type="button" class="chip" x-show="usualBack()" x-cloak :class="backIn() === usualBack() && 'is-active'" @click="setBack(usualBack())" x-text="'{{ t_usual_days|escapejs }}'.replace('%(n)s', usualBack())"></button>
+              <button type="button" class="chip" x-show="backDay || backTime" x-cloak @click="backDay = ''; backTime = ''">{% translate "Not said" %}</button>
+            </div>
+            <div class="pr-two">{% include "partials/field.html" %}{% include "partials/field.html" with field=form.back_time %}</div>
+            <p class="pr-late" x-show="backLate()" x-cloak aria-live="polite">{% include "partials/icon.html" with name="alert" %}<span>{% translate "That's too late for this card's bill: it has to be paid by" %} <b x-text="backLate()"></b>.</span></p>
+            <p class="help" x-show="backDay && toldText()" x-cloak x-text="toldText()"></p>
+            <p class="help" x-show="!backDay">{% translate "Set the day and time they said. If the money isn't back by then, they're reminded and you're told." %}</p>
+          </fieldset>
+        {% elif field.name == "back_time" %}{# beside the day, above #}
         {% elif field.name == "wallet" and kind == "pay" %}
           <div x-show="src === 'wallet'"{% if guide.src and guide.src != "wallet" %} x-cloak{% endif %}>{% include "partials/field.html" %}</div>
         {% elif field.name == "route" %}
@@ -337,6 +355,7 @@
         {% elif kind == "merchant" %}
         <p>{% translate "The card owes" %} <b x-text="taka(num(amount))"></b></p>
         <p><span x-text="optionText('merchant') || '{% translate "The merchant"|escapejs %}'"></span> {% translate "gives you back" %} <b x-text="taka(num(amount) - num(fee))"></b></p>
+        <p x-show="then === 'later' && turnText()" x-cloak><small x-text="turnText()"></small></p>
         <p x-show="then === 'bill' && thenCard && num(thenAmount) > 0"><span x-text="optionText('then_card')"></span>{% translate "'s bill, paid by" %} <span x-text="optionText('merchant') || '{% translate "the merchant"|escapejs %}'"></span>: <b x-text="taka(num(thenAmount))"></b></p>
         <p x-show="then === 'back' && thenWallet !== 'used' && num(thenAmount) > 0"><span x-text="optionText('then_wallet') || '{% translate "The wallet"|escapejs %}'"></span>: <b x-text="'+' + taka(num(thenAmount))"></b></p>
         <p x-show="then !== 'later' && merchant && num(thenAmount) > 0">{% translate "Then they owe you" %} <b x-text="taka(Math.max(mOwed() + net() - num(thenAmount), 0))"></b></p>
@@ -399,6 +418,7 @@ document.addEventListener("alpine:init", function () {
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
       parts: [], partKey: 0, remember: !!g.remember, justLinked: false, g: g, mt: {}, wayKept: "",
       noteText: "", keep: g.keep || "", keepTyped: !!g.keep,
+      takenAt: g.takenAt || "", backDay: g.backDay || "", backTime: g.backTime || "",
       init: function () {
         var self = this;
         var splitEl = this.$root.querySelector("[name=splits]");
@@ -414,6 +434,8 @@ document.addEventListener("alpine:init", function () {
           if (!self.rateTyped) self.usdRate = self.cardRate();
         });
         var dateEl = this.$root.querySelector("[name=date]");
+        // a payment of another day: the time filled in was today's
+        if (dateEl && this.takenAt && !g.editing) { var now0 = this.takenAt, gone = function () { if (dateEl.value !== g.isToday && self.takenAt === now0) self.takenAt = ""; }; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, gone); }); }
         if (dateEl) { this.day = dateEl.value; ["input", "change"].forEach(function (ev) { dateEl.addEventListener(ev, function () { self.day = dateEl.value; if (self.mv() && self.mv().src === "rule" && !self.typed) self.pickRate(); }); }); }
         if (this.kind === "pay" && this.wallet && !this.route) this.route = this.defaultRoute();
         if (g.editing) { /* a saved record keeps the fee it had, even none, until its wallet or way is changed */ }
@@ -618,6 +640,21 @@ document.addEventListener("alpine:init", function () {
       thenOwe: function () { return (g.bills || {})[this.thenCard] || {}; },
       thenBill: function () { var b = this.thenOwe(); return b.bill > 0 ? b.bill : (b.next || 0); },
       mOwed: function () { var m = g.merchants[this.merchant]; return m ? m.owed : 0; },
+      turnText: function () { var m = g.merchants[this.merchant]; return m && m.turn || ""; },      // how soon they usually give it back
+      // when they'll give it back (promise.py)
+      usualBack: function () { var m = g.merchants[this.merchant], n = m && m.days; return n && [1, 2, 7].indexOf(n) < 0 ? n : 0; },
+      setBack: function (n) {
+        var d = new Date(g.isToday + "T12:00:00"); d.setDate(d.getDate() + n);
+        this.backDay = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+        if (!this.backTime) this.backTime = g.usualTime;
+      },
+      backIn: function () { return this.backDay ? Math.round((new Date(this.backDay + "T12:00:00") - new Date(g.isToday + "T12:00:00")) / 864e5) : -1; },
+      backLate: function () {          // on or after the pay-by date of the bill this payment goes on (paid today)
+        var by = (g.needBy || {})[this.card], day = this.day || g.isToday;
+        if (!by || !this.backDay || day !== g.isToday || this.backDay < by) return "";
+        return new Date(by + "T12:00:00").toLocaleDateString(g.lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB", { day: "numeric", month: "short" });
+      },
+      toldText: function () { var m = g.merchants[this.merchant]; return m && m.told || ""; },
       free: function (id) { var f = g.free[id]; return f === undefined ? null : f; },
       // healthy use: the share of the card's limit used after this, against its level (CardState.use_pct, to_healthy)
       // (the repeating purchases still to come before the bill day are on that bill too: `coming`)

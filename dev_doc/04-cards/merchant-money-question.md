@@ -11,6 +11,8 @@ merchant-এর কাছে পাওনা টাকা pay plan আগে ব
 ## কখন, কোথায়
 
 - কার্ডে দেওয়ার `ServerSettings.merchant_ask_days` (১) দিন পর থেকে; ০ দিলে কখনো নয়। কোন পেমেন্টের কত বাকি তা `services.merchant_open` বলে (পুরোনোটা আগে মেটে)।
+- যিনি সাধারণত বেশি দিন নেন তাঁর বেলায় ততদিন অপেক্ষা করে ([merchant-turnaround.md](merchant-turnaround.md)), তবে বিল কাছে এলে আগেই।
+- তিনি সময় বলে থাকলে সেই সময় থেকে ([merchant-give-back-time.md](merchant-give-back-time.md))। তখন bell-এ promise-এর সতর্কতাই যায়, এই প্রশ্নেরটা নয় (`Back.told`)।
 - Dashboard, pay plan ও "Card step today"-র উপরে। bell ও ইমেইলে একবার (key `back:<merchant>:<শেষ পেমেন্টের দিন>`), "এখনো না"-র দিন শেষ হলে আরেকবার।
 - সাথে দেখায় টাকাটা খরচ হয়ে গিয়ে থাকলে কী হবে (`with_effect`: ওই টাকা ছাড়া প্ল্যান আবার চালিয়ে): কোন কার্ড দিয়ে আরও কত যাবে, নিজের টাকা কত লাগবে, নাকি **দেওয়াই যাবে না**।
 
@@ -21,7 +23,8 @@ merchant-এর কাছে পাওনা টাকা pay plan আগে ব
 | Yes, I got it → Given at home, or used | `MerchantReturn` তৈরি হয় `wallet = NULL` দিয়ে: পাওনা কমে, কোনো ওয়ালেট বাড়ে না, প্ল্যান আর ভরসা করে না |
 | Yes, I got it → কোনো ওয়ালেট | ওয়ালেট বাড়ে; "Keep it for the … bill" টিক থাকলে `for_bills`, `for_card` |
 | Not yet | `merchant_ask_again` (৩) দিন চুপ; merchant-কে পাঠানোর WhatsApp বার্তা আসে |
-| They keep it for the bill | লাগার `HOLD_DAYS = 3` দিন আগ পর্যন্ত চুপ |
+| They gave a time | দিন ও সময় লেখা হয় (`CardEntry.back_at`), সেই সময় পর্যন্ত চুপ; না এলে merchant ও আপনি জানেন |
+| They keep it for the bill | বলা সময় মুছে যায়; লাগার `HOLD_DAYS = 3` দিন আগ পর্যন্ত চুপ |
 
 চুপ থাকার হিসাব `card_plan["back_quiet"]` = `{merchant-এর নাম: [কবে আবার, শেষ কোন পেমেন্ট]}`। নাম রাখা হয়, id নয়, কারণ backup ফেরালে id বদলায়। উত্তরের পরের নতুন পেমেন্ট নিয়ে আলাদা করে জিজ্ঞেস করা হয়।
 

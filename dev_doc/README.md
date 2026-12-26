@@ -61,6 +61,10 @@
 - [মাস শেষে: প্ল্যান কী বলেছিল, আপনি কী করেছেন](04-cards/month-review.md)
 - [কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা](04-cards/everyday-shopping.md)
 - [merchant টাকাটা দিয়েছেন কি না](04-cards/merchant-money-question.md)
+- [merchant কবে, কয়টায় টাকা ফেরত দেবেন; না দিলে ইমেইল ও সতর্কতা](04-cards/merchant-give-back-time.md)
+- [merchant সাধারণত কত দিনে ফেরত দেন](04-cards/merchant-turnaround.md)
+- [এ মাসের কার্ডের কেনাকাটা](04-cards/shopping-this-month.md)
+- [Pay plan প্রথমবার ধাপে ধাপে](04-cards/plan-walk.md)
 - [সতর্কতা, তারিখ, fee মওকুফ ও তার মনে করানো](04-cards/alerts-dates-waiver.md) — অটো-ডেবিট, ফি-তে VAT, প্রথম বছর ফ্রি, ক্যালেন্ডার বছর ধরে গোনা
 - [ডলার অংশ (dual-currency, যেকোনো কার্ডে "Currency conversion": BDT ⇄ USD, ডলার ফি, বছরের ডলার কোটা)](04-cards/dollar-part.md) — ডলারের রেকর্ডে নীল "$ USD" ব্যাজ; বিল টাকায় দিলে কাস্টমার কেয়ারকে বলা (টিক বক্স, সময় ধরে ইমেইল); রেকর্ডে শুধু ডলার
 - ["আমার কার্ড" তালিকা](04-cards/card-list.md)

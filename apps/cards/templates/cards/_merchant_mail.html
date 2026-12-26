@@ -18,6 +18,11 @@ pay-by dates), and their email reminders. Needs: m, row, open (services.merchant
           <small>{% blocktranslate with c=o.card.name b=o.bill|date:"j M" count n=o.days %}{{ c }} · bill {{ b }} · {{ n }} day to give it back{% plural %}{{ c }} · bill {{ b }} · {{ n }} days to give it back{% endblocktranslate %}</small>
         </span>
         <span class="mm-when mm-due"><b>{{ o.needed_by|date:"j M" }}</b><small>{% if o.left_days < 0 %}{% blocktranslate count n=o.late_days %}{{ n }} day late{% plural %}{{ n }} days late{% endblocktranslate %}{% elif o.left_days == 0 %}{% translate "today" %}{% else %}{% blocktranslate count n=o.left_days %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %}</small></span>
+        <details class="pr-set"{% if o.missed %} data-tone="critical"{% endif %}>
+          <summary>{% include "partials/icon.html" with name="clock" %}<span>{% if o.missed %}{% blocktranslate with t=o.entry.back_at|date:"j M, g:i A" %}They said {{ t }}, and it isn't back{% endblocktranslate %}{% elif o.entry.back_at %}{% blocktranslate with t=o.entry.back_at|date:"j M, g:i A" %}They'll give it back {{ t }}{% endblocktranslate %}{% else %}{% translate "Set when they'll give it back" %}{% endif %}{% if o.entry.taken_at %} <small>{% blocktranslate with t=o.entry.taken_at|time:"g:i A" %}took it at {{ t }}{% endblocktranslate %}</small>{% endif %}</span><b>{% if o.entry.back_at %}{% translate "Change" %}{% else %}{% translate "Set" %}{% endif %}</b></summary>
+          {% if told %}<p class="mm-sub">{{ told }}{% if not m.email %} <a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}%23reminders" class="link">{% translate "Add their email" %}</a>{% endif %}</p>{% endif %}
+          {% with uid=o.entry.pk|stringformat:"s" %}{% include "cards/_promise_form.html" with entry=o.entry at=o.entry.back_at here="" %}{% endwith %}
+        </details>
       </li>
       {% endfor %}
     </ol>

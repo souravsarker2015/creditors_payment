@@ -2,7 +2,7 @@
 
 The pay plan pays bills with money merchants still hold (it's yours). But when the cash came back the next day and went to the
 house, and nobody wrote it down, the plan counts on money that isn't there — and the bill comes up short on its last day. So the
-app asks, from the admin's day after the payment (ServerSettings.merchant_ask_days), on the cards' dashboard, the today page and
+app asks, from the admin's day after the payment (ServerSettings.merchant_ask_days; later for a merchant who usually takes longer, turnaround.py; at the time they said themselves, promise.py), on the cards' dashboard, the today page and
 the plan, and once in the bell and the email (alerts.back_steps):
   · yes: into a wallet, or already used (MerchantReturn without a wallet: no balance goes up)
   · not yet: asked again in some days, with a WhatsApp word for the merchant
@@ -15,7 +15,10 @@ from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.utils import timezone
+
 from . import services as sv
+from . import turnaround as tr
 
 ZERO = Decimal(0)
 ONE = Decimal(1)
@@ -45,6 +48,9 @@ class Back:
     today: date
     again: str = ""                  # an earlier "not yet": the day it was to be asked again (a new word in the bell)
     effect: Effect = None
+    turn: object = None              # turnaround.Turn: how long they usually take
+    promised: object = None          # the time they said (promise.py), when that's over
+    told: bool = False               # …and you were told so already: no second alert for it
 
     @property
     def guess(self):
@@ -54,6 +60,11 @@ class Back:
     @property
     def days(self):
         return (self.today - self.last).days
+
+    @property
+    def slow(self):
+        """Longer than they usually take."""
+        return self.turn is not None and self.days > self.turn.safe
 
     @property
     def can_hold(self):
@@ -77,28 +88,41 @@ def _quiet(data):
     return out
 
 
-def waiting(rows, today, data):
+def waiting(rows, today, data, now=None):
     """[Back] for each merchant with money of yours from a payment old enough to ask about, needed soonest first.
-    `rows`: services.merchant_rows."""
+    `rows`: services.merchant_rows. A payment they gave a time for (promise.py) is asked about from that time, not before."""
     from apps.accounts.models import ServerSettings
+
+    now = now or timezone.now()
 
     after = ServerSettings.current().merchant_ask_days
     if not after:
         return []
-    quiet, out = _quiet(data), []
+    quiet, out, turned = _quiet(data), [], tr.turns(rows, today, data)
     for r in rows:
         if r.owed < ONE:
             continue
         until, upto = quiet.get(r.merchant.name, (None, None))
-        open_ = [o for o in sv.merchant_open(r) if o.left > 0 and (today - o.entry.date).days >= after
-                 and not (until and today < until and o.entry.date <= upto)]
+        turn = turned.get(r.merchant.pk)
+        # a merchant who usually takes 4 days isn't asked about on the 2nd — unless the bill it's for is close
+        wait = max(after, turn.safe) if turn else after
+
+        def old(o):
+            near = o.needed_by - timedelta(days=HOLD_DAYS) <= today
+            if o.entry.back_at:                      # the time they said — sooner only when it's no use for the bill
+                return o.entry.back_at <= now or near and tr.said(o.entry) >= o.needed_by and (today - o.entry.date).days >= after
+            return (today - o.entry.date).days >= (after if near else wait)
+
+        open_ = [o for o in sv.merchant_open(r) if o.left > 0 and old(o) and not (until and today < until and o.entry.date <= upto)]
         amount = min(sum((o.left for o in open_), ZERO), r.owed)
         if amount < ONE:
             continue
         need = min(open_, key=lambda o: o.needed_by)
         days = [o.entry.date for o in open_]
+        missed = [o.entry for o in open_ if o.entry.back_at and o.entry.back_at <= now]
         out.append(Back(r.merchant, amount, min(days), max(days), need.card, need.needed_by, len(open_), today,
-                        until.isoformat() if until and until <= today and min(days) <= upto else ""))
+                        until.isoformat() if until and until <= today and min(days) <= upto else "", turn=turn,
+                        promised=min((e.back_at for e in missed), default=None), told=len(missed) == len(open_) and any(e.back_told for e in missed)))
     return sorted(out, key=lambda b: (b.needed_by, b.merchant.name.lower()))
 
 
@@ -120,6 +144,12 @@ def with_effect(backs, plan):
         b.effect = Effect(bill, now.own + now.rolled - bill.own - bill.rolled, list({p.card.pk: p.card for p in now.parts if p.kind == "roll"}.values()),
                           max(gone.short - plan.short, ZERO), max(gone.cost - plan.cost, ZERO))
     return backs
+
+
+def asked_again(data, merchant):
+    """card_plan once a merchant gave a new time: an earlier "not yet" doesn't hold the question back past it."""
+    kept = {k: v for k, v in ((data or {}).get("back_quiet") or {}).items() if k != merchant.name}
+    return {**(data or {}), "back_quiet": kept}
 
 
 def keep_quiet(data, back, until):

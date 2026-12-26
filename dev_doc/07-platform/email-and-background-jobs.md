@@ -28,6 +28,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `stale_minutes` (৫) | worker কত মিনিট সাড়া না দিলে "থেমে গেছে" ধরা হবে (৩/৫/১০/১৫/৩০)। |
 | `quiet_hours` (চালু), `quiet_from` (২৩), `quiet_to` (৭) | রাতে চুপ থাকার সময়। শুরু = শেষ হলে কখনো চুপ নয়। |
 | `quiet_urgent` (চালু), `quiet_tasks` (চালু) | চুপ থাকার সময়েও যা যাবে: শেষ ঘণ্টার ডলারের মনে করানো; task-এর নিজের সময়ের reminder। |
+| `quiet_promise` (চালু) | চুপ থাকার সময়েও merchant-এর বলা ফেরতের সময় পেরোলে প্রথম খবরটা যাবে। |
 | `backup_day` (ফাঁকা = বন্ধ, ০ = সোমবার … ৬ = রবিবার), `backup_hour` (৯) | সাপ্তাহিক backup ইমেইল কবে, কয়টায়। |
 | `backup_to` | admin-দের বাইরে আরও যে ঠিকানায় যাবে (কমা দিয়ে)। |
 | `backup_keep` (৪), `backup_max_mb` (১৮) | সার্ভারে কয়টা সাপ্তাহিক কপি থাকবে (১–৫২); সবচেয়ে বড় কত MB ফাইল attach হবে (১–১০০)। |
@@ -38,6 +39,8 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `notify_on`, `notify_due_days`, `notify_keep_days`, `notify_poll` | notification — দেখুন [Notification](notifications.md)। |
 | `merchant_mail_days` ("2, 1"), `merchant_mail_today` (চালু), `merchant_mail_late` (৩) | merchant-কে ইমেইলে মনে করানো: টাকা লাগার কত দিন আগে, সেদিন, দেরি হলে প্রতি কত দিনে — দেখুন [merchant](../04-cards/merchants-and-mobile-banking.md) |
 | `merchant_ask_days` (১), `merchant_ask_again` (৩), `usual_days` (৯০) | merchant টাকা দিয়েছেন কি না কত দিন পরে জিজ্ঞেস (০ = কখনো না), "এখনো না"-র কত দিন পরে আবার, রোজকার কেনাকাটা কত দিনের রেকর্ড থেকে — সেকশন `#plan-words`, দেখুন [প্রশ্ন](../04-cards/merchant-money-question.md), [কেনাকাটা](../04-cards/everyday-shopping.md) |
+| `promise_hour` (১৮), `promise_wait` (০ মিনিট), `promise_again` (২৪ ঘণ্টা), `promise_most` (৩) | merchant-এর বলা সময়ে টাকা না এলে: শুধু দিন দিলে কয়টা, কত পরে, আবার কত পরে, মোট কতবার (০ = কিছুই যায় না) — সেকশন `#promise`, দেখুন [ফেরতের সময়](../04-cards/merchant-give-back-time.md) |
+| `shop_near` (৮০) | নিজের ঠিক করা মাসের কেনাকাটার কত % শেষ হলে জানানো হবে (০ = শুধু পার হলে) — দেখুন [এ মাসের কেনাকাটা](../04-cards/shopping-this-month.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
 | `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |
@@ -76,6 +79,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 **Off (ডিফল্ট, আর যে সার্ভারে Celery নেই):** আগের মতোই পাতা খুললে ইমেইল যায়।
 - `CardAlertMiddleware`: দিনের প্রথম পাতায় কার্ডের সতর্কতা।
 - `usdfix.EmailMiddleware`: যেকোনো পাতায় ডলারের মনে করানো।
+- `PromiseMiddleware`: যেকোনো পাতায়, মিনিটে একবার, merchant-এর বলা ফেরতের সময় পেরিয়েছে কি না।
 - Home-এর `catch_up`: সকালের টাকার মনে করানো।
 - খামারের পাতার `send_due`: সন্ধ্যার সারাংশ।
 - আগের command-গুলোও আগের মতো চলে।
@@ -90,6 +94,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | কাজ | কখন | ফাংশন |
 |---|---|---|
 | ডলারের মনে করানো | প্রতি মিনিট | `usdfix.run_all(now, skip_waiting=…)`। cache সবার মধ্যে ভাগ করা হলে (Redis বা ফাইল) পরের ধাপের সময়ের আগে কাউকে দেখা হয় না। |
+| merchant-এর বলা ফেরতের সময় ("merchant promises") | প্রতি মিনিট (`promise_most` ০ না হলে); চুপ থাকার সময়ে শুধু প্রথম খবর | `cards.promise.run_all(now)` — দেখুন [ফেরতের সময়](../04-cards/merchant-give-back-time.md) |
 | কার্ডের সতর্কতা, নিয়মিত কেনাকাটা, মাসিক সারাংশ | `card_alert_hour`-এর পর, প্রতি ৫ মিনিটে একবার (`CARDS_EVERY`) | `cards.email.run_daily(today)` |
 | সকালের টাকার মনে করানো | `remind_hour`-এর পর | `overview.reminders.run_due(now)` (এক ঘণ্টায় একবার চেষ্টা: `once_an_hour`) |
 | খামারের সন্ধ্যার সারাংশ | `summary_hour`-এর পর (তার আগে গতকালেরটা) | `business.core.summary.run_due(now)` |
@@ -125,6 +130,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - রেকর্ড লেখা (ইমেইল নেই);
   - `quiet_urgent` চালু থাকলে ডলারের মনে করানো, `usdfix.run_all(..., quiet_until=s.quiet_end(now))` দিয়ে। তখন শুধু `LAST_HOUR` ধাপ (`h1`, `m30`, `m15`) যায়। বাকিগুলো আটকে থাকে, আর cache-এর "পরের বার দেখো" সময় (`NEXT_KEY`) হয় `quiet_until`। ফলে ৭টা বাজলেই সেগুলো যায়।
   - `quiet_tasks` চালু থাকলে `productivity.emails.run(now, briefs=False)`: task-এর reminder যায়, "Your day" অপেক্ষা করে।
+  - `quiet_promise` চালু থাকলে merchant-এর বলা সময়ের প্রথম খবর; পরের মনে করানোগুলো সকালে।
 - কার্ডের সতর্কতা, সকালের মনে করানো, খামারের সারাংশ, সাপ্তাহিক backup: সব চুপ থাকার শেষে যায়। এদের "due" নিয়ম সময় পার হলেও পাঠায়।
 - এই কারণে ফর্ম মানে না যদি কোনো দৈনিক সময় (বা চালু থাকা backup-এর সময়) চুপ থাকার ভেতরে পড়ে। নইলে মাঝরাতের পরে দিন বদলে গিয়ে সেদিনের ইমেইল হারাত। ভুল বার্তাটা সময়টার নামসহ দেখায়।
 - পাসওয়ার্ডের লিংক, নিরাপত্তার নোটিশ, পরীক্ষার ইমেইল, "Send one now": এগুলো কখনো আটকায় না। এরা tick-এর বাইরে যায়।

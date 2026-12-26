@@ -7436,3 +7436,87 @@ button.bd-day:hover { transform: translateY(-1px); }
 .td-next-ico svg { width: 1.25rem; height: 1.25rem; color: var(--accent); }
 [role="tabpanel"] [id] { scroll-margin-top: 5rem; }          /* a link into a tab lands clear of the sticky top bar */
 @media (max-width: 345px) { .nb-main > .nb-acts { flex-wrap: wrap; } .nb-main > .nb-acts > .btn { flex: 1 1 100%; } }     /* ৳2,10,000 does not fit in half a small phone */
+/* ── Pay plan: the first-time walk; this month's card shopping ── */
+.pl-walk { margin-top: 0.625rem; font-size: 0.875rem; }
+.pl-walk .link { display: inline-flex; align-items: center; gap: 0.375rem; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pl-walk svg { width: 1rem; height: 1rem; }
+.tw { padding: 1rem 1.125rem; display: grid; gap: 0.875rem; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.tw-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.tw-top h2 { display: flex; align-items: center; gap: 0.5rem; font-weight: 650; min-width: 0; }
+.tw-top h2 svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.tw-dots { display: flex; gap: 0.375rem; list-style: none; }
+.tw-dots li { flex: 1; }
+.tw-dots button { display: block; width: 100%; padding: 0.625rem 0; background: none; border: 0; cursor: pointer; }
+.tw-dots button::before { content: ""; display: block; height: 0.3125rem; border-radius: 99px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-soft); transition: background 0.2s; }
+.tw-dots button.is-on::before { background: var(--accent); box-shadow: none; }
+.tw-step { display: grid; gap: 0.625rem; outline: none; }
+.tw-step p, .tw-step li { overflow-wrap: anywhere; }
+@media (min-width: 640px) { .tw-body { min-height: 11rem; } }
+.tw-label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.tw-big { font-size: 1.75rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tw-big[data-tone="good"] { color: var(--status-good); }
+.tw-list { display: grid; gap: 0.25rem; list-style: none; }
+.tw-warn { color: var(--status-critical); font-weight: 600; }
+.tw-nav { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-soft); }
+.tw-next { margin-left: auto; }
+.sh-card .card-title { display: flex; align-items: center; gap: 0.375rem; }
+.sh-card .card-title svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+.sh-card[data-tone="good"] .meter > span { background: var(--status-good); }
+.sh-card[data-tone="warn"] .meter > span { background: var(--status-warn); }
+.sh-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin-bottom: 0.5rem; }
+.sh-now b { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sh-now span { color: var(--text-secondary); font-size: 0.875rem; }
+.sh-word { font-size: 0.875rem; }
+.sh-set summary { cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--accent); }
+.sh-set[open] summary { margin-bottom: 0.625rem; }
+.sh-more { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.625rem; font-size: 0.875rem; }
+.mr-turn span { font-size: 0.8125rem; color: var(--text-secondary); }
+
+/* When a merchant gives the money back (cards/promise.py): on the form, the merchant's page, the question and the list */
+.pr-box { margin: 0; padding: .875rem; min-width: 0; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-sunken); }
+.pr-h { float: left; width: 100%; display: flex; align-items: center; gap: .4rem; font-weight: 600; margin-bottom: .6rem; }
+.pr-h svg { width: 1rem; height: 1rem; flex: none; color: var(--accent); }
+.pr-h + * { clear: both; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.pr-chips .chip.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.pr-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .6rem; }
+.pr-two .form-input { min-width: 0; width: 100%; padding-inline: .6rem; font-size: .9375rem; }
+.cc-then + .pr-box { margin-top: .75rem; }
+.pr-two .label { white-space: normal; }
+.pr-late { display: flex; gap: .4rem; margin-top: .6rem; font-size: .875rem; color: var(--status-warn); }
+.pr-late svg { width: 1rem; height: 1rem; flex: none; margin-top: .15rem; }
+.pr-box .help { margin-top: .6rem; }
+.pr-form { padding-top: .6rem; }
+.pr-form .ma-acts { margin-top: .6rem; }
+.pr-set { flex-basis: 100%; grid-column: 1 / -1; min-width: 0; margin-top: .35rem; padding: .5rem .7rem; border-radius: .6rem; background: var(--surface-sunken); font-size: .875rem; }
+.pr-set > summary { display: flex; align-items: center; gap: .45rem; min-height: 1.75rem; cursor: pointer; list-style: none; }
+.pr-set > summary::-webkit-details-marker { display: none; }
+.pr-set > summary svg { width: 1rem; height: 1rem; flex: none; color: var(--accent); }
+.pr-set > summary span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pr-set > summary small { display: block; color: var(--text-muted); }
+.pr-set > summary b { color: var(--accent); font-weight: 600; }
+.pr-set[data-tone="critical"] > summary span, .pr-set[data-tone="critical"] > summary svg { color: var(--status-critical); }
+.pr-set .mm-sub { margin-top: .4rem; }
+.pr-list { list-style: none; margin: 0; padding: 0 1rem .75rem; }
+.pr-row { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .65rem 0; border-top: 1px solid var(--border); }
+.pr-row:first-child { border-top: 0; }
+.pr-when b, .pr-when small, .pr-main small { display: block; }
+.pr-when b { font-size: .875rem; }
+.pr-when small, .pr-main small { font-size: .8125rem; color: var(--text-muted); }
+.pr-main { min-width: 0; overflow-wrap: anywhere; }
+.pr-row[data-tone="warn"] .pr-when b, .pr-row[data-tone="warn"] .pr-main small { color: var(--status-warn); }
+.pr-missed, .pr-line { display: flex; align-items: center; gap: .35rem; }
+.pr-missed svg, .pr-line svg { width: .95rem; height: .95rem; flex: none; }
+.pr-missed, .pr-line[data-tone="critical"] { color: var(--status-critical); }
+@media (max-width: 380px) { .pr-row { grid-template-columns: 4.25rem minmax(0, 1fr); } .pr-row > .btn { grid-column: 2; justify-self: start; } }
+.pr-card .card-title { display: flex; align-items: center; gap: .45rem; }
+.pr-card .card-title svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--accent); }
+@media (max-width: 640px) { .mm-row { row-gap: .35rem; } }
+/* Day and time side by side: room for "05:30 PM" on a small phone, one under the other on the smallest */
+.pr-two .form-input[type="date"], .pr-two .form-input[type="time"] { padding-inline: .6rem .4rem; min-width: 0; }
+@media (max-width: 350px) {
+  .pr-two { grid-template-columns: 1fr; }
+  main .btn { white-space: normal; max-width: 100%; height: auto; text-align: center; }     /* a long label goes on two lines */
+}
+/* A link to a part of a page (#reminders, #tour…) lands below the sticky top bar. No weight: a rule of its own still wins. */
+:where(main [id]) { scroll-margin-top: 5rem; }

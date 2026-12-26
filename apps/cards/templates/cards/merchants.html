@@ -34,6 +34,8 @@
             {% if r.owed > 0 and r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %} · {% endif %}
             {% if r.merchant.fee_rate %}{% blocktranslate with x=r.merchant.fee_rate|floatformat:"-2" %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}
           </p>
+          {% if r.promise %}<p class="ledger-meta pr-line"{% if r.promise.over %} data-tone="critical"{% endif %}>{% include "partials/icon.html" with name="clock" %}{% if r.promise.over %}{% blocktranslate with t=r.promise.at|date:"j M, g:i A" %}They said {{ t }}, and it isn't back{% endblocktranslate %}{% else %}{% blocktranslate with t=r.promise.at|date:"j M, g:i A" %}They'll give it back {{ t }}{% endblocktranslate %}{% endif %}</p>
+          {% elif r.turn %}<p class="ledger-meta">{{ r.turn.full }}</p>{% endif %}
         </div>
         <div class="ledger-end gap-2">
           <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed_abs|money }}</strong><span>{% if r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>

@@ -226,6 +226,14 @@ def facts(c):
         if setup.merchants:
             lines.append("Merchants who still owe you money: " + "; ".join(
                 f"{m.name} {money(a)}" for m, a, _c in setup.merchants) + ".")
+        for m, _a, _c in setup.merchants:
+            if m.pk in setup.turns:
+                t = setup.turns[m.pk]
+                lines.append(f"{m.name} usually gives the money back in {t.usual} day(s) (longest {t.longest}); the plan doesn't count it for a bill due sooner than {t.safe} day(s) after paying them.")
+        for m, _a, _c in setup.merchants:
+            days = sorted(d for pk, d in setup.said if pk == m.pk and d > c.today)
+            if days:
+                lines.append(f"{m.name} said they'd give money back on " + ", ".join(_d(d) for d in days) + "; the plan counts on it from then.")
         if setup.way and setup.way.merchant:
             lines.append(f"The merchant the plan uses: {setup.way.merchant.name}, cut {setup.way.rate}%.")
         elif setup.no_way:

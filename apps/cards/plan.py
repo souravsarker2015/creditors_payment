@@ -6,7 +6,8 @@ Every bill still to pay — the one waiting now, the next one (what's on the car
 come — is paid in date order, from:
 
     0. card money waiting in your wallets: sent from a card to bKash, Nagad… and not used yet (held.py),
-    1. money merchants still owe you (it is yours already: their cut was taken when you paid them),
+    1. money merchants still owe you (it is yours already: their cut was taken when you paid them) — not for a bill due
+       before that merchant usually gives it back (turnaround.py),
     2. your own money for that month (salary…), plus whatever was left from the months before,
     3. the rest through another card: pay a merchant's QR with it and they pay the bill (or hand you the cash), pay the
        bill with that card, or send money from it to bKash, Nagad… and pay the bill from there (Purses: only by charges
@@ -34,6 +35,7 @@ from decimal import ROUND_DOWN, Decimal
 from functools import lru_cache
 
 from . import services as sv
+from . import turnaround as tr
 from . import usual as us
 from .held import OWN_ROUTES, card_money
 from .held import purses as held_purses
@@ -44,7 +46,8 @@ ONE = Decimal(1)
 HORIZON = 36        # months worked out
 SHOW = 12           # months shown
 LEAD = 2            # use the other card this many days before the pay-by date: the merchant needs a day
-MAX_LEAD = 7        # …more for a merchant who paid a bill late before (merchant_record), never more than this
+MAX_LEAD = 7        # …more for a merchant who paid a bill late before (merchant_record), never more than this — and
+                    # for one who takes longer than a day to give the money back (turnaround.Turn.lead)
 LATE_DAYS = 180     # a late bill counts this long
 BOTHER = 20         # taka an extra day through a wallet has to save to be worth it (Purses.ways)
 SOON = 35           # bills due within this many days get the "record it" buttons
@@ -354,6 +357,7 @@ class Part:
     sure: bool = True            # held: the wallet's charge is known (else it's counted as nothing, and the step says so)
     kept: bool = False           # held: you kept it for a bill when a merchant handed it back
     src: object = None           # own, this month: the cheapest wallet to pay it from (services.Route) — own_sources
+    comes: date = None           # merchant: the day it should be here, as long as they usually take (None: any day)
 
     @property
     def out_text(self):
@@ -470,6 +474,7 @@ class Glance:
     piece: tuple = None
     a_day: Decimal = ZERO
     kept: bool = False           # held: you kept it for this bill when a merchant handed it over
+    comes: date = None           # merchant: the last of it should be here by then
 
     @property
     def out_text(self):
@@ -496,6 +501,8 @@ class Glance:
             self.bills.append((bill.card, p.amount))
         self.sure = self.sure and p.sure
         self.piece, self.a_day, self.kept = p.piece, p.a_day, self.kept or p.kept
+        if p.comes is not None:
+            self.comes = max(self.comes or p.comes, p.comes)
         if p.kind == "held":
             self.on = bill.due if self.on is None else min(self.on, bill.due)
         if p.kind == "own":
@@ -682,6 +689,8 @@ class Plan:
     payday: int = None           # the day of the month your own money comes (None: not set)
     lead: int = LEAD             # days before a pay-by date the steps through another card are planned
     way_late: object = None      # MerchantRecord of the merchant used, when they paid a bill late lately
+    way_slow: object = None      # turnaround.Turn of the merchant used, when it's their days that make `lead` longer
+    waits: list = field(default_factory=list)      # [Wait] money a merchant holds that comes too late for a bill
     paid_now: Decimal = ZERO     # own money already paid to the cards this month
     waiting: list = field(default_factory=list)    # [(wallet, card money in it that's for the bills)]
     healthy: bool = False        # kept each card under its healthy level on its bill days, where it could
@@ -767,6 +776,16 @@ class Plan:
 
 
 @dataclass
+class Wait:
+    """Money a merchant holds that isn't expected before a bill's pay-by date, so that bill is paid another way."""
+    merchant: Merchant
+    amount: Decimal              # …of it that would have paid that bill
+    ready: date
+    bill: PlanBill
+    days: int = 0                # how long they take (turnaround.Turn.safe); 0: `ready` is the day they said themselves
+
+
+@dataclass
 class Setup:
     """Everything the plan needs from the database, read once (the plan itself is worked out many times)."""
     today: date
@@ -796,6 +815,10 @@ class Setup:
     pot: Decimal = ZERO          # own money kept from the months before this one (kept_from_before)
     usual: dict = field(default_factory=dict)      # pk → everyday shopping a month counted on that card (usual.py); empty: not counted
     usual_bills: list = field(default_factory=list)     # [PlanBill] …on each bill to come, by pay-by date
+    turns: dict = field(default_factory=dict)      # merchant pk → turnaround.Turn
+    arrivals: dict = field(default_factory=dict)   # merchant pk → [(day, amount, card pk)] what isn't expected back yet (turnaround.arrivals)
+    said: set = field(default_factory=set)         # {(merchant pk, day)} of those: the day they said themselves (promise.py)
+    way_slow: object = None      # the Turn of `way`'s merchant, when that's what makes `lead` longer
 
 
 def paid_this_month(user, today, money=None):
@@ -874,14 +897,20 @@ def payday_in(d, payday):
     return date(d.year, d.month, min(payday, calendar.monthrange(d.year, d.month)[1]))
 
 
-def _best_merchant(user, records=None):
-    """The cheapest merchant — of two as cheap, the one who hasn't paid a bill late lately."""
+def lead_of(merchant_pk, records, turns):
+    """Days before a pay-by date to pay this merchant: LEAD, more for one who paid a bill late lately, or takes longer to
+    give the money back."""
+    return max(records[merchant_pk].lead if merchant_pk in records else LEAD, turns[merchant_pk].lead if merchant_pk in turns else LEAD)
+
+
+def _best_merchant(user, records=None, turns=None):
+    """The cheapest merchant — of two as cheap, the one who's quicker, and hasn't paid a bill late lately."""
     best, key = None, None
-    records = records or {}
+    records, turns = records or {}, turns or {}
     for m in Merchant.objects.filter(user=user, is_active=True):
         rate = sv.last_merchant_rate(m)
         rate = Decimal(m.fee_rate if rate is None else rate)
-        k = (rate, records[m.pk].lead if m.pk in records else LEAD)
+        k = (rate, lead_of(m.pk, records, turns))
         if best is None or k < key:
             best, key = Way("merchant", rate, m), k
     return best
@@ -962,7 +991,9 @@ def prepare(user, today, states=None, merchant_rows=None):
     cards, bills, rooms, ways, no_limit, reserves, fees = {}, [], {}, {}, [], [], []
     levels, emis, coming = {}, {}, {}
     records = merchant_record(states, today)
-    best = _best_merchant(user, records)
+    rows = sv.merchant_rows(user, today) if merchant_rows is None else merchant_rows
+    turned = tr.turns(rows, today, data)
+    best = _best_merchant(user, records, turned)
     beyond, emi_due = False, None
     for st in states:
         c = st.card
@@ -1018,19 +1049,20 @@ def prepare(user, today, states=None, merchant_rows=None):
             if pk in rooms:
                 rooms[pk] -= x
     in_hand = card_money(user, today, data)
-    rows = sv.merchant_rows(user, today) if merchant_rows is None else merchant_rows
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
     purse = purses(user, today, states, split_from(data)) if len(rooms) > 1 and wallets_from(data) else None
     no_way = not any(ways.values()) and not (purse and any(
         purse._known(cards[a], cards[b], w) for a in rooms for b in cards if a != b for w in purse.wallets))
+    record, turn = (records.get(best.merchant.pk), turned.get(best.merchant.pk)) if best else (None, None)
+    lead = lead_of(best.merchant.pk, records, turned) if best else LEAD
+    late = record if record and record.worst and record.lead >= lead else None
     return Setup(today, cards, bills, rooms, ways, [(r.merchant, r.owed, r.needed_card.pk if r.needed_card else None) for r in owing],
                  sum((b.amount - b.annual for b in bills), ZERO), no_way and len(rooms) > 0, no_limit, best, beyond, reserves, fees,
-                 paid_this_month(user, today, in_hand), emi_due, payday_from(data),
-                 *((records[best.merchant.pk].lead, records[best.merchant.pk]) if best and best.merchant.pk in records
-                   and records[best.merchant.pk].worst else (LEAD, None)),
+                 paid_this_month(user, today, in_hand), emi_due, payday_from(data), lead, late,
                  healthy=healthy_from(data), levels=levels, emis=emis, coming=coming, purses=purse,
                  held=held_purses(user, in_hand, cards.values(), purse.book if purse else None) if bills else [],
-                 pot=kept_from_before(data, today, states, in_hand), usual=usual, usual_bills=usual_rows)
+                 pot=kept_from_before(data, today, states, in_hand), usual=usual, usual_bills=usual_rows,
+                 turns=turned, arrivals=tr.arrivals(owing, turned, today), said=tr.said_days(owing), way_slow=turn if turn and lead > LEAD and late is None else None)
 
 
 def _annual_fees(st, today, end):
@@ -1076,7 +1108,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     overrides = overrides or {}
     monthly = Decimal(monthly or 0)
     rooms = dict(setup.rooms)
-    owed_back = [[m, amt, card_pk] for m, amt, card_pk in setup.merchants]
+    owed_back, waits = tr.lots(setup.merchants, setup.arrivals), {}
     in_hand = {p.wallet.pk: p.hand() for p in setup.held}
     end = _add_months(today, horizon)
     months = [PlanMonth(_add_months(today, k), *budget_for(month_key(_add_months(today, k)), monthly, overrides)) for k in range(horizon)]
@@ -1175,15 +1207,25 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
             if setup.purses is not None and purse.wallet.pk in setup.purses.limits:      # it's part of what the wallet may send out today
                 for when in (today, month_key(today)):
                     sent[(purse.wallet.pk, "out", when)] = sent.get((purse.wallet.pk, "out", when), ZERO) + net
-        # 1. money merchants still owe you — the one owing it for this card first
+        # 1. money merchants still owe you — the one owing it for this card first. Not what isn't expected before the
+        #    pay-by date: it stays for the bills after it
         for row in sorted(owed_back, key=lambda r: r[2] != b.card.pk):
             if left <= 0:
                 break
             take = min(left, row[1])
-            if take > 0:
-                b.parts.append(Part("merchant", take, merchant=row[0]))
+            if take > 0 and (row[3] is None or row[3] < b.due):
+                same = next((x for x in b.parts if x.kind == "merchant" and x.merchant.pk == row[0].pk), None)
+                if same:
+                    same.amount += take
+                    same.comes = max(filter(None, (same.comes, row[3])), default=None)
+                else:
+                    b.parts.append(Part("merchant", take, merchant=row[0], comes=row[3]))
                 row[1] -= take
                 left -= take
+        for row in owed_back if left >= ONE and setup.arrivals else ():
+            if row[1] >= ONE and (row[0].pk, b.card.pk, b.date) not in waits:
+                waits[row[0].pk, b.card.pk, b.date] = Wait(row[0], min(left, sum((x[1] for x in owed_back if x[0].pk == row[0].pk), ZERO)), row[3], b,
+                                                           0 if (row[0].pk, row[3]) in setup.said or row[0].pk not in setup.turns else setup.turns[row[0].pk].safe)
         # 2. your own money: what's left from the months before, and this month's once it has come — by the day before
         #    the pay-by date (money that comes on the day itself is too late to be sure)
         have = pot + sum((m.budget for m in months[:k]), ZERO) - used
@@ -1313,7 +1355,7 @@ def simulate(setup, monthly, overrides=None, horizon=HORIZON):
     plan = Plan(months[:stop + 1], setup.total, monthly, today, free_by=(last or first) if done else None, cost=cost, short=short,
                 no_way=setup.no_way, no_limit=setup.no_limit, way=setup.way,
                 owed_by_merchants=sum((m[1] for m in setup.merchants), ZERO), reserves=setup.reserves, fees=setup.fees,
-                emi_due=setup.emi_due, payday=setup.payday, lead=setup.lead, way_late=setup.way_late,
+                emi_due=setup.emi_due, payday=setup.payday, lead=setup.lead, way_late=setup.way_late, way_slow=setup.way_slow, waits=list(waits.values()),
                 paid_now=setup.paid_now, healthy=setup.healthy, wallets=setup.purses is not None,
                 waiting=[(p.wallet, p.left) for p in setup.held], setup=setup, overrides=overrides, usual=sum(setup.usual.values(), ZERO))
     return plan
@@ -1986,6 +2028,7 @@ class BoardRow:
     cash: int = 0                # cash handed back, the last year
     cash_late: list = field(default_factory=list)  # [(day, days late)] within LATE_DAYS
     best: bool = False
+    turn: object = None          # turnaround.Turn: how long they take to give the money back
 
     @property
     def tone(self):
@@ -2008,13 +2051,13 @@ def merchant_board(user, merchants, states, data, today):
     records = merchant_record(states, today)
     cash = dict(MerchantReturn.objects.filter(merchant__user=user, date__gte=today - timedelta(days=365), date__lte=today)
                 .values_list("merchant").annotate(n=Count("id")).values_list("merchant", "n"))
-    rows = []
+    rows, turned = [], tr.turns(sv.merchant_rows(user, today), today, data)
     for m, rate in merchants:
         r = records.get(m.pk)
         rows.append(BoardRow(m, Decimal(rate), r.on_time if r else 0, r.recent if r else [], cash.get(m.pk, 0),
-                             cash_late(data, m.name, today)))
+                             cash_late(data, m.name, today), turn=turned.get(m.pk)))
     order = {"good": 0, "muted": 1, "warn": 2}
-    rows.sort(key=lambda x: (order[x.tone], x.rate, x.worst, -(x.on_time + x.cash), x.merchant.name))
+    rows.sort(key=lambda x: (order[x.tone], x.rate, x.worst, max(x.turn.safe, 1) if x.turn else 1, -(x.on_time + x.cash), x.merchant.name))
     if rows and rows[0].tone == "good" and len(rows) > 1:
         rows[0].best = True
     return rows

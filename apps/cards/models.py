@@ -718,6 +718,12 @@ class CardEntry(models.Model):
     # cash and what goes to a bank account is yours. True: kept, for `for_card`'s bill or (empty) whichever comes first. False: yours.
     for_bills = models.BooleanField(_("Kept for a card bill"), null=True, blank=True)
     for_card = models.ForeignKey("Card", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("For the bill of"))
+    # Through a merchant: the time they took the card (the day is `date`), and the day and time they said they'd give the
+    # money back (promise.py). Not back by then: they get an email, you get an alert and an email.
+    taken_at = models.TimeField(_("Time they took it"), null=True, blank=True)
+    back_at = models.DateTimeField(_("They'll give it back"), null=True, blank=True)
+    back_look = models.DateTimeField(null=True, blank=True, db_index=True)       # when to look next (None: nothing left to do)
+    back_told = models.PositiveSmallIntegerField(default=0)                      # how many times it's been said
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)

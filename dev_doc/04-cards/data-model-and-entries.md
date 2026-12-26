@@ -51,6 +51,8 @@
 
 `CardEntry.bazar`, `CardEntry.expense` (OneToOne, CASCADE): বাজার বা খরচ লেখার সময় "Paid with → Card" বাছলে তৈরি হওয়া রেকর্ড — সেখানেই বদলায় ও মোছে, আর খরচ হিসেবে একবারই গোনা হয় ([paid-by-card.md](paid-by-card.md))।
 
+`CardEntry.taken_at`, `back_at`, `back_look`, `back_told`: merchant কয়টায় টাকা নিলেন, কবে ফেরত দেবেন, আর মনে করানোর হিসাব; দেনা বা বিল বদলায় না ([merchant-give-back-time.md](merchant-give-back-time.md))।
+
 `CardEntry.disputed_on`, `dispute_ref`, `dispute_closed`, `dispute_result`: ব্যাংককে জানানো ভুল চার্জ; দেনা বা বিল বদলায় না ([looking-after-a-card.md](looking-after-a-card.md))।
 
 `UsdQuota` (`user.usd_quota`, OneToOne): বছরের ডলার কোটা (পাসপোর্টে এনডোর্স করা), সব কার্ড মিলিয়ে — [dollar-part.md](dollar-part.md#বছরের-ডলার-কোটা)।
@@ -95,6 +97,7 @@
 - `cash`, `merchant`, `spend` এবং অন্য কার্ডে বিল — সবখানে limit যাচাই।
 - ডলারে (`currency=usd`): `amount` হিসাব হয় `usd × usd_rate` থেকে (রেট ফাঁকা থাকলে কার্ডের রেট); ডলারে `spend` হলে ডলার লিমিটও যাচাই (`over_usd`)।
 - Merchant এন্ট্রিতে "তারপর কী হলো" (`then`): পরে / কার্ড বিল দিল / টাকা ফেরত দিল — একবারেই দ্বিতীয় রেকর্ড তৈরি হয়, merchant যত দেনা তার বেশি নেওয়া যায় না।
+- Merchant এন্ট্রিতে ফেরতের দিন ও সময় (`back_day`, `back_time`, `_back_clean`): টাকা নেওয়ার আগের, পেরিয়ে যাওয়া বা এক বছরের বেশি দূরের সময় মানা হয় না।
 
 ## "ব্যাংকের সাথে মেলান" (`<pk>/correct/`)
 

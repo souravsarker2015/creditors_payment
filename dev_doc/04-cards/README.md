@@ -35,6 +35,10 @@ URL: `/cards/`
 27. [month-review.md](month-review.md) — মাস শেষে প্ল্যান কী বলেছিল, কী করেছেন, পার্থক্যে কত গেল বা বাঁচল
 28. [everyday-shopping.md](everyday-shopping.md) — কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা, দেনা শেষের আসল দিন
 29. [merchant-money-question.md](merchant-money-question.md) — merchant টাকাটা দিয়েছেন কি না জিজ্ঞেস, না দিলে বা খরচ হলে প্ল্যানে কী হয়
+30. [merchant-give-back-time.md](merchant-give-back-time.md) — merchant কবে, কয়টায় টাকা ফেরত দেবেন লেখা; সময়ে না এলে তাঁকে ইমেইল, আপনাকে সতর্কতা ও ইমেইল
+31. [merchant-turnaround.md](merchant-turnaround.md) — merchant সাধারণত কত দিনে ফেরত দেন তা শেখা, আর প্ল্যানে তা মানা
+32. [shopping-this-month.md](shopping-this-month.md) — এ মাসের কার্ডের কেনাকাটা সাধারণের চেয়ে বেশি হলে জানানো
+33. [plan-walk.md](plan-walk.md) — pay plan প্রথমবার নিজের অঙ্ক দিয়ে ধাপে ধাপে দেখা
 
 ## কোড
 
@@ -50,6 +54,8 @@ URL: `/cards/`
 | [best_day.py](../../apps/cards/best_day.py), [offers.py](../../apps/cards/offers.py), [use_views.py](../../apps/cards/use_views.py) | কোন দিনে কোন কার্ড; কার্ডের অফার |
 | [held.py](../../apps/cards/held.py) | বিলের জন্য রাখা কার্ডের টাকা |
 | [usual.py](../../apps/cards/usual.py), [open_money.py](../../apps/cards/open_money.py) | রোজকার কেনাকাটা; merchant-এর কাছে থাকা টাকার প্রশ্ন |
+| [promise.py](../../apps/cards/promise.py), [turnaround.py](../../apps/cards/turnaround.py) | merchant-এর বলা ফেরতের সময় ও ইমেইল; সাধারণত কত দিন লাগে |
+| [shop_limit.py](../../apps/cards/shop_limit.py), [plan_tour.py](../../apps/cards/plan_tour.py) | এ মাসের কেনাকাটা; প্ল্যানের প্রথম দেখা |
 | [review.py](../../apps/cards/review.py) | বছরের কার্ড হিসাব-নিকাশ |
 | [watch.py](../../apps/cards/watch.py) | ভুল ব্যাংক চার্জ, লিমিট বাড়ানোর পরামর্শ, অ্যাড-অন কার্ডের হিসাব, ধরন অনুযায়ী যোগফল (`cat_sums`, ভাগসহ) |
 | [repeats.py](../../apps/cards/repeats.py) | নিয়মিত কেনাকাটা: দিন, আপনার হয়ে লেখা, এ মাসে বাকি |

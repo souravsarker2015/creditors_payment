@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}
+"They'll give it back on…": the day and time a merchant said (promise.py). Needs: m (Merchant), min_day, usual_time. Optional: entry
+(one payment; else all they still hold), at (what's set now), here (where to come back to), uid (when it's on a page more than once).
+{% endcomment %}
+<form method="post" action="{% url 'card_promise' m.pk %}" class="pr-form" data-online-only>{% csrf_token %}
+  {% if entry %}<input type="hidden" name="entry" value="{{ entry.pk }}">{% endif %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+  <div class="pr-two">
+    <div class="field"><label class="label" for="pr-d-{{ uid }}">{% translate "Day" %}</label>
+      <input type="date" id="pr-d-{{ uid }}" name="day" class="form-input" required min="{{ min_day|date:'Y-m-d' }}" value="{% if at %}{{ at|date:'Y-m-d' }}{% endif %}"></div>
+    <div class="field"><label class="label" for="pr-t-{{ uid }}">{% translate "Time" %}</label>
+      <input type="time" id="pr-t-{{ uid }}" name="time" class="form-input" value="{% if at %}{{ at|date:'H:i' }}{% else %}{{ usual_time }}{% endif %}"></div>
+  </div>
+  <div class="ma-acts"><button type="submit" class="btn btn-primary btn-sm">{% translate "Save the time" %}</button>
+    {% if at %}<button type="submit" name="clear" value="1" formnovalidate class="btn btn-ghost btn-sm">{% translate "No time" %}</button>{% endif %}</div>
+</form>

@@ -250,6 +250,7 @@
           <p class="sv-sub">{% translate "Still let through:" %}</p>
           <label class="choice">{{ jobs_form.quiet_urgent }}<span>{{ jobs_form.quiet_urgent.label }}</span></label>
           <label class="choice">{{ jobs_form.quiet_tasks }}<span>{{ jobs_form.quiet_tasks.label }}</span></label>
+          <label class="choice">{{ jobs_form.quiet_promise }}<span>{{ jobs_form.quiet_promise.label }}</span></label>
           <p class="help">{% translate "Password links and security notices are never held. With the app sending (background jobs off), emails only go when you open a page, so quiet hours aren't needed." %}</p>
         </div>
       </fieldset>
@@ -697,6 +698,7 @@
         {% with field=card_use_form.merchant_ask_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.merchant_ask_again %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.usual_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.shop_near %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub" id="holidays">{% translate "Days the banks are closed" %}</h3>
       <p class="help">{% translate "When the pay-by date is a closed day, paying on the next working day is still on time (paragraph 10f)." %}</p>
@@ -710,6 +712,14 @@
       </div>
       <div class="form-grid sv-hours">
         {% with field=card_use_form.merchant_statement_day %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <h3 class="sv-sub" id="promise">{% translate "When a merchant said they'd give it back" %}</h3>
+      <p class="help">{% translate "A payment to a merchant can have the day and time they'll give the money back. Nothing written down by then: they're reminded, and the person is told." %}</p>
+      <div class="form-grid sv-hours">
+        {% with field=card_use_form.promise_hour %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.promise_wait %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.promise_again %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.promise_most %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>

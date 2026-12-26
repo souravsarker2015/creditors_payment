@@ -20,6 +20,7 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
   - ফেরত বা merchant-এর দেওয়া বিল পরে আলাদা করে লিখলেও একই: `keep_paisa(merchant, today)` — পাওনা ০-র বেশি কিন্তু ৳১-এর কম হলে তা merchant-এর শেষ কার্ড পেমেন্টের cut-এ যোগ হয় (কার্ডের দেনা বদলায় না)। ডাকা হয় এন্ট্রি যোগ/সম্পাদনা ও ফেরত সংরক্ষণের পরে। ৳১ বা বেশি হলে পাওনাই থাকে।
 - **"Is it for a card bill?"** ([_keep.html](../../apps/cards/templates/cards/_keep.html), `forms.read_keep`): টাকা ফেরত পেলে (ফেরতের ফর্মে, বা merchant-কে দেওয়ার ফর্মে "Gave me the money" বাছলে) এক চাপে বিলের জন্য রাখা যায় — যেকোনো বিল, বা একটি কার্ডের (`MerchantReturn.for_bills`, `for_card`)। pay plan তখন সেই বিলটা আগে এই টাকায় দেয়: [pay-plan-and-check.md](pay-plan-and-check.md)। merchant-এর পাতায় "kept for the … bill" ব্যাজ।
 - টাকা কোনো ওয়ালেটে না গেলে (বাসায় দেওয়া, খরচ হয়ে যাওয়া) "Given at home, or used already" বাছা যায় (`MerchantReturn.wallet = NULL`)। কিছুই লেখা না হলে অ্যাপ নিজে জিজ্ঞেস করে: [merchant-money-question.md](merchant-money-question.md)।
+- কবে, কয়টায় ফেরত দেবেন লেখা যায়; না এলে merchant ইমেইল পান, আপনি সতর্কতা ও ইমেইল পান: [merchant-give-back-time.md](merchant-give-back-time.md)। সাধারণত কত দিন লাগে তা অ্যাপ শেখে: [merchant-turnaround.md](merchant-turnaround.md) (merchant তালিকায় ও তাঁর পাতায় দেখায়)।
 - ধনাত্মক পাওনা Home-এর receivable ও যাকাতে ধরা হয়।
 
 ### "তাঁরা কবে করেছেন?" (`then_date`) ও merchant-এর রেকর্ড (`plan.merchant_record`)

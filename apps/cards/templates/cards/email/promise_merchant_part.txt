@@ -1,0 +1,11 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with m=m.name %}Dear {{ m }},{% endblocktranslate %}
+
+{% blocktranslate with a=amount t=when %}You said you'd give back {{ a }} by {{ t }}. {{ who }} hasn't received it yet.{% endblocktranslate %}
+{% for o in late.items %}
+- {{ o.entry.date|date:"j M" }}: {{ o.left|money }}{% endfor %}{% if rest >= 1 %}
+{% blocktranslate with a=rest|money %}Another {{ a }} is with you too, for later.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate %}Please give it today: cash, bKash or a bank transfer, whatever is easiest. If you've already given it, or need a little more time, reply to let {{ who }} know.{% endblocktranslate %}
+
+{% translate "Thank you," %}
+{{ who }}{% endautoescape %}

@@ -1,0 +1,61 @@
+{% load i18n %}{% comment %}
+The pay plan's first-time walk, told with your own figures (plan_tour.py): one step at a time. Needs: tour, plan.
+{% endcomment %}
+<section class="card tw" id="tour" aria-labelledby="tw-h" x-data="{ i: {{ tour.at }}, n: {{ tour.steps|length }}, go(k) { this.i = k; this.$nextTick(() => { this.$refs.body.querySelector('[data-at=&quot;' + k + '&quot;]').focus({ preventScroll: true }); this.$root.scrollIntoView({ block: 'nearest' }); }); } }">
+  <header class="tw-top">
+    <h2 id="tw-h">{% include "partials/icon.html" with name="star" %}<span>{% translate "Your plan, step by step" %}</span></h2>
+    <form method="post" action="{% url 'card_plan' %}">{% csrf_token %}<input type="hidden" name="action" value="tour"><button type="submit" class="link">{% translate "Close" %}</button></form>
+  </header>
+  <ol class="tw-dots">{% for s in tour.steps %}<li><button type="button" @click="go({{ forloop.counter0 }})" :class="i >= {{ forloop.counter0 }} && 'is-on'" :aria-current="i === {{ forloop.counter0 }} ? 'step' : false" aria-label="{% blocktranslate with n=forloop.counter of=tour.steps|length %}Step {{ n }} of {{ of }}{% endblocktranslate %}"></button></li>{% endfor %}</ol>
+  <div class="tw-body" x-ref="body">
+    {% for s in tour.steps %}
+    <div class="tw-step" data-at="{{ forloop.counter0 }}" tabindex="-1" x-show="i === {{ forloop.counter0 }}"{% if forloop.counter0 != tour.at %} x-cloak{% endif %}>
+      {% if s.kind == "owe" %}
+      <p class="tw-label">{% translate "You owe on your cards" %}</p>
+      <p class="tw-big">{{ s.total|money }}</p>
+      <p>{% if s.cards > 1 %}{% blocktranslate with n=s.cards c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}On {{ n }} cards. The first to pay is the {{ c }} bill: <b>{{ a }}</b> by <b>{{ d }}</b>.{% endblocktranslate %}{% else %}{% blocktranslate with c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}The first to pay is the {{ c }} bill: <b>{{ a }}</b> by <b>{{ d }}</b>.{% endblocktranslate %}{% endif %}</p>
+      {% elif s.kind == "have" %}
+      <p class="tw-label">{% translate "Some of it is yours already" %}</p>
+      <p class="tw-big" data-tone="good">{{ s.total|money }}</p>
+      <ul class="tw-list">{% for m, a in s.merchants %}<li>{% blocktranslate with m=m.name a=a|money %}{{ m }} still has <b>{{ a }}</b> of yours{% endblocktranslate %}</li>{% endfor %}{% for w, a in s.wallets %}<li>{% blocktranslate with w=w.name a=a|money %}<b>{{ a }}</b> of card money is in {{ w }}{% endblocktranslate %}</li>{% endfor %}</ul>
+      <p>{% if s.bill %}{% blocktranslate with c=s.bill.card.name d=s.bill.due|date:"j M" %}The plan uses it first, for the {{ c }} bill due {{ d }}.{% endblocktranslate %} {% endif %}{% if s.merchants %}{% translate "Got it already, or used it? Write that down, or the plan counts on money that's gone." %}{% endif %}</p>
+      {% if s.merchants %}<p><a class="btn btn-secondary btn-sm" href="{% if money_back %}#back{% else %}{% url 'card_return_new' %}?merchant={{ s.merchants.0.0.pk }}&amp;next={% url 'card_plan' %}{% endif %}">{% translate "I got it back" %}</a></p>{% endif %}
+      {% elif s.kind == "own" %}
+      <p class="tw-label">{% translate "Your own money for the cards" %}</p>
+      {% if s.set %}<p class="tw-big">{% blocktranslate with a=s.monthly|money %}{{ a }} a month{% endblocktranslate %}</p>
+      {% else %}<p>{% translate "How much of your salary can go to the cards in a usual month? A month can always be less, more or nothing: you change just that one." %}</p>{% endif %}
+      <form method="post" action="{% url 'card_plan' %}" class="plan-own-row">{% csrf_token %}<input type="hidden" name="action" value="monthly"><input type="hidden" name="to" value="tour">
+        <label class="sr-only" for="tw-amt">{% translate "Your own money for the cards each month" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="tw-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required value="{% if s.set %}{{ s.monthly|floatformat:'-2u' }}{% endif %}" placeholder="{% translate 'e.g. 30000' %}"></div>
+        <button type="submit" class="btn btn-primary">{% if s.set %}{% translate "Change" %}{% else %}{% translate "Save" %}{% endif %}</button>
+      </form>
+      {% if s.picks %}<p class="help">{% translate "Not sure? Pick one to start with. You can change it any day:" %}</p>
+      <div class="pk-row">{% for p in s.picks %}<form method="post" action="{% url 'card_plan' %}">{% csrf_token %}<input type="hidden" name="action" value="monthly"><input type="hidden" name="to" value="tour"><input type="hidden" name="amount" value="{{ p.amount|stringformat:'s' }}">
+        <button type="submit" class="pk-opt"><b>{{ p.amount|money }}</b><small>{% if p.plan.free_by %}{% blocktranslate with d=p.plan.free_by|date:"M Y" %}cards clear in {{ d }}{% endblocktranslate %}{% else %}{% translate "cards clear in 3+ years" %}{% endif %}</small></button></form>{% endfor %}</div>{% endif %}
+      {% elif s.kind == "card" %}
+      <p class="tw-label">{% translate "The rest goes through another card" %}</p>
+      {% if s.part %}{% with p=s.part b=s.bill %}
+      <p class="tw-big">{% blocktranslate with c=p.card.name a=p.charge|money %}{{ c }}: {{ a }}{% endblocktranslate %}</p>
+      <p>{% if p.route == "merchant" and p.merchant %}{% blocktranslate with m=p.merchant.name c=b.card.name a=p.amount|money d=p.on|date:"j M" %}Pay {{ m }} by card by <b>{{ d }}</b>. They pay the {{ c }} bill ({{ a }}), or give you the cash for it.{% endblocktranslate %}{% elif p.route == "merchant" %}{% blocktranslate with c=b.card.name a=p.amount|money d=p.on|date:"j M" %}Pay a merchant by card by <b>{{ d }}</b>. They pay the {{ c }} bill ({{ a }}), or give you the cash for it.{% endblocktranslate %}{% elif p.wallet %}{% blocktranslate with w=p.wallet.name c=b.card.name a=p.amount|money d=p.on|date:"j M" %}Send it to {{ w }} by <b>{{ d }}</b>, and pay the {{ c }} bill ({{ a }}) from there.{% endblocktranslate %}{% else %}{% blocktranslate with c=b.card.name a=p.amount|money d=p.on|date:"j M" %}Pay the {{ c }} bill ({{ a }}) with it by <b>{{ d }}</b>.{% endblocktranslate %}{% endif %} {% blocktranslate with d=p.back_by|date:"j M" %}You pay that back by {{ d }}. No card ever goes over its limit.{% endblocktranslate %}</p>
+      {% if s.until and s.set %}<p class="help">{% blocktranslate with m=s.until.start|date:"F Y" %}At this amount you need another card until {{ m }}.{% endblocktranslate %}</p>{% endif %}
+      {% endwith %}{% else %}<p class="tw-big" data-tone="good">{% translate "Not needed" %}</p>
+      <p>{% translate "Your own money and what merchants owe you pay every bill." %}</p>{% endif %}
+      {% if s.short >= 1 %}<p class="tw-warn">{% blocktranslate with a=s.short|money %}{{ a }} of the bills can't be paid at this amount. Go one step back and try more.{% endblocktranslate %}</p>{% endif %}
+      {% if s.free_cut %}<p class="help">{% blocktranslate with m=s.way.merchant.name %}{{ m }}'s cut is saved as 0%. Do they keep something? Put it in, so the costs are right.{% endblocktranslate %} <a class="link" href="{% url 'card_merchant_edit' s.way.merchant.pk %}?next={% url 'card_plan' %}%3Ftour%3Dcard">{% translate "Change their cut" %}</a></p>{% endif %}
+      {% elif s.kind == "clear" %}
+      {% if s.set %}<p class="tw-label">{% if s.usual %}{% translate "Card debt gone by" %}{% else %}{% translate "Your cards are clear by" %}{% endif %}</p>
+      <p class="tw-big"{% if s.free_by %} data-tone="good"{% endif %}>{% if s.free_by %}{{ s.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</p>
+      <p>{% if s.free_by %}{% if s.cost >= 1 %}{% blocktranslate with a=s.cost|money %}It costs {{ a }} in cuts and charges on the way.{% endblocktranslate %}{% else %}{% translate "With no cuts or charges on the way." %}{% endif %}{% else %}{% translate "At this amount it doesn't end — put in more each month" %}{% endif %} {% translate "Record what you really do, and the plan works itself out again each time." %}</p>
+      {% else %}<p class="tw-label">{% translate "The day your cards are clear" %}</p>
+      <p>{% translate "Save how much you can put in each month, and the day shows here." %}</p>
+      <p><button type="button" class="btn btn-secondary btn-sm" @click="go({% if tour.steps|length > 4 %}2{% else %}1{% endif %})">{% translate "Set my amount" %}</button></p>{% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <footer class="tw-nav">
+    <button type="button" class="btn btn-ghost btn-sm" x-show="i > 0" x-cloak @click="go(i - 1)">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</button>
+    <button type="button" class="btn btn-secondary btn-sm tw-next" x-show="i < n - 1" @click="go(i + 1)">{% translate "Next" %}{% include "partials/icon.html" with name="chevron-right" %}</button>
+    <form method="post" action="{% url 'card_plan' %}" class="tw-next" x-show="i === n - 1" x-cloak>{% csrf_token %}<input type="hidden" name="action" value="tour"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "See what to do" %}</button></form>
+  </footer>
+</section>

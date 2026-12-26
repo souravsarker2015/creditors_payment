@@ -2,7 +2,7 @@ import json
 import math
 import dataclasses
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -18,7 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
+from django.utils.translation import get_language, gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
@@ -44,6 +44,10 @@ from . import salary as sl
 from . import many
 from . import emi_compare as ec
 from . import open_money as om
+from . import plan_tour as pt
+from . import promise as pr
+from . import shop_limit as sh
+from . import turnaround as tr
 from . import usual as us
 from . import month_review as mr
 from . import services as sv
@@ -276,7 +280,7 @@ def dashboard_view(request):
         # the bills to pay have their own panel right above: only the other warnings (and what the bank will take by itself)
         "urgent": urgent, "notes": [a for a in tips if a.level not in ("critical", "warn")],
         "same_colour": len({s.card.color for s in active}) < min(len(active), len(CardColor.values)),
-        "ready": (ready := al.ready(request.user, today, states, merchants)),
+        "ready": (ready := al.ready(request.user, today, states, merchants, plan)),
         "cover": (pl.cover_text(c, ready.wallets) if ready.short > 0 and plan and plan.monthly > 0 and (c := pl.cover(plan, ready.by)) else ""),
         "use_today": (use := sv.use_today(states, today)[:4]),
         "buy_js": [u.js() for u in use],
@@ -286,6 +290,7 @@ def dashboard_view(request):
         "quota": _quota_panel(request.user, today, active),
         "points": sv.points_states(request.user, today),
         "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
+        "shop": _shop(request.user, today, getattr(profile, "card_plan", None), states) if active else None,     # this month's shopping against the usual
         "trends": wt.cat_trends(request.user, today) if active else None,  # card spending by category, vs last month
         "coming": _coming(request.user, today) if active else [],          # repeating purchases still to come this month
         "likely": _likely(request.user, today) if active else None,       # one that looks monthly, not set up yet
@@ -297,7 +302,7 @@ def dashboard_view(request):
         "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
-        "money_back": _money_back(request.user, today, getattr(profile, "card_plan", None), merchants, plan),       # "Did they give you the money?"
+        "money_back": (asked := _money_back(request.user, today, getattr(profile, "card_plan", None), merchants, plan)), "promises": _promises(merchants, asked),       # "Did they give you the money?"
         "came": sl.ask(request.user, today, profile, plan=plan) if states else None,      # the salary came: how much for the cards?
         "ended": mr.last_month(request.user, today, states) if states else None,          # the month just ended: the plan and what you did
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
@@ -656,7 +661,7 @@ def plan_view(request):
         was = pl.simulate(setup, *before)
         if action == "kept":
             return _kept_setting(request, profile, data, setup, before, was, today)
-        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split", "usual"):
+        if action in ("payday", "since", "cheered", "told", "healthy", "wallets", "aside", "split", "usual", "shop", "tour"):
             return _plan_setting(request, profile, data, action, today, to)
         amount = _amount(request.POST.get("amount"))
         if action in ("month", "reset") and (not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key) or key < pl.month_key(today)):
@@ -679,6 +684,7 @@ def plan_view(request):
                 data.setdefault("since", today.isoformat())       # the first amount: progress is counted from today
             data["monthly"] = str(amount)
             messages.success(request, _("Saved: %(amount)s of your own money each month.") % {"amount": money(amount)})
+            data["tour"] = today.isoformat()
         data["months"] = months
         pl.set_kept(data, today, setup.pot)
         profile.card_plan = data
@@ -689,6 +695,8 @@ def plan_view(request):
             if change:
                 messages.info(request, change)
             mr.remember(request.user, today, now, was)
+        if to == "tour":                               # from the first-time walk: on to its next step
+            return redirect(reverse("card_plan") + ("?tour=card#tour" if amount is not None else "?tour=own#tour"))
         return redirect(reverse("card_plan") + (f"#{to}" if to in ("glance", "own", "sooner") else f"#m-{key}" if key else ""))
     monthly, overrides = pl.saved(profile, today)
     states = sv.states(request.user, today)
@@ -705,6 +713,7 @@ def plan_view(request):
     data = profile.card_plan or {}
     since = pl.since_from(data, today)
     prog = pl.progress(request.user, today, states, since)
+    picks = _first_picks(setup, overrides) if "monthly" not in data and setup.bills else []
     return render(request, "cards/plan.html", {
         "plan": plan, "today": today, "monthly": monthly, "overrides": overrides, "set": "monthly" in data,
         "prog": prog, "cheers": pl.cheers(prog, data), "since_opts": _since_opts(since, today),
@@ -721,15 +730,34 @@ def plan_view(request):
         "emi_tip": ec.tip(plan, today, 31),
         "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "came": sl.ask(request.user, today, profile, setup, plan), "quiet": sl.stopped(data),
-        "money_back": _money_back(request.user, today, data, merchants, plan),
+        "money_back": (asked := _money_back(request.user, today, data, merchants, plan)), "promises": _promises(merchants, asked),
         "usual": _usual_box(states, today, data, setup, plan, monthly, overrides),
-        "picks": _first_picks(setup, overrides) if "monthly" not in data and setup.bills else [],
+        "picks": picks, "tour": _tour(request, plan, data, picks),
+        "shop": _shop(request.user, today, data, states),
         "tab": _plan_tab(request, "monthly" in data),
         "goal": _goal_offer(request.user, plan, today) if "monthly" in data else None,
         "has_cards": bool(states), "here": request.get_full_path(), "ai": _ai_box(request) if states else None,
         "health": _health_offer(setup, plan, monthly, overrides),
         "purse": _purse_offer(request.user, setup, plan, monthly, overrides, today, states),
     })
+
+
+def _tour(request, plan, data, picks):
+    """The first-time walk (plan_tour.py): {"steps", "at"} — or None."""
+    asked = request.GET.get("tour", "")
+    if not pt.wanted(data, asked):
+        return None
+    rows = pt.steps(plan, "monthly" in data, picks)
+    kinds = [x["kind"] for x in rows]
+    return {"steps": rows, "at": kinds.index(asked) if asked in kinds else 0} if rows else None
+
+
+def _shop(user, today, data, states):
+    """This month's card shopping (shop_limit.Shop) for the pages: {"s": Shop or None, "own": your limit, "off"} — None without a purchase to talk about."""
+    s, (own, off) = sh.month(user, states, today, data), sh.setting(data)
+    if s is None and not any(e.kind == EntryKind.SPEND for st in states for e in st.events):
+        return None
+    return {"s": s, "own": own, "off": off}
 
 
 PLAN_TABS = ("do", "money", "months", "ask")
@@ -980,7 +1008,7 @@ def today_view(request):
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
-        "money_back": _money_back(request.user, today, data, merchants, plan),
+        "money_back": (asked := _money_back(request.user, today, data, merchants, plan)), "promises": _promises(merchants, asked),
         "came": sl.ask(request.user, today, profile, setup, plan) if plan else None,
         "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
         "fresh": pl.fresh_bills(states, plan, today) if plan else [],          # statement day: the new bill, and how it's paid
@@ -1142,7 +1170,11 @@ def money_back_view(request, merchant):
     if answer in ("notyet", "hold"):
         until = (ask.needed_by - timedelta(days=om.HOLD_DAYS) if answer == "hold" and ask.can_hold
                  else today + timedelta(days=ServerSettings.current().merchant_ask_again))
-        UserProfile.objects.filter(pk=profile.pk).update(card_plan=om.keep_quiet(profile.card_plan, ask, until))
+        data = om.keep_quiet(profile.card_plan, ask, until)
+        if answer == "hold":                         # not their usual time: you let them keep it (turnaround.py)
+            pr.set_time([o.entry for o in sv.merchant_open(row) if o.entry.date <= ask.last], None)       # …and no other time counts
+            data = tr.let_hold(data, ask)
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
         if answer == "hold":
             messages.success(request, _("OK: %(m)s keeps %(a)s for the %(c)s bill. You're asked again on %(d)s if nothing is written by then.") % {
                 "m": m.name, "a": money(ask.amount), "c": ask.card.name, "d": date_format(until, "j M")})
@@ -1183,13 +1215,21 @@ def money_back_view(request, merchant):
     return redirect(back)
 
 
+def _promises(rows, money_back):
+    """What merchants said they'd give back, and when — but for those asked about already (_money_back)."""
+    asked = {b.merchant.pk for b in money_back["rows"]} if money_back else set()
+    return [p for p in pr.promises(rows) if p.merchant.pk not in asked]
+
+
 def _money_back(user, today, data, rows, plan=None):
     """What the pages need for "Did they give you the money?": {"rows": [open_money.Back], "wallets": […]} — or None."""
     rows = om.with_effect(om.waiting(rows, today, data), plan)
     if not rows:
         return None
     order = {WalletKind.CASH: 0, WalletKind.BANK: 1, WalletKind.MOBILE: 2}
-    return {"rows": rows, "wallets": sorted(Wallet.objects.filter(user=user, is_active=True), key=lambda w: (order.get(w.kind, 3), w.name.lower()))}
+    from apps.accounts.models import ServerSettings
+
+    return {"rows": rows, "usual_time": f"{ServerSettings.current().promise_hour:02d}:00", "wallets": sorted(Wallet.objects.filter(user=user, is_active=True), key=lambda w: (order.get(w.kind, 3), w.name.lower()))}
 
 
 GOAL_SOON = 92           # the cards clear within this many days: offer to keep the monthly money going — to savings
@@ -1408,6 +1448,30 @@ def _plan_setting(request, profile, data, action, today, to):
             if change:
                 messages.info(request, change)
         to = to or "usual"
+    elif action == "shop":                      # this month's card shopping: your own limit, or no words about it (shop_limit.py)
+        back = _next(request, reverse("card_dashboard") + "?tab=spend#shop")
+        amount = _amount(p.get("amount") or "0")
+        if p.get("on") == "0":
+            data["shop"] = {**({"limit": f"{own:f}"} if (own := sh.setting(data)[0]) else {}), "off": True}
+            messages.success(request, _("OK. No more messages about your card shopping."))
+        elif p.get("on") == "1":
+            data["shop"] = {k: x for k, x in (data.get("shop") or {}).items() if k != "off"}
+            messages.success(request, _("Done: you get a message when your card shopping goes over."))
+        elif p.get("usual") == "1":
+            data["shop"] = {}
+            messages.success(request, _("Done: this month is held against what you usually buy."))
+        elif not amount or amount > sh.MOST:
+            messages.error(request, _("Enter an amount in taka, like 30000."))
+            return redirect(back)
+        else:
+            data["shop"] = {"limit": f"{amount:f}"}
+            messages.success(request, _("Saved: you get a message when card shopping goes over %(a)s in a month.") % {"a": money(amount)})
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+        return redirect(back)
+    elif action == "tour":                      # the first-time walk: seen, or closed
+        data["tour"] = today.isoformat()
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=data)
+        return redirect(reverse("card_plan") + "#glance")
     elif action == "aside":                     # the card money in a wallet is for something else (held.py) — or for the bills after all
         w = Wallet.objects.filter(user=request.user, pk=p.get("wallet") if p.get("wallet", "").isdigit() else None).first()
         if w is None:
@@ -2242,8 +2306,14 @@ def _entry_page(request, form, kind, card, obj=None):
             first = float(chg._link_rules()[0]) if chg._link_rules()[1] else 0
         lims = {str(k): v["in" if kind == EntryKind.CASH else "out"].js() for k, v in chg.limits(user, _today(), exclude=skip).items()}
     if "merchant" in form.fields:
-        for r in sv.merchant_rows(user, _today(), exclude=skip):
-            merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.last_merchant_rate(r.merchant) or r.merchant.fee_rate)}
+        rows = sv.merchant_rows(user, _today(), exclude=skip)
+        turned = tr.turns(rows, _today(), getattr(getattr(user, "profile", None), "card_plan", None))
+        for r in rows:
+            merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.last_merchant_rate(r.merchant) or r.merchant.fee_rate),
+                                             "turn": turned[r.merchant.pk].text if r.merchant.pk in turned else "",
+                                             # …and the days, for the "give it back" shortcuts; what happens if it isn't back by then
+                                             "days": turned[r.merchant.pk].safe if r.merchant.pk in turned else None,
+                                             "told": pr.told_text(user, r.merchant) if "back_day" in form.fields else ""}
     if "from_card" in form.fields:
         card_rates = {str(c.pk): float(sv.card_rate(c)) for c in cards.filter(is_active=True)}
     if kind == EntryKind.PAY:
@@ -2321,6 +2391,17 @@ def _entry_page(request, form, kind, card, obj=None):
         then = {"then": str(form["then"].value() or "later"), "thenCard": str(form["then_card"].value() or ""),
                 "thenWallet": str(form["then_wallet"].value() or ""),
                 "thenAmount": str(form["then_amount"].value() or ""), "bills": bills}
+    if "back_day" in form.fields:              # the time they took it, and when they'll give it back (promise.py)
+        from apps.accounts.models import ServerSettings
+
+        def clock(name):
+            v = form[name].value()
+            return v.strftime("%H:%M") if hasattr(v, "strftime") else str(v or "")[:5]
+
+        then |= {"takenAt": clock("taken_at"), "backTime": clock("back_time"), "backDay": str(form["back_day"].value() or ""),
+                 "usualTime": f"{ServerSettings.current().promise_hour:02d}:00", "lang": get_language() or "en",
+                 # each card's pay-by date for money paid today: "that's after the bill's last day"
+                 "needBy": {str(c.pk): sv.due_for(c, sv.bill_for(c, _today())).isoformat() for c in cards.filter(is_active=True)}}
     if kind == EntryKind.CASH:
         keeps = hd.keep_rows(sv.states(user, _today()), obj.for_card_id if obj else None)
         then = {"keep": str(form["keep"].value() or "") if obj is None or obj.for_bills is not None or form.is_bound else ""}
@@ -2639,6 +2720,8 @@ def entry_add_view(request, kind, pk=None):
     if kind == EntryKind.CASH and ((keep := request.GET.get("keep", "")).isdecimal() or keep in ("any", "no")):
         initial["keep"] = keep
     if kind == EntryKind.MERCHANT:                 # what the merchant did with it (from the pay plan's "Record it")
+        if request.method == "GET" and initial["date"] == _today():
+            initial["taken_at"] = timezone.localtime().time().replace(second=0, microsecond=0)       # most likely just now
         if request.GET.get("then") in ("later", "bill", "back"):
             initial["then"] = request.GET["then"]
         for key in ("then_card", "then_wallet"):
@@ -2778,6 +2861,46 @@ def _likely_card(user, kind, cards):
     return None
 
 
+def _entry_promise(e, today):
+    """The Promise of one payment (promise.py), while they still hold its money. None: back already, or no time given."""
+    if e.kind != EntryKind.MERCHANT or not e.back_at or e.merchant is None:
+        return None
+    rows = sv.merchant_rows(e.card.user, today, only=e.merchant)
+    return next((p for p in pr.promises(rows) if any(x.pk == e.pk for x in p.entries)), None)
+
+
+def _promise_note(request, e):
+    """After a payment through a merchant with a give-back time: what happens then — and a word when it's too late for the bill."""
+    if e.kind != EntryKind.MERCHANT or not e.back_at or e.back_at <= timezone.now() or e.merchant is None:
+        return
+    p = _entry_promise(e, _today())
+    if p is None:
+        return
+    messages.info(request, (_("%(m)s gives the money back on %(t)s.") % {"m": e.merchant.name, "t": pr.when_text(e.back_at)} + " " + pr.told_text(request.user, e.merchant)).strip())
+    _too_late_word(request, p)
+
+
+def _too_late_word(request, p):
+    if p.too_late:
+        messages.warning(request, _("That's too late for the %(c)s bill, due %(d)s. The pay plan pays that bill another way: ask %(m)s for an earlier time if you can.") % {
+            "c": p.card.name, "d": date_format(p.needed_by, "j M"), "m": p.merchant.name})
+
+
+def _shop_note(request, e):
+    """After a purchase: this month's card shopping has just gone over with it, or is nearly used up (shop_limit.py)."""
+    from apps.accounts.models import UserProfile
+
+    today = _today()
+    if e.kind != EntryKind.SPEND or (e.date.year, e.date.month) != (today.year, today.month):
+        return
+    data = UserProfile.objects.filter(user=request.user).values_list("card_plan", flat=True).first()
+    s = None if sh.setting(data)[1] else sh.month(request.user, sv.states(request.user, today), today, data)
+    if s is None or not s.state or any(x.pk == e.pk for x in s.big) or dataclasses.replace(s, spent=s.spent - e.amount).state == s.state:
+        return                                       # nothing to say, or said with an earlier purchase
+    title, text = sh.words(s)
+    (messages.warning if s.state == "over" else messages.info)(request, f"{title}. {text}")
+
+
 def _watch_notes(request, e, back_for=None):
     """After saving: a bank charge that looks wrong, money back for one, or a family member's monthly cap."""
     if back_for is not None and back_for.kind == EntryKind.CHARGE and not back_for.fee_checked:
@@ -2804,6 +2927,8 @@ def _watch_notes(request, e, back_for=None):
         for mine in wt.card_cap_rows(e.card.user, _today()):
             if mine.cap.category_id in cats:     # your own cap on this kind of spending, over all your cards
                 (messages.warning if mine.tone == "critical" else messages.info)(request, _("Your cap · %(text)s") % {"text": wt.cat_cap_text(mine)})
+    _shop_note(request, e)
+    _promise_note(request, e)
 
 
 def _quota_note(request, e):
@@ -2977,6 +3102,7 @@ def entry_detail_view(request, pk, sms=None):
         "rep_price": rep_price, "repeat_url": repeat_url, "emi_url": _emi_url(e, st, on_bill, today),
         "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
         if e.kind == EntryKind.SPEND and e.card.is_active else "",
+        "promise": _entry_promise(e, today), "promise_at": timezone.localtime(e.back_at) if e.back_at else None,
         "e": e, "c": e.card, "parts": list(e.splits.select_related("category")) if e.splits.count() > 1 else [], "today": today, "on_bill": on_bill, "paid_bill": paid_bill,
         "over_charge": chg.over_saved(e),
         "later": None if on_bill or paid_bill or e.date > today else (st.next_bill, st.next_due),
@@ -4611,6 +4737,11 @@ def _merchant(request, pk):
 def merchants_view(request):
     today = _today()
     rows = sv.merchant_rows(request.user, today)
+    turned = tr.turns(rows, today, getattr(getattr(request.user, "profile", None), "card_plan", None))
+    said = pr.promises(rows)
+    for r in rows:
+        r.turn = turned.get(r.merchant.pk)           # how long they take to give the money back
+        r.promise = next((p for p in said if p.merchant.pk == r.merchant.pk), None)      # …and when they said they would
     page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchants.html", {
         "rows": page.object_list, "today": today, "count": len(rows),
@@ -4623,20 +4754,26 @@ def merchants_view(request):
 
 @login_required
 def merchant_detail_view(request, merchant):
+    from apps.accounts.models import ServerSettings
+
     m = _merchant(request, merchant)
     today = _today()
     row = sv.merchant_rows(request.user, today, only=m)[0]
+    data = getattr(getattr(request.user, "profile", None), "card_plan", None)
+    turned, records = tr.turns([row], today, data), pl.merchant_record(sv.states(request.user, today), today)
     page = Paginator(row.moves, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchant_detail.html", {
         "m": m, "row": row, "today": today,
-        "record": pl.merchant_record(sv.states(request.user, today), today).get(m.pk),     # on time / late paying your bills
+        "record": records.get(m.pk),     # on time / late paying your bills
+        "turn": turned.get(m.pk), "lead": pl.lead_of(m.pk, records, turned),      # how long they take to give the money back, and what the plan makes of both
         "nudge": (lambda t: {"text": t, "link": wt.wa_link(t, m.phone)})(_remind_text(m, row.owed, due=row.needed_by)) if row.owed >= 1 else None,
         "remind": _remind(request),
-        "cash_late": pl.cash_late(getattr(getattr(request.user, "profile", None), "card_plan", None), m.name, today),   # cash handed back late
+        "cash_late": pl.cash_late(data, m.name, today),   # cash handed back late
         "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "days": (row.needed_by - today).days if row.needed_by else None,
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "here": reverse("card_merchant_detail", args=[m.pk]),
+        "told": pr.told_text(request.user, m), "min_day": today, "usual_time": f"{ServerSettings.current().promise_hour:02d}:00",
         "open": _open_money(row, today), "mail": _merchant_mail(row, today), "txt": _merchant_text(row, today),
     })
 
@@ -4648,6 +4785,7 @@ def _open_money(row, today):
         o.left_days = (o.needed_by - today).days
         o.late_days = -o.left_days
         o.tone = "critical" if o.left_days < 0 else "warn" if o.left_days <= 3 else "info"
+        o.missed = o.entry.back_at is not None and o.entry.back_at <= timezone.now()       # the time they said is over
     return out
 
 
@@ -4673,6 +4811,48 @@ def _merchant_text(row, today):
     on = mt.can_text(m, ways)
     shown = mt.words(row.merchant.user, row, mm.Step("", "before", 1)) if on and m.text_via == texting.SMS and row.owed > 0 and row.needed_by else ""
     return {"on": on, "via": m.get_text_via_display(), "last": _iso(mt.last_sent(m)), "text": shown, "parts": texting.parts(shown) if shown else 0}
+
+
+@login_required
+@require_POST
+def promise_view(request, merchant):
+    """"They'll give it back on…": the day and time a merchant said (promise.py), for one payment (`entry`) or all they still hold.
+    `clear`: no time any more."""
+    m, today = _merchant(request, merchant), _today()
+    back = _next(request, reverse("card_merchant_detail", args=[m.pk]) + "#reminders")
+    row = sv.merchant_rows(request.user, today, only=m)[0]
+    entries = [o.entry for o in sv.merchant_open(row)] if row.owed >= 1 else []
+    if request.POST.get("entry", "").isdecimal():
+        entries = [e for e in entries if e.pk == int(request.POST["entry"])]
+    if not entries:
+        messages.info(request, _("%(m)s doesn't hold that money any more.") % {"m": m.name})
+        return redirect(back)
+    if request.POST.get("clear"):
+        pr.set_time(entries, None)
+        messages.success(request, _("OK: no give-back time for %(m)s now.") % {"m": m.name})
+        return redirect(back)
+    try:
+        day = date.fromisoformat(request.POST.get("day") or "")
+        clock = time.fromisoformat(request.POST["time"]) if request.POST.get("time") else None
+        at = pr.moment(day, clock.replace(tzinfo=None) if clock else None)
+    except (ValueError, OverflowError):
+        messages.error(request, _("Pick the day they'll give it back."))
+        return redirect(back)
+    first = min(entries, key=lambda e: e.date)
+    if why := pr.problem(at, first.date, first.taken_at):
+        messages.error(request, why)
+        return redirect(back)
+    from apps.accounts.models import UserProfile
+
+    pr.set_time(entries, at)
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    if m.name in ((profile.card_plan or {}).get("back_quiet") or {}):
+        UserProfile.objects.filter(pk=profile.pk).update(card_plan=om.asked_again(profile.card_plan, m))
+    messages.success(request, (_("%(m)s gives the money back on %(t)s.") % {"m": m.name, "t": pr.when_text(at)} + " " + pr.told_text(request.user, m)).strip())
+    for p in pr.promises(sv.merchant_rows(request.user, today, only=m)):
+        if p.at == at:
+            _too_late_word(request, p)
+    return redirect(back)
 
 
 @login_required
@@ -4847,7 +5027,8 @@ def return_form_view(request, pk=None):
         initial["merchant"] = m.pk
         owed = sv.merchant_owed(m, today)
         if owed > 0:
-            initial["amount"] = owed
+            part = _amount(request.GET.get("amount"))            # one payment's money, from the list of what's coming back
+            initial["amount"] = part if part and part < owed else owed
     cash = Wallet.objects.filter(user=request.user, is_active=True, kind=WalletKind.CASH).first()
     if cash:
         initial["wallet"] = cash.pk

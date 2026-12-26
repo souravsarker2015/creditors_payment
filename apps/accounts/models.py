@@ -244,6 +244,7 @@ class ServerSettings(models.Model):
     quiet_to = models.PositiveSmallIntegerField(_("Until"), choices=HOURS, default=7)
     quiet_urgent = models.BooleanField(_("Let the last hour's dollar reminders through (1 h, 30 min, 15 min)"), default=True)
     quiet_tasks = models.BooleanField(_("Let task reminders through at the time they're set for"), default=True)
+    quiet_promise = models.BooleanField(_("Let the word about a merchant's give-back time through, at the time they said"), default=True)
     # The weekly backup by email (core/backup_mail.py). No day: off.
     backup_day = models.PositiveSmallIntegerField(_("Day"), choices=sorted(WEEKDAYS.items()), null=True, blank=True)
     backup_hour = models.PositiveSmallIntegerField(_("Time"), choices=HOURS, default=9)
@@ -358,8 +359,16 @@ class ServerSettings(models.Model):
     # Money paid to a merchant by card: "did they give it to you?" (cards/open_money.py)
     merchant_ask_days = models.PositiveSmallIntegerField(_("Ask if the merchant gave the money, this many days after"), default=1, validators=[MaxValueValidator(60)])
     merchant_ask_again = models.PositiveSmallIntegerField(_("“Not yet”: ask again after this many days"), default=3, validators=[MinValueValidator(1), MaxValueValidator(60)])
+    # The day and time a merchant said they'd give the money back (cards/promise.py): what goes out when it isn't there
+    promise_hour = models.PositiveSmallIntegerField(_("Give-back time when only the day is given"), choices=HOURS, default=18)
+    promise_wait = models.PositiveSmallIntegerField(_("Wait this long after the time they said"), default=0, validators=[MaxValueValidator(1440)])
+    promise_again = models.PositiveSmallIntegerField(_("Still not back: again after"), default=24, validators=[MaxValueValidator(336)])
+    promise_most = models.PositiveSmallIntegerField(_("At most this many times"), default=3, validators=[MaxValueValidator(20)])
     # Everyday card shopping in the pay plan (cards/usual.py)
     usual_days = models.PositiveSmallIntegerField(_("Everyday card shopping: look at the last"), default=90, validators=[MinValueValidator(30), MaxValueValidator(365)])
+    # This month's card shopping against the usual (cards/shop_limit.py)
+    shop_near = models.PositiveSmallIntegerField(_("Card shopping: say so when this much of the month's amount is used"), default=80,
+                                                 validators=[MaxValueValidator(100)])
     # Merchant or EMI? (cards/emi_compare.tip): a word before a bill's pay-by date when EMI would clearly cost less
     emi_tell_days = models.PositiveSmallIntegerField(_("EMI: say so this many days before the pay-by date"), default=7, validators=[MaxValueValidator(30)])
     emi_tell_least = models.PositiveIntegerField(_("EMI: only when it saves at least"), default=500, validators=[MaxValueValidator(1000000)])

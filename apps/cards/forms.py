@@ -260,7 +260,7 @@ class CardForm(forms.ModelForm):
 
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "keep", "date", "note"],
-    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "date", "note"],
+    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "back_day", "back_time", "date", "taken_at", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "holder", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "currency", "amount", "usd", "usd_rate", "source", "wallet", "route", "from_card", "merchant", "fee_rate", "fee", "date", "note"],
@@ -381,6 +381,9 @@ class EntryForm(forms.ModelForm):
                                      widget=_num(**MONEY, **{"x-model": "thenAmount", "@input": "thenTyped = true"}))
     then_date = forms.DateField(label=_("When did they do it?"), required=False,
                                 widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+    # When they said they'd give it back (CardEntry.back_at, promise.py)
+    back_day = forms.DateField(label=_("Day"), required=False, widget=forms.DateInput(attrs={"type": "date", "class": "form-input", "x-model": "backDay"}, format="%Y-%m-%d"))
+    back_time = forms.TimeField(label=_("Time"), required=False, widget=forms.TimeInput(attrs={"type": "time", "class": "form-input", "x-model": "backTime"}, format="%H:%M"))
     currency = forms.ChoiceField(label=_("In taka or dollars?"), choices=(("bdt", _("Taka")), ("usd", _("Dollars"))), required=False,
                                  initial="bdt", widget=forms.HiddenInput(attrs={"x-model": "cur"}))
     # Bought in dollars on a card with a fee on dollar purchases (Card.usd_fee_rate): add it, as its own bank charge
@@ -391,7 +394,7 @@ class EntryForm(forms.ModelForm):
 
     class Meta:
         model = CardEntry
-        fields = ["card", "holder", "wallet", "charge_type", "route", "from_card", "merchant", "amount", "usd", "usd_rate", "fee_rate", "fee", "category", "date", "note"]
+        fields = ["card", "holder", "wallet", "charge_type", "route", "from_card", "merchant", "amount", "usd", "usd_rate", "fee_rate", "fee", "category", "date", "taken_at", "note"]
         widgets = {
             "card": forms.Select(attrs={"class": "form-input"}),
             "wallet": forms.Select(attrs={"class": "form-input"}),
@@ -405,6 +408,7 @@ class EntryForm(forms.ModelForm):
             "fee_rate": _num(**RATE),
             "fee": _num(**MONEY),
             "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "taken_at": forms.TimeInput(attrs={"type": "time", "class": "form-input", "x-model": "takenAt"}, format="%H:%M"),
             "note": _input(),
         }
 
@@ -570,7 +574,44 @@ class EntryForm(forms.ModelForm):
             self.fields["note"].widget.attrs["placeholder"] = _("e.g. for the house rent")
         if "then" in self.fields:
             self._then_setup(user)
+        if "back_day" in self.fields:
+            self._back_setup()
         self.order_fields(KIND_FIELDS[kind])
+
+    def _back_setup(self):
+        """The time the merchant took it, and when they'll give the money back."""
+        self.fields["date"].label = _("Day they took it")
+        f = self.fields["taken_at"]
+        f.hide_optional, f.help_text = True, _("When you paid with the card there.")
+        f = self.fields["back_day"]
+        f.hide_optional = True
+        f = self.fields["back_time"]
+        f.hide_optional = True
+        x = self.instance
+        if x.pk and x.back_at:
+            at = timezone.localtime(x.back_at)
+            self.initial.update(back_day=at.date(), back_time=at.time().replace(second=0, microsecond=0))
+
+    def _back_clean(self, data):
+        """The day and time together. Only while they still have it (a new record: "Later")."""
+        from . import promise as pr
+
+        x, day, at = self.instance, data.get("back_day"), data.get("back_time")
+        if self.errors.get("back_day") or self.errors.get("back_time"):
+            return
+        if data.get("then", "later") != "later" or (day is None and at is None):
+            pr.stamp(x, None)
+            return
+        if day is None:
+            self.add_error("back_day", _("Pick the day too."))
+            return
+        when = pr.moment(day, at)
+        if x.back_at and timezone.localtime(x.back_at).replace(second=0, microsecond=0) == when:
+            return                                       # as it was
+        if data.get("date") and (why := pr.problem(when, data["date"], data.get("taken_at"))):
+            self.add_error("back_day", why)
+            return
+        pr.stamp(x, when)
 
     def _then_setup(self, user):
         """Through a merchant, a new record: what they did with the money, saved with it (editing: each is its own record)."""
@@ -702,6 +743,8 @@ class EntryForm(forms.ModelForm):
             self._splits_clean(data)
         if "then" in self.fields:
             self._then_clean(data)
+        if "back_day" in self.fields:
+            self._back_clean(data)
         return data
 
     def _keep_clean(self, data):

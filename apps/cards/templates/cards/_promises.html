@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}
+Money merchants said they'd give back, and when (promise.py): the next few, soonest first. Needs: promises ([promise.Promise]).
+{% endcomment %}
+<section class="card pr-card" id="promises" aria-labelledby="prs-h">
+  <div class="card-header"><div><h2 class="card-title" id="prs-h">{% include "partials/icon.html" with name="clock" %}{% translate "Money coming back to you" %}</h2></div></div>
+  <ul class="pr-list">
+    {% for p in promises|slice:":4" %}
+    <li class="pr-row"{% if p.over or p.too_late %} data-tone="warn"{% endif %}>
+      <span class="pr-when"><b>{% if p.over %}{% translate "Now" %}{% elif p.days == 0 %}{% translate "Today" %}{% elif p.days == 1 %}{% translate "Tomorrow" %}{% else %}{{ p.at|date:"j M" }}{% endif %}</b><small>{{ p.at|time:"g:i A" }}</small></span>
+      <span class="pr-main"><a href="{% url 'card_merchant_detail' p.merchant.pk %}#reminders" class="link">{{ p.merchant.name }}</a> <b>{{ p.amount|money }}</b>
+        <small>{% if p.over %}{% translate "The time is over, and nothing is written down." %}{% elif p.too_late %}{% blocktranslate with c=p.card.name d=p.needed_by|date:"j M" %}Too late for the {{ c }} bill, due {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with c=p.card.name d=p.needed_by|date:"j M" %}for the {{ c }} bill, due {{ d }}{% endblocktranslate %}{% endif %}</small></span>
+      <a href="{% url 'card_return_new' %}?merchant={{ p.merchant.pk }}&amp;amount={{ p.amount|stringformat:'s' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it back" %}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

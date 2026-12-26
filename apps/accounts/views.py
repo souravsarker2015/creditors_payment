@@ -704,6 +704,7 @@ def server_settings_view(request):
         "quiet_now": s.use_celery and s.is_quiet(),
         "last_run": jobs.last_run() if s.use_celery else None, "recent": mailer.recent()[:12],
         "job_names": {"records": _("records entered"), "dollar reminders": _("dollar reminders"),
+                      "merchant promises": _("merchants past their give-back time"),
                       "card warnings": _("card emails"), "money reminders": _("money reminders"),
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
                       "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),

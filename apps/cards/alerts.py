@@ -115,7 +115,7 @@ def _in_days(days, d):
     return ngettext("in %(n)s day (%(d)s)", "in %(n)s days (%(d)s)", days) % {"n": days, "d": _d(d, "D, j M")}
 
 
-def ready(user, today, states, merchants):
+def ready(user, today, states, merchants, plan=None):
     from apps.wallets.models import Wallet
     from apps.wallets.services import balances
 
@@ -130,7 +130,9 @@ def ready(user, today, states, merchants):
         return r
     held = balances(user)
     r.wallets = sum((max(held.get(w.pk, w.opening_balance), ZERO) for w in Wallet.objects.filter(user=user, is_active=True)), ZERO)
-    r.merchants = sum((m.owed for m in merchants if m.owed > 0), ZERO)
+    # …not what a merchant usually takes longer to give back than there is time (turnaround.py)
+    late = plan.setup.arrivals if plan is not None and plan.setup is not None else {}
+    r.merchants = sum((max(m.owed - sum((a for day, a, _c in late.get(m.merchant.pk, ()) if day >= r.by), ZERO), ZERO) for m in merchants if m.owed > 0), ZERO)
     due_cards = {s.card.pk for s in r.bills}
     r.room = sorted(((s.card, s.available) for s in states
                      if s.card.is_active and s.card.pk not in due_cards and s.available is not None and s.available > 0),
@@ -464,6 +466,21 @@ def income_step(user, today):
     return [Alert(f"income:{t.date:%Y%m%d}:{t.amount:.0f}", "info", *said, url, _("Answer"), url, t.date, dashboard=False)]
 
 
+def shop_step(user, today, states):
+    """This month's card shopping over the usual month, or an amount of your own nearly used (shop_limit.py). Once each a month."""
+    from apps.accounts.models import UserProfile
+
+    from . import shop_limit as sh
+
+    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
+    s = sh.month(user, states, today, data) if states and not sh.setting(data)[1] else None
+    if s is None or not s.state:
+        return []
+    title, text = sh.words(s)
+    url = reverse("card_dashboard") + "?tab=spend#shop"
+    return [Alert(f"shop:{today:%Y-%m}:{s.key}", "warn" if s.state == "over" else "info", title, text, url, _("See the month"), url, today)]
+
+
 def back_steps(user, today, merchants, plan=None):
     """Paid a merchant by card, nothing written after it: "Did Rahim give you the ৳1,40,000?" (open_money.py) — once, and
     again when a "not yet" is over. The dashboard, the plan and the today page ask it themselves (_money_back.html). In the
@@ -480,7 +497,7 @@ def back_steps(user, today, merchants, plan=None):
                      "Got it, or used it already? One tap keeps the plan right.") if counts else
                    _("You paid them by card on %(d)s and nothing is written after it. It's needed for the %(c)s bill due %(due)s. One tap: yes, not yet, or they keep it for the bill.")) % {
                        "d": _d(b.last), "c": b.card.name, "due": _d(b.needed_by)}, url, _("Answer"), url, today, dashboard=False)
-            for b in om.waiting([r for r in merchants if r.days is None or r.days > SOON], today, data)]
+            for b in om.waiting([r for r in merchants if r.days is None or r.days > SOON], today, data) if not b.told]      # (told: promise.py said it)
 
 
 def ask_steps(user, today):
@@ -691,7 +708,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
     if plan is None and states:
         plan = _plan_for(user, today, states, merchants)
-    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + back_steps(user, today, merchants, plan) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan)
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + back_steps(user, today, merchants, plan) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan) + shop_step(user, today, states)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()
@@ -1095,7 +1112,7 @@ def build(user, today, states=None, merchants=None, plan=None):
             + _("What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."),
             reverse("card_review") + f"?year={today.year - 1}", _("See the review"), reverse("card_review") + f"?year={today.year - 1}",
             today))
-    r = ready(user, today, states, merchants)
+    r = ready(user, today, states, merchants, plan)
     from . import plan as pl_
     covered = pl_.cover(plan, r.by) if r.short > 0 and plan is not None and plan.monthly > 0 else None
     if covered:                                   # not enough in the wallets, but the pay plan has a way for every bill

@@ -419,6 +419,10 @@ def _due_jobs(s, now, quiet=False):
         yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache())
     elif s.quiet_urgent:
         yield "dollar reminders", lambda: usdfix.run_all(now, skip_waiting=_shared_cache(), quiet_until=s.quiet_end(now))
+    if s.promise_most:                      # a merchant's give-back time (it minds the quiet hours itself)
+        from apps.cards import promise
+
+        yield "merchant promises", lambda: promise.run_all(now)
     if quiet:
         if s.quiet_tasks:
             yield "work emails", lambda: work_emails.run(now, briefs=False)

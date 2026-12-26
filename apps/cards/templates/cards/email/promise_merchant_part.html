@@ -1,0 +1,27 @@
+{% load i18n ui %}{# One language of the email a merchant gets when the time they said has passed (promise.py). `late`: promise.Late #}
+<tr><td style="padding:22px 22px 4px;">
+  <p style="margin:0;font-size:13px;color:#6b7280;">{{ now|date:"j F Y, g:i A" }}</p>
+  <h1 style="margin:4px 0 0;font-size:20px;line-height:1.35;">{% blocktranslate with m=m.name %}Dear {{ m }},{% endblocktranslate %}</h1>
+  <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#374151;">{% blocktranslate with a=amount t=when %}You said you'd give back {{ a }} by {{ t }}. {{ who }} hasn't received it yet.{% endblocktranslate %}</p>
+</td></tr>
+<tr><td style="padding:12px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:#fdecea;border-left:5px solid #dc2626;">
+    <tr><td style="padding:14px 16px;">
+      <p style="margin:0;font-size:12px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#b91c1c;">{% translate "To give back now" %}</p>
+      <p style="margin:2px 0 0;font-size:26px;font-weight:bold;">{{ amount }}</p>
+      <p style="margin:2px 0 0;font-size:14px;color:#374151;">{% blocktranslate with t=when %}you said: {{ t }}{% endblocktranslate %}</p>
+    </td></tr>
+  </table>
+</td></tr>
+<tr><td style="padding:14px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:10px;border-collapse:separate;">
+    <tr style="background:#f9fafb;color:#6b7280;"><td style="padding:8px 10px;">{% translate "Paid to you" %}</td><td align="right" style="padding:8px 10px;">{% translate "Still with you" %}</td></tr>
+    {% for o in late.items %}<tr><td style="padding:8px 10px;border-top:1px solid #f1f1f1;">{{ o.entry.date|date:"j M" }}{% if o.entry.taken_at %}, {{ o.entry.taken_at|time:"g:i A" }}{% endif %} · {{ o.entry.amount|money }}{% if o.entry.fee %} <span style="color:#9ca3af;">({% blocktranslate with f=o.entry.fee|money %}your cut {{ f }}{% endblocktranslate %})</span>{% endif %}</td>
+      <td align="right" style="padding:8px 10px;border-top:1px solid #f1f1f1;font-weight:bold;">{{ o.left|money }}</td></tr>{% endfor %}
+    {% if rest >= 1 %}<tr><td colspan="2" style="padding:8px 10px;border-top:1px solid #f1f1f1;color:#6b7280;">{% blocktranslate with a=rest|money %}Another {{ a }} is with you too, for later.{% endblocktranslate %}</td></tr>{% endif %}
+  </table>
+</td></tr>
+<tr><td style="padding:14px 22px 6px;">
+  <p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">{% blocktranslate %}Please give it today: cash, bKash or a bank transfer, whatever is easiest. If you've already given it, or need a little more time, reply to let {{ who }} know.{% endblocktranslate %}</p>
+  <p style="margin:12px 0 0;font-size:14px;color:#374151;">{% translate "Thank you," %}<br><b>{{ who }}</b></p>
+</td></tr>

@@ -55830,3 +55830,497 @@ msgid "%(n)s purchase in the last %(d)s days"
 msgid_plural "%(n)s purchases in the last %(d)s days"
 msgstr[0] "শেষ %(d)s দিনে %(n)sটা কেনাকাটা"
 msgstr[1] "শেষ %(d)s দিনে %(n)sটা কেনাকাটা"
+
+msgid "“Back on 5 January”, with no time: this one is used."
+msgstr "“5 জানুয়ারি দেবে”, কিন্তু সময় বলা নেই: তখন এই সময়টা ধরা হয়।"
+
+msgid "Minutes. 0: at that very time."
+msgstr "মিনিট। 0: ঠিক ওই সময়েই।"
+
+msgid "Hours. The merchant and the person are told again until the money is written down. 0: only once."
+msgstr "ঘণ্টা। টাকাটা লেখা না হওয়া পর্যন্ত মার্চেন্ট আর ব্যবহারকারীকে আবার জানানো হয়। 0: শুধু একবার।"
+
+msgid "The merchant gets an email (and an SMS or WhatsApp message, if that's on for them), the person an alert and an email. 0: nothing is sent."
+msgstr "মার্চেন্ট ইমেইল পান (চালু থাকলে SMS বা WhatsApp-ও), আর ব্যবহারকারী পান অ্যালার্ট ও ইমেইল। 0: কিছুই পাঠানো হয় না।"
+
+msgid "Percent, of an amount the person set themselves. Going over it is always said. 0: only when it's over."
+msgstr "শতাংশ, নিজের ঠিক করা টাকার। পেরিয়ে গেলে সব সময়ই জানানো হয়। 0: শুধু পেরিয়ে গেলে।"
+
+msgid "Let the word about a merchant's give-back time through, at the time they said"
+msgstr "মার্চেন্ট যে সময়ে টাকা দেবেন বলেছেন, ঠিক সেই সময়ের খবরটা যেতে দিন"
+
+msgid "Give-back time when only the day is given"
+msgstr "শুধু দিন বলা থাকলে টাকা দেওয়ার সময়"
+
+msgid "Wait this long after the time they said"
+msgstr "বলা সময়ের পর এতক্ষণ অপেক্ষা"
+
+msgid "Still not back: again after"
+msgstr "তবু টাকা না এলে আবার জানাবে"
+
+msgid "At most this many times"
+msgstr "সবচেয়ে বেশি এতবার"
+
+msgid "Card shopping: say so when this much of the month's amount is used"
+msgstr "কার্ডে কেনাকাটা: মাসের টাকার এতটা খরচ হলে জানাবে"
+
+msgid "When a merchant said they'd give it back"
+msgstr "মার্চেন্ট যখন টাকা দেবেন বলেছেন"
+
+msgid "A payment to a merchant can have the day and time they'll give the money back. Nothing written down by then: they're reminded, and the person is told."
+msgstr "মার্চেন্টকে দেওয়া টাকার সঙ্গে কবে, কয়টায় ফেরত দেবেন তা লেখা যায়। সেই সময়ের মধ্যে কিছু লেখা না হলে মার্চেন্টকে মনে করানো হয়, আর ব্যবহারকারীকে জানানো হয়।"
+
+msgid "merchants past their give-back time"
+msgstr "টাকা দেওয়ার সময় পেরোনো মার্চেন্ট"
+
+msgid "Day they took it"
+msgstr "যেদিন টাকা নিয়েছেন"
+
+msgid "When you paid with the card there."
+msgstr "যখন সেখানে কার্ডে টাকা দিয়েছেন।"
+
+msgid "Pick the day too."
+msgstr "দিনটাও বেছে নিন।"
+
+msgid "%(m)s, you said Tk %(a)s would be back by %(t)s. Please send it today. - %(who)s"
+msgstr "%(m)s, %(a)s টাকা %(t)s-এর মধ্যে দেবেন বলেছিলেন। দয়া করে আজই দিন। - %(who)s"
+
+msgid "Time they took it"
+msgstr "যে সময়ে টাকা নিয়েছেন"
+
+msgid "They'll give it back"
+msgstr "ফেরত দেবেন"
+
+msgid "They said %(t)s, and it isn't back"
+msgstr "বলেছিলেন %(t)s, এখনো দেননি"
+
+msgid "They'll give it back %(t)s"
+msgstr "ফেরত দেবেন %(t)s"
+
+msgid "Set when they'll give it back"
+msgstr "কখন ফেরত দেবেন লিখুন"
+
+msgid "took it at %(t)s"
+msgstr "নিয়েছেন %(t)s"
+
+msgid "Add their email"
+msgstr "তাঁর ইমেইল দিন"
+
+msgid "They said %(t)s."
+msgstr "বলেছিলেন %(t)s।"
+
+msgid "This time it's been %(n)s day."
+msgid_plural "This time it's been %(n)s days."
+msgstr[0] "এবার %(n)s দিন হয়ে গেছে।"
+msgstr[1] "এবার %(n)s দিন হয়ে গেছে।"
+
+msgid "They gave a time"
+msgstr "সময় বলেছেন"
+
+msgid "should be back by %(d)s"
+msgstr "%(d)s-এর মধ্যে ফেরত আসার কথা"
+
+msgid "They took it at"
+msgstr "টাকা নিয়েছেন"
+
+msgid "It's back"
+msgstr "ফেরত এসেছে"
+
+msgid "Not back yet"
+msgstr "এখনো আসেনি"
+
+msgid "you were told %(n)s time"
+msgid_plural "you were told %(n)s times"
+msgstr[0] "আপনাকে %(n)s বার জানানো হয়েছে"
+msgstr[1] "আপনাকে %(n)s বার জানানো হয়েছে"
+
+msgid "Too late for the %(c)s bill, due %(d)s"
+msgstr "%(c)s-এর বিলের জন্য দেরি, শেষ দিন %(d)s"
+
+msgid "When will they give it back?"
+msgstr "কখন ফেরত দেবেন?"
+
+msgid "In 2 days"
+msgstr "2 দিন পরে"
+
+msgid "As usual: %%(n)s days"
+msgstr "সাধারণত যেমন: %%(n)s দিন"
+
+msgid "Not said"
+msgstr "বলেননি"
+
+msgid "That's too late for this card's bill: it has to be paid by"
+msgstr "এই কার্ডের বিলের জন্য দেরি হয়ে যাবে। বিল দেওয়ার শেষ দিন"
+
+msgid "Set the day and time they said. If the money isn't back by then, they're reminded and you're told."
+msgstr "যে দিন ও সময় বলেছেন সেটা দিন। তার মধ্যে টাকা না এলে তাঁকে মনে করানো হবে, আর আপনাকে জানানো হবে।"
+
+msgid "How soon your money comes back"
+msgstr "টাকা ফেরত আসতে কত দিন লাগে"
+
+msgid "from %(n)s payment of the last year"
+msgid_plural "from %(n)s payments of the last year"
+msgstr[0] "গত এক বছরের %(n)sটা লেনদেন থেকে"
+msgstr[1] "গত এক বছরের %(n)sটা লেনদেন থেকে"
+
+msgid "The pay plan counts on their money %(n)s day after you pay them, not sooner."
+msgid_plural "The pay plan counts on their money %(n)s days after you pay them, not sooner."
+msgstr[0] "তাঁকে টাকা দেওয়ার %(n)s দিন পর থেকে পরিকল্পনা এই টাকা ধরে, তার আগে নয়।"
+msgstr[1] "তাঁকে টাকা দেওয়ার %(n)s দিন পর থেকে পরিকল্পনা এই টাকা ধরে, তার আগে নয়।"
+
+msgid "It pays %(m)s %(n)s day before a bill's pay-by date."
+msgid_plural "It pays %(m)s %(n)s days before a bill's pay-by date."
+msgstr[0] "বিলের শেষ দিনের %(n)s দিন আগে %(m)s-কে টাকা দেওয়ার কথা বলে।"
+msgstr[1] "বিলের শেষ দিনের %(n)s দিন আগে %(m)s-কে টাকা দেওয়ার কথা বলে।"
+
+msgid "Show me the plan step by step"
+msgstr "পরিকল্পনাটা ধাপে ধাপে দেখান"
+
+msgid "%(m)s's money may come too late for the %(c)s bill"
+msgstr "%(c)s-এর বিলের জন্য %(m)s-এর টাকা দেরিতে আসতে পারে"
+
+msgid "%(m)s said %(d)s, and the bill is due %(b)s. So the plan doesn't count %(a)s of it for this bill, only for the ones after."
+msgstr "%(m)s বলেছেন %(d)s, আর বিলের শেষ দিন %(b)s। তাই এই বিলে ওই টাকার %(a)s ধরা হয়নি, ধরা হয়েছে পরের বিলগুলোয়।"
+
+msgid "%(m)s can take %(n)s day to give it back: about %(d)s, and the bill is due %(b)s. So the plan doesn't count %(a)s of it for this bill, only for the ones after."
+msgid_plural "%(m)s can take %(n)s days to give it back: about %(d)s, and the bill is due %(b)s. So the plan doesn't count %(a)s of it for this bill, only for the ones after."
+msgstr[0] "ফেরত দিতে %(m)s-এর %(n)s দিন লাগতে পারে: প্রায় %(d)s, আর বিলের শেষ দিন %(b)s। তাই এই বিলে ওই টাকার %(a)s ধরা হয়নি, ধরা হয়েছে পরের বিলগুলোয়।"
+msgstr[1] "ফেরত দিতে %(m)s-এর %(n)s দিন লাগতে পারে: প্রায় %(d)s, আর বিলের শেষ দিন %(b)s। তাই এই বিলে ওই টাকার %(a)s ধরা হয়নি, ধরা হয়েছে পরের বিলগুলোয়।"
+
+msgid "Got it already? Record it, and the plan counts it."
+msgstr "টাকাটা পেয়ে গেছেন? লিখে রাখুন, পরিকল্পনায় ধরা হবে।"
+
+msgid "Do they keep something? Put it in"
+msgstr "কিছু কেটে রাখেন? সেটা লিখুন"
+
+msgid "%(m)s: %(t)s. So the plan pays them %(n)s day before each pay-by date, and the money is back in time."
+msgid_plural "%(m)s: %(t)s. So the plan pays them %(n)s days before each pay-by date, and the money is back in time."
+msgstr[0] "%(m)s: %(t)s। তাই প্রতিটা বিলের শেষ দিনের %(n)s দিন আগে তাঁকে টাকা দেওয়া হয়, যাতে সময়মতো ফেরত আসে।"
+msgstr[1] "%(m)s: %(t)s। তাই প্রতিটা বিলের শেষ দিনের %(n)s দিন আগে তাঁকে টাকা দেওয়া হয়, যাতে সময়মতো ফেরত আসে।"
+
+msgid "A merchant who usually takes a few days is counted that way: their money isn't used for a bill due before it comes."
+msgstr "যে মার্চেন্ট সাধারণত কয়েক দিন সময় নেন, তাঁকে সেভাবেই ধরা হয়: টাকা আসার আগে যে বিলের শেষ দিন, সেটায় ওই টাকা ধরা হয় না।"
+
+msgid "That's too late for the %(c)s bill, due %(d)s. The pay plan pays that bill another way: ask %(m)s for an earlier time if you can."
+msgstr "%(c)s-এর বিলের জন্য দেরি হয়ে যাবে, শেষ দিন %(d)s। পরিকল্পনা ওই বিল অন্যভাবে দেবে। পারলে %(m)s-কে আরও আগে দিতে বলুন।"
+
+msgid "%(m)s doesn't hold that money any more."
+msgstr "ওই টাকা এখন আর %(m)s-এর কাছে নেই।"
+
+msgid "OK: no give-back time for %(m)s now."
+msgstr "ঠিক আছে: %(m)s-এর টাকা দেওয়ার কোনো সময় এখন লেখা নেই।"
+
+msgid "Pick the day they'll give it back."
+msgstr "যেদিন ফেরত দেবেন সেই দিনটা বেছে নিন।"
+
+msgid "%(m)s gives the money back on %(t)s."
+msgstr "%(m)s টাকা ফেরত দেবেন %(t)s।"
+
+msgid "OK. No more messages about your card shopping."
+msgstr "ঠিক আছে। কার্ডে কেনাকাটা নিয়ে আর বার্তা আসবে না।"
+
+msgid "Done: you get a message when your card shopping goes over."
+msgstr "হয়ে গেছে: কার্ডে কেনাকাটা বেশি হলে বার্তা পাবেন।"
+
+msgid "Done: this month is held against what you usually buy."
+msgstr "হয়ে গেছে: এই মাসের কেনাকাটা এখন আপনার সাধারণ মাসের সঙ্গে মেলানো হবে।"
+
+msgid "Saved: you get a message when card shopping goes over %(a)s in a month."
+msgstr "রাখা হলো: মাসে কার্ডে কেনাকাটা %(a)s পেরোলে বার্তা পাবেন।"
+
+msgid "That's before you paid them. Pick a later time."
+msgstr "এটা তাঁকে টাকা দেওয়ার আগের সময়। পরের কোনো সময় দিন।"
+
+msgid "That time is over already. Put when they'll give it now."
+msgstr "ওই সময় পেরিয়ে গেছে। এখন কখন দেবেন সেটা দিন।"
+
+msgid "That's more than a year away. Check the day."
+msgstr "এটা এক বছরেরও বেশি পরে। দিনটা দেখে নিন।"
+
+msgid "Not back by then? You get an alert and an email."
+msgstr "তার মধ্যে টাকা না এলে আপনি অ্যালার্ট ও ইমেইল পাবেন।"
+
+msgid "Not back by then? You get an alert."
+msgstr "তার মধ্যে টাকা না এলে আপনি অ্যালার্ট পাবেন।"
+
+msgid "Hi %(m)s, you said %(a)s would be back by %(t)s. Can you give it today?"
+msgstr "%(m)s, %(a)s %(t)s-এর মধ্যে দেবেন বলেছিলেন। আজ দিতে পারবেন?"
+
+msgid "%(m)s hasn't given back %(a)s"
+msgstr "%(m)s এখনো %(a)s ফেরত দেননি"
+
+msgid "They said %(t)s, and nothing is written down. It's needed for the %(c)s bill by %(d)s. Got it? Write it down, or give them a new time."
+msgstr "বলেছিলেন %(t)s, কিন্তু কিছু লেখা হয়নি। %(c)s-এর বিলের জন্য %(d)s-এর মধ্যে টাকাটা লাগবে। পেয়েছেন? লিখে রাখুন, অথবা নতুন সময় দিন।"
+
+msgid "%(m)s hasn't given back %(a)s (they said %(t)s)"
+msgstr "%(m)s এখনো %(a)s ফেরত দেননি (বলেছিলেন %(t)s)"
+
+msgid "Not back by then? %(m)s gets an email, and you get an alert and an email."
+msgstr "তার মধ্যে টাকা না এলে %(m)s ইমেইল পাবেন, আর আপনি পাবেন অ্যালার্ট ও ইমেইল।"
+
+msgid "Not back by then? %(m)s gets an email, and you get an alert."
+msgstr "তার মধ্যে টাকা না এলে %(m)s ইমেইল পাবেন, আর আপনি পাবেন অ্যালার্ট।"
+
+msgid "Not back by then? %(m)s gets a message, and you get an alert and an email."
+msgstr "তার মধ্যে টাকা না এলে %(m)s মেসেজ পাবেন, আর আপনি পাবেন অ্যালার্ট ও ইমেইল।"
+
+msgid "Not back by then? %(m)s gets a message, and you get an alert."
+msgstr "তার মধ্যে টাকা না এলে %(m)s মেসেজ পাবেন, আর আপনি পাবেন অ্যালার্ট।"
+
+msgid "%(a)s was to be back by %(t)s"
+msgstr "%(a)s ফেরত দেওয়ার কথা ছিল %(t)s"
+
+msgid "What you buy now comes on the next card bill, so keep it to what you can pay back."
+msgstr "এখন যা কিনবেন তা পরের কার্ড বিলে আসবে, তাই যতটা শোধ করতে পারবেন ততটাই কিনুন।"
+
+msgid "%(pct)s%% of this month's card shopping is used"
+msgstr "এই মাসের কার্ডে কেনাকাটার %(pct)s%% হয়ে গেছে"
+
+msgid "%(spent)s of %(limit)s, %(left)s left."
+msgstr "%(limit)s-এর মধ্যে %(spent)s, বাকি %(left)s।"
+
+msgid "Card shopping is %(over)s above your usual month"
+msgstr "কার্ডে কেনাকাটা সাধারণ মাসের চেয়ে %(over)s বেশি"
+
+msgid "Card shopping is %(over)s over your monthly amount"
+msgstr "কার্ডে কেনাকাটা মাসের ঠিক করা টাকার চেয়ে %(over)s বেশি"
+
+msgid "%(spent)s so far this month; you usually buy about %(limit)s."
+msgstr "এই মাসে এ পর্যন্ত %(spent)s; সাধারণত কেনেন প্রায় %(limit)s।"
+
+msgid "%(spent)s so far this month, of %(limit)s."
+msgstr "এই মাসে এ পর্যন্ত %(spent)s, ঠিক করা ছিল %(limit)s।"
+
+msgid "Not counting the big one-off of %(b)s."
+msgstr "একবারের বড় কেনা %(b)s ধরা হয়নি।"
+
+msgid "%(a)s a day keeps you within it for the %(n)s day left."
+msgid_plural "%(a)s a day keeps you within it for the %(n)s days left."
+msgstr[0] "বাকি %(n)s দিন দিনে %(a)s-এর মধ্যে থাকলে সীমার ভেতরে থাকবেন।"
+msgstr[1] "বাকি %(n)s দিন দিনে %(a)s-এর মধ্যে থাকলে সীমার ভেতরে থাকবেন।"
+
+msgid "Your plan, step by step"
+msgstr "আপনার পরিকল্পনা, ধাপে ধাপে"
+
+msgid "Step %(n)s of %(of)s"
+msgstr "%(of)s ধাপের %(n)s নম্বর"
+
+msgid "You owe on your cards"
+msgstr "কার্ডে আপনার দেনা"
+
+msgid "On %(n)s cards. The first to pay is the %(c)s bill: <b>%(a)s</b> by <b>%(d)s</b>."
+msgstr "%(n)sটা কার্ডে। সবার আগে দিতে হবে %(c)s-এর বিল: <b>%(a)s</b>, <b>%(d)s</b>-এর মধ্যে।"
+
+msgid "The first to pay is the %(c)s bill: <b>%(a)s</b> by <b>%(d)s</b>."
+msgstr "সবার আগে দিতে হবে %(c)s-এর বিল: <b>%(a)s</b>, <b>%(d)s</b>-এর মধ্যে।"
+
+msgid "Some of it is yours already"
+msgstr "এর কিছু টাকা আপনার হাতেই আছে"
+
+msgid "%(m)s still has <b>%(a)s</b> of yours"
+msgstr "%(m)s-এর কাছে আপনার <b>%(a)s</b> আছে"
+
+msgid "<b>%(a)s</b> of card money is in %(w)s"
+msgstr "কার্ডের <b>%(a)s</b> আছে %(w)s-এ"
+
+msgid "The plan uses it first, for the %(c)s bill due %(d)s."
+msgstr "পরিকল্পনা আগে এই টাকাই কাজে লাগায়, %(c)s-এর বিলে (শেষ দিন %(d)s)।"
+
+msgid "Got it already, or used it? Write that down, or the plan counts on money that's gone."
+msgstr "টাকাটা পেয়ে গেছেন, বা খরচ হয়ে গেছে? লিখে রাখুন, নইলে পরিকল্পনা এমন টাকা ধরবে যা আর নেই।"
+
+msgid "Your own money for the cards"
+msgstr "কার্ডের জন্য আপনার নিজের টাকা"
+
+msgid "How much of your salary can go to the cards in a usual month? A month can always be less, more or nothing: you change just that one."
+msgstr "সাধারণ মাসে বেতন থেকে কত টাকা কার্ডে দিতে পারবেন? কোনো মাসে কম, বেশি বা কিছুই না হলে শুধু সেই মাসটা বদলে নেবেন।"
+
+msgid "The rest goes through another card"
+msgstr "বাকিটা যাবে আরেকটা কার্ড দিয়ে"
+
+msgid "%(c)s: %(a)s"
+msgstr "%(c)s: %(a)s"
+
+msgid "Pay %(m)s by card by <b>%(d)s</b>. They pay the %(c)s bill (%(a)s), or give you the cash for it."
+msgstr "<b>%(d)s</b>-এর মধ্যে %(m)s-কে কার্ডে টাকা দিন। তিনি %(c)s-এর বিল (%(a)s) দিয়ে দেবেন, অথবা আপনাকে নগদ দেবেন।"
+
+msgid "Pay a merchant by card by <b>%(d)s</b>. They pay the %(c)s bill (%(a)s), or give you the cash for it."
+msgstr "<b>%(d)s</b>-এর মধ্যে একজন মার্চেন্টকে কার্ডে টাকা দিন। তিনি %(c)s-এর বিল (%(a)s) দিয়ে দেবেন, অথবা আপনাকে নগদ দেবেন।"
+
+msgid "Send it to %(w)s by <b>%(d)s</b>, and pay the %(c)s bill (%(a)s) from there."
+msgstr "<b>%(d)s</b>-এর মধ্যে %(w)s-এ পাঠান, আর সেখান থেকে %(c)s-এর বিল (%(a)s) দিন।"
+
+msgid "Pay the %(c)s bill (%(a)s) with it by <b>%(d)s</b>."
+msgstr "<b>%(d)s</b>-এর মধ্যে এটা দিয়ে %(c)s-এর বিল (%(a)s) দিন।"
+
+msgid "You pay that back by %(d)s. No card ever goes over its limit."
+msgstr "এই টাকা শোধ করবেন %(d)s-এর মধ্যে। কোনো কার্ড কখনো সীমা পেরোয় না।"
+
+msgid "At this amount you need another card until %(m)s."
+msgstr "এই টাকায় %(m)s পর্যন্ত আরেকটা কার্ড লাগবে।"
+
+msgid "Your own money and what merchants owe you pay every bill."
+msgstr "আপনার নিজের টাকা আর মার্চেন্টদের কাছের পাওনা দিয়েই সব বিল মিটে যায়।"
+
+msgid "%(a)s of the bills can't be paid at this amount. Go one step back and try more."
+msgstr "এই টাকায় বিলের %(a)s দেওয়া যাবে না। এক ধাপ পেছনে গিয়ে আরও বেশি দিয়ে দেখুন।"
+
+msgid "%(m)s's cut is saved as 0%%. Do they keep something? Put it in, so the costs are right."
+msgstr "%(m)s-এর কমিশন লেখা আছে 0%%। কিছু কেটে রাখেন? লিখে দিন, তাহলে খরচের হিসাব ঠিক হবে।"
+
+msgid "Change their cut"
+msgstr "কমিশন বদলান"
+
+msgid "Your cards are clear by"
+msgstr "কার্ডের দেনা শেষ হবে"
+
+msgid "It costs %(a)s in cuts and charges on the way."
+msgstr "এর মধ্যে কমিশন আর চার্জে যাবে %(a)s।"
+
+msgid "With no cuts or charges on the way."
+msgstr "এর মধ্যে কোনো কমিশন বা চার্জ লাগবে না।"
+
+msgid "Record what you really do, and the plan works itself out again each time."
+msgstr "আসলে যা করলেন লিখে রাখুন, প্রতিবার পরিকল্পনা নিজেই নতুন করে হিসাব করবে।"
+
+msgid "The day your cards are clear"
+msgstr "যেদিন কার্ডের দেনা শেষ হবে"
+
+msgid "Save how much you can put in each month, and the day shows here."
+msgstr "মাসে কত দিতে পারবেন লিখে রাখুন, দিনটা এখানে দেখা যাবে।"
+
+msgid "Set my amount"
+msgstr "আমার টাকা লিখি"
+
+msgid "See what to do"
+msgstr "কী করতে হবে দেখুন"
+
+msgid "Save the time"
+msgstr "সময়টা রাখুন"
+
+msgid "Money coming back to you"
+msgstr "যে টাকা ফেরত আসছে"
+
+msgid "The time is over, and nothing is written down."
+msgstr "সময় পেরিয়ে গেছে, কিছু লেখা হয়নি।"
+
+msgid "for the %(c)s bill, due %(d)s"
+msgstr "%(c)s-এর বিলের জন্য, শেষ দিন %(d)s"
+
+msgid "Card shopping in %(m)s"
+msgstr "%(m)s মাসে কার্ডে কেনাকাটা"
+
+msgid "Set an amount for the month, and the app tells you before you pass it."
+msgstr "মাসের জন্য একটা টাকা ঠিক করুন, পেরোনোর আগেই অ্যাপ জানাবে।"
+
+msgid "Against what you usually buy with your cards in a month."
+msgstr "সাধারণত মাসে কার্ডে যত কেনেন তার সঙ্গে মিলিয়ে।"
+
+msgid "Against the everyday shopping your pay plan counts."
+msgstr "শোধের পরিকল্পনায় রোজকার যে কেনাকাটা ধরা আছে তার সঙ্গে মিলিয়ে।"
+
+msgid "Against the amount you set."
+msgstr "আপনার ঠিক করা টাকার সঙ্গে মিলিয়ে।"
+
+msgid "usually about %(a)s"
+msgstr "সাধারণত প্রায় %(a)s"
+
+msgid "of %(a)s"
+msgstr "%(a)s-এর মধ্যে"
+
+msgid "<b>%(a)s</b> over. It comes on the next card bill."
+msgstr "<b>%(a)s</b> বেশি। এটা পরের কার্ড বিলে আসবে।"
+
+msgid "%(l)s left: <b>%(a)s a day</b> for the %(n)s day to go"
+msgid_plural "%(l)s left: <b>%(a)s a day</b> for the %(n)s days to go"
+msgstr[0] "বাকি %(l)s: আর %(n)s দিন, <b>দিনে %(a)s</b>"
+msgstr[1] "বাকি %(l)s: আর %(n)s দিন, <b>দিনে %(a)s</b>"
+
+msgid "%(l)s left this month"
+msgstr "এই মাসে বাকি %(l)s"
+
+msgid "%(a)s of repeating purchases still to come"
+msgstr "নিয়মিত কেনাকাটার আরও %(a)s আসা বাকি"
+
+msgid "The big one-off of %(a)s isn't counted."
+msgstr "একবারের বড় কেনা %(a)s ধরা হয়নি।"
+
+msgid "Change the amount"
+msgstr "টাকা বদলান"
+
+msgid "Set my own amount"
+msgstr "নিজে টাকা ঠিক করি"
+
+msgid "Card shopping a month, at most"
+msgstr "মাসে কার্ডে কেনাকাটা, সবচেয়ে বেশি"
+
+msgid "Use my usual month"
+msgstr "আমার সাধারণ মাস ধরুন"
+
+msgid "Tell me when I go over"
+msgstr "পেরিয়ে গেলে জানান"
+
+msgid "Don't send me messages"
+msgstr "বার্তা পাঠাবেন না"
+
+msgid "%(m)s said %(t)s, and nothing is written down in the app."
+msgstr "%(m)s বলেছিলেন %(t)s, কিন্তু অ্যাপে কিছু লেখা হয়নি।"
+
+msgid "Paid on %(d)s: <b>%(a)s</b> still with them, needed for the %(c)s bill by %(n)s"
+msgstr "%(d)s তারিখে দেওয়া: এখনো তাঁর কাছে <b>%(a)s</b>, %(c)s-এর বিলের জন্য %(n)s-এর মধ্যে লাগবে"
+
+msgid "%(m)s was emailed just now at %(e)s, with their statement. Their reply comes to you."
+msgstr "%(m)s-কে এইমাত্র %(e)s ঠিকানায় হিসাবসহ ইমেইল পাঠানো হয়েছে। তাঁর উত্তর আপনার কাছেই আসবে।"
+
+msgid "%(m)s got a message just now on %(p)s."
+msgstr "%(m)s-কে এইমাত্র %(p)s নম্বরে মেসেজ পাঠানো হয়েছে।"
+
+msgid "The email to %(m)s didn't go. Call them, or send a message yourself."
+msgstr "%(m)s-কে ইমেইল পাঠানো যায়নি। ফোন করুন, বা নিজে মেসেজ দিন।"
+
+msgid "%(m)s has no email saved, so they weren't reminded."
+msgstr "%(m)s-এর ইমেইল দেওয়া নেই, তাই তাঁকে মনে করানো হয়নি।"
+
+msgid "%(m)s wasn't reminded: email reminders are off for them, or the time passed long ago."
+msgstr "%(m)s-কে মনে করানো হয়নি: তাঁর ইমেইল রিমাইন্ডার বন্ধ, অথবা সময়টা অনেক আগেই পেরিয়ে গেছে।"
+
+msgid "I got it: write it down"
+msgstr "পেয়েছি, লিখে রাখি"
+
+msgid "Give them a new time"
+msgstr "নতুন সময় দিন"
+
+msgid "Ask on WhatsApp"
+msgstr "WhatsApp-এ বলুন"
+
+msgid "Write the money down and these stop."
+msgstr "টাকাটা লিখে রাখলে এগুলো বন্ধ হয়ে যাবে।"
+
+msgid "You said you'd give back %(a)s by %(t)s. %(who)s hasn't received it yet."
+msgstr "আপনি %(t)s-এর মধ্যে %(a)s ফেরত দেবেন বলেছিলেন। %(who)s এখনো টাকাটা পাননি।"
+
+msgid "To give back now"
+msgstr "এখন ফেরত দিতে হবে"
+
+msgid "you said: %(t)s"
+msgstr "বলেছিলেন: %(t)s"
+
+msgid "Another %(a)s is with you too, for later."
+msgstr "আপনার কাছে আরও %(a)s আছে, সেটা পরে দিলেও চলবে।"
+
+msgid "Please give it today: cash, bKash or a bank transfer, whatever is easiest. If you've already given it, or need a little more time, reply to let %(who)s know."
+msgstr "দয়া করে আজই দিন: নগদ, বিকাশ বা ব্যাংক ট্রান্সফার, যেটা সহজ। দিয়ে থাকলে, বা আরেকটু সময় লাগলে, এই ইমেইলের উত্তরে %(who)s-কে জানান।"
+
+msgid "Usually gives the money back the same day"
+msgstr "সাধারণত সেদিনই টাকা ফেরত দেন"
+
+msgid "Usually gives the money back the next day"
+msgstr "সাধারণত পরদিন টাকা ফেরত দেন"
+
+msgid "Usually gives the money back in %(n)s days"
+msgstr "সাধারণত %(n)s দিনে টাকা ফেরত দেন"
+
+msgid "the longest was %(n)s day"
+msgid_plural "the longest was %(n)s days"
+msgstr[0] "সবচেয়ে বেশি লেগেছে %(n)s দিন"
+msgstr[1] "সবচেয়ে বেশি লেগেছে %(n)s দিন"

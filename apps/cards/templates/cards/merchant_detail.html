@@ -60,11 +60,15 @@
 
   {% if open %}{% include "cards/_merchant_mail.html" %}{% endif %}
 
-  {% if record or cash_late %}
+  {% if record or cash_late or turn %}
   <section class="card mr-card" aria-labelledby="mr-h">
-    <div class="card-header"><div><h2 class="card-title" id="mr-h">{% include "partials/icon.html" with name="clock" %}{% translate "How they pay your bills" %}</h2>
-      <p class="card-subtitle">{% translate "Over the last year: did the bills they paid reach the bank by the pay-by date?" %}</p></div></div>
+    <div class="card-header"><div><h2 class="card-title" id="mr-h">{% include "partials/icon.html" with name="clock" %}{% if record or cash_late %}{% translate "How they pay your bills" %}{% else %}{% translate "How soon your money comes back" %}{% endif %}</h2>
+      {% if record %}<p class="card-subtitle">{% translate "Over the last year: did the bills they paid reach the bank by the pay-by date?" %}</p>{% endif %}</div></div>
     <div class="mr-body">
+      {% if turn %}
+      <p class="mr-turn"><b>{{ turn.full }}</b> <span>{% blocktranslate count n=turn.count %}from {{ n }} payment of the last year{% plural %}from {{ n }} payments of the last year{% endblocktranslate %}</span></p>
+      <p class="mr-note">{% blocktranslate count n=turn.safe %}The pay plan counts on their money {{ n }} day after you pay them, not sooner.{% plural %}The pay plan counts on their money {{ n }} days after you pay them, not sooner.{% endblocktranslate %}{% if turn.lead > 2 and not record.worst %} {% blocktranslate count n=lead with m=m.name %}It pays {{ m }} {{ n }} day before a bill's pay-by date.{% plural %}It pays {{ m }} {{ n }} days before a bill's pay-by date.{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
       {% if record %}
       <p class="mr-score">
         <span class="mr-pill" data-tone="good">{% include "partials/icon.html" with name="check" %}{% blocktranslate count n=record.on_time %}{{ n }} on time{% plural %}{{ n }} on time{% endblocktranslate %}</span>
@@ -73,7 +77,7 @@
       {% if record.late %}
       <ul class="mr-late">{% for c, due, d in record.late|slice:":5" %}<li>{% blocktranslate count n=d with c=c.name due=due|date:"j M Y" %}{{ c }} bill due {{ due }} — {{ n }} day late{% plural %}{{ c }} bill due {{ due }} — {{ n }} days late{% endblocktranslate %}</li>{% endfor %}</ul>
       {% endif %}
-      <p class="mr-note">{% if record.worst %}{% blocktranslate count n=record.lead with m=m.name %}So the pay plan asks {{ m }} {{ n }} day before a bill's pay-by date, not 2.{% plural %}So the pay plan asks {{ m }} {{ n }} days before a bill's pay-by date, not 2.{% endblocktranslate %}{% elif record.late %}{% translate "That was a while ago — the pay plan gives them the usual 2 days again." %}{% else %}{% translate "Always on time. The pay plan asks them 2 days before a bill's pay-by date." %}{% endif %}</p>
+      <p class="mr-note">{% if record.worst %}{% blocktranslate count n=lead with m=m.name %}So the pay plan asks {{ m }} {{ n }} day before a bill's pay-by date, not 2.{% plural %}So the pay plan asks {{ m }} {{ n }} days before a bill's pay-by date, not 2.{% endblocktranslate %}{% elif lead > 2 %}{% elif record.late %}{% translate "That was a while ago — the pay plan gives them the usual 2 days again." %}{% else %}{% translate "Always on time. The pay plan asks them 2 days before a bill's pay-by date." %}{% endif %}</p>
       {% endif %}
       {% if cash_late %}
       <p class="mr-cash-h">{% translate "Cash they handed back late" %}</p>

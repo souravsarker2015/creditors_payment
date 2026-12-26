@@ -56,6 +56,20 @@ def send(user, row, step, today):
     return r
 
 
+def send_promise(user, late):
+    """The time they said has passed (promise.py): the same way, with that time in it. A Result."""
+    from .promise import when_text
+
+    m, s = late.merchant, texting._settings()
+    if m.text_via == texting.SMS:
+        with translation.override(s.text_lang):
+            text = _("%(m)s, you said Tk %(a)s would be back by %(t)s. Please send it today. - %(who)s") % {
+                "m": m.name, "a": _plain(late.amount), "t": when_text(late.at), "who": mm._who(user)}
+        return texting.send(m.text_via, m.phone, text, ())
+    with translation.override("bn" if s.wa_lang.startswith("bn") else "en"):
+        return texting.send(m.text_via, m.phone, "", [m.name, mm._who(user), _plain(late.amount), when_text(late.at)])
+
+
 def run(user, today=None):
     """Today's reminders to this person's merchants on their phones. Returns how many went."""
     today, ways = today or timezone.localdate(), texting.ways()

@@ -167,6 +167,8 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 
 যে merchant-কে plan ব্যবহার করে (`way`) তিনি শেষ ১৮০ দিনে কোনো বিল দেরিতে দিয়ে থাকলে (`merchant_record`, দেখুন [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md)) `lead` = ২ + সবচেয়ে বেশি দেরি (সর্বোচ্চ ৭): প্রতিটি বিলের `pay_on = due − lead`, `Part.lead`-এ রাখা — "দিন পেরিয়ে গেছে" (`Glance.missed`, `planned`) ও `_candidates`-এর `rush` সেটাই ধরে। Plan পাতায় নোট: "Rahim paid the City Amex bill of 25 Dec late, so the plan asks them 4 days before each pay-by date instead of 2." + "See how they've done"।
 
+টাকা ফেরত দিতে সাধারণত এক দিনের বেশি লাগালেও `lead` বাড়ে (`Turn.lead`, সর্বোচ্চ ১৪): দুটোর মধ্যে বড়টা, `plan.lead_of`। তখন `Plan.way_slow` থাকে আর নোটে সেই কারণটা লেখা হয় ([merchant-turnaround.md](merchant-turnaround.md))।
+
 ### এ মাসের গতি (`plan.Pace`, `pace()`, [_plan_pace.html](../../apps/cards/templates/cards/_plan_pace.html))
 
 - `meant` = এ মাসে নিজের টাকা থেকে এ পর্যন্ত দেওয়া (`Plan.paid_now`) + এ মাসের বাকি বাজেট + আগের মাসের রাখা টাকা। `bills` = এ মাসের বিলে নিজের টাকার অংশ (কার্ড, টাকা, due); `left`, `kept` (এ মাসে লাগবে না — পরের বিলের জন্য), `pct`, `days_left`।
@@ -274,6 +276,9 @@ Card review পাতায় (`#journey`, hero-র পরে): বছরের
 - [মাস শেষে: প্ল্যান কী বলেছিল, কী করেছেন](month-review.md) (`PlanMonthSaid`)
 - [কার্ডে রোজকার কেনাকাটা প্ল্যানে ধরা](everyday-shopping.md) (`#usual`, `card_plan["usual"]`)
 - [merchant টাকাটা দিয়েছেন কি না](merchant-money-question.md) (`#back`, `card_plan["back_quiet"]`)
+- [merchant সাধারণত কত দিনে ফেরত দেন, আর প্ল্যান কীভাবে মানে](merchant-turnaround.md) (`Setup.turns`, `Setup.arrivals`, `Plan.waits`, `Part.comes`)
+- [merchant কবে, কয়টায় ফেরত দেবেন](merchant-give-back-time.md) (`Setup.said`)
+- [প্রথমবার হাত ধরে দেখানো](plan-walk.md) (`?tour=1`, `card_plan["tour"]`)
 - [মার্চেন্ট নাকি ইএমআই?](emi.md) (`cards/emi/compare/`)
 
 ### যাচাই (tests)

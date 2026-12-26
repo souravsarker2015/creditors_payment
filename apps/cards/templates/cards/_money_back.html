@@ -5,20 +5,24 @@ not yet · they keep it for the bill. With what the pay plan does if it's used a
 <section class="ma" id="back" aria-labelledby="mb-h">
   <h2 class="ma-head" id="mb-h">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Your money with a merchant" %}</span></h2>
   {% for b in money_back.rows %}{% url 'card_money_back' b.merchant.pk as act %}
-  <div class="ma-q mb-q" x-data="{ got: false, where: 'used' }" data-online-only>
+  <div class="ma-q mb-q" x-data="{ got: false, later: false, where: 'used' }" data-online-only>
     <p class="ma-title">{% blocktranslate with m=b.merchant.name a=b.amount|money %}Did {{ m }} give you the {{ a }}?{% endblocktranslate %}</p>
     <p class="ma-sub">{% if b.count > 1 %}{% blocktranslate with n=b.count a=b.first|date:"j M" d=b.last|date:"j M" %}{{ n }} card payments, {{ a }} to {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=b.last|date:"j M" %}Paid by card on {{ d }}{% endblocktranslate %}{% endif %} · {% blocktranslate with c=b.card.name d=b.needed_by|date:"j M" %}needed for the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
+    {% if b.promised %}<p class="ma-sub pr-missed">{% include "partials/icon.html" with name="clock" %}<span>{% blocktranslate with t=b.promised|date:"j M, g:i A" %}They said {{ t }}.{% endblocktranslate %}</span></p>{% elif b.turn %}<p class="ma-sub">{{ b.turn.text }}.{% if b.slow %} {% blocktranslate count n=b.days %}This time it's been {{ n }} day.{% plural %}This time it's been {{ n }} days.{% endblocktranslate %}{% endif %}</p>{% endif %}
     {% if b.effect %}{% with e=b.effect %}
     <p class="mb-why"{% if e.short >= 1 %} data-tone="critical"{% endif %}>{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate with c=e.bill.card.name %}The plan pays the {{ c }} bill with it.{% endblocktranslate %}
       {% if e.short >= 1 %}{% blocktranslate with a=e.short|money %}If it's used already, {{ a }} can't be paid: no card has room for it. Say so now, while there's time.{% endblocktranslate %}{% elif e.more >= 1 and e.cards %}{% blocktranslate with a=e.more|money c=e.cards|join:", " %}If it's used already, {{ a }} more goes through {{ c }}.{% endblocktranslate %}{% elif e.more >= 1 %}{% blocktranslate with a=e.more|money %}If it's used already, {{ a }} more comes from your own money.{% endblocktranslate %}{% endif %}</span></p>
     {% endwith %}{% endif %}
-    <div class="ma-acts" x-show="!got">
+    <div class="ma-acts" x-show="!got && !later">
       <button type="button" class="btn btn-primary btn-sm" @click="got = true; $nextTick(() => $refs.first.focus())">{% include "partials/icon.html" with name="check" %}{% translate "Yes, I got it" %}</button>
       <form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="notyet">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="clock" %}{% translate "Not yet" %}</button></form>
+      <button type="button" class="btn btn-ghost btn-sm" @click="later = true">{% translate "They gave a time" %}</button>
       {% if b.can_hold %}<form method="post" action="{{ act }}">{% csrf_token %}<input type="hidden" name="answer" value="hold">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
         <button type="submit" class="btn btn-ghost btn-sm">{% translate "They keep it for the bill" %}</button></form>{% endif %}
     </div>
+    <div class="mb-form" x-show="later" x-cloak>{% with uid=b.merchant.pk|stringformat:"s" %}{% include "cards/_promise_form.html" with m=b.merchant min_day=b.today usual_time=money_back.usual_time %}{% endwith %}
+      <button type="button" class="btn btn-ghost btn-sm" @click="later = false">{% translate "Cancel" %}</button></div>
     <form method="post" action="{{ act }}" class="mb-form" x-show="got" x-cloak>{% csrf_token %}<input type="hidden" name="answer" value="got">{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
       <fieldset class="kp"><legend class="label">{% translate "Where is it now?" %}</legend>
         <div class="kp-opts">

@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}
+This month's card shopping against your usual month, or an amount of your own (shop_limit.py). Needs: shop ({"s", "own", "off"}), today, here.
+{% endcomment %}
+<section class="card sh-card" id="shop" aria-labelledby="sh-h"{% if shop.s %} data-tone="{{ shop.s.tone }}"{% endif %}>
+  <div class="card-header"><div><h2 class="card-title" id="sh-h">{% include "partials/icon.html" with name="cart" %}{% blocktranslate with m=today|date:"F" %}Card shopping in {{ m }}{% endblocktranslate %}</h2>
+    <p class="card-subtitle">{% if not shop.s %}{% translate "Set an amount for the month, and the app tells you before you pass it." %}{% elif shop.s.source == "usual" %}{% translate "Against what you usually buy with your cards in a month." %}{% elif shop.s.source == "plan" %}{% translate "Against the everyday shopping your pay plan counts." %}{% else %}{% translate "Against the amount you set." %}{% endif %}</p></div></div>
+  <div class="card-body us-body !pt-0">
+    {% with s=shop.s %}{% if s %}
+    <div>
+      <p class="sh-now"><b>{{ s.spent|money }}</b> <span>{% if s.source == "usual" %}{% blocktranslate with a=s.limit|money %}usually about {{ a }}{% endblocktranslate %}{% else %}{% blocktranslate with a=s.limit|money %}of {{ a }}{% endblocktranslate %}{% endif %}</span></p>
+      <div class="meter meter-lg" role="img" aria-label="{{ s.real_pct }}%"><span style="width: {{ s.pct }}%"></span></div>
+    </div>
+    <p class="sh-word">{% if s.over %}{% blocktranslate with a=s.over|money %}<b>{{ a }}</b> over. It comes on the next card bill.{% endblocktranslate %}{% elif s.a_day %}{% blocktranslate count n=s.days with a=s.a_day|money l=s.left|money %}{{ l }} left: <b>{{ a }} a day</b> for the {{ n }} day to go{% plural %}{{ l }} left: <b>{{ a }} a day</b> for the {{ n }} days to go{% endblocktranslate %}{% else %}{% blocktranslate with l=s.left|money %}{{ l }} left this month{% endblocktranslate %}{% endif %}{% if s.coming and not s.over %} · {% blocktranslate with a=s.coming|money %}{{ a }} of repeating purchases still to come{% endblocktranslate %}{% endif %}</p>
+    {% if s.big %}<p class="help">{% blocktranslate with a=s.big.0.amount|money %}The big one-off of {{ a }} isn't counted.{% endblocktranslate %}</p>{% endif %}
+    {% endif %}
+    <details class="sh-set"{% if not s %} open{% endif %}><summary>{% if shop.own %}{% translate "Change the amount" %}{% else %}{% translate "Set my own amount" %}{% endif %}</summary>
+      <form method="post" action="{% url 'card_plan' %}" class="plan-own-row us-form">{% csrf_token %}<input type="hidden" name="action" value="shop"><input type="hidden" name="next" value="{{ here }}">
+        <label class="sr-only" for="sh-amt">{% translate "Card shopping a month, at most" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="sh-amt" name="amount" class="form-input" inputmode="decimal" autocomplete="off" required placeholder="{% translate 'e.g. 8000' %}" value="{% if shop.own %}{{ shop.own|floatformat:'-2u' }}{% endif %}"></div>
+        <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
+      </form>
+      <div class="sh-more">
+        {% if shop.own %}<form method="post" action="{% url 'card_plan' %}">{% csrf_token %}<input type="hidden" name="action" value="shop"><input type="hidden" name="usual" value="1"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="link">{% translate "Use my usual month" %}</button></form>{% endif %}
+        {% if s or shop.off %}<form method="post" action="{% url 'card_plan' %}">{% csrf_token %}<input type="hidden" name="action" value="shop"><input type="hidden" name="on" value="{% if shop.off %}1{% else %}0{% endif %}"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="link">{% if shop.off %}{% translate "Tell me when I go over" %}{% else %}{% translate "Don't send me messages" %}{% endif %}</button></form>{% endif %}
+      </div>
+    </details>
+    {% endwith %}
+  </div>
+</section>

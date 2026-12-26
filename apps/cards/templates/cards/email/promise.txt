@@ -1,0 +1,11 @@
+{% load i18n ui %}{% autoescape off %}{% blocktranslate with m=m.name a=amount %}{{ m }} hasn't given back {{ a }}{% endblocktranslate %}
+
+{% blocktranslate with m=m.name t=when %}{{ m }} said {{ t }}, and nothing is written down in the app.{% endblocktranslate %}
+{% for o in late.items %}
+- {{ o.entry.date|date:"j M" }}: {{ o.left|money }} · {{ o.card.name }} · {{ o.needed_by|date:"j M" }}{% endfor %}
+
+{% if how == "email" %}{% blocktranslate with m=m.name e=m.email %}{{ m }} was emailed just now at {{ e }}, with their statement. Their reply comes to you.{% endblocktranslate %}{% elif how == "text" %}{% blocktranslate with m=m.name p=m.phone %}{{ m }} got a message just now on {{ p }}.{% endblocktranslate %}{% elif how == "failed" %}{% blocktranslate with m=m.name %}The email to {{ m }} didn't go. Call them, or send a message yourself.{% endblocktranslate %}{% elif not m.email %}{% blocktranslate with m=m.name %}{{ m }} has no email saved, so they weren't reminded.{% endblocktranslate %}{% else %}{% blocktranslate with m=m.name %}{{ m }} wasn't reminded: email reminders are off for them, or the time passed long ago.{% endblocktranslate %}{% endif %}
+{% if base %}
+{% translate "I got it: write it down" %}: {{ got }}
+{% translate "Give them a new time" %}: {{ time }}{% endif %}
+{% translate "Write the money down and these stop." %}{% endautoescape %}

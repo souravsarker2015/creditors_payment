@@ -54,7 +54,7 @@ def cards(user, today):
     for a in al.build(user, today):
         if a.key.startswith(CARD_KEYS) or a.key.endswith(":autopay-short") or a.key.startswith(SPENT_KEYS) and a.key.endswith((":over", ":full")):
             out.append((Kind.CARD, LEVELS.get(a.level, Level.INFO), a.title, a.text, a.url, "card:" + a.key))
-    for part in (_dollar_moves, _debt_again):
+    for part in (_dollar_moves, _debt_again, _promises):
         try:
             out += part(user, today)
         except Exception:  # noqa: BLE001 — one part failing leaves the rest
@@ -77,6 +77,13 @@ def _dollar_moves(user, today):
                      _("You paid in taka, so %(u)s still shows unpaid at the bank. Call before %(d)s, then tick it off.")) % {"u": dollars(f.usd), "d": _d(f.due)},
                     reverse("card_detail", args=[f.card.pk]) + "#usd-fix", f"card:usd:{f.card.pk}:{f.due.isoformat()}:{step}"))
     return out
+
+
+def _promises(user, today):
+    """The time a merchant said they'd give the money back has passed (cards/promise.py)."""
+    from apps.cards import promise
+
+    return promise.bells(user)
 
 
 def _debt_again(user, today):

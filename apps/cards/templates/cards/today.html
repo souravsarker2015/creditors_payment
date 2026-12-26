@@ -30,6 +30,7 @@
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
   {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
   {% if money_back %}{% include "cards/_money_back.html" %}{% endif %}
+  {% if promises %}{% include "cards/_promises.html" %}{% endif %}
   {% if asks %}{% include "cards/_merchant_ask.html" %}{% endif %}
 
   <section class="td-now" aria-labelledby="td-now-h">

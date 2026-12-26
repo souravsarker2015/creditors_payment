@@ -1,0 +1,27 @@
+{% load i18n ui %}<!doctype html>{# Yours, when a merchant's give-back time has passed (promise.py) #}
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:16px;background:#f5f3ee;font-family:Arial,Helvetica,'Noto Sans Bengali',sans-serif;color:#1f2a24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;">
+<tr><td style="padding:22px 22px 6px;">
+  <p style="margin:0;font-size:13px;color:#6b7280;">{{ now|date:"l, j F Y · g:i A" }} · {% translate "Credit cards" %}</p>
+  <h1 style="margin:4px 0 0;font-size:21px;line-height:1.3;">{% blocktranslate with m=m.name a=amount %}{{ m }} hasn't given back {{ a }}{% endblocktranslate %}</h1>
+  <p style="margin:6px 0 0;font-size:15px;line-height:1.5;color:#374151;">{% blocktranslate with m=m.name t=when %}{{ m }} said {{ t }}, and nothing is written down in the app.{% endblocktranslate %}</p>
+</td></tr>
+<tr><td style="padding:14px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;background:#fef6e4;border-left:5px solid #d97706;">
+    <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;color:#374151;">
+      {% for o in late.items %}<p style="margin:0;">{% blocktranslate with d=o.entry.date|date:"j M" a=o.left|money c=o.card.name n=o.needed_by|date:"j M" %}Paid on {{ d }}: <b>{{ a }}</b> still with them, needed for the {{ c }} bill by {{ n }}{% endblocktranslate %}</p>{% endfor %}
+      <p style="margin:8px 0 0;">{% if how == "email" %}{% blocktranslate with m=m.name e=m.email %}{{ m }} was emailed just now at {{ e }}, with their statement. Their reply comes to you.{% endblocktranslate %}{% elif how == "text" %}{% blocktranslate with m=m.name p=m.phone %}{{ m }} got a message just now on {{ p }}.{% endblocktranslate %}{% elif how == "failed" %}{% blocktranslate with m=m.name %}The email to {{ m }} didn't go. Call them, or send a message yourself.{% endblocktranslate %}{% elif not m.email %}{% blocktranslate with m=m.name %}{{ m }} has no email saved, so they weren't reminded.{% endblocktranslate %} <a href="{{ edit }}" style="color:#0f5c4d;">{% translate "Add their email" %}</a>{% else %}{% blocktranslate with m=m.name %}{{ m }} wasn't reminded: email reminders are off for them, or the time passed long ago.{% endblocktranslate %}{% endif %}</p>
+    </td></tr>
+  </table>
+</td></tr>
+<tr><td style="padding:16px 22px 6px;">
+  {% if base %}<a href="{{ got }}" style="display:inline-block;margin:0 6px 8px 0;padding:10px 16px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;">{% translate "I got it: write it down" %}</a>
+  <a href="{{ time }}" style="display:inline-block;margin:0 6px 8px 0;padding:10px 16px;border-radius:8px;background:#eef2f0;color:#1f2a24;text-decoration:none;font-size:14px;font-weight:bold;">{% translate "Give them a new time" %}</a>{% endif %}
+  {% if wa %}<a href="{{ wa }}" style="display:inline-block;margin:0 0 8px;padding:10px 16px;border-radius:8px;background:#eef2f0;color:#1f2a24;text-decoration:none;font-size:14px;font-weight:bold;">{% translate "Ask on WhatsApp" %}</a>{% endif %}
+</td></tr>
+<tr><td style="padding:8px 22px 22px;">
+  <p style="margin:0;font-size:12px;line-height:1.5;color:#6b7280;">{% translate "Write the money down and these stop." %}</p>
+</td></tr>
+</table>
+</body></html>
