@@ -124,7 +124,7 @@ function keyOf(req) {
   return req.headers.get("HX-Request") ? url + (url.includes("?") ? "&" : "?") + "__ft_list=1" : url;
 }
 
-async function remember(req, res) {
+async function remember(req, res, era = signedOut) {
   if (!res || res.status !== 200 || res.headers.get("X-FT-Offline") !== "1") return;
   // Sent somewhere else (signed out, no access yet…): that page isn't this address's — keeping it
   // would show, say, the personal home page for /work/ the next time the network is slow.
@@ -132,6 +132,7 @@ async function remember(req, res) {
   const headers = new Headers(res.headers);
   headers.set("X-FT-Saved-At", String(Date.now()));
   const copy = new Response(await res.clone().blob(), { status: 200, headers });
+  if (era !== signedOut) return;
   const cache = await caches.open(PAGES);
   const url = keyOf(req);
   await cache.delete(url);           // re-adding moves it to the end: the list stays newest-last
@@ -166,9 +167,10 @@ async function offlineScreen() {
 function wait(ms) { return new Promise((resolve) => setTimeout(() => resolve(null), ms)); }
 
 async function page(event) {
-  const req = event.request;
+  const req = event.request, era = signedOut;
+  opened = Date.now();
   const network = fetch(req);
-  event.waitUntil(network.then((res) => remember(req, res.clone())).catch(() => {}));
+  event.waitUntil(network.then((res) => remember(req, res.clone(), era)).catch(() => {}));
   // A download (?export=…) is never answered with the page it was asked from.
   const kept = new URL(req.url).searchParams.has("export") ? null : await savedCopy(req);
   if (!kept) return network.catch(offlineScreen);
@@ -199,6 +201,16 @@ async function save(event) {
   const back = new URL(pageUrl, self.location.origin);
   back.hash = "ft-saved";
   return Response.redirect(back.href, 303);
+}
+
+// With no signal, a page kept before the app was updated asks for its old CSS and JS: the new one of the same name.
+async function sameFile(cache, url) {
+  const name = (path) => path.replace(/\.[0-9a-f]{8,}(?=\.\w+$)/, "");
+  for (const k of await cache.keys()) {
+    const other = new URL(k.url);
+    if (other.origin === url.origin && name(other.pathname) === name(url.pathname)) return cache.match(k);
+  }
+  return null;
 }
 
 self.addEventListener("fetch", (event) => {
@@ -250,7 +262,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(req);
         const network = fetch(req)
           .then((res) => { if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone()); return res; })
-          .catch(() => cached);
+          .catch(async () => cached || (await sameFile(cache, url)) || Response.error());
         return cached || network;
       })
     );
@@ -286,51 +298,78 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
+/* ── Keeping pages ready, so they open at the pond with no signal ── */
+let round = null;          // the round that's running: {stop, ended}
+let signedOut = 0;         // counts sign-outs: a page asked for before one is never kept after it
+let opened = 0;            // when someone last opened a page: theirs goes first
+
+// Is the kept copy good enough to leave alone? In the language that's on, and kept less than msg.fresh ago;
+// for "Save everything now" also from after the last change made on this phone (msg.rev).
+function stillFresh(kept, msg) {
+  if (!kept) return false;
+  if (msg.lang && kept.headers.get("Content-Language") !== msg.lang) return false;
+  if (msg.asked && kept.headers.get("X-FT-Rev") !== (msg.rev || "")) return false;
+  return Date.now() - Number(kept.headers.get("X-FT-Saved-At") || 0) < (msg.fresh || 0);
+}
+
+async function warm(msg, mine) {
+  const urls = [...new Set((msg.urls || []).map((u) => new URL(u, self.location.origin).href))], cache = await caches.open(PAGES);
+  const assets = new Set(), era = signedOut;
+  let ok = 0, done = 0, stopped = false;
+  // To every open page, not only the one that asked: it may be gone by now, and the next must know that it's done.
+  const tell = async (type) => {
+    for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage({ type, ok, done, total: urls.length, tag: msg.tag || "", note: msg.note || null });
+  };
+  for (const u of urls) {
+    if (mine.stop) { stopped = true; break; }
+    done++;
+    if (stillFresh(await cache.match(u), msg)) { ok++; continue; }
+    while (!msg.asked && Date.now() - opened < 1500 && !mine.stop) await wait(300);
+    const began = Date.now();
+    try {
+      const req = new Request(u, { credentials: "same-origin", headers: { "X-FT-Warm": "1" }, priority: "low" });
+      const res = await fetch(req);
+      if (era !== signedOut) { stopped = true; break; }
+      if (res.status === 200 && res.headers.get("X-FT-Offline") === "1") {
+        const html = await res.clone().text();
+        await remember(req, res); ok++;
+        // The page's own scripts and styles (a chart, the calendar…) must be on the phone too.
+        for (const m of html.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+\.(?:js|css)[^"]*)"/g)) assets.add(new URL(m[1].replace(/&amp;/g, "&"), self.location.origin).href);
+      }
+    } catch (e) { stopped = true; break; }        // signal gone: stop, try again another time
+    if (done % 5 === 0) await tell("warm-progress");
+    await wait(Math.min(Math.max(120, Date.now() - began), 1500));      // a busy server or a weak connection gets as long a rest
+  }
+  if (!stopped) {
+    const files = await caches.open(CACHE);
+    for (const href of assets) {
+      const u = new URL(href);
+      if (u.origin !== self.location.origin && !CDN.includes(u.hostname)) continue;
+      if (await files.match(href)) continue;
+      try {
+        const res = await fetch(href, u.origin === self.location.origin ? { priority: "low" } : { mode: "cors", credentials: "omit", priority: "low" });
+        if (res.ok) await files.put(href, res);
+      } catch (e) { /* tried again next time */ }
+    }
+  }
+  await tell(stopped ? "warm-stopped" : "warmed");
+}
+
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
   if (msg.type === "warm") {
-    // Keep pages ready, so they open at the pond with no signal. Pages kept
-    // recently (msg.fresh ms) are skipped, so a refresh costs little data.
-    event.waitUntil((async () => {
-      const urls = msg.urls || [], fresh = msg.fresh || 0, cache = await caches.open(PAGES);
-      let ok = 0, done = 0, stopped = false;
-      const assets = new Set();
-      const tell = (type) => { if (event.source) event.source.postMessage({ type, ok, done, total: urls.length, tag: msg.tag || "" }); };
-      for (const u of urls) {
-        done++;
-        if (fresh) {
-          const kept = await cache.match(new URL(u, self.location.origin).href);
-          if (kept && Date.now() - Number(kept.headers.get("X-FT-Saved-At") || 0) < fresh) { ok++; continue; }
-        }
-        try {
-          const req = new Request(u, { credentials: "same-origin", headers: { "X-FT-Warm": "1" } });
-          const res = await fetch(req);
-          if (res.status === 200 && res.headers.get("X-FT-Offline") === "1") {
-            const html = await res.clone().text();
-            await remember(req, res); ok++;
-            // The page's own scripts and styles (a chart, the calendar…) must be on the phone too.
-            for (const m of html.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+\.(?:js|css)[^"]*)"/g)) assets.add(new URL(m[1].replace(/&amp;/g, "&"), self.location.origin).href);
-          }
-        } catch (e) { stopped = true; break; }        // signal gone: stop, try again another time
-        if (done % 5 === 0) tell("warm-progress");
-        await wait(120);                               // gentle on a weak connection and on the server
-      }
-      if (!stopped) {
-        const files = await caches.open(CACHE);
-        for (const href of assets) {
-          const u = new URL(href);
-          if (u.origin !== self.location.origin && !CDN.includes(u.hostname)) continue;
-          if (await files.match(href)) continue;
-          try {
-            const res = await fetch(href, u.origin === self.location.origin ? {} : { mode: "cors", credentials: "omit" });
-            if (res.ok) await files.put(href, res);
-          } catch (e) { /* tried again next time */ }
-        }
-      }
-      tell(stopped ? "warm-stopped" : "warmed");
-    })());
+    // One round at a time, however many pages and windows ask. Someone's own "Save everything now" takes the place of
+    // a round that runs by itself: what that one just kept is fresh, so it isn't fetched again.
+    if (round && !msg.asked) { event.source?.postMessage({ type: "warm-busy", tag: msg.tag || "" }); return; }
+    if (round) round.stop = true;
+    const mine = { stop: false }, before = round ? round.ended : null;
+    round = mine;
+    mine.ended = Promise.resolve(before).then(() => warm(msg, mine)).catch(() => {}).then(() => { if (round === mine) round = null; });
+    event.waitUntil(mine.ended);
   } else if (msg.type === "forget") {
     // Signed out: pages with someone's figures don't stay on the phone, and no more of their news comes to it.
+    if (round) round.stop = true;
+    signedOut++;
     event.waitUntil(Promise.all([
       caches.delete(PAGES),
       msg.out ? self.registration.pushManager?.getSubscription().then((s) => s && s.unsubscribe()).catch(() => {}) : null,

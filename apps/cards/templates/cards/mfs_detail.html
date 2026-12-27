@@ -88,7 +88,7 @@
   {% endif %}
 
   <section class="card">
-    <div class="card-header"><div><h2 class="card-title">{% translate "Card money through it" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit or delete it." %}</p></div>
+    <div class="card-header"><div><h2 class="card-title">{% translate "Card money through it" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋮ to edit or delete it." %}</p></div>
       <a href="{% url 'card_records' %}?wallet={{ w.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a></div>
     {% if entries %}
     <ul class="ledger">

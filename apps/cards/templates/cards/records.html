@@ -7,7 +7,7 @@
     <div>
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
       <h1 class="page-title">{% translate "All card records" %}</h1>
-      <p class="page-subtitle">{% translate "Everything you recorded on every card. Tap one for its details; ⋯ to edit, record again or delete." %}</p>
+      <p class="page-subtitle">{% translate "Everything you recorded on every card. Tap one for its details; ⋮ to edit, record again or delete." %}</p>
     </div>
     {% if active_cards %}<div class="page-actions">{% include "cards/_record_menu.html" %}</div>{% endif %}
   </header>

@@ -8,7 +8,7 @@ What needs you — the check (scan), for one person:
   * a repeating card purchase that couldn't be entered (no room on the card);
   * a card owing more than its healthy level (30% of the limit, or its own) a few days before its bill day;
   * the other card warnings (a trial ending, points running out, a lost card, a complaint the bank hasn't answered…),
-    the farm, tasks and study, goals behind their plan, and your zakat day (sources.py);
+    the farm, tasks and study, goals behind their plan, your zakat day, the family's sheet once a year and an unfinished practice run (sources.py);
   * for site admins: the background worker stopped, the weekly backup email late, emails that couldn't be sent.
   Each is said once (its key). When it's put right — paid, collected, a new month — an unread one is marked read
   by itself, so the bell only counts what still needs you.
@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
 CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
-                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:")
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:")
 DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -285,6 +285,7 @@ def scan(user, today=None, s=None):
                           ("work", lambda: sources.work(user, today)),
                           ("goals", lambda: sources.goals(user, today)),
                           ("zakat", lambda: sources.zakat(user, today, s)),
+                          ("family", lambda: sources.family(user, today, s)),
                           ("admin", lambda: _for_admins(user, s))):
             try:
                 found += run()

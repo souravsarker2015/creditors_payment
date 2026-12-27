@@ -193,7 +193,7 @@ class ThirdPassTests(TestCase):
 
 
 class MenusFitTheScreenTests(TestCase):
-    """A note's ⋯ menu (17 actions) ran off the bottom of a phone and was cut in half in full screen; menus in the
+    """A note's ⋮ menu (17 actions) ran off the bottom of a phone and was cut in half in full screen; menus in the
     note's formatting bar (highlight colours, insert a diagram) were cut to the bar's height. base.html fits every
     open menu to the screen; this checks the pieces it relies on are on the page."""
 
@@ -205,7 +205,7 @@ class MenusFitTheScreenTests(TestCase):
         note = Note.objects.create(owner=user, title="Plan", body="- [ ] one")
         r = self.client.get(reverse("work:note", args=[note.pk]))
         self.assertContains(r, "js/menus.js")                 # the helper (static/js/menus.js)
-        self.assertContains(r, 'class="wn-tb-end"')           # saved · history · ⋯ kept together
+        self.assertContains(r, 'class="wn-tb-end"')           # saved · history · ⋮ kept together
 
 
 class NotesAndExamComfortTests(TestCase):

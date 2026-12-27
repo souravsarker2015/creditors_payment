@@ -6,7 +6,7 @@ URL: `/cards/all/` · নাম: `card_list` · view: `card_list_view` ([views.p
 
 ## কোথা থেকে আসা যায়
 
-- ড্যাশবোর্ডের হেডারে **"My cards"** বোতাম (কার্ডের সংখ্যাসহ), "Guide"-এর ঠিক আগে। কোনো কার্ড না থাকলে বোতাম দেখায় না (`card_count`, বন্ধ কার্ডসহ গোনা)।
+- প্রতিটি কার্ড-পাতার উপরের বারে **"Cards"** ([finding-things.md](finding-things.md))। আগে ড্যাশবোর্ডের হেডারে "My cards" বোতাম ছিল; বারে থাকায় সেটি নেই।
 - ড্যাশবোর্ডের "Your cards" অংশে "See all N cards" লিংক।
 - সব কার্ড বন্ধ থাকলে ড্যাশবোর্ডের খালি অবস্থায় "See my old cards" বোতাম।
 
@@ -21,6 +21,7 @@ URL: `/cards/all/` · নাম: `card_list` · view: `card_list_view` ([views.p
    - সাজানো ও দেখার ধরন `localStorage`-এ থাকে (`ft-cards-sort`, `ft-cards-view`)।
 3. **প্রতিটি কার্ড**: কার্ডের ছবি (`_card.html`), নাম, বিল/শোধের দিন, একটি **status লাইন**, তথ্য (limit ও % ব্যবহার, cash/transfer বাকি, ডলার অংশ, বাকি EMI), মেয়াদ ২ মাসের মধ্যে শেষ হলে নোট, আর বোতাম:
    - চালু: বিল থাকলে "Pay ৳X" (পরিমাণ বসানো), বিল নেই কিন্তু দেনা আছে → "Pay now"; "Bought with it"; "Take money"; "Open card"।
+   - নামের পাশে **⋮ মেনু** (`_menu.html`): Details, Edit, Stop using / Use again, Delete। Delete-এর আগে কী কী যাবে দেখায় ও PIN চায় (চালু থাকলে); মোছার পর এই পাতাতেই ফেরে (`card_delete_view` এখন `next` মানে, অন্য সাইটের ঠিকানা মানে না)।
    - বন্ধ: "Use again" (POST `card_toggle`, `next` = এই পাতা, তাই এখানেই ফেরে); দেনা থাকলে "Pay the bill"।
 
 ## ফাইল হিসেবে (২৫ ডিসেম্বর ২০২৬)
@@ -50,4 +51,4 @@ URL: `/cards/all/` · নাম: `card_list` · view: `card_list_view` ([views.p
 
 ## টেস্ট
 
-[test_card_list.py](../../apps/cards/tests/test_card_list.py) — তালিকা, ক্রম, বোতাম, Use again, cash limit, ডলার অংশের সতর্কতা।
+[test_card_list.py](../../apps/cards/tests/test_card_list.py) — তালিকা, ক্রম, ⋮ মেনু, মোছার পর ফেরা, Use again, cash limit, ডলার অংশের সতর্কতা।

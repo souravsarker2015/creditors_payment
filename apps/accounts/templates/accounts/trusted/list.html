@@ -19,7 +19,7 @@
   {% endif %}
 
   {% for t in people %}
-  <section class="card tp" data-state="{{ t.state }}">
+  <section class="card tp" id="p{{ t.pk }}" data-state="{{ t.state }}">
     <div class="tp-head">
       <span class="acct-avatar" aria-hidden="true">{{ t.name|first|upper }}</span>
       <div class="min-w-0">
@@ -48,6 +48,12 @@
       <form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send a practice run" %}</button></form>
     </div>
     {% endif %}
+    {% if t.unfinished %}
+    <div class="tp-try" data-late>
+      <div><p class="ts-row-name">{% blocktranslate with name=t.name %}{{ name }} hasn't finished the practice yet{% endblocktranslate %}</p><p class="ts-row-text">{% blocktranslate with day=t.practice_sent_at|date:"j M" %}We emailed it on {{ day }}. It may be in their spam. Send it again and give them a call: it takes two minutes.{% endblocktranslate %}</p></div>
+      <form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send it again" %}</button></form>
+    </div>
+    {% endif %}
     <div class="tp-do">
       {% if t.state == "asked" or t.state == "held" or t.state == "open" %}
       <form method="post" action="{% url 'trusted_answer' t.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="no"><button type="submit" class="btn btn-danger btn-sm">{% if t.state == "open" %}{% translate "Close it" %}{% else %}{% translate "Say no" %}{% endif %}</button></form>
@@ -57,7 +63,7 @@
       <details class="tp-more"><summary class="btn btn-ghost btn-sm">{% translate "More" %}</summary>
         <div class="tp-more-in">
           {% if t.state != "open" %}<form method="post" action="{% url 'trusted_answer' t.pk %}" data-confirm="{% blocktranslate with name=t.name count n=look_days %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} day or until you close it.{% plural %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} days or until you close it.{% endblocktranslate %}" data-confirm-ok="{% translate 'Let them look' %}">{% csrf_token %}<input type="hidden" name="answer" value="yes"><button type="submit" class="btn btn-secondary btn-sm">{% translate "Let them look now" %}</button></form>{% endif %}
-          {% if t.state == "idle" or t.state == "refused" %}{% if t.practiced_at or t.practice_sent_at or t.state == "refused" %}<form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="play" %}{% if t.practiced_at or t.practice_sent_at %}{% translate "Practice again" %}{% else %}{% translate "Send a practice run" %}{% endif %}</button></form>{% endif %}{% endif %}
+          {% if t.state == "idle" or t.state == "refused" %}{% if t.practiced_at or t.practice_sent_at and not t.unfinished or t.state == "refused" %}<form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="play" %}{% if t.practiced_at or t.practice_sent_at %}{% translate "Practice again" %}{% else %}{% translate "Send a practice run" %}{% endif %}</button></form>{% endif %}{% endif %}
           <form method="post" action="{% url 'trusted_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send the link again" %}</button></form>
           <form method="post" action="{% url 'trusted_remove' t.pk %}" data-confirm="{% blocktranslate with name=t.name %}Remove {{ name }}? Their link stops working at once.{% endblocktranslate %}" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
         </div>

@@ -2,7 +2,7 @@
 Money merchants said they'd give back, and when (promise.py): the next few, soonest first. Needs: promises ([promise.Promise]).
 {% endcomment %}
 <section class="card pr-card" id="promises" aria-labelledby="prs-h">
-  <div class="card-header"><div><h2 class="card-title" id="prs-h">{% include "partials/icon.html" with name="clock" %}{% translate "Money coming back to you" %}</h2></div></div>
+  <div class="card-header"><div><h2 class="card-title" id="prs-h">{% include "partials/icon.html" with name="clock" %}{% translate "Money coming back to you" %}</h2></div><a href="{% url 'card_merchants' %}" class="link">{% translate "All merchants" %}</a></div>
   <ul class="pr-list">
     {% for p in promises|slice:":4" %}
     <li class="pr-row"{% if p.over or p.too_late %} data-tone="warn"{% endif %}>

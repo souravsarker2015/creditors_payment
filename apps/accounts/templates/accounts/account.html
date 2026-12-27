@@ -250,7 +250,7 @@
     <div class="card-header ts-head">
       <div class="min-w-0">
         <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="heart" %}</span>{% translate "Trusted person" %}
-          {% if helpers %}<span class="badge" data-tone="good">{{ helpers|length }}</span>{% endif %}</h2>
+          {% if helpers %}<span class="badge" data-tone="good">{{ helpers|length }}</span>{% endif %}{% for t in helpers %}{% if t.unfinished %}<span class="badge" data-tone="warn">{% translate "Practice not finished" %}</span>{% endif %}{% endfor %}</h2>
         <p class="card-subtitle">{% if helpers %}{% for t in helpers %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. {% translate "They can ask to look if you can't use FinTrack for a long time." %}{% else %}{% translate "If you can't use FinTrack for a long time, someone you name can ask to see where your money is. You have some days to say no." %}{% endif %}</p>
       </div>
       <a href="{% if helpers %}{% url 'trusted_people' %}{% else %}{% url 'trusted_add' %}{% endif %}" class="btn {% if helpers %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% if helpers %}{% translate "See" %}{% else %}{% translate "Choose someone" %}{% endif %}</a>
@@ -263,10 +263,10 @@
     <div class="card-header ts-head">
       <div class="min-w-0">
         <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="printer" %}</span>{% translate "If something happens" %}
-          {% if sheet_changed %}<span class="badge" data-tone="warn">{% translate "Print it again" %}</span>{% endif %}</h2>
-        <p class="card-subtitle">{% if sheet_changed %}{% translate "Something on it has changed since you printed it." %}{% elif sheet_printed %}{% blocktranslate with day=sheet_printed|date:"j M Y" %}Printed on {{ day }}, and still right.{% endblocktranslate %}{% else %}{% translate "One page to print for your family: who to call, your banks, and where the papers are. No PIN, no password." %}{% endif %}</p>
+          {% if sheet_check %}<span class="badge" data-tone="warn">{% translate "Still right?" %}</span>{% elif sheet_changed %}<span class="badge" data-tone="warn">{% translate "Print it again" %}</span>{% endif %}</h2>
+        <p class="card-subtitle">{% if sheet_check %}{% blocktranslate with day=sheet_check|date:"j M Y" %}You last looked at it on {{ day }}. Checking takes a minute.{% endblocktranslate %}{% elif sheet_changed %}{% translate "Something on it has changed since you printed it." %}{% elif sheet_printed %}{% blocktranslate with day=sheet_printed|date:"j M Y" %}Printed on {{ day }}, and still right.{% endblocktranslate %}{% else %}{% translate "One page to print for your family: who to call, your banks, and where the papers are. No PIN, no password." %}{% endif %}</p>
       </div>
-      <a href="{% url 'safety_sheet' %}" class="btn {% if sheet_printed %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% if sheet_printed %}{% translate "See" %}{% else %}{% translate "Make it" %}{% endif %}</a>
+      <a href="{% url 'safety_sheet' %}" class="btn {% if sheet_printed and not sheet_check %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% if sheet_printed or sheet_check %}{% translate "See" %}{% else %}{% translate "Make it" %}{% endif %}</a>
     </div>
   </section>
 

@@ -20,7 +20,8 @@
 | [validators.py](../../apps/core/validators.py) | `above_zero` |
 | [dates.py](../../apps/core/dates.py) | নিরাপদ তারিখ parse (URL থেকে আসা মান) |
 | [csvsafe.py](../../apps/core/csvsafe.py) | Excel formula injection থেকে বাঁচানো CSV writer — এখন শুধু backup zip-এর ভেতরের CSV-র জন্য |
-| [receipts.py](../../apps/core/receipts.py) | রসিদ/ছবি |
+| [receipts.py](../../apps/core/receipts.py) | রসিদ/ছবি; `?small=1` দিলে তালিকার জন্য ৩২০ px-এর ছোট ছবি (PDF, HEIC হলে ফাইলটাই) |
+| [photo_shrink.html](../../templates/partials/photo_shrink.html) | `data-shrink`: পাঠানোর আগে ফোনেই ছবি ছোট করে, একসাথে কয়েকটাও (`multiple`)। `data-send`: বাছলেই ফর্ম নিজে জমা হয় |
 | [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
@@ -31,7 +32,7 @@
 
 ## Search (`/search/`)
 
-[search.py](../../apps/core/search.py) — ব্যক্তি, পুকুর, এন্ট্রি, পাতা; বাংলা সংখ্যা ইংরেজিতে মেলে; প্রতি গ্রুপে ৬টি, অন্তত ২ অক্ষর। প্রতিটি উৎস কেবল যাঁর অনুমতি আছে তাঁর জন্য চলে (খামারের টাকা `view_finance`)। নতুন বড় feature এখানে যোগ করুন।
+[search.py](../../apps/core/search.py) — ব্যক্তি, কার্ডের merchant, পুকুর, এন্ট্রি, পাতা (কার্ডের পাতাগুলো আসে [cards/nav.py](../../apps/cards/nav.py) থেকে); বাংলা সংখ্যা ইংরেজিতে মেলে; প্রতি গ্রুপে ৬টি, অন্তত ২ অক্ষর। প্রতিটি উৎস কেবল যাঁর অনুমতি আছে তাঁর জন্য চলে (খামারের টাকা `view_finance`)। নতুন বড় feature এখানে যোগ করুন।
 
 ## রসিদ ও ফাইলের নিরাপত্তা
 

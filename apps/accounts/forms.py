@@ -914,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "zakat_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -949,6 +949,8 @@ class NotifySettingsForm(forms.ModelForm):
                                 "saved, and where most of it went. Each person can turn it off on their Notifications page."),
             "safety_email_on": _("From the background worker, a day after the money one: new devices, wrong passwords and PINs, downloads and changes "
                                  "to the account. Each person can turn it off on their Notifications page."),
+            "sheet_check_months": _("In the bell, when nobody has looked at it for that long, even if nothing changed. For people who have written on it or printed it."),
+            "practice_remind_days": _("In the bell of the person who sent it, with a button to send it again. Once for each one sent."),
             "zakat_days": _("In the bell, for people who set their zakat day on the Zakat page — e.g. 30, 7, 1. The day itself always comes."),
         }
 
@@ -959,7 +961,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour"))
+        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days"))
 
 
 class CardUseSettingsForm(forms.ModelForm):

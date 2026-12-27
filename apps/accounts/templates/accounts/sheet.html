@@ -13,13 +13,28 @@
     </div>
   </header>
 
+  {% if check %}
+  <section class="card card-body shp-check" aria-labelledby="shp-check-title">
+    <span class="ts-row-icon">{% include "partials/icon.html" with name="calendar" %}</span>
+    <div class="min-w-0">
+      <h2 class="card-title" id="shp-check-title">{% translate "Is all of this still right?" %}</h2>
+      <p class="ts-row-text">{% blocktranslate with day=check|date:"j M Y" %}You last looked at it on {{ day }}. Read it once: do the phone numbers still work, and are the papers where it says?{% endblocktranslate %}</p>
+      {% if helpers %}<p class="ts-row-text">{% blocktranslate with names=helpers|join:", " %}And is {{ names }} still the right trusted person?{% endblocktranslate %}</p>{% endif %}
+      <div class="shp-do">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="right"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes, all of it" %}</button></form>
+        <a href="#call" class="btn btn-secondary btn-sm">{% translate "Let me look" %}</a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
   {% if changed %}
   <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "Time to print it again" %}</p><p class="callout-text">{% blocktranslate with day=sheet.printed_at|date:"j M Y" %}Something here has changed since the paper of {{ day }}.{% endblocktranslate %}</p></div></div>
   {% endif %}
 
   <section class="card card-body shp-print">
     <div class="min-w-0">
-      <p class="ts-row-name">{% if sheet.printed_at and not changed %}{% blocktranslate with day=sheet.printed_at|date:"j M Y" %}Your paper of {{ day }} is still right{% endblocktranslate %}{% else %}{% translate "Ready to print whenever you are" %}{% endif %}</p>
+      <p class="ts-row-name">{% if sheet.printed_at and not changed and not check %}{% blocktranslate with day=sheet.printed_at|date:"j M Y" %}Your paper of {{ day }} is still right{% endblocktranslate %}{% else %}{% translate "Ready to print whenever you are" %}{% endif %}</p>
+      {% if sheet.checked_at and not check %}<p class="ts-row-text">{% blocktranslate with day=sheet.checked_at|date:"j M Y" %}You said on {{ day }} that it's all still right.{% endblocktranslate %}</p>{% endif %}
       <p class="ts-row-text">{% blocktranslate with lang=sheet.get_language_display %}Printed in {{ lang }}, with empty lines at the end to write on by hand.{% endblocktranslate %}</p>
     </div>
     <div class="shp-do">
@@ -28,7 +43,7 @@
     </div>
   </section>
 
-  <p class="shp-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write a PIN, a password or a full card number here. The family doesn't need them: the banks will help them." %}</span></p>
+  <p class="shp-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write a PIN, a password or a full card number here. The family doesn't need them: the banks will help them." %} {% translate "The same for photos of your papers. Only you see those, here in the app: they're never printed, and a trusted person doesn't get them." %}</span></p>
 
   <nav class="chip-row" aria-label="{% translate 'On this page' %}">
     {% for s in parts %}<a href="#{{ s.key }}" class="chip">{% if s.lines %}{% include "partials/icon.html" with name="check" %}{% endif %}{{ s.title }}</a>{% endfor %}
@@ -41,7 +56,7 @@
     {% if s.lines %}
     <ul class="tv-rows">
       {% for x in s.lines %}
-      <li{% if x.own %} class="shp-own"{% endif %}>
+      <li{% if x.own %} class="shp-own" id="line-{{ x.own.pk }}"{% endif %}>
         <div class="min-w-0">
           <p class="tv-name">{{ x.name }}</p>
           {% if x.detail %}<p class="tv-meta">{{ x.detail }}</p>{% endif %}
@@ -57,9 +72,24 @@
           <div class="shp-do">
             <button type="submit" form="edit-{{ x.own.pk }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
             {% if s.mine > 1 %}<form method="post" action="{% url 'safety_sheet_up' x.own.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="arrow-up" %}{% translate "Move up" %}</button></form>{% endif %}
-            <form method="post" action="{% url 'safety_sheet_remove' x.own.pk %}" data-confirm="{% blocktranslate with name=x.name %}Take “{{ name }}” off your sheet?{% endblocktranslate %}" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
+            <form method="post" action="{% url 'safety_sheet_remove' x.own.pk %}" data-confirm="{% blocktranslate with name=x.name %}Take “{{ name }}” off your sheet?{% endblocktranslate %}" data-confirm-after="back" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
           </div>
         </details>
+        {% if s.photos %}
+        <div class="shp-photos">
+          {% for p in x.photos %}
+          {% if p.is_pdf %}<div class="shp-pdf"><a href="{% url 'receipt_view' 'sheet' p.pk %}" target="_blank" rel="noopener" class="shp-thumb" data-pdf>{% include "partials/icon.html" with name="doc-check" %}<span>PDF</span></a>
+          <form method="post" action="{% url 'safety_photo_remove' p.pk %}" class="shp-pdf-x" data-confirm="{% translate 'Remove this PDF?' %}" data-confirm-after="back" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="shp-x" aria-label="{% translate 'Remove this PDF' %}">{% include "partials/icon.html" with name="x" %}</button></form></div>
+          {% else %}<a href="{% url 'receipt_view' 'sheet' p.pk %}" target="_blank" rel="noopener" class="shp-thumb" data-photo data-name="{{ x.name }}" data-remove="{% url 'safety_photo_remove' p.pk %}" aria-label="{% blocktranslate with name=x.name n=forloop.counter %}Photo {{ n }} of {{ name }}{% endblocktranslate %}"><img src="{% url 'receipt_view' 'sheet' p.pk %}?small=1" width="72" height="72" loading="lazy" decoding="async" alt=""></a>{% endif %}
+          {% endfor %}
+          {% if x.room %}
+          <form method="post" action="{% url 'safety_photo_add' x.own.pk %}" enctype="multipart/form-data" class="shp-addphoto">{% csrf_token %}
+            <label class="shp-thumb" data-add>{% include "partials/icon.html" with name="image" %}<span data-receipt-name>{% if x.photos %}{% translate "Add" %}{% else %}{% translate "Add a photo" %}{% endif %}</span><input type="file" name="photos" multiple accept="image/*,application/pdf" data-shrink="1600" data-send="{% translate 'Saving…' %}" class="sr-only" aria-label="{% blocktranslate with name=x.name %}Add a photo of {{ name }}{% endblocktranslate %}"></label>
+            <noscript><button type="submit" class="btn btn-secondary btn-sm">{% translate "Save" %}</button></noscript>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
         {% elif x.amount is not None %}<b class="num">{{ x.amount|money }}</b>{% endif %}
       </li>
       {% endfor %}
@@ -68,10 +98,17 @@
     {% if s.kind %}
     <details class="shp-add" name="sheet-line"{% if s.wrong %} open{% endif %}>
       <summary class="btn {% if s.lines %}btn-soft{% else %}btn-secondary{% endif %} btn-sm">{% include "partials/icon.html" with name="plus" %}{% if s.key == "call" %}{% translate "Add someone to call" %}{% elif s.key == "bank" %}{% translate "Add another bank or account" %}{% elif s.key == "paper" %}{% translate "Add a paper" %}{% else %}{% translate "Add something to do" %}{% endif %}</summary>
-      <form method="post" action="#{{ s.key }}" class="form-stack" novalidate aria-labelledby="h-{{ s.key }}">
+      <form method="post" action="#{{ s.key }}" class="form-stack" novalidate aria-labelledby="h-{{ s.key }}"{% if s.photos %} enctype="multipart/form-data"{% endif %}>
         {% csrf_token %}<input type="hidden" name="action" value="line"><input type="hidden" name="kind" value="{{ s.key }}">
         {% if s.ideas %}<div class="shp-ideas" role="group" aria-label="{% translate 'Tap one to fill it in' %}">{% for idea in s.ideas %}<button type="button" class="chip" data-idea>{{ idea }}</button>{% endfor %}</div>{% endif %}
         {% for field in s.form %}{% include "partials/field.html" %}{% endfor %}
+        {% if s.photos %}
+        <div>
+          <span class="label" id="photo-l-{{ s.key }}">{% translate "Photos" %} <span class="opt">{% translate "(optional)" %}</span></span>
+          <label class="receipt-pick">{% include "partials/icon.html" with name="image" %}<span data-receipt-name>{% translate "Take or choose photos" %}</span><input type="file" name="photos" multiple accept="image/*,application/pdf" data-shrink="1600" class="sr-only" aria-labelledby="photo-l-{{ s.key }}"></label>
+          <p class="help" style="margin-top:.375rem">{% translate "Only you see them, here in the app. They're never printed." %}</p>
+        </div>
+        {% endif %}
         <div><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Add to the sheet" %}</button></div>
       </form>
     </details>
@@ -104,9 +141,57 @@
   </a>
   {% endif %}
 </div>
+
+<dialog id="shp-view" class="shp-view" closedby="any" aria-labelledby="shp-view-name">
+  <div class="shp-view-head">
+    <div class="min-w-0"><h1 id="shp-view-name"></h1><p id="shp-view-at"></p></div>
+    <form method="dialog"><button class="btn btn-ghost btn-sm" autofocus aria-label="{% translate 'Close' %}">{% include "partials/icon.html" with name="x" %}</button></form>
+  </div>
+  <div class="shp-view-pic"><img alt=""></div>
+  <div class="shp-view-foot">
+    <button type="button" class="btn btn-secondary btn-sm" data-step="-1" aria-label="{% translate 'The photo before' %}">{% include "partials/icon.html" with name="chevron-left" %}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-step="1" aria-label="{% translate 'The next photo' %}">{% include "partials/icon.html" with name="chevron-right" %}</button>
+    <a target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="maximize" %}{% translate "Full size" %}</a>
+    <form method="post" data-confirm="{% translate 'Remove this photo?' %}" data-confirm-after="back" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
+  </div>
+</dialog>
 {% endblock %}
 {% block extra_js %}
 <script>
+  // A photo of a paper opens here, in the app, not in another tab; the arrows go through the photos of that paper.
+  (function () {
+    var box = document.getElementById("shp-view"), img = box.querySelector("img"), full = box.querySelector("a[target]"), form = box.querySelector(".shp-view-foot form"),
+        steps = box.querySelectorAll("[data-step]"), list = [], at = 0;
+    if (!box.showModal) return;                              // an old browser: the photo opens in its own tab
+    function show(i) {
+      at = i;
+      var a = list[at];
+      img.src = a.href; img.alt = a.getAttribute("aria-label"); full.href = a.href; form.action = a.dataset.remove;
+      document.getElementById("shp-view-name").textContent = a.dataset.name;
+      document.getElementById("shp-view-at").textContent = list.length > 1 ? "{{ _('Photo {n} of {all}')|escapejs }}".replace("{n}", at + 1).replace("{all}", list.length) : "";
+      steps.forEach(function (b) { b.hidden = list.length < 2; b.disabled = !list[at + Number(b.dataset.step)]; });
+    }
+    document.querySelectorAll("[data-photo]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        list = Array.from(a.closest(".shp-photos").querySelectorAll("[data-photo]"));
+        show(list.indexOf(a)); box.showModal();
+      });
+      // A photo this browser can't draw (HEIC): an icon in its place, and it opens in its own tab.
+      a.querySelector("img").addEventListener("error", function () { a.removeAttribute("data-photo"); a.setAttribute("data-pdf", ""); this.remove(); a.textContent = "{{ _('Photo')|escapejs }}"; });
+    });
+    steps.forEach(function (b) { b.addEventListener("click", function () { show(at + Number(b.dataset.step)); }); });
+    box.addEventListener("keydown", function (e) {
+      var to = at + ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0);
+      if (to !== at && list[to]) show(to);
+    });
+    box.addEventListener("close", function () { img.removeAttribute("src"); });
+    if (!("closedBy" in HTMLDialogElement.prototype)) box.addEventListener("click", function (e) {
+      var r = box.getBoundingClientRect();
+      if (e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) box.close();
+    });
+  })();
   // A tap on an idea fills the name in and moves on to the next box.
   document.querySelectorAll("[data-idea]").forEach(function (b) {
     b.addEventListener("click", function () {

@@ -1,4 +1,4 @@
-{% load i18n work %}{% comment %}The ⋯ menu for any task row on the page — one copy, moved next to the row that opened it (work.js: taskMenu).{% endcomment %}
+{% load i18n work %}{% comment %}The ⋮ menu for any task row on the page — one copy, moved next to the row that opened it (work.js: taskMenu).{% endcomment %}
 <div class="menu wt-menu" id="work-task-menu" role="menu" hidden>
   <button type="button" class="menu-item" role="menuitem" data-menu="myday">{% icon "sun" %}<span data-label-on="{% translate 'Remove from My Day' %}" data-label-off="{% translate 'Add to My Day' %}"></span></button>
   <button type="button" class="menu-item" role="menuitem" data-menu="today">{% icon "calendar" %}{% translate "Due today" %}</button>

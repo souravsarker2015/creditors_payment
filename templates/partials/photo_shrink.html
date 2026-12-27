@@ -1,32 +1,48 @@
 {% load i18n %}<script>
 /* Big phone photos are shrunk in the browser before upload (longest side
    ≤ data-shrink px, JPEG), so receipts upload fast on mobile data and take
-   little space. PDFs and small images go up as they are. */
+   little space. PDFs and small images go up as they are. A box may take
+   several (multiple). data-send="Saving…": its form goes by itself as soon
+   as they're ready, and the label says so meanwhile. */
 (function () {
   if (window.__ftShrink) return; window.__ftShrink = true;
+  function shrink(file, max) {
+    return new Promise(function (resolve) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024 || !window.DataTransfer) return resolve(file);
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.onload = function () {
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (blob) {
+          resolve(!blob || blob.size >= file.size ? file : new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }));
+        }, "image/jpeg", 0.8);
+      };
+      img.src = url;
+    });
+  }
   document.addEventListener("change", function (e) {
     var input = e.target;
     if (!input.matches || !input.matches('input[type="file"][data-shrink]') || !input.files.length) return;
-    var file = input.files[0], label = input.closest(".receipt-pick"), name = label && label.querySelector("[data-receipt-name]");
-    if (name) name.textContent = file.name;
-    var max = parseInt(input.dataset.shrink, 10) || 1600;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024 || !window.DataTransfer) return;
-    var img = new Image(), url = URL.createObjectURL(file);
-    img.onload = function () {
-      var scale = Math.min(1, max / Math.max(img.width, img.height));
-      var c = document.createElement("canvas");
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(function (blob) {
-        if (!blob || blob.size >= file.size) return;
+    var files = Array.from(input.files), label = input.closest("label"), name = label && label.querySelector("[data-receipt-name]"), form = input.form,
+        send = input.dataset.send, max = parseInt(input.dataset.shrink, 10) || 1600, round = input._round = (input._round || 0) + 1;
+    var many = "{{ _('{n} photos chosen')|escapejs }}".replace("{n}", files.length);
+    if (name) name.textContent = send || (files.length > 1 ? many : files[0].name);
+    // One after another: a phone may not have the memory for six big photos at once.
+    files.reduce(function (before, file) { return before.then(function (done) { return shrink(file, max).then(function (f) { return done.concat(f); }); }); }, Promise.resolve([])).then(function (small) {
+      if (input._round !== round) return;                    // another photo was chosen meanwhile
+      if (small.some(function (f, i) { return f !== files[i]; })) {
         var dt = new DataTransfer();
-        dt.items.add(new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }));
+        small.forEach(function (f) { dt.items.add(f); });
         input.files = dt.files;
-        if (name) name.textContent = input.files[0].name + " · " + Math.round(blob.size / 1024) + " KB";
-      }, "image/jpeg", 0.8);
-    };
-    img.src = url;
+        var kb = Math.round(small.reduce(function (sum, f) { return sum + f.size; }, 0) / 1024);
+        if (name && !send) name.textContent = (small.length > 1 ? many : small[0].name) + " · " + kb + " KB";
+      }
+      if (send && form) form.requestSubmit ? form.requestSubmit() : form.submit();
+    });
   });
 })();
 </script>

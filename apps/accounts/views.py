@@ -327,7 +327,7 @@ def account_view(request):
         "named_site": _named_site(request),
         "sign_ins": signins.active(user, request), "wrong_lately": history.wrong_lately(user),
         "trusted_on": policy.trusted_people, "helpers": trusted.of(user), "ask_helper": trusted.to_answer(user, policy),
-        "hide_out": hides(user), "sheet_printed": paper.printed_at, "sheet_changed": sheet.changed(user, paper),
+        "hide_out": hides(user), "sheet_printed": paper.printed_at, "sheet_changed": sheet.changed(user, paper), "sheet_check": sheet.check_due(user, paper),
     })
 
 

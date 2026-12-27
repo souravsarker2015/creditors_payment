@@ -465,7 +465,7 @@ def _help_content():
         (_("If everyone settled up today"), _("Your money now, plus what others owe you, minus what you owe. What you would really have if every loan and due were cleared.")),
     ]
     faqs = [
-        (_("I made a mistake. How do I fix it?"), _("Tap the entry, then the ⋯ button, and choose Edit or Delete. Deleted things stay in “Recently deleted” for 30 days, so you can bring them back.")),
+        (_("I made a mistake. How do I fix it?"), _("Tap the entry, then the ⋮ button, and choose Edit or Delete. Deleted things stay in “Recently deleted” for 30 days, so you can bring them back.")),
         (_("I moved money from bKash to cash. What do I write?"), _("Tap “Move money” on Home. It is not spending, so it won't show as an expense — it only changes the two wallet balances.")),
         (_("Someone paid back only part of a loan."), _("Open that person and add a payment for the amount they gave. The app shows what is still left.")),
         (_("Can I get a reminder before something is due?"), _("Yes. Give a loan or a shop due a “due date”. It shows on Home in “Needs attention” a week before, and in red once it is late. To get it by email each morning, turn on the reminder email on the Upcoming money page.")),

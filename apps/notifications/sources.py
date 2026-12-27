@@ -335,3 +335,25 @@ def zakat(user, today, s):
 
     r = reminder(user, today, s.zakat_days)
     return [(Kind.DUE, Level.WARN if r["late"] or r["days"] <= 1 else Level.INFO, r["title"], r["text"], reverse("zakat"), "zakat:" + r["key"])] if r else []
+
+
+def family(user, today, s):
+    """Two things nobody would think of by themselves: a sheet for the family nobody has looked at for a year (accounts/sheet.py),
+    and a trusted person who never finished the practice run (accounts/trusted.py)."""
+    from apps.accounts import sheet, trusted
+
+    out = []
+    since = sheet.check_due(user, sheet.of(user), s.sheet_check_months)
+    if since:
+        day = timezone.localtime(since).date()
+        out.append((Kind.SAFETY, Level.WARN, _("Is your “If something happens” sheet still right?"),
+                    _("You last looked at it on %(day)s. Phone numbers and banks change. Checking takes a minute.") % {"day": date_format(day, "j M Y")},
+                    reverse("safety_sheet"), f"sheet-check:{day}"))
+    if s.practice_remind_days and trusted.on():
+        for t in trusted.of(user):
+            if t.unfinished:
+                day = timezone.localtime(t.practice_sent_at).date()
+                out.append((Kind.SAFETY, Level.WARN, _("%(name)s hasn't finished the practice run") % {"name": t.name},
+                            _("We emailed it on %(day)s. One tap sends it again, and a call from you helps.") % {"day": date_format(day, "j M Y")},
+                            reverse("trusted_people") + f"#p{t.pk}", f"practice-late:{t.pk}:{day}"))
+    return out

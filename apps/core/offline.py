@@ -177,6 +177,7 @@ class OfflineMiddleware:
         if (response.status_code == 200 and "text/html" in (response.get("Content-Type") or "")
                 and not request.path.startswith(NOT_OFFLINE) and "export" not in request.GET):
             response["X-FT-Offline"] = "1"
+            response["X-FT-Rev"] = getattr(request, "data_version", "")          # which changes it knows of: a kept copy from before one isn't fresh
 
 
 def _already_gone(request):

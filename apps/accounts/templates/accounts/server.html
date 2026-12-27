@@ -646,6 +646,8 @@
       <label class="choice choice-2line"><input type="checkbox" name="{{ notify_form.safety_email_on.html_name }}" {% if notify_form.safety_email_on.value %}checked{% endif %}>
         <span><b>{{ notify_form.safety_email_on.label }}</b><small>{{ notify_form.safety_email_on.help_text }}{% if not status.background %} {% translate "It needs the background worker, which isn't running here." %}{% endif %}</small></span></label>
       <div class="form-grid sv-hours">
+        {% with field=notify_form.sheet_check_months %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.practice_remind_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.zakat_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">

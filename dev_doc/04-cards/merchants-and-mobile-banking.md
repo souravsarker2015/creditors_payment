@@ -7,6 +7,14 @@
                                       (ওয়ালেটে / নগদে)  অথবা আপনার কার্ড বিল দিয়ে দেয়
 ```
 
+### Merchant-এর তালিকা (`/cards/merchants/`)
+
+- **কোথা থেকে:** পাশের মেনুতে "Card merchants", কার্ড-পাতার উপরের বারে "Merchants", সব shortcut-এর পাতায়, "Money coming back to you"-এর পাশে "All merchants", আর উপরের খোঁজায় (নাম, ফোন বা নোট লিখে)। বিস্তারিত: [finding-things.md](finding-things.md)।
+- **তালিকা সবার আগে**, মোট পাওনা তার শিরোনামে; মোট হিসাব, "Check first", report card ও প্র্যাকটিস তার নিচে।
+- সারিতে চাপলে merchant-এর পাতা খোলে (`data-row-open`, [base.html](../../templates/base.html))। **⋮ মেনু:** Details, Edit, Stop using / Use again, Delete।
+- Delete-এর আগে বলে: তাঁর ফেরত দেওয়া টাকাও মুছবে, তাই ওয়ালেটে কত কমবে; কার্ডে দেওয়া টাকার রেকর্ড কার্ডে থাকে। "Recently deleted" থেকে ফেরানো যায়।
+- merchant-এর পাতায় কাজের বোতামগুলো (Paid them by card, Got money back…) পাওনার ঠিক নিচে।
+
 ### Merchant-এর পাওনা
 
 ```

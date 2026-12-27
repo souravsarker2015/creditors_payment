@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
+from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
+
 
 class ThemeMode(models.TextChoices):
     LIGHT = "light", "Light"
@@ -261,6 +263,10 @@ BANK_HOLIDAYS = """2027-01-24 Shab-e-Barat
 CARD_USE_DAYS = [(1, _("1 day")), (2, _("2 days")), (3, _("3 days")), (5, _("5 days")), (7, _("7 days")), (10, _("10 days")), (14, _("14 days"))]
 
 
+SHEET_CHECK = [(0, _("Never")), (6, _("After 6 months")), (12, _("After a year")), (24, _("After 2 years"))]
+PRACTICE_WAIT = [(0, _("Never")), (3, _("After 3 days")), (7, _("After a week")), (14, _("After 2 weeks")), (30, _("After a month"))]
+
+
 class ServerSettings(models.Model):
     """Site-wide email and background-job choices, set by an admin (Account → Email & background jobs). One row.
     SMTP left empty: the server's .env is used, as before (core/mailer.py). Background jobs start off: emails go
@@ -453,6 +459,9 @@ class ServerSettings(models.Model):
     month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
     # ── New devices, wrong tries and downloads of the month, by email on the 2nd (accounts/safety_mail.py) — worker only ──
     safety_email_on = models.BooleanField(_("Email everyone a short security summary of the month, on the 2nd"), default=True)
+    # ── "Is your sheet still right?" (accounts/sheet.check_due) and an unfinished practice run (accounts/trusted.unfinished) ──
+    sheet_check_months = models.PositiveSmallIntegerField(_("Ask if someone's “If something happens” sheet is still right"), choices=SHEET_CHECK, default=12)
+    practice_remind_days = models.PositiveSmallIntegerField(_("Say that a practice run isn't finished"), choices=PRACTICE_WAIT, default=7)
     # ── A person's zakat day (zakat/services.reminder) ──
     zakat_days = models.CharField(_("Remind this many days before someone's zakat day"), max_length=60, default="30, 7, 1", blank=True,
                                   validators=[validate_days])
@@ -808,6 +817,7 @@ class SafetySheet(models.Model):
     note = models.TextField(_("A few words from you"), max_length=2000, blank=True, default="")
     printed_at = models.DateTimeField(null=True, blank=True, editable=False)
     printed_mark = models.CharField(max_length=64, blank=True, default="", editable=False)          # what was on it then (sheet.mark)
+    checked_at = models.DateTimeField(null=True, blank=True, editable=False)                        # "Yes, it's all still right"
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -833,7 +843,27 @@ class SheetLine(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        verbose_name = _("line of the sheet")
         ordering = ["place", "pk"]
 
     def __str__(self):
         return self.name
+
+
+class SheetPhoto(models.Model):
+    """A photo (or PDF) of a paper on the sheet. For its owner only: never printed, and not on a trusted person's page."""
+
+    line = models.ForeignKey(SheetLine, on_delete=models.CASCADE, related_name="photos")
+    file = models.FileField(_("Photo or PDF"), upload_to=personal_receipt_path, validators=RECEIPT_VALIDATORS)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = _("photo of a paper")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.line.name
+
+    @property
+    def is_pdf(self):
+        return self.file.name.lower().endswith(".pdf")

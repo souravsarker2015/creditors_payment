@@ -224,6 +224,7 @@
             </div>
             {% endif %}
 
+            {% if user.is_authenticated %}{% if '/cards/' == request.path|slice:':7' %}{% load card_nav %}{% card_nav %}{% endif %}{% endif %}
             {% block content %}{% endblock %}
         </main>
     </div>
@@ -257,28 +258,30 @@
     {% if pin_lock %}{% include "partials/pin.html" %}<script src="{% asset 'js/pin.js' %}"></script>{% endif %}
     <script>
     /* Shared UI helpers (dropdowns, dates: static/js/pickers.js). */
-    /* Toast: a short confirmation at the bottom of the screen. */
-    FT.toast = function (message, tone) {
+    /* Toast: a short confirmation at the bottom of the screen. act: a button that goes with it (Undo); then it stays longer. */
+    FT.toast = function (message, tone, act) {
         var root = document.getElementById("toast-root");
         if (!root || !message) return;
         var el = document.createElement("div");
         el.className = "toast";
         el.setAttribute("data-tone", tone || "good");
         el.textContent = message;
+        if (act) { el.appendChild(act); el.classList.add("has-act"); }
         root.appendChild(el);
         requestAnimationFrame(function () { el.classList.add("is-in"); });
-        setTimeout(function () { el.classList.remove("is-in"); setTimeout(function () { el.remove(); }, 250); }, 3200);
+        setTimeout(function () { el.classList.remove("is-in"); setTimeout(function () { el.remove(); }, 250); }, act ? 9000 : 3200);
     };
 
     /* An entry in a list (an expense, a payment, a purchase): tap the row itself to change it — on a phone that is
-       what a thumb tries first. The ⋯ menu still has Edit, Copy and Delete. Buttons and links in the row keep their job. */
+       what a thumb tries first. The ⋮ menu still has Edit, Copy and Delete. Buttons and links in the row keep their job. */
     document.addEventListener("click", function (e) {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
         var t = e.target;
         if (!t.closest || t.closest("a, button, input, select, textarea, label, summary, form, [role=menu], .menu-wrap")) return;
         var row = t.closest(".ledger-row, li, tr");
         if (!row) return;
-        var edits = row.querySelectorAll("[data-row-edit]");
+        var edits = row.querySelectorAll("[data-row-open]");          // a merchant, a card…: its own page
+        if (!edits.length) edits = row.querySelectorAll("[data-row-edit]");
         if (edits.length !== 1) return;                       // a row holding several entries: leave it
         if (String(window.getSelection && window.getSelection())) return;   // selecting text, not tapping
         location.href = edits[0].href;
@@ -318,7 +321,7 @@
         FT.amountEcho = setup;
     })();
 
-    /* ⋯ menus fit the screen: static/js/menus.js */
+    /* ⋮ menus fit the screen: static/js/menus.js */
 
     /* Every password box gets an eye: see what you typed (a phone keyboard makes typos easy), tap again to hide it. */
     (function () {
@@ -397,8 +400,8 @@
             setTimeout(function () {
                 document.querySelectorAll(".flash").forEach(function (f) {
                     if (f.getBoundingClientRect().bottom > 0) return;          // in sight already
-                    var tone = f.getAttribute("data-tone");
-                    FT.toast((f.querySelector("p") || f).textContent.trim(), tone === "critical" || tone === "warn" ? "warn" : "good");
+                    var tone = f.getAttribute("data-tone"), act = f.querySelector(".flash-undo");       // its Undo comes along
+                    FT.toast((f.querySelector("p") || f).textContent.trim(), tone === "critical" || tone === "warn" ? "warn" : "good", act && act.cloneNode(true));
                 });
             }, 120);
         });

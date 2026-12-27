@@ -1,7 +1,7 @@
 {% load i18n work %}{% comment %}
 One task in a list. Plain HTML on purpose (no Alpine on the row), so a long
 list draws fast: clicks are handled once for the whole page in work.js
-([data-act]), and the ⋯ menu is one shared menu (partials/task_menu.html).
+([data-act]), and the ⋮ menu is one shared menu (partials/task_menu.html).
 Needs: t, today.
 {% endcomment %}
 <li class="wt-task{% if t.is_done %} is-done{% endif %}" data-task="{{ t.pk }}" data-title="{{ t.title }}" data-kind="{{ t.kind }}" data-project="{{ t.project_id|default:'' }}" data-status="{{ t.status }}"{% if t.my_day == today %} data-myday{% endif %}{% if t.link %} data-link="{{ t.link }}"{% endif %}{% if t.waiting_for %} data-waiting="{{ t.waiting_for }}"{% endif %}{% if hide_done %} data-hide-done{% endif %}>

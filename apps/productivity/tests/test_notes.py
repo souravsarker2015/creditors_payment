@@ -221,7 +221,7 @@ class WritingOnAPhoneTests(TestCase):
         self.assertIn("%(n)s", str(text["find"]["replaced"]))
         for key in ("todoSunk", "todoUnticked", "todoDropped", "todoNothing", "undo"):
             self.assertTrue(text[key], key)
-        # the ⋯ menu: find and replace, and the to-do tools (shown when something is ticked)
+        # the ⋮ menu: find and replace, and the to-do tools (shown when something is ticked)
         self.assertIn("openFind(true)", html)
         for how in ("sink", "untick", "drop"):
             self.assertIn("todoTool('%s')" % how, html)

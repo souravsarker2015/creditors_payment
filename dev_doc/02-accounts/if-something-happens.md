@@ -2,7 +2,7 @@
 
 পরিবারের জন্য এক পাতা, ছাপিয়ে বাসায় রাখার জন্য: কাকে ফোন করতে হবে, আগে কী করতে হবে, কোন ব্যাংকে কী আছে, কাগজপত্র কোথায়। ফোন কেউ খুলতে না পারলেও কাজে লাগে।
 
-কোড: [sheet.py](../../apps/accounts/sheet.py) (নিয়ম ও PDF), [views_sheet.py](../../apps/accounts/views_sheet.py), template `accounts/sheet.html`, form `SheetLineForm` ও `SafetySheetForm`। টেস্ট: `apps/accounts/tests/test_sheet.py`।
+কোড: [sheet.py](../../apps/accounts/sheet.py) (নিয়ম ও PDF), [views_sheet.py](../../apps/accounts/views_sheet.py), template `accounts/sheet.html`, form `SheetLineForm` ও `SafetySheetForm`। টেস্ট: `apps/accounts/tests/test_sheet.py`, `test_sheet_photos.py`।
 
 ## কাগজে কী থাকে
 
@@ -28,9 +28,27 @@
 
 ছাপালে `printed_at` আর কাগজের লেখার ছাপ (`printed_mark`, `sheet.mark`) থাকে। পরে নাম, ফোন বা লেখা বদলালে পাতায় আর Account পাতায় "Print it again" দেখায়। শুধু টাকার অঙ্ক বদলালে দেখায় না, নাহলে রোজই দেখাত।
 
+## বছরে একবার: "সব কি এখনো ঠিক আছে?"
+
+কিছু না বদলালেও ফোন নম্বর পুরোনো হয়। তাই `ServerSettings.sheet_check_months` (শুরুতে ১২ মাস, ০ = কখনো না) কেউ কাগজটা না দেখলে ঘণ্টায়, Account পাতায় আর কাগজের পাতায় জিজ্ঞেস করে।
+
+- "শেষ দেখা" (`sheet.looked_at`) = এগুলোর মধ্যে সবচেয়ে নতুন: ছাপানো, "Yes, all of it" চাপা (`checked_at`), কী ছাপা হবে তা বদলানো, নতুন লাইন লেখা। শুধু পাতা খুললে গোনা হয় না।
+- যিনি কিছু লেখেননি, ছাপানওনি, তাঁকে জিজ্ঞেস করে না।
+- "Yes, all of it" → POST `action=right` → `sheet.still_right`; আবার এক বছর পরে জিজ্ঞেস করে।
+- ঘণ্টার key: `sheet-check:<শেষ দেখার দিন>`, তাই একবারই বলে, আর উত্তর দিলে নিজে পড়া হয়ে যায় ([notifications](../07-platform/notifications.md))।
+
+## কাগজপত্রের ছবি (`SheetPhoto`)
+
+ব্যাংক আর কাগজপত্রের নিজের লেখা লাইনে (`WITH_PHOTOS`) ছবি বা PDF রাখা যায়, লাইনপ্রতি সর্বোচ্চ ৬টি (`MOST_PHOTOS`)।
+
+- **শুধু মালিক দেখেন — বদলাবেন না।** ছাপা কাগজে, Excel-এ বা ভরসার মানুষের পাতায় কখনো যায় না। ছবি যোগ করলে "আবার ছাপান"ও বলে না।
+- ছবি বাছলেই নিজে জমা হয় (`data-send`), আগে ফোনেই ছোট হয়। তালিকায় ছোট ছবি আসে (`?small=1`, ৩২০ px), চাপলে পাতার ভেতরেই বড় হয় (`#shp-view`), PDF আলাদা tab-এ।
+- সরালে Recently deleted-এ যায়, Undo সহ। লাইন সরালে তার ছবিও সঙ্গে যায়, ফেরালে সঙ্গে ফেরে। ৩০ দিন পরে ফাইল মোছে।
+- ফর্মে ভুল থাকলে ছবি রাখা যায় না (browser ফাইল ফেরত দেয় না), তাই আবার বাছতে বলে।
+
 ## ডেটা ও URL
 
-- `SafetySheet` (জনপ্রতি একটি), `SheetLine` (`kind`: `call`, `todo`, `bank`, `paper`; `place` = ক্রম)। দুটোই "My data" ও পুরো সিস্টেমের backup-এ যায়।
-- `safety_sheet` → `/accounts/account/sheet/`; `safety_sheet_pdf` (`?open=1` দিলে browser-এ খোলে); `safety_sheet_remove`, `safety_sheet_up`।
+- `SafetySheet` (জনপ্রতি একটি), `SheetLine` (`kind`: `call`, `todo`, `bank`, `paper`; `place` = ক্রম)। `SheetPhoto` (`line`, `file`)। সবগুলোই ছবিসহ "My data" ও পুরো সিস্টেমের backup-এ যায়।
+- `safety_sheet` → `/accounts/account/sheet/`; `safety_sheet_pdf` (`?open=1` দিলে browser-এ খোলে); `safety_sheet_remove`, `safety_sheet_up`; ছবি: `safety_photo_add` (`…/sheet/<line>/photos/`), `safety_photo_remove`, দেখা: `/receipts/sheet/<pk>/`।
 - offline-এ রাখা হয় না (`SKIP_NAMES`-এ `^safety_`)।
 - ভরসার মানুষের জন্য "My “If something happens” sheet"-এ টিক দিলে তাঁর পাতার সবার উপরে হাতে লেখা অংশ আর ব্যাংকের তালিকা আসে (`sheet.written`)।

@@ -15,6 +15,8 @@ from django.shortcuts import render
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _, gettext_noop
 
+from apps.cards.nav import search_pages as card_pages
+
 PER_GROUP = 6
 MIN_LENGTH = 2
 BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
@@ -49,7 +51,7 @@ def _url(name, *args, query=""):
 
 
 # Pages anyone could be looking for by name ("feed plan", "বাকি"…):
-# (title, url name, area, capability or "").
+# (title, url name, area, capability or ""[, other words someone may type]).
 PAGES = [
     (gettext_noop("Home"), "home", "personal", ""),
     (gettext_noop("Upcoming money"), "upcoming", "personal", ""),
@@ -62,10 +64,6 @@ PAGES = [
     (gettext_noop("Debtors"), "debtor_dashboard", "personal", ""),
     (gettext_noop("Shop Dues"), "shop_dashboard", "personal", ""),
     (gettext_noop("Credit cards"), "card_dashboard", "personal", ""),
-    (gettext_noop("Mobile banking"), "card_mfs", "personal", ""),
-    (gettext_noop("Mobile banking charges"), "card_charges", "personal", "bkash nagad rocket upay fee cash out"),
-    (gettext_noop("All card records"), "card_records", "personal", ""),
-    (gettext_noop("Credit card guide"), "card_guide", "personal", ""),
     (gettext_noop("Both ways"), "people", "personal", ""),
     (gettext_noop("Set off what you owe each other"), "people", "personal", ""),
     (gettext_noop("Income"), "income_dashboard", "personal", ""),
@@ -79,11 +77,11 @@ PAGES = [
     (gettext_noop("Recently deleted"), "trash_list", "personal", ""),
     (gettext_noop("Account & security"), "account_settings", "personal", ""),
     (gettext_noop("Where you're signed in"), "account_settings", "personal", ""),
-    (gettext_noop("If something happens"), "safety_sheet", "personal", "print family who to call bank papers sheet"),
+    (gettext_noop("If something happens"), "safety_sheet", "personal", "", "print family who to call bank papers sheet photo land deed fdr"),
     (gettext_noop("Trusted person"), "trusted_people", "personal", ""),
     (gettext_noop("Security history"), "security_history", "personal", ""),
-    (gettext_noop("Quick lock"), "quick_lock", "personal", "pin"),
-    (gettext_noop("Hide amounts"), "notifications", "personal", "mask eye email lock screen"),
+    (gettext_noop("Quick lock"), "quick_lock", "personal", "", "pin"),
+    (gettext_noop("Hide amounts"), "notifications", "personal", "", "mask eye email lock screen"),
     (gettext_noop("Morning reminder email"), "upcoming", "personal", ""),
     (gettext_noop("Zakat helper"), "zakat", "personal", ""),
     (gettext_noop("Ponds"), "business:ponds", "business", ""),
@@ -144,6 +142,7 @@ PAGES = [
     (gettext_noop("All shortcuts"), "launcher", "personal", ""),
     (gettext_noop("Habits"), "work:habits", "work", ""),
 ]
+PAGES += [(title, name, area, "", words) for title, name, area, words in card_pages()]
 
 
 def _money(value):
@@ -178,12 +177,14 @@ def _personal(user, text):
     other = Group(_("Income, spending & goals"))
     for w in Wallet.objects.filter(_q(text, "name", "number"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(w.name, " · ".join(x for x in (_("Wallet"), w.number) if x), _url("wallet_detail", w.pk), "wallet"))
-    from apps.cards.models import Card, CardOffer
+    from apps.cards.models import Card, CardOffer, Merchant
 
     for c in Card.objects.filter(_q(text, "name", "bank__name", "last4", "note"), user=user).select_related("bank")[:PER_GROUP]:
         other.hits.append(Hit(c.name, " · ".join(x for x in (_("Credit card"), str(c.bank or ""), c.masked) if x), _url("card_detail", c.pk), "cards"))
     for o in CardOffer.objects.filter(_q(text, "shop", "note"), user=user).select_related("card", "bank")[:PER_GROUP]:
         other.hits.append(Hit(o.shop, " · ".join(x for x in (_("Card offer"), o.get_kind_display(), str(o.card or o.bank or "")) if x), _url("card_offer_edit", o.pk), "gift"))
+    for m in Merchant.objects.filter(_q(text, "name", "phone", "note"), user=user).order_by("-is_active", "name")[:PER_GROUP]:
+        other.hits.append(Hit(m.name, " · ".join(x for x in (_("Card merchant"), m.phone) if x), _url("card_merchant_detail", m.pk), "banknotes"))
     for s in IncomeSource.objects.filter(_q(text, "name", "description"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(s.name, _("Income source"), _url("income_source_detail", s.pk), "arrow-down"))
     for g in SavingsGoal.objects.filter(_q(text, "name", "note"), user=user)[:PER_GROUP]:
@@ -353,12 +354,12 @@ def _pages(request, text, personal, business, work=False):
     m = active_membership(request) if business else None
     group = Group(_("Pages"))
     low = text.lower()
-    for title, name, area, cap in PAGES:
+    for title, name, area, cap, *words in PAGES:
         if (area == "personal" and not personal) or (area == "business" and m is None) or (area == "work" and not work) \
                 or (cap and not can(m, cap)):
             continue
         shown = _(title)
-        if low in title.lower() or low in shown.lower():       # English or the page's name in Bangla
+        if low in title.lower() or low in shown.lower() or any(low in w for w in words):       # English, the page's name in Bangla, or another word for it
             url = _url(name)
             if url:
                 where = {"business": _("Farm"), "work": _("Productivity")}.get(area, _("Personal"))

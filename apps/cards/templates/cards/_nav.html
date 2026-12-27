@@ -1,0 +1,56 @@
+{% load i18n %}{% comment %}The bar on every credit card page: the few places people go to most, and "All", a box with every card page (nav.py).{% endcomment %}
+{% if bar %}
+<nav class="cnav" aria-label="{% translate 'Credit card pages' %}">
+  {% for p in bar %}<a href="{{ p.url }}" class="cnav-item{% if p.here %} is-active{% endif %}"{% if not p.phone %} data-wide{% endif %}{% if p.here %} aria-current="{% if p.exact %}page{% else %}true{% endif %}"{% endif %}>{% include "partials/icon.html" with name=p.icon %}<span>{{ p.name }}</span></a>{% endfor %}
+  <button type="button" class="cnav-item" data-cnav-open aria-haspopup="dialog">{% include "partials/icon.html" with name="search" %}<span>{% translate "All" context "every page" %}</span></button>
+</nav>
+<dialog class="cnav-box" id="cnav-box" closedby="any" aria-labelledby="cnav-title">
+  <div class="cnav-head">
+    <h2 id="cnav-title">{% translate "Everything in credit cards" %}</h2>
+    <form method="dialog"><button class="btn btn-ghost btn-sm" aria-label="{% translate 'Close' %}">{% include "partials/icon.html" with name="x" %}</button></form>
+  </div>
+  <label class="cnav-find">{% include "partials/icon.html" with name="search" %}<span class="sr-only">{% translate "Find a page" %}</span><input type="search" placeholder="{% translate 'What do you want to do?' %}" autocomplete="off" enterkeyhint="go"></label>
+  <div class="cnav-body">
+    {% for title, pages in groups %}
+    <section class="cnav-group"><h3>{{ title }}</h3>
+      <ul>{% for p in pages %}<li data-find="{{ p.words }} {{ p.name|lower }} {{ p.text|lower }}"><a href="{{ p.url }}" class="cnav-row"{% if p.here %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span></a></li>{% endfor %}</ul>
+    </section>
+    {% endfor %}
+    <p class="cnav-none" role="status" hidden>{% translate "Nothing by that name. Try another word, like “bill” or “bKash”." %}</p>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var box = document.getElementById("cnav-box"), open = document.querySelector("[data-cnav-open]"), find = box.querySelector("input"), none = box.querySelector(".cnav-none");
+    function filter() {
+      var words = find.value.trim().toLowerCase().split(/\s+/), left = 0;
+      box.querySelectorAll(".cnav-group").forEach(function (g) {
+        var n = 0;
+        g.querySelectorAll("li").forEach(function (li) {
+          li.hidden = !words.every(function (w) { return li.dataset.find.indexOf(w) > -1; });
+          if (!li.hidden) n++;
+        });
+        g.hidden = !n; left += n;
+      });
+      none.hidden = left > 0;
+    }
+    open.addEventListener("click", function () {
+      find.value = ""; filter();
+      box.showModal ? box.showModal() : box.setAttribute("open", "");
+      // With a mouse the box is ready to type in; on a phone the keyboard would hide the list.
+      if (window.matchMedia("(hover: hover)").matches) find.focus(); else box.querySelector(".cnav-head button").focus();
+    });
+    find.addEventListener("input", filter);
+    find.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      var a = box.querySelector(".cnav-group:not([hidden]) li:not([hidden]) a");
+      if (a) location.href = a.href;
+    });
+    if (!("closedBy" in HTMLDialogElement.prototype)) box.addEventListener("click", function (e) {
+      var r = box.getBoundingClientRect();
+      if (e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) box.close();
+    });
+  })();
+</script>
+{% endif %}

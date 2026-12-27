@@ -10,7 +10,7 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -21,11 +21,12 @@ EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "pdf"]
 
 def _owner_id(instance):
     """The person a record belongs to: its own `user`, or — for a loan or shop
-    entry, which hangs off a creditor/debtor/shop — that one's user."""
+    entry, which hangs off a creditor/debtor/shop, and a photo of a line of the
+    "If something happens" sheet — that one's user."""
     owner = getattr(instance, "user_id", None)
     if owner:
         return owner
-    for parent in ("creditor", "debtor", "shop"):
+    for parent in ("creditor", "debtor", "shop", "line"):
         if getattr(instance, f"{parent}_id", None):
             return getattr(instance, parent).user_id
     return None
@@ -104,6 +105,10 @@ def _record(request, kind, pk):
         from apps.shops.models import Transaction
 
         return get_object_or_404(Transaction, pk=pk, shop__user=request.user)
+    if kind == "sheet":
+        from apps.accounts.models import SheetPhoto
+
+        return get_object_or_404(SheetPhoto, pk=pk, line__user=request.user)
     if kind == "farm":
         from apps.business.core.access import active_membership, can
         from apps.business.finance.models import Transaction
@@ -137,10 +142,40 @@ def _record(request, kind, pk):
     raise Http404
 
 
+SMALL, MOST_PIXELS = 320, 16_000_000       # pixels held in memory at once: the server is small
+
+
+def _small(handle):
+    """A little JPEG of a photo for a list, so ten of them don't cost ten full photos of mobile data. None when it
+    can't be made (a PDF, a HEIC, something far too big for a small server): then the file itself goes."""
+    from io import BytesIO
+
+    from PIL import Image, ImageOps
+
+    try:
+        with Image.open(handle) as img:
+            img.draft("RGB", (SMALL * 2, SMALL * 2))              # a JPEG is read at a fraction of its size
+            if img.width * img.height > MOST_PIXELS:
+                return None
+            img = ImageOps.exif_transpose(img)
+            img.thumbnail((SMALL, SMALL))
+            if img.mode != "RGB":
+                flat = Image.new("RGB", img.size, "white")
+                img = img.convert("RGBA")
+                flat.paste(img, mask=img.getchannel("A"))
+                img = flat
+            out = BytesIO()
+            img.save(out, "JPEG", quality=72)
+            return out.getvalue()
+    except Exception:  # noqa: BLE001 — not a photo Pillow can read
+        return None
+
+
 @login_required
 def receipt_view(request, kind, pk):
+    """The file. ?small=1: a little picture of it."""
     record = _record(request, kind, pk)
-    f = getattr(record, "receipt", None) or getattr(record, "photo", None)
+    f = getattr(record, "receipt", None) or getattr(record, "photo", None) or getattr(record, "file", None)
     if not f:
         raise Http404
     try:
@@ -148,6 +183,15 @@ def receipt_view(request, kind, pk):
     except (FileNotFoundError, OSError):
         raise Http404
     content_type = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+    if request.GET.get("small"):
+        small = _small(handle)
+        if small is not None:
+            handle.close()
+            response = HttpResponse(small, content_type="image/jpeg")
+            response["Cache-Control"] = "private, max-age=86400"
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+        handle.seek(0)
     response = FileResponse(handle, content_type=content_type)
     response["Content-Disposition"] = f'inline; filename="{os.path.basename(f.name)}"'
     response["Cache-Control"] = "private, max-age=3600"

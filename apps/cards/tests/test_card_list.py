@@ -1,5 +1,5 @@
-""""My cards": every card on one page (stopped ones too), the most urgent first, with a button for it beside the
-guide. Also: the cash / transfer limit shown while sending money, and a warning when the dollar part fills up."""
+""""My cards": every card on one page (stopped ones too), the most urgent first, found from the bar at the
+top. Also: the cash / transfer limit shown while sending money, and a warning when the dollar part fills up."""
 import json
 from datetime import timedelta
 from decimal import Decimal as D
@@ -101,14 +101,25 @@ class ListPageTests(Base):
 
 
 class DashboardButtonTests(Base):
-    def test_my_cards_sits_beside_the_guide(self):
+    def test_my_cards_is_in_the_bar_at_the_top(self):
         r = self.client.get(reverse("card_dashboard"))
         html = r.content.decode()
-        mine, guide = html.find(reverse("card_list")), html.find(reverse("card_guide"))
-        self.assertGreater(mine, 0)
-        self.assertLess(mine, guide)                    # first in the header, just before Guide
-        self.assertContains(r, "My cards")
+        self.assertIn(f'<a href="{reverse("card_list")}" class="cnav-item"', html)
+        self.assertLess(html.find('class="cnav"'), html.find("page-title"))
         self.assertContains(r, "See all 1 card")
+
+    def test_every_card_can_be_changed_from_the_list_and_deleting_comes_back_to_it(self):
+        old = self.make("Old DBBL", is_active=False)
+        url = reverse("card_list")
+        r = self.client.get(url)
+        for c in (self.card, old):
+            for name in ("card_edit", "card_toggle", "card_delete"):
+                self.assertContains(r, reverse(name, args=[c.pk]))
+        self.assertContains(r, "Delete this card with everything recorded on it?")
+        self.assertRedirects(self.client.post(reverse("card_delete", args=[old.pk]), {"next": url}), url)
+        self.assertFalse(Card.objects.filter(pk=old.pk).exists())
+        self.assertRedirects(self.client.post(reverse("card_delete", args=[self.card.pk]), {"next": "https://evil.example/"}),
+                             reverse("card_dashboard"))
 
     def test_all_stopped_points_to_the_old_cards(self):
         self.card.is_active = False
@@ -117,9 +128,12 @@ class DashboardButtonTests(Base):
         self.assertEqual(r.context["states"], [])        # paid off and stopped: the dashboard has nothing to show for it
         self.assertContains(r, reverse("card_list"))     # but "My cards" still leads to it
 
-    def test_no_button_without_cards(self):
+    def test_with_no_card_yet_the_bar_is_still_there(self):
         self.card.delete()
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), reverse("card_list"))
+        r = self.client.get(reverse("card_dashboard"))
+        self.assertContains(r, 'class="cnav"')
+        self.assertContains(r, reverse("card_create"))
+        self.assertNotContains(r, "See all ")
 
 
 class CashLimitTests(Base):

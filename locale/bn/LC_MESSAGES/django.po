@@ -3048,10 +3048,10 @@ msgstr "অবস্থা অনুযায়ী ফিল্টার"
 
 msgid ""
 "Inactive records are hidden from lists and dropdowns, but their history "
-"still counts in every total. Use the ⋯ menu on a card to switch."
+"still counts in every total. Use the ⋮ menu on a card to switch."
 msgstr ""
 "নিষ্ক্রিয় রেকর্ড তালিকা ও ড্রপডাউনে লুকানো থাকে, তবে এদের ইতিহাস সব মোট "
-"হিসাবে গণনা হয়। পরিবর্তন করতে কার্ডের ⋯ মেনু ব্যবহার করুন।"
+"হিসাবে গণনা হয়। পরিবর্তন করতে কার্ডের ⋮ মেনু ব্যবহার করুন।"
 
 msgid "Hide it from lists and dropdowns. Its history and totals are kept."
 msgstr "তালিকা ও ড্রপডাউন থেকে লুকান। এর ইতিহাস ও মোট হিসাব থেকে যাবে।"
@@ -15053,10 +15053,10 @@ msgid "I made a mistake. How do I fix it?"
 msgstr "ভুল করে ফেলেছি। কীভাবে ঠিক করব?"
 
 msgid ""
-"Tap the entry, then the ⋯ button, and choose Edit or Delete. Deleted things "
+"Tap the entry, then the ⋮ button, and choose Edit or Delete. Deleted things "
 "stay in “Recently deleted” for 30 days, so you can bring them back."
 msgstr ""
-"এন্ট্রিতে চাপুন, তারপর ⋯ বোতাম, আর সম্পাদনা বা মুছুন বেছে নিন। মুছে ফেলা "
+"এন্ট্রিতে চাপুন, তারপর ⋮ বোতাম, আর সম্পাদনা বা মুছুন বেছে নিন। মুছে ফেলা "
 "জিনিস ৩০ দিন “সম্প্রতি মুছে ফেলা”-তে থাকে, তাই ফিরিয়ে আনা যায়।"
 
 msgid "I moved money from bKash to cash. What do I write?"
@@ -24664,8 +24664,8 @@ msgstr ""
 "প্রিন্ট করুন বা PDF হিসেবে সেভ করুন; বিল করা হিসেবে চিহ্ন দিন যাতে একই সময় "
 "আবার বিল না হয়।"
 
-msgid "a project's ⋯ menu → Export as a template → CSV."
-msgstr "প্রজেক্টের ⋯ মেনু → Export as a template → CSV।"
+msgid "a project's ⋮ menu → Export as a template → CSV."
+msgstr "প্রজেক্টের ⋮ মেনু → Export as a template → CSV।"
 
 msgid ""
 "any CSV with a Title (or Name / Task) column; Due, Priority, Project, Tags, "
@@ -25185,11 +25185,11 @@ msgid "How tasks are named in branches and commits."
 msgstr "ব্রাঞ্চ আর কমিটে কাজের নাম কীভাবে লেখা হবে।"
 
 msgid ""
-"On a task's page (or its ⋯ menu): copy its branch name or commit message. "
+"On a task's page (or its ⋮ menu): copy its branch name or commit message. "
 "Connect GitHub or GitLab in Settings and “fixes T-42” in a commit, or a "
 "merged pull request, ticks it off."
 msgstr ""
-"কাজের পাতায় (বা ⋯ মেনুতে): ব্রাঞ্চের নাম বা কমিট মেসেজ কপি করুন। সেটিংসে "
+"কাজের পাতায় (বা ⋮ মেনুতে): ব্রাঞ্চের নাম বা কমিট মেসেজ কপি করুন। সেটিংসে "
 "GitHub বা GitLab যুক্ত করলে কমিটে “fixes T-42” বা মার্জ হওয়া পুল রিকোয়েস্ট"
 " কাজটি শেষ করে দেয়।"
 
@@ -27978,10 +27978,10 @@ msgid "A template"
 msgstr "একটি টেমপ্লেট"
 
 msgid ""
-"Any note can be a template: ⋯ → Use as a template. {{date}}, {{time}}, "
+"Any note can be a template: ⋮ → Use as a template. {{date}}, {{time}}, "
 "{{weekday}} and {{week}} are filled in."
 msgstr ""
-"যেকোনো নোট টেমপ্লেট হতে পারে: ⋯ → টেমপ্লেট হিসেবে ব্যবহার করুন। {{date}}, "
+"যেকোনো নোট টেমপ্লেট হতে পারে: ⋮ → টেমপ্লেট হিসেবে ব্যবহার করুন। {{date}}, "
 "{{time}}, {{weekday}} আর {{week}} নিজে থেকে বসে যায়।"
 
 msgid "Highlight (a blank in reviews)"
@@ -29322,23 +29322,23 @@ msgstr "আরেকটি পরীক্ষা"
 msgid ""
 "Exam notes: questions and answers by subject and chapter. Paste a list from "
 "ChatGPT, Claude, Anki, Quizlet or a .csv file. Spaced repetition brings each"
-" question back before you forget it, and ⋯ → Practice test times you and "
+" question back before you forget it, and ⋮ → Practice test times you and "
 "scores you chapter by chapter. Opened once, a subject also works with no "
 "internet."
 msgstr ""
 "পরীক্ষার নোট: বিষয় আর অধ্যায় ধরে প্রশ্ন ও উত্তর। ChatGPT, Claude, Anki, "
 "Quizlet বা .csv ফাইল থেকে তালিকা পেস্ট করুন। ভুলে যাওয়ার আগেই স্পেসড "
-"রিপিটিশন প্রতিটি প্রশ্ন ফিরিয়ে আনে, আর ⋯ → অনুশীলন পরীক্ষা সময় ধরে অধ্যায়"
+"রিপিটিশন প্রতিটি প্রশ্ন ফিরিয়ে আনে, আর ⋮ → অনুশীলন পরীক্ষা সময় ধরে অধ্যায়"
 " অনুযায়ী ফল দেখায়। একবার খোলা বিষয় ইন্টারনেট ছাড়াও চলে।"
 
 msgid ""
 "Notes: search by any words or a #tag, and write formulas with $…$. Renaming "
-"a note keeps the [[links]] to it, and ⋯ → Make exam questions turns its "
+"a note keeps the [[links]] to it, and ⋮ → Make exam questions turns its "
 "headings into questions. If a note changes on two devices, the other text "
 "stays in History."
 msgstr ""
 "নোট: যেকোনো শব্দ বা #ট্যাগ দিয়ে খুঁজুন, আর $…$ দিয়ে সূত্র লিখুন। নোটের নাম"
-" বদলালেও তার [[লিংক]] ঠিক থাকে, আর ⋯ → পরীক্ষার প্রশ্ন বানান দিয়ে হেডিংগুলো"
+" বদলালেও তার [[লিংক]] ঠিক থাকে, আর ⋮ → পরীক্ষার প্রশ্ন বানান দিয়ে হেডিংগুলো"
 " প্রশ্ন হয়ে যায়। দুই ডিভাইসে একই নোট বদলালে অন্য লেখাটি ইতিহাসে থাকে।"
 
 msgctxt "state"
@@ -36240,8 +36240,8 @@ msgstr ""
 "আপনার সব কার্ড বন্ধ আর শোধ হয়ে গেছে। নতুন একটি যোগ করুন, বা পুরোনো একটি "
 "খুলে আবার চালু করুন।"
 
-msgid "Tap one for its details; ⋯ to edit or delete it."
-msgstr "বিস্তারিত দেখতে একটিতে চাপুন; সম্পাদনা বা মুছতে ⋯।"
+msgid "Tap one for its details; ⋮ to edit or delete it."
+msgstr "বিস্তারিত দেখতে একটিতে চাপুন; সম্পাদনা বা মুছতে ⋮ চাপুন।"
 
 msgid "All %(n)s record"
 msgid_plural "All %(n)s records"
@@ -36260,10 +36260,10 @@ msgid "This card"
 msgstr "এই কার্ড"
 
 msgid ""
-"Tap one for its details; ⋯ to edit, record again or delete. The small number"
+"Tap one for its details; ⋮ to edit, record again or delete. The small number"
 " is what you owed after it."
 msgstr ""
-"বিস্তারিত দেখতে একটিতে চাপুন; সম্পাদনা, আবার লেখা বা মুছতে ⋯। ছোট সংখ্যাটি "
+"বিস্তারিত দেখতে একটিতে চাপুন; সম্পাদনা, আবার লেখা বা মুছতে ⋮ চাপুন। ছোট সংখ্যাটি "
 "এরপর কত দেনা ছিল।"
 
 msgid ""
@@ -36699,10 +36699,10 @@ msgid "Fixing mistakes, and staying safe"
 msgstr "ভুল ঠিক করা, আর নিরাপদ থাকা"
 
 msgid ""
-"Tap any record to see its details. Use ⋯ (or the buttons on its page) to "
+"Tap any record to see its details. Use ⋮ (or the buttons on its page) to "
 "edit it, record it again, or delete it."
 msgstr ""
-"বিস্তারিত দেখতে যেকোনো রেকর্ডে চাপুন। সম্পাদনা, আবার লেখা বা মুছতে ⋯ (বা এর "
+"বিস্তারিত দেখতে যেকোনো রেকর্ডে চাপুন। সম্পাদনা, আবার লেখা বা মুছতে ⋮ (বা এর "
 "পাতার বোতাম) ব্যবহার করুন।"
 
 msgid ""
@@ -36773,11 +36773,11 @@ msgid "All card records"
 msgstr "সব কার্ডের রেকর্ড"
 
 msgid ""
-"Everything you recorded on every card. Tap one for its details; ⋯ to edit, "
+"Everything you recorded on every card. Tap one for its details; ⋮ to edit, "
 "record again or delete."
 msgstr ""
 "প্রতিটি কার্ডে যা লিখেছেন সব। বিস্তারিত দেখতে একটিতে চাপুন; সম্পাদনা, আবার "
-"লেখা বা মুছতে ⋯।"
+"লেখা বা মুছতে ⋮ চাপুন।"
 
 msgid "Note, card or wallet"
 msgstr "নোট, কার্ড বা ওয়ালেট"
@@ -37460,17 +37460,17 @@ msgstr ""
 
 msgid ""
 "Inactive ones are set aside: hidden from lists and left out of your totals, "
-"with their history kept. Use the ⋯ menu on a card to switch."
+"with their history kept. Use the ⋮ menu on a card to switch."
 msgstr ""
 "নিষ্ক্রিয়দের আলাদা করে রাখা হয়: তালিকা থেকে লুকানো থাকে এবং মোট হিসাবে ধরা"
-" হয় না, তবে ইতিহাস রাখা থাকে। বদলাতে কার্ডের ⋯ মেনু ব্যবহার করুন।"
+" হয় না, তবে ইতিহাস রাখা থাকে। বদলাতে কার্ডের ⋮ মেনু ব্যবহার করুন।"
 
 msgid ""
 "Inactive records are hidden from lists and dropdowns; the money already "
-"recorded under them still counts. Use the ⋯ menu on a card to switch."
+"recorded under them still counts. Use the ⋮ menu on a card to switch."
 msgstr ""
 "নিষ্ক্রিয় রেকর্ড তালিকা ও ড্রপডাউনে লুকানো থাকে; তবে এদের অধীনে আগে লেখা "
-"টাকা গণনায় থাকে। বদলাতে কার্ডের ⋯ মেনু ব্যবহার করুন।"
+"টাকা গণনায় থাকে। বদলাতে কার্ডের ⋮ মেনু ব্যবহার করুন।"
 
 msgid ""
 "Only want to set them aside? Mark them as inactive instead — their history "
@@ -59859,3 +59859,333 @@ msgstr "আমার কিছু হলে পরিবার কী করব�
 
 msgid "Fill in “If something happens” under Account & security and print it: who to call, your banks and where the papers are. You can also name a trusted person, who can ask to see your accounts if you're away for long."
 msgstr "“অ্যাকাউন্ট ও নিরাপত্তা” পাতায় “আমার কিছু হলে” পূরণ করে ছাপিয়ে রাখুন: কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো, কাগজপত্র কোথায়। একজন ভরসার মানুষও ঠিক করতে পারেন, আপনি অনেক দিন না থাকলে যিনি আপনার হিসাব দেখতে চাইতে পারবেন।"
+
+msgid "In the bell, when nobody has looked at it for that long, even if nothing changed. For people who have written on it or printed it."
+msgstr "এত দিন কেউ না দেখলে ঘণ্টায় জানাবে, কিছু না বদলালেও। যাঁরা এতে কিছু লিখেছেন বা ছাপিয়েছেন, শুধু তাঁদের।"
+
+msgid "In the bell of the person who sent it, with a button to send it again. Once for each one sent."
+msgstr "যিনি পাঠিয়েছেন তাঁর ঘণ্টায়, আবার পাঠানোর বোতামসহ। প্রতিবার পাঠানোর জন্য একবার।"
+
+msgid "After 6 months"
+msgstr "6 মাস পরে"
+
+msgid "After a year"
+msgstr "এক বছর পরে"
+
+msgid "After 2 years"
+msgstr "2 বছর পরে"
+
+msgid "After 3 days"
+msgstr "3 দিন পরে"
+
+msgid "After a week"
+msgstr "এক সপ্তাহ পরে"
+
+msgid "After 2 weeks"
+msgstr "2 সপ্তাহ পরে"
+
+msgid "After a month"
+msgstr "এক মাস পরে"
+
+msgid "Ask if someone's “If something happens” sheet is still right"
+msgstr "কারও “আমার কিছু হলে” কাগজ এখনো ঠিক আছে কি না জিজ্ঞেস করবে"
+
+msgid "Say that a practice run isn't finished"
+msgstr "মহড়া শেষ না হলে জানাবে"
+
+msgid "line of the sheet"
+msgstr "কাগজের একটা লাইন"
+
+msgid "photo of a paper"
+msgstr "কাগজপত্রের ছবি"
+
+msgid "%(n)s photos at most for one paper."
+msgstr "একটা কাগজের সর্বোচ্চ %(n)sটা ছবি।"
+
+msgid "Practice not finished"
+msgstr "মহড়া শেষ হয়নি"
+
+msgid "Still right?"
+msgstr "এখনো ঠিক আছে?"
+
+msgid "You last looked at it on %(day)s. Checking takes a minute."
+msgstr "শেষবার দেখেছেন %(day)s। এক মিনিটেই দেখা যায়।"
+
+msgid "Is all of this still right?"
+msgstr "এখানকার সব কি এখনো ঠিক আছে?"
+
+msgid "You last looked at it on %(day)s. Read it once: do the phone numbers still work, and are the papers where it says?"
+msgstr "শেষবার দেখেছেন %(day)s। একবার পড়ে দেখুন: ফোন নম্বরগুলো কি এখনো চলে, আর কাগজপত্র কি লেখা জায়গাতেই আছে?"
+
+msgid "And is %(names)s still the right trusted person?"
+msgstr "আর ভরসার মানুষ হিসেবে %(names)s কি এখনো ঠিক আছেন?"
+
+msgid "Yes, all of it"
+msgstr "হ্যাঁ, সব ঠিক আছে"
+
+msgid "Let me look"
+msgstr "আমি দেখে নিই"
+
+msgid "Remove this PDF?"
+msgstr "এই PDF সরাবেন?"
+
+msgid "Remove this PDF"
+msgstr "এই PDF সরান"
+
+msgid "Photo %(n)s of %(name)s"
+msgstr "%(name)s: ছবি %(n)s"
+
+msgid "Add a photo"
+msgstr "ছবি যোগ করুন"
+
+msgid "Add a photo of %(name)s"
+msgstr "%(name)s-এর ছবি যোগ করুন"
+
+msgid "Photos"
+msgstr "ছবি"
+
+msgid "Take or choose photos"
+msgstr "ছবি তুলুন বা বাছুন"
+
+msgid "Only you see them, here in the app. They're never printed."
+msgstr "শুধু আপনিই দেখবেন, এই অ্যাপের ভেতরে। কখনো ছাপা হয় না।"
+
+msgid "The photo before"
+msgstr "আগের ছবি"
+
+msgid "The next photo"
+msgstr "পরের ছবি"
+
+msgid "Full size"
+msgstr "পুরো আকারে"
+
+msgid "Photo {n} of {all}"
+msgstr "ছবি {n}, মোট {all}"
+
+msgid "%(name)s hasn't finished the practice yet"
+msgstr "%(name)s এখনো মহড়া শেষ করেননি"
+
+msgid "We emailed it on %(day)s. It may be in their spam. Send it again and give them a call: it takes two minutes."
+msgstr "%(day)s ইমেইল করেছি। হয়তো স্প্যামে আছে। আবার পাঠান আর একটা ফোন দিন: দুই মিনিট লাগে।"
+
+msgid "Send it again"
+msgstr "আবার পাঠান"
+
+msgid "Photo of “%(name)s” removed."
+msgstr "“%(name)s”-এর ছবি সরানো হয়েছে।"
+
+msgid "Good to know. We'll ask you again in %(month)s."
+msgstr "জেনে ভালো লাগল। %(month)s মাসে আবার জিজ্ঞেস করব।"
+
+msgid "Choose the photo again: it couldn't be kept with the mistake below."
+msgstr "ছবিটা আবার বাছুন: নিচের ভুলটার জন্য রাখা যায়নি।"
+
+msgid "Photo added to “%(name)s”."
+msgid_plural "%(n)s photos added to “%(name)s”."
+msgstr[0] "“%(name)s”-এ %(n)sটা ছবি যোগ হয়েছে।"
+msgstr[1] "“%(name)s”-এ %(n)sটা ছবি যোগ হয়েছে।"
+
+msgid "Photo of “%(name)s”"
+msgstr "“%(name)s”-এর ছবি"
+
+msgid "Is your “If something happens” sheet still right?"
+msgstr "আপনার “আমার কিছু হলে” কাগজ কি এখনো ঠিক আছে?"
+
+msgid "You last looked at it on %(day)s. Phone numbers and banks change. Checking takes a minute."
+msgstr "শেষবার দেখেছেন %(day)s। ফোন নম্বর আর ব্যাংক বদলায়। এক মিনিটেই দেখা যায়।"
+
+msgid "%(name)s hasn't finished the practice run"
+msgstr "%(name)s মহড়া শেষ করেননি"
+
+msgid "We emailed it on %(day)s. One tap sends it again, and a call from you helps."
+msgstr "%(day)s ইমেইল করেছি। এক চাপেই আবার পাঠানো যায়, আপনার একটা ফোন পেলে কাজ সহজ হয়।"
+
+msgid "{n} photos chosen"
+msgstr "{n}টা ছবি বাছা হয়েছে"
+
+msgid "The same for photos of your papers. Only you see those, here in the app: they're never printed, and a trusted person doesn't get them."
+msgstr "কাগজপত্রের ছবির বেলাতেও তাই। ছবিগুলো শুধু আপনি এই অ্যাপে দেখবেন: কখনো ছাপা হয় না, ভরসার মানুষও পান না।"
+
+msgid "You said on %(day)s that it's all still right."
+msgstr "%(day)s আপনি বলেছেন, সব এখনো ঠিক আছে।"
+
+msgid "Remove this photo?"
+msgstr "ছবিটা সরাবেন?"
+
+msgid "A new device, your trusted person, and once a year if your “If something happens” sheet is still right."
+msgstr "নতুন ডিভাইস, আপনার ভরসার মানুষ, আর বছরে একবার “আমার কিছু হলে” কাগজটা এখনো ঠিক আছে কি না।"
+
+msgid "Pay merchant"
+msgstr "মার্চেন্টকে দেওয়া"
+
+msgid "Tap a card to open it; ⋮ to change, stop or delete it."
+msgstr "খুলতে কার্ডে চাপুন; বদলাতে, বন্ধ রাখতে বা মুছতে ⋮ চাপুন।"
+
+msgid "Shops and agents whose QR you pay by card to get cash: who owes you, and by when you need it."
+msgstr "যেসব দোকান বা এজেন্টের QR-এ কার্ড দিয়ে টাকা দিয়ে নগদ নেন: কার কাছে কত পাবেন, আর কবের মধ্যে লাগবে।"
+
+msgid "They owe you %(a)s"
+msgstr "তাঁদের কাছে পাবেন %(a)s"
+
+msgid "Tap a merchant to open it. ⋮ to edit, stop using or delete."
+msgstr "খুলতে মার্চেন্টে চাপুন। সম্পাদনা, বন্ধ রাখা বা মুছতে ⋮ চাপুন।"
+
+msgid "Delete %(m)s? The %(a)s they gave back is deleted too, so your wallets go down by %(a)s. Card payments to them stay on the cards. To keep everything, use “Stop using” instead."
+msgstr "%(m)s মুছবেন? তাঁর ফেরত দেওয়া %(a)s-ও মুছে যাবে, তাই আপনার ওয়ালেটে %(a)s কমে যাবে। তাঁকে কার্ড দিয়ে দেওয়া টাকার হিসাব কার্ডে থেকে যাবে। সব রেখে দিতে চাইলে “ব্যবহার বন্ধ” বেছে নিন।"
+
+msgid "Delete %(m)s? Card payments to them stay on the cards."
+msgstr "%(m)s মুছবেন? তাঁকে কার্ড দিয়ে দেওয়া টাকার হিসাব কার্ডে থেকে যাবে।"
+
+msgid "Before paying a merchant: which card, and can you pay it back"
+msgstr "মার্চেন্টকে দেওয়ার আগে: কোন কার্ডে, আর শোধ করতে পারবেন কি না"
+
+msgid "Who gives it back on time, and what each one cost you"
+msgstr "কে সময়মতো ফেরত দেন, আর কার জন্য কত খরচ হলো"
+
+msgid "Card merchants"
+msgstr "কার্ডের মার্চেন্ট"
+
+msgid "Card merchant"
+msgstr "কার্ডের মার্চেন্ট"
+
+msgid "Who gives you cash for your card: open, add, change or delete one"
+msgstr "কার্ডের বদলে কে নগদ দেন: খুলুন, যোগ করুন, বদলান বা মুছুন"
+
+msgid "Paying the bills"
+msgstr "বিল শোধ"
+
+msgid "What you spent"
+msgstr "যা খরচ করেছেন"
+
+msgid "bKash, Nagad and what it costs"
+msgstr "বিকাশ, নগদ আর তার খরচ"
+
+msgid "Looking back, and help"
+msgstr "ফিরে দেখা ও সাহায্য"
+
+msgid "Credit card pages"
+msgstr "ক্রেডিট কার্ডের পাতা"
+
+msgid "Everything in credit cards"
+msgstr "ক্রেডিট কার্ডের সবকিছু"
+
+msgid "Find a page"
+msgstr "পাতা খুঁজুন"
+
+msgid "What do you want to do?"
+msgstr "কী করতে চান?"
+
+msgid "Nothing by that name. Try another word, like “bill” or “bKash”."
+msgstr "এই নামে কিছু নেই। অন্য শব্দ লিখে দেখুন, যেমন “বিল” বা “বিকাশ”।"
+
+msgid "Every card: open, change, stop using or delete one"
+msgstr "সব কার্ড: খুলুন, বদলান, বন্ধ রাখুন বা মুছুন"
+
+msgid "Its limit, bill day and pay-by day"
+msgstr "এর লিমিট, বিলের দিন আর শোধের শেষ দিন"
+
+msgid "When each bill is made and when to pay it"
+msgstr "কোন বিল কবে হয় আর কবে শোধ করতে হয়"
+
+msgid "The card that gives you the longest time to pay"
+msgstr "যে কার্ডে শোধের জন্য সবচেয়ে বেশি সময় পাবেন"
+
+msgid "Cashback, discounts and 0% EMI you saved"
+msgstr "লিখে রাখা ক্যাশব্যাক, ছাড় আর 0% EMI"
+
+msgid "Family cards"
+msgstr "পরিবারের কার্ড"
+
+msgid "What each family member spent on their add-on card"
+msgstr "পরিবারের কে তাঁর বাড়তি কার্ডে কত খরচ করেছেন"
+
+msgid "The names you pick from, and each bank's phone and email"
+msgstr "যে নামগুলো থেকে বেছে নেন, আর প্রতিটি ব্যাংকের ফোন ও ইমেইল"
+
+msgid "Who holds your money: open, change or delete one"
+msgstr "আপনার টাকা কার কাছে: খুলুন, বদলান বা মুছুন"
+
+msgid "Name, phone and the cut they keep"
+msgstr "নাম, ফোন আর তাঁরা কত শতাংশ রাখেন"
+
+msgid "You paid a merchant by card, to get cash"
+msgstr "নগদ নিতে মার্চেন্টকে কার্ড দিয়ে টাকা দিয়েছেন"
+
+msgid "Money a merchant gave back"
+msgstr "মার্চেন্ট টাকা ফেরত দিয়েছেন"
+
+msgid "Into your cash, bank or bKash"
+msgstr "আপনার নগদে, ব্যাংকে বা বিকাশে"
+
+msgid "What if a merchant stops? Nothing real is changed"
+msgstr "কোনো মার্চেন্ট বন্ধ করলে কী হবে? আসল কিছু বদলায় না"
+
+msgid "Which money pays which bill, month by month"
+msgstr "কোন টাকায় কোন বিল, মাসে মাসে"
+
+msgid "The one thing to do with your cards today"
+msgstr "কার্ড নিয়ে আজকের একটি কাজ"
+
+msgid "Record a payment to a card"
+msgstr "কার্ডে টাকা শোধ লিখুন"
+
+msgid "Which one costs less for a bill"
+msgstr "একটি বিলের জন্য কোনটিতে খরচ কম"
+
+msgid "Turn it into an EMI"
+msgstr "EMI করে নেওয়া"
+
+msgid "When the bank splits a bill into monthly parts"
+msgstr "ব্যাংক যখন বিলকে মাসিক কিস্তিতে ভাগ করে"
+
+msgid "Record a purchase on a card"
+msgstr "কার্ডে কেনাকাটা লিখুন"
+
+msgid "Paste the bank's message, the app fills it in"
+msgstr "ব্যাংকের মেসেজ পেস্ট করুন, অ্যাপ নিজেই পূরণ করবে"
+
+msgid "Everything on every card: find, change or delete one"
+msgstr "সব কার্ডের সব রেকর্ড: খুঁজুন, বদলান বা মুছুন"
+
+msgid "Netflix, mobile package, gym… charged every month"
+msgstr "Netflix, মোবাইল প্যাকেজ, জিম… প্রতি মাসে কাটে"
+
+msgid "Food, travel, bills… and a cap for each"
+msgstr "খাবার, যাতায়াত, বিল… আর প্রতিটির সীমা"
+
+msgid "Your bKash, Nagad and Rocket, with their charges"
+msgstr "আপনার বিকাশ, নগদ আর রকেট, চার্জসহ"
+
+msgid "Card to bKash or Nagad"
+msgstr "কার্ড থেকে বিকাশ বা নগদে"
+
+msgid "Record money you moved from a card"
+msgstr "কার্ড থেকে নেওয়া টাকা লিখুন"
+
+msgid "Each bank's charge for bKash, Nagad, Rocket"
+msgstr "বিকাশ, নগদ, রকেটে কোন ব্যাংকের চার্জ কত"
+
+msgid "Merchant, bKash or another card: which was cheapest"
+msgstr "মার্চেন্ট, বিকাশ নাকি অন্য কার্ড: কোনটিতে খরচ কম ছিল"
+
+msgid "Bought, paid, fees: one page a month"
+msgstr "কেনা, শোধ, ফি: মাসে এক পাতা"
+
+msgid "What the cards cost, and what to do better"
+msgstr "কার্ডের পেছনে কত গেল, আর কী ভালো করা যায়"
+
+msgid "Which cards are worth keeping"
+msgstr "কোন কার্ড রাখা লাভের"
+
+msgid "What to tap for each thing that happens, with examples"
+msgstr "কোন ঘটনায় কোথায় চাপবেন, উদাহরণসহ"
+
+msgid "What the bank may charge, and what it may not"
+msgstr "ব্যাংক কী কাটতে পারে, আর কী পারে না"
+
+msgctxt "every page"
+msgid "All"
+msgstr "সব"
+
+msgid "Choose a .csv or .xlsx file"
+msgstr "একটি .csv বা .xlsx ফাইল বেছে নিন"

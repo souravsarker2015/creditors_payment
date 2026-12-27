@@ -139,10 +139,18 @@ class KeptPagesTests(TestCase):
         for part in ("ftpages-v3", "fintrack-offline", "Response.redirect", "X-FT-Offline", "ft-cached", "warm", 'searchParams.has("export")',
                      "res.redirected", 'OLD_PAGES = ["ftpages-v1", "ftpages-v2"]'):     # a page reached by a redirect is never kept under the address asked for
             self.assertIn(part, sw)
+        for part in ('"warm-busy"', "X-FT-Rev", 'priority: "low"', "stillFresh", "sameFile"):          # one round at a time, and nothing that's still right is asked for again
+            self.assertIn(part, sw)
         page = self.client.get(reverse("home")).content.decode()
         self.assertIn("js/offline.js", page)
         self.assertIn(f'data-user="{self.user.pk}"', page)
         self.assertIn("window.FT_OFFLINE_TEXT", page)
+
+    def test_a_page_says_which_data_it_shows(self):
+        """X-FT-Rev: "Save everything now" skips a kept page made from the same data."""
+        self.assertEqual(self.client.get(reverse("wallet_list"))["X-FT-Rev"], "")            # nothing changed on this device yet
+        self.client.cookies["ftv"] = "1766800000"
+        self.assertEqual(self.client.get(reverse("wallet_list"))["X-FT-Rev"], "1766800000")
 
     def test_offline_page_lists_what_is_ready(self):
         r = self.client.get(reverse("offline"))

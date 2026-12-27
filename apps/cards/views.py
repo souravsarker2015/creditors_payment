@@ -2092,7 +2092,7 @@ def card_delete_view(request, pk):
     c = _card(request, pk)
     delete_with_undo(request, c, _("Card deleted: %(name)s, with its entries and EMIs.") % {"name": c.name},
                      label=c.name, back_url=reverse("card_detail", args=[c.pk]))
-    return redirect("card_dashboard")
+    return redirect(_next(request, reverse("card_dashboard")))
 
 
 @login_required

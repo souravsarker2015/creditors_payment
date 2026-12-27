@@ -8,12 +8,16 @@ do first. Made to be printed and kept at home, so it works when nobody can open 
     like a card's are cut to the last four digits.
   * In the language of the people who will read it (SafetySheet.language), whatever the app is in.
   * `mark` remembers what was on the last printed one, so the page can say when it's time to print it again.
+  * Once a year (ServerSettings.sheet_check_months) it asks if all of it is still right, even if nothing changed: a phone
+    number grows old by itself (check_due, notifications/sources.sheet).
+  * A bank or a paper can have photos (SheetPhoto). Only the owner sees them: never printed, never on anyone else's page.
   * A trusted person (trusted.py) sees what's written here on their page, if the owner ticked it.
 """
 import hashlib
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -22,9 +26,11 @@ from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy
 
-from .models import SafetySheet, SheetKind, SheetLine
+from .models import SafetySheet, SheetKind, SheetLine, SheetPhoto
 
 MOST = 60                     # lines one person can write
+MOST_PHOTOS = 6               # of one paper
+WITH_PHOTOS = (SheetKind.BANK, SheetKind.PAPER)
 OWN = [
     ("banks", gettext_lazy("My banks, cards and accounts"), gettext_lazy("Names, customer care numbers and account numbers. Never a full card number.")),
     ("owed", gettext_lazy("Who owes me money"), gettext_lazy("With their phone numbers.")),
@@ -164,11 +170,11 @@ def _helpers(user):
     return [Line(t.name, _("My trusted person in FinTrack. The link is in their email.")) for t in user.trusted_people.all()]
 
 
-def sections(user, sheet, *, everything=True, helpers=True):
+def sections(user, sheet, *, everything=True, helpers=True, photos=False):
     """The parts of the paper, in the language that's on. everything=False: without who owes whom and what is paid."""
     today, amounts = timezone.localdate(), sheet.amounts and everything
     lines = {}
-    for r in user.sheet_lines.all():
+    for r in user.sheet_lines.prefetch_related("photos") if photos else user.sheet_lines.all():
         lines.setdefault(r.kind, []).append(Line(r.name, r.detail, r.phone, own=r))
     out = []
     for kind in ORDER:
@@ -216,6 +222,51 @@ def up(line):
     for i, r in enumerate(rows, 1):
         if r.place != i:
             SheetLine.objects.filter(pk=r.pk).update(place=i)
+
+
+def looked_at(user, sheet):
+    """When someone last had all of it before them: printed, said to be right, changed or written on."""
+    last = SheetLine.objects.filter(user=user).order_by("-created_at").values_list("created_at", flat=True).first()
+    if last is None and not sheet.printed_at:
+        return None                    # nothing of their own on it, and never printed: nothing to ask about
+    return max(m for m in (last, sheet.printed_at, sheet.checked_at, sheet.updated_at if sheet.pk else None) if m)
+
+
+def check_due(user, sheet, months=None, now=None):
+    """Since when nobody has looked at it, when that's too long ago (ServerSettings.sheet_check_months). Else None."""
+    from .models import ServerSettings
+
+    months = ServerSettings.current().sheet_check_months if months is None else months
+    looked = looked_at(user, sheet) if months else None
+    if looked is None:
+        return None
+    return looked if looked <= (now or timezone.now()) - timedelta(days=round(months * 30.44)) else None
+
+
+def still_right(user):
+    """"Yes, it's all still right": asked again next year."""
+    sheet = of(user)
+    if sheet.pk is None:
+        sheet, _made = SafetySheet.objects.get_or_create(user=user, defaults={"shows": sheet.shows, "language": sheet.language})
+    SafetySheet.objects.filter(pk=sheet.pk).update(checked_at=timezone.now())
+
+
+def add_photos(line, files):
+    """Photos chosen for a bank or a paper. Returns (how many were added, what was wrong)."""
+    room, added, wrong = MOST_PHOTOS - line.photos.count(), 0, []
+    for f in files:
+        if added >= room:
+            wrong.append(_("%(n)s photos at most for one paper.") % {"n": MOST_PHOTOS})
+            break
+        photo = SheetPhoto(line=line, file=f)
+        try:
+            photo.full_clean(exclude=["line"])
+        except ValidationError as e:
+            wrong.append(f"{f.name}: {' '.join(e.messages)}")
+            continue
+        photo.save()
+        added += 1
+    return added, wrong
 
 
 def _money(value):

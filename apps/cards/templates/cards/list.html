@@ -30,10 +30,9 @@
     <div>
       <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
       <h1 class="page-title">{% translate "My cards" %}</h1>
-      <p class="page-subtitle">{% translate "Every card you have, the most urgent first. Tap a card to open it." %}</p>
+      <p class="page-subtitle">{% translate "Tap a card to open it; ⋮ to change, stop or delete it." %}</p>
     </div>
     <div class="page-actions">
-      <a href="{% url 'card_guide' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="book" %}{% translate "Guide" %}</a>
       {% if rows %}{% url 'card_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url label=_("All your cards on one page") sign_name=user.get_full_name id="cls" %}{% endif %}
       <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
     </div>
@@ -109,6 +108,9 @@
           <span class="cl-swatch ccard" data-color="{{ c.color }}" aria-hidden="true"></span>
           <h2 class="cl-name"><a href="{% url 'card_detail' c.pk %}">{{ c.name }}</a></h2>
           {% if not c.is_active %}<span class="badge" data-tone="muted">{% translate "Stopped" %}</span>{% endif %}
+          {% url 'card_detail' c.pk as detail_url %}{% url 'card_edit' c.pk as edit_url %}{% url 'card_toggle' c.pk as toggle_url %}{% url 'card_delete' c.pk as delete_url %}
+          {% translate "Delete this card with everything recorded on it? You can undo this from Recently deleted." as confirm_text %}
+          {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url toggle_url=toggle_url active=c.is_active delete_url=delete_url confirm=confirm_text next=request.get_full_path check=True %}
         </div>
         <p class="cl-when">{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}</p>
 

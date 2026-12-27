@@ -19,12 +19,13 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `farm` | খামার: কিস্তি, নিয়মিত বিল ও পাওনা; কাগজের মেয়াদ; যন্ত্রের সার্ভিস; খাবার ও supplies কম; পুকুরের জরুরি বিষয় (পানি, মৃত্যু, lease); রাতে অক্সিজেন কমার ঝুঁকি | `sources.farm` |
 | `work` | দেরি হওয়া কাজ, interview (আগের দিন ও সেদিন), চাকরির পরের ধাপ, offer-এর শেষ দিন (৩ দিন আগে), পরীক্ষা (৭ দিন ও ১ দিন আগে) | `sources.work` |
 | `due` (আরও) | আপনার যাকাতের দিন | `sources.zakat` — [যাকাত](../03-personal-finance/zakat.md) |
+| `safety` (আরও) | ["আমার কিছু হলে" কাগজ](../02-accounts/if-something-happens.md) এক বছর না দেখা; [ভরসার মানুষের](../02-accounts/trusted-person.md) মহড়া শেষ হয়নি | `sources.family` |
 | `safety` | নতুন device-এ সাইন ইন হয়েছে ("Was it you?"), স্তর `critical` | `accounts.signins._tell_owner` — [নিরাপত্তার ইমেইল](../02-accounts/security-alerts.md); `accounts.trusted._tell_owner` — [ভরসার মানুষ](../02-accounts/trusted-person.md) দেখতে চাইলে বা দেখলে |
 | `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার); গত এক দিনে কোনো ইমেইল যায়নি (`mail-failed:<দিন>` — কতটি, শেষটির বিষয়, কাকে, কী ভুল; লিংক `server_settings#recent`; আর ভুল না থাকলে নিজে থেকে পড়া হয়ে যায়) | `services._for_admins`, `server_status.room` |
 
 ### বাকি উৎস ([sources.py](../../apps/notifications/sources.py), ২৪ ডিসেম্বর ২০২৬)
 
-- প্রতিটি ফাংশন `[(kind, level, title, body, url, key)]` ফেরায়। key-এর শুরু: `card:`, `farm:`, `work:`, `goal-late:`, `goal-behind:`, `zakat:` — সবগুলো `CHECK_PREFIXES`-এ, তাই আর সত্যি না থাকলে নিজে পড়া হয়।
+- প্রতিটি ফাংশন `[(kind, level, title, body, url, key)]` ফেরায়। key-এর শুরু: `card:`, `farm:`, `work:`, `goal-late:`, `goal-behind:`, `zakat:`, `sheet-check:`, `practice-late:` — সবগুলো `CHECK_PREFIXES`-এ, তাই আর সত্যি না থাকলে নিজে পড়া হয়।
 - **কার্ড:** যা ঘণ্টা নিজের ভাষায় বলে (বিল, জায়গা না থাকা কেনাকাটা, সুস্থ সীমা, ফি মওকুফ) আর pay plan-এর ধাপ বাদ, যাতে এক কথা দুবার না আসে।
 - **খামার:** শুধু যাঁর Business dashboard আছে, তাঁর প্রতিটি খামারের জন্য। **টাকার খবর শুধু `view_finance` অনুমতি থাকলে।** একাধিক খামার হলে লেখার আগে খামারের নাম। প্রতিটি খামারের প্রতিটি অংশ আলাদা `try`-তে। ৬০ দিনের (`FARM_BACK`) বেশি পুরোনো বিল আসে না। খাবার/supplies মাসে একবার, পুকুরের বিষয় সপ্তাহে একবার আবার বলে।
 - **দেরি হওয়া কাজ:** সব মিলিয়ে একটাই লাইন; key-তে সবচেয়ে নতুন দেরি হওয়া কাজ, তাই নতুন কোনো কাজ দেরি হলেই কেবল আবার আসে।
@@ -102,6 +103,8 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `digest_on` | চালু | সকালের ইমেইল (নিচে), সবার জন্য |
 | `digest_hour` | ০৮:০০ | কখন |
 | `month_email_on` | চালু | মাসের শুরুতে গত মাসের হিসাব ইমেইলে, সবার জন্য |
+| `sheet_check_months` | 12 | "আমার কিছু হলে" কাগজ কত মাস না দেখলে জিজ্ঞেস করবে (০ = কখনো না) |
+| `practice_remind_days` | 7 | মহড়া শেষ না হলে কত দিন পরে জানাবে (০ = কখনো না) |
 | `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |
 | `push_on` | চালু | অ্যাপ বন্ধ থাকলেও ডিভাইসে পাঠানো ([Web Push](phone-push.md)) |
 | `push_quiet_critical` | বন্ধ | রাতে চুপ থাকার সময়েও "Needs you" যাবে কি না |

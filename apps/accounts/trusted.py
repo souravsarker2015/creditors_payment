@@ -33,7 +33,7 @@ from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
 
 from . import history, totp
-from .models import EventKind, SecuritySettings, TrustedPerson, UserProfile
+from .models import EventKind, SecuritySettings, ServerSettings, TrustedPerson, UserProfile
 
 log = logging.getLogger(__name__)
 ZERO = Decimal("0.00")
@@ -96,11 +96,18 @@ def of(user, policy=None):
     policy = policy or SecuritySettings.load()
     rows = list(user.trusted_people.all())
     names = {key: name for key, name, _text in PARTS}
+    days = ServerSettings.current().practice_remind_days if rows else 0
     for t in rows:
         t.user = user
         state(t, policy)
         t.sees = [names[k] for k in t.shows if k in names]
+        t.unfinished = t.state == "idle" and unfinished(t, days)
     return rows
+
+
+def unfinished(t, days, now=None):
+    """A practice run they were sent `days` ago or more, and never finished. After one that was finished, a second isn't chased."""
+    return bool(days and t.practice_sent_at and t.practiced_at is None and t.practice_sent_at <= (now or timezone.now()) - timedelta(days=days))
 
 
 def to_answer(user, policy=None):

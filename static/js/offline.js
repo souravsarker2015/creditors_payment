@@ -351,13 +351,32 @@
         if (c.type && ["wifi", "ethernet", "wimax"].indexOf(c.type) === -1) return false;   // mobile data
         return !/(^|-)2g$/.test(c.effectiveType || "");
     }
-    var warming = null;
-    /* opts: all (bool), force (bool), onProgress(done, total) */
+    /* One round for the whole phone: the service worker runs it, and tells every open page how far it is. While it
+       runs, a new page doesn't even ask; one that went quiet (the phone was closed) is taken up again. */
+    var RUN = "ft-offline-run", QUIET = 90 * 1000;
+    function running() { try { return Date.now() - Number(localStorage.getItem(RUN) || 0) < QUIET; } catch (e) { return false; } }
+    function stamp(on) { try { if (on) localStorage.setItem(RUN, String(Date.now())); else localStorage.removeItem(RUN); } catch (e) {} }
+    function rev() { var m = d.cookie.match(/(?:^|; )ftv=([^;]+)/); return m ? m[1] : ""; }
+    var waiting = {};                 // tag → what to do as a round we asked for goes on
+    function heard(ev) {
+        var m = ev.data || {};
+        if (!/^warm/.test(m.type || "")) return;
+        if (m.type === "warm-progress") stamp(true);
+        else if (m.type !== "warm-busy") stamp(false);
+        if (m.type === "warmed" && m.note && m.note.user === ME) {
+            var info = index();
+            if (info.user !== ME) info = { user: ME };
+            info.kept = 3; info.lang = m.note.lang; info.pages = m.note.pages; info.count = m.ok; info.at = Date.now();
+            if (m.note.all) { info.allAt = info.at; info.total = m.ok; }
+            saveIndex(info);
+        }
+        if (waiting[m.tag]) waiting[m.tag](m);
+    }
+    /* opts: all (bool), force (bool: someone tapped "Save everything now"), onProgress(done, total) */
     function warm(opts) {
         opts = opts || {};
-        // Already keeping pages: a "Save everything" waits for it, then goes on.
-        if (warming) return opts.all ? warming.then(function () { return warm(opts); }) : Promise.resolve(null);
         if (!ME || !navigator.onLine || CACHED || !("serviceWorker" in navigator)) return Promise.resolve(null);
+        if (!opts.force && running()) return Promise.resolve(null);
         var info = index();
         if (info.user !== ME || info.kept !== 3) info = { user: ME, kept: 3 };        // kept: the pages' own version (PAGES in core/pwa.py)
         // Language changed: the kept pages speak the old one, so keep them again.
@@ -367,35 +386,26 @@
         var needAll = opts.all || (autoAll() && goodConnection() && now - (info.allAt || 0) > ALL_EVERY);
         if (!needCore && !needAll) return Promise.resolve(null);
         if (!opts.force && navigator.connection && navigator.connection.saveData) return Promise.resolve(null);
-        warming = fetch("/core/offline-pages/", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-            if (!data) return null;
+        stamp(true);
+        return fetch("/core/offline-pages/", { credentials: "same-origin", priority: opts.force ? "auto" : "low" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+            if (!data) { stamp(false); return null; }
             var urls = data.pages.map(function (p) { return p.url; });
             if (data.start && urls.indexOf(data.start) === -1) urls.push(data.start);
             if (data.fallback) urls.push(data.fallback);
             if (needAll) urls = urls.concat(data.more || []);
             return navigator.serviceWorker.ready.then(function (reg) {
-                if (!reg.active) return null;
+                if (!reg.active) { stamp(false); return null; }
                 return new Promise(function (resolve) {
-                    var tag = String(now);
-                    var listen = function (ev) {
-                        var m = ev.data || {};
-                        if (m.tag !== tag) return;
-                        if (m.type === "warm-progress") { if (opts.onProgress) opts.onProgress(m.done, m.total); return; }
-                        navigator.serviceWorker.removeEventListener("message", listen);
-                        if (opts.onProgress) opts.onProgress(m.done, m.total);
-                        if (m.type === "warmed") {
-                            info.at = Date.now(); info.pages = data.pages; info.count = m.ok; info.lang = root.lang;
-                            if (needAll) { info.allAt = Date.now(); info.total = m.ok; }
-                            saveIndex(info);
-                        }
-                        resolve(m);
+                    var tag = String(now) + Math.random().toString(36).slice(2, 7);
+                    waiting[tag] = function (m) {
+                        if (opts.onProgress && m.total) opts.onProgress(m.done, m.total);
+                        if (m.type !== "warm-progress") { delete waiting[tag]; resolve(m); }
                     };
-                    navigator.serviceWorker.addEventListener("message", listen);
-                    reg.active.postMessage({ type: "warm", urls: urls, tag: tag, fresh: opts.all ? HOUR : (needAll ? 20 * HOUR : 0) });
+                    reg.active.postMessage({ type: "warm", urls: urls, tag: tag, asked: !!opts.force, lang: root.lang, rev: rev(),
+                                             fresh: opts.force || !needAll ? HOUR : 20 * HOUR, note: { user: ME, lang: root.lang, pages: data.pages, all: needAll } });
                 });
             });
-        }).catch(function () { return null; }).then(function (r) { warming = null; return r; });
-        return warming;
+        }).catch(function () { stamp(false); return null; });
     }
     function keptCount() {
         if (!window.caches) return Promise.resolve(0);
@@ -415,7 +425,7 @@
 
     /* Signed out: nothing with someone's figures stays on the phone. */
     function forget() {
-        try { localStorage.removeItem("ft-offline-index"); localStorage.removeItem("ft-lock"); } catch (e) {}
+        try { localStorage.removeItem("ft-offline-index"); localStorage.removeItem(RUN); localStorage.removeItem("ft-lock"); } catch (e) {}
         if ("serviceWorker" in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "forget" });
         if (window.caches) caches.delete("ftpages-v3");
     }
@@ -432,13 +442,13 @@
         }
         refill();
         paint().then(function () { setTimeout(sync, 1200); });
-        setTimeout(warm, 4000);
+        setTimeout(warm, 4000);          // in the background, once every few hours, whichever page is open
         window.addEventListener("online", function () { connection(); sync(); warm(); });
         // A search or filter with no signal and nothing kept from before.
         d.addEventListener("htmx:sendError", function () { if (window.FT && FT.toast) FT.toast(t("listOffline", "No signal. This list needs the internet the first time you open it."), "warn"); });
         window.addEventListener("offline", connection);
         d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { paint(); sync(); } });
-        if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "queued") paint(); });
+        if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "queued") paint(); heard(e); });
     }
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start); else start();
 })();

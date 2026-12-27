@@ -15,7 +15,7 @@
 - নিজস্ব CSS `static/css/app.css`; JS `static/js/`।
 - মেনুতে নতুন পাতা: `templates/partials/nav_sections.html`।
 
-### ⋯ মেনু (row-এর action)
+### ⋮ মেনু (row-এর action)
 
 - [menus.js](../../static/js/menus.js) প্রতিটা খোলা `.menu`-কে পর্দায় বসায়: জায়গা না থাকলে উপরে/নিচে উল্টায়, লম্বা হলে ভেতরে scroll, আর যে box কেটে দেয় (`overflow` সহ card) তার বাইরে তুলে আনে।
 - খোলা মেনুর পূর্বপুরুষ যাদের `z-index` আছে তাদের `.menu-raised` (56) দেওয়া হয় — না হলে নিচের row-গুলো (যেমন `.cc-row .ledger-end { z-index: 2 }`) মেনুর উপরে আঁকা হয় এবং মেনু স্বচ্ছ দেখায়। এটা click **capture**-এ শোনে, তাই বোতামে `@click.stop` থাকলেও কাজ করে; তবু মেনুর বোতামে `.stop` দেবেন না — তাতে অন্য খোলা মেনু (`@click.outside`) বন্ধ হয় না।

@@ -10,6 +10,17 @@
 - service worker-এর `push` অংশ অ্যাপ বন্ধ থাকলেও notification দেখায় ([Web Push](phone-push.md)); sign out করলে সেই ফোনের subscription উঠে যায়।
 - manifest-এর `share_target`: ফোনের অন্য অ্যাপ থেকে SMS, PDF বা লিংক নেওয়া ([ফোন থেকে Share](share-from-phone.md))।
 
+## আগেভাগে পাতা রাখা (warm)
+
+`offline.js` (`FT.offlineWarm`) পাতার তালিকা দেয়, service worker (`warm`) একটা একটা করে আনে। ছোট server আর মোবাইল ডেটার জন্য এই নিয়মগুলো রাখুন:
+
+- **একবারে একটাই পালা।** চলার মধ্যে আরেকটা চাইলে `warm-busy` পায়। শুধু "Save everything now" (`asked`) আগেরটা থামিয়ে নিজে চলে।
+- **ঠিক থাকা কপি আবার আনে না** (`stillFresh`): ভাষা একই, আর বয়স সীমার মধ্যে। "Save everything now"-এ কপিটা সর্বশেষ বদলের পরের কি না, তা-ও দেখে (`X-FT-Rev` = পাতা বানানোর সময়ের `ftv`)।
+- শেষ হওয়ার খবর খোলা **সব** পাতায় যায় (`heard`), কারণ যে পাতা চেয়েছিল সেটা ততক্ষণে বন্ধ। আগে এই কারণেই একই পাতা বারবার আনা হতো।
+- `ft-offline-run` (localStorage): কোনো পালা চলছে কি না, পাতা বদলালেও জানা যায় (৯০ সেকেন্ড সাড়া না পেলে বাতিল)।
+- অনুরোধ যায় `priority: "low"`-তে; উত্তর আসতে যত সময় লাগে তত বিশ্রাম (০.১২–১.৫ সেকেন্ড); কেউ পাতা খুললে অপেক্ষা করে।
+- sign out বা "Remove saved pages" (`forget`) করলে পালা থামে, পরে আসা পাতাও আর রাখা হয় না।
+
 ## Offline সেভ ([offline.py](../../apps/core/offline.py), [offline.js](../../static/js/offline.js))
 
 | ঘর | কাজ |

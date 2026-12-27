@@ -112,6 +112,8 @@
           FT.ask({ message: "{{ _('Remove the saved pages from this phone? Entries waiting to send are kept.')|escapejs }}", danger: true, ok: "{{ _('Remove')|escapejs }}" }).then(function (sure) {
             if (!sure) return;
             try { var info = JSON.parse(localStorage.getItem("ft-offline-index") || "{}"); localStorage.setItem("ft-offline-index", JSON.stringify({ user: info.user })); } catch (e) {}
+            try { localStorage.removeItem("ft-offline-run"); } catch (e) {}
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "forget" });      // a round that's running stops too
             (window.caches ? caches.delete("ftpages-v3") : Promise.resolve()).then(function () { self.kept = 0; self.updated = ""; });
           });
         },

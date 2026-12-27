@@ -219,7 +219,7 @@ class SprintTests(Base):
         self.client.post(reverse("work:task", args=[a.pk]), {"title": "In it", "status": "todo", "priority": 0, "repeat": "", "sprint": self.sp.pk})
         a.refresh_from_db()
         self.assertEqual(a.sprint, self.sp)
-        self.update(a, sprint="")              # the ⋯ menu's "Take out of the sprint"
+        self.update(a, sprint="")              # the ⋮ menu's "Take out of the sprint"
         a.refresh_from_db()
         self.assertIsNone(a.sprint)
 

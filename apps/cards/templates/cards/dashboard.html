@@ -9,7 +9,6 @@
       <p class="page-subtitle">{% translate "What you owe on each card, when to pay it, and what bKash, Nagad and the banks charge you on the way." %}</p>
     </div>
     <div class="page-actions">
-      {% if card_count %}<a href="{% url 'card_list' %}" class="btn btn-secondary cc-mine">{% include "partials/icon.html" with name="cards" %}{% translate "My cards" %}<span class="cc-tab-n">{{ card_count }}</span></a>{% endif %}
       <a href="{% url 'card_guide' %}" class="btn btn-ghost cc-guide-btn">{% include "partials/icon.html" with name="book" %}{% translate "Guide" %}</a>
       {% if active %}{% include "cards/_record_menu.html" %}{% endif %}
       <a href="{% url 'card_create' %}" class="btn {% if active %}btn-secondary{% else %}btn-primary{% endif %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
@@ -56,7 +55,7 @@
   <nav class="seg cc-tabs cc-dash-tabs" role="tablist" aria-label="{% translate 'Credit cards' %}" @keydown.right.prevent="step(1)" @keydown.left.prevent="step(-1)">
     <button type="button" role="tab" id="tab-now" aria-controls="panel-now" class="seg-item" :class="tab === 'now' && 'is-active'" :aria-selected="tab === 'now'" :tabindex="tab === 'now' ? 0 : -1" @click="go('now')">{% translate "To do" %}{% if todo_count %} <span class="cc-tab-n" data-tone="warn">{{ todo_count }}</span>{% endif %}</button>
     <button type="button" role="tab" id="tab-use" aria-controls="panel-use" class="seg-item" :class="tab === 'use' && 'is-active'" :aria-selected="tab === 'use'" :tabindex="tab === 'use' ? 0 : -1" @click="go('use')">{% translate "Which card" %}</button>
-    <button type="button" role="tab" id="tab-money" aria-controls="panel-money" class="seg-item" :class="tab === 'money' && 'is-active'" :aria-selected="tab === 'money'" :tabindex="tab === 'money' ? 0 : -1" @click="go('money')">{% translate "Plan" %}{% if merchants %} <span class="cc-tab-n">{{ merchants|length }}</span>{% endif %}</button>
+    <button type="button" role="tab" id="tab-money" aria-controls="panel-money" class="seg-item" :class="tab === 'money' && 'is-active'" :aria-selected="tab === 'money'" :tabindex="tab === 'money' ? 0 : -1" @click="go('money')">{% translate "Money" %}</button>
     <button type="button" role="tab" id="tab-spend" aria-controls="panel-spend" class="seg-item" :class="tab === 'spend' && 'is-active'" :aria-selected="tab === 'spend'" :tabindex="tab === 'spend' ? 0 : -1" @click="go('spend')">{% translate "Spending" %}</button>
     <button type="button" role="tab" id="tab-year" aria-controls="panel-year" class="seg-item" :class="tab === 'year' && 'is-active'" :aria-selected="tab === 'year'" :tabindex="tab === 'year' ? 0 : -1" @click="go('year')">{% translate "Costs" %}</button>
   </nav>
@@ -317,7 +316,7 @@
   <div class="stack" id="panel-spend" role="tabpanel" aria-labelledby="tab-spend" x-show="tab === 'spend'"{% if tab != "spend" %} x-cloak{% endif %}>
   {% url 'card_dashboard' as dash_url %}{% if shop %}{% include "cards/_shop_month.html" with here=dash_url|add:"?tab=spend#shop" %}{% endif %}
   <section class="card" id="recent">
-    <div class="card-header"><div><h2 class="card-title">{% translate "Recent" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋯ to edit or delete it." %}</p></div>
+    <div class="card-header"><div><h2 class="card-title">{% translate "Recent" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋮ to edit or delete it." %}</p></div>
       {% if record_count %}<a href="{% url 'card_records' %}" class="btn btn-ghost btn-sm">{% blocktranslate count n=record_count %}All {{ n }} record{% plural %}All {{ n }} records{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>
     {% if recent %}
     <ul class="ledger">
