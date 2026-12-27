@@ -44,6 +44,13 @@ def once(key, ask):
     return told[key]
 
 
+def rows_of(obj, name, ask):
+    """The rows that belong to `obj` (a card's entries…), read once per page: a list of your own each time, the rows in it
+    shared. Kept for this very object, not another one read of the same row: so a row's `.card` is always the card asked."""
+    _obj, rows = once((name, id(obj)), lambda: (obj, list(ask())))       # (keeping obj keeps its id its own)
+    return list(rows)
+
+
 class OnceMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

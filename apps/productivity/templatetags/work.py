@@ -114,29 +114,11 @@ def plain(text):
     return " ".join(text.split())
 
 
-_ICONS = None
-
-
-def _icon_table():
-    """name → <svg>, read once from templates/partials/icon.html (the app's
-    icon set). A dictionary lookup instead of the template's long if/elif
-    chain keeps long task lists quick to draw."""
-    global _ICONS
-    if _ICONS is None:
-        import re
-
-        from django.template.loader import get_template
-
-        source = open(get_template("partials/icon.html").origin.name, encoding="utf-8").read()
-        _ICONS = {m.group(1): m.group(2).strip() for m in re.finditer(r'name == "([\w-]+)" %\}(.*?)(?=\{% (?:elif|endif))', source, re.S)}
-    return _ICONS
-
-
 @register.simple_tag
 def icon(name):
-    from django.utils.safestring import mark_safe
+    from apps.core.icons import svg
 
-    return mark_safe(_icon_table().get(name, ""))
+    return svg(name)
 
 
 @register.filter

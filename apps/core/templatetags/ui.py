@@ -54,6 +54,13 @@ def plain_amount(value):
     return _format(value).replace("৳", "", 1)
 
 
+@register.simple_tag
+def icon_svg(name="", farm=False):
+    from apps.core.icons import svg
+
+    return svg(name, farm)
+
+
 @register.filter
 def money(value):
     """৳ amount with Bangladeshi grouping, e.g. 1234567.5 -> ৳12,34,567.50."""

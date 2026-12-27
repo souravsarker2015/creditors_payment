@@ -24,6 +24,7 @@
 | [photo_shrink.html](../../templates/partials/photo_shrink.html) | `data-shrink`: পাঠানোর আগে ফোনেই ছবি ছোট করে, একসাথে কয়েকটাও (`multiple`)। `data-send`: বাছলেই ফর্ম নিজে জমা হয় |
 | [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
 | [once.py](../../apps/core/once.py) | এক পাতায় একই প্রশ্ন DB-কে একবারই করা (নিচে দেখুন) |
+| [icons.py](../../apps/core/icons.py) | নাম দিয়ে icon। আঁকা আছে [icon_set.html](../../templates/partials/icon_set.html)-এ (খামারের নিজেরগুলো `business/partials/icon_set.html`); নতুন icon সেখানে একটি লাইন। ব্যবহার আগের মতোই `{% include "partials/icon.html" with name="plus" %}` |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
 | [bad_input.py](../../apps/core/bad_input.py) | অর্থহীন URL মান → 404 |
@@ -42,7 +43,9 @@
 - চলে শুধু পাতা **পড়ার** সময় (GET/HEAD; `OnceMiddleware`)। job, টেস্ট বা ফর্ম সেভে প্রতিবারই নতুন করে আনে।
 - ওই request-এ DB-তে **যেকোনো লেখা হলেই সব উত্তর মুছে যায়** (`connection.execute_wrapper`), তাই অঙ্ক কখনো পুরোনো হয় না। পাতা থেকে পাতায় কিছুই থাকে না।
 - `key`-তে user-এর id রাখুন, নাহলে একজনের উত্তর আরেকজন পাবেন। যা বদলানো যায় (dict, list) তার copy ফেরত দিন।
-- এখন ব্যবহার করে: `ServerSettings.current()` ও `wallets/services.balances()`। ফল: `/cards/` ২৯৭ → ১৬২ query, `/cards/today/` ১৯৭ → ১১৫, `/cards/plan/` ১৩২ → ৮০।
+- `rows_of(obj, name, ask)`: একটি কার্ডের নিজের সারি (entry, EMI, ডলার বদল, পয়েন্ট, add-on) একবার পড়া। প্রতিবার নতুন list, ভেতরের সারি একই; তাই **সারির ঘর বদলাবেন না**। উত্তর থাকে ঠিক ওই object-এর জন্য, একই কার্ড আবার পড়লে তার নিজের সারি।
+- এখন ব্যবহার করে: `ServerSettings.current()`, `wallets/services.balances()` ও কার্ডের `_entries`, `_paid_for`, `_moves`, EMI, add-on, পয়েন্ট।
+- একই দিনে আরও দুটি কারণে পাতা দ্রুত হয়েছে: Overview-এ বেতনের প্রশ্নের জন্য পুরো `plan.prepare` আর দুবার হয় না, আর icon আসে dictionary থেকে (আগে প্রতিটি icon ১৪৬টি `elif` পার হতো)। পরীক্ষার ডেটায় প্রতিটি পাতা ১০–৫৫% দ্রুত, HTML হুবহু এক।
 - টেস্ট: [test_once.py](../../apps/core/tests/test_once.py)।
 
 **`next` নিয়ে সতর্কতা:** মেনুর ছোট ফর্মগুলো template-এর `next`-কে ফেরার ঠিকানা ধরে। Context-এ অন্য কিছু `next` নামে দেবেন না: কার্ডের Overview-এ একটি কার্ডের পুরো ডেটা প্রতিটি ফর্মে ছাপা হচ্ছিল (পাতা ছিল ১ MB, এখন তার অর্ধেকেরও কম), আর ফর্ম ঠিক জায়গায় ফিরত না। `ReturnAddressTests` এটা দেখে।

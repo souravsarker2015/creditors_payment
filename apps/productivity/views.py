@@ -1097,12 +1097,12 @@ DRAW_ICON_NAMES = {
 
 
 def _draw_icons():
-    """{name: the inside of its SVG} for the icon shapes, from the app's icon set (templates/partials/icon.html)."""
+    """{name: the inside of its SVG} for the icon shapes, from the app's icon set (core/icons.py)."""
     import re as _re
 
-    from .templatetags.work import _icon_table
+    from apps.core.icons import table as icon_table
 
-    table, out = _icon_table(), {}
+    table, out = icon_table(), {}
     for name in DRAW_ICON_NAMES:
         m = _re.match(r"\s*<svg[^>]*>(.*)</svg>\s*$", table.get(name, ""), _re.S)
         if m:

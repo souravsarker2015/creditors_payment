@@ -248,7 +248,8 @@ def dashboard_view(request):
     owing = [r for r in merchants if r.owed > 0]
     profile = getattr(request.user, "profile", None)
     soon = sv.coming_dates(states, today, merchants, days=13) if active else []
-    plan = pl.simulate_kept(pl.prepare(request.user, today, states, merchants), *pl.saved(profile, today)) if states else None
+    setup = pl.prepare(request.user, today, states, merchants) if states else None
+    plan = pl.simulate_kept(setup, *pl.saved(profile, today)) if states else None
     if plan and plan.bills:
         mr.remember(request.user, today, plan, states=states)    # what the plan says for this month, once (month_review.py)
     shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
@@ -309,7 +310,7 @@ def dashboard_view(request):
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
         **_said(request, request.user, today, getattr(profile, "card_plan", None), merchants, plan),       # "Did they give you the money?"
-        "came": sl.ask(request.user, today, profile, plan=plan) if states else None,      # the salary came: how much for the cards?
+        "came": sl.ask(request.user, today, profile, setup, plan) if states else None,      # the salary came: how much for the cards?
         "ended": mr.last_month(request.user, today, states, lambda: plan) if states else None,          # the month just ended: the plan and what you did
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
         "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear

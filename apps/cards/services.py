@@ -58,6 +58,7 @@ from django.utils.functional import cached_property
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
+from apps.core.once import rows_of
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
@@ -265,12 +266,12 @@ class Event:
 
 
 def _entries(card):
-    return list(card.entries.select_related("wallet", "merchant", "from_card", "holder", "category"))
+    return rows_of(card, "entries", lambda: card.entries.select_related("wallet", "merchant", "from_card", "holder", "category"))
 
 
 def _paid_for(card):
     """Other cards' bills paid with this card: each one adds to what this card owes (with its fee)."""
-    return list(card.paid_for.select_related("card"))
+    return rows_of(card, "paid_for", lambda: card.paid_for.select_related("card"))
 
 
 def usd_text(e):
@@ -303,7 +304,7 @@ def usd_walk(card, entries, upto=None):
 
 def events(card, entries=None, plans=None, others=None):
     entries = _entries(card) if entries is None else entries
-    plans = list(card.emis.all()) if plans is None else plans
+    plans = rows_of(card, "emis", card.emis.all) if plans is None else plans
     others = _paid_for(card) if others is None else others
     out = []
     opening = card.opening_balance + card.usd_opening_taka
@@ -742,7 +743,7 @@ def card_state(card, today, exclude=None, target=None):
     """`exclude`: the pk of an entry being edited — the card as it would be without it.
     `target`: the site's healthy use, when the caller has read it already (states())."""
     entries = [x for x in _entries(card) if x.pk != exclude]
-    plans = list(card.emis.all())
+    plans = rows_of(card, "emis", card.emis.all)
     others = [x for x in _paid_for(card) if x.pk != exclude]
     evs = events(card, entries, plans, others)
     past = [e for e in evs if e.date <= today]
@@ -836,7 +837,7 @@ class UsdState:
 
 def _moves(card, skip=None, extra=None):
     """The card's conversions, oldest first. `skip`: one being edited or deleted; `extra`: one not saved yet."""
-    out = [m for m in card.usd_moves.all() if m.pk != skip] if card.pk and card.usd_convert else []
+    out = [m for m in rows_of(card, "usd_moves", card.usd_moves.all) if m.pk != skip] if card.pk and card.usd_convert else []
     if extra is not None:
         out.append(extra)
     return sorted(out, key=lambda m: (m.date, 0 if m.to_usd else 1, m.pk or 0))
@@ -1711,7 +1712,7 @@ def _counts(w):
     if addon is not None and addon.own_target:         # an add-on card the bank counts by itself: only what they bought
         entries = entries.filter(holder=addon)
     else:
-        others = [a.pk for a in c.addons.all() if a.own_target]        # …and that isn't counted for the main card too
+        others = [a.pk for a in rows_of(c, "addons", c.addons.all) if a.own_target]        # …and that isn't counted for the main card too
         if others:
             entries = entries.exclude(holder__in=others)
     if c.waive_min:
@@ -1753,7 +1754,7 @@ def fee_cards(card):
     """Every yearly fee that comes on this card's bills: its own, and each add-on card's in use (addon_fee_card)."""
     out = [card] if card.annual_fee and card.annual_fee_month else []
     if fee_for(card) is None:
-        out += [addon_fee_card(a, card) for a in card.addons.all() if a.is_active and a.annual_fee and a.fee_month]
+        out += [addon_fee_card(a, card) for a in rows_of(card, "addons", card.addons.all) if a.is_active and a.annual_fee and a.fee_month]
     return out
 
 
@@ -2379,9 +2380,10 @@ class PointsState:
 def points_state(card, today):
     """Walk the points as the bank does: each lot earned lasts until its last day (points_expiry), and points used —
     or taken back by a refund, or a correction down — come off the oldest lot first."""
-    st = PointsState(card, moves=list(card.points_moves.filter(date__lte=today)), today=today)
+    moves = rows_of(card, "points_moves", card.points_moves.all)
+    st = PointsState(card, moves=[m for m in moves if m.date <= today], today=today)
     entries = [x for x in _entries(card) if x.date <= today]
-    credits = {m.credit_id for m in card.points_moves.all() if m.credit_id}
+    credits = {m.credit_id for m in moves if m.credit_id}
     events = [(card.opening_date, card.points_opening)] if card.points_opening else []
     for x in entries:
         n = earns_points(card, x, credits)

@@ -8,7 +8,7 @@ from django.urls import reverse
 from apps.accounts.models import ServerSettings
 from apps.wallets.services import balances
 
-from ..once import once, page
+from ..once import once, page, rows_of
 
 
 class OnceTests(TestCase):
@@ -74,6 +74,69 @@ class OnceTests(TestCase):
         with page():
             self.assertEqual(sum(balances(a).values()), D("7"))
             self.assertEqual(sum(balances(b).values(), D(0)), D(0))
+
+
+class RowsTests(TestCase):
+    """What belongs to a card, read once per page (rows_of)."""
+
+    def setUp(self):
+        from django.utils import timezone
+
+        from apps.cards.models import Card, CardEntry
+
+        self.today = timezone.localdate()
+        self.me = User.objects.create_user("me", "me@example.com", "Str0ng-pass-123")
+        self.card = Card.objects.create(user=self.me, name="City Visa", statement_day=5, due_day=25, limit=D("100000"), opening_date=self.today)
+        self.Entry = CardEntry
+        self.spend("100")
+
+    def spend(self, amount):
+        return self.Entry.objects.create(card=self.card, kind="spend", amount=D(amount), date=self.today)
+
+    def test_a_list_of_your_own_and_never_past_a_change(self):
+        with page():
+            rows = rows_of(self.card, "entries", self.card.entries.all)
+            with self.assertNumQueries(0):
+                again = rows_of(self.card, "entries", self.card.entries.all)
+            rows.clear()                                                   # somebody's own list
+            self.assertEqual(len(again), 1)
+            self.assertEqual(len(rows_of(self.card, "entries", self.card.entries.all)), 1)
+            self.spend("50")
+            self.assertEqual(len(rows_of(self.card, "entries", self.card.entries.all)), 2)
+
+    def test_the_same_card_read_twice_keeps_its_own_rows(self):
+        from apps.cards.models import Card
+
+        with page():
+            other = Card.objects.get(pk=self.card.pk)
+            other.limit = D("1")                                           # tried out, not saved
+            for c in (self.card, other):
+                self.assertIs(rows_of(c, "entries", c.entries.all)[0].card, c)
+
+    def test_what_a_card_owes_follows_a_record_added_on_the_same_page(self):
+        from apps.cards.services import card_state
+
+        with page():
+            self.assertEqual(card_state(self.card, self.today).owed, D("100"))
+            self.spend("40")
+            self.assertEqual(card_state(self.card, self.today).owed, D("140"))
+
+
+class IconTests(TestCase):
+    """Icons come from a dictionary (core/icons.py) made of the drawings in icon_set.html."""
+
+    def test_each_is_what_the_drawing_file_shows(self):
+        from django.template.loader import render_to_string
+
+        from ..icons import table
+
+        self.assertGreater(len(table()), 130)
+        for name in ("plus", "search", "music", "no-such-icon", ""):
+            for a, b in (("partials/icon.html", "partials/icon_set.html"), ("business/partials/icon.html", "business/partials/icon_set.html")):
+                with self.subTest(name=name, file=a):
+                    self.assertHTMLEqual(render_to_string(a, {"name": name}), render_to_string(b, {"name": name}))
+        self.assertIn("<svg", render_to_string("business/partials/icon.html", {"name": "fish"}))
+        self.assertNotIn("fish", table())
 
 
 class ReturnAddressTests(TestCase):
