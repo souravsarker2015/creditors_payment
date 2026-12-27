@@ -57674,3 +57674,422 @@ msgid "…and %(n)s more bill after these."
 msgid_plural "…and %(n)s more bills after these."
 msgstr[0] "…এর পরে আরও %(n)sটা বিল।"
 msgstr[1] "…এর পরে আরও %(n)sটা বিল।"
+
+msgid "Recovery code"
+msgstr "রিকভারি কোড"
+
+msgid "From the email we sent, or one of your recovery codes."
+msgstr "আমাদের পাঠানো ইমেইল থেকে, অথবা আপনার একটি রিকভারি কোড।"
+
+msgid "Two-step codes sent by email. After that many, the newest one or a recovery code still works."
+msgstr "ইমেইলে পাঠানো দুই ধাপের কোড। এতগুলোর পরেও সবচেয়ে নতুন কোড বা রিকভারি কোড কাজ করে।"
+
+msgid "Don't ask again on this device for %(n)s day"
+msgid_plural "Don't ask again on this device for %(n)s days"
+msgstr[0] "এই ডিভাইসে %(n)s দিন আর জিজ্ঞেস করবেন না"
+msgstr[1] "এই ডিভাইসে %(n)s দিন আর জিজ্ঞেস করবেন না"
+
+msgid "Authenticator app"
+msgstr "অথেনটিকেটর অ্যাপ"
+
+msgid "Code by email"
+msgstr "ইমেইলে কোড"
+
+msgid "Never — ask every time"
+msgstr "কখনো না — প্রতিবার চাইবে"
+
+msgid "60 days"
+msgstr "60 দিন"
+
+msgid "90 days"
+msgstr "90 দিন"
+
+msgid "“Don't ask again on this device” lasts"
+msgstr "“এই ডিভাইসে আর জিজ্ঞেস করবেন না” কত দিন থাকে"
+
+msgid "Codes by email are allowed"
+msgstr "ইমেইলে কোড নেওয়া যাবে"
+
+msgid "A code by email works for"
+msgstr "ইমেইলের কোড কতক্ষণ কাজ করে"
+
+msgid "Sign-in codes emailed to one account, an hour"
+msgstr "এক অ্যাকাউন্টে ঘণ্টায় ইমেইলে সাইন ইনের কোড"
+
+msgid "Password only"
+msgstr "শুধু পাসওয়ার্ড"
+
+msgid "Password + app code"
+msgstr "পাসওয়ার্ড + অ্যাপের কোড"
+
+msgid "Password + email code"
+msgstr "পাসওয়ার্ড + ইমেইলের কোড"
+
+msgid "Password + recovery code"
+msgstr "পাসওয়ার্ড + রিকভারি কোড"
+
+msgid "Password, trusted device"
+msgstr "পাসওয়ার্ড, বিশ্বস্ত ডিভাইস"
+
+msgid "As the second step, or as a backup when the phone isn't there. Turned off, people who already chose email keep it until they switch to an app."
+msgstr "দ্বিতীয় ধাপ হিসেবে, অথবা ফোন কাছে না থাকলে বিকল্প হিসেবে। বন্ধ করলেও যাঁরা আগেই ইমেইল বেছেছেন, অ্যাপে না যাওয়া পর্যন্ত তাঁদেরটা চলবে।"
+
+msgid "Your account is well protected"
+msgstr "আপনার অ্যাকাউন্ট ভালোভাবে সুরক্ষিত"
+
+msgid "How safe is your account?"
+msgstr "আপনার অ্যাকাউন্ট কতটা নিরাপদ?"
+
+msgid "%(checks_ok)s of %(total)s done"
+msgstr "%(total)sটির মধ্যে %(checks_ok)sটি হয়েছে"
+
+msgid "A code asked after your password, from an app on your phone or by email."
+msgstr "পাসওয়ার্ডের পরে একটি কোড চাওয়া হবে, ফোনের অ্যাপ বা ইমেইল থেকে।"
+
+msgid "After your password, a code from the authenticator app on your phone."
+msgstr "পাসওয়ার্ডের পরে ফোনের অথেনটিকেটর অ্যাপের একটি কোড।"
+
+msgid "After your password, a code we email to %(masked)s."
+msgstr "পাসওয়ার্ডের পরে %(masked)s-এ পাঠানো একটি কোড।"
+
+msgid "%(ago)s ago"
+msgstr "%(ago)s আগে"
+
+msgid "Code by email, as a backup"
+msgstr "বিকল্প হিসেবে ইমেইলে কোড"
+
+msgid "When your phone isn't there, we can send a code to %(masked)s."
+msgstr "ফোন কাছে না থাকলে %(masked)s-এ কোড পাঠানো যাবে।"
+
+msgid "On, but codes by email aren't available here just now."
+msgstr "চালু আছে, তবে এখন এখানে ইমেইলে কোড পাঠানো যাচ্ছে না।"
+
+msgid "For when your phone isn't there."
+msgstr "ফোন কাছে না থাকলে কাজে লাগবে।"
+
+msgid "Turn off the backup by email"
+msgstr "ইমেইলের বিকল্প বন্ধ করুন"
+
+msgid "Turn on the backup by email"
+msgstr "ইমেইলের বিকল্প চালু করুন"
+
+msgid "Move to an authenticator app"
+msgstr "অথেনটিকেটর অ্যাপে যান"
+
+msgid "Safer than email, and works without internet on the phone."
+msgstr "ইমেইলের চেয়ে নিরাপদ, আর ফোনে ইন্টারনেট ছাড়াই চলে।"
+
+msgid "Only a few left: make new ones now."
+msgstr "অল্প কয়টি বাকি: এখনই নতুন তৈরি করুন।"
+
+msgid "For the day your phone is lost. Lost the codes themselves? Make new ones."
+msgstr "ফোন হারালে কাজে লাগবে। কোডগুলোই হারিয়েছেন? নতুন তৈরি করুন।"
+
+msgid "New codes"
+msgstr "নতুন কোড"
+
+msgid "Trusted devices"
+msgstr "বিশ্বস্ত ডিভাইস"
+
+msgid "A device you said to trust isn't asked again for %(n)s day."
+msgid_plural "A device you said to trust isn't asked again for %(n)s days."
+msgstr[0] "যে ডিভাইসকে বিশ্বস্ত বলেছেন, সেখানে %(n)s দিন আর কোড চাওয়া হয় না।"
+msgstr[1] "যে ডিভাইসকে বিশ্বস্ত বলেছেন, সেখানে %(n)s দিন আর কোড চাওয়া হয় না।"
+
+msgid "Forget all"
+msgstr "সব ভুলে যান"
+
+msgid "Your admin requires two-step sign-in, so it stays on."
+msgstr "অ্যাডমিন দুই ধাপের সাইন ইন বাধ্যতামূলক করেছেন, তাই এটি চালু থাকবে।"
+
+msgid "Someone who learns your password still can't get in. It takes about a minute, and works with Google Authenticator, Microsoft Authenticator and others."
+msgstr "কেউ আপনার পাসওয়ার্ড জেনে গেলেও ঢুকতে পারবে না। চালু করতে এক মিনিটের মতো লাগে; Google Authenticator, Microsoft Authenticator ও অন্য অ্যাপেও চলে।"
+
+msgid "There's no mail server yet, so they aren't offered now."
+msgstr "এখনো মেইল সার্ভার দেওয়া নেই, তাই এখন এটি দেখানো হচ্ছে না।"
+
+msgid "The code will come from the app instead of an email."
+msgstr "কোড ইমেইলের বদলে অ্যাপ থেকে আসবে।"
+
+msgid "After your password, you'll also type a code. Someone who learns your password still can't get in."
+msgstr "পাসওয়ার্ডের পরে একটি কোডও লিখবেন। কেউ আপনার পাসওয়ার্ড জেনে গেলেও ঢুকতে পারবে না।"
+
+msgid "Already have one? Go to the next step. If not, either of these is free:"
+msgstr "আগে থেকেই আছে? পরের ধাপে যান। না থাকলে এই দুটির যেকোনোটি ফ্রি:"
+
+msgid "Get it"
+msgstr "নামান"
+
+msgid "Authy, 1Password, Bitwarden and the like work too."
+msgstr "Authy, 1Password, Bitwarden-এর মতো অ্যাপও চলবে।"
+
+msgid "Add FinTrack to the app"
+msgstr "অ্যাপে FinTrack যোগ করুন"
+
+msgid "The app is on this phone? One tap adds it."
+msgstr "অ্যাপটি এই ফোনেই আছে? এক চাপেই যোগ হবে।"
+
+msgid "Open in my authenticator app"
+msgstr "আমার অ্যাপে খুলুন"
+
+msgid "In the app tap + (add), then “Scan a QR code”. In Microsoft Authenticator choose “Other account”."
+msgstr "অ্যাপে + (add) চাপুন, তারপর “Scan a QR code”। Microsoft Authenticator-এ “Other account” বেছে নিন।"
+
+msgid "Didn't open? Type the key, or scan from another phone"
+msgstr "খোলেনি? কী লিখুন, বা অন্য ফোন দিয়ে স্ক্যান করুন"
+
+msgid "Can't scan? Type the key instead"
+msgstr "স্ক্যান হচ্ছে না? কী লিখে দিন"
+
+msgid "In the app choose “Enter a setup key”, any name, and this key:"
+msgstr "অ্যাপে “Enter a setup key” বেছে নিন, যেকোনো নাম দিন, আর এই কী লিখুন:"
+
+msgid "It changes every 30 seconds. We check it as soon as the last digit is in."
+msgstr "30 সেকেন্ড পরপর বদলায়। শেষ অঙ্কটি লেখা হলেই আমরা মিলিয়ে নিই।"
+
+msgid "Use the app"
+msgstr "অ্যাপ ব্যবহার করুন"
+
+msgid "Next you'll get 10 recovery codes, for the day your phone is lost or broken. You can turn all this off any time."
+msgstr "এরপর 10টি রিকভারি কোড পাবেন, ফোন হারালে বা নষ্ট হলে কাজে লাগবে। যেকোনো সময় এটি বন্ধ করতে পারবেন।"
+
+msgid "Step 2 of 2"
+msgstr "2 ধাপের মধ্যে 2"
+
+msgid "Get a code by email"
+msgstr "ইমেইলে কোড নিন"
+
+msgid "We sent a 6-digit code to %(to)s. It works for %(minutes)s minutes."
+msgstr "%(to)s-এ 6 অঙ্কের একটি কোড পাঠানো হয়েছে। %(minutes)s মিনিট কাজ করবে।"
+
+msgid "Not there? Look in spam."
+msgstr "আসেনি? স্প্যামে দেখুন।"
+
+msgid "We'll send a 6-digit code to %(to)s."
+msgstr "%(to)s-এ 6 অঙ্কের একটি কোড পাঠানো হবে।"
+
+msgid "Use a recovery code"
+msgstr "রিকভারি কোড ব্যবহার করুন"
+
+msgid "This server can't check your app's codes any more (it was moved). Use one of the ways here, then set the app up again."
+msgstr "এই সার্ভার আপনার অ্যাপের কোড আর মেলাতে পারছে না (সার্ভার বদলানো হয়েছে)। এখানকার অন্য একটি উপায় ব্যবহার করুন, তারপর অ্যাপটি আবার সেট করুন।"
+
+msgid "Can't do that now?"
+msgstr "এখন এটা করা যাচ্ছে না?"
+
+msgid "Use my authenticator app"
+msgstr "অথেনটিকেটর অ্যাপ ব্যবহার করুন"
+
+msgid "Someone typed your password but not the code"
+msgstr "কেউ আপনার পাসওয়ার্ড দিয়েছে, কিন্তু কোড দিতে পারেনি"
+
+msgid "Too many codes were sent in the last hour. Use the newest one, or a recovery code."
+msgstr "গত এক ঘণ্টায় অনেক কোড পাঠানো হয়েছে। সবচেয়ে নতুনটি বা একটি রিকভারি কোড ব্যবহার করুন।"
+
+msgid "On %(when)s someone typed the right password for your FinTrack account, then wrong codes, from internet address %(ip)s. They did not get in. If it wasn't you, someone knows your password: change it now."
+msgstr "%(when)s-এ কেউ %(ip)s ইন্টারনেট ঠিকানা থেকে আপনার FinTrack অ্যাকাউন্টের সঠিক পাসওয়ার্ড দিয়েছে, তারপর ভুল কোড। ঢুকতে পারেনি। আপনি না হলে, কেউ আপনার পাসওয়ার্ড জানে: এখনই বদলান।"
+
+msgid "A code was sent just now. Wait %(n)s seconds before asking for another."
+msgstr "এইমাত্র একটি কোড পাঠানো হয়েছে। আরেকটি চাওয়ার আগে %(n)s সেকেন্ড অপেক্ষা করুন।"
+
+msgid "%(code)s is your FinTrack code"
+msgstr "%(code)s আপনার FinTrack কোড"
+
+msgid "The email couldn't be sent. Try again in a minute, or use a recovery code."
+msgstr "ইমেইল পাঠানো যায়নি। এক মিনিট পরে আবার চেষ্টা করুন, অথবা রিকভারি কোড ব্যবহার করুন।"
+
+msgid "Your email is added"
+msgstr "আপনার ইমেইল দেওয়া আছে"
+
+msgid "To reset a forgotten password, and to tell you when a new device signs in."
+msgstr "পাসওয়ার্ড ভুলে গেলে বদলাতে, আর নতুন ডিভাইস থেকে সাইন ইন হলে জানাতে।"
+
+msgid "Your password alone won't open your account."
+msgstr "শুধু পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলবে না।"
+
+msgid "You have recovery codes"
+msgstr "আপনার রিকভারি কোড আছে"
+
+msgid "Make new recovery codes"
+msgstr "নতুন রিকভারি কোড তৈরি করুন"
+
+msgid "They let you in when you lose your phone."
+msgstr "ফোন হারালে এগুলো দিয়ে ঢুকতে পারবেন।"
+
+msgid "Make"
+msgstr "তৈরি করুন"
+
+msgid "Set up your authenticator app again"
+msgstr "অথেনটিকেটর অ্যাপ আবার সেট করুন"
+
+msgid "This server can't read the app's key any more (the server was moved). Turn two-step sign-in off with a recovery code, then on again."
+msgstr "এই সার্ভার অ্যাপের কী আর পড়তে পারছে না (সার্ভার বদলানো হয়েছে)। একটি রিকভারি কোড দিয়ে দুই ধাপের সাইন ইন বন্ধ করে আবার চালু করুন।"
+
+msgid "Fix"
+msgstr "ঠিক করুন"
+
+msgid "Too many wrong tries. Wait %(minutes)s minutes, then try again."
+msgstr "অনেকবার ভুল হয়েছে। %(minutes)s মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
+
+msgid "Your phone's clock looks about %(n)s minute fast."
+msgid_plural "Your phone's clock looks about %(n)s minutes fast."
+msgstr[0] "আপনার ফোনের ঘড়ি প্রায় %(n)s মিনিট এগিয়ে আছে মনে হচ্ছে।"
+msgstr[1] "আপনার ফোনের ঘড়ি প্রায় %(n)s মিনিট এগিয়ে আছে মনে হচ্ছে।"
+
+msgid "Your phone's clock looks about %(n)s minute slow."
+msgid_plural "Your phone's clock looks about %(n)s minutes slow."
+msgstr[0] "আপনার ফোনের ঘড়ি প্রায় %(n)s মিনিট পিছিয়ে আছে মনে হচ্ছে।"
+msgstr[1] "আপনার ফোনের ঘড়ি প্রায় %(n)s মিনিট পিছিয়ে আছে মনে হচ্ছে।"
+
+msgid "Turn on automatic date and time in the phone's settings, then type the newest code."
+msgstr "ফোনের সেটিংসে তারিখ ও সময় স্বয়ংক্রিয় করে দিন, তারপর সবচেয়ে নতুন কোডটি লিখুন।"
+
+msgid "Codes by email aren't on for this account."
+msgstr "এই অ্যাকাউন্টে ইমেইলে কোড চালু নেই।"
+
+msgid "The email of your FinTrack account was changed"
+msgstr "আপনার FinTrack অ্যাকাউন্টের ইমেইল বদলানো হয়েছে"
+
+msgid "Codes by email aren't available here."
+msgstr "এখানে ইমেইলে কোড পাওয়া যায় না।"
+
+msgid "Add your email first."
+msgstr "আগে আপনার ইমেইল দিন।"
+
+msgid "Codes by email are off. Keep your recovery codes safe."
+msgstr "ইমেইলে কোড বন্ধ হয়েছে। রিকভারি কোডগুলো নিরাপদে রাখুন।"
+
+msgid "The email address of your FinTrack account was changed to %(email)s on %(when)s. Messages, and any codes for signing in, go there from now on."
+msgstr "%(when)s-এ আপনার FinTrack অ্যাকাউন্টের ইমেইল বদলে %(email)s করা হয়েছে। এখন থেকে বার্তা আর সাইন ইনের কোড সেখানেই যাবে।"
+
+msgid "That code isn't right, or it's too old. Use the newest email."
+msgstr "কোডটি সঠিক নয়, অথবা মেয়াদ শেষ। সবচেয়ে নতুন ইমেইলের কোডটি দিন।"
+
+msgid "That code isn't right, or it was used before."
+msgstr "কোডটি সঠিক নয়, অথবা আগে ব্যবহার হয়েছে।"
+
+msgid "Done. From now on the code comes from your app. Your recovery codes still work."
+msgstr "হয়ে গেছে। এখন থেকে কোড আপনার অ্যাপ থেকে আসবে। রিকভারি কোডগুলো আগের মতোই চলবে।"
+
+msgid "We sent a code to %(email)s."
+msgstr "%(email)s-এ একটি কোড পাঠানো হয়েছে।"
+
+msgid "New recovery codes for your FinTrack account"
+msgstr "আপনার FinTrack অ্যাকাউন্টের নতুন রিকভারি কোড"
+
+msgid "Codes by email are on for your FinTrack account"
+msgstr "আপনার FinTrack অ্যাকাউন্টে ইমেইলে কোড চালু হয়েছে"
+
+msgid "Saved. When your phone isn't there, we can email you a code."
+msgstr "সেভ হয়েছে। ফোন কাছে না থাকলে ইমেইলে কোড পাঠানো যাবে।"
+
+msgid "Two-step sign-in was turned on for your FinTrack account on %(when)s. From now on, signing in also needs a code we email you."
+msgstr "%(when)s-এ আপনার FinTrack অ্যাকাউন্টে দুই ধাপের সাইন ইন চালু হয়েছে। এখন থেকে সাইন ইন করতে ইমেইলে পাঠানো কোডও লাগবে।"
+
+msgid "New recovery codes were made for your FinTrack account on %(when)s. The old ones don't work any more."
+msgstr "%(when)s-এ আপনার FinTrack অ্যাকাউন্টের নতুন রিকভারি কোড তৈরি হয়েছে। আগেরগুলো আর কাজ করবে না।"
+
+msgid "On %(when)s codes by email were turned on for your FinTrack account, as a backup for your authenticator app."
+msgstr "%(when)s-এ আপনার FinTrack অ্যাকাউন্টে অথেনটিকেটর অ্যাপের বিকল্প হিসেবে ইমেইলে কোড চালু হয়েছে।"
+
+msgid "Lock your account with your phone"
+msgstr "ফোন দিয়ে অ্যাকাউন্টে তালা দিন"
+
+msgid "All your money is written here. With two-step sign-in, a stolen password isn't enough to open it. It takes a minute."
+msgstr "আপনার সব টাকার হিসাব এখানে। দুই ধাপের সাইন ইন থাকলে চুরি করা পাসওয়ার্ড দিয়ে কেউ খুলতে পারবে না। চালু করতে এক মিনিট লাগে।"
+
+msgid "We sent a code to %(to)s."
+msgstr "%(to)s-এ একটি কোড পাঠানো হয়েছে।"
+
+msgid "Phone not with you?"
+msgstr "ফোন কাছে নেই?"
+
+msgid "Your code comes by email, to %(to)s."
+msgstr "আপনার কোড ইমেইলে আসে, %(to)s-এ।"
+
+msgid "Send a code to %(to)s"
+msgstr "%(to)s-এ কোড পাঠান"
+
+msgid "Email me a code"
+msgstr "ইমেইলে কোড পাঠান"
+
+msgid "How the code reaches you"
+msgstr "কোড কীভাবে পাবেন"
+
+msgid "Safest. Works without internet or signal on the phone."
+msgstr "সবচেয়ে নিরাপদ। ফোনে ইন্টারনেট বা নেটওয়ার্ক ছাড়াই চলে।"
+
+msgid "No app needed. As safe as your email is."
+msgstr "অ্যাপ লাগে না। আপনার ইমেইল যতটা নিরাপদ, এটিও ততটা।"
+
+msgid "Your FinTrack code"
+msgstr "আপনার FinTrack কোড"
+
+msgid "Your FinTrack code is:"
+msgstr "আপনার FinTrack কোড:"
+
+msgid "It works for %(minutes)s minutes. Asked for on: %(device)s, internet address %(ip)s."
+msgstr "%(minutes)s মিনিট কাজ করবে। চাওয়া হয়েছে: %(device)s, ইন্টারনেট ঠিকানা %(ip)s থেকে।"
+
+msgid "Never give this code to anyone — nobody from FinTrack will ask for it."
+msgstr "এই কোড কাউকে দেবেন না — FinTrack থেকে কেউ কখনো এটি চাইবে না।"
+
+msgid "Didn't ask for it? Then someone may know your password: change it now."
+msgstr "আপনি চাননি? তাহলে কেউ হয়তো আপনার পাসওয়ার্ড জানে: এখনই বদলান।"
+
+msgid "Is it you?"
+msgstr "আপনিই তো?"
+
+msgid "Before changing how your account is protected, type your code — so nobody else can do it on your open phone."
+msgstr "অ্যাকাউন্টের সুরক্ষা বদলানোর আগে আপনার কোড লিখুন — যাতে আপনার খোলা ফোন থেকে অন্য কেউ তা করতে না পারে।"
+
+msgid "Before changing how your account is protected, type your password — so nobody else can do it on your open phone."
+msgstr "অ্যাকাউন্টের সুরক্ষা বদলানোর আগে আপনার পাসওয়ার্ড লিখুন — যাতে আপনার খোলা ফোন থেকে অন্য কেউ তা করতে না পারে।"
+
+msgid "Confirm your new email"
+msgstr "নতুন ইমেইল নিশ্চিত করুন"
+
+msgid "Codes by email"
+msgstr "ইমেইলে কোড"
+
+msgid "Codes by email, as a backup"
+msgstr "বিকল্প হিসেবে ইমেইলে কোড"
+
+msgid "Your sign-in is protected, so we make sure the new address works before using it."
+msgstr "আপনার সাইন ইন সুরক্ষিত, তাই নতুন ঠিকানাটি কাজ করে কি না আগে দেখে নিচ্ছি।"
+
+msgid "For when your phone isn't there: we can email you a code instead."
+msgstr "ফোন কাছে না থাকলে কোডটি ইমেইলে পাঠানো যাবে।"
+
+msgid "Add your email first"
+msgstr "আগে আপনার ইমেইল দিন"
+
+msgid "The codes go to the email on your account, and there is none yet."
+msgstr "কোড আপনার অ্যাকাউন্টের ইমেইলে যায়, কিন্তু এখনো কোনো ইমেইল দেওয়া নেই।"
+
+msgid "We sent you a code"
+msgstr "কোড পাঠানো হয়েছে"
+
+msgid "Get a code"
+msgstr "কোড নিন"
+
+msgid "Look in %(to)s (and in spam). The code works for %(minutes)s minutes."
+msgstr "%(to)s-এ দেখুন (স্প্যামেও)। কোডটি %(minutes)s মিনিট কাজ করবে।"
+
+msgid "To be sure codes arrive, we send one now to %(to)s."
+msgstr "কোড ঠিকমতো আসে কি না দেখতে এখন %(to)s-এ একটি পাঠানো হবে।"
+
+msgid "Type the 6-digit code"
+msgstr "6 অঙ্কের কোডটি লিখুন"
+
+msgid "Use this email"
+msgstr "এই ইমেইল ব্যবহার করুন"
+
+msgid "It makes signing in easier, and a little less strict: someone who can open your email could get a code too. Give your email a strong password of its own."
+msgstr "এতে সাইন ইন সহজ হয়, তবে সুরক্ষা একটু কমে: যে আপনার ইমেইল খুলতে পারে, সে-ও কোড পেতে পারে। ইমেইলের জন্য আলাদা, শক্ত পাসওয়ার্ড রাখুন।"
+
+msgid "A password reset also goes to your email, so someone who opens your email could get both. An authenticator app doesn't have that weak spot."
+msgstr "পাসওয়ার্ড বদলানোর লিংকও আপনার ইমেইলে যায়, তাই কেউ আপনার ইমেইল খুলতে পারলে দুটোই পেয়ে যেতে পারে। অথেনটিকেটর অ্যাপে এই দুর্বলতা নেই।"
+
+msgid "You have %(left)s left. Ten new ones replace them all; the old ones stop working."
+msgstr "আপনার %(left)sটি বাকি আছে। নতুন দশটি এলে আগেরগুলো আর কাজ করবে না।"

@@ -24,15 +24,24 @@
     {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a><a href="{% url 'server_settings' %}" class="chip">{% translate "Email & background jobs" %}</a>{% endif %}
   </nav>
 
-  {% if not user.email %}
-  <div class="callout" data-tone="warn">
-    {% include "partials/icon.html" with name="alert" %}
-    <div class="min-w-0">
-      <p class="callout-title">{% translate "Add your email" %}</p>
-      <p class="callout-text">{% translate "Without one, a forgotten password can't be reset by email. It's only used for that and for security notices." %}</p>
+  <section class="card sck" aria-labelledby="sck-title"{% if checks_ok == checks|length %} data-done{% endif %}>
+    <div class="sck-head">
+      <span class="sck-mark">{% if checks_ok == checks|length %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="shield" %}{% endif %}</span>
+      <div class="min-w-0">
+        <h2 class="card-title" id="sck-title">{% if checks_ok == checks|length %}{% translate "Your account is well protected" %}{% else %}{% translate "How safe is your account?" %}{% endif %}</h2>
+        <p class="card-subtitle">{% blocktranslate with total=checks|length %}{{ checks_ok }} of {{ total }} done{% endblocktranslate %}</p>
+      </div>
     </div>
-  </div>
-  {% endif %}
+    <ul class="sck-list">
+      {% for c in checks %}
+      <li{% if c.ok %} data-ok{% endif %}>
+        <span class="sck-dot">{% if c.ok %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+        <div class="min-w-0"><p class="sck-name">{% if c.ok %}{{ c.title }}{% else %}{{ c.missing }}{% endif %}</p>{% if not c.ok %}<p class="sck-text">{{ c.text }}</p>{% endif %}</div>
+        {% if not c.ok %}<a href="{{ c.url }}" class="btn btn-soft btn-sm">{{ c.do }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
   {% if two_factor_required and not tf %}
   <div class="callout" data-tone="critical">
     {% include "partials/icon.html" with name="key" %}
@@ -95,37 +104,56 @@
   </section>
 
   <section class="card" id="two-factor">
-    <div class="card-header">
-      <div>
+    <div class="card-header ts-head">
+      <div class="min-w-0">
         <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="shield" %}</span>{% translate "Two-step sign-in" %}
           {% if tf %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
-        <p class="card-subtitle">{% translate "A code from an authenticator app on your phone, asked after your password." %}</p>
+        <p class="card-subtitle">{% if not tf %}{% translate "A code asked after your password, from an app on your phone or by email." %}{% elif by_app %}{% translate "After your password, a code from the authenticator app on your phone." %}{% else %}{% blocktranslate %}After your password, a code we email to {{ masked }}.{% endblocktranslate %}{% endif %}</p>
       </div>
+      {% if not tf %}<a href="{% url 'two_factor_setup' %}" class="ts-switch" aria-label="{% translate 'Turn on two-step sign-in' %}"></a>
+      {% elif not two_factor_required %}<a href="{% url 'two_factor_disable' %}" class="ts-switch is-on" aria-label="{% translate 'Turn off two-step sign-in' %}"></a>{% endif %}
     </div>
     <div class="card-body">
       {% if tf %}
       <dl class="tfa-facts">
         <div><dt>{% translate "Turned on" %}</dt><dd>{{ tf.enabled_at|date:"j M Y" }}</dd></div>
-        <div><dt>{% translate "Last used" %}</dt><dd>{% if tf.last_used_at %}{{ tf.last_used_at|timesince }}{% else %}—{% endif %}</dd></div>
-        <div><dt>{% translate "Recovery codes left" %}</dt><dd{% if tf.recovery_left < 3 %} data-tone="critical"{% endif %}>{{ tf.recovery_left }}</dd></div>
+        <div><dt>{% translate "Last used" %}</dt><dd>{% if tf.last_used_at %}{% blocktranslate with ago=tf.last_used_at|timesince %}{{ ago }} ago{% endblocktranslate %}{% else %}—{% endif %}</dd></div>
+        <div><dt>{% translate "Recovery codes left" %}</dt><dd{% if low_codes %} data-tone="critical"{% endif %}>{{ tf.recovery_left }}</dd></div>
       </dl>
-      <div class="tfa-actions">
-        <form method="post" action="{% url 'two_factor_recovery' %}" class="tfa-inline" x-data="{ open: false }">
-          {% csrf_token %}
-          <button type="button" class="btn btn-secondary btn-sm" x-show="!open" @click="open = true; $nextTick(() => $refs.c.focus())">{% include "partials/icon.html" with name="restore" %}{% translate "New recovery codes" %}</button>
-          <span class="tfa-inline-form" x-show="open" x-cloak>
-            <input x-ref="c" name="code" class="form-input input-compact otp-input" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" aria-label="{% translate 'Code from your app' %}">
-            <button type="submit" class="btn btn-primary btn-sm">{% translate "Make new codes" %}</button>
-          </span>
-        </form>
-        <form method="post" action="{% url 'two_factor_forget_devices' %}" data-confirm="{% translate 'Ask for a code again on every device, including ones you said to trust?' %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="x" %}{% translate "Forget trusted devices" %}</button>
-        </form>
-        {% if not two_factor_required %}<a href="{% url 'two_factor_disable' %}" class="btn btn-ghost btn-sm" style="color: var(--status-critical);">{% translate "Turn off" %}</a>{% endif %}
-      </div>
+      <ul class="ts-rows">
+        {% if by_app %}
+        {% if tf.email_backup or email_offered %}
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="mail" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "Code by email, as a backup" %}</p><p class="ts-row-text">{% if tf.email_backup and email_offered %}{% blocktranslate %}When your phone isn't there, we can send a code to {{ masked }}.{% endblocktranslate %}{% elif tf.email_backup %}{% translate "On, but codes by email aren't available here just now." %}{% else %}{% translate "For when your phone isn't there." %}{% endif %}</p></div>
+          {% if tf.email_backup %}
+          <form method="post" action="{% url 'two_factor_email_off' %}">{% csrf_token %}<button type="submit" class="ts-switch is-on" aria-label="{% translate 'Turn off the backup by email' %}"></button></form>
+          {% else %}<a href="{% url 'two_factor_email' %}" class="ts-switch" aria-label="{% translate 'Turn on the backup by email' %}"></a>{% endif %}
+        </li>
+        {% endif %}
+        {% else %}
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="device-phone" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "Move to an authenticator app" %}</p><p class="ts-row-text">{% translate "Safer than email, and works without internet on the phone." %}</p></div>
+          <a href="{% url 'two_factor_setup' %}" class="btn btn-soft btn-sm">{% translate "Move" %}</a>
+        </li>
+        {% endif %}
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="key" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "Recovery codes" %}</p><p class="ts-row-text">{% if low_codes %}{% translate "Only a few left: make new ones now." %}{% else %}{% translate "For the day your phone is lost. Lost the codes themselves? Make new ones." %}{% endif %}</p></div>
+          <a href="{% url 'two_factor_recovery' %}" class="btn {% if low_codes %}btn-primary{% else %}btn-soft{% endif %} btn-sm">{% translate "New codes" %}</a>
+        </li>
+        {% if policy.trust_days %}
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="device-desktop" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "Trusted devices" %}</p><p class="ts-row-text">{% blocktranslate count n=policy.trust_days %}A device you said to trust isn't asked again for {{ n }} day.{% plural %}A device you said to trust isn't asked again for {{ n }} days.{% endblocktranslate %}</p></div>
+          <form method="post" action="{% url 'two_factor_forget_devices' %}" data-confirm="{% translate 'Ask for a code again on every device, including ones you said to trust?' %}">{% csrf_token %}<button type="submit" class="btn btn-soft btn-sm">{% translate "Forget all" %}</button></form>
+        </li>
+        {% endif %}
+      </ul>
+      {% if two_factor_required %}<p class="help mt-3">{% translate "Your admin requires two-step sign-in, so it stays on." %}</p>{% endif %}
       {% else %}
-      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">{% translate "Someone who learns your password still can't sign in without your phone. Recommended for admins." %}</p>
+      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">{% translate "Someone who learns your password still can't get in. It takes about a minute, and works with Google Authenticator, Microsoft Authenticator and others." %}</p>
       <a href="{% url 'two_factor_setup' %}" class="btn btn-primary mt-4">{% include "partials/icon.html" with name="shield" %}{% translate "Turn on two-step sign-in" %}</a>
       {% endif %}
     </div>
@@ -166,7 +194,7 @@
         <table class="signin-table">
           <tbody>
             {% for r in recent_sign_ins %}
-            <tr><td class="num">{{ r.created_at|date:"j M Y, g:i A" }}</td><td>{{ r.label }}</td><td class="num">{{ r.ip|default:"—" }}</td></tr>
+            <tr><td class="num">{{ r.created_at|date:"j M Y, g:i A" }}</td><td>{{ r.label }}{% if r.how %}<br><small>{{ r.get_how_display }}</small>{% endif %}</td><td class="num">{{ r.ip|default:"—" }}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -195,6 +223,14 @@
         </div>
         <p class="help mt-2">{% translate "When it's required, people without it are asked to set it up right after signing in." %}</p>
       </fieldset>
+      <div>
+        <label class="choice">{{ policy_form.email_codes }}<span>{{ policy_form.email_codes.label }}</span></label>
+        <p class="help mt-2">{{ policy_form.email_codes.help_text }}{% if not mail_works %} <a href="{% url 'server_settings' %}#mail" class="link">{% translate "There's no mail server yet, so they aren't offered now." %}</a>{% endif %}</p>
+      </div>
+      <div class="form-grid form-grid-2">
+        {% with field=policy_form.trust_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=policy_form.email_code_minutes %}{% include "partials/field.html" %}{% endwith %}
+      </div>
       <div>
         <label class="choice">{{ policy_form.open_signup }}<span>{{ policy_form.open_signup.label }}</span></label>
         <p class="help mt-2">{{ policy_form.open_signup.help_text }}</p>

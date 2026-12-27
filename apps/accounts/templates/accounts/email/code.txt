@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.get_username %}Hello {{ name }},{% endblocktranslate %}
+
+{% translate "Your FinTrack code is:" %}
+
+    {{ code }}
+
+{% blocktranslate %}It works for {{ minutes }} minutes. Asked for on: {{ device }}, internet address {{ ip }}.{% endblocktranslate %}
+
+{% translate "Never give this code to anyone — nobody from FinTrack will ask for it." %}
+{% translate "Didn't ask for it? Then someone may know your password: change it now." %}
+
+— FinTrack
+{% endautoescape %}

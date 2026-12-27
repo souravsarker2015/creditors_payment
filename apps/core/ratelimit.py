@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 CONF_KEY = "ratelimit:conf"
 EVENTS_KEY = "ratelimit:events"
 FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
-          "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
+          "limit_code_mail", "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
           "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips", "limit_block_until")
 BLOCK_DAYS = 30                   # "Block for 30 days"
 MISSING_WINDOW = 10 * 60          # "20 missing pages in 10 minutes"

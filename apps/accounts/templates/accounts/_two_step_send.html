@@ -1,0 +1,6 @@
+{% load i18n %}
+{% comment %}"Email me a code" / "Send again" with its countdown. Needs: sent, wait, to. Optional: post_to (another address), next.{% endcomment %}
+<form method="post"{% if post_to %} action="{{ post_to }}"{% endif %} class="ts-send">
+  {% csrf_token %}<input type="hidden" name="action" value="send">{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit" class="btn {% if sent or quiet %}btn-ghost btn-sm{% else %}btn-primary btn-block{% endif %}" data-wait="{{ wait|default:0 }}">{% include "partials/icon.html" with name="mail" %}<span>{% if sent %}{% translate "Send again" %}<span class="num" data-wait-left></span>{% elif to and not quiet %}{% blocktranslate %}Send a code to {{ to }}{% endblocktranslate %}{% else %}{% translate "Email me a code" %}{% endif %}</span></button>
+</form>

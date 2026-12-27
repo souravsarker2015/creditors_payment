@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if new_email %}{% translate "Confirm your new email" %}{% else %}{% translate "Codes by email" %}{% endif %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}{% if new_email %}#email{% else %}#two-factor{% endif %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% if new_email %}{% translate "Confirm your new email" %}{% elif backup %}{% translate "Codes by email, as a backup" %}{% else %}{% translate "Turn on two-step sign-in" %}{% endif %}</h1>
+      <p class="page-subtitle">{% if new_email %}{% translate "Your sign-in is protected, so we make sure the new address works before using it." %}{% elif backup %}{% translate "For when your phone isn't there: we can email you a code instead." %}{% else %}{% translate "After your password, you'll also type a code. Someone who learns your password still can't get in." %}{% endif %}</p>
+    </div>
+  </header>
+
+  {% if required %}{% include "accounts/_two_step_required.html" %}{% endif %}
+  {% if not backup and not new_email %}{% include "accounts/_two_step_ways.html" with current="email" %}{% endif %}
+
+  <section class="card">
+    <div class="card-body">
+      {% if not to %}
+      <p class="tfa-step-title">{% translate "Add your email first" %}</p>
+      <p class="tfa-step-text">{% translate "The codes go to the email on your account, and there is none yet." %}</p>
+      <a href="{% url 'account_settings' %}#email" class="btn btn-primary mt-4">{% include "partials/icon.html" with name="mail" %}{% translate "Add email" %}</a>
+      {% else %}
+      <ol class="tfa-steps">
+        <li>
+          <p class="tfa-step-title">{% if sent %}{% translate "We sent you a code" %}{% else %}{% translate "Get a code" %}{% endif %}</p>
+          <p class="tfa-step-text">{% if sent %}{% blocktranslate %}Look in {{ to }} (and in spam). The code works for {{ minutes }} minutes.{% endblocktranslate %}{% else %}{% blocktranslate %}To be sure codes arrive, we send one now to {{ to }}.{% endblocktranslate %}{% endif %}</p>
+          <div class="ts-send-row">{% include "accounts/_two_step_send.html" %}</div>
+        </li>
+        <li{% if not sent %} class="ts-later"{% endif %}>
+          <p class="tfa-step-title">{% translate "Type the 6-digit code" %}</p>
+          {% if sent %}
+          <form method="post" class="form-stack ts-code mt-3" novalidate>
+            {% csrf_token %}
+            {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+            <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% if new_email %}{% translate "Use this email" %}{% else %}{% translate "Turn on" %}{% endif %}</button></div>
+          </form>
+          {% endif %}
+        </li>
+      </ol>
+      {% endif %}
+    </div>
+  </section>
+  {% if not new_email %}<p class="ts-note">{% include "partials/icon.html" with name="info" %}<span>{% if backup %}{% translate "It makes signing in easier, and a little less strict: someone who can open your email could get a code too. Give your email a strong password of its own." %}{% else %}{% translate "A password reset also goes to your email, so someone who opens your email could get both. An authenticator app doesn't have that weak spot." %}{% endif %}</span></p>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}

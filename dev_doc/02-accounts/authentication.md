@@ -17,6 +17,7 @@
 | একই অ্যাকাউন্টে মোট | ২০ (`limit_login_account`) | ঐ |
 | একই জায়গা থেকে মোট | ৫০ (`limit_login_place`) | ঐ |
 | এক জায়গা থেকে নতুন অ্যাকাউন্ট | ৫ (`limit_signup`) | ঘণ্টায় |
+| এক অ্যাকাউন্টে ইমেইলে সাইন ইনের কোড | ৫ (`limit_code_mail`) | ঘণ্টায় |
 | এক ঠিকানায় reset ইমেইল | ৩ (`limit_reset`) | ঘণ্টায় |
 | এক জায়গা থেকে reset-এর অনুরোধ | ১০ (`limit_reset_place`) | ঘণ্টায় |
 
@@ -26,21 +27,22 @@ reset পাতা ইমেইল থাকুক বা না থাকুক
 
 `SecuritySettings.open_signup` বন্ধ থাকলে নিজে অ্যাকাউন্ট খোলা যায় না। ইমেইল অনন্য।
 
-## Two-step sign-in ([totp.py](../../apps/accounts/totp.py), [twofactor.py](../../apps/accounts/twofactor.py))
+## Two-step sign-in
 
-- TOTP (RFC 6238): ৬ সংখ্যা, ৩০ সেকেন্ড, ±১ ধাপ; ব্যবহৃত কোড আবার চলে না।
-- password ঠিক হলে কোড দিতে ১০ মিনিট; admin-এর সংখ্যা (`limit_two_step`, শুরুতে ৫) বার ভুল হলে আবার password থেকে। এমন ৩ রাউন্ড (`twofactor.ROUNDS`) হলে অ্যাকাউন্টের সাইন ইন `limit_login_minutes` বন্ধ।
-- বিশ্বস্ত device ৩০ দিন।
-- ১০টি recovery code (hash রাখা হয়)।
-- policy: `optional` / `admins` / `everyone` — বাধ্যতামূলক হলে [TwoFactorPolicyMiddleware](../../apps/accounts/middleware.py) setup পাতায় পাঠায় এবং বন্ধ করা যায় না।
+পাসওয়ার্ডের পরে দ্বিতীয় ধাপ: authenticator app-এর কোড, অথবা ইমেইলে পাঠানো কোড। পুরো বিবরণ [দুই ধাপের সাইন ইন](two-step-sign-in.md)-এ।
 
 ## "কোথায় sign in আছেন" ([signins.py](../../apps/accounts/signins.py))
 
-- প্রতি login-এ `SignIn` (device cookie ২ বছর, IP, user agent)।
+- প্রতি login-এ `SignIn` (device cookie ২ বছর, IP, user agent, আর `how`: শুধু পাসওয়ার্ড / অ্যাপের কোড / ইমেইলের কোড / recovery code / বিশ্বস্ত device / নতুন অ্যাকাউন্ট)। "Recent sign-ins"-এ `how` দেখা যায়।
 - অচেনা device-এ প্রথমবার হলে মালিককে ইমেইল।
 - আলাদা বা সব অন্য device sign out।
 - শেষ হওয়া ইতিহাস ৯০ দিন; "last active" ৫ মিনিট অন্তর।
 
 ## গোপন তথ্য
 
-`TwoFactor` ও `SignIn` ব্যক্তিগত backup ("My data")-এ যায় না। পুরো সিস্টেমের backup-এ `TwoFactor` ও `SignIn` app-এর টেবিল হিসেবে থাকে — backup ফাইল গোপন রাখুন।
+`TwoFactor` ও `SignIn` ব্যক্তিগত backup ("My data")-এ যায় না। পুরো সিস্টেমের backup-এ `TwoFactor` ও `SignIn` app-এর টেবিল হিসেবে থাকে — backup ফাইল গোপন রাখুন। অ্যাপের key (`TwoFactor.secret`) সেখানেও encrypted।
+
+## ইমেইল বদলানো
+
+- পাসওয়ার্ড লাগে; বদলালে **আগের** ঠিকানায় খবর যায়।
+- two-step চালু থাকলে আগে নতুন ঠিকানায় কোড যায়, সেটা লিখলে তবেই বদলায় (`two_factor_new_email`)।

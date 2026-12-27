@@ -192,6 +192,9 @@ def networth_view(request):
         "income_pct": _bar_percent(total_income, total_income, total_expense),
         "expense_pct": _bar_percent(total_expense, total_income, total_expense),
     }
+    from apps.accounts.twofactor import suggest
+
+    context["suggest_two_step"] = suggest(user)
     return render(request, "overview/networth.html", context)
 
 

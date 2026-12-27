@@ -53,7 +53,7 @@ def is_phone(user_agent):
 
 # ── Recording ───────────────────────────────────────────────────────────────
 
-def record(request, response, user, new_account=False):
+def record(request, response, user, new_account=False, how=""):
     """Called right after someone signs in. Returns the SignIn row, and emails
     the owner when this device has never been used with their account before."""
     device = request.COOKIES.get(DEVICE_COOKIE, "")
@@ -64,7 +64,7 @@ def record(request, response, user, new_account=False):
     now = timezone.now()
     row = SignIn.objects.create(
         user=user, session_key=request.session.session_key or "", device=device, ip=_ip(request),
-        user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], created_at=now, last_seen=now)
+        user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], how=how, created_at=now, last_seen=now)
     request.session[SESSION_KEY] = row.pk
     response.set_cookie(DEVICE_COOKIE, device, max_age=DEVICE_YEARS * 365 * 24 * 3600, httponly=True,
                         samesite="Lax", secure=request.is_secure())

@@ -101,6 +101,8 @@ class UserProfile(models.Model):
     push_details = models.BooleanField(_("Show what it's about on the lock screen"), default=True)
     # Your money last month, by email in the first days of the next one (overview/month_mail.py), from the worker.
     month_email = models.BooleanField(_("Email me how each month went"), default=True)
+    # Home suggests two-step sign-in until it's on; "Not now" hides that for a month (accounts/twofactor.py).
+    two_step_later = models.DateField(null=True, blank=True, editable=False)
     month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
 
     def __str__(self):
@@ -113,10 +115,23 @@ class TwoFactorPolicy(models.TextChoices):
     EVERYONE = "everyone", _("Required for everyone")
 
 
+class TwoFactorMethod(models.TextChoices):
+    APP = "app", _("Authenticator app")
+    EMAIL = "email", _("Code by email")
+
+
+TRUST_CHOICES = [(0, _("Never — ask every time")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days")), (60, _("60 days")), (90, _("90 days"))]
+CODE_MINUTES = [(5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes"))]
+
+
 class SecuritySettings(models.Model):
     """Site-wide security choices, set by an admin. There is only one row."""
 
     two_factor = models.CharField(_("Two-step sign-in"), max_length=10, choices=TwoFactorPolicy.choices, default=TwoFactorPolicy.OPTIONAL)
+    trust_days = models.PositiveSmallIntegerField(_("“Don't ask again on this device” lasts"), choices=TRUST_CHOICES, default=30)
+    email_codes = models.BooleanField(_("Codes by email are allowed"), default=True,
+                                      help_text=_("As the second step, or as a backup when the phone isn't there. Turned off, people who already chose email keep it until they switch to an app."))
+    email_code_minutes = models.PositiveSmallIntegerField(_("A code by email works for"), choices=CODE_MINUTES, default=10)
     open_signup = models.BooleanField(_("Anyone can create an account"), default=True,
                                       help_text=_("Turn this off to add people yourself, from People & access."))
     updated_at = models.DateTimeField(auto_now=True)
@@ -194,6 +209,7 @@ LOGIN_ACCOUNT = [(10, "10"), (20, "20"), (50, "50"), (100, "100")]
 LOGIN_PLACE = [(20, "20"), (50, "50"), (100, "100"), (200, "200")]
 PAUSE_MINUTES = [(5, _("5 minutes")), (15, _("15 minutes")), (30, _("30 minutes")), (60, _("1 hour"))]
 TWO_STEP_TRIES = [(3, "3"), (5, "5"), (10, "10")]
+CODE_EMAILS_HOUR = [(3, "3"), (5, "5"), (10, "10"), (20, "20")]
 SIGNUP_HOUR = [(1, "1"), (3, "3"), (5, "5"), (10, "10"), (20, "20")]
 RESET_HOUR = [(1, "1"), (3, "3"), (5, "5"), (10, "10")]
 RESET_PLACE_HOUR = [(5, "5"), (10, "10"), (20, "20"), (50, "50")]
@@ -428,6 +444,7 @@ class ServerSettings(models.Model):
     limit_login_place = models.PositiveSmallIntegerField(_("Wrong passwords from one place, any account"), choices=LOGIN_PLACE, default=50)
     limit_login_minutes = models.PositiveSmallIntegerField(_("Then signing in pauses for"), choices=PAUSE_MINUTES, default=15)
     limit_two_step = models.PositiveSmallIntegerField(_("Wrong two-step codes before starting again"), choices=TWO_STEP_TRIES, default=5)
+    limit_code_mail = models.PositiveSmallIntegerField(_("Sign-in codes emailed to one account, an hour"), choices=CODE_EMAILS_HOUR, default=5)
     limit_signup = models.PositiveSmallIntegerField(_("New accounts from one place, an hour"), choices=SIGNUP_HOUR, default=5)
     limit_reset = models.PositiveSmallIntegerField(_("Password-reset emails to one address, an hour"), choices=RESET_HOUR, default=3)
     limit_reset_place = models.PositiveSmallIntegerField(_("Password-reset emails asked from one place, an hour"), choices=RESET_PLACE_HOUR, default=10)
@@ -520,10 +537,13 @@ class ServerSettings(models.Model):
 
 
 class TwoFactor(models.Model):
-    """Two-step sign-in with an authenticator app (see totp.py)."""
+    """Two-step sign-in (twofactor.py): the second step is a code from an authenticator app (totp.py) or one sent by
+    email. With the app, a code by email can be kept as a backup for when the phone isn't there."""
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor")
-    secret = models.CharField(max_length=64)
+    method = models.CharField(max_length=5, choices=TwoFactorMethod.choices, default=TwoFactorMethod.APP)
+    secret = models.TextField(blank=True, default="", help_text="The app's key, encrypted (twofactor.keep_secret / secret_of). Empty with codes by email.")
+    email_backup = models.BooleanField(default=False, help_text="App users: a code by email works too.")
     enabled = models.BooleanField(default=False)
     enabled_at = models.DateTimeField(null=True, blank=True)
     last_step = models.BigIntegerField(default=0, help_text="The last code's time step; a code can't be used twice.")
@@ -546,6 +566,15 @@ def create_user_profile(sender, instance, created, raw=False, **kwargs):
         UserProfile.objects.get_or_create(user=instance)
 
 
+class SignInHow(models.TextChoices):
+    PASSWORD = "password", _("Password only")
+    APP = "app", _("Password + app code")
+    EMAIL = "email", _("Password + email code")
+    RECOVERY = "recovery", _("Password + recovery code")
+    TRUSTED = "trusted", _("Password, trusted device")
+    NEW = "new", _("New account")
+
+
 class SignIn(models.Model):
     """One sign-in on one device, for "Where you're signed in" and the
     new-device email. Lives as long as its session does; kept a while after
@@ -556,6 +585,7 @@ class SignIn(models.Model):
     device = models.CharField(max_length=32, blank=True, default="", help_text="A random id kept in a cookie on the device.")
     ip = models.CharField(max_length=64, blank=True, default="")
     user_agent = models.CharField(max_length=300, blank=True, default="")
+    how = models.CharField(max_length=10, blank=True, default="", choices=SignInHow.choices)
     created_at = models.DateTimeField(default=timezone.now)
     last_seen = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True, blank=True)

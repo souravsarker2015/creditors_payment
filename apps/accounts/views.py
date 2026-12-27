@@ -1,4 +1,6 @@
 import logging
+from datetime import timedelta
+from functools import wraps
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -20,18 +22,19 @@ from django.utils.encoding import force_bytes
 from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
 from django.utils.translation import gettext as _, ngettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.core.nav import back_to
 
 from . import signins, totp, twofactor
 from .forms import (
-    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
+    AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, PasswordForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
-    UserCreateForm, signup_counted, signup_limited,
+    UserCreateForm, email_taken, signup_counted, signup_limited,
 )
 from .models import (
-    AccentTheme, BackgroundTheme, Language, SecuritySettings, ServerSettings, ThemeMode, TwoFactor, UserProfile, ViewMode,
+    AccentTheme, BackgroundTheme, Language, SecuritySettings, ServerSettings, SignInHow, ThemeMode, TwoFactor, TwoFactorMethod, UserProfile, ViewMode,
 )
 
 logger = logging.getLogger(__name__)
@@ -95,15 +98,23 @@ def login_view(request):
             tf = twofactor.enabled_for(user)
             if tf and not twofactor.is_trusted(request, user, tf):
                 twofactor.start_pending(request, user, remember, nxt)
+                if tf.method == TwoFactorMethod.EMAIL:      # the code is on its way when the page opens
+                    problem = twofactor.send_code(request, user) if twofactor.email_usable(user, tf) else ""
+                    if problem:
+                        messages.error(request, problem)
                 return redirect("two_factor_verify")
             messages.success(request, _("Welcome back, %(username)s!") % {"username": user.username})
-            return twofactor.finish_login(request, user, remember, lambda: redirect(nxt or "home"))
+            return twofactor.finish_login(request, user, remember, lambda: redirect(nxt or "home"),
+                                          how=SignInHow.TRUSTED if tf else SignInHow.PASSWORD)
     else:
         form = LoginForm(request)
     return render(request, "accounts/login.html", {"form": form, "next": _safe_next(request), "open_signup": SecuritySettings.load().open_signup})
 
 
+@never_cache
 def two_factor_verify_view(request):
+    """Step two: the code from the app, one sent by email, or a recovery code. ?use= says which one the page asks for;
+    any right one is taken whichever it is."""
     user, pending = twofactor.pending_user(request)
     if user is None:
         messages.info(request, _("Please sign in again."))
@@ -116,14 +127,25 @@ def two_factor_verify_view(request):
         messages.error(request, _("Too many wrong codes for this account. Signing in is paused for %(minutes)s minutes.")
                        % {"minutes": twofactor.conf_minutes()})
         return redirect("login")
-    form = TwoFactorVerifyForm(request.POST or None)
+    rules = twofactor.policy()
+    lost = tf.method == TwoFactorMethod.APP and not twofactor.secret_of(tf)      # the server was moved: the app's codes can't be checked
+    by_app, by_email = tf.method == TwoFactorMethod.APP and not lost, twofactor.email_usable(user, tf, rules)
+    use = request.GET.get("use")
+    if use not in ("app", "email", "recovery") or (use == "app" and not by_app) or (use == "email" and not by_email):
+        use = "app" if by_app else "email" if by_email else "recovery"
+    if request.method == "POST" and request.POST.get("action") == "send":
+        problem = twofactor.send_code(request, user) if by_email else _("Codes by email aren't on for this account.")
+        if problem:
+            messages.error(request, problem)
+        return redirect(reverse("two_factor_verify") + "?use=email")
+    form = TwoFactorVerifyForm(request.POST or None, trust_days=rules.trust_days, recovery=use == "recovery", auto=use != "recovery")
     if request.method == "POST" and form.is_valid():
-        how = twofactor.check_code(tf, form.cleaned_data["code"])
+        how = twofactor.check_code(tf, form.cleaned_data["code"], request=request)
         if how:
             nxt = pending["next"] or "home"
-            response = twofactor.finish_login(request, user, pending["remember"], lambda: redirect(nxt))
+            response = twofactor.finish_login(request, user, pending["remember"], lambda: redirect(nxt), how=how)
             if form.cleaned_data.get("trust"):
-                twofactor.trust_device(response, request, user, tf)
+                twofactor.trust_device(response, request, user, tf, rules)
             if how == "recovery":
                 left = tf.recovery_left
                 messages.warning(request, _("You signed in with a recovery code. %(left)s left — make new ones from Account & security if you're running low.") % {"left": left})
@@ -142,8 +164,17 @@ def two_factor_verify_view(request):
             else:
                 messages.error(request, _("Too many wrong codes. Sign in again."))
             return redirect("login")
-        form.add_error("code", _("That code isn't right. Check the time on your phone, and use the newest code."))
-    return render(request, "accounts/two_factor_verify.html", {"form": form, "pending_user": user})
+        form.add_error("code", {
+            "app": _("That code isn't right. Check the time on your phone, and use the newest code."),
+            "email": _("That code isn't right, or it's too old. Use the newest email."),
+            "recovery": _("That code isn't right, or it was used before."),
+        }[use])
+    sent, wait = twofactor.last_mailed(request, user)
+    return render(request, "accounts/two_factor_verify.html", {
+        "form": form, "pending_user": user, "use": use, "by_app": by_app, "by_email": by_email,
+        "to": twofactor.masked_email(user.email), "sent": sent or bool(form.errors), "wait": wait, "minutes": rules.email_code_minutes,
+        "lost": lost,
+    })
 
 
 def logout_view(request):
@@ -202,6 +233,16 @@ def update_preferences_view(request):
 
 
 # ── Account & security ────────────────────────────────────────────────────
+def _change_email(request, user, new):
+    """Saves the address; the old inbox hears about it, in case it wasn't them."""
+    old, user.email = user.email, new
+    user.save(update_fields=["email"])
+    if old and old.lower() != new.lower():
+        twofactor.notify(request, user, _("The email of your FinTrack account was changed"),
+                         _("The email address of your FinTrack account was changed to %(email)s on %(when)s. Messages, and any codes for signing in, go there from now on.")
+                         % {"email": twofactor.masked_email(new), "when": twofactor.when_text()}, to=old)
+
+
 @login_required
 def account_view(request):
     user = request.user
@@ -221,7 +262,11 @@ def account_view(request):
         elif action == "email":
             email_form = EmailChangeForm(user, request.POST, prefix="email")
             if email_form.is_valid():
-                email_form.save()
+                new = email_form.cleaned_data["email"]
+                if twofactor.enabled_for(user) and new.lower() != user.email.lower():
+                    request.session[twofactor.NEW_EMAIL] = new          # codes may go there: it's confirmed first
+                    return redirect("two_factor_new_email")
+                _change_email(request, user, new)
                 messages.success(request, _("Email saved. If you forget your password, a reset link will go to %(email)s.") % {"email": user.email})
                 return redirect(reverse("account_settings") + "#email")
         elif action == "password":
@@ -232,7 +277,9 @@ def account_view(request):
                 signins.touch(request)
                 notify_password_changed(request, password_form.user)
                 messages.success(request, _("Password changed."))
-                return redirect(reverse("account_settings") + "#password")
+                response = redirect(reverse("account_settings") + "#password")
+                twofactor.password_changed(password_form.user, request, response)
+                return response
         elif action == "policy" and user.is_superuser:
             policy_form = SecuritySettingsForm(request.POST, instance=policy, prefix="policy")
             if policy_form.is_valid():
@@ -241,10 +288,14 @@ def account_view(request):
                 policy.save()
                 messages.success(request, _("Security settings saved."))
                 return redirect(reverse("account_settings") + "#policy")
-    tf = twofactor.get_two_factor(user)
+    tf = twofactor.enabled_for(user)
+    checks = twofactor.checkup(user, tf)
     return render(request, "accounts/account.html", {
         "profile_form": profile_form, "email_form": email_form, "password_form": password_form,
-        "policy_form": policy_form, "policy": policy, "tf": tf if tf and tf.enabled else None,
+        "policy_form": policy_form, "policy": policy, "tf": tf,
+        "checks": checks, "checks_ok": sum(c["ok"] for c in checks), "low_codes": tf is not None and tf.recovery_left < twofactor.LOW_CODES,
+        "by_app": tf is not None and tf.method == TwoFactorMethod.APP, "masked": twofactor.masked_email(user.email),
+        "email_offered": twofactor.email_offered(user, policy), "mail_works": twofactor.mail_works() if user.is_superuser else True,
         "two_factor_required": policy.requires_two_factor(user),
         "sign_ins": signins.active(user, request), "recent_sign_ins": signins.recent(user),
     })
@@ -271,90 +322,303 @@ def sign_out_others_view(request):
     return redirect(reverse("account_settings") + "#sign-ins")
 
 
-# ── Two-step sign-in: turn on, recovery codes, turn off ───────────────────
+# ── Two-step sign-in: turn on, codes by email, recovery codes, turn off ───
 SETUP_SECRET = "2fa_setup_secret"
 
 
+def _is_it_you(view):
+    """Changing how the account is protected: a code first (or the password, before two-step sign-in is on), unless they
+    gave it just now — so someone who finds the phone unlocked can't put their own app or email on the account."""
+    @never_cache
+    @login_required
+    @wraps(view)
+    def inner(request, *args, **kwargs):
+        if not twofactor.fresh(request):
+            return redirect(reverse("two_factor_confirm") + "?" + urlencode({"next": request.get_full_path()}))
+        return view(request, *args, **kwargs)
+    return inner
+
+
+@never_cache
 @login_required
-def two_factor_setup_view(request):
+def two_factor_confirm_view(request):
     user = request.user
-    if twofactor.enabled_for(user):
+    nxt = _safe_next(request) or reverse("account_settings")
+    tf = twofactor.enabled_for(user)
+    if twofactor.paused(user):
+        messages.error(request, _pause_text())
+        return redirect(reverse("account_settings") + "#two-factor")
+    form = CodeForm(request.POST or None, auto=True) if tf else PasswordForm(user, request.POST or None)
+    if request.method == "POST":
+        if form.is_valid() and (tf is None or twofactor.check_code(tf, form.cleaned_data["code"], request=request)):
+            twofactor.make_fresh(request)
+            twofactor.right_code(user)
+            return redirect(nxt)
+        twofactor.wrong_code(user)
+        if tf and "code" not in form.errors:
+            form.add_error("code", _("That code isn't right."))
+    return render(request, "accounts/two_factor_confirm.html", {"form": form, "next": nxt, "tf": tf, **(_by_email(request, user, tf) if tf else {})})
+
+
+def _pause_text():
+    return _("Too many wrong tries. Wait %(minutes)s minutes, then try again.") % {"minutes": twofactor.conf_minutes()}
+
+
+@_is_it_you
+def two_factor_setup_view(request):
+    """The authenticator app: scan, type a code, on. Someone with codes by email moves to the app here."""
+    user = request.user
+    tf = twofactor.enabled_for(user)
+    if tf is not None and tf.method == TwoFactorMethod.APP:
         return redirect(reverse("account_settings") + "#two-factor")
     secret = request.session.get(SETUP_SECRET)
     if not secret or request.GET.get("new"):
         secret = request.session[SETUP_SECRET] = totp.new_secret()
-    form = CodeForm(request.POST or None)
+    form = CodeForm(request.POST or None, auto=True)
+    if request.method != "POST":       # the page starts at step 1, not down at the box
+        form.fields["code"].widget.attrs.pop("autofocus", None)
     if request.method == "POST" and form.is_valid():
         step = totp.verify(secret, form.cleaned_data["code"])
         if step is None:
-            form.add_error("code", _("That code isn't right. Scan the QR code again, and type the newest code from the app."))
+            form.add_error("code", _wrong_setup_code(secret, form.cleaned_data["code"]))
         else:
-            codes = totp.new_recovery_codes()
-            tf, _created = TwoFactor.objects.get_or_create(user=user, defaults={"secret": secret})
-            tf.secret, tf.enabled, tf.enabled_at, tf.last_step = secret, True, timezone.now(), step
-            tf.recovery_codes = [totp.hash_code(c) for c in codes]
+            moved = tf is not None
+            tf, _created = TwoFactor.objects.get_or_create(user=user)
+            tf.method, tf.secret, tf.last_step = TwoFactorMethod.APP, twofactor.keep_secret(secret), step
+            codes = None if moved else twofactor.new_recovery_codes(tf)
+            if not moved:
+                tf.enabled, tf.enabled_at, tf.email_backup = True, timezone.now(), False
             tf.generation += 1
             tf.save()
             request.session.pop(SETUP_SECRET, None)
             twofactor.notify(request, user, _("Two-step sign-in is on for your FinTrack account"),
                              _("Two-step sign-in was turned on for your FinTrack account on %(when)s. From now on, signing in also needs a code from your authenticator app.") % {"when": twofactor.when_text()})
+            if moved:
+                messages.success(request, _("Done. From now on the code comes from your app. Your recovery codes still work."))
+                return redirect(reverse("account_settings") + "#two-factor")
             messages.success(request, _("Two-step sign-in is on."))
-            return render(request, "accounts/two_factor_codes.html", {"codes": codes, "first_time": True})
-    account = user.email or user.get_username()
+            return _show_codes(request, codes, True)
+    rules = twofactor.policy()
+    uri = totp.provisioning_uri(secret, user.email or user.get_username())
+    agent = request.META.get("HTTP_USER_AGENT", "")
     return render(request, "accounts/two_factor_setup.html", {
         "form": form, "secret": secret, "secret_groups": [secret[i:i + 4] for i in range(0, len(secret), 4)],
-        "uri": totp.provisioning_uri(secret, account),
-        "required": SecuritySettings.load().requires_two_factor(user),
+        "uri": uri, "qr": totp.qr_svg(uri), "moving": tf is not None,
+        "phone": "android" if "Android" in agent else "iphone" if "iPhone" in agent else "",
+        "required": tf is None and rules.requires_two_factor(user), "email_offered": tf is None and twofactor.email_offered(user, rules),
     })
+
+
+def _wrong_setup_code(secret, code):
+    """A right code from another time means the phone's clock is off: say so, and by how much."""
+    off = totp.drift_minutes(secret, code)
+    if off is None:
+        return _("That code isn't right. Scan the QR code again, and type the newest code from the app.")
+    text = (ngettext("Your phone's clock looks about %(n)s minute fast.", "Your phone's clock looks about %(n)s minutes fast.", off) if off > 0
+            else ngettext("Your phone's clock looks about %(n)s minute slow.", "Your phone's clock looks about %(n)s minutes slow.", -off))
+    return text % {"n": abs(off)} + " " + _("Turn on automatic date and time in the phone's settings, then type the newest code.")
+
+
+def _show_codes(request, codes, first_time):
+    response = render(request, "accounts/two_factor_codes.html", {"codes": codes, "first_time": first_time})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@_is_it_you
+def two_factor_email_view(request):
+    """Codes by email: as the second step, or (with the app on) as its backup. A code goes out and is typed back first,
+    so it's sure to arrive on the day it's needed."""
+    user = request.user
+    tf = twofactor.enabled_for(user)
+    done = redirect(reverse("account_settings") + "#two-factor")
+    if tf is not None and (tf.method == TwoFactorMethod.EMAIL or tf.email_backup):
+        return done
+    if not twofactor.email_offered(user):
+        messages.error(request, _("Codes by email aren't available here."))
+        return done
+    if request.method == "POST" and request.POST.get("action") == "send":
+        problem = twofactor.send_code(request, user) if user.email else _("Add your email first.")
+        if problem:
+            messages.error(request, problem)
+        return redirect("two_factor_email")
+    sent, wait = twofactor.last_mailed(request, user)
+    form = CodeForm(request.POST or None, auto=True)
+    if request.method == "POST" and form.is_valid():
+        if twofactor.paused(user):
+            form.add_error("code", _pause_text())
+        elif twofactor.check_mailed(request, user, form.cleaned_data["code"]):
+            twofactor.right_code(user)
+            if tf is not None:
+                tf.email_backup = True
+                tf.save(update_fields=["email_backup"])
+                twofactor.notify(request, user, _("Codes by email are on for your FinTrack account"),
+                                 _("On %(when)s codes by email were turned on for your FinTrack account, as a backup for your authenticator app.") % {"when": twofactor.when_text()})
+                messages.success(request, _("Saved. When your phone isn't there, we can email you a code."))
+                return done
+            tf, _created = TwoFactor.objects.get_or_create(user=user)
+            tf.method, tf.secret, tf.email_backup = TwoFactorMethod.EMAIL, "", False
+            tf.enabled, tf.enabled_at = True, timezone.now()
+            codes = twofactor.new_recovery_codes(tf)
+            tf.generation += 1
+            tf.save()
+            twofactor.notify(request, user, _("Two-step sign-in is on for your FinTrack account"),
+                             _("Two-step sign-in was turned on for your FinTrack account on %(when)s. From now on, signing in also needs a code we email you.") % {"when": twofactor.when_text()})
+            messages.success(request, _("Two-step sign-in is on."))
+            return _show_codes(request, codes, True)
+        else:
+            twofactor.wrong_code(user)
+            form.add_error("code", _("That code isn't right, or it's too old. Use the newest email."))
+    return render(request, "accounts/two_factor_email.html", {
+        "form": form, "sent": sent or bool(form.errors), "wait": wait, "backup": tf is not None, "to": user.email, "minutes": twofactor.policy().email_code_minutes,
+        "required": tf is None and twofactor.policy().requires_two_factor(user),
+    })
+
+
+@_is_it_you
+def two_factor_new_email_view(request):
+    """Two-step sign-in is on and the email is changing: a code goes to the new address and is typed back, so a slip in
+    the address can't lock them out later."""
+    user, new = request.user, request.session.get(twofactor.NEW_EMAIL)
+    if not new:
+        return redirect(reverse("account_settings") + "#email")
+
+    def done():
+        if email_taken(new, exclude=user):
+            messages.error(request, _("Another account already uses this email."))
+        else:
+            _change_email(request, user, new)
+            messages.success(request, _("Email saved. If you forget your password, a reset link will go to %(email)s.") % {"email": new})
+        request.session.pop(twofactor.NEW_EMAIL, None)
+        return redirect(reverse("account_settings") + "#email")
+
+    if not twofactor.mail_works():
+        return done()
+    if request.method == "POST" and request.POST.get("action") == "send":
+        problem = twofactor.send_code(request, user, to=new)
+        if problem:
+            messages.error(request, problem)
+        return redirect("two_factor_new_email")
+    sent, wait = twofactor.last_mailed(request, user, to=new)
+    form = CodeForm(request.POST or None, auto=True)
+    if request.method == "POST" and form.is_valid():
+        if twofactor.paused(user):
+            form.add_error("code", _pause_text())
+        elif twofactor.check_mailed(request, user, form.cleaned_data["code"], to=new):
+            twofactor.right_code(user)
+            return done()
+        else:
+            twofactor.wrong_code(user)
+            form.add_error("code", _("That code isn't right, or it's too old. Use the newest email."))
+    return render(request, "accounts/two_factor_email.html", {"form": form, "sent": sent or bool(form.errors), "wait": wait, "to": new, "new_email": True,
+                                                              "minutes": twofactor.policy().email_code_minutes})
 
 
 @login_required
 @require_POST
+def two_factor_email_off_view(request):
+    """The app's backup by email, off. Only makes the account harder to open, so nothing is asked."""
+    tf = twofactor.enabled_for(request.user)
+    if tf is not None and tf.email_backup:
+        tf.email_backup = False
+        tf.save(update_fields=["email_backup"])
+        messages.success(request, _("Codes by email are off. Keep your recovery codes safe."))
+    return redirect(reverse("account_settings") + "#two-factor")
+
+
+@login_required
+@require_POST
+def two_factor_send_view(request):
+    """"Email me a code" on a page of someone signed in already (new recovery codes, turning it off)."""
+    tf = twofactor.enabled_for(request.user)
+    if tf is not None and twofactor.email_usable(request.user, tf):
+        problem = twofactor.send_code(request, request.user)
+        if problem:
+            messages.error(request, problem)
+        else:
+            messages.success(request, _("We sent a code to %(email)s.") % {"email": twofactor.masked_email(request.user.email)})
+    return redirect(_safe_next(request) or reverse("account_settings") + "#two-factor")
+
+
+def _by_email(request, user, tf):
+    """What the "Email me a code" part of a page needs."""
+    can = twofactor.email_usable(user, tf)
+    sent, wait = twofactor.last_mailed(request, user) if can else (False, 0)
+    return {"by_email": can, "sent": sent, "wait": wait, "to": twofactor.masked_email(user.email), "by_app": tf.method == TwoFactorMethod.APP}
+
+
+@never_cache
+@login_required
 def two_factor_recovery_view(request):
     """New recovery codes (the old ones stop working). Needs a current code."""
-    tf = twofactor.enabled_for(request.user)
+    user = request.user
+    tf = twofactor.enabled_for(user)
     if tf is None:
         return redirect("account_settings")
-    form = CodeForm(request.POST)
-    if form.is_valid() and twofactor.check_code(tf, form.cleaned_data["code"], allow_recovery=False):
-        codes = totp.new_recovery_codes()
-        tf.recovery_codes = [totp.hash_code(c) for c in codes]
-        tf.save(update_fields=["recovery_codes"])
-        return render(request, "accounts/two_factor_codes.html", {"codes": codes, "first_time": False})
-    messages.error(request, _("That code isn't right, so no new recovery codes were made."))
-    return redirect(reverse("account_settings") + "#two-factor")
+    form = CodeForm(request.POST or None, auto=True)
+    if request.method == "POST" and form.is_valid():
+        if twofactor.paused(user):
+            form.add_error("code", _pause_text())
+        elif twofactor.check_code(tf, form.cleaned_data["code"], allow_recovery=False, request=request):
+            twofactor.right_code(user)
+            codes = twofactor.new_recovery_codes(tf)
+            tf.save(update_fields=["recovery_codes"])
+            twofactor.notify(request, user, _("New recovery codes for your FinTrack account"),
+                             _("New recovery codes were made for your FinTrack account on %(when)s. The old ones don't work any more.") % {"when": twofactor.when_text()})
+            return _show_codes(request, codes, False)
+        else:
+            twofactor.wrong_code(user)
+            form.add_error("code", _("That code isn't right, so no new recovery codes were made."))
+    return render(request, "accounts/two_factor_recovery.html", {"form": form, "left": tf.recovery_left, **_by_email(request, user, tf)})
 
 
 @login_required
 @require_POST
 def two_factor_forget_devices_view(request):
-    tf = twofactor.enabled_for(request.user)
-    if tf:
-        tf.generation += 1
-        tf.save(update_fields=["generation"])
+    if twofactor.enabled_for(request.user):
+        twofactor.forget_devices(request.user)
         messages.success(request, _("Done. Every device will ask for a code at the next sign-in."))
     return redirect(reverse("account_settings") + "#two-factor")
 
 
+@never_cache
 @login_required
 def two_factor_disable_view(request):
     user = request.user
     tf = twofactor.enabled_for(user)
     if tf is None:
         return redirect("account_settings")
-    if SecuritySettings.load().requires_two_factor(user):
+    if twofactor.policy().requires_two_factor(user) and twofactor.secret_of(tf) is not None:
         messages.error(request, _("Two-step sign-in is required for your account, so it can't be turned off."))
         return redirect(reverse("account_settings") + "#two-factor")
-    form = PasswordAndCodeForm(user, request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        if twofactor.check_code(tf, form.cleaned_data["code"]):
-            tf.delete()
+    form = PasswordAndCodeForm(user, request.POST or None, by_email=tf.method == TwoFactorMethod.EMAIL)
+    if request.method == "POST":
+        if twofactor.paused(user):
+            form.add_error(None, _pause_text())
+        elif not form.is_valid():
+            if "password" in form.errors:
+                twofactor.wrong_code(user)
+        elif twofactor.check_code(tf, form.cleaned_data["code"], request=request):
+            twofactor.right_code(user)
+            TwoFactor.objects.filter(user=user).delete()
             twofactor.notify(request, user, _("Two-step sign-in is off for your FinTrack account"),
                              _("Two-step sign-in was turned off for your FinTrack account on %(when)s. Signing in now needs only the password.") % {"when": twofactor.when_text()})
             messages.success(request, _("Two-step sign-in is off."))
             return redirect(reverse("account_settings") + "#two-factor")
-        form.add_error("code", _("That code isn't right."))
-    return render(request, "accounts/two_factor_disable.html", {"form": form})
+        else:
+            twofactor.wrong_code(user)
+            form.add_error("code", _("That code isn't right."))
+    return render(request, "accounts/two_factor_disable.html", {"form": form, **_by_email(request, user, tf)})
+
+
+@login_required
+@require_POST
+def two_factor_later_view(request):
+    """Home's suggestion: "Not now" — quiet for a month."""
+    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    profile.two_step_later = timezone.localdate() + timedelta(days=twofactor.LATER_DAYS)
+    profile.save(update_fields=["two_step_later"])
+    return redirect("home")
 
 
 # ── Admin: people who use this app ────────────────────────────────────────
@@ -429,6 +693,7 @@ def user_edit_view(request, pk):
             password_form = SetPasswordForm(person, request.POST, prefix="pw")
             if password_form.is_valid():
                 password_form.save()
+                twofactor.password_changed(person)
                 notify_password_changed(request, person)
                 messages.success(request, _("New password set for %(name)s. Tell them in person or by phone.") % {"name": person.username})
                 return redirect("user_edit", pk=person.pk)
@@ -1090,6 +1355,7 @@ class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        twofactor.password_changed(form.user)
         notify_password_changed(self.request, form.user)
         return response
 

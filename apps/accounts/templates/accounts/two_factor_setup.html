@@ -7,61 +7,62 @@
 <div class="page-narrow stack">
   <header class="page-header !mb-0">
     <div>
-      <a href="{% url 'account_settings' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
-      <h1 class="page-title">{% translate "Turn on two-step sign-in" %}</h1>
-      <p class="page-subtitle">{% translate "After your password, you'll also type a code from an app on your phone. Someone who learns your password still can't get in." %}</p>
+      <a href="{% url 'account_settings' %}#two-factor" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% if moving %}{% translate "Move to an authenticator app" %}{% else %}{% translate "Turn on two-step sign-in" %}{% endif %}</h1>
+      <p class="page-subtitle">{% if moving %}{% translate "The code will come from the app instead of an email." %}{% else %}{% translate "After your password, you'll also type a code. Someone who learns your password still can't get in." %}{% endif %}</p>
     </div>
   </header>
 
-  {% if required %}
-  <div class="callout" data-tone="warn">
-    {% include "partials/icon.html" with name="alert" %}
-    <div class="min-w-0">
-      <p class="callout-title">{% translate "Your admin requires two-step sign-in" %}</p>
-      <p class="callout-text">{% translate "Set it up to keep using the app. It takes about a minute." %}</p>
-    </div>
-  </div>
-  {% endif %}
+  {% if required %}{% include "accounts/_two_step_required.html" %}{% endif %}
+  {% if email_offered %}{% include "accounts/_two_step_ways.html" with current="app" %}{% endif %}
 
   <section class="card">
     <div class="card-body">
       <ol class="tfa-steps">
         <li>
           <p class="tfa-step-title">{% translate "Get an authenticator app" %}</p>
-          <p class="tfa-step-text">{% translate "Google Authenticator, Microsoft Authenticator, Authy, 1Password or Bitwarden — any of them works." %}</p>
+          <p class="tfa-step-text">{% translate "Already have one? Go to the next step. If not, either of these is free:" %}</p>
+          <ul class="ts-apps">
+            <li><b>Google Authenticator</b><span>{% if phone != "iphone" %}<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" class="link" target="_blank" rel="noopener">{% if phone %}{% translate "Get it" %}{% else %}Android{% endif %}</a>{% endif %}{% if phone != "android" %}<a href="https://apps.apple.com/app/google-authenticator/id388497605" class="link" target="_blank" rel="noopener">{% if phone %}{% translate "Get it" %}{% else %}iPhone{% endif %}</a>{% endif %}</span></li>
+            <li><b>Microsoft Authenticator</b><span>{% if phone != "iphone" %}<a href="https://play.google.com/store/apps/details?id=com.azure.authenticator" class="link" target="_blank" rel="noopener">{% if phone %}{% translate "Get it" %}{% else %}Android{% endif %}</a>{% endif %}{% if phone != "android" %}<a href="https://apps.apple.com/app/microsoft-authenticator/id983156458" class="link" target="_blank" rel="noopener">{% if phone %}{% translate "Get it" %}{% else %}iPhone{% endif %}</a>{% endif %}</span></li>
+          </ul>
+          <p class="tfa-step-text">{% translate "Authy, 1Password, Bitwarden and the like work too." %}</p>
         </li>
         <li>
+          {% if phone %}
+          <p class="tfa-step-title">{% translate "Add FinTrack to the app" %}</p>
+          <p class="tfa-step-text">{% translate "The app is on this phone? One tap adds it." %}</p>
+          <a href="{{ uri }}" class="btn btn-secondary mt-3">{% include "partials/icon.html" with name="device-phone" %}{% translate "Open in my authenticator app" %}</a>
+          {% else %}
           <p class="tfa-step-title">{% translate "Scan this QR code with the app" %}</p>
-          <div class="tfa-qr-wrap">
-            <div class="tfa-qr" x-data x-init="
-              const draw = () => { if (!window.qrcode) return setTimeout(draw, 60); const q = qrcode(0, 'M'); q.addData($el.dataset.uri); q.make(); $el.innerHTML = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); };
-              draw();" data-uri="{{ uri }}" role="img" aria-label="{% translate 'QR code for your authenticator app' %}"></div>
-            <div class="tfa-key">
-              <p class="tfa-step-text">{% translate "Can't scan? Choose “Enter a setup key” in the app and type:" %}</p>
-              <p class="tfa-secret" x-data><code>{% for g in secret_groups %}<span>{{ g }}</span>{% endfor %}</code>
-                <button type="button" class="icon-btn" data-tip="{% translate 'Copy' %}" aria-label="{% translate 'Copy setup key' %}" @click="navigator.clipboard && navigator.clipboard.writeText('{{ secret }}').then(() => FT.toast('{% translate "Copied" %}'))">{% include "partials/icon.html" with name="copy" %}</button>
-              </p>
-              <a href="{{ uri }}" class="btn btn-ghost btn-sm lg:hidden">{% translate "Open in authenticator app" %}</a>
-            </div>
-          </div>
+          <p class="tfa-step-text">{% translate "In the app tap + (add), then “Scan a QR code”. In Microsoft Authenticator choose “Other account”." %}</p>
+          <div class="tfa-qr" role="img" aria-label="{% translate 'QR code for your authenticator app' %}">{{ qr|safe }}</div>
+          {% endif %}
+          <details class="ts-more"{% if form.errors %} open{% endif %}>
+            <summary>{% if phone %}{% translate "Didn't open? Type the key, or scan from another phone" %}{% else %}{% translate "Can't scan? Type the key instead" %}{% endif %}</summary>
+            <p class="tfa-step-text">{% translate "In the app choose “Enter a setup key”, any name, and this key:" %}</p>
+            <p class="tfa-secret" x-data><code>{% for g in secret_groups %}<span>{{ g }}</span>{% endfor %}</code>
+              <button type="button" class="icon-btn" data-tip="{% translate 'Copy' %}" aria-label="{% translate 'Copy setup key' %}" @click="navigator.clipboard && navigator.clipboard.writeText('{{ secret }}').then(() => FT.toast('{% translate "Copied" %}'))">{% include "partials/icon.html" with name="copy" %}</button>
+            </p>
+            {% if phone %}<div class="tfa-qr" role="img" aria-label="{% translate 'QR code for your authenticator app' %}">{{ qr|safe }}</div>{% endif %}
+          </details>
         </li>
         <li>
           <p class="tfa-step-title">{% translate "Type the 6-digit code the app shows" %}</p>
-          <form method="post" class="form-stack mt-2" novalidate>
+          <p class="tfa-step-text">{% translate "It changes every 30 seconds. We check it as soon as the last digit is in." %}</p>
+          <form method="post" class="form-stack ts-code mt-3" novalidate>
             {% csrf_token %}
             {% for field in form %}{% include "partials/field.html" %}{% endfor %}
             <div class="form-actions !justify-start">
-              <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Turn on" %}</button>
-              {% if not required %}<a href="{% url 'account_settings' %}" class="btn btn-ghost">{% translate "Cancel" %}</a>{% endif %}
+              <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% if moving %}{% translate "Use the app" %}{% else %}{% translate "Turn on" %}{% endif %}</button>
+              {% if not required %}<a href="{% url 'account_settings' %}#two-factor" class="btn btn-ghost">{% translate "Cancel" %}</a>{% endif %}
             </div>
           </form>
         </li>
       </ol>
     </div>
   </section>
+  {% if not moving %}<p class="ts-note">{% include "partials/icon.html" with name="key" %}<span>{% translate "Next you'll get 10 recovery codes, for the day your phone is lost or broken. You can turn all this off any time." %}</span></p>{% endif %}
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-{% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}

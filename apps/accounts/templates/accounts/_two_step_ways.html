@@ -1,0 +1,12 @@
+{% load i18n %}
+{% comment %}The two ways, one of them open. Needs: current ("app" | "email").{% endcomment %}
+<nav class="ts-choose" aria-label="{% translate 'How the code reaches you' %}">
+  <a href="{% url 'two_factor_setup' %}" class="ts-choice"{% if current == "app" %} aria-current="true"{% endif %}>
+    <span class="ts-choice-icon">{% include "partials/icon.html" with name="device-phone" %}</span>
+    <span class="min-w-0"><b>{% translate "Authenticator app" %}</b> <span class="badge" data-tone="good">{% translate "Best" %}</span><small>{% translate "Safest. Works without internet or signal on the phone." %}</small></span>
+  </a>
+  <a href="{% url 'two_factor_email' %}" class="ts-choice"{% if current == "email" %} aria-current="true"{% endif %}>
+    <span class="ts-choice-icon">{% include "partials/icon.html" with name="mail" %}</span>
+    <span class="min-w-0"><b>{% translate "Code by email" %}</b><small>{% translate "No app needed. As safe as your email is." %}</small></span>
+  </a>
+</nav>

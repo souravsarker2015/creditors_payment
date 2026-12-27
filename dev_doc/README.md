@@ -19,6 +19,7 @@
 
 - [সূচি](02-accounts/README.md)
 - [Authentication ও নিরাপত্তা](02-accounts/authentication.md)
+- [দুই ধাপের সাইন ইন](02-accounts/two-step-sign-in.md)
 - [পছন্দ ও ব্যবহারকারী](02-accounts/preferences-and-users.md)
 
 ## 03 — ব্যক্তিগত ও ঘরের হিসাব

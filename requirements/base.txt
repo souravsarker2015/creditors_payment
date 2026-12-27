@@ -14,3 +14,5 @@ pywebpush>=2.5.0
 pillow>=13.0.0
 # Reads a card's statement PDF (apps/cards/bank_pdf.py)
 pypdf>=7.4.2
+# Draws the QR code for the authenticator app on the server, so its key never meets another site's script (apps/accounts/totp.py)
+segno>=1.6.6

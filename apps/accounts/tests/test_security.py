@@ -4,6 +4,7 @@ import re
 
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -21,8 +22,9 @@ def current_code(secret, offset=0):
 
 class TwoFactorSetupTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.user = User.objects.create_user("rahim", "rahim@example.com", PW)
-        self.client.force_login(self.user)
+        self.client.post(reverse("login"), {"username": "rahim", "password": PW})      # just now: no "is it you?"
 
     def _turn_on(self):
         self.client.get(reverse("two_factor_setup"))
@@ -32,6 +34,10 @@ class TwoFactorSetupTests(TestCase):
 
     def test_setup_shows_a_qr_and_turns_on_with_a_right_code(self):
         r = self.client.get(reverse("two_factor_setup"))
+        self.assertContains(r, "otpauth://totp/FinTrack:rahim%40example.com?secret=", count=0)      # a computer: the QR, not a link
+        self.assertContains(r, "<svg")
+        self.assertNotContains(r, "qrcode-generator")                # drawn here, not by another site's script
+        r = self.client.get(reverse("two_factor_setup"), HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 15) Chrome/143 Mobile Safari/537")
         self.assertContains(r, "otpauth://totp/FinTrack:rahim%40example.com?secret=")
         secret = self.client.session["2fa_setup_secret"]
         r = self.client.post(reverse("two_factor_setup"), {"code": "000000" if current_code(secret) != "000000" else "111111"})
@@ -135,7 +141,7 @@ class PolicyTests(TestCase):
 
     def test_required_for_admins_sends_them_to_set_up(self):
         SecuritySettings.objects.create(pk=1, two_factor=TwoFactorPolicy.ADMINS)
-        self.client.force_login(self.admin)
+        self.client.post(reverse("login"), {"username": "boss", "password": PW})
         r = self.client.get(reverse("home"))
         self.assertRedirects(r, reverse("two_factor_setup") + "?required=1", fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse("two_factor_setup") + "?required=1"), "Your admin requires two-step sign-in")
@@ -145,10 +151,10 @@ class PolicyTests(TestCase):
     def test_only_admins_change_the_rule(self):
         self.client.force_login(self.member)
         self.assertNotContains(self.client.get(reverse("account_settings")), 'name="policy-two_factor"')
-        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone"})
+        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10})
         self.assertEqual(SecuritySettings.load().two_factor, TwoFactorPolicy.OPTIONAL)
         self.client.force_login(self.admin)
-        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone"})
+        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10})
         self.assertEqual(SecuritySettings.load().two_factor, TwoFactorPolicy.EVERYONE)
 
 

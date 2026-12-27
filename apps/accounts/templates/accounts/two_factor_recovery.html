@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "New recovery codes" %} | FinTrack{% endblock %}
+
+{% block content %}
+{% translate "Make new recovery codes" as heading %}{% blocktranslate asvar text %}You have {{ left }} left. Ten new ones replace them all; the old ones stop working.{% endblocktranslate %}{% translate "Make new codes" as submit_label %}{% translate "Cancel" as cancel_text %}
+{% include "accounts/_two_step_card.html" with icon="key" %}
+{% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}

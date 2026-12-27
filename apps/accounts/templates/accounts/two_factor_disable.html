@@ -4,7 +4,7 @@
 {% block title %}{% translate "Turn off two-step sign-in" %} | FinTrack{% endblock %}
 
 {% block content %}
-{% translate "Turn off two-step sign-in?" as heading %}{% translate "Signing in will need only your password again. Confirm it's you." as subheading %}{% translate "Turn off" as submit_label %}
-{% translate "Changed your mind?" as alt_text %}{% translate "Keep it on" as alt_link_text %}{% url 'account_settings' as alt_url %}
-{% include "accounts/_auth_card.html" %}
+{% translate "Turn off two-step sign-in?" as heading %}{% translate "Signing in will need only your password again. Confirm it's you." as text %}{% translate "Turn off" as submit_label %}{% translate "Keep it on" as cancel_text %}
+{% include "accounts/_two_step_card.html" with icon="shield" submit_tone="btn-danger" %}
 {% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}

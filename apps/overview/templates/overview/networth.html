@@ -13,6 +13,20 @@
     </div>
   </header>
 
+  {% if suggest_two_step %}
+  <section class="ts-tip" aria-label="{% translate 'Two-step sign-in' %}">
+    <span class="ts-tip-icon">{% include "partials/icon.html" with name="shield" %}</span>
+    <div class="min-w-0">
+      <p class="ts-tip-title">{% translate "Lock your account with your phone" %}</p>
+      <p class="ts-tip-text">{% translate "All your money is written here. With two-step sign-in, a stolen password isn't enough to open it. It takes a minute." %}</p>
+      <div class="ts-tip-do">
+        <a href="{% url 'two_factor_setup' %}" class="btn btn-primary btn-sm">{% translate "Turn it on" %}</a>
+        <form method="post" action="{% url 'two_factor_later' %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Not now" %}</button></form>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   {# The one number most people want: how much money do I have? #}
   <section class="hero home-money" aria-labelledby="home-money-title">
     <div class="home-money-top">

@@ -7,6 +7,7 @@ import hmac
 import secrets
 import struct
 import time
+import unicodedata
 from urllib.parse import quote, urlencode
 
 STEP = 30       # seconds a code lasts
@@ -16,6 +17,12 @@ WINDOW = 1      # also accept the code just before and just after (phone clocks 
 
 def new_secret():
     return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+
+
+def only_digits(text):
+    """"১২৩ 456" → "123456": spaces dropped, and digits from a Bangla keyboard read as they are meant."""
+    out = (unicodedata.decimal(ch, None) for ch in str(text or ""))
+    return "".join(str(d) for d in out if d is not None)
 
 
 def _key(secret):
@@ -37,7 +44,7 @@ def current_step(now=None):
 def verify(secret, code, last_step=0, now=None):
     """The time step the code belongs to, or None. A step at or before
     `last_step` (already used) is refused, so a code can't be used twice."""
-    code = "".join(ch for ch in str(code or "") if ch.isdigit())
+    code = only_digits(code)
     if len(code) != DIGITS:
         return None
     step = current_step(now)
@@ -45,6 +52,26 @@ def verify(secret, code, last_step=0, now=None):
         if candidate > last_step and hmac.compare_digest(code_at(secret, candidate), code):
             return candidate
     return None
+
+
+def drift_minutes(secret, code, now=None, steps=40):
+    """Only while setting the app up (the key is still the person's own secret): whole minutes the phone's clock is ahead
+    (+) or behind (−) when the code belongs to another time within 20 minutes; None when it's simply not a right code."""
+    code = only_digits(code)
+    if len(code) != DIGITS:
+        return None
+    step = current_step(now)
+    for off in sorted(range(-steps, steps + 1), key=abs):
+        if abs(off) > WINDOW and hmac.compare_digest(code_at(secret, step + off), code):
+            return round(off * STEP / 60) or (1 if off > 0 else -1)
+    return None
+
+
+def qr_svg(text):
+    """The QR code as an SVG in the page itself: drawn here, so the key goes to nobody else and it works without a CDN."""
+    import segno
+
+    return segno.make(text, error="m", micro=False).svg_inline(scale=5, border=3, omitsize=True, dark="#111", light="#fff")
 
 
 def provisioning_uri(secret, account, issuer="FinTrack"):

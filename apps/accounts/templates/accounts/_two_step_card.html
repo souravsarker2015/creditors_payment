@@ -1,0 +1,26 @@
+{% load i18n %}
+{% comment %}A code (or the password) on a page of someone signed in: heading, text, icon, form, submit_label, submit_tone, cancel_text,
+and the email part (by_email, by_app, sent, wait, to). `next` comes back after "Email me a code".{% endcomment %}
+<div class="ts-page">
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name=icon %}</span>
+    <h1 class="page-title mt-4">{{ heading }}</h1>
+    <p class="page-subtitle mx-auto">{{ text }}</p>
+  </div>
+  <div class="card card-body !p-6">
+    {% if by_email %}
+    <div class="ts-mail-row">
+      <p>{% if sent %}{% blocktranslate %}We sent a code to {{ to }}.{% endblocktranslate %}{% elif by_app %}{% translate "Phone not with you?" %}{% else %}{% blocktranslate %}Your code comes by email, to {{ to }}.{% endblocktranslate %}{% endif %}</p>
+      {% url 'two_factor_send' as send_to %}{% include "accounts/_two_step_send.html" with post_to=send_to next=request.get_full_path quiet=True %}
+    </div>
+    {% endif %}
+    <form method="post" class="form-stack" novalidate>
+      {% csrf_token %}
+      {% if keep_next %}<input type="hidden" name="next" value="{{ keep_next }}">{% endif %}
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <button type="submit" class="btn {{ submit_tone|default:'btn-primary' }} btn-block !mt-6">{{ submit_label }}</button>
+    </form>
+  </div>
+  <p class="mt-5 text-center text-sm"><a href="{% url 'account_settings' %}#two-factor" class="font-semibold" style="color: var(--accent);">{{ cancel_text }}</a></p>
+</div>

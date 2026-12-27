@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.core.cache import cache
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 User = get_user_model()
 
@@ -247,30 +247,47 @@ class ProfileForm(forms.ModelForm):
 
 
 class CodeForm(forms.Form):
-    """The 6-digit code from the authenticator app (or a recovery code)."""
+    """The 6-digit code from the authenticator app or an email (or a recovery code)."""
 
     code = forms.CharField(
         label=_("Code"), max_length=20, strip=True,
-        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "autocapitalize": "none",
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "autocapitalize": "none", "spellcheck": "false",
                                       "autofocus": True, "placeholder": "123456", "class": "otp-input"}),
     )
 
+    def __init__(self, *args, auto=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if auto:                       # sends itself once 6 digits are in (static/js/twostep.js)
+            self.fields["code"].widget.attrs["data-otp-auto"] = ""
+
 
 class TwoFactorVerifyForm(CodeForm):
-    trust = forms.BooleanField(label=_("Don't ask again on this device for 30 days"), required=False)
+    """Signing in: the code, and "don't ask again here" when the admin lets a device be trusted. That box comes first,
+    so it can be ticked before the code sends itself."""
+
+    trust = forms.BooleanField(required=False)
+
+    def __init__(self, *args, trust_days=0, recovery=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if trust_days:
+            self.fields["trust"].label = ngettext("Don't ask again on this device for %(n)s day", "Don't ask again on this device for %(n)s days", trust_days) % {"n": trust_days}
+            self.order_fields(["trust", "code"])
+        else:
+            del self.fields["trust"]
+        if recovery:
+            self.fields["code"].label = _("Recovery code")
+            self.fields["code"].widget.attrs.update({"inputmode": "text", "placeholder": "abcde-fghjk", "autocomplete": "off"})
 
 
-class PasswordAndCodeForm(CodeForm):
-    """Turning two-step sign-in off: the password and a current code."""
+class PasswordForm(forms.Form):
+    """"Is it you?" before a change to how the account is protected."""
 
-    password = forms.CharField(label=_("Your password"), strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+    password = forms.CharField(label=_("Your password"), strip=False,
+                               widget=forms.PasswordInput(attrs={"autocomplete": "current-password", "autofocus": True}))
 
     def __init__(self, user, *args, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
-        self.fields["code"].widget.attrs.pop("autofocus", None)
-        self.fields["code"].help_text = _("From your authenticator app, or one of your recovery codes.")
-        self.order_fields(["password", "code"])
 
     def clean_password(self):
         password = self.cleaned_data["password"]
@@ -279,12 +296,27 @@ class PasswordAndCodeForm(CodeForm):
         return password
 
 
+class PasswordAndCodeForm(CodeForm):
+    """Turning two-step sign-in off: the password and a current code."""
+
+    password = forms.CharField(label=_("Your password"), strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def __init__(self, user, *args, by_email=False, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.fields["code"].widget.attrs.pop("autofocus", None)
+        self.fields["code"].help_text = _("From the email we sent, or one of your recovery codes.") if by_email else _("From your authenticator app, or one of your recovery codes.")
+        self.order_fields(["password", "code"])
+
+    clean_password = PasswordForm.clean_password
+
+
 class SecuritySettingsForm(forms.ModelForm):
     class Meta:
         from .models import SecuritySettings
 
         model = SecuritySettings
-        fields = ("two_factor", "open_signup")
+        fields = ("two_factor", "trust_days", "email_codes", "email_code_minutes", "open_signup")
         widgets = {"two_factor": forms.RadioSelect}
 
 
@@ -722,7 +754,7 @@ TEXT_FIELDS = ("text_lang", "text_month_max")
 SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
 WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
-                "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
+                "limit_code_mail", "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
                 "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn", "status_cert_warn")
 
@@ -1053,6 +1085,7 @@ class LimitsForm(forms.ModelForm):
         help_texts = {
             "limit_login_minutes": _("Each wrong password starts the pause again. The account's owner gets an email when it happens."),
             "limit_two_step": _("Then the sign-in starts again from the password. After three such rounds the account pauses too."),
+            "limit_code_mail": _("Two-step codes sent by email. After that many, the newest one or a recovery code still works."),
             "limit_reset_place": _("However many addresses are typed — so the form can't fill many inboxes."),
             "limit_visitor": _("Only for pages opened without signing in: the sign-in page, a shared link. More than this and they're asked to wait a minute."),
             "limit_person": _("A runaway script or a stuck page. Admins are never limited. Usually no limit."),

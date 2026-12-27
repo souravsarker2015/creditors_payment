@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Is it you?" %} | FinTrack{% endblock %}
+
+{% block content %}
+{% translate "Is it you?" as heading %}{% if tf %}{% translate "Before changing how your account is protected, type your code — so nobody else can do it on your open phone." as text %}{% else %}{% translate "Before changing how your account is protected, type your password — so nobody else can do it on your open phone." as text %}{% endif %}{% translate "Continue" as submit_label %}{% translate "Cancel" as cancel_text %}
+{% include "accounts/_two_step_card.html" with icon="lock" keep_next=next %}
+{% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}

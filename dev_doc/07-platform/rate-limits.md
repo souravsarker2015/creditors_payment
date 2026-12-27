@@ -13,6 +13,7 @@
 | `limit_login_place` | এক জায়গা থেকে যেকোনো অ্যাকাউন্টে | ৫০ | ঐ |
 | `limit_login_minutes` | তারপর সাইন ইন কত মিনিট বন্ধ (প্রতিটি ভুলে আবার শুরু) | ১৫ | ঐ; দুই-ধাপের রাউন্ডেও |
 | `limit_two_step` | ভুল দুই-ধাপের কোড, তারপর আবার পাসওয়ার্ড থেকে | ৫ | `twofactor.max_tries()` |
+| `limit_code_mail` | এক অ্যাকাউন্টে ঘণ্টায় ইমেইলে সাইন ইনের কোড | ৫ | `twofactor.send_code` |
 | `limit_signup` | এক জায়গা থেকে ঘণ্টায় নতুন অ্যাকাউন্ট | ৫ | `forms.signup_limited` |
 | `limit_reset` | এক ঠিকানায় ঘণ্টায় পাসওয়ার্ড রিসেটের ইমেইল | ৩ | `ThrottledPasswordResetForm` |
 | `limit_reset_place` | এক জায়গা থেকে ঘণ্টায় রিসেটের অনুরোধ (যত ঠিকানাই হোক) | ১০ | ঐ |
