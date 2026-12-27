@@ -24,6 +24,10 @@
         <legend class="label">{{ form.where.label }}</legend>
         <div class="choice-list">{% for radio in form.where %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
       </fieldset>
+      <div>
+        <label class="choice choice-2line">{{ form.big }}<span>{{ form.big.label }}<small>{% translate "On every device, computers too: whoever is at your open phone or computer can't do these." %}</small></span></label>
+        <details class="lk-bigs"><summary>{% translate "Which ones?" %}</summary><ul>{% for why in bigs %}<li>{{ why }}</li>{% endfor %}</ul></details>
+      </div>
       <div class="form-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="lock" %}{% if lock %}{% translate "Save" %}{% else %}{% translate "Turn on" %}{% endif %}</button></div>
     </form>
   </section>

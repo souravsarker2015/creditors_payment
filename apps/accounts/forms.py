@@ -95,20 +95,35 @@ class LoginForm(AuthenticationForm):
         try:
             cleaned = super().clean()
         except forms.ValidationError:
-            if username and self.cleaned_data.get("password") and login_failed(self.request, username):
-                self._warn_owner(username)
+            if username and self.cleaned_data.get("password"):
+                self._note(username)
+                if login_failed(self.request, username):
+                    self._warn_owner(username)
             raise
         login_succeeded(self.request, username)
         return cleaned
 
-    def _warn_owner(self, username):
-        """Tell the account's owner someone is guessing their password."""
+    @staticmethod
+    def _owner(username):
         from django.db.models import Q
 
+        name = username.strip()
+        return User.objects.filter(Q(username=name) | Q(email__iexact=name) if "@" in name else Q(username=name)).first()
+
+    def _note(self, username):
+        """A line in the owner's security history (history.py)."""
+        from . import history
+        from .models import EventKind
+
+        user = self._owner(username)
+        if user is not None and self.request is not None:
+            history.add(self.request, user, EventKind.WRONG_PASSWORD)
+
+    def _warn_owner(self, username):
+        """Tell the account's owner someone is guessing their password."""
         from .twofactor import notify, when_text
 
-        name = username.strip()
-        user = User.objects.filter(Q(username=name) | Q(email__iexact=name) if "@" in name else Q(username=name)).first()
+        user = self._owner(username)
         if user is not None and self.request is not None:
             notify(self.request, user, _("Someone is trying to sign in to your FinTrack account"),
                    _("There were %(count)s wrong passwords for your account by %(when)s, so signing in is paused for %(minutes)s minutes. "
@@ -322,12 +337,13 @@ class QuickLockForm(forms.Form):
         "inputmode": "numeric", "autocomplete": "off", "class": "otp-input lk-pin", "placeholder": "••••", "data-lpignore": "true", "data-1p-ignore": ""}))
     after = forms.TypedChoiceField(label=_("Lock after"), coerce=int, choices=LOCK_AFTER, initial=5)
     where = forms.ChoiceField(label=_("Where"), choices=LockWhere.choices, initial=LockWhere.PHONES, widget=forms.RadioSelect)
+    big = forms.BooleanField(label=_("Ask for the PIN before big actions"), required=False, initial=True)
 
     def __init__(self, *args, lock=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.lock = lock
         if lock is not None:
-            self.initial |= {"after": lock.after, "where": lock.where}
+            self.initial |= {"after": lock.after, "where": lock.where, "big": lock.big}
             self.fields["pin"].label = _("New PIN")
             self.fields["pin"].help_text = _("Leave it empty to keep the one you have.")
         else:
@@ -354,12 +370,49 @@ class QuickLockForm(forms.Form):
         return data
 
 
+class TrustedPersonForm(forms.ModelForm):
+    """Who may ask to look, when, and at what (trusted.py)."""
+
+    shows = forms.MultipleChoiceField(label=_("What they can see"), choices=[], widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        from .models import TrustedPerson
+
+        model = TrustedPerson
+        fields = ("name", "email", "language", "quiet_days", "wait_days", "shows", "note")
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": _("e.g. My brother Karim"), "autocomplete": "off"}),
+            "email": forms.EmailInput(attrs={"placeholder": "name@example.com", "autocomplete": "off"}),
+            "note": forms.Textarea(attrs={"rows": 4, "placeholder": _("Where the papers are, who to call first, what to pay first…")}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        from .trusted import PARTS
+
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.fields["shows"].choices = [(key, name) for key, name, _text in PARTS]
+        self.fields["shows"].error_messages["required"] = _("Tick at least one, or there's nothing to see.")
+        self.fields["note"].help_text = _("They see it at the top. Never write a password or a PIN here.")
+        if self.instance.pk is None:
+            self.initial.setdefault("shows", [key for key, _name, _text in PARTS])
+            self.initial.setdefault("language", getattr(getattr(user, "profile", None), "language", "bn"))
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        if email.lower() == (self.user.email or "").lower():
+            raise forms.ValidationError(_("That's your own email. Use theirs."))
+        if self.user.trusted_people.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("You've added this person already."))
+        return email
+
+
 class SecuritySettingsForm(forms.ModelForm):
     class Meta:
         from .models import SecuritySettings
 
         model = SecuritySettings
-        fields = ("two_factor", "trust_days", "email_codes", "email_code_minutes", "passkeys", "alert_days", "open_signup")
+        fields = ("two_factor", "trust_days", "email_codes", "email_code_minutes", "passkeys", "alert_days", "pin_minutes", "history_days", "trusted_people", "trusted_look_days", "open_signup")
         widgets = {"two_factor": forms.RadioSelect}
 
 

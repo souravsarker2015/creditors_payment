@@ -10,8 +10,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import passkeys, quicklock, signins, twofactor
-from .models import Passkey, SignInHow
+from . import bigstep, history, passkeys, quicklock, signins, twofactor
+from .models import EventKind, Passkey, SignInHow
 from .views import _safe_next
 
 
@@ -27,7 +27,7 @@ def _refused(request, purpose):
         return None
     if not request.user.is_authenticated:
         return _no(_("Please sign in again."), 401)
-    if purpose in ("add", "fresh"):
+    if purpose in ("add", "fresh", "big"):
         lock, row = quicklock.of(request.user), quicklock.row_of(request)
         if row is not None and quicklock.applies(lock, row) and quicklock.is_locked(lock, row):
             return _no(_("Open the lock first."), 423)
@@ -68,6 +68,8 @@ def passkey_done_view(request):
     if purpose == "open":
         quicklock.unlock(quicklock.row_of(request))
         return JsonResponse({"ok": True})
+    if purpose == "big":
+        return JsonResponse({"ok": True, "for": bigstep.given(request)})
     if purpose == "fresh":
         twofactor.make_fresh(request)
         twofactor.right_code(request.user)
@@ -83,6 +85,7 @@ def _add(request, answer):
     made = passkeys.add(request, request.user, answer, label, row.device if row else "")
     if made is None:
         return _no(_("That didn't work. Try again."))
+    history.add(request, request.user, EventKind.PASSKEY_ON, name=made.name)
     twofactor.notify(request, request.user, _("Fingerprint or face sign-in was added to your FinTrack account"),
                      _("On %(when)s a fingerprint, face or screen lock was added for signing in to your FinTrack account: %(name)s.")
                      % {"when": twofactor.when_text(), "name": made.name}, kind="passkey")
@@ -93,6 +96,8 @@ def _add(request, answer):
 @login_required
 @require_POST
 def passkey_remove_view(request, pk):
-    get_object_or_404(Passkey, pk=pk, user=request.user).delete()
+    found = get_object_or_404(Passkey, pk=pk, user=request.user)
+    found.delete()
+    history.add(request, request.user, EventKind.PASSKEY_OFF, name=found.name)
     messages.success(request, _("Removed. It can't sign in here any more."))
     return redirect(reverse("account_settings") + "#passkeys")

@@ -4,7 +4,7 @@
     to type: it stands for the password and the second step together (the device itself checks the finger or PIN).
   * Browsers allow it only on a domain name over https (or localhost) — never on an IP address. `possible` says so; until the site
     has a name (deploy/domain.sh) nothing of it is offered. A passkey belongs to the name it was made on.
-  * One question and one answer, for four things (`purpose`): signing in, opening the quick lock, "Is it you?", and adding one.
+  * One question and one answer, for five things (`purpose`): signing in, opening the quick lock, "Is it you?", a big action (bigstep.py), and adding one.
     The question is in the session and good once.
 
 fido2 is imported only when used: most pages never need it, and the server is small.
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 ASKED = "passkey_asked"           # session: {"for", "state", "at"}
 ASK_FOR = 5 * 60
 MOST = 10
-PURPOSES = ("login", "open", "fresh", "add")
+PURPOSES = ("login", "open", "fresh", "big", "add")
 
 
 def site(request):

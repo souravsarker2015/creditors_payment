@@ -14,7 +14,8 @@
   </header>
 
   {% if ask_device %}{% include "accounts/_ask_device.html" with back="/" %}{% endif %}
-  {% if suggest_two_step and not ask_device %}
+  {% if ask_helper %}{% include "accounts/_ask_helper.html" with back="/" %}{% endif %}
+  {% if suggest_two_step and not ask_device and not ask_helper %}
   <section class="ts-tip" aria-label="{% translate 'Two-step sign-in' %}">
     <span class="ts-tip-icon">{% include "partials/icon.html" with name="shield" %}</span>
     <div class="min-w-0">
@@ -31,6 +32,7 @@
   {# The one number most people want: how much money do I have? #}
   <section class="hero home-money" aria-labelledby="home-money-title">
     <div class="home-money-top">
+      <button type="button" class="amt-eye amt-hero" data-amt-toggle aria-label="{% translate 'Hide amounts' %}" data-hide="{% translate 'Hide amounts' %}" data-show="{% translate 'Show amounts' %}"><span class="amt-open">{% include "partials/icon.html" with name="eye" %}</span><span class="amt-shut">{% include "partials/icon.html" with name="eye-off" %}</span></button>
       <p class="hero-label inline-flex items-center" id="home-money-title">{% translate "Money you have now" %}{% translate "The total in all your wallets: cash in hand, bank, bKash and so on." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
       {% if wallets %}
       <p class="hero-value">{{ wallets_total|money }}</p>

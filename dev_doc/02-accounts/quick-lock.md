@@ -17,13 +17,14 @@
   - পাতা → PIN-এর পাতায় (`next`-সহ); XHR, htmx, prefetch → ৪২৩।
   - নেটওয়ার্ক ছাড়া রাখা entry → `{"why": "busy"}`, PIN-এর পরে যায়।
   - অন্য অ্যাপ থেকে Share → নেওয়া হয় (আবার চাওয়া যায় না), তবে পাতা ঢাকা থাকে।
+- একই PIN [বড় কাজের আগেও](pin-before-big-actions.md) চায় (`QuickLock.big`), কম্পিউটারেও।
 - লক চালু, বদল বা বন্ধ করতে ["Is it you?"](two-step-sign-in.md) লাগে।
 
 ## ডেটা
 
 | কোথায় | কী |
 |---|---|
-| `QuickLock` (জনপ্রতি একটি; আছে = চালু) | `pin` (`SECRET_KEY` মেশানো hash), `digits`, `after` (মিনিট), `where` |
+| `QuickLock` (জনপ্রতি একটি; আছে = চালু) | `pin` (`SECRET_KEY` মেশানো hash), `digits`, `after` (মিনিট), `where`, `big` |
 | `SignIn` | `hand_at` (শেষ ছোঁয়া), `locked_at`, `pin_tries` |
 | ফোনের `localStorage["ft-lock"]` | কোন সাইন ইন, সময়, শেষ ছোঁয়া, offline যাচাইয়ের hash। সাইন আউটে মোছে |
 
@@ -36,6 +37,7 @@
 |---|---|
 | `quick_lock` | চালু, বদল, বন্ধ |
 | `quick_lock_page` | লকের পাতা |
+| `pin_page` | বড় কাজের আগে PIN |
 | `quick_lock_open`, `quick_lock_now`, `quick_lock_here` | PIN মেলানো, এখনই লক, "কেউ ব্যবহার করছে" |
 
 ## সীমাবদ্ধতা

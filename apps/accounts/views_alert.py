@@ -13,8 +13,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import alerts, signins, twofactor
-from .models import AlertKind, SecurityAlert
+from . import alerts, history, signins, twofactor
+from .models import AlertKind, EventKind, SecurityAlert
 
 
 @never_cache
@@ -37,7 +37,7 @@ def _answer(request, alert):
         return render(request, "accounts/alert.html", {"fine": True})
     if request.method == "POST" and request.POST.get("answer") == "not":
         stuck = alerts.two_step_since(alert)
-        user = alerts.secure(alert)
+        user = alerts.secure(alert, request)
         logout(request)
         messages.success(request, _("Everyone is signed out, and the old password doesn't work any more. Choose a new one now."))
         if stuck:
@@ -65,6 +65,7 @@ def security_alert_answer_view(request, pk):
         return redirect(request.POST.get("next") if request.POST.get("next") in ("/",) else reverse("account_settings") + "#sign-ins")
     alerts.answer(alert, "not")
     signins.sign_out_others(request.user, request)
+    history.add(request, request.user, EventKind.NOT_ME)
     twofactor.forget_devices(request.user)
     messages.warning(request, _("That device is signed out, and so is every other one. Whoever it was knows your password: change it now."))
     return redirect(reverse("account_settings") + "#password")

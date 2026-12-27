@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}Hello {{ name }},{% endblocktranslate %}
+
+{% for line in lines %}{{ line }}
+
+{% endfor %}{% if code %}{{ code }}
+
+{% endif %}{% if button_url %}{{ button_text }}: {{ button_url }}
+
+{% endif %}{% if foot %}{{ foot }}
+
+{% endif %}— FinTrack
+{% endautoescape %}

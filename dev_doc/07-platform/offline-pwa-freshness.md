@@ -18,7 +18,7 @@
 | `_ft_user` | কার session-এ লেখা — শেয়ার করা ফোনে অন্যের অ্যাকাউন্টে সেভ হয় না |
 | `X-FT-Replay` | সারি থেকে পাঠানো: ছোট JSON উত্তর (saved / ঠিক করুন / sign in) |
 
-সেভ হয় না offline-এ: `/accounts/`, `/admin/`, `/backup/`, My data, `/i18n/`।
+সেভ হয় না offline-এ: `/accounts/`, `/admin/`, `/backup/`, My data, `/i18n/`। `/accounts/trusted/`-ও এর মধ্যে, তাই অন্যের হিসাব কোনো ফোনে থেকে যায় না।
 
 সেটিংস: `/core/offline/`।
 

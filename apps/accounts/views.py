@@ -28,14 +28,14 @@ from django.views.decorators.http import require_POST
 
 from apps.core.nav import back_to
 
-from . import alerts, passkeys, quicklock, signins, totp, twofactor
+from . import alerts, bigstep, history, passkeys, quicklock, signins, totp, trusted, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, PasswordForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, email_taken, signup_counted, signup_limited,
 )
 from .models import (
-    AccentTheme, BackgroundTheme, Language, Passkey, SecuritySettings, ServerSettings, SignInHow, ThemeMode, TwoFactor, TwoFactorMethod, UserProfile, ViewMode,
+    AccentTheme, BackgroundTheme, EventKind, Language, Passkey, SecuritySettings, ServerSettings, SignIn, SignInHow, ThemeMode, TwoFactor, TwoFactorMethod, UserProfile, ViewMode,
 )
 
 logger = logging.getLogger(__name__)
@@ -157,6 +157,7 @@ def two_factor_verify_view(request):
             else:
                 messages.success(request, _("Welcome back, %(username)s!") % {"username": user.username})
             return response
+        history.add(request, user, EventKind.WRONG_CODE)
         pending["tries"] = pending.get("tries", 0) + 1
         request.session[twofactor.PENDING] = pending
         if pending["tries"] >= twofactor.max_tries():
@@ -207,6 +208,8 @@ def update_preferences_view(request):
     background = request.POST.get("background")
     language = request.POST.get("language")
     view_mode = request.POST.get("view_mode")
+    if request.POST.get("hide_amounts") in ("0", "1"):
+        profile.hide_amounts = request.POST["hide_amounts"] == "1"
 
     if view_mode in ViewMode.values:
         profile.view_mode = view_mode
@@ -240,6 +243,8 @@ def _change_email(request, user, new):
     """Saves the address; the old inbox hears about it, in case it wasn't them."""
     old, user.email = user.email, new
     user.save(update_fields=["email"])
+    if old.lower() != new.lower():
+        history.add(request, user, EventKind.EMAIL, to=twofactor.masked_email(new))
     if old and old.lower() != new.lower():
         twofactor.notify(request, user, _("The email of your FinTrack account was changed"),
                          _("The email address of your FinTrack account was changed to %(email)s on %(when)s. Messages, and any codes for signing in, go there from now on.")
@@ -264,9 +269,11 @@ def account_view(request):
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "profile":
-            profile_form = ProfileForm(request.POST, instance=user, prefix="profile")
+            profile_form, was = ProfileForm(request.POST, instance=user, prefix="profile"), user.get_username()
             if profile_form.is_valid():
                 profile_form.save()
+                if user.get_username() != was:
+                    history.add(request, user, EventKind.USERNAME, name=f"{was} → {user.get_username()}")
                 messages.success(request, _("Profile saved."))
                 return redirect("account_settings")
         elif action == "email":
@@ -285,6 +292,7 @@ def account_view(request):
                 password_form.save()
                 update_session_auth_hash(request, password_form.user)   # stay signed in here
                 signins.touch(request)
+                history.add(request, user, EventKind.PASSWORD)
                 notify_password_changed(request, password_form.user)
                 messages.success(request, _("Password changed."))
                 response = redirect(reverse("account_settings") + "#password")
@@ -313,7 +321,8 @@ def account_view(request):
         "passkeys": user.passkeys.all(), "passkey_ids": json.dumps(list(user.passkeys.filter(site=passkeys.site(request)).values_list("key_id", flat=True))),
         "passkey_user": passkeys.handle(user), "passkeys_on": policy.passkeys, "passkeys_here": passkeys.possible(request, policy), "here": passkeys.site(request),
         "named_site": _named_site(request),
-        "sign_ins": signins.active(user, request), "recent_sign_ins": signins.recent(user),
+        "sign_ins": signins.active(user, request), "wrong_lately": history.wrong_lately(user),
+        "trusted_on": policy.trusted_people, "helpers": trusted.of(user), "ask_helper": trusted.to_answer(user, policy),
     })
 
 
@@ -322,7 +331,9 @@ def account_view(request):
 def sign_out_device_view(request, pk):
     if pk == request.session.get(signins.SESSION_KEY):
         return logout_view(request)
+    row = SignIn.objects.filter(pk=pk, user=request.user).first()
     if signins.sign_out(request.user, pk):
+        history.add(request, request.user, EventKind.OUT_DEVICE, name=row.name or signins.describe(row.user_agent))
         messages.success(request, _("That device is signed out."))
     return redirect(reverse("account_settings") + "#sign-ins")
 
@@ -340,6 +351,7 @@ def name_device_view(request, pk):
 def sign_out_others_view(request):
     n = signins.sign_out_others(request.user, request)
     if n:
+        history.add(request, request.user, EventKind.OUT_ALL, n=n)
         messages.success(request, _("Signed out everywhere else (%(count)s).") % {"count": n})
     else:
         messages.info(request, _("You weren't signed in anywhere else."))
@@ -348,6 +360,28 @@ def sign_out_others_view(request):
 
 # ── Two-step sign-in: turn on, codes by email, recovery codes, turn off ───
 SETUP_SECRET = "2fa_setup_secret"
+
+
+@never_cache
+@login_required
+def security_history_view(request):
+    """Every sign-in, sign-out, wrong try and change (history.py), by day; ?show= one kind."""
+    from datetime import timedelta
+
+    from django.core.paginator import Paginator
+
+    from apps.core.ledger_views import _build_pagination_window
+
+    group = request.GET.get("show", "")
+    group = group if group in {key for key, _name, _kinds in history.GROUPS} else ""
+    page = Paginator(history.lines(request.user, group), 40).get_page(request.GET.get("page"))
+    today = timezone.localdate()
+    return render(request, "accounts/history.html", {
+        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": f"show={group}" if group else "",
+        "groups": history.GROUPS, "group": group, "today": today, "yesterday": today - timedelta(days=1),
+        "kept": dict(SecuritySettings._meta.get_field("history_days").choices).get(history.keep_days(), ""),
+        "wrong_lately": history.wrong_lately(request.user),
+    })
 
 
 def _is_it_you(view):
@@ -378,7 +412,7 @@ def two_factor_confirm_view(request):
             twofactor.make_fresh(request)
             twofactor.right_code(user)
             return redirect(nxt)
-        twofactor.wrong_code(user)
+        twofactor.wrong_code(user, request)
         if tf and "code" not in form.errors:
             form.add_error("code", _("That code isn't right."))
     has_pass = passkeys.possible(request) and user.passkeys.filter(site=passkeys.site(request)).exists()
@@ -416,6 +450,7 @@ def two_factor_setup_view(request):
             tf.generation += 1
             tf.save()
             request.session.pop(SETUP_SECRET, None)
+            history.add(request, user, EventKind.TWO_STEP_APP if moved else EventKind.TWO_STEP_ON, **({} if moved else {"by": "app"}))
             twofactor.notify(request, user, _("Two-step sign-in is on for your FinTrack account"),
                              _("Two-step sign-in was turned on for your FinTrack account on %(when)s. From now on, signing in also needs a code from your authenticator app.") % {"when": twofactor.when_text()}, kind="two_step")
             if moved:
@@ -477,6 +512,7 @@ def two_factor_email_view(request):
             if tf is not None:
                 tf.email_backup = True
                 tf.save(update_fields=["email_backup"])
+                history.add(request, user, EventKind.MAIL_CODES_ON)
                 twofactor.notify(request, user, _("Codes by email are on for your FinTrack account"),
                                  _("On %(when)s codes by email were turned on for your FinTrack account, as a backup for your authenticator app.") % {"when": twofactor.when_text()}, kind="two_step")
                 messages.success(request, _("Saved. When your phone isn't there, we can email you a code."))
@@ -487,12 +523,13 @@ def two_factor_email_view(request):
             codes = twofactor.new_recovery_codes(tf)
             tf.generation += 1
             tf.save()
+            history.add(request, user, EventKind.TWO_STEP_ON, by="email")
             twofactor.notify(request, user, _("Two-step sign-in is on for your FinTrack account"),
                              _("Two-step sign-in was turned on for your FinTrack account on %(when)s. From now on, signing in also needs a code we email you.") % {"when": twofactor.when_text()}, kind="two_step")
             messages.success(request, _("Two-step sign-in is on."))
             return _show_codes(request, codes, True)
         else:
-            twofactor.wrong_code(user)
+            twofactor.wrong_code(user, request)
             form.add_error("code", _("That code isn't right, or it's too old. Use the newest email."))
     return render(request, "accounts/two_factor_email.html", {
         "form": form, "sent": sent or bool(form.errors), "wait": wait, "backup": tf is not None, "to": user.email, "minutes": twofactor.policy().email_code_minutes,
@@ -533,7 +570,7 @@ def two_factor_new_email_view(request):
             twofactor.right_code(user)
             return done()
         else:
-            twofactor.wrong_code(user)
+            twofactor.wrong_code(user, request)
             form.add_error("code", _("That code isn't right, or it's too old. Use the newest email."))
     return render(request, "accounts/two_factor_email.html", {"form": form, "sent": sent or bool(form.errors), "wait": wait, "to": new, "new_email": True,
                                                               "minutes": twofactor.policy().email_code_minutes})
@@ -547,6 +584,7 @@ def two_factor_email_off_view(request):
     if tf is not None and tf.email_backup:
         tf.email_backup = False
         tf.save(update_fields=["email_backup"])
+        history.add(request, request.user, EventKind.MAIL_CODES_OFF)
         messages.success(request, _("Codes by email are off. Keep your recovery codes safe."))
     return redirect(reverse("account_settings") + "#two-factor")
 
@@ -588,11 +626,12 @@ def two_factor_recovery_view(request):
             twofactor.right_code(user)
             codes = twofactor.new_recovery_codes(tf)
             tf.save(update_fields=["recovery_codes"])
+            history.add(request, user, EventKind.NEW_CODES)
             twofactor.notify(request, user, _("New recovery codes for your FinTrack account"),
                              _("New recovery codes were made for your FinTrack account on %(when)s. The old ones don't work any more.") % {"when": twofactor.when_text()}, kind="two_step")
             return _show_codes(request, codes, False)
         else:
-            twofactor.wrong_code(user)
+            twofactor.wrong_code(user, request)
             form.add_error("code", _("That code isn't right, so no new recovery codes were made."))
     return render(request, "accounts/two_factor_recovery.html", {"form": form, "left": tf.recovery_left, **_by_email(request, user, tf)})
 
@@ -602,6 +641,7 @@ def two_factor_recovery_view(request):
 def two_factor_forget_devices_view(request):
     if twofactor.enabled_for(request.user):
         twofactor.forget_devices(request.user)
+        history.add(request, request.user, EventKind.TRUST_FORGOT)
         messages.success(request, _("Done. Every device will ask for a code at the next sign-in."))
     return redirect(reverse("account_settings") + "#two-factor")
 
@@ -622,16 +662,17 @@ def two_factor_disable_view(request):
             form.add_error(None, _pause_text())
         elif not form.is_valid():
             if "password" in form.errors:
-                twofactor.wrong_code(user)
+                twofactor.wrong_code(user, request, password=True)
         elif twofactor.check_code(tf, form.cleaned_data["code"], request=request):
             twofactor.right_code(user)
             TwoFactor.objects.filter(user=user).delete()
+            history.add(request, user, EventKind.TWO_STEP_OFF)
             twofactor.notify(request, user, _("Two-step sign-in is off for your FinTrack account"),
                              _("Two-step sign-in was turned off for your FinTrack account on %(when)s. Signing in now needs only the password.") % {"when": twofactor.when_text()}, kind="two_step")
             messages.success(request, _("Two-step sign-in is off."))
             return redirect(reverse("account_settings") + "#two-factor")
         else:
-            twofactor.wrong_code(user)
+            twofactor.wrong_code(user, request)
             form.add_error("code", _("That code isn't right."))
     return render(request, "accounts/two_factor_disable.html", {"form": form, **_by_email(request, user, tf)})
 
@@ -719,6 +760,7 @@ def user_edit_view(request, pk):
             if password_form.is_valid():
                 password_form.save()
                 twofactor.password_changed(person)
+                history.add(request, person, EventKind.PASSWORD)
                 notify_password_changed(request, person)
                 messages.success(request, _("New password set for %(name)s. Tell them in person or by phone.") % {"name": person.username})
                 return redirect("user_edit", pk=person.pk)
@@ -732,6 +774,7 @@ def user_edit_view(request, pk):
             return redirect("user_edit", pk=person.pk)
         elif action == "reset_2fa":
             TwoFactor.objects.filter(user=person).delete()
+            history.add(request, person, EventKind.TWO_STEP_OFF)
             twofactor.notify(request, person, _("Two-step sign-in is off for your FinTrack account"),
                              _("An admin turned off two-step sign-in for your FinTrack account on %(when)s (for example after a lost phone). Turn it on again from Account & security.") % {"when": twofactor.when_text()}, kind="two_step")
             messages.success(request, _("Two-step sign-in reset for %(name)s. They sign in with only the password now.") % {"name": person.username})
@@ -1389,6 +1432,7 @@ class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
     def form_valid(self, form):
         response = super().form_valid(form)
         twofactor.password_changed(form.user)
+        history.add(self.request, form.user, EventKind.PASSWORD, link=True)
         notify_password_changed(self.request, form.user)
         return response
 

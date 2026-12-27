@@ -85,6 +85,7 @@ def backup_delete_view(request, name):
     path = bk.server_backup_path(name)
     if path:
         path.unlink()
+        request.deleted_label = name
         messages.success(request, _("Deleted %(name)s.") % {"name": name})
     return redirect("backup_home")
 
@@ -183,6 +184,19 @@ def backup_preview_view(request):
     })
 
 
+def _in_history(request, username):
+    """The history came back with the backup: the restore itself goes in as its newest line."""
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import AnonymousUser
+
+    from apps.accounts import history
+
+    me = get_user_model().objects.filter(username=username).first()
+    if me is not None:
+        request.user = AnonymousUser()            # (the person of before the restore: maybe another number now)
+        history.add(request, me, history.K.DATA_IN, what="all")
+
+
 @site_admin_required
 @require_POST
 def backup_restore_view(request):
@@ -199,6 +213,7 @@ def backup_restore_view(request):
         return redirect("backup_preview")
     path.unlink(missing_ok=True)
     cache.clear()
+    _in_history(request, request.user.username)
     # Every sign-in was part of the old data: sign in again with an account from the backup.
     logout(request)
     total = sum(result["counts"].values())

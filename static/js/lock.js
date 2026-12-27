@@ -97,6 +97,7 @@
     function opened(offline) {
         set({ locked: 0, seen: Date.now(), tries: 0 });
         told = wrote = Date.now();
+        if (window.FT && FT.hideAgain) FT.hideAgain();                       // "Start hidden": the amounts too
         if (own) location.replace(box.getAttribute("data-next") || "/");
         else hide();
         if (!offline && window.FT && FT.offlineSync) FT.offlineSync();        // what waited behind the lock goes now

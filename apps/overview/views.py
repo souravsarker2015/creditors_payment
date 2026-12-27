@@ -193,10 +193,12 @@ def networth_view(request):
         "expense_pct": _bar_percent(total_expense, total_income, total_expense),
     }
     from apps.accounts.alerts import to_ask
+    from apps.accounts.trusted import to_answer
     from apps.accounts.twofactor import suggest
 
     context["suggest_two_step"] = suggest(user)
     context["ask_device"] = to_ask(request)
+    context["ask_helper"] = to_answer(user)
     return render(request, "overview/networth.html", context)
 
 

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Trusted person" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="ts-page">
+  {% if over %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="clock" %}</span>
+    <h1 class="page-title mt-4">{% translate "This link doesn't work any more" %}</h1>
+    <p class="page-subtitle mx-auto">{% translate "You removed this person, or gave them another address. They can't look." %}</p>
+  </div>
+  {% elif done or nothing %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="check" %}</span>
+    <h1 class="page-title mt-4">{% if done %}{% blocktranslate with name=t.name %}Done. {{ name }} can't look{% endblocktranslate %}{% else %}{% translate "It's closed already" %}{% endif %}</h1>
+    <p class="page-subtitle mx-auto">{% if done %}{% blocktranslate count n=rest %}We told them you're back. They can't ask again for {{ n }} day.{% plural %}We told them you're back. They can't ask again for {{ n }} days.{% endblocktranslate %}{% else %}{% blocktranslate with name=t.name %}{{ name }} can't look at your money now.{% endblocktranslate %}{% endif %}</p>
+  </div>
+  <a href="{% url 'home' %}" class="btn btn-secondary btn-block">{% translate "Open FinTrack" %}</a>
+  {% else %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark sa-mark">{% include "partials/icon.html" with name="users" %}</span>
+    <h1 class="page-title mt-4">{% if t.state == "open" %}{% blocktranslate with name=t.name %}{{ name }} can look at your money{% endblocktranslate %}{% else %}{% blocktranslate with name=t.name %}{{ name }} asks to look at your money{% endblocktranslate %}{% endif %}</h1>
+    <p class="page-subtitle mx-auto">{% if t.state == "asked" %}{% blocktranslate with day=t.until|date:"j M Y" %}If you don't answer, the page you made for them opens on {{ day }}.{% endblocktranslate %}{% elif t.state == "open" %}{% blocktranslate with day=t.until|date:"j M Y" %}The page you made for them is open until {{ day }}.{% endblocktranslate %}{% else %}{% translate "It stays shut until you answer." %}{% endif %}</p>
+  </div>
+  <div class="card card-body !p-6">
+    <form method="post">{% csrf_token %}<button type="submit" class="btn btn-danger btn-block btn-lg">{% if t.state == "open" %}{% translate "Close it now" %}{% else %}{% translate "Don't allow" %}{% endif %}</button></form>
+    <p class="help mt-4 text-center">{% translate "To let them look, leave this page or answer in FinTrack." %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

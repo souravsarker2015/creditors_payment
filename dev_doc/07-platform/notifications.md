@@ -19,7 +19,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `farm` | খামার: কিস্তি, নিয়মিত বিল ও পাওনা; কাগজের মেয়াদ; যন্ত্রের সার্ভিস; খাবার ও supplies কম; পুকুরের জরুরি বিষয় (পানি, মৃত্যু, lease); রাতে অক্সিজেন কমার ঝুঁকি | `sources.farm` |
 | `work` | দেরি হওয়া কাজ, interview (আগের দিন ও সেদিন), চাকরির পরের ধাপ, offer-এর শেষ দিন (৩ দিন আগে), পরীক্ষা (৭ দিন ও ১ দিন আগে) | `sources.work` |
 | `due` (আরও) | আপনার যাকাতের দিন | `sources.zakat` — [যাকাত](../03-personal-finance/zakat.md) |
-| `safety` | নতুন device-এ সাইন ইন হয়েছে ("Was it you?"), স্তর `critical` | `accounts.signins._tell_owner` — [নিরাপত্তার ইমেইল](../02-accounts/security-alerts.md) |
+| `safety` | নতুন device-এ সাইন ইন হয়েছে ("Was it you?"), স্তর `critical` | `accounts.signins._tell_owner` — [নিরাপত্তার ইমেইল](../02-accounts/security-alerts.md); `accounts.trusted._tell_owner` — [ভরসার মানুষ](../02-accounts/trusted-person.md) দেখতে চাইলে বা দেখলে |
 | `app` | শুধু superuser: worker থেমে গেছে; সাপ্তাহিক backup ইমেইল দেরি করছে; সার্ভারের ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে (সপ্তাহে একবার); গত এক দিনে কোনো ইমেইল যায়নি (`mail-failed:<দিন>` — কতটি, শেষটির বিষয়, কাকে, কী ভুল; লিংক `server_settings#recent`; আর ভুল না থাকলে নিজে থেকে পড়া হয়ে যায়) | `services._for_admins`, `server_status.room` |
 
 ### বাকি উৎস ([sources.py](../../apps/notifications/sources.py), ২৪ ডিসেম্বর ২০২৬)

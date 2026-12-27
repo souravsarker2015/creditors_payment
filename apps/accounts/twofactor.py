@@ -104,7 +104,12 @@ def paused(user):
     return cache.get(_wrong_key(user), 0) >= max_tries()
 
 
-def wrong_code(user):
+def wrong_code(user, request=None, password=False):
+    from . import history
+    from .models import EventKind
+
+    if request is not None:
+        history.add(request, user, EventKind.WRONG_PASSWORD if password or not enabled_for(user) else EventKind.WRONG_CODE)
     cache.set(_wrong_key(user), cache.get(_wrong_key(user), 0) + 1, conf_minutes() * 60)
 
 

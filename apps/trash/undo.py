@@ -9,5 +9,6 @@ def delete_with_undo(request, obj, message, label=None, back_url=None):
     `message` is what the person reads ("Expense of ৳500 deleted."); `label`
     is how it's listed in Recently deleted (defaults to the message)."""
     item = trash(request.user, obj, label or message, back_url or request.get_full_path())
+    request.deleted_label = item.label                         # for the security history, when it was a big one (accounts/middleware.py)
     messages.success(request, message, extra_tags=f"undo:{item.pk}")
     return item

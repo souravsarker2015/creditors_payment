@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Trusted person" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}#trusted" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% translate "Trusted person" %}</h1>
+      <p class="page-subtitle">{% translate "If you can't use FinTrack for a long time, someone you name can ask to see where your money is. They only look." %}</p>
+    </div>
+    {% if people and room %}<a href="{% url 'trusted_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add someone" %}</a>{% endif %}
+  </header>
+
+  {% if not user.email and people %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<p class="callout-text">{% translate "You have no email here, so we couldn't ask you first. Nobody can ask to look until you add one." %} <a href="{% url 'account_settings' %}#email" class="link">{% translate "Add your email" %}</a></p></div>
+  {% endif %}
+
+  {% for t in people %}
+  <section class="card tp" data-state="{{ t.state }}">
+    <div class="tp-head">
+      <span class="acct-avatar" aria-hidden="true">{{ t.name|first|upper }}</span>
+      <div class="min-w-0">
+        <h2 class="card-title">{{ t.name }}</h2>
+        <p class="tp-mail">{{ t.email }}</p>
+      </div>
+      <span class="badge tp-badge" data-tone="{% if t.state == 'open' or t.state == 'asked' or t.state == 'held' %}warn{% else %}good{% endif %}">{% if t.state == "open" %}{% translate "Can look now" %}{% elif t.state == "asked" or t.state == "held" %}{% translate "Asked to look" %}{% elif t.state == "refused" %}{% translate "You said no" %}{% else %}{% translate "Ready" %}{% endif %}</span>
+    </div>
+    <dl class="tp-facts">
+      <div><dt>{% translate "Can ask" %}</dt><dd>{% blocktranslate with time=t.get_quiet_days_display %}when you haven't opened FinTrack for {{ time }}{% endblocktranslate %}</dd></div>
+      <div><dt>{% translate "You can say no for" %}</dt><dd>{{ t.get_wait_days_display }}</dd></div>
+      <div><dt>{% translate "Sees" %}</dt><dd>{% for name in t.sees %}{{ name }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>
+      <div><dt>{% translate "Their link" %}</dt><dd{% if not t.told_at %} data-tone="warn"{% endif %}>{% if t.told_at %}{% blocktranslate with day=t.told_at|date:"j M Y" %}emailed on {{ day }}{% endblocktranslate %}{% else %}{% translate "not emailed yet" %}{% endif %}</dd></div>
+    </dl>
+    {% if t.state == "asked" or t.state == "held" %}
+    <p class="tp-now">{% blocktranslate with day=t.asked_at|date:"j M Y" %}They asked on {{ day }}. You're here, so nothing opens unless you say so.{% endblocktranslate %}</p>
+    {% elif t.state == "open" %}
+    <p class="tp-now">{% blocktranslate with day=t.until|date:"j M Y" %}Their page is open until {{ day }}.{% endblocktranslate %}{% if t.seen_at %} {% blocktranslate with when=t.seen_at|date:"j M, g:i A" %}They first opened it on {{ when }}.{% endblocktranslate %}{% endif %}</p>
+    {% elif t.state == "refused" %}
+    <p class="tp-now">{% blocktranslate with day=t.until|date:"j M Y" %}They can ask again from {{ day }}.{% endblocktranslate %}</p>
+    {% endif %}
+    <div class="tp-do">
+      {% if t.state == "asked" or t.state == "held" or t.state == "open" %}
+      <form method="post" action="{% url 'trusted_answer' t.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="no"><button type="submit" class="btn btn-danger btn-sm">{% if t.state == "open" %}{% translate "Close it" %}{% else %}{% translate "Say no" %}{% endif %}</button></form>
+      {% endif %}
+      <a href="{% url 'trusted_preview' t.pk %}" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="eye" %}{% translate "See what they'd see" %}</a>
+      <a href="{% url 'trusted_edit' t.pk %}" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</a>
+      <details class="tp-more"><summary class="btn btn-ghost btn-sm">{% translate "More" %}</summary>
+        <div class="tp-more-in">
+          {% if t.state != "open" %}<form method="post" action="{% url 'trusted_answer' t.pk %}" data-confirm="{% blocktranslate with name=t.name count n=look_days %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} day or until you close it.{% plural %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} days or until you close it.{% endblocktranslate %}" data-confirm-ok="{% translate 'Let them look' %}">{% csrf_token %}<input type="hidden" name="answer" value="yes"><button type="submit" class="btn btn-secondary btn-sm">{% translate "Let them look now" %}</button></form>{% endif %}
+          <form method="post" action="{% url 'trusted_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send the link again" %}</button></form>
+          <form method="post" action="{% url 'trusted_remove' t.pk %}" data-confirm="{% blocktranslate with name=t.name %}Remove {{ name }}? Their link stops working at once.{% endblocktranslate %}" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
+        </div>
+      </details>
+    </div>
+  </section>
+  {% empty %}
+  <section class="card card-body tp-first">
+    <span class="ts-mark">{% include "partials/icon.html" with name="users" %}</span>
+    <h2 class="card-title">{% translate "Who would you want to know?" %}</h2>
+    <p>{% translate "A brother, a wife or husband, a close friend. If you fall ill or worse, they can find out who owes you, whom you owe and which card bill comes next." %}</p>
+    <a href="{% url 'trusted_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Choose someone" %}</a>
+  </section>
+  {% endfor %}
+  {% if people and not room %}<p class="help">{% blocktranslate %}You can choose up to {{ most }} people. Remove one to add another.{% endblocktranslate %}</p>{% endif %}
+
+  <section class="card card-body">
+    <h2 class="card-title">{% translate "How it works" %}</h2>
+    <ol class="tp-steps">
+      <li><b>{% translate "You choose" %}</b><span>{% translate "Who, what they can see, and how many days you have to say no. They get a link by email." %}</span></li>
+      <li><b>{% translate "They ask" %}</b><span>{% translate "Only when you haven't opened FinTrack for the time you chose. While you use it, they can't even ask." %}</span></li>
+      <li><b>{% translate "You're told" %}</b><span>{% translate "By email and notification, at once, half way and on the last day. One tap says no, without signing in." %}</span></li>
+      <li><b>{% translate "They look" %}</b><span>{% blocktranslate count n=look_days %}If you never answer, the page opens for {{ n }} day. They can't change anything, sign in as you or see your password.{% plural %}If you never answer, the page opens for {{ n }} days. They can't change anything, sign in as you or see your password.{% endblocktranslate %}</span></li>
+    </ol>
+  </section>
+</div>
+{% endblock %}

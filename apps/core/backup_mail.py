@@ -39,9 +39,9 @@ PREFIX = "weekly-backup"
 OFTEN_PREFIX = "auto-backup"
 # What changes without anyone touching their records: left out of the fingerprint, so the worker's own minute-by-
 # minute bookkeeping never counts as "something changed". (A field missed here only means a backup too many.)
-FINGERPRINT_SKIP_MODELS = {"accounts.serversettings", "notifications.notification", "notifications.pushdevice", "accounts.signin", "accounts.securityalert", "core.offlinereceipt"}
+FINGERPRINT_SKIP_MODELS = {"accounts.serversettings", "notifications.notification", "notifications.pushdevice", "accounts.signin", "accounts.securityalert", "accounts.securityevent", "core.offlinereceipt"}
 FINGERPRINT_SKIP_FIELDS = {"accounts.user": {"last_login"}, "auth.user": {"last_login"},
-                           "accounts.userprofile": {"card_alerts_checked_on"},
+                           "accounts.userprofile": {"card_alerts_checked_on", "used_at"},
                            "accounts.twofactor": {"last_used_at", "last_step"},
                            "accounts.passkey": {"last_used_at", "count"},
                            "productivity.worksettings": {"api_token_used_at"}}

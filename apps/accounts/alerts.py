@@ -93,9 +93,10 @@ def email_since(alert):
     return old if old and old.lower() != alert.user.email.lower() and not email_taken(old, exclude=alert.user) else ""
 
 
-def secure(alert):
+def secure(alert, request=None):
     """"This wasn't me": the account is the owner's again. Returns the user, whose next step is a new password."""
-    from . import signins, twofactor
+    from . import history, signins, twofactor
+    from .models import EventKind
 
     with transaction.atomic():
         answer(alert, "not")                               # a write first: SQLite can't turn a read into a write while another writes
@@ -107,9 +108,11 @@ def secure(alert):
         user.set_password(secrets.token_urlsafe(32))       # not "unusable": "Forgot password?" must keep working for them
         user.save(update_fields=["email", "password"])
         user.passkeys.filter(created_at__gte=alert.created_at).delete()
+        user.trusted_people.filter(created_at__gte=alert.created_at).delete()      # someone who added themselves
         twofactor.forget_devices(user)
         user.push_devices.all().delete()
         SecurityAlert.objects.filter(user=user, answer="").exclude(pk=alert.pk).filter(kind=AlertKind.DEVICE, device=alert.device).update(
             answer="not", answered_at=timezone.now())
     signins.sign_out_all(user)
+    history.add(request, user, EventKind.NOT_ME)
     return user

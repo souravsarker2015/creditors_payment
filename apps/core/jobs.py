@@ -378,7 +378,9 @@ def upkeep(now):
     from .models import OfflineReceipt
     from .offline import KEEP_DAYS
 
-    gone = prune(now=now) + ratelimit.drop_ended()
+    from apps.accounts import history
+
+    gone = prune(now=now) + ratelimit.drop_ended() + history.prune(now)
     purge_old()
     from apps.productivity.models import Note
 
@@ -432,6 +434,9 @@ def _due_jobs(s, now, quiet=False):
         return
     if now.hour >= s.card_alert_hour and cache.add(f"jobs:cards:{today}:{now.hour}:{now.minute // CARDS_EVERY}", 1, 60 * 10):
         yield "card warnings", lambda: card_email.run_daily(today)
+    from apps.accounts import trusted
+
+    yield "trusted people", lambda: trusted.run_due(now)
     yield "money reminders", lambda: reminders.run_due(now)
     yield "farm summaries", lambda: farm.run_due(now)
     yield "work emails", lambda: work_emails.run(now)

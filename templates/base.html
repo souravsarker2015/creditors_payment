@@ -1,10 +1,10 @@
 {% load static i18n work %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}" class="h-full"{% if user.is_authenticated %} data-user="{{ user.pk }}" data-today="{% now 'Y-m-d' %}"{% endif %}{% if quick_lock %} data-lock-sid="{{ quick_lock_row.pk }}" data-lock-after="{{ quick_lock.after }}" data-lock-ver="{{ quick_lock.changed_at|date:'U' }}"{% endif %} data-theme="{{ user_theme_mode }}" data-accent="{{ user_accent }}" data-bg="{{ user_background }}" data-view-pref="{{ user_view_mode }}" data-view="web"{% if LANGUAGE_CODE == "bn" %} data-lang="bn"{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}" class="h-full"{% if user.is_authenticated %} data-user="{{ user.pk }}" data-today="{% now 'Y-m-d' %}"{% endif %}{% if quick_lock %} data-lock-sid="{{ quick_lock_row.pk }}" data-lock-after="{{ quick_lock.after }}" data-lock-ver="{{ quick_lock.changed_at|date:'U' }}"{% endif %}{% if hide_start %} data-hide-start{% endif %} data-theme="{{ user_theme_mode }}" data-accent="{{ user_accent }}" data-bg="{{ user_background }}" data-view-pref="{{ user_view_mode }}" data-view="web"{% if LANGUAGE_CODE == "bn" %} data-lang="bn"{% endif %}>
 <head>
     <meta charset="UTF-8">
     {% include "partials/freshness.html" %}
-    {% if user.is_authenticated %}{% include "partials/lock_head.html" %}{% endif %}
+    {% if user.is_authenticated %}{% include "partials/lock_head.html" %}<script src="{% asset 'js/amounts.js' %}" data-hidden="{% translate 'Amounts are hidden. Tap the eye to see them.' %}" data-shown="{% translate 'Amounts are shown again.' %}"></script>{% endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#16241f">
     <script>
@@ -118,6 +118,7 @@
                         data-tip="{% translate 'Quick note — write it down from any page (Alt+N)' %}" aria-label="{% translate 'Quick note' %}">
                     {% include "partials/icon.html" with name="edit" %}<span class="hidden xl:inline">{% translate "Note" %}</span>
                 </button>{% endif %}
+                <button type="button" class="calc-trigger bar-extra amt-item" data-amt-toggle aria-label="{% translate 'Hide amounts' %}" data-hide="{% translate 'Hide amounts' %}" data-show="{% translate 'Show amounts' %}" aria-keyshortcuts="Alt+M" data-tip="{% translate 'Hide amounts' %}"><span class="amt-open">{% include "partials/icon.html" with name="eye" %}</span><span class="amt-shut">{% include "partials/icon.html" with name="eye-off" %}</span></button>
                 <button type="button" class="calc-trigger bar-extra" @click="$dispatch('toggle-calculator')" aria-keyshortcuts="Alt+C"
                         data-tip="{% translate 'Calculator — discounts, VAT, profit, splits (Alt+C)' %}" aria-label="{% translate 'Calculator' %}">
                     {% include "partials/icon.html" with name="calculator" %}<span class="hidden xl:inline">{% translate "Calculator" %}</span>
@@ -140,6 +141,7 @@
                     <div class="menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
                         <p class="px-3 pb-1.5 pt-1 text-xs" style="color: var(--text-muted);">{% translate "Signed in as" %} <strong style="color: var(--text-primary);">{{ user.username }}</strong></p>
                         <div class="menu-sep"></div>
+                        <button type="button" class="menu-item amt-item" data-amt-toggle aria-label="{% translate 'Hide amounts' %}" data-hide="{% translate 'Hide amounts' %}" data-show="{% translate 'Show amounts' %}" role="menuitem"><span class="amt-open">{% include "partials/icon.html" with name="eye" %}</span><span class="amt-shut">{% include "partials/icon.html" with name="eye-off" %}</span><span data-amt-words>{% translate "Hide amounts" %}</span></button>
                         <div class="bar-more">{# narrow phones: these two leave the bar, so nothing hangs off the edge #}
                         <button type="button" class="menu-item" role="menuitem" @click="open = false; $dispatch('toggle-calculator')">{% include "partials/icon.html" with name="calculator" %}{% translate "Calculator" %}</button>
                         <button type="button" class="menu-item" role="menuitem" popovertarget="ncal" @click="open = false">{% include "partials/icon.html" with name="calendar" %}{% translate "Calendar" %}</button>
@@ -252,6 +254,7 @@
     {% include "partials/clamp.html" %}
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
     {% include "partials/ask.html" %}
+    {% if pin_lock %}{% include "partials/pin.html" %}<script src="{% asset 'js/pin.js' %}"></script>{% endif %}
     <script>
     /* Shared UI helpers (dropdowns, dates: static/js/pickers.js). */
     /* Toast: a short confirmation at the bottom of the screen. */

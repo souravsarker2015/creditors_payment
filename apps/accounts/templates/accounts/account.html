@@ -22,11 +22,15 @@
     <a href="#two-factor" class="chip">{% translate "Two-step sign-in" %}</a>
     <a href="#quick-lock" class="chip">{% translate "Quick lock" %}</a>
     {% if passkeys_here or passkeys %}<a href="#passkeys" class="chip">{% translate "Fingerprint or face" %}</a>{% endif %}
+    <a href="#hide-amounts" class="chip">{% translate "Hide amounts" %}</a>
     <a href="#sign-ins" class="chip">{% translate "Where you're signed in" %}</a>
+    <a href="{% url 'security_history' %}" class="chip">{% translate "Security history" %}</a>
+    {% if trusted_on %}<a href="#trusted" class="chip">{% translate "Trusted person" %}</a>{% endif %}
     {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a><a href="{% url 'server_settings' %}" class="chip">{% translate "Email & background jobs" %}</a>{% endif %}
   </nav>
 
   {% if ask_device %}{% include "accounts/_ask_device.html" with back="" %}{% endif %}
+  {% if ask_helper %}{% include "accounts/_ask_helper.html" with back="" %}{% endif %}
   <section class="card sck" aria-labelledby="sck-title"{% if checks_ok == checks|length %} data-done{% endif %}>
     <div class="sck-head">
       <span class="sck-mark">{% if checks_ok == checks|length %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="shield" %}{% endif %}</span>
@@ -167,7 +171,7 @@
       <div class="min-w-0">
         <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="lock" %}</span>{% translate "Quick lock" %}
           {% if quick_lock_set %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
-        <p class="card-subtitle">{% if quick_lock_set %}{% blocktranslate with time=quick_lock_set.get_after_display where=quick_lock_set.get_where_display %}Asks for your PIN after {{ time }} away. {{ where }}.{% endblocktranslate %}{% else %}{% translate "A short PIN after a few minutes away, so nobody who picks up your phone sees your money." %}{% endif %}</p>
+        <p class="card-subtitle">{% if quick_lock_set %}{% blocktranslate with time=quick_lock_set.get_after_display where=quick_lock_set.get_where_display %}Asks for your PIN after {{ time }} away. {{ where }}.{% endblocktranslate %}{% if quick_lock_set.big %} {% translate "Also before big actions, like deleting a card." %}{% endif %}{% else %}{% translate "A short PIN after a few minutes away, so nobody who picks up your phone sees your money." %}{% endif %}</p>
       </div>
       <a href="{% url 'quick_lock' %}" class="ts-switch{% if quick_lock_set %} is-on{% endif %}" aria-label="{% if quick_lock_set %}{% translate 'Change the quick lock, or turn it off' %}{% else %}{% translate 'Turn on the quick lock' %}{% endif %}"></a>
     </div>
@@ -217,6 +221,32 @@
   </section>
   {% endif %}{% endif %}
 
+  <section class="card" id="hide-amounts">
+    <div class="card-header ts-head">
+      <div class="min-w-0">
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="eye-off" %}</span>{% translate "Start with amounts hidden" %}
+          {% if hide_start %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
+        <p class="card-subtitle">{% translate "Every time you open FinTrack, amounts show as ৳••• until you tap the eye. You can also tap the eye at any moment, when someone is beside you (Alt+M on a computer)." %}</p>
+      </div>
+      <form method="post" action="{% url 'update_preferences' %}">{% csrf_token %}<input type="hidden" name="hide_amounts" value="{% if hide_start %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{% url 'account_settings' %}#hide-amounts"><button type="submit" class="ts-switch{% if hide_start %} is-on{% endif %}" aria-label="{% if hide_start %}{% translate 'Stop starting with amounts hidden' %}{% else %}{% translate 'Start with amounts hidden' %}{% endif %}"></button></form>
+    </div>
+    <div class="card-body !pt-0"><p class="help">{% translate "Files you download and notifications still show amounts." %} <a href="{% url 'notifications' %}#choose" class="link">{% translate "Choose what notifications show" %}</a></p></div>
+  </section>
+
+  {% if trusted_on %}
+  <section class="card" id="trusted">
+    <div class="card-header ts-head">
+      <div class="min-w-0">
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="heart" %}</span>{% translate "Trusted person" %}
+          {% if helpers %}<span class="badge" data-tone="good">{{ helpers|length }}</span>{% endif %}</h2>
+        <p class="card-subtitle">{% if helpers %}{% for t in helpers %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. {% translate "They can ask to look if you can't use FinTrack for a long time." %}{% else %}{% translate "If you can't use FinTrack for a long time, someone you name can ask to see where your money is. You have some days to say no." %}{% endif %}</p>
+      </div>
+      <a href="{% if helpers %}{% url 'trusted_people' %}{% else %}{% url 'trusted_add' %}{% endif %}" class="btn {% if helpers %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% if helpers %}{% translate "See" %}{% else %}{% translate "Choose someone" %}{% endif %}</a>
+    </div>
+    {% if not helpers %}<div class="card-body !pt-0"><a href="{% url 'trusted_people' %}" class="link text-sm">{% translate "How it works" %}</a></div>{% endif %}
+  </section>
+  {% endif %}
+
   <section class="card" id="sign-ins">
     <div class="card-header">
       <div>
@@ -249,18 +279,7 @@
         <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="x" %}{% translate "Sign out everywhere else" %}</button>
       </form>
       {% endif %}
-      {% if recent_sign_ins %}
-      <details class="signin-history">
-        <summary>{% translate "Recent sign-ins" %}</summary>
-        <table class="signin-table">
-          <tbody>
-            {% for r in recent_sign_ins %}
-            <tr><td class="num">{{ r.created_at|date:"j M Y, g:i A" }}</td><td>{{ r.label }}{% if r.how %}<br><small>{{ r.get_how_display }}</small>{% endif %}</td><td class="num">{{ r.ip|default:"—" }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </details>
-      {% endif %}
+      <a href="{% url 'security_history' %}" class="link sh-link">{% include "partials/icon.html" with name="history" %}{% translate "Security history" %}{% if wrong_lately %} <span class="badge" data-tone="warn">{% blocktranslate count n=wrong_lately %}{{ n }} wrong try this week{% plural %}{{ n }} wrong tries this week{% endblocktranslate %}</span>{% endif %}</a>
     </div>
   </section>
 
@@ -292,11 +311,18 @@
         {% with field=policy_form.trust_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=policy_form.email_code_minutes %}{% include "partials/field.html" %}{% endwith %}
         {% with field=policy_form.alert_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=policy_form.pin_minutes %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=policy_form.history_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div>
         <label class="choice">{{ policy_form.passkeys }}<span>{{ policy_form.passkeys.label }}</span></label>
         <p class="help mt-2">{{ policy_form.passkeys.help_text }}</p>
       </div>
+      <div>
+        <label class="choice">{{ policy_form.trusted_people }}<span>{{ policy_form.trusted_people.label }}</span></label>
+        <p class="help mt-2">{{ policy_form.trusted_people.help_text }}</p>
+      </div>
+      {% with field=policy_form.trusted_look_days %}{% include "partials/field.html" %}{% endwith %}
       <div>
         <label class="choice">{{ policy_form.open_signup }}<span>{{ policy_form.open_signup.label }}</span></label>
         <p class="help mt-2">{{ policy_form.open_signup.help_text }}</p>

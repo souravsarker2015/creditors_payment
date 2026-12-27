@@ -9982,7 +9982,7 @@ msgstr ""
 " নয়। যেমন rahim বা rahim.farm"
 
 msgid "Their name"
-msgstr "তার নাম"
+msgstr "তাঁর নাম"
 
 msgid "e.g. Rahim Mia"
 msgstr "যেমন রহিম মিয়া"
@@ -58497,3 +58497,782 @@ msgstr "বারবার ভুল পিন হয়েছে। ইন্�
 
 msgid "Remove the last digit"
 msgstr "শেষ সংখ্যাটি মুছুন"
+
+msgid "Tick at least one, or there's nothing to see."
+msgstr "অন্তত একটিতে টিক দিন, নাহলে দেখার কিছুই থাকবে না।"
+
+msgid "They see it at the top. Never write a password or a PIN here."
+msgstr "পাতার একদম ওপরে তিনি এটা দেখবেন। এখানে কখনও পাসওয়ার্ড বা পিন লিখবেন না।"
+
+msgid "Ask for the PIN before big actions"
+msgstr "বড় কাজের আগে পিন চাইবে"
+
+msgid "What they can see"
+msgstr "তিনি যা দেখতে পাবেন"
+
+msgid "That's your own email. Use theirs."
+msgstr "এটা তো আপনার নিজের ইমেইল। তাঁর ইমেইল দিন।"
+
+msgid "You've added this person already."
+msgstr "এই মানুষটিকে আগেই যোগ করেছেন।"
+
+msgid "e.g. My brother Karim"
+msgstr "যেমন: আমার ভাই করিম"
+
+msgid "Where the papers are, who to call first, what to pay first…"
+msgstr "কাগজপত্র কোথায় আছে, আগে কাকে ফোন করবেন, আগে কোনটা শোধ করবেন…"
+
+msgid "Hide amounts each time I open the app"
+msgstr "প্রতিবার অ্যাপ খুললে টাকার অঙ্ক লুকানো থাকবে"
+
+msgid "Every time"
+msgstr "প্রতিবার"
+
+msgid "Before big actions, ask for the PIN again after"
+msgstr "বড় কাজের আগে আবার পিন চাইবে এতক্ষণ পর"
+
+msgid "Keep each person's security history for"
+msgstr "প্রত্যেকের নিরাপত্তার ইতিহাস রাখা হবে"
+
+msgid "People may choose a trusted person"
+msgstr "সবাই ভরসার মানুষ বেছে নিতে পারবে"
+
+msgid "Once it opens, a trusted person can look for"
+msgstr "খোলার পর ভরসার মানুষ দেখতে পারবেন"
+
+msgid "Signed in"
+msgstr "সাইন ইন হয়েছে"
+
+msgid "Signed out"
+msgstr "সাইন আউট হয়েছে"
+
+msgid "A device was signed out"
+msgstr "একটি ডিভাইস সাইন আউট করা হয়েছে"
+
+msgid "Signed out everywhere else"
+msgstr "বাকি সব জায়গা থেকে সাইন আউট"
+
+msgid "Wrong password"
+msgstr "ভুল পাসওয়ার্ড"
+
+msgid "Wrong code"
+msgstr "ভুল কোড"
+
+msgid "Wrong PIN"
+msgstr "ভুল পিন"
+
+msgid "Signed out after too many wrong PINs"
+msgstr "অনেকবার ভুল পিন দেওয়ায় সাইন আউট"
+
+msgid "Username changed"
+msgstr "ইউজারনেম বদলানো হয়েছে"
+
+msgid "Two-step sign-in turned on"
+msgstr "দুই ধাপের সাইন ইন চালু হয়েছে"
+
+msgid "Two-step sign-in turned off"
+msgstr "দুই ধাপের সাইন ইন বন্ধ হয়েছে"
+
+msgid "Codes moved to an authenticator app"
+msgstr "কোড এখন অথেনটিকেটর অ্যাপে আসে"
+
+msgid "Backup codes by email turned on"
+msgstr "ইমেইলে বাড়তি কোড চালু হয়েছে"
+
+msgid "Backup codes by email turned off"
+msgstr "ইমেইলে বাড়তি কোড বন্ধ হয়েছে"
+
+msgid "New recovery codes made"
+msgstr "নতুন রিকভারি কোড বানানো হয়েছে"
+
+msgid "Trusted devices forgotten"
+msgstr "বিশ্বস্ত ডিভাইসের তালিকা মুছে ফেলা হয়েছে"
+
+msgid "Fingerprint or face added"
+msgstr "আঙুলের ছাপ বা মুখ যোগ হয়েছে"
+
+msgid "Fingerprint or face removed"
+msgstr "আঙুলের ছাপ বা মুখ সরানো হয়েছে"
+
+msgid "Quick lock turned on"
+msgstr "কুইক লক চালু হয়েছে"
+
+msgid "Quick lock changed"
+msgstr "কুইক লক বদলানো হয়েছে"
+
+msgid "Quick lock turned off"
+msgstr "কুইক লক বন্ধ হয়েছে"
+
+msgid "“This wasn't me” was pressed"
+msgstr "“এটা আমি নই” চাপা হয়েছে"
+
+msgid "A copy of the data was downloaded"
+msgstr "ডেটার একটি কপি ডাউনলোড হয়েছে"
+
+msgid "A backup was restored"
+msgstr "একটি ব্যাকআপ ফিরিয়ে আনা হয়েছে"
+
+msgid "Trusted person added"
+msgstr "ভরসার মানুষ যোগ হয়েছে"
+
+msgid "Trusted person changed"
+msgstr "ভরসার মানুষের তথ্য বদলানো হয়েছে"
+
+msgid "Trusted person removed"
+msgstr "ভরসার মানুষ সরানো হয়েছে"
+
+msgid "Trusted person asked to look"
+msgstr "ভরসার মানুষ দেখার অনুমতি চেয়েছেন"
+
+msgid "Trusted person may look"
+msgstr "ভরসার মানুষ এখন দেখতে পারেন"
+
+msgid "Trusted person looked at your money"
+msgstr "ভরসার মানুষ আপনার টাকার হিসাব দেখেছেন"
+
+msgid "Their email"
+msgstr "তাঁর ইমেইল"
+
+msgid "Their language"
+msgstr "তাঁর ভাষা"
+
+msgid "They can ask when I haven't opened FinTrack for"
+msgstr "তিনি চাইতে পারবেন, যদি আমি FinTrack না খুলি"
+
+msgid "Then I have this long to say no"
+msgstr "তারপর বারণ করার জন্য আমার সময় থাকবে"
+
+msgid "A note for them"
+msgstr "তাঁর জন্য একটি নোট"
+
+msgid "Deleting a card, restoring a backup, downloading all the data… For people with a quick lock."
+msgstr "কার্ড মোছা, ব্যাকআপ ফিরিয়ে আনা, সব ডেটা ডাউনলোড… যাঁদের কুইক লক আছে তাঁদের জন্য।"
+
+msgid "Someone who can ask to look at their money if they can't use the app for a long time. Turned off, no such link opens until it's on again."
+msgstr "এমন একজন, যিনি অনেক দিন কেউ অ্যাপ ব্যবহার করতে না পারলে তাঁর টাকার হিসাব দেখতে চাইতে পারেন। বন্ধ থাকলে আবার চালু না করা পর্যন্ত এমন কোনো লিংক খুলবে না।"
+
+msgid "Allowed"
+msgstr "অনুমতি দেওয়া হয়েছে"
+
+msgid "Not allowed"
+msgstr "অনুমতি দেওয়া হয়নি"
+
+msgid "Hide amounts"
+msgstr "টাকার অঙ্ক লুকান"
+
+msgid "Security history"
+msgstr "নিরাপত্তার ইতিহাস"
+
+msgid "Trusted person"
+msgstr "ভরসার মানুষ"
+
+msgid "Also before big actions, like deleting a card."
+msgstr "বড় কাজের আগেও চাইবে, যেমন কার্ড মোছা।"
+
+msgid "Start with amounts hidden"
+msgstr "শুরুতেই অঙ্ক লুকানো থাকুক"
+
+msgid "Every time you open FinTrack, amounts show as ৳••• until you tap the eye. You can also tap the eye at any moment, when someone is beside you (Alt+M on a computer)."
+msgstr "FinTrack খুললেই টাকার জায়গায় ৳••• দেখাবে, চোখের আইকনে চাপ দিলে আসল অঙ্ক আসবে। পাশে কেউ থাকলে যেকোনো সময় চোখে চাপ দিয়ে লুকাতে পারেন (কম্পিউটারে Alt+M)।"
+
+msgid "Stop starting with amounts hidden"
+msgstr "শুরুতে আর লুকানো থাকবে না"
+
+msgid "Files you download and notifications still show amounts."
+msgstr "ডাউনলোড করা ফাইল আর নোটিফিকেশনে টাকার অঙ্ক দেখা যাবে।"
+
+msgid "Choose what notifications show"
+msgstr "নোটিফিকেশনে কী দেখাবে বেছে নিন"
+
+msgid "They can ask to look if you can't use FinTrack for a long time."
+msgstr "আপনি অনেক দিন FinTrack ব্যবহার করতে না পারলে তিনি দেখতে চাইতে পারবেন।"
+
+msgid "If you can't use FinTrack for a long time, someone you name can ask to see where your money is. You have some days to say no."
+msgstr "আপনি অনেক দিন FinTrack ব্যবহার করতে না পারলে আপনার বেছে নেওয়া একজন মানুষ দেখতে চাইতে পারবেন টাকা কোথায় আছে। বারণ করার জন্য আপনি কিছু দিন সময় পাবেন।"
+
+msgid "See"
+msgstr "দেখুন"
+
+msgid "Choose someone"
+msgstr "কাউকে বেছে নিন"
+
+msgid "%(n)s wrong try this week"
+msgid_plural "%(n)s wrong tries this week"
+msgstr[0] "এই সপ্তাহে %(n)s বার ভুল চেষ্টা"
+msgstr[1] "এই সপ্তাহে %(n)s বার ভুল চেষ্টা"
+
+msgid "On every device, computers too: whoever is at your open phone or computer can't do these."
+msgstr "সব ডিভাইসে, কম্পিউটারেও: আপনার খোলা ফোন বা কম্পিউটারের সামনে যে-ই থাকুক, এগুলো করতে পারবে না।"
+
+msgid "Which ones?"
+msgstr "কোন কোন কাজ?"
+
+msgid "Thank you. Now do it once more."
+msgstr "ধন্যবাদ। এবার কাজটি আরেকবার করুন।"
+
+msgid "Show amounts"
+msgstr "টাকার অঙ্ক দেখান"
+
+msgid "Amounts are hidden. Tap the eye to see them."
+msgstr "টাকার অঙ্ক লুকানো আছে। দেখতে চোখের আইকনে চাপ দিন।"
+
+msgid "Amounts are shown again."
+msgstr "টাকার অঙ্ক আবার দেখা যাচ্ছে।"
+
+msgid "To delete this card"
+msgstr "এই কার্ড মুছতে"
+
+msgid "To delete this merchant"
+msgstr "এই মার্চেন্ট মুছতে"
+
+msgid "To delete this wallet"
+msgstr "এই ওয়ালেট মুছতে"
+
+msgid "To delete everything here for good"
+msgstr "এখানকার সব চিরতরে মুছতে"
+
+msgid "To download all your records"
+msgstr "আপনার সব হিসাব ডাউনলোড করতে"
+
+msgid "To open this copy of your records"
+msgstr "আপনার হিসাবের এই কপি খুলতে"
+
+msgid "To replace your records with the backup's"
+msgstr "আপনার হিসাবের জায়গায় ব্যাকআপেরটা বসাতে"
+
+msgid "To download everyone's records"
+msgstr "সবার হিসাব ডাউনলোড করতে"
+
+msgid "To replace everyone's records with the backup's"
+msgstr "সবার হিসাবের জায়গায় ব্যাকআপেরটা বসাতে"
+
+msgid "To delete this backup"
+msgstr "এই ব্যাকআপ মুছতে"
+
+msgid "To download all your notes and tasks"
+msgstr "আপনার সব নোট ও কাজ ডাউনলোড করতে"
+
+msgid "To download the farm's records"
+msgstr "খামারের হিসাব ডাউনলোড করতে"
+
+msgid "To let someone else in"
+msgstr "নতুন কাউকে ঢুকতে দিতে"
+
+msgid "To change what someone can do"
+msgstr "কেউ কী কী করতে পারবে তা বদলাতে"
+
+msgid "Sign-ins"
+msgstr "সাইন ইন"
+
+msgid "Sign-outs"
+msgstr "সাইন আউট"
+
+msgid "Wrong tries"
+msgstr "ভুল চেষ্টা"
+
+msgid "Changes"
+msgstr "পরিবর্তন"
+
+msgid "Data"
+msgstr "ডেটা"
+
+msgid "for the first time on this device"
+msgstr "এই ডিভাইসে প্রথমবার"
+
+msgid "with a link from an email"
+msgstr "ইমেইলের লিংক দিয়ে"
+
+msgid "a new PIN"
+msgstr "নতুন পিন"
+
+msgid "everything in Recently deleted, for good"
+msgstr "সম্প্রতি মুছে ফেলা সবকিছু, চিরতরে"
+
+msgid "by itself, after the days to say no"
+msgstr "বারণ করার দিন শেষ হওয়ায় নিজে থেকেই"
+
+msgid "to %(email)s"
+msgstr "%(email)s ঠিকানায়"
+
+msgid "codes from an app"
+msgstr "কোড আসে অ্যাপ থেকে"
+
+msgid "codes by email"
+msgstr "কোড আসে ইমেইলে"
+
+msgid "%(n)s device"
+msgid_plural "%(n)s devices"
+msgstr[0] "%(n)sটি ডিভাইস"
+msgstr[1] "%(n)sটি ডিভাইস"
+
+msgid "your own records"
+msgstr "আপনার নিজের হিসাব"
+
+msgid "everyone's records"
+msgstr "সবার হিসাব"
+
+msgid "tasks, notes and study"
+msgstr "কাজ, নোট ও পড়াশোনা"
+
+msgid "the farm's records"
+msgstr "খামারের হিসাব"
+
+msgid "%(name)s can look at your money now"
+msgstr "%(name)s এখন আপনার টাকার হিসাব দেখতে পারেন"
+
+msgid "The page you made for them is open until %(day)s."
+msgstr "তাঁর জন্য বানানো পাতাটি %(day)s পর্যন্ত খোলা।"
+
+msgid "They first opened it on %(when)s."
+msgstr "তিনি প্রথম খুলেছেন %(when)s।"
+
+msgid "They haven't opened it yet."
+msgstr "তিনি এখনও খোলেননি।"
+
+msgid "What they see"
+msgstr "তিনি যা দেখছেন"
+
+msgid "%(name)s asks to look at your money"
+msgstr "%(name)s আপনার টাকার হিসাব দেখতে চান"
+
+msgid "They asked on %(day)s, because you hadn't opened FinTrack for a while."
+msgstr "আপনি বেশ কিছু দিন FinTrack খোলেননি বলে তিনি %(day)s চেয়েছেন।"
+
+msgid "You're here now, so nothing opens unless you say so."
+msgstr "আপনি তো এখন এখানেই আছেন, তাই আপনি অনুমতি না দিলে কিছুই খুলবে না।"
+
+msgid "No, I'm fine"
+msgstr "না, আমি ভালো আছি"
+
+msgid "Let them look"
+msgstr "দেখতে দিন"
+
+msgid "Who came in, what was tried and what was changed, kept for %(kept)s. Only you see this."
+msgstr "কে ঢুকেছে, কী চেষ্টা হয়েছে আর কী বদলেছে, %(kept)s ধরে রাখা হয়। এটা শুধু আপনিই দেখেন।"
+
+msgid "%(n)s wrong try in the last 7 days"
+msgid_plural "%(n)s wrong tries in the last 7 days"
+msgstr[0] "গত 7 দিনে %(n)s বার ভুল চেষ্টা"
+msgstr[1] "গত 7 দিনে %(n)s বার ভুল চেষ্টা"
+
+msgid "If those weren't you, someone is guessing. A long password nobody else has, and two-step sign-in, stop them."
+msgstr "এগুলো আপনি না হলে কেউ আন্দাজে চেষ্টা করছে। বড় একটি আলাদা পাসওয়ার্ড আর দুই ধাপের সাইন ইন থাকলে সে পারবে না।"
+
+msgid "What to show"
+msgstr "কী দেখাবে"
+
+msgid "by %(who)s"
+msgstr "করেছেন %(who)s"
+
+msgid "Nothing of this kind"
+msgstr "এ ধরনের কিছু নেই"
+
+msgid "When something happens, it's written here."
+msgstr "কিছু ঘটলে এখানে লেখা থাকবে।"
+
+msgid "See something that wasn't you?"
+msgstr "এমন কিছু দেখছেন যা আপনি করেননি?"
+
+msgid "Sign out the other devices"
+msgstr "অন্য ডিভাইসগুলো সাইন আউট করুন"
+
+msgid "It's the PIN of your quick lock."
+msgstr "আপনার কুইক লকের পিনটাই দিন।"
+
+msgid "Go on"
+msgstr "এগিয়ে যান"
+
+msgid "Choose a trusted person"
+msgstr "ভরসার মানুষ বেছে নিন"
+
+msgid "Another email gets a new link, and the old link stops."
+msgstr "অন্য ইমেইল দিলে নতুন লিংক যাবে, আগের লিংক আর কাজ করবে না।"
+
+msgid "Save and email the link"
+msgstr "সেভ করে লিংক ইমেইল করুন"
+
+msgid "If you can't use FinTrack for a long time, someone you name can ask to see where your money is. They only look."
+msgstr "আপনি অনেক দিন FinTrack ব্যবহার করতে না পারলে আপনার বেছে নেওয়া একজন মানুষ দেখতে চাইতে পারবেন টাকা কোথায় আছে। তিনি শুধু দেখবেন।"
+
+msgid "Add someone"
+msgstr "কাউকে যোগ করুন"
+
+msgid "You have no email here, so we couldn't ask you first. Nobody can ask to look until you add one."
+msgstr "এখানে আপনার কোনো ইমেইল নেই, তাই আগে আপনাকে জিজ্ঞেস করার উপায় নেই। ইমেইল যোগ না করা পর্যন্ত কেউ দেখতে চাইতে পারবে না।"
+
+msgid "Can look now"
+msgstr "এখন দেখতে পারেন"
+
+msgid "Asked to look"
+msgstr "দেখতে চেয়েছেন"
+
+msgid "Ready"
+msgstr "তৈরি আছে"
+
+msgid "Can ask"
+msgstr "চাইতে পারবেন"
+
+msgid "when you haven't opened FinTrack for %(time)s"
+msgstr "আপনি %(time)s FinTrack না খুললে"
+
+msgid "You can say no for"
+msgstr "বারণ করার সময়"
+
+msgid "Sees"
+msgstr "দেখবেন"
+
+msgid "Their link"
+msgstr "তাঁর লিংক"
+
+msgid "emailed on %(day)s"
+msgstr "%(day)s ইমেইল করা হয়েছে"
+
+msgid "not emailed yet"
+msgstr "এখনও ইমেইল করা হয়নি"
+
+msgid "They asked on %(day)s. You're here, so nothing opens unless you say so."
+msgstr "তিনি %(day)s চেয়েছেন। আপনি এখানেই আছেন, তাই আপনি অনুমতি না দিলে কিছুই খুলবে না।"
+
+msgid "Their page is open until %(day)s."
+msgstr "তাঁর পাতা %(day)s পর্যন্ত খোলা।"
+
+msgid "They can ask again from %(day)s."
+msgstr "তিনি আবার চাইতে পারবেন %(day)s থেকে।"
+
+msgid "Say no"
+msgstr "বারণ করুন"
+
+msgid "See what they'd see"
+msgstr "তিনি কী দেখবেন, দেখে নিন"
+
+msgid "Let %(name)s look now? We email them, and their page stays open for %(n)s day or until you close it."
+msgid_plural "Let %(name)s look now? We email them, and their page stays open for %(n)s days or until you close it."
+msgstr[0] "%(name)s-কে এখনই দেখতে দেবেন? তাঁকে ইমেইল করা হবে, আর পাতাটি %(n)s দিন বা আপনি বন্ধ না করা পর্যন্ত খোলা থাকবে।"
+msgstr[1] "%(name)s-কে এখনই দেখতে দেবেন? তাঁকে ইমেইল করা হবে, আর পাতাটি %(n)s দিন বা আপনি বন্ধ না করা পর্যন্ত খোলা থাকবে।"
+
+msgid "Let them look now"
+msgstr "এখনই দেখতে দিন"
+
+msgid "Send the link again"
+msgstr "লিংকটি আবার পাঠান"
+
+msgid "Remove %(name)s? Their link stops working at once."
+msgstr "%(name)s-কে সরাবেন? তাঁর লিংক সঙ্গে সঙ্গে বন্ধ হয়ে যাবে।"
+
+msgid "Who would you want to know?"
+msgstr "কে জানলে আপনি নিশ্চিন্ত থাকবেন?"
+
+msgid "A brother, a wife or husband, a close friend. If you fall ill or worse, they can find out who owes you, whom you owe and which card bill comes next."
+msgstr "ভাই, স্ত্রী বা স্বামী, কাছের বন্ধু। আপনি অসুস্থ হলে বা আরও খারাপ কিছু হলে তিনি জানতে পারবেন কে আপনার কাছে টাকা পাবে, কার কাছে আপনি পাবেন আর কোন কার্ডের বিল সামনে।"
+
+msgid "You can choose up to %(most)s people. Remove one to add another."
+msgstr "সর্বোচ্চ %(most)s জনকে বেছে নিতে পারেন। আরেকজনকে যোগ করতে একজনকে সরান।"
+
+msgid "You choose"
+msgstr "আপনি ঠিক করেন"
+
+msgid "Who, what they can see, and how many days you have to say no. They get a link by email."
+msgstr "কে, কী দেখবেন, আর বারণ করার জন্য আপনার হাতে কত দিন থাকবে। তাঁর কাছে ইমেইলে লিংক যায়।"
+
+msgid "They ask"
+msgstr "তিনি চান"
+
+msgid "Only when you haven't opened FinTrack for the time you chose. While you use it, they can't even ask."
+msgstr "শুধু যদি আপনি ঠিক করা সময় ধরে FinTrack না খোলেন। আপনি ব্যবহার করতে থাকলে তিনি চাইতেই পারবেন না।"
+
+msgid "You're told"
+msgstr "আপনাকে জানানো হয়"
+
+msgid "By email and notification, at once, half way and on the last day. One tap says no, without signing in."
+msgstr "ইমেইল আর নোটিফিকেশনে: সঙ্গে সঙ্গে, মাঝপথে আর শেষ দিনে। সাইন ইন না করেই এক চাপে বারণ করা যায়।"
+
+msgid "They look"
+msgstr "তিনি দেখেন"
+
+msgid "If you never answer, the page opens for %(n)s day. They can't change anything, sign in as you or see your password."
+msgid_plural "If you never answer, the page opens for %(n)s days. They can't change anything, sign in as you or see your password."
+msgstr[0] "আপনি একেবারেই উত্তর না দিলে পাতাটি %(n)s দিনের জন্য খোলে। তিনি কিছু বদলাতে, আপনার নামে সাইন ইন করতে বা আপনার পাসওয়ার্ড দেখতে পারবেন না।"
+msgstr[1] "আপনি একেবারেই উত্তর না দিলে পাতাটি %(n)s দিনের জন্য খোলে। তিনি কিছু বদলাতে, আপনার নামে সাইন ইন করতে বা আপনার পাসওয়ার্ড দেখতে পারবেন না।"
+
+msgid "This is what %(name)s would see today."
+msgstr "%(name)s আজ দেখলে এটুকুই দেখতেন।"
+
+msgid "The accounts of %(who)s"
+msgstr "%(who)s-এর হিসাব"
+
+msgid "As they are today, %(today)s."
+msgstr "আজ যেমন আছে, %(today)s।"
+
+msgid "You can look until %(day)s."
+msgstr "আপনি %(day)s পর্যন্ত দেখতে পারবেন।"
+
+msgid "%(who)s wrote for you"
+msgstr "%(who)s আপনার জন্য লিখেছেন"
+
+msgid "Nothing here today."
+msgstr "আজ এখানে কিছু নেই।"
+
+msgid "You can only look here. %(who)s is told that you opened this page."
+msgstr "এখানে আপনি শুধু দেখতে পারবেন। আপনি যে পাতাটি খুলেছেন, %(who)s-কে তা জানানো হয়।"
+
+msgid "Look for a newer email from FinTrack, or ask the person who chose you to send the link again."
+msgstr "FinTrack-এর নতুন কোনো ইমেইল আছে কি না দেখুন, অথবা যিনি আপনাকে বেছে নিয়েছেন তাঁকে লিংকটি আবার পাঠাতে বলুন।"
+
+msgid "Hello %(name)s"
+msgstr "প্রিয় %(name)s"
+
+msgid "We sent a 6-digit code to %(masked)s."
+msgstr "আমরা %(masked)s ঠিকানায় 6 সংখ্যার একটি কোড পাঠিয়েছি।"
+
+msgid "%(who)s chose you as their trusted person. First we make sure it's you."
+msgstr "%(who)s আপনাকে তাঁর ভরসার মানুষ হিসেবে বেছে নিয়েছেন। আগে নিশ্চিত হয়ে নিই, এটা আপনিই।"
+
+msgid "We asked %(who)s"
+msgstr "আমরা %(who)s-কে জানিয়েছি"
+
+msgid "If they don't say no, their page opens for you on %(day)s. We'll email you."
+msgstr "তিনি বারণ না করলে %(day)s তাঁর পাতা আপনার জন্য খুলবে। আমরা আপনাকে ইমেইল করব।"
+
+msgid "day left"
+msgid_plural "days left"
+msgstr[0] "দিন বাকি"
+msgstr[1] "দিন বাকি"
+
+msgid "%(who)s is using FinTrack again"
+msgstr "%(who)s আবার FinTrack ব্যবহার করছেন"
+
+msgid "They know that you asked, and will answer themself. We'll email you if the page opens."
+msgstr "আপনি যে চেয়েছেন তা তিনি জানেন, উত্তর তিনি নিজেই দেবেন। পাতাটি খুললে আমরা আপনাকে ইমেইল করব।"
+
+msgid "%(who)s closed the page"
+msgstr "%(who)s পাতাটি বন্ধ করেছেন"
+
+msgid "It means they're fine. If you need something, call them. You can ask here again from %(day)s."
+msgstr "মানে তিনি ভালো আছেন। কিছু দরকার হলে তাঁকে ফোন করুন। %(day)s থেকে এখানে আবার চাইতে পারবেন।"
+
+msgid "Can't reach %(who)s?"
+msgstr "%(who)s-এর খোঁজ পাচ্ছেন না?"
+
+msgid "Nothing to do now"
+msgstr "এখন কিছু করার নেই"
+
+msgid "You can ask to see their page: who owes them, whom they owe, their cards and where the money is."
+msgstr "আপনি তাঁর পাতা দেখতে চাইতে পারেন: কে তাঁর কাছে টাকা পাবে, কার কাছে তিনি পাবেন, তাঁর কার্ড আর টাকা কোথায় আছে।"
+
+msgid "%(who)s has used FinTrack lately. You can ask here once they haven't opened it for %(time)s. Keep the email with this link."
+msgstr "%(who)s কিছু দিন আগেও FinTrack ব্যবহার করেছেন। তিনি %(time)s না খুললে তখন এখানে চাইতে পারবেন। এই লিংকের ইমেইলটি রেখে দিন।"
+
+msgid "We email %(who)s at once and remind them."
+msgstr "আমরা সঙ্গে সঙ্গে %(who)s-কে ইমেইল করি এবং আবার মনে করিয়ে দিই।"
+
+msgid "If they don't say no in %(time)s, the page opens and we email you."
+msgstr "%(time)sের মধ্যে তিনি বারণ না করলে পাতাটি খুলবে আর আমরা আপনাকে ইমেইল করব।"
+
+msgid "You can only look. Nothing can be changed or paid from there."
+msgstr "আপনি শুধু দেখতে পারবেন। সেখান থেকে কিছু বদলানো বা টাকা দেওয়া যায় না।"
+
+msgid "Ask to look"
+msgstr "দেখার অনুমতি চান"
+
+msgid "You removed this person, or gave them another address. They can't look."
+msgstr "আপনি এই মানুষটিকে সরিয়েছেন বা তাঁর অন্য ঠিকানা দিয়েছেন। তিনি দেখতে পারবেন না।"
+
+msgid "Done. %(name)s can't look"
+msgstr "হয়ে গেছে। %(name)s দেখতে পারবেন না"
+
+msgid "It's closed already"
+msgstr "এটা আগেই বন্ধ করা আছে"
+
+msgid "We told them you're back. They can't ask again for %(n)s day."
+msgid_plural "We told them you're back. They can't ask again for %(n)s days."
+msgstr[0] "আমরা তাঁকে জানিয়েছি যে আপনি ফিরেছেন। %(n)s দিনের মধ্যে তিনি আবার চাইতে পারবেন না।"
+msgstr[1] "আমরা তাঁকে জানিয়েছি যে আপনি ফিরেছেন। %(n)s দিনের মধ্যে তিনি আবার চাইতে পারবেন না।"
+
+msgid "%(name)s can't look at your money now."
+msgstr "%(name)s এখন আপনার টাকার হিসাব দেখতে পারবেন না।"
+
+msgid "%(name)s can look at your money"
+msgstr "%(name)s আপনার টাকার হিসাব দেখতে পারেন"
+
+msgid "If you don't answer, the page you made for them opens on %(day)s."
+msgstr "আপনি উত্তর না দিলে তাঁর জন্য বানানো পাতাটি %(day)s খুলবে।"
+
+msgid "It stays shut until you answer."
+msgstr "আপনি উত্তর না দেওয়া পর্যন্ত এটা বন্ধ থাকবে।"
+
+msgid "Close it now"
+msgstr "এখনই বন্ধ করুন"
+
+msgid "Don't allow"
+msgstr "বারণ করুন"
+
+msgid "To let them look, leave this page or answer in FinTrack."
+msgstr "তাঁকে দেখতে দিতে চাইলে এই পাতা ছেড়ে যান, অথবা FinTrack-এ গিয়ে উত্তর দিন।"
+
+msgid "Who owes me money"
+msgstr "আমি কার কাছে টাকা পাব"
+
+msgid "People and card merchants, with their phone numbers and how much."
+msgstr "মানুষ ও কার্ড মার্চেন্ট, ফোন নম্বর আর টাকার পরিমাণসহ।"
+
+msgid "Who I owe money"
+msgstr "কে আমার কাছে টাকা পাবে"
+
+msgid "People, shops and family, with their phone numbers and how much."
+msgstr "মানুষ, দোকান ও পরিবার, ফোন নম্বর আর টাকার পরিমাণসহ।"
+
+msgid "What is owed on each card and by when. Never a card number."
+msgstr "কোন কার্ডে কত বাকি আর কবের মধ্যে দিতে হবে। কার্ড নম্বর কখনও নয়।"
+
+msgid "My wallets"
+msgstr "আমার ওয়ালেট"
+
+msgid "Cash, bank and bKash: where the money is and how much."
+msgstr "নগদ, ব্যাংক ও বিকাশ: টাকা কোথায় আছে আর কত।"
+
+msgid "Too many codes were sent in the last hour. Try again later."
+msgstr "গত এক ঘণ্টায় অনেক কোড পাঠানো হয়েছে। পরে আবার চেষ্টা করুন।"
+
+msgid "Too many wrong codes. Try again in an hour."
+msgstr "অনেকবার ভুল কোড দেওয়া হয়েছে। এক ঘণ্টা পর আবার চেষ্টা করুন।"
+
+msgid "That code isn't right. Use the newest one from your email."
+msgstr "কোডটি ঠিক নয়। ইমেইলে আসা সবচেয়ে নতুন কোডটি দিন।"
+
+msgid "Where the money is"
+msgstr "টাকা কোথায় আছে"
+
+msgid "There's nothing to do now. Keep this email: the button is your way in, and yours alone."
+msgstr "এখন কিছু করতে হবে না। এই ইমেইলটি রেখে দিন: বোতামটিই আপনার ঢোকার পথ, আর তা শুধু আপনার।"
+
+msgid "The email couldn't be sent. Try again in a minute."
+msgstr "ইমেইলটি পাঠানো গেল না। এক মিনিট পর আবার চেষ্টা করুন।"
+
+msgid "You haven't opened FinTrack for a while, and %(name)s, your trusted person, asked to see your page."
+msgstr "আপনি বেশ কিছু দিন FinTrack খোলেননি, তাই আপনার ভরসার মানুষ %(name)s আপনার পাতা দেখতে চেয়েছেন।"
+
+msgid "If you don't answer, it opens for them on %(day)s. If you're fine and don't want that, press the button."
+msgstr "আপনি উত্তর না দিলে %(day)s পাতাটি তাঁর জন্য খুলবে। আপনি ভালো থাকলে আর তা না চাইলে বোতামটি চাপুন।"
+
+msgid "Card merchant, holds money from the cards"
+msgstr "কার্ড মার্চেন্ট, কার্ডের টাকা তাঁর কাছে আছে"
+
+msgid "People who owe %(who)s"
+msgstr "যাঁদের কাছে %(who)s টাকা পাবেন"
+
+msgid "Family, paid for the bazar"
+msgstr "পরিবার, বাজারের টাকা দিয়েছেন"
+
+msgid "People %(who)s owes"
+msgstr "যাঁরা %(who)s-এর কাছে টাকা পাবেন"
+
+msgid "No bill to pay now"
+msgstr "এখন দেওয়ার মতো কোনো বিল নেই"
+
+msgid "%(who)s chose you as their trusted person in FinTrack, the app they keep their money accounts in."
+msgstr "%(who)s FinTrack অ্যাপে তাঁর টাকার হিসাব রাখেন। সেখানে তিনি আপনাকে তাঁর ভরসার মানুষ হিসেবে বেছে নিয়েছেন।"
+
+msgid "If something happens and they can't use it for %(time)s, you can ask to see what they owe, who owes them and where the money is. You can only look."
+msgstr "কিছু হলে আর তিনি %(time)s এটা ব্যবহার করতে না পারলে আপনি দেখতে চাইতে পারবেন তাঁর দেনা কত, কার কাছে তিনি পাবেন আর টাকা কোথায় আছে। আপনি শুধু দেখতে পারবেন।"
+
+msgid "You can look at %(who)s's page now"
+msgstr "আপনি এখন %(who)s-এর পাতা দেখতে পারেন"
+
+msgid "%(name)s opened the page you made for them"
+msgstr "আপনার বানানো পাতাটি %(name)s খুলেছেন"
+
+msgid "%(amount)s was due on %(day)s"
+msgstr "%(amount)s দেওয়ার শেষ দিন ছিল %(day)s"
+
+msgid "Pay %(amount)s by %(day)s"
+msgstr "%(day)s-এর মধ্যে %(amount)s দিতে হবে"
+
+msgid "They can only look, never change anything or sign in as you."
+msgstr "তিনি শুধু দেখতে পারবেন, কিছু বদলাতে বা আপনার নামে সাইন ইন করতে পারবেন না।"
+
+msgid "%(who)s trusts you with their accounts"
+msgstr "%(who)s তাঁর হিসাবের ভরসা আপনার ওপর রেখেছেন"
+
+msgid "Each time, we send a code to this address first. Don't know this person? Then leave this email alone."
+msgstr "প্রতিবার আগে এই ঠিকানায় একটি কোড পাঠানো হয়। এই মানুষটিকে চেনেন না? তাহলে এই ইমেইলে কিছু করবেন না।"
+
+msgid "Type it on the page of %(who)s that you have open."
+msgstr "%(who)s-এর যে পাতাটি খুলেছেন, সেখানে কোডটি লিখুন।"
+
+msgid "It works for %(n)s minutes. Never give this code to anyone."
+msgstr "কোডটি %(n)s মিনিট কাজ করবে। এটা কখনও কাউকে দেবেন না।"
+
+msgid "It's open until %(day)s. Everything there is only to look at; you can download it as a PDF."
+msgstr "পাতাটি %(day)s পর্যন্ত খোলা। সেখানে সবকিছু শুধু দেখার জন্য; PDF হিসেবে ডাউনলোড করতে পারবেন।"
+
+msgid "Open the page"
+msgstr "পাতাটি খুলুন"
+
+msgid "%(who)s is back"
+msgstr "%(who)s ফিরে এসেছেন"
+
+msgid "They saw: %(parts)s. Close it from Account & security any time."
+msgstr "তিনি দেখেছেন: %(parts)s। যেকোনো সময় অ্যাকাউন্ট ও নিরাপত্তা থেকে বন্ধ করতে পারেন।"
+
+msgid "%(name)s still waits for your answer"
+msgstr "%(name)s এখনও আপনার উত্তরের অপেক্ষায়"
+
+msgid "They asked to look at your money. You've used FinTrack since, so it stays shut until you answer."
+msgstr "তিনি আপনার টাকার হিসাব দেখতে চেয়েছেন। এর মধ্যে আপনি FinTrack ব্যবহার করেছেন, তাই আপনি উত্তর না দেওয়া পর্যন্ত এটা বন্ধ থাকবে।"
+
+msgid "%(name)s can look at your money tomorrow, unless you say no"
+msgstr "আপনি বারণ না করলে %(name)s কাল আপনার টাকার হিসাব দেখতে পারবেন"
+
+msgid "%(name)s asked to look at your money"
+msgstr "%(name)s আপনার টাকার হিসাব দেখতে চেয়েছেন"
+
+msgid "Open your page"
+msgstr "আপনার পাতা খুলুন"
+
+msgid "You didn't answer in %(n)s days, so the page you made for them is open until %(day)s. You can close it any time."
+msgstr "%(n)s দিনে আপনি উত্তর দেননি, তাই তাঁর জন্য বানানো পাতাটি %(day)s পর্যন্ত খোলা। যেকোনো সময় বন্ধ করতে পারেন।"
+
+msgid "%(who)s closed the page for now. It means they're using FinTrack themself again."
+msgstr "%(who)s আপাতত পাতাটি বন্ধ করেছেন। মানে তিনি নিজেই আবার FinTrack ব্যবহার করছেন।"
+
+msgid "and $%(dollars)s in dollars"
+msgstr "আর ডলারে $%(dollars)s"
+
+msgid "Add your own email first: that's where we ask you before anyone can look."
+msgstr "আগে আপনার নিজের ইমেইল যোগ করুন: কেউ দেখার আগে আমরা সেখানেই আপনাকে জিজ্ঞেস করি।"
+
+msgid "This needs emails, and there's no mail server yet."
+msgstr "এর জন্য ইমেইল লাগে, কিন্তু এখনও কোনো মেইল সার্ভার নেই।"
+
+msgid "%(name)s can't ask or look any more."
+msgstr "%(name)s আর চাইতে বা দেখতে পারবেন না।"
+
+msgid "You can choose up to %(n)s people. Remove one first."
+msgstr "সর্বোচ্চ %(n)s জনকে বেছে নিতে পারেন। আগে একজনকে সরান।"
+
+msgid "A trusted person was added to your FinTrack account"
+msgstr "আপনার FinTrack অ্যাকাউন্টে একজন ভরসার মানুষ যোগ হয়েছে"
+
+msgid "We emailed %(name)s a new link. The old one doesn't work any more."
+msgstr "%(name)s-কে নতুন লিংক ইমেইল করা হয়েছে। আগেরটি আর কাজ করবে না।"
+
+msgid "%(name)s can look now. We emailed them."
+msgstr "%(name)s এখন দেখতে পারেন। তাঁকে ইমেইল করা হয়েছে।"
+
+msgid "That didn't work just now. Try again later."
+msgstr "এইমাত্র কাজটি হলো না। পরে আবার চেষ্টা করুন।"
+
+msgid "%(name)s (%(email)s) can now ask to look at your money when you haven't used FinTrack for a long time. You can always say no."
+msgstr "আপনি অনেক দিন FinTrack ব্যবহার না করলে %(name)s (%(email)s) এখন থেকে আপনার টাকার হিসাব দেখতে চাইতে পারবেন। আপনি যেকোনো সময় বারণ করতে পারবেন।"
+
+msgid "Closed. %(name)s can't look, and can't ask again for %(n)s days."
+msgstr "বন্ধ করা হয়েছে। %(name)s দেখতে পারবেন না, আর %(n)s দিনের মধ্যে আবার চাইতেও পারবেন না।"
+
+msgid "Done. We emailed %(name)s their link."
+msgstr "হয়ে গেছে। %(name)s-কে তাঁর লিংক ইমেইল করা হয়েছে।"
+
+msgid "%(name)s is saved, but the email couldn't be sent. Tap “Send the link again” in a while."
+msgstr "%(name)s সেভ হয়েছেন, কিন্তু ইমেইলটি পাঠানো গেল না। একটু পর “লিংকটি আবার পাঠান” চাপুন।"
+
+msgid "This needs the internet. Try again when you have signal."
+msgstr "এর জন্য ইন্টারনেট লাগবে। সিগন্যাল পেলে আবার চেষ্টা করুন।"

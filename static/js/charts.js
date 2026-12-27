@@ -34,9 +34,15 @@
     return value ? value.trim() : fallback;
   }
 
+  // "Hide amounts" (static/js/amounts.js). The words around a chart are masked there; what's drawn on it, here.
+  function hidden() { return !!(global.FT && FT.hidden && FT.hidden()); }
+
+  function exactAmount(value, currency) {
+    return currency + Math.round(value).toLocaleString('en-IN');
+  }
+
   function formatAmount(value, currency) {
-    var rounded = Math.round(value);
-    return currency + rounded.toLocaleString('en-IN');
+    return hidden() ? currency + '•••' : exactAmount(value, currency);
   }
 
   function buildSlices(labels, data) {
@@ -62,6 +68,7 @@
 
   // Short form for tight spots (axis ticks, the donut centre): ৳1.2M, ৳850K.
   function compactAmount(value, currency) {
+    if (hidden()) return '•••';
     var abs = Math.abs(value);
     var sign = value < 0 ? '-' : '';
     if (abs >= 1e6) return sign + currency + (abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
@@ -200,7 +207,7 @@
       return slice.isOther ? otherColor : CHART_PALETTE[i % CHART_PALETTE.length];
     });
 
-    var center = mountCenter(canvas, centerLabel, formatAmount(total, currency), centerCompact(total, currency));
+    var center = mountCenter(canvas, centerLabel, exactAmount(total, currency), centerCompact(total, currency));
 
     var chart = new Chart(canvas.getContext('2d'), {
       type: 'doughnut',
@@ -374,7 +381,7 @@
     return chart;
   }
 
-  // Theme/background switches apply without a reload, so re-read the
+  // Theme/background switches (and "Hide amounts") apply without a reload, so re-read the
   // surface-dependent colours (donut slice gaps, grid lines) when they change.
   new MutationObserver(function () {
     if (!global.Chart) return;
@@ -386,7 +393,7 @@
       }
       chart.update('none');
     });
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-bg'] });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-bg', 'data-amt-hidden'] });
 
   global.renderDistributionChart = renderDistributionChart;
   global.renderTrendChart = renderTrendChart;

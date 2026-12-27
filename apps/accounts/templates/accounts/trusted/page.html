@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+
+{% block title %}{% translate "Trusted person" %} | FinTrack{% endblock %}
+{% block extra_css %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+{% if step == "open" %}
+<div class="page-narrow stack tv">
+  {% if preview %}
+  <div class="callout" data-tone="info">{% include "partials/icon.html" with name="eye" %}<p class="callout-text">{% blocktranslate with name=t.name %}This is what {{ name }} would see today.{% endblocktranslate %} <a href="{% url 'trusted_people' %}" class="link">{% translate "Back" %}</a></p></div>
+  {% endif %}
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% blocktranslate %}The accounts of {{ who }}{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% now "j F Y" as today %}{% blocktranslate %}As they are today, {{ today }}.{% endblocktranslate %}{% if t.until and not preview %} {% blocktranslate with day=t.until|date:"j M Y" %}You can look until {{ day }}.{% endblocktranslate %}{% endif %}</p>
+    </div>
+    {% if not preview %}<div class="tv-files"><a href="?export=pdf" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="download" %}PDF</a><a href="?export=xlsx" class="btn btn-secondary btn-sm">Excel</a></div>{% endif %}
+  </header>
+  {% if t.note %}
+  <section class="card card-body tv-note"><h2 class="card-title">{% blocktranslate %}{{ who }} wrote for you{% endblocktranslate %}</h2><p>{{ t.note|linebreaksbr }}</p></section>
+  {% endif %}
+  {% for p in parts %}
+  <section class="card tv-part"{% if p.tone %} data-tone="{{ p.tone }}"{% endif %}>
+    <div class="tv-head"><span class="ts-row-icon">{% include "partials/icon.html" with name=p.icon %}</span><h2 class="card-title">{{ p.title }}</h2>{% if p.rows %}<b class="num">{{ p.total|money }}</b>{% endif %}</div>
+    {% if p.rows %}
+    <ul class="tv-rows">
+      {% for r in p.rows %}
+      <li><div class="min-w-0"><p class="tv-name">{{ r.name }}</p>{% if r.note %}<p class="tv-meta">{{ r.note }}</p>{% endif %}{% if r.phone %}<a class="tv-phone num" href="tel:{{ r.phone }}">{% include "partials/icon.html" with name="phone" %}{{ r.phone }}</a>{% endif %}</div><b class="num">{{ r.amount|money }}</b></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="tv-none">{% translate "Nothing here today." %}</p>{% endif %}
+  </section>
+  {% endfor %}
+  <p class="help">{% blocktranslate %}You can only look here. {{ who }} is told that you opened this page.{% endblocktranslate %}</p>
+</div>
+{% else %}
+<div class="ts-page">
+  {% if step == "over" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="clock" %}</span>
+    <h1 class="page-title mt-4">{% translate "This link doesn't work any more" %}</h1>
+    <p class="page-subtitle mx-auto">{% translate "Look for a newer email from FinTrack, or ask the person who chose you to send the link again." %}</p>
+  </div>
+  {% elif step == "code" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% if sent %}{% include "partials/icon.html" with name="mail" %}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
+    <h1 class="page-title mt-4">{% if sent %}{% translate "Check your email" %}{% else %}{% blocktranslate with name=t.name %}Hello {{ name }}{% endblocktranslate %}{% endif %}</h1>
+    <p class="page-subtitle mx-auto">{% if sent %}{% blocktranslate %}We sent a 6-digit code to {{ masked }}.{% endblocktranslate %} {% translate "Not there? Look in spam." %}{% else %}{% blocktranslate %}{{ who }} chose you as their trusted person. First we make sure it's you.{% endblocktranslate %}{% endif %}</p>
+  </div>
+  {% if sent %}
+  <form method="post" class="card card-body form-stack !p-6" novalidate>
+    {% csrf_token %}<input type="hidden" name="action" value="code">
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <button type="submit" class="btn btn-primary btn-block !mt-6">{% translate "Go on" %}</button>
+  </form>
+  <div class="mt-3 text-center">{% include "accounts/_two_step_send.html" %}</div>
+  {% else %}
+  <div class="card card-body !p-6">{% include "accounts/_two_step_send.html" %}</div>
+  {% endif %}
+  {% elif step == "asked" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="clock" %}</span>
+    <h1 class="page-title mt-4">{% blocktranslate %}We asked {{ who }}{% endblocktranslate %}</h1>
+    <p class="page-subtitle mx-auto">{% blocktranslate with day=t.until|date:"j M Y" %}If they don't say no, their page opens for you on {{ day }}. We'll email you.{% endblocktranslate %}</p>
+  </div>
+  <div class="card card-body tv-wait"><b class="num">{{ t.left }}</b><span>{% blocktranslate count n=t.left %}day left{% plural %}days left{% endblocktranslate %}</span></div>
+  {% elif step == "held" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="check" %}</span>
+    <h1 class="page-title mt-4">{% blocktranslate %}{{ who }} is using FinTrack again{% endblocktranslate %}</h1>
+    <p class="page-subtitle mx-auto">{% translate "They know that you asked, and will answer themself. We'll email you if the page opens." %}</p>
+  </div>
+  {% elif step == "refused" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="check" %}</span>
+    <h1 class="page-title mt-4">{% blocktranslate %}{{ who }} closed the page{% endblocktranslate %}</h1>
+    <p class="page-subtitle mx-auto">{% blocktranslate with day=t.until|date:"j M Y" %}It means they're fine. If you need something, call them. You can ask here again from {{ day }}.{% endblocktranslate %}</p>
+  </div>
+  {% else %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="users" %}</span>
+    <h1 class="page-title mt-4">{% if can %}{% blocktranslate %}Can't reach {{ who }}?{% endblocktranslate %}{% else %}{% translate "Nothing to do now" %}{% endif %}</h1>
+    <p class="page-subtitle mx-auto">{% if can %}{% blocktranslate %}You can ask to see their page: who owes them, whom they owe, their cards and where the money is.{% endblocktranslate %}{% else %}{% blocktranslate with time=t.get_quiet_days_display %}{{ who }} has used FinTrack lately. You can ask here once they haven't opened it for {{ time }}. Keep the email with this link.{% endblocktranslate %}{% endif %}</p>
+  </div>
+  {% if can %}
+  <div class="card card-body !p-6">
+    <ul class="sa-list">
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate %}We email {{ who }} at once and remind them.{% endblocktranslate %}</span></li>
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with time=t.get_wait_days_display %}If they don't say no in {{ time }}, the page opens and we email you.{% endblocktranslate %}</span></li>
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "You can only look. Nothing can be changed or paid from there." %}</span></li>
+    </ul>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ask"><button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Ask to look" %}</button></form>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}{% if step == "code" %}{% include "accounts/_two_step_js.html" %}{% endif %}{% endblock %}

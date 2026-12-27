@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if person %}{{ person.name }}{% else %}{% translate "Choose a trusted person" %}{% endif %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'trusted_people' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Trusted person" %}</a>
+      <h1 class="page-title">{% if person %}{{ person.name }}{% else %}{% translate "Choose a trusted person" %}{% endif %}</h1>
+    </div>
+  </header>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <section class="card card-body form-stack">
+      <h2 class="card-title">{% translate "Who" %}</h2>
+      {% with field=form.name %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-grid form-grid-2">
+        {% with field=form.email %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=form.language %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      {% if person %}<p class="help">{% translate "Another email gets a new link, and the old link stops." %}</p>{% endif %}
+    </section>
+    <section class="card card-body form-stack">
+      <h2 class="card-title">{% translate "When" %}</h2>
+      <div class="form-grid form-grid-2">
+        {% with field=form.quiet_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=form.wait_days %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+    </section>
+    <section class="card card-body form-stack">
+      <fieldset>
+        <legend class="card-title">{{ form.shows.label }}</legend>
+        <div class="choice-list">
+          {% for key, name, text in parts %}
+          <label class="choice choice-2line"><input type="checkbox" name="shows" value="{{ key }}"{% if key in picked %} checked{% endif %}><span>{{ name }}<small>{{ text }}</small></span></label>
+          {% endfor %}
+        </div>
+        {% for e in form.shows.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </fieldset>
+      {% with field=form.note %}{% include "partials/field.html" %}{% endwith %}
+    </section>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% if person %}{% translate "Save" %}{% else %}{% translate "Save and email the link" %}{% endif %}</button>
+      <a href="{% url 'trusted_people' %}" class="btn btn-ghost">{% translate "Cancel" %}</a></div>
+  </form>
+</div>
+{% endblock %}

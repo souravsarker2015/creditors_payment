@@ -103,6 +103,10 @@ class UserProfile(models.Model):
     month_email = models.BooleanField(_("Email me how each month went"), default=True)
     # Home suggests two-step sign-in until it's on; "Not now" hides that for a month (accounts/twofactor.py).
     two_step_later = models.DateField(null=True, blank=True, editable=False)
+    # ••• instead of amounts (static/js/amounts.js): the eye button hides and shows them; ticked, they're hidden each time the app opens.
+    hide_amounts = models.BooleanField(_("Hide amounts each time I open the app"), default=False)
+    # The last page they opened by hand, kept to the hour (signins.mark_used): a trusted person may only look when this is old (trusted.py).
+    used_at = models.DateTimeField(null=True, blank=True, editable=False)
     month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
 
     def __str__(self):
@@ -122,6 +126,9 @@ class TwoFactorMethod(models.TextChoices):
 
 TRUST_CHOICES = [(0, _("Never — ask every time")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days")), (60, _("60 days")), (90, _("90 days"))]
 ALERT_DAYS = [(1, _("1 day")), (3, _("3 days")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days"))]
+PIN_MINUTES = [(0, _("Every time")), (1, _("1 minute")), (5, _("5 minutes")), (15, _("15 minutes"))]
+HISTORY_DAYS = [(90, _("3 months")), (180, _("6 months")), (365, _("1 year")), (730, _("2 years"))]
+LOOK_DAYS = [(7, _("7 days")), (14, _("14 days")), (30, _("30 days")), (60, _("60 days")), (90, _("90 days"))]
 CODE_MINUTES = [(5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes"))]
 
 
@@ -136,6 +143,12 @@ class SecuritySettings(models.Model):
     passkeys = models.BooleanField(_("Fingerprint or face sign-in is allowed"), default=True,
                                    help_text=_("Works only when the app is opened by a domain name, not an IP address. Turned off, passkeys people already made stop working until it's on again."))
     alert_days = models.PositiveSmallIntegerField(_("“This wasn't me” in an email works for"), choices=ALERT_DAYS, default=7)
+    pin_minutes = models.PositiveSmallIntegerField(_("Before big actions, ask for the PIN again after"), choices=PIN_MINUTES, default=5,
+                                                   help_text=_("Deleting a card, restoring a backup, downloading all the data… For people with a quick lock."))
+    history_days = models.PositiveSmallIntegerField(_("Keep each person's security history for"), choices=HISTORY_DAYS, default=365)
+    trusted_people = models.BooleanField(_("People may choose a trusted person"), default=True,
+                                         help_text=_("Someone who can ask to look at their money if they can't use the app for a long time. Turned off, no such link opens until it's on again."))
+    trusted_look_days = models.PositiveSmallIntegerField(_("Once it opens, a trusted person can look for"), choices=LOOK_DAYS, default=30)
     open_signup = models.BooleanField(_("Anyone can create an account"), default=True,
                                       help_text=_("Turn this off to add people yourself, from People & access."))
     updated_at = models.DateTimeField(auto_now=True)
@@ -624,6 +637,7 @@ class QuickLock(models.Model):
     digits = models.PositiveSmallIntegerField(default=4)
     after = models.PositiveSmallIntegerField(_("Lock after"), choices=LOCK_AFTER, default=5)
     where = models.CharField(_("On"), max_length=6, choices=LockWhere.choices, default=LockWhere.PHONES)
+    big = models.BooleanField(_("Ask for the PIN before big actions"), default=True)        # bigstep.py
     changed_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -679,3 +693,97 @@ class SecurityAlert(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} — {self.user}"
+
+
+class EventKind(models.TextChoices):
+    """What the security history can say (history.py has each one's group, icon and words)."""
+
+    SIGN_IN = "sign_in", _("Signed in")
+    SIGN_OUT = "sign_out", _("Signed out")
+    OUT_DEVICE = "out_device", _("A device was signed out")
+    OUT_ALL = "out_all", _("Signed out everywhere else")
+    WRONG_PASSWORD = "wrong_password", _("Wrong password")
+    WRONG_CODE = "wrong_code", _("Wrong code")
+    WRONG_PIN = "wrong_pin", _("Wrong PIN")
+    PIN_OUT = "pin_out", _("Signed out after too many wrong PINs")
+    PASSWORD = "password", _("Password changed")
+    EMAIL = "email", _("Email changed")
+    USERNAME = "username", _("Username changed")
+    TWO_STEP_ON = "two_step_on", _("Two-step sign-in turned on")
+    TWO_STEP_OFF = "two_step_off", _("Two-step sign-in turned off")
+    TWO_STEP_APP = "two_step_app", _("Codes moved to an authenticator app")
+    MAIL_CODES_ON = "mail_codes_on", _("Backup codes by email turned on")
+    MAIL_CODES_OFF = "mail_codes_off", _("Backup codes by email turned off")
+    NEW_CODES = "new_codes", _("New recovery codes made")
+    TRUST_FORGOT = "trust_forgot", _("Trusted devices forgotten")
+    PASSKEY_ON = "passkey_on", _("Fingerprint or face added")
+    PASSKEY_OFF = "passkey_off", _("Fingerprint or face removed")
+    LOCK_ON = "lock_on", _("Quick lock turned on")
+    LOCK_SET = "lock_set", _("Quick lock changed")
+    LOCK_OFF = "lock_off", _("Quick lock turned off")
+    NOT_ME = "not_me", _("“This wasn't me” was pressed")
+    DATA_OUT = "data_out", _("A copy of the data was downloaded")
+    DATA_IN = "data_in", _("A backup was restored")
+    DELETED = "deleted", _("Deleted")
+    HELPER_ON = "helper_on", _("Trusted person added")
+    HELPER_SET = "helper_set", _("Trusted person changed")
+    HELPER_OFF = "helper_off", _("Trusted person removed")
+    HELPER_ASKED = "helper_asked", _("Trusted person asked to look")
+    HELPER_YES = "helper_yes", _("Trusted person may look")
+    HELPER_NO = "helper_no", _("You said no")
+    HELPER_SAW = "helper_saw", _("Trusted person looked at your money")
+
+
+class SecurityEvent(models.Model):
+    """One line of a person's security history (history.py). The same wrong try again within the hour raises `count`."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_events")
+    kind = models.CharField(max_length=16, choices=EventKind.choices)
+    data = models.JSONField(default=dict, blank=True, help_text="The rest of the line: what was deleted, whose device…")
+    by = models.CharField(max_length=150, blank=True, default="", help_text="Who did it, when it was an admin.")
+    device = models.CharField(max_length=32, blank=True, default="")
+    user_agent = models.CharField(max_length=300, blank=True, default="")
+    ip = models.CharField(max_length=64, blank=True, default="")
+    count = models.PositiveIntegerField(default=1)
+    first_at = models.DateTimeField(default=timezone.now)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+        indexes = [models.Index(fields=["user", "-at"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} — {self.user}"
+
+
+HELPER_WAIT = [(3, _("3 days")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days"))]
+HELPER_QUIET = [(7, _("7 days")), (14, _("14 days")), (30, _("30 days")), (60, _("60 days")), (90, _("90 days"))]
+
+
+class TrustedPerson(models.Model):
+    """Someone who can ask to look at this person's money when they can't use the app for a long time (trusted.py)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trusted_people")
+    name = models.CharField(_("Their name"), max_length=80)
+    email = models.EmailField(_("Their email"))
+    language = models.CharField(_("Their language"), max_length=5, choices=Language.choices, default=Language.BENGALI)
+    quiet_days = models.PositiveSmallIntegerField(_("They can ask when I haven't opened FinTrack for"), choices=HELPER_QUIET, default=30)
+    wait_days = models.PositiveSmallIntegerField(_("Then I have this long to say no"), choices=HELPER_WAIT, default=7)
+    shows = models.JSONField(_("What they can see"), default=list, blank=True)      # [trusted.PARTS keys]
+    note = models.TextField(_("A note for them"), max_length=2000, blank=True, default="")
+    key = models.CharField(max_length=64, unique=True, help_text="Their link. A new one: the old link opens nothing.")
+    stop_key = models.CharField(max_length=64, unique=True, help_text="The owner's “Don't allow” link in the emails.")
+    created_at = models.DateTimeField(default=timezone.now)
+    told_at = models.DateTimeField(null=True, blank=True, help_text="When their link was emailed to them.")
+    asked_at = models.DateTimeField(null=True, blank=True)
+    opens_at = models.DateTimeField(null=True, blank=True, help_text="Opens by itself then, unless the owner has used the app since.")
+    answer = models.CharField(max_length=3, blank=True, default="", choices=[("yes", _("Allowed")), ("no", _("Not allowed"))])
+    answered_at = models.DateTimeField(null=True, blank=True)
+    reminded = models.JSONField(default=list, blank=True, help_text="Which reminders went out for this asking.")
+    seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return self.name

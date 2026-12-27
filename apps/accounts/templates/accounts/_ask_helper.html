@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}The trusted person asked, or can look now (trusted.to_answer). `back`: "/" on Home. `ask_helper`: the person.{% endcomment %}
+{% with t=ask_helper %}
+<section class="ts-tip sa-ask" aria-label="{% translate 'Trusted person' %}">
+  <span class="ts-tip-icon">{% include "partials/icon.html" with name="users" %}</span>
+  <div class="min-w-0">
+    {% if t.state == "open" %}
+    <p class="ts-tip-title">{% blocktranslate with name=t.name %}{{ name }} can look at your money now{% endblocktranslate %}</p>
+    <p class="ts-tip-text">{% blocktranslate with day=t.until|date:"j M Y" %}The page you made for them is open until {{ day }}.{% endblocktranslate %}{% if t.seen_at %} {% blocktranslate with when=t.seen_at|date:"j M, g:i A" %}They first opened it on {{ when }}.{% endblocktranslate %}{% else %} {% translate "They haven't opened it yet." %}{% endif %}</p>
+    <div class="ts-tip-do">
+      <form method="post" action="{% url 'trusted_answer' t.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="no"><input type="hidden" name="next" value="{{ back }}"><button type="submit" class="btn btn-danger btn-sm">{% translate "Close it" %}</button></form>
+      <a href="{% url 'trusted_preview' t.pk %}" class="btn btn-ghost btn-sm">{% translate "What they see" %}</a>
+    </div>
+    {% else %}
+    <p class="ts-tip-title">{% blocktranslate with name=t.name %}{{ name }} asks to look at your money{% endblocktranslate %}</p>
+    <p class="ts-tip-text">{% blocktranslate with day=t.asked_at|date:"j M Y" %}They asked on {{ day }}, because you hadn't opened FinTrack for a while.{% endblocktranslate %} {% translate "You're here now, so nothing opens unless you say so." %}</p>
+    <div class="ts-tip-do">
+      <form method="post" action="{% url 'trusted_answer' t.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="no"><input type="hidden" name="next" value="{{ back }}"><button type="submit" class="btn btn-primary btn-sm">{% translate "No, I'm fine" %}</button></form>
+      <form method="post" action="{% url 'trusted_answer' t.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="yes"><input type="hidden" name="next" value="{{ back }}"><button type="submit" class="btn btn-secondary btn-sm">{% translate "Let them look" %}</button></form>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}

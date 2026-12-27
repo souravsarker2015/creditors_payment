@@ -151,10 +151,10 @@ class PolicyTests(TestCase):
     def test_only_admins_change_the_rule(self):
         self.client.force_login(self.member)
         self.assertNotContains(self.client.get(reverse("account_settings")), 'name="policy-two_factor"')
-        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10, "policy-alert_days": 7})
+        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10, "policy-alert_days": 7, "policy-pin_minutes": 5, "policy-history_days": 365, "policy-trusted_look_days": 30})
         self.assertEqual(SecuritySettings.load().two_factor, TwoFactorPolicy.OPTIONAL)
         self.client.force_login(self.admin)
-        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10, "policy-alert_days": 7})
+        self.client.post(reverse("account_settings"), {"action": "policy", "policy-two_factor": "everyone", "policy-trust_days": 30, "policy-email_code_minutes": 10, "policy-alert_days": 7, "policy-pin_minutes": 5, "policy-history_days": 365, "policy-trusted_look_days": 30})
         self.assertEqual(SecuritySettings.load().two_factor, TwoFactorPolicy.EVERYONE)
 
 

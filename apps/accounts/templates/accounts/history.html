@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Security history" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}#sign-ins" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% translate "Security history" %}</h1>
+      <p class="page-subtitle">{% blocktranslate %}Who came in, what was tried and what was changed, kept for {{ kept }}. Only you see this.{% endblocktranslate %}</p>
+    </div>
+  </header>
+  {% if wrong_lately %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
+    <div class="min-w-0"><p class="callout-title">{% blocktranslate count n=wrong_lately %}{{ n }} wrong try in the last 7 days{% plural %}{{ n }} wrong tries in the last 7 days{% endblocktranslate %}</p>
+    <p class="callout-text">{% translate "If those weren't you, someone is guessing. A long password nobody else has, and two-step sign-in, stop them." %} <a href="{% url 'account_settings' %}#password" class="link">{% translate "Change password" %}</a></p></div></div>
+  {% endif %}
+  <nav class="chip-row" aria-label="{% translate 'What to show' %}">
+    <a href="{% url 'security_history' %}" class="chip{% if not group %} is-active{% endif %}"{% if not group %} aria-current="page"{% endif %}>{% translate "All" %}</a>
+    {% for key, name, kinds in groups %}<a href="?show={{ key }}" class="chip{% if key == group %} is-active{% endif %}"{% if key == group %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+  </nav>
+  {% if page_obj.object_list %}
+  <section class="card">
+    <ul class="sh-list" data-infinite-items>
+      {% for e in page_obj %}
+      <li class="sh-row"{% if e.tone %} data-tone="{{ e.tone }}"{% endif %}>
+        {% ifchanged e.day %}<h2 class="sh-day"{% if forloop.first and page_obj.has_previous %} data-again{% endif %}>{% if e.day == today %}{% translate "Today" %}{% elif e.day == yesterday %}{% translate "Yesterday" %}{% else %}{{ e.day|date:"l, j F Y" }}{% endif %}</h2>{% endifchanged %}
+        <div class="sh-line">
+          <span class="sh-icon">{% include "partials/icon.html" with name=e.icon %}</span>
+          <div class="min-w-0">
+            <p class="sh-what">{{ e.get_kind_display }}{% if e.count > 1 %} <span class="badge">{% blocktranslate count n=e.count %}{{ n }} time{% plural %}{{ n }} times{% endblocktranslate %}</span>{% endif %}</p>
+            {% if e.more %}<p class="sh-more">{{ e.more }}</p>{% endif %}
+            <p class="sh-meta">{% if e.by %}{% blocktranslate with who=e.by %}by {{ who }}{% endblocktranslate %} · {% endif %}{% if e.where %}{{ e.where }}{% endif %}{% if e.ip %}{% if e.where %} · {% endif %}<span class="num">{{ e.ip }}</span>{% endif %}</p>
+          </div>
+          <time class="num" datetime="{{ e.at|date:'c' }}">{{ e.at|date:"g:i A" }}</time>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% include "partials/pagination.html" %}
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">{% include "partials/icon.html" with name="shield" %}</div><p class="empty-title">{% translate "Nothing of this kind" %}</p><p class="empty-text">{% translate "When something happens, it's written here." %}</p></div>
+  {% endif %}
+  <p class="help">{% translate "See something that wasn't you?" %} <a href="{% url 'account_settings' %}#sign-ins" class="link">{% translate "Sign out the other devices" %}</a> · <a href="{% url 'account_settings' %}#password" class="link">{% translate "Change password" %}</a></p>
+</div>
+{% endblock %}

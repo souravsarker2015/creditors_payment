@@ -18,7 +18,7 @@ Browser এটি শুধু **https + domain নামে** (বা `localhos
 
 ## নিয়ম
 
-- ব্যবহার চার জায়গায় (`purpose`): `login`, `open` ([কুইক লক](quick-lock.md) খোলা), `fresh` ("Is it you?"), `add`।
+- ব্যবহার পাঁচ জায়গায় (`purpose`): `login`, `open` ([কুইক লক](quick-lock.md) খোলা), `fresh` ("Is it you?"), `big` ([বড় কাজের আগে](pin-before-big-actions.md)), `add`।
 - প্রশ্ন session-এ থাকে, একবার ও ৫ মিনিট চলে। আঙুল/PIN যাচাই বাধ্যতামূলক (`user verification`)।
 - যোগ করতে "Is it you?" লাগে, আর মালিককে ইমেইল যায় ("This wasn't me" বোতামসহ)। জনপ্রতি সর্বোচ্চ ১০টি।
 - `count` পেছনে গেলে (নকল key) নেওয়া হয় না।

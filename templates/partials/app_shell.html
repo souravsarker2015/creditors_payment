@@ -243,6 +243,7 @@ person's choice (Automatic / App view / Website view).
             </form>
 
             <div class="app-list">
+                <button type="button" class="app-list-item amt-item" data-amt-toggle aria-label="{% translate 'Hide amounts' %}" data-hide="{% translate 'Hide amounts' %}" data-show="{% translate 'Show amounts' %}"><span class="amt-open">{% include "partials/icon.html" with name="eye" %}</span><span class="amt-shut">{% include "partials/icon.html" with name="eye-off" %}</span><span data-amt-words>{% translate "Hide amounts" %}</span></button>
                 <button type="button" class="app-list-item" @click="sheet = null; $dispatch('toggle-calculator')">
                     {% include "partials/icon.html" with name="calculator" %}<span>{% translate "Calculator" %}</span>
                 </button>

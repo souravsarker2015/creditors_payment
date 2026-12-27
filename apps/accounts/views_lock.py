@@ -11,8 +11,9 @@ from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import quicklock, signins, twofactor
+from . import bigstep, history, quicklock, signins, twofactor
 from .forms import QuickLockForm
+from .models import EventKind
 from .views import _is_it_you, _safe_next
 
 
@@ -75,7 +76,15 @@ def lock_open_view(request):
     right, left = quicklock.try_pin(lock, row, request.POST.get("pin", ""))
     if right:
         return JsonResponse({"ok": True}) if js else redirect(nxt or "home")
+    return _wrong_pin(request, row, left, nxt, "quick_lock_page")
+
+
+def _wrong_pin(request, row, left, nxt, page):
+    """One more wrong PIN, on the lock or before a big action: the tries left, or signed out."""
+    js = _wants_json(request)
+    history.add(request, request.user, EventKind.WRONG_PIN)
     if left <= 0:
+        history.add(request, request.user, EventKind.PIN_OUT)
         user, label = request.user, row.name or signins.describe(row.user_agent)
         twofactor.notify(request, user, _("Too many wrong PINs on your FinTrack"),
                          _("On %(when)s the wrong PIN was typed too many times on %(device)s, so it was signed out. If it wasn't you, someone has that device in their hands.")
@@ -91,7 +100,29 @@ def lock_open_view(request):
     if js:
         return JsonResponse({"ok": False, "left": left, "text": text})
     messages.error(request, text)
-    return redirect(_with_next("quick_lock_page", nxt))
+    return redirect(_with_next(page, nxt))
+
+
+@never_cache
+@login_required
+def pin_view(request):
+    """The PIN before a big action (bigstep.py): asked by the page's own box (static/js/pin.js), or on a page of its own when the
+    box couldn't. After it they do the thing again: it was never sent."""
+    nxt = _safe_next(request) or reverse("home")
+    lock, row = quicklock.of(request.user), quicklock.row_of(request)
+    if not bigstep.wanted(lock) or row is None:
+        return JsonResponse({"ok": True, "for": 60}) if _wants_json(request) else redirect(nxt)
+    if request.method == "POST":
+        right, left = quicklock.try_pin(lock, row, request.POST.get("pin", ""))
+        if not right:
+            return _wrong_pin(request, row, left, nxt, "pin_page")
+        seconds = bigstep.given(request)
+        if _wants_json(request):
+            return JsonResponse({"ok": True, "for": seconds})
+        messages.success(request, _("Thank you. Now do it once more."))
+        return redirect(nxt)
+    big = bigstep.BY_NAME.get(request.GET.get("for", ""))
+    return render(request, "accounts/pin.html", {"next": nxt, "lock": lock, "why": big.why if big else ""})
 
 
 @_is_it_you
@@ -103,17 +134,19 @@ def quick_lock_view(request):
         lock = None
     if request.method == "POST" and request.POST.get("action") == "off":
         quicklock.off(user)
+        history.add(request, user, EventKind.LOCK_OFF)
         messages.success(request, _("The quick lock is off."))
         return redirect(reverse("account_settings") + "#quick-lock")
     form = QuickLockForm(request.POST or None, lock=lock)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        saved = quicklock.save(user, row, pin=d["pin"], after=d["after"], where=d["where"])
+        saved = quicklock.save(user, row, pin=d["pin"], after=d["after"], where=d["where"], big=d["big"])
+        history.add(request, user, EventKind.LOCK_ON if lock is None else EventKind.LOCK_SET, **({"pin": True} if lock is not None and d["pin"] else {}))
         if row is not None and not quicklock.applies(saved, row):
             messages.success(request, _("Saved. It works on your phones; this computer isn't locked."))
         else:
             messages.success(request, _("The quick lock is on. After %(time)s away, this device asks for your PIN.") % {"time": saved.get_after_display()} if lock is None
                              else _("Saved."))
         return redirect(reverse("account_settings") + "#quick-lock")
-    return render(request, "accounts/quick_lock.html", {"form": form, "lock": lock, "tries": quicklock.tries_allowed()})
+    return render(request, "accounts/quick_lock.html", {"form": form, "lock": lock, "tries": quicklock.tries_allowed(), "bigs": [b.why for b in bigstep.BIG]})
 

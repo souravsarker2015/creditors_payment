@@ -119,9 +119,9 @@ def try_pin(lock, row, pin):
     return False, max(most - row.pin_tries, 0)
 
 
-def save(user, row, *, pin="", after, where):
+def save(user, row, *, pin="", after, where, big=True):
     """On, or changed. This device is in use now; the others start from when they were last seen."""
-    values = {"after": after, "where": where}
+    values = {"after": after, "where": where, "big": big}
     if pin:
         values |= {"pin": keep_pin(pin), "digits": len(pin)}
     lock, _new = QuickLock.objects.update_or_create(user=user, defaults=values)

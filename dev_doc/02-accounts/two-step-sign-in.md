@@ -41,6 +41,9 @@ Account & security → Security settings (`SecuritySettings`):
 | `trust_days` | বিশ্বস্ত device কত দিন | ৩০ |
 | `email_code_minutes` | ইমেইলের কোড কত মিনিট | ১০ |
 | `alert_days` | ["This wasn't me"](security-alerts.md) লিংক কত দিন চলে | ৭ |
+| `pin_minutes` | [বড় কাজের আগে](pin-before-big-actions.md) PIN দিলে কত মিনিট চলে (০ = প্রতিবার) | ৫ |
+| `history_days` | [নিরাপত্তার ইতিহাস](security-history.md) কত দিন থাকে | ৩৬৫ |
+| `trusted_people`, `trusted_look_days` | [ভরসার মানুষ](trusted-person.md) বাছা যাবে কি না; খোলার পর কত দিন দেখা যায় | হ্যাঁ, ৩০ |
 | `passkeys` | [আঙুলের ছাপে সাইন ইন](passkeys.md) করা যাবে কি না | হ্যাঁ |
 
 ভুলের সীমা আর ঘণ্টায় কয়টা ইমেইল: [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)।

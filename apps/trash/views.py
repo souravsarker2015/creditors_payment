@@ -53,6 +53,9 @@ def forget_view(request, pk):
 @login_required
 @require_POST
 def empty_view(request):
+    from apps.accounts import history
+
     forget(DeletedItem.objects.filter(user=request.user))
+    history.add(request, request.user, history.K.DELETED, what="trash")
     messages.success(request, _("Recently deleted is empty."))
     return redirect("trash_list")

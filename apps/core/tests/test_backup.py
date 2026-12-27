@@ -276,12 +276,14 @@ class BackupPageTests(BackupTestBase):
 
     def test_download(self):
         self.client.force_login(self.admin)
+        self.client.get(reverse("backup_home"))      # (the first visit adds this sign-in)
+        counts = bk.current_counts()                 # before it: the download itself goes into the security history
         r = self.client.post(reverse("backup_download"))
         self.assertEqual(r["Content-Type"], "application/zip")
         self.assertIn("attachment", r["Content-Disposition"])
         path = self.dir / "dl.zip"
         path.write_bytes(b"".join(r.streaming_content))
-        self.assertEqual(bk.read_backup(path).counts, bk.current_counts())
+        self.assertEqual(bk.read_backup(path).counts, counts)
 
     def test_upload_check_and_restore(self):
         path = self.export()

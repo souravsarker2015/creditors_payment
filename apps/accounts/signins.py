@@ -11,7 +11,8 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import SignIn
+from . import history
+from .models import EventKind, SignIn, UserProfile
 
 SESSION_KEY = "_signin"           # session: the SignIn row of this sign-in
 DEVICE_COOKIE = "ft_device"       # a random id, so a device is known the next time
@@ -71,6 +72,8 @@ def record(request, response, user, new_account=False, how=""):
     request.session[SESSION_KEY] = row.pk
     response.set_cookie(DEVICE_COOKIE, device, max_age=DEVICE_YEARS * 365 * 24 * 3600, httponly=True,
                         samesite="Lax", secure=request.is_secure())
+    used_now(user, now)
+    history.add(request, user, EventKind.SIGN_IN, sign_in=row, how=how, **({"new": True} if seen_before and not known and not new_account else {}))
     if seen_before and not known and not new_account:
         _tell_owner(request, user, row)
     SignIn.objects.filter(user=user, last_seen__lt=now - KEEP).delete()
@@ -127,11 +130,45 @@ def touch(request):
     session[SESSION_KEY] = row.pk
 
 
+USED = "_used"                    # session: when mark_used last wrote, so it writes at most once an hour
+
+
+def by_hand(request):
+    """Did a person open this page (a tap, an address typed), and not the page itself? A page left open on a computer reloads
+    when something changes; that must not look like someone using it (trusted.py depends on it). Browsers say so in
+    Sec-Fetch-User; Safari doesn't send it, so there every page counts."""
+    meta = request.META
+    if meta.get("HTTP_X_FT_WARM") or "prefetch" in (meta.get("HTTP_SEC_PURPOSE", "") + meta.get("HTTP_PURPOSE", "")).lower():
+        return False
+    if meta.get("HTTP_SEC_FETCH_USER") == "?1":
+        return True
+    if meta.get("HTTP_SEC_FETCH_MODE", "navigate") != "navigate" or "text/html" not in meta.get("HTTP_ACCEPT", ""):
+        return False
+    return not re.search(r"Chrome/|Firefox/", meta.get("HTTP_USER_AGENT", ""))
+
+
+def mark_used(request, response):
+    """UserProfile.used_at: they used the app by hand, and weren't only shown the lock."""
+    if response.status_code != 200 or request.path.startswith("/accounts/") and not request.path.startswith("/accounts/account/") or not by_hand(request):
+        return
+    now = timezone.now()
+    if now.timestamp() - request.session.get(USED, 0) < 3600:
+        return
+    request.session[USED] = now.timestamp()
+    used_now(request.user, now)
+
+
+def used_now(user, now=None):
+    UserProfile.objects.filter(user=user).update(used_at=now or timezone.now())
+
+
 def ended(request):
     """Signing out here."""
     pk = request.session.get(SESSION_KEY)
     if pk:
         SignIn.objects.filter(pk=pk, ended_at__isnull=True).update(ended_at=timezone.now())
+        if request.user.is_authenticated:
+            history.add(request, request.user, EventKind.SIGN_OUT)
 
 
 # ── The list on Account & security ──────────────────────────────────────────

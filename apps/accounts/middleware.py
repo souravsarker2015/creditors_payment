@@ -1,6 +1,7 @@
 """When an admin has made two-step sign-in required (Account & security →
 Security settings), someone signed in without it is sent to set it up before
 anything else."""
+import logging
 from urllib.parse import urlencode
 
 from django.http import HttpResponse, JsonResponse
@@ -29,7 +30,8 @@ class TwoFactorPolicyMiddleware:
 
 
 class SignInMiddleware:
-    """Keeps "last active" on Where you're signed in up to date."""
+    """Keeps "last active" on Where you're signed in up to date, and when the app was last used by hand. A copy of the data taken,
+    or something big deleted, goes into the security history."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -43,11 +45,31 @@ class SignInMiddleware:
                 touch(request)
             except Exception:  # noqa: BLE001 — never stop a page over this
                 pass
+            response = self.get_response(request)
+            self.after(request, response, user)
+            return response
         return self.get_response(request)
+
+    def after(self, request, response, user):
+        from . import bigstep, history, signins
+        from .models import EventKind
+
+        try:
+            if response.status_code < 400:
+                signins.mark_used(request, response)
+            big = bigstep.of(request)
+            if big is None:
+                return
+            if big.data and response.status_code == 200 and "attachment" in response.get("Content-Disposition", ""):
+                history.add(request, user, EventKind.DATA_OUT, what=big.data)
+            elif getattr(request, "deleted_label", ""):
+                history.add(request, user, EventKind.DELETED, name=str(request.deleted_label)[:120])
+        except Exception:  # noqa: BLE001
+            logging.getLogger(__name__).exception("after the page")
 
 
 # Never behind the lock: the lock itself, signing out, the app's own files, and the page behind "This wasn't me".
-UNLOCKED = ("/accounts/lock/", "/accounts/passkey/", "/accounts/logout/", "/accounts/login/", "/accounts/not-me/", "/static/", "/i18n/", "/sw.js",
+UNLOCKED = ("/accounts/lock/", "/accounts/passkey/", "/accounts/logout/", "/accounts/login/", "/accounts/not-me/", "/accounts/trusted/", "/static/", "/i18n/", "/sw.js",
             "/manifest.webmanifest", "/offline/", "/favicon.ico", "/__debug__/")
 
 
@@ -70,9 +92,11 @@ class QuickLockMiddleware:
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated or request.path.startswith(("/static/", "/sw.js", "/manifest.webmanifest")):
             return self.get_response(request)
-        from . import quicklock
+        from . import bigstep, quicklock
 
         lock = quicklock.of(user)
+        if bigstep.wanted(lock):                               # the PIN before big actions: on every device, computers too
+            request.pin_lock = lock
         row = quicklock.row_of(request) if lock is not None else None
         if row is None or not quicklock.applies(lock, row):
             return self.get_response(request)
@@ -90,6 +114,15 @@ class QuickLockMiddleware:
             # shared, and covers itself until the PIN (static/js/lock.js).
             return self.get_response(request)
         return self.shut(request, page and not ahead)
+
+    def process_view(self, request, view, args, kwargs):
+        """The PIN again before a big action (bigstep.py)."""
+        if getattr(request, "pin_lock", None) is None:
+            return None
+        from . import bigstep
+
+        big = bigstep.of(request)
+        return bigstep.stop(request, big) if big is not None and not bigstep.ok(request) else None
 
     def shut(self, request, page):
         if page:

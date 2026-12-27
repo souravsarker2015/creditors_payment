@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}The PIN over the page before a big action (static/js/pin.js, apps/accounts/bigstep.py). Only for people whose quick lock asks for it.{% endcomment %}
+{{ pin_big|json_script:"ft-big" }}
+<dialog id="ft-pin" class="pin" aria-labelledby="ft-pin-title" aria-describedby="ft-pin-why" data-url="{% url 'pin_page' %}" data-digits="{{ pin_lock.digits }}" data-sid="{{ user.pk }}-{{ pin_lock.changed_at|date:'U' }}"
+        data-count="{% translate '{n} of {all} digits' %}" data-wait="{% translate 'Checking…' %}" data-nosignal="{% translate 'This needs the internet. Try again when you have signal.' %}">
+  <div class="pin-box">
+    <span class="pin-icon" aria-hidden="true">{% include "partials/icon.html" with name="lock" %}</span>
+    <h2 class="lk-title" id="ft-pin-title">{% translate "Type your PIN" %}</h2>
+    <p class="pin-why" id="ft-pin-why"></p>
+    <div class="lk-dots" aria-hidden="true"></div>
+    <p class="lk-say" role="status" aria-live="polite"></p>
+    <div class="lk-pad">
+      {% for n in "123456789" %}<button type="button" class="lk-key" data-key="{{ n }}">{{ n }}</button>{% endfor %}
+      {% if quick_lock_pass %}<button type="button" class="lk-key lk-side" data-pin-finger aria-label="{% translate 'Use your fingerprint or face' %}">{% include "partials/icon.html" with name="fingerprint" %}</button>{% else %}<span></span>{% endif %}
+      <button type="button" class="lk-key" data-key="0">0</button>
+      <button type="button" class="lk-key lk-side" data-key="back" aria-label="{% translate 'Remove the last digit' %}">{% include "partials/icon.html" with name="backspace" %}</button>
+    </div>
+    <button type="button" class="btn btn-ghost" data-pin-no>{% translate "Cancel" %}</button>
+  </div>
+</dialog>

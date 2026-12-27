@@ -73,7 +73,8 @@ class SignInTests(TestCase):
         self.assertEqual(len(r.context["sign_ins"]), 1)
         self.assertRedirects(laptop.get(reverse("account_settings")), reverse("login") + "?next=" + reverse("account_settings"))
         SignIn.objects.get(pk=other.pk).ended_at                   # kept in the history
-        self.assertEqual(len(phone.get(reverse("account_settings")).context["recent_sign_ins"]), 2)
+        shown = phone.get(reverse("security_history") + "?show=in")
+        self.assertEqual(len(shown.context["page_obj"].object_list), 2)
 
     def test_sign_out_everywhere_else(self):
         phone = self.sign_in(PHONE)

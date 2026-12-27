@@ -257,6 +257,9 @@ def my_data_restore_view(request):
             messages.error(request, str(exc))
             return redirect("my_data_restore")
         _drop_staged(request)
+        from apps.accounts import history
+
+        history.add(request, request.user, history.K.DATA_IN, what="mine")
         messages.success(request, _("Restored %(total)s records from your backup.") % {"total": result["total"]})
         if result["copy"]:
             from django.utils.formats import date_format
