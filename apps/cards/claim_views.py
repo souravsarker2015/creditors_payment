@@ -26,6 +26,7 @@ from . import plan as pl
 from . import promise as pr
 from . import proof
 from . import report_card as rc
+from . import risk as rk
 from . import services as sv
 from .models import CardEntry, ClaimHow, Merchant, MerchantClaim
 
@@ -212,10 +213,24 @@ def link_view(request, merchant):
     return redirect(reverse("card_merchant_detail", args=[m.pk]) + "#their-page")
 
 
+def _cut_from(p, today):
+    """The day a lower cut begins, from the form: `from` "now", "month" (the next one's first day) or "day" with `day`.
+    None: from now on. Raises ValueError for a day that isn't one, or is too far away."""
+    when = p.get("from", "now")
+    if when == "month":
+        return (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    if when != "day":
+        return None
+    day = date.fromisoformat(p.get("day", ""))
+    if day < today or day > today + timedelta(days=366):
+        raise ValueError(day)
+    return day if day > today else None
+
+
 @login_required
 @require_POST
 def lower_cut_view(request, merchant):
-    """They agreed to a lower cut (lower_cut.agree): saved, and what the plan makes of it."""
+    """They agreed to a lower cut: from now on (lower_cut.agree), or from a day to come (lower_cut.promise) — and what the plan makes of it."""
     from .views import _amount, _impact, _next
 
     m = get_object_or_404(Merchant, pk=merchant, user=request.user)
@@ -226,13 +241,82 @@ def lower_cut_view(request, merchant):
         messages.error(request, _("Their cut should be a percent below 100, like 1.5."))
         return redirect(back)
     today, was = timezone.localdate(), sv.merchant_rate(m)
+    try:
+        day = _cut_from(request.POST, today)
+    except ValueError:
+        messages.error(request, _("Pick the day it begins: today or later, within a year."))
+        return redirect(back)
     saved = pl.saved(getattr(request.user, "profile", None), today)
     old = pl.simulate_kept(pl.prepare(request.user, today), *saved)
-    lc.agree(m, rate.quantize(Decimal("0.01")))
-    messages.success(request, _("Saved: %(m)s takes %(r)s%% from now on, not %(o)s%%.") % {"m": m.name, "r": lc.pct(m.fee_rate), "o": lc.pct(was)})
+    rate = rate.quantize(Decimal("0.01"))
+    if day is None:
+        lc.agree(m, rate)
+        messages.success(request, _("Saved: %(m)s takes %(r)s%% from now on, not %(o)s%%.") % {"m": m.name, "r": lc.pct(m.fee_rate), "o": lc.pct(was)})
+    else:
+        lc.promise(m, rate, day)
+        messages.success(request, _("Saved: %(m)s takes %(r)s%% from %(d)s. The plan counts it from that day, and you're told if they still take more.") % {
+            "m": m.name, "r": lc.pct(rate), "d": date_format(day, "j F Y")})
     change = _impact(old, pl.simulate_kept(pl.prepare(request.user, today), *saved))
     if change:
         messages.info(request, change)
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def cut_answer_view(request, merchant):
+    """About a cut they promised, or one they took more than (lower_cut.Over) — `do`: "forget" the promise · "back": they'll give the
+    difference back · "new": what they took last is their cut now · "once": let it go this time, the agreed cut stays."""
+    from .views import _next
+
+    m = get_object_or_404(Merchant, pk=merchant, user=request.user)
+    back, do = _next(request, reverse("card_merchant_detail", args=[m.pk]) + "#cut"), request.POST.get("do")
+    if do == "forget":
+        if m.promised:
+            lc.forget(m)
+            messages.success(request, _("OK: %(m)s's cut stays at %(r)s%%.") % {"m": m.name, "r": lc.pct(m.cut_now)})
+        return redirect(back)
+    x = lc.over(m)
+    if x is None or str(x.last.pk) != request.POST.get("last"):       # answered already, or another payment came since the page was opened
+        messages.info(request, _("%(m)s: nothing to answer now.") % {"m": m.name} if x is None else _("There's a newer payment. Please look again."))
+        return redirect(back)
+    if do == "back":
+        total = x.total
+        with transaction.atomic():
+            lc.put_right(x)
+        messages.success(request, _("Done: %(m)s owes you %(a)s more now, and their cut on that is %(r)s%% as agreed.") % {"m": m.name, "a": money(total), "r": lc.pct(x.rate)})
+    elif do == "new":
+        lc.agree(m, x.taken)
+        messages.success(request, _("OK: the plan counts %(r)s%% for %(m)s from now on.") % {"m": m.name, "r": lc.pct(x.taken)})
+    elif do == "once":
+        lc.agree(m, x.rate)
+        messages.success(request, _("OK, just this once. %(m)s's cut is still %(r)s%%.") % {"m": m.name, "r": lc.pct(x.rate)})
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def limit_view(request, merchant):
+    """The most they should hold at one time (risk.py) — `amount`: taka; 0 or `none`: no limit; `usual`: the admin's."""
+    from .views import _amount, _next
+
+    m = get_object_or_404(Merchant, pk=merchant, user=request.user)
+    back, p = _next(request, reverse("card_merchant_detail", args=[m.pk]) + "#limit"), request.POST
+    if p.get("usual"):
+        most = None
+    elif p.get("none"):
+        most = Decimal(0)
+    else:
+        most = _amount(p.get("amount")) if p.get("amount", "").strip() else None
+        if most is None or most >= 10 ** 10:
+            messages.error(request, _("Enter an amount in taka, like 30000."))
+            return redirect(back)
+    m.hold_most = most
+    m.save(update_fields=["hold_most"])
+    x = rk.level(sv.merchant_rows(request.user, timezone.localdate(), only=m)[0])
+    messages.success(request, _("Saved: %(m)s should hold %(a)s at most.") % {"m": m.name, "a": money(x.limit)} if x else _("Saved: no limit for %(m)s.") % {"m": m.name})
+    if x and x.over >= 1:
+        messages.warning(request, x.words)
     return redirect(back)
 
 

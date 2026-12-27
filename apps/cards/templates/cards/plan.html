@@ -245,6 +245,7 @@
     <span>{% if plan.cost >= 100 %}{% blocktranslate with a=plan.cost|money %}Moving your bills from card to card costs {{ a }} in this plan. See if turning a bill into EMI would cost less.{% endblocktranslate %}{% else %}{% translate "A bill can't be paid in full in this plan. See if turning it into EMI would help." %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
   {% endif %}
 
+  {% if board %}<a href="{% url 'card_practice' %}" class="card ec-link">{% include "partials/icon.html" with name="target" %}<span class="min-w-0"><b>{% translate "What if a merchant stops?" %}</b><span>{% translate "Practice: see how the pay plan would do without each of them. Nothing is changed." %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
   {% if ai %}{% include "cards/_plan_ai.html" %}{% endif %}
   </div>
   {% else %}

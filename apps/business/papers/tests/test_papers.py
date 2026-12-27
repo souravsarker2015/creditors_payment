@@ -39,7 +39,7 @@ class PaperTests(TestCase):
             r = self.client.get(reverse("business:paper_file", args=[p.pk]))
             self.assertEqual(r.status_code, 200)
             self.assertEqual(r["Content-Type"], "image/jpeg")
-            r.close()
+            self.assertTrue(b"".join(r.streaming_content).startswith(b"\xff\xd8"))     # read to the end: that closes the file
             self.client.force_login(self.staff)                         # data entry: no papers
             self.assertEqual(self.client.get(reverse("business:paper_file", args=[p.pk])).status_code, 403)
             self.assertNotEqual(self.client.get(reverse("business:papers")).status_code, 200)

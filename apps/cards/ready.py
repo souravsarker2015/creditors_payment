@@ -212,6 +212,7 @@ def warm(user, today=None):
 
     from . import check as ck
     from . import plan as pl
+    from . import practice as pc
     from . import services as sv
     from . import views
     from .models import Merchant
@@ -233,6 +234,8 @@ def warm(user, today=None):
         board = pl.merchant_board(user, merchants, states, profile.card_plan, today) if merchants else []
         first = board[0].merchant if board else None
         ck.check(user, today, Decimal(0), dict(merchants).get(first, Decimal(0)), first, None, states=states)
+        if plan.bills and setup.board:                                   # practice: each merchant stopping
+            pc.every(setup, plan, monthly, overrides)
     return True
 
 

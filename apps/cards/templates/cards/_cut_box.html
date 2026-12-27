@@ -1,0 +1,23 @@
+{% load i18n plan_tags %}{% comment %}
+About a cut agreed with a merchant (lower_cut.py): they took more than that (over: lower_cut.Over) — or one they promised from a day to
+come. Needs: m, over, here.
+{% endcomment %}{% if over %}
+<section class="card cb" id="cut" data-tone="warn" aria-labelledby="cb-h">
+  <h2 class="cb-h" id="cb-h">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with m=m.name r=over.taken|pct to=over.rate|pct %}{{ m }} took {{ r }}%, not the {{ to }}% you agreed on{% endblocktranslate %}</span></h2>
+  <ul class="cb-list">{% for e, r, much in over.rows|slice:":5" %}<li><span>{% blocktranslate with d=e.date|date:"j M" a=e.amount|money r=r|pct %}{{ d }}: {{ a }}, they took {{ r }}%{% endblocktranslate %}</span><b>{% blocktranslate with x=much|money %}{{ x }} too much{% endblocktranslate %}</b></li>{% endfor %}
+    {% if over.rows|length > 1 %}<li class="cb-sum"><span>{% translate "Together" %}</span><b>{{ over.total|money }}</b></li>{% endif %}</ul>
+  <p class="lc-msg">“{{ over.text }}”</p>
+  <p class="lc-acts"><a href="{{ over.link }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="external" %}{% translate "Send on WhatsApp" %}</a></p>
+  <p class="cb-q">{% translate "What did they say?" %}</p>
+  <form method="post" action="{% url 'card_cut_answer' m.pk %}" class="cb-acts">{% csrf_token %}<input type="hidden" name="last" value="{{ over.last.pk }}"><input type="hidden" name="next" value="{{ here }}#cut">
+    <button type="submit" name="do" value="back" class="btn btn-secondary"><span>{% translate "They'll give it back" %}<small>{% blocktranslate with x=over.total|money %}{{ x }} is added to what they owe you{% endblocktranslate %}</small></span></button>
+    <button type="submit" name="do" value="new" class="btn btn-secondary"><span>{% blocktranslate with r=over.taken|pct %}It's {{ r }}% from now on{% endblocktranslate %}<small>{% translate "the plan counts that" %}</small></span></button>
+    <button type="submit" name="do" value="once" class="btn btn-secondary"><span>{% translate "Just this once" %}<small>{% blocktranslate with to=over.rate|pct %}their cut stays {{ to }}%{% endblocktranslate %}</small></span></button></form>
+</section>
+{% elif m.promised %}
+<section class="card cb" id="cut" data-tone="good" aria-labelledby="cb-h">
+  <h2 class="cb-h" id="cb-h">{% include "partials/icon.html" with name="calendar" %}<span>{% blocktranslate with to=m.cut_next|pct d=m.cut_next_from|date:"j F Y" %}{{ to }}% from {{ d }}{% endblocktranslate %}</span></h2>
+  <p class="cb-t">{% blocktranslate with m=m.name r=m.cut_now|pct %}{{ m }} promised it. Until then it's {{ r }}%. The pay plan counts each from its own day, and you're told if they still take the old one.{% endblocktranslate %}</p>
+  <form method="post" action="{% url 'card_cut_answer' m.pk %}" data-confirm="{% translate 'Take this promise away? Their cut stays as it is now.' %}">{% csrf_token %}<input type="hidden" name="do" value="forget"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="link">{% translate "It isn't happening" %}</button></form>
+</section>
+{% endif %}

@@ -43,6 +43,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `claim_photo` (চালু), `claim_photo_mb` (১০) | merchant "টাকা দিয়েছি"-র সাথে ছবি দিতে পারবেন কি না, সর্বোচ্চ কত MB |
 | `late_extra` (০.৫০%) | pay plan: প্রায়ই দেরি করা merchant-কে বাছার সময় এতটা বেশি খরচের ধরা হয় ([merchant-choice.md](../04-cards/merchant-choice.md)) |
 | `lower_cut` (০.২৫%) | merchant-এর কাছে কম cut চাইলে কতটুকু কম ([lower-cut.md](../04-cards/lower-cut.md)) |
+| `hold_most` (০), `hold_near` (৮০%) | একজন merchant-এর কাছে সাধারণত সর্বোচ্চ কত টাকা (০ = সীমা নেই), আর তার কতটুকু হলে জানাবে ([merchant-limit.md](../04-cards/merchant-limit.md)) |
 | `promise_before` (৩ ঘণ্টা), `claim_link` (চালু) | বলা সময়ের এত আগে merchant-কে একবার মনে করানো (০ = না); merchant-দের [নিজের পেজ](../04-cards/merchant-own-page.md) |
 | `shop_near` (৮০) | নিজের ঠিক করা মাসের কেনাকাটার কত % শেষ হলে জানানো হবে (০ = শুধু পার হলে) — দেখুন [এ মাসের কেনাকাটা](../04-cards/shopping-this-month.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |

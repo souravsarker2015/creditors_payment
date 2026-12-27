@@ -505,6 +505,51 @@ def back_steps(user, today, merchants, plan=None):
             for b in om.waiting([r for r in merchants if r.days is None or r.days > SOON], today, data) if not b.told]      # (told: promise.py said it)
 
 
+CUT_DAYS = 5             # a promised cut has begun: said in its first days
+
+
+def cut_steps(merchants, today):
+    """A lower cut a merchant promised (lower_cut.py): the day it begins — and when they take more than was agreed."""
+    from . import lower_cut as lc
+
+    out = []
+    for r in merchants:
+        m, url = r.merchant, reverse("card_merchant_detail", args=[r.merchant.pk]) + "#cut"
+        if not m.is_active:
+            continue
+        if m.cut_next is not None and m.cut_next_from and 0 <= (today - m.cut_next_from).days < CUT_DAYS:
+            out.append(Alert(
+                f"cutfrom:{m.pk}:{m.cut_next_from.isoformat()}", "info",
+                _("%(m)s takes %(r)s%% from now on") % {"m": m.name, "r": lc.pct(m.cut_next)},
+                _("They promised it from %(d)s; before that it was %(o)s%%. The pay plan counts it already. If they still take the old one, you're told.") % {
+                    "d": _d(m.cut_next_from), "o": lc.pct(m.fee_rate)}, url, _("See %(m)s") % {"m": m.name}, url, m.cut_next_from))
+        if (x := lc.over(m)) is not None:
+            out.append(Alert(
+                f"cutover:{x.last.pk}", "warn",
+                _("%(m)s took %(r)s%%, not the %(to)s%% you agreed on") % {"m": m.name, "r": lc.pct(x.taken), "to": lc.pct(x.rate)},
+                _("That's %(x)s too much. Ask for it back, or say it's their new cut. One tap keeps the plan right.") % {"x": money(x.total)},
+                url, _("Answer"), url, x.last.date))
+    return out
+
+
+def risk_steps(merchants, today):
+    """Too much of your money with one merchant (risk.py): once, and again each week it stays so."""
+    from . import risk
+
+    year, week, _wd = today.isocalendar()
+    out = []
+    for r in merchants:
+        if r.owed < 1 or (x := risk.level(r)) is None or x.over < 1:
+            continue
+        url = reverse("card_merchant_detail", args=[r.merchant.pk]) + "#limit"
+        out.append(Alert(
+            f"hold:{r.merchant.pk}:{year}-{week}", "warn",
+            _("Too much with %(m)s: %(x)s over your limit") % {"m": r.merchant.name, "x": money(x.over)},
+            _("They hold %(h)s, and you set %(l)s as the most. Get some of it back before you pay them again, or use someone else for the next bill.") % {
+                "h": money(x.held), "l": money(x.limit)}, url, _("See %(m)s") % {"m": r.merchant.name}, url, today))
+    return out
+
+
 def ask_steps(user, today):
     """A bill a merchant was to pay, or cash they were to hand back, marked done on its day: from the day after, "Did
     Rahim pay it?" — emailed once; the dashboard, the plan and the today page ask it themselves (_merchant_ask.html)."""
@@ -713,7 +758,7 @@ def build(user, today, states=None, merchants=None, plan=None):
     merchants = sv.merchant_rows(user, today) if merchants is None else merchants
     if plan is None and states:
         plan = _plan_for(user, today, states, merchants)
-    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + back_steps(user, today, merchants, plan) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan) + shop_step(user, today, states)
+    out = plan_steps(user, today, states, merchants, plan) + ask_steps(user, today) + back_steps(user, today, merchants, plan) + (income_step(user, today) if plan and plan.bills else []) + emi_step(today, plan) + shop_step(user, today, states) + cut_steps(merchants, today) + risk_steps(merchants, today)
     fresh = {f.card.pk: f for f in pl_fresh(states, plan, today)}
     lead = _use_days()
     waive = waive_settings()
@@ -1114,8 +1159,8 @@ def build(user, today, states=None, merchants=None, plan=None):
             f"review:{today.year - 1}", "info",
             _("Your %(y)s card review is ready") % {"y": today.year - 1},
             year_line(user, today.year - 1, today, states)
-            + _("What each card cost you in fees and interest, what it gave back in points, and which cards are worth keeping."),
-            reverse("card_review") + f"?year={today.year - 1}", _("See the review"), reverse("card_review") + f"?year={today.year - 1}",
+            + _("All the cuts, fees and interest on one page, the best and the dearest merchant, and what to change this year."),
+            reverse("card_year") + f"?year={today.year - 1}", _("See the review"), reverse("card_year") + f"?year={today.year - 1}",
             today))
     r = ready(user, today, states, merchants, plan)
     from . import plan as pl_
@@ -1294,7 +1339,7 @@ def year_end_step(user, today, states, plan):
     line = year_line(user, today.year, today, states)
     if not line:
         return []
-    url = reverse("card_review") + f"?year={today.year}#journey"
+    url = reverse("card_year") + f"?year={today.year}"
     return [Alert(f"yearend:{today.year}", "info", _("Your %(y)s on the cards") % {"y": today.year},
                   line + next_year_goal(user, plan, today), url, _("See your year"), url, today)]
 

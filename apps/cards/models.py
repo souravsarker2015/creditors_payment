@@ -27,7 +27,7 @@ another card moves the debt there (with its fee); a card never goes over its
 limit (forms.py checks every day from the entry on).
 """
 import unicodedata
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.conf import settings
@@ -455,6 +455,13 @@ class Merchant(models.Model):
     # When that cut was agreed (services.merchant_rate): what they took on payments written down before it no longer counts as "their
     # last cut". Empty: never changed since they were added.
     cut_from = models.DateTimeField(null=True, blank=True, editable=False)
+    # A cut they promised from a day to come ("1.25% from 1 January", lower_cut.py): both or neither. From that day it's their cut
+    # (`agreed`) with nothing to run or save; the next one agreed takes its place.
+    cut_next = models.DecimalField(_("The cut they promised"), max_digits=5, decimal_places=2, null=True, blank=True, validators=RATE)
+    cut_next_from = models.DateField(_("From"), null=True, blank=True)
+    # The most of your money they should hold at one time (risk.py). Empty: the admin's usual (ServerSettings.hold_most); 0: no limit.
+    hold_most = models.DecimalField(_("The most they should hold at one time"), max_digits=12, decimal_places=2, null=True, blank=True,
+                                    validators=[MinValueValidator(0)])
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -465,6 +472,21 @@ class Merchant(models.Model):
 
     def __str__(self):
         return self.name
+
+    def agreed(self, day=None):
+        """(the cut agreed with them, the moment it began or None) on `day` (today)."""
+        if self.cut_next is not None and self.cut_next_from and self.cut_next_from <= (day or timezone.localdate()):
+            return self.cut_next, timezone.make_aware(datetime.combine(self.cut_next_from, time.min))
+        return self.fee_rate, self.cut_from
+
+    @property
+    def cut_now(self):
+        return self.agreed()[0]
+
+    @property
+    def promised(self):
+        """(the day, the cut) promised from a day still to come, or None."""
+        return (self.cut_next_from, self.cut_next) if self.cut_next is not None and self.cut_next_from and self.cut_next_from > timezone.localdate() else None
 
 
 class MerchantReturn(models.Model):

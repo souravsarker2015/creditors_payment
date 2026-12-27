@@ -141,7 +141,7 @@ class DatabaseTests(CycleBase):
 
     def test_the_pages_say_the_same_from_the_cache(self):
         strip = lambda r: __import__("re").sub(r'name="csrfmiddlewaretoken" value="[^"]+"|nonce="[^"]+"|csrf[^ >]+', "", r.content.decode())
-        for name in ("card_plan", "card_check", "card_today", "card_dashboard", "card_merchant_report", "card_summary"):
+        for name in ("card_plan", "card_check", "card_today", "card_dashboard", "card_merchant_report", "card_summary", "card_practice", "card_year"):
             self.client.get(reverse(name))                                                   # (the first opening notes things down)
             cache.clear()
             cold = strip(self.client.get(reverse(name)))
@@ -171,6 +171,8 @@ class DatabaseTests(CycleBase):
             self.assertGreater(cold, 100)
             made.clear()
             self.assertEqual(self.client.get(reverse("card_plan")).status_code, 200)
+            self.assertEqual(len(made), 0)
+            self.assertEqual(self.client.get(reverse("card_practice")).status_code, 200)       # (each merchant stopping)
             self.assertEqual(len(made), 0)
             self.assertEqual(self.client.get(reverse("card_check")).status_code, 200)
             self.assertLess(len(made), cold / 10)                                             # (only the cards' share of it, put together)

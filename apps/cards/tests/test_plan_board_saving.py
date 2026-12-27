@@ -141,7 +141,7 @@ class YearEndTests(CycleBase):
         a = self.year_end(date(2026, 12, 24))
         free_by = self.plan().free_by
         self.assertEqual((a.key, a.level, a.title, a.action, a.dashboard), ("yearend:2026", "info", "Your 2026 on the cards", "See your year", True))
-        self.assertEqual(a.url, reverse("card_review") + "?year=2026#journey")
+        self.assertEqual(a.url, reverse("card_year") + "?year=2026")
         self.assertTrue(a.text.startswith("2026 on your cards: ৳2,13,198 more owed than in January, ৳3,198 to merchants. 2027 goal: "))
         self.assertTrue(a.text.endswith(f"the cards are clear by {free_by:%B %Y}.") or f"every card clear by {free_by:%B %Y}" in a.text, a.text)
         page = self.client.get(reverse("card_review")).content.decode()

@@ -5,25 +5,31 @@
     again (with_rate), so when a lower cut makes them the one to use, that's counted too
 `step` is the admin's (ServerSettings.lower_cut, 0.25 to begin with). A message is ready to send; once they agree, the new cut is
 saved with the moment it was agreed (Merchant.cut_from), and the plan counts it from then on (services.merchant_rate).
+
+"From next month" is a promise (Merchant.cut_next, cut_next_from): it's their cut from that day by itself (Merchant.agreed), and the plan
+counts it for the payments from that day on (plan.Way.then). When they take more than was agreed after that (`over`), you're asked:
+they'll give it back (`put_right`), it's the new cut after all (`agree`), or let it go this once (agree on the same one again).
 """
 import dataclasses
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from apps.core.templatetags.ui import money
 
-from . import choice as ch
 from . import plan as pl
 from . import ready
 from . import services as sv
-from .models import Merchant
+from .models import CardEntry, EntryKind, Merchant
 
 ZERO = Decimal(0)
 ONE = Decimal(1)
+ROUNDED = Decimal("0.05")     # %: less than this off the agreed cut is a rounded amount
 
 
 def pct(x):
@@ -47,6 +53,14 @@ class Lower:
     text: str = ""
     link: str = ""
 
+    @property
+    def today(self):
+        return timezone.localdate()
+
+    @property
+    def next_month(self):
+        return (self.today.replace(day=1) + timedelta(days=32)).replace(day=1)
+
 
 def saves(pays, step):
     """What `step` % less would have saved on these payments: [(amount, cut)]."""
@@ -55,14 +69,7 @@ def saves(pays, step):
 
 def with_rate(setup, merchant_pk, rate):
     """The same setup with one merchant's cut changed. (`setup` itself isn't.)"""
-    board = ch.order([dataclasses.replace(o, rate=rate) if o.merchant.pk == merchant_pk else o for o in setup.board])
-    ways = [pl._way(o) for o in ch.useful(board)]
-    new = lambda w: dataclasses.replace(w, rate=rate) if w.merchant is not None and w.merchant.pk == merchant_pk else w
-    best = ways[0] if ways else None
-    return dataclasses.replace(
-        setup, board=board, way=best, lead=best.lead if best else setup.lead, picks={k: new(w) for k, w in setup.picks.items()},
-        ways={pk: [*(ways if any(w.route == "merchant" for w in ws) else ()), *(w for w in ws if w.route != "merchant")] for pk, ws in setup.ways.items()},
-        backup={k: [pl._way(o) for o in ch.useful([o for o in board if o.merchant.pk not in setup.refused.get(k, ())])] for k in setup.backup})
+    return pl.with_board(setup, [dataclasses.replace(o, rate=rate, then=None) if o.merchant.pk == merchant_pk else o for o in setup.board])
 
 
 def ahead(setup, merchant_pk, rate, monthly, overrides):
@@ -91,7 +98,7 @@ def lower(card, step, setup=None, monthly=ZERO, overrides=None):
     from .watch import wa_link
 
     m = card.merchant
-    if not m.is_active or not card.count:
+    if not m.is_active or not card.count or m.promised:      # (one is on its way already)
         return None
     rate = sv.merchant_rate(m)
     if rate <= step:
@@ -115,7 +122,88 @@ def lowers(user, cards, today, states=None, setup=None):
     return {c.merchant.pk: x for c in cards if (x := lower(c, step, setup, monthly, overrides)) is not None}
 
 
+def _set(m, **what):
+    for k, v in what.items():
+        setattr(m, k, v)
+    Merchant.objects.filter(pk=m.pk).update(**what)
+    ready.later(m.user_id)                                   # (an update tells nobody: the plan is made again)
+
+
 def agree(m, rate):
     """They said yes: this is their cut from now on."""
-    m.fee_rate, m.cut_from = rate, timezone.now()
-    Merchant.objects.filter(pk=m.pk).update(fee_rate=m.fee_rate, cut_from=m.cut_from)
+    _set(m, fee_rate=rate, cut_from=timezone.now(), cut_next=None, cut_next_from=None)
+
+
+# ── "From next month" ────────────────────────────────────────────────────────
+
+def promise(m, rate, day):
+    """They said yes, but from `day`, still to come. Until then it's the cut they have now: with a promise begun before, that one."""
+    now, since = m.agreed()
+    _set(m, fee_rate=now, cut_from=since, cut_next=rate, cut_next_from=day)
+
+
+def forget(m):
+    """It isn't happening after all: their cut stays as it is."""
+    if m.promised:
+        _set(m, cut_next=None, cut_next_from=None)
+
+
+# ── They still take the old one ──────────────────────────────────────────────
+
+@dataclass
+class Over:
+    """Payments they took more on than the cut agreed with them."""
+    merchant: object
+    rate: Decimal                # the cut agreed,
+    since: object                # …from this moment on
+    rows: list                   # [(CardEntry, the % they took, how much too much)], the newest first
+
+    @property
+    def total(self):
+        return sum((much for _e, _r, much in self.rows), ZERO)
+
+    @property
+    def taken(self):
+        """The % they took the last time."""
+        return self.rows[0][1]
+
+    @property
+    def last(self):
+        return self.rows[0][0]
+
+    @property
+    def text(self):
+        e = self.last
+        v = {"m": self.merchant.name, "to": pct(self.rate), "r": pct(self.taken), "a": money(e.amount), "x": money(self.total), "d": date_format(timezone.localdate(self.since), "j M"),
+             "on": date_format(e.date, "j M"), "n": len(self.rows)}
+        if len(self.rows) == 1:
+            return _("Hi %(m)s, we agreed on %(to)s%% from %(d)s, but on %(on)s you took %(r)s%% of %(a)s. That's %(x)s too much. Could you give it back with the rest? Thanks!") % v
+        return _("Hi %(m)s, we agreed on %(to)s%% from %(d)s, but you took more on my last %(n)s payments. That's %(x)s too much. Could you give it back with the rest? Thanks!") % v
+
+    @property
+    def link(self):
+        from .watch import wa_link
+
+        return wa_link(self.text, self.merchant.phone)
+
+
+def over(m):
+    """Over for one merchant — None without a cut agreed on a day (Merchant.agreed), or when they've kept to it. What's only the
+    amount rounded doesn't count: under ৳2, or under 0.05% of the payment."""
+    rate, since = m.agreed()
+    if since is None or not m.is_active:
+        return None
+    rows = []
+    for e in CardEntry.objects.filter(merchant=m, kind=EntryKind.MERCHANT, holder__isnull=True, amount__gt=0, created_at__gte=since, date__gte=timezone.localdate(since)) \
+            .select_related("card").order_by("-date", "-pk"):
+        much = e.fee - sv.q(e.amount * rate / 100)
+        if much >= max(Decimal(2), e.amount * ROUNDED / 100):
+            rows.append((e, e.fee_rate if e.fee_rate is not None else sv.q(e.fee * 100 / e.amount), much))
+    return Over(m, rate, since, rows) if rows else None
+
+
+def put_right(x):
+    """They'll give it back: on those payments their cut is what was agreed, so they owe you the difference with the rest."""
+    for e, _taken, _much in x.rows:
+        e.fee, e.fee_rate = sv.q(e.amount * x.rate / 100), x.rate
+        e.save(update_fields=["fee", "fee_rate"])

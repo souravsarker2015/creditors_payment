@@ -55,6 +55,7 @@ from . import turnaround as tr
 from . import usual as us
 from . import lower_cut as lc
 from . import month_review as mr
+from . import risk as rk
 from . import services as sv
 from . import sms as sm
 from . import usdfix as uf
@@ -2471,12 +2472,14 @@ def _entry_page(request, form, kind, card, obj=None):
         lims = {str(k): v["in" if kind == EntryKind.CASH else "out"].js() for k, v in chg.limits(user, _today(), exclude=skip).items()}
     if "merchant" in form.fields:
         rows = sv.merchant_rows(user, _today(), exclude=skip)
-        turned = tr.turns(rows, _today(), getattr(getattr(user, "profile", None), "card_plan", None))
+        turned, most = tr.turns(rows, _today(), getattr(getattr(user, "profile", None), "card_plan", None)), rk.usual()[0]
         for r in rows:
             merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.merchant_rate(r.merchant)),
                                              "turn": turned[r.merchant.pk].text if r.merchant.pk in turned else "",
                                              # …and the days, for the "give it back" shortcuts; what happens if it isn't back by then
                                              "days": turned[r.merchant.pk].safe if r.merchant.pk in turned else None,
+                                             # the cut agreed with them, and the most they should hold (a word under the amount)
+                                             "agreed": float(r.merchant.cut_now) if r.merchant.agreed()[1] else None, "most": float(rk.limit_of(r.merchant, most)),
                                              "told": pr.told_text(user, r.merchant) if "back_day" in form.fields else ""}
     if "from_card" in form.fields:
         card_rates = {str(c.pk): float(sv.card_rate(c)) for c in cards.filter(is_active=True)}
@@ -3093,6 +3096,20 @@ def _watch_notes(request, e, back_for=None):
                 (messages.warning if mine.tone == "critical" else messages.info)(request, _("Your cap · %(text)s") % {"text": wt.cat_cap_text(mine)})
     _shop_note(request, e)
     _promise_note(request, e)
+    _merchant_note(request, e)
+
+
+def _merchant_note(request, e):
+    """After a payment through a merchant: they took more than agreed (lower_cut.over), or hold more than you want them to (risk.py)."""
+    if e.kind != EntryKind.MERCHANT or e.merchant is None:
+        return
+    x = lc.over(e.merchant)
+    if x is not None and x.last.pk == e.pk:
+        messages.warning(request, _("%(m)s took %(r)s%%, but you agreed on %(to)s%%: %(x)s too much. Open their page to ask for it back.") % {
+            "m": e.merchant.name, "r": lc.pct(x.taken), "to": lc.pct(x.rate), "x": money(x.rows[0][2])})
+    held = rk.level(sv.merchant_rows(request.user, _today(), only=e.merchant)[0])
+    if held is not None and held.tone != "good":
+        (messages.warning if held.over >= 1 else messages.info)(request, held.words)
 
 
 def _quota_note(request, e):
@@ -4902,16 +4919,17 @@ def merchants_view(request):
     today = _today()
     rows = sv.merchant_rows(request.user, today)
     turned = tr.turns(rows, today, getattr(getattr(request.user, "profile", None), "card_plan", None))
-    said = pr.promises(rows)
+    said, levels = pr.promises(rows), rk.levels(rows)
     for r in rows:
         r.turn = turned.get(r.merchant.pk)           # how long they take to give the money back
         r.promise = next((p for p in said if p.merchant.pk == r.merchant.pk), None)      # …and when they said they would
+        r.level = levels.get(r.merchant.pk)          # …and how near your limit for them (risk.py)
     page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchants.html", {
         "rows": page.object_list, "today": today, "count": len(rows),
         "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
         "owed": sum((max(r.owed, ZERO) for r in rows), ZERO),
-        "given": sum((r.given for r in rows), ZERO), "cut": sum((r.cut for r in rows), ZERO),
+        "given": sum((r.given for r in rows), ZERO), "cut": sum((r.cut for r in rows), ZERO), "overs": [x for x in levels.values() if x.over >= 1],
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
     })
 
@@ -4935,6 +4953,7 @@ def merchant_detail_view(request, merchant):
         "turn": turned.get(m.pk), "lead": pl.lead_of(m.pk, records, turned, words), "option": option, "told_you": clm.told(m),      # how long they take to give the money back, and what the plan makes of both
         "nudge": (lambda t: {"text": t, "link": wt.wa_link(t, m.phone)})(_with_link(request, m, _remind_text(m, row.owed, due=row.needed_by))) if row.owed >= 1 else None,
         "remind": _remind(request), "claims": _claims(request.user, [row]), "rest": _rest(request), "their_page": _their_page(request, m, row),
+        "over": lc.over(m), "limit": _limit(request.user, m, row, today),
         "card": card, "ask": lc.lowers(request.user, [card], today).get(m.pk) if card else None,
         "cash_late": pl.cash_late(data, m.name, today),   # cash handed back late
         "moves": page.object_list, "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
@@ -4944,6 +4963,20 @@ def merchant_detail_view(request, merchant):
         "told": pr.told_text(request.user, m), "min_day": today, "usual_time": f"{ServerSettings.current().promise_hour:02d}:00",
         "open": _open_money(row, today), "mail": _merchant_mail(row, today), "txt": _merchant_text(row, today),
     })
+
+
+def _limit(user, m, row, today):
+    """The most they should hold, for their page: what they hold against it, the most they've held in a year, and the most the plan would
+    put with them."""
+    if not m.is_active and row.owed < 1:
+        return None
+    most, since = rk.usual()[0], today - timedelta(days=365)
+    plan = _plan_now(user, today) if m.is_active else None
+    top = max((mv["balance"] for mv in row.moves if mv["date"] >= since), default=ZERO)
+    peak = rk.peak(plan, m.pk)
+    limit = rk.limit_of(m, most)
+    return {"level": rk.level(row), "most": limit, "own": m.hold_most is not None, "usual": most, "top": top if top >= 1 else None,
+            "peak": peak if peak and peak[0] >= max(row.owed, ZERO) + 1 else None, "peak_over": bool(peak and limit > 0 and peak[0] >= limit + 1)}
 
 
 def _their_page(request, m, row):
@@ -5171,6 +5204,8 @@ def merchant_form_view(request, merchant=None):
         m.user = request.user
         if obj and "fee_rate" in form.changed_data:
             m.cut_from = timezone.now()                      # a new cut: from now on it's this one, not the last one they took
+            if not m.promised:
+                m.cut_next = m.cut_next_from = None          # (one promised before, and begun, is over)
         m.save()
         messages.success(request, _("Saved: %(name)s.") % {"name": m.name})
         return redirect(_next(request, reverse("card_merchant_detail", args=[m.pk])))

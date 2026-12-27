@@ -95,7 +95,7 @@ def _rate(card, m):
     """What this merchant takes for every ৳100 that reaches you: that year's own figures, else their saved cut."""
     if card is not None and card.per is not None:
         return card.cut / card.reached
-    return m.fee_rate / (100 - m.fee_rate) if m.fee_rate < 100 else None
+    return m.cut_now / (100 - m.cut_now) if m.cut_now < 100 else None
 
 
 def year(user, y, now, rows=None, records=None, data=None):

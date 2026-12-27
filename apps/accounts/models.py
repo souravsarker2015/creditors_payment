@@ -376,6 +376,9 @@ class ServerSettings(models.Model):
     # Asking a merchant for a lower cut (cards/lower_cut.py)
     lower_cut = models.DecimalField(_("Asking a merchant for a lower cut: how much lower"), max_digits=4, decimal_places=2, default=Decimal("0.25"),
                                     validators=[MinValueValidator(Decimal("0.05")), MaxValueValidator(5)])
+    # The most of your money one merchant should hold at a time (cards/risk.py)
+    hold_most = models.DecimalField(_("The most a merchant should hold at one time"), max_digits=12, decimal_places=0, default=0, validators=[MinValueValidator(0)])
+    hold_near = models.PositiveSmallIntegerField(_("Say so when this much of it is reached"), default=80, validators=[MaxValueValidator(100)])
     # Everyday card shopping in the pay plan (cards/usual.py)
     usual_days = models.PositiveSmallIntegerField(_("Everyday card shopping: look at the last"), default=90, validators=[MinValueValidator(30), MaxValueValidator(365)])
     # This month's card shopping against the usual (cards/shop_limit.py)

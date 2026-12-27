@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+The most of your money one merchant should hold at a time (risk.py): what they hold against it, the most the plan would put with them,
+and the limit to set. Needs: m, limit (views._limit), row, here.
+{% endcomment %}{% with x=limit.level %}
+<section class="card hl" id="limit" aria-labelledby="hl-h">
+  <div class="card-header"><div><h2 class="card-title" id="hl-h">{% include "partials/icon.html" with name="shield" %}{% translate "The most they should hold" %}</h2>
+    <p class="card-subtitle">{% translate "So that not all your money is with one person. You get a warning; nothing is stopped." %}</p></div></div>
+  <div class="hl-body">
+    {% if x %}
+    <div><div class="meter" data-tone="{{ x.tone }}" role="progressbar" aria-valuenow="{{ x.bar }}" aria-valuemin="0" aria-valuemax="100" aria-label="{% translate 'How much of your limit they hold' %}"><span style="width: {{ x.bar }}%"></span></div>
+      <p class="hl-ends"><span>{% blocktranslate with a=x.held|money %}They hold {{ a }}{% endblocktranslate %}</span><b>{% blocktranslate with a=x.limit|money %}Limit {{ a }}{% endblocktranslate %}</b></p>
+      {% if x.over >= 1 %}<p class="hl-word" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with a=x.over|money %}{{ a }} over your limit. Get some of it back before you pay them again.{% endblocktranslate %}</span></p>{% endif %}</div>
+    {% endif %}
+    {% if limit.peak %}{% with a=limit.peak.0 d=limit.peak.1 %}<p class="hl-word"{% if limit.peak_over %} data-tone="warn"{% endif %}>{% include "partials/icon.html" with name="target" %}<span>{% blocktranslate with a=a|money d=d|date:"j M Y" %}The pay plan would have up to {{ a }} with them, on {{ d }}.{% endblocktranslate %}{% if limit.peak_over %} {% translate "That's over your limit. The step in the plan says if someone else could take it." %}{% endif %}</span></p>{% endwith %}{% endif %}
+    <form method="post" action="{% url 'card_merchant_limit' m.pk %}" class="hl-form" x-data="{ a: '{% if limit.most %}{{ limit.most|floatformat:'0u' }}{% endif %}' }">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}#limit">
+      <label for="hl-a">{% if limit.own and limit.most %}{% translate "Your limit, in taka" %}{% elif limit.most %}{% translate "The usual limit, in taka. Set your own for them:" %}{% else %}{% translate "No limit yet. Set one, in taka:" %}{% endif %}</label>
+      <span class="hl-in"><input type="text" inputmode="decimal" name="amount" id="hl-a" class="form-input" x-model="a" maxlength="14"><button type="submit" class="btn btn-secondary">{% translate "Save" %}</button></span>
+      {% if limit.top and limit.top != limit.most %}<span class="hl-chips"><button type="button" class="chip chip-choice" @click="a = '{{ limit.top|floatformat:'0u' }}'"><span>{% translate "The most they've held in a year" %} <b>{{ limit.top|money }}</b></span></button></span>{% endif %}
+      {% if limit.own and limit.most or limit.usual and not limit.own %}<button type="submit" name="none" value="1" class="link">{% translate "No limit for them" %}</button>{% endif %}
+      {% if limit.own and limit.usual %}<button type="submit" name="usual" value="1" class="link">{% blocktranslate with a=limit.usual|money %}Use the usual one: {{ a }}{% endblocktranslate %}</button>{% endif %}
+    </form>
+  </div>
+</section>{% endwith %}

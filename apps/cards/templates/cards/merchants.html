@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{% translate "Merchants" %} | FinTrack{% endblock %}
 {% block content %}
 <div class="page-medium stack">
@@ -18,6 +18,7 @@
   </header>
 
   {% if rows %}
+  {% for x in overs %}<a href="{% url 'card_merchant_detail' x.merchant.pk %}#limit" class="callout hl-over" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{{ x.words }}</p></div></a>{% endfor %}
   <dl class="stat-grid">
     <div class="stat" data-tone="good"><dt class="stat-label">{% translate "They owe you now" %}</dt><dd class="stat-value">{{ owed|money }}</dd><dd class="stat-hint">{% translate "Counted in “Others owe you” on Home" %}</dd></div>
     <div class="stat" data-tone="accent"><dt class="stat-label">{% translate "Paid to them by card" %}</dt><dd class="stat-value">{{ given|money }}</dd><dd class="stat-hint">{% translate "All time" %}</dd></div>
@@ -33,8 +34,10 @@
           <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}">{{ r.merchant.name }}</a>{% if not r.merchant.is_active %} <span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}</p>
           <p class="ledger-meta">
             {% if r.owed > 0 and r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %} · {% endif %}
-            {% if r.merchant.fee_rate %}{% blocktranslate with x=r.merchant.fee_rate|floatformat:"-2" %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}
+            {% if r.merchant.cut_now %}{% blocktranslate with x=r.merchant.cut_now|pct %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}
           </p>
+          {% if r.merchant.promised %}<p class="ledger-meta">{% blocktranslate with x=r.merchant.cut_next|pct d=r.merchant.cut_next_from|date:"j M" %}{{ x }}% from {{ d }}{% endblocktranslate %}</p>{% endif %}
+          {% if r.level %}<p class="ledger-meta hl-mini"><span class="meter" data-tone="{{ r.level.tone }}" aria-hidden="true"><span style="width: {{ r.level.bar }}%"></span></span><span{% if r.level.over >= 1 %} class="tone-critical"{% endif %}>{% if r.level.over >= 1 %}{% blocktranslate with a=r.level.over|money l=r.level.limit|money %}{{ a }} over your limit of {{ l }}{% endblocktranslate %}{% else %}{% blocktranslate with l=r.level.limit|money %}limit {{ l }}{% endblocktranslate %}{% endif %}</span></p>{% endif %}
           {% if r.promise %}<p class="ledger-meta pr-line"{% if r.promise.over %} data-tone="critical"{% endif %}>{% include "partials/icon.html" with name="clock" %}{% if r.promise.over %}{% blocktranslate with t=r.promise.at|date:"j M, g:i A" %}They said {{ t }}, and it isn't back{% endblocktranslate %}{% else %}{% blocktranslate with t=r.promise.at|date:"j M, g:i A" %}They'll give it back {{ t }}{% endblocktranslate %}{% endif %}</p>
           {% elif r.turn %}<p class="ledger-meta">{{ r.turn.full }}</p>{% endif %}
         </div>
@@ -47,6 +50,7 @@
     </ul>
     {% include "partials/pagination.html" %}
   </section>
+  {% if given %}<a href="{% url 'card_practice' %}" class="card ec-link">{% include "partials/icon.html" with name="target" %}<span class="min-w-0"><b>{% translate "What if a merchant stops?" %}</b><span>{% translate "Practice: see how the pay plan would do without each of them. Nothing is changed." %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
   {% else %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="banknotes" %}</div>

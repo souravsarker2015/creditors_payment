@@ -182,7 +182,7 @@ class YearTests(CycleBase):
 
     def test_the_plan_links_to_it(self):
         UserProfile.objects.filter(user=self.me).update(card_plan={"monthly": "30000", "since": "2027-01-01"})
-        self.assertContains(self.client.get(reverse("card_plan")), reverse("card_review") + "#journey")
+        self.assertContains(self.client.get(reverse("card_plan")), reverse("card_year") + "?year=2027")
 
 
 class GoalTests(CycleBase):

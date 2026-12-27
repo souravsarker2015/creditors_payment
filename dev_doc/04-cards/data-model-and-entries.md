@@ -40,6 +40,8 @@
 | `lost_on` | ব্যাংকে ব্লক করা (হারানো/চুরি), নতুন কার্ড না আসা পর্যন্ত — [looking-after-a-card.md](looking-after-a-card.md) |
 | `auto_pay_write`, `auto_pay_done` | অটো-ডেবিটের পেমেন্ট নিজে থেকে লেখা; শেষ যে বিলের কাজ হয়েছে — [looking-after-a-card.md](looking-after-a-card.md) |
 | `Merchant.cut_from` | কখন থেকে লেখা cut-টা তাঁর এখনকার cut — [lower-cut.md](lower-cut.md) |
+| `Merchant.cut_next`, `cut_next_from` | যে cut-এর কথা দিয়েছেন, আর কোন দিন থেকে (দুটোই, বা কোনোটাই না) — [lower-cut.md](lower-cut.md) |
+| `Merchant.hold_most` | তাঁর কাছে একসাথে সর্বোচ্চ কত (ফাঁকা = admin-এর সাধারণটা, 0 = সীমা নেই) — [merchant-limit.md](merchant-limit.md) |
 | `Merchant.email`, `mail_on`, `mail_sent` | merchant-কে ইমেইলে মনে করানো — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) |
 | `waive_rule` (`any`/`all`, DB default `all`, নতুন কার্ডের ফর্মে `any`), `waive_min` | দুটো লক্ষ্যের যেকোনো একটি না দুটোই; সবচেয়ে ছোট কেনাকাটা যা গোনা হয় — দেখুন [alerts-dates-waiver.md](alerts-dates-waiver.md) |
 | `opening_balance`, `opening_date` | শুরুর দেনা |

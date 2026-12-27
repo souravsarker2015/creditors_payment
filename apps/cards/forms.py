@@ -1425,16 +1425,18 @@ class MerchantForm(forms.ModelForm):
 
     class Meta:
         model = Merchant
-        fields = ["name", "fee_rate", "phone", "email", "mail_on", "statement_day", "text_via", "note"]
+        fields = ["name", "fee_rate", "hold_most", "phone", "email", "mail_on", "statement_day", "text_via", "note"]
         widgets = {
             "email": _input(type="email", inputmode="email", placeholder="name@example.com", autocomplete="off"),
             "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
             "fee_rate": _num(**RATE),
+            "hold_most": _num(min="0", step="1"),
             "phone": _input(inputmode="tel", placeholder="01XXXXXXXXX", autocomplete="off"),
             "note": _input(placeholder=_("e.g. weekdays only, bKash only, gives cash the same day")),
         }
         help_texts = {
             "fee_rate": _("% they keep when they give you the money back (e.g. 1.5). 0 if they don't take any. You can change it each time."),
+            "hold_most": _("Optional, in taka. Paying them more than this at one time gets a warning, so not all your money is with one person. 0: no limit."),
             "phone": _("Optional — to call when the money is due, or to send a WhatsApp reminder."),
             "email": _("Optional — they get a polite reminder (Bangla and English) a couple of days before your money is needed back, "
                        "and you get a copy."),
@@ -1449,6 +1451,8 @@ class MerchantForm(forms.ModelForm):
         self.user = user
         self.fields["fee_rate"].required = False
         self.fields["fee_rate"].percent = True
+        if self.instance.pk:
+            self.initial["fee_rate"] = self.instance.cut_now         # (a cut they promised, once its day has come)
         from apps.accounts.models import ServerSettings
         from apps.core import texting
 

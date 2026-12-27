@@ -3,6 +3,7 @@ from django import template
 
 from apps.cards.choice import compare, via_key
 from apps.cards.plan import held_done, wallet_done
+from apps.cards.risk import step as risk_step
 
 register = template.Library()
 
@@ -26,6 +27,12 @@ def who_for(plan, step):
 
 
 @register.simple_tag
+def risk_for(plan, step):
+    """Would this step put more with that merchant than their limit? (risk.Step), or None."""
+    return risk_step(plan, step) if plan else None
+
+
+@register.simple_tag
 def step_keys(step):
     """The bills a step pays, as card_plan keeps them (choice.via_key)."""
     return list(dict.fromkeys(via_key(b.card, b.date) for b, _p in step.items))
@@ -43,3 +50,11 @@ def taka_short(value):
     if v >= 99_950:
         return _("%(n)sL") % {"n": n(v / 100_000) if v < 995_000 else f"{v / 100_000:.0f}"}
     return _("%(n)sk") % {"n": n(v / 1000) if v < 9950 else f"{v / 1000:.0f}"} if v >= 1000 else f"{v:.0f}"
+
+
+@register.filter
+def pct(rate):
+    """1.50 → 1.5 (a merchant's cut, as in the messages to them)."""
+    from ..lower_cut import pct as say
+
+    return say(rate) if rate is not None else ""

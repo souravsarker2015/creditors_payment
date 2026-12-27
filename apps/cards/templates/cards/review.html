@@ -40,6 +40,7 @@
     </dl>
   </section>
 
+  <a href="{% url 'card_year' %}?year={{ r.year }}" class="card ec-link">{% include "partials/icon.html" with name="calendar" %}<span class="min-w-0"><b>{% blocktranslate with y=r.year %}The whole of {{ y }} on one page{% endblocktranslate %}</b><span>{% translate "All the cuts, fees and interest, the best and the dearest merchant, and what to change." %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
   {% if j %}{% include "cards/_year_journey.html" %}{% endif %}
 
   {% if r.best or r.worst or r.idle %}

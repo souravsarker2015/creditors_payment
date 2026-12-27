@@ -1,6 +1,6 @@
 # merchant-এর কাছে কম cut চাওয়া
 
-২৬ ডিসেম্বর ২০২৬-এ বানানো। কোড: [lower_cut.py](../../apps/cards/lower_cut.py), `claim_views.lower_cut_view` (`cards/merchants/<id>/lower-cut/`, POST), [_lower_cut.html](../../apps/cards/templates/cards/_lower_cut.html)। দেখায় [রিপোর্ট কার্ডে](merchant-report-card.md) আর merchant-এর নিজের পাতায়।
+২৬ ডিসেম্বর ২০২৬-এ বানানো; "সামনের মাস থেকে" কথা রাখা ২৭ ডিসেম্বর ২০২৬-এ। কোড: [lower_cut.py](../../apps/cards/lower_cut.py), `claim_views.lower_cut_view` (`cards/merchants/<id>/lower-cut/`, POST), [_lower_cut.html](../../apps/cards/templates/cards/_lower_cut.html)। দেখায় [রিপোর্ট কার্ডে](merchant-report-card.md) আর merchant-এর নিজের পাতায়।
 
 ## কী দেখায় (`Lower`)
 
@@ -12,7 +12,7 @@
 | `other` | কেউ আগে থেকেই কম নিলে তাঁর নাম: বলার মতো কারণ |
 | `text`, `link` | তৈরি মেসেজ, WhatsApp-এ |
 
-দেখায় না: merchant নিষ্ক্রিয়, সে বছর কিছু দেননি, cut `step`-এর সমান বা কম, অথবা বছরটা গত বছরেরও আগের।
+দেখায় না: merchant নিষ্ক্রিয়, সে বছর কিছু দেননি, cut `step`-এর সমান বা কম, কম cut-এর কথা আগেই দেওয়া আছে (`promised`), অথবা বছরটা গত বছরেরও আগের।
 
 ## রাজি হলে
 
@@ -20,6 +20,33 @@
 
 **এখনকার cut** (`services.merchant_rate`): `cut_from`-এর পরে রেকর্ড করা শেষ পেমেন্টের হার; তেমন কিছু না থাকলে `fee_rate`। আগে সব সময় শেষ পেমেন্টের হার ধরা হতো, তাই নতুন হার লিখলেও plan পুরোনোটাই ধরত।
 
+## "সামনের মাস থেকে": দেওয়া কথা
+
+ফর্মে "From when?": আজ থেকে, পরের মাসের ১ তারিখ থেকে, বা নিজের বাছা দিন (আজ থেকে এক বছরের মধ্যে)। আজ হলে `agree`, পরের কোনো দিন হলে `promise`: `Merchant.cut_next` আর `cut_next_from` বসে।
+
+- **কোনো কাজ চালাতে হয় না।** `Merchant.agreed(day)` ওই দিন থেকে নিজেই নতুন হার দেয়, `cut_now` আজকের হার, `promised` হলো এখনো শুরু না হওয়া কথা। কোথাও সরাসরি `fee_rate` দেখাবেন না, `cut_now` নিন।
+- **Plan ওই দিন থেকেই ধরে।** `plan.Way.then` = (দিন, হার)। যে বিলের পেমেন্ট ওই দিনের আগে, সেখানে পুরোনো হার; পরে হলে নতুন হার, আর সেই ধাপ ওই দিনের আগে শুরু হয় না (`Way.since`)।
+- কথা বাতিল: `forget`। ফর্মে হাতে `fee_rate` বদলালে শুরু হয়ে যাওয়া কথাটা সরে যায়, নতুনটাই থাকে।
+
+## তারপরও বেশি নিলে (`over` → `Over`)
+
+ঠিক হওয়া cut (`agree` বা শুরু হওয়া `promise`)-এর পরে রেকর্ড করা পেমেন্টে তার চেয়ে বেশি নিলে ধরা পড়ে। ৳২ বা পেমেন্টের ০.০৫%-এর কম পার্থক্য টাকা গোল করা, তাই ধরা হয় না। কোনো দিন cut ঠিক না হলে (শুধু ফর্মে লেখা পুরোনো হার) কিছু বলা হয় না।
+
+দেখায়: রেকর্ডের ফর্মে লেখার সময়ই, সেভের পরে, merchant-এর পাতায় `#cut` ([_cut_box.html](../../apps/cards/templates/cards/_cut_box.html), তৈরি মেসেজসহ), আর সতর্কতায় (`alerts.cut_steps`: `cutover:` ও শুরুর ৫ দিন `cutfrom:`)।
+
+উত্তর (`cut_answer_view`, `cards/merchants/<id>/cut/`, POST):
+
+| `do` | কী হয় |
+|---|---|
+| `back` | ফেরত দেবেন: ওই পেমেন্টগুলোর cut ঠিক হওয়া হারে বসে (`put_right`), তাই পাওনা ততটুকু বাড়ে |
+| `new` | এটাই নতুন cut (`agree`) |
+| `once` | শুধু এবার: একই হারে আবার `agree`, আগেরগুলো আর জিজ্ঞেস করা হয় না |
+| `forget` | এখনো শুরু না হওয়া কথাটা মুছে যায় |
+
+`last` = পাতায় দেখা শেষ পেমেন্ট; এর মধ্যে নতুন কিছু এলে উত্তর নেওয়া হয় না, আবার দেখতে বলে।
+
 ## টেস্ট
+
+[test_promised_cut.py](../../apps/cards/tests/test_promised_cut.py): দিন ধরে হার, plan ঠিক দিন থেকে, বেশি নেওয়ার হাতে হিসাব, প্রতিটি উত্তর, backup।
 
 [test_lower_cut.py](../../apps/cards/tests/test_lower_cut.py): হাতে হিসাব, `ahead` = সত্যি রাজি হলে plan যা বলে, ভুল হার, অন্যের merchant, backup ফেরানোর পরেও একই cut।

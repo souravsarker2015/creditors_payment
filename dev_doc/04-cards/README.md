@@ -42,8 +42,11 @@ URL: `/cards/`
 34. [merchant-own-page.md](merchant-own-page.md) — merchant-এর নিজের পেজ: "টাকা দিয়েছি" বা "আরও সময় লাগবে", আপনি এক চাপে মেনে নেন; একটা অংশ এলে বাকিটা কবে
 35. [merchant-report-card.md](merchant-report-card.md) — কে কথা রাখেন, কে কত খরচ করান, বছর ধরে
 36. [merchant-choice.md](merchant-choice.md) — কোন বিলে কোন merchant: সস্তা, সময়মতো, আর কথা রাখেন এমন; "Why Rahim?"
-37. [lower-cut.md](lower-cut.md) — merchant-এর কাছে কম cut চাওয়া: কত বাঁচত, তৈরি মেসেজ, রাজি হলে নতুন cut
+37. [lower-cut.md](lower-cut.md) — merchant-এর কাছে কম cut চাওয়া: কত বাঁচত, তৈরি মেসেজ, রাজি হলে নতুন cut (আজ বা সামনের কোনো দিন থেকে), তারপরও বেশি নিলে জানানো
 38. [plan-kept-ready.md](plan-kept-ready.md) — pay plan আগে থেকে তৈরি রাখা, যাতে পাতা সঙ্গে সঙ্গে খোলে
+39. [merchant-limit.md](merchant-limit.md) — একজন merchant-এর কাছে একসাথে সর্বোচ্চ কত টাকা: সীমা, সতর্কতা, অন্য কে পারবেন
+40. [practice-mode.md](practice-mode.md) — প্র্যাকটিস: একজন merchant বন্ধ করে দিলে plan কেমন হতো, কিছু না বদলে
+41. [year-on-one-page.md](year-on-one-page.md) — এক পেজে পুরো বছর: cut, ফি, সুদ, ভালো ও দামি merchant, কী বদলাবেন
 
 ## কোড
 
@@ -62,6 +65,8 @@ URL: `/cards/`
 | [promise.py](../../apps/cards/promise.py), [turnaround.py](../../apps/cards/turnaround.py) | merchant-এর বলা ফেরতের সময় ও ইমেইল; সাধারণত কত দিন লাগে |
 | [claims.py](../../apps/cards/claims.py), [claim_views.py](../../apps/cards/claim_views.py) | merchant-এর নিজের পেজ, তাঁর কথা ও আপনার উত্তর |
 | [report_card.py](../../apps/cards/report_card.py) | merchant-দের রিপোর্ট কার্ড |
+| [lower_cut.py](../../apps/cards/lower_cut.py), [risk.py](../../apps/cards/risk.py) | কম cut চাওয়া ও দেওয়া কথা; একজনের কাছে সর্বোচ্চ কত |
+| [practice.py](../../apps/cards/practice.py), [year_end.py](../../apps/cards/year_end.py) | প্র্যাকটিস; এক পেজে পুরো বছর |
 | [shop_limit.py](../../apps/cards/shop_limit.py), [plan_tour.py](../../apps/cards/plan_tour.py) | এ মাসের কেনাকাটা; প্ল্যানের প্রথম দেখা |
 | [review.py](../../apps/cards/review.py) | বছরের কার্ড হিসাব-নিকাশ |
 | [watch.py](../../apps/cards/watch.py) | ভুল ব্যাংক চার্জ, লিমিট বাড়ানোর পরামর্শ, অ্যাড-অন কার্ডের হিসাব, ধরন অনুযায়ী যোগফল (`cat_sums`, ভাগসহ) |

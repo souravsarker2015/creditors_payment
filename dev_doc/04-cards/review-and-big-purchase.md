@@ -141,3 +141,5 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 ## টেস্ট
 
 [apps/cards/tests/test_review_and_big_purchase.py](../../apps/cards/tests/test_review_and_big_purchase.py)
+
+পুরো বছরের খরচ, merchant আর কী বদলাবেন, সব একসাথে: [year-on-one-page.md](year-on-one-page.md)। জানুয়ারির সতর্কতা ওই পাতায় নেয়।

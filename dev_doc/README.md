@@ -67,6 +67,9 @@
 - [merchant-দের রিপোর্ট কার্ড](04-cards/merchant-report-card.md)
 - [কোন বিলে কোন merchant](04-cards/merchant-choice.md) — merchant না পারলে বা দেরি করলে এক চাপে পরের ভালো জন
 - [merchant-এর কাছে কম cut চাওয়া](04-cards/lower-cut.md)
+- [একজন merchant-এর কাছে সর্বোচ্চ কত টাকা](04-cards/merchant-limit.md)
+- [প্র্যাকটিস: একজন merchant বন্ধ করে দিলে](04-cards/practice-mode.md)
+- [এক পেজে কার্ডের পুরো বছর](04-cards/year-on-one-page.md)
 - [Pay plan আগে থেকে তৈরি রাখা](04-cards/plan-kept-ready.md)
 - [এ মাসের কার্ডের কেনাকাটা](04-cards/shopping-this-month.md)
 - [Pay plan প্রথমবার ধাপে ধাপে](04-cards/plan-walk.md)

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n plan_tags %}
+{% block title %}{% blocktranslate with y=y.year %}Your {{ y }} with the cards{% endblocktranslate %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% url 'card_dashboard' %}?tab=year" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% blocktranslate with y=y.year %}Your {{ y }} with the cards{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% if y.so_far %}{% blocktranslate with d=y.end|date:"j F" %}From 1 January to {{ d }}: what they cost, and what to do better.{% endblocktranslate %}{% else %}{% translate "What they cost, and what to do better." %}{% endif %}</p>
+    </div>
+    {% if years|length > 1 %}
+    <nav class="seg seg-sm rv-years" aria-label="{% translate 'Year' %}">{% for x in years|slice:":4" %}<a href="?year={{ x }}" class="seg-item{% if x == y.year %} is-active{% endif %}"{% if x == y.year %} aria-current="page"{% endif %}>{{ x }}</a>{% endfor %}</nav>
+    {% endif %}
+  </header>
+
+  {% if y.empty %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <h2 class="empty-title">{% blocktranslate with y=y.year %}Nothing on the cards in {{ y }}{% endblocktranslate %}</h2>
+    <p class="empty-text">{% translate "Record what you do with your cards, and the year fills in by itself." %}</p>
+    <a href="{% url 'card_dashboard' %}" class="btn btn-primary">{% translate "Credit cards" %}</a></div>
+  {% else %}
+
+  <section class="card ye-sum" aria-labelledby="ye-t">
+    <h2 class="mcl-label" id="ye-t">{% translate "What the cards cost you" %}</h2>
+    <p class="ye-total">{{ y.total|money }}</p>
+    {% if y.change is not None %}<p class="ye-was">{% if y.change >= 1 %}<span class="mcl-chip" data-tone="warn">{% blocktranslate with a=y.size|money %}{{ a }} more{% endblocktranslate %}</span>{% elif y.change <= -1 %}<span class="mcl-chip" data-tone="good">{% blocktranslate with a=y.size|money %}{{ a }} less{% endblocktranslate %}</span>{% else %}<span class="mcl-chip">{% translate "the same" %}</span>{% endif %} {% if y.so_far %}{% blocktranslate with a=y.before|money %}than the same days of the year before ({{ a }}){% endblocktranslate %}{% else %}{% blocktranslate with a=y.before|money %}than the year before ({{ a }}){% endblocktranslate %}{% endif %}</p>{% endif %}
+    {% if y.parts %}<div class="ye-stack" aria-hidden="true">{% for p in y.parts %}{% if p.amount > 0 %}<span data-kind="{{ p.kind }}" style="flex-grow: {{ p.amount|floatformat:'0u' }}"></span>{% endif %}{% endfor %}</div>
+    <ul class="ye-parts">{% for p in y.parts %}<li data-kind="{{ p.kind }}"><i aria-hidden="true"></i><span>{{ p.name }}</span><b>{{ p.amount|money }}</b></li>{% endfor %}</ul>{% endif %}
+  </section>
+
+  {% with j=y.journey %}{% if j and not j.empty %}
+  <section class="card ye-off" aria-labelledby="ye-o" data-tone="{% if j.down >= 1 %}good{% elif j.up >= 1 %}warn{% else %}muted{% endif %}">
+    <h2 class="mcl-label" id="ye-o">{% translate "What you owe on the cards" %}</h2>
+    <p class="mcl-main">{% if j.down >= 1 %}{% blocktranslate with a=j.down|money %}{{ a }} less than on 1 January{% endblocktranslate %}{% elif j.up >= 1 %}{% blocktranslate with a=j.up|money %}{{ a }} more than on 1 January{% endblocktranslate %}{% else %}{% translate "The same as on 1 January" %}{% endif %}</p>
+    <dl class="mcl-facts"><div><dt>{% translate "On 1 January" %}</dt><dd>{{ j.then|money }}</dd></div><div><dt>{% if y.so_far %}{% translate "Now" %}{% else %}{% translate "On 31 December" %}{% endif %}</dt><dd>{{ j.now|money }}</dd></div><div><dt>{% translate "Your own money in" %}</dt><dd>{{ j.own|money }}</dd></div></dl>
+    <p class="mcl-note">{% translate "Money merchants still held is in what you owe." %}</p>
+  </section>{% endif %}{% endwith %}
+
+  {% if y.tips or goal %}
+  <section class="card ye" aria-labelledby="ye-n">
+    <div class="card-header"><div><h2 class="card-title" id="ye-n">{% include "partials/icon.html" with name="sparkles" %}{% if recent %}{% blocktranslate %}What to change in {{ next }}{% endblocktranslate %}{% else %}{% translate "What could have been better" %}{% endif %}</h2>
+      {% if y.tips.0.save %}<p class="card-subtitle">{% blocktranslate with y=y.year %}The biggest saving first, on what you paid in {{ y }}. Some overlap, so don't add them up.{% endblocktranslate %}</p>{% endif %}</div></div>
+    {% if goal %}<p class="ye-goal">{% include "partials/icon.html" with name="flag" %}<span>{{ goal }}</span></p>{% endif %}
+    <ol class="ye-tips">{% for t in y.tips|slice:":6" %}<li><span class="lc-ico" aria-hidden="true">{% include "partials/icon.html" with name=t.icon %}</span>
+      <div class="min-w-0"><p class="ye-tip-t"><b>{{ t.title }}</b>{% if t.save >= 1 %} <span class="mcl-chip" data-tone="good">{% blocktranslate with a=t.save|money %}saves {{ a }}{% endblocktranslate %}</span>{% endif %}</p>
+        <p>{{ t.text }}</p><a href="{{ t.url }}" class="link">{{ t.label }}</a></div></li>{% endfor %}</ol>
+  </section>
+  {% elif y.total or y.merchants %}<section class="callout" data-tone="good">{% include "partials/icon.html" with name="check" %}<div class="min-w-0"><p class="callout-title">{% translate "Nothing to change: you used the cards well." %}</p></div></section>{% endif %}
+
+  {% if y.merchants %}
+  <section class="card ye" aria-labelledby="ye-m">
+    <div class="card-header"><div><h2 class="card-title" id="ye-m">{% include "partials/icon.html" with name="trophy" %}{% translate "Your merchants" %}</h2></div><a href="{% url 'card_merchant_report' %}?year={{ y.year }}" class="link">{% translate "Report card" %}</a></div>
+    <div class="ye-duo">
+      {% with c=y.best %}{% if c %}<div class="ye-who" data-tone="good"><small>{% translate "The one to keep" %}</small><a href="{% url 'card_merchant_detail' c.merchant.pk %}" class="link"><b>{{ c.merchant.name }}</b></a><span>{% if c.times %}{% blocktranslate with k=c.kept t=c.times %}Money back on time {{ k }} of {{ t }}{% endblocktranslate %}{% else %}{% translate "No times given yet" %}{% endif %}</span>{% if c.per is not None %}<span>{% blocktranslate with p=c.per|floatformat:"2" %}৳{{ p }} for every ৳100{% endblocktranslate %}</span>{% endif %}</div>{% endif %}{% endwith %}
+      {% with c=y.dearest %}{% if c %}<div class="ye-who" data-tone="warn"><small>{% translate "The dearest" %}</small><a href="{% url 'card_merchant_detail' c.merchant.pk %}" class="link"><b>{{ c.merchant.name }}</b></a><span>{% blocktranslate with a=c.cut|money %}Their cuts: {{ a }}{% endblocktranslate %}</span><span>{% blocktranslate with p=c.per|floatformat:"2" %}৳{{ p }} for every ৳100{% endblocktranslate %}</span></div>{% endif %}{% endwith %}
+      {% with c=y.only %}{% if c %}<div class="ye-who"><small>{% translate "Your only merchant" %}</small><a href="{% url 'card_merchant_detail' c.merchant.pk %}" class="link"><b>{{ c.merchant.name }}</b></a><span>{% blocktranslate with a=c.cut|money %}Their cuts: {{ a }}{% endblocktranslate %}</span>{% if c.per is not None %}<span>{% blocktranslate with p=c.per|floatformat:"2" %}৳{{ p }} for every ৳100{% endblocktranslate %}</span>{% endif %}</div>{% endif %}{% endwith %}
+    </div>
+  </section>{% endif %}
+
+  {% if y.cards.best or y.cards.worst %}
+  <section class="card ye" aria-labelledby="ye-c">
+    <div class="card-header"><div><h2 class="card-title" id="ye-c">{% include "partials/icon.html" with name="cards" %}{% translate "Your cards" %}</h2></div><a href="{% url 'card_review' %}?year={{ y.year }}" class="link">{% translate "Card review" %}</a></div>
+    <div class="ye-duo">
+      {% with c=y.cards.best %}{% if c %}<div class="ye-who" data-tone="good"><small>{% translate "Did best for you" %}</small><a href="{% url 'card_detail' c.card.pk %}" class="link"><b>{{ c.card.name }}</b></a><span>{{ c.verdict.1 }}</span></div>{% endif %}{% endwith %}
+      {% with c=y.cards.worst b=y.cards.best %}{% if c and c.card != b.card %}<div class="ye-who" data-tone="warn"><small>{% translate "Cost the most" %}</small><a href="{% url 'card_detail' c.card.pk %}" class="link"><b>{{ c.card.name }}</b></a><span>{{ c.verdict.1 }}</span></div>{% endif %}{% endwith %}
+    </div>
+  </section>{% endif %}
+
+  {% if y.dear_month %}
+  <section class="card ye" aria-labelledby="ye-b">
+    <div class="card-header"><div><h2 class="card-title" id="ye-b">{% include "partials/icon.html" with name="chart" %}{% translate "Month by month" %}</h2>
+      <p class="card-subtitle">{% with m=y.dear_month %}{% blocktranslate with m=m.day|date:"F" a=m.total|money %}The dearest was {{ m }}: {{ a }}{% endblocktranslate %}{% endwith %}</p></div></div>
+    {% if y.parts|length > 1 %}<ul class="ye-legend">{% for p in y.parts %}<li data-kind="{{ p.kind }}"><i aria-hidden="true"></i>{{ p.name }}</li>{% endfor %}</ul>{% endif %}
+    <ol class="mcl-bars ye-bars">{% for m in y.months %}<li title="{{ m.day|date:'F' }}: {{ m.total|money }}"><span class="mcl-val" aria-hidden="true">{% if m.total >= 1 %}{{ m.total|taka_short }}{% endif %}</span><span class="mcl-col" aria-hidden="true">{% for k, name, a, h in m.parts %}<span data-kind="{{ k }}" style="height: {{ h|floatformat:'1u' }}%"></span>{% endfor %}</span><span class="mcl-m" aria-hidden="true">{{ m.day|date:"M" }}</span><span class="sr-only">{{ m.day|date:"F" }}: {{ m.total|money }}{% for k, name, a, h in m.parts %}, {{ name }} {{ a|money }}{% endfor %}</span></li>{% endfor %}</ol>
+  </section>{% endif %}
+
+  <p class="help">{% translate "Interest counts once it's on a bill you've recorded. Points and cash back are in the card review." %} <a href="{% url 'card_ways' %}?year={{ y.year }}" class="link">{% translate "What each way cost" %}</a></p>
+  {% endif %}
+</div>
+{% endblock %}

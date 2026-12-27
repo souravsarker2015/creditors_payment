@@ -10,7 +10,7 @@
         <h1 class="page-title">{{ m.name }}</h1>
         {% if not m.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}
       </div>
-      <p class="page-subtitle">{% if m.fee_rate %}{% blocktranslate with x=m.fee_rate|floatformat:"-2" %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
+      <p class="page-subtitle">{% if m.cut_now %}{% blocktranslate with x=m.cut_now|floatformat:"-2" %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
     </div>
     <div class="page-actions">
       {% if row.moves %}{% url 'card_merchant_export' m.pk as dl_url %}{% translate "Every payment, what came back, what they still hold — and by when" as dl_label %}
@@ -44,6 +44,8 @@
   {% if rest %}{% include "cards/_rest_ask.html" %}{% endif %}
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
 
+  {% if over or m.promised %}{% include "cards/_cut_box.html" %}{% endif %}
+
   {% if m.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
     {% if has_cards %}<a href="{% url 'card_entry_new' 'merchant' %}?merchant={{ m.pk }}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Paid them by card" %}</span></a>{% endif %}
@@ -72,6 +74,9 @@
     <div class="rcd-body">{% include "cards/_report_card.html" %}{% if option.why == "word" %}<p class="rcd-more">{% include "partials/icon.html" with name="clock" %}<span>{% with o=option %}{% blocktranslate count n=o.lead with m=o.merchant.name %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} day before each pay-by date instead of 2. The bill isn't at risk.{% plural %}{{ m }} has been late after the time they gave, so the plan pays them {{ n }} days before each pay-by date instead of 2. The bill isn't at risk.{% endblocktranslate %}{% endwith %}</span></p>{% endif %}{% if ask %}{% include "cards/_lower_cut.html" with year=today.year here=here|add:"#report" %}{% endif %}</div>
   </section>
   {% endif %}
+
+  {% if limit %}{% include "cards/_hold_limit.html" %}{% endif %}
+  {% if option %}<a href="{% url 'card_practice' %}?m={{ m.pk }}" class="card ec-link">{% include "partials/icon.html" with name="target" %}<span class="min-w-0"><b>{% blocktranslate with m=m.name %}What if {{ m }} stops?{% endblocktranslate %}</b><span>{% translate "Practice: see the pay plan without them. Nothing is changed." %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
 
   {% if record or cash_late or turn %}
   <section class="card mr-card" aria-labelledby="mr-h">

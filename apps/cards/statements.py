@@ -152,7 +152,7 @@ def merchant_report(user, row, today, to_merchant=False):
     summary = [(w["paid"], money(row.given), None), (w["cut"], money(row.cut), None), (_("Came back"), money(row.back), "good"),
                (w["held"], money(max(owed, ZERO)), "critical" if late_any else "warn" if owed > 0 else "good")]
     facts = [x for x in (_("Merchant: %(name)s") % {"name": m.name}, m.phone,
-                         m.fee_rate and _("Usually keeps %(x)s%%") % {"x": f"{m.fee_rate.normalize():f}"}) if x]
+                         m.cut_now and _("Usually keeps %(x)s%%") % {"x": f"{m.cut_now.normalize():f}"}) if x]
     if to_merchant:
         facts.insert(1, _("From %(who)s") % {"who": _who(user)})
     if owed > 0 and row.needed_by and to_merchant:

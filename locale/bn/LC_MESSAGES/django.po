@@ -57101,3 +57101,576 @@ msgstr "আবার হিসাবে ধরুন"
 
 msgid "They can after all"
 msgstr "এখন পারবেন"
+
+msgid "Taka. For merchants without a limit of their own; each person sets those on the merchant's page. The app says so when a merchant holds more than this. 0: no limit."
+msgstr "টাকায়। যে মার্চেন্টের নিজের সীমা দেওয়া নেই, তাঁর জন্য; আলাদা সীমা প্রত্যেকে মার্চেন্টের পেজে দেন। কোনো মার্চেন্টের কাছে এর বেশি থাকলে অ্যাপ জানায়। 0: সীমা নেই।"
+
+msgid "Percent of the limit. 0: only when it's over."
+msgstr "সীমার শতাংশ। 0: শুধু পার হলে।"
+
+msgid "The most a merchant should hold at one time"
+msgstr "একজন মার্চেন্টের কাছে একসঙ্গে সর্বোচ্চ যত থাকবে"
+
+msgid "Say so when this much of it is reached"
+msgstr "এতটুকু হলে জানাবে"
+
+msgid "Too much with %(m)s: %(x)s over your limit"
+msgstr "%(m)s-এর কাছে বেশি টাকা: আপনার সীমার %(x)s উপরে"
+
+msgid "They hold %(h)s, and you set %(l)s as the most. Get some of it back before you pay them again, or use someone else for the next bill."
+msgstr "তাঁর কাছে %(h)s আছে, আপনি সর্বোচ্চ %(l)s ঠিক করেছিলেন। আবার দেওয়ার আগে কিছু ফেরত নিন, বা পরের বিলে অন্য কাউকে নিন।"
+
+msgid "See %(m)s"
+msgstr "%(m)s দেখুন"
+
+msgid "All the cuts, fees and interest on one page, the best and the dearest merchant, and what to change this year."
+msgstr "সব cut, ফি আর সুদ এক পেজে, সবচেয়ে ভালো আর সবচেয়ে দামি মার্চেন্ট, আর এ বছর কী বদলাবেন।"
+
+msgid "%(m)s takes %(r)s%% from now on"
+msgstr "%(m)s এখন থেকে %(r)s%% নেন"
+
+msgid "They promised it from %(d)s; before that it was %(o)s%%. The pay plan counts it already. If they still take the old one, you're told."
+msgstr "%(d)s থেকে নেবেন বলেছিলেন; আগে ছিল %(o)s%%। পে প্ল্যান এটাই ধরছে। তারপরও আগেরটা নিলে আপনাকে জানানো হবে।"
+
+msgid "%(m)s took %(r)s%%, not the %(to)s%% you agreed on"
+msgstr "%(m)s %(r)s%% নিয়েছেন, কথা ছিল %(to)s%%"
+
+msgid "That's %(x)s too much. Ask for it back, or say it's their new cut. One tap keeps the plan right."
+msgstr "%(x)s বেশি নিয়েছেন। ফেরত চান, বা জানান এটাই নতুন cut। এক ট্যাপে প্ল্যান ঠিক থাকবে।"
+
+msgid "Pick the day it begins: today or later, within a year."
+msgstr "কবে থেকে শুরু, বেছে নিন: আজ বা পরে, এক বছরের মধ্যে।"
+
+msgid "Saved: %(m)s takes %(r)s%% from %(d)s. The plan counts it from that day, and you're told if they still take more."
+msgstr "সংরক্ষণ হয়েছে: %(m)s %(d)s থেকে %(r)s%% নেবেন। প্ল্যান ওই দিন থেকে এটা ধরবে, আর তারপরও বেশি নিলে আপনাকে জানানো হবে।"
+
+msgid "There's a newer payment. Please look again."
+msgstr "নতুন একটা পেমেন্ট এসেছে। আরেকবার দেখুন।"
+
+msgid "Done: %(m)s owes you %(a)s more now, and their cut on that is %(r)s%% as agreed."
+msgstr "হয়েছে: %(m)s-এর কাছে এখন আরও %(a)s পাবেন, cut কথামতো %(r)s%%।"
+
+msgid "Saved: %(m)s should hold %(a)s at most."
+msgstr "সংরক্ষণ হয়েছে: %(m)s-এর কাছে সর্বোচ্চ %(a)s থাকবে।"
+
+msgid "Saved: no limit for %(m)s."
+msgstr "সংরক্ষণ হয়েছে: %(m)s-এর জন্য সীমা নেই।"
+
+msgid "OK: %(m)s's cut stays at %(r)s%%."
+msgstr "ঠিক আছে: %(m)s-এর cut %(r)s%%-ই থাকল।"
+
+msgid "OK: the plan counts %(r)s%% for %(m)s from now on."
+msgstr "ঠিক আছে: প্ল্যান এখন থেকে %(m)s-এর জন্য %(r)s%% ধরবে।"
+
+msgid "OK, just this once. %(m)s's cut is still %(r)s%%."
+msgstr "ঠিক আছে, শুধু এবার। %(m)s-এর cut এখনো %(r)s%%।"
+
+msgid "Optional, in taka. Paying them more than this at one time gets a warning, so not all your money is with one person. 0: no limit."
+msgstr "ঐচ্ছিক, টাকায়। একসঙ্গে এর বেশি তাঁর কাছে গেলে সতর্ক করা হয়, যাতে সব টাকা একজনের কাছে না থাকে। 0: সীমা নেই।"
+
+msgid "Hi %(m)s, we agreed on %(to)s%% from %(d)s, but you took more on my last %(n)s payments. That's %(x)s too much. Could you give it back with the rest? Thanks!"
+msgstr "%(m)s, কথা ছিল %(d)s থেকে %(to)s%% নেবেন, কিন্তু আমার শেষ %(n)sটা পেমেন্টে বেশি নিয়েছেন। মোট %(x)s বেশি। বাকি টাকার সঙ্গে এটা ফেরত দেবেন? ধন্যবাদ!"
+
+msgid "Hi %(m)s, we agreed on %(to)s%% from %(d)s, but on %(on)s you took %(r)s%% of %(a)s. That's %(x)s too much. Could you give it back with the rest? Thanks!"
+msgstr "%(m)s, কথা ছিল %(d)s থেকে %(to)s%% নেবেন, কিন্তু %(on)s তারিখে %(a)s থেকে %(r)s%% নিয়েছেন। %(x)s বেশি। বাকি টাকার সঙ্গে এটা ফেরত দেবেন? ধন্যবাদ!"
+
+msgid "The cut they promised"
+msgstr "যে cut-এর কথা দিয়েছেন"
+
+msgid "The most they should hold at one time"
+msgstr "তাঁর কাছে একসঙ্গে সর্বোচ্চ যত থাকবে"
+
+msgid "From when?"
+msgstr "কবে থেকে?"
+
+msgid "From today"
+msgstr "আজ থেকে"
+
+msgid "From %(d)s"
+msgstr "%(d)s থেকে"
+
+msgid "Another day"
+msgstr "অন্য দিন"
+
+msgid "The day it begins"
+msgstr "যেদিন শুরু"
+
+msgid "It's their cut from that day by itself. If they still take the old one after it, you're told."
+msgstr "ওই দিন থেকে নিজে নিজেই এটা তাঁর cut। তারপরও আগেরটা নিলে আপনাকে জানানো হবে।"
+
+msgid "%(r)s%% from %(d)s: the plan counts it for the payments from then on."
+msgstr "%(d)s থেকে %(r)s%%: তারপরের পেমেন্টে প্ল্যান এটাই ধরে।"
+
+msgid "What if one of them stops?"
+msgstr "একজন বন্ধ করে দিলে কী হবে?"
+
+msgid "What if they stop?"
+msgstr "তিনি বন্ধ করে দিলে কী হবে?"
+
+msgid "The year on one page"
+msgstr "এক পেজে পুরো বছর"
+
+msgid "Cuts, fees and interest, the best and the dearest merchant, and what to change"
+msgstr "cut, ফি আর সুদ, সবচেয়ে ভালো আর সবচেয়ে দামি মার্চেন্ট, আর কী বদলাবেন"
+
+msgid "You agreed on %%(to)s%%. This is %%(x)s more."
+msgstr "কথা ছিল %%(to)s%%। এটা %%(x)s বেশি।"
+
+msgid "They'd hold %%(h)s of your money: %%(x)s over your limit."
+msgstr "তাঁর কাছে আপনার %%(h)s থাকবে: সীমার %%(x)s উপরে।"
+
+msgid "What if %(m)s stops?"
+msgstr "%(m)s বন্ধ করে দিলে কী হবে?"
+
+msgid "Practice: see the pay plan without them. Nothing is changed."
+msgstr "প্র্যাকটিস: তাঁকে ছাড়া পে প্ল্যান দেখুন। কিছু বদলায় না।"
+
+msgid "%(m)s promised %(x)s%% from %(d)s."
+msgstr "%(m)s %(d)s থেকে %(x)s%% নেবেন বলেছেন।"
+
+msgid "The whole year on one page"
+msgstr "এক পেজে পুরো বছর"
+
+msgid "%(x)s%% from %(d)s"
+msgstr "%(d)s থেকে %(x)s%%"
+
+msgid "%(a)s over your limit of %(l)s"
+msgstr "আপনার সীমা %(l)s-এর %(a)s উপরে"
+
+msgid "limit %(l)s"
+msgstr "সীমা %(l)s"
+
+msgid "What if a merchant stops?"
+msgstr "কোনো মার্চেন্ট বন্ধ করে দিলে কী হবে?"
+
+msgid "Practice: see how the pay plan would do without each of them. Nothing is changed."
+msgstr "প্র্যাকটিস: প্রত্যেককে ছাড়া পে প্ল্যান কেমন চলত, দেখুন। কিছু বদলায় না।"
+
+msgid "The whole of %(y)s on one page"
+msgstr "এক পেজে পুরো %(y)s"
+
+msgid "All the cuts, fees and interest, the best and the dearest merchant, and what to change."
+msgstr "সব cut, ফি আর সুদ, সবচেয়ে ভালো আর সবচেয়ে দামি মার্চেন্ট, আর কী বদলাবেন।"
+
+msgid "%(m)s took %(r)s%%, but you agreed on %(to)s%%: %(x)s too much. Open their page to ask for it back."
+msgstr "%(m)s %(r)s%% নিয়েছেন, কথা ছিল %(to)s%%: %(x)s বেশি। ফেরত চাইতে তাঁর পেজ খুলুন।"
+
+msgid "If any one of them stops, every bill still gets paid."
+msgstr "যে কেউ একজন বন্ধ করে দিলেও সব বিল দেওয়া যাবে।"
+
+msgid "Every bill still gets paid, at the same cost"
+msgstr "সব বিল দেওয়া যাবে, একই খরচে"
+
+msgid "If any one of them stops, no more goes unpaid than now. But some of your bills can't be paid as it is."
+msgstr "যে কেউ একজন বন্ধ করে দিলে এখনকার চেয়ে বেশি বাকি থাকবে না। তবে এখনই কিছু বিল দেওয়া যাচ্ছে না।"
+
+msgid "not within 3 years"
+msgstr "3 বছরের মধ্যে না"
+
+msgid "Every bill still gets paid, but %(h)s would be gone"
+msgstr "সব বিল দেওয়া যাবে, তবে %(h)s চলে যাবে"
+
+msgid "Nothing changes: the plan doesn't need %(m)s"
+msgstr "কিছু বদলায় না: প্ল্যানে %(m)s-কে লাগে না"
+
+msgid "Every bill still gets paid, for %(c)s more"
+msgstr "সব বিল দেওয়া যাবে, %(c)s বেশি খরচে"
+
+msgid "Every bill still gets paid, for %(c)s less"
+msgstr "সব বিল দেওয়া যাবে, %(c)s কম খরচে"
+
+msgid "%(a)s more of your bills couldn't be paid"
+msgstr "আরও %(a)s বিল দেওয়া যাবে না"
+
+msgid "%(a)s of your bills couldn't be paid"
+msgstr "%(a)s বিল দেওয়া যাবে না"
+
+msgid "No more would go unpaid than now, but %(h)s would be gone"
+msgstr "এখনকার চেয়ে বেশি বাকি থাকবে না, তবে %(h)s চলে যাবে"
+
+msgid "No more would go unpaid than now, for %(c)s more"
+msgstr "এখনকার চেয়ে বেশি বাকি থাকবে না, %(c)s বেশি খরচে"
+
+msgid "No more would go unpaid than now, at the same cost"
+msgstr "এখনকার চেয়ে বেশি বাকি থাকবে না, একই খরচে"
+
+msgid "No more would go unpaid than now, for %(c)s less"
+msgstr "এখনকার চেয়ে বেশি বাকি থাকবে না, %(c)s কম খরচে"
+
+msgid "%(m)s holds %(h)s of your money. %(f)s more and your limit of %(l)s is reached."
+msgstr "%(m)s-এর কাছে আপনার %(h)s আছে। আর %(f)s হলে আপনার সীমা %(l)s পুরো হবে।"
+
+msgid "%(m)s holds %(h)s of your money: %(x)s over your limit of %(l)s."
+msgstr "%(m)s-এর কাছে আপনার %(h)s আছে: সীমা %(l)s-এর %(x)s উপরে।"
+
+msgid "%(d)s: %(a)s, they took %(r)s%%"
+msgstr "%(d)s: %(a)s, নিয়েছেন %(r)s%%"
+
+msgid "%(x)s too much"
+msgstr "%(x)s বেশি"
+
+msgid "Together"
+msgstr "মোট"
+
+msgid "What did they say?"
+msgstr "তিনি কী বললেন?"
+
+msgid "%(x)s is added to what they owe you"
+msgstr "তাঁর কাছে পাওনায় %(x)s যোগ হবে"
+
+msgid "It's %(r)s%% from now on"
+msgstr "এখন থেকে %(r)s%%-ই"
+
+msgid "the plan counts that"
+msgstr "প্ল্যান এটাই ধরবে"
+
+msgid "Just this once"
+msgstr "শুধু এবার"
+
+msgid "their cut stays %(to)s%%"
+msgstr "তাঁর cut %(to)s%%-ই থাকবে"
+
+msgid "%(to)s%% from %(d)s"
+msgstr "%(d)s থেকে %(to)s%%"
+
+msgid "%(m)s promised it. Until then it's %(r)s%%. The pay plan counts each from its own day, and you're told if they still take the old one."
+msgstr "%(m)s কথা দিয়েছেন। তার আগ পর্যন্ত %(r)s%%। পে প্ল্যান যার যার দিন থেকে ধরে, আর তারপরও আগেরটা নিলে আপনাকে জানানো হবে।"
+
+msgid "Take this promise away? Their cut stays as it is now."
+msgstr "এই কথাটা মুছে দেবেন? তাঁর cut এখনকার মতোই থাকবে।"
+
+msgid "It isn't happening"
+msgstr "এটা হচ্ছে না"
+
+msgid "The most they should hold"
+msgstr "তাঁর কাছে সর্বোচ্চ যত থাকবে"
+
+msgid "So that not all your money is with one person. You get a warning; nothing is stopped."
+msgstr "যাতে আপনার সব টাকা একজনের কাছে না থাকে। শুধু সতর্ক করা হয়; কিছু আটকায় না।"
+
+msgid "How much of your limit they hold"
+msgstr "আপনার সীমার কতটা তাঁর কাছে"
+
+msgid "They hold %(a)s"
+msgstr "তাঁর কাছে %(a)s"
+
+msgid "Limit %(a)s"
+msgstr "সীমা %(a)s"
+
+msgid "%(a)s over your limit. Get some of it back before you pay them again."
+msgstr "আপনার সীমার %(a)s উপরে। আবার দেওয়ার আগে কিছু ফেরত নিন।"
+
+msgid "The pay plan would have up to %(a)s with them, on %(d)s."
+msgstr "পে প্ল্যানে তাঁর কাছে সর্বোচ্চ %(a)s থাকবে, %(d)s তারিখে।"
+
+msgid "That's over your limit. The step in the plan says if someone else could take it."
+msgstr "এটা আপনার সীমার উপরে। অন্য কেউ নিতে পারবেন কি না, প্ল্যানের ধাপে লেখা থাকে।"
+
+msgid "Your limit, in taka"
+msgstr "আপনার সীমা, টাকায়"
+
+msgid "The usual limit, in taka. Set your own for them:"
+msgstr "সাধারণ সীমা, টাকায়। তাঁর জন্য আলাদা দিন:"
+
+msgid "No limit yet. Set one, in taka:"
+msgstr "এখনো সীমা নেই। টাকায় একটা দিন:"
+
+msgid "The most they've held in a year"
+msgstr "এক বছরে সর্বোচ্চ যত ছিল"
+
+msgid "No limit for them"
+msgstr "তাঁর জন্য সীমা নেই"
+
+msgid "Use the usual one: %(a)s"
+msgstr "সাধারণটাই থাকুক: %(a)s"
+
+msgid "%(m)s would hold %(t)s then: %(x)s over your limit."
+msgstr "তখন %(m)s-এর কাছে %(t)s থাকবে: আপনার সীমার %(x)s উপরে।"
+
+msgid "%(o)s has room for it, for %(a)s more."
+msgstr "%(o)s-এর কাছে জায়গা আছে, %(a)s বেশি খরচে।"
+
+msgid "%(o)s has room for it, for %(a)s less."
+msgstr "%(o)s-এর কাছে জায়গা আছে, %(a)s কম খরচে।"
+
+msgid "%(o)s has room for it, at the same cost."
+msgstr "%(o)s-এর কাছে জায়গা আছে, একই খরচে।"
+
+msgid "Nobody else can take it in time. Get some of your money back first, or pay in smaller parts."
+msgstr "সময়মতো নিতে পারবেন, এমন আর কেউ নেই। আগে কিছু টাকা ফেরত নিন, বা ভাগ ভাগ করে দিন।"
+
+msgid "Use %(o)s"
+msgstr "%(o)s-কে নিন"
+
+msgid "What if: %(m)s"
+msgstr "যদি এমন হয়: %(m)s"
+
+msgid "Your pay plan, made again as if it had happened."
+msgstr "এমনটা হলে আপনার পে প্ল্যান কেমন হতো।"
+
+msgid "Only practice."
+msgstr "শুধু প্র্যাকটিস।"
+
+msgid "Your real plan, cards and merchants stay as they are."
+msgstr "আপনার আসল প্ল্যান, কার্ড আর মার্চেন্ট যেমন আছে তেমনই থাকে।"
+
+msgid "No merchants to practise with"
+msgstr "প্র্যাকটিসের জন্য কোনো মার্চেন্ট নেই"
+
+msgid "Nothing to pay just now"
+msgstr "এখন দেওয়ার কিছু নেই"
+
+msgid "Add the shops and agents you pay by card, and see here how the plan would do without them."
+msgstr "যেসব দোকান আর এজেন্টকে কার্ডে টাকা দেন, যোগ করুন। তাঁদের ছাড়া প্ল্যান কেমন চলত, এখানে দেখবেন।"
+
+msgid "Once there's a card bill to pay, you can see here how the plan would do without a merchant."
+msgstr "কার্ডের কোনো বিল এলে এখানে দেখতে পাবেন, একজন মার্চেন্ট ছাড়া প্ল্যান কেমন চলত।"
+
+msgid "If one of them stops"
+msgstr "একজন বন্ধ করে দিলে"
+
+msgid "Without %(m)s"
+msgstr "%(m)s ছাড়া"
+
+msgid "Cards clear: %(s)s"
+msgstr "কার্ড শোধ: %(s)s"
+
+msgid "Tap one to see which bills change, and to try other things: they keep your money, or want a bigger cut."
+msgstr "কোন বিল বদলায় দেখতে একজনের উপর ট্যাপ করুন। অন্য কিছুও দেখতে পারেন: টাকা ফেরত দিলেন না, বা বেশি cut চাইলেন।"
+
+msgid "What if %(m)s…"
+msgstr "যদি %(m)s…"
+
+msgid "takes no more payments"
+msgstr "আর পেমেন্ট না নেন"
+
+msgid "but still gives back the %(a)s they hold"
+msgstr "তবে তাঁর কাছের %(a)s ফেরত দেন"
+
+msgid "stops, and keeps your money"
+msgstr "বন্ধ করে দেন, টাকাও না দেন"
+
+msgid "the %(a)s never comes back"
+msgstr "%(a)s আর ফেরত আসে না"
+
+msgid "wants another cut"
+msgstr "অন্য cut চান"
+
+msgid "now %(r)s%%"
+msgstr "এখন %(r)s%%"
+
+msgid "Their new cut"
+msgstr "তাঁর নতুন cut"
+
+msgid "Try"
+msgstr "দেখুন"
+
+msgid "The first one is the %(c)s bill due %(d)s."
+msgstr "প্রথমটা %(c)s-এর বিল, শেষ তারিখ %(d)s।"
+
+msgid "In practice"
+msgstr "প্র্যাকটিসে"
+
+msgid "Can't be paid"
+msgstr "দেওয়া যাবে না"
+
+msgid "nothing"
+msgstr "কিছু না"
+
+msgid "Money gone"
+msgstr "হারানো টাকা"
+
+msgid "What would help"
+msgstr "কী করলে ভালো হয়"
+
+msgid "Putting in %(a)s more of your own money each month would pay every bill."
+msgstr "মাসে নিজের আরও %(a)s দিলে সব বিল দেওয়া যাবে।"
+
+msgid "What if I pay more?"
+msgstr "আমি বেশি দিলে কী হবে?"
+
+msgid "You only have one merchant. Try a second one now with a small amount, while you don't need them."
+msgstr "আপনার মার্চেন্ট মাত্র একজন। দরকার পড়ার আগেই অল্প টাকা দিয়ে আরেকজনকে যাচাই করে রাখুন।"
+
+msgid "Try one more merchant now with a small amount, while you don't need them."
+msgstr "দরকার পড়ার আগেই অল্প টাকা দিয়ে আরও একজন মার্চেন্ট যাচাই করে রাখুন।"
+
+msgid "Set the most %(m)s should hold, so less can be lost."
+msgstr "%(m)s-এর কাছে সর্বোচ্চ কত থাকবে ঠিক করে দিন, তাহলে কম টাকা ঝুঁকিতে থাকবে।"
+
+msgid "Set a limit"
+msgstr "সীমা দিন"
+
+msgid "The bank can turn a bill into EMI."
+msgstr "ব্যাংক একটা বিল EMI করে দিতে পারে।"
+
+msgid "Who takes over"
+msgstr "তাঁর জায়গায় কে"
+
+msgid "Bills paid another way"
+msgstr "যেসব বিল অন্যভাবে যাবে"
+
+msgid "no such bill then"
+msgstr "তখন এই বিল থাকবে না"
+
+msgid "The plan doesn't know your own monthly money yet, so it counts none."
+msgstr "মাসে নিজের কত টাকা দেন, প্ল্যান এখনো জানে না, তাই কিছু ধরেনি।"
+
+msgid "Tell it"
+msgstr "জানিয়ে দিন"
+
+msgid "Your %(y)s with the cards"
+msgstr "কার্ডে আপনার %(y)s"
+
+msgid "From 1 January to %(d)s: what they cost, and what to do better."
+msgstr "1 জানুয়ারি থেকে %(d)s: কত খরচ হলো, আর কী আরও ভালো করা যায়।"
+
+msgid "What they cost, and what to do better."
+msgstr "কত খরচ হলো, আর কী আরও ভালো করা যায়।"
+
+msgid "Nothing on the cards in %(y)s"
+msgstr "%(y)s সালে কার্ডে কিছু নেই"
+
+msgid "Record what you do with your cards, and the year fills in by itself."
+msgstr "কার্ডে যা করেন লিখে রাখুন, বছরটা নিজেই ভরে যাবে।"
+
+msgid "than the same days of the year before (%(a)s)"
+msgstr "আগের বছরের একই সময়ের চেয়ে (%(a)s)"
+
+msgid "than the year before (%(a)s)"
+msgstr "আগের বছরের চেয়ে (%(a)s)"
+
+msgid "What you owe on the cards"
+msgstr "কার্ডে আপনার দেনা"
+
+msgid "%(a)s less than on 1 January"
+msgstr "1 জানুয়ারির চেয়ে %(a)s কম"
+
+msgid "%(a)s more than on 1 January"
+msgstr "1 জানুয়ারির চেয়ে %(a)s বেশি"
+
+msgid "The same as on 1 January"
+msgstr "1 জানুয়ারির সমান"
+
+msgid "On 1 January"
+msgstr "1 জানুয়ারি"
+
+msgid "On 31 December"
+msgstr "31 ডিসেম্বর"
+
+msgid "Money merchants still held is in what you owe."
+msgstr "মার্চেন্টদের কাছে যে টাকা ছিল, সেটাও দেনার মধ্যে ধরা আছে।"
+
+msgid "What to change in %(next)s"
+msgstr "%(next)s সালে কী বদলাবেন"
+
+msgid "What could have been better"
+msgstr "কী আরও ভালো হতে পারত"
+
+msgid "The biggest saving first, on what you paid in %(y)s. Some overlap, so don't add them up."
+msgstr "যেটায় সবচেয়ে বেশি বাঁচে সেটা আগে, %(y)s সালের পেমেন্ট ধরে। কয়েকটা একটার সঙ্গে আরেকটা মেলে, তাই যোগ করবেন না।"
+
+msgid "Nothing to change: you used the cards well."
+msgstr "কিছু বদলানোর নেই: কার্ড ভালোভাবেই ব্যবহার করেছেন।"
+
+msgid "Your merchants"
+msgstr "আপনার মার্চেন্ট"
+
+msgid "The one to keep"
+msgstr "যাঁকে ধরে রাখবেন"
+
+msgid "Money back on time %(k)s of %(t)s"
+msgstr "সময়মতো ফেরত %(t)s বারে %(k)s বার"
+
+msgid "The dearest"
+msgstr "সবচেয়ে দামি"
+
+msgid "Their cuts: %(a)s"
+msgstr "তাঁর cut: %(a)s"
+
+msgid "Your only merchant"
+msgstr "আপনার একমাত্র মার্চেন্ট"
+
+msgid "Did best for you"
+msgstr "সবচেয়ে ভালো করেছে"
+
+msgid "Cost the most"
+msgstr "সবচেয়ে বেশি খরচ"
+
+msgid "The dearest was %(m)s: %(a)s"
+msgstr "সবচেয়ে বেশি খরচ %(m)s মাসে: %(a)s"
+
+msgid "Interest counts once it's on a bill you've recorded. Points and cash back are in the card review."
+msgstr "সুদ ধরা হয় বিলে লেখা হলে। পয়েন্ট আর ক্যাশব্যাক কার্ডের হিসাব-নিকাশে আছে।"
+
+msgid "Merchants' cuts"
+msgstr "মার্চেন্টদের cut"
+
+msgid "Charges for sending money"
+msgstr "টাকা পাঠানোর চার্জ"
+
+msgid "Interest and late fees"
+msgstr "সুদ আর লেট ফি"
+
+msgid "Yearly and other fees"
+msgstr "বার্ষিক আর অন্যান্য ফি"
+
+msgid "Pay every bill in full by its date"
+msgstr "প্রতিটি বিল সময়মতো পুরোটা দিন"
+
+msgid "See the message"
+msgstr "মেসেজ দেখুন"
+
+msgid "Interest and late fees were %(a)s. Paid in full and on time, that's ৳0. The pay plan shows how to pay each bill."
+msgstr "সুদ আর লেট ফি ছিল %(a)s। সময়মতো পুরোটা দিলে এটা ৳0। কোন বিল কীভাবে দেবেন, পে প্ল্যানে দেখুন।"
+
+msgid "Compare the merchants"
+msgstr "মার্চেন্টদের তুলনা করুন"
+
+msgid "%(s)s%% less from each merchant would have saved you %(a)s. A message to send them is ready."
+msgstr "প্রত্যেক মার্চেন্ট %(s)s%% কম নিলে %(a)s বাঁচত। তাঁদের পাঠানোর মেসেজ তৈরি আছে।"
+
+msgid "Use the cheapest way more: %(w)s"
+msgstr "সবচেয়ে সস্তা উপায়টা বেশি নিন: %(w)s"
+
+msgid "Open the card"
+msgstr "কার্ডটা খুলুন"
+
+msgid "Be careful with %(m)s"
+msgstr "%(m)s-এর ব্যাপারে সাবধান"
+
+msgid "Use %(o)s instead of %(m)s"
+msgstr "%(m)s-এর বদলে %(o)s-কে নিন"
+
+msgid "%(m)s took %(c)s of the %(g)s you paid them. The same money through %(o)s would have cost %(a)s less."
+msgstr "%(g)s-এর মধ্যে %(m)s নিয়েছেন %(c)s। একই টাকা %(o)s-এর মাধ্যমে গেলে %(a)s কম লাগত।"
+
+msgid "If everything had gone that way, it would have cost %(a)s less. Wallets have a daily limit, so not all of it always can."
+msgstr "সব এভাবে গেলে %(a)s কম লাগত। ওয়ালেটের দৈনিক সীমা আছে, তাই সবসময় সবটা যায় না।"
+
+msgid "If everything had gone that way, it would have cost %(a)s less."
+msgstr "সব এভাবে গেলে %(a)s কম লাগত।"
+
+msgid "Ask the bank to take off %(c)s's yearly fee"
+msgstr "%(c)s-এর বার্ষিক ফি মাফ করতে ব্যাংককে বলুন"
+
+msgid "It was %(a)s. Many banks do when you ask, or when the card is used enough in the year."
+msgstr "ফি ছিল %(a)s। চাইলে, বা বছরে কার্ড যথেষ্ট ব্যবহার হলে অনেক ব্যাংক মাফ করে।"
+
+msgid "It was %(a)s, and you didn't use the card. Ask the bank to take the fee off, or close the card."
+msgstr "ফি ছিল %(a)s, অথচ কার্ডটা ব্যবহার করেননি। ব্যাংককে ফি মাফ করতে বলুন, বা কার্ডটা বন্ধ করুন।"
+
+msgid "The plan can't do without %(m)s. Find one more merchant before you need them."
+msgid_plural "The plan can't do without any one of these: %(m)s. Find one more merchant before you need them."
+msgstr[0] "%(m)s-কে ছাড়া প্ল্যান চলে না। দরকার পড়ার আগেই আরেকজন মার্চেন্ট খুঁজে রাখুন।"
+msgstr[1] "এঁদের যে কাউকে ছাড়া প্ল্যান চলে না: %(m)s। দরকার পড়ার আগেই আরেকজন মার্চেন্ট খুঁজে রাখুন।"
+
+msgid "Your money came back late %(n)s time of %(t)s. Set the most they should hold, or pay them some days earlier."
+msgid_plural "Your money came back late %(n)s times of %(t)s. Set the most they should hold, or pay them some days earlier."
+msgstr[0] "আপনার টাকা %(t)s বারে %(n)s বার দেরিতে ফিরেছে। সর্বোচ্চ কত থাকবে ঠিক করে দিন, বা কয়েক দিন আগে দিন।"
+msgstr[1] "আপনার টাকা %(t)s বারে %(n)s বার দেরিতে ফিরেছে। সর্বোচ্চ কত থাকবে ঠিক করে দিন, বা কয়েক দিন আগে দিন।"
+
+msgid "…and %(n)s more bill after these."
+msgid_plural "…and %(n)s more bills after these."
+msgstr[0] "…এর পরে আরও %(n)sটা বিল।"
+msgstr[1] "…এর পরে আরও %(n)sটা বিল।"

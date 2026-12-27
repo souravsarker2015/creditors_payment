@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{% translate "Merchants' report card" %} | FinTrack{% endblock %}
 {% block content %}
 <div class="page-medium stack">
@@ -21,10 +21,10 @@
   {% for card in cards %}
   <section class="card rcd" aria-labelledby="rcd-{{ card.merchant.pk }}">
     <div class="card-header"><h2 class="card-title" id="rcd-{{ card.merchant.pk }}"><a href="{% url 'card_merchant_detail' card.merchant.pk %}" class="link">{{ card.merchant.name }}</a>{% if forloop.first and cards|length > 1 and card.tone == "good" %} <span class="badge" data-tone="good">{% translate "Best this year" %}</span>{% endif %}</h2></div>
-    <div class="rcd-body">{% include "cards/_report_card.html" %}{% with ask=asks|lookup:card.merchant.pk %}{% if ask %}{% include "cards/_lower_cut.html" %}{% endif %}{% endwith %}</div>
+    <div class="rcd-body">{% include "cards/_report_card.html" %}{% with ask=asks|lookup:card.merchant.pk %}{% if ask %}{% include "cards/_lower_cut.html" %}{% elif card.merchant.promised %}<p class="rcd-more">{% include "partials/icon.html" with name="calendar" %}<span>{% blocktranslate with m=card.merchant.name x=card.merchant.cut_next|pct d=card.merchant.cut_next_from|date:"j F Y" %}{{ m }} promised {{ x }}% from {{ d }}.{% endblocktranslate %}</span></p>{% endif %}{% endwith %}</div>
   </section>
   {% endfor %}
-  <p class="help">{% translate "Kept means all of it was back by the day they said. Bills they paid, and how long they take, are from the last 12 months." %} <a href="{% url 'card_ways' %}?year={{ year }}" class="link">{% translate "What each way cost" %}</a></p>
+  <p class="help">{% translate "Kept means all of it was back by the day they said. Bills they paid, and how long they take, are from the last 12 months." %} <a href="{% url 'card_ways' %}?year={{ year }}" class="link">{% translate "What each way cost" %}</a> · <a href="{% url 'card_year' %}?year={{ year }}" class="link">{% translate "The whole year on one page" %}</a></p>
   {% else %}
   <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="chart" %}</div>
     <h2 class="empty-title">{% blocktranslate %}No payments to merchants in {{ year }}{% endblocktranslate %}</h2>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n plan_tags %}
+{% block title %}{% translate "Practice" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% if m %}{% url 'card_practice' %}{% else %}{% url 'card_plan' %}?tab=ask{% endif %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% if m %}{% translate "Practice" %}{% else %}{% translate "Pay plan" %}{% endif %}</a>
+      <h1 class="page-title">{% if m %}{% blocktranslate with m=m.name %}What if: {{ m }}{% endblocktranslate %}{% else %}{% translate "What if a merchant stops?" %}{% endif %}</h1>
+      <p class="page-subtitle">{% translate "Your pay plan, made again as if it had happened." %}</p>
+    </div>
+  </header>
+  <p class="pt-safe">{% include "partials/icon.html" with name="shield" %}<span><b>{% translate "Only practice." %}</b> {% translate "Your real plan, cards and merchants stay as they are." %}</span></p>
+
+  {% if not board or not now.bills %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="target" %}</div>
+    <h2 class="empty-title">{% if not board %}{% translate "No merchants to practise with" %}{% else %}{% translate "Nothing to pay just now" %}{% endif %}</h2>
+    <p class="empty-text">{% if not board %}{% translate "Add the shops and agents you pay by card, and see here how the plan would do without them." %}{% else %}{% translate "Once there's a card bill to pay, you can see here how the plan would do without a merchant." %}{% endif %}</p>
+    {% if not board %}<a href="{% url 'card_merchant_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a merchant" %}</a>{% else %}<a href="{% url 'card_plan' %}" class="btn btn-primary">{% translate "Open the pay plan" %}</a>{% endif %}</div>
+
+  {% elif not m %}
+  <section class="callout" data-tone="{{ verdict.0 }}">{% if verdict.0 == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}<div class="min-w-0"><p class="callout-title">{{ verdict.1 }}</p></div></section>
+  <section class="card" aria-label="{% translate 'If one of them stops' %}"><ul class="pt-list">
+    {% for x in rows %}<li><a href="?m={{ x.merchant.pk }}" class="pt-row" data-tone="{{ x.tone }}"><i class="pt-dot" aria-hidden="true"></i>
+      <span class="min-w-0"><b>{% blocktranslate with m=x.merchant.name %}Without {{ m }}{% endblocktranslate %}</b><span>{{ x.headline }}{% if x.later.0 %}. {% blocktranslate with s=x.later.0 %}Cards clear: {{ s }}{% endblocktranslate %}{% endif %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a></li>{% endfor %}</ul></section>
+  <p class="help">{% translate "Tap one to see which bills change, and to try other things: they keep your money, or want a bigger cut." %}</p>
+
+  {% else %}
+  <form method="get" class="card pt-form" x-data="{ what: '{{ what }}' }">
+    <input type="hidden" name="m" value="{{ m.pk }}">
+    <fieldset><legend>{% blocktranslate with m=m.name %}What if {{ m }}…{% endblocktranslate %}</legend>
+      <label class="pt-opt"><input type="radio" name="what" value="stop" x-model="what"{% if what == "stop" %} checked{% endif %} @change="$el.form.requestSubmit()"><span><b>{% translate "takes no more payments" %}</b>{% if held >= 1 %}<small>{% blocktranslate with a=held|money %}but still gives back the {{ a }} they hold{% endblocktranslate %}</small>{% endif %}</span></label>
+      {% if held >= 1 %}<label class="pt-opt"><input type="radio" name="what" value="lost" x-model="what"{% if what == "lost" %} checked{% endif %} @change="$el.form.requestSubmit()"><span><b>{% translate "stops, and keeps your money" %}</b><small>{% blocktranslate with a=held|money %}the {{ a }} never comes back{% endblocktranslate %}</small></span></label>{% endif %}
+      <label class="pt-opt"><input type="radio" name="what" value="rate" x-model="what"{% if what == "rate" %} checked{% endif %}><span><b>{% translate "wants another cut" %}</b><small>{% blocktranslate with r=option.rate|pct %}now {{ r }}%{% endblocktranslate %}</small></span></label>
+      <div class="pt-rate" x-show="what === 'rate'"{% if what != "rate" %} x-cloak{% endif %}><label for="pt-r">{% translate "Their new cut" %}</label>
+        <span class="lc-in"><input type="text" inputmode="decimal" name="rate" id="pt-r" class="form-input" maxlength="6" value="{% if what == 'rate' %}{% if error %}{{ rate }}{% else %}{{ rate|floatformat:'-2u' }}{% endif %}{% endif %}" :disabled="what !== 'rate'"{% if error %} aria-invalid="true" aria-describedby="pt-e"{% endif %}><span aria-hidden="true">%</span><button type="submit" class="btn btn-secondary">{% translate "Try" %}</button></span>
+        {% if error %}<p class="field-error" id="pt-e">{{ error }}</p>{% endif %}</div>
+    </fieldset>
+    <noscript><button type="submit" class="btn btn-secondary">{% translate "Try" %}</button></noscript>
+  </form>
+
+  {% if x %}
+  <section class="card pt-out" data-tone="{{ x.tone }}" aria-labelledby="pt-h" aria-live="polite">
+    <h2 class="pt-main" id="pt-h">{{ x.headline }}</h2>
+    {% if x.short >= 1 %}{% with b=x.first_short %}{% if b %}<p class="pt-t">{% blocktranslate with c=b.card.name d=b.due|date:"j M Y" %}The first one is the {{ c }} bill due {{ d }}.{% endblocktranslate %}</p>{% endif %}{% endwith %}{% endif %}
+    <table class="pt-cmp"><thead><tr><th scope="col"><span class="sr-only">{% translate "What" %}</span></th><th scope="col">{% translate "Now" %}</th><th scope="col">{% translate "In practice" %}</th></tr></thead><tbody>
+      <tr><th scope="row">{% translate "Cards clear by" %}</th><td>{% if x.now.free_by %}{{ x.now.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}</td><td{% if x.later.0 %} class="{% if x.later.1 %}tone-critical{% else %}tone-good{% endif %}"{% endif %}>{% if x.then.free_by %}{{ x.then.free_by|date:"j M Y" }}{% else %}{% translate "3+ years" %}{% endif %}{% if x.later.0 %}<small>{{ x.later.0 }}</small>{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Cuts and charges" %}</th><td>{{ x.now.cost|money }}</td><td{% if x.more >= 1 %} class="tone-critical"{% elif x.more <= -1 %} class="tone-good"{% endif %}>{{ x.then.cost|money }}{% if x.more >= 1 %}<small>{% blocktranslate with a=x.size|money %}{{ a }} more{% endblocktranslate %}</small>{% elif x.more <= -1 %}<small>{% blocktranslate with a=x.size|money %}{{ a }} less{% endblocktranslate %}</small>{% endif %}</td></tr>
+      <tr><th scope="row">{% translate "Can't be paid" %}</th><td>{% if x.now.short >= 1 %}{{ x.now.short|money }}{% else %}{% translate "nothing" %}{% endif %}</td><td{% if x.short >= 1 %} class="tone-critical"{% endif %}>{% if x.then.short >= 1 %}{{ x.then.short|money }}{% else %}{% translate "nothing" %}{% endif %}</td></tr>
+      {% if x.lost >= 1 %}<tr><th scope="row">{% translate "Money gone" %}</th><td>{% translate "nothing" %}</td><td class="tone-critical">{{ x.lost|money }}</td></tr>{% endif %}
+    </tbody></table>
+  </section>
+
+  {% if x.short >= 1 or alone or x.lost >= 1 %}
+  <section class="card pt-do" aria-labelledby="pt-d"><h2 class="card-title" id="pt-d">{% translate "What would help" %}</h2><ul class="mv-tips">
+    {% if x.cure %}<li>{% include "partials/icon.html" with name="wallet" %}<span>{% blocktranslate with a=x.cure|money %}Putting in {{ a }} more of your own money each month would pay every bill.{% endblocktranslate %} <a class="link" href="{% url 'card_plan' %}?tab=money#sooner">{% translate "What if I pay more?" %}</a></span></li>{% endif %}
+    {% if alone and what != "rate" or x.short >= 1 and what != "rate" %}<li>{% include "partials/icon.html" with name="plus" %}<span>{% if alone %}{% translate "You only have one merchant. Try a second one now with a small amount, while you don't need them." %}{% else %}{% translate "Try one more merchant now with a small amount, while you don't need them." %}{% endif %} <a class="link" href="{% url 'card_merchant_add' %}">{% translate "Add a merchant" %}</a></span></li>{% endif %}
+    {% if x.lost >= 1 %}<li>{% include "partials/icon.html" with name="shield" %}<span>{% blocktranslate with m=m.name %}Set the most {{ m }} should hold, so less can be lost.{% endblocktranslate %} <a class="link" href="{% url 'card_merchant_detail' m.pk %}#limit">{% translate "Set a limit" %}</a></span></li>{% endif %}
+    {% if x.short >= 1 %}<li>{% include "partials/icon.html" with name="repeat" %}<span>{% translate "The bank can turn a bill into EMI." %} <a class="link" href="{% url 'card_emi_compare' %}">{% translate "Merchant or EMI?" %}</a></span></li>{% endif %}
+  </ul></section>{% endif %}
+
+  {% if x.takers %}<section class="card pt-do" aria-labelledby="pt-w"><h2 class="card-title" id="pt-w">{% translate "Who takes over" %}</h2><ul class="cb-list">{% for who, a in x.takers|slice:":6" %}<li><span>{{ who }}</span><b>{% blocktranslate with a=a|money %}{{ a }} more{% endblocktranslate %}</b></li>{% endfor %}</ul></section>{% endif %}
+
+  {% if x.bills %}
+  <section class="card pt-do" aria-labelledby="pt-b"><h2 class="card-title" id="pt-b">{% translate "Bills paid another way" %}</h2><ul class="pt-bills">
+    {% for b in x.bills|slice:":8" %}<li><p><b>{{ b.card.name }}</b> {% blocktranslate with d=b.due|date:"j M Y" %}due {{ d }}{% endblocktranslate %}</p>
+      <dl><div><dt>{% translate "Now" %}</dt><dd>{{ b.was|join:" + " }}</dd></div><div><dt>{% translate "In practice" %}</dt><dd>{% if b.now %}{{ b.now|join:" + " }}{% else %}{% translate "no such bill then" %}{% endif %}</dd></div></dl></li>{% endfor %}</ul>
+    {% if x.bills|length > 8 %}<p class="help">{% blocktranslate count n=x.bills|length|add:"-8" %}…and {{ n }} more bill after these.{% plural %}…and {{ n }} more bills after these.{% endblocktranslate %}</p>{% endif %}</section>{% endif %}
+  {% if not set %}<p class="help">{% translate "The plan doesn't know your own monthly money yet, so it counts none." %} <a class="link" href="{% url 'card_plan' %}#own">{% translate "Tell it" %}</a></p>{% endif %}
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

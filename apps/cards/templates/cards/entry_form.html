@@ -288,6 +288,11 @@
           <div class="cc-fee-pair"{% if kind == "pay" %} x-show="src !== 'merchant'"{% endif %}>{% include "partials/field.html" %}
         {% elif field.name == "fee" %}
           {% include "partials/field.html" %}</div>
+          {% if kind == "merchant" %}
+          {% translate "You agreed on %(to)s%. This is %(x)s more." as t_agreed %}{% translate "They'd hold %(h)s of your money: %(x)s over your limit." as t_most %}
+          <p class="cc-free" data-tone="warn" x-show="overCut() > 0" x-cloak aria-live="polite">{% include "partials/icon.html" with name="percent" %}<span x-text="overCut() > 0 ? '{{ t_agreed|escapejs }}'.replace('%(to)s', mAgreed()).replace('%(x)s', taka(overCut())) : ''"></span></p>
+          <p class="cc-free" data-tone="warn" x-show="overHeld() >= 1" x-cloak aria-live="polite">{% include "partials/icon.html" with name="shield" %}<span x-text="overHeld() >= 1 ? '{{ t_most|escapejs }}'.replace('%(h)s', taka(wouldHold())).replace('%(x)s', taka(overHeld())) : ''"></span></p>
+          {% endif %}
           {% if kind == "cash" or kind == "pay" %}
           <div class="mv-line-box" x-show="mv() && isMobile()" x-cloak aria-live="polite">
             <p class="cc-free" x-show="mv() && mv().src === 'rule'">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Your saved charge:" %} <b x-text="mv() ? mv().text : ''"></b></span> <a class="link" data-keeps-input :href="chargeUrl()">{% translate "Change" %}</a></p>
@@ -639,6 +644,11 @@ document.addEventListener("alpine:init", function () {
       thenCalc: function () { if (this.kind === "merchant" && !this.thenTyped) { var n = this.net(); this.thenAmount = n ? (Math.round(n * 100) / 100).toFixed(2) : ""; } },
       thenOwe: function () { return (g.bills || {})[this.thenCard] || {}; },
       thenBill: function () { var b = this.thenOwe(); return b.bill > 0 ? b.bill : (b.next || 0); },
+      // through a merchant: more than the cut agreed with them, or more in their hands than your limit (lower_cut.py, risk.py)
+      mAgreed: function () { var m = g.merchants[this.merchant]; return m && m.agreed !== null && m.agreed !== undefined ? m.agreed : null; },
+      overCut: function () { var r = this.mAgreed(), a = this.num(this.amount), x = r === null ? 0 : this.num(this.fee) - a * r / 100; return a > 0 && x >= Math.max(2, a * 0.0005) ? x : 0; },
+      wouldHold: function () { return this.mOwed() + this.num(this.amount) - this.num(this.fee); },
+      overHeld: function () { var m = g.merchants[this.merchant]; return m && m.most > 0 && this.num(this.amount) > 0 && this.then === "later" ? this.wouldHold() - m.most : 0; },
       mOwed: function () { var m = g.merchants[this.merchant]; return m ? m.owed : 0; },
       turnText: function () { var m = g.merchants[this.merchant]; return m && m.turn || ""; },      // how soon they usually give it back
       // when they'll give it back (promise.py)

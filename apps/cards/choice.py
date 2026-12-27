@@ -13,7 +13,7 @@ or for every bill, when that makes the whole plan cheaper (plan.simulate, Plan.b
 You can pick another for one bill (card_plan["via"]): they come first there, still only within the cards' limits.
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from decimal import Decimal
 
@@ -111,6 +111,10 @@ class Option:
     turn: object = None          # turnaround.Turn
     record: object = None        # plan.MerchantRecord
     base: int = 2                # plan.LEAD
+    then: tuple = None           # (day, rate): the cut they promised from a day to come
+
+    def rate_on(self, day):
+        return self.then[1] if self.then and self.then[0] <= day else self.rate
 
     @property
     def counts(self):
@@ -140,11 +144,16 @@ def order(options):
 
 
 def useful(options):
-    """Those worth trying for a bill, in order: a dearer one only if they're quicker than everyone cheaper."""
-    out = []
+    """Those worth trying for a bill, in order: a dearer one only if they're quicker than everyone cheaper — now, or once the cuts
+    they promised have begun."""
+    options, out = list(options), []
     for o in order(options):
         if not out or o.lead < out[-1].lead:
             out.append(o)
+    if any(o.then for o in options):
+        have = {o.merchant.pk for o in out}
+        later = useful([replace(o, rate=o.then[1], then=None) if o.then else o for o in options])
+        out += [o for o in options if o.merchant.pk in {x.merchant.pk for x in later} - have]
     return out
 
 
@@ -266,8 +275,8 @@ def compare(setup, g, whole=False):
     rows, keys = [], list(dict.fromkeys(via_key(b.card, b.date) for b, _p in g.items))
     out = {pk: why for k in keys for pk, why in setup.refused.get(k, {}).items()}
     for o in setup.board:
-        cut = merchant_gross(g.amount, o.rate) - g.amount if o.merchant.pk != g.merchant.pk else g.cut
         by = g.due - timedelta(days=o.lead)
+        cut = merchant_gross(g.amount, o.rate_on(max(by, setup.today))) - g.amount if o.merchant.pk != g.merchant.pk else g.cut
         rows.append(Row(o, cut, max(by, setup.today), by < setup.today, o.merchant.pk == g.merchant.pk, no=out.get(o.merchant.pk, "")))
     used = next((r for r in rows if r.on), None)
     if used is None:

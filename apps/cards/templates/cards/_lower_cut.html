@@ -16,9 +16,15 @@ ready to send, and the new cut to save when they agree. Needs: ask, year, here.
     <p class="lc-msg">“{{ ask.text }}”</p>
     <p class="lc-acts"><a href="{{ ask.link }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="external" %}{% translate "Send on WhatsApp" %}</a>
       {% if not m.phone %}<a href="{% url 'card_merchant_edit' m.pk %}?next={{ here|urlencode }}" class="link">{% blocktranslate with m=m.name %}Add {{ m }}'s number — next time it goes straight to them{% endblocktranslate %}</a>{% endif %}</p>
-    <form method="post" action="{% url 'card_lower_cut' m.pk %}" class="lc-yes">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+    <form method="post" action="{% url 'card_lower_cut' m.pk %}" class="lc-yes" x-data="{ from: 'now' }">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
       <label for="lc-{{ m.pk }}">{% translate "They agreed? Their new cut" %}</label>
-      <span class="lc-in"><input type="text" inputmode="decimal" name="rate" id="lc-{{ m.pk }}" class="form-input" value="{{ to }}" required maxlength="6"><span aria-hidden="true">%</span>
-        <button type="submit" class="btn btn-secondary">{% translate "Save" %}</button></span></form>
+      <span class="lc-in"><input type="text" inputmode="decimal" name="rate" id="lc-{{ m.pk }}" class="form-input" value="{{ ask.to|floatformat:"-2u" }}" required maxlength="6"><span aria-hidden="true">%</span></span>
+      <fieldset class="lc-from"><legend>{% translate "From when?" %}</legend>
+        <label class="chip"><input type="radio" name="from" value="now" x-model="from" checked>{% translate "From today" %}</label>
+        <label class="chip"><input type="radio" name="from" value="month" x-model="from">{% blocktranslate with d=ask.next_month|date:"j F" %}From {{ d }}{% endblocktranslate %}</label>
+        <label class="chip"><input type="radio" name="from" value="day" x-model="from">{% translate "Another day" %}</label>
+        <span class="lc-day" x-show="from === 'day'" x-cloak><input type="date" name="day" class="form-input" aria-label="{% translate 'The day it begins' %}" min="{{ ask.today|date:'Y-m-d' }}" value="{{ ask.next_month|date:'Y-m-d' }}"></span></fieldset>
+      <button type="submit" class="btn btn-secondary">{% translate "Save" %}</button>
+      <p class="help" x-show="from !== 'now'" x-cloak>{% translate "It's their cut from that day by itself. If they still take the old one after it, you're told." %}</p></form>
   </div>
 </details>{% endwith %}

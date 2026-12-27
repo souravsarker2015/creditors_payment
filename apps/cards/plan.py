@@ -30,7 +30,7 @@ import bisect
 import dataclasses
 import heapq
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_DOWN, Decimal
 from functools import lru_cache
@@ -126,6 +126,12 @@ class Way:
     merchant: Merchant = None
     lead: int = field(default=None, kw_only=True)            # days before a pay-by date this merchant is paid (None: Setup.lead)
     extra: Decimal = field(default=ZERO, kw_only=True)       # % they count dearer, being often late: only for choosing (choice.py)
+    then: tuple = field(default=None, kw_only=True)          # (day, rate): the cut they promised from a day to come (Merchant.promised)
+    since: date = field(default=None, kw_only=True)          # this is that cut (`on_day`): not before this day
+
+    def on_day(self, day):
+        """This way as it is on `day`."""
+        return replace(self, rate=self.then[1], then=None, since=self.then[0]) if self.then and self.then[0] <= day else self
 
 
 @dataclass
@@ -945,12 +951,31 @@ def merchant_options(user, records=None, turns=None, words=None):
             late = ServerSettings.current().late_extra if late is None else late
             extra = Decimal(late)
         out.append(ch.Option(m, rate, lead_of(m.pk, records, turns, words), extra, word,
-                             turns.get(m.pk), records.get(m.pk), LEAD))
+                             turns.get(m.pk), records.get(m.pk), LEAD, m.promised))
     return ch.order(out)
 
 
 def _way(option):
-    return Way("merchant", option.rate, option.merchant, lead=option.lead, extra=option.extra)
+    return Way("merchant", option.rate, option.merchant, lead=option.lead, extra=option.extra, then=option.then)
+
+
+def _no_way(ways, purse, rooms, cards):
+    """Is there nothing to pay a bill of one card with another?"""
+    return not any(ways.values()) and not (purse and any(purse._known(cards[a], cards[b], w) for a in rooms for b in cards if a != b for w in purse.wallets))
+
+
+def with_board(setup, board):
+    """The same setup with other merchants to pick from, or other cuts: `board` [choice.Option]. (`setup` itself isn't changed.)"""
+    board = ch.order(board)
+    through, by = [_way(o) for o in ch.useful(board)], {o.merchant.pk: o for o in board}
+    best = through[0] if through else None
+    ways = {pk: [*(through if any(w.route == "merchant" for w in ws) else ()), *(w for w in ws if w.route != "merchant")] for pk, ws in setup.ways.items()}
+    same = best is not None and setup.way is not None and best.merchant.pk == setup.way.merchant.pk
+    return replace(
+        setup, board=board, ways=ways, way=best, lead=best.lead if best else LEAD, way_late=setup.way_late if same else None, way_slow=setup.way_slow if same else None,
+        no_way=_no_way(ways, setup.purses, setup.rooms, setup.cards) and len(setup.rooms) > 0,
+        picks={k: _way(by[w.merchant.pk]) for k, w in setup.picks.items() if w.merchant.pk in by},
+        backup={k: [_way(o) for o in ch.useful([o for o in board if o.merchant.pk not in setup.refused.get(k, ())])] for k in setup.backup})
 
 
 def _best_merchant(user):
@@ -1129,8 +1154,7 @@ def prepare(user, today, states=None, merchant_rows=None):
     in_hand = card_money(user, today, data)
     owing = sorted((r for r in rows if r.owed > 0), key=lambda r: (r.needed_by or date.max, r.merchant.name.lower()))
     purse = purses(user, today, states, split_from(data)) if len(rooms) > 1 and wallets_from(data) else None
-    no_way = not any(ways.values()) and not (purse and any(
-        purse._known(cards[a], cards[b], w) for a in rooms for b in cards if a != b for w in purse.wallets))
+    no_way = _no_way(ways, purse, rooms, cards)
     record, turn = (records.get(best.merchant.pk), turned.get(best.merchant.pk)) if best else (None, None)
     lead = best.lead if best else LEAD
     late = record if record and record.worst and record.lead >= lead else None
@@ -1205,7 +1229,8 @@ def simulate_kept(setup, monthly, overrides=None):
 
 def _mixed(setup):
     """Is there more than one price to choose from?"""
-    return setup.purses is not None or len({w.rate + w.extra for ways in (*setup.ways.values(), *setup.backup.values()) for w in ways}) > 1
+    return setup.purses is not None or len({r + w.extra for ways in (*setup.ways.values(), *setup.backup.values()) for w in ways
+                                            for r in (w.rate, *(w.then[1:] if w.then else ()))}) > 1
 
 
 def _settled(setup, monthly, overrides, horizon, by_day=False, than=None):
@@ -1443,6 +1468,8 @@ def _run(setup, monthly, overrides, horizon, keep=None, unless=None, by_day=Fals
                 card = setup.cards[pk]
                 s, due = _back(setup, card, on)
                 start, wait = earliest(pk, charge, max(today, sv.covers(card, s)[0]), on)
+                if way.since is not None:                    # the lower cut they promised: from its day on
+                    start = max(start, way.since)
                 if start > on:                               # that day the room isn't there yet
                     continue
                 through = {}
@@ -1655,9 +1682,10 @@ def _candidates(setup, rooms, bill, on, left=ZERO, sent=None, late=False, by_day
             back_by = _back(setup, card, day)[1]
             if back_by <= bill.due:
                 continue                                     # its own bill would come first: no time gained
-            need = _needs(setup, w)
+            need, mine = _needs(setup, w), w is pick
             rush = w.route == "merchant" and day > bill.due - timedelta(days=need)
-            ways.append((w, w.rate + w.extra, back_by, (-1, 0) if w is pick else (1, need) if rush else (0, 0), need))
+            w = w.on_day(day)
+            ways.append((w, w.rate + w.extra, back_by, (-1, 0) if mine else (1, need) if rush else (0, 0), need))
         s, back = _back(setup, card, on) if setup.purses is not None else (None, bill.due)
         if back > bill.due:
             days = [on]

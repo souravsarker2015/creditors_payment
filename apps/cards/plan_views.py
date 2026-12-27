@@ -166,3 +166,60 @@ def emi_terms_view(request):
         messages.success(request, _("Saved: %(b)s's EMI terms. They fill in by themselves, and the app tells you when EMI would cost less.") % {"b": bank.name})
     bank.save(update_fields=["emi_rate", "emi_flat", "emi_fee", "emi_fee_least"])
     return redirect(here)
+
+
+@login_required
+def practice_view(request):
+    """Practice (practice.py): what if a merchant stops, keeps the money, or wants another cut? — ?m=<merchant>&what=stop|lost|rate&rate=.
+    Without `m`: each of them stopping, side by side. Nothing is saved."""
+    from . import choice as ch
+    from . import practice as pc
+    from .views import _amount
+
+    today, g = timezone.localdate(), request.GET
+    profile = getattr(request.user, "profile", None)
+    setup, saved = pl.prepare(request.user, today), pl.saved(profile, today)
+    now = pl.simulate_kept(setup, *saved)
+    ctx = {"today": today, "now": now, "set": "monthly" in ((profile.card_plan if profile else None) or {}), "board": setup.board}
+    if not now.bills or not setup.board:
+        return render(request, "cards/practice.html", ctx)
+    option = next((o for o in setup.board if str(o.merchant.pk) == g.get("m")), None)
+    if option is None:
+        rows = pc.every(setup, now, *saved)
+        return render(request, "cards/practice.html", {**ctx, "rows": rows, "verdict": pc.verdict(rows)})
+    what = g.get("what") if g.get("what") in (pc.STOP, pc.LOST, pc.RATE) else pc.STOP
+    held = sum((a for m, a, _c in setup.merchants if m.pk == option.merchant.pk), 0)
+    if what == pc.LOST and held < 1:
+        what = pc.STOP
+    typed, rate, error = g.get("rate", "").replace("%", "").strip(), None, ""
+    if what == pc.RATE:
+        rate = _amount(typed) if typed else min(option.rate + 1, 99)
+        if rate is None or rate >= 100:
+            error, rate = _("Their cut should be a percent below 100, like 1.5."), None
+        else:
+            rate = rate.quantize(ch.ONE / 100)
+    x = None if error else pc.practise(setup, now, *saved, option, what, rate)
+    return render(request, "cards/practice.html", {**ctx, "x": x, "m": option.merchant, "option": option, "what": what, "held": held, "rate": typed or rate, "error": error,
+                                                   "alone": len(setup.board) == 1})
+
+
+@login_required
+def year_view(request):
+    """Your year with the cards on one page (year_end.py): ?year=2026."""
+    from . import alerts as al
+    from . import services as sv
+    from . import year_end as ye
+
+    now = timezone.now()
+    today = timezone.localtime(now).date()
+    years = ye.years(request.user, today)
+    raw = request.GET.get("year", "")
+    # January looks back on the year just ended
+    year = int(raw) if raw.isdecimal() and int(raw) in years else today.year - 1 if not raw and today.month == 1 and today.year - 1 in years else today.year
+    states = sv.states(request.user, today)
+    y = ye.year_end(request.user, year, now, today, states)
+    goal, first = "", today.replace(day=1)
+    if states and (year == today.year and today.month == 12 or year == today.year - 1 and today.month == 1):
+        plan = pl.simulate_kept(pl.prepare(request.user, today, states), *pl.saved(getattr(request.user, "profile", None), today))
+        goal = al.next_year_goal(request.user, plan, first.replace(year=year))
+    return render(request, "cards/year_end.html", {"y": y, "today": today, "years": years, "next": year + 1, "goal": goal, "recent": year >= today.year - 1})
