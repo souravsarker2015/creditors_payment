@@ -26,6 +26,10 @@ superuser সব পারেন।
 
 role প্রতি খামারে আলাদা; তাই Django Group ব্যবহার হয়নি।
 
+### উপরের বার ও "All" বাক্স (২৮ ডিসেম্বর ২০২৬)
+
+খামারের সব পাতা [nav.py](../../apps/business/core/nav.py)-র `GROUPS`-এ: বার, "All" বাক্স ও খোঁজা সেখান থেকেই আসে। নতুন পাতা যোগ করলে একটি লাইন লিখুন, শেষে view যে capability চায় সেটি; ভুল দিলে `test_page_bar_farm_work.py` ধরবে। নিয়ম: [page-bar.md](../07-platform/page-bar.md)।
+
 ### প্রতিটি view-তে
 
 ```python

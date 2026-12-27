@@ -172,3 +172,28 @@ class SearchTests(Base):
                         ("pin", "quick_lock"), ("fdr", "safety_sheet"), ("cashback", "card_offers")):
             with self.subTest(q):
                 self.assertContains(self.find(q), reverse(name))
+
+
+class MerchantRowTests(Base):
+    """"Got money back" and "Remind on WhatsApp" on each merchant's row."""
+
+    def pay(self, merchant, amount):
+        return CardEntry.objects.create(card=self.card, kind="merchant", merchant=merchant, amount=D(amount), date=self.today)
+
+    def test_the_two_buttons_only_where_money_is_waiting(self):
+        Merchant.objects.create(user=self.me, name="Settled Store", phone="01811000000")
+        self.pay(self.shop, "5000")
+        r = self.client.get(reverse("card_merchants"))
+        self.assertContains(r, 'class="mr-acts"', count=1)
+        self.assertContains(r, f'{reverse("card_return_new")}?merchant={self.shop.pk}&next=')
+        self.assertContains(r, "https://wa.me/8801711000000?text=")
+        self.assertNotContains(r, "wa.me/8801811000000")
+        row = next(x for x in r.context["rows"] if x.merchant == self.shop)
+        self.assertIn("5,", row.nudge["text"].replace("5000", "5,"))
+        self.assertEqual(self.client.get(reverse("card_return_new"), {"merchant": self.shop.pk, "next": reverse("card_merchants")}).status_code, 200)
+
+    def test_the_overview_never_prints_a_card_as_an_address(self):
+        CardEntry.objects.create(card=self.card, kind="purchase", amount=D("900"), date=self.today - timedelta(days=40))
+        html = self.client.get(reverse("card_dashboard")).content.decode()
+        self.assertNotIn("CardState(", html)
+        self.assertNotIn("&lt;Card", html)

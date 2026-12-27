@@ -60479,3 +60479,349 @@ msgid "%(n)s you stopped using is hidden."
 msgid_plural "%(n)s you stopped using are hidden."
 msgstr[0] "বন্ধ রাখা %(n)s জন এখানে দেখানো হয়নি।"
 msgstr[1] "বন্ধ রাখা %(n)s জন এখানে দেখানো হয়নি।"
+
+msgid "Paid up"
+msgstr "শোধ হয়েছে"
+
+msgid "Which ones to show"
+msgstr "কোনগুলো দেখাবে"
+
+msgid "These totals follow your search, your filters and the tab you're on."
+msgstr "এই মোট হিসাব আপনার খোঁজা, ফিল্টার আর বাছা ট্যাব অনুযায়ী।"
+
+msgid "Ponds & fish"
+msgstr "পুকুর ও মাছ"
+
+msgid "Everything on the farm"
+msgstr "খামারের সবকিছু"
+
+msgid "Farm pages"
+msgstr "খামারের পাতা"
+
+msgid "Nothing by that name. Try another word, like “feed” or “baki”."
+msgstr "এই নামে কিছু নেই। অন্য শব্দ লিখে দেখুন, যেমন “খাবার” বা “বাকি”।"
+
+msgid "Everything in Productivity"
+msgstr "প্রোডাক্টিভিটির সবকিছু"
+
+msgid "Productivity pages"
+msgstr "প্রোডাক্টিভিটির পাতা"
+
+msgid "Nothing by that name. Try another word, like “task” or “note”."
+msgstr "এই নামে কিছু নেই। অন্য শব্দ লিখে দেখুন, যেমন “টাস্ক” বা “নোট”।"
+
+msgid "Farm dashboard"
+msgstr "খামারের ড্যাশবোর্ড"
+
+msgid "Today on the farm: what needs you, and how it's going"
+msgstr "আজ খামারে কী করতে হবে, আর কেমন চলছে"
+
+msgid "Write down the feed each pond got today"
+msgstr "আজ কোন পুকুরে কত খাবার দিলেন, লিখুন"
+
+msgid "Fish sold: weight, price and who bought it"
+msgstr "মাছ বিক্রি: ওজন, দাম আর কে কিনলেন"
+
+msgid "Who worked today, and on what"
+msgstr "আজ কে কাজ করলেন, কী কাজ"
+
+msgid "Oxygen, pH and temperature of every pond in one go"
+msgstr "সব পুকুরের অক্সিজেন, pH ও তাপমাত্রা একসঙ্গে"
+
+msgid "Tasks, reminders and what's coming on the farm"
+msgstr "খামারের কাজ, মনে করানো আর সামনে কী আছে"
+
+msgid "Put something on the farm calendar"
+msgstr "খামারের ক্যালেন্ডারে কিছু যোগ করুন"
+
+msgid "The day in a few lines, to read or send"
+msgstr "সারা দিনের কথা কয়েক লাইনে, পড়তে বা পাঠাতে"
+
+msgid "Every pond and what's in it: open, add or change one"
+msgstr "সব পুকুর ও তাতে কী আছে: খুলুন, যোগ করুন বা বদলান"
+
+msgid "When each pond's fish reach a good size, and what they may fetch"
+msgstr "কোন পুকুরের মাছ কবে ভালো সাইজে আসবে, আর কত দাম পেতে পারেন"
+
+msgid "Sickness, treatment and deaths"
+msgstr "রোগ, চিকিৎসা ও মাছ মরা"
+
+msgid "Lime, salt and medicine: what's left and what to buy"
+msgstr "চুন, লবণ ও ওষুধ: কত আছে, কী কিনতে হবে"
+
+msgid "Aerators, pumps and nets, and when they need service"
+msgstr "এয়ারেটর, পাম্প ও জাল, আর কবে সার্ভিস লাগবে"
+
+msgid "Weather"
+msgstr "আবহাওয়া"
+
+msgid "Rain and heat over your ponds in the coming days"
+msgstr "সামনের দিনগুলোতে পুকুর এলাকায় বৃষ্টি ও গরম"
+
+msgid "Pond warnings"
+msgstr "পুকুরের সতর্কতা"
+
+msgid "When the app should warn you about a pond"
+msgstr "কখন অ্যাপ আপনাকে পুকুর নিয়ে সতর্ক করবে"
+
+msgid "Feed in the store, and how many days it will last"
+msgstr "গুদামে কত খাবার আছে, আর কত দিন চলবে"
+
+msgid "Every purchase of feed, and what it cost"
+msgstr "খাবার কেনার সব হিসাব, আর কত খরচ হলো"
+
+msgid "How much each pond should get"
+msgstr "কোন পুকুরে কত খাবার দেওয়া উচিত"
+
+msgid "Which pond got how much, day by day"
+msgstr "কোন পুকুর কোন দিন কত পেল"
+
+msgid "Count the bags, and put the stock right"
+msgstr "বস্তা গুনে মজুদের হিসাব ঠিক করুন"
+
+msgid "Kinds of feed"
+msgstr "খাবারের ধরন"
+
+msgid "The feeds you buy, and their bag sizes"
+msgstr "যেসব খাবার কেনেন, আর বস্তার ওজন"
+
+msgid "Every sale: open, change or print one"
+msgstr "সব বিক্রি: খুলুন, বদলান বা প্রিন্ট করুন"
+
+msgid "Who buys your fish, and what they still owe"
+msgstr "কারা মাছ কেনেন, আর কার কাছে কত বাকি"
+
+msgid "Who sells you feed, fry and medicine"
+msgstr "যাঁদের কাছ থেকে খাবার, পোনা ও ওষুধ কেনেন"
+
+msgid "What fish sells for, market by market"
+msgstr "কোন বাজারে মাছের দাম কত"
+
+msgid "Where you sell, and what each one takes"
+msgstr "কোথায় বিক্রি করেন, আর কে কত কমিশন নেয়"
+
+msgid "Who owes the farm, and whom it owes"
+msgstr "কার কাছে খামারের পাওনা, আর খামার কার কাছে ঋণী"
+
+msgid "Record money paid or received for a baki"
+msgstr "বাকির টাকা দেওয়া বা পাওয়া লিখুন"
+
+msgid "Every income and cost of the farm"
+msgstr "খামারের সব আয় ও খরচ"
+
+msgid "Record a cost, a bill or other income"
+msgstr "খরচ, বিল বা অন্য আয় লিখুন"
+
+msgid "Your workers, their pay and what's due to them"
+msgstr "আপনার কর্মী, তাঁদের বেতন আর কত পাওনা"
+
+msgid "Who put money in, and their share"
+msgstr "কারা টাকা দিয়েছেন, আর কার ভাগ কত"
+
+msgid "Split the profit between the partners"
+msgstr "অংশীদারদের মধ্যে লাভ ভাগ করুন"
+
+msgid "The farm's loans, their instalments and interest"
+msgstr "খামারের ঋণ, কিস্তি ও সুদ"
+
+msgid "Rent, power and what comes every month"
+msgstr "ভাড়া, বিদ্যুৎ আর প্রতি মাসের খরচ"
+
+msgid "What you planned to spend, against what you spent"
+msgstr "কত খরচ করবেন ভেবেছিলেন, আর কত হলো"
+
+msgid "What the family earns outside the farm"
+msgstr "খামারের বাইরে পরিবারের আয়"
+
+msgid "Cash, bank and mobile accounts of the farm"
+msgstr "খামারের নগদ, ব্যাংক ও মোবাইল অ্যাকাউন্ট"
+
+msgid "Profit, costs and sales in charts"
+msgstr "লাভ, খরচ ও বিক্রি চার্টে"
+
+msgid "Profit or loss, month by month"
+msgstr "মাসে মাসে লাভ বা ক্ষতি"
+
+msgid "Every report, to read, print or save"
+msgstr "সব রিপোর্ট, পড়তে, প্রিন্ট বা সেভ করতে"
+
+msgid "What it owns, less what it owes"
+msgstr "যা আছে, তা থেকে দেনা বাদ দিয়ে"
+
+msgid "Fish species, categories, units and other lists"
+msgstr "মাছের জাত, ক্যাটাগরি, একক ও অন্য তালিকা"
+
+msgid "Licences, deeds and agreements, with photos"
+msgstr "লাইসেন্স, দলিল ও চুক্তি, ছবিসহ"
+
+msgid "Who can open the farm, and what they may do"
+msgstr "কে খামার খুলতে পারেন, আর কী কী করতে পারেন"
+
+msgid "The farm's name, phone and address"
+msgstr "খামারের নাম, ফোন ও ঠিকানা"
+
+msgid "Who changed what, and when"
+msgstr "কে কী বদলালেন, কখন"
+
+msgid "What was deleted, to bring back"
+msgstr "যা মোছা হয়েছে, ফিরিয়ে আনতে"
+
+msgid "The farm part of the app, step by step"
+msgstr "অ্যাপের খামার অংশ, ধাপে ধাপে"
+
+msgid "Prices"
+msgstr "দাম"
+
+msgid "Markets"
+msgstr "বাজার"
+
+msgid "Setup"
+msgstr "সেটআপ"
+
+msgid "Supplies"
+msgstr "সামগ্রী"
+
+msgid "Add a task"
+msgstr "কাজ যোগ"
+
+msgid "Sharing"
+msgstr "ভাগাভাগি"
+
+msgid "What to do now, and how the day is going"
+msgstr "এখন কী করবেন, আর দিন কেমন যাচ্ছে"
+
+msgid "Everything to do: a list, a board or a timeline"
+msgstr "সব কাজ: তালিকা, বোর্ড বা টাইমলাইনে"
+
+msgid "Something to do, with its day, project and notes"
+msgstr "একটি কাজ, তার দিন, প্রজেক্ট ও নোটসহ"
+
+msgid "Give each task its hour"
+msgstr "কোন কাজ কখন করবেন, ঠিক করুন"
+
+msgid "Spread the tasks over the week"
+msgstr "কাজগুলো সারা সপ্তাহে ভাগ করুন"
+
+msgid "Tasks, time and journal, day by day"
+msgstr "কাজ, সময় ও জার্নাল, দিন ধরে"
+
+msgid "Tasks, time and notes of each project"
+msgstr "প্রতিটি প্রজেক্টের কাজ, সময় ও নোট"
+
+msgid "Two weeks of work at a time"
+msgstr "একবারে দুই সপ্তাহের কাজ"
+
+msgid "The months ahead, on one line"
+msgstr "সামনের মাসগুলো এক লাইনে"
+
+msgid "Your work in charts"
+msgstr "আপনার কাজ চার্টে"
+
+msgid "Work in peace for 25 minutes, then a break"
+msgstr "25 মিনিট মন দিয়ে কাজ, তারপর বিরতি"
+
+msgid "Where your hours went"
+msgstr "সময় কোথায় গেল"
+
+msgid "Write down work you've already done"
+msgstr "যে কাজ করে ফেলেছেন তা লিখুন"
+
+msgid "What you want to do every day"
+msgstr "প্রতিদিন যা করতে চান"
+
+msgid "Everything you wrote down: open, change or find one"
+msgstr "যা যা লিখেছেন: খুলুন, বদলান বা খুঁজুন"
+
+msgid "Mind maps, flows and system designs"
+msgstr "মাইন্ড ম্যাপ, ফ্লো ও সিস্টেম ডিজাইন"
+
+msgid "Bits of code to use again"
+msgstr "আবার কাজে লাগার মতো কোড"
+
+msgid "JSON, time, text and other small helpers"
+msgstr "JSON, সময়, লেখা ও অন্য ছোট টুল"
+
+msgid "Questions and answers by subject"
+msgstr "বিষয় অনুযায়ী প্রশ্ন ও উত্তর"
+
+msgid "Remember more with a few cards a day"
+msgstr "দিনে কয়েকটি কার্ড, মনে থাকবে বেশি"
+
+msgid "Books and courses, and how far you are"
+msgstr "বই ও কোর্স, আর কত দূর এগোলেন"
+
+msgid "What to learn, step by step"
+msgstr "কী শিখবেন, ধাপে ধাপে"
+
+msgid "Where you applied, and what's next"
+msgstr "কোথায় আবেদন করেছেন, এরপর কী"
+
+msgid "Job offers side by side"
+msgstr "চাকরির অফারগুলো পাশাপাশি"
+
+msgid "Questions to practise, and how ready you are"
+msgstr "চর্চার প্রশ্ন, আর কতটা তৈরি"
+
+msgid "The ways of solving that come up again and again"
+msgstr "যেসব সমাধানের ধরন বারবার আসে"
+
+msgid "What you did, ready to tell in an interview"
+msgstr "যা করেছেন, ইন্টারভিউতে বলার জন্য তৈরি"
+
+msgid "What you got done, for your next review"
+msgstr "যা যা শেষ করেছেন, পরের রিভিউর জন্য"
+
+msgid "Close the day and set up tomorrow"
+msgstr "দিন শেষ করুন, কালকেরটা গুছিয়ে রাখুন"
+
+msgid "What you did, and what to say at the standup"
+msgstr "কী করলেন, আর স্ট্যান্ডআপে কী বলবেন"
+
+msgid "What you're working towards"
+msgstr "যে লক্ষ্যে কাজ করছেন"
+
+msgid "Your hours by day, week and project"
+msgstr "দিন, সপ্তাহ ও প্রজেক্ট অনুযায়ী সময়"
+
+msgid "How long you focus, and what you hear"
+msgstr "কতক্ষণ ফোকাস, আর কী শুনবেন"
+
+msgid "Keys that make it quicker"
+msgstr "যেসব কী-তে কাজ দ্রুত হয়"
+
+msgid "My day"
+msgstr "আমার দিন"
+
+msgid "Wrap up"
+msgstr "দিন শেষ"
+
+msgid "Patterns"
+msgstr "প্যাটার্ন"
+
+msgid "Jobs"
+msgstr "চাকরি"
+
+msgid "Learning paths"
+msgstr "শেখার পথ"
+
+msgid "Tips"
+msgstr "টিপস"
+
+msgctxt "tab"
+msgid "You owe"
+msgstr "আপনার দেনা"
+
+msgctxt "tab"
+msgid "Owe you"
+msgstr "পাওনা আছে"
+
+msgctxt "list tab"
+msgid "In use"
+msgstr "চালু"
+
+msgid "Count bags"
+msgstr "বস্তা গুনুন"
+
+msgctxt "a merchant"
+msgid "Remind"
+msgstr "মনে করান"

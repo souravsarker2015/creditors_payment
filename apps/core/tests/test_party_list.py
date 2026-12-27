@@ -81,15 +81,24 @@ class FilterTests(Base):
         self.assertEqual(self.names(sort="-remaining")[0], ["Karim", "Rahim", "Joy"])
         self.assertEqual(self.names(sort="-last")[0], ["Joy", "Rahim", "Karim"])
         self.assertEqual(self.names(sort="progress")[0], ["Rahim", "Karim", "Joy"])
-        self.assertEqual(self.names(sort="nonsense")[0], ["Karim", "Rahim", "Joy"])
+        self.assertEqual(self.names(sort="nonsense")[0], self.names()[0])            # not a way to sort: the one it had
+        self.assertEqual(self.names(sort="open")[0], ["Karim", "Rahim", "Joy"])
 
     def test_chips_remove_one_filter_each(self):
-        _names, r = self.names(due="late", min="100", q="ka")
+        _names, r = self.names(due="month", min="100", q="ka")
         chips = r.context["chips"]
         self.assertEqual(len(chips), 3)
-        due = next(c for c in chips if "Late" in str(c[1]))
+        self.assertTrue(r.context["narrowed"])
+        due = next(c for c in chips if "this month" in str(c[1]))
         self.assertNotIn("due=", due[2])
         self.assertIn("min=100", due[2])
+
+    def test_a_lit_tab_is_not_said_twice(self):
+        _names, r = self.names(due="late", q="ka")
+        self.assertEqual((len(r.context["chips"]), r.context["narrowed"]), (1, False))             # the search; the tab says "Late"
+        self.assertIn("Late", " ".join(r.context["pl"].filter_words()))                            # a download has no tabs: it's written there
+        _names, r = self.names(due="late", payment_status="PAID")                                  # no tab is both
+        self.assertEqual((len(r.context["chips"]), r.context["narrowed"]), (2, True))
 
     def test_table_view_is_remembered(self):
         r = self.client.get(reverse("creditor_list"), {"view": "table"})
@@ -99,6 +108,42 @@ class FilterTests(Base):
         self.assertContains(r, 'class="pl-table"')
         r = self.client.get(reverse("creditor_list"), {"view": "cards"})
         self.assertNotContains(r, 'class="pl-table"')
+
+    def tab(self, r, key):
+        return next((t for t in r.context["tabs"] if t["key"] == key), None)
+
+    def test_quick_tabs_with_how_many_each_has(self):
+        _names, r = self.names()
+        self.assertEqual([(t["key"], t["n"]) for t in r.context["tabs"]],
+                         [("", 3), ("open", 2), ("late", 1), ("soon", 1), ("paid", 1), ("inactive", 1), ("all", 4)])
+        self.assertEqual([t["key"] for t in r.context["tabs"] if t["on"]], [""])
+        for t in r.context["tabs"]:
+            with self.subTest(t["key"]):
+                page = self.client.get(reverse("creditor_list") + "?" + t["query"])
+                self.assertEqual(page.context["page_obj"].paginator.count, t["n"])           # what the tab says is what it shows
+                self.assertEqual([x["key"] for x in page.context["tabs"] if x["on"]], [t["key"]])
+                self.assertEqual([x["n"] for x in page.context["tabs"]], [x["n"] for x in r.context["tabs"]])
+
+    def test_tabs_keep_the_search_and_empty_ones_stay_away(self):
+        _names, r = self.names(q="Karim", view="table")
+        self.assertEqual([t["key"] for t in r.context["tabs"]], ["", "open", "late"])
+        self.assertIn("q=Karim", self.tab(r, "late")["query"])
+        _names, r = self.names(q="Karim", due="soon")                     # the one that's open stays, even with nobody in it
+        self.assertEqual((self.tab(r, "soon")["n"], self.tab(r, "soon")["on"]), (0, True))
+
+    def test_the_sort_is_remembered_for_each_list(self):
+        self.names(sort="-name")
+        names, r = self.names()
+        self.assertEqual((names, r.context["sort"]), (["Rahim", "Karim", "Joy"], "-name"))
+        self.assertEqual(self.client.get(reverse("debtor_list")).context["sort"], "open")
+        self.assertEqual(self.names(sort="no-such")[1].context["sort"], "-name")
+        self.assertEqual(self.names(sort="open")[1].context["sort"], "open")
+        self.assertEqual(self.names()[1].context["sort"], "open")
+
+    def test_changing_the_sort_keeps_the_tab_and_filters(self):
+        _names, r = self.names(due="late", q="Karim", sort="name")
+        self.assertEqual(dict(r.context["sort_pairs"]), {"due": "late", "q": "Karim"})
+        self.assertContains(r, '<input type="hidden" name="due" value="late">')
 
     def test_someone_elses_never_show(self):
         other = User.objects.create_user("other", password="pw-12345-long")

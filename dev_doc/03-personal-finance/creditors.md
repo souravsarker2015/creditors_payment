@@ -88,8 +88,11 @@
 কোড: [core/party_list.py](../../apps/core/party_list.py) (`PartyList`, `creditors()` / `debtors()` শুধু শব্দ আর URL আলাদা করে), template [core/party_list.html](../../templates/core/party_list.html), ফিল্টার [partials/entity_filters.html](../../templates/partials/entity_filters.html)। পুরোনো `creditor_list.html` / `debtor_list.html` মুছে ফেলা হয়েছে।
 
 - **উপরের ৪টি সংখ্যা:** মোট ধার, পরিশোধ, বাকি (কতজনের এখনো বাকি), আর চতুর্থটা লিংক — দেরি হলে "N past the due date — show" (লাল), নইলে "N coming up — show" (৭ দিনের মধ্যে), কিছু না থাকলে "Nothing is past its due date"। **সব সংখ্যা ফিল্টার মেনে চলে।**
-- **নিষ্ক্রিয় (inactive):** Active / Inactive / All ট্যাব (`status`, `core/status.apply_status_filter`, প্রতিটিতে সংখ্যা)।
-  - Active (ডিফল্ট): নিষ্ক্রিয়রা তালিকাতেও নেই, মোটেও নেই। মোটের নিচে একটা লাইন বলে "N inactive one(s) set aside: ৳X not counted above", পাশে **Count them too** (All ট্যাবে যায়)।
+- **এক চাপের ট্যাব** (`PartyList.tabs()`, ২৮ ডিসেম্বর ২০২৬): In use · You owe (দেনাদারে Owe you) · Late · Due soon · Paid up · Inactive · All। প্রতিটিতে কতজন; খালি ট্যাব দেখায় না (যেটি খোলা সেটি বাদে)।
+  - ট্যাব আসলে ফিল্টারই (`status`, `due`, `payment_status`), তাই লিংক, download আর পুরোনো ঠিকানা একই থাকে। খোঁজা ও বাকি ফিল্টার বজায় থাকে, সংখ্যাও সেগুলো মেনে।
+  - ট্যাব জ্বলা থাকলে একই কথা chip-এ আর লেখা হয় না (`chips(tab=True)`); download-এ লেখা থাকে।
+- **নিষ্ক্রিয় (inactive)** (`status`, `core/status.apply_status_filter`):
+  - In use (ডিফল্ট): নিষ্ক্রিয়রা তালিকাতেও নেই, মোটেও নেই। মোটের নিচে একটা লাইন বলে "N inactive one(s) set aside: ৳X not counted above", পাশে **Count them too** (All ট্যাবে যায়)।
   - All: নিষ্ক্রিয়রাও মোটে ধরা, লাইনে "Includes N inactive (৳X)" আর **Leave them out**।
   - Inactive: শুধু নিষ্ক্রিয়রা।
 - **ফিল্টার** (`more_filters`, "More filters"-এর ভেতরে):
@@ -100,7 +103,7 @@
   - `min` / `max`: কত টাকা এখনো বাকি (উল্টো দিলে নিজে থেকে অদলবদল হয়; ভুল লেখা উপেক্ষা)।
   - `quiet=90|180|365`: বাকি আছে অথচ এত দিন কোনো দিকেই লেনদেন নেই — কার খোঁজ নেওয়া দরকার।
   - চালু ফিল্টারগুলো chip হয়ে দেখায়, প্রতিটির ✕ শুধু সেটা সরায় (`chips()` সরানোর URL দেয়)।
-- **সাজানো** `sort`: `open` (ডিফল্ট: বাকি আগে), `name`, `-name`, `-remaining`, `remaining`, `due` (আগের তারিখ আগে), `-last` (সাম্প্রতিক লেনদেন), `progress` (সবচেয়ে কম শোধ আগে)।
+- **সাজানো** `sort`: `open` (ডিফল্ট: বাকি আগে), `name`, `-name`, `-remaining`, `remaining`, `due` (আগের তারিখ আগে), `-last` (সাম্প্রতিক লেনদেন), `progress` (সবচেয়ে কম শোধ আগে)। বাক্সটি তালিকার ঠিক উপরে; প্রতি তালিকার জন্য session-এ মনে থাকে (`list_sort:{side}`)।
 - **দেখার ধরন** `view=cards|table`: প্রতি তালিকার জন্য session-এ মনে রাখে (`list_view:{side}`)। cards-এ ১২টি, table-এ ২৫টি করে পাতা।
   - Table: প্রথম কলাম (নাম) sticky, ফোনে পাশে সরানো যায়; শেষে `tfoot`-এ "Total of all N" — শুধু এই পাতার নয়, ফিল্টার করা সবার মোট।
   - Card: শোধের %, দেরি/শিগগির ব্যাজ, অনেক দিন চুপ থাকলে "Quiet N days"।

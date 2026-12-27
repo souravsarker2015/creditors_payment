@@ -1,12 +1,17 @@
 """Productivity lives under /work/ in the "work" namespace."""
 from django.urls import path
 
+from apps.core.page_bar import page_bar_view
+
 from . import api, rest, views, views_dashboard, views_exam, views_jobs, views_paths, views_prep, views_reading, views_roadmap
+
+from .access import work_required
 
 app_name = "work"
 
 urlpatterns = [
     path("", views.today_view, name="today"),
+    path("bar/", work_required(page_bar_view), {"area": "work"}, name="page_bar"),
     path("tasks/", views.tasks_view, name="tasks"),
     path("tasks/new/", views.task_view, name="task_new"),
     path("tasks/<int:pk>/", views.task_view, name="task"),

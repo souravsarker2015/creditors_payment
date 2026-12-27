@@ -1,7 +1,7 @@
 {% load i18n %}{% comment %}The bar on top of a part of the app: the few places people go to most (each person can choose their own), and "All", a box with every page of that part (core/page_bar.py).{% endcomment %}
 {% if bar %}
 <nav class="cnav" aria-label="{{ area.label }}">
-  {% for p in bar %}<a href="{{ p.url }}" class="cnav-item{% if p.here %} is-active{% endif %}"{% if not p.phone %} data-wide{% endif %}{% if p.here %} aria-current="{% if p.exact %}page{% else %}true{% endif %}"{% endif %}>{% include "partials/icon.html" with name=p.icon %}<span>{{ p.short }}</span></a>{% endfor %}
+  {% for p in bar %}<a href="{{ p.url }}" class="cnav-item{% if p.here %} is-active{% endif %}"{% if not p.phone %} data-wide{% endif %}{% if p.here %} aria-current="{% if p.exact %}page{% else %}true{% endif %}"{% endif %}>{% include "business/partials/icon.html" with name=p.icon %}<span>{{ p.short }}</span></a>{% endfor %}
   <button type="button" class="cnav-item" data-cnav-open aria-haspopup="dialog">{% include "partials/icon.html" with name="search" %}<span>{% translate "All" context "every page" %}</span></button>
 </nav>
 <dialog class="cnav-box" id="cnav-box" closedby="any" aria-labelledby="cnav-title">
@@ -13,12 +13,12 @@
   <div class="cnav-body">
     {% for title, pages in groups %}
     <section class="cnav-group"><h3>{{ title }}</h3>
-      <ul>{% for p in pages %}<li data-find="{{ p.words }} {{ p.name|lower }} {{ p.text|lower }}"><a href="{{ p.url }}" class="cnav-row"{% if p.here %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span></a></li>{% endfor %}</ul>
+      <ul>{% for p in pages %}<li data-find="{{ p.words }} {{ p.name|lower }} {{ p.text|lower }}"><a href="{{ p.url }}" class="cnav-row"{% if p.here %} aria-current="page"{% endif %}>{% include "business/partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span></a></li>{% endfor %}</ul>
     </section>
     {% endfor %}
     <p class="cnav-none" role="status" hidden>{{ area.hint }}</p>
   </div>
-  <a href="{% url 'page_bar' area.key %}" class="cnav-own">{% include "partials/icon.html" with name="edit" %}<span>{% translate "Choose what's in the bar" %}</span></a>
+  <a href="{{ choose }}" class="cnav-own">{% include "partials/icon.html" with name="edit" %}<span>{% translate "Choose what's in the bar" %}</span></a>
 </dialog>
 <script>
   (function () {

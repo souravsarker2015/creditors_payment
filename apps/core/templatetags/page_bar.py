@@ -13,6 +13,8 @@ def page_bar(context):
         return {"bar": None}
     name = pb.name_of(getattr(request, "resolver_match", None))
     area = pb.area_of(name)
-    if area is None:
+    yes, can = pb.ways_in(area, request) if area else (False, None)
+    if not yes:
         return {"bar": None}
-    return {"area": area, "bar": area.bar(name, request.user), "groups": area.grouped(request.path), "request": request}
+    return {"area": area, "bar": area.bar(name, request.user, can), "groups": area.grouped(request.path, can), "choose": pb.choose_url(area),
+            "request": request}

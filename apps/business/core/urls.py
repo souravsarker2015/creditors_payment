@@ -1,11 +1,15 @@
 from django.urls import path
 
+from apps.core.page_bar import page_bar_view
+
 from . import deleted, views
 from .crud import quick_add_view
+from .decorators import business_access_required
 
 urlpatterns = [
     path("", views.home_view, name="home"),
     path("setup/", views.setup_view, name="setup"),
+    path("bar/", business_access_required(page_bar_view), {"area": "farm"}, name="page_bar"),
     path("switch-business/", views.switch_business_view, name="switch_business"),
     path("default-dashboard/", views.default_dashboard_view, name="default_dashboard"),
     path("settings/profile/", views.profile_view, name="profile"),

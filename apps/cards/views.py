@@ -268,7 +268,7 @@ def dashboard_view(request):
         "used_pct": max(0, min(100, int(sum((s.used for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
         "use": sv.use_total(active),                                    # healthy use: each card against its level
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
-        "to_pay": to_pay, "next": to_pay[0] if to_pay else None,
+        "to_pay": to_pay,
         # no bill waiting: the one coming next (what's on it so far)
         "next_bill": None if to_pay else min((s for s in active if s.next_new > 0), key=lambda s: (s.next_due, -s.next_new), default=None),
         "emi_left": sum((s.emi_left for s in states), ZERO),
@@ -1112,6 +1112,14 @@ def _with_link(request, m, text):
     """…and their own page (claims.py), to say it's given."""
     url = clm.link(m, request.build_absolute_uri("/"))
     return text + " " + _("Given it already? Tap here: %(url)s") % {"url": url} if url else text
+
+
+def _nudge(request, row):
+    """A WhatsApp message asking for what a merchant still holds, ready to send: {"text", "link"} — or None when they hold nothing."""
+    if row.owed < 1:
+        return None
+    text = _with_link(request, row.merchant, _remind_text(row.merchant, row.owed, due=row.needed_by))
+    return {"text": text, "link": wt.wa_link(text, row.merchant.phone)}
 
 
 def _remind(request):
@@ -4973,6 +4981,8 @@ def merchants_view(request):
         r.late = r.owed >= 1 and ((r.days is not None and r.days < 0) or bool(r.promise and r.promise.over))
     f = _merchant_filter(request, rows)
     page = Paginator(f["rows"], 30).get_page(request.GET.get("page"))
+    for r in page.object_list:
+        r.nudge = _nudge(request, r)
     return render(request, "cards/merchants.html", {
         "rows": page.object_list, "today": today, "count": len(rows), "f": f,
         "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": f["query"],
@@ -4999,7 +5009,7 @@ def merchant_detail_view(request, merchant):
         "m": m, "row": row, "today": today,
         "record": records.get(m.pk),     # on time / late paying your bills
         "turn": turned.get(m.pk), "lead": pl.lead_of(m.pk, records, turned, words), "option": option, "told_you": clm.told(m),      # how long they take to give the money back, and what the plan makes of both
-        "nudge": (lambda t: {"text": t, "link": wt.wa_link(t, m.phone)})(_with_link(request, m, _remind_text(m, row.owed, due=row.needed_by))) if row.owed >= 1 else None,
+        "nudge": _nudge(request, row),
         "remind": _remind(request), "claims": _claims(request.user, [row]), "rest": _rest(request), "their_page": _their_page(request, m, row),
         "over": lc.over(m), "limit": _limit(request.user, m, row, today),
         "card": card, "ask": lc.lowers(request.user, [card], today).get(m.pk) if card else None,

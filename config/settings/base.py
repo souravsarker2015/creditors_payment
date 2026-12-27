@@ -109,6 +109,7 @@ MIDDLEWARE = [
     # (Django adds random bytes to each compressed page, against the BREACH attack on HTTPS.)
     "django.middleware.gzip.GZipMiddleware",
     "apps.core.freshness.DataVersionMiddleware",  # lists never show a copy from before your last save
+    "apps.core.once.OnceMiddleware",  # a page asks the database the same thing once, not in ten places
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",

@@ -5964,7 +5964,7 @@ a.pl-stat-link:hover { transform: translateY(-1px); box-shadow: inset 3px 0 0 va
 a.pl-stat-link .pl-stat-sub { color: var(--tone); font-weight: 600; }
 .pl-mini-meter { position: relative; display: inline-block; flex-shrink: 0; width: 3.5rem; height: 0.375rem; overflow: hidden; border-radius: 9999px; background: var(--surface-sunken); }
 .pl-mini-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--status-good); }
-.pl-aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; margin-top: -0.25rem; padding: 0.625rem 0.875rem;
+.pl-aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; margin-top: 0.75rem; padding: 0.625rem 0.875rem;
     border: 1px dashed var(--border); border-radius: 0.875rem; font-size: 0.8125rem; color: var(--text-secondary); }
 .pl-aside > svg { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--text-muted); }
 .pl-aside > span { flex: 1; min-width: 12rem; }
@@ -8291,3 +8291,19 @@ html[data-amt-hidden] .topbar .calc-trigger.amt-item { color: var(--accent); bor
 @media (min-width: 640px) { .mf-bar, .mf-found, .mf-hidden { padding-inline: 1.5rem; } }
 :root[data-view="app"] .pb-save { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + .75rem); }
 @media (min-width: 768px) { .mf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; } .mf-tools .cl-find { flex: 0 1 16rem; } }
+
+/* A merchant's row that has something to do on it: the buttons sit under it on a phone, beside the amount on a bigger screen. */
+.mr-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ledger-row > .mr-acts { flex: 1 0 100%; margin-left: 0; }
+.mr-acts .btn { flex: 0 1 auto; }
+@media (max-width: 479.98px) { .mr-acts .btn { flex: 1 1 auto; } .mr-acts .mr-long { display: none; } }
+@media (min-width: 480px) { .mr-acts .mr-short { display: none; } }
+@media (min-width: 640px) { .ledger-row > .mr-acts { padding-left: 3.25rem; } }
+
+/* Creditors, debtors and shops: the quick tabs over the totals, the sort beside the cards/table switch. */
+.pl-tabs { align-items: center; }
+.pl-tabs .cc-tab-n { display: inline-block; margin-left: 0; }
+.pl-toolbar .mf-tools { flex: 0 1 auto; }
+.pl-toolbar .cl-sort { margin-left: 0; }
+.cnav:has(~ .work) { margin-bottom: 1rem; }
+:root[data-zen] .cnav, :root[data-reader] .cnav { display: none; }

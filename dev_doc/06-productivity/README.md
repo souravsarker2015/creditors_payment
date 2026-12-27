@@ -21,6 +21,10 @@ Time tracker, task, focus, note, পড়াশোনা, interview প্র�
 
 সব view `@work_required` ([access.py](../../apps/productivity/access.py)) — dashboard code `productivity` থাকতে হবে (superuser সবসময়)। ব্যতিক্রম token-ভিত্তিক তিনটি পথ: calendar feed, Git webhook, `api/v1/` — সেগুলোও `can_use` যাচাই করে।
 
+## উপরের বার ও "All" বাক্স (২৮ ডিসেম্বর ২০২৬)
+
+সব পাতা [nav.py](../../apps/productivity/nav.py)-র `GROUPS`-এ; নতুন পাতার একটি লাইন সেখানে, আর তালিকা/অঙ্কের পাতা হলে `AREA.pages`-এও। লেখা, আঁকা, পড়া, ফোকাস ও পরীক্ষার পাতায় বার নেই। নিয়ম: [page-bar.md](../07-platform/page-bar.md)।
+
 ## মূল নিয়ম
 
 1. প্রতিটি রেকর্ড `owner`-এর; সব query `owner=request.user` (বা parent-এর owner)। শেয়ার করা ডেটা নেই।

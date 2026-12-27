@@ -123,7 +123,13 @@ def balances(user, only=None):
     """{wallet id: balance now}, opening balance included — added up by the
     database, so Home and every entry form stay quick however long the history
     gets. Same rule as movements(): only entries on or after a wallet's
-    opening date move it. `only` limits it to one wallet id."""
+    opening date move it. `only` limits it to one wallet id. Added up once per page."""
+    from apps.core.once import once
+
+    return dict(once(("balances", user.pk, only), lambda: _balances(user, only)))
+
+
+def _balances(user, only):
     from django.db.models import F, Sum
 
     wallets = Wallet.objects.filter(user=user)

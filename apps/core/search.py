@@ -15,7 +15,9 @@ from django.shortcuts import render
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _, gettext_noop
 
+from apps.business.core.nav import search_pages as farm_pages
 from apps.cards.nav import search_pages as card_pages
+from apps.productivity.nav import search_pages as work_pages
 
 from .ledger_nav import search_pages as ledger_pages
 from .page_bar import page_url
@@ -87,65 +89,17 @@ PAGES = [
     (gettext_noop("Hide amounts"), "notifications", "personal", "", "mask eye email lock screen"),
     (gettext_noop("Morning reminder email"), "upcoming", "personal", ""),
     (gettext_noop("Zakat helper"), "zakat", "personal", ""),
-    (gettext_noop("Ponds"), "business:ponds", "business", ""),
-    (gettext_noop("When to harvest"), "business:harvest_forecast", "business", ""),
-    (gettext_noop("Pond supplies"), "business:supplies", "business", ""),
-    (gettext_noop("Fish health"), "business:fish_health", "business", ""),
-    (gettext_noop("Feed"), "business:feed_stock", "business", ""),
-    (gettext_noop("Feed plan"), "business:feed_plan", "business", ""),
-    (gettext_noop("Count the store"), "business:feed_count", "business", ""),
-    (gettext_noop("Evening summary"), "business:day_summary", "business", ""),
     (gettext_noop("Advance (dadon) from a buyer"), "business:advance_add", "business", ""),
-    (gettext_noop("Fish sales"), "business:sales", "business", ""),
-    (gettext_noop("Equipment"), "business:equipment", "business", ""),
-    (gettext_noop("Calendar"), "business:calendar", "business", ""),
-    (gettext_noop("Suppliers"), "business:suppliers", "business", ""),
-    (gettext_noop("Buyers"), "business:buyers", "business", ""),
-    (gettext_noop("Markets & aarots"), "business:markets", "business", ""),
-    (gettext_noop("Fish prices"), "business:prices", "business", ""),
-    (gettext_noop("How it works"), "business:guide", "business", ""),
-    (gettext_noop("Farm papers"), "business:papers", "business", "manage_settings"),
-    (gettext_noop("Baki (dues)"), "business:dues", "business", "view_finance"),
-    (gettext_noop("Staff & wages"), "business:staff", "business", "view_finance"),
-    (gettext_noop("Partners"), "business:partners", "business", "view_finance"),
-    (gettext_noop("Profit sharing"), "business:partner_sharing", "business", "view_finance"),
-    (gettext_noop("Loans"), "business:loans", "business", "view_finance"),
-    (gettext_noop("Money in & out"), "business:transactions", "business", "view_finance"),
-    (gettext_noop("Family income"), "business:family_income", "business", "view_finance"),
-    (gettext_noop("Upcoming money"), "business:upcoming", "business", "view_finance"),
     (gettext_noop("Family members"), "business:family_members", "business", "view_finance"),
-    (gettext_noop("Accounts"), "business:accounts", "business", "view_finance"),
-    (gettext_noop("Income & expenses"), "business:statement", "business", "view_reports"),
-    (gettext_noop("All reports"), "business:reports", "business", "view_reports"),
-    (gettext_noop("What the farm is worth"), "business:worth", "business", "view_finance"),
     (gettext_noop("Productivity"), "work:today", "work", ""),
-    (gettext_noop("Tasks"), "work:tasks", "work", ""),
-    (gettext_noop("Calendar"), "work:calendar", "work", ""),
-    (gettext_noop("Goals"), "work:goals", "work", ""),
-    (gettext_noop("Learning"), "work:learning", "work", ""),
     (gettext_noop("Focus timer"), "work:focus", "work", ""),
-    (gettext_noop("Time"), "work:time", "work", ""),
-    (gettext_noop("Journal & standup"), "work:journal", "work", ""),
     (gettext_noop("Review & brag document"), "work:review", "work", ""),
-    (gettext_noop("Reports"), "work:reports", "work", ""),
-    (gettext_noop("Notes"), "work:notes", "work", ""),
-    (gettext_noop("Snippets"), "work:snippets", "work", ""),
-    (gettext_noop("Diagrams"), "work:diagrams", "work", ""),
     (gettext_noop("Mind map"), "work:diagrams", "work", ""),
     (gettext_noop("System design"), "work:diagrams", "work", ""),
-    (gettext_noop("Flashcards"), "work:cards", "work", ""),
-    (gettext_noop("Interview prep"), "work:prep", "work", ""),
-    (gettext_noop("Exam notes"), "work:exam", "work", ""),
-    (gettext_noop("Job search"), "work:jobs", "work", ""),
     (gettext_noop("Job applications"), "work:jobs", "work", ""),
-    (gettext_noop("STAR stories"), "work:stories", "work", ""),
-    (gettext_noop("Compare offers"), "work:offers", "work", ""),
-    (gettext_noop("Coding patterns"), "work:patterns", "work", ""),
-    (gettext_noop("Dev tools"), "work:tools", "work", ""),
     (gettext_noop("All shortcuts"), "launcher", "personal", ""),
-    (gettext_noop("Habits"), "work:habits", "work", ""),
 ]
-PAGES += [(title, name, area, "", words) for title, name, area, words in (*card_pages(), *ledger_pages())]
+PAGES += [(title, name, area, "", words) for title, name, area, words in (*card_pages(), *ledger_pages(), *work_pages())] + farm_pages()
 
 
 def _money(value):

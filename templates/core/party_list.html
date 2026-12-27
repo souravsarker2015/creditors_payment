@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}
-The Creditors, Debtors and Shops lists (apps/core/party_list.py): filters, Active/Inactive tabs whose totals follow,
+The Creditors, Debtors and Shops lists (apps/core/party_list.py): filters, quick tabs whose totals follow, a remembered sort,
 cards or a table, and Excel / PDF downloads of everything the filters show, with the totals (and a place to sign).
 {% endcomment %}
 
@@ -28,14 +28,19 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
   </header>
 
   {% url urls.list as reset_url %}
-  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder show_payment=True more_filters=True exports=True %}
+  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder show_payment=True more_filters=True exports=True sort_outside=True %}
 
   <div id="results" class="stack">
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
 
+  <nav class="rc-cur pl-tabs" aria-label="{% translate 'Which ones to show' %}">
+    {% for t in tabs %}<a href="?{{ t.query }}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}
+    {% translate "Inactive ones are set aside: hidden from lists and left out of your totals, with their history kept. Use the ⋮ menu on a card to switch." as info_text %}{% include "partials/info.html" with text=info_text %}
+  </nav>
+
   <dl class="stat-grid">
     <div class="stat" data-tone="{% if side.owe %}warn{% else %}info{% endif %}">
-      <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, filters and the Active/Inactive tab below." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
+      <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, your filters and the tab you're on." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
       <dd class="stat-value">{{ totals.left|money }}</dd>
       <dd class="pl-stat-sub">{% blocktranslate count counter=totals.open_count %}{{ counter }} still open{% plural %}{{ counter }} still open{% endblocktranslate %}</dd>
     </div>
@@ -78,7 +83,12 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
   {% endif %}
 
   <div class="pl-toolbar">
-    {% include "partials/status_tabs.html" with status_sets_aside=True %}
+    <form method="get" class="mf-tools">
+      {% for key, value in sort_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <label class="cl-sort"><span>{% translate "Sort" %}</span>
+        <select name="sort" class="form-input" onchange="this.form.submit()">{% for value, label in sort_options %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <noscript><button type="submit" class="btn btn-secondary btn-sm">{% translate "Show" %}</button></noscript>
+    </form>
     <div class="pl-toolbar-end">
       <p class="text-xs" style="color: var(--text-muted);">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} shown{% plural %}{{ counter }} shown{% endblocktranslate %}</p>
       <nav class="seg seg-sm" aria-label="{% translate 'Show as' %}">

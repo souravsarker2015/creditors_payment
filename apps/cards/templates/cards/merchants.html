@@ -40,7 +40,7 @@
     {% endif %}
     <ul class="ledger">
       {% for r in rows %}
-      <li class="ledger-row">
+      <li class="ledger-row{% if r.nudge %} mr-row{% endif %}">
         <span class="ledger-icon" data-tone="{% if r.owed <= 0 %}muted{% elif r.days is not None and r.days < 0 %}critical{% elif r.days is not None and r.days <= 7 %}warn{% else %}accent{% endif %}">{% include "partials/icon.html" with name="banknotes" %}</span>
         <div class="ledger-main">
           <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}" data-row-open>{{ r.merchant.name }}</a>{% if not r.merchant.is_active %} <span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}</p>
@@ -55,12 +55,15 @@
         </div>
         <div class="ledger-end gap-2">
           <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed_abs|money }}</strong><span>{% if r.owed_abs < 1 %}{% translate "Nothing due" %}{% elif r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>
-          {% if r.owed > 0 %}<a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it back" %}</a>{% endif %}
           {% url 'card_merchant_detail' r.merchant.pk as open_url %}{% url 'card_merchant_edit' r.merchant.pk as edit_url %}{% url 'card_merchant_toggle' r.merchant.pk as toggle_url %}{% url 'card_merchant_delete' r.merchant.pk as delete_url %}
           {% if r.returned %}{% blocktranslate with m=r.merchant.name a=r.returned|money asvar confirm_text %}Delete {{ m }}? The {{ a }} they gave back is deleted too, so your wallets go down by {{ a }}. Card payments to them stay on the cards. To keep everything, use “Stop using” instead.{% endblocktranslate %}
           {% else %}{% blocktranslate with m=r.merchant.name asvar confirm_text %}Delete {{ m }}? Card payments to them stay on the cards.{% endblocktranslate %}{% endif %}
           {% include "cards/_menu.html" with detail_url=open_url edit_url=edit_url toggle_url=toggle_url active=r.merchant.is_active delete_url=delete_url confirm=confirm_text check=True next=request.get_full_path %}
         </div>
+        {% if r.nudge %}<div class="mr-acts">
+          <a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm" aria-label="{% translate 'Got money back' %}: {{ r.merchant.name }}">{% include "partials/icon.html" with name="arrow-down" %}{% translate "Got money back" %}</a>
+          <a href="{{ r.nudge.link }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="{{ r.nudge.text }}" aria-label="{% translate 'Remind on WhatsApp' %}: {{ r.merchant.name }}">{% include "partials/icon.html" with name="chat" %}<span class="mr-long">{% translate "Remind on WhatsApp" %}</span><span class="mr-short">{% translate "Remind" context "a merchant" %}</span></a>
+        </div>{% endif %}
       </li>
       {% endfor %}
     </ul>

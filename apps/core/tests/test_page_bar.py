@@ -40,7 +40,7 @@ class LedgerBarTests(Base):
 
     def test_every_page_in_the_boxes_opens(self):
         for area in pb.areas().values():
-            if area.key == "cards":              # (some need a card first: cards/tests/test_nav.py opens those)
+            if area.key in ("cards", "farm", "work"):      # (they need a card, a farm…: cards/tests/test_nav.py, test_page_bar_farm_work.py)
                 continue
             self.assertEqual(sum(len(pages) for _t, pages in area.grouped()), sum(len(rows) for _t, rows in area.groups))
             for _title, pages in area.grouped():
@@ -52,7 +52,7 @@ class LedgerBarTests(Base):
         for area in pb.areas().values():
             for k in (*area.usual, *area.covers):
                 self.assertIsNotNone(area.page(k), (area.key, k))
-            self.assertLessEqual(len(area.usual), pb.MOST)
+            self.assertLessEqual(len(area.usually()), pb.MOST)
 
     def test_it_lights_up_where_you_are(self):
         c = Creditor.objects.create(user=self.me, name="Rahim")

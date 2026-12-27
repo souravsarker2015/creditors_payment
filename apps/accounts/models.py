@@ -510,7 +510,9 @@ class ServerSettings(models.Model):
     @classmethod
     def current(cls):
         """For reading: the saved row, or the defaults — never writes (the live site runs SQLite)."""
-        return cls.objects.filter(pk=1).first() or cls(pk=1)
+        from apps.core.once import once
+
+        return once("server settings", lambda: cls.objects.filter(pk=1).first() or cls(pk=1))
 
     # ── Quiet hours ──
     def is_quiet(self, now=None):

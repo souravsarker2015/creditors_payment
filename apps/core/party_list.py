@@ -2,11 +2,12 @@
 
 Filters: a search (name, phone, note), categories (include or leave out), paid or still open, when it's due
 (late / within 7 days / this month / no date), how much is still open (from–to), and nothing moved for months.
-Active / Inactive / All tabs: inactive people are set aside — not in the list and not in the totals — and the line
-under the totals says how many and how much, with a link to count them too. Every total follows what's shown.
+Quick tabs (In use, You owe / They owe you, Late, Due soon, Paid up, Inactive, All), each with how many it has; an empty one
+isn't shown. Inactive people are set aside — not in the list and not in the totals — and the line under the totals says how
+many and how much, with a link to count them too. Every total follows what's shown.
 
-Shown as cards or as a table (remembered for each list); sorted by what's still open, name, amount, due date,
-latest activity or how much has come back. Downloads (apps/core/exports.py): Excel and PDF of everything the
+Shown as cards or as a table, sorted by what's still open, name, amount, due date, latest activity or how much has come
+back: both are remembered for each list. Downloads (apps/core/exports.py): Excel and PDF of everything the
 filters show — not only this page — with the totals, the Bangla names, the notes in their colours, and (if asked
 for) a signature block at the end.
 """
@@ -19,7 +20,7 @@ from django.db.models import DecimalField, F, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, pgettext
 
 from . import people_categories as pc
 from .ledger_views import _build_pagination_window, party_search
@@ -151,9 +152,11 @@ class PartyList:
         self.min, self.max = _amount(g.get("min")), _amount(g.get("max"))
         if self.min is not None and self.max is not None and self.min > self.max:
             self.min, self.max = self.max, self.min
-        self.sort = g.get("sort", "open")
-        if self.sort not in dict(SORT_OPTIONS):
-            self.sort = "open"
+        sorts, key = dict(SORT_OPTIONS), f"list_sort:{self.side.key}"
+        self.sort = g.get("sort") if g.get("sort") in sorts else r.session.get(key)
+        self.sort = self.sort if self.sort in sorts else "open"
+        if r.session.get(key, "open") != self.sort:
+            r.session[key] = self.sort
         key = f"list_view:{self.side.key}"
         view = g.get("view", "")
         if view in PER_PAGE:
@@ -169,6 +172,7 @@ class PartyList:
         self.status, shown, self.status_counts = apply_status_filter(r, base)
         self.rows = self._rows(shown)
         self.totals = self._totals(self.rows)
+        self.base = base
         # inactive ones left out (Active tab), or counted (All tab): said under the totals
         self.set_aside = self.counted_inactive = None
         if self.status in (STATUS_ACTIVE, STATUS_ALL) and self.status_counts["inactive"]:
@@ -180,8 +184,37 @@ class PartyList:
                 else:
                     self.counted_inactive = info
 
+    # ── the quick tabs ──
+    def tabs(self):
+        """[{key, name, n, on, query}]: one tap each. How many: with the search and the other filters as they are."""
+        everyone = self._rows(self.base, tab=False)
+        used = [p for p in everyone if p.is_active]
+        owes = pgettext("tab", "You owe") if self.side.owe else pgettext("tab", "Owe you")
+        rows = [
+            ("", pgettext("list tab", "In use"), {}, used),
+            ("open", owes, {"payment_status": "UNPAID"}, [p for p in used if p.remaining_amt > 0]),
+            ("late", _("Late"), {"due": "late"}, [p for p in used if p.due_status == "overdue"]),
+            ("soon", _("Due soon"), {"due": "soon"}, [p for p in used if p.due_status == "due_soon"]),
+            ("paid", _("Paid up"), {"payment_status": "PAID"}, [p for p in used if p.remaining_amt <= 0]),
+            ("inactive", _("Inactive"), {"status": "inactive"}, [p for p in everyone if not p.is_active]),
+            ("all", _("All"), {"status": "all"}, everyone if len(everyone) > len(used) else []),
+        ]
+        now = {"status": "" if self.status == STATUS_ACTIVE else self.status, "due": self.due, "payment_status": "" if self.payment == "ALL" else self.payment}
+        out = []
+        for key, name, want, people in rows:
+            on = all(now[k] == want.get(k, "") for k in now)
+            if not key or people or on:
+                q = self.request.GET.copy()
+                for k in ("page", "export", *now):
+                    q.pop(k, None)
+                q.update(want)
+                out.append({"key": key, "name": name, "n": len(people), "on": on, "query": q.urlencode()})
+        return out
+
     # ── the rows ──
-    def _rows(self, qs):
+    def _rows(self, qs, tab=True):
+        """`tab=False`: whatever tab is open (paid or not, when it's due) left out of it, to count what each tab has."""
+        payment, due_in = (self.payment, self.due) if tab else ("ALL", "")
         zero = Value(0, output_field=DecimalField())
         s = self.side
         qs = qs.annotate(
@@ -189,22 +222,22 @@ class PartyList:
             back_amt=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=s.back_type)), zero),
             last_date=Max("transactions__date"),
         ).annotate(remaining_amt=F("out_amt") - F("back_amt"))
-        if self.payment == "PAID":
+        if payment == "PAID":
             qs = qs.filter(remaining_amt__lte=0)
-        elif self.payment == "UNPAID":
+        elif payment == "UNPAID":
             qs = qs.filter(remaining_amt__gt=0)
         if self.min is not None:
             qs = qs.filter(remaining_amt__gte=self.min)
         if self.max is not None:
             qs = qs.filter(remaining_amt__lte=self.max)
         t = self.today
-        if self.due == "late":
+        if due_in == "late":
             qs = qs.filter(due_date__lt=t, remaining_amt__gt=0)
-        elif self.due == "soon":
+        elif due_in == "soon":
             qs = qs.filter(due_date__gte=t, due_date__lte=t + timedelta(days=DUE_SOON), remaining_amt__gt=0)
-        elif self.due == "month":
+        elif due_in == "month":
             qs = qs.filter(due_date__year=t.year, due_date__month=t.month)
-        elif self.due == "none":
+        elif due_in == "none":
             qs = qs.filter(due_date__isnull=True)
         if self.quiet:
             qs = qs.filter(Q(last_date__lt=t - timedelta(days=int(self.quiet))) | Q(last_date__isnull=True), remaining_amt__gt=0)
@@ -256,19 +289,20 @@ class PartyList:
         """Whether any filter (not the tab) narrows the list."""
         return bool(self.q or self.categories or self.payment != "ALL" or self.due or self.quiet or self.min is not None or self.max is not None)
 
-    def chips(self):
-        """[(label, value text, the address without it)] for the filters in use."""
+    def chips(self, tab=False):
+        """[(label, value text, the address without it)] for the filters in use. `tab`: a quick tab that's lit says its part itself."""
+        payment, due = ("ALL", "") if tab else (self.payment, self.due)
         out = []
         if self.q:
             out.append((_("Search"), f"“{self.q}”", {"q": ""}))
-        if self.payment != "ALL":
-            out.append((_("Status"), _("Paid") if self.payment == "PAID" else _("Unpaid"), {"payment_status": ""}))
+        if payment != "ALL":
+            out.append((_("Status"), _("Paid") if payment == "PAID" else _("Unpaid"), {"payment_status": ""}))
         if self.categories:
             names = dict(pc.choices(self.side.category_model, self.request.user))
             label = _("Excluding") if self.filter_type == "exclude" else _("Categories")
             out.append((label, ", ".join(str(names.get(c, c)) for c in self.categories), {"category": "", "filter_type": ""}))
-        if self.due:
-            out.append((_("Due"), dict(DUE_CHOICES)[self.due], {"due": ""}))
+        if due:
+            out.append((_("Due"), dict(DUE_CHOICES)[due], {"due": ""}))
         if self.min is not None or self.max is not None:
             from .templatetags.ui import money
 
@@ -294,9 +328,12 @@ class PartyList:
         export_query = query.copy()
         for key in ("sign", "sign_name", "sign_title", "sign_second", "sign_date"):
             export_query.pop(key, None)
+        tabs = self.tabs()
+        chips = self.chips(tab=any(t["on"] for t in tabs))
         return {
             "side": self.side, "words": self.side.words, "urls": self.side.urls, "pl": self,
             "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": query.urlencode(),
+            "tabs": tabs, "sort_pairs": [(k, v) for k, values in query.lists() for v in values if k != "sort" and v],
             "export_query": export_query.urlencode(),
             "export_pairs": [(k, v) for k, values in export_query.lists() for v in values],
             "sign_name": r.user.get_full_name() or r.user.username,
@@ -307,7 +344,8 @@ class PartyList:
             "due": self.due, "due_choices": DUE_CHOICES, "quiet": self.quiet, "quiet_choices": QUIET_CHOICES,
             "min_amount": "" if self.min is None else f"{self.min:f}".rstrip("0").rstrip("."),
             "max_amount": "" if self.max is None else f"{self.max:f}".rstrip("0").rstrip("."),
-            "view": self.view, "filtered": self.filtered, "chips": self.chips(),
+            "view": self.view, "filtered": self.filtered, "chips": chips,
+            "narrowed": len(chips) > bool(self.q),              # by something in the filter panel: a dot on its button
         }
 
     # ── the download ──

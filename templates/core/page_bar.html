@@ -44,7 +44,7 @@
       {% for title, pages in groups %}
       <section class="cnav-group"><h3>{{ title }}</h3>
         <ul>{% for p in pages %}<li>
-          <button type="button" class="cnav-row pb-add" :class="has('{{ p.key|escapejs }}') && 'is-in'" :aria-pressed="has('{{ p.key|escapejs }}')" @click="toggle('{{ p.key|escapejs }}')">{% include "partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span><i class="pb-mark" aria-hidden="true"><span class="pb-plus">{% include "partials/icon.html" with name="plus" %}</span><span class="pb-tick">{% include "partials/icon.html" with name="check" %}</span></i></button></li>{% endfor %}</ul>
+          <button type="button" class="cnav-row pb-add" :class="has('{{ p.key|escapejs }}') && 'is-in'" :aria-pressed="has('{{ p.key|escapejs }}')" @click="toggle('{{ p.key|escapejs }}')">{% include "business/partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span><i class="pb-mark" aria-hidden="true"><span class="pb-plus">{% include "partials/icon.html" with name="plus" %}</span><span class="pb-tick">{% include "partials/icon.html" with name="check" %}</span></i></button></li>{% endfor %}</ul>
       </section>
       {% endfor %}
     </div>

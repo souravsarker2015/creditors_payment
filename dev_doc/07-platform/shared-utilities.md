@@ -23,6 +23,7 @@
 | [receipts.py](../../apps/core/receipts.py) | রসিদ/ছবি; `?small=1` দিলে তালিকার জন্য ৩২০ px-এর ছোট ছবি (PDF, HEIC হলে ফাইলটাই) |
 | [photo_shrink.html](../../templates/partials/photo_shrink.html) | `data-shrink`: পাঠানোর আগে ফোনেই ছবি ছোট করে, একসাথে কয়েকটাও (`multiple`)। `data-send`: বাছলেই ফর্ম নিজে জমা হয় |
 | [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
+| [once.py](../../apps/core/once.py) | এক পাতায় একই প্রশ্ন DB-কে একবারই করা (নিচে দেখুন) |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
 | [bad_input.py](../../apps/core/bad_input.py) | অর্থহীন URL মান → 404 |
@@ -32,7 +33,19 @@
 
 ## Search (`/search/`)
 
-[search.py](../../apps/core/search.py) — ব্যক্তি, কার্ডের merchant, পুকুর, এন্ট্রি, পাতা (কার্ডের পাতা আসে [cards/nav.py](../../apps/cards/nav.py) থেকে, পাওনাদার/দেনাদার/দোকানের [ledger_nav.py](../../apps/core/ledger_nav.py) থেকে); বাংলা সংখ্যা ইংরেজিতে মেলে; প্রতি গ্রুপে ৬টি, অন্তত ২ অক্ষর। প্রতিটি উৎস কেবল যাঁর অনুমতি আছে তাঁর জন্য চলে (খামারের টাকা `view_finance`)। নতুন বড় feature এখানে যোগ করুন।
+[search.py](../../apps/core/search.py) — ব্যক্তি, কার্ডের merchant, পুকুর, এন্ট্রি, পাতা (কার্ডের পাতা আসে [cards/nav.py](../../apps/cards/nav.py) থেকে, পাওনাদার/দেনাদার/দোকানের [ledger_nav.py](../../apps/core/ledger_nav.py), খামারের [business/core/nav.py](../../apps/business/core/nav.py) ও Productivity-র [productivity/nav.py](../../apps/productivity/nav.py) থেকে); বাংলা সংখ্যা ইংরেজিতে মেলে; প্রতি গ্রুপে ৬টি, অন্তত ২ অক্ষর। প্রতিটি উৎস কেবল যাঁর অনুমতি আছে তাঁর জন্য চলে (খামারের টাকা `view_finance`)। নতুন বড় feature এখানে যোগ করুন।
+
+## এক পাতায় একবারই জিজ্ঞাসা (`once.py`, ২৮ ডিসেম্বর ২০২৬)
+
+কার্ডের Overview একই ওয়ালেট-ব্যালেন্স আর `ServerSettings` অনেকবার আনত। এখন `once(key, ask)` প্রথমবার DB-তে যায়, একই পাতায় পরে আগের উত্তর দেয়।
+
+- চলে শুধু পাতা **পড়ার** সময় (GET/HEAD; `OnceMiddleware`)। job, টেস্ট বা ফর্ম সেভে প্রতিবারই নতুন করে আনে।
+- ওই request-এ DB-তে **যেকোনো লেখা হলেই সব উত্তর মুছে যায়** (`connection.execute_wrapper`), তাই অঙ্ক কখনো পুরোনো হয় না। পাতা থেকে পাতায় কিছুই থাকে না।
+- `key`-তে user-এর id রাখুন, নাহলে একজনের উত্তর আরেকজন পাবেন। যা বদলানো যায় (dict, list) তার copy ফেরত দিন।
+- এখন ব্যবহার করে: `ServerSettings.current()` ও `wallets/services.balances()`। ফল: `/cards/` ২৯৭ → ১৬২ query, `/cards/today/` ১৯৭ → ১১৫, `/cards/plan/` ১৩২ → ৮০।
+- টেস্ট: [test_once.py](../../apps/core/tests/test_once.py)।
+
+**`next` নিয়ে সতর্কতা:** মেনুর ছোট ফর্মগুলো template-এর `next`-কে ফেরার ঠিকানা ধরে। Context-এ অন্য কিছু `next` নামে দেবেন না: কার্ডের Overview-এ একটি কার্ডের পুরো ডেটা প্রতিটি ফর্মে ছাপা হচ্ছিল (পাতা ছিল ১ MB, এখন তার অর্ধেকেরও কম), আর ফর্ম ঠিক জায়গায় ফিরত না। `ReturnAddressTests` এটা দেখে।
 
 ## রসিদ ও ফাইলের নিরাপত্তা
 
