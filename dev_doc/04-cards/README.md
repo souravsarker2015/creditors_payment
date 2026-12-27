@@ -47,7 +47,7 @@ URL: `/cards/`
 39. [merchant-limit.md](merchant-limit.md) — একজন merchant-এর কাছে একসাথে সর্বোচ্চ কত টাকা: সীমা, সতর্কতা, অন্য কে পারবেন
 40. [practice-mode.md](practice-mode.md) — প্র্যাকটিস: একজন merchant বন্ধ করে দিলে plan কেমন হতো, কিছু না বদলে
 41. [year-on-one-page.md](year-on-one-page.md) — এক পেজে পুরো বছর: cut, ফি, সুদ, ভালো ও দামি merchant, কী বদলাবেন
-42. [finding-things.md](finding-things.md) — কার্ডের সব পাতা খুঁজে পাওয়া: উপরের বার, "All" বাক্স, পাশের মেনু ও খোঁজা; **নতুন কার্ড-পাতা বানালে `nav.py`-তে যোগ করুন**
+42. [finding-things.md](finding-things.md) — কার্ডের সব পাতা খুঁজে পাওয়া: উপরের বার (নিজের মতো সাজানো যায়), "All" বাক্স, পাশের মেনু ও খোঁজা; **নতুন কার্ড-পাতা বানালে `nav.py`-তে যোগ করুন**
 
 ## কোড
 

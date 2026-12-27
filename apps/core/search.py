@@ -17,6 +17,9 @@ from django.utils.translation import gettext as _, gettext_noop
 
 from apps.cards.nav import search_pages as card_pages
 
+from .ledger_nav import search_pages as ledger_pages
+from .page_bar import page_url
+
 PER_GROUP = 6
 MIN_LENGTH = 2
 BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
@@ -142,7 +145,7 @@ PAGES = [
     (gettext_noop("All shortcuts"), "launcher", "personal", ""),
     (gettext_noop("Habits"), "work:habits", "work", ""),
 ]
-PAGES += [(title, name, area, "", words) for title, name, area, words in card_pages()]
+PAGES += [(title, name, area, "", words) for title, name, area, words in (*card_pages(), *ledger_pages())]
 
 
 def _money(value):
@@ -360,7 +363,7 @@ def _pages(request, text, personal, business, work=False):
             continue
         shown = _(title)
         if low in title.lower() or low in shown.lower() or any(low in w for w in words):       # English, the page's name in Bangla, or another word for it
-            url = _url(name)
+            url = page_url(name)
             if url:
                 where = {"business": _("Farm"), "work": _("Productivity")}.get(area, _("Personal"))
                 group.hits.append(Hit(shown, where, url, "arrow-right"))

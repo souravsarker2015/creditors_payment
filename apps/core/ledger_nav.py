@@ -1,0 +1,74 @@
+"""Finding your way in Creditors, Debtors and Shop dues: the pages for their bars and "All" boxes (core/page_bar.py).
+
+All three share one box, their own pages first: the same person looks at all of them, and "who owes whom" is one question.
+"""
+from django.utils.translation import gettext_lazy, gettext_noop as N_
+
+from .page_bar import Area
+
+CREDITORS = (gettext_lazy("People you owe (creditors)"), [
+    ("dashboard", N_("Creditors Overview"), N_("How much you owe, what's late and what's next"), "grid", "borrowed loan total"),
+    ("creditor_list", N_("All creditors"), N_("Everyone you borrowed from: open, change or delete one"), "users", "list lender edit delete excel pdf import"),
+    ("creditor_create", N_("Add a creditor"), N_("Someone new you borrowed from"), "plus", "new create person"),
+    ("pick:borrow", N_("I borrowed"), N_("Record money you took from someone"), "arrow-down", "loan taken record"),
+    ("pick:repay", N_("I paid back"), N_("Record money you gave back"), "arrow-up", "repaid payment record"),
+    ("creditor_list?due=late", N_("Late to pay back"), N_("Creditors whose day has passed"), "alert", "overdue due date"),
+    ("creditor_categories", N_("Creditor categories"), N_("Family, bank, friends… the names you pick from"), "tag", "group type"),
+])
+DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
+    ("debtor_dashboard", N_("Debtors Overview"), N_("How much is out, what's late and what's next"), "grid", "lent total"),
+    ("debtor_list", N_("All debtors"), N_("Everyone you lent to: open, change or delete one"), "users", "list borrower edit delete excel pdf import"),
+    ("debtor_create", N_("Add a debtor"), N_("Someone new you lent money to"), "plus", "new create person"),
+    ("pick:lend", N_("I lent"), N_("Record money you gave to someone"), "arrow-up", "loan given record"),
+    ("pick:collect", N_("I got it back"), N_("Record money someone gave back"), "arrow-down", "received collected record"),
+    ("debtor_list?due=late", N_("Late to give back"), N_("Debtors whose day has passed"), "alert", "overdue due date"),
+    ("debtor_categories", N_("Debtor categories"), N_("Family, friends, staff… the names you pick from"), "tag", "group type"),
+])
+SHOPS = (gettext_lazy("Shop dues (baki)"), [
+    ("shop_dashboard", N_("Shop dues overview"), N_("What you owe shops, and what's late"), "grid", "baki due total"),
+    ("shop_list", N_("All shops"), N_("Every shop: open, change or delete one"), "cart", "list edit delete excel pdf import"),
+    ("shop_create", N_("Add a shop"), N_("A shop you buy from now and pay later"), "plus", "new create"),
+    ("pick:shop", N_("Bought or paid"), N_("Record a purchase on baki, or a payment"), "banknotes", "purchase payment record credit"),
+    ("shop_list?due=late", N_("Shops to pay now"), N_("Shops whose day has passed"), "alert", "overdue late due date"),
+    ("shop_categories", N_("Shop categories"), N_("Grocery, pharmacy… the names you pick from"), "tag", "group type"),
+])
+TOGETHER = (gettext_lazy("All of them together"), [
+    ("people", N_("Both ways"), N_("People you owe who also owe you: set one against the other"), "swap", "set off cancel out"),
+    ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
+    ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
+    ("card_merchants", N_("Card merchants"), N_("Who holds your card money"), "banknotes", "merchant qr"),
+])
+
+SHORT = {
+    "dashboard": N_("Overview"), "debtor_dashboard": N_("Overview"), "shop_dashboard": N_("Overview"),
+    "creditor_list": N_("Creditors"), "debtor_list": N_("Debtors"), "shop_list": N_("Shops"),
+    "creditor_create": N_("Add"), "debtor_create": N_("Add"), "shop_create": N_("Add"),
+    "creditor_list?due=late": N_("Late"), "debtor_list?due=late": N_("Late"), "shop_list?due=late": N_("Late"),
+    "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
+    "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+}
+HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
+
+
+def _area(key, one, first, usual, picks, label):
+    rest = [g for g in (CREDITORS, DEBTORS, SHOPS) if g is not first]
+    return Area(
+        key=key, title=gettext_lazy("Borrowing & lending"), label=label, groups=[first, *rest, TOGETHER], usual=usual, short=SHORT,
+        covers={f"{one}_list": rf"^{one}_detail$"}, pages=rf"^({usual[0]}|{one}_(list|detail|categories)|pick:({picks}))$",
+        forms=r"^$", hint=HINT, home=usual[0])
+
+
+AREAS = (
+    _area("creditors", "creditor", CREDITORS, ("dashboard", "creditor_list", "pick:borrow", "pick:repay", "creditor_create", "creditor_list?due=late"),
+          "borrow|repay", gettext_lazy("Creditor pages")),
+    _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "debtor_list?due=late"),
+          "lend|collect", gettext_lazy("Debtor pages")),
+    _area("shops", "shop", SHOPS, ("shop_dashboard", "shop_list", "pick:shop", "shop_create", "shop_list?due=late"),
+          "shop", gettext_lazy("Shop dues pages")),
+)
+
+
+def search_pages():
+    """For the app's search (core/search.PAGES): (title, page, area, other words), without the ones it names itself."""
+    named = {"dashboard", "debtor_dashboard", "shop_dashboard", *(row[0] for row in TOGETHER[1])}
+    return [(name, key, "personal", words) for _title, rows in (CREDITORS, DEBTORS, SHOPS) for key, name, _text, _icon, words in rows if key not in named]

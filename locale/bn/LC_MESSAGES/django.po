@@ -60189,3 +60189,293 @@ msgstr "সব"
 
 msgid "Choose a .csv or .xlsx file"
 msgstr "একটি .csv বা .xlsx ফাইল বেছে নিন"
+
+msgid "Your bars"
+msgstr "আপনার বার"
+
+msgid "The two days are printed on your card bill. Never type the full card number, the CVV or the PIN: the app doesn't need them."
+msgstr "দুটি দিনই কার্ডের বিলে ছাপা থাকে। কার্ডের পুরো নম্বর, CVV বা PIN কখনো লিখবেন না: অ্যাপের এগুলো লাগে না।"
+
+msgid "Bank, look and number"
+msgstr "ব্যাংক, রং ও নম্বর"
+
+msgid "To tell your cards apart, call the bank with one tap, and get a reminder before the card runs out."
+msgstr "কার্ডগুলো আলাদা করে চিনতে, এক চাপে ব্যাংকে ফোন করতে, আর কার্ডের মেয়াদ শেষের আগে মনে করিয়ে দিতে।"
+
+msgid "Which days a bill counts"
+msgstr "বিলে কোন দিনগুলোর খরচ আসে"
+
+msgid "For the cheapest way to move money, the minimum payment and the interest warning. Left empty, the usual values are used."
+msgstr "টাকা সরানোর সবচেয়ে সস্তা পথ, সর্বনিম্ন পেমেন্ট আর সুদের সতর্কতার জন্য। খালি রাখলে সাধারণ মান ধরা হয়।"
+
+msgid "UCB, EBL, DBBL, City… any card. Its name, limit and the two dates are enough — everything else can wait."
+msgstr "UCB, EBL, DBBL, City… যেকোনো কার্ড। নাম, লিমিট আর দুটি তারিখ দিলেই হবে — বাকি সব পরে দেওয়া যাবে।"
+
+msgid "Not right?"
+msgstr "ঠিক নেই?"
+
+msgid "Do you owe anything on it already?"
+msgstr "এই কার্ডে আগে থেকে কিছু বাকি আছে?"
+
+msgid "Put it in now, so what you owe is right from the first day."
+msgstr "এখনই লিখে দিন, তাহলে প্রথম দিন থেকেই দেনার হিসাব ঠিক থাকবে।"
+
+msgid "Bank, what you owe today, fees, dollars, points… All optional, and you can add them later."
+msgstr "ব্যাংক, আজ কত বাকি, ফি, ডলার, পয়েন্ট… কোনোটাই বাধ্যতামূলক নয়, পরেও দিতে পারবেন।"
+
+msgid "Filled in"
+msgstr "দেওয়া আছে"
+
+msgid "Email reminders, a monthly statement, the most they may hold, a note"
+msgstr "ইমেইলে মনে করানো, মাসিক হিসাব, সবচেয়ে বেশি কত রাখতে পারেন, নোট"
+
+msgid "Which merchants"
+msgstr "কোন মার্চেন্ট"
+
+msgid "Name or phone"
+msgstr "নাম বা ফোন"
+
+msgid "Find a merchant"
+msgstr "মার্চেন্ট খুঁজুন"
+
+msgid "Nobody by that name or phone."
+msgstr "এই নামে বা ফোনে কেউ নেই।"
+
+msgid "Nobody is late. Well done!"
+msgstr "কেউ দেরি করছেন না। দারুণ!"
+
+msgid "Nobody owes you anything now."
+msgstr "এখন কারও কাছে কিছু পাওনা নেই।"
+
+msgid "You haven't stopped using anyone."
+msgstr "আপনি কাউকে বন্ধ রাখেননি।"
+
+msgid "You've stopped using all your merchants."
+msgstr "আপনার সব মার্চেন্টই বন্ধ রাখা আছে।"
+
+msgid "Owes the most"
+msgstr "সবচেয়ে বেশি পাওনা"
+
+msgid "Needed soonest"
+msgstr "আগে লাগবে"
+
+msgid "Used last"
+msgstr "শেষ ব্যবহার"
+
+msgid "Owe you"
+msgstr "পাওনা আছে"
+
+msgid "Nothing by that name. Try another word, like “late” or “paid”."
+msgstr "এই নামে কিছু নেই। অন্য শব্দ লিখে দেখুন, যেমন “বাকি” বা “শোধ”।"
+
+msgid "People you owe (creditors)"
+msgstr "যাঁদের কাছে আপনি ঋণী (পাওনাদার)"
+
+msgid "People who owe you (debtors)"
+msgstr "যাঁরা আপনার কাছে ঋণী (দেনাদার)"
+
+msgid "All of them together"
+msgstr "সব একসঙ্গে"
+
+msgid "Creditor pages"
+msgstr "পাওনাদারের পাতা"
+
+msgid "Debtor pages"
+msgstr "দেনাদারের পাতা"
+
+msgid "Shop dues pages"
+msgstr "দোকানের বাকির পাতা"
+
+msgid "Pick at least one page for the bar."
+msgstr "বারের জন্য অন্তত একটি পাতা বেছে নিন।"
+
+msgid "Saved. This is your bar now."
+msgstr "সেভ হয়েছে। এখন থেকে এটাই আপনার বার।"
+
+msgid "The usual bar is back."
+msgstr "আগের বার ফিরে এসেছে।"
+
+msgid "Your bar"
+msgstr "আপনার বার"
+
+msgid "{name} is in the bar now, number {n}."
+msgstr "{name} এখন বারে আছে, {n} নম্বরে।"
+
+msgid "{name} is out of the bar."
+msgstr "{name} বার থেকে সরানো হয়েছে।"
+
+msgid "{name} is number {n} now."
+msgstr "{name} এখন {n} নম্বরে।"
+
+msgid "%(a)s: pick the pages you open most. They'll be one tap away, at the top of every page there."
+msgstr "%(a)s: যে পাতাগুলো বেশি খোলেন সেগুলো বেছে নিন। ওখানকার প্রতিটি পাতার উপরে এক চাপেই পাবেন।"
+
+msgid "In the bar now"
+msgstr "এখন বারে আছে"
+
+msgid "The first %(on_phone)s show on a phone, up to %(most)s on a bigger screen. “All” is always there too."
+msgstr "ফোনে প্রথম %(on_phone)sটি দেখায়, বড় পর্দায় %(most)sটি পর্যন্ত। সঙ্গে “সব” সবসময় থাকে।"
+
+msgid "On a bigger screen only"
+msgstr "শুধু বড় পর্দায়"
+
+msgid "Nothing yet. Add a page from the list below."
+msgstr "এখনো কিছু নেই। নিচের তালিকা থেকে একটি পাতা যোগ করুন।"
+
+msgid "Put the usual ones back"
+msgstr "আগের মতো করুন"
+
+msgid "Add a page"
+msgstr "পাতা যোগ করুন"
+
+msgid "Tap + to put it in the bar. When the bar is full, it takes the place of the last one."
+msgstr "বারে রাখতে + চাপুন। বার ভরা থাকলে শেষেরটির জায়গায় বসবে।"
+
+msgid "{name} is in the bar now, instead of {old}."
+msgstr "{name} এখন বারে আছে, {old}-এর জায়গায়।"
+
+msgid "Choose what's in the bar"
+msgstr "বারে কী থাকবে বেছে নিন"
+
+msgid "Best card"
+msgstr "সেরা কার্ড"
+
+msgid "Add merchant"
+msgstr "মার্চেন্ট যোগ"
+
+msgid "New EMI"
+msgstr "নতুন EMI"
+
+msgid "EMI or not"
+msgstr "EMI নাকি না"
+
+msgid "From SMS"
+msgstr "SMS থেকে"
+
+msgid "Repeating"
+msgstr "নিয়মিত"
+
+msgid "Ways"
+msgstr "কোন পথ"
+
+msgid "Rights"
+msgstr "অধিকার"
+
+msgid "What you owe, what to pay next and what to do today"
+msgstr "কত বাকি, এরপর কী শোধ করবেন আর আজ কী করবেন"
+
+msgid "How much you owe, what's late and what's next"
+msgstr "মোট দেনা, কোনটার দিন পার হয়েছে আর সামনে কী"
+
+msgid "All creditors"
+msgstr "সব পাওনাদার"
+
+msgid "Everyone you borrowed from: open, change or delete one"
+msgstr "যাঁদের কাছ থেকে ধার নিয়েছেন: খুলুন, বদলান বা মুছুন"
+
+msgid "Add a creditor"
+msgstr "পাওনাদার যোগ করুন"
+
+msgid "Someone new you borrowed from"
+msgstr "নতুন কারও কাছ থেকে ধার নিয়েছেন"
+
+msgid "Record money you took from someone"
+msgstr "কারও কাছ থেকে নেওয়া টাকা লিখুন"
+
+msgid "Record money you gave back"
+msgstr "ফেরত দেওয়া টাকা লিখুন"
+
+msgid "Late to pay back"
+msgstr "শোধের দিন পার হয়েছে"
+
+msgid "Creditors whose day has passed"
+msgstr "যে পাওনাদারদের তারিখ পার হয়ে গেছে"
+
+msgid "Family, bank, friends… the names you pick from"
+msgstr "পরিবার, ব্যাংক, বন্ধু… যে নামগুলো থেকে বেছে নেন"
+
+msgid "How much is out, what's late and what's next"
+msgstr "মোট পাওনা, কোনটার দিন পার হয়েছে আর সামনে কী"
+
+msgid "All debtors"
+msgstr "সব দেনাদার"
+
+msgid "Everyone you lent to: open, change or delete one"
+msgstr "যাঁদের ধার দিয়েছেন: খুলুন, বদলান বা মুছুন"
+
+msgid "Add a debtor"
+msgstr "দেনাদার যোগ করুন"
+
+msgid "Someone new you lent money to"
+msgstr "নতুন কাউকে ধার দিয়েছেন"
+
+msgid "Record money you gave to someone"
+msgstr "কাউকে দেওয়া টাকা লিখুন"
+
+msgid "Record money someone gave back"
+msgstr "কারও ফেরত দেওয়া টাকা লিখুন"
+
+msgid "Late to give back"
+msgstr "ফেরতের দিন পার হয়েছে"
+
+msgid "Debtors whose day has passed"
+msgstr "যে দেনাদারদের তারিখ পার হয়ে গেছে"
+
+msgid "Family, friends, staff… the names you pick from"
+msgstr "পরিবার, বন্ধু, কর্মী… যে নামগুলো থেকে বেছে নেন"
+
+msgid "Shop dues overview"
+msgstr "দোকানের বাকির সারসংক্ষেপ"
+
+msgid "What you owe shops, and what's late"
+msgstr "দোকানে কত বাকি, আর কোনটার দিন পার হয়েছে"
+
+msgid "All shops"
+msgstr "সব দোকান"
+
+msgid "Every shop: open, change or delete one"
+msgstr "সব দোকান: খুলুন, বদলান বা মুছুন"
+
+msgid "Add a shop"
+msgstr "দোকান যোগ করুন"
+
+msgid "A shop you buy from now and pay later"
+msgstr "যে দোকান থেকে এখন নিয়ে পরে শোধ করেন"
+
+msgid "Record a purchase on baki, or a payment"
+msgstr "বাকিতে কেনা বা শোধ করা লিখুন"
+
+msgid "Shops to pay now"
+msgstr "যে দোকানে এখনই দিতে হবে"
+
+msgid "Shops whose day has passed"
+msgstr "যে দোকানের তারিখ পার হয়ে গেছে"
+
+msgid "Grocery, pharmacy… the names you pick from"
+msgstr "মুদি, ফার্মেসি… যে নামগুলো থেকে বেছে নেন"
+
+msgid "People you owe who also owe you: set one against the other"
+msgstr "যাঁদের কাছে দেনা ও পাওনা দুটোই আছে: একটির সঙ্গে অন্যটি কাটুন"
+
+msgid "What's coming in and going out, day by day"
+msgstr "দিন ধরে কী আসবে আর কী যাবে"
+
+msgid "Every part of your money on one page"
+msgstr "আপনার টাকার সব হিসাব এক পাতায়"
+
+msgid "Who holds your card money"
+msgstr "আপনার কার্ডের টাকা কার কাছে"
+
+msgctxt "form"
+msgid "More"
+msgstr "আরও"
+
+msgid "%(n)s merchant for “%(q)s”"
+msgid_plural "%(n)s merchants for “%(q)s”"
+msgstr[0] "“%(q)s”-এ %(n)s জন মার্চেন্ট"
+msgstr[1] "“%(q)s”-এ %(n)s জন মার্চেন্ট"
+
+msgid "%(n)s you stopped using is hidden."
+msgid_plural "%(n)s you stopped using are hidden."
+msgstr[0] "বন্ধ রাখা %(n)s জন এখানে দেখানো হয়নি।"
+msgstr[1] "বন্ধ রাখা %(n)s জন এখানে দেখানো হয়নি।"

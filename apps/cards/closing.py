@@ -69,7 +69,7 @@ def steps(st, today):
         out.append(Step("subs", True, _("No subscription is charged to it")))
     if c.auto_pay:
         out.append(Step("auto", False, _("Turn off its auto-debit"), _("At the bank first, then here. Otherwise it could take money for a last small bill."),
-                        reverse("card_edit", args=[c.pk]), _("Edit card")))
+                        reverse("card_edit", args=[c.pk]) + "#auto_pay-group", _("Edit card")))
     n = c.addons.filter(is_active=True).count()
     if n:
         out.append(Step("family", None, ngettext("%(n)s family card stops too", "%(n)s family cards stop too", n) % {"n": n}, _("Tell them before you ask the bank."),

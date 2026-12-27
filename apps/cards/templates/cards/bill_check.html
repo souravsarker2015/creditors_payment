@@ -53,10 +53,10 @@
         </div>
         {% elif r.key == "min_due" %}
         <p>{% if min_rate %}{% blocktranslate with r=min_rate|floatformat:"-2" %}The bank's minimum is {{ r }}% of the bill. Set “Minimum payment” under Edit card to match, and the app's minimum will too.{% endblocktranslate %}{% else %}{% translate "The bank's minimum is worked out another way — check “Minimum payment” and “…but at least” under Edit card." %}{% endif %}</p>
-        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
+        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}#id_min_due_rate" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
         {% elif r.key == "due" %}
         <p>{% blocktranslate with d=r.bank|date:"j" %}The bank wants it paid by the {{ d }}. Change “Pay-by day” under Edit card, so every reminder comes on time.{% endblocktranslate %}</p>
-        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
+        <div class="bc-actions"><a href="{% url 'card_edit' c.pk %}#id_due_day" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a></div>
         {% elif r.key == "usd" %}
         <p>{% translate "The dollar part differs — a purchase or payment in dollars may be missing, or recorded in taka instead." %}</p>
         {% endif %}

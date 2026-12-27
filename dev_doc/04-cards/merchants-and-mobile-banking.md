@@ -13,6 +13,11 @@
 - **তালিকা সবার আগে**, মোট পাওনা তার শিরোনামে; মোট হিসাব, "Check first", report card ও প্র্যাকটিস তার নিচে।
 - সারিতে চাপলে merchant-এর পাতা খোলে (`data-row-open`, [base.html](../../templates/base.html))। **⋮ মেনু:** Details, Edit, Stop using / Use again, Delete।
 - Delete-এর আগে বলে: তাঁর ফেরত দেওয়া টাকাও মুছবে, তাই ওয়ালেটে কত কমবে; কার্ডে দেওয়া টাকার রেকর্ড কার্ডে থাকে। "Recently deleted" থেকে ফেরানো যায়।
+- **ট্যাব** (`_merchant_filter`, `?show=`): In use · Owe you · Late · Stopped। খালি ট্যাব দেখায় না। *Late* = ফেরতের দরকারি দিন বা তাঁর নিজের বলা সময় পার।
+- **বন্ধ করা merchant লুকানো থাকেন, কিন্তু টাকা বাকি থাকলে কখনো নয়** (`abs(owed) ≥ 1`)। নিচে "N you stopped using is hidden. Show"।
+- **সাজানো** (`?sort=`, session-এ মনে থাকে, `MERCHANT_SORTS`): বেশি পাওনা (ডিফল্ট), আগে দরকার, শেষ ব্যবহার, নাম।
+- **খোঁজা** ৫ জনের বেশি হলে: নাম, নোট বা ফোন (৩ সংখ্যা থেকে); ট্যাব যা-ই হোক সবার মধ্যে খোঁজে, বন্ধ করাও।
+- merchant-এর ফর্মে শুরুতে নাম, cut ও ফোন (`MERCHANT_FIRST`); বাকি "More"-এ, ভুল থাকলে নিজে খোলে।
 - merchant-এর পাতায় কাজের বোতামগুলো (Paid them by card, Got money back…) পাওনার ঠিক নিচে।
 
 ### Merchant-এর পাওনা

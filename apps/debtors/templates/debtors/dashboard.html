@@ -11,9 +11,6 @@
       <p class="page-subtitle">{% translate "People you lent money to, and how much they still have to give back." %}</p>
     </div>
     <div class="page-actions">
-      <a href="{% url 'debtor_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="list" %}{% translate "View All Debtors" %}</a>
-      <a href="{% url 'pick' 'lend' %}" class="btn btn-secondary">{% translate "I lent" %}</a>
-      <a href="{% url 'pick' 'collect' %}" class="btn btn-secondary">{% translate "I got it back" %}</a>
       <a href="{% url 'debtor_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add Debtor" %}</a>
     </div>
   </header>

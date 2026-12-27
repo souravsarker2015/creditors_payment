@@ -209,13 +209,13 @@ class CardFormTests(Base):
         self.assertEqual((st.owed, st.usd.owed, st.usd.free), (D("16000"), D("50"), D("450")))
         self.assertIn("$50", st.events[0].detail)
 
-    def test_editing_a_dual_currency_card_opens_its_dollar_part(self):
-        groups = self.client.get(reverse("card_edit", args=[self.card.pk])).context["form"].groups()
-        usd = next(g for g in groups if g[1][0].name == "usd_limit")
-        self.assertTrue(usd[4])
+    def test_editing_a_dual_currency_card_says_its_dollar_part_is_filled_in(self):
+        def usd():
+            groups = self.client.get(reverse("card_edit", args=[self.card.pk])).context["form"].groups()
+            return next(g for g in groups if g["id"] == "usd_limit-group")
+        self.assertTrue(usd()["filled"])
         Card.objects.filter(pk=self.card.pk).update(usd_rate=None, usd_limit=None)
-        groups = self.client.get(reverse("card_edit", args=[self.card.pk])).context["form"].groups()
-        self.assertFalse(next(g for g in groups if g[1][0].name == "usd_limit")[4])
+        self.assertFalse(usd()["filled"])
 
     def test_the_guide_explains_it(self):
         self.assertContains(self.client.get(reverse("card_guide")), "I bought something online or abroad in dollars")

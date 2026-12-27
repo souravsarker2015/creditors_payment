@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}Choose what's in the bar on top of a part of the app (core/page_bar.py): what's in it now, in order, then every page to add.{% endcomment %}
+{% block title %}{% translate "Your bar" %} | FinTrack{% endblock %}
+{% block content %}
+{{ js|json_script:"pb-data" }}
+{% translate "{name} is in the bar now, number {n}." as t_added %}{% translate "{name} is out of the bar." as t_out %}{% translate "{name} is number {n} now." as t_moved %}{% translate "{name} is in the bar now, instead of {old}." as t_instead %}
+<div class="page-narrow stack" x-data="pageBar" data-added="{{ t_added }}" data-out="{{ t_out }}" data-moved="{{ t_moved }}" data-instead="{{ t_instead }}">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{% translate "Your bar" %}</h1>
+      <p class="page-subtitle">{% blocktranslate with a=area.title %}{{ a }}: pick the pages you open most. They'll be one tap away, at the top of every page there.{% endblocktranslate %}</p>
+    </div>
+  </header>
+
+  <form method="post" class="card" id="pb-form">
+    {% csrf_token %}
+    <div class="card-header"><div><h2 class="card-title">{% translate "In the bar now" %}</h2>
+      <p class="card-subtitle">{% blocktranslate %}The first {{ on_phone }} show on a phone, up to {{ most }} on a bigger screen. “All” is always there too.{% endblocktranslate %}</p></div></div>
+    <ol class="pb-list" x-ref="list">
+      <template x-for="(k, i) in mine" :key="k">
+        <li class="pb-row" :class="i >= phone && 'is-wide'">
+          <input type="hidden" name="page" :value="k">
+          <span class="pb-n num" x-text="i + 1"></span>
+          <span class="pb-name"><b x-text="pages[k].name"></b><small x-show="i >= phone">{% translate "On a bigger screen only" %}</small></span>
+          <button type="button" class="icon-btn" data-do="up" :disabled="i === 0" @click="move(i, -1)" :aria-label="'{% translate "Move up"|escapejs %}: ' + pages[k].name">{% include "partials/icon.html" with name="arrow-up" %}</button>
+          <button type="button" class="icon-btn" data-do="down" :disabled="i === mine.length - 1" @click="move(i, 1)" :aria-label="'{% translate "Move down"|escapejs %}: ' + pages[k].name">{% include "partials/icon.html" with name="arrow-down" %}</button>
+          <button type="button" class="icon-btn" @click="drop(k)" :aria-label="'{% translate "Take out"|escapejs %}: ' + pages[k].name">{% include "partials/icon.html" with name="x" %}</button>
+        </li>
+      </template>
+    </ol>
+    <p class="pb-empty" x-show="!mine.length" x-cloak>{% translate "Nothing yet. Add a page from the list below." %}</p>
+    <div class="card-footer form-actions">
+      {% if own %}<button type="submit" name="usual" value="1" class="btn btn-ghost btn-lg" formnovalidate>{% translate "Put the usual ones back" %}</button>{% endif %}
+      <button type="submit" class="btn btn-primary btn-lg" :disabled="!mine.length">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Add a page" %}</h2>
+      <p class="card-subtitle">{% translate "Tap + to put it in the bar. When the bar is full, it takes the place of the last one." %}</p></div></div>
+    <div class="cnav-body pb-all">
+      {% for title, pages in groups %}
+      <section class="cnav-group"><h3>{{ title }}</h3>
+        <ul>{% for p in pages %}<li>
+          <button type="button" class="cnav-row pb-add" :class="has('{{ p.key|escapejs }}') && 'is-in'" :aria-pressed="has('{{ p.key|escapejs }}')" @click="toggle('{{ p.key|escapejs }}')">{% include "partials/icon.html" with name=p.icon %}<span><b>{{ p.name }}</b><small>{{ p.text }}</small></span><i class="pb-mark" aria-hidden="true"><span class="pb-plus">{% include "partials/icon.html" with name="plus" %}</span><span class="pb-tick">{% include "partials/icon.html" with name="check" %}</span></i></button></li>{% endfor %}</ul>
+      </section>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="pb-save" :class="said && 'is-on'">
+    <p role="status" x-text="said"></p>
+    <button type="submit" form="pb-form" class="btn btn-primary" :disabled="!mine.length">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+  </div>
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("pageBar", function () {
+    var d = JSON.parse(document.getElementById("pb-data").textContent);
+    return {
+      mine: d.mine, pages: d.pages, phone: d.phone, most: d.most, said: "",
+      put: [],          // added just now: a second one never pushes these out
+      say: function (what, k, old) { this.said = this.$root.dataset[what].replace("{name}", this.pages[k].name).replace("{n}", this.mine.indexOf(k) + 1).replace("{old}", old ? this.pages[old].name : ""); },
+      has: function (k) { return this.mine.indexOf(k) > -1; },
+      toggle: function (k) {
+        if (this.has(k)) return this.drop(k);
+        // Into the part of the bar this screen shows; if that's full, in place of the last one that wasn't added just now.
+        var room = window.matchMedia("(max-width: 767.98px)").matches ? this.phone : this.most, old = "", i, bar = this.mine.slice();
+        if (bar.length >= room) {
+          for (i = room - 1; i > 0 && this.put.indexOf(bar[i]) > -1;) i--;
+          old = bar.splice(i, 1)[0];
+          bar.splice(room - 1, 0, k, old);
+        } else bar.push(k);
+        this.mine = bar.slice(0, this.most);
+        this.put.push(k);
+        this.say(old ? "instead" : "added", k, old);
+      },
+      drop: function (k) { this.mine.splice(this.mine.indexOf(k), 1); this.say("out", k); },
+      move: function (i, by) {
+        var k = this.mine.splice(i, 1)[0], self = this;
+        this.mine.splice(i + by, 0, k);
+        this.say("moved", k);
+        // Keep the finger's (or keyboard's) place: the same arrow on the row that moved, or the other one at the end of the list.
+        this.$nextTick(function () {
+          var row = self.$refs.list.querySelectorAll(".pb-row")[i + by], b = row && row.querySelector('[data-do="' + (by < 0 ? "up" : "down") + '"]');
+          if (b && b.disabled) b = row.querySelector('[data-do="' + (by < 0 ? "down" : "up") + '"]');
+          if (b) b.focus();
+        });
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

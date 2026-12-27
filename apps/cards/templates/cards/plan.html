@@ -216,7 +216,7 @@
   {% for c in plan.no_limit %}
   <div class="callout" data-tone="info">
     {% include "partials/icon.html" with name="info" %}
-    <div><p class="callout-text">{% blocktranslate with c=c.name %}{{ c }} has no limit set, so the plan doesn't use it to pay other bills — it can't know the room on it.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}?next={{ here|urlencode }}" class="link">{% translate "Set its limit" %}</a></p></div>
+    <div><p class="callout-text">{% blocktranslate with c=c.name %}{{ c }} has no limit set, so the plan doesn't use it to pay other bills — it can't know the room on it.{% endblocktranslate %} <a href="{% url 'card_edit' c.pk %}?next={{ here|urlencode }}#id_limit" class="link">{% translate "Set its limit" %}</a></p></div>
   </div>
   {% endfor %}
   <section class="card">

@@ -133,6 +133,7 @@
 - [Backup ও restore](07-platform/backup-restore.md) — My data-তে নিজের পাসওয়ার্ড
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
+- [উপরের বার ও "All" বাক্স](07-platform/page-bar.md) — কার্ড, পাওনাদার, দেনাদার, দোকান; নিজের বার বাছা; নতুন পাতা কোথায় লিখতে হয়
 - [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), rich-text নোট (`colornote.py` — লেখার রং, হাইলাইট, মোটা/বাঁকা/দাগ)
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
 - [উপরের বারের Calculator](07-platform/calculator.md) — সাধারণ ও সায়েন্টিফিক (sin/cos/tan, log, √, xʸ, n!, π, Deg/Rad, Ans); ঋণের EMI ও বছর ধরে হিসাব, কত ঋণ নেওয়া যায়, আগে শোধ, ফ্ল্যাট রেট → আসল রেট, FDR/সঞ্চয়পত্র, DPS, লক্ষ্যের সঞ্চয়, কার্ডে শুধু ন্যূনতম, কার্ডে নগদ তোলার খরচ

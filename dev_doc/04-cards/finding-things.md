@@ -7,14 +7,18 @@
 | নাম | কী |
 |---|---|
 | `GROUPS` | সব পাতা, ৬ ভাগে: (url নাম[:arg], নাম, এক লাইনের কথা, icon, লোকে আর যে শব্দ লেখে) |
-| `BAR` | উপরের বারের ৭টি; শেষ মানটি `False` হলে ফোনে দেখায় না। regex বলে কোন পাতা কোনটির অধীনে |
-| `FORMS` | যে পাতায় বার থাকে না: ফর্ম (এক সময়ে এক কাজ, ফেরার নিজের লিংক আছে) ও merchant-এর নিজের পাতা (মালিক দেখছেন না) |
+| `USUAL` | কেউ নিজে না বাছলে বারের ৭টি; প্রথম ৪টি ফোনে |
+| `COVERS` | কোন পাতা বারের কোনটির অধীনে (regex) |
+| `SHORT` | বারে ছোট নাম |
+| `AREA` | এসব মিলিয়ে কার্ডের এলাকা; কোন পাতায় বার থাকে না তা-ও এখানে: ফর্ম (এক সময়ে এক কাজ) ও merchant-এর নিজের পাতা (মালিক দেখছেন না) |
+
+বার আঁকা, "All" বাক্স ও নিজের বার বাছা এখন সাধারণ কোড, খাতার পাতাতেও একই: [page-bar.md](../07-platform/page-bar.md)।
 
 **নতুন কার্ড-পাতা বানালে `GROUPS`-এ একটি লাইন যোগ করুন।** তাতেই "All" বাক্সে ও অ্যাপের খোঁজায় আসে। লেখাগুলো `N_()` দিয়ে চিহ্নিত, দেখানোর সময় অনুবাদ হয়; বাংলা `django.po`-তে দিতে হয়।
 
 ## কোথায় কী দেখা যায়
 
-1. **উপরের বার** ([_nav.html](../../apps/cards/templates/cards/_nav.html), tag `card_nav`, [base.html](../../templates/base.html) বসায় `/cards/` পাতায়): Overview, Cards, Merchants, Plan ও All; বড় পর্দায় আরও Records, Dates, Mobile banking। যেখানে আছেন সেটি রঙিন; বারে না থাকা পাতায় "All" রঙিন।
+1. **উপরের বার** ([page_bar.html](../../templates/partials/page_bar.html)): শুরুতে Overview, Cards, Merchants, Plan ও All; বড় পর্দায় আরও Records, Dates, Mobile banking। যেখানে আছেন সেটি রঙিন; বারে না থাকা পাতায় "All" রঙিন। **"All" → "Choose what's in the bar"** দিয়ে নিজের মতো বদলানো যায়।
 2. **"All" বাক্স** ("Everything in credit cards"): সব পাতা, প্রতিটির এক লাইনের কথাসহ, উপরে খোঁজার ঘর। "bkash", "delete", "বিল" লিখলেও মেলে; Enter চাপলে প্রথমটি খোলে। native `<dialog closedby="any">`; যে ব্রাউজারে `closedby` নেই সেখানে বাইরে চাপলে বন্ধ করার নিজের কোড। ফোনে খোঁজার ঘরে নিজে থেকে focus যায় না (keyboard তালিকা ঢেকে দিত)।
 3. **পাশের মেনু** ([nav_sections.html](../../templates/partials/nav_sections.html)) ও **shortcut** ([launcher.py](../../apps/core/launcher.py)): "Card merchants"।
 4. **খোঁজা** ([search.py](../../apps/core/search.py)): কার্ডের সব পাতা, আর merchant নাম, ফোন বা নোট দিয়ে।
@@ -27,6 +31,7 @@
 
 ## সতর্কতা
 
+- অন্য পাতা থেকে কার্ডের কোনো একটি ঘরে পাঠাতে hash দিন (`#auto_pay-group`, `#id_limit` …): ফর্ম ভাঁজ করা অংশ নিজে খোলে ([card-list.md](card-list.md#কার্ডের-ফর্ম))।
 - CSS prefix `cnav-`; `cn-` নোটের editor ব্যবহার করে।
 - `search.PAGES`-এর সারি `(নাম, url নাম, এলাকা, permission[, আরও শব্দ])`। আগে personal পাতার বাড়তি শব্দ permission হিসেবে পড়া হতো, তাই সেসব পাতা কখনো খোঁজায় আসত না।
 

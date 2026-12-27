@@ -1,5 +1,6 @@
 """Finding your way in Credit cards: the bar on every card page, its "All" box, the side menu, the merchant list with its
 menu, and the app's search (cards/nav.py)."""
+from datetime import timedelta
 from decimal import Decimal as D
 
 from django.contrib.auth.models import User
@@ -25,15 +26,15 @@ class Base(TestCase):
 
 class BarTests(Base):
     def test_every_page_in_the_box_opens(self):
-        for title, pages in nav.groups():
+        for title, pages in nav.AREA.grouped():
             for p in pages:
                 with self.subTest(p.url):
                     self.assertEqual(self.client.get(p.url).status_code, 200)
 
     def test_no_page_in_the_list_lost_its_address(self):
         listed = sum(len(rows) for _title, rows in nav.GROUPS)
-        self.assertEqual(sum(len(pages) for _title, pages in nav.groups()), listed)
-        self.assertTrue(all(nav._url(row[0]) for row in nav.BAR))
+        self.assertEqual(sum(len(pages) for _title, pages in nav.AREA.grouped()), listed)
+        self.assertTrue(all(nav.AREA.page(k) for k in (*nav.USUAL, *nav.COVERS, *nav.SHORT)))
 
     def test_the_bar_lights_up_where_you_are(self):
         for url, name in ((reverse("card_dashboard"), "card_dashboard"), (reverse("card_list"), "card_list"),
@@ -50,7 +51,7 @@ class BarTests(Base):
 
     def test_no_bar_on_a_form_or_outside_credit_cards(self):
         for url in (reverse("card_create"), reverse("card_merchant_add"), reverse("card_merchant_edit", args=[self.shop.pk]),
-                    reverse("card_edit", args=[self.card.pk]), reverse("card_entry_new", args=["merchant"]), reverse("dashboard")):
+                    reverse("card_edit", args=[self.card.pk]), reverse("card_entry_new", args=["merchant"]), reverse("home")):
             with self.subTest(url):
                 self.assertNotContains(self.client.get(url), 'class="cnav"')
 
@@ -88,6 +89,68 @@ class MerchantListTests(Base):
         self.assertContains(self.client.get(reverse("launcher")), f'href="{url}"')
 
 
+class MerchantFilterTests(Base):
+    def setUp(self):
+        super().setUp()
+        long_ago = self.today - timedelta(days=100)
+        self.late = Merchant.objects.create(user=self.me, name="Late Store", phone="+880 1811-222333")
+        self.fresh = Merchant.objects.create(user=self.me, name="Fresh Store")
+        self.gone = Merchant.objects.create(user=self.me, name="Gone Store", is_active=False)
+        self.holding = Merchant.objects.create(user=self.me, name="Holding Store", is_active=False)
+        Card.objects.filter(pk=self.card.pk).update(opening_date=long_ago)
+        for m, a, d in ((self.late, "2000", long_ago), (self.fresh, "9000", self.today), (self.holding, "100", self.today)):
+            CardEntry.objects.create(card=self.card, kind="merchant", amount=D(a), merchant=m, date=d)
+
+    def names(self, **q):
+        return [r.merchant.name for r in self.client.get(reverse("card_merchants"), q).context["rows"]]
+
+    def test_the_ones_you_stopped_using_are_out_of_the_way_unless_they_hold_your_money(self):
+        r = self.client.get(reverse("card_merchants"))
+        self.assertEqual([x.merchant.name for x in r.context["rows"]], ["Fresh Store", "Late Store", "Holding Store", "Rahim Telecom"])
+        self.assertContains(r, "1 you stopped using is hidden.")
+        self.assertEqual(r.context["owed"], D("11100"))                 # the total is everybody's, whatever is shown
+        self.assertEqual(sorted(self.names(show="stopped")), ["Gone Store", "Holding Store"])
+
+    def test_who_owes_and_who_is_late(self):
+        self.assertEqual(self.names(show="owes"), ["Fresh Store", "Late Store", "Holding Store"])
+        self.assertEqual(self.names(show="late"), ["Late Store"])
+        self.assertEqual(self.client.get(reverse("card_merchants"), {"show": "late"}).context["owed"], D("11100"))
+
+    def test_the_order_is_remembered(self):
+        self.assertEqual(self.names(sort="soon")[0], "Late Store")
+        self.assertEqual(self.names()[0], "Late Store")
+        self.assertEqual(self.names(sort="name"), ["Fresh Store", "Holding Store", "Late Store", "Rahim Telecom"])
+        self.assertEqual(self.names(sort="recent")[-1], "Rahim Telecom")
+        self.assertEqual(self.names(sort="nonsense")[0], "Fresh Store")          # not a way to sort: the usual one
+
+    def test_a_name_or_phone_looks_through_everyone(self):
+        self.assertEqual(self.names(q="gone"), ["Gone Store"])
+        self.assertEqual(self.names(q="01811222"), ["Late Store"])
+        self.assertEqual(self.names(q="1811-22"), ["Late Store"])
+        self.assertEqual(self.names(q="০১৮১১২২২"), ["Late Store"])
+        self.assertEqual(self.names(q="+880 1711 000000"), ["Rahim Telecom"])     # kept as 01711000000
+        self.assertContains(self.client.get(reverse("card_merchants"), {"q": "nobody"}), "Nobody by that name or phone.")
+
+    def test_everyone_stopped_says_so_and_leads_to_them(self):
+        Merchant.objects.filter(pk=self.gone.pk).update(name="Only One")
+        Merchant.objects.filter(user=self.me).exclude(pk=self.gone.pk).delete()
+        r = self.client.get(reverse("card_merchants"))
+        self.assertContains(r, "You&#x27;ve stopped using all your merchants." if "&#x27;ve stopped" in r.content.decode() else "You've stopped using all your merchants.")
+        self.assertContains(r, "?show=stopped")
+        self.assertNotContains(r, "No merchants yet")
+
+    def test_three_things_are_enough_for_a_new_merchant(self):
+        r = self.client.get(reverse("card_merchant_add"))
+        self.assertEqual([f.name for f in r.context["first"]], ["name", "fee_rate", "phone"])
+        self.assertFalse(r.context["rest_open"])
+        self.assertEqual(len(r.context["first"]) + len(r.context["rest"]), len(r.context["form"].fields))
+        self.assertTrue(self.client.get(reverse("card_merchant_edit", args=[self.shop.pk])).context["rest_open"])
+        r = self.client.post(reverse("card_merchant_add"), {"name": "New", "email": "not an email"})
+        self.assertTrue(r.context["rest_open"])                         # the message is seen
+        self.client.post(reverse("card_merchant_add"), {"name": "New"})
+        self.assertTrue(Merchant.objects.filter(user=self.me, name="New").exists())
+
+
 class SearchTests(Base):
     def find(self, q):
         return self.client.get(reverse("search"), {"q": q})
@@ -103,6 +166,8 @@ class SearchTests(Base):
         self.assertNotContains(self.find("rahim"), reverse("card_merchant_detail", args=[theirs.pk]))
 
     def test_pages_are_found_by_what_people_call_them(self):
+        self.assertContains(self.find("pay a bill"), reverse("card_entry_new", args=["pay"]))
+        self.assertContains(self.find("i lent"), reverse("pick", args=["lend"]))
         for q, name in (("merchant", "card_merchants"), ("nagad", "card_mfs"), ("subscription", "card_repeats"),
                         ("pin", "quick_lock"), ("fdr", "safety_sheet"), ("cashback", "card_offers")):
             with self.subTest(q):

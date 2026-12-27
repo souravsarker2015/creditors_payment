@@ -19,7 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import get_language, gettext as _
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext, pgettext
 from django.views.decorators.http import require_POST
 
 from apps.core.ledger_views import _build_pagination_window
@@ -1970,11 +1970,11 @@ def card_form_view(request, pk=None):
             _limit_note(request, c, old_limit)
         else:
             messages.success(request, _("Saved: %(name)s.") % {"name": c.name})
-        return redirect("card_detail", pk=c.pk)
+        return redirect(_next(request, reverse("card_detail", args=[c.pk])))
     return render(request, "cards/form.html", {
         "form": form, "obj": obj, "same_bank": {} if obj else _same_bank(request.user),
         "title": _("Edit card") if obj else _("Add a credit card"),
-        "back": reverse("card_detail", args=[obj.pk]) if obj else reverse("card_dashboard"),
+        "back": _next(request, reverse("card_detail", args=[obj.pk]) if obj else reverse("card_dashboard")),
     })
 
 
@@ -4914,6 +4914,52 @@ def _merchant(request, pk):
     return get_object_or_404(Merchant, pk=pk, user=request.user)
 
 
+MERCHANT_SORTS = {
+    "owed": gettext_lazy("Owes the most"),
+    "soon": gettext_lazy("Needed soonest"),
+    "recent": gettext_lazy("Used last"),
+    "name": gettext_lazy("Name, A to Z"),
+}
+
+
+def _merchant_filter(request, rows):
+    """The merchant list as asked for: which ones, in what order, and a name or phone. Ones you stopped using are out of the way
+    under their own tab — except while money is still between you: that must never be out of sight. The order is remembered."""
+    def settled(r):
+        return not r.merchant.is_active and abs(r.owed) < 1
+
+    shows = {
+        "": [r for r in rows if not settled(r)],
+        "owes": [r for r in rows if r.owed >= 1],
+        "late": [r for r in rows if r.late],
+        "stopped": [r for r in rows if not r.merchant.is_active],
+    }
+    show = request.GET.get("show", "")
+    show = show if show in shows else ""
+    sort = request.GET.get("sort") or request.session.get("merchant_sort")
+    sort = sort if sort in MERCHANT_SORTS else "owed"
+    if request.session.get("merchant_sort", "owed") != sort:
+        request.session["merchant_sort"] = sort
+    q = " ".join(request.GET.get("q", "").split())
+    out = shows[show]
+    if q:                                         # a name or phone looks through all of them, stopped ones too
+        low, digits = q.lower(), "".join(str(int(c)) for c in q if c.isdecimal())     # (০১৭ is 017)
+        digits = digits[2:] if digits.startswith("880") else digits                   # (with or without the country code)
+        out = [r for r in rows if low in r.merchant.name.lower() or low in (r.merchant.note or "").lower()
+               or (len(digits) >= 3 and digits in "".join(c for c in r.merchant.phone if c.isdecimal()))]
+    far, old = date.max, date.min
+    keys = {"soon": lambda r: (r.owed < 1, r.needed_by or far, -r.owed), "name": lambda r: r.merchant.name.lower(),
+            "recent": lambda r: (-(r.last or old).toordinal(), r.merchant.name.lower())}
+    if sort in keys:                              # (they come sorted by what they owe)
+        out = sorted(out, key=keys[sort])
+    tabs = [{"key": k, "name": name, "n": len(shows[k]), "on": k == show and not q} for k, name in (
+        ("", pgettext("card list", "In use")), ("owes", _("Owe you")), ("late", _("Late")), ("stopped", _("Stopped")))
+        if not k or shows[k] or k == show]
+    query = urlencode([(k, v) for k, v in (("show", "" if q else show), ("q", q)) if v])
+    return {"rows": out, "show": show, "sort": sort, "q": q, "tabs": tabs, "sorts": list(MERCHANT_SORTS.items()), "query": query,
+            "hidden": 0 if show or q else sum(1 for r in rows if settled(r)), "find": len(rows) > 5 or bool(q), "tools": len(rows) > 1}
+
+
 @login_required
 def merchants_view(request):
     today = _today()
@@ -4924,10 +4970,12 @@ def merchants_view(request):
         r.turn = turned.get(r.merchant.pk)           # how long they take to give the money back
         r.promise = next((p for p in said if p.merchant.pk == r.merchant.pk), None)      # …and when they said they would
         r.level = levels.get(r.merchant.pk)          # …and how near your limit for them (risk.py)
-    page = Paginator(rows, 30).get_page(request.GET.get("page"))
+        r.late = r.owed >= 1 and ((r.days is not None and r.days < 0) or bool(r.promise and r.promise.over))
+    f = _merchant_filter(request, rows)
+    page = Paginator(f["rows"], 30).get_page(request.GET.get("page"))
     return render(request, "cards/merchants.html", {
-        "rows": page.object_list, "today": today, "count": len(rows),
-        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "",
+        "rows": page.object_list, "today": today, "count": len(rows), "f": f,
+        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": f["query"],
         "owed": sum((max(r.owed, ZERO) for r in rows), ZERO),
         "given": sum((r.given for r in rows), ZERO), "cut": sum((r.cut for r in rows), ZERO), "overs": [x for x in levels.values() if x.over >= 1],
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
@@ -5195,6 +5243,9 @@ def card_export_view(request, pk):
     return respond(report, "xlsx" if request.GET.get("export") == "xlsx" else "pdf", request)
 
 
+MERCHANT_FIRST = ("name", "fee_rate", "phone")          # enough to begin with; the rest waits under "More"
+
+
 @login_required
 def merchant_form_view(request, merchant=None):
     obj = _merchant(request, merchant) if merchant else None
@@ -5213,6 +5264,8 @@ def merchant_form_view(request, merchant=None):
         "form": form, "obj": obj,
         "title": _("Edit %(name)s") % {"name": obj.name} if obj else _("Add a merchant"),
         "back": _next(request, reverse("card_merchant_detail", args=[obj.pk]) if obj else reverse("card_merchants")),
+        "first": [form[n] for n in MERCHANT_FIRST], "rest": (rest := [f for f in form if f.name not in MERCHANT_FIRST]),
+        "rest_open": bool(obj) or any(f.errors for f in rest),
     })
 
 

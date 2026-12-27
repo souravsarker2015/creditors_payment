@@ -73,7 +73,7 @@ to get back there, and its last bills. Needs: st (CardState), hist (services.Use
   </div>
   <div class="card-footer use-foot">
     <span>{% blocktranslate with t=st.target %}Your level: {{ t }}%{% endblocktranslate %}{% if not c.use_target %} <small>({% translate "the usual" %})</small>{% endif %} · {% if c.use_alerts %}{% translate "reminders on" %}{% else %}{% translate "reminders off" %}{% endif %}</span>
-    <a href="{% url 'card_edit' c.pk %}#use_target" class="link">{% translate "Change" %}</a>
+    <a href="{% url 'card_edit' c.pk %}#use_target-group" class="link">{% translate "Change" %}</a>
   </div>
 </section>
 {% endwith %}

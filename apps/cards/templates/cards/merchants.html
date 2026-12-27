@@ -15,12 +15,29 @@
     </div>
   </header>
 
-  {% if rows %}
+  {% if count %}
   {% for x in overs %}<a href="{% url 'card_merchant_detail' x.merchant.pk %}#limit" class="callout hl-over" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{{ x.words }}</p></div></a>{% endfor %}
 
   <section class="card" aria-labelledby="mch-h">
     <div class="card-header"><div><h2 class="card-title" id="mch-h">{% blocktranslate with a=owed|money %}They owe you {{ a }}{% endblocktranslate %}</h2>
       <p class="card-subtitle">{% translate "Tap a merchant to open it. ⋮ to edit, stop using or delete." %}</p></div></div>
+    {% if f.tools %}
+    <div class="mf-bar">
+      {% if f.tabs|length > 1 %}<nav class="rc-cur" aria-label="{% translate 'Which merchants' %}">{% for t in f.tabs %}<a href="?{% if t.key %}show={{ t.key }}{% endif %}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}</nav>{% endif %}
+      <form method="get" class="mf-tools">
+        {% if f.show %}<input type="hidden" name="show" value="{{ f.show }}">{% endif %}
+        {% if f.find %}<div class="input-affix has-start cl-find"><span class="affix affix-start" aria-hidden="true">{% include "partials/icon.html" with name="search" %}</span>
+          <input type="search" name="q" value="{{ f.q }}" class="form-input" enterkeyhint="search" autocomplete="off" placeholder="{% translate 'Name or phone' %}" aria-label="{% translate 'Find a merchant' %}"></div>{% endif %}
+        <label class="cl-sort"><span>{% translate "Sort" %}</span>
+          <select name="sort" class="form-input" onchange="this.form.submit()">{% for k, name in f.sorts %}<option value="{{ k }}"{% if k == f.sort %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <noscript><button type="submit" class="btn btn-secondary btn-sm">{% translate "Show" %}</button></noscript>
+      </form>
+    </div>
+    {% endif %}
+    {% if f.q %}<p class="mf-found" role="status">{% blocktranslate count n=f.rows|length with q=f.q %}{{ n }} merchant for “{{ q }}”{% plural %}{{ n }} merchants for “{{ q }}”{% endblocktranslate %} · <a href="{% url 'card_merchants' %}" class="link">{% translate "Clear" %}</a></p>{% endif %}
+    {% if not rows %}
+    <div class="empty is-plain"><p class="empty-text">{% if f.q %}{% translate "Nobody by that name or phone." %}{% elif f.show == "late" %}{% translate "Nobody is late. Well done!" %}{% elif f.show == "owes" %}{% translate "Nobody owes you anything now." %}{% elif f.show == "stopped" %}{% translate "You haven't stopped using anyone." %}{% else %}{% translate "You've stopped using all your merchants." %}{% endif %}</p></div>
+    {% endif %}
     <ul class="ledger">
       {% for r in rows %}
       <li class="ledger-row">
@@ -37,7 +54,7 @@
           {% elif r.turn %}<p class="ledger-meta">{{ r.turn.full }}</p>{% endif %}
         </div>
         <div class="ledger-end gap-2">
-          <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed_abs|money }}</strong><span>{% if r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>
+          <span class="party-bal"><strong{% if r.owed > 0 %} style="color: var(--status-good);"{% endif %}>{{ r.owed_abs|money }}</strong><span>{% if r.owed_abs < 1 %}{% translate "Nothing due" %}{% elif r.owed < 0 %}{% translate "you owe them" %}{% else %}{% translate "owes you" %}{% endif %}</span></span>
           {% if r.owed > 0 %}<a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it back" %}</a>{% endif %}
           {% url 'card_merchant_detail' r.merchant.pk as open_url %}{% url 'card_merchant_edit' r.merchant.pk as edit_url %}{% url 'card_merchant_toggle' r.merchant.pk as toggle_url %}{% url 'card_merchant_delete' r.merchant.pk as delete_url %}
           {% if r.returned %}{% blocktranslate with m=r.merchant.name a=r.returned|money asvar confirm_text %}Delete {{ m }}? The {{ a }} they gave back is deleted too, so your wallets go down by {{ a }}. Card payments to them stay on the cards. To keep everything, use “Stop using” instead.{% endblocktranslate %}
@@ -47,6 +64,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% if f.hidden %}<p class="mf-hidden">{% blocktranslate count n=f.hidden %}{{ n }} you stopped using is hidden.{% plural %}{{ n }} you stopped using are hidden.{% endblocktranslate %} <a href="?show=stopped" class="link">{% translate "Show" %}</a></p>{% endif %}
     {% include "partials/pagination.html" %}
   </section>
   <dl class="stat-grid">

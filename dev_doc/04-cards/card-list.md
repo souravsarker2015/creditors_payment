@@ -24,6 +24,18 @@ URL: `/cards/all/` · নাম: `card_list` · view: `card_list_view` ([views.p
    - নামের পাশে **⋮ মেনু** (`_menu.html`): Details, Edit, Stop using / Use again, Delete। Delete-এর আগে কী কী যাবে দেখায় ও PIN চায় (চালু থাকলে); মোছার পর এই পাতাতেই ফেরে (`card_delete_view` এখন `next` মানে, অন্য সাইটের ঠিকানা মানে না)।
    - বন্ধ: "Use again" (POST `card_toggle`, `next` = এই পাতা, তাই এখানেই ফেরে); দেনা থাকলে "Pay the bill"।
 
+## কার্ডের ফর্ম
+
+(২৭ ডিসেম্বর ২০২৬) যোগ ও এডিট: `card_form_view`, [form.html](../../apps/cards/templates/cards/form.html), `CardForm.groups()` ([forms.py](../../apps/cards/forms.py))।
+
+- **শুরুতে চারটি ঘর:** নাম, limit, বিলের দিন, শেষ তারিখ। নিচে সেই দিনগুলো দিয়ে একটি উদাহরণ ("Not right?" চাপলে বিলের হিসাব ঠিক করা যায়), আর "Do you owe anything on it already?" বোতাম।
+- **বাকি সব "More"-এ**, ভাঁজ করা অংশে (`<details>`)। যে অংশে কিছু লেখা আছে তার পাশে "Filled in"। ভুল থাকলে সেই অংশ খোলা অবস্থায় ফেরে; বাকি অংশে ভুল হলে `rest_wrong`।
+- লিংকের hash (`#<অংশের প্রথম ঘর>-group` বা `#id_<ঘর>`) দিলে সেই অংশ খুলে ঘরটি দেখায়; একই পাতায় hash বদলালেও।
+- `next` দিলে সেভ ও Back সেখানে ফেরে (শুধু নিজের সাইটের ঠিকানা)।
+- limit-এর যাচাই আগের মতোই; কিছু শিথিল হয়নি।
+
+টেস্ট: `CardFormTests` ([test_friendly.py](../../apps/cards/tests/test_friendly.py))।
+
 ## ফাইল হিসেবে (২৫ ডিসেম্বর ২০২৬)
 
 "Download" মেনু: PDF বা Excel, সইয়ের জায়গাসহ (`?export=pdf|xlsx`, `statements.cards_report`)। সব কার্ড এক পাতায়, জরুরি আগে: limit, দেনা, খালি, % ব্যবহার, বিল ও শেষ তারিখ। Excel-এ আরও থাকে ব্যাংক, শেষ ৪ সংখ্যা, ন্যূনতম, বিলের দিন, বার্ষিক ফি, সুদ, মেয়াদ, অবস্থা।

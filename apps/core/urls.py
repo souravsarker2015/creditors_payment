@@ -5,6 +5,7 @@ from .my_data import (my_data_cancel_view, my_data_copy_view, my_data_page_view,
 from .delete_check import delete_check_view
 from .launcher import launcher_view
 from .offline import offline_pages_view, offline_settings_view
+from .page_bar import page_bar_view
 from .quick_create import quick_create_view
 from .share import share_in_view
 
@@ -20,5 +21,6 @@ urlpatterns = [
     path("offline/", offline_settings_view, name="offline_settings"),
     path("share/", share_in_view, name="share_in"),
     path("shortcuts/", launcher_view, name="launcher"),
+    path("bar/<slug:area>/", page_bar_view, name="page_bar"),
     path("quick-add/<slug:kind>/", quick_create_view, name="quick_create"),
 ]

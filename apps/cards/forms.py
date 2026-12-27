@@ -27,22 +27,21 @@ def _num(**attrs):
 
 
 class CardForm(forms.ModelForm):
-    GROUPS = (       # (title, fields, help, folded) — the folded ones are optional, under "More details"
-        (_("The card"), ("name", "bank"),
-         _("Only what helps you tell your cards apart. Never type the full card number, the CVV or the PIN — the app doesn't need them."), False),
-        (_("Bill and pay-by dates"), ("statement_day", "due_day", "bill_covers"),
-         _("Printed on your card bill (statement). Pay it in full by the pay-by day and there's no interest."), False),
-        (_("Limit and fee"), ("limit", "transfer_fee_rate"), "", False),
+    GROUPS = (       # (title, fields, help, folded): the first is all a new card needs, the rest wait under "More"
+        (_("The card"), ("name", "limit", "statement_day", "due_day"),
+         _("The two days are printed on your card bill. Never type the full card number, the CVV or the PIN: the app doesn't need them."), False),
+        (_("What you owe today"), ("opening_balance", "opening_date"),
+         _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), True),
+        (_("Bank, look and number"), ("bank", "network", "color", "last4", "expiry"),
+         _("To tell your cards apart, call the bank with one tap, and get a reminder before the card runs out."), True),
+        (_("Which days a bill counts"), ("bill_covers",), "", True),
+        (_("Fees and interest"), ("transfer_fee_rate", "interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
+         _("For the cheapest way to move money, the minimum payment and the interest warning. Left empty, the usual values are used."), True),
         (_("Healthy use"), ("use_target", "use_alerts"),
          _("Banks report what you owe on the bill day. Owing under about 30% of the limit then is good for your credit score; "
-           "more can make a loan harder to get. Each bank's card can have its own level."), False),
-        (_("What you owe today"), ("opening_balance", "opening_date"),
-         _("What you already owe on the card today (0 for a new card). Everything you record from then on adds to it or takes it down."), False),
+           "more can make a loan harder to get. Each bank's card can have its own level."), True),
         (_("Dollar part (dual-currency card)"), ("usd_limit", "usd_rate", "usd_convert", "usd_fee_rate", "usd_opening"),
          _("For buying online or abroad in dollars. It's part of the same limit: $30 at ৳120 takes ৳3,600 off what's free on the card. Left empty, the card is taka only."), True),
-        (_("Look and number"), ("network", "color", "last4", "expiry"), _("For the picture of the card and a reminder before it runs out."), True),
-        (_("Interest and other fees"), ("interest_rate", "min_due_rate", "min_due_floor", "late_fee", "cash_limit"),
-         _("For the minimum payment and the interest warning. Left empty, the usual values are used."), True),
         (_("Reward points"), ("points_per", "points_value", "points_opening", "points_expire_months", "points_on_qr"),
          _("If the card gives points on purchases: the app counts them for you, and what they're worth."), True),
         (_("Annual fee"), ("annual_fee", "fee_vat", "annual_fee_month", "opened_on", "first_year_free", "waive_count", "waive_spend", "waive_rule",
@@ -193,14 +192,27 @@ class CardForm(forms.ModelForm):
             self.fields[name].taka = True
 
     def groups(self):
-        """(title, bound fields, help, folded, open): a folded group opens by itself when one of its fields has an error."""
+        """[{title, id, fields, help, folded, open, filled}]: a folded part opens by itself when one of its fields has an error, and
+        says so when something is in it already (on an old card, so what's set is found without opening them all)."""
         out = []
         for title, names, help, folded in self.GROUPS:
             fields = [self[f] for f in names]
-            used = ("usd_rate" in names and bool(self.instance.usd_rate)     # a dual-currency card: its dollar part shows
-                    or "points_per" in names and self.instance.points_per is not None)
-            out.append((title, fields, help, folded, not folded or used or any(f.errors for f in fields)))
+            out.append({"title": title, "id": f"{names[0]}-group", "fields": fields, "help": help, "folded": folded, "wrong": any(f.errors for f in fields),
+                        "open": not folded or any(f.errors for f in fields), "filled": bool(self.instance.pk) and self._filled(names)})
         return out
+
+    @property
+    def rest_wrong(self):
+        """Something under "More" needs correcting: it opens, so the message is seen."""
+        return any(g["folded"] and g["wrong"] for g in self.groups())
+
+    def _filled(self, names):
+        """Something of the person's own is in one of these (not just what every card starts with)."""
+        for n in names:
+            value, usual = getattr(self.instance, n), Card._meta.get_field(n).get_default()
+            if n not in ("opening_date", "color", "auto_pay_write") and value not in (None, "", 0, usual):
+                return True
+        return False
 
     def clean_last4(self):
         digits = "".join(ch for ch in self.cleaned_data.get("last4", "") if ch.isdigit())

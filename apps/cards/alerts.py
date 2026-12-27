@@ -993,7 +993,7 @@ def build(user, today, states=None, merchants=None, plan=None):
                     f"expiry:{c.pk}:{c.expiry}", "info",
                     _("%(card)s runs out at the end of %(expiry)s") % {"card": c, "expiry": c.expiry},
                     _("Check the bank has sent the new card. Then change the date under Edit card."),
-                    url, _("Edit card"), reverse("card_edit", args=[c.pk]), when=today))
+                    url, _("Edit card"), reverse("card_edit", args=[c.pk]) + "#id_expiry", when=today))
     mconf = mmail.settings()
     for m in merchants:
         if m.owed <= 0 or not m.needed_by:

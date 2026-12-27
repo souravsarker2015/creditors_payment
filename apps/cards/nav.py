@@ -1,16 +1,15 @@
-"""Finding your way in Credit cards: the bar on every card page and its "All" box, and the same pages for the app's search.
+"""Finding your way in Credit cards: every card page, for the bar on top, its "All" box and the app's search (core/page_bar.py).
 
-One list (GROUPS), so a new page is added in one place: (url name, name, what it's for, icon, other words someone may type).
+One list (GROUPS), so a new page is added in one place: (page, name, what it's for, icon, other words someone may type).
 Words shown to people are marked for translation here and translated where they're shown.
 """
-import re
-from dataclasses import dataclass
+from django.utils.translation import gettext_lazy, gettext_noop as N_
 
-from django.urls import NoReverseMatch, reverse
-from django.utils.translation import gettext, gettext_lazy, gettext_noop as N_
+from apps.core.page_bar import Area
 
 GROUPS = [
     (gettext_lazy("Your cards"), [
+        ("card_dashboard", N_("Overview"), N_("What you owe, what to pay next and what to do today"), "grid", "dashboard home summary"),
         ("card_list", N_("My cards"), N_("Every card: open, change, stop using or delete one"), "cards", "list edit delete limit"),
         ("card_create", N_("Add a card"), N_("Its limit, bill day and pay-by day"), "plus", "new create"),
         ("card_dates", N_("Card dates"), N_("When each bill is made and when to pay it"), "calendar", "bill day due statement"),
@@ -57,62 +56,34 @@ GROUPS = [
     ]),
 ]
 
-# The bar itself: (url name, name, icon, which pages belong to it, shown on a phone too).
-BAR = [
-    ("card_dashboard", N_("Overview"), "grid", r"^card_dashboard$", True),
-    ("card_list", N_("Cards"), "cards", r"^card_(list|detail|statement|history|close|offers?|best_day|review|lists)$", True),
-    ("card_merchants", N_("Merchants"), "users", r"^card_merchant", True),
-    ("card_plan", N_("Plan"), "pie", r"^card_(plan|today|practice|check$)", True),
-    ("card_records", N_("Records"), "list", r"^card_(records|entry_detail|categories|repeats)", False),
-    ("card_dates", N_("Dates"), "calendar", r"^card_dates$", False),
-    ("card_mfs", N_("Mobile banking"), "phone", r"^card_(mfs|charge|ways)", False),
-]
-# No bar on: a form (one job at a time, with its own way back) and a merchant's own page (not the owner looking).
-FORMS = re.compile(r"_(new|add|edit|create|delete|remove|save|toggle|ics|sms|text)$|^card_(merchant_page|calendar|return|move)")
+# The bar until a person chooses their own (the first four on a phone too), and what else lights each one up.
+USUAL = ("card_dashboard", "card_list", "card_merchants", "card_plan", "card_records", "card_dates", "card_mfs")
+COVERS = {
+    "card_list": r"^card_(detail|statement|history|close|offers?|best_day|review|lists|family)$",
+    "card_merchants": r"^card_merchant",
+    "card_plan": r"^card_(plan|today|practice|check$)",
+    "card_records": r"^card_(entry_detail|categories|repeats)",
+    "card_mfs": r"^card_(mfs|charge|ways)",
+}
+# A word or two for each, for the bar.
+SHORT = {
+    "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
+    "card_family": N_("Family"), "card_lists": N_("Banks"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
+    "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"),
+    "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
+    "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),
+    "card_categories": N_("Categories"), "card_entry_new:cash": N_("To bKash"), "card_charges": N_("Charges"), "card_ways": N_("Ways"),
+    "card_summary": N_("Month"), "card_year": N_("Year"), "card_rights": N_("Rights"),
+}
 
-
-@dataclass
-class Page:
-    url: str
-    name: str
-    text: str
-    icon: str
-    words: str = ""
-    here: bool = False
-
-
-def _url(name):
-    name, _sep, arg = name.partition(":")
-    try:
-        return reverse(name, args=[arg] if arg else [])
-    except NoReverseMatch:
-        return ""
-
-
-def groups(path=""):
-    """[(title, [Page])] in the language that's on."""
-    out = []
-    for title, rows in GROUPS:
-        pages = [Page(_url(u), gettext(n), gettext(t), icon, f"{n} {t} {words}".lower()) for u, n, t, icon, words in rows]
-        for p in pages:
-            p.here = p.url == path
-        out.append((str(title), [p for p in pages if p.url]))
-    return out
-
-
-def bar(match):
-    """The bar for this page ([Page], phone or not), or None where there is none."""
-    name = getattr(match, "url_name", None) or ""
-    if not name.startswith("card_") or match.namespace or FORMS.search(name):
-        return None
-    out = []
-    for u, n, icon, mine, phone in BAR:
-        p = Page(_url(u), gettext(n), "", icon, here=bool(re.search(mine, name)))
-        p.phone, p.exact = phone, name == u
-        out.append(p)
-    return out
+AREA = Area(
+    key="cards", title=gettext_lazy("Everything in credit cards"), label=gettext_lazy("Credit card pages"), groups=GROUPS, usual=USUAL,
+    short=SHORT, covers=COVERS, pages=r"^card_", home="card_dashboard",
+    # No bar on: a form (one job at a time, with its own way back) and a merchant's own page (not the owner looking).
+    forms=r"_(new|add|edit|create|delete|remove|save|toggle|ics|sms|text)$|^card_(merchant_page|calendar|return|move)",
+    hint=gettext_lazy("Nothing by that name. Try another word, like “bill” or “bKash”."))
 
 
 def search_pages():
-    """For the app's search (core/search.PAGES): (title, url name, area, other words)."""
-    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if ":" not in u]
+    """For the app's search (core/search.PAGES): (title, page, area, other words); the overview is there as "Credit cards"."""
+    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u != "card_dashboard"]

@@ -93,6 +93,8 @@ class UserProfile(models.Model):
     card_not_repeats = models.JSONField(default=list, blank=True, editable=False)
     # What a long press on the installed app's icon offers, in order (apps/core/launcher.py); empty = the usual ones.
     app_shortcuts = models.JSONField(_("App icon shortcuts"), default=list, blank=True)
+    # The pages in the bar on top of a part of the app, where they chose their own (core/page_bar.py): {"cards": ["card_list", …]}
+    page_bars = models.JSONField(_("Your bars"), default=dict, blank=True)
     notify_off = models.JSONField(_("Notifications turned off"), default=list, blank=True)   # [Kind] this person doesn't want
     # A short email in the morning when something in the bell needs this person and they haven't seen it
     # (apps/notifications/digest.py, from the worker). digest_sent_at: the last one, so the same news isn't sent twice.

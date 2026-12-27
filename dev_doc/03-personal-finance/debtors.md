@@ -8,6 +8,8 @@
 
 [models.py](../../apps/debtors/models.py) · [views.py](../../apps/debtors/views.py) · [forms.py](../../apps/debtors/forms.py) · [urls.py](../../apps/debtors/urls.py)
 
+**উপরের বার:** Overview, তালিকা, যোগ করা, টাকা লেখা ও "All" বাক্স (তিন খাতার সব পাতা); নিজের মতো সাজানো যায় — [page-bar.md](../07-platform/page-bar.md)। নতুন পাতা হলে [ledger_nav.py](../../apps/core/ledger_nav.py)-তে একটি লাইন।
+
 ## ডেটা মডেল
 
 - **Debtor:** `user`, `name`, `phone`, `note`, `category` (`DebtorCategory`), `due_date`, `is_active`।

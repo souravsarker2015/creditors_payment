@@ -7,7 +7,7 @@
     <div>
       <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
       <h1 class="page-title">{{ title }}</h1>
-      {% if not obj %}<p class="page-subtitle">{% translate "UCB, EBL, DBBL, City… any card. Only the name and the two dates are needed — everything else can wait." %}</p>{% endif %}
+      {% if not obj %}<p class="page-subtitle">{% translate "UCB, EBL, DBBL, City… any card. Its name, limit and the two dates are enough — everything else can wait." %}</p>{% endif %}
     </div>
   </header>
   <form method="post" class="card" novalidate x-data="cardPreview" @input="read()" @change="read()">
@@ -25,39 +25,47 @@
         </div>
       </div>
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for title, fields, help, folded, open in form.groups %}
-      {% if folded %}
-      <details class="cc-group cc-fold" id="{{ fields.0.name }}-group"{% if open %} open{% endif %} x-init="if (location.hash === '#' + $el.id) { $el.open = true; $nextTick(() => $el.scrollIntoView({block: 'start'})) }">
-        <summary class="cc-fold-head"><span><span class="cc-group-title">{{ title }}</span> <span class="cc-optional">{% translate "optional" %}</span></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
-        {% if help %}<p class="help">{{ help }}</p>{% endif %}
-        <div class="cc-group-fields{% if fields|length > 1 %} is-two{% endif %}">{% for field in fields %}{% include "partials/field.html" %}{% endfor %}</div>
-      </details>
-      {% else %}
+      {% for g in form.groups %}{% if not g.folded %}
       <fieldset class="cc-group">
-        <legend class="cc-group-title">{{ title }}</legend>
-        {% if help %}<p class="help -mt-1 mb-1">{{ help }}</p>{% endif %}
-        {% if forloop.first %}<p class="help -mt-1 mb-1"><a href="{% url 'card_lists' %}" class="link">{% translate "Manage banks & card types" %}</a></p>{% endif %}
-        <div class="cc-group-fields{% if fields|length > 1 %} is-two{% endif %}">{% for field in fields %}{% if field.name == "bill_covers" %}{% include "cards/_bill_covers.html" %}{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div>
-        {% if fields.0.name == "use_target" %}
-        {% translate "Healthy: owe up to %(a)s of the %(l)s limit on the bill day." as t_use_line %}
-        <div class="cc-use-preview" x-show="limit > 0" x-cloak aria-live="polite">
-          <div class="use-meter is-big" data-tone="good" :style="'--use: ' + useT() + '%; --target: ' + useT() + '%'" aria-hidden="true"><span class="use-fill"></span><span class="use-mark"><i x-text="useT() + '%'"></i></span></div>
-          <p class="help mt-2" x-text="'{{ t_use_line|escapejs }}'.replace('%(a)s', taka(limit * useT() / 100)).replace('%(l)s', taka(limit))"></p>
-        </div>
-        {% endif %}
-        {% if forloop.first and same_bank %}
-        {% translate "Same bank as your %(card)s" as t_same %}{% translate "Filled in from %(card)s — look them over in the parts below before saving." as t_filled %}
-        <div class="cc-same" x-show="sameN > 0 && !filled" x-cloak aria-live="polite">
-          <span class="cc-same-icon" aria-hidden="true">{% include "partials/icon.html" with name="sparkles" %}</span>
-          <div class="min-w-0"><b x-text="'{{ t_same|escapejs }}'.replace('%(card)s', sib().name)"></b>
-            <small>{% translate "Banks use the same interest, fees, dollar and points rules on all their cards. Copy them to this one? You can change any of them." %}</small>
-            <button type="button" class="btn btn-secondary btn-sm mt-2" @click="fill()">{% include "partials/icon.html" with name="copy" %}{% translate "Fill them in" %} <span class="cc-same-n" x-text="sameN"></span></button></div>
-        </div>
-        <p class="cc-same-done" x-show="filled" x-cloak aria-live="polite">{% include "partials/icon.html" with name="check" %}<span x-text="'{{ t_filled|escapejs }}'.replace('%(card)s', filled)"></span></p>
-        {% endif %}
+        <legend class="cc-group-title">{{ g.title }}</legend>
+        <div class="cc-group-fields is-two">{% for field in g.fields %}{% include "partials/field.html" %}{% endfor %}</div>
+        {% translate "Your next bill, of {bill}, will count what you spend from {from} to {to}. Pay it by {due}." as eg_due %}{% translate "Your next bill, of {bill}, will count what you spend from {from} to {to}." as eg %}
+        <p class="cc-covers-eg" x-show="cycle" x-cloak role="status">{% include "partials/icon.html" with name="calendar" %}<span><span x-text="cycle ? (cycle.due ? '{{ eg_due|escapejs }}' : '{{ eg|escapejs }}').replace('{bill}', cycle.bill).replace('{from}', cycle.from).replace('{to}', cycle.to).replace('{due}', cycle.due) : ''"></span> <a href="#bill_covers-group" class="link" @click.prevent="show('bill_covers-group')">{% translate "Not right?" %}</a></span></p>
+        {% if not obj %}<button type="button" class="fm-ask" @click="show('opening_balance-group')">{% include "partials/icon.html" with name="banknotes" %}<span><b>{% translate "Do you owe anything on it already?" %}</b><small>{% translate "Put it in now, so what you owe is right from the first day." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</button>{% endif %}
+        <p class="help">{{ g.help }}</p>
       </fieldset>
-      {% endif %}
-      {% endfor %}
+      {% endif %}{% endfor %}
+      <details class="fm-more" id="more"{% if obj or form.rest_wrong %} open{% endif %}>
+        <summary class="fm-more-head"><span><b>{% translate "More" context "form" %}</b><small>{% translate "Bank, what you owe today, fees, dollars, points… All optional, and you can add them later." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="fm-parts">
+        {% for g in form.groups %}{% if g.folded %}
+        <details class="cc-group cc-fold" id="{{ g.id }}"{% if g.open %} open{% endif %}>
+          <summary class="cc-fold-head"><span><span class="cc-group-title">{{ g.title }}</span>{% if g.filled %} <span class="badge" data-tone="good">{% translate "Filled in" %}</span>{% endif %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+          {% if g.help %}<p class="help">{{ g.help }}</p>{% endif %}
+          <div class="cc-group-fields{% if g.fields|length > 1 %} is-two{% endif %}">{% for field in g.fields %}{% if field.name == "bill_covers" %}{% include "cards/_bill_covers.html" %}{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div>
+          {% if g.id == "bank-group" %}
+          <p class="help"><a href="{% url 'card_lists' %}" class="link">{% translate "Manage banks & card types" %}</a></p>
+          {% if same_bank %}
+          {% translate "Same bank as your %(card)s" as t_same %}{% translate "Filled in from %(card)s — look them over in the parts below before saving." as t_filled %}
+          <div class="cc-same" x-show="sameN > 0 && !filled" x-cloak aria-live="polite">
+            <span class="cc-same-icon" aria-hidden="true">{% include "partials/icon.html" with name="sparkles" %}</span>
+            <div class="min-w-0"><b x-text="'{{ t_same|escapejs }}'.replace('%(card)s', sib().name)"></b>
+              <small>{% translate "Banks use the same interest, fees, dollar and points rules on all their cards. Copy them to this one? You can change any of them." %}</small>
+              <button type="button" class="btn btn-secondary btn-sm mt-2" @click="fill()">{% include "partials/icon.html" with name="copy" %}{% translate "Fill them in" %} <span class="cc-same-n" x-text="sameN"></span></button></div>
+          </div>
+          <p class="cc-same-done" x-show="filled" x-cloak aria-live="polite">{% include "partials/icon.html" with name="check" %}<span x-text="'{{ t_filled|escapejs }}'.replace('%(card)s', filled)"></span></p>
+          {% endif %}
+          {% elif g.id == "use_target-group" %}
+          {% translate "Healthy: owe up to %(a)s of the %(l)s limit on the bill day." as t_use_line %}
+          <div class="cc-use-preview" x-show="limit > 0" x-cloak aria-live="polite">
+            <div class="use-meter is-big" data-tone="good" :style="'--use: ' + useT() + '%; --target: ' + useT() + '%'" aria-hidden="true"><span class="use-fill"></span><span class="use-mark"><i x-text="useT() + '%'"></i></span></div>
+            <p class="help mt-2" x-text="'{{ t_use_line|escapejs }}'.replace('%(a)s', taka(limit * useT() / 100)).replace('%(l)s', taka(limit))"></p>
+          </div>
+          {% endif %}
+        </details>
+        {% endif %}{% endfor %}
+        </div>
+      </details>
     </div>
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
@@ -77,7 +85,21 @@ document.addEventListener("alpine:init", function () {
       useT: function () { var t = parseInt(this.useTarget, 10); return t >= 1 && t <= 100 ? t : this.useUsual; },
       taka: function (v) { return "৳" + Math.round(v).toLocaleString("en-IN"); },
       bankId: "", sameN: 0, filled: "",
-      init: function () { this.read(); },
+      init: function () {
+        var self = this, go = function () { if (location.hash) self.show(location.hash.slice(1)); };
+        this.read();
+        this.$nextTick(go);
+        window.addEventListener("hashchange", go);
+      },
+      // Open the part (or the field) a link points to, with whatever it's folded inside, and put the cursor in it.
+      show: function (id) {
+        var el = document.getElementById(id);
+        if (!el || !this.$root.contains(el)) return;
+        for (var d = el; d; d = d.parentElement && d.parentElement.closest("details")) if (d.tagName === "DETAILS") d.open = true;
+        el.scrollIntoView({ block: "start" });
+        var f = el.matches("input, select, textarea") ? el : el.querySelector("input:not([type=hidden]), select, textarea");
+        if (f) f.focus({ preventScroll: true });
+      },
       // Another card of the same bank: its fees, interest, dollar and points rules, to copy onto this one in a tap.
       sib: function () { return same[this.bankId] || { name: "", fields: {} }; },
       differs: function () {
@@ -95,8 +117,7 @@ document.addEventListener("alpine:init", function () {
           var el = f.namedItem(n);
           if (el.type === "checkbox") el.checked = fields[n]; else el.value = fields[n];
           el.dispatchEvent(new Event("input", { bubbles: true }));
-          var box = el.closest("details");
-          if (box) box.open = true;
+          for (var box = el.closest("details"); box; box = box.parentElement.closest("details")) box.open = true;
         });
         this.filled = this.sib().name;
         this.read();

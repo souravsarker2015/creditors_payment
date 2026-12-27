@@ -1,5 +1,4 @@
-{% load i18n %}{% comment %}Card form: which day the bill counts up to (Card.bill_covers), with a worked example of the next bill
-(cardPreview.work in form.html). Needs: field.{% endcomment %}
+{% load i18n %}{% comment %}Card form: which day the bill counts up to (Card.bill_covers), the worked example is under the two dates in form.html. Needs: field.{% endcomment %}
 <div class="field cc-covers{% if field.errors %} has-error{% endif %}">
   <span class="label" id="{{ field.auto_id }}_label">{{ field.label }}</span>
   <div class="cc-covers-opts" role="radiogroup" aria-labelledby="{{ field.auto_id }}_label">
@@ -14,12 +13,6 @@
     </label>
     {% endfor %}
   </div>
-  {% translate "Your next bill, of {bill}, will count what you spend from {from} to {to}. Pay it by {due}." as eg_due %}
-  {% translate "Your next bill, of {bill}, will count what you spend from {from} to {to}." as eg %}
-  <p class="cc-covers-eg" x-show="cycle" x-cloak role="status">
-    {% include "partials/icon.html" with name="calendar" %}
-    <span x-text="cycle ? (cycle.due ? '{{ eg_due|escapejs }}' : '{{ eg|escapejs }}').replace('{bill}', cycle.bill).replace('{from}', cycle.from).replace('{to}', cycle.to).replace('{due}', cycle.due) : ''"></span>
-  </p>
   <p class="help">{% translate "Not sure? Look at a bill from the bank: is something you bought on the bill day on it, or on the next one?" %}</p>
   {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
 </div>

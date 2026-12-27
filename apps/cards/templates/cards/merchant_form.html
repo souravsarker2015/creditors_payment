@@ -14,7 +14,11 @@
     {% csrf_token %}
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      {% for field in first %}{% include "partials/field.html" %}{% endfor %}
+      <details class="fm-more" id="more"{% if rest_open %} open{% endif %}>
+        <summary class="fm-more-head"><span><b>{% translate "More" context "form" %}</b><small>{% translate "Email reminders, a monthly statement, the most they may hold, a note" %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="form-stack">{% for field in rest %}{% include "partials/field.html" %}{% endfor %}</div>
+      </details>
     </div>
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>

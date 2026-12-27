@@ -25,7 +25,7 @@
           {% empty %}<li data-tone="muted">{% include "partials/icon.html" with name="info" %}<span>{% translate "Nothing to check yet." %}</span></li>
           {% endfor %}
         </ul>
-        <div class="rt-acts"><a href="{% url 'card_edit' card.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a>{% if card.bank.tel %}{% include "cards/_call_bank.html" with c=card %}{% endif %}</div>
+        <div class="rt-acts"><a href="{% url 'card_edit' card.pk %}#transfer_fee_rate-group" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Edit card" %}</a>{% if card.bank.tel %}{% include "cards/_call_bank.html" with c=card %}{% endif %}</div>
       </li>
       {% endfor %}
     </ul>

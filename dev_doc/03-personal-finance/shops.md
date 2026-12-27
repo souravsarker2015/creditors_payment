@@ -8,6 +8,8 @@
 
 [models.py](../../apps/shops/models.py) · [views.py](../../apps/shops/views.py) · [forms.py](../../apps/shops/forms.py) · [urls.py](../../apps/shops/urls.py)
 
+**উপরের বার:** Overview, তালিকা, যোগ করা, টাকা লেখা ও "All" বাক্স (তিন খাতার সব পাতা); নিজের মতো সাজানো যায় — [page-bar.md](../07-platform/page-bar.md)। নতুন পাতা হলে [ledger_nav.py](../../apps/core/ledger_nav.py)-তে একটি লাইন।
+
 ## ডেটা মডেল
 
 - **Shop:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `shops/0010_name_bn`), `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।

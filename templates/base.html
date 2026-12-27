@@ -224,7 +224,7 @@
             </div>
             {% endif %}
 
-            {% if user.is_authenticated %}{% if '/cards/' == request.path|slice:':7' %}{% load card_nav %}{% card_nav %}{% endif %}{% endif %}
+            {% load page_bar %}{% page_bar %}
             {% block content %}{% endblock %}
         </main>
     </div>

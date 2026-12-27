@@ -201,16 +201,59 @@ class DeleteQuestionTests(Base):
 
 
 class CardFormTests(Base):
+    def test_links_into_the_form_lead_to_something_in_it(self):
+        import re
+        from pathlib import Path
+
+        here = Path(__file__).resolve().parent.parent
+        code = "".join(p.read_text() for p in [*here.glob("*.py"), *here.glob("templates/**/*.html")])
+        links = set(re.findall(r"""'card_edit' [\w.]+ %}(?:\?[^"#]*)?#([\w-]+)""", code)) | set(re.findall(r"""reverse\("card_edit"[^"]*"#([\w-]+)""", code))
+        self.assertGreater(len(links), 8)
+        html = self.client.get(reverse("card_edit", args=[self.card.pk])).content.decode()
+        self.assertEqual([x for x in sorted(links) if f'id="{x}"' not in html], [])
+
     def test_the_optional_parts_fold_but_open_on_an_error(self):
         r = self.client.get(reverse("card_create"))
         groups = r.context["form"].groups()
-        self.assertEqual([g[3] for g in groups], [False, False, False, False, False, True, True, True, True, True, True, True, True])   # + reward points, auto-debit (folded); healthy use (open), airport lounge (folded)
-        self.assertFalse(groups[5][4])                                       # the dollar part: only for a dual-currency card
-        self.assertFalse(groups[6][4])
-        self.assertFalse(groups[8][4])                                       # reward points: only once the card counts them
+        self.assertEqual([[f.name for f in g["fields"]] for g in groups if not g["folded"]], [["name", "limit", "statement_day", "due_day"]])
+        self.assertEqual([g["id"] for g in groups if g["open"]], ["name-group"])      # the rest wait under "More", closed
+        self.assertContains(r, '<details class="fm-more" id="more">')
+        fields = [f.name for g in groups for f in g["fields"]]
+        self.assertEqual((sorted(fields), len(fields)), (sorted(r.context["form"].fields), len(set(fields))))     # every field is somewhere, once
         r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
                                                       "opening_date": "2026-01-01", "last4": "12"})
-        self.assertTrue(r.context["form"].groups()[6][4])                    # "Look and number" opens to show the error
+        self.assertEqual(self.opened(r), ["bank-group"])                     # "Bank, look and number" opens to show the error
+        self.assertContains(r, '<details class="fm-more" id="more" open>')
         r = self.client.post(reverse("card_create"), {"name": "X", "statement_day": "5", "due_day": "25", "color": "blue",
                                                       "opening_date": "2026-01-01", "waive_count": "12"})
-        self.assertTrue(r.context["form"].groups()[9][4])                    # "Annual fee": a target needs the fee
+        self.assertEqual(self.opened(r), ["annual_fee-group"])               # a target needs the fee
+
+    def opened(self, r):
+        return [g["id"] for g in r.context["form"].groups() if g["folded"] and g["open"]]
+
+    def test_an_old_card_says_which_parts_are_filled_in(self):
+        filled = lambda: [g["id"] for g in self.client.get(reverse("card_edit", args=[self.card.pk])).context["form"].groups() if g["filled"] and g["folded"]]
+        Card.objects.filter(pk=self.card.pk).update(bank=None, network=None, last4="", expiry="", opening_balance=0, late_fee=None, interest_rate=None,
+                                                    cash_limit=None, transfer_fee_rate=0, annual_fee=None, note="")
+        self.assertEqual(filled(), [])                                       # nothing but what every card starts with
+        Card.objects.filter(pk=self.card.pk).update(late_fee=D("500"), note="from Rafi")
+        self.assertEqual(filled(), ["transfer_fee_rate-group", "note-group"])
+        self.assertContains(self.client.get(reverse("card_edit", args=[self.card.pk])), '<details class="fm-more" id="more" open>')
+
+    def test_four_things_are_enough_for_a_new_card(self):
+        r = self.client.post(reverse("card_create"), {"name": "Quick", "limit": "80000", "statement_day": "5", "due_day": "25", "color": "blue",
+                                                      "opening_date": timezone.localdate().isoformat()})
+        c = Card.objects.get(name="Quick")
+        self.assertRedirects(r, reverse("card_detail", args=[c.pk]))
+        self.assertEqual((c.limit, c.opening_balance, c.bill_covers, c.use_alerts), (D("80000"), 0, "before", False))
+
+    def test_saving_goes_back_to_where_it_was_opened(self):
+        url = reverse("card_edit", args=[self.card.pk])
+        back = reverse("card_list")
+        self.assertContains(self.client.get(url + f"?next={back}"), f'href="{back}" class="back-link"')
+        r = self.client.post(url + f"?next={back}", {"name": "UCB Visa", "limit": "100000", "statement_day": "5", "due_day": "25", "color": "blue",
+                                                     "opening_date": self.card.opening_date.isoformat()})
+        self.assertRedirects(r, back)
+        r = self.client.post(url + "?next=https://evil.example/", {"name": "UCB Visa", "limit": "100000", "statement_day": "5", "due_day": "25",
+                                                                   "color": "blue", "opening_date": self.card.opening_date.isoformat()})
+        self.assertRedirects(r, reverse("card_detail", args=[self.card.pk]))
