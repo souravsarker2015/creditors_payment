@@ -8,6 +8,7 @@ Optional: intro (a line above the form), next (page to return to), show_forgot (
       <h1 class="page-title mt-5">{{ heading }}</h1>
       <p class="page-subtitle mx-auto">{{ subheading }}</p>
     </div>
+    {% if passkey_login %}{% include "accounts/_passkey_button.html" with purpose="login" %}{% endif %}
     <form method="post" class="card card-body form-stack !p-6" novalidate>
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}

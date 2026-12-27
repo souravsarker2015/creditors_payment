@@ -1,0 +1,20 @@
+{% load static i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" data-theme="{{ user_theme_mode }}" data-accent="{{ user_accent }}" data-bg="{{ user_background }}" data-lock-sid="{{ quick_lock_row.pk }}" data-lock-after="{{ quick_lock.after }}" data-lock-ver="{{ quick_lock.changed_at|date:'U' }}" data-user="{{ user.pk }}"{% if LANGUAGE_CODE == "bn" %} data-lang="bn"{% endif %}>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#16241f">
+  <link rel="manifest" href="{% url 'manifest' %}" crossorigin="use-credentials">
+  <link rel="icon" href="{% static 'img/icons/icon-192.png' %}">
+  <title>{% translate "Locked" %} | FinTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/tailwind.css' %}">
+</head>
+<body>
+  {% include "partials/lock.html" with lock_page=True %}
+  <noscript><style>#ft-lock { display: grid; }</style></noscript>
+  {% if quick_lock_pass %}<script src="{% asset 'js/passkey.js' %}"></script>{% endif %}
+  <script src="{% asset 'js/lock.js' %}"></script>
+</body>
+</html>

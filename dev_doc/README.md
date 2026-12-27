@@ -20,6 +20,9 @@
 - [সূচি](02-accounts/README.md)
 - [Authentication ও নিরাপত্তা](02-accounts/authentication.md)
 - [দুই ধাপের সাইন ইন](02-accounts/two-step-sign-in.md)
+- [কুইক লক: দূরে থাকলে PIN](02-accounts/quick-lock.md)
+- [আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন](02-accounts/passkeys.md)
+- [নিরাপত্তার ইমেইল ও "This wasn't me"](02-accounts/security-alerts.md)
 - [পছন্দ ও ব্যবহারকারী](02-accounts/preferences-and-users.md)
 
 ## 03 — ব্যক্তিগত ও ঘরের হিসাব

@@ -14,7 +14,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import totp, twofactor
-from ..models import SecuritySettings, ServerSettings, SignIn, TwoFactor, TwoFactorMethod, TwoFactorPolicy
+from ..models import QuickLock, SecuritySettings, ServerSettings, SignIn, TwoFactor, TwoFactorMethod, TwoFactorPolicy
+from ..quicklock import keep_pin
 
 PW = "Str0ng-pass-123"
 ACCOUNT = "account_settings"
@@ -422,8 +423,9 @@ class PagesTests(Base):
 
     def test_the_account_page_in_every_state(self):
         self.client.force_login(self.user)
-        self.assertContains(self.client.get(reverse(ACCOUNT)), "1 of 2 done")
+        self.assertContains(self.client.get(reverse(ACCOUNT)), "1 of 3 done")
         tf = self.on()
+        QuickLock.objects.create(user=self.user, pin=keep_pin("7391"))
         page = self.client.get(reverse(ACCOUNT))
         self.assertContains(page, "Your account is well protected")
         self.assertContains(page, "Code by email, as a backup")

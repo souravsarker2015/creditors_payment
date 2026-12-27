@@ -1,9 +1,10 @@
 {% load static i18n work %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}" class="h-full"{% if user.is_authenticated %} data-user="{{ user.pk }}" data-today="{% now 'Y-m-d' %}"{% endif %} data-theme="{{ user_theme_mode }}" data-accent="{{ user_accent }}" data-bg="{{ user_background }}" data-view-pref="{{ user_view_mode }}" data-view="web"{% if LANGUAGE_CODE == "bn" %} data-lang="bn"{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}" class="h-full"{% if user.is_authenticated %} data-user="{{ user.pk }}" data-today="{% now 'Y-m-d' %}"{% endif %}{% if quick_lock %} data-lock-sid="{{ quick_lock_row.pk }}" data-lock-after="{{ quick_lock.after }}" data-lock-ver="{{ quick_lock.changed_at|date:'U' }}"{% endif %} data-theme="{{ user_theme_mode }}" data-accent="{{ user_accent }}" data-bg="{{ user_background }}" data-view-pref="{{ user_view_mode }}" data-view="web"{% if LANGUAGE_CODE == "bn" %} data-lang="bn"{% endif %}>
 <head>
     <meta charset="UTF-8">
     {% include "partials/freshness.html" %}
+    {% if user.is_authenticated %}{% include "partials/lock_head.html" %}{% endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#16241f">
     <script>
@@ -175,6 +176,9 @@
                             {% include "partials/icon.html" with name="users" %}{% translate "People & access" %}
                         </a>
                         {% endif %}
+                        {% if quick_lock %}
+                        <form method="post" action="{% url 'quick_lock_now' %}" data-lock-now>{% csrf_token %}<button type="submit" class="menu-item" role="menuitem" @click="open = false">{% include "partials/icon.html" with name="lock" %}{% translate "Lock now" %}</button></form>
+                        {% endif %}
                         <a href="{% url 'logout' %}" class="menu-item is-danger" role="menuitem">
                             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" /></svg>
                             {% translate "Log Out" %}
@@ -221,7 +225,7 @@
             {% block content %}{% endblock %}
         </main>
     </div>
-    {% if user.is_authenticated %}{% include "partials/app_shell.html" %}{% endif %}
+    {% if user.is_authenticated %}{% include "partials/app_shell.html" %}{% include "partials/lock.html" with next="" %}{% endif %}
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     {% if LANGUAGE_CODE == "bn" %}<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/bn.js"></script>{% endif %}
@@ -668,6 +672,7 @@
     </script>
     <script src="{% asset 'js/offline.js' %}"></script>
     <script src="{% asset 'js/infinite.js' %}"></script>
+    {% if user.is_authenticated %}{% if quick_lock_pass %}<script src="{% asset 'js/passkey.js' %}"></script>{% endif %}<script src="{% asset 'js/lock.js' %}"></script>{% endif %}
     {% if user.is_authenticated %}
     <script>
     /* A focus session (Productivity → Focus) keeps going while you're in another part of the app:

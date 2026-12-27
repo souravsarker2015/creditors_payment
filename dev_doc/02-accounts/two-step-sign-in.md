@@ -13,7 +13,7 @@
 | **অ্যাপ + ইমেইল বিকল্প** (`email_backup=True`) | ফোন কাছে না থাকলে ইমেইলে কোড | নিজে চালু করলে |
 | **Recovery code** | ১০টি, প্রতিটি একবার | ফোন হারালে |
 
-Passkey (আঙুলের ছাপ) এখনো নেই: domain নাম ছাড়া (শুধু IP-তে) browser তা দেয় না। [backlog](../backlog.md) দেখুন।
+[আঙুলের ছাপ বা মুখ](passkeys.md) দিয়ে সাইন ইন করলে পাসওয়ার্ড আর দ্বিতীয় ধাপ দুটোই হয়ে যায়; "Is it you?"-তেও চলে। সাইটের domain নাম লাগে।
 
 ## নিয়ম
 
@@ -40,6 +40,8 @@ Account & security → Security settings (`SecuritySettings`):
 | `email_codes` | ইমেইলে কোড নেওয়া যাবে কি না। বন্ধ করলেও যাঁর একমাত্র উপায় ইমেইল, তিনি আটকান না | হ্যাঁ |
 | `trust_days` | বিশ্বস্ত device কত দিন | ৩০ |
 | `email_code_minutes` | ইমেইলের কোড কত মিনিট | ১০ |
+| `alert_days` | ["This wasn't me"](security-alerts.md) লিংক কত দিন চলে | ৭ |
+| `passkeys` | [আঙুলের ছাপে সাইন ইন](passkeys.md) করা যাবে কি না | হ্যাঁ |
 
 ভুলের সীমা আর ঘণ্টায় কয়টা ইমেইল: [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)।
 

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Was this you?" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="ts-page">
+  {% if over %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="clock" %}</span>
+    <h1 class="page-title mt-4">{% translate "This link doesn't work any more" %}</h1>
+    <p class="page-subtitle mx-auto">{% translate "It was used already, or it's too old. If you think someone else is in your account, choose a new password now." %}</p>
+  </div>
+  <a href="{% url 'password_reset' %}" class="btn btn-primary btn-block">{% translate "Choose a new password" %}</a>
+  {% elif fine %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="check" %}</span>
+    <h1 class="page-title mt-4">{% translate "Good, nothing to do" %}</h1>
+    <p class="page-subtitle mx-auto">{% translate "Nothing was changed. You can close this page." %}</p>
+  </div>
+  <a href="{% url 'home' %}" class="btn btn-secondary btn-block">{% translate "Open FinTrack" %}</a>
+  {% else %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark sa-mark">{% include "partials/icon.html" with name="shield" %}</span>
+    <h1 class="page-title mt-4">{% translate "Was this you?" %}</h1>
+    <p class="page-subtitle mx-auto">{{ alert.text }}</p>
+  </div>
+  <div class="card card-body !p-6">
+    <p class="sa-lead">{% translate "If it wasn't you, one tap does this:" %}</p>
+    <ul class="sa-list">
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "Signs out every phone and computer, theirs and yours." %}</span></li>
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "Stops the old password at once." %}</span></li>
+      {% if old_email %}<li>{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate %}Puts your email back to {{ old_email }}.{% endblocktranslate %}</span></li>{% endif %}
+      <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "Lets you choose a new password on the next page." %}</span></li>
+    </ul>
+    <form method="post">{% csrf_token %}<input type="hidden" name="answer" value="not">
+      <button type="submit" class="btn btn-danger btn-block btn-lg">{% translate "This wasn't me" %}</button></form>
+    <form method="post" class="sa-me">{% csrf_token %}<input type="hidden" name="answer" value="me">
+      <button type="submit" class="btn btn-ghost btn-block">{% translate "It was me" %}</button></form>
+  </div>
+  <p class="help mt-4 text-center">{% translate "None of your records are touched." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

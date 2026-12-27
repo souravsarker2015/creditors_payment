@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, views_alert, views_lock, views_passkey
 
 urlpatterns = [
     path("signup/", views.signup_view, name="signup"),
@@ -18,6 +18,17 @@ urlpatterns = [
     path("account/two-step/off/", views.two_factor_disable_view, name="two_factor_disable"),
     path("account/two-step/recovery-codes/", views.two_factor_recovery_view, name="two_factor_recovery"),
     path("account/two-step/forget-devices/", views.two_factor_forget_devices_view, name="two_factor_forget_devices"),
+    path("account/quick-lock/", views_lock.quick_lock_view, name="quick_lock"),
+    path("lock/", views_lock.lock_view, name="quick_lock_page"),
+    path("lock/now/", views_lock.lock_now_view, name="quick_lock_now"),
+    path("lock/here/", views_lock.lock_here_view, name="quick_lock_here"),
+    path("lock/open/", views_lock.lock_open_view, name="quick_lock_open"),
+    path("passkey/ask/", views_passkey.passkey_ask_view, name="passkey_ask"),
+    path("passkey/done/", views_passkey.passkey_done_view, name="passkey_done"),
+    path("account/passkeys/<int:pk>/remove/", views_passkey.passkey_remove_view, name="passkey_remove"),
+    path("not-me/<str:token>/", views_alert.security_alert_view, name="security_alert"),
+    path("account/was-it-you/<int:pk>/", views_alert.security_alert_answer_view, name="security_alert_answer"),
+    path("account/sign-ins/<int:pk>/name/", views.name_device_view, name="name_device"),
     path("account/sign-ins/<int:pk>/out/", views.sign_out_device_view, name="sign_out_device"),
     path("account/sign-ins/out-everywhere-else/", views.sign_out_others_view, name="sign_out_others"),
     path("account/email-and-jobs/", views.server_settings_view, name="server_settings"),

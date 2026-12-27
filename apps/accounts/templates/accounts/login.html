@@ -8,3 +8,4 @@
 {% translate "Not a member?" as alt_text %}{% translate "Create account" as alt_link_text %}{% if open_signup %}{% url 'signup' as alt_url %}{% endif %}
 {% include "accounts/_auth_card.html" with show_forgot=True %}
 {% endblock %}
+{% block extra_js %}{% if passkey_login %}{% load static %}<script src="{% asset 'js/passkey.js' %}"></script>{% endif %}{% endblock %}

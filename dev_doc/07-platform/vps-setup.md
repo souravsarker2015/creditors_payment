@@ -84,7 +84,7 @@ Port 25 Oracle বন্ধ রাখে। Gmail-এর 587 (STARTTLS) কা�
 - **ডোমেইন নেই:** Let's Encrypt ২০২৬ সালের জানুয়ারি থেকে শুধু IP-র জন্যও certificate দেয়, তাই সাইট খুলবে `https://130.210.108.142`-এ। ধাপ ৮-এ `fintrack-ip.conf` ব্যবহার করবেন। এই সার্ভার এভাবেই চলছে।
   - certificate মাত্র ~৬ দিনের, নিজে থেকে ~৪.৫ দিন পরপর renew হয়।
   - এর জন্য certbot ৫.৪ বা নতুন লাগে। Ubuntu-র apt-এর certbot (৪.০) পুরোনো, তাই ধাপ ১-এ snap থেকে বসানো হয়েছে।
-  - পরে ডোমেইন নিলে শুধু ধাপ ৮-এর ডোমেইনের অংশটা করে নিন।
+  - পরে ডোমেইন নিলে ধাপ ৮-এর ["চালু সাইটে পরে নাম দেওয়া"](#চালু-সাইটে-পরে-নাম-দেওয়া) অংশটা করে নিন।
 
 ## ৪. PostgreSQL
 
@@ -212,6 +212,19 @@ sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d আপনার-ডোমেইন      # https যোগ করে, নিজে নিজে renew করে (snap-এর certbot-এ nginx plugin আছে)
 ```
+
+### চালু সাইটে পরে নাম দেওয়া
+
+IP-তে চলা সাইটে নাম যোগ করলে IP-ও আগের মতো চলে। নাম থাকলে [আঙুলের ছাপে সাইন ইন](../02-accounts/passkeys.md) করা যায়।
+
+1. নামের A record-এ server-এর IP দিন। Account → Email & background jobs → Site address-এ নামটা লিখে দেখুন এখানে আসে কি না।
+2. server-এ চালান:
+
+```bash
+cd ~/creditors_payment && bash deploy/domain.sh fintrack.example.com
+```
+
+script যা করে: নামটা সত্যি এই server-এ আসে কি না দেখে (না এলে কিছু না বদলে থামে) → certificate → [fintrack-name.conf](../../deploy/nginx/fintrack-name.conf) → `.env`-এ `DJANGO_ALLOWED_HOSTS` ও `SITE_URL` → restart। nginx মেনে না নিলে আগের config ফেরে। আবার চালালে সমস্যা নেই।
 
 **সতর্কতা:** `/media/`-কে nginx দিয়ে কখনো খোলা রাখবেন না। রসিদ, মেমো, পুকুরের ছবি অ্যাপ নিজে দেখায়, শুধু যার দেখার অনুমতি আছে তাকে। config-এ `/media/` ইচ্ছে করেই 404 দেয়।
 

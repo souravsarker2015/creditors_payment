@@ -7917,3 +7917,66 @@ button.bd-day:hover { transform: translateY(-1px); }
 .ts-tip-do { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .form-stack > :nth-child(1 of :not(input[type="hidden"])) { margin-top: 0; }      /* the hidden csrf field left an empty strip on top */
 .chip:not(:has(.chip-x)) { padding-right: 0.75rem; }      /* no ✕ in it: the same room on both sides */
+
+/* ── Quick lock (templates/partials/lock.html, static/js/lock.js) ─────────── */
+html[data-locked] body > *:not(#ft-lock) { visibility: hidden !important; }
+html[data-locked] { overflow: hidden; }
+html[data-away][data-lock-sid] body { visibility: hidden; }
+.lk { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--text-primary); background: var(--surface); overflow-y: auto; }
+.lk[open] { display: grid; place-items: center; }
+.lk::backdrop { background: var(--surface); }
+.lk:focus { outline: none; }
+.lk-box { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 21rem; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.lk-logo { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: .95rem; background: var(--gold); color: #221a06; font: 700 1.6rem Georgia, serif; }
+.lk-title { margin-top: 1rem; font: 700 1.375rem/1.3 var(--font-display); }
+.lk-who { margin-top: .125rem; font-size: .8125rem; color: var(--text-muted); overflow-wrap: anywhere; text-align: center; }
+.lk-dots { display: flex; gap: .875rem; margin-top: 1.375rem; min-height: .9rem; }
+.lk-dots i { width: .875rem; height: .875rem; border: 2px solid var(--text-muted); border-radius: 9999px; transition: background-color .12s, border-color .12s, transform .12s; }
+.lk-dots i.is-in { border-color: var(--accent); background: var(--accent); transform: scale(1.1); }
+.lk-dots.is-wrong { animation: lk-no .34s ease; }
+@keyframes lk-no { 20%, 60% { transform: translateX(-.5rem); } 40%, 80% { transform: translateX(.5rem); } }
+@media (prefers-reduced-motion: reduce) { .lk-dots.is-wrong { animation: none; } }
+.lk-say { min-height: 2.6em; margin: .75rem 0 .25rem; font-size: .8438rem; line-height: 1.3; text-align: center; color: var(--text-muted); }
+.lk-say[data-bad] { color: var(--status-critical); font-weight: 600; }
+.lk-typed { position: absolute; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
+.lk-pad { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: .75rem 1.25rem; justify-content: center; }
+.lk-key { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border: 1px solid var(--border-soft); border-radius: 9999px; background: var(--surface-raised); color: var(--text-primary); font: 600 1.625rem/1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.lk-key:hover { border-color: var(--border); }
+.lk-key:active { background: var(--accent-soft); border-color: var(--accent); }
+.lk-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lk-side { border-color: transparent; background: transparent; color: var(--text-secondary); }
+.lk-side svg { width: 1.6rem; height: 1.6rem; }
+.lk-side[data-lock-finger] { color: var(--accent); }
+.lk-forgot { display: inline-block; margin-top: 1.125rem; padding: .5rem; font-size: .8125rem; font-weight: 600; text-align: center; color: var(--accent); }
+@media (max-height: 620px) { .lk-pad { grid-template-columns: repeat(3, 3.6rem); gap: .5rem 1.1rem; } .lk-key { width: 3.6rem; height: 3.6rem; font-size: 1.375rem; } .lk-logo { display: none; } .lk-title { margin-top: 0; } .lk-dots { margin-top: .75rem; } .lk-forgot { margin-top: .5rem; } }
+.lk-how { display: grid; gap: .75rem; margin-top: .875rem; }
+.lk-how li { display: flex; gap: .75rem; font-size: .875rem; line-height: 1.5; color: var(--text-secondary); }
+.lk-how svg { flex-shrink: 0; width: 1.2rem; height: 1.2rem; margin-top: .1rem; color: var(--accent); }
+.app-list-form { display: contents; }
+
+/* "This wasn't me", "Was this you?", fingerprint button, device names, site address */
+.sa-mark { background: var(--status-warn-bg, var(--accent-soft)); color: var(--status-warn, var(--accent)); }
+.sa-lead { font-weight: 650; color: var(--text-primary); }
+.sa-list { display: grid; gap: .5rem; margin: .75rem 0 1.25rem; }
+.sa-list li { display: flex; gap: .625rem; font-size: .875rem; line-height: 1.45; color: var(--text-secondary); }
+.sa-list svg { flex-shrink: 0; width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: var(--status-good); }
+.sa-me { margin-top: .5rem; }
+.sa-ask { border-color: color-mix(in srgb, var(--status-warn, var(--accent)) 45%, var(--border)); background: var(--status-warn-bg, var(--surface)); }
+.sa-ask .ts-tip-icon { background: var(--status-warn, var(--accent)); color: #fff; }
+.pk-use { margin-bottom: 1rem; }
+.pk-first { margin-bottom: -1rem; }
+.pk-say { font-size: .8125rem; line-height: 1.45; color: var(--status-critical); }
+.pk-say:not(:empty) { margin-top: .5rem; }
+.pk-or { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; font-size: .75rem; color: var(--text-muted); }
+.pk-or::before, .pk-or::after { content: ""; flex: 1; height: 1px; background: var(--border-soft); }
+.signin-idle { margin-top: .25rem; font-size: .78rem; color: var(--status-warn, var(--text-secondary)); }
+.signin-rename { margin-top: .125rem; }
+.signin-rename summary { display: inline-block; padding: .25rem 0; font-size: .78rem; font-weight: 600; color: var(--accent); cursor: pointer; list-style: none; }
+.signin-rename summary::-webkit-details-marker { display: none; }
+.signin-rename form { display: flex; gap: .5rem; margin-top: .25rem; max-width: 20rem; }
+.signin-rename .form-input { flex: 1; min-width: 0; }
+.sn-check { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; max-width: 28rem; }
+.sn-check .form-input { flex: 1 1 12rem; min-width: 0; }
+.sn-say { margin-top: .5rem; font-size: .8438rem; line-height: 1.45; overflow-wrap: anywhere; }
+.sn-say[data-tone="good"] { color: var(--status-good); }
+.sn-say[data-tone="warn"] { color: var(--status-warn); }

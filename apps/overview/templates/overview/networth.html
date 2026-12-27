@@ -13,7 +13,8 @@
     </div>
   </header>
 
-  {% if suggest_two_step %}
+  {% if ask_device %}{% include "accounts/_ask_device.html" with back="/" %}{% endif %}
+  {% if suggest_two_step and not ask_device %}
   <section class="ts-tip" aria-label="{% translate 'Two-step sign-in' %}">
     <span class="ts-tip-icon">{% include "partials/icon.html" with name="shield" %}</span>
     <div class="min-w-0">

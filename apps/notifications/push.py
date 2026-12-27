@@ -100,7 +100,7 @@ def good_address(url):
     return parts.scheme == "https" and any(host == s or host.endswith("." + s) for s in SERVICES)
 
 
-def add_device(user, endpoint, p256dh, auth, name=""):
+def add_device(user, endpoint, p256dh, auth, name="", sign_in_device=""):
     """Remember this device for this person (and for nobody else: a phone two people sign in on belongs to the last
     one). None when the address or keys can't be right."""
     if len(endpoint) > 1000 or not good_address(endpoint):
@@ -113,7 +113,7 @@ def add_device(user, endpoint, p256dh, auth, name=""):
         return None
     PushDevice.objects.filter(endpoint=endpoint).exclude(user=user).delete()
     device, _new = PushDevice.objects.update_or_create(user=user, endpoint=endpoint, defaults={
-        "p256dh": p256dh, "auth": auth, "name": name[:60], "failing_since": None})
+        "p256dh": p256dh, "auth": auth, "name": name[:60], "failing_since": None, "sign_in_device": sign_in_device})
     extra = PushDevice.objects.filter(user=user).order_by("-created_at", "-pk").values_list("pk", flat=True)[MAX_DEVICES:]
     PushDevice.objects.filter(pk__in=list(extra)).delete()
     return device

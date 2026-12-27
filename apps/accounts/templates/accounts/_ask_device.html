@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}"Was this you?" on a device they already use (alerts.to_ask). `back`: the page to return to.{% endcomment %}
+<section class="ts-tip sa-ask" aria-label="{% translate 'Was this you?' %}">
+  <span class="ts-tip-icon">{% include "partials/icon.html" with name="shield" %}</span>
+  <div class="min-w-0">
+    <p class="ts-tip-title">{% blocktranslate with device=ask_device.label %}Did you sign in on {{ device }}?{% endblocktranslate %}</p>
+    <p class="ts-tip-text">{{ ask_device.created_at|date:"j M Y, g:i A" }}{% if ask_device.sign_in.ip %} · {% translate "internet address" %} <span class="num">{{ ask_device.sign_in.ip }}</span>{% endif %}</p>
+    <div class="ts-tip-do">
+      <form method="post" action="{% url 'security_alert_answer' ask_device.pk %}">{% csrf_token %}<input type="hidden" name="answer" value="me"><input type="hidden" name="next" value="{{ back }}"><button type="submit" class="btn btn-secondary btn-sm">{% translate "Yes, it was me" %}</button></form>
+      <form method="post" action="{% url 'security_alert_answer' ask_device.pk %}" data-confirm="{% translate 'Sign out everywhere else? You stay signed in here, and choose a new password next.' %}" data-confirm-ok="{% translate 'Sign them out' %}">{% csrf_token %}<input type="hidden" name="answer" value="not"><button type="submit" class="btn btn-danger btn-sm">{% translate "No, it wasn't me" %}</button></form>
+    </div>
+  </div>
+</section>

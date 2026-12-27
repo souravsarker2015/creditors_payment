@@ -1,0 +1,12 @@
+{% comment %}Before anything is drawn: is it past the time to lock? (the rest: static/js/lock.js) The server decides for pages it sends; this is
+for pages kept on the phone, the back button, and a page the server sent while another tab was locked.{% endcomment %}<script>
+(function () {
+  var d = document.documentElement, sid = +d.getAttribute("data-lock-sid") || 0, kept = !!document.querySelector('meta[name="ft-cached"]'), s;
+  try { s = JSON.parse(localStorage.getItem("ft-lock") || "null"); } catch (e) { return; }
+  if (!s) return;
+  if (!kept && !sid && d.hasAttribute("data-user")) { localStorage.removeItem("ft-lock"); return; }   // turned off
+  if (!kept && sid > s.sid) return;                                                                      // signed in again since
+  var away = Date.now() - s.seen;
+  if (s.locked || away > s.after * 60000 || away < -60000) d.setAttribute("data-locked", "");
+})();
+</script>

@@ -19,7 +19,7 @@ import time
 from django.conf import settings
 from django.contrib.auth import get_user_model, login
 from django.core.cache import cache
-from django.core.mail import EmailMultiAlternatives, send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.db.models import F
 from django.template.loader import render_to_string
@@ -87,10 +87,11 @@ def codes_ran_out(request, user):
     n = cache.get(_rounds_key(user), 0) + 1
     cache.set(_rounds_key(user), n, conf_minutes() * 60)
     note("two-step", client_ip(request), user.get_username())
-    notify(request, user, _("Someone typed your password but not the code"),
-           _("On %(when)s someone typed the right password for your FinTrack account, then wrong codes, from internet address %(ip)s. "
-             "They did not get in. If it wasn't you, someone knows your password: change it now.")
-           % {"when": when_text(), "ip": client_ip(request) or "?"})
+    with translation.override(user.profile.language):       # the owner's, not that browser's
+        notify(request, user, _("Someone typed your password but not the code"),
+               _("On %(when)s someone typed the right password for your FinTrack account, then wrong codes, from internet address %(ip)s. "
+                 "They did not get in. If it wasn't you, someone knows your password: change it now.")
+               % {"when": when_text(), "ip": client_ip(request) or "?"}, kind="knows")
     return n >= ROUNDS
 
 
@@ -362,6 +363,11 @@ def checkup(user, tf=None):
             out.append({"ok": False, "title": "", "missing": _("Set up your authenticator app again"),
                         "text": _("This server can't read the app's key any more (the server was moved). Turn two-step sign-in off with a recovery code, then on again."),
                         "url": reverse("two_factor_disable"), "do": _("Fix")})
+    from . import quicklock
+
+    lock = quicklock.of(user)
+    out.append({"ok": lock is not None and quicklock.readable(lock), "title": _("The quick lock is on"), "missing": _("Turn on the quick lock"),
+                "text": _("A short PIN after a few minutes away, so nobody who picks up your phone sees your money."), "url": reverse("quick_lock"), "do": _("Turn on")})
     return out
 
 
@@ -381,16 +387,26 @@ def when_text():
     return date_format(timezone.localtime(), "j M Y, g:i A")
 
 
-def notify(request, user, subject, message, to=None):
-    """A short security email ("your password was changed"…). Never blocks
-    what it reports: a mail outage is only logged."""
+def notify(request, user, subject, message, to=None, *, kind="other", sign_in=None, old_email=""):
+    """A short security email ("your password was changed"…) with its "This wasn't me" button (alerts.py). Never blocks what
+    it reports: a mail outage is only logged. Without an email address the alert is still kept, to be asked on a device."""
+    from . import alerts
+
     to = to or user.email
+    button = ""
+    try:
+        with transaction.atomic():
+            _alert, button = alerts.make(request, user, kind, message, sign_in=sign_in, old_email=old_email, link=bool(to))
+    except Exception:  # noqa: BLE001
+        logger.exception("Couldn't keep a security alert for user %s", user.pk)
     if not to:
         return
-    ctx = {"user": user, "message": message,
+    ctx = {"user": user, "message": message, "subject": subject, "button_url": button, "days": policy().alert_days,
            "reset_url": request.build_absolute_uri(reverse("password_reset")),
            "account_url": request.build_absolute_uri(reverse("account_settings"))}
     try:
-        send_mail(subject, render_to_string("accounts/email/security_notice.txt", ctx, request=request), None, [to])
+        msg = EmailMultiAlternatives(subject, render_to_string("accounts/email/security_notice.txt", ctx, request=request), None, [to])
+        msg.attach_alternative(render_to_string("accounts/email/security_notice.html", ctx, request=request), "text/html")
+        msg.send()
     except Exception:  # noqa: BLE001
         logger.exception("Couldn't send a security email to user %s", user.pk)

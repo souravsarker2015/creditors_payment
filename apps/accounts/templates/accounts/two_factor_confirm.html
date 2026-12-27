@@ -5,6 +5,7 @@
 
 {% block content %}
 {% translate "Is it you?" as heading %}{% if tf %}{% translate "Before changing how your account is protected, type your code — so nobody else can do it on your open phone." as text %}{% else %}{% translate "Before changing how your account is protected, type your password — so nobody else can do it on your open phone." as text %}{% endif %}{% translate "Continue" as submit_label %}{% translate "Cancel" as cancel_text %}
+{% if has_pass %}<div class="ts-page pk-first">{% include "accounts/_passkey_button.html" with purpose="fresh" %}</div>{% endif %}
 {% include "accounts/_two_step_card.html" with icon="lock" keep_next=next %}
 {% endblock %}
-{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% endblock %}
+{% block extra_js %}{% include "accounts/_two_step_js.html" %}{% if has_pass %}{% load static %}<script src="{% asset 'js/passkey.js' %}"></script>{% endif %}{% endblock %}

@@ -20,10 +20,13 @@
     <a href="#email" class="chip">{% translate "Email" %}</a>
     <a href="#password" class="chip">{% translate "Password" %}</a>
     <a href="#two-factor" class="chip">{% translate "Two-step sign-in" %}</a>
+    <a href="#quick-lock" class="chip">{% translate "Quick lock" %}</a>
+    {% if passkeys_here or passkeys %}<a href="#passkeys" class="chip">{% translate "Fingerprint or face" %}</a>{% endif %}
     <a href="#sign-ins" class="chip">{% translate "Where you're signed in" %}</a>
     {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a><a href="{% url 'server_settings' %}" class="chip">{% translate "Email & background jobs" %}</a>{% endif %}
   </nav>
 
+  {% if ask_device %}{% include "accounts/_ask_device.html" with back="" %}{% endif %}
   <section class="card sck" aria-labelledby="sck-title"{% if checks_ok == checks|length %} data-done{% endif %}>
     <div class="sck-head">
       <span class="sck-mark">{% if checks_ok == checks|length %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="shield" %}{% endif %}</span>
@@ -159,6 +162,61 @@
     </div>
   </section>
 
+  <section class="card" id="quick-lock">
+    <div class="card-header ts-head">
+      <div class="min-w-0">
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="lock" %}</span>{% translate "Quick lock" %}
+          {% if quick_lock_set %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
+        <p class="card-subtitle">{% if quick_lock_set %}{% blocktranslate with time=quick_lock_set.get_after_display where=quick_lock_set.get_where_display %}Asks for your PIN after {{ time }} away. {{ where }}.{% endblocktranslate %}{% else %}{% translate "A short PIN after a few minutes away, so nobody who picks up your phone sees your money." %}{% endif %}</p>
+      </div>
+      <a href="{% url 'quick_lock' %}" class="ts-switch{% if quick_lock_set %} is-on{% endif %}" aria-label="{% if quick_lock_set %}{% translate 'Change the quick lock, or turn it off' %}{% else %}{% translate 'Turn on the quick lock' %}{% endif %}"></a>
+    </div>
+    {% if quick_lock_set %}
+    <div class="card-body tfa-actions !pt-0">
+      {% if lock_works_here %}<form method="post" action="{% url 'quick_lock_now' %}" data-lock-now>{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="lock" %}{% translate "Lock now" %}</button></form>{% endif %}
+      <a href="{% url 'quick_lock' %}" class="btn btn-soft btn-sm">{% translate "Change the PIN or the time" %}</a>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if passkeys_on %}{% if passkeys_here or passkeys or named_site or user.is_superuser %}
+  <section class="card" id="passkeys" data-passkey-have="{% translate 'This device is set up already.' %}">
+    <div class="card-header">
+      <div class="min-w-0">
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="fingerprint" %}</span>{% translate "Fingerprint or face" %}</h2>
+        <p class="card-subtitle">{% translate "Sign in with one touch, no password and no code. Your fingerprint never leaves your device." %}</p>
+      </div>
+    </div>
+    {% if passkeys %}
+    <ul class="signin-list">
+      {% for p in passkeys %}
+      <li class="signin-row">
+        <span class="signin-icon">{% include "partials/icon.html" with name="fingerprint" %}</span>
+        <div class="min-w-0 flex-1">
+          <p class="signin-name">{{ p.name|default:p.site }}</p>
+          <p class="signin-meta">{% blocktranslate with when=p.created_at|date:"j M Y" %}added {{ when }}{% endblocktranslate %} · {% if p.last_used_at %}{% blocktranslate with ago=p.last_used_at|timesince %}used {{ ago }} ago{% endblocktranslate %}{% else %}{% translate "not used yet" %}{% endif %}{% if p.site != here %} · {{ p.site }}{% endif %}</p>
+        </div>
+        <form method="post" action="{% url 'passkey_remove' p.pk %}" data-confirm="{% blocktranslate with d=p.name|default:p.site %}Remove {{ d }}? It can't sign in here any more; your password still can.{% endblocktranslate %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Remove" %}</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="card-body">
+      {% if passkeys_here %}
+      <div data-passkey-only hidden><button type="button" class="btn btn-primary" data-passkey="add">{% include "partials/icon.html" with name="plus" %}{% translate "Set up this device" %}</button></div>
+      <p class="pk-say" data-passkey-say role="alert"></p>
+      {% elif named_site %}
+      <p class="help">{% blocktranslate %}It works at {{ named_site }}, not at the address you're using now.{% endblocktranslate %}</p>
+      <a href="{{ named_site }}{% url 'account_settings' %}#passkeys" class="btn btn-secondary btn-sm mt-3">{% translate "Open that address" %}</a>
+      {% else %}
+      <p class="help">{% translate "Phones and browsers allow this only on a site with a name (like fintrack.example.com), and yours is opened by a number." %}</p>
+      {% if user.is_superuser %}<a href="{% url 'server_settings' %}#site" class="btn btn-secondary btn-sm mt-3">{% translate "How to give the site a name" %}</a>{% endif %}
+      {% endif %}
+    </div>
+    {% if passkeys_here %}<span hidden data-passkeys-all="{{ passkey_ids }}" data-site="{{ here }}" data-user-id="{{ passkey_user }}"></span>{% endif %}
+  </section>
+  {% endif %}{% endif %}
+
   <section class="card" id="sign-ins">
     <div class="card-header">
       <div>
@@ -171,10 +229,13 @@
       <li class="signin-row" data-signin="{{ s.pk }}"{% if s.is_current %} data-current{% endif %}>
         <span class="signin-icon">{% if s.phone %}{% include "partials/icon.html" with name="device-phone" %}{% else %}{% include "partials/icon.html" with name="device-desktop" %}{% endif %}</span>
         <div class="min-w-0 flex-1">
-          <p class="signin-name">{{ s.label }}{% if s.is_current %} <span class="badge" data-tone="good">{% translate "This device" %}</span>{% endif %}</p>
-          <p class="signin-meta">{% if s.active_now %}{% translate "Active now" %}{% else %}{% blocktranslate with ago=s.last_seen|timesince %}Active {{ ago }} ago{% endblocktranslate %}{% endif %} · {% blocktranslate with when=s.created_at|date:"j M Y" %}signed in {{ when }}{% endblocktranslate %}{% if s.ip %} · <span class="num">{{ s.ip }}</span>{% endif %}</p>
+          <p class="signin-name">{{ s.label }}{% if s.is_current %} <span class="badge" data-tone="good">{% translate "This device" %}</span>{% elif s.is_new %} <span class="badge" data-tone="warn">{% translate "New" %}</span>{% endif %}{% if s.is_locked %} <span class="badge">{% translate "Locked" %}</span>{% endif %}</p>
+          <p class="signin-meta">{% if s.active_now %}{% if s.name %}{{ s.what }} · {% endif %}{% translate "Active now" %}{% else %}{% if s.name %}{{ s.what }} · {% endif %}{% blocktranslate with ago=s.last_seen|timesince %}Active {{ ago }} ago{% endblocktranslate %}{% endif %} · {% blocktranslate with when=s.created_at|date:"j M Y" %}signed in {{ when }}{% endblocktranslate %}{% if s.ip %} · <span class="num">{{ s.ip }}</span>{% endif %}</p>
+          {% if s.idle %}<p class="signin-idle">{% blocktranslate count n=s.unused_days %}Not used for {{ n }} day. Still yours? If not, sign it out.{% plural %}Not used for {{ n }} days. Still yours? If not, sign it out.{% endblocktranslate %}</p>{% endif %}
+          <details class="signin-rename"><summary>{% if s.name %}{% translate "Change the name" %}{% else %}{% translate "Give it a name" %}{% endif %}</summary>
+            <form method="post" action="{% url 'name_device' s.pk %}">{% csrf_token %}<input type="text" name="name" value="{{ s.name }}" maxlength="40" class="form-input" placeholder="{% translate 'e.g. My phone' %}" aria-label="{% translate 'Name of this device' %}"><button type="submit" class="btn btn-soft btn-sm">{% translate "Save" %}</button></form></details>
         </div>
-        <form method="post" action="{% url 'sign_out_device' s.pk %}"{% if not s.is_current %} data-confirm="{% blocktranslate with d=s.label %}Sign out {{ d }}?{% endblocktranslate %}"{% endif %}>
+        <form method="post" action="{% url 'sign_out_device' s.pk %}">
           {% csrf_token %}
           <button type="submit" class="btn btn-ghost btn-sm">{% translate "Sign out" %}</button>
         </form>
@@ -230,6 +291,11 @@
       <div class="form-grid form-grid-2">
         {% with field=policy_form.trust_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=policy_form.email_code_minutes %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=policy_form.alert_days %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <div>
+        <label class="choice">{{ policy_form.passkeys }}<span>{{ policy_form.passkeys.label }}</span></label>
+        <p class="help mt-2">{{ policy_form.passkeys.help_text }}</p>
       </div>
       <div>
         <label class="choice">{{ policy_form.open_signup }}<span>{{ policy_form.open_signup.label }}</span></label>
@@ -247,3 +313,4 @@
   {% endif %}
 </div>
 {% endblock %}
+{% block extra_js %}{% if passkeys_here %}{% load static %}<script src="{% asset 'js/passkey.js' %}"></script>{% endif %}{% endblock %}

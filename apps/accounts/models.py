@@ -121,6 +121,7 @@ class TwoFactorMethod(models.TextChoices):
 
 
 TRUST_CHOICES = [(0, _("Never — ask every time")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days")), (60, _("60 days")), (90, _("90 days"))]
+ALERT_DAYS = [(1, _("1 day")), (3, _("3 days")), (7, _("7 days")), (14, _("14 days")), (30, _("30 days"))]
 CODE_MINUTES = [(5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes"))]
 
 
@@ -132,6 +133,9 @@ class SecuritySettings(models.Model):
     email_codes = models.BooleanField(_("Codes by email are allowed"), default=True,
                                       help_text=_("As the second step, or as a backup when the phone isn't there. Turned off, people who already chose email keep it until they switch to an app."))
     email_code_minutes = models.PositiveSmallIntegerField(_("A code by email works for"), choices=CODE_MINUTES, default=10)
+    passkeys = models.BooleanField(_("Fingerprint or face sign-in is allowed"), default=True,
+                                   help_text=_("Works only when the app is opened by a domain name, not an IP address. Turned off, passkeys people already made stop working until it's on again."))
+    alert_days = models.PositiveSmallIntegerField(_("“This wasn't me” in an email works for"), choices=ALERT_DAYS, default=7)
     open_signup = models.BooleanField(_("Anyone can create an account"), default=True,
                                       help_text=_("Turn this off to add people yourself, from People & access."))
     updated_at = models.DateTimeField(auto_now=True)
@@ -444,6 +448,7 @@ class ServerSettings(models.Model):
     limit_login_place = models.PositiveSmallIntegerField(_("Wrong passwords from one place, any account"), choices=LOGIN_PLACE, default=50)
     limit_login_minutes = models.PositiveSmallIntegerField(_("Then signing in pauses for"), choices=PAUSE_MINUTES, default=15)
     limit_two_step = models.PositiveSmallIntegerField(_("Wrong two-step codes before starting again"), choices=TWO_STEP_TRIES, default=5)
+    limit_pin = models.PositiveSmallIntegerField(_("Wrong PINs before a device is signed out"), choices=TWO_STEP_TRIES, default=5)
     limit_code_mail = models.PositiveSmallIntegerField(_("Sign-in codes emailed to one account, an hour"), choices=CODE_EMAILS_HOUR, default=5)
     limit_signup = models.PositiveSmallIntegerField(_("New accounts from one place, an hour"), choices=SIGNUP_HOUR, default=5)
     limit_reset = models.PositiveSmallIntegerField(_("Password-reset emails to one address, an hour"), choices=RESET_HOUR, default=3)
@@ -573,6 +578,7 @@ class SignInHow(models.TextChoices):
     RECOVERY = "recovery", _("Password + recovery code")
     TRUSTED = "trusted", _("Password, trusted device")
     NEW = "new", _("New account")
+    PASSKEY = "passkey", _("Fingerprint, face or screen lock")
 
 
 class SignIn(models.Model):
@@ -583,15 +589,93 @@ class SignIn(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sign_ins")
     session_key = models.CharField(max_length=40, db_index=True)
     device = models.CharField(max_length=32, blank=True, default="", help_text="A random id kept in a cookie on the device.")
+    name = models.CharField(_("Name"), max_length=40, blank=True, default="", help_text="What the person calls this device; the next sign-in on it keeps the name.")
     ip = models.CharField(max_length=64, blank=True, default="")
     user_agent = models.CharField(max_length=300, blank=True, default="")
     how = models.CharField(max_length=10, blank=True, default="", choices=SignInHow.choices)
     created_at = models.DateTimeField(default=timezone.now)
     last_seen = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True, blank=True)
+    # The quick lock (quicklock.py): last used by hand (not a page asking by itself), locked since, wrong PINs in a row.
+    hand_at = models.DateTimeField(null=True, blank=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    pin_tries = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-last_seen"]
 
     def __str__(self):
         return f"{self.user} on {self.user_agent[:40]}"
+
+
+LOCK_AFTER = [(1, _("1 minute")), (2, _("2 minutes")), (5, _("5 minutes")), (10, _("10 minutes")), (15, _("15 minutes")), (30, _("30 minutes")), (60, _("1 hour"))]
+
+
+class LockWhere(models.TextChoices):
+    PHONES = "phones", _("Phones and tablets")
+    ALL = "all", _("Every device, computers too")
+
+
+class QuickLock(models.Model):
+    """A short PIN after some minutes away (quicklock.py). A row = it's on."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quick_lock")
+    pin = models.CharField(max_length=160, help_text="A keyed hash of the PIN (quicklock.keep_pin).")
+    digits = models.PositiveSmallIntegerField(default=4)
+    after = models.PositiveSmallIntegerField(_("Lock after"), choices=LOCK_AFTER, default=5)
+    where = models.CharField(_("On"), max_length=6, choices=LockWhere.choices, default=LockWhere.PHONES)
+    changed_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Quick lock for {self.user}"
+
+
+class Passkey(models.Model):
+    """A fingerprint, face or screen lock that signs this person in (passkeys.py). Only the public half is here."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="passkeys")
+    name = models.CharField(_("Name"), max_length=40, blank=True, default="")
+    site = models.CharField(max_length=253, help_text="The domain it was made for; it works nowhere else.")
+    key_id = models.CharField(max_length=1400, unique=True, help_text="The credential's id, base64url.")
+    data = models.TextField(help_text="The credential's public key data, base64url.")
+    count = models.BigIntegerField(default=0, help_text="The device's own counter, when it keeps one.")
+    device = models.CharField(max_length=32, blank=True, default="", help_text="The device it was made on (SignIn.device).")
+    created_at = models.DateTimeField(default=timezone.now)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return self.name or self.site
+
+
+class AlertKind(models.TextChoices):
+    DEVICE = "device", _("New device")
+    PASSWORD = "password", _("Password changed")
+    EMAIL = "email", _("Email changed")
+    TWO_STEP = "two_step", _("Two-step sign-in changed")
+    PASSKEY = "passkey", _("Fingerprint or face sign-in added")
+    KNOWS = "knows", _("Someone knows the password")
+    OTHER = "other", _("Security change")
+
+
+class SecurityAlert(models.Model):
+    """One security email with its "This wasn't me" button (alerts.py). Only the link's hash is kept."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_alerts")
+    kind = models.CharField(max_length=10, choices=AlertKind.choices, default=AlertKind.OTHER)
+    text = models.TextField(blank=True, default="")
+    sign_in = models.ForeignKey(SignIn, on_delete=models.SET_NULL, null=True, blank=True, related_name="alerts", help_text="Where it was done from.")
+    device = models.CharField(max_length=32, blank=True, default="")
+    old_email = models.EmailField(blank=True, default="", help_text="Email changes: the address before.")
+    token = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    answer = models.CharField(max_length=3, blank=True, default="", choices=[("me", _("It was me")), ("not", _("It wasn't me"))])
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} — {self.user}"

@@ -27,7 +27,7 @@ iPhone-এ আগে অ্যাপটা Home Screen-এ যোগ করত�
 
 | কোথায় | কী |
 |---|---|
-| `PushDevice` | `user`, `endpoint`, `p256dh`, `auth`, `name` ("Chrome on Android"), `last_ok_at`, `failing_since`। জনপ্রতি সর্বোচ্চ ১০টা, বেশি হলে পুরোনোটা যায় |
+| `PushDevice` | `user`, `endpoint`, `p256dh`, `auth`, `name` ("Chrome on Android"), `last_ok_at`, `failing_since`, `sign_in_device` (কোন device-এর সাইন ইন)। জনপ্রতি সর্বোচ্চ ১০টা, বেশি হলে পুরোনোটা যায় |
 | `Notification.pushed_at` | worker দেখে নিয়েছে (পাঠানো হোক বা না হোক) |
 | `ServerSettings` | `push_on` (চালু), `push_quiet_critical`, `push_key` (encrypt করা), `push_public` |
 | `UserProfile` | `push_everything`, `push_details` |
@@ -45,7 +45,7 @@ migration: `notifications/0003_push`, `accounts/0023_push`। ডিভাইস
 ## নিরাপত্তা
 
 - ঠিকানা ব্রাউজার থেকে আসে, তাই শুধু `SERVICES`-এর host আর `https` মানা হয়; নাহলে সার্ভারকে দিয়ে অন্য কোথাও request পাঠানো যেত।
-- এক ফোনে দুজন sign in করলে ডিভাইস শেষের জনের। sign out করলে ব্রাউজার subscription তুলে নেয়।
+- এক ফোনে দুজন sign in করলে ডিভাইস শেষের জনের। sign out করলে ব্রাউজার subscription তুলে নেয়। অন্য device থেকে sign out করালে server নিজে তার `PushDevice` মোছে (`signins._quiet`)।
 - log-এ শুধু সার্ভিসের নাম যায়, ঠিকানা বা লেখা নয়।
 - push সার্ভিসকে জানানো হয় শুধু সাইটের ঠিকানা, কোনো ইমেইল নয়।
 

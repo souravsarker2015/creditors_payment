@@ -7,6 +7,8 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, Use
 from django.core.cache import cache
 from django.utils.translation import gettext_lazy as _, ngettext
 
+from .models import LOCK_AFTER, LockWhere
+
 User = get_user_model()
 
 
@@ -311,12 +313,53 @@ class PasswordAndCodeForm(CodeForm):
     clean_password = PasswordForm.clean_password
 
 
+class QuickLockForm(forms.Form):
+    """The PIN and when it's asked (quicklock.py). Changing only the time or the devices keeps the PIN."""
+
+    pin = forms.CharField(label=_("PIN"), max_length=12, required=False, widget=forms.PasswordInput(attrs={
+        "inputmode": "numeric", "autocomplete": "off", "class": "otp-input lk-pin", "placeholder": "••••", "data-lpignore": "true", "data-1p-ignore": ""}))
+    again = forms.CharField(label=_("The same PIN again"), max_length=12, required=False, widget=forms.PasswordInput(attrs={
+        "inputmode": "numeric", "autocomplete": "off", "class": "otp-input lk-pin", "placeholder": "••••", "data-lpignore": "true", "data-1p-ignore": ""}))
+    after = forms.TypedChoiceField(label=_("Lock after"), coerce=int, choices=LOCK_AFTER, initial=5)
+    where = forms.ChoiceField(label=_("Where"), choices=LockWhere.choices, initial=LockWhere.PHONES, widget=forms.RadioSelect)
+
+    def __init__(self, *args, lock=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.lock = lock
+        if lock is not None:
+            self.initial |= {"after": lock.after, "where": lock.where}
+            self.fields["pin"].label = _("New PIN")
+            self.fields["pin"].help_text = _("Leave it empty to keep the one you have.")
+        else:
+            self.fields["pin"].help_text = _("4 to 6 digits. Not your bank card's PIN.")
+        for name in ("pin", "again"):
+            self.fields[name].hide_optional = True
+
+    def clean(self):
+        from . import quicklock
+        from .totp import only_digits
+
+        data = super().clean()
+        raw = [(data.get(n) or "").strip() for n in ("pin", "again")]
+        pin, again = (only_digits(x) for x in raw)
+        data["pin"] = pin
+        if not raw[0] and not raw[1] and self.lock is not None:
+            return data
+        if not quicklock.MIN_DIGITS <= len(pin) <= quicklock.MAX_DIGITS or len(pin) != len(raw[0]):
+            self.add_error("pin", _("Type 4 to 6 digits."))
+        elif quicklock.too_easy(pin):
+            self.add_error("pin", _("That one is too easy to guess. Choose another."))
+        elif pin != again:
+            self.add_error("again", _("The two PINs aren't the same."))
+        return data
+
+
 class SecuritySettingsForm(forms.ModelForm):
     class Meta:
         from .models import SecuritySettings
 
         model = SecuritySettings
-        fields = ("two_factor", "trust_days", "email_codes", "email_code_minutes", "open_signup")
+        fields = ("two_factor", "trust_days", "email_codes", "email_code_minutes", "passkeys", "alert_days", "open_signup")
         widgets = {"two_factor": forms.RadioSelect}
 
 
@@ -754,7 +797,7 @@ TEXT_FIELDS = ("text_lang", "text_month_max")
 SMS_FIELDS = ("sms_on", "sms_gateway", "sms_sender", "sms_url", "sms_way", "sms_fields", "sms_good")
 WA_FIELDS = ("wa_on", "wa_phone_id", "wa_template", "wa_lang", "wa_version")
 LIMIT_FIELDS = ("limit_login_pair", "limit_login_account", "limit_login_place", "limit_login_minutes", "limit_two_step",
-                "limit_code_mail", "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
+                "limit_pin", "limit_code_mail", "limit_signup", "limit_reset", "limit_reset_place", "limit_visitor", "limit_person", "limit_missing",
                 "limit_shut_minutes", "limit_mail", "limit_skip_ips", "limit_block_after", "limit_block_ips")
 STATUS_FIELDS = ("status_api_on", "status_ips", "status_health_open", "status_rate", "status_disk_warn", "status_memory_warn", "status_cert_warn")
 
@@ -1085,6 +1128,7 @@ class LimitsForm(forms.ModelForm):
         help_texts = {
             "limit_login_minutes": _("Each wrong password starts the pause again. The account's owner gets an email when it happens."),
             "limit_two_step": _("Then the sign-in starts again from the password. After three such rounds the account pauses too."),
+            "limit_pin": _("The quick lock on a phone. After that many, that device signs in with the password again."),
             "limit_code_mail": _("Two-step codes sent by email. After that many, the newest one or a recovery code still works."),
             "limit_reset_place": _("However many addresses are typed — so the form can't fill many inboxes."),
             "limit_visitor": _("Only for pages opened without signing in: the sign-in page, a shared link. More than this and they're asked to wait a minute."),

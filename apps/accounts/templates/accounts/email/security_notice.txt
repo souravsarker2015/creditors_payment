@@ -3,9 +3,12 @@
 {{ message }}
 
 {% translate "If that was you, there's nothing to do." %}
-{% translate "If it wasn't, reset your password now and tell the person who runs this app:" %}
+{% if button_url %}{% translate "If it wasn't, open this link and press the button. Everyone is signed out and you choose a new password:" %}
+{{ button_url }}
+{% blocktranslate count n=days %}The link works for {{ n }} day.{% plural %}The link works for {{ n }} days.{% endblocktranslate %}
+{% else %}{% translate "If it wasn't, reset your password now and tell the person who runs this app:" %}
 {{ reset_url }}
-
+{% endif %}
 {% translate "Your sign-in and security settings:" %} {{ account_url }}
 
 — FinTrack

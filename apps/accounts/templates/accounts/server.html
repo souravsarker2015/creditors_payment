@@ -95,6 +95,14 @@
         <span class="sv-tile-meta">{% if limit_events %}{% blocktranslate with when=limit_events.0.at|date:"j M, H:i" %}Last stopped {{ when }}{% endblocktranslate %}{% else %}{% translate "Nothing stopped lately" %}{% endif %}</span>
       </span>
     </a>
+    <a href="#site" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if site_name.name %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="globe" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "Site address" %}</span>
+        <span class="sv-tile-value">{% if site_name.name %}{{ site_name.name }}{% else %}{% translate "Only a number" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if site_name.name %}{% translate "Fingerprint sign-in works" %}{% else %}{% translate "A name allows fingerprint sign-in" %}{% endif %}</span>
+      </span>
+    </a>
     <a href="#status" class="sv-tile">
       <span class="sv-tile-icon" data-tone="{% if server.warnings %}warn{% elif server %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="server" %}</span>
       <span class="min-w-0">
@@ -897,6 +905,7 @@
         {% with field=limits_form.limit_login_place %}{% include "partials/field.html" %}{% endwith %}
         {% with field=limits_form.limit_login_minutes %}{% include "partials/field.html" %}{% endwith %}
         {% with field=limits_form.limit_two_step %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=limits_form.limit_pin %}{% include "partials/field.html" %}{% endwith %}
         {% with field=limits_form.limit_code_mail %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub">{% translate "New accounts and password resets" %}</h3>
@@ -927,6 +936,31 @@
   </section>
 
   {# ── The server now, and its status API ── #}
+  <section class="card" id="site">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="globe" %}</span>{% translate "Site address" %}</h2>
+        <p class="card-subtitle">{% if site_name.name %}{% blocktranslate with name=site_name.name %}The site's name is {{ name }}. Fingerprint and face sign-in work there.{% endblocktranslate %}{% else %}{% translate "The site has only a number now. With a name of its own, people can sign in with a fingerprint or face, and the address is easy to remember." %}{% endif %}</p>
+      </div>
+    </div>
+    {% if not site_name.name or site_check %}
+    <div class="card-body">
+      <ol class="tfa-steps">
+        <li><p class="tfa-step-title">{% translate "Get a name" %}</p>
+          <p class="tfa-step-text">{% translate "Buy one from any domain seller, or take a free one like yourname.duckdns.org. Choose one you'll keep: a fingerprint set up on one name doesn't work on another." %}</p></li>
+        <li><p class="tfa-step-title">{% translate "Point it here" %}</p>
+          <p class="tfa-step-text">{% if site_name.ip %}{% blocktranslate with ip=site_name.ip %}Where you got the name, set its A record to {{ ip }}. Then check it:{% endblocktranslate %}{% else %}{% translate "Where you got the name, set its A record to this server's IP. Then check it:" %}{% endif %}</p>
+          <form method="post" class="sn-check">{% csrf_token %}<input type="hidden" name="action" value="site_check">
+            <input type="text" name="name" value="{{ site_check.name }}" class="form-input" placeholder="fintrack.example.com" autocapitalize="none" spellcheck="false" autocomplete="off" aria-label="{% translate 'The name' %}"><button type="submit" class="btn btn-secondary">{% translate "Check" %}</button></form>
+          {% if site_check %}<p class="sn-say" data-tone="{% if site_check.ok %}good{% else %}warn{% endif %}" role="status">{% if site_check.bad %}{% translate "That doesn't look like a name. Write it like fintrack.example.com." %}{% elif site_check.ok %}{% blocktranslate with name=site_check.name %}{{ name }} leads here. Go on to the last step.{% endblocktranslate %}{% elif site_check.found %}{% blocktranslate with name=site_check.name found=site_check.found %}{{ name }} leads to {{ found }}, not here. A change can take up to an hour to show.{% endblocktranslate %}{% else %}{% blocktranslate with name=site_check.name %}{{ name }} leads nowhere yet. A new name can take up to an hour.{% endblocktranslate %}{% endif %}</p>{% endif %}</li>
+        <li><p class="tfa-step-title">{% translate "Run this on the server" %}</p>
+          <p class="tfa-step-text">{% translate "It gets the certificate and turns the name on. The number keeps working too." %}</p>
+          {% firstof site_check.name "fintrack.example.com" as sn_name %}{% with cmd="bash deploy/domain.sh "|add:sn_name %}{% include "accounts/_copy_cmd.html" %}{% endwith %}</li>
+      </ol>
+    </div>
+    {% endif %}
+  </section>
+
   <section class="card" id="status">
     <div class="card-header">
       <div>

@@ -17,7 +17,7 @@ from .services import mark_read, muted
 PANEL_SIZE = 8
 PAGE_SIZE = 30
 ICONS = {Kind.DUE: "banknotes", Kind.CARD: "cards", Kind.BUDGET: "pie", Kind.SHORT: "wallet",
-         Kind.ENTERED: "repeat", Kind.GOAL: "trophy", Kind.FARM: "sun", Kind.WORK: "check", Kind.APP: "server"}
+         Kind.ENTERED: "repeat", Kind.GOAL: "trophy", Kind.FARM: "sun", Kind.WORK: "check", Kind.SAFETY: "shield", Kind.APP: "server"}
 
 
 def _decorate(rows):
@@ -199,6 +199,13 @@ def read_all_view(request):
     return _back(request)
 
 
+def _sign_in_device(request):
+    from apps.accounts.models import SignIn
+    from apps.accounts.signins import SESSION_KEY
+
+    return SignIn.objects.filter(pk=request.session.get(SESSION_KEY), user=request.user).values_list("device", flat=True).first() or ""
+
+
 @login_required
 @require_POST
 def push_view(request):
@@ -213,7 +220,7 @@ def push_view(request):
     if not push.offered():
         return JsonResponse({"ok": False}, status=409)
     d = push.add_device(request.user, endpoint, request.POST.get("p256dh", ""), request.POST.get("auth", ""),
-                        push.device_name(request.META.get("HTTP_USER_AGENT", "")))
+                        push.device_name(request.META.get("HTTP_USER_AGENT", "")), sign_in_device=_sign_in_device(request))
     return JsonResponse({"ok": d is not None}, status=200 if d else 400)
 
 

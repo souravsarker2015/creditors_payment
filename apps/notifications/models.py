@@ -16,6 +16,7 @@ class Kind(models.TextChoices):
     GOAL = "goal", _("Savings goals")           # a goal reached
     FARM = "farm", _("Your farm")               # what needs doing on the farm: ponds, loans, papers, low feed, a risky night
     WORK = "work", _("Tasks and study")         # late tasks, interviews, exams
+    SAFETY = "safety", _("Account safety")      # your account was opened on a new device
     APP = "app", _("From the app")              # for site admins: the worker stopped, a backup is late
 
 
@@ -61,6 +62,7 @@ class PushDevice(models.Model):
     p256dh = models.CharField(max_length=120)
     auth = models.CharField(max_length=60)
     name = models.CharField(_("Device"), max_length=60, blank=True, default="")          # "Chrome on Android"
+    sign_in_device = models.CharField(max_length=32, blank=True, default="", editable=False)   # accounts.SignIn.device: signing that device out ends its notifications too
     created_at = models.DateTimeField(default=timezone.now)
     last_ok_at = models.DateTimeField(null=True, blank=True)
     failing_since = models.DateTimeField(null=True, blank=True)

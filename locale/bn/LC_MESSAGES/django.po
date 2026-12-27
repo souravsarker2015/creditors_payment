@@ -58093,3 +58093,407 @@ msgstr "পাসওয়ার্ড বদলানোর লিংকও আ
 
 msgid "You have %(left)s left. Ten new ones replace them all; the old ones stop working."
 msgstr "আপনার %(left)sটি বাকি আছে। নতুন দশটি এলে আগেরগুলো আর কাজ করবে না।"
+
+msgid "PIN"
+msgstr "পিন"
+
+msgid "The same PIN again"
+msgstr "একই পিন আবার"
+
+msgid "Lock after"
+msgstr "কতক্ষণ পর লক হবে"
+
+msgid "New PIN"
+msgstr "নতুন পিন"
+
+msgid "Leave it empty to keep the one you have."
+msgstr "আগেরটাই রাখতে চাইলে খালি রাখুন।"
+
+msgid "4 to 6 digits. Not your bank card's PIN."
+msgstr "4 থেকে 6 সংখ্যা। ব্যাংক কার্ডের পিন দেবেন না।"
+
+msgid "The quick lock on a phone. After that many, that device signs in with the password again."
+msgstr "ফোনের কুইক লকের জন্য। এতবার ভুল হলে ওই ডিভাইসে আবার পাসওয়ার্ড দিয়ে সাইন ইন করতে হবে।"
+
+msgid "Type 4 to 6 digits."
+msgstr "4 থেকে 6টি সংখ্যা লিখুন।"
+
+msgid "That one is too easy to guess. Choose another."
+msgstr "এটা সহজেই আন্দাজ করা যায়। অন্য একটা দিন।"
+
+msgid "The two PINs aren't the same."
+msgstr "দুটি পিন এক নয়।"
+
+msgid "Fingerprint or face sign-in is allowed"
+msgstr "আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন করা যাবে"
+
+msgid "“This wasn't me” in an email works for"
+msgstr "ইমেইলের “এটা আমি নই” বোতাম কাজ করবে"
+
+msgid "Wrong PINs before a device is signed out"
+msgstr "কতবার ভুল পিন দিলে ডিভাইসটি সাইন আউট হবে"
+
+msgid "Fingerprint, face or screen lock"
+msgstr "আঙুলের ছাপ, মুখ বা স্ক্রিন লক"
+
+msgid "Phones and tablets"
+msgstr "শুধু ফোন ও ট্যাবলেটে"
+
+msgid "Every device, computers too"
+msgstr "সব ডিভাইসে, কম্পিউটারেও"
+
+msgid "New device"
+msgstr "নতুন ডিভাইস"
+
+msgid "Email changed"
+msgstr "ইমেইল বদলেছে"
+
+msgid "Two-step sign-in changed"
+msgstr "দুই ধাপের সাইন ইন বদলেছে"
+
+msgid "Fingerprint or face sign-in added"
+msgstr "আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন যোগ হয়েছে"
+
+msgid "Someone knows the password"
+msgstr "কেউ পাসওয়ার্ড জানে"
+
+msgid "Security change"
+msgstr "নিরাপত্তায় বদল"
+
+msgid "Works only when the app is opened by a domain name, not an IP address. Turned off, passkeys people already made stop working until it's on again."
+msgstr "অ্যাপটি আইপি ঠিকানায় নয়, ডোমেইন নামে খুললে তবেই কাজ করে। বন্ধ করলে আগে সেট করা আঙুলের ছাপও আবার চালু না করা পর্যন্ত কাজ করবে না।"
+
+msgid "It was me"
+msgstr "আমিই ছিলাম"
+
+msgid "It wasn't me"
+msgstr "আমি ছিলাম না"
+
+msgid "New sign-in: %(device)s"
+msgstr "নতুন সাইন ইন: %(device)s"
+
+msgid "Was it you? If not, sign it out and change your password."
+msgstr "আপনি ছিলেন? না হলে সেটি সাইন আউট করে পাসওয়ার্ড বদলান।"
+
+msgid "Quick lock"
+msgstr "কুইক লক"
+
+msgid "Fingerprint or face"
+msgstr "আঙুলের ছাপ বা মুখ"
+
+msgid "Asks for your PIN after %(time)s away. %(where)s."
+msgstr "%(time)s দূরে থাকলে পিন চাইবে। %(where)s।"
+
+msgid "A short PIN after a few minutes away, so nobody who picks up your phone sees your money."
+msgstr "কয়েক মিনিট দূরে থাকলে ছোট একটি পিন চাইবে, যাতে অন্য কেউ ফোন হাতে নিয়ে আপনার টাকার হিসাব না দেখে।"
+
+msgid "Change the quick lock, or turn it off"
+msgstr "কুইক লক বদলান বা বন্ধ করুন"
+
+msgid "Turn on the quick lock"
+msgstr "কুইক লক চালু করুন"
+
+msgid "Lock now"
+msgstr "এখনই লক করুন"
+
+msgid "Change the PIN or the time"
+msgstr "পিন বা সময় বদলান"
+
+msgid "This device is set up already."
+msgstr "এই ডিভাইস আগেই সেট করা আছে।"
+
+msgid "Sign in with one touch, no password and no code. Your fingerprint never leaves your device."
+msgstr "এক ছোঁয়ায় সাইন ইন, পাসওয়ার্ড বা কোড লাগবে না। আঙুলের ছাপ আপনার ডিভাইসেই থাকে, কোথাও যায় না।"
+
+msgid "added %(when)s"
+msgstr "%(when)s তারিখে যোগ হয়েছে"
+
+msgid "used %(ago)s ago"
+msgstr "%(ago)s আগে ব্যবহার হয়েছে"
+
+msgid "Remove %(d)s? It can't sign in here any more; your password still can."
+msgstr "%(d)s বাদ দেবেন? এটি দিয়ে আর সাইন ইন করা যাবে না, পাসওয়ার্ড দিয়ে যাবে।"
+
+msgid "Set up this device"
+msgstr "এই ডিভাইস সেট করুন"
+
+msgid "It works at %(named_site)s, not at the address you're using now."
+msgstr "এটি %(named_site)s ঠিকানায় কাজ করে, এখন যে ঠিকানায় আছেন সেখানে নয়।"
+
+msgid "Open that address"
+msgstr "ওই ঠিকানা খুলুন"
+
+msgid "Phones and browsers allow this only on a site with a name (like fintrack.example.com), and yours is opened by a number."
+msgstr "ফোন ও ব্রাউজার শুধু নামওয়ালা সাইটে (যেমন fintrack.example.com) এটি করতে দেয়। আপনার সাইট খোলে নম্বর দিয়ে।"
+
+msgid "How to give the site a name"
+msgstr "সাইটের নাম কীভাবে দেবেন"
+
+msgid "Locked"
+msgstr "লক করা"
+
+msgid "Not used for %(n)s day. Still yours? If not, sign it out."
+msgid_plural "Not used for %(n)s days. Still yours? If not, sign it out."
+msgstr[0] "%(n)s দিন ব্যবহার হয়নি। এখনও আপনার কাছে আছে? না থাকলে সাইন আউট করুন।"
+msgstr[1] "%(n)s দিন ব্যবহার হয়নি। এখনও আপনার কাছে আছে? না থাকলে সাইন আউট করুন।"
+
+msgid "Change the name"
+msgstr "নাম বদলান"
+
+msgid "Give it a name"
+msgstr "নাম দিন"
+
+msgid "e.g. My phone"
+msgstr "যেমন আমার ফোন"
+
+msgid "Name of this device"
+msgstr "এই ডিভাইসের নাম"
+
+msgid "Site address"
+msgstr "সাইটের ঠিকানা"
+
+msgid "Only a number"
+msgstr "শুধু নম্বর"
+
+msgid "Fingerprint sign-in works"
+msgstr "আঙুলের ছাপে সাইন ইন চলে"
+
+msgid "A name allows fingerprint sign-in"
+msgstr "নাম থাকলে আঙুলের ছাপে সাইন ইন করা যায়"
+
+msgid "The site's name is %(name)s. Fingerprint and face sign-in work there."
+msgstr "সাইটের নাম %(name)s। সেখানে আঙুলের ছাপ ও মুখ দিয়ে সাইন ইন চলে।"
+
+msgid "The site has only a number now. With a name of its own, people can sign in with a fingerprint or face, and the address is easy to remember."
+msgstr "সাইটের এখন শুধু নম্বর আছে। নিজের একটি নাম থাকলে আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন করা যাবে, ঠিকানাও মনে রাখা সহজ হবে।"
+
+msgid "Get a name"
+msgstr "একটি নাম নিন"
+
+msgid "Buy one from any domain seller, or take a free one like yourname.duckdns.org. Choose one you'll keep: a fingerprint set up on one name doesn't work on another."
+msgstr "যেকোনো ডোমেইন বিক্রেতার কাছ থেকে কিনুন, অথবা yourname.duckdns.org-এর মতো বিনামূল্যেরটি নিন। এমন নাম নিন যা রেখে দেবেন: এক নামে সেট করা আঙুলের ছাপ অন্য নামে কাজ করে না।"
+
+msgid "Point it here"
+msgstr "নামটি এখানে আনুন"
+
+msgid "Where you got the name, set its A record to %(ip)s. Then check it:"
+msgstr "যেখান থেকে নাম নিয়েছেন, সেখানে A record-এ %(ip)s দিন। তারপর এখানে দেখে নিন:"
+
+msgid "Where you got the name, set its A record to this server's IP. Then check it:"
+msgstr "যেখান থেকে নাম নিয়েছেন, সেখানে A record-এ এই সার্ভারের আইপি দিন। তারপর এখানে দেখে নিন:"
+
+msgid "The name"
+msgstr "নামটি"
+
+msgid "That doesn't look like a name. Write it like fintrack.example.com."
+msgstr "এটি নামের মতো নয়। fintrack.example.com-এর মতো করে লিখুন।"
+
+msgid "%(name)s leads here. Go on to the last step."
+msgstr "%(name)s এখানেই আসে। এবার শেষ ধাপটি করুন।"
+
+msgid "%(name)s leads to %(found)s, not here. A change can take up to an hour to show."
+msgstr "%(name)s যায় %(found)s-এ, এখানে নয়। বদল দেখা যেতে এক ঘণ্টা পর্যন্ত লাগতে পারে।"
+
+msgid "%(name)s leads nowhere yet. A new name can take up to an hour."
+msgstr "%(name)s এখনও কোথাও যায় না। নতুন নাম চালু হতে এক ঘণ্টা পর্যন্ত লাগতে পারে।"
+
+msgid "Run this on the server"
+msgstr "সার্ভারে এটি চালান"
+
+msgid "It gets the certificate and turns the name on. The number keeps working too."
+msgstr "এটি সার্টিফিকেট এনে নামটি চালু করে। নম্বর দিয়েও আগের মতো খুলবে।"
+
+msgid "The quick lock is on"
+msgstr "কুইক লক চালু আছে"
+
+msgid "Account safety"
+msgstr "অ্যাকাউন্টের নিরাপত্তা"
+
+msgid "Was this you?"
+msgstr "এটা কি আপনি ছিলেন?"
+
+msgid "Did you sign in on %(device)s?"
+msgstr "আপনি কি %(device)s থেকে সাইন ইন করেছেন?"
+
+msgid "internet address"
+msgstr "ইন্টারনেট ঠিকানা"
+
+msgid "Yes, it was me"
+msgstr "হ্যাঁ, আমিই"
+
+msgid "Sign out everywhere else? You stay signed in here, and choose a new password next."
+msgstr "অন্য সব জায়গা থেকে সাইন আউট করবেন? এখানে সাইন ইন থাকবেন, এরপর নতুন পাসওয়ার্ড দেবেন।"
+
+msgid "Sign them out"
+msgstr "সাইন আউট করুন"
+
+msgid "No, it wasn't me"
+msgstr "না, আমি না"
+
+msgid "Use your fingerprint or face"
+msgstr "আঙুলের ছাপ বা মুখ দিয়ে ঢুকুন"
+
+msgid "or with your password"
+msgstr "অথবা পাসওয়ার্ড দিয়ে"
+
+msgid "It was used already, or it's too old. If you think someone else is in your account, choose a new password now."
+msgstr "লিংকটি আগেই ব্যবহার হয়েছে, নয়তো পুরনো হয়ে গেছে। অন্য কেউ আপনার অ্যাকাউন্টে আছে মনে হলে এখনই নতুন পাসওয়ার্ড দিন।"
+
+msgid "Choose a new password"
+msgstr "নতুন পাসওয়ার্ড দিন"
+
+msgid "Good, nothing to do"
+msgstr "ঠিক আছে, কিছু করতে হবে না"
+
+msgid "Nothing was changed. You can close this page."
+msgstr "কিছুই বদলানো হয়নি। পাতাটি বন্ধ করতে পারেন।"
+
+msgid "Open FinTrack"
+msgstr "FinTrack খুলুন"
+
+msgid "If it wasn't you, one tap does this:"
+msgstr "আপনি না হলে এক চাপেই এসব হবে:"
+
+msgid "Signs out every phone and computer, theirs and yours."
+msgstr "সব ফোন ও কম্পিউটার সাইন আউট হবে, তাদেরটা ও আপনারটা।"
+
+msgid "Stops the old password at once."
+msgstr "পুরনো পাসওয়ার্ড সঙ্গে সঙ্গে বন্ধ হবে।"
+
+msgid "Puts your email back to %(old_email)s."
+msgstr "আপনার ইমেইল আবার %(old_email)s হবে।"
+
+msgid "Lets you choose a new password on the next page."
+msgstr "পরের পাতায় নতুন পাসওয়ার্ড দেবেন।"
+
+msgid "This wasn't me"
+msgstr "এটা আমি নই"
+
+msgid "None of your records are touched."
+msgstr "আপনার কোনো হিসাবে হাত পড়বে না।"
+
+msgid "It signs everyone out and lets you choose a new password. Nothing happens until you press the button on the page it opens."
+msgstr "এতে সবাই সাইন আউট হবে, আর আপনি নতুন পাসওয়ার্ড দেবেন। যে পাতা খুলবে, সেখানে বোতাম না চাপা পর্যন্ত কিছুই হবে না।"
+
+msgid "If it wasn't, open this link and press the button. Everyone is signed out and you choose a new password:"
+msgstr "আপনি না হলে এই লিংক খুলে বোতামটি চাপুন। সবাই সাইন আউট হবে, আর আপনি নতুন পাসওয়ার্ড দেবেন:"
+
+msgid "The link works for %(n)s day."
+msgid_plural "The link works for %(n)s days."
+msgstr[0] "লিংকটি %(n)s দিন কাজ করবে।"
+msgstr[1] "লিংকটি %(n)s দিন কাজ করবে।"
+
+msgid "Reset password"
+msgstr "পাসওয়ার্ড বদলান"
+
+msgid "Your sign-in and security settings"
+msgstr "আপনার সাইন ইন ও নিরাপত্তার সেটিংস"
+
+msgid "While you're using the app it never locks. The time starts at your last touch."
+msgstr "অ্যাপ ব্যবহার করার সময় লক হবে না। শেষবার ছোঁয়ার পর থেকে সময় গোনা হয়।"
+
+msgid "What you were typing stays: after the PIN you go on where you were."
+msgstr "যা লিখছিলেন তা থেকে যাবে: পিন দিলে সেখান থেকেই চালিয়ে যাবেন।"
+
+msgid "It works with no signal too, for the pages kept on this phone."
+msgstr "নেটওয়ার্ক না থাকলেও এই ফোনে রাখা পাতাগুলোর জন্য কাজ করে।"
+
+msgid "After %(n)s wrong PIN the device is signed out. Forgot it? Sign in with your password and choose a new one here."
+msgid_plural "After %(n)s wrong PINs the device is signed out. Forgot it? Sign in with your password and choose a new one here."
+msgstr[0] "%(n)s বার ভুল পিন দিলে ডিভাইসটি সাইন আউট হয়ে যাবে। পিন ভুলে গেলে পাসওয়ার্ড দিয়ে সাইন ইন করে এখানে নতুন পিন দিন।"
+msgstr[1] "%(n)s বার ভুল পিন দিলে ডিভাইসটি সাইন আউট হয়ে যাবে। পিন ভুলে গেলে পাসওয়ার্ড দিয়ে সাইন ইন করে এখানে নতুন পিন দিন।"
+
+msgid "Notifications can still show amounts on the phone's own lock screen."
+msgstr "ফোনের নিজের লক স্ক্রিনে নোটিফিকেশনে টাকার অঙ্ক দেখা যেতে পারে।"
+
+msgid "Choose what they show"
+msgstr "কী দেখাবে তা ঠিক করুন"
+
+msgid "Turn the quick lock off? Anyone who picks up your open phone can see everything."
+msgstr "কুইক লক বন্ধ করবেন? তখন খোলা ফোন হাতে পেলেই যে কেউ সব দেখতে পারবে।"
+
+msgid "Turn the quick lock off"
+msgstr "কুইক লক বন্ধ করুন"
+
+msgid "That device is signed out, and so is every other one. Whoever it was knows your password: change it now."
+msgstr "ওই ডিভাইসসহ বাকি সব ডিভাইস সাইন আউট হয়েছে। যে-ই হোক, সে আপনার পাসওয়ার্ড জানে: এখনই বদলান।"
+
+msgid "Everyone is signed out, and the old password doesn't work any more. Choose a new one now."
+msgstr "সবাই সাইন আউট হয়েছে, পুরনো পাসওয়ার্ড আর কাজ করবে না। এখন নতুন একটি দিন।"
+
+msgid "Good. We won't ask about that one again."
+msgstr "ঠিক আছে। ওটার কথা আর জিজ্ঞেস করব না।"
+
+msgid "Two-step sign-in was turned on from that device. If its codes aren't yours, ask an admin to reset it."
+msgstr "ওই ডিভাইস থেকে দুই ধাপের সাইন ইন চালু করা হয়েছিল। কোডগুলো আপনার কাছে না এলে অ্যাডমিনকে রিসেট করতে বলুন।"
+
+msgid "That PIN isn't right. %(n)s try left."
+msgid_plural "That PIN isn't right. %(n)s tries left."
+msgstr[0] "পিন ঠিক হয়নি। আর %(n)s বার চেষ্টা করতে পারবেন।"
+msgstr[1] "পিন ঠিক হয়নি। আর %(n)s বার চেষ্টা করতে পারবেন।"
+
+msgid "Too many wrong PINs on your FinTrack"
+msgstr "আপনার FinTrack-এ বারবার ভুল পিন"
+
+msgid "On %(when)s the wrong PIN was typed too many times on %(device)s, so it was signed out. If it wasn't you, someone has that device in their hands."
+msgstr "%(when)s-এ %(device)s ডিভাইসে বারবার ভুল পিন দেওয়া হয়েছে, তাই সেটি সাইন আউট করা হয়েছে। আপনি না হলে ডিভাইসটি এখন অন্য কারও হাতে।"
+
+msgid "Too many wrong PINs, so you were signed out here. Sign in with your password."
+msgstr "বারবার ভুল পিন দেওয়ায় এখানে সাইন আউট করা হয়েছে। পাসওয়ার্ড দিয়ে সাইন ইন করুন।"
+
+msgid "The quick lock is off."
+msgstr "কুইক লক বন্ধ হয়েছে।"
+
+msgid "Saved. It works on your phones; this computer isn't locked."
+msgstr "সেভ হয়েছে। এটি আপনার ফোনে কাজ করবে, এই কম্পিউটার লক হবে না।"
+
+msgid "The quick lock is on. After %(time)s away, this device asks for your PIN."
+msgstr "কুইক লক চালু হয়েছে। %(time)s দূরে থাকলে এই ডিভাইস পিন চাইবে।"
+
+msgid "Fingerprint and face sign-in don't work at this address."
+msgstr "এই ঠিকানায় আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন চলে না।"
+
+msgid "Open the lock first."
+msgstr "আগে লক খুলুন।"
+
+msgid "You have %(n)s already. Remove one you don't use first."
+msgstr "আপনার %(n)sটি আগেই আছে। আগে অব্যবহৃত একটি বাদ দিন।"
+
+msgid "That didn't work. Try again."
+msgstr "হয়নি। আবার চেষ্টা করুন।"
+
+msgid "That fingerprint or face isn't set up for this account. Use your password."
+msgstr "এই আঙুলের ছাপ বা মুখ এখানে সেট করা নেই। পাসওয়ার্ড দিয়ে ঢুকুন।"
+
+msgid "Fingerprint or face sign-in was added to your FinTrack account"
+msgstr "আপনার FinTrack অ্যাকাউন্টে আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন যোগ হয়েছে"
+
+msgid "On %(when)s a fingerprint, face or screen lock was added for signing in to your FinTrack account: %(name)s."
+msgstr "%(when)s-এ আপনার FinTrack অ্যাকাউন্টে সাইন ইন করার জন্য আঙুলের ছাপ, মুখ বা স্ক্রিন লক যোগ হয়েছে: %(name)s।"
+
+msgid "Done. Next time, sign in with your fingerprint, face or screen lock."
+msgstr "হয়ে গেছে। পরের বার আঙুলের ছাপ, মুখ বা স্ক্রিন লক দিয়ে সাইন ইন করুন।"
+
+msgid "Removed. It can't sign in here any more."
+msgstr "বাদ দেওয়া হয়েছে। এটি দিয়ে আর সাইন ইন করা যাবে না।"
+
+msgid "Type your PIN"
+msgstr "আপনার পিন দিন"
+
+msgid "Forgot your PIN? Sign in with your password"
+msgstr "পিন ভুলে গেছেন? পাসওয়ার্ড দিয়ে সাইন ইন করুন"
+
+msgid "{n} of {all} digits"
+msgstr "{all}টির মধ্যে {n}টি সংখ্যা"
+
+msgid "No signal, so the PIN can’t be checked yet."
+msgstr "নেটওয়ার্ক নেই, তাই পিন এখন যাচাই করা যাচ্ছে না।"
+
+msgid "That PIN isn’t right."
+msgstr "পিন ঠিক হয়নি।"
+
+msgid "Too many wrong PINs. Connect to the internet to go on."
+msgstr "বারবার ভুল পিন হয়েছে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।"
+
+msgid "Remove the last digit"
+msgstr "শেষ সংখ্যাটি মুছুন"

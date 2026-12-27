@@ -16,3 +16,5 @@ pillow>=13.0.0
 pypdf>=7.4.2
 # Draws the QR code for the authenticator app on the server, so its key never meets another site's script (apps/accounts/totp.py)
 segno>=1.6.6
+# Sign in with a fingerprint, face or the phone's screen lock — passkeys (apps/accounts/passkeys.py); works once the site has a domain name
+fido2>=2.3.0

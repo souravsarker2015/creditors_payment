@@ -359,7 +359,7 @@
         if (warming) return opts.all ? warming.then(function () { return warm(opts); }) : Promise.resolve(null);
         if (!ME || !navigator.onLine || CACHED || !("serviceWorker" in navigator)) return Promise.resolve(null);
         var info = index();
-        if (info.user !== ME) info = { user: ME };
+        if (info.user !== ME || info.kept !== 3) info = { user: ME, kept: 3 };        // kept: the pages' own version (PAGES in core/pwa.py)
         // Language changed: the kept pages speak the old one, so keep them again.
         if (info.lang && info.lang !== root.lang) { info.at = 0; info.allAt = 0; }
         var now = Date.now();
@@ -399,7 +399,7 @@
     }
     function keptCount() {
         if (!window.caches) return Promise.resolve(0);
-        return caches.open("ftpages-v2").then(function (c) { return c.keys(); }).then(function (k) {
+        return caches.open("ftpages-v3").then(function (c) { return c.keys(); }).then(function (k) {
             return k.filter(function (r) { return r.url.indexOf("__ft_list=1") === -1; }).length;
         }).catch(function () { return 0; });
     }
@@ -415,9 +415,9 @@
 
     /* Signed out: nothing with someone's figures stays on the phone. */
     function forget() {
-        try { localStorage.removeItem("ft-offline-index"); } catch (e) {}
+        try { localStorage.removeItem("ft-offline-index"); localStorage.removeItem("ft-lock"); } catch (e) {}
         if ("serviceWorker" in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "forget" });
-        if (window.caches) caches.delete("ftpages-v2");
+        if (window.caches) caches.delete("ftpages-v3");
     }
 
     window.FT = Object.assign(window.FT || {}, { offlineSync: sync, offlineWarm: warm, offlineOutbox: all, offlineQueue: queue, offlineKept: keptCount, offlineList: openList });

@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}"Use your fingerprint" on the sign-in and "Is it you?" pages: shown only where the browser can. `purpose`: login or fresh.{% endcomment %}
+<div class="pk-use" data-passkey-only hidden>
+  <button type="button" class="btn btn-secondary btn-block" data-passkey="{{ purpose }}">{% include "partials/icon.html" with name="fingerprint" %}{% translate "Use your fingerprint or face" %}</button>
+  <p class="pk-say" data-passkey-say role="alert"></p>
+  <p class="pk-or"><span>{% if purpose == "login" %}{% translate "or with your password" %}{% else %}{% translate "or" %}{% endif %}</span></p>
+</div>

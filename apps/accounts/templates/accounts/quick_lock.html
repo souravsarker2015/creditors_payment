@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Quick lock" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}#quick-lock" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% translate "Quick lock" %}</h1>
+      <p class="page-subtitle">{% translate "A short PIN after a few minutes away, so nobody who picks up your phone sees your money." %}</p>
+    </div>
+  </header>
+  <section class="card">
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <div class="form-grid form-grid-2">
+        {% with field=form.pin %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=form.again %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      {% with field=form.after %}{% include "partials/field.html" %}{% endwith %}
+      <fieldset>
+        <legend class="label">{{ form.where.label }}</legend>
+        <div class="choice-list">{% for radio in form.where %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+      </fieldset>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="lock" %}{% if lock %}{% translate "Save" %}{% else %}{% translate "Turn on" %}{% endif %}</button></div>
+    </form>
+  </section>
+  <section class="card card-body">
+    <h2 class="card-title">{% translate "How it works" %}</h2>
+    <ul class="lk-how">
+      <li>{% include "partials/icon.html" with name="clock" %}<span>{% translate "While you're using the app it never locks. The time starts at your last touch." %}</span></li>
+      <li>{% include "partials/icon.html" with name="edit" %}<span>{% translate "What you were typing stays: after the PIN you go on where you were." %}</span></li>
+      <li>{% include "partials/icon.html" with name="cloud" %}<span>{% translate "It works with no signal too, for the pages kept on this phone." %}</span></li>
+      <li>{% include "partials/icon.html" with name="key" %}<span>{% blocktranslate count n=tries %}After {{ n }} wrong PIN the device is signed out. Forgot it? Sign in with your password and choose a new one here.{% plural %}After {{ n }} wrong PINs the device is signed out. Forgot it? Sign in with your password and choose a new one here.{% endblocktranslate %}</span></li>
+      <li>{% include "partials/icon.html" with name="bell" %}<span>{% translate "Notifications can still show amounts on the phone's own lock screen." %} <a href="{% url 'notifications' %}#choose" class="link">{% translate "Choose what they show" %}</a></span></li>
+    </ul>
+  </section>
+  {% if lock %}
+  <form method="post" data-confirm="{% translate 'Turn the quick lock off? Anyone who picks up your open phone can see everything.' %}">{% csrf_token %}<input type="hidden" name="action" value="off">
+    <button type="submit" class="btn btn-ghost">{% translate "Turn the quick lock off" %}</button></form>
+  {% endif %}
+</div>
+{% endblock %}

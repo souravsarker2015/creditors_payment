@@ -118,6 +118,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "apps.accounts.middleware.TwoFactorPolicyMiddleware",  # two-step sign-in, when an admin requires it
     "apps.accounts.middleware.SignInMiddleware",  # Account & security → Where you're signed in
+    "apps.accounts.middleware.QuickLockMiddleware",  # away too long: the PIN first (Account & security → Quick lock)
     "apps.core.offline.OfflineMiddleware",  # entries saved with no signal are sent later, never twice
     "apps.business.core.middleware.DashboardMiddleware",  # business module: dashboard access
     "apps.cards.email.CardAlertMiddleware",  # first page of the day: credit card warnings by email (sent after the page)
@@ -151,6 +152,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.accounts.context_processors.user_preferences",
+                "apps.accounts.context_processors.quick_lock",
                 "apps.core.site_health.site_warnings",  # debug mode left on a public site
                 "apps.notifications.context_processors.bell",  # the bell's unread number
                 "apps.business.core.context_processors.dashboards",  # business module

@@ -34,13 +34,14 @@ reset পাতা ইমেইল থাকুক বা না থাকুক
 ## "কোথায় sign in আছেন" ([signins.py](../../apps/accounts/signins.py))
 
 - প্রতি login-এ `SignIn` (device cookie ২ বছর, IP, user agent, আর `how`: শুধু পাসওয়ার্ড / অ্যাপের কোড / ইমেইলের কোড / recovery code / বিশ্বস্ত device / নতুন অ্যাকাউন্ট)। "Recent sign-ins"-এ `how` দেখা যায়।
-- অচেনা device-এ প্রথমবার হলে মালিককে ইমেইল।
-- আলাদা বা সব অন্য device sign out।
+- অচেনা device-এ প্রথমবার হলে মালিককে ইমেইল, আর আগের device-গুলোতে "Was this you?" ([বিস্তারিত](security-alerts.md))।
+- প্রতিটি device-এর শেষ ব্যবহার, "New" (প্রথম ২ দিন, `NEW_FOR`), আর ১৪ দিন অব্যবহৃত থাকলে (`IDLE_DAYS`) মনে করানো। নিজের দেওয়া নাম (`SignIn.name`, `name_device`) পরের সাইন ইনেও থাকে।
+- এক চাপে একটি device sign out (জিজ্ঞেস করে না: ভুল হলে আবার সাইন ইন করলেই হয়), বা একসঙ্গে সব অন্য device। তার phone push-ও বন্ধ হয় (`PushDevice.sign_in_device`)।
 - শেষ হওয়া ইতিহাস ৯০ দিন; "last active" ৫ মিনিট অন্তর।
 
 ## গোপন তথ্য
 
-`TwoFactor` ও `SignIn` ব্যক্তিগত backup ("My data")-এ যায় না। পুরো সিস্টেমের backup-এ `TwoFactor` ও `SignIn` app-এর টেবিল হিসেবে থাকে — backup ফাইল গোপন রাখুন। অ্যাপের key (`TwoFactor.secret`) সেখানেও encrypted।
+`TwoFactor`, `SignIn`, `QuickLock`, `Passkey` ও `SecurityAlert` ব্যক্তিগত backup ("My data")-এ যায় না। পুরো সিস্টেমের backup-এ এগুলো app-এর টেবিল হিসেবে থাকে — backup ফাইল গোপন রাখুন। অ্যাপের key (`TwoFactor.secret`) সেখানেও encrypted।
 
 ## ইমেইল বদলানো
 

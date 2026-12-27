@@ -25,3 +25,14 @@ def user_preferences(request):
         "background_choices": BackgroundTheme.choices,
         "user_view_mode": ViewMode.WEB,
     }
+
+
+def quick_lock(request):
+    """Is the quick lock on for this device, and may a fingerprint open it? (set by QuickLockMiddleware)"""
+    lock = getattr(request, "quick_lock", None)
+    if lock is None:
+        return {}
+    from . import passkeys
+
+    return {"quick_lock": lock, "quick_lock_row": request.locked_row,
+            "quick_lock_pass": passkeys.possible(request) and request.user.passkeys.filter(site=passkeys.site(request)).exists()}

@@ -1,6 +1,7 @@
 """Where you're signed in: one row per sign-in, so a person can see every
 device that has their account open, sign any of them out, and get an email
 when their account is opened on a device it has never been used on."""
+import logging
 import re
 import secrets
 from datetime import timedelta
@@ -17,6 +18,8 @@ DEVICE_COOKIE = "ft_device"       # a random id, so a device is known the next t
 DEVICE_YEARS = 2
 TOUCH_EVERY = timedelta(minutes=5)
 KEEP = timedelta(days=90)         # ended sign-ins stay in the history this long
+NEW_FOR = timedelta(days=2)       # "New" beside a sign-in on the list
+IDLE_DAYS = 14                    # "Not used for 20 days: sign it out?"
 
 
 def _ip(request):
@@ -64,7 +67,7 @@ def record(request, response, user, new_account=False, how=""):
     now = timezone.now()
     row = SignIn.objects.create(
         user=user, session_key=request.session.session_key or "", device=device, ip=_ip(request),
-        user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], how=how, created_at=now, last_seen=now)
+        user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], how=how, created_at=now, last_seen=now, hand_at=now, name=_name_of(user, device))
     request.session[SESSION_KEY] = row.pk
     response.set_cookie(DEVICE_COOKIE, device, max_age=DEVICE_YEARS * 365 * 24 * 3600, httponly=True,
                         samesite="Lax", secure=request.is_secure())
@@ -74,13 +77,35 @@ def record(request, response, user, new_account=False, how=""):
     return row
 
 
+def _name_of(user, device):
+    """What this person called this device before."""
+    return SignIn.objects.filter(user=user, device=device).exclude(name="").order_by("-created_at").values_list("name", flat=True).first() or ""
+
+
 def _tell_owner(request, user, row):
+    """By email with a "This wasn't me" button, and on the devices they already use (the bell, and as a push). In the owner's
+    language: the new device's browser may be a stranger's."""
+    from django.db import transaction
+    from django.urls import reverse
+    from django.utils import translation
+
+    from apps.notifications.models import Kind, Level
+    from apps.notifications.services import add
+
     from .twofactor import notify, when_text
 
-    notify(request, user, _("New sign-in to your FinTrack account"),
-           _("Your FinTrack account was opened on a new device: %(device)s, from internet address %(ip)s, on %(when)s. "
-             "You can see every device that is signed in, and sign any of them out, under Account & security → Where you're signed in.")
-           % {"device": describe(row.user_agent), "ip": row.ip or "?", "when": when_text()})
+    with translation.override(user.profile.language):
+        device = describe(row.user_agent)
+        notify(request, user, _("New sign-in to your FinTrack account"),
+               _("Your FinTrack account was opened on a new device: %(device)s, from internet address %(ip)s, on %(when)s. "
+                 "You can see every device that is signed in, and sign any of them out, under Account & security → Where you're signed in.")
+               % {"device": device, "ip": row.ip or "?", "when": when_text()}, kind="device", sign_in=row)
+        try:
+            with transaction.atomic():
+                add(user, Kind.SAFETY, _("New sign-in: %(device)s") % {"device": device}, body=_("Was it you? If not, sign it out and change your password."),
+                    url=reverse("account_settings") + "#sign-ins", level=Level.CRITICAL, key=f"signin:{row.pk}")
+        except Exception:  # noqa: BLE001 — never in the way of signing in
+            logging.getLogger(__name__).exception("Couldn't put a new sign-in in the bell of user %s", user.pk)
 
 
 def touch(request):
@@ -98,7 +123,7 @@ def touch(request):
         return
     row = SignIn.objects.create(
         user=request.user, session_key=session.session_key, device=request.COOKIES.get(DEVICE_COOKIE, "")[:32],
-        ip=_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], created_at=now, last_seen=now)
+        ip=_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", "")[:300], created_at=now, last_seen=now, hand_at=now)
     session[SESSION_KEY] = row.pk
 
 
@@ -123,6 +148,9 @@ def _live_keys(user, rows):
 def active(user, request=None):
     """The sign-ins still open, this one first. A sign-in whose session has
     gone (signed out, expired, or ended by a password change) isn't listed."""
+    from . import quicklock
+
+    lock = quicklock.of(user)
     rows = list(SignIn.objects.filter(user=user, ended_at__isnull=True))
     live = _live_keys(user, rows)
     current = request.session.get(SESSION_KEY) if request is not None else None
@@ -132,8 +160,14 @@ def active(user, request=None):
             continue
         r.is_current = r.pk == current
         r.active_now = r.is_current or r.last_seen >= timezone.now() - TOUCH_EVERY   # "last active" moves in TOUCH_EVERY steps
-        r.label = describe(r.user_agent)
+        r.what = describe(r.user_agent)
+        r.label = r.name or r.what
         r.phone = is_phone(r.user_agent)
+        r.is_new = not r.is_current and r.created_at >= timezone.now() - NEW_FOR
+        r.unused_days = (timezone.now() - r.last_seen).days
+        r.idle = r.unused_days >= IDLE_DAYS
+        r.locks = quicklock.applies(lock, r)
+        r.is_locked = r.locks and not r.is_current and quicklock.is_locked(lock, r)
         out.append(r)
     out.sort(key=lambda r: (not r.is_current, -r.last_seen.timestamp()))
     return out
@@ -142,7 +176,7 @@ def active(user, request=None):
 def recent(user, limit=8):
     rows = list(SignIn.objects.filter(user=user).order_by("-created_at")[:limit])
     for r in rows:
-        r.label = describe(r.user_agent)
+        r.label = r.name or describe(r.user_agent)
     return rows
 
 
@@ -152,10 +186,38 @@ def sign_out(user, pk):
     if row is None:
         return False
     Session.objects.filter(session_key=row.session_key).delete()
+    _quiet(user, [row])
     if row.ended_at is None:
         row.ended_at = timezone.now()
         row.save(update_fields=["ended_at"])
     return True
+
+
+def _quiet(user, rows):
+    """A device that's signed out shows no more notifications: they would still come to a lost phone. (One signed up before
+    devices were noted is known only by its name; if that's another of theirs, it signs up again by itself the same day.)"""
+    from apps.notifications.push import device_name
+
+    devices = [r.device for r in rows if r.device]
+    names = [device_name(r.user_agent) for r in rows]
+    user.push_devices.filter(Q(sign_in_device__in=devices) | Q(sign_in_device="", name__in=names)).delete()
+
+
+def rename(user, pk, name):
+    """The same device keeps the name in the history and at its next sign-in."""
+    row = SignIn.objects.filter(user=user, pk=pk).first()
+    if row is None:
+        return False
+    same = SignIn.objects.filter(user=user, device=row.device) if row.device else SignIn.objects.filter(pk=row.pk)
+    same.update(name=" ".join(name.split())[:40])
+    return True
+
+
+def sign_out_all(user):
+    """Every sign-in, this one too (alerts.secure)."""
+    keys = [s.session_key for s in Session.objects.filter(expire_date__gt=timezone.now()) if s.get_decoded().get("_auth_user_id") == str(user.pk)]
+    Session.objects.filter(session_key__in=keys).delete()
+    SignIn.objects.filter(user=user, ended_at__isnull=True).update(ended_at=timezone.now())
 
 
 def sign_out_others(user, request):
@@ -168,5 +230,7 @@ def sign_out_others(user, request):
     stray = [s.session_key for s in Session.objects.filter(expire_date__gt=timezone.now()).exclude(session_key=current)
              if s.get_decoded().get("_auth_user_id") == str(user.pk)]
     Session.objects.filter(session_key__in=stray).delete()
+    here = SignIn.objects.filter(pk=request.session.get(SESSION_KEY)).values_list("device", flat=True).first() or ""
+    user.push_devices.exclude(sign_in_device__in=["", here]).delete()
     SignIn.objects.filter(user=user, ended_at__isnull=True).exclude(pk=request.session.get(SESSION_KEY)).update(ended_at=timezone.now())
     return len(rows) + len(stray)

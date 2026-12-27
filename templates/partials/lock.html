@@ -1,0 +1,24 @@
+{% load i18n %}{% comment %}The quick lock over the page (static/js/lock.js, apps/accounts/quicklock.py). In every signed-in page and in "You're offline",
+closed until it's time: a page kept for no signal locks too, from what the phone remembers. `lock_page`: the lock's own page, open at once.{% endcomment %}
+<dialog id="ft-lock" class="lk" aria-labelledby="lk-title"{% if lock_page %} data-page{% endif %} data-next="{{ next|default:'' }}"
+        data-digits="{{ quick_lock.digits|default:4 }}" data-open="{% url 'quick_lock_open' %}" data-now="{% url 'quick_lock_now' %}" data-here="{% url 'quick_lock_here' %}"
+        data-count="{% translate '{n} of {all} digits' %}" data-wait="{% translate 'Checking…' %}" data-nosignal="{% translate 'No signal, so the PIN can’t be checked yet.' %}"
+        data-wrong="{% translate 'That PIN isn’t right.' %}" data-toomany="{% translate 'Too many wrong PINs. Connect to the internet to go on.' %}">
+  <form method="post" action="{% url 'quick_lock_open' %}" class="lk-box">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next|default:'' }}">
+    <span class="lk-logo" aria-hidden="true">৳</span>
+    <h1 class="lk-title" id="lk-title">{% translate "Type your PIN" %}</h1>
+    <p class="lk-who">{% if user.is_authenticated %}{{ user.get_username }} · {% endif %}FinTrack</p>
+    <div class="lk-dots" aria-hidden="true"></div>
+    <p class="lk-say" role="status" aria-live="polite">{% for message in messages %}{% if message.level_tag == "error" %}{{ message }}{% endif %}{% endfor %}</p>
+    <input class="lk-typed" type="password" name="pin" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="{% translate 'PIN' %}" tabindex="-1" data-no-eye>
+    <noscript><style>.lk-typed { position: static !important; width: 10rem !important; height: 3rem !important; opacity: 1 !important; text-align: center; } .lk-pad { display: none !important; }</style><button type="submit" class="btn btn-primary">{% translate "Open" %}</button></noscript>
+    <div class="lk-pad">
+      {% for n in "123456789" %}<button type="button" class="lk-key" data-key="{{ n }}">{{ n }}</button>{% endfor %}
+      {% if quick_lock_pass %}<button type="button" class="lk-key lk-side" data-lock-finger aria-label="{% translate 'Use your fingerprint or face' %}">{% include "partials/icon.html" with name="fingerprint" %}</button>{% else %}<span></span>{% endif %}
+      <button type="button" class="lk-key" data-key="0">0</button>
+      <button type="button" class="lk-key lk-side" data-key="back" aria-label="{% translate 'Remove the last digit' %}">{% include "partials/icon.html" with name="backspace" %}</button>
+    </div>
+    <a href="{% url 'logout' %}" class="lk-forgot">{% translate "Forgot your PIN? Sign in with your password" %}</a>
+  </form>
+</dialog>

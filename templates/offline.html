@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#16241f">
+  {% include "partials/lock_head.html" %}
   <link rel="icon" href="{% static 'img/icons/icon-192.png' %}">
   <title>{% translate "You're offline" %} | FinTrack</title>
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
@@ -61,5 +62,7 @@
     };
   })();
   </script>
+  {% include "partials/lock.html" with next="" %}
+  <script src="{% asset 'js/lock.js' %}"></script>
 </body>
 </html>

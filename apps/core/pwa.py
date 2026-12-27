@@ -56,7 +56,7 @@ def manifest_view(request):
 
 def _version():
     """Changes whenever a precached file changes, so phones pick up updates."""
-    stamps = [os.path.getmtime(f) for f in (finders.find("css/app.css"), finders.find("js/charts.js"), finders.find("js/offline.js"), finders.find("js/pickers.js"), __file__) if f]
+    stamps = [os.path.getmtime(f) for f in (finders.find("css/app.css"), finders.find("js/charts.js"), finders.find("js/offline.js"), finders.find("js/lock.js"), finders.find("js/pickers.js"), __file__) if f]
     return str(int(max(stamps)))
 
 
@@ -66,7 +66,7 @@ def service_worker_view(request):
         "version": _version(),
         "offline": reverse("offline"),
         "icon": static("img/icons/icon-192.png"),
-        "precache": [reverse("offline"), asset("css/app.css"), asset("css/tailwind.css"), asset("js/pickers.js"), asset("js/offline.js"), static("img/icons/icon-192.png")],
+        "precache": [reverse("offline"), asset("css/app.css"), asset("css/tailwind.css"), asset("js/pickers.js"), asset("js/offline.js"), asset("js/lock.js"), static("img/icons/icon-192.png")],
     }
     script = "const CONFIG = " + json.dumps(config) + ";\n" + SW_BODY
     response = HttpResponse(script, content_type="application/javascript")
@@ -80,9 +80,9 @@ def offline_view(request):
 
 SW_BODY = r"""
 const CACHE = "fintrack-" + CONFIG.version;        // app files: replaced with each update
-const PAGES = "ftpages-v2";                        // pages you opened, kept for when there's no signal
-// v1 could hold a page under the wrong address (see remember): dropped once, refilled as pages are opened.
-const OLD_PAGES = ["ftpages-v1"];
+const PAGES = "ftpages-v3";                        // pages you opened, kept for when there's no signal
+// v1 could hold a page under the wrong address (see remember), v2 has no quick lock on its pages: dropped once, refilled as pages are opened.
+const OLD_PAGES = ["ftpages-v1", "ftpages-v2"];
 const MAX_PAGES = 500;
 const CDN = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
