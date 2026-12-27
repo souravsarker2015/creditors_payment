@@ -26,6 +26,7 @@
     <a href="#sign-ins" class="chip">{% translate "Where you're signed in" %}</a>
     <a href="{% url 'security_history' %}" class="chip">{% translate "Security history" %}</a>
     {% if trusted_on %}<a href="#trusted" class="chip">{% translate "Trusted person" %}</a>{% endif %}
+    <a href="#sheet" class="chip">{% translate "If something happens" %}</a>
     {% if user.is_superuser %}<a href="#policy" class="chip">{% translate "Security settings" %}</a><a href="{% url 'user_list' %}" class="chip">{% translate "People & access" %}</a><a href="{% url 'server_settings' %}" class="chip">{% translate "Email & background jobs" %}</a>{% endif %}
   </nav>
 
@@ -222,15 +223,26 @@
   {% endif %}{% endif %}
 
   <section class="card" id="hide-amounts">
-    <div class="card-header ts-head">
+    <div class="card-header">
       <div class="min-w-0">
-        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="eye-off" %}</span>{% translate "Start with amounts hidden" %}
-          {% if hide_start %}<span class="badge" data-tone="good">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" context "switch" %}</span>{% endif %}</h2>
-        <p class="card-subtitle">{% translate "Every time you open FinTrack, amounts show as ৳••• until you tap the eye. You can also tap the eye at any moment, when someone is beside you (Alt+M on a computer)." %}</p>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="eye-off" %}</span>{% translate "Hide amounts" %}</h2>
+        <p class="card-subtitle">{% translate "Someone beside you? Tap the eye, and every amount says ৳••• until you tap it again (Alt+M on a computer)." %}</p>
       </div>
-      <form method="post" action="{% url 'update_preferences' %}">{% csrf_token %}<input type="hidden" name="hide_amounts" value="{% if hide_start %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{% url 'account_settings' %}#hide-amounts"><button type="submit" class="ts-switch{% if hide_start %} is-on{% endif %}" aria-label="{% if hide_start %}{% translate 'Stop starting with amounts hidden' %}{% else %}{% translate 'Start with amounts hidden' %}{% endif %}"></button></form>
     </div>
-    <div class="card-body !pt-0"><p class="help">{% translate "Files you download and notifications still show amounts." %} <a href="{% url 'notifications' %}#choose" class="link">{% translate "Choose what notifications show" %}</a></p></div>
+    <div class="card-body !pt-0">
+      <ul class="ts-rows">
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="eye-off" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "Start with amounts hidden" %}</p><p class="ts-row-text">{% translate "Every time you open FinTrack, until you tap the eye." %}</p></div>
+          <form method="post" action="{% url 'update_preferences' %}">{% csrf_token %}<input type="hidden" name="hide_amounts" value="{% if hide_start %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{% url 'account_settings' %}#hide-amounts"><button type="submit" class="ts-switch{% if hide_start %} is-on{% endif %}" aria-label="{% if hide_start %}{% translate 'Stop starting with amounts hidden' %}{% else %}{% translate 'Start with amounts hidden' %}{% endif %}"></button></form>
+        </li>
+        <li>
+          <span class="ts-row-icon">{% include "partials/icon.html" with name="bell" %}</span>
+          <div class="min-w-0"><p class="ts-row-name">{% translate "In emails and notifications too" %}</p><p class="ts-row-text">{% if hide_out %}{% translate "Your lock screen and emails say ৳•••. Files you download still show amounts." %}{% else %}{% translate "The lock screen and your emails say ৳••• instead of the number. You still see who and what it's about." %}{% endif %}</p></div>
+          <form method="post" action="{% url 'update_preferences' %}">{% csrf_token %}<input type="hidden" name="hide_amounts_out" value="{% if hide_out %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{% url 'account_settings' %}#hide-amounts"><button type="submit" class="ts-switch{% if hide_out %} is-on{% endif %}" aria-label="{% if hide_out %}{% translate 'Show amounts in emails and notifications' %}{% else %}{% translate 'Hide amounts in emails and notifications' %}{% endif %}"></button></form>
+        </li>
+      </ul>
+    </div>
   </section>
 
   {% if trusted_on %}
@@ -246,6 +258,17 @@
     {% if not helpers %}<div class="card-body !pt-0"><a href="{% url 'trusted_people' %}" class="link text-sm">{% translate "How it works" %}</a></div>{% endif %}
   </section>
   {% endif %}
+
+  <section class="card" id="sheet">
+    <div class="card-header ts-head">
+      <div class="min-w-0">
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="printer" %}</span>{% translate "If something happens" %}
+          {% if sheet_changed %}<span class="badge" data-tone="warn">{% translate "Print it again" %}</span>{% endif %}</h2>
+        <p class="card-subtitle">{% if sheet_changed %}{% translate "Something on it has changed since you printed it." %}{% elif sheet_printed %}{% blocktranslate with day=sheet_printed|date:"j M Y" %}Printed on {{ day }}, and still right.{% endblocktranslate %}{% else %}{% translate "One page to print for your family: who to call, your banks, and where the papers are. No PIN, no password." %}{% endif %}</p>
+      </div>
+      <a href="{% url 'safety_sheet' %}" class="btn {% if sheet_printed %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% if sheet_printed %}{% translate "See" %}{% else %}{% translate "Make it" %}{% endif %}</a>
+    </div>
+  </section>
 
   <section class="card" id="sign-ins">
     <div class="card-header">

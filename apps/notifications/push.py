@@ -9,7 +9,8 @@ How it goes
 
 What is pushed
     Unread notifications from the last day, made after the device was added. A person picks "only what needs me"
-    (heads-up and critical — the start) or everything, and whether the text shows on the lock screen. More than
+    (heads-up and critical — the start) or everything, whether the text shows on the lock screen, and whether amounts
+    show in it (core/masking.py). More than
     three at once go as one. In quiet hours nothing goes unless the admin lets critical ones through; they go when
     the hours end. The last hour's dollar reminders (cards/usdfix.py) are pushed at once, with their email.
 
@@ -30,6 +31,8 @@ from urllib.parse import urlsplit
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _, ngettext
+
+from apps.core.masking import mask
 
 from .models import Level, Notification, PushDevice
 
@@ -149,8 +152,11 @@ def send(user, title, body="", url="", *, tag="", urgent=False, devices=None, pr
     devices = list(PushDevice.objects.filter(user=user)) if devices is None else list(devices)
     if not devices:
         return 0
+    profile = _profile(user)
     if private_text is None:
-        private_text = not _profile(user)["details"]
+        private_text = not profile["details"]
+    if profile["hide"]:                                      # ••• for amounts (core/masking.py)
+        title, body = mask(title), mask(body)
     if private_text:
         title, body = _("Something in FinTrack needs you"), _("Open the app to see it.")
     unread = Notification.objects.filter(user=user, read_at__isnull=True).count()
@@ -182,8 +188,8 @@ def send(user, title, body="", url="", *, tag="", urgent=False, devices=None, pr
 def _profile(user):
     from apps.accounts.models import UserProfile
 
-    p = UserProfile.objects.filter(user=user).values("push_everything", "push_details", "language").first() or {}
-    return {"everything": p.get("push_everything", False), "details": p.get("push_details", True), "language": p.get("language") or "en"}
+    p = UserProfile.objects.filter(user=user).values("push_everything", "push_details", "language", "hide_amounts_out").first() or {}
+    return {"hide": p.get("hide_amounts_out", False), "everything": p.get("push_everything", False), "details": p.get("push_details", True), "language": p.get("language") or "en"}
 
 
 def run_due(now=None, quiet=False):

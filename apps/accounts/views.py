@@ -26,9 +26,10 @@ from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from apps.core.masking import hides
 from apps.core.nav import back_to
 
-from . import alerts, bigstep, history, passkeys, quicklock, signins, totp, trusted, twofactor
+from . import alerts, bigstep, history, passkeys, quicklock, safety_mail, sheet, signins, totp, trusted, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, PasswordForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
     LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
@@ -210,6 +211,8 @@ def update_preferences_view(request):
     view_mode = request.POST.get("view_mode")
     if request.POST.get("hide_amounts") in ("0", "1"):
         profile.hide_amounts = request.POST["hide_amounts"] == "1"
+    if request.POST.get("hide_amounts_out") in ("0", "1"):
+        profile.hide_amounts_out = request.POST["hide_amounts_out"] == "1"
 
     if view_mode in ViewMode.values:
         profile.view_mode = view_mode
@@ -309,6 +312,7 @@ def account_view(request):
     tf = twofactor.enabled_for(user)
     checks = twofactor.checkup(user, tf)
     lock, row = quicklock.of(user), quicklock.row_of(request)
+    paper = sheet.of(user)
     return render(request, "accounts/account.html", {
         "profile_form": profile_form, "email_form": email_form, "password_form": password_form,
         "policy_form": policy_form, "policy": policy, "tf": tf,
@@ -323,6 +327,7 @@ def account_view(request):
         "named_site": _named_site(request),
         "sign_ins": signins.active(user, request), "wrong_lately": history.wrong_lately(user),
         "trusted_on": policy.trusted_people, "helpers": trusted.of(user), "ask_helper": trusted.to_answer(user, policy),
+        "hide_out": hides(user), "sheet_printed": paper.printed_at, "sheet_changed": sheet.changed(user, paper),
     })
 
 
@@ -365,22 +370,29 @@ SETUP_SECRET = "2fa_setup_secret"
 @never_cache
 @login_required
 def security_history_view(request):
-    """Every sign-in, sign-out, wrong try and change (history.py), by day; ?show= one kind."""
-    from datetime import timedelta
-
-    from django.core.paginator import Paginator
-
+    """Every sign-in, sign-out, wrong try and change (history.py), by day; ?show= one kind, ?month=2026-12 one month. At the top, the
+    month in four numbers (the same as in the monthly email, safety_mail.py)."""
     from apps.core.ledger_views import _build_pagination_window
 
     group = request.GET.get("show", "")
     group = group if group in {key for key, _name, _kinds in history.GROUPS} else ""
-    page = Paginator(history.lines(request.user, group), 40).get_page(request.GET.get("page"))
-    today = timezone.localdate()
+    today, rows = timezone.localdate(), history.lines(request.user)
+    asked = history.month_of(request.GET.get("month", ""), today)
+    start = asked or today.replace(day=1)
+    month = history.month(request.user, start, rows)
+    shown = history.only(rows if asked is None else month.rows, group)
+    page = Paginator(shown, 40).get_page(request.GET.get("page"))
+    oldest = min((e.day for e in rows), default=today).replace(day=1)
+    after = (start + timedelta(days=32)).replace(day=1)
+    before = (start - timedelta(days=1)).replace(day=1)
+    picked = f"month={start:%Y-%m}" if asked else ""
     return render(request, "accounts/history.html", {
-        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": f"show={group}" if group else "",
+        "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": "&".join(q for q in (f"show={group}" if group else "", picked) if q),
         "groups": history.GROUPS, "group": group, "today": today, "yesterday": today - timedelta(days=1),
         "kept": dict(SecuritySettings._meta.get_field("history_days").choices).get(history.keep_days(), ""),
         "wrong_lately": history.wrong_lately(request.user),
+        "m": month, "asked": asked, "picked": picked, "before": before if before >= oldest else None, "after": after if after <= today else None,
+        "mail_on": safety_mail.offered() and request.user.profile.safety_email and bool(request.user.email),
     })
 
 
@@ -1045,10 +1057,11 @@ def server_settings_view(request):
         "last_run": jobs.last_run() if s.use_celery else None, "recent": mailer.recent()[:12],
         "job_names": {"records": _("records entered"), "dollar reminders": _("dollar reminders"),
                       "merchant promises": _("merchants past their give-back time"),
-                      "card warnings": _("card emails"), "money reminders": _("money reminders"),
+                      "card warnings": _("card emails"), "security summaries": _("security summaries"), "money reminders": _("money reminders"),
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
                       "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),
                       "notifications": _("notifications"),
+                      "trusted people": _("trusted person reminders"), "month emails": _("month emails"),
                       "upkeep": _("old things tidied"), "morning summary": _("morning summaries"), "pay plans": _("pay plans made ready")},
         "backup_to": backup_mail.recipients(s), "backup_copies": copies[:s.backup_keep or 4],
         "backup_limit": backup_mail.size_text(backup_mail.max_bytes(s)),

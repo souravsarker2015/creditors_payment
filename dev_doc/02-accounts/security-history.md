@@ -13,7 +13,7 @@
 | Wrong tries | ভুল পাসওয়ার্ড, কোড, PIN |
 | Changes | পাসওয়ার্ড, ইমেইল, username, two-step, recovery code, passkey, কুইক লক, "This wasn't me" |
 | Data | ডেটা ডাউনলোড, backup ফেরানো, [বড় কিছু মোছা](pin-before-big-actions.md) |
-| Trusted person | [ভরসার মানুষ](trusted-person.md) যোগ, চাওয়া, অনুমতি, দেখা |
+| Trusted person | [ভরসার মানুষ](trusted-person.md) যোগ, চাওয়া, অনুমতি, দেখা, মহড়া শেষ করা |
 
 ## নিয়ম
 
@@ -24,8 +24,12 @@
 - এই feature-এর আগের সাইন ইনগুলো `SignIn` থেকে আসে (`_before`), তাই পাতা শুরুতেই ফাঁকা নয়।
 - পুরো backup ফেরালে ইতিহাসও ফেরে, আর ফেরানোর ঘটনাটি নতুন লাইন হয়।
 
+## এক মাস, চার সংখ্যায়
+
+পাতার উপরে মাসটির সাইন ইন, নতুন ডিভাইস, ভুল চেষ্টা আর ডেটার কপি; তীর দিয়ে আগের ও পরের মাস (`history.month`, `Month`)। প্রতিটি ঘরে চাপ দিলে শুধু সেগুলোই দেখায়। একই সংখ্যা মাসে একবার [ইমেইলে](monthly-security-summary.md) যায়।
+
 ## ডেটা ও URL
 
 `SecurityEvent`: `user`, `kind`, `data` (JSON), `by`, `count`, `first_at`, `at`, `ip`, `user_agent`, `device`। "My data" backup-এ যায় না; পুরো সিস্টেমের backup-এ যায়।
 
-`security_history` → `/accounts/account/history/?show=…`, ৪০টি করে, নিচে নামলে আরও আসে।
+`security_history` → `/accounts/account/history/?show=…&month=2026-12`, ৪০টি করে, নিচে নামলে আরও আসে।

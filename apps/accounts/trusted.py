@@ -12,6 +12,8 @@ or worse), and you have some days to say no.
     answers for themself; until they do, it stays shut.
   * Open for the admin's number of days (SecuritySettings.trusted_look_days), and the owner can close it any time. After a "no"
     they can't ask again for REST_DAYS.
+  * A practice run (practice, views_trusted.trusted_practice_view) walks them through all of it with made-up names and amounts:
+    nothing real opens, nobody is asked, no day is counted. The owner sees that they finished it.
   * The admin can turn the whole thing off (SecuritySettings.trusted_people): then no link opens and no days run out.
 """
 import logging
@@ -47,7 +49,9 @@ PARTS = [
     ("owe", gettext_lazy("Who I owe money"), gettext_lazy("People, shops and family, with their phone numbers and how much.")),
     ("cards", gettext_lazy("My credit cards"), gettext_lazy("What is owed on each card and by when. Never a card number.")),
     ("wallets", gettext_lazy("My wallets"), gettext_lazy("Cash, bank and bKash: where the money is and how much.")),
+    ("sheet", gettext_lazy("My “If something happens” sheet"), gettext_lazy("Who to call, your banks and where the papers are, as you wrote them there.")),
 ]
+PRACTICE = "trusted_practice"      # session: {their key's digest: how far they are}
 
 
 def on(policy=None):
@@ -176,6 +180,62 @@ def invite(t):
             return False
     TrustedPerson.objects.filter(pk=t.pk).update(told_at=timezone.now())
     return True
+
+
+def practice(t):
+    """An email that lets them try it, nothing real opened. False when it couldn't go."""
+    who = owner_name(t.user)
+    with translation.override(t.language):
+        lines = [_("%(who)s is fine. This is only a practice, so that you know what to do if you ever need it.") % {"who": who},
+                 _("It takes about two minutes: you get a code, ask to look, and see a page with made-up names and amounts. Nothing real opens, and nobody is asked anything.")]
+        try:
+            _mail(t.email, t.name, _("Practice: how to look at %(who)s's page one day") % {"who": who}, lines, button=(_("Start the practice"), _url("trusted_practice", t.key)),
+                  foot=_("Keep the first email with your own link too: that's the one for a real day."), now=True)
+        except Exception:  # noqa: BLE001
+            log.exception("Couldn't send a practice run to a trusted person of user %s", t.user_id)
+            return False
+    TrustedPerson.objects.filter(pk=t.pk).update(practice_sent_at=timezone.now())
+    return True
+
+
+def practice_step(request, t):
+    """ask · wait · open · done."""
+    return (request.session.get(PRACTICE) or {}).get(_digest(t, "practice"), "ask")
+
+
+def practice_go(request, t, step):
+    request.session[PRACTICE] = {_digest(t, "practice"): step}
+
+
+def practised(request, t):
+    """They went through it to the end: the owner sees it on the list, and hears of the first time."""
+    from apps.notifications import services as bell
+    from apps.notifications.models import Kind, Level
+
+    first = t.practiced_at is None
+    t.practiced_at = timezone.now()
+    TrustedPerson.objects.filter(pk=t.pk).update(practiced_at=t.practiced_at)
+    history.add(request, t.user, EventKind.HELPER_TRIED, name=t.name)
+    if first:
+        with translation.override(_language(t.user)):
+            bell.add(t.user, Kind.SAFETY, _("%(name)s finished the practice run") % {"name": t.name}, body=_("They know now what to do. Nothing real was opened."),
+                     url=reverse("trusted_people"), level=Level.INFO, key=f"trusted:{t.pk}:practised")
+
+
+def practice_parts(t):
+    """A page like the real one, with made-up people and amounts, in the parts the owner ticked."""
+    today = timezone.localdate()
+    soon = date_format(today + timedelta(days=9), "j M Y")
+    who = owner_name(t.user)
+    made_up = {
+        "owed": [Part("owed", _("People who owe %(who)s") % {"who": who}, [Row(_("Rahim, a made-up friend"), Decimal(12000), phone="01700-000001"), Row(_("Salma, a made-up cousin"), Decimal(3500), phone="01700-000002")], "arrow-down", "good")],
+        "owe": [Part("owe", _("People %(who)s owes") % {"who": who}, [Row(_("A made-up grocery shop"), Decimal(2400), _("Shop"), "01700-000003")], "arrow-up", "critical")],
+        "cards": [Part("cards", _("Credit cards"), [Row(_("A made-up bank's card"), Decimal(18000), _("Pay %(amount)s by %(day)s") % {"amount": _money(Decimal(15000)), "day": soon})], "cards", "critical")],
+        "wallets": [Part("wallets", _("Where the money is"), [Row(_("A made-up bank account"), Decimal(45000)), Row(_("Cash at home"), Decimal(6000))], "wallet", "")],
+        "sheet": [Part("call", _("Who to call"), [Row(_("Uncle Karim, made up"), None, _("He knows about the land papers"), "01700-000004")], "phone"),
+                  Part("paper", _("Where the papers are"), [Row(_("Bank papers"), None, _("Blue folder, bedroom cupboard"))], "folder")],
+    }
+    return [p for key, _name, _text in PARTS if key in t.shows for p in made_up[key]]
 
 
 # ── The code before anything is shown ───────────────────────────────────────
@@ -383,7 +443,7 @@ def _remind(t, which):
 @dataclass
 class Row:
     name: str
-    amount: Decimal
+    amount: Decimal | None     # None: a line of the sheet, with no money in it
     note: str = ""             # "Pay by 4 Jan 2027", "Shop"…
     phone: str = ""
 
@@ -398,14 +458,26 @@ class Part:
 
     @property
     def total(self):
-        return sum((r.amount for r in self.rows), ZERO)
+        sums = [r.amount for r in self.rows if r.amount is not None]
+        return sum(sums, ZERO) if sums else None
 
 
 def page(t):
     """The parts the owner ticked, as they are today, in the language that's on."""
     makers = {"owed": _owed, "owe": _owe, "cards": _cards, "wallets": _wallets}
     today = timezone.localdate()
-    return [makers[key](t.user, today) for key, _name, _text in PARTS if key in t.shows]
+    out = [makers[key](t.user, today) for key, _name, _text in PARTS if key in t.shows and key in makers]
+    return _sheet(t.user) + out if "sheet" in t.shows else out
+
+
+def _sheet(user):
+    """What the owner wrote on their "If something happens" sheet (sheet.py): first, because it says who to call."""
+    from . import sheet
+
+    icons = {"call": "phone", "bank": "bank", "paper": "folder", "todo": "check"}
+    parts = [Part(kind, title, [Row(r.name, None, r.detail, r.phone) for r in rows], icons[kind]) for kind, title, rows in sheet.written(user)]
+    words = sheet.words(user)
+    return ([Part("words", _("A few words"), [Row(words, None)], "note")] if words else []) + parts
 
 
 def _sorted(rows):
@@ -474,4 +546,4 @@ def report(t, parts):
             tones.append(None)
     return Report(title=_("The accounts of %(who)s") % {"who": owner_name(t.user)}, filename="fintrack-page",
                   columns=[Col(_("Part"), width=1.6), Col(_("Name"), width=1.8), Col(_("Details"), width=2.2), Col(_("Phone"), width=1.2), Col(_("Amount"), "money", 1.2)],
-                  rows=rows, tones=tones, summary=[(p.title, _money(p.total), p.tone or None) for p in parts], prepared_for=t.name, note=t.note)
+                  rows=rows, tones=tones, summary=[(p.title, _money(p.total), p.tone or None) for p in parts if p.total is not None], prepared_for=t.name, note=t.note)

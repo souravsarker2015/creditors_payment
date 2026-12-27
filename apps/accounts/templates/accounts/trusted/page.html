@@ -20,18 +20,7 @@
   {% if t.note %}
   <section class="card card-body tv-note"><h2 class="card-title">{% blocktranslate %}{{ who }} wrote for you{% endblocktranslate %}</h2><p>{{ t.note|linebreaksbr }}</p></section>
   {% endif %}
-  {% for p in parts %}
-  <section class="card tv-part"{% if p.tone %} data-tone="{{ p.tone }}"{% endif %}>
-    <div class="tv-head"><span class="ts-row-icon">{% include "partials/icon.html" with name=p.icon %}</span><h2 class="card-title">{{ p.title }}</h2>{% if p.rows %}<b class="num">{{ p.total|money }}</b>{% endif %}</div>
-    {% if p.rows %}
-    <ul class="tv-rows">
-      {% for r in p.rows %}
-      <li><div class="min-w-0"><p class="tv-name">{{ r.name }}</p>{% if r.note %}<p class="tv-meta">{{ r.note }}</p>{% endif %}{% if r.phone %}<a class="tv-phone num" href="tel:{{ r.phone }}">{% include "partials/icon.html" with name="phone" %}{{ r.phone }}</a>{% endif %}</div><b class="num">{{ r.amount|money }}</b></li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="tv-none">{% translate "Nothing here today." %}</p>{% endif %}
-  </section>
-  {% endfor %}
+  {% include "accounts/trusted/_parts.html" %}
   <p class="help">{% blocktranslate %}You can only look here. {{ who }} is told that you opened this page.{% endblocktranslate %}</p>
 </div>
 {% else %}
@@ -43,6 +32,7 @@
     <p class="page-subtitle mx-auto">{% translate "Look for a newer email from FinTrack, or ask the person who chose you to send the link again." %}</p>
   </div>
   {% elif step == "code" %}
+  {% if practice %}{% include "accounts/trusted/_practice_bar.html" %}{% endif %}
   <div class="mb-6 text-center">
     <span class="ts-mark">{% if sent %}{% include "partials/icon.html" with name="mail" %}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
     <h1 class="page-title mt-4">{% if sent %}{% translate "Check your email" %}{% else %}{% blocktranslate with name=t.name %}Hello {{ name }}{% endblocktranslate %}{% endif %}</h1>
@@ -91,6 +81,12 @@
       <li>{% include "partials/icon.html" with name="check" %}<span>{% translate "You can only look. Nothing can be changed or paid from there." %}</span></li>
     </ul>
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="ask"><button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Ask to look" %}</button></form>
+  </div>
+  {% else %}
+  <div class="card card-body !p-6 text-center">
+    <p class="ts-row-name">{% translate "Want to see how it works?" %}</p>
+    <p class="ts-row-text">{% translate "Two minutes, with made-up names and amounts. Nobody is asked anything." %}</p>
+    <a href="{% url 'trusted_practice' t.key %}" class="btn btn-secondary btn-block mt-4">{% translate "Try a practice run" %}</a>
   </div>
   {% endif %}
   {% endif %}

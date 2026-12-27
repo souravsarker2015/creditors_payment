@@ -117,6 +117,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 - **প্রত্যেকের নিজের সুইচ:** `UserProfile.notify_email` (শুরুতে চালু) — Notifications পাতার "Choose what you get"-এ "Email me in the morning when something needs me"। শুধু admin চালু রাখলে আর worker চললে দেখায় (`_digest_state`); পাতায় না থাকলে সেভে বদলায় না (`digest_shown`)।
 - প্রতিটি লাইনের লিংক `notification_open` — খুললেই পড়া হয়। ইমেইল তাঁর নিজের ভাষায় (`notifications/email/digest.html/.txt`); বিষয় "FinTrack: 2 things need you"।
 - ইমেইল ব্যর্থ হলে `digest_sent_at` বদলায় না, পরের বার আবার চেষ্টা।
+- একই জায়গায় আরও দুটি সুইচ: [মাসের নিরাপত্তার সারসংক্ষেপ](../02-accounts/monthly-security-summary.md) (`safety_shown`) আর [ইমেইল ও notification-এ টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md) (`hide_shown`)।
 
 ## মাসের হিসাবের ইমেইলের সুইচ
 

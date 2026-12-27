@@ -8072,3 +8072,51 @@ html[data-amt-hidden] .topbar .calc-trigger.amt-item { color: var(--accent); bor
 .tv-wait { align-items: center; text-align: center; }
 .tv-wait b { display: block; font: 700 2.5rem/1.1 var(--font-display); color: var(--accent); }
 .tv-wait span { font-size: .875rem; color: var(--text-secondary); }
+
+/* ── Practice run of the trusted person ── */
+.tpr { margin-bottom: 1.25rem; padding: .75rem .875rem; border-radius: .875rem; background: var(--status-warn-bg); font-size: .8438rem; line-height: 1.5; color: var(--text-primary); }
+.tpr b { display: inline-block; margin-right: .25rem; padding: .0625rem .5rem; border-radius: 9999px; background: var(--status-warn); color: var(--surface); font-size: .75rem; }
+.tpr-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin-top: .625rem; }
+.tpr-bar i { height: .25rem; border-radius: 9999px; background: color-mix(in srgb, var(--status-warn) 25%, transparent); }
+.tpr-bar i[data-on] { background: var(--status-warn); }
+.stack > .tpr { margin-bottom: 0; }
+.tp-try { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 1.25rem .875rem; padding: .875rem; border-radius: .875rem; background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+.tp-try > div { flex: 1 1 13rem; }
+
+/* ── Security history: the month in four numbers ── */
+.shm-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; }
+.shm-go { display: flex; gap: .25rem; }
+.shm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 .75rem; }
+@media (min-width: 40rem) { .shm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.shm-tiles a { display: block; padding: .75rem .875rem; border-radius: .875rem; background: var(--surface-sunken); }
+.shm-tiles a:hover { box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+.shm-tiles a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shm-tiles b { display: block; font-size: 1.375rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.shm-tiles span { font-size: .8125rem; line-height: 1.35; color: var(--text-secondary); }
+.shm-tiles [data-tone="warn"] { background: var(--status-warn-bg); }
+.shm-tiles [data-tone="critical"] { background: var(--status-critical-bg); }
+
+/* ── The "If something happens" sheet ── */
+.shp-print { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; }
+.shp-print > div:first-child { flex: 1 1 14rem; }
+.shp-do { display: flex; flex-wrap: wrap; gap: .5rem; }
+.shp-safe { display: flex; gap: .625rem; padding: 0 .25rem; font-size: .8438rem; line-height: 1.5; color: var(--text-secondary); }
+.shp-safe svg { flex-shrink: 0; width: 1.125rem; height: 1.125rem; margin-top: .125rem; color: var(--accent); }
+.shp .chip svg { width: .875rem; height: .875rem; flex-shrink: 0; color: var(--status-good); }
+.shp-part, .shp #choose { scroll-margin-top: 5rem; }
+.shp-own { flex-wrap: wrap; }
+.shp-own > div:first-child { flex: 1; }
+.shp-edit > summary, .shp-add > summary { width: max-content; max-width: 100%; list-style: none; cursor: pointer; }
+.shp-edit > summary::-webkit-details-marker, .shp-add > summary::-webkit-details-marker { display: none; }
+.shp-edit[open] { flex-basis: 100%; }
+.shp-edit[open] > form { margin-bottom: .875rem; }
+.shp-edit[open] > summary, .shp-add[open] > summary { margin-bottom: .75rem; }
+.shp-add { padding: .875rem 1.25rem 1.125rem; }
+.tv-rows + .shp-add { border-top: 1px solid var(--border-soft); }
+.tv-head + .shp-add { padding-top: 0; }
+.shp-ideas { display: flex; flex-wrap: wrap; gap: .375rem; }
+.shp-link { display: flex; align-items: center; gap: .875rem; padding: 1rem 1.25rem; }
+.shp-link > div { flex: 1; min-width: 0; }
+.shp-link > svg { flex-shrink: 0; width: 1.125rem; height: 1.125rem; color: var(--text-muted); }
+.shp-link:hover { border-color: var(--accent); }
+.shm-chip svg { flex-shrink: 0; width: .875rem; height: .875rem; }

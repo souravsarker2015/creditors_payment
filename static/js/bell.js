@@ -76,7 +76,9 @@
   function popUp(items) {
     if (!items.length || !deviceOn() || pushed()) return;
     var icon = (d.querySelector('link[rel="apple-touch-icon"]') || {}).href;
+    var hide = window.FT && FT.hidden && FT.hidden() ? FT.mask : function (s) { return s; };      // the eye is shut: no amounts in a pop-up either
     items.slice(0, 3).forEach(function (n) {
+      n = { id: n.id, title: hide(n.title || ""), body: hide(n.body || ""), open: n.open };
       var opts = { body: n.body || "", tag: "ntf-" + n.id, data: { url: n.open }, icon: icon };
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(n.title, opts); }).catch(function () {});

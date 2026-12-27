@@ -229,7 +229,9 @@ class Backend(BaseEmailBackend):
     """EMAIL_BACKEND: the right SMTP server, now or through the worker (see the module's notes)."""
 
     def send_messages(self, email_messages):
-        messages = list(email_messages or [])
+        from .masking import emails
+
+        messages = emails(list(email_messages or []))      # ••• for people who hide amounts in what's sent to them
         if not messages:
             return 0
         if not _DIRECT.get():

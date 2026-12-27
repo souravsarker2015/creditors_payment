@@ -11,6 +11,8 @@ from django.utils.translation import gettext as _, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from apps.core.masking import hides, mask
+
 from .models import Kind, Notification
 from .services import mark_read, muted
 
@@ -81,6 +83,8 @@ def notification_list_view(request):
         "settings": s,
         "digest": _digest_state(request.user, s),
         "month_mail": _month_state(request.user, s),
+        "safety_mail": _safety_state(request.user, s),
+        "hide_out": hides(request.user),
         "push": _push_state(request.user, s),
     })
 
@@ -121,6 +125,17 @@ def _month_state(user, s):
     return {"on": True if on is None else on, "email": user.email}
 
 
+def _safety_state(user, s):
+    """The monthly security summary's switch — None when the admin has it off, or there's no worker to send it."""
+    from apps.accounts.models import UserProfile
+    from apps.core import jobs
+
+    if not (s.safety_email_on and jobs.background()):
+        return None
+    on = UserProfile.objects.filter(user=user).values_list("safety_email", flat=True).first()
+    return {"on": True if on is None else on, "email": user.email}
+
+
 def _unread_by_kind(qs):
     from django.db.models import Count
 
@@ -152,7 +167,8 @@ def count_view(request):
             "latest": Notification.objects.filter(user=request.user).order_by("-pk").values_list("pk", flat=True).first() or 0}
     after = request.GET.get("after", "")
     if after.isdigit():
-        data["new"] = [{"id": n.pk, "title": n.title, "body": n.body, "open": reverse("notification_open", args=[n.pk])}
+        words = mask if hides(request.user) else str
+        data["new"] = [{"id": n.pk, "title": words(n.title), "body": words(n.body), "open": reverse("notification_open", args=[n.pk])}
                        for n in unread.filter(pk__gt=int(after)).order_by("-pk")[:5]]
     return JsonResponse(data)
 
@@ -283,6 +299,12 @@ def settings_view(request):
         profile.push_everything = request.POST.get("push_what") == "all"
         profile.push_details = bool(request.POST.get("push_details"))
         fields += ["push_everything", "push_details"]
+    if request.POST.get("safety_shown"):
+        profile.safety_email = bool(request.POST.get("safety_email"))
+        fields.append("safety_email")
+    if request.POST.get("hide_shown"):
+        profile.hide_amounts_out = bool(request.POST.get("hide_amounts_out"))
+        fields.append("hide_amounts_out")
     profile.save(update_fields=fields)
     if off:
         mark_read(Notification.objects.filter(user=request.user, kind__in=off))

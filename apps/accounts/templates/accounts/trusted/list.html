@@ -33,6 +33,7 @@
       <div><dt>{% translate "You can say no for" %}</dt><dd>{{ t.get_wait_days_display }}</dd></div>
       <div><dt>{% translate "Sees" %}</dt><dd>{% for name in t.sees %}{{ name }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>
       <div><dt>{% translate "Their link" %}</dt><dd{% if not t.told_at %} data-tone="warn"{% endif %}>{% if t.told_at %}{% blocktranslate with day=t.told_at|date:"j M Y" %}emailed on {{ day }}{% endblocktranslate %}{% else %}{% translate "not emailed yet" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Practice run" %}</dt><dd>{% if t.practiced_at %}{% blocktranslate with day=t.practiced_at|date:"j M Y" %}finished on {{ day }}, so they know what to do{% endblocktranslate %}{% elif t.practice_sent_at %}{% blocktranslate with day=t.practice_sent_at|date:"j M Y" %}emailed on {{ day }}, not finished yet{% endblocktranslate %}{% else %}{% translate "not yet" %}{% endif %}</dd></div>
     </dl>
     {% if t.state == "asked" or t.state == "held" %}
     <p class="tp-now">{% blocktranslate with day=t.asked_at|date:"j M Y" %}They asked on {{ day }}. You're here, so nothing opens unless you say so.{% endblocktranslate %}</p>
@@ -40,6 +41,12 @@
     <p class="tp-now">{% blocktranslate with day=t.until|date:"j M Y" %}Their page is open until {{ day }}.{% endblocktranslate %}{% if t.seen_at %} {% blocktranslate with when=t.seen_at|date:"j M, g:i A" %}They first opened it on {{ when }}.{% endblocktranslate %}{% endif %}</p>
     {% elif t.state == "refused" %}
     <p class="tp-now">{% blocktranslate with day=t.until|date:"j M Y" %}They can ask again from {{ day }}.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if not t.practiced_at and not t.practice_sent_at and t.state == "idle" %}
+    <div class="tp-try">
+      <div><p class="ts-row-name">{% blocktranslate with name=t.name %}Would {{ name }} know what to do?{% endblocktranslate %}</p><p class="ts-row-text">{% translate "Send a practice run: they try it all with made-up names and amounts. Nothing real opens." %}</p></div>
+      <form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send a practice run" %}</button></form>
+    </div>
     {% endif %}
     <div class="tp-do">
       {% if t.state == "asked" or t.state == "held" or t.state == "open" %}
@@ -50,6 +57,7 @@
       <details class="tp-more"><summary class="btn btn-ghost btn-sm">{% translate "More" %}</summary>
         <div class="tp-more-in">
           {% if t.state != "open" %}<form method="post" action="{% url 'trusted_answer' t.pk %}" data-confirm="{% blocktranslate with name=t.name count n=look_days %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} day or until you close it.{% plural %}Let {{ name }} look now? We email them, and their page stays open for {{ n }} days or until you close it.{% endblocktranslate %}" data-confirm-ok="{% translate 'Let them look' %}">{% csrf_token %}<input type="hidden" name="answer" value="yes"><button type="submit" class="btn btn-secondary btn-sm">{% translate "Let them look now" %}</button></form>{% endif %}
+          {% if t.state == "idle" or t.state == "refused" %}{% if t.practiced_at or t.practice_sent_at or t.state == "refused" %}<form method="post" action="{% url 'trusted_practice_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="play" %}{% if t.practiced_at or t.practice_sent_at %}{% translate "Practice again" %}{% else %}{% translate "Send a practice run" %}{% endif %}</button></form>{% endif %}{% endif %}
           <form method="post" action="{% url 'trusted_send' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send the link again" %}</button></form>
           <form method="post" action="{% url 'trusted_remove' t.pk %}" data-confirm="{% blocktranslate with name=t.name %}Remove {{ name }}? Their link stops working at once.{% endblocktranslate %}" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
         </div>
@@ -65,6 +73,12 @@
   </section>
   {% endfor %}
   {% if people and not room %}<p class="help">{% blocktranslate %}You can choose up to {{ most }} people. Remove one to add another.{% endblocktranslate %}</p>{% endif %}
+
+  <a href="{% url 'safety_sheet' %}" class="card shp-link">
+    <span class="ts-row-icon">{% include "partials/icon.html" with name="printer" %}</span>
+    <div><p class="ts-row-name">{% translate "Also on paper: “If something happens”" %}</p><p class="ts-row-text">{% translate "One page for the family: who to call, your banks, where the papers are." %}</p></div>
+    {% include "partials/icon.html" with name="chevron-right" %}
+  </a>
 
   <section class="card card-body">
     <h2 class="card-title">{% translate "How it works" %}</h2>

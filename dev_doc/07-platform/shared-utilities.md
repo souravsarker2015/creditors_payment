@@ -21,6 +21,7 @@
 | [dates.py](../../apps/core/dates.py) | নিরাপদ তারিখ parse (URL থেকে আসা মান) |
 | [csvsafe.py](../../apps/core/csvsafe.py) | Excel formula injection থেকে বাঁচানো CSV writer — এখন শুধু backup zip-এর ভেতরের CSV-র জন্য |
 | [receipts.py](../../apps/core/receipts.py) | রসিদ/ছবি |
+| [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
 | [bad_input.py](../../apps/core/bad_input.py) | অর্থহীন URL মান → 404 |

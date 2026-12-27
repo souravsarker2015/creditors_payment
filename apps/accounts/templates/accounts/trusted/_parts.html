@@ -1,0 +1,17 @@
+{% load i18n ui %}{% comment %}What the trusted person sees, part by part (trusted.page), real or made up. Needs: parts.{% endcomment %}
+{% for p in parts %}
+{% if p.key == "words" %}
+<section class="card card-body tv-note"><h2 class="card-title">{{ p.title }}</h2><p>{{ p.rows.0.name|linebreaksbr }}</p></section>
+{% else %}
+<section class="card tv-part"{% if p.tone %} data-tone="{{ p.tone }}"{% endif %}>
+  <div class="tv-head"><span class="ts-row-icon">{% include "partials/icon.html" with name=p.icon %}</span><h2 class="card-title">{{ p.title }}</h2>{% if p.rows and p.total is not None %}<b class="num">{{ p.total|money }}</b>{% endif %}</div>
+  {% if p.rows %}
+  <ul class="tv-rows">
+    {% for r in p.rows %}
+    <li><div class="min-w-0"><p class="tv-name">{{ r.name }}</p>{% if r.note %}<p class="tv-meta">{{ r.note }}</p>{% endif %}{% if r.phone %}<a class="tv-phone num" href="tel:{{ r.phone }}">{% include "partials/icon.html" with name="phone" %}{{ r.phone }}</a>{% endif %}</div>{% if r.amount is not None %}<b class="num">{{ r.amount|money }}</b>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="tv-none">{% translate "Nothing here today." %}</p>{% endif %}
+</section>
+{% endif %}
+{% endfor %}

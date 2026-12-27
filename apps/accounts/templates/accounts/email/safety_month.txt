@@ -1,0 +1,25 @@
+{% load i18n %}{% autoescape off %}{{ month }}: {{ headline }}
+
+{% if m.quiet %}{% blocktranslate count n=m.sign_ins %}You signed in {{ n }} time. No new device, no wrong password, and nobody took a copy of your data.{% plural %}You signed in {{ n }} times. No new device, no wrong password, and nobody took a copy of your data.{% endblocktranslate %}{% else %}{% translate "If you know everything below, there's nothing to do." %}{% endif %}
+
+{% translate "Sign-ins" %}: {{ m.sign_ins }}
+{% translate "New devices" %}: {{ m.new|length }}
+{% for e in new %}  * {{ e.where|default:"?" }}, {{ e.at|date:"j M, g:i A" }}{% if e.ip %}, {{ e.ip }}{% endif %}{% if e.mine %} ({% translate "you said it was you" %}){% endif %}
+{% endfor %}{% translate "Wrong tries" %}: {{ m.wrong }}
+{% for name, n in m.wrong_by %}  * {{ name }}: {{ n }}
+{% endfor %}{% translate "Copies of your data" %}: {{ m.copies|length }}
+{% for e in copies %}  * {{ e.get_kind_display }}{% if e.more %}, {{ e.more }}{% endif %}, {{ e.at|date:"j M, g:i A" }}
+{% endfor %}{% if changes %}{% translate "Changes" %}:
+{% for e in changes %}  * {{ e.get_kind_display }}{% if e.more %}, {{ e.more }}{% endif %}, {{ e.at|date:"j M" }}
+{% endfor %}{% if more %}  * {% blocktranslate count n=more %}and {{ n }} more{% plural %}and {{ n }} more{% endblocktranslate %}
+{% endif %}{% endif %}
+{% translate "See the whole month" %}: {{ page }}
+{% if not m.quiet %}{% translate "Something you don't know? Sign out the other devices and change your password:" %} {{ account }}#sign-ins
+{% endif %}{% if todo %}
+{{ todo.missing }}: {{ todo.text }} {{ base }}{{ todo.url }}
+{% endif %}
+{% translate "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”." %}
+{{ settings_url }}
+
+— FinTrack
+{% endautoescape %}

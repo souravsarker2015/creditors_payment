@@ -1,0 +1,36 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<body style="margin:0;padding:24px 12px;background:#f4f2ec;font-family:'Segoe UI',Roboto,'Noto Sans Bengali',Arial,sans-serif;color:#1d2621;">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3dfd3;border-radius:16px;padding:28px 24px;">
+    <div style="width:44px;height:44px;border-radius:12px;background:#d9a521;color:#221a06;font-size:22px;font-weight:700;line-height:44px;text-align:center;">৳</div>
+    <p style="font-size:13px;color:#5d6a63;margin:18px 0 0;">{{ month }}</p>
+    <h1 style="font-size:21px;line-height:1.35;margin:2px 0 8px;">{% if m.quiet %}{% translate "All quiet on your account" %}{% elif unsure or m.wrong %}{% translate "Have a quick look: was all of this you?" %}{% else %}{% translate "Your account in short" %}{% endif %}</h1>
+    <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">{% if m.quiet %}{% blocktranslate count n=m.sign_ins %}You signed in {{ n }} time. No new device, no wrong password, and nobody took a copy of your data.{% plural %}You signed in {{ n }} times. No new device, no wrong password, and nobody took a copy of your data.{% endblocktranslate %}{% else %}{% translate "If you know everything below, there's nothing to do." %}{% endif %}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td width="49%" style="padding:12px 14px;background:#f4f2ec;border-radius:10px;"><strong style="font-size:22px;">{{ m.sign_ins }}</strong><br><span style="font-size:13px;color:#5d6a63;">{% translate "Sign-ins" %}</span></td><td width="2%" style="font-size:0;">&nbsp;</td>
+        <td width="49%" style="padding:12px 14px;background:{% if m.new %}#fbf1dc{% else %}#f4f2ec{% endif %};border-radius:10px;"><strong style="font-size:22px;">{{ m.new|length }}</strong><br><span style="font-size:13px;color:#5d6a63;">{% translate "New devices" %}</span></td>
+      </tr>
+      <tr><td colspan="3" height="8" style="font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr>
+        <td style="padding:12px 14px;background:{% if m.wrong %}#fbe9e5{% else %}#f4f2ec{% endif %};border-radius:10px;"><strong style="font-size:22px;">{{ m.wrong }}</strong><br><span style="font-size:13px;color:#5d6a63;">{% translate "Wrong tries" %}</span></td><td style="font-size:0;">&nbsp;</td>
+        <td style="padding:12px 14px;background:{% if m.copies %}#fbf1dc{% else %}#f4f2ec{% endif %};border-radius:10px;"><strong style="font-size:22px;">{{ m.copies|length }}</strong><br><span style="font-size:13px;color:#5d6a63;">{% translate "Copies of your data" %}</span></td>
+      </tr>
+    </table>
+    {% if new %}<h2 style="font-size:15px;margin:20px 0 4px;">{% translate "New devices" %}</h2>
+    {% for e in new %}<p style="font-size:14px;line-height:1.5;margin:0 0 6px;"><strong>{{ e.where|default:"?" }}</strong> · {{ e.at|date:"j M, g:i A" }}{% if e.ip %} · {{ e.ip }}{% endif %}{% if e.mine %} · <span style="color:#2e7d4f;">{% translate "you said it was you" %}</span>{% endif %}</p>{% endfor %}{% endif %}
+    {% if m.wrong %}<h2 style="font-size:15px;margin:20px 0 4px;">{% translate "Wrong tries" %}</h2>
+    <p style="font-size:14px;line-height:1.5;margin:0;">{% for name, n in m.wrong_by %}{{ name }}: {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    {% if copies %}<h2 style="font-size:15px;margin:20px 0 4px;">{% translate "Copies of your data" %}</h2>
+    {% for e in copies %}<p style="font-size:14px;line-height:1.5;margin:0 0 6px;"><strong>{{ e.get_kind_display }}</strong>{% if e.more %} · {{ e.more }}{% endif %} · {{ e.at|date:"j M, g:i A" }}{% if e.where %} · {{ e.where }}{% endif %}</p>{% endfor %}{% endif %}
+    {% if changes %}<h2 style="font-size:15px;margin:20px 0 4px;">{% translate "Changes" %}</h2>
+    {% for e in changes %}<p style="font-size:14px;line-height:1.5;margin:0 0 6px;"><strong>{{ e.get_kind_display }}</strong>{% if e.more %} · {{ e.more }}{% endif %} · {{ e.at|date:"j M" }}</p>{% endfor %}
+    {% if more %}<p style="font-size:13px;color:#5d6a63;margin:0;">{% blocktranslate count n=more %}and {{ n }} more{% plural %}and {{ n }} more{% endblocktranslate %}</p>{% endif %}{% endif %}
+    <p style="margin:22px 0 12px;"><a href="{{ page }}" style="display:block;padding:14px 18px;border-radius:12px;background:#0f6b5c;color:#ffffff;font-size:16px;font-weight:700;text-align:center;text-decoration:none;">{% translate "See the whole month" %}</a></p>
+    {% if not m.quiet %}<p style="font-size:14px;line-height:1.6;margin:0 0 10px;">{% translate "Something you don't know? Sign out the other devices and change your password:" %} <a href="{{ account }}#sign-ins" style="color:#0f6b5c;">{% translate "Account & security" %}</a></p>{% endif %}
+    {% if devices %}<p style="font-size:14px;line-height:1.6;margin:0 0 10px;">{% blocktranslate count n=devices %}You're signed in on {{ n }} device now.{% plural %}You're signed in on {{ n }} devices now.{% endblocktranslate %}</p>{% endif %}
+    {% if todo %}<p style="font-size:14px;line-height:1.6;margin:0 0 10px;padding:12px 14px;border-radius:10px;background:#e8f3ef;"><strong>{{ todo.missing }}</strong><br>{{ todo.text }} <a href="{{ base }}{{ todo.url }}" style="color:#0f6b5c;font-weight:700;">{{ todo.do }}</a></p>{% endif %}
+    <p style="font-size:12px;line-height:1.6;color:#5d6a63;margin:14px 0 0;">{% translate "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”." %} <a href="{{ settings_url }}" style="color:#5d6a63;">{% translate "Change it" %}</a></p>
+  </div>
+</body>
+</html>

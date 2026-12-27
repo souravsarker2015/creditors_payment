@@ -25,6 +25,8 @@
 - [টাকার অঙ্ক লুকানো](02-accounts/hide-amounts.md)
 - [নিরাপত্তার ইতিহাস](02-accounts/security-history.md)
 - [ভরসার মানুষ](02-accounts/trusted-person.md)
+- ["আমার কিছু হলে" কাগজ](02-accounts/if-something-happens.md)
+- [মাসের নিরাপত্তার সারসংক্ষেপ](02-accounts/monthly-security-summary.md)
 - [আঙুলের ছাপ বা মুখ দিয়ে সাইন ইন](02-accounts/passkeys.md)
 - [নিরাপত্তার ইমেইল ও "This wasn't me"](02-accounts/security-alerts.md)
 - [পছন্দ ও ব্যবহারকারী](02-accounts/preferences-and-users.md)

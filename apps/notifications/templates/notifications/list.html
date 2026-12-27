@@ -116,6 +116,24 @@
         </span>
       </label>
       {% endif %}
+      {% if safety_mail %}
+      <input type="hidden" name="safety_shown" value="1">
+      <label class="choice choice-2line ntf-kind ntf-digest">
+        <input type="checkbox" name="safety_email" value="1"{% if safety_mail.on %} checked{% endif %}>
+        <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name="shield" %}</span>
+        <span><b>{% translate "Email me a short security summary each month" %}</b>
+          <small>{% if safety_mail.email %}{% translate "On the 2nd: new devices, wrong passwords and PINs, downloads and changes. Usually it just says all was quiet." %}{% else %}{% translate "Add your email under Account & security first." %}{% endif %}</small>
+        </span>
+      </label>
+      {% endif %}
+      <input type="hidden" name="hide_shown" value="1">
+      <label class="choice choice-2line ntf-kind ntf-digest">
+        <input type="checkbox" name="hide_amounts_out" value="1"{% if hide_out %} checked{% endif %}>
+        <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name="eye-off" %}</span>
+        <span><b>{% translate "Hide amounts in emails and notifications" %}</b>
+          <small>{% translate "The lock screen and your emails say ৳••• instead of the number. You still see who and what it's about." %}</small>
+        </span>
+      </label>
       <div class="ntf-device" x-show="supported" x-cloak>
         <div>
           <b>{% translate "Show them on this device too" %}</b>
@@ -134,7 +152,7 @@
         <legend>{% translate "With FinTrack closed, tell me about" %}</legend>
         <label class="choice"><input type="radio" name="push_what" value="needs"{% if not push.everything %} checked{% endif %}><span>{% translate "Only what needs me" %}</span></label>
         <label class="choice"><input type="radio" name="push_what" value="all"{% if push.everything %} checked{% endif %}><span>{% translate "Everything ticked above" %}</span></label>
-        <label class="choice"><input type="checkbox" name="push_details" value="1"{% if push.details %} checked{% endif %}><span>{% translate "Show names and amounts on the lock screen" %}</span></label>
+        <label class="choice"><input type="checkbox" name="push_details" value="1"{% if push.details %} checked{% endif %}><span>{% if hide_out %}{% translate "Show names on the lock screen" %}{% else %}{% translate "Show names and amounts on the lock screen" %}{% endif %}</span></label>
       </fieldset>
       {% endif %}
       <div class="flex justify-end"><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>

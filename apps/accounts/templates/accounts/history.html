@@ -17,9 +17,26 @@
     <div class="min-w-0"><p class="callout-title">{% blocktranslate count n=wrong_lately %}{{ n }} wrong try in the last 7 days{% plural %}{{ n }} wrong tries in the last 7 days{% endblocktranslate %}</p>
     <p class="callout-text">{% translate "If those weren't you, someone is guessing. A long password nobody else has, and two-step sign-in, stop them." %} <a href="{% url 'account_settings' %}#password" class="link">{% translate "Change password" %}</a></p></div></div>
   {% endif %}
+  <section class="card card-body shm" aria-labelledby="shm-title">
+    <div class="shm-head">
+      <h2 class="card-title" id="shm-title">{{ m.start|date:"F Y" }}</h2>
+      <div class="shm-go">
+        {% if before %}<a href="?month={{ before|date:'Y-m' }}" class="icon-btn" aria-label="{% translate 'The month before' %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+        {% if after %}<a href="?month={{ after|date:'Y-m' }}" class="icon-btn" aria-label="{% translate 'The month after' %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+      </div>
+    </div>
+    <div class="shm-tiles">
+      <a href="?month={{ m.start|date:'Y-m' }}&amp;show=in"><b class="num">{{ m.sign_ins }}</b><span>{% translate "Sign-ins" %}</span></a>
+      <a href="?month={{ m.start|date:'Y-m' }}&amp;show=in"{% if m.new %} data-tone="warn"{% endif %}><b class="num">{{ m.new|length }}</b><span>{% translate "New devices" %}</span></a>
+      <a href="?month={{ m.start|date:'Y-m' }}&amp;show=wrong"{% if m.wrong %} data-tone="critical"{% endif %}><b class="num">{{ m.wrong }}</b><span>{% translate "Wrong tries" %}</span></a>
+      <a href="?month={{ m.start|date:'Y-m' }}&amp;show=data"{% if m.copies %} data-tone="warn"{% endif %}><b class="num">{{ m.copies|length }}</b><span>{% translate "Copies of your data" %}</span></a>
+    </div>
+    <p class="help">{% if m.quiet %}{% translate "A quiet month: no new device, no wrong try, no copy of your data." %}{% elif mail_on %}{% translate "We email you these numbers once a month." %} <a href="{% url 'notifications' %}#choose" class="link">{% translate "Change it" %}</a>{% else %}{% translate "If you know all of it, there's nothing to do." %}{% endif %}</p>
+  </section>
   <nav class="chip-row" aria-label="{% translate 'What to show' %}">
-    <a href="{% url 'security_history' %}" class="chip{% if not group %} is-active{% endif %}"{% if not group %} aria-current="page"{% endif %}>{% translate "All" %}</a>
-    {% for key, name, kinds in groups %}<a href="?show={{ key }}" class="chip{% if key == group %} is-active{% endif %}"{% if key == group %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+    {% if asked %}<a href="{% url 'security_history' %}{% if group %}?show={{ group }}{% endif %}" class="chip is-active shm-chip" aria-label="{% blocktranslate with month=asked|date:'F Y' %}Only {{ month }}. Show every month{% endblocktranslate %}">{{ asked|date:"F Y" }}{% include "partials/icon.html" with name="x" %}</a>{% endif %}
+    <a href="{% if picked %}?{{ picked }}{% else %}{% url 'security_history' %}{% endif %}" class="chip{% if not group %} is-active{% endif %}"{% if not group %} aria-current="page"{% endif %}>{% translate "All" %}</a>
+    {% for key, name, kinds in groups %}<a href="?show={{ key }}{% if picked %}&amp;{{ picked }}{% endif %}" class="chip{% if key == group %} is-active{% endif %}"{% if key == group %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
   </nav>
   {% if page_obj.object_list %}
   <section class="card">

@@ -17,6 +17,7 @@ iPhone-এ আগে অ্যাপটা Home Screen-এ যোগ করত�
 - শেষ ২৪ ঘণ্টার (`FRESH`) না-পড়া, আর ডিভাইস যোগ করার **পরের** notification।
 - শুরুতে শুধু `warn` ও `critical`; চাইলে সব (`UserProfile.push_everything`)।
 - lock screen-এ বিষয় লুকানো যায় (`push_details` বন্ধ): তখন শুধু "Something in FinTrack needs you"।
+- টাকার অঙ্কের জায়গায় ৳••• দেখানো যায় (`hide_amounts_out`, [টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md))।
 - একসাথে ৩টার (`ONE_BY_ONE`) বেশি হলে একটাই যায়।
 - **রাতে চুপ থাকার সময়** কিছু যায় না, সময় শেষ হলে যায়। admin চাইলে `critical` রাতেও যায় (`push_quiet_critical`)।
 - **ডলারের শেষ ঘণ্টা** (১ ঘ, ৩০ মি, ১৫ মি): ইমেইলের সাথে সাথেই, ঘণ্টার জন্য অপেক্ষা না করে ([ডলার অংশ](../04-cards/dollar-part.md))।
@@ -30,7 +31,7 @@ iPhone-এ আগে অ্যাপটা Home Screen-এ যোগ করত�
 | `PushDevice` | `user`, `endpoint`, `p256dh`, `auth`, `name` ("Chrome on Android"), `last_ok_at`, `failing_since`, `sign_in_device` (কোন device-এর সাইন ইন)। জনপ্রতি সর্বোচ্চ ১০টা, বেশি হলে পুরোনোটা যায় |
 | `Notification.pushed_at` | worker দেখে নিয়েছে (পাঠানো হোক বা না হোক) |
 | `ServerSettings` | `push_on` (চালু), `push_quiet_critical`, `push_key` (encrypt করা), `push_public` |
-| `UserProfile` | `push_everything`, `push_details` |
+| `UserProfile` | `push_everything`, `push_details`, `hide_amounts_out` |
 
 migration: `notifications/0003_push`, `accounts/0023_push`। ডিভাইসের ঠিকানা এই সাইটের চাবি ছাড়া অচল, তাই "My data"-তে যায় না; পুরো সিস্টেমের backup-এ যায়।
 

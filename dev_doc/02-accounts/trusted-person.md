@@ -1,6 +1,6 @@
 # ভরসার মানুষ (Trusted person)
 
-মালিক অসুস্থ হলে বা আরও খারাপ কিছু হলে তাঁর বেছে নেওয়া একজন **শুধু দেখতে** পারেন: কার কাছে পাওনা, কার কাছে দেনা, কার্ডের বিল, টাকা কোথায়। মালিকের হাতে বারণ করার জন্য কিছু দিন থাকে।
+মালিক অসুস্থ হলে বা আরও খারাপ কিছু হলে তাঁর বেছে নেওয়া একজন **শুধু দেখতে** পারেন: কার কাছে পাওনা, কার কাছে দেনা, কার্ডের বিল, টাকা কোথায়, আর ["আমার কিছু হলে" কাগজ](if-something-happens.md)। মালিকের হাতে বারণ করার জন্য কিছু দিন থাকে।
 
 কোড: [trusted.py](../../apps/accounts/trusted.py) (নিয়ম), [views_trusted.py](../../apps/accounts/views_trusted.py), template `accounts/trusted/`, ইমেইল `accounts/email/trusted.*`। টেস্ট: `apps/accounts/tests/test_trusted.py`।
 
@@ -12,6 +12,15 @@
 4. `wait_days` (শুরুতে ৭) দিনে উত্তর না এলে পাতা খোলে, `SecuritySettings.trusted_look_days` দিনের জন্য।
 
 অবস্থা (`trusted.state`): `idle`, `asked`, `held` (দিন শেষ, কিন্তু মালিক ফিরেছেন: তিনিই উত্তর দেবেন), `open`, `refused` (৩০ দিন আর চাওয়া যায় না, `REST_DAYS`)।
+
+## মহড়া (practice run)
+
+মালিক "Send a practice run" চাপলে মানুষটি ইমেইলে লিংক পান, আর পুরোটা একবার করে দেখেন: কোড, চাওয়া, অপেক্ষা (এক চাপে পার), তারপর বানানো নাম আর টাকার পাতা (`trusted.practice_parts`)। শেষ করলে মালিক ঘণ্টায় খবর পান, তালিকায় তারিখ থাকে।
+
+- **আসল কিছু খোলে না,** মালিককে কিছু জিজ্ঞেস করা হয় না, কোনো দিন গোনা হয় না, `trusted.state` বদলায় না।
+- শুধু কোডের ইমেইলটা আসল, কারণ সেটা চেনাই মহড়ার আসল কাজ।
+- কোন ধাপে আছেন তা session-এ (`PRACTICE`)। তারিখ: `practice_sent_at`, `practiced_at`।
+- মানুষটি নিজের পাতা থেকেও ("Try a practice run") শুরু করতে পারেন।
 
 ## নিরাপত্তা — বদলাবেন না
 
@@ -34,5 +43,5 @@
 - `TrustedPerson`: জনপ্রতি সর্বোচ্চ ৩ জন (`MOST`)। "My data" backup-এ যায় না (লিংকের key থাকে), ফেরালেও আগেরটা যেমন ছিল থাকে। পুরো সিস্টেমের backup-এ যায়।
 - worker: `trusted.run_due` ([ব্যাকগ্রাউন্ডের কাজ](../07-platform/email-and-background-jobs.md)) মনে করানো আর খোলার কাজ করে। worker না থাকলে মানুষটি নিজের পাতা খুললে একই কাজ হয় (`trusted.catch_up`)।
 - admin পুরো feature বন্ধ করতে পারেন: `SecuritySettings.trusted_people`। তখন কোনো লিংক খোলে না, দিনও শেষ হয় না।
-- মালিকের: `/accounts/account/trusted/…` (`trusted_people`, `trusted_add`, `trusted_edit`, `trusted_preview`, `trusted_answer`, `trusted_send`, `trusted_remove`)।
-- মানুষটির: `/accounts/trusted/<key>/`; মালিকের বারণ: `/accounts/trusted/<stop_key>/stop/`।
+- মালিকের: `/accounts/account/trusted/…` (`trusted_people`, `trusted_add`, `trusted_edit`, `trusted_preview`, `trusted_answer`, `trusted_send`, `trusted_practice_send`, `trusted_remove`)।
+- মানুষটির: `/accounts/trusted/<key>/`; মহড়া: `/accounts/trusted/<key>/practice/`; মালিকের বারণ: `/accounts/trusted/<stop_key>/stop/`।

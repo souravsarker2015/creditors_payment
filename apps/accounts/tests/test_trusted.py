@@ -375,3 +375,65 @@ class TrustedTests(TestCase):
         self.assertIn("was due on", late.note)
         self.assertTrue(now.note.startswith("Pay ") and now.note.endswith("and $1,234.50 in dollars"), now.note)
         self.assertEqual((none.note, none.amount), ("No bill to pay now", D("0")))
+
+    # ── the practice run ──
+
+    def test_the_practice_goes_to_the_end_and_nothing_real_happens(self):
+        t = self.person()
+        self.client.force_login(self.user)
+        self.client.post(reverse("trusted_practice_send", args=[t.pk]))
+        got = mail.outbox[-1]
+        self.assertEqual(got.to, ["karim@example.com"])
+        self.assertIn("Rina is fine", got.body)
+        url = reverse("trusted_practice", args=[t.key])
+        self.assertIn(url, got.body)
+        self.assertNotContains(self.helper.get(url), "Rahim")                          # a code first, like on a real day
+        self.helper.post(url, {"action": "send"})
+        code = re.search(r"\b\d{6}\b", mail.outbox[-1].subject).group()
+        sent = len(mail.outbox)
+        self.helper.post(url, {"action": "code", "code": code})
+        self.assertEqual(self.helper.get(url)["Referrer-Policy"], "same-origin")
+        seen = [self.helper.get(url).content.decode()]
+        self.helper.post(url, {"action": "end"})                                       # no jumping over a step
+        t.refresh_from_db()
+        self.assertIsNone(t.practiced_at)
+        for action in ("ask", "skip", "end"):
+            self.helper.post(url, {"action": action})
+            seen.append(self.helper.get(url).content.decode())
+        self.assertIn("Rahim, a made-up friend", seen[2])
+        for html in seen:
+            self.assertIn("Rina is fine", html)
+            for real in ("Hasan", "Uncle\"", "01711111111", "1,234", "7,000"):
+                self.assertNotIn(real, html)
+        t.refresh_from_db()
+        self.assertIsNotNone(t.practiced_at)
+        self.assertEqual((t.asked_at, t.opens_at, t.answer, t.seen_at), (None, None, "", None))
+        self.assertEqual(len(mail.outbox), sent)                                       # nobody was asked
+        self.assertTrue(Notification.objects.filter(user=self.user, title="Karim finished the practice run").exists())
+        self.assertTrue(SecurityEvent.objects.filter(user=self.user, kind=EventKind.HELPER_TRIED).exists())
+        self.assertContains(self.client.get(reverse("trusted_people")), "so they know what to do")
+        self.helper.post(url, {"action": "again"})
+        self.assertContains(self.helper.get(url), "Say you can")
+
+    def test_the_practice_shows_only_the_kinds_that_are_ticked(self):
+        t = self.person(shows=["owed", "sheet"])
+        self.assertEqual([p.key for p in trusted.practice_parts(t)], ["owed", "call", "paper"])
+
+    def test_the_practice_link_stops_with_the_old_link_and_with_the_feature(self):
+        t = self.person()
+        self.assertEqual(self.helper.get(reverse("trusted_practice", args=["nobody"])).status_code, 410)
+        SecuritySettings.load()
+        SecuritySettings.objects.update(trusted_people=False)
+        self.assertEqual(self.helper.get(reverse("trusted_practice", args=[t.key])).status_code, 410)
+
+    def test_only_the_owner_can_send_a_practice(self):
+        t = self.person()
+        self.helper.force_login(User.objects.create_user("other", password="x"))
+        self.assertEqual(self.helper.post(reverse("trusted_practice_send", args=[t.pk])).status_code, 404)
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_pin_in_the_note_is_stopped(self):
+        from apps.accounts.forms import TrustedPersonForm
+
+        f = TrustedPersonForm({"name": "K", "email": "k@example.com", "language": "en", "quiet_days": 30, "wait_days": 7, "shows": ["owed"], "note": "PIN 1234"}, user=self.user)
+        self.assertIn("note", f.errors)

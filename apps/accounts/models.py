@@ -105,9 +105,13 @@ class UserProfile(models.Model):
     two_step_later = models.DateField(null=True, blank=True, editable=False)
     # ••• instead of amounts (static/js/amounts.js): the eye button hides and shows them; ticked, they're hidden each time the app opens.
     hide_amounts = models.BooleanField(_("Hide amounts each time I open the app"), default=False)
+    hide_amounts_out = models.BooleanField(_("Hide amounts in emails and notifications too"), default=False)        # core/masking.py
     # The last page they opened by hand, kept to the hour (signins.mark_used): a trusted person may only look when this is old (trusted.py).
     used_at = models.DateTimeField(null=True, blank=True, editable=False)
     month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
+    # The account's month: new devices, wrong tries, copies of the data (accounts/safety_mail.py), from the worker.
+    safety_email = models.BooleanField(_("Email me a short security summary each month"), default=True)
+    safety_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)
 
     def __str__(self):
         return f"Preferences for {self.user.username}"
@@ -447,6 +451,8 @@ class ServerSettings(models.Model):
     text_balance_at = models.DateTimeField(null=True, blank=True, editable=False)
     # ── How last month went, by email on the 1st (overview/month_mail.py) — worker only ──
     month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
+    # ── New devices, wrong tries and downloads of the month, by email on the 2nd (accounts/safety_mail.py) — worker only ──
+    safety_email_on = models.BooleanField(_("Email everyone a short security summary of the month, on the 2nd"), default=True)
     # ── A person's zakat day (zakat/services.reminder) ──
     zakat_days = models.CharField(_("Remind this many days before someone's zakat day"), max_length=60, default="30, 7, 1", blank=True,
                                   validators=[validate_days])
@@ -732,6 +738,7 @@ class EventKind(models.TextChoices):
     HELPER_YES = "helper_yes", _("Trusted person may look")
     HELPER_NO = "helper_no", _("You said no")
     HELPER_SAW = "helper_saw", _("Trusted person looked at your money")
+    HELPER_TRIED = "helper_tried", _("Trusted person finished the practice run")
 
 
 class SecurityEvent(models.Model):
@@ -781,9 +788,52 @@ class TrustedPerson(models.Model):
     answered_at = models.DateTimeField(null=True, blank=True)
     reminded = models.JSONField(default=list, blank=True, help_text="Which reminders went out for this asking.")
     seen_at = models.DateTimeField(null=True, blank=True)
+    practice_sent_at = models.DateTimeField(null=True, blank=True, help_text="When a practice run was last emailed to them.")
+    practiced_at = models.DateTimeField(null=True, blank=True, help_text="When they went through it to the end.")
 
     class Meta:
         ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
+class SafetySheet(models.Model):
+    """The "If something happens" sheet (sheet.py): how one person's paper is made. What they wrote on it: SheetLine."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="safety_sheet")
+    language = models.CharField(_("Language of the paper"), max_length=5, choices=Language.choices, default=Language.BENGALI)
+    shows = models.JSONField(_("From FinTrack"), default=list, blank=True)              # [sheet.OWN keys]
+    amounts = models.BooleanField(_("Print the amounts too"), default=False)
+    note = models.TextField(_("A few words from you"), max_length=2000, blank=True, default="")
+    printed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    printed_mark = models.CharField(max_length=64, blank=True, default="", editable=False)          # what was on it then (sheet.mark)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Sheet of {self.user}"
+
+
+class SheetKind(models.TextChoices):
+    CALL = "call", _("Who to call")
+    BANK = "bank", _("Banks and accounts")
+    PAPER = "paper", _("Where the papers are")
+    TODO = "todo", _("What to do")
+
+
+class SheetLine(models.Model):
+    """One line written on the sheet: a person, a bank, a paper or a thing to do."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sheet_lines")
+    kind = models.CharField(_("Part"), max_length=5, choices=SheetKind.choices)
+    name = models.CharField(_("Name"), max_length=100)
+    detail = models.CharField(_("Details"), max_length=300, blank=True, default="")
+    phone = models.CharField(_("Phone"), max_length=30, blank=True, default="")
+    place = models.PositiveIntegerField(default=0, editable=False)                       # its order in the part
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["place", "pk"]
 
     def __str__(self):
         return self.name

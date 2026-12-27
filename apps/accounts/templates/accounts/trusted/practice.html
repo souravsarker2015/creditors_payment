@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+
+{% block title %}{% translate "Practice run" %} | FinTrack{% endblock %}
+{% block extra_css %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+{% if step == "open" %}
+<div class="page-narrow stack tv">
+  {% include "accounts/trusted/_practice_bar.html" %}
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% blocktranslate %}The accounts of {{ who }}{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% translate "Every name and amount here is made up. On a real day you'd see the real ones, and could download them as a PDF." %}</p>
+    </div>
+  </header>
+  <section class="card card-body tv-note"><h2 class="card-title">{% blocktranslate %}{{ who }} wrote for you{% endblocktranslate %}</h2><p>{% blocktranslate %}Here you'd read what {{ who }} wrote for you, like who to call first.{% endblocktranslate %}</p></section>
+  {% include "accounts/trusted/_parts.html" %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="end"><button type="submit" class="btn btn-primary btn-block btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "I understand, finish" %}</button></form>
+</div>
+{% else %}
+<div class="ts-page">
+  {% include "accounts/trusted/_practice_bar.html" %}
+  {% if step == "ask" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="users" %}</span>
+    <h1 class="page-title mt-4">{% blocktranslate %}Say you can't reach {{ who }}{% endblocktranslate %}</h1>
+    <p class="page-subtitle mx-auto">{% blocktranslate with time=t.get_quiet_days_display %}Once they haven't opened FinTrack for {{ time }}, your page shows this button. Try it:{% endblocktranslate %}</p>
+  </div>
+  <div class="card card-body !p-6"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="ask"><button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Ask to look" %}</button></form>
+    <p class="help mt-3 text-center">{% translate "Here it's only for practice: no message goes to anyone." %}</p></div>
+  {% elif step == "wait" %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="clock" %}</span>
+    <h1 class="page-title mt-4">{% translate "Now you'd wait" %}</h1>
+    <p class="page-subtitle mx-auto">{% blocktranslate with time=t.get_wait_days_display %}{{ who }} gets an email at once and has {{ time }} to say no. If they do, it means they're fine. If nobody answers, we email you: the page is open.{% endblocktranslate %}</p>
+  </div>
+  <div class="card card-body !p-6"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="skip"><button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Skip the days" %}{% include "partials/icon.html" with name="arrow-right" %}</button></form></div>
+  {% else %}
+  <div class="mb-6 text-center">
+    <span class="ts-mark">{% include "partials/icon.html" with name="check" %}</span>
+    <h1 class="page-title mt-4">{% translate "Well done, that's all of it" %}</h1>
+    <p class="page-subtitle mx-auto">{% blocktranslate %}{{ who }} can see that you finished. On a real day, start from the first email we sent you.{% endblocktranslate %}</p>
+  </div>
+  <div class="card card-body !p-6">
+    <ul class="sa-list">
+      <li>{% include "partials/icon.html" with name="mail" %}<span>{% translate "Keep that first email: its button is your way in." %}</span></li>
+      <li>{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never give the code to anyone, not even someone who says they're from FinTrack." %}</span></li>
+      <li>{% include "partials/icon.html" with name="phone" %}<span>{% blocktranslate %}Always try to call {{ who }} first.{% endblocktranslate %}</span></li>
+    </ul>
+    <a href="{% url 'trusted_page' t.key %}" class="btn btn-secondary btn-block">{% translate "See your real page" %}</a>
+    <form method="post" class="mt-3 text-center">{% csrf_token %}<input type="hidden" name="action" value="again"><button type="submit" class="btn btn-ghost btn-sm">{% translate "Go through it again" %}</button></form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

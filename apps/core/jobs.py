@@ -434,7 +434,7 @@ def _due_jobs(s, now, quiet=False):
         return
     if now.hour >= s.card_alert_hour and cache.add(f"jobs:cards:{today}:{now.hour}:{now.minute // CARDS_EVERY}", 1, 60 * 10):
         yield "card warnings", lambda: card_email.run_daily(today)
-    from apps.accounts import trusted
+    from apps.accounts import safety_mail, trusted
 
     yield "trusted people", lambda: trusted.run_due(now)
     yield "money reminders", lambda: reminders.run_due(now)
@@ -444,6 +444,8 @@ def _due_jobs(s, now, quiet=False):
         yield "progress emails", lambda: work_emails.run_progress(now)
     if s.month_email_on and now.hour >= s.remind_hour and now.day <= month_mail.UNTIL and cache.add(f"jobs:month:{today}:{now.hour}", 1, 60 * 70):
         yield "month emails", lambda: month_mail.run_due(now)
+    if s.safety_email_on and now.hour >= s.remind_hour and safety_mail.FROM <= now.day <= safety_mail.UNTIL and cache.add(f"jobs:safety:{today}:{now.hour}", 1, 60 * 70):
+        yield "security summaries", lambda: safety_mail.run_due(now)
     if s.notify_on and s.digest_on and now.hour >= s.digest_hour and cache.add(f"jobs:digest:{today}:{now.hour}:{now.minute // 10}", 1, 60 * 15):
         from apps.notifications import digest
 

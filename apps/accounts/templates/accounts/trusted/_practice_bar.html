@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}"This is only a practice", on top of every step. Needs: who, at (1–4).{% endcomment %}
+<div class="tpr" role="note">
+  <p><b>{% translate "Practice run" %}</b> {% blocktranslate %}{{ who }} is fine. Nothing real opens, and nobody is asked.{% endblocktranslate %}</p>
+  <div class="tpr-bar" role="img" aria-label="{% blocktranslate %}Step {{ at }} of 4{% endblocktranslate %}">{% for n in "1234" %}<i{% if n|add:0 <= at %} data-on{% endif %}></i>{% endfor %}</div>
+</div>

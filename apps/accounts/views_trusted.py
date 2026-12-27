@@ -112,6 +112,23 @@ def trusted_send_view(request, pk):
 
 @login_required
 @require_POST
+def trusted_practice_send_view(request, pk):
+    """A practice run by email: they try it all, with nothing real opened."""
+    from apps.core.ratelimit import mail_blocked
+
+    _on()
+    t = _mine(request, pk)
+    if mail_blocked(request):
+        return redirect("trusted_people")
+    if trusted.practice(t):
+        messages.success(request, _("We emailed %(name)s a practice run. You'll see here when they finish it.") % {"name": t.name})
+    else:
+        messages.error(request, _("The email couldn't be sent. Try again in a minute."))
+    return redirect("trusted_people")
+
+
+@login_required
+@require_POST
 def trusted_answer_view(request, pk):
     """Allow now, not now, or close it, from Home or the list."""
     _on()
@@ -171,23 +188,33 @@ def trusted_page_view(request, key):
         return _private(_page(request, t))
 
 
+def _code_first(request, t, here, **more):
+    """The code from their mailbox. None once this browser has typed it."""
+    if trusted.known(request, t):
+        return None
+    action = request.POST.get("action") if request.method == "POST" else ""
+    form, masked = CodeForm(request.POST if action == "code" else None, auto=True), twofactor.masked_email(t.email)
+    if action == "send":
+        problem = trusted.send_code(request, t)
+        if problem:
+            messages.error(request, problem)
+        return here
+    if action == "code" and form.is_valid():
+        problem = trusted.check_code(request, t, form.cleaned_data["code"])
+        if not problem:
+            return here
+        form.add_error("code", problem)
+    return render(request, "accounts/trusted/page.html", {"t": t, "who": trusted.owner_name(t.user), "step": "code", "form": form, "sent": trusted.sent(request, t),
+                                                          "wait": trusted.wait_to_send(request, t), "masked": masked, "to": masked, **more})
+
+
 def _page(request, t):
     here = redirect("trusted_page", t.key)
-    ctx = {"t": t, "who": trusted.owner_name(t.user), "masked": twofactor.masked_email(t.email), "rest": trusted.REST_DAYS}
+    ctx = {"t": t, "who": trusted.owner_name(t.user), "rest": trusted.REST_DAYS}
     action = request.POST.get("action") if request.method == "POST" else ""
-    if not trusted.known(request, t):
-        form, problem = CodeForm(request.POST if action == "code" else None, auto=True), ""
-        if action == "send":
-            problem = trusted.send_code(request, t)
-            if problem:
-                messages.error(request, problem)
-            return here
-        if action == "code" and form.is_valid():
-            problem = trusted.check_code(request, t, form.cleaned_data["code"])
-            if not problem:
-                return here
-            form.add_error("code", problem)
-        return render(request, "accounts/trusted/page.html", ctx | {"step": "code", "form": form, "sent": trusted.sent(request, t), "wait": trusted.wait_to_send(request, t), "to": ctx["masked"]})
+    code = _code_first(request, t, here)
+    if code is not None:
+        return code
     ctx["t"] = t = trusted.catch_up(t)
     trusted.state(t)
     if action == "ask":
@@ -202,3 +229,30 @@ def _page(request, t):
         return exports.respond(trusted.report(t, parts), fmt)
     trusted.first_look(request, t)
     return render(request, "accounts/trusted/page.html", ctx | {"step": "open", "parts": parts})
+
+
+# ── The practice run ────────────────────────────────────────────────────────
+
+@never_cache
+def trusted_practice_view(request, key):
+    """All of it once with made-up names: the code, asking, the days, the page. It never asks the owner and opens nothing real."""
+    t = trusted.by_key(key)
+    if t is None:
+        return _private(render(request, "accounts/trusted/page.html", {"step": "over"}, status=410))
+    here = redirect("trusted_practice", t.key)
+    with translation.override(t.language):
+        code = _code_first(request, t, here, practice=True, at=1)
+        if code is not None:
+            return _private(code)
+        step = trusted.practice_step(request, t)
+        go = {("ask", "ask"): "wait", ("wait", "skip"): "open", ("open", "end"): "done", ("done", "again"): "ask"}.get((step, request.POST.get("action")))
+        if request.method == "POST":
+            if go:
+                trusted.practice_go(request, t, go)
+                if go == "done":
+                    trusted.practised(request, t)
+            return _private(here)
+        ctx = {"t": t, "who": trusted.owner_name(t.user), "step": step, "at": {"ask": 2, "wait": 3, "open": 4, "done": 4}[step], "practice": True}
+        if step == "open":
+            ctx["parts"] = trusted.practice_parts(t)
+        return _private(render(request, "accounts/trusted/practice.html", ctx))

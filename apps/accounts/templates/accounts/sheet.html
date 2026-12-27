@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+
+{% block title %}{% translate "If something happens" %} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="page-narrow stack shp">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'account_settings' %}#sheet" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Account & security" %}</a>
+      <h1 class="page-title">{% translate "If something happens" %}</h1>
+      <p class="page-subtitle">{% translate "One page for your family, to print and keep at home: who to call, your banks, and where the papers are." %}</p>
+    </div>
+  </header>
+
+  {% if changed %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0"><p class="callout-title">{% translate "Time to print it again" %}</p><p class="callout-text">{% blocktranslate with day=sheet.printed_at|date:"j M Y" %}Something here has changed since the paper of {{ day }}.{% endblocktranslate %}</p></div></div>
+  {% endif %}
+
+  <section class="card card-body shp-print">
+    <div class="min-w-0">
+      <p class="ts-row-name">{% if sheet.printed_at and not changed %}{% blocktranslate with day=sheet.printed_at|date:"j M Y" %}Your paper of {{ day }} is still right{% endblocktranslate %}{% else %}{% translate "Ready to print whenever you are" %}{% endif %}</p>
+      <p class="ts-row-text">{% blocktranslate with lang=sheet.get_language_display %}Printed in {{ lang }}, with empty lines at the end to write on by hand.{% endblocktranslate %}</p>
+    </div>
+    <div class="shp-do">
+      <a href="{% url 'safety_sheet_pdf' %}?open=1" target="_blank" rel="noopener" class="btn btn-primary">{% include "partials/icon.html" with name="printer" %}{% translate "Open and print" %}</a>
+      <a href="{% url 'safety_sheet_pdf' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="download" %}PDF</a>
+    </div>
+  </section>
+
+  <p class="shp-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never write a PIN, a password or a full card number here. The family doesn't need them: the banks will help them." %}</span></p>
+
+  <nav class="chip-row" aria-label="{% translate 'On this page' %}">
+    {% for s in parts %}<a href="#{{ s.key }}" class="chip">{% if s.lines %}{% include "partials/icon.html" with name="check" %}{% endif %}{{ s.title }}</a>{% endfor %}
+    <a href="#choose" class="chip">{% translate "What's printed" %}</a>
+  </nav>
+
+  {% for s in parts %}
+  <section class="card shp-part" id="{{ s.key }}" aria-labelledby="h-{{ s.key }}">
+    <div class="tv-head"><span class="ts-row-icon">{% include "partials/icon.html" with name=s.icon %}</span><h2 class="card-title" id="h-{{ s.key }}">{{ s.title }}</h2></div>
+    {% if s.lines %}
+    <ul class="tv-rows">
+      {% for x in s.lines %}
+      <li{% if x.own %} class="shp-own"{% endif %}>
+        <div class="min-w-0">
+          <p class="tv-name">{{ x.name }}</p>
+          {% if x.detail %}<p class="tv-meta">{{ x.detail }}</p>{% endif %}
+          {% if x.phone %}<a class="tv-phone num" href="tel:{{ x.phone }}">{% include "partials/icon.html" with name="phone" %}{{ x.phone }}</a>{% endif %}
+        </div>
+        {% if x.own %}
+        <details class="shp-edit" name="sheet-line"{% if x.wrong %} open{% endif %}>
+          <summary class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with name=x.name %}Change {{ name }}{% endblocktranslate %}">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</summary>
+          <form method="post" action="#{{ s.key }}" class="form-stack" id="edit-{{ x.own.pk }}" novalidate>
+            {% csrf_token %}<input type="hidden" name="action" value="line"><input type="hidden" name="pk" value="{{ x.own.pk }}">
+            {% for field in x.form %}{% include "partials/field.html" %}{% endfor %}
+          </form>
+          <div class="shp-do">
+            <button type="submit" form="edit-{{ x.own.pk }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+            {% if s.mine > 1 %}<form method="post" action="{% url 'safety_sheet_up' x.own.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="arrow-up" %}{% translate "Move up" %}</button></form>{% endif %}
+            <form method="post" action="{% url 'safety_sheet_remove' x.own.pk %}" data-confirm="{% blocktranslate with name=x.name %}Take “{{ name }}” off your sheet?{% endblocktranslate %}" data-confirm-ok="{% translate 'Remove' %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">{% translate "Remove" %}</button></form>
+          </div>
+        </details>
+        {% elif x.amount is not None %}<b class="num">{{ x.amount|money }}</b>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif not s.kind %}<p class="tv-none">{% translate "Nothing here today." %}</p>{% endif %}
+    {% if s.kind %}
+    <details class="shp-add" name="sheet-line"{% if s.wrong %} open{% endif %}>
+      <summary class="btn {% if s.lines %}btn-soft{% else %}btn-secondary{% endif %} btn-sm">{% include "partials/icon.html" with name="plus" %}{% if s.key == "call" %}{% translate "Add someone to call" %}{% elif s.key == "bank" %}{% translate "Add another bank or account" %}{% elif s.key == "paper" %}{% translate "Add a paper" %}{% else %}{% translate "Add something to do" %}{% endif %}</summary>
+      <form method="post" action="#{{ s.key }}" class="form-stack" novalidate aria-labelledby="h-{{ s.key }}">
+        {% csrf_token %}<input type="hidden" name="action" value="line"><input type="hidden" name="kind" value="{{ s.key }}">
+        {% if s.ideas %}<div class="shp-ideas" role="group" aria-label="{% translate 'Tap one to fill it in' %}">{% for idea in s.ideas %}<button type="button" class="chip" data-idea>{{ idea }}</button>{% endfor %}</div>{% endif %}
+        {% for field in s.form %}{% include "partials/field.html" %}{% endfor %}
+        <div><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Add to the sheet" %}</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="card" id="choose">
+    <div class="card-header"><div><h2 class="card-title">{% translate "What's printed" %}</h2><p class="card-subtitle">{% translate "Your own words at the top, and what FinTrack fills in by itself." %}</p></div></div>
+    <form method="post" action="#choose" class="card-body form-stack" novalidate>
+      {% csrf_token %}<input type="hidden" name="action" value="choose">
+      {% with field=choose.note %}{% include "partials/field.html" %}{% endwith %}
+      <fieldset>
+        <legend class="label">{{ choose.shows.label }}</legend>
+        <div class="choice-list">
+          {% for key, name, text in own %}<label class="choice choice-2line"><input type="checkbox" name="shows" value="{{ key }}"{% if key in picked %} checked{% endif %}><span>{{ name }}<small>{{ text }}</small></span></label>{% endfor %}
+          <label class="choice choice-2line"><input type="checkbox" name="amounts" value="1"{% if choose.amounts.value %} checked{% endif %}><span>{{ choose.amounts.label }}<small>{% translate "Amounts grow old on paper, and others may see it. Without them the names are enough to start." %}</small></span></label>
+        </div>
+      </fieldset>
+      {% with field=choose.language %}{% include "partials/field.html" %}{% endwith %}
+      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+  </section>
+
+  {% if trusted_on %}
+  <a href="{% url 'trusted_people' %}" class="card shp-link">
+    <span class="ts-row-icon">{% include "partials/icon.html" with name="heart" %}</span>
+    <div><p class="ts-row-name">{% translate "Trusted person" %}</p><p class="ts-row-text">{% if sees %}{% blocktranslate with names=sees|join:", " %}{{ names }} would see this sheet on their page too, always the newest.{% endblocktranslate %}{% elif helpers %}{% translate "Tick “My sheet” for them, and they'd see this on their page too, always the newest." %}{% else %}{% translate "Someone who can ask to see your real accounts if you can't use FinTrack for a long time." %}{% endif %}</p></div>
+    {% include "partials/icon.html" with name="chevron-right" %}
+  </a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // A tap on an idea fills the name in and moves on to the next box.
+  document.querySelectorAll("[data-idea]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var form = b.closest("form"), name = form.querySelector("[name=name]"), next = form.querySelector("[name=detail]");
+      name.value = b.textContent.trim();
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+      next.focus();
+    });
+  });
+  // Older browsers: opening one box shuts the others (newer ones do it by the shared name).
+  if (!Object.hasOwn(HTMLDetailsElement.prototype, "name")) {
+    document.addEventListener("toggle", function (e) {
+      if (e.target.open && e.target.getAttribute("name") === "sheet-line") document.querySelectorAll('details[name="sheet-line"]').forEach(function (o) { if (o !== e.target) o.open = false; });
+    }, { capture: true });
+  }
+</script>
+{% endblock %}

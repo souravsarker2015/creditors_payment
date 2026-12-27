@@ -473,6 +473,8 @@ def _help_content():
         (_("Can I keep a photo of the paper or the shop's memo?"), _("Yes. When you add an expense, a bazar, a loan entry or a shop due, tap “Take or choose a photo”. Only you can open it later, from the “receipt” or “memo” link on that entry.")),
         (_("How do I find an old entry?"),_("Use the search button at the top (the magnifying glass). Type a name, an amount or a note.")),
         (_("Is my data safe? Can I keep a copy?"), _("Only you can see your personal records. Use “Download my data” in the menu any time to save everything as Excel-ready files.")),
+        (_("Someone is beside me. Can I hide my money?"), _("Tap the eye beside your total, and every amount says ৳••• until you tap it again. Under Account & security you can hide them in emails and notifications too.")),
+        (_("What would my family do if something happened to me?"), _("Fill in “If something happens” under Account & security and print it: who to call, your banks and where the papers are. You can also name a trusted person, who can ask to see your accounts if you're away for long.")),
         (_("Can I use the app in Bangla?"), _("Yes. Open the menu and pick বাংলা under Language. You can switch back any time.")),
         (_("Can I put it on my phone like an app?"), _("Yes. In Chrome, open the menu and tap “Add to Home screen” (or “Install app”). It then opens full-screen like any other app.")),
     ]

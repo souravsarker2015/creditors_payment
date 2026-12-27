@@ -17,6 +17,7 @@
     var texts = new WeakMap(), attrs = new WeakMap(), on = false, eye = null;
 
     FT.hidden = function () { return on; };
+    FT.mask = mask;                                                        // for words that leave the page (bell.js)
     if (!root.hasAttribute("data-user")) return;
 
     function get(store, k) { try { return store.getItem(k); } catch (e) { return null; } }

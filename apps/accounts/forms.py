@@ -406,6 +406,79 @@ class TrustedPersonForm(forms.ModelForm):
             raise forms.ValidationError(_("You've added this person already."))
         return email
 
+    def clean_note(self):
+        from .sheet import no_secrets
+
+        no_secrets(self.cleaned_data["note"])
+        return self.cleaned_data["note"]
+
+
+class SheetLineForm(forms.ModelForm):
+    """One line of the "If something happens" sheet (sheet.py), asked for in the words of its part."""
+
+    WORDS = {
+        "call": ((_("Name"), _("e.g. My brother Karim")), (_("Who they are, what they can help with"), _("e.g. Knows about the land")), _("Phone")),
+        "bank": ((_("Bank or company"), _("e.g. Sonali Bank, Mirpur")), (_("What is there"), _("e.g. DPS of 5 years, ends in 2029")), _("Their phone")),
+        "paper": ((_("Which paper"), _("e.g. Land papers")), (_("Where it is"), _("e.g. Blue file, top shelf of the cupboard")), None),
+        "todo": ((_("What to do"), _("e.g. Tell the banks")), (_("How, or by when"), _("e.g. Call the numbers below")), None),
+    }
+
+    class Meta:
+        from .models import SheetLine
+
+        model = SheetLine
+        fields = ("name", "detail", "phone")
+
+    def __init__(self, *args, kind, **kwargs):
+        instance = kwargs.get("instance")
+        super().__init__(*args, auto_id=f"line_{instance.pk if instance else kind}_%s", **kwargs)
+        self.kind = kind
+        name, detail, phone = self.WORDS[kind]
+        for key, (label, example) in (("name", name), ("detail", detail)):
+            self.fields[key].label = label
+            self.fields[key].widget.attrs |= {"placeholder": example, "autocomplete": "off"}
+        if phone:
+            self.fields["phone"].label = phone
+            self.fields["phone"].widget = forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "off", "maxlength": 30, "class": self.fields["phone"].widget.attrs.get("class", "")})
+        else:
+            del self.fields["phone"]
+
+    def clean(self):
+        from .sheet import no_secrets
+
+        data = super().clean()
+        for name in self.fields:
+            try:
+                no_secrets(data.get(name))
+            except forms.ValidationError as e:
+                self.add_error(name, e)
+        return data
+
+
+class SafetySheetForm(forms.ModelForm):
+    """What FinTrack adds to the sheet by itself, its language, and the owner's own words at the top."""
+
+    shows = forms.MultipleChoiceField(label=_("From FinTrack"), choices=[], required=False, widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        from .models import SafetySheet
+
+        model = SafetySheet
+        fields = ("note", "language", "shows", "amounts")
+        widgets = {"note": forms.Textarea(attrs={"rows": 3, "placeholder": _("e.g. Don't worry about the money. Start with the first name on this paper.")})}
+
+    def __init__(self, *args, **kwargs):
+        from .sheet import OWN
+
+        super().__init__(*args, **kwargs)
+        self.fields["shows"].choices = [(key, name) for key, name, _text in OWN]
+
+    def clean_note(self):
+        from .sheet import no_secrets
+
+        no_secrets(self.cleaned_data["note"])
+        return self.cleaned_data["note"]
+
 
 class SecuritySettingsForm(forms.ModelForm):
     class Meta:
@@ -841,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "zakat_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "zakat_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -874,6 +947,8 @@ class NotifySettingsForm(forms.ModelForm):
                            "in their bell that needs them. Each person can turn it off on their Notifications page."),
             "month_email_on": _("From the background worker, at the morning reminder's hour: money in and out last month, what was "
                                 "saved, and where most of it went. Each person can turn it off on their Notifications page."),
+            "safety_email_on": _("From the background worker, a day after the money one: new devices, wrong passwords and PINs, downloads and changes "
+                                 "to the account. Each person can turn it off on their Notifications page."),
             "zakat_days": _("In the bell, for people who set their zakat day on the Zakat page — e.g. 30, 7, 1. The day itself always comes."),
         }
 

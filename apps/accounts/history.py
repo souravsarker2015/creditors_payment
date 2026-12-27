@@ -8,7 +8,8 @@ Security history).
   * Sign-ins from before there was a history come from the sign-in rows (SignIn), so the page isn't empty at the start.
 """
 import logging
-from datetime import timedelta
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.db.models import F, Q
@@ -20,7 +21,7 @@ from .models import SecurityEvent, SecuritySettings, SignIn, SignInHow
 
 log = logging.getLogger(__name__)
 SAME_FOR = timedelta(hours=1)
-REPEATS = {K.WRONG_PASSWORD, K.WRONG_CODE, K.WRONG_PIN, K.HELPER_SAW}
+REPEATS = {K.WRONG_PASSWORD, K.WRONG_CODE, K.WRONG_PIN, K.HELPER_SAW, K.HELPER_TRIED}
 
 # The chips on the page: key, name, the kinds in it.
 GROUPS = [
@@ -30,7 +31,7 @@ GROUPS = [
     ("change", gettext_lazy("Changes"), (K.PASSWORD, K.EMAIL, K.USERNAME, K.TWO_STEP_ON, K.TWO_STEP_OFF, K.TWO_STEP_APP, K.MAIL_CODES_ON, K.MAIL_CODES_OFF,
                                          K.NEW_CODES, K.TRUST_FORGOT, K.PASSKEY_ON, K.PASSKEY_OFF, K.LOCK_ON, K.LOCK_SET, K.LOCK_OFF, K.NOT_ME)),
     ("data", gettext_lazy("Data"), (K.DATA_OUT, K.DATA_IN, K.DELETED)),
-    ("helper", gettext_lazy("Trusted person"), (K.HELPER_ON, K.HELPER_SET, K.HELPER_OFF, K.HELPER_ASKED, K.HELPER_YES, K.HELPER_NO, K.HELPER_SAW)),
+    ("helper", gettext_lazy("Trusted person"), (K.HELPER_ON, K.HELPER_SET, K.HELPER_OFF, K.HELPER_ASKED, K.HELPER_YES, K.HELPER_NO, K.HELPER_SAW, K.HELPER_TRIED)),
 ]
 ICONS = {"in": "check", "out": "arrow-right", "wrong": "alert", "change": "key", "data": "archive", "helper": "users"}
 BAD = {K.WRONG_PASSWORD, K.WRONG_CODE, K.WRONG_PIN, K.PIN_OUT, K.NOT_ME}
@@ -135,12 +136,9 @@ def lines(user, group=""):
     """Every line, newest first, ready to show. `group`: one of the chips."""
     from .signins import describe
 
-    kinds = next((kinds for key, _name, kinds in GROUPS if key == group), None)
     events = SecurityEvent.objects.filter(user=user)
     first = events.order_by("at").values_list("first_at", flat=True).first()
-    rows = list(events) + _before(user, first)
-    if kinds is not None:
-        rows = [e for e in rows if e.kind in kinds]
+    rows = only(list(events) + _before(user, first), group)
     rows.sort(key=lambda e: e.at, reverse=True)
     names = dict(SignIn.objects.filter(user=user).exclude(Q(name="") | Q(device="")).order_by("created_at").values_list("device", "name"))
     for e in rows:
@@ -151,6 +149,72 @@ def lines(user, group=""):
         e.where = names.get(e.device) or (describe(e.user_agent) if e.user_agent else "")
         e.day = timezone.localtime(e.at).date()
     return rows
+
+
+def only(rows, group):
+    """The lines of one chip. No such chip: all of them."""
+    kinds = next((kinds for key, _name, kinds in GROUPS if key == group), None)
+    return rows if kinds is None else [e for e in rows if e.kind in kinds]
+
+
+# ── One month ───────────────────────────────────────────────────────────────
+
+def month_of(text, today):
+    """"2026-12" → 1 December 2026. None for anything else, or a month that hasn't come."""
+    try:
+        first = date.fromisoformat(f"{text}-01") if len(text) == 7 else None
+    except ValueError:
+        return None
+    return first if first and first <= today else None
+
+
+@dataclass
+class Month:
+    """A month of the history in numbers: the tiles on the page, and the monthly email (safety_mail.py)."""
+    start: date
+    rows: list = field(default_factory=list)            # its lines, newest first
+
+    def _of(self, *kinds):
+        return [e for e in self.rows if e.kind in kinds]
+
+    @property
+    def sign_ins(self):
+        return len(self._of(K.SIGN_IN))
+
+    @property
+    def new(self):
+        """Sign-ins on a device never used before."""
+        return [e for e in self._of(K.SIGN_IN) if (e.data or {}).get("new")]
+
+    @property
+    def wrong(self):
+        return sum(e.count for e in self._of(K.WRONG_PASSWORD, K.WRONG_CODE, K.WRONG_PIN))
+
+    @property
+    def wrong_by(self):
+        """[(kind's name, how many)]: passwords, codes, PINs."""
+        out = [(K(k).label, sum(e.count for e in self._of(k))) for k in (K.WRONG_PASSWORD, K.WRONG_CODE, K.WRONG_PIN)]
+        return [(name, n) for name, n in out if n]
+
+    @property
+    def copies(self):
+        """Copies of the data taken, and backups put back."""
+        return self._of(K.DATA_OUT, K.DATA_IN)
+
+    @property
+    def changes(self):
+        """What was changed about the account, big deletions, and the trusted person's doings."""
+        return [e for e in self.rows if e.group in ("change", "helper") or e.kind in (K.DELETED, K.PIN_OUT, K.OUT_ALL, K.OUT_DEVICE)]
+
+    @property
+    def quiet(self):
+        return not (self.new or self.wrong or self.copies or self.changes)
+
+
+def month(user, start, rows=None):
+    """The month that begins on `start`. rows: lines(user), when the page has them already."""
+    rows = lines(user) if rows is None else rows
+    return Month(start, [e for e in rows if (e.day.year, e.day.month) == (start.year, start.month)])
 
 
 def wrong_lately(user, days=7):

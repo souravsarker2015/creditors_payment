@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_alert, views_lock, views_passkey, views_trusted
+from . import views, views_alert, views_lock, views_passkey, views_sheet, views_trusted
 
 urlpatterns = [
     path("signup/", views.signup_view, name="signup"),
@@ -25,14 +25,20 @@ urlpatterns = [
     path("lock/open/", views_lock.lock_open_view, name="quick_lock_open"),
     path("pin/", views_lock.pin_view, name="pin_page"),
     path("account/history/", views.security_history_view, name="security_history"),
+    path("account/sheet/", views_sheet.sheet_view, name="safety_sheet"),
+    path("account/sheet/pdf/", views_sheet.sheet_pdf_view, name="safety_sheet_pdf"),
+    path("account/sheet/<int:pk>/remove/", views_sheet.sheet_remove_view, name="safety_sheet_remove"),
+    path("account/sheet/<int:pk>/up/", views_sheet.sheet_up_view, name="safety_sheet_up"),
     path("account/trusted/", views_trusted.trusted_list_view, name="trusted_people"),
     path("account/trusted/add/", views_trusted.trusted_form_view, name="trusted_add"),
     path("account/trusted/<int:pk>/", views_trusted.trusted_form_view, name="trusted_edit"),
     path("account/trusted/<int:pk>/remove/", views_trusted.trusted_remove_view, name="trusted_remove"),
     path("account/trusted/<int:pk>/send/", views_trusted.trusted_send_view, name="trusted_send"),
+    path("account/trusted/<int:pk>/practice/", views_trusted.trusted_practice_send_view, name="trusted_practice_send"),
     path("account/trusted/<int:pk>/answer/", views_trusted.trusted_answer_view, name="trusted_answer"),
     path("account/trusted/<int:pk>/look/", views_trusted.trusted_preview_view, name="trusted_preview"),
     path("trusted/<str:key>/", views_trusted.trusted_page_view, name="trusted_page"),
+    path("trusted/<str:key>/practice/", views_trusted.trusted_practice_view, name="trusted_practice"),
     path("trusted/<str:key>/stop/", views_trusted.trusted_stop_view, name="trusted_stop"),
     path("passkey/ask/", views_passkey.passkey_ask_view, name="passkey_ask"),
     path("passkey/done/", views_passkey.passkey_done_view, name="passkey_done"),

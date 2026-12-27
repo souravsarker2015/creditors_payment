@@ -30026,7 +30026,9 @@ msgid "Every minute"
 msgstr "প্রতি মিনিটে"
 
 msgid "Every hour"
-msgstr "প্রতি ঘণ্টায়"
+msgid_plural "Every %(n)s hours"
+msgstr[0] "প্রতি ঘণ্টায়"
+msgstr[1] "প্রতি %(n)s ঘণ্টায়"
 
 msgid "every day"
 msgstr "প্রতিদিন"
@@ -59276,3 +59278,584 @@ msgstr "%(name)s সেভ হয়েছেন, কিন্তু ইমে�
 
 msgid "This needs the internet. Try again when you have signal."
 msgstr "এর জন্য ইন্টারনেট লাগবে। সিগন্যাল পেলে আবার চেষ্টা করুন।"
+
+msgid "Their phone"
+msgstr "তাদের ফোন"
+
+msgid "From FinTrack"
+msgstr "FinTrack থেকে"
+
+msgid "From the background worker, a day after the money one: new devices, wrong passwords and PINs, downloads and changes to the account. Each person can turn it off on their Notifications page."
+msgstr "ব্যাকগ্রাউন্ডের worker থেকে, টাকার ইমেইলের এক দিন পরে: নতুন ডিভাইস, ভুল পাসওয়ার্ড আর পিন, ডাউনলোড আর অ্যাকাউন্টের বদল। চাইলে যে কেউ নিজের নোটিফিকেশন পাতা থেকে এটা বন্ধ করতে পারেন।"
+
+msgid "Who they are, what they can help with"
+msgstr "তিনি কে, কী কাজে সাহায্য করতে পারেন"
+
+msgid "e.g. Knows about the land"
+msgstr "যেমন: জমির ব্যাপারটা জানেন"
+
+msgid "Bank or company"
+msgstr "ব্যাংক বা প্রতিষ্ঠান"
+
+msgid "e.g. Sonali Bank, Mirpur"
+msgstr "যেমন: সোনালী ব্যাংক, মিরপুর"
+
+msgid "What is there"
+msgstr "সেখানে কী আছে"
+
+msgid "e.g. DPS of 5 years, ends in 2029"
+msgstr "যেমন: 5 বছরের ডিপিএস, 2029 সালে শেষ"
+
+msgid "Which paper"
+msgstr "কোন কাগজ"
+
+msgid "e.g. Land papers"
+msgstr "যেমন: জমির কাগজ"
+
+msgid "Where it is"
+msgstr "কোথায় আছে"
+
+msgid "e.g. Blue file, top shelf of the cupboard"
+msgstr "যেমন: নীল ফাইলে, আলমারির ওপরের তাকে"
+
+msgid "e.g. Tell the banks"
+msgstr "যেমন: ব্যাংকগুলোকে জানানো"
+
+msgid "How, or by when"
+msgstr "কীভাবে, বা কবের মধ্যে"
+
+msgid "e.g. Call the numbers below"
+msgstr "যেমন: নিচের নম্বরগুলোতে ফোন করুন"
+
+msgid "e.g. Don't worry about the money. Start with the first name on this paper."
+msgstr "যেমন: টাকা নিয়ে চিন্তা কোরো না। এই কাগজের প্রথম নামটা দিয়ে শুরু করো।"
+
+msgid "Hide amounts in emails and notifications too"
+msgstr "ইমেইল আর নোটিফিকেশনেও টাকার অঙ্ক লুকান"
+
+msgid "Email me a short security summary each month"
+msgstr "প্রতি মাসে নিরাপত্তার ছোট একটা সারসংক্ষেপ ইমেইল করুন"
+
+msgid "Email everyone a short security summary of the month, on the 2nd"
+msgstr "2 তারিখে সবাইকে মাসের নিরাপত্তার ছোট সারসংক্ষেপ ইমেইল করুন"
+
+msgid "Trusted person finished the practice run"
+msgstr "ভরসার মানুষ মহড়া শেষ করেছেন"
+
+msgid "Language of the paper"
+msgstr "কাগজের ভাষা"
+
+msgid "Print the amounts too"
+msgstr "টাকার অঙ্কও ছাপান"
+
+msgid "A few words from you"
+msgstr "আপনার দু-একটা কথা"
+
+msgid "Who to call"
+msgstr "কাকে ফোন করবেন"
+
+msgid "Banks and accounts"
+msgstr "ব্যাংক আর অ্যাকাউন্ট"
+
+msgid "Where the papers are"
+msgstr "কাগজপত্র কোথায় আছে"
+
+msgid "If something happens"
+msgstr "আমার কিছু হলে"
+
+msgid "Someone beside you? Tap the eye, and every amount says ৳••• until you tap it again (Alt+M on a computer)."
+msgstr "পাশে কেউ আছে? চোখের বোতামে চাপ দিন, আবার চাপ না দেওয়া পর্যন্ত সব টাকার জায়গায় ৳••• দেখাবে (কম্পিউটারে Alt+M)।"
+
+msgid "Every time you open FinTrack, until you tap the eye."
+msgstr "যতবার FinTrack খুলবেন, চোখের বোতামে চাপ না দেওয়া পর্যন্ত।"
+
+msgid "In emails and notifications too"
+msgstr "ইমেইল আর নোটিফিকেশনেও"
+
+msgid "Your lock screen and emails say ৳•••. Files you download still show amounts."
+msgstr "লক স্ক্রিন আর ইমেইলে ৳••• দেখাচ্ছে। ডাউনলোড করা ফাইলে টাকার অঙ্ক থাকে।"
+
+msgid "The lock screen and your emails say ৳••• instead of the number. You still see who and what it's about."
+msgstr "লক স্ক্রিন আর ইমেইলে টাকার অঙ্কের জায়গায় ৳••• থাকবে। কে আর কী নিয়ে, সেটা দেখা যাবে।"
+
+msgid "Show amounts in emails and notifications"
+msgstr "ইমেইল আর নোটিফিকেশনে টাকার অঙ্ক দেখান"
+
+msgid "Hide amounts in emails and notifications"
+msgstr "ইমেইল আর নোটিফিকেশনে টাকার অঙ্ক লুকান"
+
+msgid "Print it again"
+msgstr "আবার ছাপান"
+
+msgid "Something on it has changed since you printed it."
+msgstr "ছাপানোর পরে এতে কিছু বদলেছে।"
+
+msgid "Printed on %(day)s, and still right."
+msgstr "%(day)s তারিখে ছাপা, এখনও ঠিক আছে।"
+
+msgid "One page to print for your family: who to call, your banks, and where the papers are. No PIN, no password."
+msgstr "পরিবারের জন্য এক পাতার কাগজ: কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো, আর কাগজপত্র কোথায়। পিন বা পাসওয়ার্ড নেই।"
+
+msgid "Make it"
+msgstr "তৈরি করুন"
+
+msgid "The month before"
+msgstr "আগের মাস"
+
+msgid "The month after"
+msgstr "পরের মাস"
+
+msgid "New devices"
+msgstr "নতুন ডিভাইস"
+
+msgid "Copies of your data"
+msgstr "আপনার তথ্যের কপি"
+
+msgid "A quiet month: no new device, no wrong try, no copy of your data."
+msgstr "শান্ত একটা মাস: নতুন ডিভাইস নেই, ভুল চেষ্টা নেই, তথ্যের কপি কেউ নেয়নি।"
+
+msgid "We email you these numbers once a month."
+msgstr "মাসে একবার এই হিসাবটা আপনাকে ইমেইল করি।"
+
+msgid "If you know all of it, there's nothing to do."
+msgstr "সবই আপনার চেনা হলে কিছু করার নেই।"
+
+msgid "Only %(month)s. Show every month"
+msgstr "শুধু %(month)s। সব মাস দেখুন"
+
+msgid "Practice run"
+msgstr "মহড়া"
+
+msgid "finished on %(day)s, so they know what to do"
+msgstr "%(day)s তারিখে শেষ করেছেন, তাই কী করতে হবে জানেন"
+
+msgid "emailed on %(day)s, not finished yet"
+msgstr "%(day)s তারিখে ইমেইল গেছে, এখনও শেষ করেননি"
+
+msgid "not yet"
+msgstr "এখনও হয়নি"
+
+msgid "Would %(name)s know what to do?"
+msgstr "%(name)s কি জানেন কী করতে হবে?"
+
+msgid "Send a practice run: they try it all with made-up names and amounts. Nothing real opens."
+msgstr "একটা মহড়া পাঠান: বানানো নাম আর টাকা দিয়ে তিনি পুরোটা একবার করে দেখবেন। আসল কিছু খুলবে না।"
+
+msgid "Send a practice run"
+msgstr "মহড়া পাঠান"
+
+msgid "Practice again"
+msgstr "আবার মহড়া"
+
+msgid "Also on paper: “If something happens”"
+msgstr "কাগজেও রাখুন: “আমার কিছু হলে”"
+
+msgid "One page for the family: who to call, your banks, where the papers are."
+msgstr "পরিবারের জন্য এক পাতা: কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো, কাগজপত্র কোথায়।"
+
+msgid "Want to see how it works?"
+msgstr "কীভাবে কাজ করে দেখতে চান?"
+
+msgid "Two minutes, with made-up names and amounts. Nobody is asked anything."
+msgstr "দুই মিনিট লাগবে, সব নাম আর টাকা বানানো। কাউকে কিছু জিজ্ঞেস করা হবে না।"
+
+msgid "Try a practice run"
+msgstr "মহড়া করে দেখুন"
+
+msgid "My “If something happens” sheet"
+msgstr "আমার “আমার কিছু হলে” কাগজ"
+
+msgid "Who to call, your banks and where the papers are, as you wrote them there."
+msgstr "কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো আর কাগজপত্র কোথায়, সেখানে যেমন লিখেছেন।"
+
+msgid "It takes about two minutes: you get a code, ask to look, and see a page with made-up names and amounts. Nothing real opens, and nobody is asked anything."
+msgstr "মোটামুটি দুই মিনিট লাগবে: একটা কোড পাবেন, দেখতে চাইবেন, তারপর বানানো নাম আর টাকার একটা পাতা দেখবেন। আসল কিছু খুলবে না, কাউকে কিছু জিজ্ঞেসও করা হবে না।"
+
+msgid "%(who)s is fine. This is only a practice, so that you know what to do if you ever need it."
+msgstr "%(who)s ভালো আছেন। এটা শুধু মহড়া, যাতে কখনও দরকার হলে কী করতে হবে জানা থাকে।"
+
+msgid "Practice: how to look at %(who)s's page one day"
+msgstr "মহড়া: একদিন দরকার হলে %(who)s-এর পাতা কীভাবে দেখবেন"
+
+msgid "Keep the first email with your own link too: that's the one for a real day."
+msgstr "আপনার নিজের লিংকের প্রথম ইমেইলটাও রেখে দিন: আসল দিনে ওটাই লাগবে।"
+
+msgid "%(name)s finished the practice run"
+msgstr "%(name)s মহড়া শেষ করেছেন"
+
+msgid "They know now what to do. Nothing real was opened."
+msgstr "এখন তিনি জানেন কী করতে হবে। আসল কিছু খোলা হয়নি।"
+
+msgid "A few words"
+msgstr "দু-একটা কথা"
+
+msgid "Start the practice"
+msgstr "মহড়া শুরু করুন"
+
+msgid "Rahim, a made-up friend"
+msgstr "রহিম, বানানো এক বন্ধু"
+
+msgid "Salma, a made-up cousin"
+msgstr "সালমা, বানানো এক আত্মীয়"
+
+msgid "A made-up grocery shop"
+msgstr "বানানো এক মুদি দোকান"
+
+msgid "A made-up bank's card"
+msgstr "বানানো এক ব্যাংকের কার্ড"
+
+msgid "A made-up bank account"
+msgstr "বানানো এক ব্যাংক অ্যাকাউন্ট"
+
+msgid "Cash at home"
+msgstr "বাসায় নগদ টাকা"
+
+msgid "Uncle Karim, made up"
+msgstr "করিম চাচা, বানানো"
+
+msgid "He knows about the land papers"
+msgstr "জমির কাগজের ব্যাপারটা জানেন"
+
+msgid "Bank papers"
+msgstr "ব্যাংকের কাগজ"
+
+msgid "Blue folder, bedroom cupboard"
+msgstr "নীল ফাইল, শোবার ঘরের আলমারি"
+
+msgid "security summaries"
+msgstr "নিরাপত্তার সারসংক্ষেপ"
+
+msgid "trusted person reminders"
+msgstr "ভরসার মানুষের মনে করানো"
+
+msgid "month emails"
+msgstr "মাসের ইমেইল"
+
+msgid "We emailed %(name)s a practice run. You'll see here when they finish it."
+msgstr "%(name)s-কে একটা মহড়া ইমেইল করেছি। শেষ করলে এখানেই দেখতে পাবেন।"
+
+msgid "On the 2nd: new devices, wrong passwords and PINs, downloads and changes. Usually it just says all was quiet."
+msgstr "2 তারিখে: নতুন ডিভাইস, ভুল পাসওয়ার্ড আর পিন, ডাউনলোড আর বদল। বেশির ভাগ মাসে শুধু লেখা থাকে সব শান্ত ছিল।"
+
+msgid "Show names on the lock screen"
+msgstr "লক স্ক্রিনে নাম দেখান"
+
+msgid "all quiet"
+msgstr "সব শান্ত"
+
+msgid "Your account in %(month)s: %(headline)s"
+msgstr "%(month)s মাসে আপনার অ্যাকাউন্ট: %(headline)s"
+
+msgid "%(n)s new device"
+msgid_plural "%(n)s new devices"
+msgstr[0] "%(n)sটি নতুন ডিভাইস"
+msgstr[1] "%(n)sটি নতুন ডিভাইস"
+
+msgid "%(n)s wrong try"
+msgid_plural "%(n)s wrong tries"
+msgstr[0] "%(n)sটি ভুল চেষ্টা"
+msgstr[1] "%(n)sটি ভুল চেষ্টা"
+
+msgid "%(n)s copy of your data"
+msgid_plural "%(n)s copies of your data"
+msgstr[0] "আপনার তথ্যের %(n)sটি কপি"
+msgstr[1] "আপনার তথ্যের %(n)sটি কপি"
+
+msgid "%(n)s change"
+msgid_plural "%(n)s changes"
+msgstr[0] "%(n)sটি বদল"
+msgstr[1] "%(n)sটি বদল"
+
+msgid "My banks, cards and accounts"
+msgstr "আমার ব্যাংক, কার্ড আর অ্যাকাউন্ট"
+
+msgid "Names, customer care numbers and account numbers. Never a full card number."
+msgstr "নাম, কাস্টমার কেয়ারের নম্বর আর অ্যাকাউন্ট নম্বর। কার্ডের পুরো নম্বর কখনও নয়।"
+
+msgid "With their phone numbers."
+msgstr "তাদের ফোন নম্বরসহ।"
+
+msgid "What I pay regularly"
+msgstr "যা নিয়মিত দিতে হয়"
+
+msgid "Rent, school, internet… from your regular spending."
+msgstr "বাসা ভাড়া, স্কুল, ইন্টারনেট… আপনার নিয়মিত খরচ থেকে।"
+
+msgid "My wife"
+msgstr "আমার স্ত্রী"
+
+msgid "My husband"
+msgstr "আমার স্বামী"
+
+msgid "My brother"
+msgstr "আমার ভাই"
+
+msgid "My sister"
+msgstr "আমার বোন"
+
+msgid "My office"
+msgstr "আমার অফিস"
+
+msgid "A lawyer"
+msgstr "একজন উকিল"
+
+msgid "My doctor"
+msgstr "আমার ডাক্তার"
+
+msgid "Tell the banks"
+msgstr "ব্যাংকগুলোকে জানানো"
+
+msgid "Block my cards"
+msgstr "আমার কার্ডগুলো বন্ধ করা"
+
+msgid "Pay the house rent"
+msgstr "বাসা ভাড়া দেওয়া"
+
+msgid "Tell my office"
+msgstr "আমার অফিসে জানানো"
+
+msgid "Keep my phone number on"
+msgstr "আমার ফোন নম্বরটা চালু রাখা"
+
+msgid "DPS"
+msgstr "ডিপিএস"
+
+msgid "Sanchayapatra"
+msgstr "সঞ্চয়পত্র"
+
+msgid "Life insurance"
+msgstr "জীবন বীমা"
+
+msgid "Bank locker"
+msgstr "ব্যাংকের লকার"
+
+msgid "Provident fund"
+msgstr "প্রভিডেন্ট ফান্ড"
+
+msgid "National ID card"
+msgstr "জাতীয় পরিচয়পত্র"
+
+msgid "Land papers"
+msgstr "জমির কাগজ"
+
+msgid "Cheque books"
+msgstr "চেক বই"
+
+msgid "Passport"
+msgstr "পাসপোর্ট"
+
+msgid "Tax papers"
+msgstr "ট্যাক্সের কাগজ"
+
+msgid "Marriage paper"
+msgstr "বিয়ের কাবিননামা"
+
+msgid "Vehicle papers"
+msgstr "গাড়ির কাগজ"
+
+msgid "day %(n)s of the month"
+msgstr "মাসের %(n)s তারিখ"
+
+msgid "This looks like a full card number. Write only the bank's name and the last 4 digits."
+msgstr "এটা কার্ডের পুরো নম্বরের মতো দেখাচ্ছে। শুধু ব্যাংকের নাম আর শেষ 4টি সংখ্যা লিখুন।"
+
+msgid "This looks like a PIN or a password. Leave it out: others may see this."
+msgstr "এটা পিন বা পাসওয়ার্ডের মতো দেখাচ্ছে। বাদ দিন: অন্যরাও এটা দেখতে পারে।"
+
+msgid "My trusted person in FinTrack. The link is in their email."
+msgstr "FinTrack-এ আমার ভরসার মানুষ। লিংকটা তাঁর ইমেইলে আছে।"
+
+msgid "Made on %(day)s with FinTrack. No PIN, password or full card number is on this paper."
+msgstr "%(day)s তারিখে FinTrack দিয়ে তৈরি। এই কাগজে কোনো পিন, পাসওয়ার্ড বা কার্ডের পুরো নম্বর নেই।"
+
+msgid "If something happens to me"
+msgstr "আমার কিছু হলে"
+
+msgid "Keep this with the family's papers, and tell one person you trust where it is."
+msgstr "এটা পরিবারের দরকারি কাগজের সঙ্গে রাখুন, আর ভরসার একজনকে বলে রাখুন কোথায় আছে।"
+
+msgid "Written by hand later"
+msgstr "পরে হাতে লেখা"
+
+msgid "Credit card %(name)s, pay by %(day)s"
+msgstr "ক্রেডিট কার্ড %(name)s, বিল দেওয়ার শেষ দিন %(day)s"
+
+msgid "Regular payment"
+msgstr "নিয়মিত খরচ"
+
+msgid "All quiet on your account"
+msgstr "আপনার অ্যাকাউন্টে সব শান্ত"
+
+msgid "Have a quick look: was all of this you?"
+msgstr "একবার দেখে নিন: সবই কি আপনি করেছেন?"
+
+msgid "Your account in short"
+msgstr "সংক্ষেপে আপনার অ্যাকাউন্ট"
+
+msgid "You signed in %(n)s time. No new device, no wrong password, and nobody took a copy of your data."
+msgid_plural "You signed in %(n)s times. No new device, no wrong password, and nobody took a copy of your data."
+msgstr[0] "আপনি %(n)s বার সাইন ইন করেছেন। নতুন ডিভাইস নেই, ভুল পাসওয়ার্ড নেই, আপনার তথ্যের কপিও কেউ নেয়নি।"
+msgstr[1] "আপনি %(n)s বার সাইন ইন করেছেন। নতুন ডিভাইস নেই, ভুল পাসওয়ার্ড নেই, আপনার তথ্যের কপিও কেউ নেয়নি।"
+
+msgid "If you know everything below, there's nothing to do."
+msgstr "নিচের সবই আপনার চেনা হলে কিছু করার নেই।"
+
+msgid "you said it was you"
+msgstr "আপনি বলেছেন এটা আপনি"
+
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] "আরও %(n)sটি"
+msgstr[1] "আরও %(n)sটি"
+
+msgid "Something you don't know? Sign out the other devices and change your password:"
+msgstr "অচেনা কিছু আছে? অন্য ডিভাইসগুলো সাইন আউট করে পাসওয়ার্ড বদলে ফেলুন:"
+
+msgid "You're signed in on %(n)s device now."
+msgid_plural "You're signed in on %(n)s devices now."
+msgstr[0] "এখন %(n)sটি ডিভাইসে আপনার সাইন ইন আছে।"
+msgstr[1] "এখন %(n)sটি ডিভাইসে আপনার সাইন ইন আছে।"
+
+msgid "One page for your family, to print and keep at home: who to call, your banks, and where the papers are."
+msgstr "পরিবারের জন্য এক পাতা, ছাপিয়ে বাসায় রাখার জন্য: কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো, আর কাগজপত্র কোথায়।"
+
+msgid "Time to print it again"
+msgstr "আবার ছাপানোর সময় হয়েছে"
+
+msgid "Something here has changed since the paper of %(day)s."
+msgstr "%(day)s তারিখের কাগজের পরে এখানে কিছু বদলেছে।"
+
+msgid "Your paper of %(day)s is still right"
+msgstr "আপনার %(day)s তারিখের কাগজ এখনও ঠিক আছে"
+
+msgid "Ready to print whenever you are"
+msgstr "যখন ইচ্ছা ছাপাতে পারেন"
+
+msgid "Printed in %(lang)s, with empty lines at the end to write on by hand."
+msgstr "%(lang)s ভাষায় ছাপা হবে, শেষে হাতে লেখার জন্য কয়েকটা খালি লাইন থাকবে।"
+
+msgid "Open and print"
+msgstr "খুলে ছাপান"
+
+msgid "Never write a PIN, a password or a full card number here. The family doesn't need them: the banks will help them."
+msgstr "এখানে কখনও পিন, পাসওয়ার্ড বা কার্ডের পুরো নম্বর লিখবেন না। পরিবারের এসব লাগবে না: ব্যাংকই তাঁদের সাহায্য করবে।"
+
+msgid "What's printed"
+msgstr "কী কী ছাপা হবে"
+
+msgid "Change %(name)s"
+msgstr "%(name)s বদলান"
+
+msgid "Take “%(name)s” off your sheet?"
+msgstr "“%(name)s” কাগজ থেকে বাদ দেবেন?"
+
+msgid "Add someone to call"
+msgstr "ফোন করার মতো কাউকে যোগ করুন"
+
+msgid "Add another bank or account"
+msgstr "আরেকটা ব্যাংক বা অ্যাকাউন্ট যোগ করুন"
+
+msgid "Add something to do"
+msgstr "করার মতো কিছু যোগ করুন"
+
+msgid "Tap one to fill it in"
+msgstr "চাপ দিলে নামটা বসে যাবে"
+
+msgid "Add to the sheet"
+msgstr "কাগজে যোগ করুন"
+
+msgid "Your own words at the top, and what FinTrack fills in by itself."
+msgstr "ওপরে আপনার নিজের কথা, আর FinTrack নিজে থেকে যা বসিয়ে দেয়।"
+
+msgid "Amounts grow old on paper, and others may see it. Without them the names are enough to start."
+msgstr "কাগজে টাকার অঙ্ক পুরোনো হয়ে যায়, অন্যরাও দেখতে পারে। শুরু করার জন্য নামগুলোই যথেষ্ট।"
+
+msgid "%(names)s would see this sheet on their page too, always the newest."
+msgstr "%(names)s নিজের পাতায় এই কাগজটাও দেখতে পাবেন, সব সময় নতুনটা।"
+
+msgid "Tick “My sheet” for them, and they'd see this on their page too, always the newest."
+msgstr "তাঁর জন্য “আমার কিছু হলে” কাগজে টিক দিন, তাহলে নিজের পাতায় তিনি এটাও দেখবেন, সব সময় নতুনটা।"
+
+msgid "Someone who can ask to see your real accounts if you can't use FinTrack for a long time."
+msgstr "আপনি অনেক দিন FinTrack ব্যবহার করতে না পারলে যিনি আপনার আসল হিসাব দেখতে চাইতে পারবেন।"
+
+msgid "%(who)s is fine. Nothing real opens, and nobody is asked."
+msgstr "%(who)s ভালো আছেন। আসল কিছু খুলছে না, কাউকে কিছু জিজ্ঞেসও করা হচ্ছে না।"
+
+msgid "Step %(at)s of 4"
+msgstr "4টির মধ্যে %(at)s নম্বর ধাপ"
+
+msgid "Every name and amount here is made up. On a real day you'd see the real ones, and could download them as a PDF."
+msgstr "এখানকার সব নাম আর টাকা বানানো। আসল দিনে আসলগুলো দেখবেন, PDF হিসেবে ডাউনলোডও করতে পারবেন।"
+
+msgid "Here you'd read what %(who)s wrote for you, like who to call first."
+msgstr "%(who)s আপনার জন্য যা লিখেছেন তা এখানে পড়বেন, যেমন প্রথমে কাকে ফোন করতে হবে।"
+
+msgid "I understand, finish"
+msgstr "বুঝেছি, শেষ করুন"
+
+msgid "Say you can't reach %(who)s"
+msgstr "ধরুন %(who)s-কে পাচ্ছেন না"
+
+msgid "Once they haven't opened FinTrack for %(time)s, your page shows this button. Try it:"
+msgstr "তিনি %(time)s FinTrack না খুললে আপনার পাতায় এই বোতামটা আসবে। চাপ দিয়ে দেখুন:"
+
+msgid "Here it's only for practice: no message goes to anyone."
+msgstr "এখানে এটা শুধু মহড়া: কারও কাছে কোনো বার্তা যাবে না।"
+
+msgid "Now you'd wait"
+msgstr "এখন অপেক্ষা করার পালা"
+
+msgid "%(who)s gets an email at once and has %(time)s to say no. If they do, it means they're fine. If nobody answers, we email you: the page is open."
+msgstr "%(who)s সঙ্গে সঙ্গে ইমেইল পান, আর না বলার জন্য তাঁর হাতে %(time)s থাকে। না বললে বুঝবেন তিনি ভালো আছেন। কেউ উত্তর না দিলে আমরা আপনাকে ইমেইল করি: পাতা খুলে গেছে।"
+
+msgid "Skip the days"
+msgstr "দিনগুলো পার করে দিন"
+
+msgid "Well done, that's all of it"
+msgstr "দারুণ, এটুকুই"
+
+msgid "%(who)s can see that you finished. On a real day, start from the first email we sent you."
+msgstr "আপনি যে শেষ করেছেন তা %(who)s দেখতে পাবেন। আসল দিনে আমাদের পাঠানো প্রথম ইমেইলটা থেকে শুরু করবেন।"
+
+msgid "Keep that first email: its button is your way in."
+msgstr "প্রথম ইমেইলটা রেখে দিন: ওটার বোতামই আপনার ঢোকার পথ।"
+
+msgid "Never give the code to anyone, not even someone who says they're from FinTrack."
+msgstr "কোডটা কাউকে দেবেন না, কেউ FinTrack থেকে বলছি বললেও না।"
+
+msgid "Always try to call %(who)s first."
+msgstr "সব সময় আগে %(who)s-কে ফোন করার চেষ্টা করুন।"
+
+msgid "See your real page"
+msgstr "আপনার আসল পাতা দেখুন"
+
+msgid "Go through it again"
+msgstr "আবার প্রথম থেকে করুন"
+
+msgid "“%(name)s” is off your sheet."
+msgstr "“%(name)s” আপনার কাগজ থেকে বাদ গেছে।"
+
+msgid "The sheet is full: %(n)s lines at most."
+msgstr "কাগজ ভরে গেছে: সর্বোচ্চ %(n)sটি লাইন।"
+
+msgid "Added to your sheet."
+msgstr "আপনার কাগজে যোগ হয়েছে।"
+
+msgid "Amounts are hidden because you asked for it. Open FinTrack to see them."
+msgstr "টাকার অঙ্ক লুকানো, কারণ আপনি তাই চেয়েছেন। দেখতে FinTrack খুলুন।"
+
+msgid "On the phone's own lock screen, notifications say ৳••• instead of the amounts."
+msgstr "ফোনের নিজের লক স্ক্রিনে নোটিফিকেশনে টাকার অঙ্কের জায়গায় ৳••• দেখায়।"
+
+msgid "Someone is beside me. Can I hide my money?"
+msgstr "পাশে কেউ আছে। টাকার অঙ্ক লুকানো যায়?"
+
+msgid "Tap the eye beside your total, and every amount says ৳••• until you tap it again. Under Account & security you can hide them in emails and notifications too."
+msgstr "মোট টাকার পাশে চোখের বোতামে চাপ দিন, আবার চাপ না দেওয়া পর্যন্ত সব টাকার জায়গায় ৳••• দেখাবে। চাইলে “অ্যাকাউন্ট ও নিরাপত্তা” পাতা থেকে ইমেইল আর নোটিফিকেশনেও লুকাতে পারেন।"
+
+msgid "What would my family do if something happened to me?"
+msgstr "আমার কিছু হলে পরিবার কী করবে?"
+
+msgid "Fill in “If something happens” under Account & security and print it: who to call, your banks and where the papers are. You can also name a trusted person, who can ask to see your accounts if you're away for long."
+msgstr "“অ্যাকাউন্ট ও নিরাপত্তা” পাতায় “আমার কিছু হলে” পূরণ করে ছাপিয়ে রাখুন: কাকে ফোন করতে হবে, আপনার ব্যাংকগুলো, কাগজপত্র কোথায়। একজন ভরসার মানুষও ঠিক করতে পারেন, আপনি অনেক দিন না থাকলে যিনি আপনার হিসাব দেখতে চাইতে পারবেন।"
