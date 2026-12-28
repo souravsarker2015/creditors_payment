@@ -366,7 +366,7 @@
       </details>
       {% endif %}
       <details class="card wallet-correct">
-        <summary class="card-header"><div><h2 class="card-title">{% translate "Match the bank" %}</h2><p class="card-subtitle">{% translate "The bank app shows a different amount owed? Type it here." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <summary class="card-header"><div><h2 class="card-title">{% translate "Match the bank" %}</h2><p class="card-subtitle">{% translate "The bank app shows a different amount owed? Type it here." %}{% if c.checked_on %} {% blocktranslate with d=c.checked_on|date:"j M Y" %}Last matched to the real thing: {{ d }}{% endblocktranslate %}{% endif %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         <form method="post" action="{% url 'card_correct' c.pk %}" class="card-body form-stack">
           {% csrf_token %}
           {% with form=correct_form %}{% for field in form %}{% include "partials/field.html" %}{% endfor %}{% endwith %}

@@ -55940,7 +55940,7 @@ msgid "Too late for the %(c)s bill, due %(d)s"
 msgstr "%(c)s-এর বিলের জন্য দেরি, শেষ দিন %(d)s"
 
 msgid "When will they give it back?"
-msgstr "কখন ফেরত দেবেন?"
+msgstr "তাঁরা কখন ফেরত দেবেন?"
 
 msgid "In 2 days"
 msgstr "2 দিন পরে"
@@ -61372,7 +61372,7 @@ msgid "They bought"
 msgstr "বাজার করেছেন"
 
 msgid "You gave back"
-msgstr "ফেরত দিয়েছেন"
+msgstr "আপনি ফেরত দিয়েছেন"
 
 msgid "Left to give"
 msgstr "দেওয়া বাকি"
@@ -61913,3 +61913,218 @@ msgid "Late fees and card interest cost you %(a)s in %(n)s year."
 msgid_plural "Late fees and card interest cost you %(a)s in %(n)s years."
 msgstr[0] "%(n)s বছরে লেট ফি আর কার্ডের সুদে গেছে %(a)s।"
 msgstr[1] "%(n)s বছরে লেট ফি আর কার্ডের সুদে গেছে %(a)s।"
+
+msgid "Days since anyone matched their wallets and cards to the real thing: then the bell asks. 0: never."
+msgstr "কেউ ওয়ালেট আর কার্ড আসলের সাথে মেলানোর পর এত দিন হলে ঘণ্টায় মনে করাবে। 0: কখনো না।"
+
+msgid "Ask to check the balances after"
+msgstr "ব্যালান্স মেলাতে মনে করাবে এত দিন পর"
+
+msgid "Check your balances"
+msgstr "ব্যালান্স মিলিয়ে নিন"
+
+msgid "What each card really owes and each wallet holds, matched on one page"
+msgstr "কোন কার্ডে আসলে কত দেনা আর কোন ওয়ালেটে কত আছে, এক পাতায় মেলান"
+
+msgid "Check balances"
+msgstr "ব্যালান্স মেলান"
+
+msgid "Every wallet and card on one page: type what each really shows"
+msgstr "সব ওয়ালেট আর কার্ড এক পাতায়: আসলে কত আছে লিখুন"
+
+msgid "Every month's total, as a file"
+msgstr "প্রতি মাসের মোট, ফাইল হিসেবে"
+
+msgid "Do your balances still match?"
+msgstr "ব্যালান্স কি এখনো মেলে?"
+
+msgid "You last checked %(n)s days ago. Count the cash, look in the bank apps, type what they show: a few minutes."
+msgstr "শেষ মিলিয়েছেন %(n)s দিন আগে। নগদ গুনুন, ব্যাংকের অ্যাপ দেখুন, যা দেখায় লিখুন: কয়েক মিনিটের কাজ।"
+
+msgid "It's been %(n)s days and they were never checked. Count the cash, look in the bank apps, type what they show: a few minutes."
+msgstr "%(n)s দিন হলো, একবারও মেলানো হয়নি। নগদ গুনুন, ব্যাংকের অ্যাপ দেখুন, যা দেখায় লিখুন: কয়েক মিনিটের কাজ।"
+
+msgid "What made the difference"
+msgstr "কোথায় কম-বেশি হলো"
+
+msgid "more went out than came in"
+msgstr "আয়ের চেয়ে খরচ বেশি"
+
+msgid "Compared with the same days last month"
+msgstr "গত মাসের একই কয় দিনের তুলনায়"
+
+msgid "Compared with the month before"
+msgstr "আগের মাসের তুলনায়"
+
+msgid "Compared with the same days last year"
+msgstr "গত বছরের একই কয় দিনের তুলনায়"
+
+msgid "Compared with the year before"
+msgstr "আগের বছরের তুলনায়"
+
+msgid "%(a)s more spent."
+msgstr "%(a)s বেশি খরচ।"
+
+msgid "%(a)s less spent."
+msgstr "%(a)s কম খরচ।"
+
+msgid "the same in all."
+msgstr "মোট খরচ একই।"
+
+msgid "Went up"
+msgstr "বেড়েছে"
+
+msgid "Went down"
+msgstr "কমেছে"
+
+msgid "nothing before"
+msgstr "আগে কিছু ছিল না"
+
+msgid "was %(b)s, nothing now"
+msgstr "ছিল %(b)s, এখন কিছু নেই"
+
+msgid "was %(b)s, now %(n)s"
+msgstr "ছিল %(b)s, এখন %(n)s"
+
+msgid "Remove this correction? The balance goes back to what it was without it."
+msgstr "সংশোধনটা মুছবেন? এটা ছাড়া ব্যালান্স যা ছিল তা-ই হবে।"
+
+msgid "Remove this correction"
+msgstr "সংশোধনটা মুছুন"
+
+msgid "Last matched to the real thing: %(d)s"
+msgstr "আসলের সাথে শেষ মেলানো: %(d)s"
+
+msgid "Correction removed: %(name)s %(amount)s."
+msgstr "সংশোধন মোছা হয়েছে: %(name)s %(amount)s।"
+
+msgid "Bazar purchases"
+msgstr "বাজারের কেনাকাটা"
+
+msgid "What was bought for the house, and who paid."
+msgstr "সংসারের জন্য কী কেনা হলো, আর কে টাকা দিলেন।"
+
+msgid "What the house bought each month."
+msgstr "কোন মাসে সংসারে কত টাকার বাজার হলো।"
+
+msgid "Who paid for bazar from their own money, and what you owe them."
+msgstr "কে নিজের টাকায় বাজার করেছেন, আর আপনার কাছে কত পাবেন।"
+
+msgid "Bazar paid from their own money, and what was given back."
+msgstr "নিজের টাকায় করা বাজার, আর যা ফেরত দেওয়া হয়েছে।"
+
+msgid "Bazar by category"
+msgstr "ক্যাটাগরি অনুযায়ী বাজার"
+
+msgid "Which kind of thing the money went on."
+msgstr "কোন ধরনের জিনিসে টাকা গেছে।"
+
+msgid "Paid by you"
+msgstr "আপনি দিয়েছেন"
+
+msgid "Paid by family"
+msgstr "পরিবার দিয়েছে"
+
+msgid "%(name)s's account"
+msgstr "%(name)s-এর হিসাব"
+
+msgid "Given back too much"
+msgstr "বেশি ফেরত দেওয়া হয়েছে"
+
+msgid "Highest month"
+msgstr "সবচেয়ে বেশি খরচের মাস"
+
+msgid "Left to give now"
+msgstr "এখন দেওয়া বাকি"
+
+msgid "Type what at least one of them shows, or tap “It's the same”."
+msgstr "অন্তত একটায় কত দেখাচ্ছে লিখুন, বা “একই আছে” চাপুন।"
+
+msgid "All of it matches. Well kept!"
+msgstr "সব মিলেছে। দারুণ হিসাব রেখেছেন!"
+
+msgid "Put right: %(what)s."
+msgstr "ঠিক করা হয়েছে: %(what)s।"
+
+msgid "The app says you owe %(a)s"
+msgstr "অ্যাপের হিসাবে আপনার দেনা %(a)s"
+
+msgid "The app says %(a)s"
+msgstr "অ্যাপের হিসাবে %(a)s"
+
+msgid "checked today"
+msgstr "আজ মেলানো হয়েছে"
+
+msgid "never checked"
+msgstr "কখনো মেলানো হয়নি"
+
+msgid "What you owe on %(n)s"
+msgstr "%(n)s কার্ডে আপনার দেনা"
+
+msgid "What %(n)s holds"
+msgstr "%(n)s-এ কত আছে"
+
+msgid "It's the same"
+msgstr "একই আছে"
+
+msgid "more owed than the app knows."
+msgstr "বেশি দেনা, অ্যাপ যা জানে তার চেয়ে।"
+
+msgid "more than the app knows."
+msgstr "বেশি, অ্যাপ যা জানে তার চেয়ে।"
+
+msgid "less owed than the app says."
+msgstr "কম দেনা, অ্যাপ যা বলে তার চেয়ে।"
+
+msgid "less than the app says."
+msgstr "কম, অ্যাপ যা বলে তার চেয়ে।"
+
+msgid "Remember what it was? Write it down instead"
+msgstr "কিসের টাকা মনে পড়ছে? তাহলে সেটাই লিখে রাখুন"
+
+msgid "Count the cash, open the bank and card apps, and type what each one shows. Leave a box empty to skip it."
+msgstr "নগদ গুনুন, ব্যাংক আর কার্ডের অ্যাপ খুলুন, কোনটায় কত দেখায় লিখুন। যেটা এখন মেলাবেন না, খালি রাখুন।"
+
+msgid "Your wallets"
+msgstr "আপনার ওয়ালেট"
+
+msgid "The app says %(held)s in all"
+msgstr "অ্যাপের হিসাবে মোট %(held)s"
+
+msgid "Your credit cards"
+msgstr "আপনার ক্রেডিট কার্ড"
+
+msgid "The app says you owe %(owed)s in all"
+msgstr "অ্যাপের হিসাবে মোট দেনা %(owed)s"
+
+msgid "In the bank's app look for “outstanding” or “amount due now”, not the last bill."
+msgstr "ব্যাংকের অ্যাপে “outstanding” বা “এখন মোট দেনা” দেখুন, শেষ বিলের টাকা নয়।"
+
+msgid "Save what I checked"
+msgstr "যা মিলিয়েছি রাখুন"
+
+msgid "A difference is saved as a correction, so the history still adds up. You can remove it later."
+msgstr "পার্থক্যটা সংশোধন হিসেবে রাখা হয়, তাই আগের হিসাবও মিলে যায়। পরে মুছতেও পারবেন।"
+
+msgid "Nothing to check yet"
+msgstr "মেলানোর মতো কিছু এখনো নেই"
+
+msgid "Add a wallet or a credit card first. Then you can match them all here, once a month."
+msgstr "আগে একটা ওয়ালেট বা ক্রেডিট কার্ড যোগ করুন। তারপর মাসে একবার সব এখানে মিলিয়ে নিতে পারবেন।"
+
+msgid "%(n)s checked."
+msgid_plural "%(n)s checked."
+msgstr[0] "%(n)sটা মেলানো হয়েছে।"
+msgstr[1] "%(n)sটা মেলানো হয়েছে।"
+
+msgid "checked %(n)s day ago"
+msgid_plural "checked %(n)s days ago"
+msgstr[0] "%(n)s দিন আগে মেলানো"
+msgstr[1] "%(n)s দিন আগে মেলানো"
+
+msgid "It shows"
+msgstr "যা দেখায়"
+
+msgctxt "a person"
+msgid "Paid by"
+msgstr "কে দিয়েছেন"

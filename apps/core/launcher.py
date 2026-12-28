@@ -44,6 +44,7 @@ SHORTCUTS = {
     "expenses": (gettext_lazy("Expense"), "expense_dashboard", "", "banknotes", "money", "personal"),
     "income": (gettext_lazy("Income"), "income_dashboard", "", "trend", "money", "personal"),
     "wallets": (gettext_lazy("Wallets"), "wallet_list", "", "wallet", "money", "personal"),
+    "check": (gettext_lazy("Check balances"), "wallet_check", "", "check", "money", "personal"),
     "budgets": (gettext_lazy("Budgets"), "budget_list", "", "pie", "money", "personal"),
     "goals": (gettext_lazy("Savings Goals"), "goal_list", "", "trophy", "money", "personal"),
     "household": (gettext_lazy("Household (Bazar)"), "household_dashboard", "", "map", "money", "personal"),

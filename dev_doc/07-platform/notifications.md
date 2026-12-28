@@ -20,6 +20,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `work` | দেরি হওয়া কাজ, interview (আগের দিন ও সেদিন), চাকরির পরের ধাপ, offer-এর শেষ দিন (৩ দিন আগে), পরীক্ষা (৭ দিন ও ১ দিন আগে) | `sources.work` |
 | `due` (আরও) | দেনাদার যেদিন দেবেন বলেছিলেন সেদিন, আর টাকা না এলে পরেও | `forecast()`-এর kind `said` — [একে একে মনে করানো](../03-personal-finance/remind-round.md) |
 | `due` (আরও) | পাওনাদার বা দোকানকে আপনি যে দিন দিয়েছেন: `promise_eve_days` দিন আগে, ওই দিন, আর না দিলে পরেও; পরিবারের কেউ যেদিন দেবেন বলেছেন | `forecast()`-এর kind `mine` / `said` |
+| `due` (আরও) | অনেক দিন ব্যালান্স মেলানো হয়নি | `sources.balances` — [ব্যালান্স মেলানো](../03-personal-finance/check-your-balances.md) |
 | `due` (আরও) | গত মাসের গৃহস্থালির হিসাব পাঠানোর জন্য তৈরি | `sources.household` — [ঘরের সদস্য](../03-personal-finance/household.md) |
 | `due` (আরও) | আপনার যাকাতের দিন | `sources.zakat` — [যাকাত](../03-personal-finance/zakat.md) |
 | `safety` (আরও) | ["আমার কিছু হলে" কাগজ](../02-accounts/if-something-happens.md) এক বছর না দেখা; [ভরসার মানুষের](../02-accounts/trusted-person.md) মহড়া শেষ হয়নি | `sources.family` |
@@ -28,7 +29,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 
 ### বাকি উৎস ([sources.py](../../apps/notifications/sources.py), ২৪ ডিসেম্বর ২০২৬)
 
-- প্রতিটি ফাংশন `[(kind, level, title, body, url, key)]` ফেরায়। key-এর শুরু: `card:`, `farm:`, `work:`, `goal-late:`, `goal-behind:`, `zakat:`, `sheet-check:`, `practice-late:`, `household:` — সবগুলো `CHECK_PREFIXES`-এ, তাই আর সত্যি না থাকলে নিজে পড়া হয়।
+- প্রতিটি ফাংশন `[(kind, level, title, body, url, key)]` ফেরায়। key-এর শুরু: `card:`, `farm:`, `work:`, `goal-late:`, `goal-behind:`, `zakat:`, `sheet-check:`, `practice-late:`, `household:`, `balances:` — সবগুলো `CHECK_PREFIXES`-এ, তাই আর সত্যি না থাকলে নিজে পড়া হয়।
 - **কার্ড:** যা ঘণ্টা নিজের ভাষায় বলে (বিল, জায়গা না থাকা কেনাকাটা, সুস্থ সীমা, ফি মওকুফ) আর pay plan-এর ধাপ বাদ, যাতে এক কথা দুবার না আসে।
 - **খামার:** শুধু যাঁর Business dashboard আছে, তাঁর প্রতিটি খামারের জন্য। **টাকার খবর শুধু `view_finance` অনুমতি থাকলে।** একাধিক খামার হলে লেখার আগে খামারের নাম। প্রতিটি খামারের প্রতিটি অংশ আলাদা `try`-তে। ৬০ দিনের (`FARM_BACK`) বেশি পুরোনো বিল আসে না। খাবার/supplies মাসে একবার, পুকুরের বিষয় সপ্তাহে একবার আবার বলে।
 - **দেরি হওয়া কাজ:** সব মিলিয়ে একটাই লাইন; key-তে সবচেয়ে নতুন দেরি হওয়া কাজ, তাই নতুন কোনো কাজ দেরি হলেই কেবল আবার আসে।
@@ -111,6 +112,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `promise_eve_days` | 1 | আপনি কাউকে দিন দিলে তার কত দিন আগে মনে করাবে (০ = শুধু ওই দিন) |
 | `on_time_days` | 10 | মাস শেষের কত দিনের মধ্যে পরিবারের কেউ দিলে সময়মতো ([কে সময়মতো দেন](../03-personal-finance/who-pays-on-time.md)) |
 | `room_days` | 14 | ধার বা শোধের সময় সামনের কত দিনের দেনা হিসাবে ধরবে ([টাকা থাকবে কি](../03-personal-finance/is-the-money-there.md)) |
+| `balance_check_days` | 30 | কেউ ওয়ালেট ও কার্ড আসলের সাথে না মেলালে কত দিন পরে মনে করাবে (০ = কখনো না) ([ব্যালান্স মেলানো](../03-personal-finance/check-your-balances.md)) |
 | `household_send_days` | 7 | মাসের প্রথম কত দিন গৃহস্থালির গত মাসের হিসাবের কথা মনে করাবে (০ = কখনো না) |
 | `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |
 | `push_on` | চালু | অ্যাপ বন্ধ থাকলেও ডিভাইসে পাঠানো ([Web Push](phone-push.md)) |

@@ -12,7 +12,7 @@
       <p class="page-subtitle">{% translate "Every purchase in one list. Search, filter by category, who paid or dates, and export what you see." %}</p>
     </div>
     <div class="page-actions">
-      <a href="{% query_with export='xlsx' %}" class="btn btn-secondary" data-tip="{% translate 'Download what you see (with the current filters) as a spreadsheet.' %}">{% include "partials/icon.html" with name="download" %}{% translate "Export Excel" %}</a>
+      {% if count %}{% url 'household_purchase_all' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="hpa" %}{% endif %}
       <a href="{% url 'household_month_detail' current_year current_month %}#record" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add Purchase" %}</a>
     </div>
   </header>
@@ -41,7 +41,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="f-paid" class="label">{% translate "Paid by" %}</label>
+            <label for="f-paid" class="label">{% translate "Paid by" context "a person" %}</label>
             <select id="f-paid" name="paid" class="form-input">
               <option value="">{% translate "Anyone" %}</option>
               <option value="me"{% if paid == "me" %} selected{% endif %}>{% translate "Me" %}</option>
@@ -79,7 +79,7 @@
   <div class="chip-row" aria-label="{% translate 'Active filters' %}">
     {% if q %}<a href="{% query_with q='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Search" %}:</b> {{ q }}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}
     {% if category %}<a href="{% query_with category='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Category" %}:</b> {% if category == "none" %}{% translate "Uncategorized" %}{% else %}{{ selected_category.name }}{% endif %}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}
-    {% if paid %}<a href="{% query_with paid='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Paid by" %}:</b> {% if paid == "me" %}{% translate "Me" %}{% else %}{{ selected_member.name }}{% endif %}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}
+    {% if paid %}<a href="{% query_with paid='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Paid by" context "a person" %}:</b> {% if paid == "me" %}{% translate "Me" %}{% else %}{{ selected_member.name }}{% endif %}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}
     {% if date_from or date_to %}<a href="{% query_with date_from='' date_to='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Dates" %}:</b> {{ date_from|default:"…" }} → {{ date_to|default:"…" }}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}
     <a href="{% url 'household_purchase_all' %}" class="chip-clear">{% translate "Clear all" %}</a>
   </div>
@@ -88,7 +88,7 @@
   {% if member_chips %}
   {# who paid: each member in their colour — a tap shows only theirs, a second tap all again #}
   <nav class="member-filter" aria-label="{% translate 'Paid by' %}">
-    <span class="member-filter-label">{% translate "Paid by" %}</span>
+    <span class="member-filter-label">{% translate "Paid by" context "a person" %}</span>
     {% for m in member_chips %}{% with pk=m.pk|stringformat:"s" %}
     <a href="{% if paid == pk %}{% query_with paid='' page='' %}{% else %}{% query_with paid=m.pk page='' %}{% endif %}" class="member-chip{% if paid == pk %} is-on{% endif %}" data-goal="{{ m.color }}"{% if paid == pk %} aria-current="true"{% endif %}><span>{{ m.name }}</span> <small class="num">{{ m.n }}</small></a>
     {% endwith %}{% endfor %}

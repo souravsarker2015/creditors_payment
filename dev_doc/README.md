@@ -42,16 +42,17 @@
 - [দোকানের বাকি](03-personal-finance/shops.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Contributors](03-personal-finance/contributors.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Wallets](03-personal-finance/wallets.md)
+- [ব্যালান্স মিলিয়ে নেওয়া](03-personal-finance/check-your-balances.md) — সব ওয়ালেট ও কার্ড এক পাতায় আসলের সাথে মেলানো, পার্থক্য একবারে ঠিক, মাসে একবার মনে করানো
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
 - [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে
 - [Budget](03-personal-finance/budgets.md)
 - [Goal](03-personal-finance/goals.md)
-- [ঘরের সদস্য](03-personal-finance/household.md) — উপরের বার, দ্রুত ট্যাব, এক চাপে ফেরত দেওয়া, প্রতি সদস্যকে মাসের হিসাব WhatsApp-এ
+- [ঘরের সদস্য](03-personal-finance/household.md) — উপরের বার, দ্রুত ট্যাব, এক চাপে ফেরত দেওয়া, প্রতি সদস্যকে মাসের হিসাব WhatsApp-এ; তালিকা ও হিসাব PDF/Excel-এ
 - [কিস্তির পরিকল্পনা](03-personal-finance/plans.md)
 - [যাকাত](03-personal-finance/zakat.md) — বছরের যাকাতের দিন ও তার আগে মনে করানো; কত দেওয়া হলো, বছর ধরে তালিকা
 - [Home, net worth](03-personal-finance/overview-home-networth.md)
-- [Upcoming, রিপোর্ট, reminder](03-personal-finance/upcoming-report-reminders.md)
+- [Upcoming, রিপোর্ট, reminder](03-personal-finance/upcoming-report-reminders.md) — কোন খরচ বাড়ল-কমল
 
 ## 04 — ক্রেডিট কার্ড
 

@@ -105,7 +105,7 @@
       <div class="stat" data-tone="{% if saved_month >= 0 %}good{% else %}critical{% endif %}">
         <dt class="stat-label">{% if saved_month >= 0 %}{% translate "Saved" %}{% else %}{% translate "Overspent" %}{% endif %}</dt>
         <dd class="stat-value is-tone">{{ saved_month|signed_money }}</dd>
-        <dd class="stat-hint">{% if savings_rate is not None %}{% blocktranslate with rate=savings_rate %}{{ rate }}% of what came in{% endblocktranslate %}{% else %}{% translate "No money in yet this month" %}{% endif %}
+        <dd class="stat-hint">{% if savings_rate is not None and savings_rate < 0 %}{% translate "more went out than came in" %}{% elif savings_rate is not None %}{% blocktranslate with rate=savings_rate %}{{ rate }}% of what came in{% endblocktranslate %}{% else %}{% translate "No money in yet this month" %}{% endif %}
           {% if saved_month > 0 %}<a href="{% url 'goal_list' %}" class="mt-1 block font-semibold" style="color: var(--accent);">{% translate "Put it toward a goal →" %}</a>{% endif %}</dd>
       </div>
     </dl>

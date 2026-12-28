@@ -581,6 +581,7 @@ class EntryForm(forms.ModelForm):
         elif kind == EntryKind.MERCHANT:
             self.fields["amount"].label = _("Amount paid by card")
             self.fields["fee_rate"].label = _("Their cut %")
+            self.fields["fee_rate"].hide_optional = True             # said once, on the box beside it: both labels stay on one line
             self.fields["fee"].label = _("Their cut")
             self.fields["fee"].help_text = _("What the merchant keeps. They owe you the rest; it isn't added to the card.")
             self.fields["note"].widget.attrs["placeholder"] = _("e.g. for the house rent")

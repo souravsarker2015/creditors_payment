@@ -2,7 +2,7 @@ from django.db import models
 
 from apps.core.contact import Contact
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
@@ -146,7 +146,7 @@ class Purchase(models.Model):
         null=True,
         blank=True,
         related_name="purchases",
-        verbose_name=_("Paid by"),
+        verbose_name=pgettext_lazy("a person", "Paid by"),
     )
     category = models.ForeignKey(
         HouseholdCategory,

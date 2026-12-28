@@ -48,6 +48,7 @@
         <span class="ledger-icon" data-tone="{% if m.kind == 'adjust' %}muted{% elif m.kind == 'transfer' %}info{% elif m.amount > 0 %}good{% else %}warn{% endif %}">{% if m.kind == 'transfer' %}{% include "business/partials/icon.html" with name="swap" %}{% elif m.amount > 0 %}{% include "partials/icon.html" with name="arrow-down" %}{% else %}{% include "partials/icon.html" with name="arrow-up" %}{% endif %}</span>
         <div class="ledger-main"><p class="ledger-title">{{ m.title }}</p><p class="ledger-meta">{{ m.date|date:"j M Y" }}{% if m.detail %} · {{ m.detail }}{% endif %}</p></div>
         <div class="ledger-end"><span class="party-bal"><strong class="{% if m.amount > 0 %}tone-good{% endif %}">{{ m.amount|signed_money }}</strong><span>{{ m.balance|money }}</span></span></div>
+        {% if m.pk %}<form method="post" action="{% url 'wallet_adjustment_delete' m.pk %}" data-confirm="{% translate 'Remove this correction? The balance goes back to what it was without it.' %}">{% csrf_token %}<button type="submit" class="icon-btn" title="{% translate 'Remove this correction' %}" aria-label="{% translate 'Remove this correction' %}">{% include "partials/icon.html" with name="trash" %}</button></form>{% endif %}
       {% if m.url %}</a>{% else %}</div>{% endif %}</li>
       {% endfor %}
     </ul>

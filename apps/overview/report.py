@@ -8,6 +8,7 @@ for yourself, and what you paid shops and family back, and fees on moving money
 between wallets (a purchase on credit, or one a family member paid for, is a
 balance until then, not spending)."""
 import calendar
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -127,6 +128,63 @@ class Ledger:
                    _total(self._in(self.fees, start, end), "fee") + _total(self._in(self.card_fees, start, end), "fee"))
 
 
+def _where(led, kind, first, start, end):
+    """Where the money went between two days: {what it is: (its name, how much, the page that shows it)}."""
+    def span(qs):
+        return led._in(qs, start, end)
+
+    dates = urlencode({"date_from": start.isoformat(), "date_to": end.isoformat()})
+    out = {}
+    for r in span(led.expense).values("category_id", "category__name").annotate(t=Sum("amount")):
+        out["expense", r["category_id"]] = (r["category__name"] or _("No category"), r["t"],
+                                            f"{reverse('expense_list')}?{dates}" + (f"&category={r['category_id']}" if r["category_id"] else ""))
+    family_spent = _total(span(led.cards.filter(kind="spend", holder__isnull=False)))
+    for key, name, amount, url in (
+            ("bazar", _("Bazar (household)"), _total(span(led.bazar)), reverse("household_dashboard")),
+            ("shops", _("Paid to shops"), _total(span(led.shops)), reverse("shop_dashboard")),
+            ("paid_back", _("Paid back to family"), _total(span(led.paid_back)), reverse("household_dashboard")),
+            ("fees", _("Transfer fees"), _total(span(led.fees), "fee"), reverse("wallet_list")),
+            ("cards", _("Credit card spending, by you") if family_spent else _("Credit card spending"),
+             _total(span(led.cards.filter(kind="spend", holder__isnull=True))), reverse("card_dashboard")),
+            # bought by family members on their add-on cards: still your bill, so still your spending
+            ("family", _("Family add-on cards"), family_spent, reverse("card_family") + f"?year={first.year}"),
+            ("card_costs", _("Credit card fees & charges"), _total(span(led.cards.exclude(kind="spend"))) + _total(span(led.card_fees), "fee"),
+             reverse("card_dashboard"))):
+        if amount:
+            out[key] = (name, amount, url)
+    return out
+
+
+@dataclass
+class Change:
+    name: str
+    now: Decimal
+    before: Decimal
+    url: str
+
+    @property
+    def diff(self):
+        return self.now - self.before
+
+
+SHOWN = 4                           # the biggest changes, up and down each
+
+
+def differences(now, before):
+    """What made this period cost more or less than the one before: {"up": the biggest rises, "down": the biggest falls, "diff": all of it}.
+    A change too small to matter (under 1% of what was spent before) is left out."""
+    total_now, total_before = (sum((row[1] for row in d.values()), ZERO) for d in (now, before))
+    least = total_before / 100
+    rows = []
+    for key in {**now, **before}:
+        name, _amount, url = now.get(key) or before[key]
+        rows.append(Change(str(name), now[key][1] if key in now else ZERO, before[key][1] if key in before else ZERO, url))
+    rows = [r for r in rows if abs(r.diff) >= least and r.diff]
+    up = sorted((r for r in rows if r.diff > 0), key=lambda r: -r.diff)[:SHOWN]
+    down = sorted((r for r in rows if r.diff < 0), key=lambda r: r.diff)[:SHOWN]
+    return {"up": up, "down": down, "lists": [("up", up, "critical"), ("down", down, "good")], "diff": total_now - total_before, "less": total_before - total_now}
+
+
 def build(user, kind, start, end, today):
     led = Ledger(user)
     upto = min(end, today) if start <= today else end      # a period still running is counted up to today
@@ -145,35 +203,12 @@ def build(user, kind, start, end, today):
     def span(qs):
         return led._in(qs, start, end)
 
-    expense_list = reverse("expense_list")
-    dates = urlencode({"date_from": start.isoformat(), "date_to": end.isoformat()})
-    out_rows = []
-    for r in span(led.expense).values("category_id", "category__name").annotate(t=Sum("amount")):
-        label = r["category__name"] or _("No category")
-        url = f"{expense_list}?{dates}" + (f"&category={r['category_id']}" if r["category_id"] else "")
-        out_rows.append((label, r["t"], url))
-    bazar = _total(span(led.bazar))
-    if bazar:
-        out_rows.append((_("Bazar (household)"), bazar, reverse("household_dashboard")))
-    shops = _total(span(led.shops))
-    if shops:
-        out_rows.append((_("Paid to shops"), shops, reverse("shop_dashboard")))
-    paid_back = _total(span(led.paid_back))
-    if paid_back:
-        out_rows.append((_("Paid back to family"), paid_back, reverse("household_dashboard")))
-    fees = _total(span(led.fees), "fee")
-    if fees:
-        out_rows.append((_("Transfer fees"), fees, reverse("wallet_list")))
-    card_spent = _total(span(led.cards.filter(kind="spend", holder__isnull=True)))
+    where = _where(led, kind, start, start, end)
+    out_rows = [tuple(row) for row in where.values()]
     family_url = reverse("card_family") + f"?year={start.year}"
-    family_spent = _total(span(led.cards.filter(kind="spend", holder__isnull=False)))
-    if card_spent:
-        out_rows.append((_("Credit card spending, by you") if family_spent else _("Credit card spending"), card_spent, reverse("card_dashboard")))
-    if family_spent:      # bought by family members on their add-on cards: still your bill, so still your spending
-        out_rows.append((_("Family add-on cards"), family_spent, family_url))
-    card_costs = _total(span(led.cards.exclude(kind="spend"))) + _total(span(led.card_fees), "fee")
-    if card_costs:
-        out_rows.append((_("Credit card fees & charges"), card_costs, reverse("card_dashboard")))
+    # what was spent more or less on than in the same days before (the same rows, for both)
+    now = _where(led, kind, start, start, upto) if partial else where
+    changes = differences(now, _where(led, kind, prev_start, prev_start, prev_upto)) if prev_out else None
     in_rows = [(r["source__name"], r["t"], reverse("income_source_detail", args=[r["source_id"]]))
                for r in span(led.income).values("source_id", "source__name").annotate(t=Sum("amount"))]
     in_rows += [(r["contributor__name"], r["t"], reverse("contributor_detail", args=[r["contributor_id"]]))
@@ -245,6 +280,7 @@ def build(user, kind, start, end, today):
         "out_rank": ranked(out_rows),
         "in_rows": sorted(in_rows, key=lambda r: -r[1]),
         "out_rows": sorted(out_rows, key=lambda r: -r[1]),
+        "changes": changes,
         "biggest": biggest,
         "loans": loans,
         "has_loans": any(loans.values()),
@@ -306,6 +342,11 @@ def _csv(kind, start, label, data):
     w.header([_("Where it went"), _("Amount")])
     for name_, value, _url in data["out_rows"]:
         w.writerow([name_, value])
+    if data["changes"] and (data["changes"]["up"] or data["changes"]["down"]):
+        w.writerow([])
+        w.header([_("What made the difference"), _("Before"), _("Now"), _("Change")])
+        for row in (*data["changes"]["up"], *data["changes"]["down"]):
+            w.writerow([row.name, row.before, row.now, row.diff])
     if data["months"]:
         w.writerow([])
         w.header([_("Month"), _("Money in"), _("Money out"), _("Saved")])

@@ -12,6 +12,7 @@ A page is named by its url name, with ":arg" for one argument and "?a=b" for a f
 """
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -116,6 +117,7 @@ def clean(area, keys):
     return list(dict.fromkeys(k for k in keys if isinstance(k, str) and k in area.by_key))[:MOST]
 
 
+@lru_cache(maxsize=1000)                                  # the bar and its "All" box ask for some 40 on every page
 def page_url(key):
     whole, _sep, query = key.partition("?")
     name, _sep, arg = whole.partition(":")

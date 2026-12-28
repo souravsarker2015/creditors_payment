@@ -13,6 +13,8 @@
 - **Alpine.js** — পাতার ভেতরের interaction।
 - **HTMX** — search/filter-এ কেবল তালিকা বদল (`partials/live_search.html`, `id="results"`)।
 - নিজস্ব CSS `static/css/app.css`; JS `static/js/`।
+- **একটি class নাম শুধু এক জায়গার।** `app.css`-এ অন্য কোথাও আছে এমন নাম নিলে দুই পাতাই নষ্ট হয় (Money report-এর মাস বাছার বার এভাবে চ্যাপ্টা হয়ে গিয়েছিল, ২৯ ডিসেম্বর ২০২৬)। `test_frontend.py`-এর `test_a_class_name_belongs_to_one_part_of_the_app` ধরে; ইচ্ছা করে বাড়ানো নামগুলো `ADDED_TO`-তে।
+- সব পাতায় একই অংশ একবারই আঁকা হয় (`{% kept %}`, `{% again %}`) — [shared-utilities.md](../07-platform/shared-utilities.md)।
 - মেনুতে নতুন পাতা: `templates/partials/nav_sections.html`।
 
 ### ⋮ মেনু (row-এর action)

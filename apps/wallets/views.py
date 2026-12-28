@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -12,6 +13,7 @@ from apps.core.templatetags.ui import money, signed_money
 from apps.trash.undo import delete_with_undo
 
 from . import services
+from .check import last_checked
 from .forms import CorrectBalanceForm, TransferForm, WalletForm
 from .models import Adjustment, Transfer, Wallet, WalletKind
 
@@ -32,6 +34,7 @@ def wallet_list_view(request):
     return render(request, "wallets/list.html", {
         "wallets": active, "stopped": [w for w in wallets if not w.is_active],
         "total": sum((w.balance for w in wallets if w.is_active or w.balance), ZERO),
+        "checked": last_checked(request.user),
         "by_kind": [(label, sum((w.balance for w in active if w.kind == kind), ZERO))
                     for kind, label in WalletKind.choices if any(w.kind == kind for w in active)],
         "transfers": Transfer.objects.filter(user=request.user).select_related("from_wallet", "to_wallet")[:8],
@@ -82,6 +85,7 @@ def correct_balance_view(request, pk):
     w = _wallet(request, pk)
     form = CorrectBalanceForm(request.POST)
     if form.is_valid():
+        Wallet.objects.filter(pk=w.pk).update(checked_on=timezone.localdate())
         _rows, balance = services.history(w)
         diff = form.cleaned_data["actual"] - balance
         if diff:
@@ -93,6 +97,16 @@ def correct_balance_view(request, pk):
     else:
         messages.error(request, _("Enter the amount the wallet really holds."))
     return redirect("wallet_detail", pk=w.pk)
+
+
+@login_required
+@require_POST
+def adjustment_delete_view(request, pk):
+    """A correction typed wrong: taken back (and into Recently deleted)."""
+    a = get_object_or_404(Adjustment.objects.select_related("wallet"), pk=pk, wallet__user=request.user)
+    delete_with_undo(request, a, _("Correction removed: %(name)s %(amount)s.") % {"name": a.wallet.name, "amount": signed_money(a.amount)},
+                     back_url=reverse("wallet_detail", args=[a.wallet_id]))
+    return redirect("wallet_detail", pk=a.wallet_id)
 
 
 @login_required

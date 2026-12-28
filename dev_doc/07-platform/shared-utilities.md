@@ -30,6 +30,7 @@
 | [kept_sql.py](../../apps/core/kept_sql.py) | বড় যোগফলের প্রশ্নের **লেখা** ধরে রাখা (নিচে) |
 | [round_js.html](../../templates/partials/round_js.html) | "Next: নাম" বোতাম: একে একে WhatsApp খোলা (মনে করানো ও গৃহস্থালির মাসের হিসাব) |
 | [icons.py](../../apps/core/icons.py) | নাম দিয়ে icon। আঁকা আছে [icon_set.html](../../templates/partials/icon_set.html)-এ (খামারের নিজেরগুলো `business/partials/icon_set.html`); নতুন icon সেখানে একটি লাইন। ব্যবহার আগের মতোই `{% include "partials/icon.html" with name="plus" %}` |
+| [fast_i18n.py](../../apps/core/fast_i18n.py), [ui.py](../../apps/core/templatetags/ui.py) | পাতা আঁকা দ্রুত করা (নিচে) |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
 | [bad_input.py](../../apps/core/bad_input.py) | অর্থহীন URL মান → 404 |
@@ -64,6 +65,24 @@
 - কলামে তারিখ রাখবেন না; যোগফল `num()` দিয়ে পড়ুন (SQLite float দেয়)।
 - ব্যবহার করে: `wallets.services._balances`, `overview.report.Ledger.months`। টেস্ট: [test_home_totals.py](../../apps/overview/tests/test_home_totals.py)।
 - ফল (পরীক্ষার ডেটা): Home ১২৬ → ৬৪টি প্রশ্ন, সময় ০.২৫ → ০.১৫ সেকেন্ড; কার্ডের Overview ১২৩ → ৮৪, বাকি ট্যাব ১০৩ → ৭২। সব অঙ্ক আগের কোডের সাথে মিলিয়ে দেখা, হুবহু এক।
+
+### পাতা আঁকা (২৯ ডিসেম্বর ২০২৬)
+
+DB-র কাজ কমার পর সময় যেত template আঁকায়, আর তার বড় অংশ সব পাতায় একই। চারটি জিনিস একবারই হয়:
+
+| কী | কীভাবে |
+|---|---|
+| `{% translate "বাঁধা লেখা" %}` | ভাষাপ্রতি একবার খোঁজা হয় (`fast_i18n`, `TEMPLATES → libraries`)। চলক, বা পাতা থেকে আসা filter/context থাকলে আগের মতোই প্রতিবার |
+| `{% include "partials/icon.html" with name="plus" %}` | নাম বাঁধা থাকলে template পড়ার সময়ই icon বসে যায় (`ui.py`-এর `include`) |
+| `{% kept "tpl.html" ক=খ %}` | সবার জন্য একই অংশ (ক্যালকুলেটর, ক্যালেন্ডার, দ্রুত নোট…): ভাষা ও দেওয়া মানপ্রতি একবার |
+| `{% again "tpl.html" %}` | এক পাতায় বারবার আসা অংশ (মেনু): পাতাপ্রতি একবার |
+
+- **`kept`-এ শুধু হাতে দেওয়া মান পৌঁছায়**, `request` বা `user` নয়। কারো নিজের কিছু সেখানে রাখবেন না: তা অন্যের পাতায় চলে যাবে। `{% csrf_token %}`-ও নয়।
+- মান অল্প কয় রকম হলে তবেই `kept`; ৬০টির বেশি হলে সব মুছে আবার শুরু।
+- `DEBUG`-এ `kept` প্রতিবার আঁকা হয়, তাই লেখার সময় বদল সাথে সাথে দেখা যায়।
+- উপরের বারের ঠিকানাগুলোও মনে থাকে (`page_bar.page_url`)।
+- মিলিয়ে দেখা: ৬০টি পাতার HTML আগের সাথে হুবহু এক। প্রতি পাতায় ৩৫–৫৫ ms কম (Home ২৬৭ → ২২২, পাওনাদার ১৪৫ → ১০২, Upcoming ১৬৪ → ১১৮)।
+- টেস্ট: [test_kept_parts.py](../../apps/core/tests/test_kept_parts.py)।
 
 ## চালুর পর নিজে তৈরি হওয়া (`warmup.py`, ২৮ ডিসেম্বর ২০২৬)
 

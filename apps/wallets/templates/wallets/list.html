@@ -9,6 +9,7 @@
       <p class="page-subtitle">{% translate "Cash in hand, bank and bKash: how much is in each, worked out from what you record." %}</p>
     </div>
     <div class="page-actions">
+      {% if wallets %}<a href="{% url 'wallet_check' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="check" %}{% translate "Check balances" %}</a>{% endif %}
       {% if wallets|length > 1 %}<a href="{% url 'wallet_transfer' %}" class="btn btn-secondary">{% include "business/partials/icon.html" with name="swap" %}{% translate "Move money" %}</a>{% endif %}
       <a href="{% url 'wallet_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a wallet" %}</a>
     </div>
@@ -21,6 +22,7 @@
         <p class="hero-label">{% translate "All your wallets" %}</p>
         <p class="hero-value">{{ total|money }}</p>
         <p class="hero-sub">{% for label, amount in by_kind %}{{ label }} {{ amount|money }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        {% if checked.1 %}<p class="hero-sub">{% blocktranslate with d=checked.0|date:"j M Y" %}Last matched to the real thing: {{ d }}{% endblocktranslate %}</p>{% endif %}
       </div>
     </div>
   </section>

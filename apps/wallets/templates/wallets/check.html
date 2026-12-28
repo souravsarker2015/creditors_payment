@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Check your balances" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page stack bal-page">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "Check your balances" %}</h1>
+      <p class="page-subtitle">{% translate "Count the cash, open the bank and card apps, and type what each one shows. Leave a box empty to skip it." %}</p>
+    </div>
+  </header>
+
+  {% if all %}
+  <form method="post" class="stack" x-data="{ n: 0 }" @bal-typed="n = $root.querySelectorAll('.bal-row.is-typed').length">
+    {% csrf_token %}
+    {% if wallets %}
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title">{% translate "Your wallets" %}</h2><p class="card-subtitle">{% blocktranslate %}The app says {{ held }} in all{% endblocktranslate %}</p></div></div>
+      <ul class="bal-list">{% for r in wallets %}{% include "wallets/_check_row.html" %}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if cards %}
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title">{% translate "Your credit cards" %}</h2><p class="card-subtitle">{% blocktranslate %}The app says you owe {{ owed }} in all{% endblocktranslate %}</p></div></div>
+      <ul class="bal-list">{% for r in cards %}{% include "wallets/_check_row.html" %}{% endfor %}</ul>
+      <p class="help bal-help">{% translate "In the bank's app look for “outstanding” or “amount due now”, not the last bill." %}</p>
+    </section>
+    {% endif %}
+    <div class="bal-save">
+      <button type="submit" class="btn btn-primary" :disabled="!n">{% include "partials/icon.html" with name="check" %}{% translate "Save what I checked" %}<span x-show="n" x-cloak class="bal-n" x-text="n"></span></button>
+      <p class="help">{% translate "A difference is saved as a correction, so the history still adds up. You can remove it later." %}</p>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="wallet" %}</div>
+    <h3 class="empty-title">{% translate "Nothing to check yet" %}</h3>
+    <p class="empty-text">{% translate "Add a wallet or a credit card first. Then you can match them all here, once a month." %}</p>
+    <a href="{% url 'wallet_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a wallet" %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

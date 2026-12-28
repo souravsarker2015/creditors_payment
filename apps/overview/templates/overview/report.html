@@ -63,7 +63,7 @@
     <div class="stat" data-tone="{% if net >= 0 %}good{% else %}critical{% endif %}">
       <dt class="stat-label">{% if net >= 0 %}{% translate "Saved" %}{% else %}{% translate "Overspent" %}{% endif %}</dt>
       <dd class="stat-value">{{ net|signed_money }}</dd>
-      <dd class="stat-hint">{% if savings_rate is not None %}{% blocktranslate with rate=savings_rate %}{{ rate }}% of what came in{% endblocktranslate %}{% else %}{% translate "No money came in" %}{% endif %}</dd>
+      <dd class="stat-hint">{% if savings_rate is not None and savings_rate < 0 %}{% translate "more went out than came in" %}{% elif savings_rate is not None %}{% blocktranslate with rate=savings_rate %}{{ rate }}% of what came in{% endblocktranslate %}{% else %}{% translate "No money came in" %}{% endif %}</dd>
     </div>
     <div class="stat" data-tone="muted">
       <dt class="stat-label">{% if kind == "month" %}{% translate "Last month" %}{% else %}{% translate "Last year" %}{% endif %}{% if partial %} · {% translate "same days" %}{% endif %}</dt>
@@ -88,6 +88,24 @@
       <div class="card-body">{% if in_rank %}{% include "partials/ranked_list.html" with rows=in_rank %}{% else %}<p class="help">{% translate "Nothing came in." %}</p>{% endif %}</div>
     </section>
   </div>
+
+  {% if changes.up or changes.down %}
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "What made the difference" %}</h2>
+      <p class="card-subtitle">{% if kind == "month" %}{% if partial %}{% translate "Compared with the same days last month" as than %}{% else %}{% translate "Compared with the month before" as than %}{% endif %}{% else %}{% if partial %}{% translate "Compared with the same days last year" as than %}{% else %}{% translate "Compared with the year before" as than %}{% endif %}{% endif %}{{ than }}: {% if changes.diff > 0 %}{% blocktranslate with a=changes.diff|money %}{{ a }} more spent.{% endblocktranslate %}{% elif changes.less > 0 %}{% blocktranslate with a=changes.less|money %}{{ a }} less spent.{% endblocktranslate %}{% else %}{% translate "the same in all." %}{% endif %}</p>
+    </div></div>
+    <div class="rp-diff">
+      {% for way, rows, tone in changes.lists %}{% if rows %}
+      <div>
+        <h3 class="rp-diff-h" data-tone="{{ tone }}">{% if way == "up" %}{% include "partials/icon.html" with name="arrow-up" %}{% translate "Went up" %}{% else %}{% include "partials/icon.html" with name="arrow-down" %}{% translate "Went down" %}{% endif %}</h3>
+        <ul>{% for r in rows %}
+          <li><a href="{{ r.url }}"><span class="rp-diff-n"><b>{{ r.name }}</b><small>{% if not r.before %}{% translate "nothing before" %}{% elif not r.now %}{% blocktranslate with b=r.before|money %}was {{ b }}, nothing now{% endblocktranslate %}{% else %}{% blocktranslate with b=r.before|money n=r.now|money %}was {{ b }}, now {{ n }}{% endblocktranslate %}{% endif %}</small></span><span class="num" data-tone="{{ tone }}">{{ r.diff|signed_money }}</span></a></li>{% endfor %}
+        </ul>
+      </div>{% endif %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   {% if months %}
   <section class="card">

@@ -206,7 +206,7 @@ person's choice (Automatic / App view / Website view).
             </div>
             {% endif %}
 
-            <div class="app-more-nav">{% include "partials/nav_sections.html" %}</div>
+            <div class="app-more-nav">{% again "partials/nav_sections.html" %}</div>
 
             <div class="app-settings preferences-switcher">
                 {% csrf_token %}

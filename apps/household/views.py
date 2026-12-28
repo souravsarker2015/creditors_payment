@@ -18,7 +18,7 @@ from django.utils import dateformat
 from apps.core import nudges
 from apps.core.contact import history as contact_history
 from apps.core.contact import What, account_sent
-from apps.core.csvsafe import safe_writer
+from apps.core.exports import query_pairs, respond, wanted
 from apps.core.dates import parse_date
 from django.utils.translation import gettext as _, gettext_lazy, ngettext, pgettext
 
@@ -30,13 +30,18 @@ from apps.budgets.services import status as budget_status
 from apps.core.flow import warn_if_overpaid
 from apps.core.stats import month_compare, month_start, ranked, total, trend_summary, whole
 from apps.core.status import apply_status_filter, delete_record, toggle_active
-from . import month_end as me
+from . import month_end as me, report
 from .forms import HouseholdCategoryForm, HouseholdMemberForm, PurchaseForm, SettlementForm
 from apps.core.ledger_views import party_search, _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
 from apps.wallets.services import warn_if_short
 
 
 MONTH_CHOICES = [(i, date(2000, i, 1)) for i in range(1, 13)]
+
+
+def _shown_period(year, month):
+    """The year and month picked, in words, for a file's "Showing:" line."""
+    return [_period_label(year, month)] if year else [dateformat.format(date(2000, month, 1), "F")] if month else []
 
 
 PURCHASE_LIST_SORT_OPTIONS = [
@@ -181,13 +186,8 @@ def purchase_list_view(request):
         .order_by(*PURCHASE_LIST_SORT_FIELDS[sort])
     )
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [(row["month"].strftime("%Y-%m"), row["count"], row["total"]) for row in monthly]
-        return _csv_response(
-            "bazar_log.csv",
-            [_("Bazar"), _("Purchases Logged"), _("Total Spent")],
-            rows,
-        )
+    if wanted(request):
+        return respond(report.months(request.user, list(monthly)), wanted(request), request)
 
     paginator = Paginator(monthly, 9)
     page_number = request.GET.get("page")
@@ -222,7 +222,7 @@ def purchase_list_view(request):
         "sort_options": PURCHASE_LIST_SORT_OPTIONS,
         "base_query_string": base_query_string,
     }
-    return render(request, "household/purchase_list.html", context)
+    return render(request, "household/purchase_list.html", {**context, "dl_pairs": query_pairs(request)})
 
 
 ALL_PURCHASES_PAGE_SIZE = 20
@@ -291,13 +291,11 @@ def purchase_all_view(request):
         purchases = purchases.filter(date__lte=date_to)
     purchases = purchases.order_by(*ALL_PURCHASES_SORT_FIELDS[sort])
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [
-            (p.date.isoformat(), p.category.name if p.category else "", p.buyer.name if p.buyer else _("Me"),
-             p.wallet.name if p.wallet else "", p.card_entry.card.name if getattr(p, "card_entry", None) else "", p.amount, p.description)
-            for p in purchases
-        ]
-        return _csv_response("bazar_purchases.csv", [_("Date"), _("Category"), _("Paid by"), _("Wallet"), _("Credit card"), _("Amount"), _("Description")], rows)
+    if wanted(request):
+        shown = [report.period(date_from, date_to),
+                 category and f"{_('Category')}: " + (_("No category") if category == "none" else categories.get(pk=category).name),
+                 paid and f"{pgettext('a person', 'Paid by')}: " + (_("Me") if paid == "me" else members.get(pk=paid).name), q and f"{_('Search')}: “{q}”"]
+        return respond(report.purchases(user, purchases, [x for x in shown if x]), wanted(request), request)
 
     summary = purchases.aggregate(total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField())), count=Count("id"))
     page_obj = Paginator(purchases, ALL_PURCHASES_PAGE_SIZE).get_page(request.GET.get("page"))
@@ -319,6 +317,7 @@ def purchase_all_view(request):
     # who paid, as coloured chips above the list (one tap filters): the members who paid for anything, most first
     member_chips = list(members.annotate(n=Count("purchases")).filter(n__gt=0).order_by("-n", "name"))
     return render(request, "household/purchase_all.html", {
+        "dl_pairs": query_pairs(request),
         "member_chips": member_chips, "periods": periods,
         "page_obj": page_obj,
         "pagination_window": _build_pagination_window(page_obj),
@@ -480,24 +479,6 @@ def member_list_view(request):
         m.overpaid = max(-m.balance_due, 0)
         m.settle_percent = min(100, int((m.total_settled / spent) * 100)) if spent > 0 else 0
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [
-            (
-                m.name,
-                m.phone,
-                m.total_spent,
-                m.total_settled,
-                m.balance_due,
-                _("Settled Up") if m.is_settled else _("Unpaid"),
-            )
-            for m in members
-        ]
-        return _csv_response(
-            "household_members.csv",
-            [_("Members"), _("Phone Number"), _("Fronted"), _("Given Back"), _("Balance Due"), _("Status")],
-            rows,
-        )
-
     total_owed = sum((m.balance_due for m in members if m.balance_due > 0), 0)
 
     valid_sorts = {value for value, _label in MEMBER_SORT_OPTIONS}
@@ -513,6 +494,9 @@ def member_list_view(request):
         members.sort(key=lambda m: (-m.balance_due, m.name.lower()))
     elif sort == "balance":
         members.sort(key=lambda m: m.balance_due)
+    if wanted(request):                                          # what the page shows, in its order
+        shown = [next((str(t["name"]) for t in tabs if t["on"] and t["key"]), ""), search_query and f"{_('Search')}: “{search_query}”"]
+        return respond(report.members(request.user, members, [x for x in shown if x]), wanted(request), request)
 
     paginator = Paginator(members, 12)
     page_number = request.GET.get("page")
@@ -537,7 +521,7 @@ def member_list_view(request):
         "sort_options": MEMBER_SORT_OPTIONS,
         "base_query_string": base_query_string,
     }
-    return render(request, "household/member_list.html", context)
+    return render(request, "household/member_list.html", {**context, "dl_pairs": query_pairs(request)})
 
 
 @login_required
@@ -703,21 +687,9 @@ def member_detail_view(request, pk):
         reverse=True,
     )
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [
-            (
-                item.date.isoformat(),
-                _("Fronted (Bazar)") if item.kind == "purchase" else _("Given Back"),
-                item.amount,
-                (item.category.name if item.kind == "purchase" and item.category else item.note or ""),
-            )
-            for item in activity
-        ]
-        return _csv_response(
-            f"{member.name}_activity.csv",
-            [_("Date"), _("Type"), _("Amount"), _("Note")],
-            rows,
-        )
+    if wanted(request):
+        shown = _shown_period(selected_year, selected_month)
+        return respond(report.account(request.user, member, activity, shown), wanted(request), request)
 
     context = {
         "member": member,
@@ -739,7 +711,7 @@ def member_detail_view(request, pk):
         "chart_due": float(member.balance_due) if member.balance_due > 0 else 0,
         "history": contact_history(member, []),              # which months' accounts you sent
     }
-    return render(request, "household/member_detail.html", context)
+    return render(request, "household/member_detail.html", {**context, "dl_pairs": query_pairs(request)})
 
 
 @login_required
@@ -805,6 +777,8 @@ def member_statement_view(request, pk):
         purchase_items + settlement_items,
         key=lambda item: (item.date, item.created_at),
     )
+    if wanted(request):
+        return respond(report.account(request.user, member, activity, _shown_period(selected_year, selected_month)), wanted(request), request)
 
     rows = [
         (
@@ -830,7 +804,7 @@ def member_statement_view(request, pk):
         ],
         columns=[_("Date"), _("Type"), _("Note"), _("Amount (৳)")],
         rows=rows,
-        back_url=request.META.get("HTTP_REFERER") or f"/household/members/{member.pk}/",
+        back_url=request.META.get("HTTP_REFERER") or f"/household/members/{member.pk}/", downloads=True,
     )
 
 
@@ -908,13 +882,9 @@ def category_list_view(request):
 
     year_options = list(all_purchases.values_list("date__year", flat=True).distinct().order_by("-date__year"))
 
-    if request.GET.get("export") in ("xlsx", "csv"):
-        rows = [(c["name"], c["total_amt"], c["percent"]) for c in categories]
-        return _csv_response(
-            "bazar_categories.csv",
-            [_("Category"), _("Total Spent"), "%"],
-            rows,
-        )
+    if wanted(request):
+        shown = _shown_period(selected_year, selected_month)
+        return respond(report.categories(request.user, categories, shown), wanted(request), request)
 
     managed_categories = request.user.household_categories.annotate(
         purchase_count=Count("purchases")
@@ -935,7 +905,7 @@ def category_list_view(request):
         "sort": sort,
         "sort_options": CATEGORY_SORT_OPTIONS,
     }
-    return render(request, "household/category_list.html", context)
+    return render(request, "household/category_list.html", {**context, "dl_pairs": query_pairs(request)})
 
 
 @login_required

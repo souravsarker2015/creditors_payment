@@ -13,7 +13,7 @@
     </div>
     <div class="page-actions">
       <a href="{% url 'household_member_list' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="users" %}{% translate "Members" %}</a>
-      <a href="?export=xlsx" class="btn btn-secondary">{% include "partials/icon.html" with name="download" %}{% translate "Export Excel" %}</a>
+      {% if page_obj.object_list %}{% url 'household_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("Every month's total, as a file") sign_name=user.get_full_name id="hpl" %}{% endif %}
       <a href="{% url 'household_month_detail' current_year current_month %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add Purchase" %}</a>
     </div>
   </header>

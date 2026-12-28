@@ -251,10 +251,10 @@
     <script src="{% asset 'js/pickers.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tippy.js@6.3.7/dist/tippy-bundle.umd.min.js"></script>
-    {% if user.is_authenticated %}{% include "partials/calculator.html" %}{% include "partials/nav_calendar.html" %}{% if bell %}{% include "notifications/_popover.html" %}{% endif %}{% if user|can_work %}{% include "partials/quick_note.html" %}{% endif %}{% include "partials/search_modal.html" %}{% include "partials/photo_shrink.html" %}{% include "partials/form_guard.html" %}{% endif %}
-    {% include "partials/clamp.html" %}
+    {% if user.is_authenticated %}{% kept "partials/calculator.html" calc_user=user.pk calc_mon_kg=calc_mon_kg %}{% kept "partials/nav_calendar.html" %}{% if bell %}{% include "notifications/_popover.html" %}{% endif %}{% if user|can_work %}{% kept "partials/quick_note.html" %}{% endif %}{% include "partials/search_modal.html" %}{% include "partials/photo_shrink.html" %}{% include "partials/form_guard.html" %}{% endif %}
+    {% kept "partials/clamp.html" %}
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
-    {% include "partials/ask.html" %}
+    {% kept "partials/ask.html" active_dashboard=active_dashboard %}
     {% if pin_lock %}{% include "partials/pin.html" %}<script src="{% asset 'js/pin.js' %}"></script>{% endif %}
     <script>
     /* Shared UI helpers (dropdowns, dates: static/js/pickers.js). */

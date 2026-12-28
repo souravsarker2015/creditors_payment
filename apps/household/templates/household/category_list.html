@@ -18,6 +18,7 @@
         <label for="category-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'household_category_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
+      {% if categories %}{% url 'household_category_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="hcl" %}{% endif %}
       <a href="{% url 'household_category_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "New Category" %}</a>
     </div>
   </header>
@@ -41,7 +42,6 @@
           {% for value, label in sort_options %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
         {% if selected_year or selected_month %}<a href="{% url 'household_category_list' %}" class="btn btn-ghost btn-sm">{% translate "Reset" %}</a>{% endif %}
-        <button type="submit" name="export" value="xlsx" class="icon-btn" title="{% translate 'Export Excel' %}" aria-label="{% translate 'Export Excel' %}">{% include "partials/icon.html" with name="download" %}</button>
       </form>
     </div>
     {% if categories %}

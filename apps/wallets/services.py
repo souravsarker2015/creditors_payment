@@ -22,6 +22,7 @@ class Move:
     url: str = ""
     kind: str = ""
     balance: Decimal = ZERO
+    pk: int = 0           # a correction's own number: it can be removed from the list
 
 
 def _sources(user):
@@ -85,7 +86,7 @@ def movements(user, wallet=None):
     if only is not None:
         adjustments = adjustments.filter(wallet_id=only)
     for a in adjustments:
-        rows.append(Move(a.date, a.wallet_id, a.amount, _("Balance corrected"), a.note or "", "", "adjust"))
+        rows.append(Move(a.date, a.wallet_id, a.amount, _("Balance corrected"), a.note or "", "", "adjust", pk=a.pk))
     # The opening balance already holds everything before its date.
     starts = dict(Wallet.objects.filter(user=user).values_list("pk", "opening_date"))
     rows = [m for m in rows if m.wallet_id in starts and m.date >= starts[m.wallet_id]]

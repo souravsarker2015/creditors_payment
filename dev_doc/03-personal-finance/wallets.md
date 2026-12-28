@@ -10,7 +10,7 @@
 
 | মডেল | ঘর |
 |---|---|
-| `Wallet` | `user`, `name` (ব্যবহারকারীপ্রতি unique), `kind` (cash/bank/mobile/other), `number`, `opening_balance`, `opening_date`, `is_default`, `is_active`, `note` |
+| `Wallet` | `user`, `name` (ব্যবহারকারীপ্রতি unique), `kind` (cash/bank/mobile/other), `number`, `opening_balance`, `opening_date`, `is_default`, `is_active`, `note`, `checked_on` (আসলের সাথে শেষ মেলানো) |
 | `Transfer` | `user`, `from_wallet`, `to_wallet`, `amount`, `fee`, `date`, `note` |
 | `Adjustment` | `wallet`, `amount` (+/−), `date`, `note` |
 
@@ -57,7 +57,8 @@
 ## বিভিন্ন কাজ
 
 - **Default:** প্রথম ওয়ালেট default হয়; একজনের একটিই default থাকে।
-- **Correct balance:** আসলে কত আছে লিখলে পার্থক্যটি `Adjustment` হিসেবে রেকর্ড হয়।
+- **Correct balance:** আসলে কত আছে লিখলে পার্থক্যটি `Adjustment` হিসেবে রেকর্ড হয়। ইতিহাস থেকে সংশোধন মোছা যায়।
+- **সব একসাথে মেলানো:** [ব্যালান্স মিলিয়ে নেওয়া](check-your-balances.md) (`/wallets/check/`)।
 - **Transfer validation:** দুই ওয়ালেট আলাদা হতে হবে, amount > 0, fee ≥ 0, ভবিষ্যৎ তারিখ নয়।
 - **বন্ধ করা (toggle):** নতুন এন্ট্রিতে আর দেখায় না, default থাকে না। টাকা থেকে থাকলে তা মোটে গোনা চলতে থাকে (`holding()`)।
 - **ডিলিট:** Recently deleted-এ যায়; এর এন্ট্রিগুলো থেকে যায়, `wallet` ফাঁকা হয় (SET_NULL)। Undo করলে লিংক ফিরে আসে।
@@ -65,7 +66,7 @@
 
 ## পাতা
 
-`wallets/`, `add/`, `<pk>/` (ইতিহাস, সর্বশেষ ৩০০), `<pk>/edit/`, `correct/`, `toggle/`, `delete/`, `transfer/`, `transfer/<pk>/edit|delete/`।
+`wallets/`, `check/`, `corrections/<pk>/delete/`, `add/`, `<pk>/` (ইতিহাস, সর্বশেষ ৩০০), `<pk>/edit/`, `correct/`, `toggle/`, `delete/`, `transfer/`, `transfer/<pk>/edit|delete/`।
 
 ## টেস্ট
 

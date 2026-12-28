@@ -3,11 +3,11 @@
 Global calculator (static/js/calculator.js). Opened from the topbar button or
 Alt+C on any page. Desktop: floating, draggable, non-modal panel, so the form
 behind it stays usable. Phones: bottom sheet. History lives in this browser
-only, per user, and is cleared on logout.
+only, per user, and is cleared on logout. Drawn once per language (the kept tag in base.html): it gets only what is given there.
 {% endcomment %}
 <script>
     window.FTCalcConfig = {
-        user: "{{ user.pk }}",
+        user: "{{ calc_user }}",
         monKg: "{{ calc_mon_kg|default_if_none:''|stringformat:'s' }}",
         i18n: {
             div0: "{{ _('Can’t divide by zero')|escapejs }}",

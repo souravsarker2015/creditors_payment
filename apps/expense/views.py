@@ -375,6 +375,8 @@ def expense_create_view(request, copy_of=None):
             return redirect("expense_list")
     else:
         initial = {"date": django.utils.timezone.localdate()}
+        if request.GET.get("wallet", "").isdecimal():             # from "Check your balances": the wallet it's missing from
+            initial["wallet"] = request.GET["wallet"][:9]
         if copy_of:
             src = get_object_or_404(Expense, pk=copy_of, user=request.user)
             initial.update(category=src.category_id, amount=src.amount, wallet=src.wallet_id, note=src.note)

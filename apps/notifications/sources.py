@@ -353,6 +353,21 @@ def household(user, today, s):
              reverse("household_messages") + f"?month={month:%Y-%m}", f"household:{month:%Y-%m}")]
 
 
+def balances(user, today, s):
+    """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
+    from apps.wallets.check import overdue
+
+    found = overdue(user, today, s.balance_check_days)
+    if not found:
+        return []
+    last, ever = found
+    days = (today - last).days
+    return [(Kind.DUE, Level.INFO, _("Do your balances still match?"),
+             (_("You last checked %(n)s days ago. Count the cash, look in the bank apps, type what they show: a few minutes.") if ever else
+              _("It's been %(n)s days and they were never checked. Count the cash, look in the bank apps, type what they show: a few minutes.")) % {"n": days},
+             reverse("wallet_check"), f"balances:{last.isoformat()}:{days // s.balance_check_days}")]
+
+
 def family(user, today, s):
     """Two things nobody would think of by themselves: a sheet for the family nobody has looked at for a year (accounts/sheet.py),
     and a trusted person who never finished the practice run (accounts/trusted.py)."""

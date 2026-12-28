@@ -2164,6 +2164,7 @@ def card_correct_view(request, pk):
     c = _card(request, pk)
     form = CorrectForm(request.POST)
     if form.is_valid():
+        Card.objects.filter(pk=c.pk).update(checked_on=_today())
         st = sv.card_state(c, _today())
         diff = form.cleaned_data["actual"] - st.owed
         if diff:

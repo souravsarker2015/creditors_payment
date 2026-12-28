@@ -18,6 +18,7 @@
         <label for="member-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'household_member_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
+      {% if page_obj.object_list %}{% url 'household_member_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="hml" %}{% endif %}
       <a href="{% url 'household_member_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "New Member" %}</a>
     </div>
   </header>
@@ -41,7 +42,6 @@
       <select id="sort" name="sort" onchange="if (!window.htmx) this.form.submit()" class="form-input flex-1 sm:w-56">
         {% for value, label in sort_options %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <button type="submit" name="export" value="xlsx" class="btn btn-secondary" title="{% translate 'Export Excel' %}">{% include "partials/icon.html" with name="download" %}<span class="hidden sm:inline">{% translate "Export Excel" %}</span></button>
     </div>
   </form>
 

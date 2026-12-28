@@ -33,6 +33,7 @@ class Wallet(models.Model):
     is_default = models.BooleanField(_("Use by default"), default=False, help_text=_("Picked first when you record money in or out."))
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.TextField(_("Note"), blank=True, default="")
+    checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to what it really holds (wallets/check.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,0 +1,21 @@
+{% load i18n %}{% comment %}One wallet or card to check (r: wallets/check.Row). Empty box: left alone.{% endcomment %}
+<li class="bal-row" x-data="{ v: '{{ r.field.value|default_if_none:''|escapejs }}', app: {{ r.shown|stringformat:'.2f' }}, get d() { return this.v === '' || isNaN(this.v) ? null : Math.round((this.v - this.app) * 100) / 100; }, taka(x) { return '৳' + Math.abs(x).toLocaleString('en-IN', { maximumFractionDigits: 2 }); } }"
+    x-effect="$el.classList.toggle('is-typed', d !== null); $dispatch('bal-typed')">
+  <div class="bal-who">
+    <a href="{{ r.url }}" class="bal-name">{{ r.thing.name }}</a>
+    <span class="bal-app">{% if r.is_card %}{% blocktranslate with a=r.shown|money %}The app says you owe {{ a }}{% endblocktranslate %}{% else %}{% blocktranslate with a=r.shown|money %}The app says {{ a }}{% endblocktranslate %}{% endif %}</span>
+    <span class="bal-when"{% if r.days == 0 %} data-tone="good"{% endif %}>{% if r.days == 0 %}{% include "partials/icon.html" with name="check" %}{% translate "checked today" %}{% elif r.days %}{% blocktranslate count n=r.days %}checked {{ n }} day ago{% plural %}checked {{ n }} days ago{% endblocktranslate %}{% else %}{% translate "never checked" %}{% endif %}</span>
+  </div>
+  <div class="bal-in">
+    <label class="sr-only" for="{{ r.field.id_for_label }}">{% if r.is_card %}{% blocktranslate with n=r.thing.name %}What you owe on {{ n }}{% endblocktranslate %}{% else %}{% blocktranslate with n=r.thing.name %}What {{ n }} holds{% endblocktranslate %}{% endif %}</label>
+    {{ r.field }}
+    <button type="button" class="btn btn-secondary btn-sm" @click="v = String(app)" :aria-pressed="d === 0">{% translate "It's the same" %}</button>
+  </div>
+  {% for e in r.field.errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+  <p class="bal-diff" x-show="d !== null" x-cloak :data-tone="d === 0 ? 'good' : 'warn'" aria-live="polite">
+    <span x-show="d === 0">{% translate "It matches." %}</span>
+    <span x-show="d > 0"><b x-text="taka(d)"></b> {% if r.is_card %}{% translate "more owed than the app knows." %}{% else %}{% translate "more than the app knows." %}{% endif %}</span>
+    <span x-show="d < 0"><b x-text="taka(d)"></b> {% if r.is_card %}{% translate "less owed than the app says." %}{% else %}{% translate "less than the app says." %}{% endif %}</span>
+    <a href="{{ r.missing }}" class="link" x-show="{% if r.is_card %}d > 0{% else %}d < 0{% endif %}">{% translate "Remember what it was? Write it down instead" %}</a>
+  </p>
+</li>

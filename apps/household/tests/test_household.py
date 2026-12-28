@@ -200,7 +200,9 @@ class AllPurchasesTests(TestCase):
     def test_csv_of_what_is_filtered(self):
         r = self.client.get(self.url, {"category": self.fish.pk, "export": "xlsx"})
         self.assertEqual(r["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        self.assertEqual(len(sheets.as_text(r.content).splitlines()), 23)   # header + 22
+        text = sheets.as_text(r.content)
+        self.assertEqual(sum(1 for line in text.splitlines() if line.split(",")[0].isdigit()), 22)         # each of the 22 on its own numbered line
+        self.assertIn("Total (22)", text)
 
     def test_edit_and_delete_come_back_to_the_list(self):
         back = self.url + "?paid=me&page=2"

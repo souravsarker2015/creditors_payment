@@ -233,6 +233,7 @@ class Card(models.Model):
     color = models.CharField(_("Colour"), max_length=8, choices=CardColor.choices, default=CardColor.BLUE)
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.TextField(_("Note"), blank=True, default="")
+    checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to the bank's app (wallets/check.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

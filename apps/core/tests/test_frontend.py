@@ -28,6 +28,22 @@ class TemplateLintTests(TestCase):
                     bad.append(f"{path.relative_to(BASE)}:{n}")
         self.assertEqual(bad, [], "Use {% comment %}…{% endcomment %} for comments over several lines")
 
+    # Written in two places on purpose: the second adds to the first, for the same page.
+    ADDED_TO = {"ck-acts", "cc-fold", "cc-waivers", "mr-list", "pg-save-bar", "pk", "plan-month-chips", "shp-own", "so-ends", "so-range", "sv-sub", "tile", "tile-grid",
+                "sm-nav", "lt-text", "topbar", "app-tabbar", "species-dot-sm", "ccard-meter", "cc-waiver-head", "cc-covers-note", "cc-covers-note-title"}
+
+    def test_a_class_name_belongs_to_one_part_of_the_app(self):
+        """A short class name used again for something new quietly changes the older page (it once squashed the Money report's month
+        picker to a line). Styles for the same class next to each other are fine; far apart, pick another name."""
+        seen, bad = {}, []
+        for n, line in enumerate((BASE / "static/css/app.css").read_text(encoding="utf-8").splitlines(), 1):
+            m = re.match(r"\.([a-z][\w-]*) \{", line)
+            if m and m[1] not in self.ADDED_TO:
+                if m[1] in seen and n - seen[m[1]] > 60:
+                    bad.append(f".{m[1]}: lines {seen[m[1]]} and {n}")
+                seen[m[1]] = n
+        self.assertEqual(bad, [])
+
     def test_live_search_forms_have_a_results_block(self):
         """A form that swaps #results is useless on a page without one."""
         for path in all_templates():

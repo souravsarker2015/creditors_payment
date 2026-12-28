@@ -16,6 +16,7 @@ GROUPS = [
         ("card_best_day", N_("Best card each day"), N_("The card that gives you the longest time to pay"), "sparkles", "which card use"),
         ("card_offers", N_("Offers on your cards"), N_("Cashback, discounts and 0% EMI you saved"), "gift", "cashback discount buy one get one"),
         ("card_family", N_("Family cards"), N_("What each family member spent on their add-on card"), "users", "add-on supplementary"),
+        ("wallet_check", N_("Check your balances"), N_("What each card really owes and each wallet holds, matched on one page"), "check", "match reconcile correct wrong bank app"),
         ("card_lists", N_("Banks & card types"), N_("The names you pick from, and each bank's phone and email"), "bank", "hotline customer care visa mastercard"),
     ]),
     (gettext_lazy("Merchants"), [
@@ -89,4 +90,4 @@ AREA = Area(
 
 def search_pages():
     """For the app's search (core/search.PAGES): (title, page, area, other words); the overview is there as "Credit cards"."""
-    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind", "people_on_time", "people_on_time_me")]
+    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind", "people_on_time", "people_on_time_me", "wallet_check")]

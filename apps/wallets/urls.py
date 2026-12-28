@@ -1,10 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import check, views
 
 urlpatterns = [
     path("", views.wallet_list_view, name="wallet_list"),
     path("add/", views.wallet_form_view, name="wallet_create"),
+    path("check/", check.check_view, name="wallet_check"),
+    path("corrections/<int:pk>/delete/", views.adjustment_delete_view, name="wallet_adjustment_delete"),
     path("<int:pk>/", views.wallet_detail_view, name="wallet_detail"),
     path("<int:pk>/edit/", views.wallet_form_view, name="wallet_edit"),
     path("<int:pk>/correct/", views.correct_balance_view, name="wallet_correct"),

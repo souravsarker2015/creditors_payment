@@ -160,6 +160,7 @@ TEMPLATES = [
                 "apps.business.core.context_processors.dashboards",  # business module
             ],
             "builtins": ["apps.core.templatetags.ui"],
+            "libraries": {"i18n": "apps.core.fast_i18n"},          # fixed words are looked up once per language
         },
     },
 ]
@@ -271,3 +272,6 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1, "interval_start": 0, "inter
 # Widgets render with the project's own template settings, so a custom
 # widget template (templates/partials/receipt_input.html) is found.
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
+
+# "i18n" is ours on purpose (TEMPLATES → libraries: apps/core/fast_i18n.py, Django's own tags and one made faster).
+SILENCED_SYSTEM_CHECKS = ["templates.W003"]

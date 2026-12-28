@@ -32,6 +32,7 @@ INCOME = (gettext_lazy("Income"), [
 ])
 WALLETS = (gettext_lazy("Wallets"), [
     ("wallet_list", N_("All wallets"), N_("Cash, bank, bKash: how much is in each"), "wallet", "balance money have edit delete"),
+    ("wallet_check", N_("Check your balances"), N_("Every wallet and card on one page: type what each really shows"), "check", "match reconcile count cash correct wrong balance bank app"),
     ("wallet_transfer", N_("Move money"), N_("From one wallet to another"), "swap", "transfer send"),
     ("wallet_create", N_("Add a wallet"), N_("A bank account, a mobile wallet, a money box"), "plus", "new account bkash nagad"),
 ])
@@ -61,7 +62,7 @@ SHORT = {
     "expense_dashboard": N_("Overview"), "expense_create": N_("Add"), "expense_list": N_("Expenses"), "recurring_expense_list": N_("Repeating"),
     "category_list": N_("Categories"),
     "income_dashboard": N_("Overview"), "income_source_list": N_("Sources"), "recurring_income_list": N_("Repeating"), "income_source_create": N_("Add source"),
-    "wallet_list": N_("Wallets"), "wallet_create": N_("Add wallet"),
+    "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_create": N_("Add wallet"),
     "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"),
     "contributor_dashboard": N_("Overview"), "contributor_list": N_("Contributors"), "contributor_create": N_("Add"), "contributor_categories": N_("Categories"),
     "upcoming": N_("Upcoming"), "money_report": N_("Report"),
@@ -82,8 +83,8 @@ AREAS = (
           {}, "expense_dashboard|expense_list|recurring_expense_list|category_list", gettext_lazy("Expense pages")),
     _area("income", INCOME, ("income_dashboard", "pick:income", "income_source_list", "recurring_income_list"),
           {"income_source_list": r"^income_source_detail$"}, "income_dashboard|income_source_(list|detail)|recurring_income_list|pick:income", gettext_lazy("Income pages")),
-    _area("wallets", WALLETS, ("wallet_list", "wallet_transfer", "wallet_create", "upcoming", "money_report"),
-          {"wallet_list": r"^wallet_detail$"}, "wallet_(list|detail)", gettext_lazy("Wallet pages")),
+    _area("wallets", WALLETS, ("wallet_list", "wallet_transfer", "wallet_check", "wallet_create", "upcoming", "money_report"),
+          {"wallet_list": r"^wallet_detail$"}, "wallet_(list|detail|check)", gettext_lazy("Wallet pages")),
     _area("saving", SAVING, ("budget_list", "goal_list", "budget_create", "goal_create", "zakat"),
           {"goal_list": r"^goal_detail$"}, "budget_list|goal_(list|detail)|zakat", gettext_lazy("Budget and savings pages")),
     _area("contributors", CONTRIBUTORS, ("contributor_dashboard", "contributor_list", "contributor_create", "contributor_categories"),

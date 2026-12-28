@@ -1,6 +1,13 @@
 from decimal import Decimal, InvalidOperation
 
+import re
+
 from django import template
+from django.conf import settings
+from django.template.base import TextNode
+from django.template.loader import get_template
+from django.template.loader_tags import do_include
+from django.utils.translation import get_language
 
 register = template.Library()
 
@@ -59,6 +66,46 @@ def icon_svg(name="", farm=False):
     from apps.core.icons import svg
 
     return svg(name, farm)
+
+
+ICON = re.compile(r'''include "(business/)?partials/icon\.html" with name="([\w-]+)"''')
+
+
+@register.tag("include")
+def include(parser, token):
+    """{% include %}, but an icon by a fixed name ({% include "partials/icon.html" with name="check" %}, a hundred or more on a page)
+    is put in place when the template is read, not looked up each time the page is drawn."""
+    icon = ICON.fullmatch(token.contents)
+    if icon:
+        from apps.core.icons import svg
+
+        return TextNode(svg(icon[2], farm=bool(icon[1])) + "\n")               # (the line end of icon.html: a space beside words)
+    return do_include(parser, token)
+
+
+_kept = {}
+
+
+@register.simple_tag
+def kept(name, **given):
+    """A part of the page that's the same for everyone (the calculator, the calendar…): drawn once per language and kept while the app
+    runs. It's drawn with nothing but what is given here, so nothing of a person or a page can end up in it."""
+    key = (name, get_language(), tuple(sorted(given.items())))
+    if key not in _kept or settings.DEBUG:
+        if len(_kept) > 60:
+            _kept.clear()
+        _kept[key] = get_template(name).render(given)
+    return _kept[key]
+
+
+@register.simple_tag(takes_context=True)
+def again(context, name):
+    """{% include %} for a part that stands more than once on the same page, the same each time (the menu: on the side, in the phone's
+    drawer and in the "More" sheet): drawn once, then repeated."""
+    drawn = context["request"].__dict__.setdefault("_drawn", {})
+    if name not in drawn:
+        drawn[name] = get_template(name).template.render(context)
+    return drawn[name]
 
 
 @register.filter

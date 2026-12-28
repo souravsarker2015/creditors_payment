@@ -100,3 +100,43 @@ class BiggestSpendsIncludeCardsTests(TestCase):
         self.assertEqual([row["amount"] for row in top], [D("42000"), D("500")])
         self.assertEqual(top[0]["url"], reverse("card_entry_detail", args=[tv.pk]))
         self.assertContains(r, "UCB Visa")
+
+
+class DifferenceTests(TestCase):
+    """What made the difference: what was spent more or less on than in the period before (report.differences)."""
+
+    def setUp(self):
+        self.me = User.objects.create_user("diff", password="pw12345!")
+        self.client.force_login(self.me)
+        self.food, self.trip = (ExpenseCategory.objects.create(user=self.me, name=n) for n in ("Food", "Trip"))
+        add = lambda c, a, d: Expense.objects.create(user=self.me, category=c, amount=a, date=d)  # noqa: E731
+        add(self.food, 9000, date(2026, 5, 10))
+        add(self.trip, 20000, date(2026, 4, 3))
+        add(self.food, 6000, date(2026, 4, 28))
+        add(self.food, 20, date(2026, 5, 20))
+
+    def report(self, today, **query):
+        from apps.overview.report import _period, build
+
+        kind, start, end = ("month", date(2026, 5, 1), date(2026, 5, 31)) if not query else ("year", date(2026, 1, 1), date(2026, 12, 31))
+        return build(self.me, kind, start, end, today)
+
+    def test_up_down_and_in_all(self):
+        c = self.report(date(2026, 6, 15))["changes"]
+        self.assertEqual([(r.name, r.before, r.now, r.diff) for r in c["up"]], [("Food", 6000, 9020, 3020)])
+        self.assertEqual([(r.name, r.before, r.now) for r in c["down"]], [("Trip", 20000, 0)])
+        self.assertEqual(c["less"], 16980)
+
+    def test_a_month_still_running_is_compared_with_the_same_days(self):
+        c = self.report(date(2026, 5, 12))["changes"]              # 1–12 May with 1–12 April: the 28 April food isn't in it
+        self.assertEqual([(r.name, r.before, r.now) for r in c["up"]], [("Food", 0, 9000)])
+
+    def test_nothing_before_nothing_said(self):
+        self.assertIsNone(self.report(date(2026, 12, 30), year=1)["changes"])
+
+    def test_the_page_and_the_sheet(self):
+        url = reverse("money_report") + "?month=2026-05"
+        r = self.client.get(url)
+        for text in ("What made the difference", "৳16,980 less spent.", "was ৳20,000, nothing now", "was ৳6,000, now ৳9,020"):
+            self.assertContains(r, text)
+        self.assertIn("What made the difference", sheets.as_text(self.client.get(url + "&format=xlsx").content))
