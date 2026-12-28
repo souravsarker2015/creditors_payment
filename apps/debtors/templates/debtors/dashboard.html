@@ -11,6 +11,7 @@
       <p class="page-subtitle">{% translate "People you lent money to, and how much they still have to give back." %}</p>
     </div>
     <div class="page-actions">
+      {% if remaining > 0 %}<a href="{% url 'people_remind' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="bell" %}{% translate "Remind them" %}</a>{% endif %}
       <a href="{% url 'debtor_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add Debtor" %}</a>
     </div>
   </header>

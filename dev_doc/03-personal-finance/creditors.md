@@ -88,6 +88,7 @@
 কোড: [core/party_list.py](../../apps/core/party_list.py) (`PartyList`, `creditors()` / `debtors()` শুধু শব্দ আর URL আলাদা করে), template [core/party_list.html](../../templates/core/party_list.html), ফিল্টার [partials/entity_filters.html](../../templates/partials/entity_filters.html)। পুরোনো `creditor_list.html` / `debtor_list.html` মুছে ফেলা হয়েছে।
 
 - **উপরের ৪টি সংখ্যা:** মোট ধার, পরিশোধ, বাকি (কতজনের এখনো বাকি), আর চতুর্থটা লিংক — দেরি হলে "N past the due date — show" (লাল), নইলে "N coming up — show" (৭ দিনের মধ্যে), কিছু না থাকলে "Nothing is past its due date"। **সব সংখ্যা ফিল্টার মেনে চলে।**
+- **প্রতিজনের দুই বোতাম** (২৮ ডিসেম্বর ২০২৬), যাঁর হিসাব খোলা ও চালু: **Paid back / Got money back / Paid the shop** (তাঁর পাতায় ফর্ম খোলে) আর WhatsApp মেসেজ — দেনাদারে **Remind**, পাওনাদার ও দোকানে **Message** ("ভুলিনি, … তারিখের মধ্যে দেব")। কার্ডে ও টেবিলে দুই জায়গাতেই; টেবিলে নামের নিচে, কারণ পাশে সরালেও ওই কলাম দেখা যায়। টেমপ্লেট [_party_quick.html](../../templates/core/_party_quick.html), লেখা [nudges.py](../../apps/core/nudges.py) ([বিস্তারিত](remind-round.md#মেসেজের-ভাষা))।
 - **এক চাপের ট্যাব** (`PartyList.tabs()`, ২৮ ডিসেম্বর ২০২৬): In use · You owe (দেনাদারে Owe you) · Late · Due soon · Paid up · Inactive · All। প্রতিটিতে কতজন; খালি ট্যাব দেখায় না (যেটি খোলা সেটি বাদে)।
   - ট্যাব আসলে ফিল্টারই (`status`, `due`, `payment_status`), তাই লিংক, download আর পুরোনো ঠিকানা একই থাকে। খোঁজা ও বাকি ফিল্টার বজায় থাকে, সংখ্যাও সেগুলো মেনে।
   - ট্যাব জ্বলা থাকলে একই কথা chip-এ আর লেখা হয় না (`chips(tab=True)`); download-এ লেখা থাকে।

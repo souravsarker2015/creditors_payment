@@ -20,7 +20,7 @@ from django.utils import dateformat
 from django.utils.translation import gettext as _, gettext_lazy
 
 from apps.core.templatetags.ui import bd_number, money
-from apps.core.ledger_views import ImportRows, attach_running_balance, party_search
+from apps.core.ledger_views import ImportRows, attach_running_balance, party_search, safe_next
 from apps.overview.people import pairs
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
@@ -200,11 +200,11 @@ def debtor_edit_view(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, _("Debtor '%(name)s' updated successfully.") % {"name": debtor.name})
-            return redirect("debtor_detail", pk=debtor.pk)
+            return redirect(safe_next(request, reverse("debtor_detail", args=[debtor.pk])))
     else:
         form = DebtorForm(instance=debtor)
     return render(request, "debtors/debtor_form.html", {
-        "form": form, "title": _("Edit %(name)s") % {"name": debtor.name}, "back_url": reverse("debtor_detail", args=[debtor.pk])})
+        "form": form, "title": _("Edit %(name)s") % {"name": debtor.name}, "back_url": safe_next(request, reverse("debtor_detail", args=[debtor.pk]))})
 
 
 @login_required

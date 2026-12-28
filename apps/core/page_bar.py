@@ -1,8 +1,9 @@
-"""The bar at the top of a part of the app (credit cards, creditors, debtors, shops, the farm, productivity), its "All" box
+"""The bar at the top of a part of the app (credit cards, creditors, household, the farm, productivity…), its "All" box
 with every page of that part, and the page where each person chooses what sits in their own bar.
 
 A part is an Area: its pages in groups, which of them are in the bar until the person chooses, and where there's no bar.
-Credit cards are listed in cards/nav.py, the three ledgers in core/ledger_nav.py, the farm in business/core/nav.py and
+Credit cards are listed in cards/nav.py, the three ledgers in core/ledger_nav.py, household, spending,
+income, wallets, savings and contributors in core/money_nav.py, the farm in business/core/nav.py and
 productivity in productivity/nav.py. On the farm a page may need a capability (its role's: business/core/access.py): whoever
 hasn't got it never sees the page here.
 
@@ -132,8 +133,9 @@ def areas():
     from apps.productivity.nav import AREA as work
 
     from .ledger_nav import AREAS as ledgers
+    from .money_nav import AREAS as money
 
-    return {a.key: a for a in (cards, *ledgers, farm, work)}
+    return {a.key: a for a in (cards, *ledgers, *money, farm, work)}
 
 
 def name_of(match):

@@ -40,9 +40,10 @@
   {% endif %}
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if balance_due > 0 %}critical{% else %}good{% endif %}">
-      <dt class="stat-label">{% translate "Balance Due" %}</dt>
-      <dd class="stat-value is-tone">{{ balance_due|money }}</dd>
+    <div class="stat" data-tone="{% if balance_due > 0 %}critical{% elif overpaid %}warn{% else %}good{% endif %}">
+      <dt class="stat-label">{% if overpaid %}{% translate "You gave back too much" %}{% else %}{% translate "Balance Due" %}{% endif %}</dt>
+      <dd class="stat-value is-tone">{% if overpaid %}{{ overpaid|money }}{% else %}{{ balance_due|money }}{% endif %}</dd>
+      {% if overpaid %}<dd class="stat-hint">{% translate "It comes off the next thing they buy." %}</dd>{% endif %}
     </div>
     <div class="stat">
       <dt class="stat-label">{% translate "Total Fronted" %}</dt>
@@ -122,10 +123,12 @@
         </div>
       </section>
 
+      {% if member.is_active %}<a href="{% url 'household_now' %}?paid={{ member.pk }}" class="card ec-link" data-no-prefetch>{% include "partials/icon.html" with name="cart" %}<span class="min-w-0"><b>{% translate "They bought something" %}</b><span>{% translate "Write down bazar they paid for" %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+
       {% if spent > 0 %}
       <section class="card card-body">
         {% widthratio settled spent 100 as settled_pct %}
-        <div class="meter-row"><span class="font-semibold" style="color: var(--text-primary);">{% translate "Settled Percentage" %}</span><span class="num">{{ settled_pct }}%</span></div>
+        <div class="meter-row"><span class="font-semibold" style="color: var(--text-primary);">{% translate "Settled Percentage" %}</span><span class="num">{% if settled_pct|add:0 > 100 %}100{% else %}{{ settled_pct }}{% endif %}%</span></div>
         <div class="meter meter-lg" data-tone="good"><span style="width: {% if settled_pct|add:0 > 100 %}100{% else %}{{ settled_pct }}{% endif %}%"></span></div>
       </section>
       {% endif %}

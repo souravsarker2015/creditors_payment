@@ -80,7 +80,7 @@
       <ul class="ledger">
         {% for m in members_owed %}
         <li>
-          <a href="{% url 'household_member_detail' m.pk %}" class="ledger-row">
+          <a href="{% url 'household_member_detail' m.pk %}?give=1#record" class="ledger-row" data-no-prefetch>
             <span class="ledger-icon" data-goal="{{ m.color }}">{{ m.name|first|upper }}</span>
             <div class="ledger-main"><p class="ledger-title">{{ m.name }}</p><p class="ledger-meta">{% translate "Tap to record a payback" %}</p></div>
             <span class="ledger-amount" data-tone="warn">{{ m.balance_due|money }}</span>

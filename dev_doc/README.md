@@ -36,6 +36,7 @@
 - [খাতার সাধারণ নিয়ম](03-personal-finance/00-shared-ledger-rules.md)
 - [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF download মোটসহ, বাংলায় নাম, rich-text নোট (মোটা/বাঁকা/দাগ, লেখার রং, হাইলাইট), সই করার জায়গা, বিবরণী PDF
 - [দেনাদার (debtors)](03-personal-finance/debtors.md) — পাওনাদারের মতোই (বাংলায় নাম, rich-text নোট, বিবরণী PDF)
+- [একে একে মনে করানো](03-personal-finance/remind-round.md) — যাঁদের কাছে টাকা পাওনা (দেনাদার, merchant, পরিবারের কার্ড) এক পাতায়, WhatsApp/SMS মেসেজ তৈরি, আজ কাকে মনে করানো হলো
 - [দোকানের বাকি](03-personal-finance/shops.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Contributors](03-personal-finance/contributors.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Wallets](03-personal-finance/wallets.md)
@@ -44,7 +45,7 @@
 - [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে
 - [Budget](03-personal-finance/budgets.md)
 - [Goal](03-personal-finance/goals.md)
-- [ঘরের সদস্য](03-personal-finance/household.md)
+- [ঘরের সদস্য](03-personal-finance/household.md) — উপরের বার, দ্রুত ট্যাব, এক চাপে ফেরত দেওয়া
 - [কিস্তির পরিকল্পনা](03-personal-finance/plans.md)
 - [যাকাত](03-personal-finance/zakat.md) — বছরের যাকাতের দিন ও তার আগে মনে করানো; কত দেওয়া হলো, বছর ধরে তালিকা
 - [Home, net worth](03-personal-finance/overview-home-networth.md)
@@ -133,7 +134,7 @@
 - [Backup ও restore](07-platform/backup-restore.md) — My data-তে নিজের পাসওয়ার্ড
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
-- [উপরের বার ও "All" বাক্স](07-platform/page-bar.md) — কার্ড, পাওনাদার, দেনাদার, দোকান, খামার, Productivity; নিজের বার বাছা; নতুন পাতা কোথায় লিখতে হয়
+- [উপরের বার ও "All" বাক্স](07-platform/page-bar.md) — কার্ড, পাওনাদার, দেনাদার, দোকান, গৃহস্থালি, খরচ, আয়, ওয়ালেট, বাজেট ও সঞ্চয়, অবদানকারী, খামার, Productivity; নিজের বার বাছা; নতুন পাতা কোথায় লিখতে হয়
 - [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), rich-text নোট (`colornote.py` — লেখার রং, হাইলাইট, মোটা/বাঁকা/দাগ)
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
 - [উপরের বারের Calculator](07-platform/calculator.md) — সাধারণ ও সায়েন্টিফিক (sin/cos/tan, log, √, xʸ, n!, π, Deg/Rad, Ans); ঋণের EMI ও বছর ধরে হিসাব, কত ঋণ নেওয়া যায়, আগে শোধ, ফ্ল্যাট রেট → আসল রেট, FDR/সঞ্চয়পত্র, DPS, লক্ষ্যের সঞ্চয়, কার্ডে শুধু ন্যূনতম, কার্ডে নগদ তোলার খরচ

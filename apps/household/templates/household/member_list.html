@@ -28,7 +28,7 @@
   </div>
 
   <form method="get" class="card card-body flex flex-col gap-3 sm:flex-row sm:items-center" {% include "partials/live_search.html" %}>
-    <input type="hidden" name="status" value="{{ status }}">
+    {% if tab == "inactive" or tab == "all" %}<input type="hidden" name="status" value="{{ tab }}">{% elif tab %}<input type="hidden" name="show" value="{{ tab }}">{% endif %}
     <div class="input-icon flex-1">
       {% include "partials/icon.html" with name="search" %}
       <label for="q" class="sr-only">{% translate "Search by name" %}</label>
@@ -43,9 +43,11 @@
     </div>
   </form>
 
-  {% include "partials/status_tabs.html" with status_sets_aside=True %}
-
   <div id="results" class="stack">
+  <nav class="rc-cur pl-tabs" aria-label="{% translate 'Which ones to show' %}">
+    {% for t in tabs %}<a href="?{{ t.query }}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}
+    {% translate "Inactive ones are set aside: hidden from lists and left out of your totals, with their history kept. Use the ⋮ menu on a card to switch." as info_text %}{% include "partials/info.html" with text=info_text %}
+  </nav>
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}
   {% if page_obj.object_list %}
   <div class="card-grid card-grid-3">
@@ -68,6 +70,7 @@
       <div>
         <p class="entity-figure-label inline-flex items-center">{% translate "You owe them" %}{% translate "Money this member spent on household shopping that you haven't given back yet." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
         <p class="entity-figure" data-tone="{% if m.is_settled %}good{% else %}warn{% endif %}">{% if m.is_settled %}{{ 0|money }}{% else %}{{ m.balance_due|money }}{% endif %}</p>
+        {% if m.overpaid %}<p class="entity-meta">{% blocktranslate with a=m.overpaid|money %}You gave back {{ a }} too much{% endblocktranslate %}</p>{% endif %}
       </div>
       <div>
         <div class="meter-row"><span>{% translate "Settled Back" %}</span><span class="num">{{ m.settle_percent }}%</span></div>
@@ -78,13 +81,15 @@
         <div class="text-right"><dt>{% translate "Given Back" %}</dt><dd style="color: var(--status-good);">{{ m.total_settled|money }}</dd></div>
       </dl>
       <div class="entity-foot">
-        <a href="{{ detail_url }}" class="btn btn-secondary btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+        {% if m.message %}<a href="{{ detail_url }}?give=1#record" class="btn btn-soft btn-sm" data-no-prefetch aria-label="{% translate 'Give back' %}: {{ m.name }}">{% include "partials/icon.html" with name="check" %}{% translate "Give back" %}</a>
+        <a href="{{ m.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" title="{{ m.message.text }}" aria-label="WhatsApp: {{ m.name }}">{% include "partials/icon.html" with name="chat" %}{% translate "Message" context "someone you owe" %}</a>{% endif %}
+        <a href="{{ detail_url }}" class="btn {% if m.message %}btn-ghost{% else %}btn-secondary{% endif %} btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
       </div>
     </article>
     {% endfor %}
   </div>
   {% include "partials/pagination.html" %}
-  {% elif search_query or status != "active" %}
+  {% elif search_query or tab %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="search" %}</div>
     <h3 class="empty-title">{% translate "No members found" %}</h3>

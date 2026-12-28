@@ -58,6 +58,7 @@ class Debtor(models.Model):
         null=True, blank=True, help_text=_("Next expected repayment date (optional)."),
         verbose_name=_("Due date"),
     )
+    reminded_on = models.DateField(_("Last reminded"), null=True, blank=True, editable=False)     # the day a reminder was last opened for them (overview/remind.py)
     is_active = models.BooleanField(
         default=True,
         help_text=_("Inactive ones are set aside: hidden from lists and left out of your totals. Their history is kept."),

@@ -22,6 +22,7 @@ DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
     ("pick:lend", N_("I lent"), N_("Record money you gave to someone"), "arrow-up", "loan given record"),
     ("pick:collect", N_("I got it back"), N_("Record money someone gave back"), "arrow-down", "received collected record"),
     ("debtor_list?due=late", N_("Late to give back"), N_("Debtors whose day has passed"), "alert", "overdue due date"),
+    ("people_remind", N_("Remind them"), N_("A message ready for each who owes you: one tap, then send"), "bell", "whatsapp sms late reminder everyone merchant"),
     ("debtor_categories", N_("Debtor categories"), N_("Family, friends, staff… the names you pick from"), "tag", "group type"),
 ])
 SHOPS = (gettext_lazy("Shop dues (baki)"), [
@@ -45,24 +46,24 @@ SHORT = {
     "creditor_create": N_("Add"), "debtor_create": N_("Add"), "shop_create": N_("Add"),
     "creditor_list?due=late": N_("Late"), "debtor_list?due=late": N_("Late"), "shop_list?due=late": N_("Late"),
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
-    "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 
 
-def _area(key, one, first, usual, picks, label):
+def _area(key, one, first, usual, picks, label, more="$^"):
     rest = [g for g in (CREDITORS, DEBTORS, SHOPS) if g is not first]
     return Area(
         key=key, title=gettext_lazy("Borrowing & lending"), label=label, groups=[first, *rest, TOGETHER], usual=usual, short=SHORT,
-        covers={f"{one}_list": rf"^{one}_detail$"}, pages=rf"^({usual[0]}|{one}_(list|detail|categories)|pick:({picks}))$",
+        covers={f"{one}_list": rf"^{one}_detail$"}, pages=rf"^({usual[0]}|{one}_(list|detail|categories)|pick:({picks})|{more})$",
         forms=r"^$", hint=HINT, home=usual[0])
 
 
 AREAS = (
     _area("creditors", "creditor", CREDITORS, ("dashboard", "creditor_list", "pick:borrow", "pick:repay", "creditor_create", "creditor_list?due=late"),
           "borrow|repay", gettext_lazy("Creditor pages")),
-    _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "debtor_list?due=late"),
-          "lend|collect", gettext_lazy("Debtor pages")),
+    _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "people_remind", "debtor_list?due=late"),
+          "lend|collect", gettext_lazy("Debtor pages"), "people_remind"),
     _area("shops", "shop", SHOPS, ("shop_dashboard", "shop_list", "pick:shop", "shop_create", "shop_list?due=late"),
           "shop", gettext_lazy("Shop dues pages")),
 )

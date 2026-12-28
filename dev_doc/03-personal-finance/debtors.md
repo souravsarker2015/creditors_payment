@@ -12,7 +12,7 @@
 
 ## ডেটা মডেল
 
-- **Debtor:** `user`, `name`, `phone`, `note`, `category` (`DebtorCategory`), `due_date`, `is_active`।
+- **Debtor:** `user`, `name`, `phone`, `note`, `category` (`DebtorCategory`), `due_date`, `reminded_on` (শেষ কবে মনে করানো হলো — [remind-round.md](remind-round.md)), `is_active`।
 - **Transaction:** `debtor`, `transaction_type` (`LEND` / `RECEIVE`), `amount`, `wallet`, `receipt`, `date`, `note`।
 
 Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, Employee, Tenant, Shopkeeper, Supplier, Student, Medical, Education, Other।

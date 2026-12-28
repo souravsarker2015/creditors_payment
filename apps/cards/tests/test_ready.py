@@ -2,7 +2,7 @@
 and without the cache or the worker everything is as before."""
 import dataclasses
 import random
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest import mock
 
@@ -197,7 +197,9 @@ class DatabaseTests(CycleBase):
 
         names = lambda: [n for n, _f in jobs._due_jobs(ServerSettings.current(), timezone.now())]
         self.assertIn("pay plans", names())
-        self.assertNotIn("pay plans", names())                                               # once a day…
+        self.assertNotIn("pay plans", names())                                               # once an hour…
+        later = timezone.now() + timedelta(hours=1)
+        self.assertIn("pay plans", [n for n, _f in jobs._due_jobs(ServerSettings.current(), later)])
         with mock.patch.object(ready, "code", return_value="new"):
             self.assertIn("pay plans", names())                                              # …and once more for a new version
 
@@ -216,6 +218,18 @@ class DatabaseTests(CycleBase):
                 cache.clear()
                 with self.assertLogs("apps.cards.ready", "ERROR"), self.captureOnCommitCallbacks(execute=True):
                     self.karim.save()                                                         # saving goes on all the same
+
+    def test_any_page_that_saved_something_asks_for_it(self):
+        with mock.patch.object(ready, "later") as later:
+            self.client.get(reverse("card_dashboard"))
+            later.assert_not_called()
+            self.client.post(reverse("page_bar", args=["cards"]), {"page": ["card_list"]})        # (settings are often kept with an update(): no signal)
+            later.assert_called_once_with(self.me.pk)
+            later.reset_mock()
+            self.client.post(reverse("people_reminded", args=["merchant", self.karim.pk]))         # nothing the plan is made from
+            self.client.logout()
+            self.client.post(reverse("login"), {"username": "x", "password": "y"})
+            later.assert_not_called()
 
     def test_the_task(self):
         from apps.core.tasks import plan_ready

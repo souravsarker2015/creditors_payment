@@ -46,7 +46,7 @@ class LedgerBarTests(Base):
             for _title, pages in area.grouped():
                 for p in pages:
                     with self.subTest(area=area.key, page=p.key):
-                        self.assertEqual(self.client.get(p.url).status_code, 200)
+                        self.assertEqual(self.client.get(p.url, follow=True).status_code, 200)
 
     def test_every_usual_page_and_short_name_is_a_page(self):
         for area in pb.areas().values():
@@ -68,10 +68,31 @@ class LedgerBarTests(Base):
             with self.subTest(url):
                 self.assertEqual(self.lit(url), lit)
 
+    def test_the_everyday_money_pages_too(self):
+        from apps.household.models import HouseholdMember
+        from apps.income.models import IncomeSource
+        from apps.wallets.models import Wallet
+
+        m = HouseholdMember.objects.create(user=self.me, name="Salma")
+        w, i = Wallet.objects.create(user=self.me, name="Tin box"), IncomeSource.objects.create(user=self.me, name="Salary")
+        r = reverse
+        for url, lit in ((r("household_dashboard"),) * 2, (r("household_purchase_all"),) * 2, (r("household_list"),) * 2, (r("household_member_list"),) * 2,
+                         (r("household_category_list"),) * 2, (r("household_member_detail", args=[m.pk]), r("household_member_list")),
+                         (r("household_month_detail", args=[2026, 5]), r("household_list")),
+                         (r("expense_dashboard"),) * 2, (r("expense_list"),) * 2, (r("category_list"),) * 2, (r("recurring_expense_list"),) * 2,
+                         (r("income_dashboard"),) * 2, (r("pick", args=["income"]),) * 2, (r("income_source_detail", args=[i.pk]), r("income_source_list")),
+                         (r("wallet_list"),) * 2, (r("wallet_detail", args=[w.pk]), r("wallet_list")), (r("budget_list"),) * 2, (r("goal_list"),) * 2, (r("zakat"),) * 2,
+                         (r("contributor_dashboard"),) * 2, (r("contributor_list"),) * 2, (r("contributor_categories"),) * 2, (r("people_remind"),) * 2):
+            with self.subTest(url):
+                self.assertEqual(self.lit(url), lit)
+        html = self.client.get(r("wallet_list")).content.decode()
+        box = html[html.index('id="cnav-box"'):]
+        self.assertLess(box.index("All wallets"), box.index("Household overview"))
+
     def test_no_bar_on_a_form_or_elsewhere(self):
         c = Creditor.objects.create(user=self.me, name="Rahim")
         for url in (reverse("creditor_create"), reverse("creditor_edit", args=[c.pk]), reverse("debtor_create"), reverse("shop_create"),
-                    reverse("pick", args=["income"]), reverse("home"), reverse("wallet_list"), reverse("page_bar", args=["cards"])):
+                    reverse("home"), reverse("expense_create"), reverse("wallet_transfer"), reverse("household_member_create"), reverse("goal_create"), reverse("page_bar", args=["cards"])):
             with self.subTest(url):
                 self.assertNotContains(self.client.get(url), 'class="cnav"')
 

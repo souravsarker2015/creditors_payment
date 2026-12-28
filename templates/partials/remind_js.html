@@ -1,0 +1,15 @@
+<script>
+/* Opening an SMS or WhatsApp reminder (data-remind: where to say so) notes "reminded today" in the background, so the lists show who
+   was reminded and nobody gets two in a day. data-remind-undo: it wasn't sent after all. */
+document.addEventListener("click", function (e) {
+  var a = e.target.closest("[data-remind], [data-remind-undo]");
+  if (!a) return;
+  var off = a.hasAttribute("data-remind-undo"), fd = new FormData();
+  fd.append("csrfmiddlewaretoken", "{{ csrf_token }}");
+  if (off) fd.append("off", "1");
+  try { navigator.sendBeacon(off ? a.dataset.remindUndo : a.dataset.remind, fd); } catch (err) { /* the reminder still opens */ }
+  var row = a.closest("[data-remind-row]") || (a.dataset.remindFor && document.getElementById(a.dataset.remindFor));
+  if (row) row.setAttribute("data-reminded", off ? "" : "today");
+  document.dispatchEvent(new CustomEvent("ft:reminded"));
+});
+</script>

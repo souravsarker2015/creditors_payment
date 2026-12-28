@@ -4,6 +4,8 @@
 
 [models.py](../../apps/household/models.py) · [views.py](../../apps/household/views.py) · [forms.py](../../apps/household/forms.py) · [urls.py](../../apps/household/urls.py)
 
+**উপরের বার** (২৮ ডিসেম্বর ২০২৬): Overview · Add bazar · Purchases · Members · By month · Categories, পাশে "All" (রোজকার টাকার সব পাতা); নিজের মতো সাজানো যায় — [page-bar.md](../07-platform/page-bar.md)। নতুন পাতা হলে [money_nav.py](../../apps/core/money_nav.py)-তে একটি লাইন।
+
 ## ডেটা মডেল
 
 | মডেল | ঘর |
@@ -32,7 +34,7 @@
 ফর্মে "Paid with": **I paid** (Wallet দেখায়) · **Card** (চালু কার্ড থাকলে; "Which card?") · **Family** ("Who paid?")। কার্ড বাছলে wallet ফাঁকা হয়; "Who paid?" তখনও দেখায়, ঐচ্ছিক — কার্ডটা সদস্যের হলে বা বিল তিনি দিলে তাঁকে বাছুন, তাহলে তাঁর মোট ও পাওনায় গোনা হয় (ফাঁকা = বিল আপনি দেন), আর কার্ডে নিজে থেকে "Bought with the card" রেকর্ড ওঠে (`purchase.card_entry`) — খরচ হিসেবে গোনা হয় বাজারেই, একবার; লিমিট যাচাই হয়। বিস্তারিত: [../04-cards/paid-by-card.md](../04-cards/paid-by-card.md)। তালিকায় " · on UCB Visa" চিপ; CSV-তে "Credit card" কলাম।
 
 - মোট "owed" হিসাবে প্রতি সদস্যের শুধু **ধনাত্মক** ব্যালেন্স যোগ হয়; বেশি ফেরত পাওয়া সদস্য অন্যের দেনা কমায় না।
-- বেশি ফেরত দিলে সতর্কতা (`warn_if_overpaid`)।
+- বেশি ফেরত দিলে সতর্কতা (`warn_if_overpaid`); তালিকা ও সদস্যের পাতায় "You gave back ৳… too much" লেখা থাকে, ঋণাত্মক অঙ্ক নয় (`overpaid`)।
 - সদস্যের রং না দিলে অব্যবহৃত বা সবচেয়ে কম ব্যবহৃত রং দেওয়া হয় (`next_member_color`)।
 - তালিকায় `with_balances()` এক query-তে সব সদস্যের হিসাব আনে (N+1 এড়াতে)।
 - বাজার যোগ করলে বাজার-বাজেটের সতর্কতা।
@@ -44,9 +46,17 @@
 | `""` | ড্যাশবোর্ড: মোট, ফেরত দেওয়া, সদস্যদের পাওনা, এ মাস, ১২ মাসের trend |
 | `purchases/` | মাসভিত্তিক লিস্ট (প্রতি পাতায় ৯), Excel |
 | `purchases/all/` | সব কেনা এক তালিকায়, প্রতি পাতায় ২০; ফিল্টার `q`, `category` (`none` সহ), `paid` (`me` বা সদস্য id), তারিখ, sort; CSV |
+| `purchases/now/` | চলতি মাসের পাতায় পাঠায়, ফর্ম খোলা (`household_now`, "Add bazar")। `?paid=<সদস্য id>` দিলে "Who paid?" আগে থেকে বাছা |
 | `purchases/<year>/<month>/` | মাসের বিস্তারিত + নতুন কেনা (বছর ১৯০০–২২০০, নাহলে 404) |
 | `members/...` | সদস্য, বিবরণী, settlement, Excel import |
 | `categories/...` | ক্যাটাগরি, Excel import |
+
+**দ্রুত ট্যাব (২৮ ডিসেম্বর ২০২৬)**
+
+- সদস্য: In use · You owe (`?show=owe`) · Paid up (`?show=paid`) · Inactive · All, প্রতিটিতে কতজন; খালি ট্যাব নেই। সাজানোর ক্রম মনে থাকে, শুরুতে যাঁর কাছে বেশি দেনা তিনি আগে।
+- যাঁর কাছে দেনা তাঁর কার্ডে **Give back** (`?give=1#record`: পুরো অঙ্ক বসানো ফর্ম, কম দিলে বদলান) ও WhatsApp **Message**। Overview-র "Members you owe" থেকেও একই ফর্ম।
+- সদস্যের পাতায় **They bought something**: তাঁর নামে বাজার লেখা।
+- সব কেনাকাটায় All · This month · Last month · This year; অন্য ফিল্টার বজায় থাকে।
 
 Edit/delete-এর পর `next` প্যারামিটারে (একই সাইটের হলে) ফেরত যায়।
 

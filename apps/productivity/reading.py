@@ -12,6 +12,7 @@ for people who'd rather not read much:
   is what makes people who don't love reading give up; a part they can finish keeps them going (and the page draws
   a part, not the whole note, so it opens at once).
 """
+import hashlib
 import re
 from datetime import timedelta
 from urllib.parse import quote
@@ -81,9 +82,23 @@ def sections(md):
     return out
 
 
+# What a text comes to, once it's worked out: {fingerprint of the text: (its parts…)}. The Today page counts the words of every note of
+# the book you're in, each time; the notes hardly ever change. Never the text itself, so it stays small; a changed note is another text.
+_known, KNOWN_MOST = {}, 2000
+
+
+def _once_for(what, md, make):
+    key = (what, hashlib.blake2b(md.encode("utf-8", "surrogatepass"), digest_size=16).digest())
+    if key not in _known:
+        if len(_known) >= KNOWN_MOST:
+            _known.clear()
+        _known[key] = make()
+    return _known[key]
+
+
 def _chapter(key, title, md, icon=""):
-    n = words(md)
-    return {"key": str(key), "title": title, "icon": icon, "md": md, "words": n, "minutes": minutes(n), "sections": sections(md)}
+    n, inside = _once_for("chapter", md or "", lambda: (words(md), sections(md)))
+    return {"key": str(key), "title": title, "icon": icon, "md": md, "words": n, "minutes": minutes(n), "sections": [dict(s) for s in inside]}
 
 
 # ── Long ones, in parts ──────────────────────────────────────────────────────
@@ -142,8 +157,17 @@ def _spans(lines, heads, lo, hi):
 def split(md):
     """A long text as parts: [(title — its first heading, or "" — , markdown)]; a short one is one part."""
     md = md or ""
-    if words(md) <= LONG:
+    cuts = _once_for("split", md, lambda: _cuts(md))
+    if not cuts:
         return [("", md)]
+    lines = md.split("\n")
+    return [(title, "\n".join(lines[a:b]).strip("\n")) for title, a, b in cuts]
+
+
+def _cuts(md):
+    """Where a long text is cut: [(title, first line, the line after the last)]; nothing for one that stays whole."""
+    if words(md) <= LONG:
+        return []
     lines = md.split("\n")
     heads = _heads(lines)
     parts, cur, cur_n = [], None, 0
@@ -162,10 +186,9 @@ def split(md):
     out = []
     for (a, b), _n in parts:
         title = next((plain_heading(HEAD.match(lines[i]).group(2)) for i, _lv in heads if a <= i < b), "")
-        text = "\n".join(lines[a:b]).strip("\n")
-        if text.strip():
-            out.append((title, text))
-    return out or [("", md)]
+        if "\n".join(lines[a:b]).strip():
+            out.append((title, a, b))
+    return out
 
 
 # ── The books ────────────────────────────────────────────────────────────────

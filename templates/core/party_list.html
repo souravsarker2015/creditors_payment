@@ -38,6 +38,10 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
     {% translate "Inactive ones are set aside: hidden from lists and left out of your totals, with their history kept. Use the ⋮ menu on a card to switch." as info_text %}{% include "partials/info.html" with text=info_text %}
   </nav>
 
+  {% if not side.owe and totals.open_count %}
+  <a href="{% url 'people_remind' %}{% if totals.late_count %}?show=late{% else %}?show=all{% endif %}" class="pl-aside rr-link">{% include "partials/icon.html" with name="bell" %}<span><b>{% translate "Remind them one after another" %}</b> {% translate "A message is ready for each: one tap, then send." %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% endif %}
+
   <dl class="stat-grid">
     <div class="stat" data-tone="{% if side.owe %}warn{% else %}info{% endif %}">
       <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, your filters and the tab you're on." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
@@ -140,7 +144,8 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
         {% for p in page_obj %}
         {% url urls.detail p.pk as detail_url %}
         <tr class="{% if not p.is_active %}is-inactive{% endif %}{% if p.remaining_amt <= 0 %} is-settled{% endif %}">
-          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a></td>
+          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a>
+            {% if p.message %}<div class="pl-under">{% include "core/_party_quick.html" with compact=True %}</div>{% endif %}</td>
           <td>{% if p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="num">{{ p.out_amt|money }}</td>
           <td class="num pl-good">{{ p.back_amt|money }}</td>
@@ -148,7 +153,6 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
           <td><span class="pl-progress"><span class="pl-mini-meter"><span style="width: {{ p.pct }}%"></span></span><span class="num">{{ p.pct }}%</span></span></td>
           <td>{% if p.last_date %}<span{% if p.days_quiet > 90 and p.remaining_amt > 0 %} class="pl-quiet" data-tip="{% blocktranslate count counter=p.days_quiet %}Nothing moved for {{ counter }} day{% plural %}Nothing moved for {{ counter }} days{% endblocktranslate %}"{% endif %}>{{ p.last_date|date:"j M Y" }}</span>{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="pl-actions">
-            {% if p.remaining_amt > 0 and p.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="icon-btn" data-no-prefetch data-tip="{{ words.done }}" aria-label="{{ words.done }}">{% include "partials/icon.html" with name="check" %}</a>{% endif %}
             {% url urls.edit p.pk as edit_url %}{% url urls.toggle p.pk as toggle_url %}
             {% include "partials/entity_menu.html" with edit_url=edit_url toggle_url=toggle_url active=p.is_active detail_url=detail_url %}
           </td>
@@ -188,6 +192,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
         {% if cr.due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Overdue since {{ date }}{% endblocktranslate %}</span>
         {% elif cr.due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
         {% if cr.remaining_amt > 0 and cr.days_quiet and cr.days_quiet > 90 %}<span class="badge" data-tone="muted" data-tip="{% translate 'No money has moved either way for a while. Time to follow up?' %}">{% include "partials/icon.html" with name="history" %}{% blocktranslate count counter=cr.days_quiet %}Quiet {{ counter }} day{% plural %}Quiet {{ counter }} days{% endblocktranslate %}</span>{% endif %}
+        {% if cr.reminded_days is not None and cr.reminded_days <= 7 %}<span class="badge" data-tone="info">{% if cr.reminded_days %}{% blocktranslate count counter=cr.reminded_days %}reminded {{ counter }} day ago{% plural %}reminded {{ counter }} days ago{% endblocktranslate %}{% else %}{% translate "Reminded today" %}{% endif %}</span>{% endif %}
         {% if not cr.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
       </div>
 
@@ -207,8 +212,8 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       </dl>
 
       <div class="entity-foot">
-        {% if cr.remaining_amt > 0 and cr.is_active %}<a href="{{ detail_url }}?record={{ urls.record }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{{ words.done }}</a>{% endif %}
-        <a href="{{ detail_url }}" class="btn btn-secondary btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+        {% if cr.message %}{% include "core/_party_quick.html" with p=cr %}{% endif %}
+        <a href="{{ detail_url }}" class="btn {% if cr.message %}btn-ghost{% else %}btn-secondary{% endif %} btn-sm">{% translate "Details" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
       </div>
     </article>
     {% endfor %}
@@ -236,6 +241,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
 {% endblock %}
 
 {% block extra_js %}
+{% if not side.owe %}{% include "partials/remind_js.html" %}{% endif %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     FT.multiSelect('category', '{% translate "Select categories..." %}');

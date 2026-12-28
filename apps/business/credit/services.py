@@ -27,8 +27,9 @@ from decimal import Decimal
 from django.apps import apps
 from django.db.models import F
 from django.urls import reverse
-from django.utils.translation import gettext as _
+from django.utils.translation import get_language, gettext as _
 
+from apps.core.once import once
 from apps.business.feed.models import FeedPurchase
 from apps.business.parties.models import OpeningType, Party
 from apps.business.ponds.models import Stocking
@@ -211,8 +212,14 @@ def _settle(entries, balance):
 
 
 def build(business, party_ids=None, today=None):
-    """{party id: Ledger} for every party with any entries (or just `party_ids`)."""
+    """{party id: Ledger} for every party with any entries (or just `party_ids`). Everyone's is worked out once per page."""
     today = today or date.today()
+    if party_ids is None:
+        return dict(once(("farm ledgers", business.pk, today, get_language()), lambda: _build(business, None, today)))
+    return _build(business, party_ids, today)
+
+
+def _build(business, party_ids, today):
     grouped = _entries(business, party_ids)
     people = Party.objects if party_ids is None else Party.all_objects      # (one person's statement, even after they're deleted)
     parties = people.filter(business=business, pk__in=list(grouped) if party_ids is None else party_ids)

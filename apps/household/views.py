@@ -14,9 +14,10 @@ from django.db.models import Q, Sum, Count, DecimalField, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
 from django.utils import dateformat
+from apps.core import nudges
 from apps.core.csvsafe import safe_writer
 from apps.core.dates import parse_date
-from django.utils.translation import gettext as _, gettext_lazy, ngettext
+from django.utils.translation import gettext as _, gettext_lazy, ngettext, pgettext
 
 from apps.core.templatetags.ui import bd_number, money
 from apps.trash.undo import delete_with_undo
@@ -50,8 +51,8 @@ PURCHASE_LIST_SORT_FIELDS = {
 MEMBER_SORT_OPTIONS = [
     ("name", gettext_lazy("Name (A–Z)")),
     ("-name", gettext_lazy("Name (Z–A)")),
-    ("-balance", gettext_lazy("Balance Due (High to Low)")),
-    ("balance", gettext_lazy("Balance Due (Low to High)")),
+    ("-balance", gettext_lazy("You owe most first")),
+    ("balance", gettext_lazy("You owe least first")),
 ]
 
 CATEGORY_SORT_OPTIONS = [
@@ -300,10 +301,21 @@ def purchase_all_view(request):
     base_query.pop("page", None)
     today = timezone.localdate()
     filtered = bool(q or category or paid or date_from or date_to)
+    first = month_start(today)
+    before = first - timezone.timedelta(days=1)
+    periods = []
+    for name, a, b in ((_("All"), None, None), (_("This month"), first, today), (_("Last month"), before.replace(day=1), before),
+                       (_("This year"), today.replace(month=1, day=1), today)):
+        params = request.GET.copy()
+        for k in ("page", "export", "date_from", "date_to"):
+            params.pop(k, None)
+        if a:
+            params["date_from"], params["date_to"] = a.isoformat(), b.isoformat()
+        periods.append({"name": name, "on": (date_from, date_to) == (a, b), "query": params.urlencode()})
     # who paid, as coloured chips above the list (one tap filters): the members who paid for anything, most first
     member_chips = list(members.annotate(n=Count("purchases")).filter(n__gt=0).order_by("-n", "name"))
     return render(request, "household/purchase_all.html", {
-        "member_chips": member_chips,
+        "member_chips": member_chips, "periods": periods,
         "page_obj": page_obj,
         "pagination_window": _build_pagination_window(page_obj),
         "base_query_string": base_query.urlencode(),
@@ -321,6 +333,14 @@ def purchase_all_view(request):
         "has_filters": bool(category or paid or date_from or date_to),
         "current_year": today.year, "current_month": today.month,
     })
+
+
+@login_required
+def now_view(request):
+    """This month's page with the form open: "Add bazar" from anywhere (?paid=<member> when they paid for it)."""
+    today = timezone.localdate()
+    query = f"?{request.GET.urlencode()}" if request.GET else ""
+    return redirect(reverse("household_month_detail", args=[today.year, today.month]) + query + "#record")
 
 
 @login_required
@@ -350,7 +370,9 @@ def month_detail_view(request, year, month):
             initial_date = today
         else:
             initial_date = date(year, month, 1)
-        form = PurchaseForm(user=request.user, initial={"date": initial_date})
+        paid = request.GET.get("paid", "")
+        buyer = request.user.household_members.filter(pk=paid, is_active=True).first() if paid.isdigit() else None
+        form = PurchaseForm(user=request.user, initial={"date": initial_date, **({"buyer": buyer.pk} if buyer else {})})
 
     purchases = (
         request.user.household_purchases.filter(date__year=year, date__month=month)
@@ -420,16 +442,38 @@ def purchase_delete_view(request, pk):
     return redirect(_back_to(request) or reverse("household_month_detail", kwargs={"year": year, "month": month}))
 
 
+def _member_tabs(request, everyone):
+    """(status, tab, [{key, name, n, on, query}], the members of the tab that's open). An empty tab isn't shown."""
+    used = [m for m in everyone if m.is_active]
+    sets = {"": used, "owe": [m for m in used if m.balance_due > 0], "paid": [m for m in used if m.total_spent > 0 and m.balance_due <= 0],
+            "inactive": [m for m in everyone if not m.is_active], "all": everyone}
+    status = request.GET.get("status", "")
+    tab = status if status in ("inactive", "all") else request.GET.get("show", "") if request.GET.get("show") in ("owe", "paid") else ""
+    names = (("", pgettext("list tab", "In use")), ("owe", pgettext("tab", "You owe")), ("paid", _("Paid up")), ("inactive", _("Inactive")), ("all", _("All")))
+    tabs = []
+    for key, name in names:
+        if key and key != tab and (not sets[key] or (key == "all" and len(everyone) == len(used))):
+            continue
+        q = request.GET.copy()
+        for k in ("page", "export", "status", "show"):
+            q.pop(k, None)
+        if key:
+            q["status" if key in ("inactive", "all") else "show"] = key
+        tabs.append({"key": key, "name": name, "n": len(sets[key]), "on": key == tab, "query": q.urlencode()})
+    return (tab if tab in ("inactive", "all") else "active"), tab, tabs, list(sets[tab])
+
+
 @login_required
 def member_list_view(request):
     search_query = request.GET.get("q", "").strip()
     members_qs = request.user.household_members.with_balances()
     if search_query:
         members_qs = party_search(members_qs, search_query)
-    status, members_qs, status_counts = apply_status_filter(request, members_qs)
-    members = list(members_qs)
+    everyone = list(members_qs)
+    status, tab, tabs, members = _member_tabs(request, everyone)
     for m in members:
         spent = m.total_spent
+        m.overpaid = max(-m.balance_due, 0)
         m.settle_percent = min(100, int((m.total_settled / spent) * 100)) if spent > 0 else 0
 
     if request.GET.get("export") in ("xlsx", "csv"):
@@ -452,34 +496,39 @@ def member_list_view(request):
 
     total_owed = sum((m.balance_due for m in members if m.balance_due > 0), 0)
 
-    sort = request.GET.get("sort", "name")
     valid_sorts = {value for value, _label in MEMBER_SORT_OPTIONS}
-    if sort not in valid_sorts:
-        sort = "name"
+    sort = request.GET.get("sort") or request.session.get("member_sort")
+    sort = sort if sort in valid_sorts else "-balance"
+    if request.session.get("member_sort", "-balance") != sort:
+        request.session["member_sort"] = sort                    # the order you like is kept
     if sort == "name":
         members.sort(key=lambda m: m.name.lower())
     elif sort == "-name":
         members.sort(key=lambda m: m.name.lower(), reverse=True)
     elif sort == "-balance":
-        members.sort(key=lambda m: m.balance_due, reverse=True)
+        members.sort(key=lambda m: (-m.balance_due, m.name.lower()))
     elif sort == "balance":
         members.sort(key=lambda m: m.balance_due)
 
     paginator = Paginator(members, 12)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
+    lang = nudges.language(request)
+    for m in page_obj:
+        if m.is_active and m.balance_due > 0:
+            m.message = nudges.you_owe(m, m.balance_due, lang=lang)
 
     base_query = request.GET.copy()
     base_query.pop("page", None)
     base_query_string = base_query.urlencode()
 
     context = {
+        "tab": tab, "tabs": tabs,
         "page_obj": page_obj,
         "pagination_window": _build_pagination_window(page_obj),
         "total_owed": total_owed,
         "search_query": search_query,
         "status": status,
-        "status_counts": status_counts,
         "sort": sort,
         "sort_options": MEMBER_SORT_OPTIONS,
         "base_query_string": base_query_string,
@@ -613,7 +662,8 @@ def member_detail_view(request, pk):
             warn_if_short(request, settlement.wallet_id)
             return redirect("household_member_detail", pk=pk)
     else:
-        form = SettlementForm(initial={"date": timezone.localdate()})
+        due = member.balance_due
+        form = SettlementForm(initial={"date": timezone.localdate(), **({"amount": due} if due > 0 and "give" in request.GET else {})})    # "Give back": all of it, change it if it's less
 
     all_purchases = member.purchases.select_related("category")
     all_settlements = member.settlements.all()
@@ -672,6 +722,7 @@ def member_detail_view(request, pk):
         "spent": member.total_spent,
         "settled": member.total_settled,
         "balance_due": member.balance_due,
+        "overpaid": max(-member.balance_due, 0),
         "period_fronted": period_fronted,
         "period_given_back": period_given_back,
         "year_options": year_options,

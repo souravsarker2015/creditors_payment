@@ -7,8 +7,10 @@ So an answer can't be an old one: record anything, change any setting, and the f
 and nothing is trusted that the database didn't say again just now. What can't be put in a fingerprint isn't kept, only worked out.
 
 Kept without the records in it (cards, merchants, wallets are put back from the Setup at hand: _Pickler), packed, for KEEP_FOR.
-After something changes the worker makes the answers before you ask for them (`later` → tasks.plan_ready → `warm`), and again each
-morning, since a new day is a new plan. No worker: the first opening works them out, as before.
+After something changes the worker makes the answers before you ask for them (`later` → tasks.plan_ready → `warm`): a record saved
+or deleted (`_changed`), and anything else a page saved (`PlanReadyMiddleware` — many settings are kept with an update(), which tells
+nobody). Every hour it looks again (core/jobs.py), for what the jobs changed and for the new day. No worker: the first opening works
+them out, as before.
 """
 import contextvars
 import dataclasses
@@ -42,6 +44,8 @@ class Skip(Exception):
 # ── The fingerprint ──────────────────────────────────────────────────────────
 
 # worked out from the rest as it goes, not something it's worked out from
+# …and what a record keeps that the plan never asks: a reminder you sent doesn't make it another plan
+UNASKED = {("cards.Merchant", "reminded_on"), ("cards.Merchant", "mail_sent"), ("cards.Merchant", "text_sent")}
 LEAVE = {("Setup", "memo"), ("Setup", "marked"), ("Setup", "keep"), ("Purses", "known"), ("Purses", "best")}
 
 
@@ -102,6 +106,8 @@ def _put_record(x, add, seen):
         return
     seen.setdefault(key, x)
     for f in x._meta.concrete_fields:
+        if (key[0], f.name) in UNASKED:
+            continue
         v = x.__dict__.get(f.attname, "—")
         _put(v if isinstance(v, (type(None), bool, int, float, str, Decimal, date, time, list, dict)) else str(v), add, seen)
 
@@ -288,7 +294,24 @@ def _changed(sender, instance, raw=False, **kwargs):
         transaction.on_commit(lambda: later(who), robust=True)
 
 
-WATCHED = {"cards.Card", "cards.CardEntry", "cards.Merchant", "cards.MerchantReturn", "cards.EmiPlan", "cards.CardRepeat", "cards.MoveFee",
+class PlanReadyMiddleware:
+    """You saved something: the pay plan is made again in the background, so it's there when you open it. (One that stays the same is
+    found by its fingerprint: that costs next to nothing.) Not after the farm's and Productivity's pages: the plan has nothing from there."""
+    NOT = ("/business/", "/work/", "/notifications/", "/people/remind/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.method == "POST" and response.status_code < 400 and not request.path.startswith(self.NOT):
+            user = getattr(request, "user", None)
+            if user is not None and user.is_authenticated:
+                later(user.pk)
+        return response
+
+
+WATCHED = {"cards.Card", "cards.MerchantClaim", "cards.CardEntry", "cards.Merchant", "cards.MerchantReturn", "cards.EmiPlan", "cards.CardRepeat", "cards.MoveFee",
            "cards.MfsFees", "wallets.Wallet", "wallets.Transfer", "accounts.UserProfile"}
 
 

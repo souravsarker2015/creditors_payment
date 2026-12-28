@@ -1104,6 +1104,8 @@ def _remind_text(m, amount, card="", due=None):
     if card:
         return _("Hi %(m)s, the %(card)s bill (%(a)s) is due %(d)s and it hasn't reached the bank yet. Please pay it by then. Thanks!") % {
             "m": m.name, "card": card, "a": money(amount), "d": date_format(due, "j M")}
+    if due and due < _today():
+        return _("Hi %(m)s, you still have %(a)s of mine. I needed it by %(d)s. Please send it today. Thanks!") % {"m": m.name, "a": money(amount), "d": date_format(due, "j M")}
     if due:
         return _("Hi %(m)s, you still have %(a)s of mine. Please send it by %(d)s. Thanks!") % {"m": m.name, "a": money(amount), "d": date_format(due, "j M")}
     return _("Hi %(m)s, I haven't got the %(a)s yet. Please send it when you can. Thanks!") % {"m": m.name, "a": money(amount)}
@@ -4984,7 +4986,9 @@ def merchants_view(request):
     page = Paginator(f["rows"], 30).get_page(request.GET.get("page"))
     for r in page.object_list:
         r.nudge = _nudge(request, r)
+        r.reminded_days = (today - r.merchant.reminded_on).days if r.merchant.reminded_on else None
     return render(request, "cards/merchants.html", {
+        "owers": sum(1 for r in rows if r.owed >= 1),
         "rows": page.object_list, "today": today, "count": len(rows), "f": f,
         "page_obj": page, "pagination_window": _build_pagination_window(page), "base_query_string": f["query"],
         "owed": sum((max(r.owed, ZERO) for r in rows), ZERO),

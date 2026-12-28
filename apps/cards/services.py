@@ -56,9 +56,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _, ngettext
+from django.utils.translation import get_language, gettext as _, ngettext
 
-from apps.core.once import rows_of
+from apps.core.once import once, rows_of
 from apps.core.templatetags.ui import dollars, money
 
 from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
@@ -1168,6 +1168,12 @@ def user_cards(user, include_stopped=True):
 
 
 def states(user, today):
+    """Every card as it stands (stopped ones too, while something is owed). Once per page, whoever asks: a list of your own each
+    time, the states and their cards shared — so don't change them."""
+    return list(once(("card states", user.pk, today, get_language()), lambda: _states(user, today)))
+
+
+def _states(user, today):
     target = use_default()
     cards = list(user_cards(user))
     reps = {}

@@ -443,6 +443,8 @@ class Merchant(models.Model):
     # WhatsApp account. `text_sent` keeps what went, like mail_sent.
     text_via = models.CharField(_("Remind them on their phone"), max_length=8, choices=TextVia.choices, blank=True, default="")
     text_sent = models.JSONField(default=dict, blank=True, editable=False)
+    # The day you last opened a reminder for them yourself (overview/remind.py)
+    reminded_on = models.DateField(_("Last reminded"), null=True, blank=True, editable=False)
     # Their monthly statement by email: empty = the admin's day (ServerSettings.merchant_statement_day, with the
     # reminders on), 0 = never, 1–28 or 31 (the month's last day) = their own day, even with the reminders off.
     statement_day = models.PositiveSmallIntegerField(_("Email them their statement every month"), null=True, blank=True,
@@ -588,6 +590,7 @@ class AddonCard(models.Model):
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     # their WhatsApp number: the statement and reminders open a chat with them, ready to send
     phone = models.CharField(_("WhatsApp number"), max_length=20, blank=True, default="")
+    reminded_on = models.DateField(_("Last reminded"), null=True, blank=True, editable=False)     # by you, by hand (overview/remind.py)
     # off: their spending is only to see and share — nothing "to settle", no reminders
     pays_back = models.BooleanField(_("They pay me back"), default=True)
     # its own yearly fee, on this card's bill. Many banks give one or two add-on cards free (no fee here), and skip the fee

@@ -125,6 +125,7 @@ MIDDLEWARE = [
     "apps.cards.email.CardAlertMiddleware",  # first page of the day: credit card warnings by email (sent after the page)
     "apps.cards.usdfix.EmailMiddleware",  # a dollar bill paid in taka: reminders to call the bank, on any page (sent after it)
     "apps.cards.promise.PromiseMiddleware",  # a merchant's give-back time has passed: they and you are told (Celery off; sent after the page)
+    "apps.cards.ready.PlanReadyMiddleware",  # you saved something: the pay plan is made ready again in the background
     "apps.notifications.middleware.NotificationMiddleware",  # the bell: what needs you, checked after the first page each hour (Celery off)
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.bad_input.BadInputMiddleware",  # ?year=99999 is a page not found, not a crash

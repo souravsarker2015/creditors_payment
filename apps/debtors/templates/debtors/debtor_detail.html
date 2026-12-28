@@ -29,7 +29,7 @@
       </div>
     </div>
     <div class="page-actions">
-      {% if remaining > 0 %}{% plan_status debtor as st %}{% include "partials/reminder_menu.html" with name=debtor.name amount=st.next_amount|default:remaining due_date=debtor.due_date phone=debtor.phone %}{% endif %}
+      {% if remaining > 0 %}{% plan_status debtor as st %}{% url "people_reminded" "debtor" debtor.pk as told %}{% include "partials/reminder_menu.html" with told=told name=debtor.name amount=st.next_amount|default:remaining due_date=debtor.due_date phone=debtor.phone %}{% endif %}
       <a href="{% url 'debtor_edit' debtor.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit Profile" %}</a>
       {% url 'debtor_toggle_active' debtor.pk as toggle_url %}
       {% include "partials/toggle_active_item.html" with url=toggle_url active=debtor.is_active as_button=True %}
@@ -139,3 +139,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}

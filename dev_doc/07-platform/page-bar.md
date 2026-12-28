@@ -1,6 +1,6 @@
 # উপরের বার ও "All" বাক্স (নিজের মতো সাজানো যায়)
 
-(২৭ ডিসেম্বর ২০২৬; খামার ও Productivity ২৮ ডিসেম্বর) কার্ড, পাওনাদার, দেনাদার, দোকান বাকি, খামার আর Productivity — ছয় এলাকার পাতার উপরে একই রকম বার, পাশে "All": সেই এলাকার সব পাতা এক বাক্সে। বারে কোন পাতা থাকবে তা প্রত্যেকে নিজে বাছেন।
+(২৭ ডিসেম্বর ২০২৬; খামার ও Productivity ২৮ ডিসেম্বর) কার্ড, পাওনাদার, দেনাদার, দোকান বাকি, গৃহস্থালি, খরচ, আয়, ওয়ালেট, বাজেট ও সঞ্চয়, অবদানকারী, খামার আর Productivity — বারো এলাকার পাতার উপরে একই রকম বার, পাশে "All": সেই এলাকার সব পাতা এক বাক্সে। বারে কোন পাতা থাকবে তা প্রত্যেকে নিজে বাছেন।
 
 ## কোড
 
@@ -9,6 +9,7 @@
 | [core/page_bar.py](../../apps/core/page_bar.py) | `Area` ও `Page`, কোন পাতায় কোন বার (`area_of`), বাছার পাতা (`page_bar_view`) |
 | [cards/nav.py](../../apps/cards/nav.py) | কার্ডের পাতা (`GROUPS`) ও তার `AREA` |
 | [core/ledger_nav.py](../../apps/core/ledger_nav.py) | পাওনাদার, দেনাদার, দোকান বাকির পাতা (`AREAS`) |
+| [core/money_nav.py](../../apps/core/money_nav.py) | গৃহস্থালি, খরচ, আয়, ওয়ালেট, বাজেট ও সঞ্চয় (যাকাতসহ), অবদানকারীর পাতা (`AREAS`); সবার এক বাক্স "Everyday money" |
 | [business/core/nav.py](../../apps/business/core/nav.py) | খামারের পাতা, প্রতিটির দরকারি capability সহ |
 | [productivity/nav.py](../../apps/productivity/nav.py) | Productivity-র পাতা |
 | [templatetags/page_bar.py](../../apps/core/templatetags/page_bar.py), [partials/page_bar.html](../../templates/partials/page_bar.html) | বার ও বাক্স; [base.html](../../templates/base.html) বসায় |
@@ -16,7 +17,7 @@
 
 বাছার পাতার URL:
 
-- `/core/bar/<area>/` · নাম `page_bar` · area: `cards`, `creditors`, `debtors`, `shops`
+- `/core/bar/<area>/` · নাম `page_bar` · area: `cards`, `creditors`, `debtors`, `shops`, `household`, `expense`, `income`, `wallets`, `saving`, `contributors`
 - খামার: `/business/bar/` · `business:page_bar` (`farm`)
 - Productivity: `/work/bar/` · `work:page_bar` (`work`)
 
@@ -41,7 +42,7 @@
 
 ## নতুন পাতা বানালে
 
-কার্ডের হলে `cards/nav.py`-র `GROUPS`-এ, খাতার হলে `core/ledger_nav.py`-র, খামারের হলে `business/core/nav.py`-র (capability সহ), Productivity-র হলে `productivity/nav.py`-র ঠিক দলে একটি লাইন। তাতেই "All" বাক্সে, বাছার পাতায় ও [খোঁজায়](shared-utilities.md) আসে। লেখা `N_()` দিয়ে, বাংলা `django.po`-তে।
+কার্ডের হলে `cards/nav.py`-র `GROUPS`-এ, খাতার হলে `core/ledger_nav.py`-র, রোজকার টাকার হলে `core/money_nav.py`-র, খামারের হলে `business/core/nav.py`-র (capability সহ), Productivity-র হলে `productivity/nav.py`-র ঠিক দলে একটি লাইন। তাতেই "All" বাক্সে, বাছার পাতায় ও [খোঁজায়](shared-utilities.md) আসে। লেখা `N_()` দিয়ে, বাংলা `django.po`-তে।
 
 ## সতর্কতা
 

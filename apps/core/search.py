@@ -20,6 +20,7 @@ from apps.cards.nav import search_pages as card_pages
 from apps.productivity.nav import search_pages as work_pages
 
 from .ledger_nav import search_pages as ledger_pages
+from .money_nav import search_pages as money_pages
 from .page_bar import page_url
 
 PER_GROUP = 6
@@ -99,7 +100,7 @@ PAGES = [
     (gettext_noop("Job applications"), "work:jobs", "work", ""),
     (gettext_noop("All shortcuts"), "launcher", "personal", ""),
 ]
-PAGES += [(title, name, area, "", words) for title, name, area, words in (*card_pages(), *ledger_pages(), *work_pages())] + farm_pages()
+PAGES += [(title, name, area, "", words) for title, name, area, words in (*card_pages(), *ledger_pages(), *money_pages({row[1] for row in PAGES}), *work_pages())] + farm_pages()
 
 
 def _money(value):

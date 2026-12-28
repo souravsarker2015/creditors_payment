@@ -7,6 +7,8 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Sum
 
+from apps.core.once import once
+
 from .models import FeedCount, FeedProduct, FeedPurchaseLine, FeedUsage
 
 ZERO = Decimal(0)
@@ -70,6 +72,11 @@ class StockRow:
 
 
 def stock(business):
+    """[StockRow] of every feed. Worked out once per page."""
+    return list(once(("farm feed", business.pk), lambda: _stock(business)))
+
+
+def _stock(business):
     bought = dict(FeedPurchaseLine.objects.filter(business=business, purchase__is_deleted=False)
                   .values_list("product_id").annotate(kg=Sum("kg")))
     used = dict(FeedUsage.objects.filter(business=business, cycle__is_deleted=False)

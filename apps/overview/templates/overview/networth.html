@@ -136,6 +136,7 @@
           <h2 class="card-title flex items-center gap-2">{% translate "Needs Attention" %}{% if attention %}<span class="badge" data-tone="critical">{{ attention|length }}</span>{% endif %}</h2>
           <p class="card-subtitle">{% translate "Overdue or due within 7 days, across creditors, shops and debtors." %}</p>
         </div>
+        {% if to_remind %}<a href="{% url 'people_remind' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Remind them" %}</a>{% endif %}
       </div>
       {% if attention %}
       <ul class="ledger">

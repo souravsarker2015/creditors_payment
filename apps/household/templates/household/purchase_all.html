@@ -73,6 +73,8 @@
     </div>
   </form>
 
+  <nav class="rc-cur pl-tabs" aria-label="{% translate 'Which days' %}">{% for t in periods %}<a href="?{{ t.query }}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}</nav>
+
   {% if filtered %}
   <div class="chip-row" aria-label="{% translate 'Active filters' %}">
     {% if q %}<a href="{% query_with q='' %}" class="chip" title="{% translate 'Remove filter' %}"><span><b>{% translate "Search" %}:</b> {{ q }}</span><span class="chip-x">{% include "partials/icon.html" with name="x" %}</span></a>{% endif %}

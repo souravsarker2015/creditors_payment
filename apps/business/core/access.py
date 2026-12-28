@@ -8,6 +8,8 @@ Superusers can open every dashboard.
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.once import once
+
 from .models import Business, Dashboard, Membership, Role, UserDashboardAccess
 
 PERSONAL = "personal"
@@ -50,8 +52,9 @@ def has_dashboard(user, code):
     if not user.is_authenticated:
         return False
     if user.is_superuser:
-        return Dashboard.objects.filter(code=code, is_active=True).exists()
-    return UserDashboardAccess.objects.filter(user=user, dashboard__code=code, dashboard__is_active=True).exists()
+        return once(("dashboard on", code), lambda: Dashboard.objects.filter(code=code, is_active=True).exists())
+    return once(("dashboard of", user.pk, code),
+                lambda: UserDashboardAccess.objects.filter(user=user, dashboard__code=code, dashboard__is_active=True).exists())
 
 
 def default_dashboard(user):

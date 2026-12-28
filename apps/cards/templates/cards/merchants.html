@@ -34,6 +34,7 @@
       </form>
     </div>
     {% endif %}
+    {% if owers > 1 %}<p class="mf-found"><a href="{% url 'people_remind' %}" class="link">{% include "partials/icon.html" with name="bell" %}{% translate "Remind them one after another" %}</a></p>{% endif %}
     {% if f.q %}<p class="mf-found" role="status">{% blocktranslate count n=f.rows|length with q=f.q %}{{ n }} merchant for “{{ q }}”{% plural %}{{ n }} merchants for “{{ q }}”{% endblocktranslate %} · <a href="{% url 'card_merchants' %}" class="link">{% translate "Clear" %}</a></p>{% endif %}
     {% if not rows %}
     <div class="empty is-plain"><p class="empty-text">{% if f.q %}{% translate "Nobody by that name or phone." %}{% elif f.show == "late" %}{% translate "Nobody is late. Well done!" %}{% elif f.show == "owes" %}{% translate "Nobody owes you anything now." %}{% elif f.show == "stopped" %}{% translate "You haven't stopped using anyone." %}{% else %}{% translate "You've stopped using all your merchants." %}{% endif %}</p></div>
@@ -46,7 +47,7 @@
           <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}" data-row-open>{{ r.merchant.name }}</a>{% if not r.merchant.is_active %} <span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}</p>
           <p class="ledger-meta">
             {% if r.owed > 0 and r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %} · {% endif %}
-            {% if r.merchant.cut_now %}{% blocktranslate with x=r.merchant.cut_now|pct %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}
+            {% if r.merchant.cut_now %}{% blocktranslate with x=r.merchant.cut_now|pct %}takes {{ x }}%{% endblocktranslate %}{% else %}{% translate "takes no cut" %}{% endif %}{% if r.merchant.phone %} · <a href="tel:{{ r.merchant.phone }}" class="link">{{ r.merchant.phone }}</a>{% endif %}{% if r.reminded_days is not None and r.reminded_days <= 7 %} · <span class="tone-info">{% if r.reminded_days %}{% blocktranslate count counter=r.reminded_days %}reminded {{ counter }} day ago{% plural %}reminded {{ counter }} days ago{% endblocktranslate %}{% else %}{% translate "Reminded today" %}{% endif %}</span>{% endif %}
           </p>
           {% if r.merchant.promised %}<p class="ledger-meta">{% blocktranslate with x=r.merchant.cut_next|pct d=r.merchant.cut_next_from|date:"j M" %}{{ x }}% from {{ d }}{% endblocktranslate %}</p>{% endif %}
           {% if r.level %}<p class="ledger-meta hl-mini"><span class="meter" data-tone="{{ r.level.tone }}" aria-hidden="true"><span style="width: {{ r.level.bar }}%"></span></span><span{% if r.level.over >= 1 %} class="tone-critical"{% endif %}>{% if r.level.over >= 1 %}{% blocktranslate with a=r.level.over|money l=r.level.limit|money %}{{ a }} over your limit of {{ l }}{% endblocktranslate %}{% else %}{% blocktranslate with l=r.level.limit|money %}limit {{ l }}{% endblocktranslate %}{% endif %}</span></p>{% endif %}
@@ -62,7 +63,7 @@
         </div>
         {% if r.nudge %}<div class="mr-acts">
           <a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm" aria-label="{% translate 'Got money back' %}: {{ r.merchant.name }}">{% include "partials/icon.html" with name="arrow-down" %}{% translate "Got money back" %}</a>
-          <a href="{{ r.nudge.link }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="{{ r.nudge.text }}" aria-label="{% translate 'Remind on WhatsApp' %}: {{ r.merchant.name }}">{% include "partials/icon.html" with name="chat" %}<span class="mr-long">{% translate "Remind on WhatsApp" %}</span><span class="mr-short">{% translate "Remind" context "a merchant" %}</span></a>
+          <a href="{{ r.nudge.link }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" title="{{ r.nudge.text }}" aria-label="{% translate 'Remind on WhatsApp' %}: {{ r.merchant.name }}" data-remind="{% url 'people_reminded' 'merchant' r.merchant.pk %}">{% include "partials/icon.html" with name="chat" %}<span class="mr-long">{% translate "Remind on WhatsApp" %}</span><span class="mr-short">{% translate "Remind" context "a merchant" %}</span></a>
         </div>{% endif %}
       </li>
       {% endfor %}
@@ -87,3 +88,4 @@
   {% endif %}
 </div>
 {% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}

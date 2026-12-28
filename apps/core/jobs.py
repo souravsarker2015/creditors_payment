@@ -415,7 +415,8 @@ def _due_jobs(s, now, quiet=False):
         yield "phone notifications", lambda: push.run_due(now, quiet)
     if cache.add(f"jobs:upkeep:{today}", 1, 60 * 60 * 25):
         yield "upkeep", lambda: upkeep(now)
-    if cache.add(f"jobs:plans:{today}:{plans.code()}", 1, 60 * 60 * 25):      # a new day (or a new version) is a new pay plan: ready before it's opened
+    # a new day (or a new version) is a new pay plan: ready before it's opened. Each hour, for what the jobs changed: one that's the same costs little
+    if cache.add(f"jobs:plans:{today}:{now.hour}:{plans.code()}", 1, 60 * 70):
         yield "pay plans", plans.warm_all
     # the regular backup: at night only if the admin lets it; a failure is tried again the next hour
     if s.often_due(now) and (not quiet or s.backup_often_quiet) and cache.add(f"jobs:often:{today}:{now.hour}", 1, 60 * 70):

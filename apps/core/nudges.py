@@ -1,0 +1,82 @@
+"""Ready messages about money: to someone who owes you, and to someone you owe (creditors, shops).
+
+The words are only a start: WhatsApp and SMS open on the phone with them typed in, you change what you like and press send yourself.
+They're in the language you picked for messages (`language`): the app's own until you choose — many read the app in English and
+write to people in Bangla. A Bangla message uses the name written in Bangla, when there is one.
+"""
+from dataclasses import dataclass
+from urllib.parse import quote
+
+from django.utils import translation
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
+
+LANGUAGES = (("bn", "বাংলা"), ("en", "English"))
+KEY = "message_language"
+
+
+def language(request):
+    """The language messages to people are written in: the one picked, else the app's."""
+    said = request.GET.get("say", "")
+    if said in dict(LANGUAGES):
+        if request.session.get(KEY) != said:
+            request.session[KEY] = said
+        return said
+    kept = request.session.get(KEY)
+    return kept if kept in dict(LANGUAGES) else "bn" if (translation.get_language() or "").startswith("bn") else "en"
+
+
+@dataclass
+class Message:
+    text: str
+    phone: str = ""
+
+    @property
+    def number(self):
+        from .templatetags.ui import whatsapp_number
+
+        return whatsapp_number(self.phone)
+
+    @property
+    def whatsapp(self):
+        """To that number — or, with none saved, WhatsApp asks who."""
+        return f"https://wa.me/{self.number}?text={quote(self.text)}"
+
+    @property
+    def sms(self):
+        return f"sms:{self.phone}?&body={quote(self.text)}"          # "?&body=" works on both Android and iOS
+
+
+def name_for(person):
+    return (getattr(person, "name_bn", "") if translation.get_language() == "bn" else "") or person.name
+
+
+def owes_you(person, amount, due=None, lang=None):
+    """A polite reminder to someone who owes you."""
+    from .templatetags.ui import reminder
+
+    with translation.override(lang or translation.get_language()):
+        return Message(reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
+
+
+def you_owe(person, amount, due=None, today=None, lang=None):
+    """To someone you owe: you haven't forgotten, and when you'll pay."""
+    from .templatetags.ui import money
+
+    with translation.override(lang or translation.get_language()):
+        values = {"name": name_for(person), "amount": money(amount)}
+        if due and today and due < today:
+            text = _("Hello %(name)s, sorry, I'm late with the %(amount)s I owe you. I'll pay it as soon as I can. Thank you for waiting!") % values
+        elif due:
+            text = _("Hello %(name)s, I haven't forgotten the %(amount)s I owe you. I'll pay it by %(date)s. Thank you!") % {**values, "date": date_format(due, "j F")}
+        else:
+            text = _("Hello %(name)s, I haven't forgotten the %(amount)s I owe you. I'll pay it back soon. Thank you!") % values
+        return Message(text, person.phone)
+
+
+def part_due(person, remaining):
+    """What to ask for: on an installment plan the installment (and anything late), else all of it. `person`: a ledger's, with its plan."""
+    from apps.plans.services import status
+
+    plan = getattr(person, "plan", None)
+    return (status(plan).next_amount or remaining) if plan else remaining

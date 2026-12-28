@@ -60825,3 +60825,331 @@ msgstr "বস্তা গুনুন"
 msgctxt "a merchant"
 msgid "Remind"
 msgstr "মনে করান"
+
+msgid "Remind"
+msgstr "মনে করান"
+
+msgid "Remind them"
+msgstr "মনে করিয়ে দিন"
+
+msgid "A message ready for each who holds your money: one tap, then send"
+msgstr "যার কাছে আপনার টাকা, প্রত্যেকের জন্য মেসেজ তৈরি: এক চাপ, তারপর পাঠান"
+
+msgid "Remind them one after another"
+msgstr "একে একে সবাইকে মনে করিয়ে দিন"
+
+msgid "Hi %(m)s, you still have %(a)s of mine. I needed it by %(d)s. Please send it today. Thanks!"
+msgstr "%(m)s ভাই, আপনার কাছে এখনো আমার %(a)s আছে। %(d)s-এর মধ্যে দরকার ছিল। আজই পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+msgid "A message ready for each who owes you: one tap, then send"
+msgstr "যাঁদের কাছে টাকা পান, প্রত্যেকের জন্য মেসেজ তৈরি: এক চাপ, তারপর পাঠান"
+
+msgid "They bought something"
+msgstr "উনি কিছু কিনেছেন"
+
+msgid "Give back"
+msgstr "ফেরত দিন"
+
+msgid "Which days"
+msgstr "কোন দিনগুলো"
+
+msgid "You owe most first"
+msgstr "বেশি দেনা আগে"
+
+msgid "You owe least first"
+msgstr "কম দেনা আগে"
+
+msgid "A message is ready for each: one tap, then send."
+msgstr "প্রত্যেকের জন্য মেসেজ তৈরি: এক চাপ, তারপর পাঠান।"
+
+msgid "Nothing by that name. Try another word, like “bazar” or “add”."
+msgstr "এই নামে কিছু নেই। অন্য শব্দ দিয়ে দেখুন, যেমন “বাজার” বা “যোগ”।"
+
+msgid "Household (bazar)"
+msgstr "গৃহস্থালি (বাজার)"
+
+msgid "Budgets & savings"
+msgstr "বাজেট ও সঞ্চয়"
+
+msgid "Add bazar"
+msgstr "বাজার লিখুন"
+
+msgid "To pay back"
+msgstr "ফেরত দিতে হবে"
+
+msgid "Add member"
+msgstr "সদস্য যোগ"
+
+msgid "Add source"
+msgstr "উৎস যোগ"
+
+msgid "Add wallet"
+msgstr "ওয়ালেট যোগ"
+
+msgid "New budget"
+msgstr "নতুন বাজেট"
+
+msgid "Household pages"
+msgstr "গৃহস্থালির পাতা"
+
+msgid "Expense pages"
+msgstr "খরচের পাতা"
+
+msgid "Income pages"
+msgstr "আয়ের পাতা"
+
+msgid "Wallet pages"
+msgstr "ওয়ালেটের পাতা"
+
+msgid "Budget and savings pages"
+msgstr "বাজেট ও সঞ্চয়ের পাতা"
+
+msgid "Contributor pages"
+msgstr "অবদানকারীর পাতা"
+
+msgid "Household overview"
+msgstr "গৃহস্থালির সারসংক্ষেপ"
+
+msgid "What the bazar cost this month, and who you owe for it"
+msgstr "এই মাসে বাজারে কত গেল, আর কার কাছে দেনা"
+
+msgid "Write down today's shopping"
+msgstr "আজকের কেনাকাটা লিখে রাখুন"
+
+msgid "Every purchase"
+msgstr "সব কেনাকাটা"
+
+msgid "Find, change or delete one; by day, person or category"
+msgstr "খুঁজুন, বদলান বা মুছুন; দিন, মানুষ বা ক্যাটাগরি ধরে"
+
+msgid "Bazar by month"
+msgstr "মাস ধরে বাজার"
+
+msgid "Each month's total, open one to see its days"
+msgstr "প্রতি মাসের মোট, খুললে দিনগুলো দেখা যায়"
+
+msgid "Who paid for bazar from their own money, and what you owe them"
+msgstr "কে নিজের টাকায় বাজার করেছেন, আর তাঁকে কত দেবেন"
+
+msgid "Members to pay back"
+msgstr "যে সদস্যদের ফেরত দেবেন"
+
+msgid "Only those you owe now"
+msgstr "শুধু এখন যাঁদের কাছে দেনা"
+
+msgid "Add a member"
+msgstr "সদস্য যোগ করুন"
+
+msgid "Someone who sometimes pays for the bazar"
+msgstr "যিনি মাঝে মাঝে বাজারের টাকা দেন"
+
+msgid "Bazar categories"
+msgstr "বাজারের ক্যাটাগরি"
+
+msgid "Fish, vegetables, rice… the names you pick from"
+msgstr "মাছ, সবজি, চাল… যে নামগুলো থেকে বাছেন"
+
+msgid "Spending overview"
+msgstr "খরচের সারসংক্ষেপ"
+
+msgid "Where your money went this month"
+msgstr "এই মাসে টাকা কোথায় গেল"
+
+msgid "Write down a spend"
+msgstr "একটা খরচ লিখুন"
+
+msgid "Something you paid for"
+msgstr "যেটার জন্য টাকা দিয়েছেন"
+
+msgid "Find, change or delete one"
+msgstr "খুঁজুন, বদলান বা মুছুন"
+
+msgid "Repeating expenses"
+msgstr "নিয়মিত খরচ"
+
+msgid "Rent, bills, school fees: written down by themselves"
+msgstr "ভাড়া, বিল, স্কুলের বেতন: নিজে নিজেই লেখা হয়"
+
+msgid "Expense categories"
+msgstr "খরচের ক্যাটাগরি"
+
+msgid "Food, travel, bills… the names you pick from"
+msgstr "খাবার, যাতায়াত, বিল… যে নামগুলো থেকে বাছেন"
+
+msgid "Income overview"
+msgstr "আয়ের সারসংক্ষেপ"
+
+msgid "What came in, and from where"
+msgstr "কত এলো, কোথা থেকে এলো"
+
+msgid "Write down money that came in"
+msgstr "যে টাকা এলো তা লিখুন"
+
+msgid "Income sources"
+msgstr "আয়ের উৎস"
+
+msgid "Salary, business, rent…: open, change or delete one"
+msgstr "বেতন, ব্যবসা, ভাড়া…: খুলুন, বদলান বা মুছুন"
+
+msgid "Repeating income"
+msgstr "নিয়মিত আয়"
+
+msgid "Salary or rent that comes every month"
+msgstr "যে বেতন বা ভাড়া প্রতি মাসে আসে"
+
+msgid "Add an income source"
+msgstr "আয়ের উৎস যোগ করুন"
+
+msgid "A new place money comes from"
+msgstr "টাকা আসার নতুন জায়গা"
+
+msgid "Cash, bank, bKash: how much is in each"
+msgstr "নগদ, ব্যাংক, বিকাশ: কোনটায় কত আছে"
+
+msgid "From one wallet to another"
+msgstr "এক ওয়ালেট থেকে আরেকটায়"
+
+msgid "A bank account, a mobile wallet, a money box"
+msgstr "ব্যাংক অ্যাকাউন্ট, মোবাইল ওয়ালেট, মাটির ব্যাংক"
+
+msgid "How much of each month's limit is left"
+msgstr "মাসের সীমার কতটা বাকি আছে"
+
+msgid "A limit for a category, or for the bazar"
+msgstr "কোনো ক্যাটাগরির বা বাজারের সীমা"
+
+msgid "What you're saving for, and how far you are"
+msgstr "কীসের জন্য জমাচ্ছেন, আর কতদূর হলো"
+
+msgid "Start a goal"
+msgstr "নতুন লক্ষ্য শুরু করুন"
+
+msgid "Something to save for, bit by bit"
+msgstr "যেটার জন্য একটু একটু করে জমাবেন"
+
+msgid "Whether zakat is due, and how much"
+msgstr "যাকাত দিতে হবে কি না, আর কত"
+
+msgid "Contributors overview"
+msgstr "অবদানকারীর সারসংক্ষেপ"
+
+msgid "Who gave you money that isn't a loan, and how much"
+msgstr "ধার ছাড়া কে কত টাকা দিয়েছেন"
+
+msgid "All contributors"
+msgstr "সব অবদানকারী"
+
+msgid "Open, change or delete one"
+msgstr "খুলুন, বদলান বা মুছুন"
+
+msgid "Add a contributor"
+msgstr "অবদানকারী যোগ করুন"
+
+msgid "Someone new who gives you money"
+msgstr "নতুন কেউ যিনি আপনাকে টাকা দেন"
+
+msgid "Family, friends… the names you pick from"
+msgstr "পরিবার, বন্ধু… যে নামগুলো থেকে বাছেন"
+
+msgid "Everyday money"
+msgstr "রোজকার টাকা"
+
+msgid "Hello %(name)s, sorry, I'm late with the %(amount)s I owe you. I'll pay it as soon as I can. Thank you for waiting!"
+msgstr "প্রিয় %(name)s, দুঃখিত, আপনার পাওনা %(amount)s দিতে দেরি হয়ে গেছে। যত তাড়াতাড়ি পারি দিয়ে দেব। অপেক্ষা করার জন্য ধন্যবাদ!"
+
+msgid "Hello %(name)s, I haven't forgotten the %(amount)s I owe you. I'll pay it by %(date)s. Thank you!"
+msgstr "প্রিয় %(name)s, আপনার পাওনা %(amount)s-এর কথা আমার মনে আছে। %(date)s-এর মধ্যে দিয়ে দেব। ধন্যবাদ!"
+
+msgid "Hello %(name)s, I haven't forgotten the %(amount)s I owe you. I'll pay it back soon. Thank you!"
+msgstr "প্রিয় %(name)s, আপনার পাওনা %(amount)s-এর কথা আমার মনে আছে। শিগগিরই দিয়ে দেব। ধন্যবাদ!"
+
+msgid "Everyone who owes you"
+msgstr "যাঁদের কাছে আপনি টাকা পান"
+
+msgid "They say they've given it. Check and answer first."
+msgstr "উনি বলছেন টাকা দিয়ে দিয়েছেন। আগে দেখে উত্তর দিন।"
+
+msgid "They said they'd give it back by %(t)s"
+msgstr "%(t)s-এর মধ্যে ফেরত দেবেন বলেছিলেন"
+
+msgid "The app sent them a reminder on %(d)s"
+msgstr "অ্যাপ %(d)s তারিখে তাঁকে মনে করিয়ে দিয়েছে"
+
+msgid "They said they'll give it back %(t)s"
+msgstr "%(t)s-এ ফেরত দেবেন বলেছেন"
+
+msgid "Everyone who holds your money. The message is written for you: tap, look at it, press send."
+msgstr "যাঁদের কাছে আপনার টাকা আছে। মেসেজ লেখাই আছে: চাপ দিন, দেখে নিন, পাঠান।"
+
+msgid "Who to remind"
+msgstr "কাকে মনে করাবেন"
+
+msgid "Language of the messages"
+msgstr "মেসেজের ভাষা"
+
+msgid "reminded today"
+msgstr "জনকে আজ মনে করানো হয়েছে"
+
+msgid "Everyone here has been reminded today."
+msgstr "এখানকার সবাইকে আজ মনে করানো হয়েছে।"
+
+msgid "Family card on %(c)s"
+msgstr "%(c)s-এর পারিবারিক কার্ড"
+
+msgid "no day set"
+msgstr "তারিখ দেওয়া নেই"
+
+msgid "this installment; %(a)s in all"
+msgstr "এবারের কিস্তি; সব মিলিয়ে %(a)s"
+
+msgid "I didn't send it"
+msgstr "পাঠাইনি"
+
+msgid "WhatsApp and SMS open on this phone with the message ready, so they cost what your own messages cost. Nothing is sent until you press send there. Opening one notes “Reminded today”."
+msgstr "হোয়াটসঅ্যাপ আর SMS এই ফোনেই মেসেজ লেখা অবস্থায় খোলে, তাই খরচ আপনার নিজের মেসেজের মতোই। সেখানে পাঠান না চাপা পর্যন্ত কিছুই যায় না। একটা খুললেই “আজ মনে করানো হয়েছে” লেখা থাকে।"
+
+msgid "Nobody here right now"
+msgstr "এখন এখানে কেউ নেই"
+
+msgid "When someone owes you, or a card merchant holds your money, they show up here with a message ready to send."
+msgstr "কেউ আপনার টাকা ধারলে, বা কার্ডের মার্চেন্টের কাছে আপনার টাকা থাকলে, পাঠানোর মতো মেসেজসহ তাঁকে এখানে পাবেন।"
+
+msgid "Farm buyers on baki"
+msgstr "খামারের বাকির ক্রেতা"
+
+msgid "The same, for those who owe the farm"
+msgstr "একই জিনিস, খামারের কাছে যাঁদের বাকি তাঁদের জন্য"
+
+msgctxt "button"
+msgid "Paid"
+msgstr "দিয়েছি"
+
+msgctxt "button"
+msgid "Got it"
+msgstr "পেয়েছি"
+
+msgctxt "someone you owe"
+msgid "Message"
+msgstr "মেসেজ"
+
+msgctxt "reminder round"
+msgid "Next"
+msgstr "এরপর"
+
+msgid "Write down bazar they paid for"
+msgstr "উনি যে বাজারের টাকা দিয়েছেন তা লিখুন"
+
+msgid "How do I remind people who owe me?"
+msgstr "যাঁদের কাছে টাকা পাই তাঁদের কীভাবে মনে করাব?"
+
+msgid "Open Debtors, tap All, then “Remind them”. Everyone who owes you is there, late ones first, with a message ready for WhatsApp or SMS. You look at it and press send yourself. It keeps who was reminded today."
+msgstr "দেনাদার খুলুন, “সব” চাপুন, তারপর “মনে করিয়ে দিন”। যাঁদের কাছে টাকা পান সবাই সেখানে, যাঁদের দেরি হয়েছে তাঁরা আগে, হোয়াটসঅ্যাপ বা SMS-এর মেসেজ তৈরি। আপনি দেখে নিয়ে নিজে পাঠাবেন। আজ কাকে মনে করানো হয়েছে তা মনে রাখে।"
+
+msgid "You gave back too much"
+msgstr "বেশি ফেরত দিয়েছেন"
+
+msgid "It comes off the next thing they buy."
+msgstr "উনি এরপর কিছু কিনলে সেখান থেকে কাটা যাবে।"
+
+msgid "You gave back %(a)s too much"
+msgstr "আপনি %(a)s বেশি ফেরত দিয়েছেন"

@@ -6,6 +6,9 @@ Quick tabs (In use, You owe / They owe you, Late, Due soon, Paid up, Inactive, A
 isn't shown. Inactive people are set aside — not in the list and not in the totals — and the line under the totals says how
 many and how much, with a link to count them too. Every total follows what's shown.
 
+Each one with money still open has two buttons, in the cards and in the table: "got it back" / "paid" (opens the form on their
+page), and a ready WhatsApp message (nudges.py) — a reminder to someone who owes you, "I haven't forgotten" to someone you owe.
+
 Shown as cards or as a table, sorted by what's still open, name, amount, due date, latest activity or how much has come
 back: both are remembered for each list. Downloads (apps/core/exports.py): Excel and PDF of everything the
 filters show — not only this page — with the totals, the Bangla names, the notes in their colours, and (if asked
@@ -18,10 +21,12 @@ from decimal import Decimal, InvalidOperation
 from django.core.paginator import Paginator
 from django.db.models import DecimalField, F, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy, pgettext
 
+from . import nudges
 from . import people_categories as pc
 from .ledger_views import _build_pagination_window, party_search
 from .status import STATUS_ACTIVE, STATUS_ALL, apply_status_filter
@@ -66,7 +71,7 @@ def creditors():
         "out": _("Borrowed"), "back": _("Repaid"), "left": _("Still owed"),
         "total_out": _("Total Borrowed"), "total_back": _("Total Paid"), "total_left": _("Remaining Debt"),
         "settled": _("Paid Completely"), "open": _("Unpaid"), "progress": _("Repayment Progress"),
-        "set_aside": _("still owed"), "done": _("Paid back"), "progress_col": _("Paid back"),
+        "set_aside": _("still owed"), "done": _("Paid back"), "done_short": pgettext("button", "Paid"), "progress_col": _("Paid back"),
     }, {"list": "creditor_list", "detail": "creditor_detail", "edit": "creditor_edit", "toggle": "creditor_toggle_active",
         "create": "creditor_create", "record": "REPAY"})
 
@@ -80,7 +85,7 @@ def debtors():
         "out": _("Lent"), "back": _("Received"), "left": _("Still to collect"),
         "total_out": _("Total Lent"), "total_back": _("Total Received"), "total_left": _("Remaining to Collect"),
         "settled": _("Fully Collected"), "open": _("Unpaid"), "progress": _("Collection Progress"),
-        "set_aside": _("still to collect"), "done": _("Got money back"), "progress_col": _("Collected"),
+        "set_aside": _("still to collect"), "done": _("Got money back"), "done_short": pgettext("button", "Got it"), "progress_col": _("Collected"),
     }, {"list": "debtor_list", "detail": "debtor_detail", "edit": "debtor_edit", "toggle": "debtor_toggle_active",
         "create": "debtor_create", "record": "RECEIVE"}, owe=False)
 
@@ -94,7 +99,7 @@ def shops():
         "out": _("Bought on credit"), "back": _("Paid"), "left": _("Current Due"),
         "total_out": _("Total Due (বাকি)"), "total_back": _("Total Paid"), "total_left": _("Current Due"),
         "settled": _("Paid Completely"), "open": _("Unpaid"), "progress": _("Paid Off"),
-        "set_aside": _("still owed"), "done": _("Paid the shop"), "progress_col": _("Paid Off"),
+        "set_aside": _("still owed"), "done": _("Paid the shop"), "done_short": pgettext("button", "Paid"), "progress_col": _("Paid Off"),
     }, {"list": "shop_list", "detail": "shop_detail", "edit": "shop_edit", "toggle": "shop_toggle_active",
         "create": "shop_create", "record": "PAYMENT"})
 
@@ -165,7 +170,7 @@ class PartyList:
         if self.view not in PER_PAGE:
             self.view = "cards"
 
-        base = self.side.model.objects.filter(user=user).select_related("category")
+        base = self.side.model.objects.filter(user=user).select_related("category", "plan")
         if self.categories:
             base = base.exclude(category_id__in=self.categories) if self.filter_type == "exclude" else base.filter(category_id__in=self.categories)
         base = party_search(base, self.q)
@@ -319,9 +324,24 @@ class PartyList:
             chips.append((label, value, "?" + params.urlencode()))
         return chips
 
+    def _quick(self, people):
+        """The ready message of each one who still has money open (`message`), and when they were last reminded."""
+        lang = nudges.language(self.request)
+        for p in people:
+            if p.remaining_amt <= 0 or not p.is_active:
+                continue
+            ask = nudges.part_due(p, p.remaining_amt)
+            if self.side.owe:
+                p.message = nudges.you_owe(p, ask, p.due_date, self.today, lang)
+            else:
+                p.message = nudges.owes_you(p, ask, p.due_date, lang)
+                p.told_url = reverse("people_reminded", args=["debtor", p.pk])
+                p.reminded_days = (self.today - p.reminded_on).days if p.reminded_on else None
+
     def context(self):
         r = self.request
         page = Paginator(self.rows, PER_PAGE[self.view]).get_page(r.GET.get("page"))
+        self._quick(page.object_list)
         query = r.GET.copy()
         query.pop("page", None)
         query.pop("export", None)

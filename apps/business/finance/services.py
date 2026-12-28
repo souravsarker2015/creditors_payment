@@ -29,7 +29,9 @@ from decimal import Decimal
 from django.apps import apps
 from django.db.models import Sum
 from django.urls import reverse
-from django.utils.translation import gettext as _
+from django.utils.translation import get_language, gettext as _
+
+from apps.core.once import once
 
 from .models import Account, Category, CategoryType, Scope, Transaction, Transfer
 
@@ -165,7 +167,11 @@ def _money(value):
 
 
 def balances(business):
-    """{account id: balance now}, opening balance included."""
+    """{account id: balance now}, opening balance included. Worked out once per page."""
+    return dict(once(("farm accounts", business.pk), lambda: _balances(business)))
+
+
+def _balances(business):
     totals = {a.pk: a.opening_balance for a in Account.objects.filter(business=business)}
     for m in movements(business):
         if m.account_id in totals:
@@ -244,6 +250,8 @@ def statement(business, start, end, scope=Scope.BUSINESS, cycle=None, cache=None
     fingerlings, loan interest); household and personal spending come from the
     transactions people type in. Each is counted exactly once.
     """
+    if cache is None:
+        cache = once(("farm statement", business.pk, get_language()), dict)      # (shared by the page; a new one each time outside a page)
     s = Statement(start=start, end=end)
     in_range = {"date__gte": start, "date__lte": end}
 

@@ -151,6 +151,47 @@ class FilterTests(Base):
         self.assertNotIn("Theirs", self.names(status="all")[0])
 
 
+class QuickButtonTests(Base):
+    """"Paid" / "got it back" and a ready message, on every open one, in the cards and in the table."""
+
+    def test_creditors_in_both_views(self):
+        for view in ("cards", "table"):
+            _names, r = self.names(view=view)
+            html = r.content.decode()
+            for c, there in ((self.karim, True), (self.rahim, True), (self.joy, False)):
+                url = reverse("creditor_detail", args=[c.pk])
+                self.assertEqual(html.count(f'{url}?record=REPAY#record'), int(there), (view, c.name))
+            self.assertEqual(html.count("https://wa.me/8801711000000?text="), 2)
+            self.assertNotIn("data-remind=", html)                                # you owe them: there's nobody to remind
+        rows = {p.name: p.message.text for p in r.context["page_obj"] if hasattr(p, "message")}
+        self.assertIn("sorry, I'm late with the ৳6,000", rows["Karim"])
+        self.assertIn("I'll pay it by", rows["Rahim"])
+        Creditor.objects.filter(pk=self.rahim.pk).update(due_date=None)
+        self.assertIn("I'll pay it back soon", {p.name: p.message.text for p in self.names()[1].context["page_obj"] if hasattr(p, "message")}["Rahim"])
+
+    def test_inactive_ones_have_none(self):
+        _names, r = self.names(status="inactive")
+        self.assertNotContains(r, "wa.me")
+
+    def test_in_bangla_with_the_bangla_name(self):
+        Creditor.objects.filter(pk=self.karim.pk).update(name_bn="করিম")
+        _names, r = self.names(say="bn")
+        self.assertIn("করিম", next(p for p in r.context["page_obj"] if p.name == "Karim").message.text)
+
+    def test_shops_and_debtors(self):
+        from apps.shops.models import Shop, Transaction as ST
+
+        s = Shop.objects.create(user=self.me, name="Mudi", phone="01711000000")
+        ST.objects.create(shop=s, transaction_type="PURCHASE", amount=D(500), date=self.today)
+        self.assertContains(self.client.get(reverse("shop_list")), f'{reverse("shop_detail", args=[s.pk])}?record=PAYMENT#record')
+        d = Debtor.objects.create(user=self.me, name="Selina", reminded_on=self.today)
+        DT.objects.create(debtor=d, transaction_type="LEND", amount=D(500), date=self.today)
+        r = self.client.get(reverse("debtor_list"))
+        self.assertContains(r, f'{reverse("debtor_detail", args=[d.pk])}?record=RECEIVE#record')
+        self.assertContains(r, f'data-remind="{reverse("people_reminded", args=["debtor", d.pk])}"')
+        self.assertContains(r, "Reminded today")
+
+
 class DownloadTests(Base):
     def get(self, fmt, **params):
         r = self.client.get(reverse("creditor_list"), {"export": fmt, **params})
