@@ -19,18 +19,20 @@
   <section class="card">
     <ul class="ledger">
       {% for led in rows %}
+      {% if led.waits %}{% ifchanged led.waits %}<li class="rem-sep">{% include "partials/icon.html" with name="calendar" %}{% translate "They gave a day: nothing to do until then" %}</li>{% endifchanged %}{% endif %}
       <li class="ledger-row remind-row" data-remind-row {% if led.reminded_days == 0 %}data-reminded="today"{% endif %}>
         <span class="avatar party-avatar" data-kind="buyer" aria-hidden="true">{{ led.party.name|slice:":1"|upper }}</span>
         <div class="ledger-main">
           <p class="ledger-title"><a href="{% url 'business:party_statement' led.party.pk %}" class="hover:underline">{{ led.party.name }}</a> <span class="remind-done">{% include "partials/icon.html" with name="check" %}{% translate "Reminded today" %}</span></p>
           <p class="ledger-meta"><strong class="tone-good">{{ led.amount|bdt }}</strong>{% if led.oldest_days is not None %} · <span {% if led.oldest_days > 90 %}class="tone-critical"{% elif led.oldest_days > 30 %}class="tone-warn"{% endif %}>{% blocktranslate count counter=led.oldest_days %}oldest {{ counter }} day{% plural %}oldest {{ counter }} days{% endblocktranslate %}</span>{% endif %}
             {% if led.reminded_days %} · {% blocktranslate count counter=led.reminded_days %}reminded {{ counter }} day ago{% plural %}reminded {{ counter }} days ago{% endblocktranslate %}{% endif %}
-            {% if led.party.follow_up_on %} · <span class="baki-promise">{% include "business/partials/icon.html" with name="bell" %}{% blocktranslate with date=led.party.follow_up_on|date:"j M" %}promised {{ date }}{% endblocktranslate %}</span>{% endif %}</p>
+            {% if led.party.follow_up_on %} · <span class="baki-promise"{% if led.broke %} data-tone="critical"{% endif %}>{% include "business/partials/icon.html" with name="bell" %}{% if led.broke %}{% blocktranslate with date=led.party.follow_up_on|date:"j M" %}said {{ date }}, not paid yet{% endblocktranslate %}{% else %}{% blocktranslate with date=led.party.follow_up_on|date:"j M" %}promised {{ date }}{% endblocktranslate %}{% endif %}</span>{% endif %}</p>
           <div class="remind-acts">
             {% if led.sms %}<a href="{{ led.sms }}" class="btn btn-soft btn-sm" data-remind="{% url 'business:party_reminded' led.party.pk %}">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>{% endif %}
             {% if led.wa %}<a href="{{ led.wa }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" data-remind="{% url 'business:party_reminded' led.party.pk %}">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>{% endif %}
             {% if led.party.phone %}<a href="tel:{{ led.party.phone }}" class="btn btn-ghost btn-sm" data-remind="{% url 'business:party_reminded' led.party.pk %}">{% include "business/partials/icon.html" with name="phone" %}{% translate "Call" %}</a>
             {% else %}<a href="{% if led.party.is_buyer or not led.party.is_supplier %}{% url 'business:buyers_edit' led.party.pk %}{% else %}{% url 'business:suppliers_edit' led.party.pk %}{% endif %}?next={{ request.path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add a phone number" %}</a>{% endif %}
+            {% if biz_can.enter_data %}{% url "business:party_promise" led.party.pk as promise_url %}{% include "partials/promise_btn.html" with url=promise_url name=led.party.name amount="" farm_day=led.party.follow_up_on cls="btn btn-ghost btn-sm" %}{% endif %}
           </div>
         </div>
       </li>
@@ -46,4 +48,4 @@
   {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% if biz_can.enter_data %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}

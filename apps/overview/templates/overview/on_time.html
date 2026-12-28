@@ -1,17 +1,33 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Who pays on time" %} | FinTrack{% endblock %}
+{% block title %}{% if me %}{% translate "How you pay" %}{% else %}{% translate "Who pays on time" %}{% endif %} | FinTrack{% endblock %}
 {% block content %}
 <div class="page-narrow stack">
   <header class="page-header !mb-0">
     <div>
-      <h1 class="page-title">{% translate "Who pays on time" %}</h1>
-      <p class="page-subtitle">{% translate "Debtors, card merchants and family side by side. Look here before you lend again." %}</p>
+      <h1 class="page-title">{% if me %}{% translate "How you pay" %}{% else %}{% translate "Who pays on time" %}{% endif %}</h1>
+      <p class="page-subtitle">{% if me %}{% translate "Your card bills, creditors and shops: how often you paid by the day." %}{% else %}{% translate "Debtors, card merchants and family side by side. Look here before you lend again." %}{% endif %}</p>
     </div>
   </header>
+  <nav class="seg seg-block" aria-label="{% translate 'Whose payments' %}">
+    <a href="{% url 'people_on_time' %}" class="seg-item{% if not me %} is-active{% endif %}"{% if not me %} aria-current="page"{% endif %}>{% translate "How they pay" %}</a>
+    <a href="{% url 'people_on_time_me' %}" class="seg-item{% if me %} is-active{% endif %}"{% if me %} aria-current="page"{% endif %}>{% translate "How you pay" %}</a>
+  </nav>
+
+  {% if me and times %}
+  <section class="card ot-me" data-tone="{{ total.tone }}">
+    <p class="ot-pct"><b>{{ pct }}%</b><span>{% translate "on time" %}</span></p>
+    <div class="ot-me-words">
+      <p class="ot-me-line">{{ total.times_words }}</p>
+      {% if run > 1 %}<p class="ot-run">{% include "partials/icon.html" with name="check" %}{% blocktranslate %}The last {{ run }} in a row on time{% endblocktranslate %}</p>{% endif %}
+      {% if cost > 0 %}<p class="help">{% blocktranslate count n=years with a=cost|money %}Late fees and card interest cost you {{ a }} in {{ n }} year.{% plural %}Late fees and card interest cost you {{ a }} in {{ n }} years.{% endblocktranslate %}</p>{% elif kept == times %}<p class="help">{% translate "Not one late. Well done!" %}</p>{% endif %}
+    </div>
+    <span class="ot-dots" aria-hidden="true">{% for m in total.dots %}<i data-ok="{{ m.ok|yesno:'1,0' }}"></i>{% endfor %}</span>
+  </section>
+  {% endif %}
 
   {% if anyone %}
-  <nav class="rc-cur pl-tabs" aria-label="{% translate 'How they pay' %}">{% for t in tabs %}<a href="{% url 'people_on_time' %}{% if t.key %}?show={{ t.key }}{% endif %}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}</nav>
+  <nav class="rc-cur pl-tabs" aria-label="{% translate 'Which ones to show' %}">{% for t in tabs %}<a href="{{ page }}{% if t.key %}?show={{ t.key }}{% endif %}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}</nav>
 
   {% if risky and not show %}
   <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="alert" %}
@@ -26,13 +42,13 @@
         <div class="ledger-main">
           <div class="ot-head"><p class="ledger-title"><a href="{{ s.url }}" class="hover:underline">{{ s.person.name }}</a></p>
             <span class="badge" data-tone="{{ s.tone }}">{{ s.name }}</span></div>
-          <p class="ledger-meta">{% if s.kind == "merchant" %}{% translate "Card merchant" %}{% elif s.kind == "family" %}{% blocktranslate with c=s.person.card.name %}Family card on {{ c }}{% endblocktranslate %}{% else %}{% translate "Debtor" %}{% endif %}{% if not s.active %} · {% translate "Inactive" %}{% endif %}{% if s.left > 0 %} · {% blocktranslate with a=s.left|money %}{{ a }} with them now{% endblocktranslate %}{% endif %}</p>
+          <p class="ledger-meta">{% if s.kind == "merchant" %}{% translate "Card merchant" %}{% elif s.kind == "card" %}{% translate "Credit card" %}{% elif s.kind == "creditor" %}{% translate "Creditor" %}{% elif s.kind == "shop" %}{% translate "Shop" %}{% elif s.kind == "family" %}{% blocktranslate with c=s.person.card.name %}Family card on {{ c }}{% endblocktranslate %}{% else %}{% translate "Debtor" %}{% endif %}{% if not s.active %} · {% translate "Inactive" %}{% endif %}{% if s.left > 0 %} · {% if me %}{% blocktranslate with a=s.left|money %}you owe {{ a }} now{% endblocktranslate %}{% else %}{% blocktranslate with a=s.left|money %}{{ a }} with them now{% endblocktranslate %}{% endif %}{% endif %}</p>
           {% if s.times %}
           <details class="ot-more">
             <summary><span class="ot-dots" aria-hidden="true">{% for m in s.dots %}<i data-ok="{{ m.ok|yesno:'1,0' }}"></i>{% endfor %}</span><b>{{ s.times_words }}</b>{% include "partials/icon.html" with name="chevron-down" %}</summary>
             <ul>{% for m in s.marks|slice:":12" %}<li data-ok="{{ m.ok|yesno:'1,0' }}">{% include "partials/icon.html" with name=m.ok|yesno:"check,x" %}<span>{{ m.day|date:"j M Y" }} · {{ m.what }}</span><b>{{ m.words }}</b></li>{% endfor %}</ul>
           </details>
-          {% else %}<p class="ot-none">{% if s.kind == "merchant" %}{% translate "No time they gave has passed yet." %}{% elif s.kind == "family" %}{% translate "No month has closed yet." %}{% else %}{% translate "No day to pay has passed yet." %}{% endif %}</p>{% endif %}
+          {% else %}<p class="ot-none">{% if s.kind == "card" %}{% translate "No bill has come due yet." %}{% elif s.kind == "merchant" %}{% translate "No time they gave has passed yet." %}{% elif s.kind == "family" %}{% translate "No month has closed yet." %}{% else %}{% translate "No day to pay has passed yet." %}{% endif %}</p>{% endif %}
           {% if s.usual_words %}<p class="ot-usual">{% include "partials/icon.html" with name="clock" %}{{ s.usual_words }}</p>{% endif %}
         </div>
       </li>
@@ -42,9 +58,14 @@
   <details class="card ot-how">
     <summary class="card-header"><h2 class="card-title">{% translate "How it's counted" %}</h2>{% include "partials/icon.html" with name="chevron-down" %}</summary>
     <ul class="card-body">
+      {% if me %}
+      <li>{% translate "Card bills: paid in full by the pay-by date. Only a part, or the minimum, isn't on time: interest runs on the rest." %}</li>
+      <li>{% translate "Creditors and shops: each day you said you'd pay, each installment, or the due date when there's neither." %}</li>
+      {% else %}
       <li>{% translate "Debtors: each day they said they'd pay, each installment, or their due date when there's neither." %}</li>
       <li>{% translate "Card merchants: each time they gave you, and each one they missed." %}</li>
       <li>{% translate "Family cards: each month paid back soon after it ended." %}</li>
+      {% endif %}
       <li>{% blocktranslate count n=years %}Only the last {{ n }} year counts. A day still to come doesn't count.{% plural %}Only the last {{ n }} years count. A day still to come doesn't count.{% endblocktranslate %}</li>
       <li>{% blocktranslate with n=least %}Before {{ n }} times it's too early to say.{% endblocktranslate %}</li>
     </ul>
@@ -52,9 +73,15 @@
   {% else %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="trophy" %}</div>
+    {% if me %}
+    <h2 class="empty-title">{% translate "Nothing to count yet" %}</h2>
+    <p class="empty-text">{% translate "Once a card bill comes due, or you pay back a creditor or a shop, you'll see here how often you paid on time." %}</p>
+    <a href="{% url 'card_dashboard' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="cards" %}{% translate "Credit cards" %}</a>
+    {% else %}
     <h2 class="empty-title">{% translate "Nobody to compare yet" %}</h2>
     <p class="empty-text">{% translate "Once you lend money, pay a card merchant or have a family card, you'll see here who gives it back on time." %}</p>
     <a href="{% url 'pick' 'lend' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "I lent" %}</a>
+    {% endif %}
   </div>
   {% endif %}
 </div>

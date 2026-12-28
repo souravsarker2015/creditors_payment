@@ -17,6 +17,7 @@ from apps.business.core.access import can
 from apps.business.core.decorators import business_access_required
 from apps.business.core.templatetags.business import bdt
 from apps.business.parties.models import Party
+from apps.core.ledger_views import safe_next
 from apps.core.nav import back_to
 
 from . import services
@@ -90,13 +91,17 @@ def remind_view(request):
     b = request.business
     today = date.today()
     rows = [led for led in services.totals(b)["ledgers"] if led.owes_me]
-    rows.sort(key=lambda led: (led.party.reminded_on == today, led.oldest or today, -led.amount))
+    for led in rows:                                     # they gave a day, and it's still to come: nothing to chase until then
+        led.waits = bool(led.party.follow_up_on and led.party.follow_up_on > today)
+        led.broke = bool(led.party.follow_up_on and led.party.follow_up_on < today)
+    rows.sort(key=lambda led: (led.waits, led.party.follow_up_on if led.waits else today, led.party.reminded_on == today, led.oldest or today, -led.amount))
     for led in rows:
         led.wa, led.sms = _whatsapp_link(b, led), _sms_link(b, led)
         led.reminded_days = (today - led.party.reminded_on).days if led.party.reminded_on else None
     return render(request, "business/credit/remind.html", {
         "rows": rows, "total": sum((led.amount for led in rows), ZERO), "today": today,
         "no_phone": [led for led in rows if not led.party.phone],
+        "waiting": sum(1 for led in rows if led.waits),
         "done_today": sum(1 for led in rows if led.party.reminded_on == today),
     })
 
@@ -184,6 +189,31 @@ def follow_up_view(request, pk):
         else:
             messages.error(request, _("Please check the date."))
     return redirect("business:party_statement", party.pk)
+
+
+@business_access_required(capability="enter_data")
+@require_POST
+def promise_view(request, pk):
+    """The day they said they'll pay, with one tap (partials/promise_box.html): the follow-up date, without its form."""
+    party = get_object_or_404(Party, pk=pk, business=request.business)
+    back = redirect(safe_next(request, reverse("business:party_statement", args=[party.pk])))
+    if request.POST.get("off"):
+        party.follow_up_on, party.follow_up_note = None, ""
+        party.save(update_fields=["follow_up_on", "follow_up_note", "updated_at", "updated_by"])
+        messages.success(request, _("Taken off: %(name)s has no day given now.") % {"name": party.name})
+        return back
+    try:
+        day = date.fromisoformat(request.POST.get("other" if "pick" in request.POST else "day", ""))
+    except ValueError:
+        messages.error(request, _("Pick the day they said."))
+        return back
+    if not date.today() <= day <= date.today() + timedelta(days=366 * 3):
+        messages.error(request, _("Pick a day from today on."))
+        return back
+    party.follow_up_on = day
+    party.save(update_fields=["follow_up_on", "updated_at", "updated_by"])
+    messages.success(request, _("Noted: %(name)s pays on %(day)s. You'll be told that day.") % {"name": party.name, "day": date_format(day, "l, j F")})
+    return back
 
 
 # ── Payments ────────────────────────────────────────────────────────────────

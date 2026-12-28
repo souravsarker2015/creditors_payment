@@ -13,6 +13,7 @@ CREDITORS = (gettext_lazy("People you owe (creditors)"), [
     ("pick:borrow", N_("I borrowed"), N_("Record money you took from someone"), "arrow-down", "loan taken record"),
     ("pick:repay", N_("I paid back"), N_("Record money you gave back"), "arrow-up", "repaid payment record"),
     ("creditor_list?due=late", N_("Late to pay back"), N_("Creditors whose day has passed"), "alert", "overdue due date"),
+    ("people_on_time_me", N_("How you pay"), N_("Card bills, creditors and shops: how often you paid on time"), "trophy", "my late record score streak on time"),
     ("creditor_categories", N_("Creditor categories"), N_("Family, bank, friends… the names you pick from"), "tag", "group type"),
 ])
 DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
@@ -48,7 +49,7 @@ SHORT = {
     "creditor_create": N_("Add"), "debtor_create": N_("Add"), "shop_create": N_("Add"),
     "creditor_list?due=late": N_("Late"), "debtor_list?due=late": N_("Late"), "shop_list?due=late": N_("Late"),
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
-    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 
@@ -63,7 +64,7 @@ def _area(key, one, first, usual, picks, label, more="$^"):
 
 AREAS = (
     _area("creditors", "creditor", CREDITORS, ("dashboard", "creditor_list", "pick:borrow", "pick:repay", "creditor_create", "creditor_list?due=late"),
-          "borrow|repay", gettext_lazy("Creditor pages")),
+          "borrow|repay", gettext_lazy("Creditor pages"), "people_on_time_me"),
     _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "people_remind", "debtor_list?due=late"),
           "lend|collect", gettext_lazy("Debtor pages"), "people_remind|people_on_time"),
     _area("shops", "shop", SHOPS, ("shop_dashboard", "shop_list", "pick:shop", "shop_create", "shop_list?due=late"),

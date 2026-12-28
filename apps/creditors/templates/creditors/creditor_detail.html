@@ -169,6 +169,7 @@
             {% csrf_token %}
             {% include "partials/pay_shortcuts.html" with party=creditor pay_type="REPAY" %}
             {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+            {% if remaining > 0 %}<p class="room-line" data-room="REPAY" data-room-who="?kind=creditor&amp;pk={{ creditor.pk }}" hidden aria-live="polite"></p>{% endif %}
             <button type="submit" class="btn btn-primary btn-lg btn-block">{% translate "Save" %}</button>
           </form>
         </div>

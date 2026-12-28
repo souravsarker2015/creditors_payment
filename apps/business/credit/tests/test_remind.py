@@ -48,6 +48,30 @@ class RemindTests(TestCase):
         self.assertEqual(r.context["rows"][-1].party, self.karim)                              # done: to the bottom
         self.assertContains(self.client.get(reverse("business:dues")), "reminded ")
 
+    def test_the_day_they_said_with_one_tap(self):
+        url, page = reverse("business:party_promise", args=[self.karim.pk]), reverse("business:dues_remind")
+        self.assertContains(self.client.get(page), f'data-promise="{url}"')
+        day = date.today() + timedelta(days=5)
+        r = self.client.post(url, {"day": day.isoformat(), "next": page}, follow=True)
+        self.assertContains(r, "Noted: Karim pays on")
+        self.assertContains(r, "They gave a day: nothing to do until then", 1)
+        self.assertEqual([led.party for led in r.context["rows"]], [self.habib, self.karim])              # waits: to the bottom
+        Party.objects.filter(pk=self.karim.pk).update(follow_up_on=date.today() - timedelta(days=2))
+        r = self.client.get(page)
+        self.assertEqual(r.context["rows"][0].party, self.karim)
+        self.assertContains(r, "not paid yet")
+        self.client.post(url, {"day": day.isoformat(), "pick": "1", "other": date.today().isoformat()})
+        self.karim.refresh_from_db()
+        self.assertEqual(self.karim.follow_up_on, date.today())
+        self.assertContains(self.client.post(url, {"off": "1", "next": page}, follow=True), "Karim has no day given now")
+        for bad in ("", "x", (date.today() - timedelta(days=1)).isoformat()):
+            self.client.post(url, {"day": bad})
+        self.karim.refresh_from_db()
+        self.assertIsNone(self.karim.follow_up_on)
+        _b, stranger, _s = make_farm("other2")
+        self.client.force_login(stranger)
+        self.assertEqual(self.client.post(url, {"day": day.isoformat()}).status_code, 404)
+
     def test_only_this_farm_and_only_people_who_see_money(self):
         _b, stranger, _s = make_farm("other")
         self.client.force_login(stranger)

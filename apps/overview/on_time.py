@@ -7,6 +7,9 @@ One simple number for each: on time 4 of 5 times. What counts as a time, in the 
   * a family member with an add-on card: each month they spent something, paid back within ServerSettings.on_time_days of its end.
 A day still to come counts neither way. Fewer than LEAST times: too early to say. With it, how long your money usually stays with them:
 the middle one of the last LAST times it came back whole, the oldest money settled first.
+
+How you pay (/people/on-time/me/) is the same the other way round: creditors and shops as debtors are above, and each card bill, on time
+when it was paid in full by its date (cards/services.PAID).
 """
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -29,6 +32,7 @@ LAST = 10
 DOTS = 10                 # the newest times, drawn as dots
 ORDER = ("good", "fair", "poor", "early")
 NAMES = {"good": gettext_lazy("Pays on time"), "fair": gettext_lazy("Sometimes late"), "poor": gettext_lazy("Often late"), "early": gettext_lazy("Too early to say")}
+MINE = {**NAMES, "good": gettext_lazy("On time")}        # said of you
 TONES = {"good": "good", "fair": "warn", "poor": "critical", "early": "muted"}
 
 
@@ -39,9 +43,12 @@ class Mark:
     what: str                 # which money
     late: int = 0             # days late, when it came late
     open: bool = False        # it still hasn't come
+    note: str = ""            # said instead of the usual words
 
     @property
     def words(self):
+        if self.note:
+            return self.note
         if self.ok:
             return _("on time")
         if self.open:
@@ -51,13 +58,18 @@ class Mark:
 
 @dataclass
 class Score:
-    kind: str                 # "debtor" | "merchant" | "family"
+    kind: str                 # "debtor" | "merchant" | "family"; how you pay: "card" | "creditor" | "shop"
     person: object
     url: str
     left: Decimal = ZERO      # your money with them now
     marks: list = field(default_factory=list)      # newest first
     days: list = field(default_factory=list)       # how long money stayed, each time it came back whole
     active: bool = True
+
+    @property
+    def mine(self):
+        """It's about how you pay them."""
+        return self.kind in ("card", "creditor", "shop")
 
     @property
     def times(self):
@@ -81,7 +93,7 @@ class Score:
 
     @property
     def name(self):
-        return NAMES[self.level]
+        return (MINE if self.mine else NAMES)[self.level]
 
     @property
     def tone(self):
@@ -100,6 +112,8 @@ class Score:
         if self.kind == "family":
             return _("Usually pays you back by the end of the month") if n <= 0 else \
                 ngettext("Usually pays you back %(n)s day after the month ends", "Usually pays you back %(n)s days after the month ends", n) % {"n": n}
+        if self.mine:
+            return _("You usually pay it the same day") if n <= 0 else ngettext("You usually pay it in %(n)s day", "You usually pay it in %(n)s days", n) % {"n": n}
         return _("Usually gives it back the same day") if n <= 0 else ngettext("Usually gives it back in %(n)s day", "Usually gives it back in %(n)s days", n) % {"n": n}
 
     @property
@@ -131,33 +145,37 @@ def stays(outs, backs):
     return days
 
 
-# ── Debtors ─────────────────────────────────────────────────────────────────
+# ── Debtors; creditors and shops the other way round ────────────────────────
 
-def _debtors(user, today, people=None):
-    """`people`: only these, each with `.left` (what they still owe)."""
+def _ledger(user, today, kind="debtor", people=None):
+    """`people`: only these, each with `.left` (what is still owed)."""
+    from django.apps import apps
+
     from apps.core.contact import What, outcomes
     from apps.core.ledgers import everyone
-    from apps.debtors.models import DebtorContact, Transaction
+    from apps.core.promises import KINDS
 
-    people = everyone(user)[2].rows if people is None else people
-    ids = [d.pk for d in people]
-    moves, said = {}, {}
-    for t in Transaction.objects.filter(debtor__in=ids).order_by("date", "created_at").only("debtor_id", "transaction_type", "date", "created_at", "amount"):
-        moves.setdefault(t.debtor_id, []).append(t)
-    for c in DebtorContact.objects.filter(person__in=ids, what=What.PROMISED):
+    book, k = next(x for x in everyone(user) if x.key == kind) if people is None else None, KINDS[kind]
+    people = book.rows if people is None else people
+    ids, (model, who, only) = [d.pk for d in people], k.paid
+    back_type, who_id, moves, said = only["transaction_type"], f"{who}_id", {}, {}
+    for t in apps.get_model(model).objects.filter(**{f"{who}__in": ids}).order_by("date", "created_at").only(who_id, "transaction_type", "date", "created_at", "amount"):
+        moves.setdefault(getattr(t, who_id), []).append(t)
+    for c in k.contacts.filter(person__in=ids, what=What.PROMISED):
         said.setdefault(c.person_id, []).append(c)
     since = today - timedelta(days=365 * YEARS)
+    gave = _("the day you gave") if k.mine else _("the day they gave")
     for d in people:
         mine = moves.get(d.pk, ())
-        outs = [(t.date, t.amount) for t in mine if t.transaction_type == Transaction.LEND]
-        backs = [(t.date, t.created_at, t.amount) for t in mine if t.transaction_type == Transaction.RECEIVE]
+        outs = [(t.date, t.amount) for t in mine if t.transaction_type != back_type]
+        backs = [(t.date, t.created_at, t.amount) for t in mine if t.transaction_type == back_type]
         if not outs:
             continue
-        s = Score("debtor", d, reverse("debtor_detail", args=[d.pk]), max(d.left, ZERO), days=stays(outs, [(p[0], p[2]) for p in backs]), active=d.is_active)
+        s = Score(kind, d, reverse(k.page, args=[d.pk]), max(d.left, ZERO), days=stays(outs, [(p[0], p[2]) for p in backs]), active=d.is_active)
         for r, state in outcomes(said.get(d.pk, ()), backs, today):
             if state in ("kept", "late", "missed"):
                 came = next((p[0] for p in backs if p[0] > r.day), None) if state == "late" else None
-                s.marks.append(Mark(r.day, state == "kept", _("the day they gave"), (came - r.day).days if came else 0, state == "missed"))
+                s.marks.append(Mark(r.day, state == "kept", gave, (came - r.day).days if came else 0, state == "missed"))
         plan = getattr(d, "plan", None)
         if plan is not None:
             s.marks += _installments(plan, d, backs, today)
@@ -278,32 +296,69 @@ def _family(user, today, only=None):
         yield s
 
 
+# ── How you pay ─────────────────────────────────────────────────────────────
+
+def _cards(user, today):
+    """Each card's bills: in full by the date, or not (as services.pay_record counts them)."""
+    from apps.cards import services as sv
+
+    since = today - timedelta(days=365 * YEARS)
+    notes = {sv.LATE: _("paid late"), sv.PARTIAL: _("only a part"), sv.MISSED: _("not paid")}
+    for st in sv.states(user, today):
+        s = Score("card", st.card, reverse("card_detail", args=[st.card.pk]), max(st.owed, ZERO), active=st.card.is_active)
+        for b in st.bills:
+            if b.closing > 0 and b.due >= since and (b.status == sv.PAID or b.status in notes and b.due < today):
+                s.marks.append(Mark(b.due, b.status == sv.PAID, date_format(b.date, "F Y"), open=b.to_pay, note=notes.get(b.status, "")))
+        s.marks.sort(key=lambda m: m.day, reverse=True)
+        yield s
+
+
 def scores(user, today=None, kinds=("debtor", "merchant", "family")):
     """[Score] of everyone who has held your money: the best first, those it's too early to say about last."""
     today = today or timezone.localdate()
-    of = {"debtor": _debtors, "merchant": _merchants, "family": _family}
-    rows = [s for k in kinds for s in of[k](user, today)]
+    of = {"merchant": _merchants, "family": _family, "card": _cards}
+    rows = [s for k in kinds for s in (of[k](user, today) if k in of else _ledger(user, today, k))]
     return sorted(rows, key=lambda s: (ORDER.index(s.level), -(s.pct or 0), -s.times, s.usual is None, s.usual or 0, s.person.name.lower()))
 
 
 def score_of(user, kind, person, today=None):
     """One person's Score (a debtor with `.left` set), or None when they never held any."""
     today = today or timezone.localdate()
-    found = _merchants(user, today, person) if kind == "merchant" else _family(user, today, person.pk) if kind == "family" else _debtors(user, today, [person])
+    found = _merchants(user, today, person) if kind == "merchant" else _family(user, today, person.pk) if kind == "family" else _ledger(user, today, "debtor", [person])
     return next(found, None)
 
 
+def late_cost(user, today):
+    """Late fees and card interest of the last YEARS years: what paying late cost."""
+    from apps.cards.models import CardEntry, ChargeType, EntryKind
+
+    return CardEntry.objects.filter(card__user=user, kind=EntryKind.CHARGE, charge_type__in=[ChargeType.LATE, ChargeType.INTEREST],
+                                    date__gt=today - timedelta(days=365 * YEARS), date__lte=today).aggregate(t=Sum("amount"))["t"] or ZERO
+
+
 @login_required
-def on_time_view(request):
-    rows = scores(request.user)
-    n = {k: sum(1 for s in rows if s.level == k) for k in ORDER}
+def on_time_view(request, me=False):
+    """`me`: how you pay, instead of how they do."""
+    today = timezone.localdate()
+    rows = scores(request.user, today, ("card", "creditor", "shop") if me else ("debtor", "merchant", "family"))
+    names, n = MINE if me else NAMES, {k: sum(1 for s in rows if s.level == k) for k in ORDER}
     show = request.GET.get("show", "")
     if show not in ORDER or not n[show]:
         show = ""
-    risky = [s for s in rows if s.level == "poor" and s.left > 0]
-    return render(request, "overview/on_time.html", {
+    context = {
+        "me": me, "page": reverse("people_on_time_me" if me else "people_on_time"),
         "rows": [s for s in rows if not show or s.level == show], "anyone": bool(rows), "show": show,
-        "tabs": [{"key": "", "name": _("Everyone"), "n": len(rows), "on": not show}]
-                + [{"key": k, "name": NAMES[k], "n": n[k], "on": show == k} for k in ORDER if n[k]],
-        "risky": risky, "risky_sum": sum((s.left for s in risky), ZERO), "years": YEARS, "least": LEAST,
-    })
+        "tabs": [{"key": "", "name": _("All of them") if me else _("Everyone"), "n": len(rows), "on": not show}]
+                + [{"key": k, "name": names[k], "n": n[k], "on": show == k} for k in ORDER if n[k]],
+        "years": YEARS, "least": LEAST,
+    }
+    if me:
+        marks = sorted((m for s in rows for m in s.marks), key=lambda m: m.day, reverse=True)
+        run = next((i for i, m in enumerate(marks) if not m.ok), len(marks))
+        kept = sum(m.ok for m in marks)
+        context |= {"times": len(marks), "kept": kept, "pct": kept * 100 // len(marks) if marks else 0, "run": run, "cost": late_cost(request.user, today),
+                    "total": Score("card", None, "", marks=marks)}
+    else:
+        risky = [s for s in rows if s.level == "poor" and s.left > 0]
+        context |= {"risky": risky, "risky_sum": sum((s.left for s in risky), ZERO)}
+    return render(request, "overview/on_time.html", context)

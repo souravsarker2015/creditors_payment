@@ -1,7 +1,7 @@
 {% load i18n %}{% comment %}
 "They gave a day": one box for the page, opened by any button with data-promise (partials/promise_btn.html). A day is one tap;
 another one is picked below. What's saved: apps/overview/remind.py promise_view. `mine`: the people on this page are ones you owe, so the day is yours.
-{% endcomment %}{% promise_days as days %}
+{% endcomment %}{% promise_days as days %}{% if mine %}{% include "partials/room_js.html" %}{% endif %}
 <dialog id="pb" class="ask pb" closedby="any" aria-labelledby="pb-title">
   <form method="post" class="pb-form">
     {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -14,8 +14,9 @@ another one is picked below. What's saved: apps/overview/remind.py promise_view.
     <label class="pb-amount"><span>{% if mine %}{% translate "How much you'll pay" %}{% else %}{% translate "How much they'll pay" %}{% endif %}</span>
       <input type="text" name="amount" inputmode="decimal" autocomplete="off" class="form-input"></label>
     <div class="pb-days" role="group" aria-label="{% if mine %}{% translate "The day you'll pay" %}{% else %}{% translate 'The day they said' %}{% endif %}">
-      {% for d, name in days %}<button type="submit" name="day" value="{{ d|date:'Y-m-d' }}" class="chip">{{ name }}</button>{% endfor %}
+      {% for d, name in days %}<button type="submit" name="day" value="{{ d|date:'Y-m-d' }}" class="chip"><span>{{ name }}</span></button>{% endfor %}
     </div>
+    {% if mine %}<p class="room-line" id="pb-room" hidden aria-live="polite"></p>{% endif %}
     <div class="pb-other">
       <label><span>{% translate "Another day" %}</span><input type="date" name="other" data-native min="{{ days.0.0|date:'Y-m-d' }}" class="form-input"></label>
       <button type="submit" name="pick" value="1" class="btn btn-secondary">{% translate "Save this day" %}</button>
@@ -30,6 +31,29 @@ another one is picked below. What's saved: apps/overview/remind.py promise_view.
 <script>
 (function () {
   var box = document.getElementById("pb"), form = box.querySelector("form"), now = document.getElementById("pb-now");
+  // a day of your own: is the money there then? (overview/room.py)
+  var room = document.getElementById("pb-room"), who = [];
+  function keep() {
+    var R = window.ftRoom, a = R.num(form.elements.amount.value), mine = who.join();
+    form.querySelectorAll("[name=day] small").forEach(function (s) { s.remove(); });
+    if (!a || who.length < 2) { room.hidden = true; return; }
+    R.ask("?kind=" + who[0] + "&pk=" + who[1]).then(function (r) {
+      if (!r.tracked || mine !== who.join() || R.num(form.elements.amount.value) !== a) return;
+      var at = {}, T = R.T, first = r.free.findIndex(function (x) { return x >= a; }), best = r.free.indexOf(Math.max.apply(null, r.free)), n = r.free.length - 1;
+      r.days.forEach(function (d, i) { at[d] = i; });
+      form.querySelectorAll("[name=day]").forEach(function (b) {
+        var i = at[b.value], s = document.createElement("small"), ok = r.free[i] >= a;
+        if (i === undefined || b.querySelector("small")) return;
+        s.dataset.ok = ok ? "1" : "0"; s.textContent = ok ? T.there : R.say(T.chip, { x: R.taka(a - r.free[i]) }); b.append(s);
+      });
+      var o = at[form.elements.other.value], ok = o !== undefined ? r.free[o] >= a : first >= 0;
+      room.textContent = o !== undefined ? R.say(ok ? T.day : T.dayShort, { d: r.names[o], x: R.taka(a - r.free[o]) }) :
+        first === 0 ? T.today : first > 0 ? R.say(T.from, { d: r.names[first] }) :
+        r.free[best] >= 1 ? R.say(T.part, { n: n, a: R.taka(r.free[best]), d: r.names[best] }) : R.say(T.none, { n: n });
+      room.dataset.tone = ok ? "good" : "warn"; room.hidden = false;
+    });
+  }
+  if (room) form.addEventListener("input", keep);
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-promise]");
     if (!b) return;
@@ -38,9 +62,11 @@ another one is picked below. What's saved: apps/overview/remind.py promise_view.
     document.getElementById("pb-name").textContent = b.dataset.name;
     form.elements.amount.value = b.dataset.amount || "";
     form.elements.other.value = "";
+    form.querySelector(".pb-amount").hidden = !b.dataset.amount;
     now.textContent = b.dataset.now ? " · " + b.dataset.now : "";
     now.hidden = document.getElementById("pb-off").hidden = !b.dataset.now;
     form.querySelectorAll("[name=day]").forEach(function (d) { d.classList.toggle("is-on", d.value === b.dataset.day); });
+    if (room) { room.hidden = true; who = (b.dataset.promise.match(/\/(\w+)\/(\d+)\/$/) || []).slice(1); keep(); }
     box.showModal();
     form.querySelector("[name=day]").focus();
   });

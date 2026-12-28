@@ -1,0 +1,51 @@
+{% load i18n %}{% comment %}
+"Is the money there?" (overview/room.py), said as you type. Once on a page. Two uses:
+  * a line in a form: <p class="room-line" data-room="LEND" data-room-who="?kind=creditor&pk=5" hidden aria-live="polite"></p>: about [name=amount], while
+    [name=transaction_type] is that kind (data-room="": always), the day isn't gone by and a wallet is picked. data-room-card: about the card in [name=card];
+  * the box where you give a day (partials/promise_box.html, mine): which days you can keep.
+Nothing is asked for until it's needed, and nothing is said without wallets.
+{% endcomment %}
+<script>
+(function () {
+  var asked = {}, URL_ = "{% url 'people_room' %}";
+  var T = {
+    ok: "{% translate "The money is there. %(a)s stays free after what's due by %(d)s."|escapejs %}",
+    over: "{% translate "That's %(x)s more than your wallets hold now."|escapejs %}",
+    short: "{% translate "You'd run %(x)s short by %(d)s."|escapejs %}",
+    why: "{% translate "The biggest to pay before then: %(n)s, %(a)s on %(d)s."|escapejs %}",
+    chip: "{% translate "%(x)s short"|escapejs %}", there: "{% translate "money is there"|escapejs %}",
+    today: "{% translate "You have the money today."|escapejs %}", from: "{% translate "You'll have the money from %(d)s."|escapejs %}",
+    part: "{% translate "All of it isn't there in the next %(n)s days. Up to %(a)s is, on %(d)s."|escapejs %}", none: "{% translate "The money isn't there in the next %(n)s days, with what's due counted."|escapejs %}",
+    day: "{% translate "%(d)s: the money is there."|escapejs %}", dayShort: "{% translate "%(d)s: %(x)s short."|escapejs %}"
+  };
+  var num = function (v) { var n = parseFloat(String(v || "").replace(/,/g, "")); return isFinite(n) ? n : 0; };
+  var taka = function (v) { v = Math.round(v * 100) / 100; return "৳" + v.toLocaleString("en-IN", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  var say = function (t, o) { return t.replace(/%\((\w+)\)s/g, function (_m, k) { return o[k]; }); };
+  var ask = function (who) {
+    return asked[who] = asked[who] || fetch(URL_ + who, { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { delete asked[who]; return {}; });
+  };
+  var words = window.ftRoom = { ask: ask, num: num, taka: taka, say: say, T: T };
+
+  function line(p) {
+    var f = p.closest("form"), kind = f.querySelector("[name=transaction_type]:checked"), wallet = f.querySelector("[name=wallet]"), day = f.querySelector("[name=date]"), a = num(f.elements.amount.value);
+    var on = a > 0 && (!p.dataset.room || (kind && kind.value === p.dataset.room)) && !(wallet && !wallet.value) && !(day && day.value && day.value < document.documentElement.dataset.today);
+    if (!on) { p.hidden = true; return; }
+    var card = p.dataset.roomCard !== undefined ? (f.elements.card || {}).value : "";
+    if (p.dataset.roomCard !== undefined && !card) { p.hidden = true; return; }
+    ask(card ? "?kind=card&pk=" + card : p.dataset.roomWho || "").then(function (r) {
+      if (!r.tracked || num(f.elements.amount.value) !== a) { if (!r.tracked) p.hidden = true; return; }
+      // on each day: what's held then, less what you pay now or what's due to them by then, whichever is more
+      var left = Math.min.apply(null, r.line.map(function (x) { return x[0] - Math.max(a, x[1]); })), by = r.names[r.after] || "", t;
+      if (a > r.now) t = say(T.over, { x: taka(a - r.now) });
+      else if (left < 0) t = say(T.short, { x: taka(-left), d: by }) + (r.why ? " " + say(T.why, { n: r.why.name, a: taka(r.why.amount), d: r.why.day }) : "");
+      else t = say(T.ok, { a: taka(left), d: by });
+      p.dataset.tone = left < 0 || a > r.now ? "warn" : "good"; p.textContent = t; p.hidden = false;
+    });
+  }
+  document.querySelectorAll("[data-room]").forEach(function (p) {
+    var f = p.closest("form"), wait, soon = function () { clearTimeout(wait); wait = setTimeout(function () { line(p); }, 250); };
+    f.addEventListener("input", soon); f.addEventListener("change", soon); f.addEventListener("room", soon); soon();
+  });
+})();
+</script>

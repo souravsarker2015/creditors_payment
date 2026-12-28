@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.due_list_view, name="dues"),
     path("party/<int:pk>/", views.statement_view, name="party_statement"),
+    path("party/<int:pk>/promise/", views.promise_view, name="party_promise"),
     path("party/<int:pk>/follow-up/", views.follow_up_view, name="party_follow_up"),
     path("party/<int:pk>/reminded/", views.reminded_view, name="party_reminded"),
     path("remind/", views.remind_view, name="dues_remind"),

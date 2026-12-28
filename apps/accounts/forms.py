@@ -914,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -941,6 +941,7 @@ class NotifySettingsForm(forms.ModelForm):
             "notify_due_days": _("Loans, collections, shop dues, installments and card bills show up this many days before their date — and again when late."),
             "household_send_days": _("Days at the start of a month, until each member's account is sent. 0: never."),
             "promise_eve_days": _("When you tell a creditor or a shop “I'll pay on the 10th”. You're told on the day too. 0: only on the day."),
+            "room_days": _("Under the amount, and in the box where you give a day: is the money there, with what's due in these days still covered?"),
             "on_time_days": _("For the “Who pays on time” page: what they spent in March and paid back by 10 April counts as on time."),
             "notify_keep_days": _("Older ones are removed by themselves, read or not."),
             "push_on": _("Each person turns it on for their own phone or computer, on their Notifications page. The text is sealed: only that device can read it."),
@@ -964,7 +965,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days"))
+        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days"))
 
 
 class CardUseSettingsForm(forms.ModelForm):

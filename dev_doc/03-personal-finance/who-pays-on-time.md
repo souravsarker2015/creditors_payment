@@ -10,7 +10,7 @@
 | [overview/on_time.html](../../apps/overview/templates/overview/on_time.html) | পাতা |
 | [partials/on_time_hint.html](../../templates/partials/on_time_hint.html) | এক লাইনের ইঙ্গিত, অন্য পাতায় |
 
-URL: `/people/on-time/` (`people_on_time`), `?show=good|fair|poor|early`।
+URL: `/people/on-time/` (`people_on_time`), `?show=good|fair|poor|early`; আপনার নিজেরটা `/people/on-time/me/` (`people_on_time_me`)।
 
 ## কোনটা "একবার" ধরা হয় (গত ২ বছর, `YEARS`)
 
@@ -26,6 +26,15 @@ URL: `/people/on-time/` (`people_on_time`), `?show=good|fair|poor|early`।
 - **নাম:** ৯০%+ "Pays on time", ৬০%+ "Sometimes late", কম হলে "Often late" (সীমা `report_card.GOOD/FAIR`)। `LEAST` = ২ বারের কমে "Too early to say"।
 - **"Usually gives it back in N days":** টাকা কত দিন থাকে, তার median (শেষ ১০ বার); সবচেয়ে পুরোনো টাকা আগে শোধ ধরা হয় (`stays`)। পরিবারের জন্য মাস শেষের কত দিন পরে।
 - ক্রম: ভালো আগে, "Too early" শেষে।
+
+## আপনি কেমন দেন ("How you pay", ২৯ ডিসেম্বর ২০২৬)
+
+একই পাতার অন্য পাশ: কার্ডের বিল, পাওনাদার ও দোকান।
+
+- **কার্ড:** প্রতিটি বিল একবার (`services` -এর অবস্থা): `PAID` মানে শেষ তারিখের মধ্যে পুরোটা। দেরিতে, অংশ বা ন্যূনতম, না দেওয়া: সময়মতো নয়। কার্ডের `pay_record`-এর সাথে একই নিয়ম, শুধু ২ বছর ধরে।
+- **পাওনাদার, দোকান:** দেনাদারের নিয়মই উল্টো দিক থেকে (`_ledger(kind)`): আপনার দেওয়া দিন, কিস্তি, না হলে `due_date`।
+- উপরে সব মিলিয়ে শতাংশ, শেষ কয়টা পরপর সময়মতো, আর লেট ফি ও কার্ডের সুদে কত গেছে (`late_cost`)।
+- ঢোকার পথ: পাতার উপরের দুই ট্যাব, কার্ড ও পাওনাদারের "All" বাক্স, কার্ডের Overview ও কার্ডের পাতায় "বিল সময়মতো" লেখাটা।
 
 ## কোথায় দেখা যায়
 

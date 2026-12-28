@@ -43,6 +43,7 @@ URL: `/business/baki/` — কোড: [apps/business/credit/](../../apps/busines
 - নম্বর রূপান্তর: `01XXXXXXXXX` → `8801XXXXXXXXX`।
 - `reminded_on` আজকের তারিখ বসে, যাতে দিনে দুবার না যায়।
 - `follow_up_on` + নোট: প্রতিশ্রুত তারিখ (Home ও আসন্ন টাকায় আসে)।
+- **They gave a day** (২৯ ডিসেম্বর ২০২৬): reminder পাতায় এক চাপে দিন রাখা (`party_promise`, একই [বাক্স](../03-personal-finance/remind-round.md), অঙ্ক ছাড়া)। দিন না আসা পর্যন্ত তিনি তালিকার নিচে, "nothing to do until then"-এর তলায়; দিন পেরোলে আবার উপরে, লাল লেখায়।
 
 ## অনুমতি
 

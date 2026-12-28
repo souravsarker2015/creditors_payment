@@ -124,6 +124,7 @@
             {% include "partials/on_time_hint.html" with score=score %}
             {% include "partials/pay_shortcuts.html" with party=debtor pay_type="RECEIVE" %}
             {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+            <p class="room-line" data-room="LEND" hidden aria-live="polite"></p>
             <button type="submit" class="btn btn-primary btn-lg btn-block">{% translate "Save" %}</button>
           </form>
         </div>
@@ -146,4 +147,4 @@
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}{% include "partials/remind_js.html" %}{% if remaining > 0 %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}
+{% block extra_js %}{% include "partials/room_js.html" %}{% include "partials/remind_js.html" %}{% if remaining > 0 %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}

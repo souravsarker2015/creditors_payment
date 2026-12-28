@@ -141,6 +141,55 @@ class FamilyTests(Base):
         self.assertEqual(scores(self.user, self.today), [])
 
 
+class HowYouPayTests(Base):
+    """The same the other way round (/people/on-time/me/)."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("people_on_time_me")
+
+    def test_creditors_and_shops(self):
+        from apps.creditors.models import Creditor, CreditorContact, Transaction as CT
+        from apps.shops.models import Shop, Transaction as ST
+
+        c = Creditor.objects.create(user=self.user, name="Karim")
+        CT.objects.create(creditor=c, transaction_type=CT.BORROW, amount=D(3000), date=self.day(-60))
+        for made, day, paid in ((-50, -40, -42), (-30, -20, -14)):
+            CreditorContact.objects.create(person=c, what=What.PROMISED, date=self.day(made), day=self.day(day), amount=D(1000), created_at=self.now + timedelta(days=made))
+            t = CT.objects.create(creditor=c, transaction_type=CT.REPAY, amount=D(1000), date=self.day(paid))
+            CT.objects.filter(pk=t.pk).update(created_at=self.now + timedelta(days=paid))
+        shop = Shop.objects.create(user=self.user, name="Mama Store", due_date=self.day(-5))
+        ST.objects.create(shop=shop, transaction_type=ST.PURCHASE, amount=D(500), date=self.day(-20))
+        r = self.client.get(self.url)
+        by = {s.person.name: s for s in r.context["rows"]}
+        self.assertEqual([(m.ok, m.late, m.what) for m in by["Karim"].marks], [(False, 6, "the day you gave"), (True, 0, "the day you gave")])
+        self.assertEqual([m.open for m in by["Mama Store"].marks], [True])
+        self.assertEqual((r.context["times"], r.context["kept"], r.context["run"], r.context["pct"]), (3, 1, 0, 33))
+        self.assertContains(r, "you owe ৳1,000 now")
+        self.assertEqual(scores(self.user, self.today), [])                              # nobody owes you
+
+    def test_card_bills(self):
+        from apps.cards import services as sv
+
+        card = Card.objects.create(user=self.user, name="EBL", statement_day=5, due_day=25, limit=D(500000), opening_date=self.day(-200), bill_covers=BillCovers.DAY_BEFORE)
+        CardEntry.objects.create(card=card, kind=EntryKind.SPEND, amount=D(900), date=self.day(-150))
+        CardEntry.objects.create(card=card, kind=EntryKind.CHARGE, charge_type="late", amount=D(575), date=self.day(-60))
+        st, = sv.states(self.user, self.today)
+        record = sv.pay_record([st], self.today, days=730)
+        s = self.one("card")
+        self.assertEqual((s.times, s.kept), (record.total, record.on_time))
+        self.assertGreater(s.times, 2)
+        r = self.client.get(self.url)
+        self.assertContains(r, "Late fees and card interest cost you ৳575 in 2 years.")
+        self.assertContains(r, "not paid")
+        self.assertContains(self.client.get(reverse("card_detail", args=[card.pk])), self.url)
+
+    def test_nothing_yet_and_the_way_there(self):
+        self.assertContains(self.client.get(self.url), "Nothing to count yet")
+        self.assertContains(self.client.get(reverse("people_on_time")), self.url)
+        self.assertContains(self.client.get(reverse("creditor_list")), self.url)
+
+
 class PageTests(Base):
     def setUp(self):
         super().setUp()

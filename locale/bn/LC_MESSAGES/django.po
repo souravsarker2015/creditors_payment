@@ -61689,7 +61689,7 @@ msgid "Debtors, card merchants and family side by side. Look here before you len
 msgstr "দেনাদার, কার্ডের মার্চেন্ট আর পরিবার পাশাপাশি। আবার ধার দেওয়ার আগে এখানে দেখুন।"
 
 msgid "How they pay"
-msgstr "কেমন দেন"
+msgstr "তাঁরা কেমন দেন"
 
 msgid "See who"
 msgstr "কারা দেখুন"
@@ -61798,3 +61798,118 @@ msgid "Kept their word %(k)s of %(n)s time"
 msgid_plural "Kept their word %(k)s of %(n)s times"
 msgstr[0] "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"
 msgstr[1] "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"
+
+msgid "Under the amount, and in the box where you give a day: is the money there, with what's due in these days still covered?"
+msgstr "টাকার ঘরের নিচে, আর দিন দেওয়ার বাক্সে: এই কয় দিনের দেনা মিটিয়েও টাকা থাকবে কি?"
+
+msgid "When you lend or pay back, look this many days ahead"
+msgstr "ধার দিলে বা শোধ করলে সামনের এত দিন দেখবে"
+
+msgid "They gave a day: nothing to do until then"
+msgstr "দিন বলেছেন: সেদিন পর্যন্ত কিছু করার নেই"
+
+msgid "said %(date)s, not paid yet"
+msgstr "%(date)s বলেছিলেন, এখনো দেননি"
+
+msgid "Noted: %(name)s pays on %(day)s. You'll be told that day."
+msgstr "লেখা হলো: %(name)s %(day)s দেবেন। ওই দিন আপনাকে জানানো হবে।"
+
+msgid "How you pay"
+msgstr "আপনি কেমন দেন"
+
+msgid "Your bills, creditors and shops: how often you paid on time"
+msgstr "আপনার বিল, পাওনাদার আর দোকান: কতবার সময়মতো দিয়েছেন"
+
+msgid "Card bills, creditors and shops: how often you paid on time"
+msgstr "কার্ডের বিল, পাওনাদার আর দোকান: কতবার সময়মতো দিয়েছেন"
+
+msgid "the day you gave"
+msgstr "আপনার দেওয়া দিন"
+
+msgid "paid late"
+msgstr "দেরিতে দিয়েছেন"
+
+msgid "only a part"
+msgstr "শুধু একটা অংশ"
+
+msgid "not paid"
+msgstr "দেননি"
+
+msgid "You usually pay it the same day"
+msgstr "সাধারণত সেদিনই দিয়ে দেন"
+
+msgid "Your card bills, creditors and shops: how often you paid by the day."
+msgstr "আপনার কার্ডের বিল, পাওনাদার আর দোকান: কতবার দিনের মধ্যে দিয়েছেন।"
+
+msgid "Whose payments"
+msgstr "কার দেওয়া"
+
+msgid "The last %(run)s in a row on time"
+msgstr "শেষ %(run)sটা পরপর সময়মতো"
+
+msgid "Not one late. Well done!"
+msgstr "একটাও দেরি হয়নি। দারুণ!"
+
+msgid "you owe %(a)s now"
+msgstr "এখন আপনার দেনা %(a)s"
+
+msgid "No bill has come due yet."
+msgstr "এখনো কোনো বিলের দিন আসেনি।"
+
+msgid "Card bills: paid in full by the pay-by date. Only a part, or the minimum, isn't on time: interest runs on the rest."
+msgstr "কার্ডের বিল: শেষ তারিখের মধ্যে পুরোটা। শুধু একটা অংশ বা ন্যূনতম দিলে সময়মতো নয়: বাকিটার উপর সুদ চলে।"
+
+msgid "Creditors and shops: each day you said you'd pay, each installment, or the due date when there's neither."
+msgstr "পাওনাদার আর দোকান: যে যে দিন দেবেন বলেছেন, প্রতিটা কিস্তি, আর দুটোর কোনোটা না থাকলে শেষ তারিখ।"
+
+msgid "Nothing to count yet"
+msgstr "গোনার মতো কিছু এখনো নেই"
+
+msgid "Once a card bill comes due, or you pay back a creditor or a shop, you'll see here how often you paid on time."
+msgstr "কার্ডের বিলের দিন এলে, বা পাওনাদার কিংবা দোকানকে শোধ করলে এখানে দেখবেন কতবার সময়মতো দিয়েছেন।"
+
+msgid "The money is there. %%(a)s stays free after what's due by %%(d)s."
+msgstr "টাকা আছে। %%(d)s পর্যন্ত যা দিতে হবে তা বাদে %%(a)s হাতে থাকবে।"
+
+msgid "That's %%(x)s more than your wallets hold now."
+msgstr "এখন ওয়ালেটে যা আছে তার চেয়ে %%(x)s বেশি।"
+
+msgid "You'd run %%(x)s short by %%(d)s."
+msgstr "%%(d)s-এর মধ্যে %%(x)s কম পড়বে।"
+
+msgid "The biggest to pay before then: %%(n)s, %%(a)s on %%(d)s."
+msgstr "তার আগে সবচেয়ে বড় দেনা: %%(n)s, %%(d)s %%(a)s।"
+
+msgid "%%(x)s short"
+msgstr "%%(x)s কম"
+
+msgid "money is there"
+msgstr "টাকা থাকবে"
+
+msgid "You have the money today."
+msgstr "টাকা আজই আছে।"
+
+msgid "You'll have the money from %%(d)s."
+msgstr "%%(d)s থেকে টাকা থাকবে।"
+
+msgid "All of it isn't there in the next %%(n)s days. Up to %%(a)s is, on %%(d)s."
+msgstr "সামনের %%(n)s দিনে পুরোটা থাকবে না। %%(d)s সর্বোচ্চ %%(a)s দেওয়া যাবে।"
+
+msgid "The money isn't there in the next %%(n)s days, with what's due counted."
+msgstr "যা দিতে হবে তা ধরলে সামনের %%(n)s দিনে টাকাটা থাকবে না।"
+
+msgid "%%(d)s: the money is there."
+msgstr "%%(d)s: টাকা থাকবে।"
+
+msgid "%%(d)s: %%(x)s short."
+msgstr "%%(d)s: %%(x)s কম পড়বে।"
+
+msgid "You usually pay it in %(n)s day"
+msgid_plural "You usually pay it in %(n)s days"
+msgstr[0] "সাধারণত %(n)s দিনে দিয়ে দেন"
+msgstr[1] "সাধারণত %(n)s দিনে দিয়ে দেন"
+
+msgid "Late fees and card interest cost you %(a)s in %(n)s year."
+msgid_plural "Late fees and card interest cost you %(a)s in %(n)s years."
+msgstr[0] "%(n)s বছরে লেট ফি আর কার্ডের সুদে গেছে %(a)s।"
+msgstr[1] "%(n)s বছরে লেট ফি আর কার্ডের সুদে গেছে %(a)s।"

@@ -53,6 +53,7 @@ GROUPS = [
         ("card_summary", N_("Your month in short"), N_("Bought, paid, fees: one page a month"), "note", "month summary"),
         ("card_year", N_("The year on one page"), N_("What the cards cost, and what to do better"), "calendar", "year end"),
         ("card_review", N_("Card review"), N_("Which cards are worth keeping"), "trophy", "keep close annual fee"),
+        ("people_on_time_me", N_("How you pay"), N_("Your bills, creditors and shops: how often you paid on time"), "trophy", "my late record score streak"),
         ("card_guide", N_("Guide"), N_("What to tap for each thing that happens, with examples"), "book", "help how to"),
         ("card_rights", N_("Your rights as a cardholder"), N_("What the bank may charge, and what it may not"), "shield", "bangladesh bank complaint interest"),
     ]),
@@ -71,7 +72,7 @@ COVERS = {
 SHORT = {
     "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
     "card_family": N_("Family"), "card_lists": N_("Banks"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
-    "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"),
+    "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
     "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),
     "card_categories": N_("Categories"), "card_entry_new:cash": N_("To bKash"), "card_charges": N_("Charges"), "card_ways": N_("Ways"),
@@ -88,4 +89,4 @@ AREA = Area(
 
 def search_pages():
     """For the app's search (core/search.PAGES): (title, page, area, other words); the overview is there as "Credit cards"."""
-    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind", "people_on_time")]
+    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind", "people_on_time", "people_on_time_me")]

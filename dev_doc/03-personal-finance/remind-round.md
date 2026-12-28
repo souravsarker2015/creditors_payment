@@ -64,6 +64,7 @@
 
 - সেই দিন পর্যন্ত দেরি ধরা হয় না: তালিকা, Overview, Home, Upcoming (kind `mine`, "You said you'd pay")।
 - **মনে করানো:** দিনের `ServerSettings.promise_eve_days` দিন আগে (শুরুতে ১; ০ = শুধু ওই দিন), ওই দিন, আর না দিলে পরেও। আগের দিনের খবরের key-র শেষে `:eve`, তাই ওই দিন আবার জানায়।
+- দিন বাছার সময় প্রতিটি দিনের নিচে লেখা থাকে টাকা থাকবে কি না — [is-the-money-there.md](is-the-money-there.md)।
 - মেসেজও একই দিন বলে (`nudges.you_owe(promise=…)`): সামনে হলে "I'll pay you ৳… on …", ওই দিন "as I said", পার হলে "I'm late, sorry"।
 - ইতিহাস কার্ডের নাম "What you paid and promised": কবে দিলেন, কোন কথা রাখলেন, "You kept your word k of n times"।
 - মডেল `CreditorContact` (`creditors/0016`), `ShopContact` (`shops/0011`)।

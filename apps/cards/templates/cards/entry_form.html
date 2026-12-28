@@ -389,6 +389,9 @@
       {% endif %}
     </div>
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if kind == "pay" and not obj %}<div class="card-body pay-room" x-show="src === 'wallet' && cur !== 'usd'">{# is the money there for the other things due? #}
+      <p class="room-line" data-room="" data-room-card hidden aria-live="polite" x-effect="amount; wallet; card; $nextTick(() => $dispatch('room'))"></p>
+    </div>{% endif %}
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
       {% if not obj and not steps %}<button type="submit" name="another" value="1" class="btn btn-secondary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Save and add another" %}</button>{% endif %}
@@ -768,4 +771,5 @@ document.addEventListener("alpine:init", function () {
   });
 });
 </script>
+{% if kind == "pay" and not obj %}{% include "partials/room_js.html" %}{% endif %}
 {% endblock %}

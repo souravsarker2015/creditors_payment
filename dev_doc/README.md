@@ -37,7 +37,8 @@
 - [পাওনাদার (creditors)](03-personal-finance/creditors.md) — লিস্টে নিষ্ক্রিয় আলাদা রাখা/ধরা, নতুন ফিল্টার, cards/table, Excel/PDF download মোটসহ, বাংলায় নাম, rich-text নোট (মোটা/বাঁকা/দাগ, লেখার রং, হাইলাইট), সই করার জায়গা, বিবরণী PDF
 - [দেনাদার (debtors)](03-personal-finance/debtors.md) — পাওনাদারের মতোই (বাংলায় নাম, rich-text নোট, বিবরণী PDF)
 - [একে একে মনে করানো](03-personal-finance/remind-round.md) — যাঁদের কাছে টাকা পাওনা (দেনাদার, merchant, পরিবারের কার্ড) এক পাতায়, WhatsApp/SMS মেসেজ তৈরি, আজ কাকে মনে করানো হলো; "৫ তারিখে দেব" এক চাপে রাখা (তাঁদের দেওয়া দিন, আর পাওনাদার/দোকানকে আপনার দেওয়া দিন); কবে মনে করালেন ও কবে টাকা এলো তার ইতিহাস
-- [কে সময়মতো দেন](03-personal-finance/who-pays-on-time.md) — দেনাদার, merchant ও পরিবার পাশাপাশি: কতবার সময়মতো, টাকা সাধারণত কত দিন থাকে; দেওয়ার আগে ইঙ্গিত
+- [কে সময়মতো দেন](03-personal-finance/who-pays-on-time.md) — দেনাদার, merchant ও পরিবার পাশাপাশি: কতবার সময়মতো, টাকা সাধারণত কত দিন থাকে; দেওয়ার আগে ইঙ্গিত; আর আপনি নিজে কেমন দেন
+- [টাকা থাকবে কি?](03-personal-finance/is-the-money-there.md) — ধার, শোধ বা দিন দেওয়ার আগে: সামনের দেনা মিটিয়েও টাকা থাকবে কি না
 - [দোকানের বাকি](03-personal-finance/shops.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Contributors](03-personal-finance/contributors.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Wallets](03-personal-finance/wallets.md)
