@@ -123,6 +123,7 @@
         </div>
       </section>
 
+      {% if spent > 0 %}<a href="{% url 'household_messages' %}" class="card ec-link">{% include "partials/icon.html" with name="chat" %}<span class="min-w-0"><b>{% translate "Send their month's account" %}</b><span>{% translate "What they bought, what you gave back and what's left, ready for WhatsApp" %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
       {% if member.is_active %}<a href="{% url 'household_now' %}?paid={{ member.pk }}" class="card ec-link" data-no-prefetch>{% include "partials/icon.html" with name="cart" %}<span class="min-w-0"><b>{% translate "They bought something" %}</b><span>{% translate "Write down bazar they paid for" %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
 
       {% if spent > 0 %}
@@ -132,6 +133,8 @@
         <div class="meter meter-lg" data-tone="good"><span style="width: {% if settled_pct|add:0 > 100 %}100{% else %}{{ settled_pct }}{% endif %}%"></span></div>
       </section>
       {% endif %}
+
+      {% include "partials/contact_history.html" with h=history kind="member" title=_("Accounts you sent") %}
     </aside>
   </div>
 </div>

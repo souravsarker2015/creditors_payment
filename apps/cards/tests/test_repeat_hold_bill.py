@@ -205,7 +205,7 @@ class DashboardTileTests(_Today):
         CardRepeat.objects.create(card=self.c, name="Domain", amount=D("1200"), day=27, every=12, start=date(2026, 12, 1),
                                   last_made=date(2026, 12, 13))
         self.buy("1000", date(2026, 12, 10))
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(page, "Subscriptions")
         self.assertContains(page, '<dd class="stat-value">৳1,300<small class="stat-per">a month</small></dd>', html=True)
         self.assertContains(page, "2 repeating purchases")

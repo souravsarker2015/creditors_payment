@@ -20,7 +20,7 @@ class GuideTests(Base):
     def test_a_new_user_sees_the_five_steps_and_the_guide(self):
         new = User.objects.create_user("new", "n@example.com", PW)
         self.client.force_login(new)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         steps = r.context["steps"]
         self.assertEqual((steps["done"], steps["total"]), (0, 5))
         self.assertTrue(steps["rows"][0]["next"])
@@ -31,11 +31,11 @@ class GuideTests(Base):
             self.assertContains(g, part)
 
     def test_the_steps_tick_themselves(self):
-        steps = self.client.get(reverse("card_dashboard")).context["steps"]
+        steps = self.client.get(reverse("card_dashboard"), {"part": "all"}).context["steps"]
         self.assertEqual([s["done"] for s in steps["rows"]], [True, True, True, False, False])
         self.entry("cash", "1000", timezone.localdate(), wallet=self.bkash)
         self.entry("pay", "1000", timezone.localdate(), wallet=self.bkash)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertTrue(r.context["steps"]["all"])
         self.assertNotContains(r, "Getting started")                     # done: out of the way
 
@@ -60,7 +60,7 @@ class RecordTests(Base):
 
     def test_every_list_opens_the_details(self):
         detail = reverse("card_entry_detail", args=[self.cash.pk])
-        for url in (reverse("card_dashboard"), reverse("card_detail", args=[self.card.pk]), reverse("card_records"),
+        for url in (reverse("card_dashboard") + "?part=all", reverse("card_detail", args=[self.card.pk]), reverse("card_records"),
                     reverse("card_mfs_detail", args=[self.bkash.pk])):
             r = self.client.get(url)
             self.assertContains(r, detail, msg_prefix=url)

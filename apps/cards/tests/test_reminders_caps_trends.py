@@ -41,7 +41,7 @@ class ReminderTests(Base):
     def test_shown_with_a_reminder_ready(self):
         self.rina.phone = "01712345678"
         self.rina.save()
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(page, "Owes ৳7,000 for 2 months")
         self.assertContains(page, "https://wa.me/8801712345678?text=")
         self.assertContains(page, reverse("card_addon_statement", args=[self.rina.pk]) + "?month=2026-10#settle")
@@ -66,7 +66,7 @@ class ReminderTests(Base):
         nov = self.client.get(reverse("card_addon_statement", args=[self.rina.pk]) + "?month=2026-11")
         self.assertContains(nov, "Yours to pay — nothing to settle")
         self.assertNotContains(nov, "Left to settle")
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), "Remind on WhatsApp")
+        self.assertNotContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Remind on WhatsApp")
         fy = wt.family_year(self.me, 2026, TODAY)
         self.assertEqual(fy.left, D("0"))
 
@@ -139,7 +139,7 @@ class TrendTests(Base):
 
     def test_on_the_dashboard_and_its_page(self):
         CardCap.objects.create(user=self.me, category=self.food, month_cap=D("10000"))
-        dash = self.client.get(reverse("card_dashboard"))
+        dash = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(dash, "Card spending by category")
         self.assertContains(dash, "Groceries on your cards is up 30%")
         self.assertContains(dash, "↑ 30%")

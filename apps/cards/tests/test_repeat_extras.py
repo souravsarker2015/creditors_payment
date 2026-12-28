@@ -84,7 +84,7 @@ class LikelyTests(_Today):
         self.assertContains(page, 'value="Spotify!"')
         self.assertContains(page, 'value="2027-01-01"')
         self.assertContains(self.client.get(reverse("card_repeats")), "These look like they repeat every month")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "a subscription?")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "a subscription?")
         CardRepeat.objects.create(card=self.c, name="spotify", amount=D("299"), day=12, start=date(2027, 1, 1))
         self.assertEqual(rp.likely(self.me, TODAY), [])
 
@@ -152,4 +152,4 @@ class SummarySwitchTests(_Today):
         self.assertEqual(mail.outbox[-1].subject, "Your cards in November: ৳4,000 spent")
         self.client.post(reverse("card_summary_email"), {"action": "on"})
         self.assertTrue(UserProfile.objects.get(user=self.me).card_summary_email)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Monthly summary, early each month")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Monthly summary, early each month")

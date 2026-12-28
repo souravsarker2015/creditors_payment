@@ -36,8 +36,8 @@ log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
 CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
-                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:")
-DUE_KINDS = ("due", "plan", "bill")          # forecast items that need someone to act (not regular income/spending)
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:")
+DUE_KINDS = ("due", "plan", "bill", "said")          # forecast items that need someone to act (not regular income/spending)
 
 
 def _settings():
@@ -87,6 +87,9 @@ def mark_read(qs):
 # ── The check ───────────────────────────────────────────────────────────────
 
 def _when(item, today):
+    if item.kind == "said":                       # the day they gave themselves
+        return (_("They said %(d)s, and it hasn't come. Send them a reminder.") % {"d": date_format(item.date, "j M")} if item.late else
+                _("That's today. A reminder is ready to send."))
     if item.late:
         return _("Late since %(d)s") % {"d": date_format(item.date, "j M")}
     days = (item.date - today).days
@@ -106,7 +109,7 @@ def _due(user, today, days):
     f = forecast(user, today, days)
     out = []
     for item in f.items:
-        if item.kind not in DUE_KINDS:
+        if item.kind not in DUE_KINDS or item.kind == "said" and item.date > today:      # the day they gave: said on that day, not before
             continue
         kind = Kind.CARD if item.kind == "bill" else Kind.DUE
         level = Level.CRITICAL if item.late else (Level.WARN if item.date <= today else Level.INFO)
@@ -285,6 +288,7 @@ def scan(user, today=None, s=None):
                           ("work", lambda: sources.work(user, today)),
                           ("goals", lambda: sources.goals(user, today)),
                           ("zakat", lambda: sources.zakat(user, today, s)),
+                          ("household", lambda: sources.household(user, today, s)),
                           ("family", lambda: sources.family(user, today, s)),
                           ("admin", lambda: _for_admins(user, s))):
             try:

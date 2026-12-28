@@ -1,0 +1,111 @@
+{% load static i18n %}  <div class="stack" id="panel-spend" role="tabpanel" aria-labelledby="tab-spend" x-show="tab === 'spend'"{% if tab != "spend" %} x-cloak{% endif %}>
+  {% url 'card_dashboard' as dash_url %}{% if shop %}{% include "cards/_shop_month.html" with here=dash_url|add:"?tab=spend#shop" %}{% endif %}
+  <section class="card" id="recent">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Recent" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋮ to edit or delete it." %}</p></div>
+      {% if record_count %}<a href="{% url 'card_records' %}" class="btn btn-ghost btn-sm">{% blocktranslate count n=record_count %}All {{ n }} record{% plural %}All {{ n }} records{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a>{% endif %}</div>
+    {% if recent %}
+    <ul class="ledger">
+      {% for e in recent %}{% include "cards/_entry_row.html" with x=e.entry show_card=True up=forloop.last %}{% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain"><p class="empty-text">{% translate "Nothing recorded yet." %}</p></div>
+    {% endif %}
+  </section>
+
+  {% if active %}
+  {% if trends and trends.rows %}
+  <section class="card" aria-labelledby="tr-title">
+    <div class="card-header"><div><h2 class="card-title" id="tr-title">{% translate "Card spending by category" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with m=trends.start|date:"F" %}{{ m }} so far, against the same days last month.{% endblocktranslate %}</p></div>
+      <a href="{% url 'card_categories' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="target" %}{% translate "Caps & all" %}</a></div>
+    {% if trends.headline_text %}<p class="tr-headline" data-dir="{% if trends.headline.change > 0 %}up{% else %}down{% endif %}">{% include "partials/icon.html" with name="trend" %}<span>{{ trends.headline_text }}</span></p>{% endif %}
+    <ul class="tr-list">{% for r in trends.rows|slice:":5" %}{% include "cards/_trend_row.html" with t=trends %}{% endfor %}</ul>
+    {% if not trends.given %}<p class="card-body help !pt-0">{% translate "Pick “What for?” on each purchase to see where the money goes — and set a monthly cap, e.g. eating out up to ৳5,000." %}</p>
+    {% elif trends.rows|length > 5 %}<p class="card-body !pt-0"><a href="{% url 'card_categories' %}" class="link">{% blocktranslate count n=trends.rows|length %}See all {{ n }} category{% plural %}See all {{ n }} categories{% endblocktranslate %}</a></p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if active %}
+  <section class="card" aria-labelledby="rp-title">
+    <div class="card-header"><div><h2 class="card-title" id="rp-title">{% translate "Every month" %}</h2>
+      <p class="card-subtitle">{% if coming %}{% blocktranslate with m=today|date:"F" %}Repeating purchases still to come in {{ m }} — entered for you, and counted in your caps already.{% endblocktranslate %}{% else %}{% translate "Your month in short, and the things your cards pay each month." %}{% endif %}</p></div></div>
+    {% if coming %}
+    <ul class="ledger">
+      {% for r, d in coming|slice:":4" %}
+      <li class="ledger-row">
+        <span class="ao-avatar" aria-hidden="true">{% if r.category %}{{ r.category.badge }}{% else %}{% include "partials/icon.html" with name="repeat" %}{% endif %}</span>
+        <div class="ledger-main"><p class="ledger-title">{{ r.name }}{% if r.account %} <span class="rp-acct">{% include "partials/icon.html" with name="key" %}{{ r.account }}</span>{% endif %}</p>
+          <p class="ledger-meta">{{ r.card.name }} · {% if d == today %}{% translate "today" %}{% else %}{{ d|date:"D, j M" }}{% endif %}{% if r.category %} · <span class="ao-cattag">{{ r.category.name }}</span>{% endif %}</p></div>
+        <div class="ledger-end"><span class="ledger-amount">{{ r.taka|money }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if likely %}{% with x=likely.0 %}
+    <div class="card-body !pb-0"><p class="rp-hint">{% include "partials/icon.html" with name="sparkles" %}<span>{% blocktranslate with n=x.name a=x.amount|money c=x.card.name m=x.months %}{{ n }} ({{ a }}) was on {{ c }} in {{ m }} of the last 4 months — a subscription?{% endblocktranslate %} <a href="{{ likely.1 }}" class="link">{% translate "Add it as repeating" %}</a></span></p></div>
+    {% endwith %}{% endif %}
+    <div class="card-body{% if coming and not likely %} !pt-0{% endif %} rp-links">
+      <a href="{% url 'card_summary' %}" class="rv-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "Your month in short" %}</b><small>{% translate "Each card by category, how the caps did, who still owes — also emailed each month" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+      <a href="{% url 'card_repeats' %}" class="rv-link">{% include "partials/icon.html" with name="repeat" %}<span><b>{% translate "Repeating purchases" %}</b><small>{% if has_repeats %}{% translate "Netflix, mobile packages… entered for you on their day" %}{% else %}{% translate "Add Netflix, a mobile package or the gym once — they're entered for you each month" %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if waivers %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Skip the annual fee" %}</h2>
+      <p class="card-subtitle">{% translate "Your bank skips a card's yearly fee if you use it enough before the fee is due. Here's how close you are." %}</p></div>
+      <div class="wv-sums">
+        {% if waive_won %}<span class="badge" data-tone="good">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=waive_won|money %}{{ a }} skipped{% endblocktranslate %}</span>{% endif %}
+        {% if waive_left %}<span class="badge" data-tone="info">{% blocktranslate with a=waive_left|money %}{{ a }} still to win{% endblocktranslate %}</span>{% endif %}
+      </div></div>
+    <div class="card-body cc-waivers">
+      {% for w in waivers %}{% include "cards/_waiver.html" with named=True %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if quota %}{% include "cards/_quota.html" with q=quota %}{% endif %}
+
+  {% if points %}
+  <section class="card" aria-labelledby="pt-all-title">
+    <div class="card-header"><div><h2 class="card-title pt-title" id="pt-all-title"><span class="pt-icon" aria-hidden="true">{% include "partials/icon.html" with name="star" %}</span>{% translate "Reward points" %}</h2>
+      <p class="card-subtitle">{% translate "Points on your cards, and what they're worth. Use them before they expire." %}</p></div></div>
+    <ul class="ledger">
+      {% for p in points %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="warn">{% include "partials/icon.html" with name="star" %}</span>
+        <div class="ledger-main"><p class="ledger-title"><a href="{% url 'card_detail' p.card.pk %}#cc-points-title">{{ p.card.name }}</a></p>
+          <p class="ledger-meta">{% blocktranslate with n=p.year|floatformat:"0g" %}+{{ n }} this year{% endblocktranslate %}{% if p.worth is not None %} · {% blocktranslate with v=p.worth|money %}worth about {{ v }}{% endblocktranslate %}{% endif %}</p>
+          {% with s=p.soon %}{% if s %}<p class="ledger-meta pt-going" data-tone="{% if s.days <= 30 %}warn{% else %}info{% endif %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with n=s.points|floatformat:"0g" d=s.date|date:"j M Y" %}{{ n }} go after {{ d }}{% endblocktranslate %}</p>{% endif %}{% endwith %}</div>
+        <div class="ledger-end"><span class="ledger-amount">{{ p.balance|floatformat:"0g" }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if family %}
+  <section class="card" aria-labelledby="ao-all-title">
+    <div class="card-header"><div><h2 class="card-title" id="ao-all-title">{% translate "Family add-on cards" %}</h2>
+      <p class="card-subtitle">{% translate "What each person spent this month — it's all on your cards' limits and bills." %}</p></div>
+      <a href="{% url 'card_family' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="chart" %}{% translate "The year" %}</a></div>
+    <ul class="ao-list">
+      {% for r in family %}
+      <li class="ao-row" data-tone="{{ r.tone }}">
+        <span class="ao-avatar" aria-hidden="true">{{ r.addon.name|slice:":1"|upper }}</span>
+        <div class="ao-main">
+          <p class="ao-name"><a href="{% url 'card_records' %}?holder={{ r.addon.pk }}" class="cc-row-link">{{ r.addon.name }}</a> <span class="ao-card">· {{ r.addon.card.name }}</span></p>
+          {% if r.cap %}<div class="meter" role="progressbar" aria-valuenow="{{ r.pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ r.pct }}%"></span></div>{% endif %}
+          <p class="ao-meta">{% if r.cap and r.month > r.cap %}{% blocktranslate with m=r.month|money o=r.over|money cap=r.cap|money %}{{ m }} this month · {{ o }} over the {{ cap }} cap{% endblocktranslate %}{% elif r.cap %}{% blocktranslate with m=r.month|money cap=r.cap|money l=r.left|money %}{{ m }} of {{ cap }} this month · {{ l }} left{% endblocktranslate %}{% else %}{% blocktranslate with m=r.month|money %}{{ m }} this month{% endblocktranslate %}{% endif %}</p>
+          {% for k in r.cats %}<p class="ao-cat" data-tone="{{ k.tone }}"><span>{{ k.cap.category.badge }} {{ k.cap.category.name }}</span><span class="ao-cat-bar"><span style="width: {{ k.pct }}%"></span></span><b>{{ k.spent|money }} / {{ k.limit|money }}</b></p>{% endfor %}
+          {% if r.owes %}{% include "cards/_owes.html" with o=r.owes %}{% endif %}
+        </div>
+        <div class="ao-end"><a href="{% url 'card_addon_statement' r.addon.pk %}" class="btn btn-ghost btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}{{ n }}'s statement{% endblocktranslate %}">{% include "partials/icon.html" with name="doc-check" %}</a><a href="{% url 'card_entry_add' r.addon.card_id 'spend' %}?holder={{ r.addon.pk }}" class="btn btn-secondary btn-sm" aria-label="{% blocktranslate with n=r.addon.name %}Record a purchase by {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="cart" %}<span class="ao-hide-sm">{% translate "Bought" %}</span></a></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% endif %}
+  </div>

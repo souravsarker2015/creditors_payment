@@ -174,11 +174,11 @@ class SavingTests(CycleBase):
         self.add("pay", self.city, source="wallet", wallet=self.bank.pk, route="direct", amount="213198")
 
     def test_not_while_the_cards_need_it(self):
-        self.assertIsNone(self.client.get(reverse("card_dashboard")).context["goal"])
+        self.assertIsNone(self.client.get(reverse("card_dashboard"), {"part": "all"}).context["goal"])
 
     def test_the_offer_on_the_dashboard(self):
         self.clear_all()
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Cards clear — save ৳30,000 a month now?")
         self.assertContains(r, reverse("card_plan") + "#goal")
 
@@ -188,7 +188,7 @@ class SavingTests(CycleBase):
         goal = SavingsGoal.objects.get()
         self.assertEqual(goal.entries.count(), 1)                               # the first deposit, today
         for name in ("card_dashboard", "card_today", "card_plan"):
-            page = self.client.get(reverse(name)).content.decode()
+            page = self.client.get(reverse(name), {"part": "all"}).content.decode()
             self.assertIn("Your savings", page, name)
             self.assertIn("16%", page, name)
             self.assertIn("<b>৳30,000</b> of ৳1,80,000", page, name)

@@ -158,13 +158,15 @@ def whatsapp_number(phone):
 
 
 @register.simple_tag
-def reminder(name, amount, due_date=None, phone=""):
-    """A polite payment reminder plus ready-made WhatsApp / SMS links."""
+def reminder(name, amount, due_date=None, phone="", message=None):
+    """A polite payment reminder plus ready-made WhatsApp / SMS links. `message`: a nudges.Message with the words already chosen."""
     from urllib.parse import quote
 
     from django.utils.formats import date_format
     from django.utils.translation import gettext as _
 
+    if message:
+        return {"text": message.text, "whatsapp": message.whatsapp, "sms": message.sms, "has_phone": bool(message.number)}
     values = {"name": name, "amount": _format(amount)}
     if due_date:
         values["date"] = date_format(due_date, "j F Y")
@@ -181,6 +183,16 @@ def reminder(name, amount, due_date=None, phone=""):
         "sms": f"sms:{phone}?&body={quote(text)}",
         "has_phone": bool(number),
     }
+
+
+@register.simple_tag
+def promise_days():
+    """The days people usually say when they promise to pay: [(date, words)] (core/contact.py)."""
+    from django.utils import timezone
+
+    from ..contact import day_choices
+
+    return day_choices(timezone.localdate())
 
 
 @register.filter

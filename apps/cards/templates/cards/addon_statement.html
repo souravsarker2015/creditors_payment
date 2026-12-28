@@ -35,7 +35,7 @@
     {% if st.entries or st.shares %}
     <div class="fs-share">
       <a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% if a.phone %}{% blocktranslate with n=a.name %}Send to {{ n }}{% endblocktranslate %}{% else %}{% translate "Send on WhatsApp" %}{% endif %}</a>
-      {% if owes %}<a href="{{ owes.wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-btn">{% include "partials/icon.html" with name="bell" %}{% translate "Send a reminder" %}</a>{% endif %}
+      {% if owes %}<a href="{{ owes.wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-btn" data-remind="{% url 'people_reminded' 'family' a.pk %}">{% include "partials/icon.html" with name="bell" %}{% translate "Send a reminder" %}</a>{% endif %}
       <button type="button" class="btn btn-sm fs-btn" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
       <button type="button" class="btn btn-sm fs-btn" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
     </div>
@@ -211,6 +211,8 @@
   </section>
   {% endif %}
 
+  {% include "partials/contact_history.html" with h=history kind="family" %}
+
   <details class="card wallet-correct fs-preview">
     <summary class="card-header"><h2 class="card-title">{% translate "The message it sends" %}</h2>{% include "partials/icon.html" with name="chevron-down" %}</summary>
     <pre class="card-body fs-text">{{ share }}</pre>
@@ -235,3 +237,4 @@ document.addEventListener("alpine:init", function () {
 });
 </script>
 {% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}

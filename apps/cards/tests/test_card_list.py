@@ -43,7 +43,7 @@ class ListPageTests(Base):
         self.assertContains(r, "Use again")             # the stopped one can be brought back from here
         self.assertEqual((r.context["n_active"], r.context["n_stopped"]), (1, 1))
         # the dashboard leaves a stopped, paid-off card out — this page is the way back to it
-        self.assertNotIn("Old DBBL", [s.card.name for s in self.client.get(reverse("card_dashboard")).context["states"]])
+        self.assertNotIn("Old DBBL", [s.card.name for s in self.client.get(reverse("card_dashboard"), {"part": "all"}).context["states"]])
 
     def test_a_card_with_a_bill_comes_before_one_with_nothing_to_pay(self):
         quiet = self.make("A quiet card", limit=D("50000"))
@@ -102,7 +102,7 @@ class ListPageTests(Base):
 
 class DashboardButtonTests(Base):
     def test_my_cards_is_in_the_bar_at_the_top(self):
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         html = r.content.decode()
         self.assertIn(f'<a href="{reverse("card_list")}" class="cnav-item"', html)
         self.assertLess(html.find('class="cnav"'), html.find("page-title"))
@@ -124,13 +124,13 @@ class DashboardButtonTests(Base):
     def test_all_stopped_points_to_the_old_cards(self):
         self.card.is_active = False
         self.card.save()
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertEqual(r.context["states"], [])        # paid off and stopped: the dashboard has nothing to show for it
         self.assertContains(r, reverse("card_list"))     # but "My cards" still leads to it
 
     def test_with_no_card_yet_the_bar_is_still_there(self):
         self.card.delete()
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, 'class="cnav"')
         self.assertContains(r, reverse("card_create"))
         self.assertNotContains(r, "See all ")

@@ -14,6 +14,7 @@
 | `HouseholdMember` | `user`, `name`, `color` (৮টি), `phone`, `note`, `is_active` |
 | `Purchase` | `user`, `buyer` (ঐচ্ছিক সদস্য), `category`, `amount`, `date`, `wallet`, `receipt`, `description` |
 | `Settlement` | `member`, `amount`, `wallet`, `date`, `note` |
+| `MemberContact` | `person` (সদস্য), কোন মাসের হিসাব (`day` = মাসের ১ তারিখ), কবে, কীভাবে পাঠানো হলো |
 
 ## মূল বিজনেস লজিক
 
@@ -48,6 +49,8 @@
 | `purchases/all/` | সব কেনা এক তালিকায়, প্রতি পাতায় ২০; ফিল্টার `q`, `category` (`none` সহ), `paid` (`me` বা সদস্য id), তারিখ, sort; CSV |
 | `purchases/now/` | চলতি মাসের পাতায় পাঠায়, ফর্ম খোলা (`household_now`, "Add bazar")। `?paid=<সদস্য id>` দিলে "Who paid?" আগে থেকে বাছা |
 | `purchases/<year>/<month>/` | মাসের বিস্তারিত + নতুন কেনা (বছর ১৯০০–২২০০, নাহলে 404) |
+| `messages/` | প্রতি সদস্যের মাসের হিসাব, পাঠানোর জন্য তৈরি (নিচে)। `?month=YYYY-MM`, `?list=every`, `?say=bn\|en` |
+| `messages/<year>/<month>/<pk>/` | POST: পাঠানো হয়েছে (`how`); `off=1` দিলে মুছে |
 | `members/...` | সদস্য, বিবরণী, settlement, Excel import |
 | `categories/...` | ক্যাটাগরি, Excel import |
 
@@ -57,6 +60,23 @@
 - যাঁর কাছে দেনা তাঁর কার্ডে **Give back** (`?give=1#record`: পুরো অঙ্ক বসানো ফর্ম, কম দিলে বদলান) ও WhatsApp **Message**। Overview-র "Members you owe" থেকেও একই ফর্ম।
 - সদস্যের পাতায় **They bought something**: তাঁর নামে বাজার লেখা।
 - সব কেনাকাটায় All · This month · Last month · This year; অন্য ফিল্টার বজায় থাকে।
+
+## মাসের হিসাব সবাইকে (`messages/`, ২৮ ডিসেম্বর ২০২৬)
+
+কোড: [month_end.py](../../apps/household/month_end.py)। প্রতি সদস্যের একটি মেসেজ: আগের বাকি, এ মাসে কী কিনেছেন (বড় ৪টি ধরন), আপনি কত ফেরত দিয়েছেন, কত বাকি। WhatsApp বা SMS মেসেজসহ খোলে, **পাঠান আপনি নিজে**; Copy-ও আছে।
+
+```
+মাস শেষে বাকি = আগের বাকি + এ মাসে কেনা − এ মাসে ফেরত
+```
+
+- মাসের পরে ফেরত দিলে মেসেজের শেষে "After that I gave ৳… more", তাই পুরোনো মাসের হিসাব বদলায় না।
+- "Every purchase" বাছলে প্রতিটি কেনা আলাদা লাইনে (`?list=every`); ৪০টির (`MOST`) বেশি হলে ধরন অনুযায়ীই থাকে, কারণ WhatsApp-এর লিংকে আঁটে না।
+- মাসের ১–৭ তারিখে শুরুতে গত মাস খোলে, পরে চলতি মাস (`usual_month`)। চলতি মাসে লেখা থাকে "so far"।
+- বাংলা/English বাছা যায়; অন্য মেসেজের মতোই মনে থাকে।
+- কে কোন মাসেরটা পেয়েছেন মনে থাকে, যাঁরা পাননি তাঁরা আগে; উপরের **Next** একে একে নিয়ে যায়। সদস্যের পাতায় "Accounts you sent"।
+- নিষ্ক্রিয় সদস্য আসেন শুধু সেই মাসে কিছু থাকলে।
+- **ঘণ্টা:** মাসের প্রথম `ServerSettings.household_send_days` দিন (শুরুতে ৭, ০ = কখনো না) গত মাসের হিসাব না পাঠানো থাকলে একবার জানায় (`sources.household`, key `household:`)।
+- ঢোকার পথ: Overview, সদস্যের তালিকা ও পাতা, "All" বাক্স, খোঁজা, shortcut।
 
 Edit/delete-এর পর `next` প্যারামিটারে (একই সাইটের হলে) ফেরত যায়।
 

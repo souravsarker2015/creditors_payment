@@ -61153,3 +61153,378 @@ msgstr "উনি এরপর কিছু কিনলে সেখান থ�
 
 msgid "You gave back %(a)s too much"
 msgstr "আপনি %(a)s বেশি ফেরত দিয়েছেন"
+
+msgid "Days at the start of a month, until each member's account is sent. 0: never."
+msgstr "মাসের শুরুর কত দিন, যতক্ষণ না প্রত্যেক সদস্যের হিসাব পাঠানো হয়। 0: কখনো না।"
+
+msgid "Say last month's household accounts are ready for"
+msgstr "গত মাসের বাজারের হিসাব তৈরি, এটা জানানো হবে"
+
+msgid "Reminder to a merchant"
+msgstr "মার্চেন্টকে মনে করানো"
+
+msgid "Reminders to merchants"
+msgstr "মার্চেন্টদের মনে করানো"
+
+msgid "Reminder to a family member"
+msgstr "পরিবারের সদস্যকে মনে করানো"
+
+msgid "Reminders to family members"
+msgstr "পরিবারের সদস্যদের মনে করানো"
+
+msgid "This part couldn't be loaded. Check your connection."
+msgstr "এই অংশটা আনা যায়নি। ইন্টারনেট সংযোগ দেখুন।"
+
+msgid "They gave money back"
+msgstr "টাকা ফেরত দিয়েছেন"
+
+msgid "The app emailed them a reminder"
+msgstr "অ্যাপ ইমেইলে মনে করিয়েছে"
+
+msgid "The app texted them a reminder"
+msgstr "অ্যাপ মেসেজে মনে করিয়েছে"
+
+msgid "They paid you back"
+msgstr "আপনাকে টাকা দিয়েছেন"
+
+msgid "The app sent them the month's statement"
+msgstr "অ্যাপ মাসের হিসাব পাঠিয়েছে"
+
+msgid "Month's accounts"
+msgstr "মাসের হিসাব পাঠান"
+
+msgid "A message for each member: what they bought, what you gave back, what's left"
+msgstr "প্রত্যেক সদস্যের জন্য একটি মেসেজ: কত বাজার করেছেন, কত ফেরত দিয়েছেন, কত বাকি"
+
+msgid "Hello %(name)s, you said you'd pay %(amount)s today. Just a small reminder. Thank you!"
+msgstr "প্রিয় %(name)s, আপনি বলেছিলেন আজ %(amount)s দেবেন। তাই একটু মনে করিয়ে দিলাম। ধন্যবাদ!"
+
+msgid "Hello %(name)s, just to note: you said you'll pay %(amount)s on %(date)s. Thank you!"
+msgstr "প্রিয় %(name)s, আপনি বলেছেন %(date)s তারিখে %(amount)s দেবেন, লিখে রাখলাম। ধন্যবাদ!"
+
+msgid "Hello %(name)s, you said you'd pay %(amount)s by %(date)s, but it hasn't reached me yet. Could you please send it today? Thank you!"
+msgstr "প্রিয় %(name)s, আপনি বলেছিলেন %(date)s তারিখের মধ্যে %(amount)s দেবেন, কিন্তু এখনো পাইনি। আজ কি একটু পাঠানো যাবে? ধন্যবাদ!"
+
+msgid "Reminder or promise"
+msgstr "মনে করানো বা কথা দেওয়া দিন"
+
+msgid "Reminders and promises"
+msgstr "মনে করানো ও কথা দেওয়া দিন"
+
+msgid "The day they gave"
+msgstr "যে দিন দেবেন বলেছেন"
+
+msgid "They said they'd pay %(a)s by %(d)s, and it hasn't come."
+msgstr "বলেছিলেন %(d)s-এর মধ্যে %(a)s দেবেন, এখনো আসেনি।"
+
+msgid "They said they'd pay %(a)s today."
+msgstr "বলেছিলেন আজ %(a)s দেবেন।"
+
+msgid "They said they'll pay %(a)s on %(d)s."
+msgstr "বলেছেন %(d)s তারিখে %(a)s দেবেন।"
+
+msgid "Send them a reminder, or write down the new day they give."
+msgstr "মনে করিয়ে দিন, অথবা নতুন যে দিন বলেন সেটা লিখে রাখুন।"
+
+msgid "A reminder is ready if you need one."
+msgstr "দরকার হলে মনে করানোর মেসেজ তৈরি আছে।"
+
+msgid "You'll be told that day. Until then they don't count as late."
+msgstr "ওই দিন আপনাকে জানানো হবে। তার আগে দেরি ধরা হবে না।"
+
+msgid "Month's account sent"
+msgstr "মাসের হিসাব পাঠানো"
+
+msgid "Send everyone their month's account"
+msgstr "সবাইকে মাসের হিসাব পাঠান"
+
+msgid "Send their month's account"
+msgstr "ওনার মাসের হিসাব পাঠান"
+
+msgid "What they bought, what you gave back and what's left, ready for WhatsApp"
+msgstr "কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি, WhatsApp-এর জন্য তৈরি"
+
+msgid "Accounts you sent"
+msgstr "যেসব হিসাব পাঠিয়েছেন"
+
+msgid "That's today. A reminder is ready to send."
+msgstr "সেটা আজ। মনে করানোর মেসেজ তৈরি আছে।"
+
+msgid "They said %(d)s, and it hasn't come. Send them a reminder."
+msgstr "বলেছিলেন %(d)s, এখনো আসেনি। মনে করিয়ে দিন।"
+
+msgid "%(m)s's bazar accounts are ready to send"
+msgstr "%(m)s মাসের বাজারের হিসাব পাঠানোর জন্য তৈরি"
+
+msgid "They gave a day"
+msgstr "দিন বলেছেন"
+
+msgid "Taken out."
+msgstr "সরানো হয়েছে।"
+
+msgid "Pick a day from today on."
+msgstr "আজ বা আজকের পরের কোনো দিন বেছে নিন।"
+
+msgid "The amount has to be more than 0."
+msgstr "টাকার পরিমাণ 0-এর বেশি হতে হবে।"
+
+msgid "%(name)s doesn't owe you anything now."
+msgstr "%(name)s-এর কাছে এখন আপনার কোনো পাওনা নেই।"
+
+msgid "Pick the day they said."
+msgstr "যে দিন বলেছেন সেটা বেছে নিন।"
+
+msgid "Noted: %(name)s pays %(amount)s today."
+msgstr "লেখা হয়েছে: %(name)s আজ %(amount)s দেবেন।"
+
+msgid "Noted: %(name)s pays %(amount)s on %(day)s. You'll be told that day."
+msgstr "লেখা হয়েছে: %(name)s %(day)s তারিখে %(amount)s দেবেন। ওই দিন আপনাকে জানানো হবে।"
+
+msgid "Taken off: %(name)s has no day given now."
+msgstr "তুলে নেওয়া হয়েছে: %(name)s-এর এখন কোনো দিন বলা নেই।"
+
+msgid "the day they gave"
+msgstr "নিজে বলা দিন"
+
+msgid "They told you a day, and it hasn't come yet. Nothing to ask for now: you're told on the day."
+msgstr "এঁরা একটা দিন বলেছেন, সেই দিন এখনো আসেনি। এখন কিছু চাইতে হবে না, ওই দিন আপনাকে জানানো হবে।"
+
+msgid "%(a)s in all"
+msgstr "সব মিলিয়ে %(a)s"
+
+msgid "They said they'd pay"
+msgstr "দেবেন বলেছেন"
+
+msgid "The day they gave themselves counts, not the due date."
+msgstr "শেষ তারিখ নয়, নিজে যে দিন বলেছেন সেটাই ধরা হয়।"
+
+msgid "Reminded"
+msgstr "মনে করানো হয়েছে"
+
+msgid "Gave a day"
+msgstr "দিন বলেছেন"
+
+msgid "Said they'd pay today"
+msgstr "আজ দেবেন বলেছেন"
+
+msgid "Said %(d)s, it hasn't come"
+msgstr "%(d)s বলেছিলেন, আসেনি"
+
+msgid "Says they'll pay %(d)s"
+msgstr "%(d)s দেবেন বলেছেন"
+
+msgid "You reminded them"
+msgstr "আপনি মনে করিয়েছেন"
+
+msgid "Usually pays on the day you remind them"
+msgstr "সাধারণত যেদিন মনে করান সেদিনই দেন"
+
+msgid "Kept their word %(k)s of %(n)s times"
+msgstr "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"
+
+msgid "Said they'd pay on %(d)s"
+msgstr "%(d)s তারিখে দেবেন বলেছিলেন"
+
+msgid "You sent the account of %(m)s"
+msgstr "আপনি %(m)s-এর হিসাব পাঠিয়েছেন"
+
+msgid "Tell me if something isn't right. Thank you!"
+msgstr "কোনো হিসাব ভুল মনে হলে জানাবেন। ধন্যবাদ!"
+
+msgid "You bought nothing this month"
+msgstr "এই মাসে কোনো বাজার করেননি"
+
+msgid "Hello %(name)s, your bazar account for %(month)s so far:"
+msgstr "প্রিয় %(name)s, %(month)s-এ এ পর্যন্ত আপনার বাজারের হিসাব:"
+
+msgid "Hello %(name)s, your bazar account for %(month)s:"
+msgstr "প্রিয় %(name)s, %(month)s-এর বাজারের হিসাব:"
+
+msgid "From before: %(a)s"
+msgstr "আগের বাকি: %(a)s"
+
+msgid "I gave back: %(a)s"
+msgstr "আমি ফেরত দিয়েছি: %(a)s"
+
+msgid "Still to give you: %(a)s"
+msgstr "আপনি আরও পাবেন: %(a)s"
+
+msgid "All settled, nothing is left."
+msgstr "সব শোধ, কিছু বাকি নেই।"
+
+msgid "After that I gave %(a)s more."
+msgstr "এরপর আরও %(a)s দিয়েছি।"
+
+msgid "You already had %(a)s extra"
+msgstr "আগে থেকে আপনার কাছে %(a)s বেশি ছিল"
+
+msgid "You have %(a)s extra. It comes off the next bazar."
+msgstr "আপনার কাছে %(a)s বেশি আছে। পরের বাজার থেকে কাটা যাবে।"
+
+msgid "Everything else: %(a)s"
+msgstr "বাকি সব: %(a)s"
+
+msgid "One message for each member: what they bought, what you gave back and what's left. Tap, look at it, press send."
+msgstr "প্রত্যেক সদস্যের জন্য একটি মেসেজ: কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি। চাপুন, দেখে নিন, পাঠিয়ে দিন।"
+
+msgid "How much the message says"
+msgstr "মেসেজে কতটুকু থাকবে"
+
+msgid "They bought"
+msgstr "বাজার করেছেন"
+
+msgid "You gave back"
+msgstr "ফেরত দিয়েছেন"
+
+msgid "Left to give"
+msgstr "দেওয়া বাকি"
+
+msgid "Everyone here has their account of this month."
+msgstr "সবাইকে এই মাসের হিসাব পাঠানো হয়েছে।"
+
+msgid "Sent %(d)s"
+msgstr "%(d)s পাঠানো"
+
+msgid "From before"
+msgstr "আগের বাকি"
+
+msgid "They have extra"
+msgstr "ওনার কাছে বেশি আছে"
+
+msgid "You gave %(s)s more after this month."
+msgstr "এই মাসের পরে আরও %(s)s দিয়েছেন।"
+
+msgid "Message copied. Paste it anywhere."
+msgstr "মেসেজ কপি হয়েছে। যেখানে খুশি পেস্ট করুন।"
+
+msgid "WhatsApp and SMS open on this phone with the message ready, so they cost what your own messages cost. Nothing is sent until you press send there."
+msgstr "WhatsApp আর SMS এই ফোনেই মেসেজ লেখা অবস্থায় খোলে, তাই খরচ আপনার সাধারণ মেসেজের মতোই। আপনি সেখানে পাঠান না চাপা পর্যন্ত কিছু যায় না।"
+
+msgid "Nobody bought anything this month"
+msgstr "এই মাসে কেউ বাজার করেননি"
+
+msgid "When a member pays for bazar from their own money, their account of the month shows up here, ready to send."
+msgstr "কোনো সদস্য নিজের টাকায় বাজার করলে ওনার মাসের হিসাব এখানে পাঠানোর জন্য তৈরি থাকে।"
+
+msgid "Take this line out? Your money records don’t change."
+msgstr "এই লাইনটা সরাবেন? আপনার টাকার হিসাব বদলাবে না।"
+
+msgid "Take it out"
+msgstr "সরিয়ে দিন"
+
+msgid "Reminders and payments"
+msgstr "মনে করানো ও টাকা দেওয়া"
+
+msgid "Which day did they say?"
+msgstr "কোন দিন দেবেন বলেছেন?"
+
+msgid "How much they'll pay"
+msgstr "কত দেবেন"
+
+msgid "The day they said"
+msgstr "যে দিন বলেছেন"
+
+msgid "Save this day"
+msgstr "এই দিন রাখুন"
+
+msgid "Until then they don't count as late. You're told that day, with a message ready to send."
+msgstr "তার আগে দেরি ধরা হবে না। ওই দিন আপনাকে জানানো হবে, পাঠানোর মেসেজও তৈরি থাকবে।"
+
+msgid "They have no day now"
+msgstr "এখন কোনো দিন বলা নেই"
+
+msgid "Change the day"
+msgstr "দিন বদলান"
+
+msgid "A message is written for %(who)s: what they bought, what you gave back and what's left."
+msgid_plural "A message is written for each of %(who)s: what they bought, what you gave back and what's left."
+msgstr[0] "%(who)s-এর মেসেজ লেখা আছে: কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি।"
+msgstr[1] "%(who)s, প্রত্যেকের মেসেজ লেখা আছে: কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি।"
+
+msgid "Reminded on %(n)s day since they last paid"
+msgid_plural "Reminded on %(n)s days since they last paid"
+msgstr[0] "শেষ টাকা দেওয়ার পর %(n)s দিন মনে করিয়েছেন"
+msgstr[1] "শেষ টাকা দেওয়ার পর %(n)s দিন মনে করিয়েছেন"
+
+msgid "Reminded on %(n)s day so far"
+msgid_plural "Reminded on %(n)s days so far"
+msgstr[0] "এ পর্যন্ত %(n)s দিন মনে করিয়েছেন"
+msgstr[1] "এ পর্যন্ত %(n)s দিন মনে করিয়েছেন"
+
+msgid "Usually pays %(n)s day after a reminder"
+msgid_plural "Usually pays %(n)s days after a reminder"
+msgstr[0] "মনে করানোর সাধারণত %(n)s দিন পরে দেন"
+msgstr[1] "মনে করানোর সাধারণত %(n)s দিন পরে দেন"
+
+msgid "You bought: %(a)s (%(n)s time)"
+msgid_plural "You bought: %(a)s (%(n)s times)"
+msgstr[0] "আপনি বাজার করেছেন: %(a)s (%(n)s বার)"
+msgstr[1] "আপনি বাজার করেছেন: %(a)s (%(n)s বার)"
+
+msgid "Bought, %(n)s time"
+msgid_plural "Bought, %(n)s times"
+msgstr[0] "বাজার, %(n)s বার"
+msgstr[1] "বাজার, %(n)s বার"
+
+msgid "Show %(n)s more"
+msgid_plural "Show %(n)s more"
+msgstr[0] "আরও %(n)sটি দেখুন"
+msgstr[1] "আরও %(n)sটি দেখুন"
+
+msgctxt "a promise"
+msgid "kept"
+msgstr "কথা রেখেছেন"
+
+msgctxt "a promise"
+msgid "came late"
+msgstr "দেরিতে এসেছে"
+
+msgctxt "a promise"
+msgid "then gave another day"
+msgstr "পরে অন্য দিন বলেছেন"
+
+msgctxt "a promise"
+msgid "it didn't come"
+msgstr "আসেনি"
+
+msgctxt "a promise"
+msgid "waiting"
+msgstr "অপেক্ষায়"
+
+msgctxt "bazar category"
+msgid "Other"
+msgstr "অন্যান্য"
+
+msgctxt "message"
+msgid "Short"
+msgstr "সংক্ষেপে"
+
+msgctxt "accounts"
+msgid "sent"
+msgstr "পাঠানো হয়েছে"
+
+msgctxt "account"
+msgid "Sent"
+msgstr "পাঠানো হয়েছে"
+
+msgctxt "a promise"
+msgid "doesn't count any more"
+msgstr "এখন আর ধরা হয় না"
+
+msgid "Who told you which day they'll pay"
+msgstr "কে কোন দিন দেবেন বলেছেন"
+
+msgid "When someone says which day they'll pay, tap “They gave a day” next to their name. You're told on that day."
+msgstr "কেউ কোন দিন দেবেন বললে নামের পাশে “দিন বলেছেন” চাপুন। ওই দিন আপনাকে জানানো হবে।"
+
+msgid "Someone said they'd pay on the 5th. Where do I write that?"
+msgstr "কেউ বললেন ৫ তারিখে দেবেন। কোথায় লিখব?"
+
+msgid "Open them in Debtors and tap “They gave a day”, then the day. They don't count as late until then, and you're told on that day. Their page also shows when you reminded them, when they paid and how often they kept their word."
+msgstr "“দেনাদার”-এ তাঁর নাম খুলে “দিন বলেছেন” চাপুন, তারপর দিনটা। সেদিন পর্যন্ত তাঁকে দেরি ধরা হবে না, আর ওই দিন আপনাকে জানানো হবে। কবে মনে করিয়েছেন, কবে টাকা দিয়েছেন আর কতবার কথা রেখেছেন, সেটাও তাঁর পাতায় আছে।"
+
+msgid "How do I tell the family what I owe them for the month's bazar?"
+msgstr "মাসের বাজারের জন্য পরিবারের কার কত পাওনা, কীভাবে জানাব?"
+
+msgid "Open Household and tap “Send everyone their month's account”. Each member has a message ready: what they bought, what you gave back and what's left. You press send yourself."
+msgstr "“গৃহস্থালি” খুলে “সবাইকে মাসের হিসাব পাঠান” চাপুন। প্রত্যেক সদস্যের মেসেজ তৈরি আছে: কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি। পাঠাবেন আপনি নিজে।"

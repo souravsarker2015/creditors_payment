@@ -18,12 +18,14 @@
   {% endif %}
 
   {% if rows %}
+  {% if show == "said" %}<p class="help">{% translate "They told you a day, and it hasn't come yet. Nothing to ask for now: you're told on the day." %}</p>{% endif %}
   <section class="card rr-top" id="rr-top" data-left="{% translate 'Next' %}">
     <p class="rr-sum"><strong>{{ total|money }}</strong> <span>{% blocktranslate count counter=rows|length %}from {{ counter }} person{% plural %}from {{ counter }} people{% endblocktranslate %}</span></p>
-    <div class="rr-prog"><div class="meter" data-tone="good" aria-hidden="true"><span id="rr-meter" style="width: {% widthratio done rows|length 100 %}%"></span></div>
+    {% if show != "said" %}<div class="rr-prog"><div class="meter" data-tone="good" aria-hidden="true"><span id="rr-meter" style="width: {% widthratio done rows|length 100 %}%"></span></div>
       <p role="status"><b id="rr-n">{{ done }}</b> / {{ rows|length }} {% translate "reminded today" %}</p></div>
     <a href="#" target="_blank" rel="noopener" class="btn btn-primary rr-next" id="rr-next" hidden>{% include "partials/icon.html" with name="chat" %}<span>{% translate "Next" context "reminder round" %}: <b id="rr-name"></b></span></a>
     <p class="rr-all" id="rr-all" hidden>{% include "partials/icon.html" with name="check" %}{% translate "Everyone here has been reminded today." %}</p>
+    {% endif %}
   </section>
 
   <section class="card">
@@ -38,8 +40,8 @@
             <strong class="rr-amount">{{ r.amount|money }}</strong>
           </div>
           <p class="ledger-meta">{% if r.kind == "merchant" %}{% translate "Card merchant" %}{% elif r.kind == "family" %}{% blocktranslate with c=r.person.card.name %}Family card on {{ c }}{% endblocktranslate %}{% else %}{% translate "Debtor" %}{% endif %}
-            {% if r.days_late %} · <span class="tone-critical">{% blocktranslate count counter=r.days_late %}{{ counter }} day late{% plural %}{{ counter }} days late{% endblocktranslate %}</span>{% elif r.days == 0 %} · <span class="tone-warn">{% translate "due today" %}</span>{% elif r.day %} · {% if r.soon %}<span class="tone-warn">{% endif %}{% blocktranslate with d=r.day|date:"j M" %}due {{ d }}{% endblocktranslate %}{% if r.soon %}</span>{% endif %}{% else %} · {% translate "no day set" %}{% endif %}
-            {% if r.part %} · {% blocktranslate with a=r.whole|money %}this installment; {{ a }} in all{% endblocktranslate %}{% endif %}
+            {% if r.promise_url and r.said %} · <span class="tone-{{ r.said.tone }}">{{ r.said.words }}</span>{% elif r.days_late %} · <span class="tone-critical">{% blocktranslate count counter=r.days_late %}{{ counter }} day late{% plural %}{{ counter }} days late{% endblocktranslate %}</span>{% elif r.days == 0 %} · <span class="tone-warn">{% translate "due today" %}</span>{% elif r.day %} · {% if r.soon %}<span class="tone-warn">{% endif %}{% blocktranslate with d=r.day|date:"j M" %}due {{ d }}{% endblocktranslate %}{% if r.soon %}</span>{% endif %}{% else %} · {% translate "no day set" %}{% endif %}
+            {% if r.part %} · {% if r.said %}{% blocktranslate with a=r.whole|money %}{{ a }} in all{% endblocktranslate %}{% else %}{% blocktranslate with a=r.whole|money %}this installment; {{ a }} in all{% endblocktranslate %}{% endif %}{% endif %}
             {% if r.ago %} · {% blocktranslate count counter=r.ago %}reminded {{ counter }} day ago{% plural %}reminded {{ counter }} days ago{% endblocktranslate %}{% endif %}</p>
           {% for tone, words, url in r.notes %}<p class="rr-note" data-tone="{{ tone }}">{% if url %}<a href="{{ url }}" class="link">{{ words }}</a>{% else %}{{ words }}{% endif %}</p>{% endfor %}
           <div class="remind-acts">
@@ -48,6 +50,7 @@
             <a href="tel:{{ r.person.phone }}" class="btn btn-ghost btn-sm" data-remind="{{ told }}" aria-label="{% translate 'Call' %}: {{ r.person.name }}">{% include "partials/icon.html" with name="phone" %}{% translate "Call" %}</a>
             {% else %}<a href="{{ r.phone_url }}?next={{ request.get_full_path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add a phone number" %}</a>{% endif %}
             <a href="{{ r.back_url }}" class="btn btn-ghost btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="arrow-down" %}{% translate "Got money back" %}</a>
+            {% if r.promise_url %}{% include "partials/promise_btn.html" with url=r.promise_url name=r.person.name amount=r.amount said=r.said cls="btn btn-ghost btn-sm" %}{% elif r.time_url %}<a href="{{ r.time_url }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="calendar" %}{% if r.said %}{% translate "Change the day" %}{% else %}{% translate "They gave a day" %}{% endif %}</a>{% endif %}
           </div>
           <button type="button" class="link rr-undo" data-remind-undo="{{ told }}">{% translate "I didn't send it" %}</button>
           <details class="rr-msg"><summary>{% translate "See the message" %}</summary>
@@ -63,8 +66,11 @@
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
     <h3 class="empty-title">{% if anyone %}{% translate "Nobody here right now" %}{% else %}{% translate "Nobody owes you anything" %}{% endif %}</h3>
-    <p class="empty-text">{% translate "When someone owes you, or a card merchant holds your money, they show up here with a message ready to send." %}</p>
+    {% if show == "said" %}<p class="empty-text">{% translate "When someone says which day they'll pay, tap “They gave a day” next to their name. You're told on that day." %}</p>
+    {% if anyone %}<a href="?show=all" class="btn btn-secondary">{% translate "Everyone who owes you" %}</a>{% endif %}
+    {% else %}<p class="empty-text">{% translate "When someone owes you, or a card merchant holds your money, they show up here with a message ready to send." %}</p>
     <a href="{% url 'pick' 'lend' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "I lent" %}</a>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -73,28 +79,5 @@
 {% endblock %}
 {% block extra_js %}
 {% include "partials/remind_js.html" %}
-<script>
-(function () {
-  var list = document.getElementById("rr-list");
-  if (!list) return;
-  var go = document.getElementById("rr-next"), all = document.getElementById("rr-all"), rows = Array.prototype.slice.call(list.children);
-  function show() {
-    var left = rows.filter(function (r) { return r.getAttribute("data-reminded") !== "today"; }), next = left[0];
-    document.getElementById("rr-n").textContent = rows.length - left.length;
-    document.getElementById("rr-meter").style.width = Math.round((rows.length - left.length) * 100 / rows.length) + "%";
-    go.hidden = !next; all.hidden = !!next;
-    if (!next) return;
-    var wa = next.querySelector("[data-rr-wa]");
-    go.href = wa.href; go.dataset.remind = wa.dataset.remind; go.dataset.remindFor = next.id;
-    document.getElementById("rr-name").textContent = next.dataset.name;
-  }
-  // after the tap itself has used the address: the button then moves on to the next person
-  document.addEventListener("ft:reminded", function () { setTimeout(show, 300); });
-  list.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-rr-copy]");
-    if (b) navigator.clipboard.writeText(b.dataset.rrCopy).then(function () { FT.toast(b.dataset.done, "good"); });
-  });
-  show();
-})();
-</script>
+{% include "partials/round_js.html" %}{% include "partials/promise_box.html" %}
 {% endblock %}

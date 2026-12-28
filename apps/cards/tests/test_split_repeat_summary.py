@@ -128,7 +128,7 @@ class RepeatTests(_Today):
 
     def test_entered_once_for_each_month_gone_by(self):
         r = self.rep(start=date(2026, 10, 1))
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(page, "Entered for you: Netflix, 3 times from 5 Oct to 5 Dec — ৳3,600 in all on EBL Visa.")   # one word for all
         made = list(CardEntry.objects.filter(repeat=r).order_by("date"))
         self.assertEqual([e.date for e in made], [date(2026, 10, 5), date(2026, 11, 5), date(2026, 12, 5)])
@@ -207,7 +207,7 @@ class RepeatTests(_Today):
         self.assertIn("৳1,500 more is coming from repeating purchases — that takes it ৳500 over.", wt.cat_cap_text(cap))
         a = next(a for a in alerts.build(self.me, TODAY) if a.key.startswith("cap:"))
         self.assertEqual(a.key, f"cap:{cap.cap.pk}:2026-12:coming")
-        dash = self.client.get(reverse("card_dashboard"))
+        dash = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(dash, "Repeating purchases still to come in December")
         self.assertContains(dash, "Sun, 20 Dec")
 

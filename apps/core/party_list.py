@@ -236,27 +236,33 @@ class PartyList:
         if self.max is not None:
             qs = qs.filter(remaining_amt__lte=self.max)
         t = self.today
-        if due_in == "late":
-            qs = qs.filter(due_date__lt=t, remaining_amt__gt=0)
-        elif due_in == "soon":
-            qs = qs.filter(due_date__gte=t, due_date__lte=t + timedelta(days=DUE_SOON), remaining_amt__gt=0)
-        elif due_in == "month":
+        if due_in == "month":
             qs = qs.filter(due_date__year=t.year, due_date__month=t.month)
         elif due_in == "none":
             qs = qs.filter(due_date__isnull=True)
+        said = {} if s.owe else self._said()
         if self.quiet:
             qs = qs.filter(Q(last_date__lt=t - timedelta(days=int(self.quiet))) | Q(last_date__isnull=True), remaining_amt__gt=0)
         rows = list(qs.order_by("name", "pk"))
         for p in rows:
             p.pct = min(100, max(0, int(p.back_amt / p.out_amt * 100))) if p.out_amt > 0 else 0
             p.due_status = None
-            if p.due_date and p.remaining_amt > 0:
-                if p.due_date < t:
+            p.said = said.get(p.pk) if p.remaining_amt > 0 else None             # the day they gave themselves counts instead of the due date
+            p.when = p.said.day if p.said else p.due_date
+            if p.when and p.remaining_amt > 0:
+                if p.when < t:
                     p.due_status = "overdue"
-                elif p.due_date <= t + timedelta(days=DUE_SOON):
+                elif p.when <= t + timedelta(days=DUE_SOON):
                     p.due_status = "due_soon"
             p.days_quiet = (t - p.last_date).days if p.last_date else None
+        if due_in in ("late", "soon"):
+            rows = [p for p in rows if p.due_status == ("overdue" if due_in == "late" else "due_soon")]
         return self._sorted(rows)
+
+    def _said(self):
+        from apps.debtors.promises import open_for
+
+        return open_for(self.request.user, self.today)
 
     def _sorted(self, rows):
         far = self.today + timedelta(days=365 * 100)
@@ -266,7 +272,7 @@ class PartyList:
             "-name": lambda p: p.name.lower(),
             "remaining": lambda p: (p.remaining_amt, p.name.lower()),
             "-remaining": lambda p: (-p.remaining_amt, p.name.lower()),
-            "due": lambda p: (p.due_date is None, p.due_date or far, p.name.lower()),
+            "due": lambda p: (p.when is None, p.when or far, p.name.lower()),
             "-last": lambda p: (p.last_date is None, -(p.last_date.toordinal() if p.last_date else 0), p.name.lower()),
             "progress": lambda p: (p.remaining_amt <= 0, p.pct, p.name.lower()),
         }
@@ -334,7 +340,8 @@ class PartyList:
             if self.side.owe:
                 p.message = nudges.you_owe(p, ask, p.due_date, self.today, lang)
             else:
-                p.message = nudges.owes_you(p, ask, p.due_date, lang)
+                p.message = nudges.owes_you(p, ask, p.due_date, lang, p.said)
+                p.promise_url, p.ask = reverse("people_promise", args=[p.pk]), p.said.left if p.said and p.said.left else ask
                 p.told_url = reverse("people_reminded", args=["debtor", p.pk])
                 p.reminded_days = (self.today - p.reminded_on).days if p.reminded_on else None
 
@@ -394,6 +401,8 @@ class PartyList:
         for i, p in enumerate(people, 1):
             if p.remaining_amt <= 0:
                 status, tone = w["settled"], "good"
+            elif p.said:
+                status, tone = p.said.words, p.said.tone if p.said.tone != "info" else None
             elif p.due_status == "overdue":
                 status, tone = _("Late since %(d)s") % {"d": date_format(p.due_date, "j M")}, "critical"
             elif p.due_status == "due_soon":

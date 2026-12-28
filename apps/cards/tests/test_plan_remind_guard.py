@@ -102,7 +102,7 @@ class GoalReachedTests(CycleBase):
         self.assertIn("৳60,000 saved, reached on 20 Jan", page)
         self.assertIn('value="240000"', page)                                  # raise it: ৳60,000 + 6 × ৳30,000
         self.assertIn("Start a new goal", page)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "You did it — “Emergency fund” is full!")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "You did it — “Emergency fund” is full!")
 
     def test_raise_the_target(self):
         r = self.client.post(reverse("card_plan_goal_more", args=[self.goal.pk]), {"target": "240000"}, follow=True)
@@ -157,7 +157,7 @@ class GuardTests(CycleBase):
         self.add("spend", self.ebl, amount="20000")
         g = self.guard()
         self.assertEqual((g.cleared_on, g.owed, g.needs_merchant, g.tone, g.due, g.bills), (date(2026, 12, 20), D("20000"), False, "info", date(2027, 2, 2), D("20000")))
-        page = self.client.get(reverse("card_dashboard")).content.decode()
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode()
         self.assertIn("Keep them clear", page)
         self.assertIn("<strong>৳20,000</strong> on your cards since you cleared them on 20 Dec.", page)
         self.assertIn("Pay ৳20,000 in full by 2 Feb and they stay clear", page)
@@ -170,7 +170,7 @@ class GuardTests(CycleBase):
         self.add("spend", self.city, amount="250000")
         g = self.guard()
         self.assertTrue(g.needs_merchant)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Card debt is building up again")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Card debt is building up again")
         a = next(x for x in al.build(self.me, self.now) if x.key == "guard:2026-12-20")
         self.assertEqual((a.level, a.dashboard), ("warn", False))
         self.assertIn("৳2,50,000 on your cards since you cleared them on 20 Dec", a.text)
@@ -180,4 +180,4 @@ class GuardTests(CycleBase):
         self.clear_all()
         self.set_today(date(2026, 12, 22))
         self.add("spend", self.ebl, amount="20000")
-        self.assertIsNone(self.client.get(reverse("card_dashboard")).context["guard"])
+        self.assertIsNone(self.client.get(reverse("card_dashboard"), {"part": "all"}).context["guard"])

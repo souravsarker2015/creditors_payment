@@ -9,14 +9,20 @@
 | [overview/remind.py](../../apps/overview/remind.py) | পাতা (`remind_view`), সারি (`Row`), "আজ মনে করানো হয়েছে" রাখা (`reminded_view`) |
 | [core/nudges.py](../../apps/core/nudges.py) | মেসেজের লেখা, ভাষা, WhatsApp/SMS লিংক (`Message`) |
 | [overview/remind.html](../../apps/overview/templates/overview/remind.html) | পাতা ও "Next" বোতাম |
+| [core/contact.py](../../apps/core/contact.py) | কবে মনে করানো হলো, কবে দেবেন বললেন, কবে হিসাব পাঠানো হলো: রাখা ও দেখানো (নিচে) |
+| [debtors/promises.py](../../apps/debtors/promises.py) | দেনাদারের যে কথা এখনো বহাল, টাকা কবে আশা করা যায় |
+| [partials/promise_box.html](../../templates/partials/promise_box.html) | "কবে দেবেন?" বাক্স; `promise_btn.html` সেটা খোলে |
+| [partials/contact_history.html](../../templates/partials/contact_history.html) | "Reminders and payments" কার্ড |
 | [partials/remind_js.html](../../templates/partials/remind_js.html) | বোতাম চাপলে দিনটা রাখা; খামারের বাকির পাতাও এটাই ব্যবহার করে |
 
 ## URL
 
 | URL | নাম | কাজ |
 |---|---|---|
-| `/people/remind/` | `people_remind` | পাতা। `?show=late\|soon\|all`, `?say=bn\|en` |
-| `/people/remind/<kind>/<pk>/` | `people_reminded` | POST: আজকের তারিখ রাখে; `off=1` দিলে মুছে। `kind`: `debtor`, `merchant`, `family` |
+| `/people/remind/` | `people_remind` | পাতা। `?show=late\|soon\|said\|all`, `?say=bn\|en` |
+| `/people/remind/<kind>/<pk>/` | `people_reminded` | POST: আজকের তারিখ রাখে; `off=1` দিলে মুছে। `kind`: `debtor`, `merchant`, `family`; `how`: `whatsapp` / `sms` |
+| `/people/promise/<pk>/` | `people_promise` | POST: দেনাদার কবে দেবেন। `day` (এক চাপ), বা `pick` + `other` (অন্য দিন), `amount` (ফাঁকা = সবটা), `off=1` = এখন কোনো দিন নেই |
+| `/people/contact/<kind>/<pk>/delete/` | `people_contact_delete` | POST: ইতিহাসের একটি লাইন মোছা |
 
 ## কারা থাকেন
 
@@ -26,7 +32,7 @@
 | কার্ডের merchant | ৳1 বা বেশি তাঁর কাছে (বন্ধ করা merchant-ও) | যে বিলের জন্য দরকার তার শেষ দিন পার, বা যে সময়ে দেবেন বলেছিলেন তা পার |
 | পরিবারের add-on কার্ড | `pays_back` চালু, আগের মাসের টাকা বাকি | সবসময় (মাস শেষ হয়ে গেছে) |
 
-- ট্যাব: Late · Due soon (৭ দিন) · Everyone who owes you। যে ট্যাবে প্রথম কেউ আছে সেটাই খোলে।
+- ট্যাব: Late · Due soon (৭ দিন) · They gave a day · Everyone who owes you। যে ট্যাবে প্রথম কেউ আছে সেটাই খোলে।
 - ক্রম: আজ যাঁকে মনে করানো হয়নি আগে, তারপর দেরি, তারপর কাছের দিন, দিন ছাড়া শেষে; সমান হলে বেশি টাকা আগে।
 - কিস্তির পরিকল্পনা থাকলে শুধু এবারের কিস্তি (ও দেরি হওয়া কিস্তি) চাওয়া হয় (`nudges.part_due`), পাশে মোটও লেখা থাকে।
 - Merchant-এর সারিতে বলা থাকে: উনি "দিয়েছি" বলেছেন কি না (আগে উত্তর দিন), কবে দেবেন বলেছেন, আর অ্যাপ নিজে গত ৩ দিনে মনে করিয়েছে কি না।
@@ -39,6 +45,32 @@
 - খুললেই `reminded_on` = আজ (`Debtor`, `Merchant`, `AddonCard`; migration `debtors/0012`, `cards/0047`)। না পাঠালে **I didn't send it**।
 - একই দিন রাখা হয় দেনাদারের তালিকা ও পাতা, আর merchant-এর তালিকা ও পাতা থেকে মনে করালেও। ৭ দিন পর্যন্ত "reminded N days ago" দেখায়।
 - ফোন নম্বর না থাকলে WhatsApp জিজ্ঞেস করে কাকে; পাশে "Add a phone number", সেভ করলে এই পাতায় ফেরে।
+
+## "৫ তারিখে দেব" (২৮ ডিসেম্বর ২০২৬)
+
+দেনাদার দিন বললে **They gave a day** → আজ, কাল, এক সপ্তাহ, বা সামনের ১, ৫, ১০, ১৫… তারিখের একটা চাপুন; সেভ হয়ে গেল। অন্য দিন বা কম টাকাও লেখা যায়। বোতাম আছে এই পাতায়, দেনাদারের পাতায়, আর তালিকার ⋮ মেনুতে।
+
+- **দিন না আসা পর্যন্ত** তিনি "Late"-এ থাকেন না, "They gave a day" ট্যাবে থাকেন। Home, Upcoming, তালিকা আর ওয়ালেট কবে ফুরাবে সেই হিসাব `due_date`-এর বদলে এই দিন ধরে (`promises.expected`)। `due_date` নিজে বদলায় না।
+- **দিন এলে** ঘণ্টা ও সকালের ইমেইল জানায় (Upcoming-এর kind `said`); তার আগে নয়। **দিন পেরোলে** তিনি আবার Late, আর মেসেজে লেখা থাকে কোন দিন বলেছিলেন।
+- **টাকা এলে** (কথা লেখার **পরে** লেখা `RECEIVE`) কথার অঙ্ক থেকে বাদ যায়; পুরোটা এলে কথা রাখা হলো, আর জিজ্ঞেস করা হয় না।
+- সবসময় শেষ কথাটাই বহাল। **They have no day now**: আজ লেখা কথা মুছে যায় (ভুল চাপ); পুরোনো কথা ইতিহাসে থাকে, দিন ছাড়া একটি লাইন লিখে বোঝানো হয় যে আর বহাল নেই (`contact.no_day`)।
+- Merchant-এর দিন ও সময় আগে থেকেই আলাদা জায়গায় লেখা হয়; তাঁর সারির বোতাম সেখানেই নেয় — [merchant-give-back-time.md](../04-cards/merchant-give-back-time.md)।
+
+## ইতিহাস: "Reminders and payments"
+
+দেনাদার, merchant, পরিবারের কার্ডের মাসের হিসাব ও গৃহস্থালির সদস্যের পাতায়। মনে করানো আর টাকা আসা এক তালিকায়, নতুনটা আগে; ৫টা দেখায়, বাকিটা "Show all"। উপরে, জানা থাকলে:
+
+| লাইন | হিসাব |
+|---|---|
+| Reminded on N days since they last paid | শেষ টাকার পরে কত দিন মনে করানো হয়েছে |
+| Usually pays N days after a reminder | প্রতিবার টাকার আগে প্রথম মনে করানো থেকে কত দিন, তার median; অন্তত দুবার হলে |
+| Kept their word k of n times | দিন পেরোনো (বা রাখা) কথার মধ্যে কতটা সময়মতো পুরো এসেছে |
+
+- **মডেল:** abstract `core.contact.Contact` (`what`, `how`, `date`, `day`, `amount`)। প্রতিটি অ্যাপের নিজের টেবিল: `DebtorContact`, `MerchantContact`, `AddonContact`, `MemberContact`, সবগুলোয় `person` (`related_name="contacts"`)। তাই backup, trash ও মোছা মানুষটার সাথেই চলে।
+- একই দিনে একই পথে কয়েকবার খুললেও একটি লাইন। `reminded_on` আছে তালিকার জন্য; লাইন মুছলে আবার গোনা হয় (`recount`)।
+- অ্যাপ কেবল জানে আপনি WhatsApp/SMS **খুলেছেন**। না পাঠালে "I didn't send it", বা লাইনের পাশে মোছা।
+- Merchant-এর তালিকায় অ্যাপ নিজে যা পাঠিয়েছে (ইমেইল, SMS, statement) তা-ও থাকে, আলাদা লেখায়।
+- ২৮ ডিসেম্বর ২০২৬-এর আগের মনে করানোর শুধু শেষ দিনটা জানা।
 
 ## মেসেজের ভাষা
 
@@ -57,4 +89,4 @@ Home-এর "Needs Attention", দেনাদার Overview ও তালি�
 
 ## টেস্ট
 
-[test_remind.py](../../apps/overview/tests/test_remind.py), বোতামের জন্য [test_party_list.py](../../apps/core/tests/test_party_list.py)।
+[test_remind.py](../../apps/overview/tests/test_remind.py), কথা ও ইতিহাস [test_promises.py](../../apps/overview/tests/test_promises.py), বোতামের জন্য [test_party_list.py](../../apps/core/tests/test_party_list.py)।

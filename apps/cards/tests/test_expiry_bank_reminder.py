@@ -91,7 +91,7 @@ class ExpiryTests(Base):
         self.assertIn("worth about ৳62.50", a[0].text)
         self.assertTrue(a[0].action_url.endswith("?points=250"))
         self.assertTrue(a[0].key.endswith(":7" if soon["days"] <= 7 else ":30"))
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "250 go after")
 
     def test_far_off_expiry_is_quiet(self):

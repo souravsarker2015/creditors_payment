@@ -363,7 +363,7 @@ class PagesTests(PromiseBase):
     def test_whats_coming_back_is_listed(self):
         self.pay(at(27, 17))
         for name in ("card_dashboard", "card_plan", "card_today"):
-            r = self.client.get(reverse(name))
+            r = self.client.get(reverse(name), {"part": "all"})
             self.assertEqual([(p.merchant, p.amount, p.days) for p in r.context["promises"]], [(self.rahim, D(50000), 1)], name)
             self.assertContains(r, "Money coming back to you", msg_prefix=name)
         self.assertContains(self.client.get(reverse("card_merchants")), "They'll give it back 27 Dec, 5:00 PM")

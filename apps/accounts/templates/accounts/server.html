@@ -649,6 +649,7 @@
         {% with field=notify_form.sheet_check_months %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.practice_remind_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.zakat_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.household_send_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>

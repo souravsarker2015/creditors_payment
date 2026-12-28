@@ -187,7 +187,7 @@ class ProgressTests(CycleBase):
         self.assertIn("<strong>14%</strong>", page)
         self.assertIn("৳23,299.50 less owed and you reach 25%.", page)
         self.assertIn("৳30,000 of your own money went to the cards since then.", page)
-        dash = self.client.get(reverse("card_dashboard")).content.decode()
+        dash = self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode()
         self.assertIn('class="pp-link"', dash)
 
     def test_the_first_amount_starts_the_count_today(self):

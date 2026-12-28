@@ -248,7 +248,7 @@ class AddonTests(Base):
         self.assertContains(page, "Family add-on cards")
         self.assertContains(page, "৳10,500 this month · ৳500 over the ৳10,000 cap")
         self.assertContains(page, "used by Rina")
-        dash = self.client.get(reverse("card_dashboard"))
+        dash = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(dash, "Family add-on cards")
         recs = self.client.get(reverse("card_records") + f"?holder={a.pk}")
         self.assertEqual(recs.context["count"], 2)

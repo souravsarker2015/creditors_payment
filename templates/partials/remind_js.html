@@ -7,6 +7,7 @@ document.addEventListener("click", function (e) {
   var off = a.hasAttribute("data-remind-undo"), fd = new FormData();
   fd.append("csrfmiddlewaretoken", "{{ csrf_token }}");
   if (off) fd.append("off", "1");
+  else fd.append("how", /wa\.me/.test(a.href) ? "whatsapp" : /^sms:/.test(a.href) ? "sms" : /^tel:/.test(a.href) ? "call" : "");
   try { navigator.sendBeacon(off ? a.dataset.remindUndo : a.dataset.remind, fd); } catch (err) { /* the reminder still opens */ }
   var row = a.closest("[data-remind-row]") || (a.dataset.remindFor && document.getElementById(a.dataset.remindFor));
   if (row) row.setAttribute("data-reminded", off ? "" : "today");

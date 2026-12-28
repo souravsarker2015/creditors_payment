@@ -9,6 +9,8 @@ document.addEventListener("alpine:init", function () {
         var self = this;
         this.show();
         window.addEventListener("hashchange", function () { self.show(); });
+        document.addEventListener("htmx:afterSettle", function (e) { if (e.detail && e.detail.requestConfig && /[?&]part=rest/.test(e.detail.requestConfig.path)) self.show(); });   // the link pointed into a tab that has only come now
+        this.$watch("tab", function (t) { document.dispatchEvent(new CustomEvent("ft:tab", { detail: t })); });
       },
       show: function () {
         var to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), panel = to && to.closest("[role=tabpanel]");

@@ -61,7 +61,7 @@ class MonthTests(Base):
         self.assertTrue(a.posts)
         label, url, data = a.posts[0]
         self.assertIn("more month", label)
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(page, label)
         self.client.post(url, {**data, "next": reverse("card_dashboard")})
         rep.refresh_from_db()
@@ -95,7 +95,7 @@ class WhatsAppStatementTests(Base):
         [row] = mm.by_hand(self.me, T)
         text = mm.statement_text(self.me, row, T)
         self.assertRegex(text, "[\u0980-\u09ff]")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "ve sent it")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "ve sent it")
         r = self.client.post(a.posts[0][1], {"next": reverse("card_dashboard")}, follow=True)
         self.assertContains(r, "has this month&#x27;s statement")
         self.assertEqual(self.got(), [])

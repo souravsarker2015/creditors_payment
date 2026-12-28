@@ -1,5 +1,6 @@
 from django.db import models
 
+from apps.core.contact import Contact
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from django.utils.translation import gettext_lazy as _
 from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
@@ -190,3 +191,13 @@ class Settlement(models.Model):
 
     def __str__(self):
         return f"Settled ৳{self.amount} to {self.member.name} on {self.date}"
+
+
+class MemberContact(Contact):
+    """The month's account you sent them (month_end.py, core/contact.py): `day` is the 1st of that month."""
+
+    person = models.ForeignKey(HouseholdMember, on_delete=models.CASCADE, related_name="contacts")
+
+    class Meta(Contact.Meta):
+        verbose_name = _("Month's account sent")
+        verbose_name_plural = _("Month's account sent")

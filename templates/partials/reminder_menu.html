@@ -1,8 +1,8 @@
 {% load i18n %}{% comment %}
-"Send reminder" for money someone owes you. Needs: name, amount; optional due_date, phone, told (where opening one is noted: people_reminded).
+"Send reminder" for money someone owes you. Needs: name, amount; optional due_date, phone, message (a ready nudges.Message instead of the usual words), told (where opening one is noted: people_reminded).
 WhatsApp and SMS open with the message filled in (you can still edit it);
 "Share…" uses the phone's share sheet where available.
-{% endcomment %}{% reminder name amount due_date phone as r %}
+{% endcomment %}{% reminder name amount due_date phone message as r %}
 <div class="menu-wrap" x-data="{ open: false, canShare: !!navigator.share }" @click.outside="open = false" @keydown.escape="open = false">
   <button type="button" class="btn btn-primary" @click="open = !open" :aria-expanded="open" aria-haspopup="true">
     {% include "partials/icon.html" with name="bell" %}{% translate "Send reminder" %}{% include "partials/icon.html" with name="chevron-down" %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Month's accounts" %} · {{ month|date:"F Y" }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'household_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Household" %}</a>
+      <h1 class="page-title">{% translate "Month's accounts" %}</h1>
+      <p class="page-subtitle">{% translate "One message for each member: what they bought, what you gave back and what's left. Tap, look at it, press send." %}</p>
+    </div>
+  </header>
+
+  <nav class="fs-months" aria-label="{% translate 'Month' %}">
+    <a href="{% query_with month=before|date:'Y-m' %}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month before' %}">{% include "partials/icon.html" with name="chevron-left" %}<span>{{ before|date:"M" }}</span></a>
+    <strong>{{ month|date:"F Y" }}{% if now %} <span class="he-far">{% translate "so far" %}</span>{% endif %}</strong>
+    {% if after %}<a href="{% query_with month=after|date:'Y-m' %}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month after' %}"><span>{{ after|date:"M" }}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+
+  {% if rows %}
+  <div class="rr-bar">
+    <nav class="seg seg-sm" aria-label="{% translate 'How much the message says' %}"><a href="{% query_with list='' %}" class="seg-item{% if not every %} is-active{% endif %}"{% if not every %} aria-current="true"{% endif %}>{% translate "Short" context "message" %}</a><a href="{% query_with list='every' %}" class="seg-item{% if every %} is-active{% endif %}"{% if every %} aria-current="true"{% endif %}>{% translate "Every purchase" %}</a></nav>
+    <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="{% query_with say=k %}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+  </div>
+
+  <section class="card rr-top" id="rr-top">
+    <dl class="he-sums"><div><dt>{% translate "They bought" %}</dt><dd>{{ spent|money }}</dd></div><div><dt>{% translate "You gave back" %}</dt><dd>{{ given|money }}</dd></div><div><dt>{% translate "Left to give" %}</dt><dd>{{ left|money }}</dd></div></dl>
+    <div class="rr-prog"><div class="meter" data-tone="good" aria-hidden="true"><span id="rr-meter" style="width: {% widthratio done rows|length 100 %}%"></span></div>
+      <p role="status"><b id="rr-n">{{ done }}</b> / {{ rows|length }} {% translate "sent" context "accounts" %}</p></div>
+    <a href="#" target="_blank" rel="noopener" class="btn btn-primary rr-next" id="rr-next" hidden>{% include "partials/icon.html" with name="chat" %}<span>{% translate "Next" context "reminder round" %}: <b id="rr-name"></b></span></a>
+    <p class="rr-all" id="rr-all" hidden>{% include "partials/icon.html" with name="check" %}{% translate "Everyone here has their account of this month." %}</p>
+  </section>
+
+  <section class="card">
+    <ul class="ledger" id="rr-list">
+      {% for a in rows %}
+      {% url 'household_message_sent' month.year month.month a.member.pk as told %}{% url 'household_member_detail' a.member.pk as member_url %}
+      <li class="ledger-row remind-row" id="rr-{{ a.member.pk }}" data-remind-row data-name="{{ a.member.name }}"{% if a.sent %} data-reminded="today"{% endif %}>
+        <span class="avatar" data-goal="{{ a.member.color }}">{{ a.member.name|first }}</span>
+        <div class="ledger-main">
+          <div class="rr-head">
+            <p class="ledger-title"><a href="{{ member_url }}?year={{ month.year }}&amp;month={{ month.month }}" class="hover:underline">{{ a.member.name }}</a> <span class="remind-done">{% include "partials/icon.html" with name="check" %}{% if a.sent %}{% blocktranslate with d=a.sent.date|date:"j M" %}Sent {{ d }}{% endblocktranslate %}{% else %}{% translate "Sent" context "account" %}{% endif %}</span></p>
+            <strong class="rr-amount">{% if a.over %}{{ 0|money }}{% else %}{{ a.left|money }}{% endif %}</strong>
+          </div>
+          <dl class="he-lines">
+            {% if a.before > 0 %}<div><dt>{% translate "From before" %}</dt><dd>{{ a.before|money }}</dd></div>{% endif %}
+            <div><dt>{% blocktranslate count n=a.bought|length %}Bought, {{ n }} time{% plural %}Bought, {{ n }} times{% endblocktranslate %}</dt><dd>{{ a.spent|money }}</dd></div>
+            <div><dt>{% translate "You gave back" %}</dt><dd>{{ a.given|money }}</dd></div>
+            <div class="he-left"><dt>{% if a.over %}{% translate "They have extra" %}{% else %}{% translate "Left to give" %}{% endif %}</dt><dd>{% if a.over %}{{ a.over|money }}{% else %}{{ a.left|money }}{% endif %}</dd></div>
+          </dl>
+          {% if a.since and not now %}<p class="rr-note">{% blocktranslate with s=a.since|money %}You gave {{ s }} more after this month.{% endblocktranslate %}</p>{% endif %}
+          <div class="remind-acts">
+            <a href="{{ a.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" data-remind="{{ told }}" data-rr-wa aria-label="{% translate 'WhatsApp' %}: {{ a.member.name }}">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>
+            {% if a.message.number %}<a href="{{ a.message.sms }}" class="btn btn-soft btn-sm" data-remind="{{ told }}" aria-label="{% translate 'SMS' %}: {{ a.member.name }}">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>
+            {% else %}<a href="{% url 'household_member_edit' a.member.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add a phone number" %}</a>{% endif %}
+            {% if a.now > 0 %}<a href="{{ member_url }}?give=1#record" class="btn btn-ghost btn-sm" data-no-prefetch aria-label="{% translate 'Give back' %}: {{ a.member.name }}">{% include "partials/icon.html" with name="check" %}{% translate "Give back" %}</a>{% endif %}
+          </div>
+          <button type="button" class="link rr-undo" data-remind-undo="{{ told }}">{% translate "I didn't send it" %}</button>
+          <details class="rr-msg"><summary>{% translate "See the message" %}</summary>
+            <p lang="{{ lang }}">{{ a.message.text|linebreaksbr }}</p>
+            <button type="button" class="btn btn-ghost btn-sm" data-rr-copy="{{ a.message.text }}" data-done="{% translate 'Message copied. Paste it anywhere.' %}">{% include "partials/icon.html" with name="copy" %}{% translate "Copy message" %}</button></details>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <p class="help">{% translate "WhatsApp and SMS open on this phone with the message ready, so they cost what your own messages cost. Nothing is sent until you press send there." %}</p>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="cart" %}</div>
+    <h3 class="empty-title">{% if members %}{% translate "Nobody bought anything this month" %}{% else %}{% translate "No members tracked yet" %}{% endif %}</h3>
+    <p class="empty-text">{% if members %}{% translate "When a member pays for bazar from their own money, their account of the month shows up here, ready to send." %}{% else %}{% translate "Add a member only if you need to keep track of who to pay back for bazar they fronted." %}{% endif %}</p>
+    {% if members %}<a href="{% query_with month=before|date:'Y-m' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="chevron-left" %}{{ before|date:"F Y" }}</a>{% else %}<a href="{% url 'household_member_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add Your First Member" %}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% include "partials/round_js.html" %}{% endblock %}

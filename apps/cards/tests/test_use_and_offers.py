@@ -90,7 +90,7 @@ class Offers(Cards):
         self.assertEqual((o.user, o.card, o.bank, o.shop), (self.me, self.card, None, "Shwapno Dhanmondi"))
         x = of.live(self.me, self.today)[0]
         self.assertEqual([x.gain(D(a)) for a in ("1999", "2000", "4999.99", "9000")], [D(0), D("200.00"), D("500.00"), D("500")])
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Shwapno Dhanmondi")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Shwapno Dhanmondi")
         g = self.client.get(reverse("card_entry_add", args=[self.card2.pk, "spend"])).context["guide"]
         self.assertEqual((g["offers"][0]["cards"], g["offers"][0]["shop"]), ([str(self.card.pk)], "Shwapno Dhanmondi"))
 

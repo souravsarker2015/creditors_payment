@@ -9,7 +9,8 @@
   * work(): late tasks (one line for all, a new one only when another task turns late), interviews, next steps and
     offers of the job search, exams, a work goal past its date, a sprint that ended open, late roadmap items;
   * goals(): a goal past its date, or behind its plan (once a month);
-  * zakat(): the days before your zakat day.
+  * zakat(): the days before your zakat day;
+  * household(): last month's account of each family member is ready to send.
 
 A key says one thing once; when the source stops giving it, an unread notification is marked read by itself.
 """
@@ -335,6 +336,21 @@ def zakat(user, today, s):
 
     r = reminder(user, today, s.zakat_days)
     return [(Kind.DUE, Level.WARN if r["late"] or r["days"] <= 1 else Level.INFO, r["title"], r["text"], reverse("zakat"), "zakat:" + r["key"])] if r else []
+
+
+def household(user, today, s):
+    """Early in a month: last month's account of each member is ready to send (household/month_end.py), until it's sent."""
+    from apps.household import month_end
+
+    found = month_end.waiting(user, today, s.household_send_days)
+    if not found:
+        return []
+    month, left = found
+    names = ", ".join(a.member.name for a in left[:3]) + ("…" if len(left) > 3 else "")
+    return [(Kind.DUE, Level.INFO, _("%(m)s's bazar accounts are ready to send") % {"m": date_format(month, "F")},
+             ngettext("A message is written for %(who)s: what they bought, what you gave back and what's left.",
+                      "A message is written for each of %(who)s: what they bought, what you gave back and what's left.", len(left)) % {"who": names},
+             reverse("household_messages") + f"?month={month:%Y-%m}", f"household:{month:%Y-%m}")]
 
 
 def family(user, today, s):

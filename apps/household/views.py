@@ -1,5 +1,6 @@
 import calendar
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 
 from django.shortcuts import render, redirect, get_object_or_404
 from apps.core.templatetags.ui import plain_amount
@@ -15,6 +16,8 @@ from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
 from django.utils import dateformat
 from apps.core import nudges
+from apps.core.contact import history as contact_history
+from apps.core.contact import What, account_sent
 from apps.core.csvsafe import safe_writer
 from apps.core.dates import parse_date
 from django.utils.translation import gettext as _, gettext_lazy, ngettext, pgettext
@@ -27,6 +30,7 @@ from apps.budgets.services import status as budget_status
 from apps.core.flow import warn_if_overpaid
 from apps.core.stats import month_compare, month_start, ranked, total, trend_summary, whole
 from apps.core.status import apply_status_filter, delete_record, toggle_active
+from . import month_end as me
 from .forms import HouseholdCategoryForm, HouseholdMemberForm, PurchaseForm, SettlementForm
 from apps.core.ledger_views import party_search, _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
 from apps.wallets.services import warn_if_short
@@ -733,8 +737,45 @@ def member_detail_view(request, pk):
         "form": form,
         "chart_settled": float(member.total_settled),
         "chart_due": float(member.balance_due) if member.balance_due > 0 else 0,
+        "history": contact_history(member, []),              # which months' accounts you sent
     }
     return render(request, "household/member_detail.html", context)
+
+
+@login_required
+def messages_view(request):
+    """Each member's account of a month, with the message ready (month_end.py)."""
+    today = timezone.localdate()
+    try:
+        month = date.fromisoformat(f"{request.GET.get('month', '')}-01")
+    except ValueError:
+        month = me.usual_month(today)
+    if month > today:
+        month = me.first_of(today)
+    lang, every = nudges.language(request), request.GET.get("list") == "every"
+    rows = me.accounts(request.user, month, today, lang, every)
+    return render(request, "household/messages.html", {
+        "rows": rows, "month": month, "before": me.first_of(month - timedelta(days=1)), "after": me.next_month(month) if me.next_month(month) <= today else None,
+        "now": month == me.first_of(today), "done": sum(1 for a in rows if a.sent), "spent": sum((a.spent for a in rows), Decimal(0)),
+        "given": sum((a.given for a in rows), Decimal(0)), "left": sum((max(a.left, Decimal(0)) for a in rows), Decimal(0)),
+        "every": every, "lang": lang, "languages": nudges.LANGUAGES, "members": request.user.household_members.exists(),
+    })
+
+
+@login_required
+@require_POST
+def message_sent_view(request, year, month, pk):
+    """Asked in the background when a month's account is opened to be sent. `off`: it wasn't sent after all."""
+    member = get_object_or_404(HouseholdMember, pk=pk, user=request.user)
+    try:
+        day = date(year, month, 1)
+    except ValueError:
+        raise Http404 from None
+    if request.POST.get("off"):
+        member.contacts.filter(what=What.ACCOUNT, day=day).delete()
+    else:
+        account_sent(member, day, request.POST.get("how", ""))
+    return HttpResponse(status=204)
 
 
 @login_required

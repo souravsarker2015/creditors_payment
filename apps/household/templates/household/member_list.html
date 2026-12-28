@@ -27,6 +27,8 @@
     <p class="stat-value">{{ total_owed|money }}</p>
   </div>
 
+  {% if total_owed or page_obj.object_list %}<a href="{% url 'household_messages' %}" class="pl-aside rr-link">{% include "partials/icon.html" with name="chat" %}<span><b>{% translate "Send everyone their month's account" %}</b> {% translate "A message is ready for each: one tap, then send." %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+
   <form method="get" class="card card-body flex flex-col gap-3 sm:flex-row sm:items-center" {% include "partials/live_search.html" %}>
     {% if tab == "inactive" or tab == "all" %}<input type="hidden" name="status" value="{{ tab }}">{% elif tab %}<input type="hidden" name="show" value="{{ tab }}">{% endif %}
     <div class="input-icon flex-1">

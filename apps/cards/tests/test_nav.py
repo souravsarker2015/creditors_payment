@@ -62,7 +62,7 @@ class BarTests(Base):
 
     def test_the_box_is_in_bangla_too(self):
         self.client.cookies["django_language"] = "bn"
-        r = self.client.get(reverse("card_dashboard"), HTTP_ACCEPT_LANGUAGE="bn")
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"}, HTTP_ACCEPT_LANGUAGE="bn")
         self.assertContains(r, "ক্রেডিট কার্ডের সবকিছু")
         self.assertContains(r, "<span>সব</span>")
         self.assertNotContains(r, "Everything in credit cards")
@@ -194,6 +194,6 @@ class MerchantRowTests(Base):
 
     def test_the_overview_never_prints_a_card_as_an_address(self):
         CardEntry.objects.create(card=self.card, kind="purchase", amount=D("900"), date=self.today - timedelta(days=40))
-        html = self.client.get(reverse("card_dashboard")).content.decode()
+        html = self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode()
         self.assertNotIn("CardState(", html)
         self.assertNotIn("&lt;Card", html)

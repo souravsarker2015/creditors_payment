@@ -248,7 +248,7 @@ class ElsewhereTests(Base):
         self.assertContains(self.client.get(reverse("money_report")), "Credit card")
 
     def test_menu_and_search_by_bank(self):
-        self.assertContains(self.client.get(reverse("card_dashboard")), 'href="/cards/"')
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), 'href="/cards/"')
         self.card.name = "Platinum"
         self.card.save()
         r = self.client.get(reverse("search"), {"q": "UCB"})

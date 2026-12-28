@@ -126,7 +126,7 @@ class PointsTests(Base):
         r = self.client.get(reverse("card_detail", args=[self.card.pk]))
         self.assertContains(r, "Reward points")
         self.assertContains(r, "520")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertEqual([p.balance for p in r.context["points"]], [520])
         r = self.client.get(reverse("card_entry_add", args=[self.card.pk, "spend"]))
         self.assertEqual(r.context["guide"]["points"][str(self.card.pk)], {"per": 1.0, "qr": True})

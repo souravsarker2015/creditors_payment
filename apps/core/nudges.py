@@ -51,11 +51,17 @@ def name_for(person):
     return (getattr(person, "name_bn", "") if translation.get_language() == "bn" else "") or person.name
 
 
-def owes_you(person, amount, due=None, lang=None):
-    """A polite reminder to someone who owes you."""
-    from .templatetags.ui import reminder
+def owes_you(person, amount, due=None, lang=None, promise=None):
+    """A polite reminder to someone who owes you. `promise` (contact.Promise): the day they said themselves is what it's about."""
+    from .templatetags.ui import money, reminder
 
     with translation.override(lang or translation.get_language()):
+        if promise:
+            values = {"name": name_for(person), "amount": money(min(promise.left, amount) if promise.left else amount), "date": date_format(promise.day, "j F")}
+            text = _("Hello %(name)s, you said you'd pay %(amount)s today. Just a small reminder. Thank you!") if promise.is_today else \
+                _("Hello %(name)s, just to note: you said you'll pay %(amount)s on %(date)s. Thank you!") if promise.days > 0 else \
+                _("Hello %(name)s, you said you'd pay %(amount)s by %(date)s, but it hasn't reached me yet. Could you please send it today? Thank you!")
+            return Message(text % values, person.phone)
         return Message(reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
 
 

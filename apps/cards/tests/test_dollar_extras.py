@@ -169,17 +169,17 @@ class QuotaTests(Base):
         self.assertFalse(UsdQuota.objects.exists())
 
     def test_the_dashboard_shows_it(self):
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Set the yearly quota")                     # a dollar card, no quota yet
         UsdQuota.objects.create(user=self.me, usd=D("1000"))
         self.spend_usd("250")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Yearly dollar quota")
         self.assertContains(r, "$750")
 
     def test_no_dollar_card_no_panel(self):
         Card.objects.update(usd_rate=None, usd_limit=None)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertIsNone(r.context["quota"])
 
     def test_nearly_used_up_warns(self):
@@ -213,5 +213,5 @@ class QuotaTests(Base):
             self.client.cookies["django_language"] = "bn"
             r = self.client.get(reverse("card_usd_quota"), HTTP_ACCEPT_LANGUAGE="bn")
             self.assertContains(r, "বছরের ডলার কোটা")
-            r = self.client.get(reverse("card_dashboard"), HTTP_ACCEPT_LANGUAGE="bn")
+            r = self.client.get(reverse("card_dashboard"), {"part": "all"}, HTTP_ACCEPT_LANGUAGE="bn")
             self.assertEqual(r.status_code, 200)

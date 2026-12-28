@@ -94,7 +94,7 @@ class GuardCapTests(CycleBase):
         self.add("spend", self.city, amount="15000", holder=self.mitu.pk)
 
     def test_offered_and_set_in_one_tap(self):
-        page = self.client.get(reverse("card_dashboard")).content.decode()
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode()
         self.assertIn("Set Mitu a monthly cap:", page)
         self.assertIn('value="7000"', page)
         self.assertIn('value="11000"', page)
@@ -140,7 +140,7 @@ class FreshCheckTests(CycleBase):
 
     def test_it_doesnt_match(self):
         BillCheck.objects.create(card=self.city, bill_date=date(2026, 12, 5), total=D("214000"))
-        page = self.client.get(reverse("card_dashboard")).content.decode()
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode()
         self.assertIn("৳2,14,000 — it doesn", page)
         self.assertIn("See why", page)
         f = pl.fresh_bills(sv.states(self.me, self.now), self.plan(), self.now)[0]

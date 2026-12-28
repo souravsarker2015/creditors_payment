@@ -88,6 +88,7 @@
         </li>
         {% endfor %}
       </ul>
+      <a href="{% url 'household_messages' %}" class="ch-foot">{% include "partials/icon.html" with name="chat" %}<span>{% translate "Send everyone their month's account" %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>
       {% else %}
       <div class="empty is-plain">
         <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>

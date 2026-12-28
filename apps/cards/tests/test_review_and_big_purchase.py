@@ -97,7 +97,7 @@ class ReviewTests(Base):
         self.assertContains(r, 'href="?year=2025"')
         self.assertEqual(self.client.get(reverse("card_review") + "?year=1999").context["r"].year, timezone.localdate().year)
         self.assertEqual(self.client.get(reverse("card_review") + "?year=x").context["r"].year, timezone.localdate().year)
-        self.assertContains(self.client.get(reverse("card_dashboard")), reverse("card_review"))
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), reverse("card_review"))
 
     def test_nothing_yet(self):
         other = User.objects.create_user("o", "o@example.com", PW)
@@ -129,7 +129,7 @@ class BigPurchaseTests(Base):
     def test_the_dashboard_weighs_a_price(self):
         a = self.card("A", limit=D("50000"))
         b = self.card("B", limit=D("300000"), statement_day=20, due_day=10)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Planning a big purchase?")
         rows = r.context["buy_js"]
         self.assertEqual({x["name"] for x in rows}, {"A", "B"})
@@ -155,5 +155,5 @@ class BigPurchaseTests(Base):
         u = sv.use_today(sv.states(self.me, timezone.localdate()), timezone.localdate())
         self.assertEqual([x.state.card.name for x in u][-1], "Late")
         self.assertTrue(u[-1].js()["late"])
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Its bill is late — pay that first")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Its bill is late — pay that first")
         self.assertTrue(ok)

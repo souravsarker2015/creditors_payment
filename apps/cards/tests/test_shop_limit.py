@@ -85,7 +85,7 @@ class ShopTests(CycleBase):
         self.buy("3000")
         self.client.post(reverse("card_entry_add", args=[self.city.pk, "refund"]), {"card": self.city.pk, "amount": "1000", "date": self.now.isoformat()})
         self.assertEqual(self.shop().spent, D(2000))
-        self.assertContains(self.client.get(reverse("card_dashboard")), "The big one-off of ৳60,000 isn't counted.")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "The big one-off of ৳60,000 isn't counted.")
 
     def test_what_repeats_is_kept_for(self):
         CardRepeat.objects.create(card=self.city, name="Internet", amount=D(1200), day=28, start=date(2026, 12, 1))
@@ -104,9 +104,9 @@ class ShopTests(CycleBase):
     def test_nothing_to_hold_it_against(self):
         CardEntry.objects.all().delete()
         self.assertIsNone(self.shop())
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), 'id="shop"')
+        self.assertNotContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), 'id="shop"')
         self.buy("500")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Set an amount for the month")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Set an amount for the month")
 
     def test_wrong_amounts(self):
         for bad in ("", "abc", "-5", "0", "99999999999"):

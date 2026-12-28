@@ -56,7 +56,7 @@ class AskTests(CycleBase):
         self.assertIn("Did Rahim pay the City Amex bill?", page)
         self.assertIn("marked paid 23 Dec", page)
         self.assertIn("pay by 25 Dec", page)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Did Rahim pay the City Amex bill?")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Did Rahim pay the City Amex bill?")
         self.assertContains(self.client.get(reverse("card_plan")), "Did Rahim pay the City Amex bill?")
         a = next(x for x in al.build(self.me, self.now) if x.key == f"ask:{self.paid.pk}")
         self.assertEqual((a.level, a.action, a.dashboard, a.email), ("info", "Answer", False, True))

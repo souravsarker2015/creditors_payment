@@ -144,7 +144,7 @@ class PagesTests(TestCase):
         r = self.client.get(reverse("card_detail", args=[self.ucb.pk]))
         self.assertContains(r, 'cc-now-amount">৳1,00,000<')
         self.assertContains(r, "On the next bill so far.")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "৳1,00,000 so far")
         self.assertNotContains(r, "৳1,50,000 so far")
 
@@ -169,7 +169,7 @@ class PagesTests(TestCase):
         self.ucb.waive_count = 12
         self.ucb.save()
         CardEntry.objects.create(card=self.ucb, kind="spend", amount=D("1000"), date=self.today)
-        for url in (reverse("card_detail", args=[self.ucb.pk]), reverse("card_dashboard")):
+        for url in (reverse("card_detail", args=[self.ucb.pk]), reverse("card_dashboard") + "?part=all"):
             r = self.client.get(url)
             self.assertContains(r, "Skip the annual fee")
             self.assertContains(r, "<b>1</b> of 12 purchases", html=False)

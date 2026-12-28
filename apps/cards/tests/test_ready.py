@@ -142,10 +142,10 @@ class DatabaseTests(CycleBase):
     def test_the_pages_say_the_same_from_the_cache(self):
         strip = lambda r: __import__("re").sub(r'name="csrfmiddlewaretoken" value="[^"]+"|nonce="[^"]+"|csrf[^ >]+', "", r.content.decode())
         for name in ("card_plan", "card_check", "card_today", "card_dashboard", "card_merchant_report", "card_summary", "card_practice", "card_year"):
-            self.client.get(reverse(name))                                                   # (the first opening notes things down)
+            self.client.get(reverse(name), {"part": "all"})                                                   # (the first opening notes things down)
             cache.clear()
-            cold = strip(self.client.get(reverse(name)))
-            warm = strip(self.client.get(reverse(name)))
+            cold = strip(self.client.get(reverse(name), {"part": "all"}))
+            warm = strip(self.client.get(reverse(name), {"part": "all"}))
             with self.subTest(page=name):
                 self.assertEqual(cold, warm)
 
@@ -221,7 +221,7 @@ class DatabaseTests(CycleBase):
 
     def test_any_page_that_saved_something_asks_for_it(self):
         with mock.patch.object(ready, "later") as later:
-            self.client.get(reverse("card_dashboard"))
+            self.client.get(reverse("card_dashboard"), {"part": "all"})
             later.assert_not_called()
             self.client.post(reverse("page_bar", args=["cards"]), {"page": ["card_list"]})        # (settings are often kept with an update(): no signal)
             later.assert_called_once_with(self.me.pk)

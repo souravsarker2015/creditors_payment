@@ -4,6 +4,7 @@ from django.db.models import Sum, Q
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.validators import above_zero
@@ -168,3 +169,13 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} ৳{self.amount} — {self.debtor.name}"
+
+
+class DebtorContact(Contact):
+    """A reminder you opened for them, or the day they said they'd pay (core/contact.py)."""
+
+    person = models.ForeignKey(Debtor, on_delete=models.CASCADE, related_name="contacts")
+
+    class Meta(Contact.Meta):
+        verbose_name = _("Reminder or promise")
+        verbose_name_plural = _("Reminders and promises")

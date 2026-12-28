@@ -1,0 +1,89 @@
+{% load static i18n %}  <div class="stack" id="panel-now" role="tabpanel" aria-labelledby="tab-now" x-show="tab === 'now'"{% if tab != "now" %} x-cloak{% endif %}>
+  {% if claims %}{% include "cards/_claims.html" with here=request.get_full_path %}{% endif %}
+  {% if rest %}{% include "cards/_rest_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if money_back %}{% include "cards/_money_back.html" with here=request.get_full_path %}{% endif %}
+  {% if promises %}{% include "cards/_promises.html" %}{% endif %}
+  {% include "cards/_bills_now.html" %}
+
+  {% if not steps.all %}{% include "cards/_steps.html" with compact=True %}{% endif %}
+
+  {% if urgent %}{% translate "Needs your attention" as t_urgent %}{% include "cards/_alerts.html" with tips=urgent name=t_urgent %}{% endif %}
+
+  {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
+  {% if fresh %}{% include "cards/_fresh_bill.html" with here=request.get_full_path %}{% endif %}
+  {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
+  {% if ended %}{% include "cards/_month_plan.html" with r=ended compact=True %}{% endif %}
+  {% if came %}{% include "cards/_salary_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if asks %}{% include "cards/_merchant_ask.html" with here=request.get_full_path %}{% endif %}
+  {% if goal %}{% include "cards/_plan_goal.html" with compact=True here=request.get_full_path %}{% endif %}
+
+  <section id="my-cards">
+    <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
+      <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
+    <div class="cc-grid cc-swipe"{% if states|length > 1 %} tabindex="0" role="group" aria-label="{% translate 'Your cards' %}"{% endif %}>
+      {% for s in where.cards|default:states %}
+      <div class="cc-item">
+        {% include "cards/_card.html" with st=s %}
+        <p class="cc-next">
+          {% if s.to_pay %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} to pay by {{ d }}{% endblocktranslate %}
+          {% elif s.next_new > 0 %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.next_new|money p=s.next_due|date:"j M" %}Next bill {{ d }} · {{ a }} so far · pay by {{ p }}{% endblocktranslate %}
+          {% else %}{% blocktranslate with d=s.next_bill|date:"j M" %}Next bill {{ d }} · nothing on it yet{% endblocktranslate %}{% endif %}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+    {% if same_colour %}<form method="post" action="{% url 'card_colours' %}" class="cc-colours">{% csrf_token %}{% include "partials/icon.html" with name="palette" %}<span>{% translate "Some of your cards have the same colour, so they're hard to tell apart in the lists and the calendar." %}</span><button type="submit" class="btn btn-secondary btn-sm">{% translate "Give each its own colour" %}</button></form>{% endif %}
+    {% if active %}
+    <details class="cc-covers-note" x-data="{ open: !localStorage.getItem('ft-bill-covers-ok') }" x-show="open" x-cloak>
+      <summary class="cc-covers-note-title">{% include "partials/icon.html" with name="calendar" %}{% translate "Check: up to which day does each bill count?" %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+      <div class="cc-covers-body">
+        <p class="help">{% translate "Most banks make the bill on the morning of the bill day and count only up to the day before — something bought on the bill day goes on next month's bill. Some count the bill day too. Your bills are worked out by what's set here:" %}</p>
+        <ul class="cc-covers-list">
+          {% for s in active %}<li><span><b>{{ s.card.name }}</b> · {% blocktranslate with d=s.card.statement_day %}bill on the {{ d }}{% endblocktranslate %}</span><span>{{ s.card.get_bill_covers_display }}</span><a href="{% url 'card_edit' s.card.pk %}#id_statement_day" class="link">{% translate "Change" %}</a></li>{% endfor %}
+        </ul>
+        <button type="button" class="btn btn-secondary btn-sm mt-3" @click="localStorage.setItem('ft-bill-covers-ok', '1'); open = false">{% include "partials/icon.html" with name="check" %}{% translate "All correct" %}</button>
+      </div>
+    </details>
+    {% endif %}
+  </section>
+
+  {% if strip %}{% include "cards/_dates_strip.html" %}{% endif %}
+
+  {% if notes %}{% translate "Good to know" as t_notes %}{% include "cards/_alerts.html" with tips=notes name=t_notes %}{% endif %}
+
+  <details class="card cc-mailbox" id="email-warnings">
+    <summary><span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="mail" %}</span><span class="cc-mailbox-t"><b>{% translate "Email warnings and calendar" %}</b><small>{% if not request.user.email %}{% translate "Add your email to get them" %}{% elif alerts_on %}{% translate "Emails are on" %}{% else %}{% translate "Emails are off" %}{% endif %}{% if active %} · {% translate "pay-by dates for your phone's calendar" %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <div class="card-body !pb-0"><p class="help">{% translate "Each day, when you first open the app, it checks your cards and emails you anything new: a bill due in a week, 3 days or tomorrow, a bill missed, a card over its limit, or merchant money a bill needs. Never the same thing twice." %}</p></div>
+    <div class="card-body cc-mail">
+      {% if not request.user.email %}
+      <p class="help">{% translate "Add your email under Account & security to get them." %}</p>
+      <a href="{% url 'account_settings' %}" class="btn btn-secondary btn-sm">{% translate "Add your email" %}</a>
+      {% else %}
+      <p class="cc-mail-state"><span class="badge badge-dot" data-tone="{% if alerts_on %}good{% else %}muted{% endif %}">{% if alerts_on %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
+        {% if alerts_on %}{% blocktranslate with e=request.user.email %}Sent to {{ e }}{% endblocktranslate %}{% else %}{% translate "You'll only see the warnings here." %}{% endif %}</p>
+      <form method="post" action="{% url 'card_alerts' %}" class="cc-mail-acts">
+        {% csrf_token %}
+        {% if alerts_on %}
+        <button type="submit" name="action" value="send" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="mail" %}{% translate "Send one now" %}</button>
+        <button type="submit" name="action" value="off" class="btn btn-ghost btn-sm">{% translate "Turn off" %}</button>
+        {% else %}
+        <button type="submit" name="action" value="on" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Turn on" %}</button>
+        {% endif %}
+      </form>
+      <p class="cc-mail-state cc-mail-sum"><span class="badge badge-dot" data-tone="{% if summary_on %}good{% else %}muted{% endif %}">{% if summary_on %}{% translate "On" %}{% else %}{% translate "Off" context "switch" %}{% endif %}</span>
+        {% translate "Monthly summary, early each month" %} · <a href="{% url 'card_summary' %}#sm-mail" class="link">{% if summary_on %}{% translate "See it or turn it off" %}{% else %}{% translate "See it or turn it on" %}{% endif %}</a></p>
+      {% endif %}
+    </div>
+    {% if active %}
+    <div class="card-footer cc-ics">
+      <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="calendar" %}</span>
+      <div class="min-w-0">
+        <p class="cc-ics-title">{% translate "Put the pay-by dates in your phone's calendar" %}</p>
+        <p class="help">{% translate "Every card's pay-by date for the next 12 months, with a reminder 3 days before and on the day. Open the file on your phone and the calendar adds them. Get it again after adding a card or changing its dates — nothing is doubled." %}</p>
+        <a href="{% url 'card_calendar' %}" class="btn btn-secondary btn-sm mt-3" download>{% include "partials/icon.html" with name="download" %}{% translate "Get the calendar file" %}</a>
+      </div>
+    </div>
+    {% endif %}
+  </details>
+  </div>

@@ -105,6 +105,8 @@
   </section>
   {% endif %}
 
+  {% include "partials/contact_history.html" with h=history kind="merchant" %}
+
   <section class="card">
     <div class="card-header"><div><h2 class="card-title">{% translate "History" %}</h2><p class="card-subtitle">{% translate "Newest first, with what they owed you after each." %}</p></div></div>
     {% if row.moves %}

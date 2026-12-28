@@ -347,6 +347,7 @@ def _attention(user, today):
     from apps.plans.services import status as plan_status
     from apps.creditors.models import Creditor
     from apps.debtors.models import Debtor
+    from apps.debtors.promises import open_for
     from apps.shops.models import Shop
 
     ledgers = [
@@ -356,15 +357,23 @@ def _attention(user, today):
     ]
     cutoff = today + timedelta(days=DUE_SOON_DAYS)
     items = []
+    said = open_for(user, today)                  # debtors who gave a day themselves: that day counts
     for qs, out_type, in_type, urlname, kind in ledgers:
-        rows = qs.filter(due_date__isnull=False, due_date__lte=cutoff).annotate(
+        when = Q(due_date__isnull=False, due_date__lte=cutoff)
+        rows = qs.filter(when | Q(pk__in=list(said)) if kind == "collect" else when).annotate(
             out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),
             back=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=in_type)), Value(0, output_field=DecimalField())),
         )
         for r in rows.select_related("plan"):
             remaining = r.out - r.back
             if remaining > 0:
-                plan = getattr(r, "plan", None)
+                plan, promise = getattr(r, "plan", None), said.get(r.pk) if kind == "collect" else None
+                if promise:
+                    if promise.day <= cutoff:
+                        items.append({"name": r.name, "amount": min(promise.left, remaining) if promise.left else remaining, "due_date": promise.day,
+                                      "kind": kind, "installment": False, "said": True, "overdue": promise.over, "days": promise.days, "late": -promise.days,
+                                      "url": reverse(urlname, args=[r.pk])})
+                    continue
                 items.append({
                     # On an installment plan, what's due is the installment (and anything late), not the whole balance.
                     "name": r.name, "amount": plan_status(plan).next_amount if plan else remaining, "due_date": r.due_date, "kind": kind,
@@ -470,6 +479,8 @@ def _help_content():
         (_("I moved money from bKash to cash. What do I write?"), _("Tap “Move money” on Home. It is not spending, so it won't show as an expense — it only changes the two wallet balances.")),
         (_("Someone paid back only part of a loan."), _("Open that person and add a payment for the amount they gave. The app shows what is still left.")),
         (_("How do I remind people who owe me?"), _("Open Debtors, tap All, then “Remind them”. Everyone who owes you is there, late ones first, with a message ready for WhatsApp or SMS. You look at it and press send yourself. It keeps who was reminded today.")),
+        (_("Someone said they'd pay on the 5th. Where do I write that?"), _("Open them in Debtors and tap “They gave a day”, then the day. They don't count as late until then, and you're told on that day. Their page also shows when you reminded them, when they paid and how often they kept their word.")),
+        (_("How do I tell the family what I owe them for the month's bazar?"), _("Open Household and tap “Send everyone their month's account”. Each member has a message ready: what they bought, what you gave back and what's left. You press send yourself.")),
         (_("Can I get a reminder before something is due?"), _("Yes. Give a loan or a shop due a “due date”. It shows on Home in “Needs attention” a week before, and in red once it is late. To get it by email each morning, turn on the reminder email on the Upcoming money page.")),
         (_("I owe a friend money, and they owe me too."), _("Keep them in both lists — Creditors and Debtors — with the same phone number or name. “Both ways” in the menu shows what you owe each other overall, and “Set off” cancels the smaller amount on both sides so only the difference is left.")),
         (_("Can I keep a photo of the paper or the shop's memo?"), _("Yes. When you add an expense, a bazar, a loan entry or a shop due, tap “Take or choose a photo”. Only you can open it later, from the “receipt” or “memo” link on that entry.")),

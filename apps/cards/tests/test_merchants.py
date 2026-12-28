@@ -192,7 +192,7 @@ class FormAndPageTests(Base):
                     reverse("card_detail", args=[self.ucb.pk]), reverse("card_records") + f"?card={self.ebl.pk}", reverse("card_guide"),
                     reverse("card_entry_detail", args=[CardEntry.objects.get(kind="pay").pk])):
             self.assertEqual(self.client.get(url).status_code, 200, url)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Merchants owe you")
         self.assertContains(self.client.get(reverse("card_detail", args=[self.ucb.pk])), "Ask them to pay it")
 
@@ -256,8 +256,8 @@ class NumbersAgreeTests(Base):
         st = sv.card_state(self.ucb, self.today)
         self.assertEqual((st.over, st.tone), (D("500"), "critical"))
         self.assertContains(self.client.get(reverse("card_detail", args=[self.ucb.pk])), "over its limit")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "over its limit")
-        self.assertEqual(self.client.get(reverse("card_dashboard")).context["available"], D("300000"))   # UCB's −500 doesn't eat EBL's room
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "over its limit")
+        self.assertEqual(self.client.get(reverse("card_dashboard"), {"part": "all"}).context["available"], D("300000"))   # UCB's −500 doesn't eat EBL's room
 
     def test_merchant_history_never_shows_a_minus_balance(self):
         self.qr(self.ucb, "1000")

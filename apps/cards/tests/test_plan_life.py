@@ -166,7 +166,7 @@ class LifeBase(CycleBase):
     def everywhere(self, plan):
         """The pay plan, the dashboard, "Today", the reminders and what the AI reads all say the same amounts."""
         steps = plan.months[0].glance
-        pages = {n: self.client.get(reverse(n)).content.decode() for n in ("card_plan", "card_dashboard", "card_today")}
+        pages = {n: self.client.get(reverse(n), {"part": "all"}).content.decode() for n in ("card_plan", "card_dashboard", "card_today")}
         pages["ai"] = ai.facts(ai.context(self.me, self.now))
         pages["reminders"] = " ".join(f"{a.title} {a.text}" for a in al.plan_steps(self.me, self.now, sv.states(self.me, self.now), []))
         for g in steps:

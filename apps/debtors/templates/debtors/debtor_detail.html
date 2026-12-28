@@ -14,7 +14,8 @@
         <div class="min-w-0">
           <h1 class="page-title">{{ debtor.name }}</h1>{% if debtor.name_bn %}<p class="pl-bn-title" lang="bn">{{ debtor.name_bn }}</p>{% endif %}
           <div class="mt-1 flex flex-wrap gap-1.5">
-            {% if due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
+            {% if said %}<span class="badge" data-tone="{{ said.tone }}">{% include "partials/icon.html" with name="calendar" %}{{ said.words }}</span>
+            {% elif due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
             {% if remaining <= 0 and lent > 0 %}<span class="badge badge-dot" data-tone="good">{% translate "Fully Collected" %}</span>{% endif %}
             {% if not debtor.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
@@ -29,7 +30,8 @@
       </div>
     </div>
     <div class="page-actions">
-      {% if remaining > 0 %}{% plan_status debtor as st %}{% url "people_reminded" "debtor" debtor.pk as told %}{% include "partials/reminder_menu.html" with told=told name=debtor.name amount=st.next_amount|default:remaining due_date=debtor.due_date phone=debtor.phone %}{% endif %}
+      {% if remaining > 0 %}{% url "people_reminded" "debtor" debtor.pk as told %}{% include "partials/reminder_menu.html" with told=told message=message %}
+      {% url "people_promise" debtor.pk as promise_url %}{% if not said %}{% include "partials/promise_btn.html" with url=promise_url name=debtor.name amount=ask cls="btn btn-secondary" %}{% endif %}{% endif %}
       <a href="{% url 'debtor_edit' debtor.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit Profile" %}</a>
       {% url 'debtor_toggle_active' debtor.pk as toggle_url %}
       {% include "partials/toggle_active_item.html" with url=toggle_url active=debtor.is_active as_button=True %}
@@ -43,6 +45,16 @@
     {% include "partials/icon.html" with name="archive" %}
     <p>{% translate "This debtor is inactive — hidden from your lists, and the balance below is left out of your totals. Make them active again to count it." %}</p>
   </div>
+  {% endif %}
+
+  {% if said %}
+  <section class="card pb-said" data-tone="{{ said.tone }}" aria-label="{% translate 'The day they gave' %}">
+    <span class="pb-ico" aria-hidden="true">{% include "partials/icon.html" with name="calendar" %}</span>
+    <div class="pb-what"><p class="pb-line">{% if said.over %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'd pay {{ a }} by {{ d }}, and it hasn't come.{% endblocktranslate %}{% elif said.is_today %}{% blocktranslate with a=ask|money %}They said they'd pay {{ a }} today.{% endblocktranslate %}{% else %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'll pay {{ a }} on {{ d }}.{% endblocktranslate %}{% endif %}</p>
+      <p class="help">{% if said.over %}{% translate "Send them a reminder, or write down the new day they give." %}{% elif said.is_today %}{% translate "A reminder is ready if you need one." %}{% else %}{% translate "You'll be told that day. Until then they don't count as late." %}{% endif %}</p></div>
+    <div class="pb-acts"><a href="?record=RECEIVE&amp;amount={{ ask|floatformat:'2u' }}#record" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "They paid" %}</a>
+      {% include "partials/promise_btn.html" with url=promise_url name=debtor.name amount=ask cls="btn btn-secondary btn-sm" %}</div>
+  </section>
   {% endif %}
 
   <dl class="stat-grid">
@@ -135,8 +147,10 @@
         </div>
       </section>
       {% endif %}
+
+      {% include "partials/contact_history.html" with h=history kind="debtor" %}
     </aside>
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% if remaining > 0 %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}

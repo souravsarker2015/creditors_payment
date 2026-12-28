@@ -133,7 +133,7 @@ class PageTests(CycleBase):
         others = {x.merchant.name for o in self.plan().bills if o.date != b.date for x in o.parts if x.kind == "roll"}
         self.assertEqual(others, {"Rahim"})                                                   # the next bills are Rahim's again
         for name in ("card_today", "card_dashboard"):
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+            self.assertEqual(self.client.get(reverse(name), {"part": "all"}).status_code, 200)
         r = self.say("can")
         self.assertContains(r, "Done: the plan can use Rahim for this bill again.")
         self.assertNotContains(r, "Left out this time")

@@ -214,12 +214,12 @@ class SameDayTests(Base):
 class ColourTests(Base):
     def test_each_card_gets_its_own_and_the_first_keeps_its(self):
         others = [self.make("B"), self.make("C")]
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Give each its own colour")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Give each its own colour")
         first = self.card.color
         self.client.post(reverse("card_colours"))
         colours = list(Card.objects.order_by("pk").values_list("color", flat=True))
         self.assertEqual((colours[0], len(set(colours))), (first, 1 + len(others)))
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), "Give each its own colour")
+        self.assertNotContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Give each its own colour")
         self.client.post(reverse("card_colours"))
         self.assertEqual(list(Card.objects.order_by("pk").values_list("color", flat=True)), colours)
 
@@ -254,7 +254,7 @@ class NotSpendingTests(Base):
 class DashboardTests(Base):
     def test_what_to_do_comes_first(self):
         self.entry("spend", "3000", 40)
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         html = page.content.decode()
         order = [html.index(x) for x in ('class="quick-actions', "From an SMS", 'class="card nb"', 'id="recent"')]
         self.assertEqual(order, sorted(order))

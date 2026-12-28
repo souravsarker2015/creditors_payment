@@ -224,89 +224,79 @@ def _subs_tile(user, today):
 DASH_TABS = ("now", "use", "money", "spend", "year")
 
 
+class _Later:
+    """A number for one tab of the overview, worked out when that tab is drawn, once (a template calls what it's given)."""
+
+    def __init__(self, make):
+        self.make = make
+
+    def __call__(self):
+        if not hasattr(self, "value"):
+            self.value = self.make()
+        return self.value
+
+
 @login_required
 def dashboard_view(request):
+    """The overview: what every tab needs, "To do" (its numbers are at the top too) and the open tab (?tab=). The other tabs are asked for right after the page shows
+    (?part=rest, by htmx). ?part=all, or a page kept for use without internet (X-FT-Warm): everything at once."""
+    part = request.GET.get("part") if request.GET.get("part") in ("rest", "all") else "all" if request.META.get("HTTP_X_FT_WARM") == "1" else ""
+    tab = request.GET.get("tab") if request.GET.get("tab") in DASH_TABS else "now"
     today = _today()
-    _make_repeats(request, today, page=True)
+    if part != "rest":
+        _make_repeats(request, today, page=True)
     states = sv.states(request.user, today)
     active = [s for s in states if s.card.is_active]
+    if part == "rest" and not states:
+        return HttpResponse("")
     owed = sum((max(s.owed, ZERO) for s in states), ZERO)
     limit = sum((s.card.limit or ZERO for s in active), ZERO)
     to_pay = sorted([s for s in states if s.to_pay], key=lambda s: s.to_pay.due)
     month_start = today.replace(day=1)
-    year_start = today.replace(month=1, day=1)
-    cost_all, cost_month, cost_year = sv.Costs(), sv.Costs(), sv.Costs()
-    for s in states:
-        cost_all.add(s.costs)
-        cost_month.add(sv.costs(s.events, month_start, today))
-        cost_year.add(sv.costs(s.events, year_start, today))
-    series = sv.series(states, today)
-    emis = [(s.card, e) for s in states for e in s.emis if not e.done]
-    recent = sorted((e for s in states for e in s.events if e.entry is not None and e.date <= today and e.kind != "pay_other"),
-                    key=lambda e: (e.date, e.entry.pk), reverse=True)[:8]
     merchants = sv.merchant_rows(request.user, today)
     owing = [r for r in merchants if r.owed > 0]
     profile = getattr(request.user, "profile", None)
-    soon = sv.coming_dates(states, today, merchants, days=13) if active else []
     setup = pl.prepare(request.user, today, states, merchants) if states else None
     plan = pl.simulate_kept(setup, *pl.saved(profile, today)) if states else None
-    if plan and plan.bills:
+    if plan and plan.bills and part != "rest":
         mr.remember(request.user, today, plan, states=states)    # what the plan says for this month, once (month_review.py)
+    plan_set = "monthly" in (getattr(profile, "card_plan", None) or {})
+    context = {
+        "tab": tab, "part": part, "dash_panel": f"cards/_dash_{tab}.html", "today": today, "states": states, "active": active,
+        "plan": plan, "plan_set": plan_set, "emi_left": sum((s.emi_left for s in states), ZERO),
+        "where": where_now(request.user, states, merchants, plan) if states else None,     # cards, merchants, wallets in one look
+        "use": sv.use_total(active),                                    # healthy use: each card against its level
+        # how far you've come since you started counting (the plan page has the details and the picker)
+        "prog": _Later(lambda: pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
+        **_dash_tabs(request, today, month_start, states, active, merchants, owing, profile),
+    }
+    if part == "all":
+        context = {k: v() if isinstance(v, _Later) else v for k, v in context.items()}
+    if part == "rest":
+        request.META["QUERY_STRING"] = ""          # links back ("next") go to the overview, not to this piece of it
+        return render(request, "cards/_dash_rest.html", {**context, "skip": tab, "tab": ""})
+    soon = sv.coming_dates(states, today, merchants, days=13) if active else []
     shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
     tips = [a for a in _tips(states, today, merchants, request.user, plan) if not a.key.startswith(shown)]
     urgent = [a for a in tips if a.level in ("critical", "warn")]
-    tab = request.GET.get("tab")
-    return render(request, "cards/dashboard.html", {
-        "tab": tab if tab in DASH_TABS else "now",
+    prog = context["prog"]() if part != "all" else context["prog"]
+    context.update({
         "todo_count": len(to_pay) + sum(1 for a in urgent if not a.key.startswith("bill:")) + len(om.waiting(merchants, today, getattr(profile, "card_plan", None))),    # bills waiting, and what else needs you
-        "where": where_now(request.user, states, merchants, plan) if states else None,     # cards, merchants, wallets in one look
         "strip": _strip(soon, today, 14) if active else [], "latest": ck.LATEST,
         # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
         "soon": [x for x in soon if x.kind in ("bill", "best", "annual", "expiry") or (x.kind == "due" and not x.known)][:3],
         "record": sv.pay_record(states, today),
-        "states": states, "active": active, "today": today,
         "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
         "used_pct": max(0, min(100, int(sum((s.used for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
-        "use": sv.use_total(active),                                    # healthy use: each card against its level
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay,
         # no bill waiting: the one coming next (what's on it so far)
         "next_bill": None if to_pay else min((s for s in active if s.next_new > 0), key=lambda s: (s.next_due, -s.next_new), default=None),
-        "emi_left": sum((s.emi_left for s in states), ZERO),
-        "emis": emis,
-        "cost_all": cost_all, "cost_month": cost_month, "cost_year": cost_year,
-        "taken_month": sum((x.amount for s in states for x in (e.entry for e in s.events if e.entry is not None and e.kind != "pay_other")
-                            if x.kind in (EntryKind.CASH, EntryKind.MERCHANT) and month_start <= x.date <= today), ZERO),
-        "merchants": owing[:6], "merchant_count": len(merchants),
-        "merchants_owed": sum((r.owed for r in owing), ZERO),
-        "free": [(s, s.available) for s in active if s.card.limit is not None],
-        "chart": {"labels": [m.strftime("%b %y") for m in series["months"]], **{k: series[k] for k in ("taken", "spent", "paid", "fees")}},
-        "has_chart": any(any(series[k]) for k in ("taken", "spent", "paid", "fees")),
-        "mfs": _mfs_rows(request.user, today),
-        "cost": sv.borrowing_cost(states, today),
         # the bills to pay have their own panel right above: only the other warnings (and what the bank will take by itself)
         "urgent": urgent, "notes": [a for a in tips if a.level not in ("critical", "warn")],
         "same_colour": len({s.card.color for s in active}) < min(len(active), len(CardColor.values)),
         "ready": (ready := al.ready(request.user, today, states, merchants, plan)),
         "cover": (pl.cover_text(c, ready.wallets) if ready.short > 0 and plan and plan.monthly > 0 and (c := pl.cover(plan, ready.by)) else ""),
-        "use_today": (use := sv.use_today(states, today)[:4]),
-        "buy_js": [u.js() for u in use],
-        "offers": (deals := of.live(request.user, today))[:4], "offers_more": max(len(deals) - 4, 0),
-        "waivers": (ws := sv.waivers(request.user, today)),
-        "waive_won": (wt_ := sv.waive_totals(ws))[0], "waive_left": wt_[1],
-        "quota": _quota_panel(request.user, today, active),
-        "points": sv.points_states(request.user, today),
-        "family": wt.all_addon_rows(request.user, today, states),          # family members' add-on cards: their month
-        "shop": _shop(request.user, today, getattr(profile, "card_plan", None), states) if active else None,     # this month's shopping against the usual
-        "trends": wt.cat_trends(request.user, today) if active else None,  # card spending by category, vs last month
-        "coming": _coming(request.user, today) if active else [],          # repeating purchases still to come this month
-        "likely": _likely(request.user, today) if active else None,       # one that looks monthly, not set up yet
-        "has_repeats": CardRepeat.objects.filter(card__user=request.user).exists(),
-        "subs": _subs_tile(request.user, today) if active else None,     # "৳X a month in subscriptions"
-        "plan": plan,
-        "plan_set": (plan_set := "monthly" in (getattr(profile, "card_plan", None) or {})),
-        # how far you've come since you started counting (the plan page has the details and the picker)
-        "prog": (prog := pl.progress(request.user, today, states, pl.since_from(profile.card_plan, today)) if plan_set and states else None),
         "cheers": pl.cheers(prog, profile.card_plan) if prog else [],
         "asks": pl.merchant_asks(request.user, today, profile.card_plan) if states else [],   # "Did Rahim pay it?"
         **_said(request, request.user, today, getattr(profile, "card_plan", None), merchants, plan),       # "Did they give you the money?"
@@ -320,11 +310,62 @@ def dashboard_view(request):
         "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
         "alerts_on": getattr(profile, "card_alerts", True),
         "summary_on": getattr(profile, "card_summary_email", True),
-        "recent": recent,
         "steps": _steps(request.user),
-        "record_count": CardEntry.objects.filter(card__user=request.user).count(),
         "card_count": Card.objects.filter(user=request.user).count(),     # stopped ones too: "My cards" lists them all
     })
+    return render(request, "cards/dashboard.html", context)
+
+
+def _dash_tabs(request, today, month_start, states, active, merchants, owing, profile):
+    """What only the tabs Which card, Money, Spending and Costs show: each worked out if its tab is drawn."""
+    user = request.user
+    year_start = today.replace(month=1, day=1)
+    whose = {"card__user": user}
+
+    def costs(start=None):
+        out = sv.Costs()
+        for s in states:
+            out.add(sv.costs(s.events, start, today) if start else s.costs)
+        return out
+
+    use_today = _Later(lambda: sv.use_today(states, today)[:4])
+    deals = _Later(lambda: of.live(user, today))
+    waivers = _Later(lambda: sv.waivers(user, today))
+    waive = _Later(lambda: sv.waive_totals(waivers()))
+    series = _Later(lambda: sv.series(states, today))
+    lines = ("taken", "spent", "paid", "fees")
+    merchant_count = len(merchants)
+    later = {
+        # Which card
+        "use_today": use_today, "buy_js": lambda: [u.js() for u in use_today()],
+        "offers": lambda: deals()[:4], "offers_more": lambda: max(len(deals()) - 4, 0),
+        # Money
+        "emis": lambda: [(s.card, e) for s in states for e in s.emis if not e.done],
+        "mfs": lambda: _mfs_rows(user, today),
+        # Spending
+        "shop": lambda: _shop(user, today, getattr(profile, "card_plan", None), states) if active else None,     # this month's shopping against the usual
+        "recent": lambda: sorted((e for s in states for e in s.events if e.entry is not None and e.date <= today and e.kind != "pay_other"),
+                                 key=lambda e: (e.date, e.entry.pk), reverse=True)[:8],
+        "record_count": lambda: CardEntry.objects.filter(**whose).count(),
+        "trends": lambda: wt.cat_trends(user, today) if active else None,  # card spending by category, vs last month
+        "coming": lambda: _coming(user, today) if active else [],          # repeating purchases still to come this month
+        "likely": lambda: _likely(user, today) if active else None,       # one that looks monthly, not set up yet
+        "has_repeats": lambda: CardRepeat.objects.filter(**whose).exists(),
+        "waivers": waivers, "waive_won": lambda: waive()[0], "waive_left": lambda: waive()[1],
+        "quota": lambda: _quota_panel(user, today, active),
+        "points": lambda: sv.points_states(user, today),
+        "family": lambda: wt.all_addon_rows(user, today, states),          # family members' add-on cards: their month
+        # Costs
+        "cost_all": lambda: costs(), "cost_month": lambda: costs(month_start), "cost_year": lambda: costs(year_start),
+        "taken_month": lambda: sum((x.amount for s in states for x in (e.entry for e in s.events if e.entry is not None and e.kind != "pay_other")
+                                    if x.kind in (EntryKind.CASH, EntryKind.MERCHANT) and month_start <= x.date <= today), ZERO),
+        "subs": lambda: _subs_tile(user, today) if active else None,     # "৳X a month in subscriptions"
+        "chart": lambda: {"labels": [m.strftime("%b %y") for m in series()["months"]], **{k: series()[k] for k in lines}},
+        "has_chart": lambda: any(any(series()[k]) for k in lines),
+        "cost": lambda: sv.borrowing_cost(states, today),
+    }
+    return {"merchants": owing[:6], "merchant_count": merchant_count, "merchants_owed": sum((r.owed for r in owing), ZERO),
+            **{k: v if isinstance(v, _Later) else _Later(v) for k, v in later.items()}}
 
 
 @login_required
@@ -4481,6 +4522,8 @@ def addon_statement_view(request, addon):
     form = AddonSettleForm(user=request.user, initial={"amount": st.left or None, "date": today})
     rows = wt.unsettled(a, today)
     share = st.text()
+    from apps.core import contact
+
     from . import repeats as rp
 
     plans = rp.plans_of(a) if a.is_active else []
@@ -4503,6 +4546,7 @@ def addon_statement_view(request, addon):
         "owed": wt.owed_by(a, today) if a.settles.exists() else None,      # they do settle up: what's still open, all months
         "back": _next(request, reverse("card_detail", args=[a.card_id]) + "#addons"),
         "here": request.get_full_path(),
+        "history": contact.history(a, [(x.date, x.created_at, x.amount, x.note or date_format(x.month, "F Y")) for x in a.settles.all()], today, _("They paid you back")),
     })
 
 
@@ -5024,8 +5068,23 @@ def merchant_detail_view(request, merchant):
         "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "here": reverse("card_merchant_detail", args=[m.pk]),
         "told": pr.told_text(request.user, m), "min_day": today, "usual_time": f"{ServerSettings.current().promise_hour:02d}:00",
+        "history": _contacts(row, today),
         "open": _open_money(row, today), "mail": _merchant_mail(row, today), "txt": _merchant_text(row, today),
     })
+
+
+def _contacts(row, today):
+    """"Reminders and payments" for their page: yours, the ones the app sent by itself, and what came back."""
+    from apps.core import contact
+
+    m, extra = row.merchant, []
+    for sent, icon, words in ((m.mail_sent, "mail", _("The app emailed them a reminder")), (m.text_sent, "chat", _("The app texted them a reminder"))):
+        for key, day in (sent or {}).items():
+            if day := _iso(day):
+                extra.append(contact.Line(day, icon, "info", _("The app sent them the month's statement") if key.startswith("statement:") else words))
+    paid = [(mv["date"], mv["obj"].created_at, -mv["amount"], _("Paid your %(c)s bill") % {"c": mv["obj"].card.name} if mv["kind"] == "bill" else mv["obj"].note)
+            for mv in row.moves if mv["kind"] in ("back", "bill")]
+    return contact.history(m, paid, today, _("They gave money back"), extra)
 
 
 def _limit(user, m, row, today):

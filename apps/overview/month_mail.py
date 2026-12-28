@@ -140,7 +140,7 @@ def build(user, today):
     m.farms = farms(user, start, end)
     left = calendar.monthrange(today.year, today.month)[1] - today.day
     for i in forecast(user, today, left).items:
-        if i.kind not in ("due", "plan", "bill"):
+        if i.kind not in ("due", "plan", "bill", "said"):
             continue
         m.late += bool(i.late)
         if i.amount < 0:

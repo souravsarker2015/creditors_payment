@@ -38,6 +38,8 @@ urlpatterns = [
     path("people/set-off/", overview_people.set_off_view, name="people_set_off"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),
     path("people/remind/<slug:kind>/<int:pk>/", overview_remind.reminded_view, name="people_reminded"),
+    path("people/promise/<int:pk>/", overview_remind.promise_view, name="people_promise"),
+    path("people/contact/<slug:kind>/<int:pk>/delete/", overview_remind.contact_delete_view, name="people_contact_delete"),
     path("", include("apps.creditors.urls")),
     path("networth/", include("apps.overview.urls")),
     path("debtors/", include("apps.debtors.urls")),

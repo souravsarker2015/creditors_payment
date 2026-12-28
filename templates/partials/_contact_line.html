@@ -1,0 +1,8 @@
+{% load i18n %}<li class="ch-line" data-tone="{{ x.tone }}">
+  <span class="ch-ico" aria-hidden="true">{% include "partials/icon.html" with name=x.icon %}</span>
+  <div class="ch-main"><p class="ch-title">{{ x.title }}</p>
+    <p class="ch-meta"><time datetime="{{ x.day|date:'Y-m-d' }}">{{ x.day|date:"j M Y" }}</time>{% if x.meta %} · <span class="ch-state">{{ x.meta }}</span>{% endif %}</p></div>
+  {% if x.amount %}<span class="ch-amount">{{ x.amount|money }}</span>{% endif %}
+  {% if x.pk %}<form method="post" action="{% url 'people_contact_delete' kind x.pk %}" data-confirm="{% translate 'Take this line out? Your money records don’t change.' %}" data-confirm-ok="{% translate 'Take it out' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}#contacts">
+    <button type="submit" class="icon-btn" aria-label="{% translate 'Take out' %}: {{ x.title }}, {{ x.day|date:'j M' }}">{% include "partials/icon.html" with name="x" %}</button></form>{% endif %}
+</li>

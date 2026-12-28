@@ -211,7 +211,7 @@ class PlanPageTests(Base):
         self.assertNotIn("monthly", UserProfile.objects.get(user=self.me).card_plan)
 
     def test_dashboard_points_to_the_plan(self):
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, reverse("card_plan"))
         self.assertContains(r, "Tell the plan how much of your own money you can put in each month")
 

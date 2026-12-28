@@ -128,7 +128,7 @@ class CycleTests(CycleBase):
         self.assertContains(page, "Between 20 Dec and 23 Dec")
         self.assertContains(page, "Clear it with the UCB bill by 10 Feb")
         self.assertContains(page, "No bill is due. Your ৳30,000 is kept for the next bills.")
-        dash = self.client.get(reverse("card_dashboard"))
+        dash = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(dash, "<strong>UCB</strong>: pay Rahim <strong>৳1,85,988</strong> by card", html=False)
 
     def test_doing_what_the_plan_says_keeps_the_plan(self):

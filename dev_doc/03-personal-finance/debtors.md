@@ -13,6 +13,7 @@
 ## ডেটা মডেল
 
 - **Debtor:** `user`, `name`, `phone`, `note`, `category` (`DebtorCategory`), `due_date`, `reminded_on` (শেষ কবে মনে করানো হলো — [remind-round.md](remind-round.md)), `is_active`।
+- **DebtorContact:** কবে মনে করানো হলো, কবে দেবেন বললেন (`day`, `amount`) — [remind-round.md](remind-round.md)।
 - **Transaction:** `debtor`, `transaction_type` (`LEND` / `RECEIVE`), `amount`, `wallet`, `receipt`, `date`, `note`।
 
 Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, Employee, Tenant, Shopkeeper, Supplier, Student, Medical, Education, Other।
@@ -20,7 +21,7 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 ## হিসাব
 
 - `remaining = মোট LEND − মোট RECEIVE`
-- overdue / due-soon (৭ দিন) পাওনাদারের মতোই।
+- overdue / due-soon (৭ দিন) পাওনাদারের মতোই, তবে দেনাদার কোনো দিন বলে থাকলে `due_date`-এর বদলে সেই দিন ধরা হয় (`promises.expected`; তালিকার Late/Due soon ট্যাব ও Overview-ও)।
 
 ## ওয়ালেটে প্রভাব
 

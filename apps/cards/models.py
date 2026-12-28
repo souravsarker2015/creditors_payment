@@ -37,6 +37,8 @@ from django.utils import timezone
 from django.utils.dates import MONTHS as MONTH_NAMES
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
+from apps.core.contact import Contact
+
 MONTHS = list(MONTH_NAMES.items())
 DAY = [MinValueValidator(1), MaxValueValidator(31)]
 RATE = [MinValueValidator(0), MaxValueValidator(100)]
@@ -512,6 +514,16 @@ class MerchantReturn(models.Model):
         return f"{self.merchant} · {self.amount}"
 
 
+class MerchantContact(Contact):
+    """A reminder you opened for a merchant (core/contact.py)."""
+
+    person = models.ForeignKey(Merchant, on_delete=models.CASCADE, related_name="contacts")
+
+    class Meta(Contact.Meta):
+        verbose_name = _("Reminder to a merchant")
+        verbose_name_plural = _("Reminders to merchants")
+
+
 class ClaimHow(models.TextChoices):
     CASH = "cash", _("In cash")
     BANK = "bank", _("To the bank or debit card")
@@ -680,6 +692,16 @@ class AddonSettle(models.Model):
 
 
 REPEAT_EVERY = [(1, _("Every month")), (3, _("Every 3 months")), (6, _("Every 6 months")), (12, _("Every year"))]
+
+
+class AddonContact(Contact):
+    """A reminder you opened for a family member with an add-on card (core/contact.py)."""
+
+    person = models.ForeignKey(AddonCard, on_delete=models.CASCADE, related_name="contacts")
+
+    class Meta(Contact.Meta):
+        verbose_name = _("Reminder to a family member")
+        verbose_name_plural = _("Reminders to family members")
 
 
 class CardRepeat(models.Model):

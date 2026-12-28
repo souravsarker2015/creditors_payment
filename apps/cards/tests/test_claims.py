@@ -127,7 +127,7 @@ class PageTests(ClaimBase):
     def test_a_note_is_shown_as_text(self):
         self.pay()
         self.say(note="<script>alert(1)</script>")
-        for page in (self.client.get(reverse("card_dashboard")), self.guest.get(self.url)):
+        for page in (self.client.get(reverse("card_dashboard"), {"part": "all"}), self.guest.get(self.url)):
             self.assertNotContains(page, "<script>alert(1)")
         self.assertNotIn("<script>alert(1)", mail.outbox[-1].alternatives[0][0])
 
@@ -137,7 +137,7 @@ class AnswerTests(ClaimBase):
         self.pay()
         self.say()
         for name in ("card_dashboard", "card_plan", "card_today"):
-            self.assertContains(self.client.get(reverse(name)), 'id="claims"', msg_prefix=name)
+            self.assertContains(self.client.get(reverse(name), {"part": "all"}), 'id="claims"', msg_prefix=name)
         r = self.client.get(reverse("card_merchant_detail", args=[self.rahim.pk]))
         self.assertContains(r, "Yes, I got it")
         self.assertEqual(r.context["claims"]["rows"][0].where, str(self.home.pk))          # cash: the cash wallet is picked already
@@ -220,7 +220,7 @@ class AnswerTests(ClaimBase):
     def test_more_time(self):
         e = self.pay(at(26, 17))
         self.say(do="later", day="2026-12-29", time="16:00")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "asks for time until")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "asks for time until")
         self.answer()
         e.refresh_from_db()
         self.assertEqual(e.back_at, at(29, 16))
@@ -232,7 +232,7 @@ class AnswerTests(ClaimBase):
     def test_a_bill_they_say_they_paid_goes_to_its_own_form(self):
         self.pay()
         self.say(how="bill")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "source=merchant&amp;merchant=")
         self.assertEqual(self.client.get(reverse("card_entry_new", args=["pay"]) + f"?source=merchant&merchant={self.rahim.pk}&amount=50000").status_code, 200)
         self.answer(where="used")
@@ -375,7 +375,7 @@ class PhotoTests(ClaimBase):
         self.assertTrue(c.photo.name.startswith(f"receipts/{self.me.pk}/claim-"))
         self.assertContains(self.guest.get(self.url + "?lang=en"), "Your photo was sent too.")
         self.assertNotContains(self.guest.get(self.url + "?lang=en"), c.photo.name)
-        self.assertContains(self.client.get(reverse("card_dashboard")), self.photo(c))
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), self.photo(c))
         r = self.client.get(self.photo(c))
         self.assertEqual((r.status_code, r["Content-Type"], r["X-Content-Type-Options"]), (200, "image/jpeg", "nosniff"))
         self.assertTrue(b"".join(r.streaming_content).startswith(b"\xff\xd8"))

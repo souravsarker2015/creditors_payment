@@ -12,6 +12,7 @@ HOUSEHOLD = (gettext_lazy("Household (bazar)"), [
     ("household_list", N_("Bazar by month"), N_("Each month's total, open one to see its days"), "calendar", "log history"),
     ("household_member_list", N_("Family members"), N_("Who paid for bazar from their own money, and what you owe them"), "users", "person edit delete"),
     ("household_member_list?show=owe", N_("Members to pay back"), N_("Only those you owe now"), "arrow-up", "give back settle due"),
+    ("household_messages", N_("Month's accounts"), N_("A message for each member: what they bought, what you gave back, what's left"), "chat", "send whatsapp sms summary month end statement"),
     ("household_member_create", N_("Add a member"), N_("Someone who sometimes pays for the bazar"), "plus", "new person family"),
     ("household_category_list", N_("Bazar categories"), N_("Fish, vegetables, rice… the names you pick from"), "tag", "group type"),
 ])
@@ -55,7 +56,7 @@ GROUPS = (HOUSEHOLD, EXPENSE, INCOME, WALLETS, SAVING, CONTRIBUTORS)
 
 SHORT = {
     "household_dashboard": N_("Overview"), "household_now": N_("Add bazar"), "household_purchase_all": N_("Purchases"), "household_list": N_("By month"),
-    "household_member_list": N_("Members"), "household_member_list?show=owe": N_("To pay back"), "household_member_create": N_("Add member"),
+    "household_member_list": N_("Members"), "household_member_list?show=owe": N_("To pay back"), "household_member_create": N_("Add member"), "household_messages": N_("Accounts"),
     "household_category_list": N_("Categories"),
     "expense_dashboard": N_("Overview"), "expense_create": N_("Add"), "expense_list": N_("Expenses"), "recurring_expense_list": N_("Repeating"),
     "category_list": N_("Categories"),
@@ -76,7 +77,7 @@ def _area(key, first, usual, covers, pages, label):
 AREAS = (
     _area("household", HOUSEHOLD, ("household_dashboard", "household_now", "household_purchase_all", "household_member_list", "household_list", "household_category_list"),
           {"household_list": r"^household_month_detail$", "household_member_list": r"^household_member_detail$"},
-          "household_(dashboard|list|purchase_all|month_detail|member_list|member_detail|category_list)", gettext_lazy("Household pages")),
+          "household_(dashboard|list|purchase_all|month_detail|member_list|member_detail|category_list|messages)", gettext_lazy("Household pages")),
     _area("expense", EXPENSE, ("expense_dashboard", "expense_create", "expense_list", "recurring_expense_list", "category_list", "budget_list"),
           {}, "expense_dashboard|expense_list|recurring_expense_list|category_list", gettext_lazy("Expense pages")),
     _area("income", INCOME, ("income_dashboard", "pick:income", "income_source_list", "recurring_income_list"),

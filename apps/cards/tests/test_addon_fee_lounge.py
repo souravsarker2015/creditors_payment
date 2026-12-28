@@ -102,7 +102,7 @@ class AddonFeeTests(FeeBase):
         self.assertEqual((self.rina.annual_fee, self.rina.annual_fee_month, self.rina.waive_count), (D("1500"), 5, 6))
         page = self.client.get(reverse("card_detail", args=[self.card.pk]))
         self.assertContains(page, "City Amex · Rina")
-        self.assertEqual(self.client.get(reverse("card_dashboard")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("card_dashboard"), {"part": "all"}).status_code, 200)
         self.assertEqual(self.client.get(reverse("card_plan")).status_code, 200)
 
 

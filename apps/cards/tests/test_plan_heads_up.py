@@ -101,7 +101,7 @@ class SaveMilestoneTests(CycleBase):
         self.assertIn("৳30,000 of ৳1,20,000 put away", page)
         self.assertIn('class="pg-save-tick is-past" style="left: 25%"', page)
         self.assertIn('class="pg-save-tick" style="left: 50%"', page)
-        self.assertIn("A quarter of", self.client.get(reverse("card_dashboard")).content.decode())
+        self.assertIn("A quarter of", self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode())
 
     def test_thanks_then_halfway(self):
         key = "save:Emergency fund:120000.00@25"
@@ -136,7 +136,7 @@ class FreshBillTests(CycleBase):
         self.assertIn("Your City Amex bill is ready: <strong>৳2,13,198</strong>", page)
         self.assertIn("<b>৳30,000</b> own money", page)
         self.assertIn("<b>৳1,83,198</b> via UCB + Rahim, from 20 Dec", page)
-        self.assertIn("Your City Amex bill is ready", self.client.get(reverse("card_dashboard")).content.decode())
+        self.assertIn("Your City Amex bill is ready", self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode())
         a = next(x for x in al.build(self.me, self.now) if x.key.startswith(f"bill:{self.city.pk}:"))
         self.assertIn("Your pay plan covers it: ৳30,000 from your own money, ৳1,83,198 through UCB and Rahim, from 20 Dec.", a.text)
 
@@ -173,7 +173,7 @@ class GuardFamilyTests(CycleBase):
         self.add("refund", self.city, amount="1000", holder=self.mitu.pk)
         g = pl.guard(sv.states(self.me, self.now), self.now, self.plan())
         self.assertEqual((g.owed, g.family), (D("19000"), [("Mitu", D("14000"))]))
-        self.assertIn("<strong>৳14,000</strong> of it on Mitu's add-on card", self.client.get(reverse("card_dashboard")).content.decode())
+        self.assertIn("<strong>৳14,000</strong> of it on Mitu's add-on card", self.client.get(reverse("card_dashboard"), {"part": "all"}).content.decode())
 
     def test_in_the_email(self):
         self.add("spend", self.city, amount="250000", holder=self.mitu.pk)

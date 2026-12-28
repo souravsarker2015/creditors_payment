@@ -1,0 +1,73 @@
+{% load static i18n %}  <div class="stack" id="panel-year" role="tabpanel" aria-labelledby="tab-year" x-show="tab === 'year'"{% if tab != "year" %} x-cloak{% endif %}>
+  <dl class="stat-grid">
+    <div class="stat" data-tone="warn">
+      <dt class="stat-label">{% translate "Fees & interest this month" %}</dt>
+      <dd class="stat-value">{{ cost_month.total|money }}</dd>
+      <dd class="stat-hint">{% blocktranslate with y=cost_year.total|money %}This year: {{ y }}{% endblocktranslate %}</dd>
+    </div>
+    <div class="stat" data-tone="accent">
+      <dt class="stat-label">{% translate "Cash taken out this month" %}</dt>
+      <dd class="stat-value">{{ taken_month|money }}</dd>
+      <dd class="stat-hint">{% translate "To bKash, Nagad… and through merchants" %}</dd>
+    </div>
+    {% if emis %}<div class="stat" data-tone="info">
+      <dt class="stat-label">{% translate "EMIs running" %}</dt>
+      <dd class="stat-value">{{ emis|length }}</dd>
+      <dd class="stat-hint">{% if emi_left %}{% blocktranslate with a=emi_left|money %}{{ a }} still to come{% endblocktranslate %}{% endif %}</dd>
+    </div>{% endif %}
+    {% if subs %}
+    <div class="stat stat-link" data-tone="gold">
+      <dt class="stat-label">{% include "partials/icon.html" with name="repeat" %}{% translate "Subscriptions" %}</dt>
+      <dd class="stat-value">{{ subs.month|money }}<small class="stat-per">{% translate "a month" %}</small></dd>
+      <dd class="stat-hint"><a href="{% url 'card_repeats' %}" class="stat-a">{% blocktranslate count n=subs.n %}{{ n }} repeating purchase{% plural %}{{ n }} repeating purchases{% endblocktranslate %}{% if subs.trials %} · {% blocktranslate count n=subs.trials %}{{ n }} free trial{% plural %}{{ n }} free trials{% endblocktranslate %}{% endif %}{% if subs.breaks %} · {% blocktranslate count n=subs.breaks %}{{ n }} on a break{% plural %}{{ n }} on a break{% endblocktranslate %}{% endif %}</a></dd>
+    </div>
+    {% endif %}
+  </dl>
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
+    <section class="card trend-card">
+      <div class="card-header"><div><h2 class="card-title">{% translate "Last 12 months" %}</h2><p class="card-subtitle">{% translate "Cash taken out, bought, paid back, and fees — month by month." %}</p></div></div>
+      <div class="card-body">
+        {% if has_chart %}<div class="chart-box"><canvas id="cardTrend"></canvas></div>{{ chart|json_script:"card-chart" }}
+        {% else %}<div class="empty is-plain"><p class="empty-text">{% translate "The chart fills in as you record money on your cards." %}</p></div>{% endif %}
+      </div>
+    </section>
+
+    <section class="card" x-data="{ tab: 'month' }">
+      <div class="card-header">
+        <div><h2 class="card-title">{% translate "What the cards cost you" %}</h2><p class="card-subtitle">{% translate "Fees, interest and charges — the price of borrowing." %}</p></div>
+        <div class="seg seg-sm">
+          <button type="button" class="seg-item" :class="tab === 'month' && 'is-active'" @click="tab = 'month'">{% translate "Month" %}</button>
+          <button type="button" class="seg-item" :class="tab === 'year' && 'is-active'" @click="tab = 'year'">{% translate "Year" %}</button>
+          <button type="button" class="seg-item" :class="tab === 'all' && 'is-active'" @click="tab = 'all'">{% translate "All" %}</button>
+        </div>
+      </div>
+      <div class="card-body !pt-2">
+        <dl x-show="tab === 'month'">{% include "cards/_costs.html" with c=cost_month %}</dl>
+        <dl x-show="tab === 'year'" x-cloak>{% include "cards/_costs.html" with c=cost_year %}</dl>
+        <dl x-show="tab === 'all'" x-cloak>{% include "cards/_costs.html" with c=cost_all %}</dl>
+        <a href="{% url 'card_year' %}" class="rv-link">{% include "partials/icon.html" with name="calendar" %}<span><b>{% translate "The year on one page" %}</b><small>{% translate "Cuts, fees and interest, the best and the dearest merchant, and what to change" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+        <a href="{% url 'card_review' %}" class="rv-link">{% include "partials/icon.html" with name="trophy" %}<span><b>{% translate "Card review" %}</b><small>{% translate "Each card's cost against what it gave back — which are worth keeping" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+        <a href="{% url 'card_ways' %}?next={{ request.get_full_path|urlencode }}" class="rv-link">{% include "partials/icon.html" with name="chart" %}<span><b>{% translate "What each way cost" %}</b><small>{% translate "Merchant, wallet and card to card, side by side" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+        {% if cost %}
+        <div class="callout mt-3" data-tone="info">
+          {% include "partials/icon.html" with name="percent" %}
+          <div><p class="callout-title">{% blocktranslate with r=cost.rate y=cost.yearly %}A {{ r }}% fee is like {{ y }}% interest a year{% endblocktranslate %}</p>
+          <p class="callout-text">{% blocktranslate with f=cost.fee|money a=cost.amount|money d=cost.days %}In the last 12 months you paid {{ f }} in fees and merchants' cuts to take {{ a }} out of your cards, and had about {{ d }} days to pay each back. Paying in full on time, that's the whole cost.{% endblocktranslate %}</p></div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <a href="{% url 'card_rights' %}" class="cc-guide-link">
+    <span class="ledger-icon" data-tone="good">{% include "partials/icon.html" with name="shield" %}</span>
+    <span><b>{% translate "Your rights as a cardholder" %}</b><small>{% translate "The most interest a bank may take, one late fee for one bill, 30 days' notice — and what to do when it's wrong." %}</small></span>
+    {% include "partials/icon.html" with name="arrow-right" %}
+  </a>
+
+  <a href="{% url 'card_guide' %}" class="cc-guide-link">
+    <span class="ledger-icon" data-tone="info">{% include "partials/icon.html" with name="book" %}</span>
+    <span><b>{% translate "New here, or not sure what to tap?" %}</b><small>{% translate "The guide explains every word and shows what to record for each thing that happens — with an example." %}</small></span>
+    {% include "partials/icon.html" with name="arrow-right" %}
+  </a>
+  </div>

@@ -203,7 +203,7 @@ class PageTests(TestCase):
         self.assertContains(r, 'class="wv-dots"')
         self.assertContains(r, "Record a purchase")
         self.assertContains(r, "Each of at least ৳500.")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "৳3,450 still to win")
 
     def test_a_purchase_under_the_smallest_says_so(self):

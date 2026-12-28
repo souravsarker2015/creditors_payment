@@ -1,0 +1,104 @@
+{% load static i18n %}  <div class="stack" id="panel-money" role="tabpanel" aria-labelledby="tab-money" x-show="tab === 'money'"{% if tab != "money" %} x-cloak{% endif %}>
+  {% if where %}{% include "cards/_where.html" %}{% endif %}
+
+  {% if not where %}
+  <section class="card" id="merchants">
+    <div class="card-header">
+      <div><h2 class="card-title">{% translate "Merchants owe you" %}{% if merchants_owed %} · {{ merchants_owed|money }}{% endif %}</h2>
+        <p class="card-subtitle">{% translate "Paid their QR by card? They give the money back — in cash, to bKash or your bank, or by paying a card bill. Get it before the bill is due." %}</p></div>
+      <a href="{% url 'card_merchants' %}" class="btn btn-ghost btn-sm">{% if merchant_count %}{% translate "All merchants" %}{% else %}{% translate "Merchants" %}{% endif %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if merchants %}
+    <ul class="ledger">
+      {% for r in merchants %}
+      <li class="ledger-row">
+        <span class="ledger-icon" data-tone="{% if r.days is not None and r.days < 0 %}critical{% elif r.days is not None and r.days <= 7 %}warn{% else %}accent{% endif %}">{% include "partials/icon.html" with name="banknotes" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title"><a href="{% url 'card_merchant_detail' r.merchant.pk %}">{{ r.merchant.name }}</a></p>
+          <p class="ledger-meta">{% if r.needed_by %}{% if r.days < 0 %}<span style="color: var(--status-critical);">{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}the {{ c }} bill was due {{ d }}{% endblocktranslate %}</span>{% else %}{% blocktranslate with c=r.needed_card.name d=r.needed_by|date:"j M" %}needed by {{ d }} for the {{ c }} bill{% endblocktranslate %}{% endif %}{% endif %}</p>
+        </div>
+        <div class="ledger-end gap-2">
+          <span class="ledger-amount" data-tone="good">{{ r.owed|money }}</span>
+          <a href="{% url 'card_return_new' %}?merchant={{ r.merchant.pk }}&next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% translate "Got it back" %}</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain">
+      <p class="empty-text">{% if merchant_count %}{% translate "No merchant owes you anything right now." %}{% else %}{% translate "Use a shop's QR to get cash from your card? Record it as “Cash through a merchant” — the app keeps track of what they still owe you, and by when you need it." %}{% endif %}</p>
+      <a href="{% url 'card_entry_new' 'merchant' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="banknotes" %}{% translate "Cash through a merchant" %}</a>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if plan.bills %}{% with b=plan.bills.0 %}
+  <section class="card" id="plan">
+    <div class="card-header">
+      <div><h2 class="card-title">{% translate "Pay plan" %}</h2>
+        <p class="card-subtitle">{% translate "Which money pays which bill — your own, what merchants owe you, or another card — and when you're free of the cards." %}</p></div>
+      <a href="{% url 'card_plan' %}" class="btn btn-ghost btn-sm">{% translate "Open the plan" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    <div class="plan-next">
+      {% if prog %}<a href="{% url 'card_plan' %}#progress" class="pp-link">{% include "cards/_plan_progress.html" with compact=True %}</a>{% endif %}
+      {% if plan.months.0.bills %}{% include "cards/_plan_glance.html" with months=plan.months|slice:":1" compact=True %}{% else %}{% include "cards/_plan_glance.html" with months=plan.months|slice:":2" compact=True %}{% endif %}
+      <p class="plan-next-facts">
+        <span>{% if plan_set %}{% blocktranslate with a=plan.monthly|money %}Your own money: {{ a }} a month{% endblocktranslate %}{% else %}<a href="{% url 'card_plan' %}#own" class="link">{% translate "Tell the plan how much of your own money you can put in each month" %}</a>{% endif %}</span>
+        {% if plan.last_roll %}<span>{% if plan.own_from %}{% blocktranslate with d=plan.last_roll.start|date:"M Y" %}Need a merchant until {{ d }}{% endblocktranslate %}{% else %}{% translate "Needs a merchant for 3+ years at this amount" %}{% endif %}</span>{% endif %}
+        {% if plan.free_by %}<span>{% blocktranslate with d=plan.free_by|date:"M Y" %}Cards clear by {{ d }}{% endblocktranslate %}</span>{% endif %}
+      </p>
+      <p class="plan-next-facts"><a href="{% url 'card_plan' %}#try" class="link">{% translate "Thinking of buying something? Check it first" %}</a> <a href="{% url 'card_today' %}" class="link">{% translate "Card step today" %}</a></p>
+    </div>
+  </section>
+  {% endwith %}{% endif %}
+
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "EMIs" %}</h2><p class="card-subtitle">{% translate "One installment comes on each bill." %}</p></div>
+      {% if active %}<a href="{% url 'card_emi_new' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Turn into EMI" %}</a>{% endif %}</div>
+    {% if emis %}
+    <ul class="ledger">
+      {% for card, e in emis %}
+      <li><a href="{% url 'card_emi_detail' e.plan.pk %}" class="ledger-row">
+        <div class="ledger-main">
+          <p class="ledger-title">{{ e.plan.title }} <span class="text-xs font-normal" style="color: var(--text-muted);">· {{ card.name }}</span></p>
+          <p class="ledger-meta">{% blocktranslate with a=e.each|money n=e.count m=e.plan.months %}{{ a }} a month · {{ n }} of {{ m }} paid{% endblocktranslate %}{% if e.next %} · {% blocktranslate with d=e.next.date|date:"j M" %}next on the {{ d }} bill{% endblocktranslate %}{% endif %}</p>
+          <div class="meter mt-2" data-tone="good"><span style="width: {{ e.pct }}%"></span></div>
+        </div>
+        <div class="ledger-end"><span class="party-bal"><strong>{{ e.left|money }}</strong><span>{% translate "left" %}</span></span></div>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain"><p class="empty-text">{% translate "No EMI running. A big bill you can't pay at once? Ask the bank to turn it into EMI, then add it here." %}</p></div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <div><h2 class="card-title">{% translate "Mobile banking" %}</h2><p class="card-subtitle">{% translate "Money from your cards into each wallet, card bills paid from it, and its charges." %}</p></div>
+      <a href="{% if mfs %}{% url 'card_charges' %}{% else %}{% url 'card_mfs' %}{% endif %}" class="btn btn-ghost btn-sm">{% translate "Compare charges" %}{% include "partials/icon.html" with name="arrow-right" %}</a>
+    </div>
+    {% if mfs %}
+    <ul class="ledger">
+      {% for r in mfs %}
+      <li><a href="{% url 'card_mfs_detail' r.wallet.pk %}" class="ledger-row">
+        <span class="ledger-icon" data-tone="accent">{% if r.wallet.kind == 'bank' %}{% include "partials/icon.html" with name="bank" %}{% elif r.wallet.kind == 'mobile' %}{% include "partials/icon.html" with name="phone" %}{% else %}{% include "partials/icon.html" with name="wallet" %}{% endif %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title">{{ r.wallet.name }} <span class="text-xs font-normal" style="color: var(--text-muted);">{{ r.balance|money }}</span></p>
+          <p class="ledger-meta">{% blocktranslate with a=r.received|money b=r.paid|money %}{{ a }} in from cards · {{ b }} bills paid{% endblocktranslate %} </p>
+          {% if r.charges %}<p class="ledger-meta">{% for c in r.charges %}{{ c.label }}: {{ c.text }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        </div>
+        <div class="ledger-end"><span class="party-bal"><strong>{{ r.fees_total|money }}</strong><span>{% translate "fees" %}</span></span></div>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty is-plain">
+      <p class="empty-text">{% translate "Add bKash, Nagad or Rocket as a wallet to see what goes through each, and set its charges." %}</p>
+      <a href="{% url 'card_mfs_add' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "Add mobile banking" %}</a>
+    </div>
+    {% endif %}
+  </section>
+  </div>
+  </div>

@@ -70,4 +70,4 @@ class BillTests(TestCase):
     def test_dashboard_says_it(self):
         for day, text in ((date(2026, 12, 22), "still counts as on time"), (date(2026, 12, 26), "a day banks are closed")):
             with mock.patch("apps.cards.views._today", return_value=day):
-                self.assertContains(self.client.get(reverse("card_dashboard")), text)
+                self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), text)

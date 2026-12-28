@@ -31,7 +31,10 @@ def ledger_items(user, today, until):
     what's owed with no date set (it can't be placed on a day)."""
     from apps.plans.services import status as plan_status
 
+    from apps.debtors.promises import open_for
+
     items, undated = [], {"count": 0, "in": ZERO, "out": ZERO}
+    said = open_for(user, today)                 # the days debtors gave themselves: the money is expected then
     for qs, out_type, back_type, page, sign, label in _ledgers(user):
         rows = qs.annotate(
             out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),
@@ -42,8 +45,24 @@ def ledger_items(user, today, until):
             if remaining <= 0:
                 continue
             url = reverse(page, args=[r.pk])
-            plan = getattr(r, "plan", None)
-            if plan is not None:
+            plan, promise = getattr(r, "plan", None), said.get(r.pk) if sign > 0 else None
+            if promise:
+                part = min(promise.left, remaining) if promise.left else remaining
+                items.append(Item(promise.day, part, r.name, _("They said they'd pay"), url, "said"))
+                rest = remaining - part
+                if rest > 0 and plan is None and r.due_date and r.due_date > promise.day:
+                    items.append(Item(r.due_date, rest, r.name, label, url, "due"))
+                elif rest > 0 and plan is None:
+                    undated["count"] += 1
+                    undated["in"] += rest
+                elif rest > 0:                   # an installment plan: the ones after the one they gave a day for
+                    left, st = rest, plan_status(plan, today)
+                    for when in st.dates[st.paid_count + 1:]:
+                        if when > until or left <= 0:
+                            break
+                        items.append(Item(max(when, promise.day), min(plan.amount, left), r.name, _("Installment") + " · " + label, url, "plan"))
+                        left -= plan.amount
+            elif plan is not None:
                 st = plan_status(plan, today)
                 left = remaining
                 for n, when in enumerate(st.dates[st.paid_count:]):

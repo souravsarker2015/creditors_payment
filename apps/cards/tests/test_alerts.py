@@ -199,7 +199,7 @@ class FirstPageOfTheDayTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("UCB is ৳200 over its limit", mail.outbox[0].subject)
         self.assertIn("http://testserver/cards/", mail.outbox[0].body)
-        self.client.get(reverse("card_dashboard"))
+        self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.client.get(reverse("home"))
         self.assertEqual(len(mail.outbox), 1)
 
@@ -223,7 +223,7 @@ class FirstPageOfTheDayTests(TestCase):
         r = self.client.post(reverse("card_alerts"), {"action": "off"})
         self.assertRedirects(r, reverse("card_dashboard") + "#email-warnings", fetch_redirect_response=False)
         self.assertFalse(UserProfile.objects.get(user=self.me).card_alerts)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Turn on")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Turn on")
         self.client.post(reverse("card_alerts"), {"action": "on"})
         self.assertTrue(UserProfile.objects.get(user=self.me).card_alerts)
         mail.outbox = []
@@ -231,7 +231,7 @@ class FirstPageOfTheDayTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_the_dashboard_shows_the_same_warnings(self):
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "UCB is ৳200 over its limit")
         self.assertContains(r, "Email warnings")
         self.assertContains(r, "Sent to me@example.com")

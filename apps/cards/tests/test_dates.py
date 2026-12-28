@@ -204,7 +204,7 @@ class PageTests(Base):
 
     def test_dashboard_strip_and_record(self, _t):
         pay(self.ebl, "4000", date(2026, 3, 2))                     # nothing billed yet: no record
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Coming up on your cards")
         self.assertEqual(len(r.context["strip"]), 14)
         self.assertNotContains(r, "cc-ontime")
@@ -214,4 +214,4 @@ class PageTests(Base):
             pay(self.ucb, "10000", date(2026, 3, 20))
             r = self.client.get(reverse("card_detail", args=[self.ucb.pk]))
             self.assertContains(r, "1 bill in the last year — paid in full on time")
-            self.assertContains(self.client.get(reverse("card_dashboard")), "1 bill in the last year — paid in full on time")
+            self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "1 bill in the last year — paid in full on time")

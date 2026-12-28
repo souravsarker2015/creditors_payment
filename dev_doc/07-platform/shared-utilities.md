@@ -24,6 +24,8 @@
 | [photo_shrink.html](../../templates/partials/photo_shrink.html) | `data-shrink`: পাঠানোর আগে ফোনেই ছবি ছোট করে, একসাথে কয়েকটাও (`multiple`)। `data-send`: বাছলেই ফর্ম নিজে জমা হয় |
 | [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
 | [once.py](../../apps/core/once.py) | এক পাতায় একই প্রশ্ন DB-কে একবারই করা (নিচে দেখুন) |
+| [contact.py](../../apps/core/contact.py) | মানুষের সাথে টাকা নিয়ে কী কথা হলো: মনে করানো, "৫ তারিখে দেব", মাসের হিসাব পাঠানো। abstract মডেল ও ইতিহাস — [remind-round.md](../03-personal-finance/remind-round.md) |
+| [round_js.html](../../templates/partials/round_js.html) | "Next: নাম" বোতাম: একে একে WhatsApp খোলা (মনে করানো ও গৃহস্থালির মাসের হিসাব) |
 | [icons.py](../../apps/core/icons.py) | নাম দিয়ে icon। আঁকা আছে [icon_set.html](../../templates/partials/icon_set.html)-এ (খামারের নিজেরগুলো `business/partials/icon_set.html`); নতুন icon সেখানে একটি লাইন। ব্যবহার আগের মতোই `{% include "partials/icon.html" with name="plus" %}` |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
 | [delete_check.py](../../apps/core/delete_check.py) | ডিলিটের আগে কী কী জড়িত |
@@ -55,6 +57,8 @@
 Web অ্যাপ নতুন করে চালু হলে (update, বা gunicorn নতুন worker নিলে) প্রথম পাতা খুলতে কয়েক সেকেন্ড লাগত: ঠিকানা আর টেমপ্লেট তখন পড়া হতো। [warmup.py](../../apps/core/warmup.py) পেছনের একটা thread-এ সেগুলো আগেই পড়ে রাখে। শুধু ফাইল পড়ে, database বা কারও তথ্য নয়। চালু করে [wsgi.py](../../config/wsgi.py), `DEBUG` বন্ধ থাকলে। নতুন কোনো পাতা বেশি খোলা হলে `PAGES`-এ নামটা যোগ করুন। টেস্ট: [test_warmup.py](../../apps/core/tests/test_warmup.py)।
 
 **`next` নিয়ে সতর্কতা:** মেনুর ছোট ফর্মগুলো template-এর `next`-কে ফেরার ঠিকানা ধরে। Context-এ অন্য কিছু `next` নামে দেবেন না: কার্ডের Overview-এ একটি কার্ডের পুরো ডেটা প্রতিটি ফর্মে ছাপা হচ্ছিল (পাতা ছিল ১ MB, এখন তার অর্ধেকেরও কম), আর ফর্ম ঠিক জায়গায় ফিরত না। `ReturnAddressTests` এটা দেখে।
+
+**`<dialog>`-এর ভেতরের তারিখ:** ঘরে `data-native` দিন। নাহলে flatpickr বসে, আর তার ক্যালেন্ডার dialog-এর পেছনে খোলে।
 
 ## রসিদ ও ফাইলের নিরাপত্তা
 

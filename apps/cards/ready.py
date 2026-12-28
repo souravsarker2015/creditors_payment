@@ -297,7 +297,7 @@ def _changed(sender, instance, raw=False, **kwargs):
 class PlanReadyMiddleware:
     """You saved something: the pay plan is made again in the background, so it's there when you open it. (One that stays the same is
     found by its fingerprint: that costs next to nothing.) Not after the farm's and Productivity's pages: the plan has nothing from there."""
-    NOT = ("/business/", "/work/", "/notifications/", "/people/remind/")
+    NOT = ("/business/", "/work/", "/notifications/", "/people/remind/", "/people/promise/", "/people/contact/", "/household/messages/")
 
     def __init__(self, get_response):
         self.get_response = get_response

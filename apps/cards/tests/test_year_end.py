@@ -83,7 +83,7 @@ class YearEndTests(PromiseBase):
         for words in ("Your 2026 with the cards", "৳4,700", "What to change in 2027", "Use Karim instead of Rahim", "The one to keep", "The dearest", "The dearest was March: ৳2,000"):
             self.assertContains(r, words)
         for name in ("card_review", "card_dashboard"):
-            self.assertContains(self.client.get(reverse(name)), reverse("card_year"))
+            self.assertContains(self.client.get(reverse(name), {"part": "all"}), reverse("card_year"))
         self.assertEqual(self.client.get(reverse("card_year") + "?year=1999").context["y"].year, 2026)
         self.assertEqual(self.client.get(reverse("card_year") + "?year=x").context["y"].year, 2026)
 

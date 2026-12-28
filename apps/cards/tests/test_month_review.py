@@ -118,9 +118,9 @@ class AnotherWay(MonthBase):
         self.adds_up(r)
         page = self.client.get(reverse("card_summary"), {"month": "2027-01"})
         self.assertContains(page, "paid late: 15 Jan, not by 10 Jan")
-        self.assertContains(self.client.get(reverse("card_dashboard")), "See the month")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "See the month")
         self.set_today(date(2027, 2, 12))
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), "See the month")
+        self.assertNotContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "See the month")
 
     def test_a_change_of_your_own_is_the_plan_from_then_on(self):
         self.salary(D(50000))                                                              # January: ৳20,000 more than usual
@@ -158,7 +158,7 @@ class PagesAndMail(MonthBase):
     def test_no_plan_saved(self):
         self.set_today(date(2026, 12, 1))
         self.to_rahim("UCB", 100000, 98500)
-        self.client.get(reverse("card_dashboard"))
+        self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertFalse(PlanMonthSaid.objects.exists())
         r = self.client.get(reverse("card_summary"), {"month": "2026-12"})
         self.assertContains(r, "There was no pay plan saved for this month.")
@@ -286,4 +286,4 @@ class CloserTests(MonthBase):
         words = self.see(date(2027, 1, 1)).closer.words
         self.assertIn(words.split(" · ")[0], m.body)
         self.assertIn("closer to clear", m.alternatives[0][0])
-        self.assertContains(self.client.get(reverse("card_dashboard")), "closer to clear")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "closer to clear")

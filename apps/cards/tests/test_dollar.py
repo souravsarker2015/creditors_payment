@@ -284,6 +284,6 @@ class PagesTests(Base):
         self.spend_usd("30", day=self.today - timedelta(days=1))
         self.post("pay", currency="usd", usd="30", usd_rate="125", wallet=self.bank.pk, source="wallet")
         for name in ("card_dashboard", "card_records", "card_plan", "card_check", "card_dates"):
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+            self.assertEqual(self.client.get(reverse(name), {"part": "all"}).status_code, 200, name)
         r = self.client.get(reverse("card_detail", args=[self.card.pk]))
         self.assertContains(r, "Dollar rate difference")       # in the fees

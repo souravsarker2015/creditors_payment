@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}
+"Reminders and payments": when you reminded them, the days they gave and when money came, in one list (apps/core/contact.py).
+Needs: h (contact.History), kind ("debtor" | "merchant" | "family" | "member"). Optional: title.
+{% endcomment %}{% if h.lines %}
+<section class="card" id="contacts" aria-labelledby="ch-h">
+  <div class="card-header"><div><h2 class="card-title" id="ch-h">{% include "partials/icon.html" with name="history" %}{{ title|default:_("Reminders and payments") }}</h2></div></div>
+  {% if h.facts %}<ul class="ch-facts">{% for f in h.facts %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+  <ul class="ch-list">{% for x in h.first %}{% include "partials/_contact_line.html" %}{% endfor %}</ul>
+  {% if h.rest %}<details class="ch-more"><summary>{% blocktranslate count n=h.rest|length %}Show {{ n }} more{% plural %}Show {{ n }} more{% endblocktranslate %}</summary>
+    <ul class="ch-list">{% for x in h.rest %}{% include "partials/_contact_line.html" %}{% endfor %}</ul></details>{% endif %}
+</section>{% endif %}

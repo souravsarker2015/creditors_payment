@@ -130,7 +130,7 @@ def balances(user, only=None):
 
 
 def _balances(user, only):
-    from django.db.models import F, Sum
+    from django.db.models import F, IntegerField, Sum, Value
 
     wallets = Wallet.objects.filter(user=user)
     if only is not None:
@@ -139,11 +139,12 @@ def _balances(user, only):
     if not totals:
         return totals
 
+    parts = []                       # one question to the database for all of them, not one for each kind of record
+
     def add(qs, wallet_field, amount, sign):
-        rows = (qs.filter(**{f"{wallet_field}__in": list(totals), "date__gte": F(f"{wallet_field}__opening_date")})
-                .order_by().values(wallet_field).annotate(total=Sum(amount)).values_list(wallet_field, "total"))
-        for wallet_id, total in rows:
-            totals[wallet_id] += sign * (total or ZERO)
+        parts.append(qs.filter(**{f"{wallet_field}__in": list(totals), "date__gte": F(f"{wallet_field}__opening_date")})
+                     .order_by().values(wallet_field).annotate(total=Sum(amount), way=Value(sign, output_field=IntegerField()))
+                     .values_list(wallet_field, "total", "way"))
 
     for qs, sign in _signed_totals(user):
         add(qs, "wallet", "amount", sign)
@@ -154,6 +155,8 @@ def _balances(user, only):
 
     for qs, amount, sign in wallet_querysets(user):     # money taken out of a card to it, card bills paid from it (+ fee)
         add(qs, "wallet", amount, sign)
+    for wallet_id, total, way in parts[0].union(*parts[1:], all=True).order_by():
+        totals[wallet_id] += way * (total or ZERO)
     return totals
 
 

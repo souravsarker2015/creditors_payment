@@ -1,0 +1,4 @@
+{% comment %}The tabs of the cards overview after "To do", but `skip`: brought in after the page shows (views.dashboard_view, ?part=rest).{% endcomment %}{% if skip != "use" %}{% include "cards/_dash_use.html" %}{% endif %}
+{% if skip != "money" %}{% include "cards/_dash_money.html" %}{% endif %}
+{% if skip != "spend" %}{% include "cards/_dash_spend.html" %}{% endif %}
+{% if skip != "year" %}{% include "cards/_dash_year.html" %}{% endif %}

@@ -307,7 +307,7 @@ class PageTests(Base):
     def test_late(self):
         self.bill_paid_in_taka()
         self.at(date(2026, 12, 27), 9)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "ask them to take off any late fee")
 
     def test_paying_in_taka_says_so(self):

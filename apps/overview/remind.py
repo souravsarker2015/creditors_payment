@@ -8,19 +8,22 @@ Those who buy from the farm on baki have their own round there (business/credit)
 """
 from dataclasses import dataclass, field
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from apps.core import nudges
+from apps.core import contact, nudges
+from apps.core.contact import What
 
 ZERO = Decimal(0)
 SOON = 7
@@ -40,6 +43,10 @@ class Row:
     back_url: str = ""           # where "they gave it back" is written down
     phone_url: str = ""          # where a phone number is added
     notes: list = field(default_factory=list)      # [(tone, words, url)]
+    said: object = None          # contact.Promise: the day they gave themselves
+    waiting: bool = False        # that day is still to come: nothing to ask now
+    promise_url: str = ""        # where the day they say is written down (a debtor: the box on this page)
+    time_url: str = ""           # …a merchant: on their page, with a time
     today: object = None
 
     @property
@@ -67,16 +74,21 @@ class Row:
 
 def _debtors(user, today):
     from apps.debtors.models import Debtor, Transaction
+    from apps.debtors.promises import expected, open_for
 
+    said = open_for(user, today)
     zero = Value(0, output_field=DecimalField())
     people = (Debtor.objects.filter(user=user, is_active=True).select_related("plan").annotate(
         out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.LEND)), zero),
         back=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=Transaction.RECEIVE)), zero),
     ).annotate(left=F("out") - F("back")).filter(left__gt=0))
     for d in people:
-        url, ask = reverse("debtor_detail", args=[d.pk]), nudges.part_due(d, d.left)
-        yield Row("debtor", d, ask, d.left, d.due_date, late=bool(d.due_date and d.due_date < today),
-                  soon=bool(d.due_date and today <= d.due_date <= today + timedelta(days=SOON)), message=nudges.owes_you(d, ask, d.due_date),
+        url, ask, p = reverse("debtor_detail", args=[d.pk]), nudges.part_due(d, d.left), said.get(d.pk)
+        if p:
+            ask = min(p.left, d.left) if p.left else ask
+        day = expected(d, p)
+        yield Row("debtor", d, ask, d.left, day, late=bool(day and day < today), soon=bool(day and today <= day <= today + timedelta(days=SOON)),
+                  message=nudges.owes_you(d, ask, d.due_date, promise=p), said=p, waiting=bool(p and p.days > 0), promise_url=reverse("people_promise", args=[d.pk]),
                   open_url=url, back_url=f"{url}?record=RECEIVE#record", phone_url=reverse("debtor_edit", args=[d.pk]), today=today)
 
 
@@ -103,7 +115,7 @@ def _merchants(request, today):
             notes.append(("muted", _("The app sent them a reminder on %(d)s") % {"d": _day(sent)}, ""))
         n = _nudge(request, r)
         yield Row("merchant", m, r.owed, r.owed, r.needed_by, late=(r.days is not None and r.days < 0) or bool(p and p.over),
-                  soon=r.days is not None and 0 <= r.days <= SOON, message=nudges.Message(n["text"], m.phone), open_url=url,
+                  soon=r.days is not None and 0 <= r.days <= SOON, waiting=bool(p and not p.over), time_url=f"{url}#reminders", said=p, message=nudges.Message(n["text"], m.phone), open_url=url,
                   back_url=f"{reverse('card_return_new')}?merchant={m.pk}", phone_url=reverse("card_merchant_edit", args=[m.pk]), notes=notes, today=today)
 
 
@@ -119,15 +131,11 @@ def _family(user, today):
 
 
 def _when(at):
-    from django.utils.formats import date_format
-
     return date_format(timezone.localtime(at), "j M, g:i A")
 
 
 def _day(iso):
     from datetime import date
-
-    from django.utils.formats import date_format
 
     return date_format(date.fromisoformat(iso), "j M")
 
@@ -143,19 +151,20 @@ def everyone(request, lang=None):
             words = {(r.kind, r.person.pk): r.message for r in (*_debtors(user, today), *_merchants(request, today), *_family(user, today))}
         for r in rows:
             r.message = words.get((r.kind, r.person.pk), r.message)
-    return sorted(rows, key=lambda r: (r.done, not r.late, r.day is None, r.day or today, -r.amount, r.person.name.lower()))
+    return sorted(rows, key=lambda r: (r.done, r.waiting and not r.late, not r.late, r.day is None, r.day or today, -r.amount, r.person.name.lower()))
 
 
 @login_required
 def remind_view(request):
     lang = nudges.language(request)
     rows = everyone(request, lang)
-    sets = {"late": [r for r in rows if r.late], "soon": [r for r in rows if r.soon and not r.late], "all": rows}
+    sets = {"late": [r for r in rows if r.late], "soon": [r for r in rows if r.soon and not r.late and not r.waiting],
+            "said": [r for r in rows if r.waiting and not r.late], "all": rows}
     show = request.GET.get("show", "")
     if show not in sets:
-        show = next((k for k in ("late", "soon", "all") if sets[k]), "late")         # the first one with someone in it
+        show = next((k for k in ("late", "soon", "said", "all") if sets[k]), "late")         # the first one with someone in it
     shown = sets[show]
-    names = {"late": _("Late"), "soon": _("Due soon"), "all": _("Everyone who owes you")}
+    names = {"late": _("Late"), "soon": _("Due soon"), "said": _("They gave a day"), "all": _("Everyone who owes you")}
     return render(request, "overview/remind.html", {
         "rows": shown, "show": show, "anyone": bool(rows), "total": sum((r.amount for r in shown), ZERO), "done": sum(1 for r in shown if r.done),
         "tabs": [{"key": k, "name": names[k], "n": len(v), "on": k == show} for k, v in sets.items() if v or k == show],
@@ -177,15 +186,90 @@ def _model(kind):
     return {"debtor": (Debtor, "user"), "merchant": (Merchant, "user"), "family": (AddonCard, "card__user")}.get(kind)
 
 
-@login_required
-@require_POST
-def reminded_view(request, kind, pk):
-    """Asked in the background when a reminder is opened: today is kept on their record. `off`: it wasn't sent after all."""
+def _person(request, kind, pk):
     model = _model(kind)
     if model is None:
         raise Http404
     model, owner = model
-    n = model.objects.filter(pk=pk, **{owner: request.user}).update(reminded_on=None if request.POST.get("off") else timezone.localdate())
-    if not n:
-        raise Http404
+    return get_object_or_404(model, pk=pk, **{owner: request.user})
+
+
+@login_required
+@require_POST
+def reminded_view(request, kind, pk):
+    """Asked in the background when a reminder is opened: it's kept on their record, with how it was sent. `off`: it wasn't sent after all."""
+    person = _person(request, kind, pk)
+    if request.POST.get("off"):
+        contact.not_sent(person)
+    else:
+        contact.remind(person, request.POST.get("how", ""))
     return HttpResponse(status=204)
+
+
+@login_required
+@require_POST
+def promise_view(request, pk):
+    """A debtor said which day they'll pay. `off`: that no longer counts."""
+    from datetime import date
+
+    from apps.core.ledger_views import safe_next
+    from apps.core.templatetags.ui import money
+    from apps.debtors.models import Debtor
+    from apps.debtors.promises import open_now
+
+    d = get_object_or_404(Debtor, pk=pk, user=request.user)
+    back, today = redirect(safe_next(request, reverse("debtor_detail", args=[d.pk]))), timezone.localdate()
+    if request.POST.get("off"):
+        if open_now(d, today):
+            contact.no_day(d, open_now, today)
+            messages.success(request, _("Taken off: %(name)s has no day given now.") % {"name": d.name})
+        return back
+    left = d.remaining
+    if left <= 0:
+        messages.info(request, _("%(name)s doesn't owe you anything now.") % {"name": d.name})
+        return back
+    try:
+        day = date.fromisoformat(request.POST.get("other" if "pick" in request.POST else "day", ""))
+    except ValueError:
+        messages.error(request, _("Pick the day they said."))
+        return back
+    if day < today or day > today + timedelta(days=366 * 3):
+        messages.error(request, _("Pick a day from today on."))
+        return back
+    try:
+        amount = Decimal((request.POST.get("amount") or "").replace(",", "").strip() or nudges.part_due(d, left))
+    except InvalidOperation:
+        amount = Decimal(0)
+    if not amount.is_finite() or amount <= 0:
+        messages.error(request, _("The amount has to be more than 0."))
+        return back
+    amount = min(amount, left).quantize(Decimal("0.01"))
+    d.contacts.create(what=What.PROMISED, day=day, amount=amount)
+    messages.success(request, _("Noted: %(name)s pays %(amount)s today.") % {"name": d.name, "amount": money(amount)} if day == today else
+                     _("Noted: %(name)s pays %(amount)s on %(day)s. You'll be told that day.") % {
+                         "name": d.name, "amount": money(amount), "day": date_format(day, "l, j F")})
+    return back
+
+
+@login_required
+@require_POST
+def contact_delete_view(request, kind, pk):
+    """Take one line out of "Reminders and payments" (a payment is changed in its own list)."""
+    from apps.core.ledger_views import safe_next
+    from apps.household.models import HouseholdMember
+
+    if kind == "member":
+        model, owner = HouseholdMember, "user"
+    elif _model(kind):
+        model, owner = _model(kind)
+    else:
+        raise Http404
+    row = get_object_or_404(model._meta.get_field("contacts").related_model, pk=pk, **{f"person__{owner}": request.user})
+    person, day = row.person, row.date
+    if row.what == What.REMINDED:                      # one line on the page is one day, however many ways it was sent
+        person.contacts.filter(what=What.REMINDED, date=day).delete()
+        contact.recount(person)
+    else:
+        row.delete()
+    messages.success(request, _("Taken out."))
+    return redirect(safe_next(request, "/"))

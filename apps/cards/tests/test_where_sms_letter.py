@@ -35,7 +35,7 @@ class WhereTests(Base):
 
     def test_nothing_owed_shows_nothing(self):
         self.assertIsNone(self.now())
-        self.assertNotContains(self.client.get(reverse("card_dashboard")), "Where your card money is")
+        self.assertNotContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Where your card money is")
 
     def test_cards_merchants_and_wallets_add_up(self):
         self.entry("merchant", "100000", 3, merchant=self.karim, fee=D("2000"))
@@ -45,20 +45,20 @@ class WhereTests(Base):
         self.assertEqual((w.owed, w.with_merchants, w.in_wallets, w.short), (150000, 98000, 30000, 22000))
         self.assertEqual(w.free, D("350000"))
         self.assertAlmostEqual(sum(float(p) for _k, p in w.parts), 100, places=1)
-        page = self.client.get(reverse("card_dashboard"))
+        page = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(page, "৳22,000 less than you owe")
         self.assertContains(page, "৳2,50,000 free")
         Wallet.objects.update(opening_balance=D("60000"))
         w = self.now()
         self.assertEqual((w.short, w.left), (0, 8000))
-        self.assertContains(self.client.get(reverse("card_dashboard")), "Enough to clear every card, with ৳8,000 left over.")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "Enough to clear every card, with ৳8,000 left over.")
 
     def test_a_merchant_holding_money_shows_even_with_the_cards_clear(self):
         self.entry("merchant", "10000", 3, merchant=self.karim)
         self.entry("pay", "10000", 1, route="direct")
         w = self.now()
         self.assertEqual((w.owed, w.with_merchants, w.parts), (0, 10000, []))
-        self.assertContains(self.client.get(reverse("card_dashboard")), "merchants still hold some of your money")
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "merchants still hold some of your money")
 
     def test_someone_elses_money_never_shows(self):
         from django.contrib.auth.models import User

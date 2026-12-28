@@ -42,7 +42,7 @@ class OpenBase(CycleBase):
 class AskedTests(OpenBase):
     def test_asked_on_the_three_pages_with_what_it_changes(self):
         for name in ("card_dashboard", "card_plan", "card_today"):
-            r = self.client.get(reverse(name))
+            r = self.client.get(reverse(name), {"part": "all"})
             self.assertContains(r, "Did Rahim give you the ৳1,40,000?", msg_prefix=name)
         (b,) = self.asked()
         self.assertEqual((b.amount, b.count, b.card, b.needed_by, b.guess), (D(140000), 1, self.city, date(2027, 1, 25), date(2026, 12, 13)))
@@ -155,7 +155,7 @@ class CoveredTests(CycleBase):
         self.assertEqual(list(got), ["cover"])
         self.assertIn("৳30,000 from your own money", got["cover"].text)
         self.assertIn("UCB through Rahim, by", got["cover"].text)
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Your plan covers the bills due by 25 Dec.")
         UserProfile.objects.filter(user=self.me).update(card_plan={})                     # no monthly amount said: it can't know
         keys = {a.key.split(":")[0] for a in al.build(self.me, self.now)}

@@ -1,0 +1,26 @@
+{% comment %}"Next: Rahim" on a round (reminders, the household's monthly accounts): the button goes to the first one not sent yet, and counts them.
+Needs #rr-list with rows [data-remind-row] (id, data-name, data-reminded, a link [data-rr-wa]), #rr-next #rr-name #rr-all #rr-n #rr-meter.{% endcomment %}<script>
+(function () {
+  var list = document.getElementById("rr-list");
+  if (!list) return;
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rr-copy]");
+    if (b) navigator.clipboard.writeText(b.dataset.rrCopy).then(function () { FT.toast(b.dataset.done, "good"); });
+  });
+  var go = document.getElementById("rr-next"), all = document.getElementById("rr-all"), rows = Array.prototype.slice.call(list.children);
+  if (!go) return;                      // nobody to go through now ("They gave a day")
+  function show() {
+    var left = rows.filter(function (r) { return r.getAttribute("data-reminded") !== "today"; }), next = left[0];
+    document.getElementById("rr-n").textContent = rows.length - left.length;
+    document.getElementById("rr-meter").style.width = Math.round((rows.length - left.length) * 100 / rows.length) + "%";
+    go.hidden = !next; all.hidden = !!next;
+    if (!next) return;
+    var wa = next.querySelector("[data-rr-wa]");
+    go.href = wa.href; go.dataset.remind = wa.dataset.remind; go.dataset.remindFor = next.id;
+    document.getElementById("rr-name").textContent = next.dataset.name;
+  }
+  // after the tap itself has used the address: the button then moves on to the next person
+  document.addEventListener("ft:reminded", function () { setTimeout(show, 300); });
+  show();
+})();
+</script>

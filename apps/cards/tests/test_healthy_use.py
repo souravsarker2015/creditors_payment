@@ -224,7 +224,7 @@ class PageTests(Base):
         self.assertContains(r, "How much of the limit you're using")
         self.assertContains(r, "Above your 30%")
         self.assertContains(r, "Why does this matter?")
-        r = self.client.get(reverse("card_dashboard"))
+        r = self.client.get(reverse("card_dashboard"), {"part": "all"})
         self.assertContains(r, "Healthy card use")
         self.assertContains(r, "1 card over")
         r = self.client.get(reverse("card_list"))

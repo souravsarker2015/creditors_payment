@@ -25,6 +25,8 @@ from apps.overview.people import pairs
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Debtor, DebtorCategory, Transaction, DUE_SOON_DAYS
+from .promises import expected, open_for
+from apps.core import contact, nudges
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
@@ -116,18 +118,21 @@ def dashboard_view(request):
     # has passed or is coming up within DUE_SOON_DAYS.
     today = django.utils.timezone.localdate()
     due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
+    said = open_for(request.user, today)               # the days they gave themselves
     overdue_debtors = []
     due_soon_debtors = []
     for d in debtors_qs:
         rem = d.d_lent - d.d_received
-        if d.due_date and rem > 0:
+        d.said = said.get(d.pk)
+        d.when = expected(d, d.said)
+        if d.when and rem > 0:
             d.remaining_amt = rem
-            if d.due_date < today:
+            if d.when < today:
                 overdue_debtors.append(d)
-            elif d.due_date <= due_soon_cutoff:
+            elif d.when <= due_soon_cutoff:
                 due_soon_debtors.append(d)
-    overdue_debtors.sort(key=lambda d: d.due_date)
-    due_soon_debtors.sort(key=lambda d: d.due_date)
+    overdue_debtors.sort(key=lambda d: d.when)
+    due_soon_debtors.sort(key=lambda d: d.when)
 
     # Recent activity
     recent_transactions = Transaction.objects.filter(debtor__in=debtors_base_qs)       # (the categories and inactive choice above)
@@ -260,12 +265,14 @@ def debtor_detail_view(request, pk):
             rows,
         )
 
-    due_status = None
-    if debtor.due_date and remaining > 0:
-        today = django.utils.timezone.localdate()
-        if debtor.due_date < today:
+    due_status, today = None, django.utils.timezone.localdate()
+    said = open_for(request.user, today).get(debtor.pk) if remaining > 0 else None          # the day they gave themselves
+    ask = min(said.left, remaining) if said and said.left else nudges.part_due(debtor, remaining)
+    due = expected(debtor, said)
+    if due and remaining > 0:
+        if due < today:
             due_status = "overdue"
-        elif debtor.due_date <= today + timedelta(days=DUE_SOON_DAYS):
+        elif due <= today + timedelta(days=DUE_SOON_DAYS):
             due_status = "due_soon"
 
     context = {
@@ -286,6 +293,8 @@ def debtor_detail_view(request, pk):
         "chart_remaining": float(remaining) if remaining > 0 else 0,
         "due_status": due_status,
         "both_ways": pairs(request.user, debtor=debtor),
+        "said": said, "ask": ask, "message": nudges.owes_you(debtor, ask, debtor.due_date, nudges.language(request), said) if remaining > 0 else None,
+        "history": contact.history(debtor, [(tx.date, tx.created_at, tx.amount, tx.note) for tx in all_transactions if tx.transaction_type == Transaction.RECEIVE]),
     }
     return render(request, "debtors/debtor_detail.html", context)
 

@@ -31,8 +31,8 @@ class RemindTests(TestCase):
         self.assertIn(self.b.name, body)
         self.assertLessEqual(len(body), 140)
         r = self.client.get(reverse("business:party_statement", args=[self.karim.pk]))
-        self.assertContains(r, "sms:+8801711000111")
-        self.assertNotContains(self.client.get(reverse("business:party_statement", args=[self.dealer.pk])), "sms:")
+        self.assertContains(r, 'href="sms:+8801711000111')
+        self.assertNotContains(self.client.get(reverse("business:party_statement", args=[self.dealer.pk])), 'href="sms:')
 
     def test_reminder_round_and_marking_reminded(self):
         url = reverse("business:dues_remind")

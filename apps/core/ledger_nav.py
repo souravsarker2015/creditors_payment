@@ -23,6 +23,7 @@ DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
     ("pick:collect", N_("I got it back"), N_("Record money someone gave back"), "arrow-down", "received collected record"),
     ("debtor_list?due=late", N_("Late to give back"), N_("Debtors whose day has passed"), "alert", "overdue due date"),
     ("people_remind", N_("Remind them"), N_("A message ready for each who owes you: one tap, then send"), "bell", "whatsapp sms late reminder everyone merchant"),
+    ("people_remind?show=said", N_("They gave a day"), N_("Who told you which day they'll pay"), "calendar", "promise promised date said word"),
     ("debtor_categories", N_("Debtor categories"), N_("Family, friends, staff… the names you pick from"), "tag", "group type"),
 ])
 SHOPS = (gettext_lazy("Shop dues (baki)"), [
@@ -46,7 +47,7 @@ SHORT = {
     "creditor_create": N_("Add"), "debtor_create": N_("Add"), "shop_create": N_("Add"),
     "creditor_list?due=late": N_("Late"), "debtor_list?due=late": N_("Late"), "shop_list?due=late": N_("Late"),
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
-    "people_remind": N_("Remind"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 

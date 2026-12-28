@@ -104,10 +104,10 @@ class Waiting(PlanBase):
     def test_every_page_and_message_says_it(self):
         self.cash(self.card2, self.bkash, "40100")
         for name in ("card_today", "card_plan", "card_dashboard"):
-            self.assertContains(self.client.get(reverse(name)), "bKash", msg_prefix=name)
+            self.assertContains(self.client.get(reverse(name), {"part": "all"}), "bKash", msg_prefix=name)
         for name in ("card_dates", "card_check"):
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
-        self.assertContains(self.client.get(reverse("card_dashboard")), "of it for your bills")
+            self.assertEqual(self.client.get(reverse(name), {"part": "all"}).status_code, 200, name)
+        self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), "of it for your bills")
         states = sv.states(self.me, self.today)
         a = next(a for a in al.plan_steps(self.me, self.today, states, sv.merchant_rows(self.me, self.today)) if a.key.startswith("plan:held:"))
         self.assertIn("waiting in bKash: pay the EBL Visa bill", a.title)
