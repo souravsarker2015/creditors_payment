@@ -1,6 +1,6 @@
 {% load i18n %}{% comment %}
 "They gave a day": one box for the page, opened by any button with data-promise (partials/promise_btn.html). A day is one tap;
-another one is picked below. What's saved: apps/overview/remind.py promise_view. Needs nothing.
+another one is picked below. What's saved: apps/overview/remind.py promise_view. `mine`: the people on this page are ones you owe, so the day is yours.
 {% endcomment %}{% promise_days as days %}
 <dialog id="pb" class="ask pb" closedby="any" aria-labelledby="pb-title">
   <form method="post" class="pb-form">
@@ -8,21 +8,21 @@ another one is picked below. What's saved: apps/overview/remind.py promise_view.
     <button type="submit" disabled hidden></button>{# Enter in the amount box must not pick "Today" #}
     <div class="ask-head">
       <span class="ask-icon" aria-hidden="true"><span style="display: block;">{% include "partials/icon.html" with name="calendar" %}</span></span>
-      <h1 class="ask-title" id="pb-title">{% translate "Which day did they say?" %}</h1>
+      <h1 class="ask-title" id="pb-title">{% if mine %}{% translate "Which day will you pay?" %}{% else %}{% translate "Which day did they say?" %}{% endif %}</h1>
     </div>
     <p class="ask-text"><b id="pb-name"></b><span id="pb-now" hidden></span></p>
-    <label class="pb-amount"><span>{% translate "How much they'll pay" %}</span>
+    <label class="pb-amount"><span>{% if mine %}{% translate "How much you'll pay" %}{% else %}{% translate "How much they'll pay" %}{% endif %}</span>
       <input type="text" name="amount" inputmode="decimal" autocomplete="off" class="form-input"></label>
-    <div class="pb-days" role="group" aria-label="{% translate 'The day they said' %}">
+    <div class="pb-days" role="group" aria-label="{% if mine %}{% translate "The day you'll pay" %}{% else %}{% translate 'The day they said' %}{% endif %}">
       {% for d, name in days %}<button type="submit" name="day" value="{{ d|date:'Y-m-d' }}" class="chip">{{ name }}</button>{% endfor %}
     </div>
     <div class="pb-other">
       <label><span>{% translate "Another day" %}</span><input type="date" name="other" data-native min="{{ days.0.0|date:'Y-m-d' }}" class="form-input"></label>
       <button type="submit" name="pick" value="1" class="btn btn-secondary">{% translate "Save this day" %}</button>
     </div>
-    <p class="ask-note">{% translate "Until then they don't count as late. You're told that day, with a message ready to send." %}</p>
+    <p class="ask-note">{% if mine %}{% translate "You're reminded before that day and on it. Until then it doesn't count as late." %}{% else %}{% translate "Until then they don't count as late. You're told that day, with a message ready to send." %}{% endif %}</p>
     <div class="ask-foot">
-      <button type="submit" name="off" value="1" class="btn btn-ghost" id="pb-off" hidden>{% translate "They have no day now" %}</button>
+      <button type="submit" name="off" value="1" class="btn btn-ghost" id="pb-off" hidden>{% if mine %}{% translate "No day given now" %}{% else %}{% translate "They have no day now" %}{% endif %}</button>
       <button type="button" class="btn btn-ghost" id="pb-no">{% translate "Cancel" %}</button>
     </div>
   </form>

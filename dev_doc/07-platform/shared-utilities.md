@@ -25,6 +25,9 @@
 | [masking.py](../../apps/core/masking.py) | ইমেইল ও notification-এ টাকার অঙ্কের জায়গায় ৳•••: `mask`, `hides`, `emails` ([টাকার অঙ্ক লুকানো](../02-accounts/hide-amounts.md)) |
 | [once.py](../../apps/core/once.py) | এক পাতায় একই প্রশ্ন DB-কে একবারই করা (নিচে দেখুন) |
 | [contact.py](../../apps/core/contact.py) | মানুষের সাথে টাকা নিয়ে কী কথা হলো: মনে করানো, "৫ তারিখে দেব", মাসের হিসাব পাঠানো। abstract মডেল ও ইতিহাস — [remind-round.md](../03-personal-finance/remind-round.md) |
+| [promises.py](../../apps/core/promises.py) | কার দেওয়া দিন এখনো বহাল, চার ধরনের মানুষের জন্য এক প্রশ্নে |
+| [ledgers.py](../../apps/core/ledgers.py) | পাওনাদার, দোকান, দেনাদার: সবাই ও কার কত বাকি, এক পাতায় একবার |
+| [kept_sql.py](../../apps/core/kept_sql.py) | বড় যোগফলের প্রশ্নের **লেখা** ধরে রাখা (নিচে) |
 | [round_js.html](../../templates/partials/round_js.html) | "Next: নাম" বোতাম: একে একে WhatsApp খোলা (মনে করানো ও গৃহস্থালির মাসের হিসাব) |
 | [icons.py](../../apps/core/icons.py) | নাম দিয়ে icon। আঁকা আছে [icon_set.html](../../templates/partials/icon_set.html)-এ (খামারের নিজেরগুলো `business/partials/icon_set.html`); নতুন icon সেখানে একটি লাইন। ব্যবহার আগের মতোই `{% include "partials/icon.html" with name="plus" %}` |
 | [nav.py](../../apps/core/nav.py) | নিরাপদ "Back" link |
@@ -50,7 +53,17 @@
 - একই দিনে আরও দুটি কারণে পাতা দ্রুত হয়েছে: Overview-এ বেতনের প্রশ্নের জন্য পুরো `plan.prepare` আর দুবার হয় না, আর icon আসে dictionary থেকে (আগে প্রতিটি icon ১৪৬টি `elif` পার হতো)। পরীক্ষার ডেটায় প্রতিটি পাতা ১০–৫৫% দ্রুত, HTML হুবহু এক।
 - একই ভাবে এক পাতায় একবার (২৮ ডিসেম্বর ২০২৬): কার্ডের অবস্থা (`cards.services.states`), খামারের বাকির খাতা (`credit.services.build`), অ্যাকাউন্টের ব্যালেন্স (`finance.services.balances`), খাবারের মজুদ (`feed.services.stock`), `has_dashboard`। **পাওয়া সারির ঘর বদলাবেন না**, একই পাতার অন্যরাও সেটাই পায়।
 - লম্বা নোটের শব্দসংখ্যা ও ভাগ (`productivity/reading.py`) লেখার ছাপ ধরে রাখা হয়, লেখাটা নয়।
+- ২৯ ডিসেম্বর ২০২৬ থেকে আরও: তিন খাতার সবাই (`ledgers.everyone`), দেওয়া দিন (`promises.open_all`), `wallets.services.holding`, কার্ডের `saved_plan` (pay plan-এর রাখা তথ্য), `card_money`, `merchant_asks`।
 - টেস্ট: [test_once.py](../../apps/core/tests/test_once.py)।
+
+### প্রশ্নের লেখা ধরে রাখা (`kept_sql.py`, ২৯ ডিসেম্বর ২০২৬)
+
+সব ওয়ালেটের যোগফল আর Home-এর মাসগুলোর হিসাব এক ডজন টেবিলের একটি প্রশ্ন। DB উত্তর দেয় ১–২ ms-এ, কিন্তু Django-র সেই SQL লিখতে লাগে তার বিশ গুণ। একই মানুষের জন্য লেখাটা প্রতিবার একই, তাই `rows(key, build)` লেখাটা process-এ রেখে দেয় (সর্বোচ্চ ২৫৬টি)। **উত্তর কখনো রাখা হয় না**, প্রতিবার DB থেকে আসে।
+
+- প্রশ্ন যা যা দিয়ে বদলায় (মানুষ, ওয়ালেটের তালিকা, আজকের দিন) সব `key`-তে দিন।
+- কলামে তারিখ রাখবেন না; যোগফল `num()` দিয়ে পড়ুন (SQLite float দেয়)।
+- ব্যবহার করে: `wallets.services._balances`, `overview.report.Ledger.months`। টেস্ট: [test_home_totals.py](../../apps/overview/tests/test_home_totals.py)।
+- ফল (পরীক্ষার ডেটা): Home ১২৬ → ৬৪টি প্রশ্ন, সময় ০.২৫ → ০.১৫ সেকেন্ড; কার্ডের Overview ১২৩ → ৮৪, বাকি ট্যাব ১০৩ → ৭২। সব অঙ্ক আগের কোডের সাথে মিলিয়ে দেখা, হুবহু এক।
 
 ## চালুর পর নিজে তৈরি হওয়া (`warmup.py`, ২৮ ডিসেম্বর ২০২৬)
 

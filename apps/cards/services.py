@@ -1176,6 +1176,8 @@ def states(user, today):
 def _states(user, today):
     target = use_default()
     cards = list(user_cards(user))
+    for c in cards:
+        c.user = user                                # known already: not asked again for each
     reps = {}
     for r in CardRepeat.objects.filter(card__in=cards, is_active=True):       # one query for every card's coming ones
         reps.setdefault(r.card_id, []).append(r)

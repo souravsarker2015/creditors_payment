@@ -189,7 +189,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
 
       <div class="entity-badges">
         {% if cr.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% endif %}
-        {% if cr.said %}<span class="badge" data-tone="{{ cr.said.tone }}" data-tip="{% translate 'The day they gave themselves counts, not the due date.' %}">{% include "partials/icon.html" with name="calendar" %}{{ cr.said.words }}</span>
+        {% if cr.said %}<span class="badge" data-tone="{{ cr.said.tone }}" data-tip="{% if side.owe %}{% translate 'The day you gave them counts, not the due date.' %}{% else %}{% translate 'The day they gave themselves counts, not the due date.' %}{% endif %}">{% include "partials/icon.html" with name="calendar" %}{{ cr.said.words }}</span>
         {% elif cr.due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Overdue since {{ date }}{% endblocktranslate %}</span>
         {% elif cr.due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
         {% if cr.remaining_amt > 0 and cr.days_quiet and cr.days_quiet > 90 %}<span class="badge" data-tone="muted" data-tip="{% translate 'No money has moved either way for a while. Time to follow up?' %}">{% include "partials/icon.html" with name="history" %}{% blocktranslate count counter=cr.days_quiet %}Quiet {{ counter }} day{% plural %}Quiet {{ counter }} days{% endblocktranslate %}</span>{% endif %}
@@ -242,7 +242,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
 {% endblock %}
 
 {% block extra_js %}
-{% if not side.owe %}{% include "partials/remind_js.html" %}{% include "partials/promise_box.html" %}{% endif %}
+{% if not side.owe %}{% include "partials/remind_js.html" %}{% endif %}{% include "partials/promise_box.html" with mine=side.owe %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     FT.multiSelect('category', '{% translate "Select categories..." %}');

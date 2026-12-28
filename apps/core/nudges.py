@@ -65,13 +65,18 @@ def owes_you(person, amount, due=None, lang=None, promise=None):
         return Message(reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
 
 
-def you_owe(person, amount, due=None, today=None, lang=None):
-    """To someone you owe: you haven't forgotten, and when you'll pay."""
+def you_owe(person, amount, due=None, today=None, lang=None, promise=None):
+    """To someone you owe: you haven't forgotten, and when you'll pay. `promise` (contact.Promise): the day you told them already."""
     from .templatetags.ui import money
 
     with translation.override(lang or translation.get_language()):
         values = {"name": name_for(person), "amount": money(amount)}
-        if due and today and due < today:
+        if promise:
+            text = (_("Hello %(name)s, I said I'd pay %(amount)s by %(date)s and I'm late, sorry. I'll pay it as soon as I can. Thank you for waiting!") if promise.over else
+                    _("Hello %(name)s, as I said, I'll pay you %(amount)s today. Thank you!") if promise.is_today else
+                    _("Hello %(name)s, I'll pay you %(amount)s on %(date)s. Thank you for waiting!")) % {
+                        **values, "amount": money(min(promise.left, amount) if promise.left else amount), "date": date_format(promise.day, "j F")}
+        elif due and today and due < today:
             text = _("Hello %(name)s, sorry, I'm late with the %(amount)s I owe you. I'll pay it as soon as I can. Thank you for waiting!") % values
         elif due:
             text = _("Hello %(name)s, I haven't forgotten the %(amount)s I owe you. I'll pay it by %(date)s. Thank you!") % {**values, "date": date_format(due, "j F")}

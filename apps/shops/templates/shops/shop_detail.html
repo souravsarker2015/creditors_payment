@@ -13,7 +13,8 @@
         <div class="min-w-0">
           <h1 class="page-title">{{ shop.name }}</h1>{% if shop.name_bn %}<p class="pl-bn-title" lang="bn">{{ shop.name_bn }}</p>{% endif %}
           <div class="mt-1 flex flex-wrap gap-1.5">
-            {% if due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
+            {% if said %}<span class="badge" data-tone="{{ said.tone }}">{% include "partials/icon.html" with name="calendar" %}{{ said.words }}</span>
+            {% elif due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
             {% if remaining <= 0 and due > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
             {% if not shop.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
@@ -28,6 +29,9 @@
       </div>
     </div>
     <div class="page-actions">
+      {% if remaining > 0 %}<a href="{{ paid_url }}" class="btn btn-primary" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid" context "a day you gave" %}</a>
+      {% url "people_promise" "shop" shop.pk as promise_url %}{% if not said %}{% include "partials/promise_btn.html" with url=promise_url name=shop.name amount=ask mine=True cls="btn btn-secondary" %}{% endif %}
+      {% include "partials/reminder_menu.html" with message=message owe=True name=shop.name amount=ask phone=shop.phone %}{% endif %}
       <a href="{% url 'shop_edit' shop.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit Shop" %}</a>
       {% url 'shop_toggle_active' shop.pk as toggle_url %}
       {% include "partials/toggle_active_item.html" with url=toggle_url active=shop.is_active as_button=True %}
@@ -42,6 +46,8 @@
     <p>{% translate "This shop is inactive — hidden from your lists, and its due is left out of your totals. Make it active again to count it." %}</p>
   </div>
   {% endif %}
+
+  {% if said %}{% include "partials/promise_said.html" with name=shop.name %}{% endif %}
 
   <!-- Balance Summary: Current Due is always as of today; the filter only
        narrows the breakdown and (when applied) the Transaction History. -->
@@ -187,12 +193,15 @@
         </div>
       </section>
       {% endif %}
+
+      {% include "partials/contact_history.html" with h=history kind="shop" title=_("What you paid and promised") %}
     </aside>
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+{% if remaining > 0 %}{% include "partials/promise_box.html" with mine=True %}{% endif %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     FT.multiSelect('due-month-filter', '{% translate "All Months" %}');

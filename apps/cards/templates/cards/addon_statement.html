@@ -23,6 +23,9 @@
     {% if st.next %}<a href="?month={{ st.next|date:'Y-m' }}" class="btn btn-ghost btn-sm" aria-label="{% translate 'Month after' %}"><span>{{ st.next|date:"M" }}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
   </nav>
 
+  {% url "people_promise" "family" a.pk as promise_url %}
+  {% if said %}{% include "partials/promise_said.html" with name=a.name %}{% endif %}
+
   <section class="fs-hero" data-tone="{% if not a.pays_back %}info{% elif st.settled %}good{% elif st.left and not st.is_current %}warn{% else %}info{% endif %}">
     <p class="fs-hero-label">{% if st.is_current %}{% translate "Spent so far this month" %}{% else %}{% translate "Spent in the month" %}{% endif %}</p>
     <p class="fs-hero-amount">{{ st.net|money }}</p>
@@ -36,6 +39,7 @@
     <div class="fs-share">
       <a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-wa">{% include "partials/icon.html" with name="chat" %}{% if a.phone %}{% blocktranslate with n=a.name %}Send to {{ n }}{% endblocktranslate %}{% else %}{% translate "Send on WhatsApp" %}{% endif %}</a>
       {% if owes %}<a href="{{ owes.wa }}" target="_blank" rel="noopener" class="btn btn-sm fs-btn" data-remind="{% url 'people_reminded' 'family' a.pk %}">{% include "partials/icon.html" with name="bell" %}{% translate "Send a reminder" %}</a>{% endif %}
+      {% if can_say and not said %}{% include "partials/promise_btn.html" with url=promise_url name=a.name amount=ask cls="btn btn-sm fs-btn" %}{% endif %}
       <button type="button" class="btn btn-sm fs-btn" x-show="canShare" x-cloak @click="share()">{% include "partials/icon.html" with name="external" %}{% translate "Share" %}</button>
       <button type="button" class="btn btn-sm fs-btn" @click="copy()">{% include "partials/icon.html" with name="copy" %}<span x-text="copied ? '{% translate "Copied"|escapejs %}' : '{% translate "Copy"|escapejs %}'">{% translate "Copy" %}</span></button>
     </div>
@@ -211,6 +215,8 @@
   </section>
   {% endif %}
 
+  {% include "partials/on_time_hint.html" with score=score %}
+
   {% include "partials/contact_history.html" with h=history kind="family" %}
 
   <details class="card wallet-correct fs-preview">
@@ -237,4 +243,4 @@ document.addEventListener("alpine:init", function () {
 });
 </script>
 {% endblock %}
-{% block extra_js %}{% include "partials/remind_js.html" %}{% endblock %}
+{% block extra_js %}{% include "partials/remind_js.html" %}{% if can_say %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}

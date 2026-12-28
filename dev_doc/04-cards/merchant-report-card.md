@@ -24,3 +24,7 @@
 ## টেস্ট
 
 [test_report_card.py](../../apps/cards/tests/test_report_card.py)
+
+## সব মানুষের সাথে পাশাপাশি (২৯ ডিসেম্বর ২০২৬)
+
+দেনাদার ও পরিবারের সাথে merchant-দের তুলনা: [কে সময়মতো দেন](../03-personal-finance/who-pays-on-time.md)। **Cash through a merchant** ফর্মে merchant বাছলেই তাঁর আগের রেকর্ড এক লাইনে দেখায় ("Often late · On time 1 of 4 times")।

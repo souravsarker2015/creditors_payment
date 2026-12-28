@@ -1,11 +1,11 @@
 {% load i18n %}{% comment %}
-"Send reminder" for money someone owes you. Needs: name, amount; optional due_date, phone, message (a ready nudges.Message instead of the usual words), told (where opening one is noted: people_reminded).
+"Send reminder" for money someone owes you. Needs: name, amount; optional due_date, phone, message (a ready nudges.Message instead of the usual words), told (where opening one is noted: people_reminded), owe (you owe them: "Message them", the quieter button).
 WhatsApp and SMS open with the message filled in (you can still edit it);
 "Share…" uses the phone's share sheet where available.
 {% endcomment %}{% reminder name amount due_date phone message as r %}
 <div class="menu-wrap" x-data="{ open: false, canShare: !!navigator.share }" @click.outside="open = false" @keydown.escape="open = false">
-  <button type="button" class="btn btn-primary" @click="open = !open" :aria-expanded="open" aria-haspopup="true">
-    {% include "partials/icon.html" with name="bell" %}{% translate "Send reminder" %}{% include "partials/icon.html" with name="chevron-down" %}
+  <button type="button" class="btn {% if owe %}btn-secondary{% else %}btn-primary{% endif %}" @click="open = !open" :aria-expanded="open" aria-haspopup="true">
+    {% if owe %}{% include "partials/icon.html" with name="chat" %}{% translate "Message them" %}{% else %}{% include "partials/icon.html" with name="bell" %}{% translate "Send reminder" %}{% endif %}{% include "partials/icon.html" with name="chevron-down" %}
   </button>
   <div class="menu reminder-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
     <p class="reminder-preview">{{ r.text }}</p>

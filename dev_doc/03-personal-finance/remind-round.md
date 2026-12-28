@@ -10,7 +10,8 @@
 | [core/nudges.py](../../apps/core/nudges.py) | মেসেজের লেখা, ভাষা, WhatsApp/SMS লিংক (`Message`) |
 | [overview/remind.html](../../apps/overview/templates/overview/remind.html) | পাতা ও "Next" বোতাম |
 | [core/contact.py](../../apps/core/contact.py) | কবে মনে করানো হলো, কবে দেবেন বললেন, কবে হিসাব পাঠানো হলো: রাখা ও দেখানো (নিচে) |
-| [debtors/promises.py](../../apps/debtors/promises.py) | দেনাদারের যে কথা এখনো বহাল, টাকা কবে আশা করা যায় |
+| [core/promises.py](../../apps/core/promises.py) | যে কথা এখনো বহাল: দেনাদার ও পরিবারের দেওয়া দিন, আর পাওনাদার ও দোকানকে **আপনার** দেওয়া দিন (`KINDS`); কবে, কত আশা করা যায় |
+| [core/ledgers.py](../../apps/core/ledgers.py) | তিন খাতার সবাই, কার কত বাকি (`everyone`); এক পাতায় একবারই আনা হয় |
 | [partials/promise_box.html](../../templates/partials/promise_box.html) | "কবে দেবেন?" বাক্স; `promise_btn.html` সেটা খোলে |
 | [partials/contact_history.html](../../templates/partials/contact_history.html) | "Reminders and payments" কার্ড |
 | [partials/remind_js.html](../../templates/partials/remind_js.html) | বোতাম চাপলে দিনটা রাখা; খামারের বাকির পাতাও এটাই ব্যবহার করে |
@@ -21,7 +22,7 @@
 |---|---|---|
 | `/people/remind/` | `people_remind` | পাতা। `?show=late\|soon\|said\|all`, `?say=bn\|en` |
 | `/people/remind/<kind>/<pk>/` | `people_reminded` | POST: আজকের তারিখ রাখে; `off=1` দিলে মুছে। `kind`: `debtor`, `merchant`, `family`; `how`: `whatsapp` / `sms` |
-| `/people/promise/<pk>/` | `people_promise` | POST: দেনাদার কবে দেবেন। `day` (এক চাপ), বা `pick` + `other` (অন্য দিন), `amount` (ফাঁকা = সবটা), `off=1` = এখন কোনো দিন নেই |
+| `/people/promise/<kind>/<pk>/` | `people_promise` | POST: কবে দেবেন। `kind`: `debtor`, `family` (তাঁরা দেবেন), `creditor`, `shop` (আপনি দেবেন)। `day` (এক চাপ), বা `pick` + `other` (অন্য দিন), `amount` (ফাঁকা = সবটা), `off=1` = এখন কোনো দিন নেই |
 | `/people/contact/<kind>/<pk>/delete/` | `people_contact_delete` | POST: ইতিহাসের একটি লাইন মোছা |
 
 ## কারা থাকেন
@@ -30,7 +31,7 @@
 |---|---|---|
 | দেনাদার | চালু, টাকা বাকি | `due_date` পার |
 | কার্ডের merchant | ৳1 বা বেশি তাঁর কাছে (বন্ধ করা merchant-ও) | যে বিলের জন্য দরকার তার শেষ দিন পার, বা যে সময়ে দেবেন বলেছিলেন তা পার |
-| পরিবারের add-on কার্ড | `pays_back` চালু, আগের মাসের টাকা বাকি | সবসময় (মাস শেষ হয়ে গেছে) |
+| পরিবারের add-on কার্ড | `pays_back` চালু, আগের মাসের টাকা বাকি | মাস শেষ হয়ে গেছে তাই সবসময়, তবে দিন বলে থাকলে সেই দিন পার |
 
 - ট্যাব: Late · Due soon (৭ দিন) · They gave a day · Everyone who owes you। যে ট্যাবে প্রথম কেউ আছে সেটাই খোলে।
 - ক্রম: আজ যাঁকে মনে করানো হয়নি আগে, তারপর দেরি, তারপর কাছের দিন, দিন ছাড়া শেষে; সমান হলে বেশি টাকা আগে।
@@ -54,7 +55,18 @@
 - **দিন এলে** ঘণ্টা ও সকালের ইমেইল জানায় (Upcoming-এর kind `said`); তার আগে নয়। **দিন পেরোলে** তিনি আবার Late, আর মেসেজে লেখা থাকে কোন দিন বলেছিলেন।
 - **টাকা এলে** (কথা লেখার **পরে** লেখা `RECEIVE`) কথার অঙ্ক থেকে বাদ যায়; পুরোটা এলে কথা রাখা হলো, আর জিজ্ঞেস করা হয় না।
 - সবসময় শেষ কথাটাই বহাল। **They have no day now**: আজ লেখা কথা মুছে যায় (ভুল চাপ); পুরোনো কথা ইতিহাসে থাকে, দিন ছাড়া একটি লাইন লিখে বোঝানো হয় যে আর বহাল নেই (`contact.no_day`)।
+- **পরিবারের কেউ দিন বললে** (২৯ ডিসেম্বর ২০২৬) একই বোতাম: তাঁর মাসের হিসাবে, কার্ড Overview ও কার্ডের পাতার "Owes ৳…" বাক্সে, আর এই পাতায়। সেদিন পর্যন্ত মাসের শুরুর "statement পাঠান" সতর্কতা (`famstmt:`) আসে না, মেসেজ ওই দিনের কথা বলে (`watch.Owing.said`), আর Upcoming-এ টাকাটা ওই দিনে আসে।
 - Merchant-এর দিন ও সময় আগে থেকেই আলাদা জায়গায় লেখা হয়; তাঁর সারির বোতাম সেখানেই নেয় — [merchant-give-back-time.md](../04-cards/merchant-give-back-time.md)।
+
+## আপনি যাঁকে দিন দিলেন ("I gave a day", ২৯ ডিসেম্বর ২০২৬)
+
+পাওনাদার বা দোকানকে "১০ তারিখে দেব" বললে একই বাক্সে এক চাপে রাখা যায়: তাঁর পাতায় ও তালিকার ⋮ মেনুতে। কোডও একই, শুধু `Kind.mine = True`, আর লেখা আলাদা।
+
+- সেই দিন পর্যন্ত দেরি ধরা হয় না: তালিকা, Overview, Home, Upcoming (kind `mine`, "You said you'd pay")।
+- **মনে করানো:** দিনের `ServerSettings.promise_eve_days` দিন আগে (শুরুতে ১; ০ = শুধু ওই দিন), ওই দিন, আর না দিলে পরেও। আগের দিনের খবরের key-র শেষে `:eve`, তাই ওই দিন আবার জানায়।
+- মেসেজও একই দিন বলে (`nudges.you_owe(promise=…)`): সামনে হলে "I'll pay you ৳… on …", ওই দিন "as I said", পার হলে "I'm late, sorry"।
+- ইতিহাস কার্ডের নাম "What you paid and promised": কবে দিলেন, কোন কথা রাখলেন, "You kept your word k of n times"।
+- মডেল `CreditorContact` (`creditors/0016`), `ShopContact` (`shops/0011`)।
 
 ## ইতিহাস: "Reminders and payments"
 
@@ -66,7 +78,7 @@
 | Usually pays N days after a reminder | প্রতিবার টাকার আগে প্রথম মনে করানো থেকে কত দিন, তার median; অন্তত দুবার হলে |
 | Kept their word k of n times | দিন পেরোনো (বা রাখা) কথার মধ্যে কতটা সময়মতো পুরো এসেছে |
 
-- **মডেল:** abstract `core.contact.Contact` (`what`, `how`, `date`, `day`, `amount`)। প্রতিটি অ্যাপের নিজের টেবিল: `DebtorContact`, `MerchantContact`, `AddonContact`, `MemberContact`, সবগুলোয় `person` (`related_name="contacts"`)। তাই backup, trash ও মোছা মানুষটার সাথেই চলে।
+- **মডেল:** abstract `core.contact.Contact` (`what`, `how`, `date`, `day`, `amount`)। প্রতিটি অ্যাপের নিজের টেবিল: `DebtorContact`, `MerchantContact`, `AddonContact`, `MemberContact`, `CreditorContact`, `ShopContact`, সবগুলোয় `person` (`related_name="contacts"`)। তাই backup, trash ও মোছা মানুষটার সাথেই চলে।
 - একই দিনে একই পথে কয়েকবার খুললেও একটি লাইন। `reminded_on` আছে তালিকার জন্য; লাইন মুছলে আবার গোনা হয় (`recount`)।
 - অ্যাপ কেবল জানে আপনি WhatsApp/SMS **খুলেছেন**। না পাঠালে "I didn't send it", বা লাইনের পাশে মোছা।
 - Merchant-এর তালিকায় অ্যাপ নিজে যা পাঠিয়েছে (ইমেইল, SMS, statement) তা-ও থাকে, আলাদা লেখায়।
@@ -89,4 +101,4 @@ Home-এর "Needs Attention", দেনাদার Overview ও তালি�
 
 ## টেস্ট
 
-[test_remind.py](../../apps/overview/tests/test_remind.py), কথা ও ইতিহাস [test_promises.py](../../apps/overview/tests/test_promises.py), বোতামের জন্য [test_party_list.py](../../apps/core/tests/test_party_list.py)।
+[test_remind.py](../../apps/overview/tests/test_remind.py), কথা ও ইতিহাস [test_promises.py](../../apps/overview/tests/test_promises.py), আপনার দেওয়া দিন [test_own_promises.py](../../apps/overview/tests/test_own_promises.py), পরিবারের দিন [test_family_days.py](../../apps/overview/tests/test_family_days.py), বোতামের জন্য [test_party_list.py](../../apps/core/tests/test_party_list.py)।

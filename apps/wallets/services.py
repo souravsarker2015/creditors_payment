@@ -130,7 +130,7 @@ def balances(user, only=None):
 
 
 def _balances(user, only):
-    from django.db.models import F, IntegerField, Sum, Value
+    from apps.core import kept_sql
 
     wallets = Wallet.objects.filter(user=user)
     if only is not None:
@@ -138,11 +138,20 @@ def _balances(user, only):
     totals = {w.pk: w.opening_balance for w in wallets}
     if not totals:
         return totals
+    ids = sorted(totals)
+    for wallet_id, total, way in kept_sql.rows(("balances", user.pk, *ids), lambda: _moves_question(user, ids)):
+        totals[wallet_id] += way * kept_sql.num(total)
+    return totals
 
-    parts = []                       # one question to the database for all of them, not one for each kind of record
+
+def _moves_question(user, ids):
+    """One question to the database for every kind of record, not one for each: (wallet, total, +1 or -1)."""
+    from django.db.models import F, IntegerField, Sum, Value
+
+    parts = []
 
     def add(qs, wallet_field, amount, sign):
-        parts.append(qs.filter(**{f"{wallet_field}__in": list(totals), "date__gte": F(f"{wallet_field}__opening_date")})
+        parts.append(qs.filter(**{f"{wallet_field}__in": ids, "date__gte": F(f"{wallet_field}__opening_date")})
                      .order_by().values(wallet_field).annotate(total=Sum(amount), way=Value(sign, output_field=IntegerField()))
                      .values_list(wallet_field, "total", "way"))
 
@@ -155,9 +164,7 @@ def _balances(user, only):
 
     for qs, amount, sign in wallet_querysets(user):     # money taken out of a card to it, card bills paid from it (+ fee)
         add(qs, "wallet", amount, sign)
-    for wallet_id, total, way in parts[0].union(*parts[1:], all=True).order_by():
-        totals[wallet_id] += way * (total or ZERO)
-    return totals
+    return parts[0].union(*parts[1:], all=True).order_by()
 
 
 def warn_if_short(request, wallet_id):
@@ -178,6 +185,12 @@ def warn_if_short(request, wallet_id):
 def holding(user):
     """The wallets that count as your money, each with its .balance: those in use, and any you've stopped
     using that still hold something (stopping one doesn't spend what's in it)."""
+    from apps.core.once import once
+
+    return list(once(("holding", user.pk), lambda: _holding(user)))
+
+
+def _holding(user):
     totals = balances(user)
     wallets = list(Wallet.objects.filter(user=user))
     for w in wallets:

@@ -42,7 +42,7 @@ from . import ready
 from . import services as sv
 from . import turnaround as tr
 from . import usual as us
-from .held import OWN_ROUTES, card_money
+from .held import OWN_ROUTES, card_money, saved_plan
 from .held import purses as held_purses
 from .models import CardEntry, EntryKind, Merchant, PayRoute
 
@@ -904,9 +904,7 @@ def set_kept(data, today, amount):
 
 def payday_of(user):
     """The day of the month your own money comes, as saved with the plan (card_plan["payday"]); None if not set."""
-    from apps.accounts.models import UserProfile
-
-    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    data = saved_plan(user)
     return payday_from(data)
 
 
@@ -1083,10 +1081,8 @@ def healthy_from(data):
 
 
 def prepare(user, today, states=None, merchant_rows=None):
-    from apps.accounts.models import UserProfile
-
     states = sv.states(user, today) if states is None else states
-    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    data = saved_plan(user)
     end = _add_months(today, HORIZON)
     cards, bills, rooms, ways, no_limit, reserves, fees = {}, [], {}, {}, [], [], []
     levels, emis, coming = {}, {}, {}
@@ -2194,7 +2190,7 @@ class YearJourney:
 
 def year_journey(user, year, today, states):
     """YearJourney for `year` (None for a year still to come)."""
-    from django.db.models import Sum
+    from django.db.models import Q, Sum
 
     start, end = date(year, 1, 1), min(date(year, 12, 31), today)
     if end < start:
@@ -2202,13 +2198,13 @@ def year_journey(user, year, today, states):
     before = start - timedelta(days=1)
     then = sum((max(sv._upto(st.events, before, "owed"), ZERO) for st in states), ZERO)
     now = sum((max(sv._upto(st.events, end, "owed"), ZERO) for st in states), ZERO)
-    rows = CardEntry.objects.filter(card__user=user, date__gte=start, date__lte=end)
     money = card_money(user, today)
     own = money.own(start, end)
-    cut = rows.filter(kind=EntryKind.MERCHANT).aggregate(t=Sum("fee"))["t"] or ZERO
-    fees = (rows.filter(kind=EntryKind.PAY, route=PayRoute.CARD).aggregate(t=Sum("fee"))["t"] or ZERO) + \
-        (rows.filter(kind=EntryKind.CASH).aggregate(t=Sum("fee"))["t"] or ZERO)
-    charges = rows.filter(kind=EntryKind.CHARGE).aggregate(t=Sum("amount"))["t"] or ZERO
+    t = CardEntry.objects.filter(card__user=user, date__gte=start, date__lte=end).aggregate(
+        cut=Sum("fee", filter=Q(kind=EntryKind.MERCHANT)),
+        fees=Sum("fee", filter=Q(kind=EntryKind.PAY, route=PayRoute.CARD) | Q(kind=EntryKind.CASH)),
+        charges=Sum("amount", filter=Q(kind=EntryKind.CHARGE)))
+    cut, fees, charges = (t[k] or ZERO for k in ("cut", "fees", "charges"))
     by_month = money.own_by_month(start, end)
     months = [(date(year, k, 1), by_month.get(k, ZERO)) for k in range(1, end.month + 1)]
     won = wins(states, Progress(start, then, now, own), end) if then >= ONE else []
@@ -2236,11 +2232,17 @@ def merchant_asks(user, today, data):
       · a bill they were to pay (CardEntry, `.ask = "bill"`, `.due` = the pay-by date of the bill it pays) — the answers
         fill in their record (merchant_record);
       · cash they were to hand back (MerchantReturn, `.ask = "back"`) — a late one is kept in card_plan["cash_late"]."""
+    from apps.core.once import once
+
+    asked = frozenset((data or {}).get("asked") or [])
+    return list(once(("merchant_asks", user.pk, today, asked), lambda: _merchant_asks(user, today, asked)))
+
+
+def _merchant_asks(user, today, asked):
     from django.utils.timezone import localtime
 
     from .models import MerchantReturn
 
-    asked = set((data or {}).get("asked") or [])
     since = today - timedelta(days=ASK_DAYS)
     out = []
     for e in (CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, route=PayRoute.MERCHANT, merchant__isnull=False,

@@ -4,6 +4,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.validators import above_zero
@@ -164,3 +165,13 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} ৳{self.amount} — {self.shop.name}"
+
+
+class ShopContact(Contact):
+    """The day you told a shop you'd pay them (core/contact.py)."""
+
+    person = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="contacts")
+
+    class Meta(Contact.Meta):
+        verbose_name = _("Promise to a shop")
+        verbose_name_plural = _("Promises to shops")

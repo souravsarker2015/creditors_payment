@@ -15,6 +15,7 @@ from apps.core.search import search_view
 from apps.core.server_status import health_api_view, status_api_view
 from apps.accounts import views as account_views
 from apps.overview import people as overview_people
+from apps.overview import on_time as overview_on_time
 from apps.overview import remind as overview_remind
 from apps.overview import report as overview_report
 from apps.overview import views as overview_views
@@ -36,9 +37,10 @@ urlpatterns = [
     path("report/", overview_report.report_view, name="money_report"),
     path("people/", overview_people.people_view, name="people"),
     path("people/set-off/", overview_people.set_off_view, name="people_set_off"),
+    path("people/on-time/", overview_on_time.on_time_view, name="people_on_time"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),
     path("people/remind/<slug:kind>/<int:pk>/", overview_remind.reminded_view, name="people_reminded"),
-    path("people/promise/<int:pk>/", overview_remind.promise_view, name="people_promise"),
+    path("people/promise/<slug:kind>/<int:pk>/", overview_remind.promise_view, name="people_promise"),
     path("people/contact/<slug:kind>/<int:pk>/delete/", overview_remind.contact_delete_view, name="people_contact_delete"),
     path("", include("apps.creditors.urls")),
     path("networth/", include("apps.overview.urls")),

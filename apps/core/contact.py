@@ -1,11 +1,13 @@
-"""What was said about money between you and a person: a reminder you opened for them, the day they said they'd pay, the month's
-account you sent. One line each, in a table of the app the person belongs to (DebtorContact, MerchantContact, AddonContact,
-MemberContact: all this abstract model), so it goes with them into backups and out with them when they're deleted.
+"""What was said about money between you and a person: a reminder you opened for them, the day they said they'd pay (or you said you'd
+pay them), the month's account you sent. One line each, in a table of the app the person belongs to (DebtorContact, CreditorContact,
+ShopContact, MerchantContact, AddonContact, MemberContact: all this abstract model), so it goes with them into backups and out with
+them when they're deleted.
 
 From those lines and the payments:
   * the "Reminders and payments" card on their page (`history`): both in one list, how often you reminded since they last paid, how
     soon money usually comes after a reminder, and how many of their promises they kept;
-  * the promise that still counts (`open_promises`): until its money has come, or they give another day.
+  * the promise that still counts (`open_promises`; for everyone at once: core/promises.py): until its money has come, or they give
+    another day. `mine`: the promise is yours, to someone you owe — the same rules, other words.
 A promise is about an amount: what came in after it was made is taken off. All of it there: kept, and it stops counting.
 """
 from dataclasses import dataclass, field
@@ -99,6 +101,7 @@ class Promise:
     row: object
     left: Decimal                # still to come of what they promised
     today: date
+    mine: bool = False           # you said it, to someone you owe
 
     @property
     def day(self):
@@ -127,17 +130,24 @@ class Promise:
     @property
     def words(self):
         d = date_format(self.day, "j M")
+        if self.mine:
+            return (_("You said %(d)s, not paid yet") % {"d": d} if self.over else _("You said you'd pay today") if self.is_today else
+                    _("You said you'll pay %(d)s") % {"d": d})
         if self.over:
             return _("Said %(d)s, it hasn't come") % {"d": d}
         return _("Said they'd pay today") if self.is_today else _("Says they'll pay %(d)s") % {"d": d}
 
 
-def open_promises(contacts, payments, today=None):
+def open_promises(contacts, payments, today=None, mine=False):
     """{person id: Promise}: each one's latest promise, if some of its money is still to come. `contacts`: the lines to look in;
     `payments(ids)`: [(person id, when it was written down, amount)] of the money that came from them."""
-    today = today or timezone.localdate()
+    return promises_from(contacts.filter(what=What.PROMISED).order_by("created_at", "pk"), payments, today or timezone.localdate(), mine)
+
+
+def promises_from(rows, payments, today, mine=False):
+    """The same from lines already read, oldest first."""
     last = {}
-    for row in contacts.filter(what=What.PROMISED).order_by("created_at", "pk"):
+    for row in rows:
         last[row.person_id] = row
     last = {who: row for who, row in last.items() if row.day}          # no day: "they have no day now" (no_day)
     if not last:
@@ -150,7 +160,7 @@ def open_promises(contacts, payments, today=None):
     for who, row in last.items():
         left = (row.amount or ZERO) - got.get(who, ZERO)
         if row.amount is None or left > 0:
-            out[who] = Promise(row, left if row.amount is not None else ZERO, today)
+            out[who] = Promise(row, left if row.amount is not None else ZERO, today, mine)
     return out
 
 
@@ -189,6 +199,7 @@ class History:
     usual: int = None            # days money usually takes to come after the first reminder
     kept: int = 0
     promised: int = 0            # promises whose day has passed
+    mine: bool = False           # someone you owe: the promises are yours
 
     @property
     def first(self):
@@ -208,7 +219,8 @@ class History:
             out.append(_("Usually pays on the day you remind them") if self.usual == 0 else
                        ngettext("Usually pays %(n)s day after a reminder", "Usually pays %(n)s days after a reminder", self.usual) % {"n": self.usual})
         if self.promised:
-            out.append(_("Kept their word %(k)s of %(n)s times") % {"k": self.kept, "n": self.promised})
+            out.append((ngettext("You kept your word %(k)s of %(n)s time", "You kept your word %(k)s of %(n)s times", self.promised) if self.mine else
+                        ngettext("Kept their word %(k)s of %(n)s time", "Kept their word %(k)s of %(n)s times", self.promised)) % {"k": self.kept, "n": self.promised})
         return out
 
 
@@ -216,14 +228,38 @@ def _payment_parts(p):
     return (*p, "")[:4]
 
 
-def history(person, payments, today=None, paid_title=None, extra=()):
+def outcomes(rows, pays, today):
+    """[(line, how it went)] of every promise with a day, oldest first: "kept" (all of it by that day), "late" (all of it, after the day),
+    "missed" (the day is over), "moved" (another day was given in time), "off" (taken back in time), "waiting".
+    `pays`: [(day, when written down, amount, …)]; what came before the next promise was made is this one's."""
+    promises = sorted((r for r in rows if r.what == What.PROMISED), key=lambda r: (r.created_at, r.pk))
+    out = []
+    for r, after in zip(promises, [*promises[1:], None]):
+        if not r.day:
+            continue
+        came = [p for p in pays if p[1] > r.created_at and (after is None or p[1] <= after.created_at)]
+        whole = r.amount or Decimal("0.01")
+        in_time = after is not None and after.date <= r.day
+        if sum((p[2] for p in came if p[0] <= r.day), ZERO) >= whole:
+            state = "kept"
+        elif sum((p[2] for p in came), ZERO) >= whole:
+            state = "late"
+        elif in_time:
+            state = "moved" if after.day else "off"
+        else:
+            state = "missed" if r.day < today else "waiting"
+        out.append((r, state))
+    return out
+
+
+def history(person, payments, today=None, paid_title=None, extra=(), mine=False):
     """`payments`: [(day, when written down, amount, a few words)] of the money that came, oldest or newest first. `extra`: Lines of the
-    app's own (what it sent by itself). `person.reminded_on` from before these lines were kept is shown too."""
+    app's own (what it sent by itself). `mine`: someone you owe, so you paid and you promised. `person.reminded_on` from before these lines were kept is shown too."""
     today = today or timezone.localdate()
     rows = list(person.contacts.all())
     pays = sorted((_payment_parts(p) for p in payments), key=lambda p: (p[0], p[1]))
-    out = History(lines=list(extra), last_paid=pays[-1][0] if pays else None)
-    out.lines += [Line(d, "arrow-down", "good", paid_title or _("They paid"), note, amount, order=(at,)) for d, at, amount, note in pays]
+    out = History(lines=list(extra), last_paid=pays[-1][0] if pays else None, mine=mine)
+    out.lines += [Line(d, "arrow-up" if mine else "arrow-down", "good", paid_title or (_("You paid") if mine else _("They paid")), note, amount, order=(at,)) for d, at, amount, note in pays]
 
     days = {}
     for r in rows:
@@ -246,27 +282,24 @@ def history(person, payments, today=None, paid_title=None, extra=()):
     if len(waits) >= 2:
         out.usual = round(median(waits))
 
-    promises = sorted((r for r in rows if r.what == What.PROMISED), key=lambda r: (r.created_at, r.pk))
-    for r, after in zip(promises, [*promises[1:], None]):
-        if not r.day:
-            continue
-        came = [p for p in pays if p[1] > r.created_at and (after is None or p[1] <= after.created_at)]
-        whole = r.amount or Decimal("0.01")
-        in_time, all_of_it = sum((p[2] for p in came if p[0] <= r.day), ZERO) >= whole, sum((p[2] for p in came), ZERO) >= whole
-        if in_time:
-            state, tone = pgettext("a promise", "kept"), "good"
-        elif all_of_it:
-            state, tone = pgettext("a promise", "came late"), "warn"
-        elif after is not None and after.date <= r.day:
-            state, tone = pgettext("a promise", "then gave another day") if after.day else pgettext("a promise", "doesn't count any more"), "muted"
-        elif r.day < today:
-            state, tone = pgettext("a promise", "it didn't come"), "critical"
+    for r, state in outcomes(rows, pays, today):
+        if state == "kept":
+            words, tone = pgettext("a promise", "kept"), "good"
+        elif state == "late":
+            words, tone = pgettext("a promise", "paid late") if mine else pgettext("a promise", "came late"), "warn"
+        elif state == "moved":
+            words, tone = pgettext("a promise", "then you gave another day") if mine else pgettext("a promise", "then gave another day"), "muted"
+        elif state == "off":
+            words, tone = pgettext("a promise", "doesn't count any more"), "muted"
+        elif state == "missed":
+            words, tone = pgettext("a promise", "not paid by then") if mine else pgettext("a promise", "it didn't come"), "critical"
         else:
-            state, tone = pgettext("a promise", "waiting"), "info"
-        if in_time or r.day < today and not (after is not None and after.date <= r.day):
+            words, tone = pgettext("a promise", "waiting"), "info"
+        if state in ("kept", "late", "missed"):
             out.promised += 1
-            out.kept += in_time
-        out.lines.append(Line(r.date, "calendar", tone, _("Said they'd pay on %(d)s") % {"d": date_format(r.day, "j M")}, state, r.amount, r.pk, (r.created_at,)))
+            out.kept += state == "kept"
+        out.lines.append(Line(r.date, "calendar", tone, (_("You said you'd pay on %(d)s") if mine else _("Said they'd pay on %(d)s")) % {"d": date_format(r.day, "j M")},
+                              words, r.amount, r.pk, (r.created_at,)))
     for r in rows:
         if r.what == What.ACCOUNT and r.day:
             out.lines.append(Line(r.date, "note", "info", _("You sent the account of %(m)s") % {"m": date_format(r.day, "F Y")},

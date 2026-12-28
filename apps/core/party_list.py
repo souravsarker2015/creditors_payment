@@ -26,7 +26,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy, pgettext
 
-from . import nudges
+from . import nudges, promises
 from . import people_categories as pc
 from .ledger_views import _build_pagination_window, party_search
 from .status import STATUS_ACTIVE, STATUS_ALL, apply_status_filter
@@ -60,6 +60,11 @@ class Side:
     words: dict               # see creditors() / debtors()
     urls: dict
     owe: bool = True          # you owe them (creditors, shops); False: they owe you
+
+    @property
+    def kind(self):
+        """One of them, as core/promises.py calls it: "creditor", "debtor", "shop"."""
+        return self.key[:-1]
 
 
 def creditors():
@@ -240,7 +245,7 @@ class PartyList:
             qs = qs.filter(due_date__year=t.year, due_date__month=t.month)
         elif due_in == "none":
             qs = qs.filter(due_date__isnull=True)
-        said = {} if s.owe else self._said()
+        said = promises.open_for(self.request.user, s.kind, t)
         if self.quiet:
             qs = qs.filter(Q(last_date__lt=t - timedelta(days=int(self.quiet))) | Q(last_date__isnull=True), remaining_amt__gt=0)
         rows = list(qs.order_by("name", "pk"))
@@ -258,11 +263,6 @@ class PartyList:
         if due_in in ("late", "soon"):
             rows = [p for p in rows if p.due_status == ("overdue" if due_in == "late" else "due_soon")]
         return self._sorted(rows)
-
-    def _said(self):
-        from apps.debtors.promises import open_for
-
-        return open_for(self.request.user, self.today)
 
     def _sorted(self, rows):
         far = self.today + timedelta(days=365 * 100)
@@ -336,12 +336,11 @@ class PartyList:
         for p in people:
             if p.remaining_amt <= 0 or not p.is_active:
                 continue
-            ask = nudges.part_due(p, p.remaining_amt)
+            p.promise_url, p.ask = reverse("people_promise", args=[self.side.kind, p.pk]), promises.ask_for(p, p.remaining_amt, p.said)
             if self.side.owe:
-                p.message = nudges.you_owe(p, ask, p.due_date, self.today, lang)
+                p.message = nudges.you_owe(p, p.ask, p.due_date, self.today, lang, p.said)
             else:
-                p.message = nudges.owes_you(p, ask, p.due_date, lang, p.said)
-                p.promise_url, p.ask = reverse("people_promise", args=[p.pk]), p.said.left if p.said and p.said.left else ask
+                p.message = nudges.owes_you(p, p.ask, p.due_date, lang, p.said)
                 p.told_url = reverse("people_reminded", args=["debtor", p.pk])
                 p.reminded_days = (self.today - p.reminded_on).days if p.reminded_on else None
 

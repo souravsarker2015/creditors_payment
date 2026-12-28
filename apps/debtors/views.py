@@ -6,7 +6,7 @@ from apps.core.templatetags.ui import plain_amount
 from django.urls import reverse
 from django.http import HttpResponse
 import django.utils.timezone
-from datetime import date as date_cls, timedelta
+from datetime import date as date_cls
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -21,12 +21,12 @@ from django.utils.translation import gettext as _, gettext_lazy
 
 from apps.core.templatetags.ui import bd_number, money
 from apps.core.ledger_views import ImportRows, attach_running_balance, party_search, safe_next
+from apps.overview.on_time import score_of
 from apps.overview.people import pairs
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
-from .models import Debtor, DebtorCategory, Transaction, DUE_SOON_DAYS
-from .promises import expected, open_for
-from apps.core import contact, nudges
+from .models import Debtor, DebtorCategory, Transaction
+from apps.core import promises
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
@@ -115,24 +115,9 @@ def dashboard_view(request):
             debtor_received.append(float(d.d_received))
 
     # Debtors needing attention: an outstanding balance with a due date that
-    # has passed or is coming up within DUE_SOON_DAYS.
+    # has passed or is coming up within a week.
     today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    said = open_for(request.user, today)               # the days they gave themselves
-    overdue_debtors = []
-    due_soon_debtors = []
-    for d in debtors_qs:
-        rem = d.d_lent - d.d_received
-        d.said = said.get(d.pk)
-        d.when = expected(d, d.said)
-        if d.when and rem > 0:
-            d.remaining_amt = rem
-            if d.when < today:
-                overdue_debtors.append(d)
-            elif d.when <= due_soon_cutoff:
-                due_soon_debtors.append(d)
-    overdue_debtors.sort(key=lambda d: d.when)
-    due_soon_debtors.sort(key=lambda d: d.when)
+    overdue_debtors, due_soon_debtors = promises.mark_due(request.user, "debtor", debtors_qs, "d_lent", "d_received", today)
 
     # Recent activity
     recent_transactions = Transaction.objects.filter(debtor__in=debtors_base_qs)       # (the categories and inactive choice above)
@@ -265,16 +250,7 @@ def debtor_detail_view(request, pk):
             rows,
         )
 
-    due_status, today = None, django.utils.timezone.localdate()
-    said = open_for(request.user, today).get(debtor.pk) if remaining > 0 else None          # the day they gave themselves
-    ask = min(said.left, remaining) if said and said.left else nudges.part_due(debtor, remaining)
-    due = expected(debtor, said)
-    if due and remaining > 0:
-        if due < today:
-            due_status = "overdue"
-        elif due <= today + timedelta(days=DUE_SOON_DAYS):
-            due_status = "due_soon"
-
+    debtor.left = remaining
     context = {
         "debtor": debtor,
         "transactions": transactions,
@@ -291,10 +267,9 @@ def debtor_detail_view(request, pk):
         "selected_month_date": date_cls(2000, selected_month, 1) if selected_month else None,
         "chart_received": float(stats["received"]),
         "chart_remaining": float(remaining) if remaining > 0 else 0,
-        "due_status": due_status,
         "both_ways": pairs(request.user, debtor=debtor),
-        "said": said, "ask": ask, "message": nudges.owes_you(debtor, ask, debtor.due_date, nudges.language(request), said) if remaining > 0 else None,
-        "history": contact.history(debtor, [(tx.date, tx.created_at, tx.amount, tx.note) for tx in all_transactions if tx.transaction_type == Transaction.RECEIVE]),
+        **promises.on_page(request, "debtor", debtor, remaining, all_transactions),
+        "score": score_of(request.user, "debtor", debtor),
     }
     return render(request, "debtors/debtor_detail.html", context)
 

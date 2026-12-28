@@ -39,6 +39,7 @@ SHORTCUTS = {
     "card_sms": (gettext_lazy("Card SMS to record"), "card_sms", "", "chat", "add", "personal"),
     "card_today": (gettext_lazy("Card step today"), "card_today", "", "target", "money", "personal"),
     "remind": (gettext_lazy("Remind them"), "people_remind", "", "bell", "money", "personal"),
+    "on_time": (gettext_lazy("Who pays on time"), "people_on_time", "", "trophy", "money", "personal"),
     "people": (gettext_lazy("Both ways"), "people", "", "users", "money", "personal"),
     "expenses": (gettext_lazy("Expense"), "expense_dashboard", "", "banknotes", "money", "personal"),
     "income": (gettext_lazy("Income"), "income_dashboard", "", "trend", "money", "personal"),

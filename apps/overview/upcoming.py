@@ -2,8 +2,6 @@
 regular income and regular spending, against the money in your wallets."""
 from decimal import Decimal
 
-from django.db.models import DecimalField, Q, Sum, Value
-from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
@@ -12,55 +10,38 @@ from apps.core.forecast import Item, build, repeat
 ZERO = Decimal(0)
 
 
-def _ledgers(user):
-    from apps.creditors.models import Creditor, Transaction as CT
-    from apps.debtors.models import Debtor, Transaction as DT
-    from apps.shops.models import Shop, Transaction as ST
-
-    # (people, money-out type, money-back type, page, + when it comes to you / − when you pay, label)
-    return [
-        # (inactive ones are set aside: not in the forecast)
-        (Creditor.objects.filter(user=user, is_active=True), CT.BORROW, CT.REPAY, "creditor_detail", -1, _("Pay back")),
-        (Shop.objects.filter(user=user, is_active=True), ST.PURCHASE, ST.PAYMENT, "shop_detail", -1, _("Shop due")),
-        (Debtor.objects.filter(user=user, is_active=True), DT.LEND, DT.RECEIVE, "debtor_detail", 1, _("To collect")),
-    ]
-
-
 def ledger_items(user, today, until):
     """Dues with a date, and installment plans, on every ledger. Also returns
     what's owed with no date set (it can't be placed on a day)."""
+    from apps.core import promises
+    from apps.core.ledgers import everyone
     from apps.plans.services import status as plan_status
 
-    from apps.debtors.promises import open_for
-
     items, undated = [], {"count": 0, "in": ZERO, "out": ZERO}
-    said = open_for(user, today)                 # the days debtors gave themselves: the money is expected then
-    for qs, out_type, back_type, page, sign, label in _ledgers(user):
-        rows = qs.annotate(
-            out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),
-            back=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=back_type)), Value(0, output_field=DecimalField())),
-        ).select_related("plan")
-        for r in rows:
-            remaining = r.out - r.back
+    labels = {"creditor": _("Pay back"), "shop": _("Shop due"), "debtor": _("To collect")}
+    for ledger in everyone(user):
+        said, sign, label = promises.open_for(user, ledger.key, today), ledger.sign, labels[ledger.key]      # the days they gave, or you gave them
+        for r in ledger.active:                      # (inactive ones are set aside: not in the forecast)
+            remaining = r.left
             if remaining <= 0:
                 continue
-            url = reverse(page, args=[r.pk])
-            plan, promise = getattr(r, "plan", None), said.get(r.pk) if sign > 0 else None
+            url = reverse(ledger.page, args=[r.pk])
+            plan, promise = getattr(r, "plan", None), said.get(r.pk)
             if promise:
                 part = min(promise.left, remaining) if promise.left else remaining
-                items.append(Item(promise.day, part, r.name, _("They said they'd pay"), url, "said"))
+                items.append(Item(promise.day, sign * part, r.name, _("They said they'd pay") if sign > 0 else _("You said you'd pay"), url, "said" if sign > 0 else "mine"))
                 rest = remaining - part
                 if rest > 0 and plan is None and r.due_date and r.due_date > promise.day:
-                    items.append(Item(r.due_date, rest, r.name, label, url, "due"))
+                    items.append(Item(r.due_date, sign * rest, r.name, label, url, "due"))
                 elif rest > 0 and plan is None:
                     undated["count"] += 1
-                    undated["in"] += rest
-                elif rest > 0:                   # an installment plan: the ones after the one they gave a day for
+                    undated["in" if sign > 0 else "out"] += rest
+                elif rest > 0:                   # an installment plan: the ones after the one the day was given for
                     left, st = rest, plan_status(plan, today)
                     for when in st.dates[st.paid_count + 1:]:
                         if when > until or left <= 0:
                             break
-                        items.append(Item(max(when, promise.day), min(plan.amount, left), r.name, _("Installment") + " · " + label, url, "plan"))
+                        items.append(Item(max(when, promise.day), sign * min(plan.amount, left), r.name, _("Installment") + " · " + label, url, "plan"))
                         left -= plan.amount
             elif plan is not None:
                 st = plan_status(plan, today)
@@ -76,8 +57,27 @@ def ledger_items(user, today, until):
             else:
                 undated["count"] += 1
                 undated["in" if sign > 0 else "out"] += remaining
+    items += family_items(user, today)
     items += card_items(user, today, until)
     return items, undated
+
+
+def family_items(user, today):
+    """Family members with an add-on card who said which day they'll pay you back."""
+    from apps.core import promises
+
+    said = promises.open_for(user, "family", today)
+    if not said:
+        return []
+    from apps.cards.models import AddonCard
+    from apps.cards.watch import owed_by
+
+    items = []
+    for a in AddonCard.objects.filter(pk__in=said, is_active=True, pays_back=True, card__is_active=True):
+        left, p = owed_by(a, today), said[a.pk]
+        if left > 0:
+            items.append(Item(p.day, min(p.left, left) if p.left else left, a.name, _("They said they'd pay"), reverse("card_addon_statement", args=[a.pk]), "said"))
+    return items
 
 
 def card_items(user, today, until):

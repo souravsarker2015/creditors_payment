@@ -6,7 +6,7 @@ from apps.core.templatetags.ui import plain_amount
 from django.urls import reverse
 from django.http import HttpResponse
 import django.utils.timezone
-from datetime import date as date_cls, timedelta
+from datetime import date as date_cls
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -24,8 +24,9 @@ from apps.core.ledger_views import ImportRows, attach_running_balance, party_sea
 from apps.overview.people import pairs
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
-from .models import Creditor, CreditorCategory, Transaction, DUE_SOON_DAYS
+from .models import Creditor, CreditorCategory, Transaction
 from apps.core import people_categories as pc
+from apps.core import promises
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
@@ -109,21 +110,9 @@ def dashboard_view(request):
             creditor_paid.append(float(c.c_paid))
 
     # Creditors needing attention: an unpaid balance with a due date that has
-    # passed or is coming up within DUE_SOON_DAYS.
+    # passed or is coming up within a week.
     today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    overdue_creditors = []
-    due_soon_creditors = []
-    for c in creditors_qs:
-        rem = c.c_borrowed - c.c_paid
-        if c.due_date and rem > 0:
-            c.remaining_amt = rem
-            if c.due_date < today:
-                overdue_creditors.append(c)
-            elif c.due_date <= due_soon_cutoff:
-                due_soon_creditors.append(c)
-    overdue_creditors.sort(key=lambda c: c.due_date)
-    due_soon_creditors.sort(key=lambda c: c.due_date)
+    overdue_creditors, due_soon_creditors = promises.mark_due(request.user, "creditor", creditors_qs, "c_borrowed", "c_paid", today)
 
     # Recent activity
     recent_transactions = Transaction.objects.filter(creditor__in=creditors_base_qs)       # (the categories and inactive choice above)
@@ -263,14 +252,6 @@ def creditor_detail_view(request, pk):
             rows,
         )
 
-    due_status = None
-    if creditor.due_date and remaining > 0:
-        today = django.utils.timezone.localdate()
-        if creditor.due_date < today:
-            due_status = "overdue"
-        elif creditor.due_date <= today + timedelta(days=DUE_SOON_DAYS):
-            due_status = "due_soon"
-
     # Interest is opt-in per creditor (interest_rate is optional) and is a
     # live estimate — see Creditor.accrued_interest for the day-count
     # assumptions. It's never folded into `remaining` used elsewhere on this
@@ -293,9 +274,9 @@ def creditor_detail_view(request, pk):
         "selected_month_date": date_cls(2000, selected_month, 1) if selected_month else None,
         "chart_paid": float(stats["paid"]),
         "chart_remaining": float(remaining) if remaining > 0 else 0,
-        "due_status": due_status,
         "accrued_interest": accrued_interest,
         "both_ways": pairs(request.user, creditor=creditor),
+        **promises.on_page(request, "creditor", creditor, remaining, all_transactions),
     }
     return render(request, "creditors/creditor_detail.html", context)
 

@@ -32,7 +32,7 @@ NEAR = 3             # something due within this many days is worth an email
 ZERO = Decimal(0)
 # Regular income and spending are written down by themselves on their day, so
 # alone they're no reason to send an email — dues and installments are.
-NEEDS_ACTION = ("due", "plan", "said")
+NEEDS_ACTION = ("due", "plan", "said", "mine")
 
 
 @dataclass

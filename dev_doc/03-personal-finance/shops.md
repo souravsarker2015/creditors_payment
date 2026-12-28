@@ -13,6 +13,7 @@
 ## ডেটা মডেল
 
 - **Shop:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `shops/0010_name_bn`), `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।
+- **ShopContact:** কবে দেবেন বলেছেন (`day`, `amount`): "I gave a day" (২৯ ডিসেম্বর ২০২৬) — [remind-round.md](remind-round.md)।
 - **Transaction:** `shop`, `transaction_type` (`PURCHASE` = বাকিতে কেনা / `PAYMENT` = পরিশোধ), `amount`, `wallet`, `receipt` (দোকানের খাতার ছবি), `date`, `note`।
 
 Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Bakery, Hardware Store, Clothing, Electronics, Stationery, Restaurant, Other।
@@ -22,7 +23,7 @@ Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Baker
 - `remaining = মোট PURCHASE − মোট PAYMENT`
 - **বাকিতে কিনলে কোনো টাকা সরে না:** `TransactionForm.clean()` `PURCHASE` হলে `wallet = None` করে দেয়। শুধু `PAYMENT` ওয়ালেট থেকে টাকা কমায়।
 - সেই একই কারণে ওয়ালেট হিসাবে শুধু `PAYMENT` ধরা হয়।
-- overdue / due-soon ৭ দিন।
+- overdue / due-soon ৭ দিন; দোকানকে কোনো দিন দিয়ে থাকলে `due_date`-এর বদলে সেই দিন (`promises.expected`)।
 
 ## পাতা
 

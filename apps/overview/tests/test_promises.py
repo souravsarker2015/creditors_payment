@@ -9,8 +9,8 @@ from django.utils import timezone
 
 from apps.core import contact
 from apps.core.contact import What
+from apps.core.promises import open_for
 from apps.debtors.models import Debtor, DebtorContact, Transaction
-from apps.debtors.promises import open_for
 from apps.notifications import services as bell
 from apps.notifications.models import Notification
 from apps.overview.upcoming import forecast
@@ -23,7 +23,7 @@ class Base(TestCase):
         self.today = timezone.localdate()
         self.rahim = Debtor.objects.create(user=self.user, name="Rahim", phone="01711000000", due_date=self.day(-10))
         self.lend(self.rahim, 5000)
-        self.url = reverse("people_promise", args=[self.rahim.pk])
+        self.url = reverse("people_promise", args=["debtor", self.rahim.pk])
 
     def day(self, n):
         return self.today + timedelta(days=n)
@@ -38,7 +38,7 @@ class Base(TestCase):
         return self.client.post(self.url, {"day": self.day(n).isoformat(), "amount": amount, **more}, follow=True)
 
     def said(self):
-        return open_for(self.user, self.today).get(self.rahim.pk)
+        return open_for(self.user, "debtor", self.today).get(self.rahim.pk)
 
     def move(self, n):
         """As if they'd said it for `n` days from now, some days ago."""
@@ -99,7 +99,7 @@ class SavingTests(Base):
     def test_only_yours(self):
         other = Debtor.objects.create(user=User.objects.create_user("x"), name="Karim")
         self.lend(other, 10)
-        self.assertEqual(self.client.post(reverse("people_promise", args=[other.pk]), {"day": self.day(1).isoformat()}).status_code, 404)
+        self.assertEqual(self.client.post(reverse("people_promise", args=["debtor", other.pk]), {"day": self.day(1).isoformat()}).status_code, 404)
         self.assertEqual(self.client.get(self.url).status_code, 405)
 
     def test_nothing_owed(self):
@@ -221,8 +221,8 @@ class CountsTests(Base):
     def test_nobody_gave_a_day_yet(self):
         self.assertContains(self.client.get(reverse("people_remind") + "?show=said"), "next to their name")
 
-    def test_creditors_have_no_such_box(self):
-        self.assertNotContains(self.client.get(reverse("creditor_list")), 'id="pb"')
+    def test_the_box_speaks_of_them(self):
+        self.assertContains(self.client.get(reverse("debtor_list")), "Which day did they say?")
 
 
 class HistoryTests(Base):

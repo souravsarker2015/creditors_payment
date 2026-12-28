@@ -27,6 +27,8 @@
 | `interest_from` | কবে থেকে সুদ গোনা হবে; ফাঁকা মানে প্রথম এন্ট্রি থেকে |
 | `is_active` | সরিয়ে রাখা |
 
+**CreditorContact:** কবে দেবেন বলেছেন (`day`, `amount`): "I gave a day" (২৯ ডিসেম্বর ২০২৬)। সেই দিন পর্যন্ত দেরি ধরা হয় না, আগের দিন মনে করানো হয় — [remind-round.md](remind-round.md)।
+
 **Transaction:** `creditor`, `transaction_type` (`BORROW` / `REPAY`), `amount`, `wallet`, `receipt`, `date`, `note`, `created_at`।
 
 ## হিসাব

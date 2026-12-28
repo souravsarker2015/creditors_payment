@@ -19,7 +19,7 @@ from apps.household.models import Purchase
 from apps.income.models import IncomeTransaction
 from apps.shops.models import Transaction as ShopTransaction
 from apps.goals.services import goal_rows, totals as goal_totals
-from apps.core.stats import change, last_n_month_starts, month_start, monthly_series, trend_summary
+from apps.core.stats import change, last_n_month_starts, month_start, trend_summary
 
 from .insights import jumps
 from .reminders import remind_hour
@@ -30,12 +30,6 @@ logger = logging.getLogger(__name__)
 DUE_SOON_DAYS = 7
 
 ZERO = Decimal("0.00")
-
-
-def _sum(queryset):
-    return queryset.aggregate(
-        total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField()))
-    )["total"]
 
 
 @login_required
@@ -49,11 +43,9 @@ def networth_view(request):
     #
     # Receivables: money owed TO you.
     # (inactive people and shops are set aside: left out of every balance here — inactive_open() says what that leaves out)
-    debtor_totals = DebtorTransaction.objects.filter(debtor__user=user, debtor__is_active=True).aggregate(
-        lent=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.LEND)), Value(0, output_field=DecimalField())),
-        received=Coalesce(Sum("amount", filter=Q(transaction_type=DebtorTransaction.RECEIVE)), Value(0, output_field=DecimalField())),
-    )
-    debtors_receivable = debtor_totals["lent"] - debtor_totals["received"]
+    from apps.core.ledgers import everyone
+
+    creditors_payable, shops_payable, debtors_receivable = (sum((r.left for r in ledger.active), ZERO) for ledger in everyone(user))
     from apps.cards.services import merchants_owed
     merchants_receivable = merchants_owed(user, timezone.localdate())   # paid a merchant's QR by card: they owe the cash back
     receivables = debtors_receivable + merchants_receivable
@@ -64,18 +56,6 @@ def networth_view(request):
     # Household Members' balance is clipped to >0 per member (matching the
     # Household dashboard's own convention) since an overpaid member isn't
     # a "negative debt" that offsets what you owe elsewhere.
-    creditor_totals = CreditorTransaction.objects.filter(creditor__user=user, creditor__is_active=True).aggregate(
-        borrowed=Coalesce(Sum("amount", filter=Q(transaction_type=CreditorTransaction.BORROW)), Value(0, output_field=DecimalField())),
-        paid=Coalesce(Sum("amount", filter=Q(transaction_type=CreditorTransaction.REPAY)), Value(0, output_field=DecimalField())),
-    )
-    creditors_payable = creditor_totals["borrowed"] - creditor_totals["paid"]
-
-    shop_totals = ShopTransaction.objects.filter(shop__user=user, shop__is_active=True).aggregate(
-        due=Coalesce(Sum("amount", filter=Q(transaction_type=ShopTransaction.PURCHASE)), Value(0, output_field=DecimalField())),
-        paid=Coalesce(Sum("amount", filter=Q(transaction_type=ShopTransaction.PAYMENT)), Value(0, output_field=DecimalField())),
-    )
-    shops_payable = shop_totals["due"] - shop_totals["paid"]
-
     household_members = list(user.household_members.filter(is_active=True).with_balances())
     household_payable = sum(
         (m.balance_due for m in household_members if m.balance_due > 0), ZERO
@@ -92,10 +72,14 @@ def networth_view(request):
     # Income covers salary/business-style income sources; Contributors
     # covers voluntary support (sponsors, donors) — both are money that
     # came in, so both count as income here.
-    income_earned = _sum(IncomeTransaction.objects.filter(source__user=user))
-    contributions_received = _sum(Contribution.objects.filter(contributor__user=user))
-    ledger = Ledger(user)
-    family_back = _sum(ledger.family_back)        # family paying you back for their add-on credit card
+    today = timezone.localdate()
+    flow = Ledger(user).months(user, today)         # each part by month, asked once: lifetime, this month and the last 12 come from it
+
+    def ever(part):
+        return sum((whole for whole, _so_far in flow.get(part, {}).values()), ZERO)
+
+    income_earned, contributions_received = ever("income"), ever("contrib")
+    family_back = ever("family_back")        # family paying you back for their add-on credit card
     total_income = income_earned + contributions_received + family_back
 
     # Spending is what left your hands. Household purchases are only counted
@@ -103,28 +87,25 @@ def networth_view(request):
     # fronted, or one on credit at a shop, is a payable above until you pay
     # it, and only then is it spent. Counting both would double-subtract
     # the same taka from your net position.
-    expense_spent = _sum(ledger.expense)
-    household_spent_by_you = _sum(ledger.bazar)
-    shops_paid = _sum(ledger.shops)
-    paid_back = _sum(ledger.paid_back)
-    transfer_fees = ledger.fees.aggregate(total=Coalesce(Sum("fee"), Value(0, output_field=DecimalField())))["total"]
-    card_costs = _sum(ledger.cards) + ledger.card_fees.aggregate(total=Coalesce(Sum("fee"), Value(0, output_field=DecimalField())))["total"]
+    expense_spent, household_spent_by_you, shops_paid = ever("expense"), ever("bazar"), ever("shops")
+    paid_back, transfer_fees, card_costs = ever("paid_back"), ever("fees"), ever("cards") + ever("card_fees")
     total_expense = expense_spent + household_spent_by_you + shops_paid + paid_back + transfer_fees + card_costs
 
     net_cash_flow = total_income - total_expense
 
     # ── This month: money in vs money out, and the savings rate ──
-    today = timezone.localdate()
-    this_start, last_start = month_start(today), month_start(today, -1)
-    last_same_day = last_start.replace(day=min(today.day, (this_start - timedelta(days=1)).day))
-    money_in, money_out = ledger.money_in, ledger.money_out
+    last_start = month_start(today, -1)
+    INS, OUTS = ("income", "contrib", "family_back"), ("expense", "bazar", "shops", "paid_back", "cards", "fees", "card_fees")
 
-    in_month, out_month = money_in(this_start, today), money_out(this_start, today)
+    def of(parts, first, so_far=False):
+        """What moved in the month that starts on `first`: all of it, or up to today's day of the month."""
+        return sum((flow.get(p, {}).get(first.year * 12 + first.month, (ZERO, ZERO))[so_far] for p in parts), ZERO)
+
+    in_month, out_month = of(INS, today, True), of(OUTS, today, True)
     saved_month = in_month - out_month
 
     months = last_n_month_starts(12, today)
-    in_series = [sum(month, ZERO) for month in zip(*(monthly_series(qs, months) for qs in ledger.incomings))]
-    out_series = [sum(month, ZERO) for month in zip(*(monthly_series(qs, months) for qs in ledger.outgoings), monthly_series(ledger.fees, months, "fee"), monthly_series(ledger.card_fees, months, "fee"))]
+    in_series, out_series = [of(INS, m) for m in months], [of(OUTS, m) for m in months]
     net_series = [a - b for a, b in zip(in_series, out_series)]
 
     from apps.wallets.services import holding
@@ -134,7 +115,7 @@ def networth_view(request):
     hour = timezone.localtime().hour
     context = {
         "greeting": _greeting(hour),
-        "starter": _starter_steps(user),
+        "starter": _starter_steps(user, flow),
         "recent": _recent_entries(user),
         # Plain answer to "how much do I really have?": the money in your
         # wallets, plus what others owe you, minus what you owe.
@@ -146,8 +127,8 @@ def networth_view(request):
         "out_month": out_month,
         "saved_month": saved_month,
         "savings_rate": int(saved_month / in_month * 100) if in_month > 0 else None,
-        "in_change": change(in_month, money_in(last_start, last_same_day)),
-        "out_change": change(out_month, money_out(last_start, last_same_day)),
+        "in_change": change(in_month, of(INS, last_start, True)),
+        "out_change": change(out_month, of(OUTS, last_start, True)),
         "last_label": last_start,
         "months": months,
         "in_series": [float(v) for v in in_series],
@@ -174,7 +155,7 @@ def networth_view(request):
         "income_earned": income_earned,
         "contributions_received": contributions_received,
         "family_back": family_back,
-        "contributors_received": _sum(Contribution.objects.filter(contributor__user=user, contributor__is_active=True)),   # (the tile)
+        "contributors_received": ever("contrib_on"),   # (the tile)
         "inactive_open": inactive_open(user),
         "total_income": total_income,
         "expense_spent": expense_spent,
@@ -212,22 +193,20 @@ def _greeting(hour):
     return _("Good evening")
 
 
-def _starter_steps(user):
+def _starter_steps(user, flow):
     """First steps for someone new. None once every step is done, so the
-    card disappears by itself."""
+    card disappears by itself. `flow`: report.Ledger.months."""
     from django.utils.translation import gettext as _
     from apps.budgets.models import Budget
-    from apps.creditors.models import Creditor
-    from apps.debtors.models import Debtor
+    from apps.core.ledgers import everyone
     from apps.goals.models import SavingsGoal
-    from apps.shops.models import Shop
-    from apps.wallets.models import Wallet
+    from apps.wallets.services import balances
 
     steps = [
-        (Wallet.objects.filter(user=user).exists(), _("Add where you keep money"), _("Cash in hand, bank account, bKash or Nagad."), reverse("wallet_create")),
-        (IncomeTransaction.objects.filter(source__user=user).exists(), _("Record money you got"), _("Salary, business income, rent or a gift."), reverse("pick", args=["income"])),
-        (Expense.objects.filter(user=user).exists(), _("Record something you spent"), _("Rent, bills, food, transport…"), reverse("expense_create")),
-        (Creditor.objects.filter(user=user).exists() or Debtor.objects.filter(user=user).exists() or Shop.objects.filter(user=user).exists(),
+        (bool(balances(user)), _("Add where you keep money"), _("Cash in hand, bank account, bKash or Nagad."), reverse("wallet_create")),
+        ("income" in flow, _("Record money you got"), _("Salary, business income, rent or a gift."), reverse("pick", args=["income"])),
+        ("expense" in flow, _("Record something you spent"), _("Rent, bills, food, transport…"), reverse("expense_create")),
+        (any(ledger.rows for ledger in everyone(user)),
          _("Add a loan or a due"), _("Money you borrowed, lent, or owe a shop."), reverse("pick", args=["borrow"])),
         (Budget.objects.filter(user=user).exists() or SavingsGoal.objects.filter(user=user).exists(),
          _("Plan ahead"), _("A monthly spending limit or a savings goal."), reverse("budget_list")),
@@ -312,22 +291,15 @@ def inactive_open(user):
     lost from sight. [{"label", "amount", "count", "url"}], only the kinds with something open."""
     from django.utils.translation import gettext as _
 
-    from apps.core.status import open_balance
-    from apps.creditors.models import Creditor
-    from apps.debtors.models import Debtor
-    from apps.shops.models import Shop
+    from apps.core.ledgers import everyone
 
+    creditors, shops, debtors = everyone(user)
     rows = []
-    for model, out_type, in_type, label, url in (
-        (Debtor, DebtorTransaction.LEND, DebtorTransaction.RECEIVE, _("owed to you"), "debtor_list"),
-        (Creditor, CreditorTransaction.BORROW, CreditorTransaction.REPAY, _("you owe"), "creditor_list"),
-        (Shop, ShopTransaction.PURCHASE, ShopTransaction.PAYMENT, _("shop dues"), "shop_list"),
-    ):
-        idle = model.objects.filter(user=user, is_active=False)
-        n = idle.count()
-        amount = open_balance(idle, out_type, in_type) if n else ZERO
+    for ledger, label, url in ((debtors, _("owed to you"), "debtor_list"), (creditors, _("you owe"), "creditor_list"), (shops, _("shop dues"), "shop_list")):
+        idle = [r for r in ledger.rows if not r.is_active]
+        amount = sum((r.left for r in idle), ZERO)
         if amount:
-            rows.append({"label": label, "amount": amount, "count": n, "url": reverse(url) + "?status=inactive"})
+            rows.append({"label": label, "amount": amount, "count": len(idle), "url": reverse(url) + "?status=inactive"})
     members = [m for m in user.household_members.filter(is_active=False).with_balances() if m.balance_due > 0]
     if members:
         rows.append({"label": _("owed to family"), "amount": sum((m.balance_due for m in members), ZERO), "count": len(members),
@@ -344,43 +316,43 @@ def _upcoming(user, today):
 def _attention(user, today):
     """Overdue and due-soon balances across every ledger with due dates,
     most urgent first — so one list answers "what needs doing?"."""
+    from apps.core import promises
+    from apps.core.ledgers import everyone
     from apps.plans.services import status as plan_status
-    from apps.creditors.models import Creditor
-    from apps.debtors.models import Debtor
-    from apps.debtors.promises import open_for
-    from apps.shops.models import Shop
 
-    ledgers = [
-        (Creditor.objects.filter(user=user, is_active=True), CreditorTransaction.BORROW, CreditorTransaction.REPAY, "creditor_detail", "pay"),
-        (Shop.objects.filter(user=user, is_active=True), ShopTransaction.PURCHASE, ShopTransaction.PAYMENT, "shop_detail", "pay"),
-        (Debtor.objects.filter(user=user, is_active=True), DebtorTransaction.LEND, DebtorTransaction.RECEIVE, "debtor_detail", "collect"),
-    ]
     cutoff = today + timedelta(days=DUE_SOON_DAYS)
     items = []
-    said = open_for(user, today)                  # debtors who gave a day themselves: that day counts
-    for qs, out_type, in_type, urlname, kind in ledgers:
-        when = Q(due_date__isnull=False, due_date__lte=cutoff)
-        rows = qs.filter(when | Q(pk__in=list(said)) if kind == "collect" else when).annotate(
-            out=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=out_type)), Value(0, output_field=DecimalField())),
-            back=Coalesce(Sum("transactions__amount", filter=Q(transactions__transaction_type=in_type)), Value(0, output_field=DecimalField())),
-        )
-        for r in rows.select_related("plan"):
-            remaining = r.out - r.back
-            if remaining > 0:
-                plan, promise = getattr(r, "plan", None), said.get(r.pk) if kind == "collect" else None
-                if promise:
-                    if promise.day <= cutoff:
-                        items.append({"name": r.name, "amount": min(promise.left, remaining) if promise.left else remaining, "due_date": promise.day,
-                                      "kind": kind, "installment": False, "said": True, "overdue": promise.over, "days": promise.days, "late": -promise.days,
-                                      "url": reverse(urlname, args=[r.pk])})
-                    continue
+
+    def said_row(name, promise, remaining, kind, url):
+        """The day they gave themselves, or you gave them, counts instead of the due date."""
+        if promise.day <= cutoff:
+            items.append({"name": name, "amount": min(promise.left, remaining) if promise.left else remaining, "due_date": promise.day,
+                          "kind": kind, "installment": False, "said": True, "overdue": promise.over, "days": promise.days, "late": -promise.days, "url": url})
+
+    for ledger in everyone(user):
+        said, kind = promises.open_for(user, ledger.key, today), "collect" if ledger.sign > 0 else "pay"
+        for r in ledger.active:
+            if r.left <= 0:
+                continue
+            url = reverse(ledger.page, args=[r.pk])
+            if r.pk in said:
+                said_row(r.name, said[r.pk], r.left, kind, url)
+            elif r.due_date and r.due_date <= cutoff:
+                plan = getattr(r, "plan", None)
                 items.append({
                     # On an installment plan, what's due is the installment (and anything late), not the whole balance.
-                    "name": r.name, "amount": plan_status(plan).next_amount if plan else remaining, "due_date": r.due_date, "kind": kind,
+                    "name": r.name, "amount": plan_status(plan).next_amount if plan else r.left, "due_date": r.due_date, "kind": kind,
                     "installment": plan is not None,
-                    "overdue": r.due_date < today, "days": (r.due_date - today).days, "late": (today - r.due_date).days,
-                    "url": reverse(urlname, args=[r.pk]),
+                    "overdue": r.due_date < today, "days": (r.due_date - today).days, "late": (today - r.due_date).days, "url": url,
                 })
+    family = promises.open_for(user, "family", today)
+    if family:
+        from .upcoming import family_items
+
+        for i in family_items(user, today):
+            if i.date <= cutoff:
+                items.append({"name": i.title, "amount": i.amount, "due_date": i.date, "kind": "collect", "installment": False, "said": True,
+                              "overdue": i.date < today, "days": (i.date - today).days, "late": (today - i.date).days, "url": i.url})
     from apps.cards.services import due_items
 
     for row in due_items(user, today):                 # credit card bills
@@ -439,7 +411,13 @@ def pick_view(request, kind):
             out=Coalesce(Sum(f"{rel}__amount", filter=Q(**{f"{rel}__transaction_type": out_type})), Value(0, output_field=DecimalField())),
             back=Coalesce(Sum(f"{rel}__amount", filter=Q(**{f"{rel}__transaction_type": in_type})), Value(0, output_field=DecimalField())),
         )
-        items = [{"name": r.name, "amount": r.out - r.back, "active": r.is_active, "url": f"{reverse(detail, args=[r.pk])}?record={record}#record"} for r in rows]
+        known = {}
+        if kind == "lend":                          # how they've paid until now, before you lend again
+            from .on_time import scores
+
+            known = {s.person.pk: s for s in scores(request.user, kinds=("debtor",)) if s.level != "early"}
+        items = [{"name": r.name, "amount": r.out - r.back, "active": r.is_active, "score": known.get(r.pk),
+                  "url": f"{reverse(detail, args=[r.pk])}?record={record}#record"} for r in rows]
         # Paying back / collecting: people with a balance first, biggest first — the inactive ones after them all.
         items.sort(key=lambda i: (not i["active"], -(i["amount"] > 0), -i["amount"], i["name"].lower()))
         create = f"{reverse(create_name)}?record={record}"
@@ -480,6 +458,8 @@ def _help_content():
         (_("Someone paid back only part of a loan."), _("Open that person and add a payment for the amount they gave. The app shows what is still left.")),
         (_("How do I remind people who owe me?"), _("Open Debtors, tap All, then “Remind them”. Everyone who owes you is there, late ones first, with a message ready for WhatsApp or SMS. You look at it and press send yourself. It keeps who was reminded today.")),
         (_("Someone said they'd pay on the 5th. Where do I write that?"), _("Open them in Debtors and tap “They gave a day”, then the day. They don't count as late until then, and you're told on that day. Their page also shows when you reminded them, when they paid and how often they kept their word.")),
+        (_("I told someone I'd pay on the 10th. Can I be reminded?"), _("Yes. Open the creditor or the shop and tap “I gave a day”, then the day. You're reminded the day before and on the day, and it doesn't count as late until then.")),
+        (_("Should I lend to them again?"), _("Look at “Who pays on time” (All → Who pays on time). Debtors, card merchants and family are side by side, with how often each paid on time and how long your money usually stays with them.")),
         (_("How do I tell the family what I owe them for the month's bazar?"), _("Open Household and tap “Send everyone their month's account”. Each member has a message ready: what they bought, what you gave back and what's left. You press send yourself.")),
         (_("Can I get a reminder before something is due?"), _("Yes. Give a loan or a shop due a “due date”. It shows on Home in “Needs attention” a week before, and in red once it is late. To get it by email each morning, turn on the reminder email on the Upcoming money page.")),
         (_("I owe a friend money, and they owe me too."), _("Keep them in both lists — Creditors and Debtors — with the same phone number or name. “Both ways” in the menu shows what you owe each other overall, and “Set off” cancels the smaller amount on both sides so only the difference is left.")),

@@ -456,7 +456,8 @@ def month_spent(addon, today, exclude=None):
     rows = addon.entries.filter(kind__in=ADDON_KINDS, date__year=today.year, date__month=today.month)
     if exclude:
         rows = rows.exclude(pk=exclude)
-    return sum((_signed(k, a) for k, a in rows.values_list("kind", "amount")), ZERO), rows.filter(kind=EntryKind.SPEND).count()
+    rows = list(rows.values_list("kind", "amount"))
+    return sum((_signed(k, a) for k, a in rows), ZERO), sum(1 for k, _a in rows if k == EntryKind.SPEND)
 
 
 def cat_sums(entries, by_holder=False):
@@ -511,12 +512,16 @@ def cap_rows(addon, today, exclude=None):
 
 def addon_rows(card, today, st=None, active_only=False):
     """Each add-on card on `card`, with this month's spending and their part of the latest bill."""
-    addons = list(card.addons.all())
+    from apps.core.once import rows_of
+    from apps.core.promises import open_for
+
+    addons = rows_of(card, "addons", card.addons.all)
     if active_only:
         addons = [a for a in addons if a.is_active]
     if not addons:
         return []
-    bill = None
+
+    bill, said = None, open_for(card.user, "family", today)
     if st is not None:
         bill = st.to_pay or st.bill
     out = []
@@ -526,7 +531,7 @@ def addon_rows(card, today, st=None, active_only=False):
         r.month, r.count = month_spent(a, today)
         r.cats = cap_rows(a, today)
         rows = unsettled(a, today)
-        r.owes = Owing(a, rows) if rows else None
+        r.owes = Owing(a, rows, said.get(a.pk)) if rows else None
         r.year = sum((_signed(k, x) for k, x in a.entries.filter(kind__in=ADDON_KINDS, date__year=today.year).values_list("kind", "amount")), ZERO)
         if bill is not None:
             r.bill = sum((x.billable for x in bill.events if x.entry is not None and x.entry.holder_id == a.pk), ZERO)
@@ -959,10 +964,21 @@ class Owing:
     """A family member who still owes for months gone by, with the reminder ready."""
     addon: AddonCard
     rows: list                     # [(month, left)], newest first
+    said: object = None            # contact.Promise: the day they said they'd pay (core/promises.py)
 
     @property
     def total(self):
         return sum((left for _m, left in self.rows), ZERO)
+
+    @property
+    def ask(self):
+        """What to ask for: what's left of their promise, else all of it."""
+        return min(self.said.left, self.total) if self.said and self.said.left else self.total
+
+    @property
+    def waiting(self):
+        """They gave a day, and it's still to come."""
+        return bool(self.said and self.said.days > 0)
 
     @property
     def oldest(self):
@@ -970,6 +986,10 @@ class Owing:
 
     @property
     def text(self):
+        if self.said:
+            from apps.core.nudges import owes_you
+
+            return owes_you(self.addon, self.ask, promise=self.said).text
         return reminder_text(self.addon, self.rows)
 
     @property
@@ -979,11 +999,13 @@ class Owing:
 
 def owing(user, today):
     """Family members (on cards in use, their add-on card in use) who still owe for months gone by, most first."""
-    out = []
+    from apps.core.promises import open_for
+
+    out, said = [], open_for(user, "family", today)
     for a in AddonCard.objects.filter(card__user=user, card__is_active=True, is_active=True, pays_back=True).select_related("card"):
         rows = unsettled(a, today)
         if rows:
-            out.append(Owing(a, rows))
+            out.append(Owing(a, rows, said.get(a.pk)))
     return sorted(out, key=lambda o: -o.total)
 
 

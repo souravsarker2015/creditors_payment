@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core.templatetags.ui import dollars, money
 
+from .held import saved_plan
 from . import closing as cl
 from . import rules
 from . import services as sv
@@ -453,11 +454,9 @@ def payday_step(today, plan):
 
 def income_step(user, today):
     """Money came in: how much of it is for the cards? (salary.py) — emailed once; the pages ask it themselves (_salary_ask.html)."""
-    from apps.accounts.models import UserProfile
-
     from . import salary as sl
 
-    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}
+    data = saved_plan(user)
     said = sl.words(user, today, data)
     if said is None:
         return []
@@ -468,11 +467,9 @@ def income_step(user, today):
 
 def shop_step(user, today, states):
     """This month's card shopping over the usual month, or an amount of your own nearly used (shop_limit.py). Once each a month."""
-    from apps.accounts.models import UserProfile
-
     from . import shop_limit as sh
 
-    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
+    data = saved_plan(user)
     s = sh.month(user, states, today, data) if states and not sh.setting(data)[1] else None
     if s is None or not s.state:
         return []
@@ -485,8 +482,6 @@ def back_steps(user, today, merchants, plan=None):
     """Paid a merchant by card, nothing written after it: "Did Rahim give you the ৳1,40,000?" (open_money.py) — once, and
     again when a "not yet" is over. The dashboard, the plan and the today page ask it themselves (_money_back.html). In the
     last week before it's needed the merchant's own warning says it (build)."""
-    from apps.accounts.models import UserProfile
-
     from . import open_money as om
 
     from . import claims
@@ -494,7 +489,7 @@ def back_steps(user, today, merchants, plan=None):
     if claims.waiting_ids(user):                     # they say it's given: that's asked instead
         said = {w.merchant.pk for w in claims.waiting(merchants)}
         merchants = [r for r in merchants if r.merchant.pk not in said]
-    data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
+    data = saved_plan(user)
     url = reverse("card_today") + "#back"
     counts = plan is not None and any(p.kind == "merchant" for b in plan.bills for p in b.parts)
     return [Alert(b.key, "warn", _("Did %(m)s give you the %(a)s?") % {"m": b.merchant.name, "a": money(b.amount)},
@@ -948,8 +943,9 @@ def build(user, today, states=None, merchants=None, plan=None):
                      _("%(name)s has used %(pct)s%% of their %(cat)s cap on %(card)s")) % {
                         "name": r.addon.name, "cat": k.cap.category.name, "card": c, "pct": k.pct},
                     wt.cat_cap_text(k), records + f"&category={k.cap.category_id}", when=today))
-            if today.day <= 7 and r.owes and r.owes.rows[0][0] == wt.prev_month(today):
+            if today.day <= 7 and r.owes and not r.owes.said and r.owes.rows[0][0] == wt.prev_month(today):
                 # a new month, and they still owe for last month: the statement, and a reminder ready to send
+                # (they gave a day: the bell says it on that day instead)
                 last = wt.statement(r.addon, wt.prev_month(today), today)
                 url_st = reverse("card_addon_statement", args=[r.addon.pk]) + f"?month={last.month:%Y-%m}"
                 older = r.owes.total - last.left

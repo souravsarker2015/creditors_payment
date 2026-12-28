@@ -1,6 +1,7 @@
 """Where the bell's notifications come from.
 
 What needs you — the check (scan), for one person:
+  * a day you told a creditor or a shop you'd pay: some days before it (ServerSettings.promise_eve_days) and on the day;
   * money due within the admin's days, or late: the same list as Upcoming and the morning email (loans to pay
     back, money to collect, shop dues, installments, card bills);
   * the wallets running short this week;
@@ -37,7 +38,7 @@ log = logging.getLogger(__name__)
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
 CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
                   "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:")
-DUE_KINDS = ("due", "plan", "bill", "said")          # forecast items that need someone to act (not regular income/spending)
+DUE_KINDS = ("due", "plan", "bill", "said", "mine")          # forecast items that need someone to act (not regular income/spending)
 
 
 def _settings():
@@ -90,6 +91,12 @@ def _when(item, today):
     if item.kind == "said":                       # the day they gave themselves
         return (_("They said %(d)s, and it hasn't come. Send them a reminder.") % {"d": date_format(item.date, "j M")} if item.late else
                 _("That's today. A reminder is ready to send."))
+    if item.kind == "mine":                       # the day you gave them
+        days = (item.date - today).days
+        return (_("You said %(d)s. Pay it, or tell them a new day.") % {"d": date_format(item.date, "j M")} if item.late else
+                _("That's today, the day you gave them.") if days == 0 else
+                _("That's tomorrow, the day you gave them. Keep the money ready.") if days == 1 else
+                _("On %(d)s, the day you gave them. Keep the money ready.") % {"d": date_format(item.date, "l, j M")})
     if item.late:
         return _("Late since %(d)s") % {"d": date_format(item.date, "j M")}
     days = (item.date - today).days
@@ -101,22 +108,26 @@ def _when(item, today):
         "d": date_format(item.date, "j M"), "n": days}
 
 
-def _due(user, today, days):
-    """[(kind, level, title, body, url, key)] of money due within `days`, or late."""
+def _due(user, today, days, eve=1):
+    """[(kind, level, title, body, url, key)] of money due within `days`, or late. `eve`: a day you gave someone yourself is said this
+    many days before it, and again on the day."""
     from apps.core.templatetags.ui import money
     from apps.overview.upcoming import forecast
 
-    f = forecast(user, today, days)
+    f = forecast(user, today, max(days, eve))
     out = []
     for item in f.items:
-        if item.kind not in DUE_KINDS or item.kind == "said" and item.date > today:      # the day they gave: said on that day, not before
+        ahead = (item.date - today).days
+        if item.kind not in DUE_KINDS or ahead > {"said": 0, "mine": eve}.get(item.kind, days):      # the day they gave: said on that day, not before
             continue
         kind = Kind.CARD if item.kind == "bill" else Kind.DUE
         level = Level.CRITICAL if item.late else (Level.WARN if item.date <= today else Level.INFO)
         title = _("%(what)s: %(name)s — %(amount)s") % {"what": item.detail, "name": item.title, "amount": money(abs(item.amount))}
         key = f"{'late' if item.late else 'due'}:{item.url}:{item.date.isoformat()}"
+        if item.kind == "mine" and ahead > 0:
+            key += ":eve"
         out.append((kind, level, title, _when(item, today), item.url, key))
-    if f.short:
+    if f.short and f.short[0].offset <= days:
         day, amount = f.short
         out.append((Kind.SHORT, Level.WARN, _("Money runs short on %(d)s") % {"d": date_format(day.date, "j M")},
                     _("After what's due, your wallets would be %(amount)s short. Move money in, or ask for more time.") % {"amount": money(amount)},
@@ -280,7 +291,7 @@ def scan(user, today=None, s=None):
     off = muted(user)
     found = []
     with translation.override(_language(user)):
-        for part, run in (("due", lambda: _due(user, today, s.notify_due_days)), ("budgets", lambda: _budgets(user, today)),
+        for part, run in (("due", lambda: _due(user, today, s.notify_due_days, s.promise_eve_days)), ("budgets", lambda: _budgets(user, today)),
                           ("cards", lambda: _card_misses(user)), ("card-use", lambda: _card_use(user, today, s)),
                           ("card-waive", lambda: _card_waive(user, today)),
                           ("card-alerts", lambda: sources.cards(user, today)),

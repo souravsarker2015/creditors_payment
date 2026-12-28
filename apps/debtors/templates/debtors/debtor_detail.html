@@ -31,7 +31,7 @@
     </div>
     <div class="page-actions">
       {% if remaining > 0 %}{% url "people_reminded" "debtor" debtor.pk as told %}{% include "partials/reminder_menu.html" with told=told message=message %}
-      {% url "people_promise" debtor.pk as promise_url %}{% if not said %}{% include "partials/promise_btn.html" with url=promise_url name=debtor.name amount=ask cls="btn btn-secondary" %}{% endif %}{% endif %}
+      {% url "people_promise" "debtor" debtor.pk as promise_url %}{% if not said %}{% include "partials/promise_btn.html" with url=promise_url name=debtor.name amount=ask cls="btn btn-secondary" %}{% endif %}{% endif %}
       <a href="{% url 'debtor_edit' debtor.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit Profile" %}</a>
       {% url 'debtor_toggle_active' debtor.pk as toggle_url %}
       {% include "partials/toggle_active_item.html" with url=toggle_url active=debtor.is_active as_button=True %}
@@ -47,15 +47,7 @@
   </div>
   {% endif %}
 
-  {% if said %}
-  <section class="card pb-said" data-tone="{{ said.tone }}" aria-label="{% translate 'The day they gave' %}">
-    <span class="pb-ico" aria-hidden="true">{% include "partials/icon.html" with name="calendar" %}</span>
-    <div class="pb-what"><p class="pb-line">{% if said.over %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'd pay {{ a }} by {{ d }}, and it hasn't come.{% endblocktranslate %}{% elif said.is_today %}{% blocktranslate with a=ask|money %}They said they'd pay {{ a }} today.{% endblocktranslate %}{% else %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'll pay {{ a }} on {{ d }}.{% endblocktranslate %}{% endif %}</p>
-      <p class="help">{% if said.over %}{% translate "Send them a reminder, or write down the new day they give." %}{% elif said.is_today %}{% translate "A reminder is ready if you need one." %}{% else %}{% translate "You'll be told that day. Until then they don't count as late." %}{% endif %}</p></div>
-    <div class="pb-acts"><a href="?record=RECEIVE&amp;amount={{ ask|floatformat:'2u' }}#record" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "They paid" %}</a>
-      {% include "partials/promise_btn.html" with url=promise_url name=debtor.name amount=ask cls="btn btn-secondary btn-sm" %}</div>
-  </section>
-  {% endif %}
+  {% if said %}{% include "partials/promise_said.html" with name=debtor.name paid_url=paid_url %}{% endif %}
 
   <dl class="stat-grid">
     <div class="stat" data-tone="{% if remaining > 0 %}info{% else %}good{% endif %}">
@@ -129,6 +121,7 @@
           <div class="card-header hidden lg:flex"><h2 class="card-title">{% translate "Lent more, or got money back?" %}</h2></div>
           <form method="post" class="card-body form-stack" enctype="multipart/form-data">
             {% csrf_token %}
+            {% include "partials/on_time_hint.html" with score=score %}
             {% include "partials/pay_shortcuts.html" with party=debtor pay_type="RECEIVE" %}
             {% for field in form %}{% include "partials/field.html" %}{% endfor %}
             <button type="submit" class="btn btn-primary btn-lg btn-block">{% translate "Save" %}</button>

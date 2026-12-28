@@ -325,6 +325,9 @@
           {% endif %}
         {% elif field.name == "card" %}{# picked above #}
         {% elif field.name == "add_fee" %}{# shown in the dollar box, under the dollars #}
+        {% elif field.name == "merchant" and kind == "merchant" %}
+          <div>{% include "partials/field.html" %}
+          <p class="ot-hint" :data-tone="past().tone" x-show="past().text" x-cloak aria-live="polite">{% include "partials/icon.html" with name="trophy" %}<span><b x-text="past().text"></b></span></p></div>
         {% else %}
           {% include "partials/field.html" %}
         {% endif %}
@@ -664,6 +667,7 @@ document.addEventListener("alpine:init", function () {
         if (!by || !this.backDay || day !== g.isToday || this.backDay < by) return "";
         return new Date(by + "T12:00:00").toLocaleDateString(g.lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB", { day: "numeric", month: "short" });
       },
+      past: function () { var m = g.merchants[this.merchant]; return { text: m && m.past || "", tone: m && m.pastTone || "" }; },      // overview/on_time.py
       toldText: function () { var m = g.merchants[this.merchant]; return m && m.told || ""; },
       free: function (id) { var f = g.free[id]; return f === undefined ? null : f; },
       // healthy use: the share of the card's limit used after this, against its level (CardState.use_pct, to_healthy)

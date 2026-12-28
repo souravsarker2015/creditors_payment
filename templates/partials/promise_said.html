@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}
+The day that was given, at the top of the person's page. Theirs ("They said they'll pay…") or yours, to a creditor or shop (said.mine).
+Needs: said (contact.Promise), ask, name, promise_url (people_promise), paid_url (opens the form with the amount). Optional: message (nudges.Message).
+{% endcomment %}
+<section class="card pb-said" data-tone="{{ said.tone }}" aria-label="{% if said.mine %}{% translate 'The day you gave' %}{% else %}{% translate 'The day they gave' %}{% endif %}">
+  <span class="pb-ico" aria-hidden="true">{% include "partials/icon.html" with name="calendar" %}</span>
+  {% if said.mine %}
+  <div class="pb-what"><p class="pb-line">{% if said.over %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}You said you'd pay {{ a }} by {{ d }}. It isn't paid yet.{% endblocktranslate %}{% elif said.is_today %}{% blocktranslate with a=ask|money %}You said you'd pay {{ a }} today.{% endblocktranslate %}{% else %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}You said you'll pay {{ a }} on {{ d }}.{% endblocktranslate %}{% endif %}</p>
+    <p class="help">{% if said.over %}{% translate "Pay it, or give them a new day and tell them." %}{% elif said.is_today %}{% translate "Write it down here once it's paid." %}{% else %}{% translate "You'll be reminded before it. Until then it doesn't count as late." %}{% endif %}</p></div>
+  {% else %}
+  <div class="pb-what"><p class="pb-line">{% if said.over %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'd pay {{ a }} by {{ d }}, and it hasn't come.{% endblocktranslate %}{% elif said.is_today %}{% blocktranslate with a=ask|money %}They said they'd pay {{ a }} today.{% endblocktranslate %}{% else %}{% blocktranslate with a=ask|money d=said.day|date:"l, j M" %}They said they'll pay {{ a }} on {{ d }}.{% endblocktranslate %}{% endif %}</p>
+    <p class="help">{% if said.over %}{% translate "Send them a reminder, or write down the new day they give." %}{% elif said.is_today %}{% translate "A reminder is ready if you need one." %}{% else %}{% translate "You'll be told that day. Until then they don't count as late." %}{% endif %}</p></div>
+  {% endif %}
+  <div class="pb-acts"><a href="{{ paid_url }}" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% if said.mine %}{% translate "I paid" context "a day you gave" %}{% else %}{% translate "They paid" %}{% endif %}</a>
+    {% include "partials/promise_btn.html" with url=promise_url name=name amount=ask mine=said.mine cls="btn btn-secondary btn-sm" %}</div>
+</section>

@@ -31,7 +31,7 @@
         <a href="{{ i.url }}" class="ledger-row pick-row">
           <span class="avatar">{{ i.name|first|upper }}</span>
           <div class="ledger-main">
-            <p class="ledger-title">{{ i.name }}{% if not i.active %} <span class="badge" data-tone="muted">{% translate "Inactive" %}</span>{% endif %}</p>
+            <p class="ledger-title">{{ i.name }}{% if i.score %} <span class="badge" data-tone="{{ i.score.tone }}">{{ i.score.name }}</span>{% endif %}{% if not i.active %} <span class="badge" data-tone="muted">{% translate "Inactive" %}</span>{% endif %}</p>
             <p class="ledger-meta">{% if side == "income" %}{% blocktranslate with v=i.amount|money %}{{ v }} so far{% endblocktranslate %}{% elif i.amount > 0 %}{% if side == "owed" %}{% blocktranslate with v=i.amount|money %}Owes you {{ v }}{% endblocktranslate %}{% else %}{% blocktranslate with v=i.amount|money %}You owe {{ v }}{% endblocktranslate %}{% endif %}{% else %}{% translate "Nothing due" %}{% endif %}</p>
           </div>
           {% include "partials/icon.html" with name="chevron-right" %}

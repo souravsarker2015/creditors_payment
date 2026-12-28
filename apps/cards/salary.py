@@ -51,7 +51,10 @@ def waiting(user, today, data):
         usual = ZERO
     least = max(LEAST, usual / MONTHLY_PART)
     first = max(today - timedelta(days=ASK_DAYS), today.replace(day=1))         # last month's money is in last month's plan
-    rows = IncomeTransaction.objects.filter(source__user=user, date__gte=first, date__lte=today, amount__gt=0).select_related("source", "wallet").order_by("-date", "-pk")
+    from apps.core.once import once
+
+    rows = once(("month_income", user.pk, today), lambda: list(
+        IncomeTransaction.objects.filter(source__user=user, date__gte=first, date__lte=today, amount__gt=0).select_related("source", "wallet").order_by("-date", "-pk")))
     rows = [t for t in rows if t.source.name not in never and key_of(t) not in done]
     return rows if sum((t.amount for t in rows), ZERO) >= least else []
 

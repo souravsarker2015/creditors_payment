@@ -140,7 +140,7 @@ class DatabaseTests(CycleBase):
                 was = now
 
     def test_the_pages_say_the_same_from_the_cache(self):
-        strip = lambda r: __import__("re").sub(r'name="csrfmiddlewaretoken" value="[^"]+"|nonce="[^"]+"|csrf[^ >]+', "", r.content.decode())
+        strip = lambda r: __import__("re").sub(r'"csrfmiddlewaretoken"(?: value=|, )"[^"]+"|nonce="[^"]+"|csrf[^ >]+', "", r.content.decode())
         for name in ("card_plan", "card_check", "card_today", "card_dashboard", "card_merchant_report", "card_summary", "card_practice", "card_year"):
             self.client.get(reverse(name), {"part": "all"})                                                   # (the first opening notes things down)
             cache.clear()

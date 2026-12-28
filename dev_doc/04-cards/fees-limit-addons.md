@@ -167,6 +167,7 @@
   - "Already paid ahead": ভবিষ্যৎ মাসের `AddonSettle`-গুলো (মাস, অঙ্ক, কবে দিলেন, কোন ওয়ালেটে) — মুছার বোতাম (Recently deleted)। সেই মাস এলে statement-এ সেটা "paid" হিসেবে ধরা থাকে; `owed_by` সব ফেরত ধরে, তাই অগ্রিম দিলে মোট বাকি কমে।
 - ওয়ালেট দিলে ফেরতটা ওয়ালেটের ব্যালেন্সে (+amount) আর ইতিহাসে ("Paid back by Rina", লিংক এই পাতায়) — `services.wallet_moves` ও `wallet_querysets`।
 - **Reminders and payments** (২৮ ডিসেম্বর ২০২৬): কবে মনে করানো হলো আর কবে টাকা ফেরত এলো (`AddonContact`) — [remind-round.md](../03-personal-finance/remind-round.md)।
+- **They gave a day** (২৯ ডিসেম্বর ২০২৬): কবে দেবেন বললে এক চাপে রাখা; সেদিন পর্যন্ত মনে করানোর সতর্কতা নেই — [remind-round.md](../03-personal-finance/remind-round.md)। উপরে এক লাইনে তিনি সাধারণত কেমন দেন — [who-pays-on-time.md](../03-personal-finance/who-pays-on-time.md)।
 - কার্ডের পাতা ও ড্যাশবোর্ডে প্রতিজনের পাশে হিসাবের আইকন।
 
 - ফেরত Money report ও Home-এ **আয়** হিসেবে গোনা হয় (যে তারিখে দিলেন) — দেখুন [overview-home-networth.md](../03-personal-finance/overview-home-networth.md)। তাঁর কেনাকাটা আগের মতোই আপনার খরচ ("Family add-on cards" সারি)।

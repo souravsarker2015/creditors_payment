@@ -74,8 +74,23 @@ def set_aside(data):
     return out
 
 
-def card_money(user, today, data=None, held=None):
-    """CardMoney for `user`. `held`: the wallets' balances now, if you have them already."""
+def saved_plan(user):
+    """What the pay plan keeps for this person (UserProfile.card_plan), {} when nothing yet. Read once per page."""
+    from apps.accounts.models import UserProfile
+    from apps.core.once import once
+
+    return dict(once(("card_plan", user.pk), lambda: UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first() or {}))
+
+
+def card_money(user, today, data=None):
+    """CardMoney for `user`, worked out once per page (read it, don't change it). `data`: their saved_plan, if you have it."""
+    from apps.core.once import once
+
+    aside = repr(sorted(((data if data is not None else saved_plan(user)).get("aside") or {}).items()))
+    return once(("card_money", user.pk, today, aside), lambda: _card_money(user, today, data))
+
+
+def _card_money(user, today, data):
     from apps.wallets.models import Transfer, Wallet, WalletKind
 
     IN, MOVE, OUT = 0, 1, 2                       # within a day: money in, then moved, then the bills
@@ -96,9 +111,7 @@ def card_money(user, today, data=None, held=None):
              Transfer.objects.filter(user=user, date__lte=today).values_list("date", "pk", "from_wallet", "amount", "to_wallet")]
     rows.sort(key=lambda r: r[:3])
     if data is None:
-        from apps.accounts.models import UserProfile
-
-        data = UserProfile.objects.filter(user=user).values_list("card_plan", flat=True).first()
+        data = saved_plan(user)
     wallets = {w.pk: w for w in Wallet.objects.filter(user=user)}
     aside = set_aside(data)
     until = {pk: aside[w.name] for pk, w in wallets.items() if w.name in aside}
@@ -146,7 +159,8 @@ def card_money(user, today, data=None, held=None):
             mine = [lot for lot in mine if good(w, lot, today, now=True)]
             if sum((lot.left for lot in mine), ZERO) >= LEAST:
                 waiting[w] = mine
-    if waiting and held is None:
+    held = {}
+    if waiting:
         from apps.wallets.services import balances
 
         held = balances(user)

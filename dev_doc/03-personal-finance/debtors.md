@@ -23,6 +23,8 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 - `remaining = মোট LEND − মোট RECEIVE`
 - overdue / due-soon (৭ দিন) পাওনাদারের মতোই, তবে দেনাদার কোনো দিন বলে থাকলে `due_date`-এর বদলে সেই দিন ধরা হয় (`promises.expected`; তালিকার Late/Due soon ট্যাব ও Overview-ও)।
 
+- এন্ট্রির ফর্মের উপরে এক লাইনে তিনি আগে কেমন দিয়েছেন — [কে সময়মতো দেন](who-pays-on-time.md)।
+
 ## ওয়ালেটে প্রভাব
 
 `LEND` → টাকা বেরিয়ে যায় (তাই এখানে `warn_if_short` হয়); `RECEIVE` → টাকা আসে।

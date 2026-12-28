@@ -61319,8 +61319,6 @@ msgstr "আপনি মনে করিয়েছেন"
 msgid "Usually pays on the day you remind them"
 msgstr "সাধারণত যেদিন মনে করান সেদিনই দেন"
 
-msgid "Kept their word %(k)s of %(n)s times"
-msgstr "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"
 
 msgid "Said they'd pay on %(d)s"
 msgstr "%(d)s তারিখে দেবেন বলেছিলেন"
@@ -61528,3 +61526,275 @@ msgstr "মাসের বাজারের জন্য পরিবারে
 
 msgid "Open Household and tap “Send everyone their month's account”. Each member has a message ready: what they bought, what you gave back and what's left. You press send yourself."
 msgstr "“গৃহস্থালি” খুলে “সবাইকে মাসের হিসাব পাঠান” চাপুন। প্রত্যেক সদস্যের মেসেজ তৈরি আছে: কত বাজার করেছেন, কত ফেরত দিয়েছেন আর কত বাকি। পাঠাবেন আপনি নিজে।"
+
+msgid "I told someone I'd pay on the 10th. Can I be reminded?"
+msgstr "কাউকে বলেছি ১০ তারিখে দেব। মনে করিয়ে দেওয়া যাবে?"
+
+msgid "Yes. Open the creditor or the shop and tap “I gave a day”, then the day. You're reminded the day before and on the day, and it doesn't count as late until then."
+msgstr "হ্যাঁ। পাওনাদার বা দোকানটা খুলে “দিন দিয়েছি” চাপুন, তারপর দিনটা। আগের দিন আর ওই দিন আপনাকে মনে করিয়ে দেওয়া হবে, আর সেদিন পর্যন্ত দেরি ধরা হবে না।"
+
+msgid "Should I lend to them again?"
+msgstr "তাঁকে কি আবার ধার দেব?"
+
+msgid "Look at “Who pays on time” (All → Who pays on time). Debtors, card merchants and family are side by side, with how often each paid on time and how long your money usually stays with them."
+msgstr "“কে সময়মতো দেন” দেখুন (সব → কে সময়মতো দেন)। দেনাদার, কার্ডের মার্চেন্ট আর পরিবার পাশাপাশি: কে কতবার সময়মতো দিয়েছেন আর টাকা সাধারণত কত দিন তাঁদের কাছে থাকে।"
+
+msgid "When you tell a creditor or a shop “I'll pay on the 10th”. You're told on the day too. 0: only on the day."
+msgstr "পাওনাদার বা দোকানকে “১০ তারিখে দেব” বললে। ওই দিনও জানানো হয়। 0: শুধু ওই দিন।"
+
+msgid "For the “Who pays on time” page: what they spent in March and paid back by 10 April counts as on time."
+msgstr "“কে সময়মতো দেন” পাতার জন্য: মার্চে যা খরচ করেছেন তা ১০ এপ্রিলের মধ্যে ফেরত দিলে সময়মতো ধরা হয়।"
+
+msgid "Remind you of a day you gave someone, this many days before"
+msgstr "কাউকে দেওয়া দিনের এত দিন আগে মনে করাবে"
+
+msgid "Days after a month's end a family member still pays on time"
+msgstr "মাস শেষের পর যত দিন পর্যন্ত পরিবারের কেউ দিলে সময়মতো ধরা হবে"
+
+msgid "On time"
+msgstr "সময়মতো"
+
+msgid "Merchants, family and debtors side by side: look before you give more"
+msgstr "মার্চেন্ট, পরিবার আর দেনাদার পাশাপাশি: আরও দেওয়ার আগে দেখে নিন"
+
+msgid "You said %(d)s, not paid yet"
+msgstr "আপনার দিন ছিল %(d)s, এখনো দেননি"
+
+msgid "You said you'd pay today"
+msgstr "আপনি আজ দেবেন"
+
+msgid "You said you'll pay %(d)s"
+msgstr "আপনি %(d)s দেবেন"
+
+
+msgid "You said you'd pay on %(d)s"
+msgstr "আপনি %(d)s দেবেন বলেছিলেন"
+
+msgid "Debtors, merchants and family side by side: look before you lend again"
+msgstr "দেনাদার, মার্চেন্ট আর পরিবার পাশাপাশি: আবার ধার দেওয়ার আগে দেখে নিন"
+
+msgid "Hello %(name)s, I said I'd pay %(amount)s by %(date)s and I'm late, sorry. I'll pay it as soon as I can. Thank you for waiting!"
+msgstr "প্রিয় %(name)s, %(date)s তারিখের মধ্যে %(amount)s দেব বলেছিলাম, দেরি হয়ে গেছে, দুঃখিত। যত তাড়াতাড়ি পারি দিয়ে দেব। অপেক্ষা করার জন্য ধন্যবাদ!"
+
+msgid "Hello %(name)s, as I said, I'll pay you %(amount)s today. Thank you!"
+msgstr "প্রিয় %(name)s, যেমন বলেছিলাম, আজ আপনাকে %(amount)s দেব। ধন্যবাদ!"
+
+msgid "Hello %(name)s, I'll pay you %(amount)s on %(date)s. Thank you for waiting!"
+msgstr "প্রিয় %(name)s, %(date)s তারিখে আপনাকে %(amount)s দেব। অপেক্ষা করার জন্য ধন্যবাদ!"
+
+msgid "Promise to a creditor"
+msgstr "পাওনাদারকে দেওয়া কথা"
+
+msgid "Promises to creditors"
+msgstr "পাওনাদারকে দেওয়া কথা"
+
+msgid "Promise to a shop"
+msgstr "দোকানকে দেওয়া কথা"
+
+msgid "Promises to shops"
+msgstr "দোকানকে দেওয়া কথা"
+
+msgid "What you paid and promised"
+msgstr "কবে দিয়েছেন আর কী কথা দিয়েছেন"
+
+msgid "You said %(d)s. Pay it, or tell them a new day."
+msgstr "আপনি %(d)s বলেছিলেন। দিয়ে দিন, না হলে নতুন দিন জানান।"
+
+msgid "That's today, the day you gave them."
+msgstr "আজই সেই দিন, যেদিন দেবেন বলেছেন।"
+
+msgid "That's tomorrow, the day you gave them. Keep the money ready."
+msgstr "আগামীকাল দেবেন বলেছেন। টাকাটা হাতে রাখুন।"
+
+msgid "On %(d)s, the day you gave them. Keep the money ready."
+msgstr "%(d)s দেবেন বলেছেন। টাকাটা হাতে রাখুন।"
+
+msgid "Noted: you pay %(name)s %(amount)s today."
+msgstr "লেখা হলো: আজ %(name)s-কে %(amount)s দেবেন।"
+
+msgid "Noted: you pay %(name)s %(amount)s on %(day)s. You'll be reminded before it."
+msgstr "লেখা হলো: %(day)s %(name)s-কে %(amount)s দেবেন। আগেই মনে করিয়ে দেওয়া হবে।"
+
+msgid "You don't owe %(name)s anything now."
+msgstr "%(name)s-এর কাছে এখন আপনার কোনো দেনা নেই।"
+
+msgid "Pick the day you'll pay."
+msgstr "কোন দিন দেবেন তা বেছে নিন।"
+
+msgid "Taken off: you have no day given to %(name)s now."
+msgstr "তুলে নেওয়া হলো: %(name)s-কে এখন কোনো দিন দেওয়া নেই।"
+
+msgid "Everyone side by side: look here before you lend again"
+msgstr "সবাই পাশাপাশি: আবার ধার দেওয়ার আগে এখানে দেখুন"
+
+msgid "The day you gave them counts, not the due date."
+msgstr "শেষ তারিখ নয়, আপনি যে দিন দিয়েছেন সেটাই ধরা হয়।"
+
+msgid "Which day will you pay?"
+msgstr "কোন দিন দেবেন?"
+
+msgid "How much you'll pay"
+msgstr "কত দেবেন"
+
+msgid "The day you'll pay"
+msgstr "যেদিন দেবেন"
+
+msgid "You're reminded before that day and on it. Until then it doesn't count as late."
+msgstr "ওই দিনের আগে আর ওই দিন মনে করিয়ে দেওয়া হবে। সেদিন পর্যন্ত দেরি ধরা হবে না।"
+
+msgid "No day given now"
+msgstr "এখন কোনো দিন দেওয়া নেই"
+
+msgid "I gave a day"
+msgstr "দিন দিয়েছি"
+
+msgid "Message them"
+msgstr "মেসেজ দিন"
+
+msgid "Pays on time"
+msgstr "সময়মতো দেন"
+
+msgid "Sometimes late"
+msgstr "মাঝে মাঝে দেরি"
+
+msgid "Too early to say"
+msgstr "বলার সময় হয়নি"
+
+msgid "on time"
+msgstr "সময়মতো"
+
+msgid "missed"
+msgstr "দেননি"
+
+msgid "Usually gives it back the same day"
+msgstr "সাধারণত সেদিনই ফেরত দেন"
+
+msgid "Usually pays you back by the end of the month"
+msgstr "সাধারণত মাস শেষের আগেই ফেরত দেন"
+
+
+msgid "a time they gave before"
+msgstr "আগে যে সময় বলেছিলেন"
+
+msgid "the time they gave"
+msgstr "যে সময় বলেছিলেন"
+
+msgid "Everyone"
+msgstr "সবাই"
+
+msgid "the due date"
+msgstr "শেষ তারিখ"
+
+msgid "Debtors, card merchants and family side by side. Look here before you lend again."
+msgstr "দেনাদার, কার্ডের মার্চেন্ট আর পরিবার পাশাপাশি। আবার ধার দেওয়ার আগে এখানে দেখুন।"
+
+msgid "How they pay"
+msgstr "কেমন দেন"
+
+msgid "See who"
+msgstr "কারা দেখুন"
+
+msgid "%(a)s with them now"
+msgstr "এখন তাঁর কাছে %(a)s"
+
+msgid "No time they gave has passed yet."
+msgstr "যে সময় বলেছেন তার কোনোটাই এখনো পার হয়নি।"
+
+msgid "No month has closed yet."
+msgstr "এখনো কোনো মাস শেষ হয়নি।"
+
+msgid "No day to pay has passed yet."
+msgstr "দেওয়ার কোনো দিন এখনো পার হয়নি।"
+
+msgid "How it's counted"
+msgstr "কীভাবে গোনা হয়"
+
+msgid "Debtors: each day they said they'd pay, each installment, or their due date when there's neither."
+msgstr "দেনাদার: যে যে দিন দেবেন বলেছেন, প্রতিটা কিস্তি, আর দুটোর কোনোটা না থাকলে শেষ তারিখ।"
+
+msgid "Card merchants: each time they gave you, and each one they missed."
+msgstr "কার্ডের মার্চেন্ট: প্রতিবার যে সময় বলেছেন, আর যেগুলো রাখতে পারেননি।"
+
+msgid "Family cards: each month paid back soon after it ended."
+msgstr "পরিবারের কার্ড: মাস শেষের পরপরই যে মাসের টাকা ফেরত দিয়েছেন।"
+
+msgid "Before %(n)s times it's too early to say."
+msgstr "%(n)s বারের আগে বলার সময় হয়নি।"
+
+msgid "Nobody to compare yet"
+msgstr "তুলনা করার মতো কেউ এখনো নেই"
+
+msgid "Once you lend money, pay a card merchant or have a family card, you'll see here who gives it back on time."
+msgstr "কাউকে ধার দিলে, কার্ডের মার্চেন্টকে টাকা দিলে বা পরিবারের কার্ড থাকলে এখানে দেখবেন কে সময়মতো ফেরত দেয়।"
+
+msgid "The day you gave"
+msgstr "আপনি যে দিন দিয়েছেন"
+
+msgid "You said you'd pay %(a)s by %(d)s. It isn't paid yet."
+msgstr "আপনি %(d)s-এর মধ্যে %(a)s দেবেন বলেছিলেন। এখনো দেওয়া হয়নি।"
+
+msgid "You said you'd pay %(a)s today."
+msgstr "আপনি আজ %(a)s দেবেন বলেছেন।"
+
+msgid "You said you'll pay %(a)s on %(d)s."
+msgstr "আপনি %(d)s %(a)s দেবেন বলেছেন।"
+
+msgid "Pay it, or give them a new day and tell them."
+msgstr "দিয়ে দিন, না হলে নতুন দিন দিয়ে তাঁদের জানান।"
+
+msgid "Write it down here once it's paid."
+msgstr "দেওয়া হলে এখানে লিখে রাখুন।"
+
+msgid "You'll be reminded before it. Until then it doesn't count as late."
+msgstr "আগেই মনে করিয়ে দেওয়া হবে। সেদিন পর্যন্ত দেরি ধরা হবে না।"
+
+msgid "Usually gives it back in %(n)s day"
+msgid_plural "Usually gives it back in %(n)s days"
+msgstr[0] "সাধারণত %(n)s দিনে ফেরত দেন"
+msgstr[1] "সাধারণত %(n)s দিনে ফেরত দেন"
+
+msgid "Usually pays you back %(n)s day after the month ends"
+msgid_plural "Usually pays you back %(n)s days after the month ends"
+msgstr[0] "সাধারণত মাস শেষের %(n)s দিন পরে ফেরত দেন"
+msgstr[1] "সাধারণত মাস শেষের %(n)s দিন পরে ফেরত দেন"
+
+msgid "%(a)s of your money is with %(n)s person who is often late."
+msgid_plural "%(a)s of your money is with %(n)s people who are often late."
+msgstr[0] "আপনার %(a)s এমন %(n)s জনের কাছে, যাঁরা প্রায়ই দেরি করেন।"
+msgstr[1] "আপনার %(a)s এমন %(n)s জনের কাছে, যাঁরা প্রায়ই দেরি করেন।"
+
+msgid "Only the last %(n)s year counts. A day still to come doesn't count."
+msgid_plural "Only the last %(n)s years count. A day still to come doesn't count."
+msgstr[0] "শুধু গত %(n)s বছর ধরা হয়। যে দিন এখনো আসেনি তা ধরা হয় না।"
+msgstr[1] "শুধু গত %(n)s বছর ধরা হয়। যে দিন এখনো আসেনি তা ধরা হয় না।"
+
+msgctxt "a promise"
+msgid "paid late"
+msgstr "দেরিতে দিয়েছেন"
+
+msgctxt "a promise"
+msgid "then you gave another day"
+msgstr "পরে অন্য দিন দিয়েছেন"
+
+msgctxt "a promise"
+msgid "not paid by then"
+msgstr "ওই দিনের মধ্যে দেননি"
+
+msgctxt "a day you gave"
+msgid "I paid"
+msgstr "দিয়েছি"
+
+msgid "On time %(k)s of %(n)s time"
+msgid_plural "On time %(k)s of %(n)s times"
+msgstr[0] "%(n)s বারের মধ্যে %(k)s বার সময়মতো"
+msgstr[1] "%(n)s বারের মধ্যে %(k)s বার সময়মতো"
+
+msgid "You kept your word %(k)s of %(n)s time"
+msgid_plural "You kept your word %(k)s of %(n)s times"
+msgstr[0] "%(n)s বারের মধ্যে %(k)s বার আপনি কথা রেখেছেন"
+msgstr[1] "%(n)s বারের মধ্যে %(k)s বার আপনি কথা রেখেছেন"
+
+msgid "Kept their word %(k)s of %(n)s time"
+msgid_plural "Kept their word %(k)s of %(n)s times"
+msgstr[0] "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"
+msgstr[1] "%(n)s বারের মধ্যে %(k)s বার কথা রেখেছেন"

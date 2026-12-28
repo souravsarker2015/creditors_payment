@@ -25,6 +25,7 @@ GROUPS = [
         ("card_return_new", N_("Money a merchant gave back"), N_("Into your cash, bank or bKash"), "arrow-down", "got it back return"),
         ("card_check", N_("Check first"), N_("Before paying a merchant: which card, and can you pay it back"), "shield", "check before paying merchant"),
         ("people_remind", N_("Remind them"), N_("A message ready for each who holds your money: one tap, then send"), "bell", "whatsapp sms late reminder everyone"),
+        ("people_on_time", N_("Who pays on time"), N_("Merchants, family and debtors side by side: look before you give more"), "trophy", "late best worst trust reliable compare"),
         ("card_merchant_report", N_("Merchants' report card"), N_("Who gives it back on time, and what each one cost you"), "trophy", "late best worst"),
         ("card_practice", N_("Practice"), N_("What if a merchant stops? Nothing real is changed"), "target", "what if"),
     ]),
@@ -70,7 +71,7 @@ COVERS = {
 SHORT = {
     "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
     "card_family": N_("Family"), "card_lists": N_("Banks"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
-    "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"),
+    "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
     "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),
     "card_categories": N_("Categories"), "card_entry_new:cash": N_("To bKash"), "card_charges": N_("Charges"), "card_ways": N_("Ways"),
@@ -87,4 +88,4 @@ AREA = Area(
 
 def search_pages():
     """For the app's search (core/search.PAGES): (title, page, area, other words); the overview is there as "Credit cards"."""
-    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind")]
+    return [(n, u, "personal", words) for _title, rows in GROUPS for u, n, _text, _icon, words in rows if u not in ("card_dashboard", "people_remind", "people_on_time")]

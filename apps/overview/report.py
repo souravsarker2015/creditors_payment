@@ -90,6 +90,31 @@ class Ledger:
         self.outgoings = (self.expense, self.bazar, self.shops, self.paid_back, self.cards)
         self.fees = Transfer.objects.filter(user=user)     # the fee only: the amount just moves between wallets
 
+    def months(self, user, today):
+        """{part: {month number: (all of it, up to today's day of the month)}} for every part of the money in and out, in one question.
+        A month's number: year × 12 + month. The parts have this class's names; "contrib_on": contributors still active."""
+        from django.db.models import CharField, F, Q
+        from django.db.models.functions import ExtractMonth, ExtractYear
+
+        from apps.core import kept_sql
+
+        def question():
+            asks = []
+            for part, qs, amount in (("income", self.income, "amount"), ("contrib", self.contrib, "amount"),
+                                     ("contrib_on", self.contrib.filter(contributor__is_active=True), "amount"), ("family_back", self.family_back, "amount"),
+                                     ("expense", self.expense, "amount"), ("bazar", self.bazar, "amount"), ("shops", self.shops, "amount"),
+                                     ("paid_back", self.paid_back, "amount"), ("cards", self.cards, "amount"),
+                                     ("fees", self.fees, "fee"), ("card_fees", self.card_fees, "fee")):
+                asks.append(qs.order_by().annotate(flow_part=Value(part, output_field=CharField()), flow_month=ExtractYear("date") * 12 + ExtractMonth("date"))
+                            .values("flow_part", "flow_month").annotate(whole=Sum(F(amount)), so_far=Sum(F(amount), filter=Q(date__day__lte=today.day)))
+                            .values_list("flow_part", "flow_month", "whole", "so_far"))
+            return asks[0].union(*asks[1:], all=True).order_by()
+
+        out = {}
+        for part, month, whole, so_far in kept_sql.rows(("months", user.pk, today.day), question):
+            out.setdefault(part, {})[int(month)] = (kept_sql.num(whole), kept_sql.num(so_far))
+        return out
+
     @staticmethod
     def _in(qs, start, end):
         return qs.filter(date__gte=start, date__lte=end)

@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Count, Exists, Max, Q, Sum, prefetch_related_objects
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -138,26 +138,38 @@ def _likely(user, today):
     return (found[0], found[0].add_url(today)) if found else None
 
 
+def _recent(states, today):
+    """The last eight records of every card, with their categories (_entry_row.html), in one question for all of them."""
+    rows = sorted((e for s in states for e in s.events if e.entry is not None and e.date <= today and e.kind != "pay_other"),
+                  key=lambda e: (e.date, e.entry.pk), reverse=True)[:8]
+    prefetch_related_objects([e.entry for e in rows], "splits__category")
+    return rows
+
+
 def _steps(user):
     """The first five things to do, each ticked by itself once it's done (the dashboard and the guide show them)."""
-    cards = Card.objects.filter(user=user)
-    mobile = Wallet.objects.filter(user=user, kind=WalletKind.MOBILE)
-    entries = CardEntry.objects.filter(card__user=user)
-    first_card = cards.filter(is_active=True).first()
+    from django.contrib.auth.models import User
+
+    cards, entries = Card.objects.filter(user=user), CardEntry.objects.filter(card__user=user)
+    has = User.objects.filter(pk=user.pk).values_list(                      # asked in one go
+        Exists(cards), Exists(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE)), Exists(MoveFee.objects.filter(user=user)), Exists(MfsFees.objects.filter(wallet__user=user)),
+        Exists(entries.filter(kind__in=[EntryKind.CASH, EntryKind.SPEND])), Exists(entries.filter(kind=EntryKind.PAY))).get()
+    a_card, mobile, move_fee, mfs_fee, used, paid = has
+    first_card = None if paid else cards.filter(is_active=True).first()
     steps = [
-        {"done": cards.exists(), "title": _("Add your credit card"),
+        {"done": a_card, "title": _("Add your credit card"),
          "text": _("Its name and two dates from the card bill: the bill day and the pay-by day. Add each card you have — UCB, EBL, DBBL…"),
          "url": reverse("card_create"), "button": _("Add a card")},
-        {"done": mobile.exists(), "title": _("Add your mobile banking"),
+        {"done": mobile, "title": _("Add your mobile banking"),
          "text": _("bKash, Nagad, Rocket — whichever you use, with what each holds today."),
          "url": reverse("card_mfs_add"), "button": _("Add mobile banking")},
-        {"done": MoveFee.objects.filter(user=user).exists() or MfsFees.objects.filter(wallet__user=user).exists(), "title": _("Set each one's charges"),
+        {"done": move_fee or mfs_fee, "title": _("Set each one's charges"),
          "text": _("What each bank takes to send money to bKash or Nagad, and what they take to pay a card bill. The app then shows the cheapest way."),
          "url": reverse("card_charges"), "button": _("Set charges")},
-        {"done": entries.filter(kind__in=[EntryKind.CASH, EntryKind.SPEND]).exists(), "title": _("Record money taken from a card"),
+        {"done": used, "title": _("Record money taken from a card"),
          "text": _("Sent money from a card to bKash or Nagad? Record it with the card's fee (1%, 1.5%…). Bought something with the card? Record that too."),
          "url": reverse("card_entry_new", args=["cash"]), "button": _("Take money to bKash / Nagad")},
-        {"done": entries.filter(kind=EntryKind.PAY).exists(), "title": _("Pay a bill"),
+        {"done": paid, "title": _("Pay a bill"),
          "text": _("When the bill comes, record what you paid and from which wallet — in full, the minimum, or any part."),
          "url": reverse("card_entry_add", args=[first_card.pk, "pay"]) if first_card else reverse("card_entry_new", args=["pay"]), "button": _("Pay a bill")},
     ]
@@ -344,8 +356,7 @@ def _dash_tabs(request, today, month_start, states, active, merchants, owing, pr
         "mfs": lambda: _mfs_rows(user, today),
         # Spending
         "shop": lambda: _shop(user, today, getattr(profile, "card_plan", None), states) if active else None,     # this month's shopping against the usual
-        "recent": lambda: sorted((e for s in states for e in s.events if e.entry is not None and e.date <= today and e.kind != "pay_other"),
-                                 key=lambda e: (e.date, e.entry.pk), reverse=True)[:8],
+        "recent": lambda: _recent(states, today),
         "record_count": lambda: CardEntry.objects.filter(**whose).count(),
         "trends": lambda: wt.cat_trends(user, today) if active else None,  # card spending by category, vs last month
         "coming": lambda: _coming(user, today) if active else [],          # repeating purchases still to come this month
@@ -360,7 +371,7 @@ def _dash_tabs(request, today, month_start, states, active, merchants, owing, pr
         "taken_month": lambda: sum((x.amount for s in states for x in (e.entry for e in s.events if e.entry is not None and e.kind != "pay_other")
                                     if x.kind in (EntryKind.CASH, EntryKind.MERCHANT) and month_start <= x.date <= today), ZERO),
         "subs": lambda: _subs_tile(user, today) if active else None,     # "৳X a month in subscriptions"
-        "chart": lambda: {"labels": [m.strftime("%b %y") for m in series()["months"]], **{k: series()[k] for k in lines}},
+        "chart": lambda: {"labels": [date_format(m, "M y") for m in series()["months"]], **{k: series()[k] for k in lines}},
         "has_chart": lambda: any(any(series()[k]) for k in lines),
         "cost": lambda: sv.borrowing_cost(states, today),
     }
@@ -2524,9 +2535,12 @@ def _entry_page(request, form, kind, card, obj=None):
         lims = {str(k): v["in" if kind == EntryKind.CASH else "out"].js() for k, v in chg.limits(user, _today(), exclude=skip).items()}
     if "merchant" in form.fields:
         rows = sv.merchant_rows(user, _today(), exclude=skip)
+        from apps.overview.on_time import of_merchant
+
         turned, most = tr.turns(rows, _today(), getattr(getattr(user, "profile", None), "card_plan", None)), rk.usual()[0]
         for r in rows:
-            merchants[str(r.merchant.pk)] = {"owed": float(r.owed), "rate": float(sv.merchant_rate(r.merchant)),
+            score = of_merchant(r, _today()) if kind == EntryKind.MERCHANT else None      # how they've paid until now, before you give them more
+            merchants[str(r.merchant.pk)] = {"past": score.known if score else "", "pastTone": score.tone if score else "", "owed": float(r.owed), "rate": float(sv.merchant_rate(r.merchant)),
                                              "turn": turned[r.merchant.pk].text if r.merchant.pk in turned else "",
                                              # …and the days, for the "give it back" shortcuts; what happens if it isn't back by then
                                              "days": turned[r.merchant.pk].safe if r.merchant.pk in turned else None,
@@ -4535,14 +4549,24 @@ def addon_statement_view(request, addon):
         many = sorted(rows + ([(cur.month, cur.left)] if cur.left else []))
     part = sum((p for _r, p in plans), ZERO)
     this = today.replace(day=1)
+    from apps.core import promises
+    from apps.overview.on_time import score_of
+
+    open_now = max(wt.owed_by(a, today), ZERO) if a.pays_back else ZERO         # every month so far, this one too
+    said = promises.open_for(request.user, "family", today).get(a.pk) if open_now else None      # the day they said they'd pay
+    owes = wt.Owing(a, rows, said) if rows else None
+    ask = min(said.left, open_now) if said and said.left else owes.total if owes else open_now
     return render(request, "cards/addon_statement.html", {
+        "score": score_of(request.user, "family", a, today),
+        "said": said, "ask": ask, "can_say": open_now > 0 and a.is_active,
+        "paid_url": f"{reverse('card_addon_statement', args=[a.pk])}?month={(rows[-1][0] if rows else st.month):%Y-%m}{'#settle-many' if len(many) > 1 else '#settle'}",
         "many": many if len(many) > 1 else [], "many_total": sum((x for _m, x in many), ZERO),
         "plan_part": part if a.pays_back else ZERO, "plans": plans,
         "ahead": [(n, part * n, wt.month_add(first, n - 1)) for first in [wt.ahead_from(a, today)] for n in (1, 2, 3, 6, 12)] if a.pays_back and part else [],
         "ahead_first": wt.ahead_from(a, today),
         "paid_ahead": list(a.settles.filter(month__gt=this).select_related("wallet").order_by("month", "pk")),
         "a": a, "c": a.card, "st": st, "today": today, "form": form, "share": share, "wa": wt.wa_link(share, a.phone),
-        "owes": wt.Owing(a, rows) if rows and not st.is_current and any(m == st.month for m, _l in rows) else None,
+        "owes": owes if owes and not st.is_current and any(m == st.month for m, _l in rows) else None,
         "owed": wt.owed_by(a, today) if a.settles.exists() else None,      # they do settle up: what's still open, all months
         "back": _next(request, reverse("card_detail", args=[a.card_id]) + "#addons"),
         "here": request.get_full_path(),

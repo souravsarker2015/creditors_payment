@@ -74,6 +74,7 @@
   </div>
   {% endif %}
 
+  {% if anyone %}<a href="{% url 'people_on_time' %}" class="card ec-link">{% include "partials/icon.html" with name="trophy" %}<span class="min-w-0"><b>{% translate "Who pays on time" %}</b><span>{% translate "Everyone side by side: look here before you lend again" %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
   {% if farm %}<a href="{% url 'business:dues_remind' %}" class="card ec-link">{% include "partials/icon.html" with name="cart" %}<span class="min-w-0"><b>{% translate "Farm buyers on baki" %}</b><span>{% translate "The same, for those who owe the farm" %}</span></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
 </div>
 {% endblock %}

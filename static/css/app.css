@@ -2098,6 +2098,7 @@ a.member-chip:hover { background: color-mix(in srgb, var(--g, var(--text-muted))
 /* ── Business: baki (credit ledger) ─────────────────────────────────────── */
 .tone-critical { color: var(--status-critical); font-weight: 600; }
 .tone-warn { color: var(--status-warn); font-weight: 600; }
+.tone-info { color: var(--status-info); font-weight: 600; }
 .baki-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .baki-side {
     display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; padding: 1rem 1.125rem; border-radius: var(--radius, 1rem);
@@ -3214,7 +3215,7 @@ html.ft-touch .ftp-trigger:focus, html.ft-touch .ftp-trigger:focus-visible { box
 .fc-sum dd { margin-top: 0.125rem; font-size: 0.9375rem; font-weight: 700; color: var(--text-on-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc-sum dd.is-in { color: #7fd8a4; }
 .fc-sum dd.is-out { color: #ffb4a8; }
-.fc-list { overflow: hidden; }
+.fc-days { overflow: hidden; }
 .fc-day + .fc-day { border-top: 1px solid var(--border); }
 .fc-day-head {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.125rem 1rem;
@@ -8425,3 +8426,37 @@ html[data-amt-hidden] .topbar .calc-trigger.amt-item { color: var(--accent); bor
 #ch-h { display: flex; align-items: center; gap: .5rem; }
 #ch-h svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--text-muted); }
 .plan-offer > .ledger-icon { flex: none; }
+
+/* Who pays on time (overview/on_time.html), and the line about it where you lend more */
+.ot-row { align-items: flex-start; }
+.ot-row.is-idle { opacity: .72; }
+.ot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .5rem; }
+.ot-head .ledger-title { min-width: 0; overflow-wrap: anywhere; }
+.ot-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; min-height: 2.5rem; cursor: pointer; list-style: none; font-size: .8125rem; color: var(--text-primary); }
+.ot-more > summary::-webkit-details-marker { display: none; }
+.ot-more > summary svg { width: .875rem; height: .875rem; color: var(--text-muted); transition: transform .15s; }
+.ot-more[open] > summary svg { transform: rotate(180deg); }
+.ot-dots { display: inline-flex; gap: .25rem; }
+.ot-dots i { width: .625rem; height: .625rem; border-radius: 9999px; background: var(--status-good); }
+.ot-dots i[data-ok="0"] { background: transparent; box-shadow: inset 0 0 0 2px var(--status-critical); }
+.ot-more ul { display: grid; gap: .25rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .8125rem; color: var(--text-secondary); }
+.ot-more li { display: flex; align-items: baseline; gap: .5rem; }
+.ot-more li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ot-more li b { flex: none; font-weight: 600; }
+.ot-more li svg { flex: none; align-self: center; width: .8125rem; height: .8125rem; }
+.ot-more li[data-ok="1"] :is(b, svg) { color: var(--status-good); }
+.ot-more li[data-ok="0"] :is(b, svg) { color: var(--status-critical); }
+.ot-none, .ot-usual { font-size: .8125rem; color: var(--text-muted); }
+.ot-usual { display: flex; align-items: center; gap: .375rem; }
+.ot-usual svg { flex: none; width: .875rem; height: .875rem; }
+.ot-how > summary { cursor: pointer; list-style: none; }
+.ot-how > summary svg { width: 1rem; height: 1rem; color: var(--text-muted); }
+.ot-how ul { display: grid; gap: .5rem; margin: 0; padding-left: 2.25rem; list-style: disc; font-size: .8125rem; color: var(--text-secondary); }
+.ot-hint { display: flex; gap: .625rem; padding: .625rem .75rem; border: 1px solid var(--border-soft); border-left: 3px solid var(--text-muted); border-radius: var(--radius); font-size: .8125rem; line-height: 1.45; color: var(--text-secondary); }
+.field + .ot-hint { margin-top: .5rem; }
+a.ot-hint:hover { background: var(--surface-hover); }
+.ot-hint b { font-weight: 650; color: var(--text-primary); }
+.ot-hint svg { flex: none; width: 1.0625rem; height: 1.0625rem; margin-top: .0625rem; color: var(--text-muted); }
+.ot-hint[data-tone="good"] { border-left-color: var(--status-good); }
+.ot-hint[data-tone="warn"] { border-left-color: var(--status-warn); }
+.ot-hint[data-tone="critical"] { border-left-color: var(--status-critical); }

@@ -348,6 +348,8 @@ class ServerSettings(models.Model):
     # ── Notifications (the bell): apps/notifications ──
     notify_on = models.BooleanField(_("Turn on notifications"), default=True)
     notify_due_days = models.PositiveSmallIntegerField(_("Warn about money due this many days ahead"), choices=NOTIFY_DAYS, default=3)
+    promise_eve_days = models.PositiveSmallIntegerField(_("Remind you of a day you gave someone, this many days before"), default=1, validators=[MaxValueValidator(14)])
+    on_time_days = models.PositiveSmallIntegerField(_("Days after a month's end a family member still pays on time"), default=10, validators=[MaxValueValidator(60)])
     household_send_days = models.PositiveSmallIntegerField(_("Say last month's household accounts are ready for"), default=7, validators=[MaxValueValidator(28)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)

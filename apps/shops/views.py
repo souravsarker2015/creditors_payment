@@ -6,7 +6,7 @@ from apps.core.templatetags.ui import plain_amount
 from django.urls import reverse
 from django.http import HttpResponse
 import django.utils.timezone
-from datetime import date as date_cls, timedelta
+from datetime import date as date_cls
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -23,8 +23,9 @@ from apps.core.templatetags.ui import bd_number, money
 from apps.core.ledger_views import ImportRows, attach_running_balance
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
-from .models import Shop, ShopCategory, Transaction, DUE_SOON_DAYS
+from .models import Shop, ShopCategory, Transaction
 from apps.core import people_categories as pc
+from apps.core import promises
 from apps.core.stats import ledger_extras
 from apps.core.status import counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _csv_response, _last_12_month_starts, _parse_iso_date, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
@@ -136,21 +137,9 @@ def dashboard_view(request):
             shop_paid.append(float(s.s_paid))
 
     # Shops needing attention: an unpaid balance with a due date that has
-    # passed or is coming up within DUE_SOON_DAYS.
+    # passed or is coming up within a week.
     today = django.utils.timezone.localdate()
-    due_soon_cutoff = today + timedelta(days=DUE_SOON_DAYS)
-    overdue_shops = []
-    due_soon_shops = []
-    for s in shops_qs:
-        rem = s.s_due - s.s_paid
-        if s.due_date and rem > 0:
-            s.remaining_amt = rem
-            if s.due_date < today:
-                overdue_shops.append(s)
-            elif s.due_date <= due_soon_cutoff:
-                due_soon_shops.append(s)
-    overdue_shops.sort(key=lambda s: s.due_date)
-    due_soon_shops.sort(key=lambda s: s.due_date)
+    overdue_shops, due_soon_shops = promises.mark_due(request.user, "shop", shops_qs, "s_due", "s_paid", today)
 
     # Recent activity
     recent_transactions = Transaction.objects.filter(shop__in=shops_base_qs)       # (the categories and inactive choice above)
@@ -304,14 +293,6 @@ def shop_detail_view(request, pk):
             rows,
         )
 
-    due_status = None
-    if shop.due_date and remaining > 0:
-        today = django.utils.timezone.localdate()
-        if shop.due_date < today:
-            due_status = "overdue"
-        elif shop.due_date <= today + timedelta(days=DUE_SOON_DAYS):
-            due_status = "due_soon"
-
     context = {
         "shop": shop,
         "transactions": transactions,
@@ -330,8 +311,8 @@ def shop_detail_view(request, pk):
         "selected_month_date": date_cls(2000, selected_month, 1) if selected_month else None,
         "chart_paid": float(stats["paid"]),
         "chart_remaining": float(remaining) if remaining > 0 else 0,
-        "due_status": due_status,
         "bs_filter": balance_summary_filter,
+        **promises.on_page(request, "shop", shop, remaining, all_transactions),
     }
     return render(request, "shops/shop_detail.html", context)
 
