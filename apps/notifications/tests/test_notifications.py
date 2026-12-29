@@ -185,7 +185,7 @@ class PageTests(Base):
         self.make()
         self.make(read_at=timezone.now())
         r = self.client.get(reverse("notifications"))
-        self.assertContains(r, 'class="bell-count" data-bell-count>1<')
+        self.assertContains(r, 'class="bell-count" data-bell-count data-calm>1<')          # (nothing that needs you: not red)
         self.assertContains(r, 'id="ntf"')
 
     def test_bell_hidden_when_switched_off(self):

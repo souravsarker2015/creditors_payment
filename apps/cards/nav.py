@@ -17,6 +17,7 @@ GROUPS = [
         ("card_offers", N_("Offers on your cards"), N_("Cashback, discounts and 0% EMI you saved"), "gift", "cashback discount buy one get one"),
         ("card_family", N_("Family cards"), N_("What each family member spent on their add-on card"), "users", "add-on supplementary"),
         ("wallet_check", N_("Check your balances"), N_("What each card really owes and each wallet holds, matched on one page"), "check", "match reconcile correct wrong bank app"),
+        ("card_match_start", N_("Match with the bank"), N_("What the bank shows is different? Tick the records one by one and find it"), "doc-check", "reconcile difference wrong balance statement tick missing"),
         ("card_lists", N_("Banks & card types"), N_("The names you pick from, and each bank's phone and email"), "bank", "hotline customer care visa mastercard"),
     ]),
     (gettext_lazy("Merchants"), [
@@ -66,13 +67,14 @@ COVERS = {
     "card_list": r"^card_(detail|statement|history|close|offers?|best_day|review|lists|family)$",
     "card_merchants": r"^card_merchant",
     "card_plan": r"^card_(plan|today|practice|check$)",
+    "card_match_start": r"^card_match",
     "card_records": r"^card_(entry_detail|categories|repeats)",
     "card_mfs": r"^card_(mfs|charge|ways)",
 }
 # A word or two for each, for the bar.
 SHORT = {
     "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
-    "card_family": N_("Family"), "card_lists": N_("Banks"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
+    "card_family": N_("Family"), "card_lists": N_("Banks"), "card_match_start": N_("Match"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
     "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
     "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),

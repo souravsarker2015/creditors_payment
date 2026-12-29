@@ -62128,3 +62128,652 @@ msgstr "যা দেখায়"
 msgctxt "a person"
 msgid "Paid by"
 msgstr "কে দিয়েছেন"
+
+msgid "Match"
+msgstr "মেলান"
+
+msgid "Match with the bank"
+msgstr "ব্যাংকের সাথে মেলান"
+
+msgid "What the bank shows is different? Tick the records one by one and find it"
+msgstr "ব্যাংকে অন্য অঙ্ক দেখাচ্ছে? একটা একটা করে টিক দিয়ে গরমিলটা খুঁজে নিন"
+
+msgid "Tick the records one by one"
+msgstr "রেকর্ডগুলো একটা একটা করে টিক দিন"
+
+msgid "Order of your creditors"
+msgstr "পাওনাদারদের ক্রম"
+
+msgid "Give them serial numbers: the list, Excel and PDF follow your order"
+msgstr "সিরিয়াল নম্বর দিন: তালিকা, এক্সেল আর PDF আপনার ক্রমেই থাকবে"
+
+msgid "Look of the creditors' files"
+msgstr "পাওনাদারের ফাইল দেখতে যেমন"
+
+msgid "Your text on top or at the bottom, columns, paper, colour, signature"
+msgstr "ওপরে বা নিচে আপনার লেখা, কলাম, কাগজ, রং, সই"
+
+msgid "Order of your debtors"
+msgstr "দেনাদারদের ক্রম"
+
+msgid "Look of the debtors' files"
+msgstr "দেনাদারের ফাইল দেখতে যেমন"
+
+msgid "Order of your shops"
+msgstr "দোকানগুলোর ক্রম"
+
+msgid "Look of the shops' files"
+msgstr "দোকানের ফাইল দেখতে যেমন"
+
+msgid "Everything to do with your money in the next 7 days, one tap each"
+msgstr "আগামী 7 দিনে টাকা নিয়ে যা যা করার, প্রতিটা এক চাপে"
+
+msgid "Line under the title"
+msgstr "শিরোনামের নিচের লাইন"
+
+msgid "Text on top"
+msgstr "ওপরের লেখা"
+
+msgid "Where it stands"
+msgstr "কোথায় থাকবে"
+
+msgid "Text at the bottom"
+msgstr "নিচের লেখা"
+
+msgid "Size of these texts"
+msgstr "এই লেখাগুলোর মাপ"
+
+msgid "Small line at the foot of every page"
+msgstr "প্রতি পাতার একদম নিচে ছোট লাইন"
+
+msgid "The numbers in the first column"
+msgstr "প্রথম কলামের নম্বর"
+
+msgid "Upright paper"
+msgstr "খাড়া কাগজ"
+
+msgid "Size of the letters in the table"
+msgstr "টেবিলের অক্ষরের মাপ"
+
+msgid "A place to sign on every file"
+msgstr "প্রতি ফাইলে সই করার জায়গা"
+
+msgid "Your title"
+msgstr "আপনার পদবি"
+
+msgid "Second person to sign"
+msgstr "দ্বিতীয় যিনি সই করবেন"
+
+msgid "Small"
+msgstr "ছোট"
+
+msgid "Large"
+msgstr "বড়"
+
+msgid "Maroon"
+msgstr "মেরুন"
+
+msgid "Brown"
+msgstr "বাদামি"
+
+msgid "My own serial numbers"
+msgstr "আমার দেওয়া সিরিয়াল নম্বর"
+
+msgid "Simply count: 1, 2, 3"
+msgstr "শুধু গুনে যাবে: 1, 2, 3"
+
+msgid "My own order"
+msgstr "আমার সাজানো ক্রম"
+
+msgid "Serial number"
+msgstr "সিরিয়াল নম্বর"
+
+msgid "This week, one by one: what to pay, who to ask, what to check"
+msgstr "এই সপ্তাহ, একটা একটা করে: কী দেবেন, কার কাছে চাইবেন, কী মিলিয়ে দেখবেন"
+
+msgid "Not sure? Match the records with the bank"
+msgstr "মনে পড়ছে না? রেকর্ডগুলো ব্যাংকের সাথে মেলান"
+
+msgid "Give them serial numbers: the list, the Excel sheet and the PDF follow your order"
+msgstr "সিরিয়াল নম্বর দিন: তালিকা, এক্সেল শিট আর PDF আপনার ক্রমেই থাকবে"
+
+msgid "Set the order"
+msgstr "ক্রম সাজান"
+
+msgid "How it looks…"
+msgstr "দেখতে কেমন হবে…"
+
+msgid "Your text on top or at the bottom, columns, colour"
+msgstr "ওপরে বা নিচে আপনার লেখা, কলাম, রং"
+
+msgid "Corrected by %(a)s. The app and the bank say the same now."
+msgstr "%(a)s ঠিক করা হয়েছে। অ্যাপ আর ব্যাংক এখন একই কথা বলছে।"
+
+msgid "That isn't an amount. Type only the figure, like 12500."
+msgstr "এটা টাকার অঙ্ক নয়। শুধু সংখ্যা লিখুন, যেমন 12500।"
+
+msgid "Nothing was changed. Tick the rest of the records first."
+msgstr "কিছু বদলানো হয়নি। আগে বাকি রেকর্ডগুলোতে টিক দিন।"
+
+msgid "It already matches."
+msgstr "আগে থেকেই মিলছে।"
+
+msgid "%(a)s: could it have gone the other way? Written as money back when it was spent, or as spent when it came back."
+msgstr "%(a)s: এটা কি উল্টো লেখা হয়েছে? খরচ হয়েছে অথচ ফেরত লেখা, বা ফেরত এসেছে অথচ খরচ লেখা।"
+
+msgid "Written down twice? %(a)s is there two times, and one of them is exactly the difference."
+msgstr "দুবার লেখা হয়েছে? %(a)s দুবার আছে, আর তার একটাই ঠিক গরমিলের সমান।"
+
+msgid "%(a)s is exactly the difference. Isn't it on the bank's list?"
+msgstr "%(a)s ঠিক গরমিলের সমান। এটা কি ব্যাংকের তালিকায় নেই?"
+
+msgid "These two together are exactly the difference: %(a)s and %(b)s."
+msgstr "এই দুটো মিলে ঠিক গরমিলের সমান: %(a)s আর %(b)s।"
+
+msgid "%(a)s: the bank may have %(b)s. The digits are easy to mix up."
+msgstr "%(a)s: ব্যাংকে হয়তো %(b)s আছে। সংখ্যা উল্টোপাল্টা হয়ে যাওয়া সহজ।"
+
+msgid "Different by"
+msgstr "গরমিল"
+
+msgid "Type what the bank shows, and the app says how much is different and where to look."
+msgstr "ব্যাংকে যা দেখাচ্ছে লিখুন, কত গরমিল আর কোথায় খুঁজবেন অ্যাপ বলে দেবে।"
+
+msgid "Nothing more to do."
+msgstr "আর কিছু করার নেই।"
+
+msgid "The bank says you owe <b>%(a)s more</b> than the app does."
+msgstr "অ্যাপের চেয়ে ব্যাংকে দেনা <b>%(a)s বেশি</b>।"
+
+msgid "The bank says you owe <b>%(a)s less</b> than the app does."
+msgstr "অ্যাপের চেয়ে ব্যাংকে দেনা <b>%(a)s কম</b>।"
+
+msgid "It was already that much on the %(b)s, so look there."
+msgstr "এই গরমিল %(b)s-এই ছিল, তাই সেখানে খুঁজুন।"
+
+msgid "Open the %(b)s"
+msgstr "%(b)s খুলুন"
+
+msgid "The %(b)s matched the bank, so it's in one of the records below."
+msgstr "%(b)s ব্যাংকের সাথে মিলেছিল, তাই গরমিলটা নিচের কোনো রেকর্ডেই আছে।"
+
+msgid "Not in these records? The %(b)s isn't checked yet."
+msgstr "এগুলোর মধ্যে নেই? %(b)s এখনো মেলানো হয়নি।"
+
+msgid "New ones may reach the bank a day or two later: then leave them. One that never went through, or is written twice, can be deleted."
+msgstr "নতুন কেনাকাটা ব্যাংকে উঠতে এক-দুই দিন লাগতে পারে, তাহলে রেখে দিন। যেটা আসলে হয়ইনি বা দুবার লেখা, সেটা মুছে ফেলতে পারেন।"
+
+msgid "Open %(a)s of %(d)s"
+msgstr "%(d)s-এর %(a)s খুলুন"
+
+msgid "The bank has %(a)s that isn't in the app."
+msgstr "ব্যাংকে %(a)s আছে যা অ্যাপে নেই।"
+
+msgid "The bank took %(a)s off that isn't in the app."
+msgstr "ব্যাংক %(a)s কমিয়েছে যা অ্যাপে নেই।"
+
+msgid "Often interest, a fee or VAT, or a purchase that was forgotten."
+msgstr "সাধারণত সুদ, ফি বা ভ্যাট, কিংবা লিখতে ভুলে যাওয়া কোনো কেনাকাটা।"
+
+msgid "Often a payment, a refund or cashback that wasn't written down."
+msgstr "সাধারণত না লেখা কোনো পরিশোধ, ফেরত বা ক্যাশব্যাক।"
+
+msgid "A bank charge of %(a)s"
+msgstr "%(a)s ব্যাংকের চার্জ"
+
+msgid "A payment of %(a)s"
+msgstr "%(a)s পরিশোধ"
+
+msgid "Refund or cashback"
+msgstr "ফেরত বা ক্যাশব্যাক"
+
+msgid "Can't find it: just correct it"
+msgstr "পাচ্ছি না: শুধু ঠিক করে দিন"
+
+msgid "Now tick each record the bank shows too. What's left at the end is the difference."
+msgstr "এবার যেগুলো ব্যাংকেও আছে সেগুলোতে টিক দিন। শেষে যা বাকি থাকবে, সেটাই গরমিল।"
+
+msgid "Open the bank's app or statement beside this. Tick each one the bank shows too, and what differs is soon found."
+msgstr "পাশে ব্যাংকের অ্যাপ বা স্টেটমেন্ট খুলুন। যেগুলো ব্যাংকেও আছে সেগুলোতে টিক দিন, গরমিলটা সহজেই বেরিয়ে আসবে।"
+
+msgid "What to match"
+msgstr "কী মেলাবেন"
+
+msgid "Total amount due on the bank's statement"
+msgstr "ব্যাংকের স্টেটমেন্টে মোট দেনা (Total amount due)"
+
+msgid "What the bank's app says you owe now"
+msgstr "ব্যাংকের অ্যাপে এখন যত দেনা দেখাচ্ছে"
+
+msgid "It's on the first page of the statement."
+msgstr "স্টেটমেন্টের প্রথম পাতায় আছে।"
+
+msgid "Look for “outstanding”, not the last bill."
+msgstr "“outstanding” লেখা অঙ্কটা দেখুন, শেষ বিলেরটা নয়।"
+
+msgid "Records, %(f)s – %(e)s"
+msgstr "রেকর্ড, %(f)s – %(e)s"
+
+msgid "Hide ticked"
+msgstr "টিক দেওয়াগুলো লুকান"
+
+msgid "Open %(n)s of %(d)s"
+msgstr "%(d)s-এর %(n)s খুলুন"
+
+msgid "See what differs"
+msgstr "গরমিল দেখুন"
+
+msgid "Every one is ticked."
+msgstr "সবগুলোতে টিক দেওয়া হয়েছে।"
+
+msgid "Nothing was written down on this card in these days."
+msgstr "এই দিনগুলোতে এই কার্ডে কিছু লেখা হয়নি।"
+
+msgid "Add a correction so the app shows the bank's figure? It says nothing about what it was, so look for it first. You can delete the correction later."
+msgstr "অ্যাপে ব্যাংকের অঙ্কটাই দেখাতে একটা সংশোধন যোগ করবেন? গরমিলটা কী ছিল তা এতে লেখা থাকে না, তাই আগে খুঁজে দেখুন। পরে সংশোধনটা মুছে ফেলা যাবে।"
+
+msgid "The bank shows one that isn't here?"
+msgstr "ব্যাংকে আছে অথচ এখানে নেই?"
+
+msgid "Write it down, and you come back to this page with your ticks kept."
+msgstr "লিখে ফেলুন, টিকগুলোসহ এই পাতাতেই ফিরে আসবেন।"
+
+msgid "A purchase"
+msgstr "কেনাকাটা"
+
+msgid "A payment"
+msgstr "পরিশোধ"
+
+msgid "Read the bank's PDF instead"
+msgstr "বদলে ব্যাংকের PDF পড়তে দিন"
+
+msgid "Pick a card, type what the bank shows, and tick the records one by one until the difference is found."
+msgstr "একটা কার্ড বাছুন, ব্যাংকে যা দেখাচ্ছে লিখুন, তারপর একটা একটা করে টিক দিন, গরমিল বেরিয়ে আসবে।"
+
+msgid "last matched on %(d)s"
+msgstr "শেষ মেলানো হয়েছে %(d)s"
+
+msgid "To check every card and wallet at once:"
+msgstr "সব কার্ড আর ওয়ালেট একসাথে মেলাতে:"
+
+msgid "Today's date"
+msgstr "আজকের তারিখ"
+
+msgid "Your name"
+msgstr "আপনার নাম"
+
+msgid "The period"
+msgstr "সময়কাল"
+
+msgid "How many people"
+msgstr "কতজন"
+
+msgid "Still open"
+msgstr "বাকি আছে"
+
+msgid "Given or taken"
+msgstr "দেওয়া বা নেওয়া"
+
+msgid "The ৳ mark"
+msgstr "৳ চিহ্ন"
+
+msgid "In the PDF, beside the title"
+msgstr "PDF-এ, শিরোনামের পাশে"
+
+msgid "Who it's for"
+msgstr "কার জন্য"
+
+msgid "“Prepared for” and your name"
+msgstr "“যার জন্য তৈরি” আর আপনার নাম"
+
+msgid "When it was made"
+msgstr "কখন তৈরি"
+
+msgid "The day and the time"
+msgstr "তারিখ আর সময়"
+
+msgid "The line that says which filters and which order"
+msgstr "কোন ফিল্টার আর কোন ক্রম, সেই লাইন"
+
+msgid "The boxes with the totals"
+msgstr "মোট অঙ্কের ঘরগুলো"
+
+msgid "Above the table"
+msgstr "টেবিলের ওপরে"
+
+msgid "The note under the table"
+msgstr "টেবিলের নিচের নোট"
+
+msgid "What was left out, or the person's note"
+msgstr "কী বাদ গেছে, বা মানুষটার নোট"
+
+msgid "Use these texts, the colour, the paper and the signature for my other files too"
+msgstr "এই লেখা, রং, কাগজ আর সই আমার অন্য ফাইলগুলোতেও থাকুক"
+
+msgid "Saved. Your “%(what)s” files look like this from now on."
+msgstr "সেভ হয়েছে। এখন থেকে আপনার “%(what)s” ফাইল এমনই দেখাবে।"
+
+msgid "Saved, for your other files too."
+msgstr "সেভ হয়েছে, অন্য ফাইলগুলোর জন্যও।"
+
+msgid "Creditors list"
+msgstr "পাওনাদারের তালিকা"
+
+msgid "One creditor"
+msgstr "একজন পাওনাদার"
+
+msgid "Debtors list"
+msgstr "দেনাদারের তালিকা"
+
+msgid "One debtor"
+msgstr "একজন দেনাদার"
+
+msgid "Shops list"
+msgstr "দোকানের তালিকা"
+
+msgid "One shop"
+msgstr "একটা দোকান"
+
+msgid "Someone"
+msgstr "কেউ একজন"
+
+msgid "Leave at least one column on."
+msgstr "অন্তত একটা কলাম রাখুন।"
+
+msgid "“%(what)s” files look as they did at first again."
+msgstr "“%(what)s” ফাইল আবার শুরুর মতো দেখাবে।"
+
+msgid "e.g. your shop's name and address, or a few words to whoever reads it"
+msgstr "যেমন আপনার দোকানের নাম-ঠিকানা, বা যিনি পড়বেন তাঁর জন্য দু-এক কথা"
+
+msgid "e.g. Please tell me if any amount isn't right. Thank you!"
+msgstr "যেমন কোনো অঙ্ক ভুল থাকলে জানাবেন। ধন্যবাদ!"
+
+msgid "That's too long: keep it under %(n)s letters."
+msgstr "বেশি লম্বা হয়ে গেছে: %(n)s অক্ষরের মধ্যে রাখুন।"
+
+msgid "Lying"
+msgstr "শোয়ানো"
+
+msgid "Upright"
+msgstr "খাড়া"
+
+msgid "Where they come in your list, and in the Excel and PDF files. Leave it empty and the list stays as it is."
+msgstr "আপনার তালিকায়, আর এক্সেল ও PDF ফাইলে কত নম্বরে থাকবে। খালি রাখলে তালিকা আগের মতোই থাকবে।"
+
+msgid "Nothing changed: the order is as it was."
+msgstr "কিছু বদলায়নি: ক্রম আগের মতোই আছে।"
+
+msgid "Your order is saved. The list and its Excel and PDF files follow it."
+msgstr "আপনার ক্রম সেভ হয়েছে। তালিকা, এক্সেল আর PDF এই ক্রমেই থাকবে।"
+
+msgid "The numbers are gone. The list is sorted the way it was before."
+msgstr "নম্বরগুলো সরানো হয়েছে। তালিকা আগের মতো সাজানো থাকবে।"
+
+msgid "%(what)s, and %(n)s more like it"
+msgstr "%(what)s, আর এমন আরও %(n)sটি"
+
+msgid "Seen before"
+msgstr "আগে দেখা"
+
+msgid "Mark all of these as read"
+msgstr "এগুলো সব পড়া হয়েছে"
+
+msgid "Comes by itself"
+msgstr "নিজে থেকেই আসে"
+
+msgid "%(a)s to %(b)s: what to pay, who to ask and what to check, one tap each."
+msgstr "%(a)s থেকে %(b)s: কী দেবেন, কার কাছে চাইবেন, কী মিলিয়ে দেখবেন, প্রতিটা এক চাপে।"
+
+msgid "To come in"
+msgstr "আসার কথা"
+
+msgid "Card money they should give back by then. It goes back to the cards, so it isn't counted in what comes in."
+msgstr "এর মধ্যে কার্ডের যে টাকা তাদের ফেরত দেওয়ার কথা। এটা কার্ডেই ফেরত যায়, তাই “আসার কথা”-য় ধরা হয়নি।"
+
+msgid "See it day by day"
+msgstr "দিন ধরে দেখুন"
+
+msgid "Done in the last 7 days:"
+msgstr "গত 7 দিনে হয়েছে:"
+
+msgid "Late: these first"
+msgstr "দেরি হয়ে গেছে: আগে এগুলো"
+
+msgid "Nothing else for today."
+msgstr "আজ আর কিছু নেই।"
+
+msgid "Nothing to do today."
+msgstr "আজ কিছু করার নেই।"
+
+msgid "Nothing to do this week. Enjoy it!"
+msgstr "এই সপ্তাহে কিছু করার নেই। আরামে থাকুন!"
+
+msgid "Nothing on:"
+msgstr "কিছু নেই:"
+
+msgid "Further ahead: upcoming money"
+msgstr "আরও সামনে: সামনের টাকা"
+
+msgid "They said they'd give it back"
+msgstr "ফেরত দেবেন বলেছেন"
+
+msgid "Card money with a merchant"
+msgstr "মার্চেন্টের কাছে কার্ডের টাকা"
+
+msgid "needed by %(d)s"
+msgstr "%(d)s-এর মধ্যে লাগবে"
+
+msgid "Which bill, from where, through whom"
+msgstr "কোন বিল, কোথা থেকে, কার মাধ্যমে"
+
+msgid "Never checked yet"
+msgstr "এখনো একবারও মেলানো হয়নি"
+
+msgid "See the step"
+msgstr "ধাপটা দেখুন"
+
+msgid "%(card)s: does the bill match the bank's?"
+msgstr "%(card)s: বিলটা কি ব্যাংকের সাথে মেলে?"
+
+msgid "The statement of %(d)s has come by now"
+msgstr "%(d)s-এর স্টেটমেন্ট এতদিনে চলে আসার কথা"
+
+msgid "Last checked on %(d)s"
+msgstr "শেষ মেলানো হয়েছে %(d)s"
+
+msgid "Your records will stand here."
+msgstr "আপনার রেকর্ডগুলো এখানে থাকবে।"
+
+msgid "How your files look"
+msgstr "আপনার ফাইল দেখতে যেমন"
+
+msgid "The preview couldn't be loaded. Check your connection."
+msgstr "নমুনাটা আনা গেল না। ইন্টারনেট দেখুন।"
+
+msgid "Your own text on top and at the bottom, the columns you want, the paper and the colour. It's for the Excel sheet and the PDF. What you leave empty stays as it is."
+msgstr "ওপরে আর নিচে আপনার নিজের লেখা, পছন্দের কলাম, কাগজ আর রং। এক্সেল শিট আর PDF দুটোর জন্যই। যা খালি রাখবেন তা আগের মতোই থাকবে।"
+
+msgid "Which file"
+msgstr "কোন ফাইল"
+
+msgid "With your own records. It changes as you type."
+msgstr "আপনার নিজের রেকর্ড দিয়েই। লেখার সাথে সাথে বদলায়।"
+
+msgid "Try the PDF"
+msgstr "PDF-টা দেখুন"
+
+msgid "Your texts"
+msgstr "আপনার লেখা"
+
+msgid "Words that fill themselves in: tap where you're typing, then tap one of these."
+msgstr "যে শব্দগুলো নিজে নিজে বসে যায়: যেখানে লিখছেন সেখানে চাপুন, তারপর এগুলোর একটায় চাপুন।"
+
+msgid "Turn one off, move it, or give it your own name."
+msgstr "বন্ধ করুন, সরান, বা নিজের মতো নাম দিন।"
+
+msgid "Show %(name)s"
+msgstr "%(name)s দেখান"
+
+msgid "Your name for %(name)s"
+msgstr "%(name)s-এর বদলে আপনার দেওয়া নাম"
+
+msgid "Excel only"
+msgstr "শুধু এক্সেলে"
+
+msgid "Paper and colour"
+msgstr "কাগজ আর রং"
+
+msgid "The paper is"
+msgstr "কাগজ"
+
+msgid "Upright has less room: turn a few columns off."
+msgstr "খাড়া কাগজে জায়গা কম: কয়েকটা কলাম বন্ধ করুন।"
+
+msgid "Signature"
+msgstr "সই"
+
+msgid "Put this file back as it was at first? Your texts and choices for it are taken out."
+msgstr "এই ফাইল শুরুর মতো করে দেবেন? এর জন্য আপনার লেখা আর পছন্দগুলো মুছে যাবে।"
+
+msgid "Back to how it was at first"
+msgstr "শুরুতে যেমন ছিল"
+
+msgid "Give them serial numbers. The list, the Excel sheet and the PDF then follow your order. Without a number everything stays as it is."
+msgstr "সিরিয়াল নম্বর দিন। তালিকা, এক্সেল শিট আর PDF তখন আপনার ক্রমেই থাকবে। নম্বর না দিলে সব আগের মতোই।"
+
+msgid "In your order"
+msgstr "আপনার ক্রমে"
+
+msgid "Move one with the arrows, or type its number."
+msgstr "তীর চেপে সরান, বা নম্বর লিখে দিন।"
+
+msgid "Take the number off"
+msgstr "নম্বর সরান"
+
+msgid "Nobody has a number yet. Tap the names below, the first one first."
+msgstr "এখনো কারও নম্বর নেই। নিচের নামগুলোতে চাপুন, যিনি প্রথমে তাঁকে আগে।"
+
+msgid "Take all numbers off"
+msgstr "সব নম্বর সরান"
+
+msgid "Without a number"
+msgstr "নম্বর ছাড়া"
+
+msgid "Tap a name to give it the next number. Those left here come after the numbered ones."
+msgstr "নামে চাপলে পরের নম্বরটা পাবে। যারা এখানে থাকবে তারা নম্বর দেওয়াদের পরে আসবে।"
+
+msgid "Number them all"
+msgstr "সবাইকে নম্বর দিন"
+
+msgid "Find a name"
+msgstr "নাম খুঁজুন"
+
+msgid "Nobody is here yet. Add someone first."
+msgstr "এখানে এখনো কেউ নেই। আগে কাউকে যোগ করুন।"
+
+msgid "%(n)s isn't ticked, but the total is the same."
+msgid_plural "%(n)s aren't ticked, but the total is the same."
+msgstr[0] "%(n)sটিতে টিক নেই, তবে মোট অঙ্ক একই।"
+msgstr[1] "%(n)sটিতে টিক নেই, তবে মোট অঙ্ক একই।"
+
+msgid "Found: the one you didn't tick is exactly the difference."
+msgid_plural "Found: the %(n)s you didn't tick are exactly the difference."
+msgstr[0] "পাওয়া গেছে: যেটাতে টিক দেননি সেটাই ঠিক গরমিলের সমান।"
+msgstr[1] "পাওয়া গেছে: যে %(n)sটিতে টিক দেননি সেগুলোই ঠিক গরমিলের সমান।"
+
+msgid "%(n)s more the app counts by itself"
+msgid_plural "%(n)s more the app counts by itself"
+msgstr[0] "আরও %(n)sটি অ্যাপ নিজেই গোনে"
+msgstr[1] "আরও %(n)sটি অ্যাপ নিজেই গোনে"
+
+msgid "%(names)s moved down by one to make room."
+msgid_plural "%(names)s moved down by one to make room."
+msgstr[0] "জায়গা করতে %(names)s এক ঘর নিচে গেছে।"
+msgstr[1] "জায়গা করতে %(names)s এক ঘর করে নিচে গেছে।"
+
+msgid "%(n)s is late"
+msgid_plural "%(n)s are late"
+msgstr[0] "%(n)sটির দেরি হয়ে গেছে"
+msgstr[1] "%(n)sটির দেরি হয়ে গেছে"
+
+msgid "%(n)s card bill is late"
+msgid_plural "%(n)s card bills are late"
+msgstr[0] "%(n)sটি কার্ড বিলের দেরি হয়ে গেছে"
+msgstr[1] "%(n)sটি কার্ড বিলের দেরি হয়ে গেছে"
+
+msgid "%(n)s card bill coming up"
+msgid_plural "%(n)s card bills coming up"
+msgstr[0] "সামনে %(n)sটি কার্ড বিল"
+msgstr[1] "সামনে %(n)sটি কার্ড বিল"
+
+msgid "%(n)s coming up"
+msgid_plural "%(n)s coming up"
+msgstr[0] "সামনে %(n)sটি"
+msgstr[1] "সামনে %(n)sটি"
+
+msgid "%(n)s new sign-in"
+msgid_plural "%(n)s new sign-ins"
+msgstr[0] "%(n)sটি নতুন সাইন-ইন"
+msgstr[1] "%(n)sটি নতুন সাইন-ইন"
+
+msgid "%(n)s budget is over its limit"
+msgid_plural "%(n)s budgets are over their limit"
+msgstr[0] "%(n)sটি বাজেট সীমা ছাড়িয়েছে"
+msgstr[1] "%(n)sটি বাজেট সীমা ছাড়িয়েছে"
+
+msgid "%(n)s budget is close to its limit"
+msgid_plural "%(n)s budgets are close to their limit"
+msgstr[0] "%(n)sটি বাজেট সীমার কাছে"
+msgstr[1] "%(n)sটি বাজেট সীমার কাছে"
+
+msgid "%(n)s card purchase couldn't be entered"
+msgid_plural "%(n)s card purchases couldn't be entered"
+msgstr[0] "কার্ডের %(n)sটি কেনাকাটা লেখা যায়নি"
+msgstr[1] "কার্ডের %(n)sটি কেনাকাটা লেখা যায়নি"
+
+msgid "%(n)s merchant still owes you"
+msgid_plural "%(n)s merchants still owe you"
+msgstr[0] "%(n)s জন মার্চেন্টের কাছে এখনো টাকা পান"
+msgstr[1] "%(n)s জন মার্চেন্টের কাছে এখনো টাকা পান"
+
+msgid "Did %(n)s merchant give you the money?"
+msgid_plural "Did %(n)s merchants give you the money?"
+msgstr[0] "%(n)s জন মার্চেন্ট কি টাকা দিয়েছেন?"
+msgstr[1] "%(n)s জন মার্চেন্ট কি টাকা দিয়েছেন?"
+
+msgid "%(n)s bill to check against the bank"
+msgid_plural "%(n)s bills to check against the bank"
+msgstr[0] "ব্যাংকের সাথে মেলানোর %(n)sটি বিল"
+msgstr[1] "ব্যাংকের সাথে মেলানোর %(n)sটি বিল"
+
+msgid "%(n)s payment made (%(amount)s)"
+msgid_plural "%(n)s payments made (%(amount)s)"
+msgstr[0] "%(n)sটি পরিশোধ (%(amount)s)"
+msgstr[1] "%(n)sটি পরিশোধ (%(amount)s)"
+
+msgid "money came back %(n)s time (%(amount)s)"
+msgid_plural "money came back %(n)s times (%(amount)s)"
+msgstr[0] "%(n)s বার টাকা ফেরত এসেছে (%(amount)s)"
+msgstr[1] "%(n)s বার টাকা ফেরত এসেছে (%(amount)s)"
+
+msgid "%(n)s step of your card plan"
+msgid_plural "%(n)s steps of your card plan"
+msgstr[0] "কার্ড প্ল্যানের %(n)sটি ধাপ"
+msgstr[1] "কার্ড প্ল্যানের %(n)sটি ধাপ"
+
+msgctxt "someone"
+msgid "Add"
+msgstr "যোগ করুন"
+
+msgctxt "side"
+msgid "Left"
+msgstr "বাঁয়ে"
+
+msgctxt "side"
+msgid "Right"
+msgstr "ডানে"
+
+msgctxt "file"
+msgid "What it shows"
+msgstr "কী দেখানো হয়েছে"

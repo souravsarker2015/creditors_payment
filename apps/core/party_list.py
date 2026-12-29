@@ -26,7 +26,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy, pgettext
 
-from . import nudges, promises
+from . import nudges, promises, serials
 from . import people_categories as pc
 from .ledger_views import _build_pagination_window, party_search
 from .status import STATUS_ACTIVE, STATUS_ALL, apply_status_filter
@@ -48,6 +48,7 @@ SORT_OPTIONS = [
     ("-last", gettext_lazy("Latest activity first")),
     ("progress", gettext_lazy("Least paid back first")),
 ]
+BY_SERIAL = ("serial", gettext_lazy("My own order"))           # offered (and first) once someone has a serial number: serials.py
 
 
 @dataclass(frozen=True)
@@ -162,10 +163,12 @@ class PartyList:
         self.min, self.max = _amount(g.get("min")), _amount(g.get("max"))
         if self.min is not None and self.max is not None and self.min > self.max:
             self.min, self.max = self.max, self.min
-        sorts, key = dict(SORT_OPTIONS), f"list_sort:{self.side.key}"
+        self.numbered = serials.any_numbered(self.side.model, user)
+        self.sorts = [BY_SERIAL, *SORT_OPTIONS] if self.numbered else SORT_OPTIONS
+        sorts, key, first = dict(self.sorts), f"list_sort:{self.side.key}", self.sorts[0][0]
         self.sort = g.get("sort") if g.get("sort") in sorts else r.session.get(key)
-        self.sort = self.sort if self.sort in sorts else "open"
-        if r.session.get(key, "open") != self.sort:
+        self.sort = self.sort if self.sort in sorts else first
+        if r.session.get(key, first) != self.sort:
             r.session[key] = self.sort
         key = f"list_view:{self.side.key}"
         view = g.get("view", "")
@@ -193,6 +196,17 @@ class PartyList:
                     self.set_aside = info
                 else:
                     self.counted_inactive = info
+
+    @classmethod
+    def everyone(cls, request, side):
+        """All of them, whatever the page is filtered by, in the order it's sorted (serials.order_view)."""
+        from copy import copy
+
+        from django.http import QueryDict
+
+        r = copy(request)
+        r.GET = QueryDict("status=all")
+        return cls(r, side).rows
 
     # ── the quick tabs ──
     def tabs(self):
@@ -267,6 +281,7 @@ class PartyList:
     def _sorted(self, rows):
         far = self.today + timedelta(days=365 * 100)
         keys = {
+            "serial": lambda p: (*serials.order_key(p), p.remaining_amt <= 0, p.name.lower()),
             "open": lambda p: (p.remaining_amt <= 0, p.name.lower()),
             "name": lambda p: p.name.lower(),
             "-name": lambda p: p.name.lower(),
@@ -366,7 +381,7 @@ class PartyList:
             "totals": self.totals, "set_aside": self.set_aside, "counted_inactive": self.counted_inactive,
             "selected_categories": self.categories, "category_choices": pc.choices(self.side.category_model, r.user),
             "filter_type": self.filter_type, "payment_status": self.payment, "search_query": self.q,
-            "status": self.status, "status_counts": self.status_counts, "sort": self.sort, "sort_options": SORT_OPTIONS,
+            "status": self.status, "status_counts": self.status_counts, "sort": self.sort, "sort_options": self.sorts, "numbered": self.numbered,
             "due": self.due, "due_choices": DUE_CHOICES, "quiet": self.quiet, "quiet_choices": QUIET_CHOICES,
             "min_amount": "" if self.min is None else f"{self.min:f}".rstrip("0").rstrip("."),
             "max_amount": "" if self.max is None else f"{self.max:f}".rstrip("0").rstrip("."),
@@ -378,7 +393,7 @@ class PartyList:
     def filter_words(self):
         words = [{"active": _("Active"), "inactive": _("Inactive"), "all": _("Active and inactive")}[self.status]]
         words += [f"{label}: {value}" for label, value, _url in self.chips()]
-        words.append(_("Sorted: %(how)s") % {"how": dict(SORT_OPTIONS)[self.sort]})
+        words.append(_("Sorted: %(how)s") % {"how": dict(self.sorts)[self.sort]})
         return words
 
     def report(self):
@@ -389,15 +404,18 @@ class PartyList:
         people = list(self.rows)
         with_bn = any(getattr(p, "name_bn", "") for p in people)
         with_note = any((p.note or "").strip() for p in people)
-        cols = [Col("#", "int", 0.45), Col(w["one"], "text", 2.4, only="xlsx" if with_bn else ""),
-                *([Col(w["one"], "text", 2.4, only="pdf"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx")] if with_bn else []),
-                Col(_("Category"), "text", 1.3), Col(_("Phone"), "text", 1.25),
-                Col(_("Due date"), "date", 1.3), Col(w["out"], "money", 1.3), Col(w["back"], "money", 1.3), Col(w["left"], "money", 1.3),
-                Col(w["progress_col"], "pct", 0.8),
-                Col(_("Last activity"), "date", 1.3), Col(_("Status"), "text", 1.45, tone=True),
-                *([Col(_("Note"), "note", 3.2)] if with_note else [])]
+        with_no = any(p.serial for p in people)               # "#" may be a plain count: the sheet keeps the number itself too, so it can be read back in
+        cols = [Col("#", "int", 0.45, key="no"), Col(w["one"], "text", 2.4, only="xlsx" if with_bn else "", key="name"),
+                *([Col(w["one"], "text", 2.4, only="pdf", key="name"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx", key="name_bn")] if with_bn else []),
+                Col(_("Category"), "text", 1.3, key="category"), Col(_("Phone"), "text", 1.25, key="phone"),
+                Col(_("Due date"), "date", 1.3, key="due"), Col(w["out"], "money", 1.3, key="out"), Col(w["back"], "money", 1.3, key="back"),
+                Col(w["left"], "money", 1.3, key="left"), Col(w["progress_col"], "pct", 0.8, key="pct"),
+                Col(_("Last activity"), "date", 1.3, key="last"), Col(_("Status"), "text", 1.45, tone=True, key="status"),
+                *([Col(_("Note"), "note", 3.2, key="note")] if with_note else []),
+                *([Col(_("Serial number"), "int", 1, only="xlsx", key="serial")] if with_no else [])]
+        numbers = serials.numbers(people) if self.sort == "serial" else range(1, len(people) + 1)
         rows, tones = [], []
-        for i, p in enumerate(people, 1):
+        for i, p in zip(numbers, people):
             if p.remaining_amt <= 0:
                 status, tone = w["settled"], "good"
             elif p.said:
@@ -413,11 +431,11 @@ class PartyList:
             bn = getattr(p, "name_bn", "")
             names = [p.name, *([f"{p.name}\n{bn}" if bn else p.name, bn] if with_bn else [])]
             rows.append([i, *names, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
-                         p.pct, p.last_date, status, *([(p.note or "").strip()] if with_note else [])])
+                         p.pct, p.last_date, status, *([(p.note or "").strip()] if with_note else []), *([p.serial] if with_no else [])])
             tones.append(tone)
         blank = [""] * (3 if with_bn else 1)
         totals = [_("Total (%(n)s)") % {"n": t.count}, *blank, "", "", None, t.out, t.back, t.left, t.pct, None, "",
-                  *([""] if with_note else [])]
+                  *([""] if with_note else []), *([""] if with_no else [])]
         summary = [(w["total_left"], money(t.left), "critical" if self.side.owe and t.left > 0 else None),
                    (w["total_out"], money(t.out), None), (w["total_back"], money(t.back), "good")]
         if t.late_count:
@@ -430,4 +448,5 @@ class PartyList:
                 "n": self.set_aside["count"], "amount": money(self.set_aside["amount"]), "what": w["set_aside"]}
         return Report(title=w["title"], filename=self.side.key, columns=cols, rows=rows, totals=totals, subtitle=w["subtitle"],
                       filters=self.filter_words(), summary=summary, tones=tones,
-                      prepared_for=self.request.user.get_full_name() or self.request.user.username, note=note)
+                      prepared_for=self.request.user.get_full_name() or self.request.user.username, note=note, look=self.side.key,
+                      words={"count": str(t.count), "left": money(t.left), "out": money(t.out), "back": money(t.back)})

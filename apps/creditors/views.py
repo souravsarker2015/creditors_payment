@@ -26,7 +26,7 @@ from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Creditor, CreditorCategory, Transaction
 from apps.core import people_categories as pc
-from apps.core import promises
+from apps.core import promises, serials
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
@@ -172,7 +172,9 @@ def creditor_create_view(request):
         if form.is_valid():
             creditor = form.save(commit=False)
             creditor.user = request.user
+            form.make_room(request.user)
             creditor.save()
+            form.say(request, "creditors")
             messages.success(request, _("Creditor '%(name)s' added successfully.") % {"name": creditor.name})
             return record_next(request, "creditor_detail", creditor.pk) or redirect("creditor_list")
     else:
@@ -186,7 +188,9 @@ def creditor_edit_view(request, pk):
     if request.method == "POST":
         form = CreditorForm(request.POST, instance=creditor)
         if form.is_valid():
+            form.make_room(request.user)
             form.save()
+            form.say(request, "creditors")
             messages.success(request, _("Creditor '%(name)s' updated successfully.") % {"name": creditor.name})
             if form.posted_old_interest:
                 messages.info(request, _("Posted %(amount)s of interest that had built up under the old terms.") % {
@@ -317,7 +321,7 @@ def creditor_statement_view(request, pk):
 
         return respond_statement(request, request.GET["export"], person=creditor, side=creditors().words, transactions=all_transactions,
                                  out_type=Transaction.BORROW, year=selected_year, month=selected_month,
-                                 period_label=_period_label(selected_year, selected_month))
+                                 period_label=_period_label(selected_year, selected_month), look="creditor_statement")
     transactions = all_transactions
     if selected_year:
         transactions = transactions.filter(date__year=selected_year)
@@ -353,6 +357,9 @@ def creditor_statement_view(request, pk):
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/creditors/{creditor.pk}/",
         downloads=True,
+        look="creditor_statement",
+        words={"person": creditor.name + (f" ({creditor.name_bn})" if creditor.name_bn else ""), "phone": creditor.phone or "", "left": money(remaining),
+               "out": money(stats["borrowed"]), "back": money(stats["paid"]), "period": period_label or _("All time")},
     )
 
 
@@ -374,10 +381,10 @@ def creditor_list_view(request):
 
 @login_required
 def creditor_import_template_view(request):
-    rows = [(_("Karim Uddin"), "করিম উদ্দিন", "01711000000", _("Friend"), _("Borrowed for shop setup"), "5000", "2025-01-15", "")]
+    rows = [(_("Karim Uddin"), "করিম উদ্দিন", "01711000000", _("Friend"), _("Borrowed for shop setup"), "5000", "2025-01-15", "", "")]
     return _csv_response(
         "creditor_import_template.xlsx",
-        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date"), _("Serial number")],
         rows,
     )
 
@@ -413,6 +420,7 @@ def creditor_import_view(request):
             phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
+        serials.imported(creditor, rows.value(row, "serial number", "serial", "serial no"))
         if opening_balance:
             Transaction.objects.create(
                 creditor=creditor,

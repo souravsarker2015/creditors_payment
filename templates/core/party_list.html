@@ -92,6 +92,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       <label class="cl-sort"><span>{% translate "Sort" %}</span>
         <select name="sort" class="form-input" onchange="this.form.submit()">{% for value, label in sort_options %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <noscript><button type="submit" class="btn btn-secondary btn-sm">{% translate "Show" %}</button></noscript>
+      <a href="{% url 'people_order' side.kind %}" class="btn btn-ghost btn-sm" data-tip="{% translate 'Give them serial numbers: the list, the Excel sheet and the PDF follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a>
     </form>
     <div class="pl-toolbar-end">
       <p class="text-xs" style="color: var(--text-muted);">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} shown{% plural %}{{ counter }} shown{% endblocktranslate %}</p>
@@ -105,6 +106,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
           <p class="menu-label">{% blocktranslate count counter=page_obj.paginator.count %}All {{ counter }} shown, with totals{% plural %}All {{ counter }} shown, with totals{% endblocktranslate %}</p>
           <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}<span><b>{% translate "Excel" %}</b><small>{% translate "A sheet you can sort and sum" %}</small></span></a>
           <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "PDF report" %}</b><small>{% translate "To print, or send on WhatsApp" %}</small></span></a>
+          <a href="{% url 'file_look' side.key %}" class="menu-item" role="menuitem">{% include "partials/icon.html" with name="palette" %}<span><b>{% translate "How it looks…" %}</b><small>{% translate "Your text on top or at the bottom, columns, colour" %}</small></span></a>
           <button type="button" class="menu-item" role="menuitem" @click="sign = !sign" :aria-expanded="sign">{% include "partials/icon.html" with name="edit" %}<span><b>{% translate "With a place to sign…" %}</b><small>{% translate "Lines at the end for you and one more person" %}</small></span></button>
           <form method="get" class="pl-sign" x-show="sign" x-cloak x-transition.opacity.duration.100ms>
             {% for key, value in export_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
@@ -144,7 +146,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
         {% for p in page_obj %}
         {% url urls.detail p.pk as detail_url %}
         <tr class="{% if not p.is_active %}is-inactive{% endif %}{% if p.remaining_amt <= 0 %} is-settled{% endif %}">
-          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a>
+          <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{% if p.serial %}<span class="pl-no num">{{ p.serial }}</span> {% endif %}{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a>
             {% if p.message %}<div class="pl-under">{% include "core/_party_quick.html" with compact=True %}</div>{% endif %}</td>
           <td>{% if p.said %}<span class="badge" data-tone="{{ p.said.tone }}">{{ p.said.words }}</span>{% elif p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="num">{{ p.out_amt|money }}</td>
@@ -180,7 +182,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       <div class="entity-head">
         <a href="{{ detail_url }}" class="avatar">{{ cr.name|first }}</a>
         <div class="min-w-0 flex-1">
-          <h3 class="entity-name"><a href="{{ detail_url }}">{{ cr.name }}</a></h3>{% if cr.name_bn %}<p class="pl-bn" lang="bn">{{ cr.name_bn }}</p>{% endif %}
+          <h3 class="entity-name">{% if cr.serial %}<span class="pl-no num" title="{% translate 'Serial number' %}">{{ cr.serial }}</span> {% endif %}<a href="{{ detail_url }}">{{ cr.name }}</a></h3>{% if cr.name_bn %}<p class="pl-bn" lang="bn">{{ cr.name_bn }}</p>{% endif %}
           <p class="entity-meta">{% with c=cr.get_category_display %}{{ c }}{% if cr.phone %}{% if c %} · {% endif %}{{ cr.phone }}{% endif %}{% endwith %}</p>
         </div>
         {% url urls.edit cr.pk as edit_url %}{% url urls.toggle cr.pk as toggle_url %}

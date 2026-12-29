@@ -5,10 +5,13 @@ def bell(request):
         return {}
     from apps.accounts.models import ServerSettings
 
-    from .models import Notification
+    from django.db.models import Count, Q
+
+    from .models import Level, Notification
 
     s = ServerSettings.current()
     if not s.notify_on:
         return {"bell": None}
-    return {"bell": {"unread": Notification.objects.filter(user=user, read_at__isnull=True).count(), "poll": s.notify_poll,
+    n = Notification.objects.filter(user=user, read_at__isnull=True).aggregate(all=Count("pk"), urgent=Count("pk", filter=Q(level=Level.CRITICAL)))
+    return {"bell": {"unread": n["all"], "urgent": n["urgent"], "poll": s.notify_poll,
                      "push_key": s.push_public if s.push_on else ""}}

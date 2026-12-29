@@ -13,10 +13,12 @@ from django.views.decorators.http import require_POST
 
 from apps.core.masking import hides, mask
 
-from .models import Kind, Notification
+from . import groups as gr
+from .models import Kind, Level, Notification
 from .services import mark_read, muted
 
-PANEL_SIZE = 8
+PANEL_SIZE = 8                # lines in the drop-down: one alone, or several alike (groups.py)
+PANEL_ROWS = 80               # …made from the newest this many
 PAGE_SIZE = 30
 ICONS = {Kind.DUE: "banknotes", Kind.CARD: "cards", Kind.BUDGET: "pie", Kind.SHORT: "wallet",
          Kind.ENTERED: "repeat", Kind.GOAL: "trophy", Kind.FARM: "sun", Kind.WORK: "check", Kind.SAFETY: "shield", Kind.APP: "server"}
@@ -29,7 +31,7 @@ def _decorate(rows):
 
 
 def _day_groups(rows, today):
-    """[(label, [Notification])]: Today, Yesterday, then the date."""
+    """[(label, [Group])]: Today, Yesterday, then the date."""
     from django.utils.formats import date_format
 
     groups = []
@@ -39,7 +41,7 @@ def _day_groups(rows, today):
         if not groups or groups[-1][0] != label:
             groups.append((label, []))
         groups[-1][1].append(n)
-    return groups
+    return [(label, gr.group(rows)) for label, rows in groups]
 
 
 @login_required
@@ -56,7 +58,9 @@ def notification_list_view(request):
         qs = qs.filter(read_at__isnull=True)
     if kind:
         qs = qs.filter(kind=kind)
-    page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
+    urgent = {"read_at__isnull": True, "level": Level.CRITICAL}          # these stand on top, whatever day they came
+    first = _decorate(list(qs.filter(**urgent)))
+    page = Paginator(qs.exclude(**urgent), PAGE_SIZE).get_page(request.GET.get("page"))
     _decorate(page.object_list)
     unread_by_kind = _unread_by_kind(mine)
     from apps.accounts.models import ServerSettings
@@ -69,6 +73,7 @@ def notification_list_view(request):
     query.pop("page", None)
     return render(request, "notifications/list.html", {
         "page_obj": page,
+        "first": gr.group(first) if page.number == 1 else [],
         "pagination_window": _build_pagination_window(page),
         "base_query_string": query.urlencode(),
         "worker": jobs.background(),
@@ -145,13 +150,23 @@ def _unread_by_kind(qs):
 @login_required
 @never_cache
 def panel_view(request):
-    """The drop-down under the bell: the newest few, filled in when it opens."""
+    """The drop-down under the bell, filled in when it opens: what needs you, what's new, what you've seen; what's alike on one line."""
     mine = Notification.objects.filter(user=request.user)
-    rows = _decorate(list(mine[:PANEL_SIZE]))
+    unread = _decorate(list(mine.filter(read_at__isnull=True)[:PANEL_ROWS]))
+    rows = unread + (_decorate(list(mine.filter(read_at__isnull=False)[:PANEL_SIZE])) if len(unread) < PANEL_ROWS else [])
+    sections, shown, room = [], 0, PANEL_SIZE
+    for name, found in gr.sections(rows):
+        found = found[:room]
+        if not found:
+            break
+        sections.append((name, found))
+        room -= len(found)
+        shown += sum(len(g.rows) for g in found)
     return render(request, "notifications/_panel.html", {
-        "rows": rows,
+        "sections": sections,
         "unread": mine.filter(read_at__isnull=True).count(),
-        "more": max(mine.count() - len(rows), 0),
+        "urgent": gr.urgent(request.user),
+        "more": max(mine.count() - shown, 0),
     })
 
 
@@ -163,7 +178,7 @@ def count_view(request):
     from django.urls import reverse
 
     unread = Notification.objects.filter(user=request.user, read_at__isnull=True)
-    data = {"unread": unread.count(),
+    data = {"unread": unread.count(), "urgent": gr.urgent(request.user),
             "latest": Notification.objects.filter(user=request.user).order_by("-pk").values_list("pk", flat=True).first() or 0}
     after = request.GET.get("after", "")
     if after.isdigit():
@@ -207,6 +222,8 @@ def read_all_view(request):
     kind = request.POST.get("kind", "")
     if kind in Kind.values:
         qs = qs.filter(kind=kind)
+    if "ids" in request.POST:                                # a group's own button: only those
+        qs = qs.filter(pk__in=[int(x) for x in request.POST["ids"].split(",")[:500] if x.isdigit() and len(x) < 12])
     n = mark_read(qs)
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return JsonResponse({"unread": Notification.objects.filter(user=request.user, read_at__isnull=True).count()})

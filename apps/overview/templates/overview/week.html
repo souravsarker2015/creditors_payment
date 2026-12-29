@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "This week" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "This week" %}</h1>
+      <p class="page-subtitle">{% blocktranslate with a=today|date:"j M" b=end|date:"j M" %}{{ a }} to {{ b }}: what to pay, who to ask and what to check, one tap each.{% endblocktranslate %}</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <dl class="wk-sum">
+      <div><dt>{% translate "To pay" %}</dt><dd{% if pay %} data-tone="critical"{% endif %}>{{ pay|money }}</dd></div>
+      <div><dt>{% translate "To come in" %}</dt><dd{% if get %} data-tone="good"{% endif %}>{{ get|money }}</dd></div>
+      {% if held %}<div><dt>{% translate "With merchants" %}{% translate "Card money they should give back by then. It goes back to the cards, so it isn't counted in what comes in." as info_text %}{% include "partials/info.html" with text=info_text %}</dt><dd>{{ held|money }}</dd></div>{% endif %}
+      {% if f.tracked %}<div><dt>{% translate "In your wallets now" %}</dt><dd>{{ f.now|money }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  {% if f.short %}
+  <a href="{% url 'upcoming' %}?days=7" class="callout" data-tone="critical" role="status">{% include "partials/icon.html" with name="alert" %}
+    <span class="min-w-0"><b class="callout-title block">{% blocktranslate with date=f.short.0.date|date:"l, j M" amount=f.short.1|money %}Money may run short on {{ date }} — about {{ amount }} short{% endblocktranslate %}</b>
+    <span class="callout-text">{% translate "See it day by day" %}</span></span></a>
+  {% endif %}
+  {% if settled %}
+  <div class="callout" data-tone="good">{% include "partials/icon.html" with name="check" %}
+    <p class="callout-text min-w-0">{% translate "Done in the last 7 days:" %} {% if settled.out.0 %}{% blocktranslate count n=settled.out.0 with amount=settled.out.1|money %}{{ n }} payment made ({{ amount }}){% plural %}{{ n }} payments made ({{ amount }}){% endblocktranslate %}{% endif %}{% if settled.out.0 and settled.in.0 %} · {% endif %}{% if settled.in.0 %}{% blocktranslate count n=settled.in.0 with amount=settled.in.1|money %}money came back {{ n }} time ({{ amount }}){% plural %}money came back {{ n }} times ({{ amount }}){% endblocktranslate %}{% endif %}</p></div>
+  {% endif %}
+
+  {% if late %}
+  <section class="card wk-day" data-late>
+    <h2 class="wk-day-head">{% translate "Late: these first" %}<small>{{ late|length }}</small></h2>
+    <ul class="wk-list">{% for r in late %}{% include "overview/_week_row.html" %}{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% for d in days %}
+  <section class="card wk-day">
+    <h2 class="wk-day-head">{% if d.n == 0 %}{% translate "Today" %}{% elif d.n == 1 %}{% translate "Tomorrow" %}{% else %}{{ d.date|date:"l" }}{% endif %}<small>{{ d.date|date:"j M" }}</small></h2>
+    {% if d.rows %}<ul class="wk-list">{% for r in d.rows %}{% include "overview/_week_row.html" %}{% endfor %}</ul>
+    {% else %}<p class="wk-row wk-quiet">{% if late %}{% translate "Nothing else for today." %}{% elif todo %}{% translate "Nothing to do today." %}{% else %}{% translate "Nothing to do this week. Enjoy it!" %}{% endif %}</p>{% endif %}
+  </section>
+  {% endfor %}
+  {% if quiet and days|length > 1 %}<p class="wk-quiet">{% translate "Nothing on:" %} {% for q in quiet %}{{ q|date:"l" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <p><a href="{% url 'upcoming' %}" class="link">{% translate "Further ahead: upcoming money" %}</a></p>
+</div>
+{% endblock %}

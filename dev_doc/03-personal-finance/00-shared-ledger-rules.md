@@ -61,6 +61,10 @@
 
 `UniqueNameMixin` একই ব্যবহারকারীর একই নামের দ্বিতীয় রেকর্ড আটকায় (বড়-ছোট হাতের অক্ষর ও অতিরিক্ত ফাঁকা উপেক্ষা করে), কারণ একজনের দুটি রেকর্ড ব্যালেন্সকে দুই ভাগ করে ফেলে। Quick-add popup `allow_same_name=True` দিয়ে এটি বন্ধ রাখে এবং বিদ্যমান রেকর্ডটিই বেছে নেয়।
 
+## নিজের ক্রম ও ফাইলের চেহারা
+
+তিন খাতাতেই একই: `serial` আর `FileLook`: [Excel ও PDF নিজের মতো সাজানো](../07-platform/file-looks.md)।
+
 ## Excel export / import
 
 ২২ ডিসেম্বর ২০২৬ থেকে সব download ও import Excel (`.xlsx`) — বিস্তারিত [shared-utilities](../07-platform/shared-utilities.md#excel-download-ও-import-sheetspy)।

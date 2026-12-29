@@ -23,6 +23,8 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from apps.core.once import rows_of
+
 from . import services as sv
 from .models import LOUNGE_ANY, AutoPay, Card, CardChange, CardEntry, CardRepeat, DisputeResult, EntryKind, PayRoute
 
@@ -148,7 +150,8 @@ def replaced(card, last4, expiry, on):
 def new_number(card, today):
     """The new card of the last two weeks, while subscriptions may still have the old number: (CardChange, [CardRepeat])
     or None."""
-    c = card.changes.filter(kind=CardChange.NEW, date__gte=today - timedelta(days=NEW_NUMBER_DAYS), date__lte=today).first()
+    since = today - timedelta(days=NEW_NUMBER_DAYS)
+    c = next((x for x in rows_of(card, "changes", card.changes.all) if x.kind == CardChange.NEW and since <= x.date <= today), None)
     subs = subscriptions(card) if c else []
     return (c, subs) if subs else None
 

@@ -142,9 +142,12 @@ def areas():
 
 def name_of(match):
     """The page a request is on, as pages are named here ("pick:lend", "business:ponds")."""
-    name = getattr(match, "view_name", None) or ""
-    if name == "pick" and match.kwargs.get("kind"):
-        return f"{name}:{match.kwargs['kind']}"
+    if match is None:                          # stopped before it got to a page (no dashboard for them at all)
+        return ""
+    name = match.view_name or ""
+    arg = match.kwargs.get({"pick": "kind", "people_order": "kind", "file_look": "key"}.get(name, ""))
+    if arg:
+        return f"{name}:{arg}"
     return f"{name}:one" if name == "work:exam" and match.kwargs else name       # (sitting one exam has the same name as the list)
 
 

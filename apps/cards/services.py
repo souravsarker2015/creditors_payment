@@ -58,10 +58,10 @@ from django.utils.functional import cached_property
 from django.utils.formats import date_format
 from django.utils.translation import get_language, gettext as _, ngettext
 
-from apps.core.once import once, rows_of
+from apps.core.once import once, rows_of, share_out
 from apps.core.templatetags.ui import dollars, money
 
-from .models import (DEFAULT_NETWORKS, AddonSettle, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
+from .models import (DEFAULT_NETWORKS, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardBank, CardEntry, CardRepeat, CardNetwork, ChargeType, EmiPlan, EntryKind, Merchant, MerchantReturn,
                      MfsFees, PayRoute, PointsMove, UsdMove, UsdQuota, WaiveWindow)
 
 ZERO = Decimal(0)
@@ -265,8 +265,11 @@ class Event:
         return self.billable < 0 and not self.fresh
 
 
+ENTRY_WITH = ("wallet", "merchant", "from_card", "holder", "category")
+
+
 def _entries(card):
-    return rows_of(card, "entries", lambda: card.entries.select_related("wallet", "merchant", "from_card", "holder", "category"))
+    return rows_of(card, "entries", lambda: card.entries.select_related(*ENTRY_WITH))
 
 
 def _paid_for(card):
@@ -1178,6 +1181,7 @@ def _states(user, today):
     cards = list(user_cards(user))
     for c in cards:
         c.user = user                                # known already: not asked again for each
+    _read_together(cards)
     reps = {}
     for r in CardRepeat.objects.filter(card__in=cards, is_active=True):       # one query for every card's coming ones
         reps.setdefault(r.card_id, []).append(r)
@@ -1187,6 +1191,17 @@ def _states(user, today):
         st.reps = reps.get(c.pk, [])
         out.append(st)
     return [s for s in out if s.card.is_active or s.owed or s.to_pay]
+
+
+def _read_together(cards):
+    """What every card is asked for on the overview, today's and the plan's pages: one question for all of them, not one for each."""
+    share_out(cards, "entries", "card", lambda: CardEntry.objects.filter(card__in=cards).select_related(*ENTRY_WITH))
+    share_out(cards, "paid_for", "from_card", lambda: CardEntry.objects.filter(from_card__in=cards).select_related("card"))
+    share_out(cards, "emis", "card", lambda: EmiPlan.objects.filter(card__in=cards))
+    share_out(cards, "addons", "card", lambda: AddonCard.objects.filter(card__in=cards))
+    share_out(cards, "bill_checks", "card", lambda: BillCheck.objects.filter(card__in=cards))
+    turned = [c for c in cards if c.usd_convert]
+    share_out(turned, "usd_moves", "card", lambda: UsdMove.objects.filter(card__in=turned))
 
 
 # ── Healthy use, across the cards ────────────────────────────────────────────
@@ -2489,7 +2504,7 @@ def bill_to_check(st, today, checks=None, wait=0):
 def last_checks(card):
     """{bill date: its latest BillCheck}."""
     out = {}
-    for c in card.bill_checks.all():          # newest first
+    for c in rows_of(card, "bill_checks", card.bill_checks.all):          # newest first
         out.setdefault(c.bill_date, c)
     return out
 

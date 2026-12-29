@@ -60,6 +60,7 @@ def _url(name, *args, query=""):
 # (title, url name, area, capability or ""[, other words someone may type]).
 PAGES = [
     (gettext_noop("Home"), "home", "personal", ""),
+    (gettext_noop("This week"), "week", "personal", "to do seven days bills today tomorrow late what now"),
     (gettext_noop("Upcoming money"), "upcoming", "personal", ""),
     (gettext_noop("Money report"), "money_report", "personal", ""),
     (gettext_noop("Net Worth"), "networth", "personal", ""),

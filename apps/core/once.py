@@ -51,6 +51,21 @@ def rows_of(obj, name, ask):
     return list(rows)
 
 
+def share_out(objs, name, field, ask):
+    """rows_of() for many objects with one question instead of one each: the rows of `ask()` (a queryset, in the order wanted) go to
+    the object their `field` points to. Only while a page is being read; otherwise nothing is asked, and each asks for its own."""
+    told = _told.get()
+    if told is None or not objs:
+        return
+    each = {o.pk: (o, []) for o in objs}
+    for row in ask():
+        obj, rows = each[getattr(row, f"{field}_id")]
+        setattr(row, field, obj)
+        rows.append(row)
+    for obj, rows in each.values():
+        told.setdefault((name, id(obj)), (obj, rows))
+
+
 class OnceMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

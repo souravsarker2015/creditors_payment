@@ -1,9 +1,10 @@
-{% load i18n %}{# The drop-down under the bell (filled in when it opens): the newest few. #}
-<div data-bell-unread="{{ unread }}" hidden></div>
-{% if rows %}
-<div class="ntf-list">
-  {% for n in rows %}{% include "notifications/_row.html" %}{% endfor %}
-</div>
+{% load i18n %}{# The drop-down under the bell (filled in when it opens): what needs you first, what is alike together (groups.py). #}
+<div data-bell-unread="{{ unread }}" data-bell-urgent="{{ urgent }}" hidden></div>
+{% if sections %}
+{% for name, groups in sections %}
+<h3 class="ntf-day">{{ name }}</h3>
+<div class="ntf-list">{% for g in groups %}{% include "notifications/_group.html" %}{% endfor %}</div>
+{% endfor %}
 {% if more %}<p class="ntf-more">{% blocktranslate count counter=more %}{{ counter }} more on the notifications page{% plural %}{{ counter }} more on the notifications page{% endblocktranslate %}</p>{% endif %}
 {% else %}
 <div class="ntf-empty">

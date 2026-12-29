@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}How a kind of Excel and PDF file looks (core/filelook.py): the person's texts, columns, paper, colour and signature, with the paper beside it.{% endcomment %}
+{% block title %}{% translate "How your files look" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page stack fl-page" x-data="fileLook" data-url="{% url 'file_look_preview' kind.key %}" data-lost="{% translate "The preview couldn't be loaded. Check your connection." %}">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ back_name }}</a>
+      <h1 class="page-title">{% translate "How your files look" %}</h1>
+      <p class="page-subtitle">{% translate "Your own text on top and at the bottom, the columns you want, the paper and the colour. It's for the Excel sheet and the PDF. What you leave empty stays as it is." %}</p>
+    </div>
+  </header>
+
+  <nav class="rc-cur" aria-label="{% translate 'Which file' %}">
+    {% for k in kinds %}<a href="{% url 'file_look' k.key %}" class="rc-cur-chip"{% if k.key == kind.key %} aria-current="true"{% endif %}>{{ k.name }}</a>{% endfor %}
+  </nav>
+
+  <div class="fl-two">
+    <section class="card fl-see" id="see" aria-label="{% translate 'Preview' %}">
+      <div class="card-header"><div><h2 class="card-title">{% translate "Preview" %}</h2><p class="card-subtitle">{% translate "With your own records. It changes as you type." %}</p></div>
+        <button type="submit" form="fl-form" formaction="{% url 'file_look_preview' kind.key %}" formnovalidate name="export" value="pdf" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Try the PDF" %}</button></div>
+      <div class="fl-scroll" :class="busy && 'is-busy'" x-ref="paper" tabindex="0" role="region" aria-label="{% translate 'Preview' %}">{% include "core/_file_paper.html" %}</div>
+      <p class="help fl-lost" x-show="lost" x-cloak role="status" x-text="lost"></p>
+    </section>
+
+    <form method="post" id="fl-form" class="fl-form" novalidate x-ref="form" @input="soon()" @change="soon()" @cn-change="soon()" @focusin="at = $event.target">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+      <section class="card">
+        <div class="card-header"><div><h2 class="card-title">{% translate "Your texts" %}</h2><p class="card-subtitle">{% translate "Words that fill themselves in: tap where you're typing, then tap one of these." %}</p></div></div>
+        <div class="card-body form-stack">
+          <div class="fl-words">{% for w, name in words %}<button type="button" class="rc-cur-chip" @mousedown.prevent @click="word('{{ w }}')" title="{{ '{' }}{{ w }}{{ '}' }}">{{ name }}</button>{% endfor %}</div>
+          {% include "partials/field.html" with field=form.top_text %}
+          {% include "core/_file_side.html" with field=form.top_side %}
+          {% include "partials/field.html" with field=form.bottom_text %}
+          {% include "core/_file_side.html" with field=form.bottom_side %}
+          {% include "partials/field.html" with field=form.text_size %}
+          {% include "partials/field.html" with field=form.title %}
+          {% include "partials/field.html" with field=form.subtitle %}
+          {% include "partials/field.html" with field=form.foot_line %}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><div><h2 class="card-title">{% translate "Columns" %}</h2><p class="card-subtitle">{% translate "Turn one off, move it, or give it your own name." %}</p></div></div>
+        <ol class="pb-list" x-ref="cols">
+          {% for c in columns %}
+          <li class="pb-row fl-col">
+            <input type="hidden" name="col" value="{{ c.key }}">
+            <label class="check"><input type="checkbox" name="on_{{ c.key }}" value="1"{% if c.on %} checked{% endif %} aria-label="{% blocktranslate with name=c.usual %}Show {{ name }}{% endblocktranslate %}"></label>
+            <input type="text" name="label_{{ c.key }}" value="{{ c.label }}" maxlength="40" class="form-input input-compact" placeholder="{{ c.usual }}" aria-label="{% blocktranslate with name=c.usual %}Your name for {{ name }}{% endblocktranslate %}">
+            {% if c.excel %}<small>{% translate "Excel only" %}</small>{% endif %}
+            <button type="button" class="icon-btn" data-do="up" @click="move($el, -1)" aria-label="{% translate 'Move up' %}: {{ c.usual }}">{% include "partials/icon.html" with name="arrow-up" %}</button>
+            <button type="button" class="icon-btn" data-do="down" @click="move($el, 1)" aria-label="{% translate 'Move down' %}: {{ c.usual }}">{% include "partials/icon.html" with name="arrow-down" %}</button>
+          </li>
+          {% endfor %}
+        </ol>
+        {% if has_numbers %}<div class="card-body">{% include "partials/field.html" with field=form.numbers %}<p class="help"><a href="{% url 'people_order' kind.side %}" class="link">{% translate "Set the order" %}</a></p></div>{% endif %}
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">{% translate "What to show" %}</h2></div>
+        <div class="card-body fl-parts">
+          {% for key, name, text, on in parts %}
+          <label class="check"><input type="checkbox" name="show" value="{{ key }}"{% if on %} checked{% endif %}><span><span class="check-label">{{ name }}</span><span class="help mt-0.5 block">{{ text }}</span></span></label>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">{% translate "Paper and colour" %}</h2></div>
+        <div class="card-body form-stack">
+          <div class="field"><span class="label" id="fl-up">{% translate "The paper is" %}</span>
+            <div class="seg seg-block" role="radiogroup" aria-labelledby="fl-up">
+              <label class="seg-item"><input type="radio" class="sr-only" name="upright" value="False"{% if not form.instance.upright %} checked{% endif %}><span>{% translate "Lying" %}</span></label>
+              <label class="seg-item"><input type="radio" class="sr-only" name="upright" value="True"{% if form.instance.upright %} checked{% endif %}><span>{% translate "Upright" %}</span></label>
+            </div><p class="help">{% translate "Upright has less room: turn a few columns off." %}</p></div>
+          {% include "partials/field.html" with field=form.paper %}
+          {% include "partials/field.html" with field=form.table_size %}
+          <div class="field"><span class="label" id="fl-colour">{% translate "Colour" %}</span>
+            <div class="goal-colors" role="radiogroup" aria-labelledby="fl-colour">{% for key, name, hex in colours %}<label class="goal-color" title="{{ name }}" style="--g: {{ hex }}"><input type="radio" class="sr-only" name="colour" value="{{ key }}" aria-label="{{ name }}"{% if form.instance.colour == key %} checked{% endif %}><span aria-hidden="true"></span></label>{% endfor %}</div></div>
+        </div>
+      </section>
+
+      <section class="card" x-data="{ sign: {{ form.instance.sign|yesno:'true,false' }} }">
+        <div class="card-header"><h2 class="card-title">{% translate "Signature" %}</h2></div>
+        <div class="card-body form-stack">
+          <label class="check"><input type="checkbox" name="sign" x-model="sign"{% if form.instance.sign %} checked{% endif %}><span><span class="check-label">{{ form.sign.label }}</span><span class="help mt-0.5 block">{% translate "Lines at the end for you and one more person" %}</span></span></label>
+          <div class="form-stack" x-show="sign"{% if not form.instance.sign %} x-cloak{% endif %}>
+            {% include "partials/field.html" with field=form.sign_name %}
+            {% include "partials/field.html" with field=form.sign_title %}
+            {% include "partials/field.html" with field=form.sign_second %}
+            {% include "partials/field.html" with field=form.sign_date %}
+          </div>
+        </div>
+      </section>
+
+      <section class="card"><div class="card-body">{% include "partials/field.html" with field=form.also %}</div></section>
+      <div class="fl-bar">
+        <a href="#see" class="btn btn-secondary fl-jump">{% include "partials/icon.html" with name="eye" %}{% translate "Preview" %}</a>
+        <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+      </div>
+    </form>
+  </div>
+
+  {% if look.pk %}
+  <form method="post" action="{% url 'file_look_reset' kind.key %}" data-confirm="{% translate 'Put this file back as it was at first? Your texts and choices for it are taken out.' %}">{% csrf_token %}
+    <button type="submit" class="btn btn-ghost">{% include "partials/icon.html" with name="undo" %}{% translate "Back to how it was at first" %}</button></form>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("fileLook", function () {
+    return {
+      at: null, busy: false, lost: "", _t: 0, _asked: null,
+      init: function () { this.ends(); this.fit(); window.addEventListener("resize", this.fit.bind(this)); },
+      fit: function () {                                         // the whole width of the paper in view, as far as it stays readable
+        var box = this.$refs.paper, paper = box.firstElementChild, style = getComputedStyle(box);
+        paper.style.zoom = 1;
+        paper.style.zoom = Math.min(1, Math.max(.6, (box.clientWidth - parseFloat(style.paddingLeft) * 2) / paper.offsetWidth));
+      },
+      soon: function () { clearTimeout(this._t); this._t = setTimeout(this.draw.bind(this), 450); },
+      draw: function () {
+        var self = this, body = new FormData(this.$refs.form), ask = new AbortController();
+        if (this._asked) this._asked.abort();
+        this._asked = ask;
+        this.busy = true;
+        fetch(this.$root.dataset.url, { method: "POST", body: body, signal: ask.signal, headers: { "X-Requested-With": "XMLHttpRequest" } })
+          .then(function (r) { if (!r.ok || r.redirected) throw new Error(r.status); return r.text(); })
+          .then(function (html) { self.$refs.paper.innerHTML = html; self.fit(); self.busy = false; self.lost = ""; })
+          .catch(function (e) { if (e.name !== "AbortError") { self.busy = false; self.lost = self.$root.dataset.lost; } });
+      },
+      /* a word that fills itself in, where the cursor is: a line, or one of the two texts (their editor puts it in) */
+      word: function (w) {
+        var el = this.at, text = "{" + w + "}", ed = el && el.closest(".cn-editor");
+        if (!ed && !(el && el.hasAttribute("data-word"))) ed = this.$refs.form.querySelector(".cn-editor");
+        if (ed) { Alpine.$data(ed).insert(text); return; }
+        el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+        el.focus();
+        this.soon();
+      },
+      move: function (btn, by) {
+        var row = btn.closest("li"), other = by < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!other) return;
+        if (by < 0) other.before(row); else other.after(row);
+        this.ends();
+        (btn.disabled ? row.querySelector('[data-do="' + (by < 0 ? "down" : "up") + '"]') : btn).focus();
+        this.soon();
+      },
+      ends: function () {
+        var rows = Array.from(this.$refs.cols.children);
+        rows.forEach(function (r, i) { r.querySelector('[data-do="up"]').disabled = i === 0; r.querySelector('[data-do="down"]').disabled = i === rows.length - 1; });
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

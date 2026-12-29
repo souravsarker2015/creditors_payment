@@ -52,6 +52,7 @@
   </section>
 
   {% url 'upcoming' as upcoming_url %}{% include "partials/forecast_peek.html" with f=upcoming url=upcoming_url %}
+  <a href="{% url 'week' %}" class="wk-link">{% include "partials/icon.html" with name="doc-check" %}<span>{% translate "This week, one by one: what to pay, who to ask, what to check" %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>
 
   <nav class="quick-actions quick-actions-8 home-quick" aria-label="{% translate 'Write down' %}">
     <a href="{% url 'expense_create' %}" class="quick-action is-primary">{% include "partials/icon.html" with name="arrow-up" %}<span>{% translate "I spent" %}</span></a>

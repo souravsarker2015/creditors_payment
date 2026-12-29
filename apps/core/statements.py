@@ -20,8 +20,8 @@ from .templatetags.ui import money
 ZERO = Decimal(0)
 
 
-def respond_statement(request, fmt, *, person, side, transactions, out_type, year=None, month=None, period_label=""):
-    """side: the words — {"one", "out", "back", "left", "total_out", "total_back"}; out_type: BORROW or LEND."""
+def statement(request, *, person, side, transactions, out_type, year=None, month=None, period_label="", look=""):
+    """side: the words — {"one", "out", "back", "left", "total_out", "total_back"}; out_type: BORROW or LEND; look: filelook.KINDS."""
     every = list(transactions.order_by("date", "created_at", "pk"))
     shown = [t for t in every if (not year or t.date.year == year) and (not month or t.date.month == month)]
     start = date(year, month or 1, 1) if year else None
@@ -48,8 +48,9 @@ def respond_statement(request, fmt, *, person, side, transactions, out_type, yea
     total_out = sum((t.amount for t in every if t.transaction_type == out_type), ZERO)
     total_back = sum((t.amount for t in every if t.transaction_type != out_type), ZERO)
     left = total_out - total_back
-    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("Type"), "text", 1.2), Col(_("Note"), "note", 3.6),
-            Col(side["out"], "money", 1.35), Col(side["back"], "money", 1.35), Col(_("Balance after"), "money", 1.45)]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.15, key="date"), Col(_("Type"), "text", 1.2, key="type"),
+            Col(_("Note"), "note", 3.6, key="note"), Col(side["out"], "money", 1.35, key="out"), Col(side["back"], "money", 1.35, key="back"),
+            Col(_("Balance after"), "money", 1.45, key="balance")]
     totals = [_("This period") if (year or month) else _("Total"), "", "", "", out_sum, back_sum, balance] if shown else None
 
     who = person.name + (f" ({person.name_bn})" if getattr(person, "name_bn", "") else "")
@@ -60,15 +61,20 @@ def respond_statement(request, fmt, *, person, side, transactions, out_type, yea
     if year or month:
         summary.append((_("Period"), period_label, None))
     user = request.user
-    report = Report(
+    return Report(
         title=_("Statement of Account"), filename=f"statement-{person.name}",
         columns=cols, rows=rows, totals=totals, tones=tones,
         subtitle=" · ".join([f"{side['one']}: {who}", *facts]),
         filters=[period_label] if (year or month) else [_("All time")],
         summary=summary, prepared_for=user.get_full_name() or user.username,
-        note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note",
+        note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note", look=look,
+        words={"person": who, "phone": person.phone or "", "left": money(left), "out": money(total_out), "back": money(total_back),
+               "period": period_label or _("All time")},
     )
-    return respond(report, fmt, request)
+
+
+def respond_statement(request, fmt, **of):
+    return respond(statement(request, **of), fmt, request)
 
 
 def respond_given(request, fmt, *, person, contributions, one, year=None, month=None, period_label=""):

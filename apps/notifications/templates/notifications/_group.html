@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}One notification, or several alike as one line that opens. Needs: g (groups.Group). Optional: toggle (a button to mark it read, with `back`: where to return).{% endcomment %}
+{% if g.one %}{% with n=g.one %}<div class="ntf-item">{% include "notifications/_row.html" %}{% if toggle %}{% include "notifications/_toggle.html" %}{% endif %}</div>{% endwith %}
+{% else %}<div class="ntf-item"><details class="ntf-group">
+  <summary class="ntf-row{% if g.is_unread %} is-unread{% endif %}" data-level="{{ g.level }}">
+    <span class="ntf-ico" aria-hidden="true">{% include "partials/icon.html" with name=g.icon %}</span>
+    <span class="ntf-text"><span class="ntf-title">{{ g.title }}</span><span class="ntf-sub">{{ g.names }}</span>
+      <span class="ntf-time">{% blocktranslate with t=g.first.created_at|timesince %}{{ t }} ago{% endblocktranslate %} · {{ g.first.get_kind_display }}</span></span>
+    <span class="ntf-n">{{ g.rows|length }}{% include "partials/icon.html" with name="chevron-down" %}</span>
+  </summary>
+  <div class="ntf-in">{% for n in g.rows %}<div class="ntf-item">{% include "notifications/_row.html" %}{% if toggle %}{% include "notifications/_toggle.html" %}{% endif %}</div>{% endfor %}</div>
+</details>{% if toggle and g.is_unread %}<form method="post" action="{% url 'notifications_read_all' %}" class="ntf-toggle">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="ids" value="{{ g.ids }}">
+  <button type="submit" class="icon-btn" data-tip="{% translate 'Mark all of these as read' %}" aria-label="{% translate 'Mark all of these as read' %}">{% include "partials/icon.html" with name="check" %}</button></form>{% endif %}</div>{% endif %}

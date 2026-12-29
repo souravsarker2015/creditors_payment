@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}One thing to do (overview/week.Do). Needs: r.{% endcomment %}<li class="wk-row">
+  <span class="ledger-icon" data-tone="{% if r.late %}critical{% elif r.amount is None %}info{% elif r.is_in %}good{% else %}warn{% endif %}">{% include "partials/icon.html" with name=r.icon %}</span>
+  <a href="{{ r.url }}" class="wk-main"><b>{{ r.title }}</b><small>{{ r.detail }}</small></a>
+  {% if r.amount is not None %}<span class="ledger-amount" data-tone="{% if r.is_in %}good{% endif %}">{% if r.is_in %}+{% endif %}{{ r.amount|money }}</span>{% else %}<span></span>{% endif %}
+  {% if r.act %}<span class="wk-acts">{% if r.ask_url %}<a href="{{ r.ask_url }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Remind" %}</a>{% endif %}<a href="{{ r.act_url }}" class="btn btn-secondary btn-sm">{{ r.act }}</a></span>
+  {% elif r.amount is not None %}<span class="wk-acts wk-quiet">{% translate "Comes by itself" %}</span>{% endif %}
+</li>

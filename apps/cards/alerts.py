@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
+from apps.core.once import share_out
 from apps.core.templatetags.ui import dollars, money
 
 from .held import saved_plan
@@ -24,7 +25,7 @@ from . import rules
 from . import services as sv
 from . import merchant_mail as mmail
 from . import watch as wt
-from .models import Card, CardEntry, CardRepeat, EntryKind
+from .models import Card, CardChange, CardEntry, CardRepeat, EntryKind
 
 ZERO = Decimal(0)
 SOON = sv.SOON_DAYS
@@ -1210,7 +1211,9 @@ def care_steps(user, today):
                 "n": days, "what": e.note or e.title, "d": _d(e.date)} + ref + " "
             + _("Call and ask where it stands. When the money is back, tap “Got it back”."),
             reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Got it back"), care.back_url(e), today))
-    for c in Card.objects.filter(user=user, is_active=True):
+    in_use = list(Card.objects.filter(user=user, is_active=True))
+    share_out(in_use, "changes", "card", lambda: CardChange.objects.filter(card__in=in_use))
+    for c in in_use:
         if c.close_asked:
             by = cl.due(c)
             if today > by:

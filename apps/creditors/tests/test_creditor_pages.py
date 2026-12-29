@@ -176,7 +176,7 @@ class CreditorPageTests(TestCase):
 
     def test_the_import_template_shows_the_new_columns(self):
         header = sheets.as_text(self.client.get(reverse("creditor_import_template")).content).splitlines()[0]
-        self.assertTrue(header.endswith("Opening Balance,Date,Due date"))
+        self.assertTrue(header.endswith("Opening Balance,Date,Due date,Serial number"))
 
 
 class RecordFormStartsOpenTests(TestCase):

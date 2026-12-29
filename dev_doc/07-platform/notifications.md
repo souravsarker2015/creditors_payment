@@ -88,6 +88,13 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 - `context_processors.bell` প্রতিটি পাতায় `bell = {unread, poll}` দেয়; `notify_on` বন্ধ থাকলে `None`, তখন ঘণ্টাই দেখায় না।
 - খালি অবস্থা: "You're all caught up" আর কী কী এখানে আসবে তার ছোট ব্যাখ্যা। ফিল্টারে কিছু না মিললে আলাদা বার্তা।
 
+### একই রকমগুলো এক লাইনে ([groups.py](../../apps/notifications/groups.py), ২৯ ডিসেম্বর ২০২৬)
+
+- key-এর প্রথম শব্দ মিললে (`late`, `signin`, `card:back`…) কয়েকটা মিলে এক লাইন ("7 are late"), চাপলে খোলে; পড়া আর না-পড়া আলাদা দলে। একটাই হলে সাধারণ সারি। কিছু জমা রাখা হয় না, তাই প্রতিটা আলাদা করেই পড়া বা মোছা যায়; "Mark all of these as read" শুধু সেই দলের (`ids`)।
+- panel-এ তিন ভাগ: "Needs you" (`critical`), "New", "Seen before"।
+- **লাল সংখ্যা শুধু জরুরি কিছু না-পড়া থাকলে।** নইলে ধূসর (`data-calm`)। `notifications_count` তাই `urgent`-ও ফেরায়।
+- নতুন ধরনের key যোগ করলে `_title`-এ তার বহুবচনের লাইন দিন; না দিলে "…, and 3 more like it"।
+
 ## ঘণ্টার JavaScript ([static/js/bell.js](../../static/js/bell.js))
 
 - template: [partials/bell.html](../../templates/partials/bell.html) (বোতাম, `popovertarget="ntf"`), [notifications/_popover.html](../../apps/notifications/templates/notifications/_popover.html) (`popover` dialog)।

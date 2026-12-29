@@ -26,7 +26,7 @@ from apps.overview.people import pairs
 from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Debtor, DebtorCategory, Transaction
-from apps.core import promises
+from apps.core import promises, serials
 from apps.core import people_categories as pc
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
@@ -174,7 +174,9 @@ def debtor_create_view(request):
         if form.is_valid():
             debtor = form.save(commit=False)
             debtor.user = request.user
+            form.make_room(request.user)
             debtor.save()
+            form.say(request, "debtors")
             messages.success(request, _("Debtor '%(name)s' added successfully.") % {"name": debtor.name})
             return record_next(request, "debtor_detail", debtor.pk) or redirect("debtor_list")
     else:
@@ -188,7 +190,9 @@ def debtor_edit_view(request, pk):
     if request.method == "POST":
         form = DebtorForm(request.POST, instance=debtor)
         if form.is_valid():
+            form.make_room(request.user)
             form.save()
+            form.say(request, "debtors")
             messages.success(request, _("Debtor '%(name)s' updated successfully.") % {"name": debtor.name})
             return redirect(safe_next(request, reverse("debtor_detail", args=[debtor.pk])))
     else:
@@ -286,7 +290,7 @@ def debtor_statement_view(request, pk):
 
         return respond_statement(request, request.GET["export"], person=debtor, side=debtors().words, transactions=all_transactions,
                                  out_type=Transaction.LEND, year=selected_year, month=selected_month,
-                                 period_label=_period_label(selected_year, selected_month))
+                                 period_label=_period_label(selected_year, selected_month), look="debtor_statement")
     transactions = all_transactions
     if selected_year:
         transactions = transactions.filter(date__year=selected_year)
@@ -320,6 +324,9 @@ def debtor_statement_view(request, pk):
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/debtors/debtors/{debtor.pk}/",
         downloads=True,
+        look="debtor_statement",
+        words={"person": debtor.name + (f" ({debtor.name_bn})" if debtor.name_bn else ""), "phone": debtor.phone or "", "left": money(remaining),
+               "out": money(stats["lent"]), "back": money(stats["received"]), "period": _period_label(selected_year, selected_month) or _("All time")},
     )
 
 
@@ -341,10 +348,10 @@ def debtor_list_view(request):
 
 @login_required
 def debtor_import_template_view(request):
-    rows = [(_("Karim Uddin"), "করিম উদ্দিন", "01711000000", _("Friend"), _("Lent for emergency"), "5000", "2025-01-15", "")]
+    rows = [(_("Karim Uddin"), "করিম উদ্দিন", "01711000000", _("Friend"), _("Lent for emergency"), "5000", "2025-01-15", "", "")]
     return _csv_response(
         "debtor_import_template.xlsx",
-        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date"), _("Serial number")],
         rows,
     )
 
@@ -380,6 +387,7 @@ def debtor_import_view(request):
             phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
+        serials.imported(debtor, rows.value(row, "serial number", "serial", "serial no"))
         if opening_balance:
             Transaction.objects.create(
                 debtor=debtor,

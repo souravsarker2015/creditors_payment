@@ -637,7 +637,7 @@
             form.dataset.submitting = "1";
             form.setAttribute("aria-busy", "true");
             if (e.submitter) e.submitter.classList.add("is-submitting");
-            setTimeout(function () { unlock(form); }, 12000);        // safety net: a download, or no answer
+            setTimeout(function () { unlock(form); }, e.submitter && e.submitter.name === "export" ? 2500 : 12000);        // a file comes and the page stays; else a safety net
         });
         /* An Export button inside a live-search form downloads the file directly,
            with the filters as they are now. (HTMX handles that form's own submits,

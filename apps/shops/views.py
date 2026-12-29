@@ -25,7 +25,7 @@ from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Shop, ShopCategory, Transaction
 from apps.core import people_categories as pc
-from apps.core import promises
+from apps.core import promises, serials
 from apps.core.stats import ledger_extras
 from apps.core.status import counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _csv_response, _last_12_month_starts, _parse_iso_date, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
@@ -196,7 +196,9 @@ def shop_create_view(request):
         if form.is_valid():
             shop = form.save(commit=False)
             shop.user = request.user
+            form.make_room(request.user)
             shop.save()
+            form.say(request, "shops")
             messages.success(request, _("Shop '%(name)s' added successfully.") % {"name": shop.name})
             return record_next(request, "shop_detail", shop.pk) or redirect("shop_list")
     else:
@@ -210,7 +212,9 @@ def shop_edit_view(request, pk):
     if request.method == "POST":
         form = ShopForm(request.POST, instance=shop)
         if form.is_valid():
+            form.make_room(request.user)
             form.save()
+            form.say(request, "shops")
             messages.success(request, _("Shop '%(name)s' updated successfully.") % {"name": shop.name})
             return redirect("shop_detail", pk=shop.pk)
     else:
@@ -330,7 +334,7 @@ def shop_statement_view(request, pk):
                  "total_back": _("Total Paid")}
         return respond_statement(request, request.GET["export"], person=shop, side=words, transactions=all_transactions,
                                  out_type=Transaction.PURCHASE, year=selected_year, month=selected_month,
-                                 period_label=_period_label(selected_year, selected_month))
+                                 period_label=_period_label(selected_year, selected_month), look="shop_statement")
     transactions = all_transactions
     if selected_year:
         transactions = transactions.filter(date__year=selected_year)
@@ -364,6 +368,9 @@ def shop_statement_view(request, pk):
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/shops/{shop.pk}/",
         downloads=True,
+        look="shop_statement",
+        words={"person": shop.name + (f" ({shop.name_bn})" if shop.name_bn else ""), "phone": shop.phone or "", "left": money(remaining),
+               "out": money(stats["due"]), "back": money(stats["paid"]), "period": _period_label(selected_year, selected_month) or _("All time")},
     )
 
 
@@ -392,10 +399,10 @@ def shop_list_view(request):
 
 @login_required
 def shop_import_template_view(request):
-    rows = [(_("Rahim Store"), "রহিম স্টোর", "01711000000", _("Grocery"), _("Monthly groceries on credit"), "3000", "2025-01-15", "")]
+    rows = [(_("Rahim Store"), "রহিম স্টোর", "01711000000", _("Grocery"), _("Monthly groceries on credit"), "3000", "2025-01-15", "", "")]
     return _csv_response(
         "shop_import_template.csv",
-        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date")],
+        [_("Name"), _("Name in Bangla"), _("Phone"), _("Category"), _("Note"), _("Opening Balance"), _("Date"), _("Due date"), _("Serial number")],
         rows,
     )
 
@@ -431,6 +438,7 @@ def shop_import_view(request):
             phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
+        serials.imported(shop, rows.value(row, "serial number", "serial", "serial no"))
         if opening_balance:
             Transaction.objects.create(
                 shop=shop,

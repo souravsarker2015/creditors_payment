@@ -72,7 +72,8 @@
     // preview, a quick-add), or the real save would look like a repeat.
     var submitting = null;
     function mark(form) { submitting = form; setTimeout(function () { if (submitting === form) submitting = null; }, 0); }
-    d.addEventListener("submit", function (e) { if (!e.defaultPrevented) mark(e.target); });
+    // (a button that only makes a file to look at saves nothing: the save that follows must not look like a repeat of it)
+    d.addEventListener("submit", function (e) { if (!e.defaultPrevented && !(e.submitter && e.submitter.name === "export")) mark(e.target); });
     var nativeSubmit = HTMLFormElement.prototype.submit;
     HTMLFormElement.prototype.submit = function () { mark(this); return nativeSubmit.apply(this, arguments); };
     // Back to a page the browser kept in memory: a new save there is a new entry, not a repeat.

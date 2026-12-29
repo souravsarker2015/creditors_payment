@@ -17,5 +17,6 @@
     <span x-show="d > 0"><b x-text="taka(d)"></b> {% if r.is_card %}{% translate "more owed than the app knows." %}{% else %}{% translate "more than the app knows." %}{% endif %}</span>
     <span x-show="d < 0"><b x-text="taka(d)"></b> {% if r.is_card %}{% translate "less owed than the app says." %}{% else %}{% translate "less than the app says." %}{% endif %}</span>
     <a href="{{ r.missing }}" class="link" x-show="{% if r.is_card %}d > 0{% else %}d < 0{% endif %}">{% translate "Remember what it was? Write it down instead" %}</a>
+    {% if r.is_card %}<a :href="'{% url 'card_match' r.thing.pk %}?bank=' + v" class="link" x-show="d !== 0">{% translate "Not sure? Match the records with the bank" %}</a>{% endif %}
   </p>
 </li>

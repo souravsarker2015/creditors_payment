@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}Left, middle or right for a text of the file. Needs: field.{% endcomment %}
+<div class="seg seg-block seg-sm fl-side" role="radiogroup" aria-label="{{ field.label }}">
+  {% for value, label in field.field.choices %}<label class="seg-item"><input type="radio" class="sr-only" name="{{ field.html_name }}" value="{{ value }}"{% if field.value == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+</div>

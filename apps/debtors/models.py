@@ -4,6 +4,7 @@ from django.db.models import Sum, Q
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from apps.core import serials
 from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
@@ -49,6 +50,7 @@ class Debtor(models.Model):
     name = models.CharField(max_length=200, verbose_name=_("Name"))
     # The name written in Bangla ("রহিম উদ্দিন"): shown under the name, searched, and in the Excel sheet and the PDF
     name_bn = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Name in Bangla"))
+    serial = serials.field()                     # your own order, empty: as the list sorts (core/serials.py)
     category = models.ForeignKey(
         DebtorCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="debtors",
         verbose_name=_("Category"),

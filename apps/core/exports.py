@@ -12,6 +12,9 @@ download always says what it adds up to and what it shows.
 Notes with coloured parts (apps/core/colornote.py) keep their colours in both: rich text in Excel, coloured words in
 the PDF. A signature block (who prepared it, a second person to sign) can close the PDF and the sheet — the person
 fills it in from the Download menu (signature_from()).
+
+A report that says which kind it is (`look`) is dressed the way the person set that kind up — their own title, text on top and
+at the bottom, columns, paper, colour (apps/core/filelook.py). `Style` is all of that; the plain one is the app's own look.
 """
 import io
 from copy import copy
@@ -49,6 +52,7 @@ class Col:
     width: float = 1.0        # share of the page (PDF) — Excel widths follow from it
     tone: bool = False        # this column shows the row's tone (late in red…); none marked → the last column
     only: str = ""            # "" both | "xlsx" | "pdf" — e.g. the Bangla name in its own Excel column, under the name in the PDF
+    key: str = ""             # its name in a person's own setup of the file (filelook.py): turned off, moved, renamed
 
 
 @dataclass
@@ -57,6 +61,27 @@ class Signature:
     title: str = ""           # their role, e.g. "Owner"
     second: str = ""          # a second person to sign, e.g. "Received by" — empty: only one line
     dated: bool = True        # a "Date" under each line
+
+
+@dataclass
+class Style:
+    """What a person can change about a file (filelook.dress fills it in)."""
+    accent: tuple = ACCENT
+    upright: bool = False
+    paper: str = "A4"
+    table: str = ""           # the letters in the table: "small" | "" | "large"
+    text: str = ""            # the letters of the two texts below
+    top: str = ""             # above the figures and the table; may have coloured parts
+    top_side: str = "left"
+    bottom: str = ""          # under the table (above the place to sign)
+    bottom_side: str = "left"
+    foot: str = ""            # the small line on every page; empty: the app's own
+    hidden: frozenset = frozenset()      # "mark" | "who" | "made" | "filters" | "summary" | "note"
+
+    @property
+    def tint(self):
+        """The totals row: the colour, very light."""
+        return (226, 239, 233) if self.accent == ACCENT else tuple(round(v * 0.12 + 255 * 0.88) for v in self.accent)
 
 
 @dataclass
@@ -74,6 +99,9 @@ class Report:
     note: str = ""                                  # a line under the table (what was left out…)
     note_kind: str = "text"                         # "note": the line has coloured parts (a person's note)
     signature: Signature = None                     # a block to sign at the end, or None
+    look: str = ""                                  # which kind of file it is (filelook.KINDS): the person's own setup of it is put on
+    words: dict = field(default_factory=dict)       # what {total}, {name}… stand for in the person's own texts
+    style: Style = field(default_factory=Style)
 
     def view(self, fmt):
         """(columns, rows, totals, tones) for one format: the columns marked only for the other one left out."""
@@ -93,6 +121,16 @@ class Report:
 
     def stamp(self):
         return date_format(self.made_at, "j M Y, H:i")
+
+    def heads(self):
+        """[who it's for, when it was made], without the ones the person left out."""
+        return [x for key, x in (("who", self.prepared_for and _("Prepared for %(who)s") % {"who": self.prepared_for}),
+                                 ("made", _("Made %(when)s") % {"when": self.stamp()})) if x and key not in self.style.hidden]
+
+    def foot(self):
+        if self.style.foot:
+            return self.style.foot
+        return " · ".join(["FinTrack", str(self.title), *([] if "made" in self.style.hidden else [self.stamp()])])
 
     def filter_line(self):
         return _("Showing: %(what)s") % {"what": " · ".join(self.filters)} if self.filters else _("Showing: everything")
@@ -173,6 +211,8 @@ def as_xlsx(report):
     from openpyxl.utils import get_column_letter
 
     cols, rows, totals, tones = report.view("xlsx")
+    style, hidden = report.style, report.style.hidden
+    accent, points = style.accent, {"small": 9, "": 11, "large": 13}[style.table]
     wb = Workbook()
     ws = wb.active
     ws.title = (report.title or "Sheet")[:31].translate({ord(ch): None for ch in "[]:*?/\\"}) or "Sheet"
@@ -180,7 +220,7 @@ def as_xlsx(report):
     n = len(cols)
     hex_ = lambda rgb: "%02X%02X%02X" % rgb  # noqa: E731
     clean = lambda v: ILLEGAL_CHARACTERS_RE.sub("", str(v))  # noqa: E731
-    widths = _xlsx_widths(cols, rows)
+    widths = [w * points / 11 if points > 11 else w for w in _xlsx_widths(cols, rows)]
     tone_at = report.tone_index(cols)
     thin = Side(style="thin", color=hex_(LINE))
     top_left = Alignment(vertical="top", wrap_text=True)
@@ -230,16 +270,40 @@ def as_xlsx(report):
         return cell
 
     # the heading: title, what it is, who it's for and when, what it shows
-    put(1, 1, report.title, font=Font(bold=True, size=18, color=hex_(ACCENT)))
+    put(1, 1, report.title, font=Font(bold=True, size=18, color=hex_(accent)))
     ws.row_dimensions[1].height = 28
-    line2 = " · ".join(x for x in (report.subtitle, report.prepared_for and _("Prepared for %(who)s") % {"who": report.prepared_for},
-                                    _("Made %(when)s") % {"when": report.stamp()}) if x)
+    line2 = " · ".join(str(x) for x in (report.subtitle, *report.heads()) if x)
     put(2, 1, line2, font=Font(size=10, color=hex_(MUTED)))
-    put(3, 1, report.filter_line(), font=Font(size=10, italic=True, color=hex_(MUTED)))
+    if "filters" not in hidden:
+        put(3, 1, report.filter_line(), font=Font(size=10, italic=True, color=hex_(MUTED)))
     r = 4
 
+    def own_text(at, text, side):
+        """The person's own words over the whole width, in their colours."""
+        size = {"small": 9, "": 11, "large": 14}[style.text]
+        put(at, 1, text, "note", font=Font(size=size, color=hex_(INK)))
+        if back := note_fill(text):
+            for c in range(1, n + 1):
+                ws.cell(row=at, column=c).fill = back
+        if n > 1:
+            ws.merge_cells(start_row=at, start_column=1, end_row=at, end_column=n)
+        ws.cell(row=at, column=1).alignment = Alignment(horizontal=side, vertical="top", wrap_text=True)
+        lines = _lines(colornote.plain(text), (sum(widths) - 3) * 11 / size)
+        ws.row_dimensions[at].height = min(400, size * 1.4 * lines + 4)
+        return lines
+
+    top_lines = 0
+    if style.top:
+        top_lines = own_text(r, style.top, style.top_side)
+        r += 1
+
     # the summary boxes, as on top of the PDF: a small label over a big number
-    if report.summary:
+    if report.summary and "summary" not in hidden and n < len(report.summary):      # few columns: one under the other
+        for label, value, tone in report.summary:
+            r += 1
+            put(r, 1, f"{label}: {value}", font=Font(size=11, bold=True, color=hex_(TONES.get(tone, accent))))
+        r += 2
+    elif report.summary and "summary" not in hidden:
         r += 1
         span = max(1, n // len(report.summary))
         box_fill = PatternFill("solid", fgColor="F7F6F0")
@@ -248,7 +312,7 @@ def as_xlsx(report):
             if c1 > n:
                 break
             c2 = min(n, c1 + span - 1)
-            color = hex_(TONES.get(tone, ACCENT))
+            color = hex_(TONES.get(tone, accent))
             edge = Side(style="thick", color=color)
             put(r, c1, str(label).upper(), font=Font(size=8, bold=True, color=hex_(MUTED)), fill=box_fill,
                 border=Border(left=edge), alignment=Alignment(vertical="bottom", indent=1))
@@ -266,9 +330,9 @@ def as_xlsx(report):
 
     head = r
     for c, col in enumerate(cols, 1):
-        put(head, c, col.label, font=Font(bold=True, color="FFFFFF"), fill=PatternFill("solid", fgColor=hex_(ACCENT)),
+        put(head, c, col.label, font=Font(bold=True, color="FFFFFF"), fill=PatternFill("solid", fgColor=hex_(accent)),
             alignment=Alignment(horizontal="right" if col.kind in ("money", "pct", "int") else "left", vertical="center", wrap_text=True),
-            border=Border(bottom=Side(style="medium", color=hex_(ACCENT))))
+            border=Border(bottom=Side(style="medium", color=hex_(accent))))
     ws.row_dimensions[head].height = 24
     zebra = PatternFill("solid", fgColor="F6F4EC")
     wraps = [i for i, c in enumerate(cols) if c.kind in ("note", "text")]
@@ -283,22 +347,24 @@ def as_xlsx(report):
             if col.kind == "note" and (back := note_fill(value)):
                 cell.fill = back                    # the note's highlight, over the stripe
             if tone and c - 1 == tone_at:          # the status column carries the colour
-                cell.font = Font(bold=True, color=hex_(TONES.get(tone, INK)))
+                cell.font = Font(bold=True, size=points, color=hex_(TONES.get(tone, INK)))
+            elif points != 11:
+                cell.font = Font(size=points)
             if c - 1 in wraps and value not in (None, ""):
                 height = max(height, _lines(colornote.plain(str(value)), widths[c - 1] - 2))
         if height > 1:
-            ws.row_dimensions[r].height = min(400, 15 * height + 3)
+            ws.row_dimensions[r].height = min(400, 15 * height * points / 11 + 3)
     if totals:
         r += 1
         for c, (value, col) in enumerate(zip(totals, cols), 1):
-            put(r, c, value, col.kind if c > 1 and col.kind != "note" else "text", font=Font(bold=True), fill=PatternFill("solid", fgColor="E2EFE9"),
-                border=Border(top=Side(style="medium", color=hex_(ACCENT)), bottom=Side(style="medium", color=hex_(ACCENT))))
+            put(r, c, value, col.kind if c > 1 and col.kind != "note" else "text", font=Font(bold=True, size=points), fill=PatternFill("solid", fgColor=hex_(style.tint)),
+                border=Border(top=Side(style="medium", color=hex_(accent)), bottom=Side(style="medium", color=hex_(accent))))
         span = _label_span(totals)
         if span > 1:
             ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=span)
         ws.row_dimensions[r].height = 20
     last_row = r
-    if report.note:
+    if report.note and "note" not in hidden:
         r += 2
         cell = put(r, 1, report.note, report.note_kind, font=Font(size=10, italic=report.note_kind != "note", color=hex_(MUTED)))
         if report.note_kind == "note" and (back := note_fill(report.note)):
@@ -307,6 +373,9 @@ def as_xlsx(report):
             ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=n)
             ws.cell(row=r, column=1).alignment = Alignment(wrap_text=True, vertical="top")
             ws.row_dimensions[r].height = min(400, 15 * _lines(colornote.plain(report.note), sum(widths) - 4) + 3)
+    if style.bottom:
+        r += 2
+        own_text(r, style.bottom, style.bottom_side)
     if report.signature:
         r = _xlsx_signature(ws, put, report.signature, r + 3, n, hex_, Font, Border, Side)
 
@@ -318,18 +387,19 @@ def as_xlsx(report):
                 cell.font = font
     for c, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(c)].width = w
-    ws.freeze_panes = ws.cell(row=head + 1, column=1)
+    if top_lines <= 4:                         # a long text on top would fill a phone's screen, and the rows couldn't be reached
+        ws.freeze_panes = ws.cell(row=head + 1, column=1)
     if rows:
         ws.auto_filter.ref = f"A{head}:{get_column_letter(n)}{head + len(rows)}"
     ws.print_title_rows = f"{head}:{head}"
     ws.print_area = f"A1:{get_column_letter(n)}{max(r, last_row)}"
-    ws.page_setup.orientation = "landscape"
-    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.orientation = "portrait" if style.upright else "landscape"
+    ws.page_setup.paperSize = {"Letter": ws.PAPERSIZE_LETTER, "Legal": ws.PAPERSIZE_LEGAL}.get(style.paper, ws.PAPERSIZE_A4)
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_margins.left = ws.page_margins.right = 0.4
     ws.page_margins.top, ws.page_margins.bottom = 0.5, 0.6
-    ws.oddFooter.left.text = f"FinTrack · {report.title}"
+    ws.oddFooter.left.text = (style.foot or f"FinTrack · {report.title}").replace("&", "&&")
     ws.oddFooter.left.size = 8
     ws.oddFooter.right.text = _("Page %(n)s of %(total)s") % {"n": "&P", "total": "&N"}
     ws.oddFooter.right.size = 8
@@ -465,7 +535,7 @@ def _pdf_class():
             self.set_y(-11)
             self.set_font("Body", "", 7.5)
             self.set_text_color(*MUTED)
-            self.cell(0, 5, f"FinTrack · {self.report.title} · {self.report.stamp()}", align="L")
+            self.cell(0, 5, self.report.foot(), align="L")
             self.set_x(self.l_margin)
             self.cell(0, 5, _("Page %(n)s of %(total)s") % {"n": self.page_no(), "total": "{nb}"}, align="R")
 
@@ -476,7 +546,9 @@ def as_pdf(report):
     from fpdf.enums import TableBordersLayout, TableCellFillMode
     from fpdf.fonts import FontFace
 
-    pdf = _pdf_class()(orientation="L", unit="mm", format="A4")
+    style, hidden = report.style, report.style.hidden
+    accent = style.accent
+    pdf = _pdf_class()(orientation="P" if style.upright else "L", unit="mm", format=style.paper)
     pdf.report = report
     pdf.set_title(report.title)
     pdf.set_creator("FinTrack")
@@ -497,44 +569,67 @@ def as_pdf(report):
 
     # the header: the mark, the title, who it's for and when
     top = pdf.get_y()
-    pdf.set_fill_color(*GOLD)
-    pdf.rect(pdf.l_margin, top, 11, 11, style="F", round_corners=True, corner_radius=2.2)
-    pdf.set_xy(pdf.l_margin, top + 0.6)
-    pdf.set_font("Bangla", "B", 15)
-    pdf.set_text_color(34, 26, 6)
-    pdf.cell(11, 10, "৳", align="C")
-    pdf.set_xy(pdf.l_margin + 14, top - 0.5)
+    left = pdf.l_margin
+    if "mark" not in hidden:
+        pdf.set_fill_color(*GOLD)
+        pdf.rect(left, top, 11, 11, style="F", round_corners=True, corner_radius=2.2)
+        pdf.set_xy(left, top + 0.6)
+        pdf.set_font("Bangla", "B", 15)
+        pdf.set_text_color(34, 26, 6)
+        pdf.cell(11, 10, "৳", align="C")
+        left += 14
+    right = report.heads()
+    room = pdf.l_margin + width - left                                       # the title's share: what's on the right keeps its place
+    if right:
+        pdf.set_font("Body", "B", 8.5)
+        room -= min(width * 0.45, max(pdf.get_string_width(str(x)) for x in right) + 6)
+    pdf.set_xy(left, top - 0.5)
     pdf.set_font("Body", "B", 17)
     pdf.set_text_color(*INK)
-    pdf.cell(width * 0.6, 8, report.title)
-    pdf.set_xy(pdf.l_margin + 14, top + 7)
-    pdf.set_font("Body", "", 8.5)
-    pdf.set_text_color(*MUTED)
-    pdf.cell(width * 0.6, 5, report.subtitle)
-    right = [x for x in (report.prepared_for and _("Prepared for %(who)s") % {"who": report.prepared_for},
-                         _("Made %(when)s") % {"when": report.stamp()}) if x]
+    pdf.multi_cell(room, 8, str(report.title), align="L", new_x="LEFT", new_y="NEXT")
+    pdf.set_xy(left, max(pdf.get_y() - 0.5, top + 7))
+    if report.subtitle:
+        pdf.set_font("Body", "", 8.5)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(room, 4.4, str(report.subtitle), align="L", new_x="LEFT", new_y="NEXT")
+    below = pdf.get_y()
     for i, line in enumerate(right):
         pdf.set_xy(pdf.l_margin, top + 1 + i * 5)
         pdf.set_font("Body", "B" if i == 0 else "", 8.5)
         pdf.set_text_color(*(INK if i == 0 else MUTED))
         pdf.cell(width, 5, line, align="R")
-    pdf.set_y(top + 14)
-    pdf.set_draw_color(*ACCENT)
+    pdf.set_y(max(top + 14, below + 1.5))
+    pdf.set_draw_color(*accent)
     pdf.set_line_width(0.6)
     pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + width, pdf.get_y())
     pdf.ln(2.5)
-    pdf.set_font("Body", "", 8)
-    pdf.set_text_color(*MUTED)
-    pdf.multi_cell(width, 4.5, report.filter_line())
-    pdf.ln(2)
+    if "filters" not in hidden:
+        pdf.set_font("Body", "", 8)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(width, 4.5, report.filter_line())
+        pdf.ln(2)
+
+    def own_text(text, side):
+        """The person's own words, in their colours."""
+        size = {"small": 8.5, "": 10.5, "large": 13.5}[style.text]
+        pdf.set_font("Body", "", size)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(width, size * 0.53, _text(text, "note"), align={"center": "C", "right": "R"}.get(side, "L"), new_x="LMARGIN", new_y="NEXT")
+
+    if style.top:
+        own_text(style.top, style.top_side)
+        pdf.ln(3)
 
     # the summary boxes
-    if report.summary:
+    if report.summary and "summary" not in hidden:
         gap, y = 3, pdf.get_y()
+        if y + 20 > pdf.h - pdf.b_margin:                                    # (after a long text on top)
+            pdf.add_page()
+            y = pdf.get_y()
         box = (width - gap * (len(report.summary) - 1)) / len(report.summary)
         for i, (label, value, tone) in enumerate(report.summary):
             x = pdf.l_margin + i * (box + gap)
-            color = TONES.get(tone, ACCENT)
+            color = TONES.get(tone, accent)
             pdf.set_fill_color(247, 246, 240)
             pdf.set_draw_color(*LINE)
             pdf.set_line_width(0.2)
@@ -546,7 +641,11 @@ def as_pdf(report):
             pdf.set_text_color(*MUTED)
             pdf.cell(box - 6, 4.5, str(label).upper())
             pdf.set_xy(x + 4, y + 7)
-            pdf.set_font("Body", "B", 12.5)
+            size = 12.5
+            pdf.set_font("Body", "B", size)
+            while size > 7 and pdf.get_string_width(str(value)) > box - 7:        # narrow boxes on upright paper
+                size -= 0.5
+                pdf.set_font_size(size)
             pdf.set_text_color(*color)
             pdf.cell(box - 6, 7, str(value))
         pdf.set_y(y + 20)
@@ -557,8 +656,9 @@ def as_pdf(report):
     total_w = sum(c.width for c in cols) or 1
     widths = [c.width / total_w * width for c in cols]
     align = ["RIGHT" if c.kind in ("money", "pct", "int") else "LEFT" for c in cols]
-    head = FontFace(family="Body", emphasis="BOLD", color=(255, 255, 255), fill_color=ACCENT, size_pt=8)
-    pdf.set_font("Body", "", 8)
+    points = {"small": 6.5, "": 8, "large": 9.5}[style.table]
+    head = FontFace(family="Body", emphasis="BOLD", color=(255, 255, 255), fill_color=accent, size_pt=points)
+    pdf.set_font("Body", "", points)
     pdf.set_text_color(*INK)
     pdf.set_draw_color(*LINE)
     pdf.set_line_width(0.15)
@@ -567,7 +667,9 @@ def as_pdf(report):
         pdf.set_text_color(*MUTED)
         pdf.cell(width, 12, _("Nothing matches these filters."), align="C")
     else:
-        with pdf.table(col_widths=widths, text_align=align, headings_style=head, line_height=5.6, padding=(1.4, 1.8),
+        side = 1.8 if len(cols) < 10 or not style.upright else 1
+        widths = _whole_figures(pdf, cols, [*rows, *([totals] if totals else [])], widths, 2 * side + 0.6)
+        with pdf.table(col_widths=widths, text_align=align, headings_style=head, line_height=5.6 * points / 8, padding=(1.4 * points / 8, side),
                        borders_layout=TableBordersLayout.HORIZONTAL_LINES,
                        cell_fill_mode=TableCellFillMode.NONE, first_row_as_headings=True, repeat_headings=1) as table:
             row = table.row()
@@ -582,22 +684,36 @@ def as_pdf(report):
                     row.cell(_text(v, c.kind), style=FontFace(color=TONES[tone] if status else INK, emphasis="BOLD" if status else None,
                                                               fill_color=fill))
             if totals:
-                bold = FontFace(emphasis="BOLD", fill_color=(226, 239, 233), color=INK)
+                bold = FontFace(emphasis="BOLD", fill_color=style.tint, color=INK)
                 row = table.row()
                 span = _label_span(totals)
                 row.cell(_text(totals[0], "text"), style=bold, colspan=span, align="LEFT")
                 for v, c in zip(totals[span:], cols[span:]):
                     row.cell(_text(v, "text" if c.kind == "note" else c.kind), style=bold)
-    if report.note:
+    if report.note and "note" not in hidden:
         pdf.ln(3)
         pdf.set_font("Body", "", 8)
         pdf.set_text_color(*MUTED)
         pdf.multi_cell(width, 4.5, _text(report.note, report.note_kind))
+    if style.bottom:
+        pdf.ln(4)
+        own_text(style.bottom, style.bottom_side)
     if report.signature:
         _pdf_signature(pdf, report.signature, width)
 
     response = HttpResponse(bytes(pdf.output()), content_type="application/pdf")
     return _attachment(response, report, "pdf")
+
+
+def _whole_figures(pdf, cols, rows, widths, around):
+    """An amount or a date is never broken over two lines: its column takes what it needs from the ones with words, if they can spare it."""
+    needs = {i: max((pdf.get_string_width(_text(row[i], c.kind)) for row in rows), default=0) * 1.06 + around       # (bold totals are wider)
+             for i, c in enumerate(cols) if c.kind in ("date", "money", "pct", "int")}
+    short = sum(max(0, need - widths[i]) for i, need in needs.items())
+    spare = sum(w for i, w in enumerate(widths) if i not in needs)
+    if not short or short > spare * 0.5:
+        return widths
+    return [max(w, needs[i]) if i in needs else w * (spare - short) / spare for i, w in enumerate(widths)]
 
 
 def _pdf_signature(pdf, sign, width):
@@ -652,9 +768,14 @@ FORMATS = {"xlsx": as_xlsx, "pdf": as_pdf}
 
 
 def respond(report, fmt, request=None):
-    """The report as the format asked for; with the request, the signature block the person filled in (if any)."""
+    """The report as the format asked for; with the request, the signature block the person filled in (if any), and the way
+    they set up this kind of file."""
     if request is not None and report.signature is None:
         report.signature = signature_from(request, report.prepared_for)
+    if request is not None and report.look:
+        from . import filelook
+
+        filelook.dress(report, filelook.of(request.user, report.look))
     return FORMATS[fmt](report)
 
 

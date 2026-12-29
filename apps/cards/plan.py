@@ -1068,9 +1068,8 @@ def merchant_record(states, today):
 
 def _card_way(card):
     """Paying a bill with this card, at the fee used last time — only once it has been done (else the fee isn't known)."""
-    rate = CardEntry.objects.filter(from_card=card, route=PayRoute.CARD, kind=EntryKind.PAY, fee_rate__isnull=False) \
-        .order_by("-date", "-id").values_list("fee_rate", flat=True).first()
-    return None if rate is None else Way("card", Decimal(rate))
+    paid = [x for x in sv._paid_for(card) if x.route == PayRoute.CARD and x.kind == EntryKind.PAY and x.fee_rate is not None]
+    return Way("card", Decimal(max(paid, key=lambda x: (x.date, x.pk)).fee_rate)) if paid else None
 
 
 def healthy_from(data):

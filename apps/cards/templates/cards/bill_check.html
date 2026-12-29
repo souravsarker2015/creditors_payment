@@ -44,12 +44,13 @@
         <div class="bc-actions">
           <a href="{{ charge_url }}?amount={{ r.diff|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="percent" %}{% blocktranslate with a=r.diff|money %}Record a bank charge of {{ a }}{% endblocktranslate %}</a>
           <a href="{% url 'card_entry_add' c.pk 'spend' %}?amount={{ r.diff|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "It was a purchase" %}</a>
+          <a href="{% url 'card_match' c.pk %}?bill={{ b.date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="list" %}{% translate "Tick the records one by one" %}</a>
         </div>
         {% elif r.key == "total" %}
         <p>{% blocktranslate with a=less|money %}The bank shows <b>{{ a }} less</b>. Usually a payment, refund or cashback that isn't recorded — or something recorded twice.{% endblocktranslate %}</p>
         <div class="bc-actions">
           <a href="{{ refund_url }}?amount={{ less|stringformat:'s' }}&amp;date={{ end|date:'Y-m-d' }}&amp;next={{ request.get_full_path|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Record a refund / cashback" %}</a>
-          <a href="{% url 'card_detail' c.pk %}?tab=records" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="list" %}{% translate "Look through the records" %}</a>
+          <a href="{% url 'card_match' c.pk %}?bill={{ b.date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="list" %}{% translate "Tick the records one by one" %}</a>
         </div>
         {% elif r.key == "min_due" %}
         <p>{% if min_rate %}{% blocktranslate with r=min_rate|floatformat:"-2" %}The bank's minimum is {{ r }}% of the bill. Set “Minimum payment” under Edit card to match, and the app's minimum will too.{% endblocktranslate %}{% else %}{% translate "The bank's minimum is worked out another way — check “Minimum payment” and “…but at least” under Edit card." %}{% endif %}</p>

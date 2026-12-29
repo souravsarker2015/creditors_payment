@@ -15,6 +15,8 @@ CREDITORS = (gettext_lazy("People you owe (creditors)"), [
     ("creditor_list?due=late", N_("Late to pay back"), N_("Creditors whose day has passed"), "alert", "overdue due date"),
     ("people_on_time_me", N_("How you pay"), N_("Card bills, creditors and shops: how often you paid on time"), "trophy", "my late record score streak on time"),
     ("creditor_categories", N_("Creditor categories"), N_("Family, bank, friends… the names you pick from"), "tag", "group type"),
+    ("people_order:creditor", N_("Order of your creditors"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
+    ("file_look:creditors", N_("Look of the creditors' files"), N_("Your text on top or at the bottom, columns, paper, colour, signature"), "palette", "pdf excel design template header footer letterhead"),
 ])
 DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
     ("debtor_dashboard", N_("Debtors Overview"), N_("How much is out, what's late and what's next"), "grid", "lent total"),
@@ -27,6 +29,8 @@ DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
     ("people_remind?show=said", N_("They gave a day"), N_("Who told you which day they'll pay"), "calendar", "promise promised date said word"),
     ("people_on_time", N_("Who pays on time"), N_("Debtors, merchants and family side by side: look before you lend again"), "trophy", "late best worst trust reliable compare score"),
     ("debtor_categories", N_("Debtor categories"), N_("Family, friends, staff… the names you pick from"), "tag", "group type"),
+    ("people_order:debtor", N_("Order of your debtors"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
+    ("file_look:debtors", N_("Look of the debtors' files"), N_("Your text on top or at the bottom, columns, paper, colour, signature"), "palette", "pdf excel design template header footer letterhead"),
 ])
 SHOPS = (gettext_lazy("Shop dues (baki)"), [
     ("shop_dashboard", N_("Shop dues overview"), N_("What you owe shops, and what's late"), "grid", "baki due total"),
@@ -35,9 +39,12 @@ SHOPS = (gettext_lazy("Shop dues (baki)"), [
     ("pick:shop", N_("Bought or paid"), N_("Record a purchase on baki, or a payment"), "banknotes", "purchase payment record credit"),
     ("shop_list?due=late", N_("Shops to pay now"), N_("Shops whose day has passed"), "alert", "overdue late due date"),
     ("shop_categories", N_("Shop categories"), N_("Grocery, pharmacy… the names you pick from"), "tag", "group type"),
+    ("people_order:shop", N_("Order of your shops"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
+    ("file_look:shops", N_("Look of the shops' files"), N_("Your text on top or at the bottom, columns, paper, colour, signature"), "palette", "pdf excel design template header footer letterhead"),
 ])
 TOGETHER = (gettext_lazy("All of them together"), [
     ("people", N_("Both ways"), N_("People you owe who also owe you: set one against the other"), "swap", "set off cancel out"),
+    ("week", N_("This week"), N_("Everything to do with your money in the next 7 days, one tap each"), "doc-check", "to do bills today tomorrow late"),
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
     ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
     ("card_merchants", N_("Card merchants"), N_("Who holds your card money"), "banknotes", "merchant qr"),
@@ -49,7 +56,9 @@ SHORT = {
     "creditor_create": N_("Add"), "debtor_create": N_("Add"), "shop_create": N_("Add"),
     "creditor_list?due=late": N_("Late"), "debtor_list?due=late": N_("Late"), "shop_list?due=late": N_("Late"),
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
-    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+    "people_order:creditor": N_("Order"), "people_order:debtor": N_("Order"), "people_order:shop": N_("Order"),
+    "file_look:creditors": N_("Files"), "file_look:debtors": N_("Files"), "file_look:shops": N_("Files"),
+    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 
@@ -58,7 +67,8 @@ def _area(key, one, first, usual, picks, label, more="$^"):
     rest = [g for g in (CREDITORS, DEBTORS, SHOPS) if g is not first]
     return Area(
         key=key, title=gettext_lazy("Borrowing & lending"), label=label, groups=[first, *rest, TOGETHER], usual=usual, short=SHORT,
-        covers={f"{one}_list": rf"^{one}_detail$"}, pages=rf"^({usual[0]}|{one}_(list|detail|categories)|pick:({picks})|{more})$",
+        covers={f"file_look:{one}s": rf"^file_look:{one}_statement$", f"{one}_list": rf"^({one}_detail|people_order:{one}|file_look:{one}.*)$"},
+        pages=rf"^({usual[0]}|{one}_(list|detail|categories)|pick:({picks})|people_order:{one}|file_look:{one}(s|_statement)|{more})$",
         forms=r"^$", hint=HINT, home=usual[0])
 
 

@@ -30,6 +30,7 @@ SHORTCUTS = {
     "new_note": (gettext_lazy("New note"), "work:notes", "?new=1", "edit", "add", "work"),
     "daily_note": (gettext_lazy("Today’s note"), "work:note_today", "", "words", "add", "work"),
     "home": (gettext_lazy("Home"), "home", "", "chart", "money", "personal"),
+    "week": (gettext_lazy("This week"), "week", "", "check", "money", "personal"),
     "upcoming": (gettext_lazy("Upcoming money"), "upcoming", "", "calendar", "money", "personal"),
     "creditors": (gettext_lazy("Creditors"), "dashboard", "", "users", "money", "personal"),
     "debtors": (gettext_lazy("Debtors"), "debtor_dashboard", "", "bank", "money", "personal"),

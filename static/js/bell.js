@@ -20,9 +20,10 @@
     return m ? m[1] : (input ? input.value : "");
   }
 
-  function show(n) {
+  // urgent: how many of them need you; the number is red only then (left out: as it was)
+  function show(n, urgent) {
     n = Math.max(0, n | 0);
-    d.querySelectorAll("[data-bell-count]").forEach(function (b) { b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; });
+    d.querySelectorAll("[data-bell-count]").forEach(function (b) { if (urgent !== undefined && urgent !== null) b.toggleAttribute("data-calm", !+urgent); b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; });
     d.querySelectorAll("[data-bell-pill]").forEach(function (b) { b.textContent = (b.getAttribute("data-text") || "{n}").replace("{n}", n); b.hidden = !n; });
     d.querySelectorAll("[data-bell-read-all]").forEach(function (b) { b.hidden = !n; });
     if (navigator.setAppBadge) { try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* not an installed app */ } }
@@ -98,7 +99,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data) return;
-        show(data.unread);
+        show(data.unread, data.urgent);
         if (data.latest) store(LAST, String(data.latest));
         if (after) popUp(data["new"] || []);              // the very first look only notes where we are
       })
@@ -124,7 +125,7 @@
       .then(function (html) {
         body.innerHTML = html;
         var u = body.querySelector("[data-bell-unread]");
-        if (u) show(+u.getAttribute("data-bell-unread"));
+        if (u) show(+u.getAttribute("data-bell-unread"), u.getAttribute("data-bell-urgent"));
       })
       .catch(function () { body.innerHTML = '<p class="ntf-loading is-bad">' + el.getAttribute("data-failed") + "</p>"; });
   }

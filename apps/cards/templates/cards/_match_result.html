@@ -1,0 +1,45 @@
+{% load i18n %}{% comment %}
+What is different and where it may be (match.py _look). Drawn again after each tick. Buttons here that change something carry
+form="cmx-fix": they belong to a form of their own, outside the one with the ticks.
+{% endcomment %}<div id="cmx-result" class="cmx-result" data-tone="{% if diff is None %}none{% elif diff == 0 %}good{% else %}warn{% endif %}" aria-live="polite">
+  <dl class="cmx-figs">
+    <div><dt>{% translate "The app" %}</dt><dd>{{ p.app|money }}</dd></div>
+    <div><dt>{% translate "The bank" %}</dt><dd>{% if bank is not None %}{{ bank|money }}{% else %}–{% endif %}</dd></div>
+    <div class="cmx-diff"><dt>{% translate "Different by" %}</dt><dd>{% if diff is None %}–{% elif diff == 0 %}{% include "partials/icon.html" with name="check" %}{% translate "nothing" %}{% else %}{{ gap|money }}{% endif %}</dd></div>
+  </dl>
+  {% if bad %}<p class="field-error" role="alert">{% translate "That isn't an amount. Type only the figure, like 12500." %}</p>
+  {% elif diff is None %}<p class="cmx-say">{% translate "Type what the bank shows, and the app says how much is different and where to look." %}</p>
+  {% elif diff == 0 %}<p class="cmx-say"><b>{% translate "It matches." %}</b> {% if left and ticked %}{% blocktranslate count n=left|length %}{{ n }} isn't ticked, but the total is the same.{% plural %}{{ n }} aren't ticked, but the total is the same.{% endblocktranslate %}{% else %}{% translate "Nothing more to do." %}{% endif %}</p>
+  {% else %}
+  <p class="cmx-say">{% if more %}{% blocktranslate with a=gap|money %}The bank says you owe <b>{{ a }} more</b> than the app does.{% endblocktranslate %}{% else %}{% blocktranslate with a=gap|money %}The bank says you owe <b>{{ a }} less</b> than the app does.{% endblocktranslate %}{% endif %}
+    {% if earlier.same %}{% blocktranslate with b=earlier.bill.label %}It was already that much on the {{ b }}, so look there.{% endblocktranslate %} <a class="link" href="{% url 'card_match' c.pk %}?bill={{ earlier.bill.key }}">{% blocktranslate with b=earlier.bill.label %}Open the {{ b }}{% endblocktranslate %}</a>
+    {% elif earlier.ok %}{% blocktranslate with b=earlier.bill.label %}The {{ b }} matched the bank, so it's in one of the records below.{% endblocktranslate %}
+    {% elif earlier and not earlier.checked %}{% blocktranslate with b=earlier.bill.label %}Not in these records? The {{ b }} isn't checked yet.{% endblocktranslate %} <a class="link" href="{% url 'card_match' c.pk %}?bill={{ earlier.bill.key }}">{% blocktranslate with b=earlier.bill.label %}Open the {{ b }}{% endblocktranslate %}</a>{% endif %}</p>
+
+  {% if explained %}
+  <div class="cmx-found">{% include "partials/icon.html" with name="target" %}<div>
+    <p><b>{% blocktranslate count n=left|length %}Found: the one you didn't tick is exactly the difference.{% plural %}Found: the {{ n }} you didn't tick are exactly the difference.{% endblocktranslate %}</b></p>
+    <p>{% translate "New ones may reach the bank a day or two later: then leave them. One that never went through, or is written twice, can be deleted." %}</p>
+    <ul class="cmx-open-list">{% for e in left|slice:":6" %}<li><a href="{% url 'card_entry_detail' e.pk %}?next={{ here|urlencode }}" class="link">{% if e.note %}{{ e.note }}{% else %}{{ e.title }}{% endif %}</a> <span>{{ e.date|date:"j M" }} · {{ e.debt|signed_money }}</span></li>{% endfor %}</ul>
+  </div></div>
+  {% else %}
+  {% for h in hints %}
+  <div class="cmx-found" data-soft>{% include "partials/icon.html" with name=h.icon %}<div><p>{{ h.text }}</p>
+    <p class="cmx-links">{% for e in h.entries %}<a href="{% url 'card_entry_detail' e.pk %}?next={{ here|urlencode }}" class="link">{% blocktranslate with d=e.date|date:"j M" a=e.amount|money %}Open {{ a }} of {{ d }}{% endblocktranslate %}</a>{% endfor %}</p></div></div>
+  {% endfor %}
+  {% if all_ticked or not entries %}
+  <div class="cmx-found">{% include "partials/icon.html" with name="search" %}<div>
+    <p><b>{% if more %}{% blocktranslate with a=gap|money %}The bank has {{ a }} that isn't in the app.{% endblocktranslate %}{% else %}{% blocktranslate with a=gap|money %}The bank took {{ a }} off that isn't in the app.{% endblocktranslate %}{% endif %}</b></p>
+    <p>{% if more %}{% translate "Often interest, a fee or VAT, or a purchase that was forgotten." %}{% else %}{% translate "Often a payment, a refund or cashback that wasn't written down." %}{% endif %}</p>
+    <div class="bc-actions">
+      {% if more %}<a href="{{ add_charge }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="percent" %}{% blocktranslate with a=gap|money %}A bank charge of {{ a }}{% endblocktranslate %}</a>
+      <a href="{{ add_spend }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "It was a purchase" %}</a>
+      {% else %}<a href="{{ add_pay }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=gap|money %}A payment of {{ a }}{% endblocktranslate %}</a>
+      <a href="{{ add_refund }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Refund or cashback" %}</a>{% endif %}
+      <button type="submit" form="cmx-fix" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="scale" %}{% translate "Can't find it: just correct it" %}</button>
+    </div>
+  </div></div>
+  {% elif not hints %}<p class="cmx-say">{% translate "Now tick each record the bank shows too. What's left at the end is the difference." %}</p>{% endif %}
+  {% endif %}
+  {% endif %}
+</div>

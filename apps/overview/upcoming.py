@@ -18,9 +18,12 @@ def ledger_items(user, today, until):
     from apps.plans.services import status as plan_status
 
     items, undated = [], {"count": 0, "in": ZERO, "out": ZERO}
+    acts = {"creditor": (_("I paid back"), "REPAY"), "shop": (_("I paid"), "PAYMENT"), "debtor": (_("Got it back"), "RECEIVE")}
     labels = {"creditor": _("Pay back"), "shop": _("Shop due"), "debtor": _("To collect")}
     for ledger in everyone(user):
         said, sign, label = promises.open_for(user, ledger.key, today), ledger.sign, labels[ledger.key]      # the days they gave, or you gave them
+        act, record = acts[ledger.key]
+        first = len(items)
         for r in ledger.active:                      # (inactive ones are set aside: not in the forecast)
             remaining = r.left
             if remaining <= 0:
@@ -57,6 +60,8 @@ def ledger_items(user, today, until):
             else:
                 undated["count"] += 1
                 undated["in" if sign > 0 else "out"] += remaining
+        for i in items[first:]:
+            i.act, i.act_url = act, f"{i.url}?record={record}&amount={abs(i.amount):.2f}#record"
     items += family_items(user, today)
     items += card_items(user, today, until)
     return items, undated
@@ -76,7 +81,8 @@ def family_items(user, today):
     for a in AddonCard.objects.filter(pk__in=said, is_active=True, pays_back=True, card__is_active=True):
         left, p = owed_by(a, today), said[a.pk]
         if left > 0:
-            items.append(Item(p.day, min(p.left, left) if p.left else left, a.name, _("They said they'd pay"), reverse("card_addon_statement", args=[a.pk]), "said"))
+            items.append(Item(p.day, min(p.left, left) if p.left else left, a.name, _("They said they'd pay"), reverse("card_addon_statement", args=[a.pk]), "said",
+                              act=_("Got it back"), act_url=reverse("card_addon_statement", args=[a.pk]) + "#settle"))
     return items
 
 
@@ -89,7 +95,7 @@ def card_items(user, today, until):
         url = reverse("card_detail", args=[st.card.pk])
         b = st.to_pay
         if b:
-            items.append(Item(b.due, -b.left, st.card.name, _("Card bill"), url, "bill"))
+            items.append(Item(b.due, -b.left, st.card.name, _("Card bill"), url, "bill", act=_("Pay the bill"), act_url=reverse("card_entry_add", args=[st.card.pk, "pay"])))
         if st.next_new > 0 and st.next_due <= until:
             items.append(Item(st.next_due, -st.next_new, st.card.name, _("Next card bill, so far"), url, "bill"))
     return items

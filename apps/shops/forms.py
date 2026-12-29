@@ -2,7 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Shop, ShopCategory, Transaction
-from apps.core import colornote, people_categories
+from apps.core import colornote, people_categories, serials
 from apps.core.ledger_views import UniqueNameMixin
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.wallets.forms import WalletFieldMixin
@@ -17,7 +17,7 @@ class ShopCategoryForm(people_categories.NameForm, forms.ModelForm):
         widgets = {"name": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. Fish market, Tailor")})}
 
 
-class ShopForm(UniqueNameMixin, forms.ModelForm):
+class ShopForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
     owner_related_name = "shops"
 
     def __init__(self, *args, **kwargs):
@@ -30,7 +30,7 @@ class ShopForm(UniqueNameMixin, forms.ModelForm):
 
     class Meta:
         model = Shop
-        fields = ["name", "name_bn", "category", "phone", "due_date", "note"]
+        fields = ["name", "name_bn", "category", "phone", "due_date", "note", "serial"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "class": "form-input",
@@ -46,10 +46,12 @@ class ShopForm(UniqueNameMixin, forms.ModelForm):
             "due_date": forms.DateInput(attrs={"class": "form-input datepicker", "placeholder": _("Select Date")}),
             "name_bn": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. রহিম স্টোর (optional)"), "lang": "bn"}),
             "note": colornote.widget(placeholder=_("Address or any additional details...")),
+            "serial": serials.widget(),
         }
         help_texts = {
             "name_bn": _("Optional. Shown under the name, found by search, and in the Excel sheet and PDF."),
             "note": _("Colour any part of it — it shows the same in the Excel sheet and the PDF."),
+            "serial": serials.HELP,
         }
 
 

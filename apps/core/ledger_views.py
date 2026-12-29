@@ -78,8 +78,11 @@ def _period_label(selected_year, selected_month):
     return _("All Time")
 
 
-def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url, downloads=False):
-    """The printable statement page. downloads: offer it as a PDF / Excel file too (?export=pdf|xlsx on the same URL)."""
+def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url, downloads=False, look="", words=None):
+    """The printable statement page. downloads: offer it as a PDF / Excel file too (?export=pdf|xlsx on the same URL).
+    look: which of the person's own setups its texts come from (filelook.KINDS); words: what {person}, {left}… stand for in them."""
+    from .filelook import texts_for_page
+
     query = request.GET.copy()
     for key in ("export", "sign", "sign_name", "sign_title", "sign_second", "sign_date"):
         query.pop(key, None)
@@ -96,6 +99,8 @@ def _render_statement(request, *, entity_label, entity_name, entity_meta, period
         "rows": rows,
         "back_url": back_url,
         "generated_at": timezone.now(),
+        "look": look,
+        "own": texts_for_page(request.user, look, words or {}) if look else None,
     })
 
 

@@ -161,13 +161,30 @@
 
         draw: function (text) {
           this.$refs.area.innerHTML = toHtml(parse(text));
-          this.$refs.store.value = text;
-          this.$refs.area.setAttribute("data-empty", text ? "0" : "1");
+          this.keep(text);
         },
         sync: function () {
           var text = serialize(read(this.$refs.area)).replace(/\n$/, "");
-          this.$refs.store.value = text;
+          this.keep(text);
+        },
+        keep: function (text) {
+          var store = this.$refs.store, moved = store.value !== text;
+          store.value = text;
           this.$refs.area.setAttribute("data-empty", text ? "0" : "1");
+          if (moved) store.dispatchEvent(new CustomEvent("cn-change", { bubbles: true }));       // for a page that shows it (filelook)
+        },
+        /* put words in where the cursor was, or at the end (a page's own buttons) */
+        insert: function (text) {
+          var area = this.$refs.area, all, at;
+          this.sync();
+          this.remember();
+          all = chars(read(area));
+          at = this.last ? this.last : [all.length, all.length];
+          var add = text.split("").map(function (ch) { return withText(plainStyle(), ch); });
+          all.splice.apply(all, [Math.min(at[0], all.length), at[1] - at[0]].concat(add));
+          this.draw(serialize(merge(all)).replace(/\n$/, ""));
+          this.select(at[0] + add.length, at[0] + add.length);
+          this.track();
         },
         select: function (s, e) {
           var area = this.$refs.area, a = pointAt(area, s), b = pointAt(area, e), r = document.createRange(), sel = window.getSelection();

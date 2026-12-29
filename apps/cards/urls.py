@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import charge_views, claim_views, plan_views, use_views, views
+from . import charge_views, claim_views, match, plan_views, use_views, views
 
 urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
@@ -50,6 +50,9 @@ urlpatterns = [
     path("<int:pk>/bills/pdf/", views.bill_pdf_view, name="card_bill_pdf"),
     path("<int:pk>/bills/<str:day>/pdf/save/", views.bill_pdf_save_view, name="card_bill_pdf_save"),
     path("<int:pk>/bills/<str:day>/check/", views.bill_check_view, name="card_bill_check"),
+    path("match/", match.match_start_view, name="card_match_start"),
+    path("<int:pk>/match/", match.match_view, name="card_match"),
+    path("<int:pk>/match/correct/", match.match_fix_view, name="card_match_fix"),
     path("<int:pk>/bills/<str:day>/check/subs/", views.bill_subs_view, name="card_bill_subs"),
     path("<int:pk>/bills/<str:day>/check/fix/", views.bill_check_fix_view, name="card_bill_check_fix"),
     path("<int:pk>/emi/", views.emi_form_view, name="card_emi_add"),

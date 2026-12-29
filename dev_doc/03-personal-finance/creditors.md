@@ -17,6 +17,7 @@
 | `user` | মালিক |
 | `name`, `phone` | পরিচয় |
 | `name_bn` | **বাংলায় নাম** (ঐচ্ছিক, "Name in Bangla")। নামের নিচে দেখায়, সার্চে ধরা পড়ে, Excel-এ আলাদা কলাম, PDF-এ নামের নিচে |
+| `serial` | নিজের সিরিয়াল নম্বর (ঐচ্ছিক); খালি = তালিকা আগের মতোই |
 | `note` | নোট — ছোট rich-text editor: যেকোনো অংশ **মোটা**, *বাঁকা*, নিচে দাগ, নিজের **লেখার রং** ও **হাইলাইট** ([রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote--ছোট-rich-text-editor)); পাতায় ও PDF-এ হুবহু, Excel-এ লেখার ধরন হুবহু আর cell-এ প্রধান হাইলাইট |
 | `category` | `CreditorCategory` (SET_NULL) |
 | `due_date` | পরবর্তী পরিশোধের তারিখ (ঐচ্ছিক) |
@@ -113,6 +114,8 @@
 - প্রতিটি সারিতে DB-তেই গোনা হয় (`annotate`): `out_amt`, `back_amt`, `remaining_amt`, `last_date`; তারপর `pct`, `due_status`, `days_quiet`। N+1 query নেই।
 
 ### Download (Excel, PDF)
+
+নিজের ক্রম (সিরিয়াল নম্বর) আর ফাইলের চেহারা (ওপরে-নিচে লেখা, কলাম, কাগজ, রং, সই) সাজানো যায়: [Excel ও PDF নিজের মতো](../07-platform/file-looks.md)। কিছু না সাজালে নিচে যা আছে তা-ই।
 
 Toolbar-এর **Download** মেনু: `?export=xlsx|pdf` + এখনকার সব ফিল্টার (`export_query`)। ফিল্টার যা দেখায় **তার সবটা** যায়, শুধু এই পাতা নয়। কোড: [core/exports.py](../../apps/core/exports.py) (`Report`, `Col`, `Signature`, `respond`)। CSV আর নেই (মালিকের সিদ্ধান্ত, ২২ ডিসেম্বর ২০২৬) — পুরোনো `?export=csv` লিংক এখন কিছু নামায় না, তালিকাই খোলে।
 

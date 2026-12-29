@@ -17,6 +17,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from . import ready
 from . import services as sv
 from . import turnaround as tr
 
@@ -128,22 +129,29 @@ def waiting(rows, today, data, now=None):
 
 def with_effect(backs, plan):
     """The same, each with what the plan does if that money is used already (nothing when the plan doesn't count on it)."""
-    from . import plan as pl
-
     if plan is None or plan.setup is None:
         return backs
     for b in backs:
         bill = next((x for x in plan.bills if any(p.kind == "merchant" and p.merchant == b.merchant for p in x.parts)), None)
         if bill is None:
             continue
-        gone = pl.simulate(replace(plan.setup, merchants=[(m, max(a - b.amount, ZERO) if m.pk == b.merchant.pk else a, c)
-                                                          for m, a, c in plan.setup.merchants]), plan.monthly, plan.overrides)
-        now = next((x for x in gone.bills if x.card.pk == bill.card.pk and x.date == bill.date), None)
-        if now is None:
-            continue
-        b.effect = Effect(bill, now.own + now.rolled - bill.own - bill.rolled, list({p.card.pk: p.card for p in now.parts if p.kind == "roll"}.values()),
-                          max(gone.short - plan.short, ZERO), max(gone.cost - plan.cost, ZERO))
+        said = ready.keep(plan.setup, "without", (b.merchant.pk, b.amount, plan.monthly, plan.overrides), lambda: _without(b, bill, plan))
+        if said:
+            b.effect = Effect(bill, *said)
     return backs
+
+
+def _without(b, bill, plan):
+    """Effect's figures: (more, cards, short, cost), the plan worked out again without that money. None: the bill isn't in it."""
+    from . import plan as pl
+
+    gone = pl.simulate(replace(plan.setup, merchants=[(m, max(a - b.amount, ZERO) if m.pk == b.merchant.pk else a, c)
+                                                      for m, a, c in plan.setup.merchants]), plan.monthly, plan.overrides)
+    now = next((x for x in gone.bills if x.card.pk == bill.card.pk and x.date == bill.date), None)
+    if now is None:
+        return None
+    return (now.own + now.rolled - bill.own - bill.rolled, list({p.card.pk: p.card for p in now.parts if p.kind == "roll"}.values()),
+            max(gone.short - plan.short, ZERO), max(gone.cost - plan.cost, ZERO))
 
 
 def asked_again(data, merchant):

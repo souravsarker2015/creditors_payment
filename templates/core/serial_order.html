@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+{% comment %}Your own order for creditors, debtors or shops (core/serials.py): tap them one after another, move one up or down, or type its number.{% endcomment %}
+{% block title %}{% translate "Set the order" %} | FinTrack{% endblock %}
+{% block content %}
+{{ people|json_script:"so-data" }}
+<div class="page-narrow stack" x-data="serialOrder({{ last|unlocalize }})">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ list_url }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ words.title }}</a>
+      <h1 class="page-title">{% translate "Set the order" %}</h1>
+      <p class="page-subtitle">{% translate "Give them serial numbers. The list, the Excel sheet and the PDF then follow your order. Without a number everything stays as it is." %}</p>
+    </div>
+  </header>
+
+  {% if people %}
+  <form method="post" class="card" id="so-form">
+    {% csrf_token %}
+    <div class="card-header"><div><h2 class="card-title">{% translate "In your order" %}</h2>
+      <p class="card-subtitle">{% translate "Move one with the arrows, or type its number." %}</p></div></div>
+    <ol class="pb-list" x-ref="list">
+      <template x-for="(p, i) in mine" :key="p.pk">
+        <li class="pb-row">
+          <input type="number" class="form-input num sord-n" inputmode="numeric" min="1" :max="last" :name="'n_' + p.pk" :value="p.n" @change="type(p, $event.target)" @keydown.enter.prevent="$event.target.blur()" :aria-label="'{% translate "Serial number"|escapejs %}: ' + p.name">
+          <span class="pb-name"><b x-text="p.name"></b><small x-text="[p.bn, p.left].filter(Boolean).join(' · ')"></small></span>
+          <button type="button" class="icon-btn" data-do="up" :disabled="i === 0" @click="move(i, -1)" :aria-label="'{% translate "Move up"|escapejs %}: ' + p.name">{% include "partials/icon.html" with name="arrow-up" %}</button>
+          <button type="button" class="icon-btn" data-do="down" :disabled="i === mine.length - 1" @click="move(i, 1)" :aria-label="'{% translate "Move down"|escapejs %}: ' + p.name">{% include "partials/icon.html" with name="arrow-down" %}</button>
+          <button type="button" class="icon-btn" @click="drop(i)" :aria-label="'{% translate "Take the number off"|escapejs %}: ' + p.name">{% include "partials/icon.html" with name="x" %}</button>
+        </li>
+      </template>
+    </ol>
+    <template x-for="p in rest" :key="'r' + p.pk"><input type="hidden" :name="'n_' + p.pk" value=""></template>
+    <p class="pb-empty" x-show="!mine.length">{% translate "Nobody has a number yet. Tap the names below, the first one first." %}</p>
+    <div class="card-footer form-actions">
+      <button type="button" class="btn btn-ghost btn-lg" x-show="mine.length" x-cloak @click="clear()">{% translate "Take all numbers off" %}</button>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+
+  <section class="card" x-show="rest.length">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Without a number" %}</h2>
+      <p class="card-subtitle">{% translate "Tap a name to give it the next number. Those left here come after the numbered ones." %}</p></div>
+      <button type="button" class="btn btn-secondary btn-sm" @click="all()">{% translate "Number them all" %}</button></div>
+    <label class="sord-find" x-show="rest.length > 10"><span class="sr-only">{% translate "Find a name" %}</span><input type="search" class="form-input" x-model="q" placeholder="{% translate 'Find a name' %}"></label>
+    <ul class="sord-rest">
+      <template x-for="p in found()" :key="p.pk">
+        <li><button type="button" class="sord-add" @click="add(p)"><i aria-hidden="true">{% include "partials/icon.html" with name="plus" %}</i><span><b x-text="p.name"></b><small x-text="[p.bn, p.left, p.off ? '{% translate "Inactive"|escapejs %}' : ''].filter(Boolean).join(' · ')"></small></span></button></li>
+      </template>
+    </ul>
+  </section>
+  <div class="pb-save" :class="changed && 'is-on'">
+    <p role="status" x-text="said"></p>
+    <button type="submit" form="so-form" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+  </div>
+  {% else %}
+  <div class="empty"><p class="empty-text">{% translate "Nobody is here yet. Add someone first." %}</p><a href="{% url side.urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add" context "someone" %}</a></div>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("serialOrder", function (last) {
+    var d = JSON.parse(document.getElementById("so-data").textContent);
+    return {
+      last: last, q: "", changed: false, said: "",
+      mine: d.filter(function (p) { return p.n; }).sort(function (a, b) { return a.n - b.n; }),
+      rest: d.filter(function (p) { return !p.n; }),
+      found: function () {
+        var q = this.q.trim().toLowerCase();
+        return q ? this.rest.filter(function (p) { return (p.name + " " + p.bn).toLowerCase().indexOf(q) > -1; }) : this.rest;
+      },
+      say: function (p) { this.changed = true; this.said = p ? p.name + " · " + p.n : ""; },
+      add: function (p) {
+        p.n = this.mine.length ? this.mine[this.mine.length - 1].n + 1 : 1;
+        if (p.n > this.last) return;
+        this.rest.splice(this.rest.indexOf(p), 1);
+        this.mine.push(p);
+        this.say(p);
+      },
+      all: function () { var self = this; this.found().slice().forEach(function (p) { self.add(p); }); this.q = ""; },
+      drop: function (i) { var p = this.mine.splice(i, 1)[0]; p.n = null; this.rest.unshift(p); this.changed = true; this.said = ""; },
+      clear: function () { while (this.mine.length) this.drop(this.mine.length - 1); },
+      move: function (i, by) {                                   // the two trade places and numbers, so gaps stay where they were
+        var a = this.mine[i], b = this.mine[i + by], n = a.n, self = this;
+        a.n = b.n; b.n = n;
+        this.mine.splice(i, 1);
+        this.mine.splice(i + by, 0, a);
+        this.say(a);
+        this.$nextTick(function () {
+          var row = self.$refs.list.querySelectorAll(".pb-row")[i + by], k = row && row.querySelector('[data-do="' + (by < 0 ? "up" : "down") + '"]');
+          if (k && k.disabled) k = row.querySelector('[data-do="' + (by < 0 ? "down" : "up") + '"]');
+          if (k) k.focus();
+        });
+      },
+      type: function (p, box) {                                  // a number that's taken moves that one, and those right behind it, down
+        var n = parseInt(box.value, 10);
+        if (!(n >= 1 && n <= this.last)) { box.value = p.n; return; }
+        var others = this.mine.filter(function (x) { return x !== p; }), at = n, next;
+        p.n = n;
+        while ((next = others.filter(function (x) { return x.n === at && !x.moved; })[0])) { next.n = ++at; next.moved = true; }
+        others.forEach(function (x) { delete x.moved; });
+        this.mine = this.mine.slice().sort(function (a, b) { return a.n - b.n; });
+        this.say(p);
+      },
+    };
+  });
+});
+</script>
+{% endblock %}

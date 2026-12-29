@@ -239,6 +239,7 @@
       <div><h2 class="card-title">{% translate "Everything on this card" %}</h2><p class="card-subtitle">{% translate "Tap one for its details; ⋮ to edit, record again or delete. The small number is what you owed after it." %}</p></div>
       <div class="cc-head-acts">
         <a href="{% url 'card_records' %}?card={{ c.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a>
+        {% if row_count %}<a href="{% url 'card_match' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Match with the bank" %}</a>{% endif %}
         {% if row_count %}{% url 'card_export' c.pk as dl_url %}{% translate "Every record, with what you owed after each" as dl_label %}
         {% include "partials/download_menu.html" with url=dl_url label=dl_label sign_name=user.get_full_name small=True id="crec" %}{% endif %}
       </div>

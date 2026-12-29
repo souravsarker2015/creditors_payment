@@ -4,6 +4,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from apps.core import serials
 from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
@@ -46,6 +47,7 @@ class Shop(models.Model):
 
     name = models.CharField(max_length=200, verbose_name=_("Name"))
     name_bn = models.CharField(max_length=200, blank=True, default="", verbose_name=_("Name in Bangla"))
+    serial = serials.field()                     # your own order, empty: as the list sorts (core/serials.py)
     category = models.ForeignKey(
         ShopCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="shops",
         verbose_name=_("Category"),
