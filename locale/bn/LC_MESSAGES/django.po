@@ -62777,3 +62777,298 @@ msgstr "ডানে"
 msgctxt "file"
 msgid "What it shows"
 msgstr "কী দেখানো হয়েছে"
+
+msgid "Days at the start of January. 0: never."
+msgstr "জানুয়ারির শুরুর কত দিন। 0: কখনো না।"
+
+msgid "Say the year that ended is ready for"
+msgstr "শেষ হওয়া বছরের হিসাব তৈরি, এটা জানাবে"
+
+msgid "The total"
+msgstr "মোট"
+
+msgid "Creditors, debtors, shops"
+msgstr "পাওনাদার, দেনাদার, দোকান"
+
+msgid "Income and expenses"
+msgstr "আয় ও খরচ"
+
+msgid "Slip for one payment"
+msgstr "একটা লেনদেনের রসিদ"
+
+msgid "One contributor"
+msgstr "একজন অবদানকারী"
+
+msgid "One income source"
+msgstr "একটা আয়ের উৎস"
+
+msgid "Your year"
+msgstr "আপনার বছর"
+
+msgid "One member's account"
+msgstr "একজন সদস্যের হিসাব"
+
+msgid "One card bill"
+msgstr "কার্ডের একটা বিল"
+
+msgid "All records of a card"
+msgstr "একটা কার্ডের সব হিসাব"
+
+msgid "There's nothing to put in “%(what)s” yet. Come back when there is."
+msgstr "“%(what)s”-এ রাখার মতো এখনো কিছু নেই। কিছু যোগ হলে আবার আসুন।"
+
+msgid "All your files"
+msgstr "আপনার সব ফাইল"
+
+msgid "The whole year on one page, and budgets for the next one"
+msgstr "পুরো বছর এক পাতায়, আর সামনের বছরের বাজেট"
+
+msgid "What came in, what you kept, your best month, and budgets for the new year from what you really spent."
+msgstr "কত এসেছে, কত রাখতে পেরেছেন, সেরা মাস কোনটা, আর আসলে যা খরচ হয়েছে তা দেখে নতুন বছরের বাজেট।"
+
+msgid "Your %(y)s, on one page"
+msgstr "আপনার %(y)s সাল, এক পাতায়"
+
+msgid "Have the SMS? Paste it"
+msgstr "এসএমএস আছে? পেস্ট করুন"
+
+msgid "From the bank, bKash, Nagad or Rocket, one or many: the balances fill in by themselves."
+msgstr "ব্যাংক, বিকাশ, নগদ বা রকেটের, একটা বা অনেকগুলো: ব্যালেন্স নিজে থেকেই বসে যাবে।"
+
+msgid "The messages"
+msgstr "মেসেজগুলো"
+
+msgid "e.g. … Balance Tk 1,234.50. TrxID …"
+msgstr "যেমন … Balance Tk 1,234.50. TrxID …"
+
+msgid "Find the balances"
+msgstr "ব্যালেন্স খুঁজুন"
+
+msgid "The messages aren't kept, and nothing is saved until you tap Save below."
+msgstr "মেসেজ কোথাও রাখা হয় না, আর নিচের সেভ বাটনে না চাপা পর্যন্ত কিছুই সেভ হয় না।"
+
+msgid "That didn't work. Check the internet and try again."
+msgstr "হলো না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+
+msgid "Whose is it?"
+msgstr "এটা কোনটার?"
+
+msgid "Other files…"
+msgstr "অন্য ফাইল…"
+
+msgid "Slip or message"
+msgstr "রসিদ বা বার্তা"
+
+msgid "Paid too much"
+msgstr "বেশি দেওয়া হয়েছে"
+
+msgid "Slip number"
+msgstr "রসিদ নম্বর"
+
+msgid "In words"
+msgstr "কথায়"
+
+msgid "Money receipt"
+msgstr "টাকা পাওয়ার রসিদ"
+
+msgid "Received from"
+msgstr "যার কাছ থেকে পেলেন"
+
+msgid "Payment slip"
+msgstr "টাকা দেওয়ার রসিদ"
+
+msgid "Left after this"
+msgstr "এর পরে বাকি"
+
+msgid "Hello %(name)s, I received %(amount)s from you on %(date)s."
+msgstr "প্রিয় %(name)s, %(date)s তারিখে আপনার কাছ থেকে %(amount)s পেয়েছি।"
+
+msgid "Hello %(name)s, I paid you %(amount)s on %(date)s."
+msgstr "প্রিয় %(name)s, %(date)s তারিখে আপনাকে %(amount)s পরিশোধ করেছি।"
+
+msgid "Hello %(name)s, I gave you %(amount)s on %(date)s."
+msgstr "প্রিয় %(name)s, %(date)s তারিখে আপনাকে %(amount)s দিয়েছি।"
+
+msgid "Hello %(name)s, I bought %(amount)s on credit on %(date)s."
+msgstr "প্রিয় %(name)s, %(date)s তারিখে আপনার দোকান থেকে %(amount)s বাকিতে নিয়েছি।"
+
+msgid "After this nothing is left between us."
+msgstr "এর পরে আমাদের মধ্যে আর কোনো বাকি নেই।"
+
+msgid "After this %(left)s is left for you to pay."
+msgstr "এর পরে আপনার কাছে আমার %(left)s পাওনা থাকল।"
+
+msgid "After this I still owe you %(left)s."
+msgstr "এর পরে আমার কাছে আপনার %(left)s পাওনা থাকল।"
+
+msgid "Your year %(year)s"
+msgstr "আপনার %(year)s সাল"
+
+msgid "Up to %(a)s. The rest fills in as you go."
+msgstr "%(a)s পর্যন্ত। বাকিটা দিন গেলে নিজেই বসবে।"
+
+msgid "The whole year of your money, on one page."
+msgstr "আপনার টাকার পুরো এক বছর, এক পাতায়।"
+
+msgid "Year %(older)s"
+msgstr "%(older)s সাল"
+
+msgid "Year %(newer)s"
+msgstr "%(newer)s সাল"
+
+msgid "You kept"
+msgstr "আপনি রাখতে পেরেছেন"
+
+msgid "More went out than came in, by"
+msgstr "আয়ের চেয়ে বেশি খরচ হয়েছে"
+
+msgid "What came in and what went out are the same"
+msgstr "যা এসেছে আর যা গেছে, দুটোই সমান"
+
+msgid "The arrows compare with the same days last year."
+msgstr "তীরগুলো গত বছরের একই দিনগুলোর সাথে তুলনা।"
+
+msgid "The arrows compare with the year before."
+msgstr "তীরগুলো আগের বছরের সাথে তুলনা।"
+
+msgid "What was left, month by month"
+msgstr "কোন মাসে কত থাকল"
+
+msgid "Up: you kept some. Down: more went out than came in. Tap a month for its report."
+msgstr "উপরে: কিছু থেকেছে। নিচে: আয়ের চেয়ে বেশি গেছে। মাসে চাপলে তার রিপোর্ট।"
+
+msgid "Worth knowing"
+msgstr "জানার মতো কথা"
+
+msgid "Everything, in the money report"
+msgstr "সবকিছু টাকার রিপোর্টে"
+
+msgid "Loans and dues, then and now"
+msgstr "দেনা-পাওনা, তখন আর এখন"
+
+msgid "On the first morning of the year, and on %(a)s."
+msgstr "বছরের প্রথম সকালে, আর %(a)s তারিখে।"
+
+msgid "On the first morning of the year, and on its last day."
+msgstr "বছরের প্রথম সকালে, আর শেষ দিনে।"
+
+msgid "then"
+msgstr "এরপর"
+
+msgid "Budgets for %(budget_year)s"
+msgstr "%(budget_year)s সালের বাজেট"
+
+msgid "From what a month of %(year)s really cost you. Tick the ones you want, change any amount. They count from this month on, each month afresh."
+msgstr "%(year)s সালের এক মাসে আসলে যা খরচ হয়েছে তা থেকে। যেগুলো চান টিক দিন, পরিমাণ বদলাতে পারেন। এই মাস থেকেই ধরা হবে, প্রতি মাসে নতুন করে।"
+
+msgid "How much to spend"
+msgstr "কত খরচ করবেন"
+
+msgid "%(c)s%% less"
+msgstr "%(c)s%% কম"
+
+msgid "As you spent"
+msgstr "যা খরচ হয়েছে"
+
+msgid "Tick none"
+msgstr "সব টিক তুলে দিন"
+
+msgid "budget now %(a)s"
+msgstr "এখনকার বাজেট %(a)s"
+
+msgid "Monthly limit for %(name)s"
+msgstr "%(name)s: মাসের সীমা"
+
+msgid "Set the ticked budgets"
+msgstr "টিক দেওয়া বাজেট ঠিক করুন"
+
+msgid "Your budgets"
+msgstr "আপনার বাজেট"
+
+msgid "You owe people"
+msgstr "মানুষকে আপনার দেনা"
+
+msgid "On your credit cards"
+msgstr "আপনার ক্রেডিট কার্ডে"
+
+msgid "People owe you"
+msgstr "মানুষের কাছে আপনার পাওনা"
+
+msgid "That's why this page can tell you all this."
+msgstr "তাই এই পাতা এত কিছু বলতে পারছে।"
+
+msgid "What came in, what went out and what was left, month by month."
+msgstr "কত এসেছে, কত গেছে আর কত থেকেছে, মাস ধরে।"
+
+msgid "%(a)s to %(b)s"
+msgstr "%(a)s থেকে %(b)s"
+
+msgid "Tick the budgets you want first."
+msgstr "আগে যে বাজেটগুলো চান সেগুলোতে টিক দিন।"
+
+msgid "My year %(y)s"
+msgstr "আমার %(y)s সাল"
+
+msgid "These need an amount: %(names)s."
+msgstr "এগুলোতে পরিমাণ লাগবে: %(names)s।"
+
+msgid "Best month: %(m)s"
+msgstr "সেরা মাস: %(m)s"
+
+msgid "You kept %(a)s."
+msgstr "%(a)s রাখতে পেরেছেন।"
+
+msgid "Costliest month: %(m)s"
+msgstr "সবচেয়ে বেশি খরচের মাস: %(m)s"
+
+msgid "%(a)s went out."
+msgstr "%(a)s খরচ হয়েছে।"
+
+msgid "Biggest purchase: %(a)s"
+msgstr "সবচেয়ে বড় খরচ: %(a)s"
+
+msgid "out of %(n)s finished months"
+msgstr "শেষ হওয়া %(n)s মাসের মধ্যে"
+
+msgid "a message of %(d)s: what moved after it isn't in it"
+msgstr "%(d)s তারিখের মেসেজ: এর পরের লেনদেন এতে নেই"
+
+msgid "No balance was found in that. Paste the whole message: it has a word like “Balance” or “Outstanding” with an amount."
+msgstr "এতে কোনো ব্যালেন্স পাওয়া যায়নি। পুরো মেসেজটা পেস্ট করুন: তাতে “Balance” বা “Outstanding” কথাটা আর একটা পরিমাণ থাকে।"
+
+msgid "Every Excel sheet and PDF you can download. Pick one and give it your own text, columns, paper and colour."
+msgstr "যত এক্সেল আর পিডিএফ নামানো যায়, সব এখানে। একটা বেছে নিজের লেখা, কলাম, কাগজ আর রং দিন।"
+
+msgid "Send it, print it, or keep it: what was paid and what's left."
+msgstr "পাঠান, প্রিন্ট করুন বা রেখে দিন: কত দেওয়া হলো আর কত বাকি।"
+
+msgid "Tell them"
+msgstr "তাঁকে জানান"
+
+msgid "The message is ready. It opens on this phone, and nothing is sent until you press send there."
+msgstr "বার্তা তৈরি। এই ফোনেই খুলবে, আর সেখানে সেন্ড না চাপা পর্যন্ত কিছুই যাবে না।"
+
+msgid "%(n)s thing written down"
+msgid_plural "%(n)s things written down"
+msgstr[0] "%(n)sটা জিনিস লেখা হয়েছে"
+msgstr[1] "%(n)sটা জিনিস লেখা হয়েছে"
+
+msgid "%(n)s budget is set. It counts each month from now on."
+msgid_plural "%(n)s budgets are set. They count each month from now on."
+msgstr[0] "%(n)sটা বাজেট ঠিক করা হলো। এখন থেকে প্রতি মাসে ধরা হবে।"
+msgstr[1] "%(n)sটা বাজেট ঠিক করা হলো। এখন থেকে প্রতি মাসে ধরা হবে।"
+
+msgid "%(n)s month you kept something"
+msgid_plural "%(n)s months you kept something"
+msgstr[0] "%(n)s মাসে কিছু রাখতে পেরেছেন"
+msgstr[1] "%(n)s মাসে কিছু রাখতে পেরেছেন"
+
+msgid "%(n)s day without spending"
+msgid_plural "%(n)s days without spending"
+msgstr[0] "%(n)s দিন কোনো খরচ হয়নি"
+msgstr[1] "%(n)s দিন কোনো খরচ হয়নি"
+
+msgid "The longest run: %(n)s day"
+msgid_plural "The longest run: %(n)s days"
+msgstr[0] "সবচেয়ে লম্বা টানা: %(n)s দিন"
+msgstr[1] "সবচেয়ে লম্বা টানা: %(n)s দিন"

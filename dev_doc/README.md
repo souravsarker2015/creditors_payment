@@ -44,6 +44,8 @@
 - [Wallets](03-personal-finance/wallets.md)
 - [ব্যালান্স মিলিয়ে নেওয়া](03-personal-finance/check-your-balances.md) — সব ওয়ালেট ও কার্ড এক পাতায় আসলের সাথে মেলানো, পার্থক্য একবারে ঠিক, মাসে একবার মনে করানো
 - [এই সপ্তাহ](03-personal-finance/this-week.md) — আজ আর পরের ৬ দিনে কী দেবেন, কার কাছে চাইবেন, কী মিলিয়ে দেখবেন, প্রতিটা এক চাপে
+- [আপনার বছর](03-personal-finance/your-year.md) — পুরো বছর এক পাতায়, সেরা মাস, দেনা-পাওনা তখন আর এখন, আসল খরচ থেকে সামনের বছরের বাজেট
+- [একটা লেনদেনের রসিদ](03-personal-finance/payment-slip.md) — কত দেওয়া হলো আর কত বাকি, কথায় অঙ্ক, PDF আর তৈরি WhatsApp/SMS বার্তা
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
 - [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে

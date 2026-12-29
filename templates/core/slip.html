@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} · {{ person.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ person.name }}</a>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{% translate "Send it, print it, or keep it: what was paid and what's left." %}</p>
+    </div>
+    <div class="page-actions">{% include "partials/download_menu.html" with url=file_url look="slip" sign_name=me who=person.name %}</div>
+  </header>
+
+  <section class="card slip" aria-label="{{ title }}">
+    <dl>{% for name, value in lines %}<div><dt>{{ name }}</dt><dd>{{ value|linebreaksbr }}</dd></div>{% endfor %}</dl>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Tell them" %}</h2>
+      <p class="card-subtitle">{% translate "The message is ready. It opens on this phone, and nothing is sent until you press send there." %}</p>
+    </div></div>
+    <div class="card-body slip-say">
+      <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="{% query_with say=k %}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+      <p class="slip-text" lang="{{ lang }}">{{ message.text }}</p>
+      <div class="slip-acts" x-data="{ done: false }">
+        <a href="{{ message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-primary">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>
+        {% if message.number %}<a href="{{ message.sms }}" class="btn btn-secondary">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>
+        {% else %}<a href="{{ edit }}?next={{ request.get_full_path|urlencode }}" class="btn btn-ghost">{% include "partials/icon.html" with name="plus" %}{% translate "Add a phone number" %}</a>{% endif %}
+        <button type="button" class="btn btn-ghost" data-text="{{ message.text }}" @click="navigator.clipboard.writeText($el.dataset.text).then(() => { done = true; setTimeout(() => done = false, 2500) })">{% include "partials/icon.html" with name="copy" %}<span x-text="done ? '{% filter escapejs %}{% translate "Copied" %}{% endfilter %}' : '{% filter escapejs %}{% translate "Copy message" %}{% endfilter %}'">{% translate "Copy message" %}</span></button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

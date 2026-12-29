@@ -128,11 +128,11 @@ def _list_report(request, contributors, status, query, categories, filter_type):
     people = list(contributors.annotate(times=Count("contributions"), last_date=Max("contributions__date")))
     with_bn = any(p.name_bn for p in people)
     with_note = any((p.note or "").strip() for p in people)
-    cols = [Col("#", "int", 0.45), Col(_("Contributor"), "text", 2.4, only="xlsx" if with_bn else ""),
-            *([Col(_("Contributor"), "text", 2.4, only="pdf"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx")] if with_bn else []),
-            Col(_("Category"), "text", 1.4), Col(_("Phone"), "text", 1.3), Col(_("Times"), "int", 0.7),
-            Col(_("Last given"), "date", 1.3), Col(_("Total Given"), "money", 1.4),
-            *([Col(_("Note"), "note", 3.2)] if with_note else [])]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Contributor"), "text", 2.4, only="xlsx" if with_bn else "", key="name"),
+            *([Col(_("Contributor"), "text", 2.4, only="pdf", key="name"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx", key="name_bn")] if with_bn else []),
+            Col(_("Category"), "text", 1.4, key="category"), Col(_("Phone"), "text", 1.3, key="phone"), Col(_("Times"), "int", 0.7, key="times"),
+            Col(_("Last given"), "date", 1.3, key="last"), Col(_("Total Given"), "money", 1.4, key="total"),
+            *([Col(_("Note"), "note", 3.2, key="note")] if with_note else [])]
     rows, tones = [], []
     for i, p in enumerate(people, 1):
         names = [p.name, *([f"{p.name}\n{p.name_bn}" if p.name_bn else p.name, p.name_bn] if with_bn else [])]
@@ -154,7 +154,7 @@ def _list_report(request, contributors, status, query, categories, filter_type):
         subtitle=_("People and organisations who support you, and how much each has given."), filters=filters,
         summary=[(_("Total Funding"), money(total), "good"), (_("People"), str(len(people)), None),
                  (_("Avg. Contribution"), money(total / len(people) if people else 0), None)],
-        prepared_for=request.user.get_full_name() or request.user.username)
+        prepared_for=request.user.get_full_name() or request.user.username, look="contributors", words={"count": len(people), "total": money(total)})
 
 
 @login_required
@@ -198,7 +198,7 @@ def contributor_list(request):
         total_contribution_amount / total_contributors if total_contributors > 0 else 0
     )
 
-    from apps.core.exports import FORMATS, respond
+    from apps.core.exports import FORMATS, query_pairs, respond
 
     fmt = request.GET.get("export", "")
     if fmt in FORMATS:
@@ -227,6 +227,7 @@ def contributor_list(request):
         "sort": sort,
         "sort_options": SORT_OPTIONS,
         "base_query_string": base_query_string,
+        "dl_pairs": query_pairs(request),
     }
     return render(request, 'contributors/contributor_list.html', context)
 
@@ -409,7 +410,9 @@ def contributor_statement_view(request, pk):
         columns=[_("Date"), _("Note"), _("Amount (৳)")],
         rows=rows,
         back_url=request.META.get("HTTP_REFERER") or f"/contributors/{contributor.pk}/",
-        downloads=True,
+        downloads=True, look="contributor",
+        words={"person": contributor.name, "phone": contributor.phone or "", "total": money(period_amount), "count": len(rows),
+               "period": _period_label(selected_year, selected_month)},
     )
 
 @login_required

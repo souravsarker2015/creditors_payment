@@ -353,6 +353,15 @@ def household(user, today, s):
              reverse("household_messages") + f"?month={month:%Y-%m}", f"household:{month:%Y-%m}")]
 
 
+def year(user, today, s):
+    """The first days of January: the year that ended, on one page (overview/year.py)."""
+    from apps.overview.year import bell
+
+    y = bell(user, today, s.year_page_days)
+    return [(Kind.DUE, Level.INFO, _("Your %(y)s, on one page") % {"y": y}, _("What came in, what you kept, your best month, and budgets for the new year from what you really spent."),
+             reverse("year") + f"?year={y}", f"year:{y}")] if y else []
+
+
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
     from apps.wallets.check import overdue

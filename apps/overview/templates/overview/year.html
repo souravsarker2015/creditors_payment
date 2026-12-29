@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your year" %} {{ year }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% blocktranslate %}Your year {{ year }}{% endblocktranslate %}</h1>
+      <p class="page-subtitle">{% if running %}{% blocktranslate with a=last|date:"j F" %}Up to {{ a }}. The rest fills in as you go.{% endblocktranslate %}{% else %}{% translate "The whole year of your money, on one page." %}{% endif %}</p>
+    </div>
+    <div class="page-actions no-print">
+      <div class="yr-step">
+        {% if older %}<a href="?year={{ older }}" class="icon-btn" rel="prev" aria-label="{% blocktranslate %}Year {{ older }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% endif %}
+        <b>{{ year }}</b>
+        {% if newer %}<a href="?year={{ newer }}" class="icon-btn" rel="next" aria-label="{% blocktranslate %}Year {{ newer }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+      </div>
+      {% if entries %}{% url 'year' as year_url %}{% include "partials/download_menu.html" with url=year_url pairs=dl_pairs look="year" sign_name=request.user.get_full_name %}{% endif %}
+    </div>
+  </header>
+
+  {% if not entries %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <h3 class="empty-title">{% translate "Nothing was written down for this year." %}</h3>
+    <p class="empty-text">{% translate "Record what you earn and spend, and the report fills in by itself." %}</p>
+    <a href="{% url 'expense_create' %}" class="btn btn-primary btn-sm mt-4">{% include "partials/icon.html" with name="plus" %}{% translate "New Expense" %}</a>
+  </div></div>
+  {% else %}
+
+  <section class="card yr-top" data-tone="{% if net >= 0 %}good{% else %}critical{% endif %}">
+    <p class="yr-say">{% if net > 0 %}{% translate "You kept" %}{% elif net < 0 %}{% translate "More went out than came in, by" %}{% else %}{% translate "What came in and what went out are the same" %}{% endif %}</p>
+    <p class="yr-big">{{ size|money }}</p>
+    {% if savings_rate is not None and savings_rate > 0 %}<p class="yr-say">{% blocktranslate with rate=savings_rate %}{{ rate }}% of what came in{% endblocktranslate %}</p>{% endif %}
+    <dl class="yr-two">
+      <div><dt>{% translate "Money in" %} {% if prev_in %}{% include "partials/delta.html" with change=in_change good="up" %}{% endif %}</dt><dd>{{ in_total|money }}</dd></div>
+      <div><dt>{% translate "Money out" %} {% if prev_out %}{% include "partials/delta.html" with change=out_change good="down" %}{% endif %}</dt><dd>{{ out_total|money }}</dd></div>
+    </dl>
+    {% if prev_in or prev_out %}<p class="yr-than">{% if running %}{% translate "The arrows compare with the same days last year." %}{% else %}{% translate "The arrows compare with the year before." %}{% endif %}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "What was left, month by month" %}</h2>
+      <p class="card-subtitle">{% translate "Up: you kept some. Down: more went out than came in. Tap a month for its report." %}</p>
+    </div></div>
+    <ol class="yr-bars">
+      {% for m in months %}<li>{% if m.future %}<span class="yr-bar" data-future><i></i><small>{{ m.start|date:"M" }}</small></span>{% else %}<a href="{{ m.url }}" class="yr-bar" data-way="{% if m.net < 0 %}down{% else %}up{% endif %}" title="{{ m.start|date:'F' }}: {{ m.net|signed_money }}"><i><span style="height: {{ m.height }}%"></span></i><small>{{ m.start|date:"M" }}</small><span class="sr-only">{{ m.net|signed_money }}</span></a>{% endif %}</li>{% endfor %}
+    </ol>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">{% translate "Worth knowing" %}</h2></div>
+    <ul class="yr-facts">
+      {% for f in facts %}<li>{% if f.url %}<a href="{{ f.url }}" class="yr-fact">{% else %}<div class="yr-fact">{% endif %}
+        <span class="yr-ic" data-tone="{{ f.tone }}">{% include "partials/icon.html" with name=f.icon %}</span><span class="min-w-0"><b>{{ f.title }}</b><small>{{ f.text }}</small></span>
+        {% if f.url %}</a>{% else %}</div>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Where it went" %}</h2>
+      <p class="card-subtitle"><a href="{{ report_url }}" class="link">{% translate "Everything, in the money report" %}</a></p>
+    </div></div>
+    <div class="card-body">{% if out_rank %}{% include "partials/ranked_list.html" with rows=out_rank %}{% else %}<p class="help">{% translate "No spending." %}</p>{% endif %}</div>
+  </section>
+
+  {% if owed %}
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Loans and dues, then and now" %}</h2>
+      <p class="card-subtitle">{% if running %}{% blocktranslate with a=last|date:"j M" %}On the first morning of the year, and on {{ a }}.{% endblocktranslate %}{% else %}{% translate "On the first morning of the year, and on its last day." %}{% endif %}</p>
+    </div></div>
+    <ul class="yr-owed">
+      {% for o in owed %}<li><a href="{{ o.url }}"><b>{{ o.name }}</b><span class="yr-was">{{ o.before|money }} <i aria-hidden="true">→</i><span class="sr-only">{% translate "then" %}</span> <b>{{ o.now|money }}</b></span>
+        <span class="num" data-tone="{{ o.tone }}">{% if o.diff %}{{ o.diff|signed_money }}{% else %}{% translate "same" %}{% endif %}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if ideas %}
+  <section class="card no-print" id="budgets" x-data="{
+      cut: 0, picked: [], keys: [{% for i in ideas %}'{{ i.key }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+      tidy(n) { const step = n < 2000 ? 100 : 500; return Math.max(Math.ceil(n / step - 1e-9), 1) * step },
+      less(by) { this.cut = by; this.$root.querySelectorAll('[data-average]').forEach(i => { i.value = this.tidy(Number(i.dataset.average) * (100 - by) / 100) }) } }">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% blocktranslate %}Budgets for {{ budget_year }}{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% blocktranslate %}From what a month of {{ year }} really cost you. Tick the ones you want, change any amount. They count from this month on, each month afresh.{% endblocktranslate %}</p>
+    </div></div>
+    <form method="post" action="{% url 'year_budgets' %}">
+      {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
+      <div class="yr-cut">
+        <div class="seg" role="group" aria-label="{% translate 'How much to spend' %}">
+          {% for c in cuts %}<button type="button" class="seg-item{% if not c %} is-active{% endif %}" :class="cut === {{ c }} ? 'is-active' : 'is-idle'" :aria-pressed="cut === {{ c }}" @click="less({{ c }})">{% if c %}{% blocktranslate %}{{ c }}% less{% endblocktranslate %}{% else %}{% translate "As you spent" %}{% endif %}</button>{% endfor %}
+        </div>
+        <button type="button" class="link" @click="picked = picked.length === keys.length ? [] : [...keys]" x-text="picked.length === keys.length ? '{% filter escapejs %}{% translate "Tick none" %}{% endfilter %}' : '{% filter escapejs %}{% translate "Tick all" %}{% endfilter %}'">{% translate "Tick all" %}</button>
+      </div>
+      <ul class="yr-ideas">
+        {% for i in ideas %}
+        <li :data-on="picked.includes('{{ i.key }}')">
+          <label class="yr-pick"><input type="checkbox" name="pick" value="{{ i.key }}" x-model="picked"><span class="min-w-0"><b>{{ i.name }}</b>
+            <small>{% blocktranslate with a=i.average|floatformat:"0"|money %}{{ a }} a month{% endblocktranslate %}{% if i.now %} · {% blocktranslate with a=i.now|money %}budget now {{ a }}{% endblocktranslate %}{% endif %}</small></span></label>
+          <span class="yr-amt"><span aria-hidden="true">৳</span><input type="number" name="amount_{{ i.key }}" value="{{ i.amount|floatformat:'0u' }}" min="1" step="any" inputmode="decimal" class="form-input" data-average="{{ i.average|floatformat:'2u' }}" aria-label="{% blocktranslate with name=i.name %}Monthly limit for {{ name }}{% endblocktranslate %}" @input="if (!picked.includes('{{ i.key }}')) picked.push('{{ i.key }}')"></span>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="yr-go">
+        <button type="submit" class="btn btn-primary" :disabled="!picked.length">{% include "partials/icon.html" with name="check" %}{% translate "Set the ticked budgets" %}</button>
+        <a href="{% url 'budget_list' %}" class="link">{% translate "Your budgets" %}</a>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

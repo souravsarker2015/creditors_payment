@@ -804,7 +804,9 @@ def member_statement_view(request, pk):
         ],
         columns=[_("Date"), _("Type"), _("Note"), _("Amount (৳)")],
         rows=rows,
-        back_url=request.META.get("HTTP_REFERER") or f"/household/members/{member.pk}/", downloads=True,
+        back_url=request.META.get("HTTP_REFERER") or f"/household/members/{member.pk}/", downloads=True, look="member_account",
+        words={"person": member.name, "phone": member.phone or "", "out": money(member.total_spent), "back": money(member.total_settled),
+               "left": money(max(member.balance_due, 0)), "period": _period_label(selected_year, selected_month)},
     )
 
 

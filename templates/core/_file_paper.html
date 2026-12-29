@@ -6,7 +6,7 @@
     <div class="fl-title"><b>{{ paper.r.title }}</b><span>{{ paper.r.subtitle }}</span></div>
     <div class="fl-right">{% for h in paper.heads %}<span>{{ h }}</span>{% endfor %}</div>
   </div>
-  {% if "filters" not in s.hidden %}<p class="fl-small">{{ paper.r.filter_line }}</p>{% endif %}
+  {% if "filters" not in s.hidden and paper.r.filter_line %}<p class="fl-small">{{ paper.r.filter_line }}</p>{% endif %}
   {% if s.top %}<div class="fl-own" style="text-align: {{ s.top_side }}">{{ s.top|colornote }}</div>{% endif %}
   {% if paper.r.summary and "summary" not in s.hidden %}<div class="fl-boxes">{% for label, value, tone in paper.r.summary %}<div data-tone="{{ tone|default_if_none:'' }}"><small>{{ label }}</small><b>{{ value }}</b></div>{% endfor %}</div>{% endif %}
   <table>

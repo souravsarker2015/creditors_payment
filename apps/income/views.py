@@ -520,6 +520,10 @@ def income_source_statement_view(request, pk):
     else:
         period_label = _period_label(selected_year, selected_month)
 
+    if wanted(request):
+        return respond(report.one_source(request.user, source, transactions.select_related("wallet").order_by("-date", "-created_at"),
+                                         period_label if (date_from or date_to or selected_year or selected_month) else "", total_source_income), wanted(request), request)
+
     rows = [(tx.date.strftime("%d %b %Y"), tx.note or "-", bd_number(tx.amount)) for tx in transactions]
 
     return _render_statement(
@@ -534,7 +538,8 @@ def income_source_statement_view(request, pk):
         ],
         columns=[_("Date"), _("Note"), _("Amount (৳)")],
         rows=rows,
-        back_url=request.META.get("HTTP_REFERER") or f"/income/sources/{source.pk}/",
+        back_url=request.META.get("HTTP_REFERER") or f"/income/sources/{source.pk}/", downloads=True, look="income_source",
+        words={"person": source.name, "count": len(rows), "total": money(period_income), "period": period_label},
     )
 
 

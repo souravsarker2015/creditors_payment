@@ -64,12 +64,16 @@ class PageTests(TestCase):
         r = self.client.get(url, {"export": "xlsx"})
         return [[v for v in row if v is not None] for row in openpyxl.load_workbook(io.BytesIO(r.content)).active.iter_rows(values_only=True)]
 
-    def test_all_six_open_empty_and_full(self):
+    def test_they_all_open_empty_and_full(self):
         for who in ("fl", "none"):
             if who == "none":
                 self.client.force_login(User.objects.create_user("none", password="pw"))
-            for key in filelook.KINDS:
-                self.assertEqual(self.client.get(reverse("file_look", args=[key])).status_code, 200, (who, key))
+            for key, kind in filelook.KINDS.items():
+                r = self.client.get(reverse("file_look", args=[key]))
+                if kind.of and kind.of(User.objects.get(username=who)) is None:         # nobody to show it on yet: back to the list, saying so
+                    self.assertRedirects(r, reverse("file_looks"))
+                else:
+                    self.assertEqual(r.status_code, 200, (who, key))
         self.assertEqual(self.client.get(reverse("file_look", args=["what"])).status_code, 404)
 
     def test_the_texts_are_in_the_excel_sheet_the_pdf_is_made_and_the_rest_is_off(self):
@@ -106,7 +110,7 @@ class PageTests(TestCase):
         self.post(title="List", also="on")
         other = FileLook.objects.get(user=self.user, key="creditor_statement")
         self.assertEqual((other.title, other.colour, other.columns[0]["key"]), ("Mine", "purple", "note"))
-        self.assertEqual(FileLook.objects.filter(user=self.user).count(), 6)
+        self.assertEqual(FileLook.objects.filter(user=self.user).count(), len(filelook.KINDS))
 
     def test_a_statement_has_them_in_the_file_and_on_the_page(self):
         self.post(key="creditor_statement", cols=("date", "out", "back"), top_text="Dear {person}, {left} is open")

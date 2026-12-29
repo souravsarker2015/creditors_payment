@@ -241,7 +241,7 @@
         <a href="{% url 'card_records' %}?card={{ c.pk }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="filter" %}{% translate "Search & filter" %}</a>
         {% if row_count %}<a href="{% url 'card_match' c.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Match with the bank" %}</a>{% endif %}
         {% if row_count %}{% url 'card_export' c.pk as dl_url %}{% translate "Every record, with what you owed after each" as dl_label %}
-        {% include "partials/download_menu.html" with url=dl_url label=dl_label sign_name=user.get_full_name small=True id="crec" %}{% endif %}
+        {% include "partials/download_menu.html" with look="card_records" url=dl_url label=dl_label sign_name=user.get_full_name small=True id="crec" %}{% endif %}
       </div>
     </div>
     {% if row_count %}

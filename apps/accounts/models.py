@@ -353,6 +353,7 @@ class ServerSettings(models.Model):
     balance_check_days = models.PositiveSmallIntegerField(_("Ask to check the balances after"), default=30, validators=[MaxValueValidator(365)])
     room_days = models.PositiveSmallIntegerField(_("When you lend or pay back, look this many days ahead"), default=14, validators=[MinValueValidator(1), MaxValueValidator(60)])
     household_send_days = models.PositiveSmallIntegerField(_("Say last month's household accounts are ready for"), default=7, validators=[MaxValueValidator(28)])
+    year_page_days = models.PositiveSmallIntegerField(_("Say the year that ended is ready for"), default=10, validators=[MaxValueValidator(31)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)
     # On phones and computers with the app closed (notifications/push.py) — worker only. The keys are made by the app.

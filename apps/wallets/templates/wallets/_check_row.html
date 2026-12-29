@@ -1,5 +1,6 @@
 {% load i18n %}{% comment %}One wallet or card to check (r: wallets/check.Row). Empty box: left alone.{% endcomment %}
 <li class="bal-row" x-data="{ v: '{{ r.field.value|default_if_none:''|escapejs }}', app: {{ r.shown|stringformat:'.2f' }}, get d() { return this.v === '' || isNaN(this.v) ? null : Math.round((this.v - this.app) * 100) / 100; }, taka(x) { return '৳' + Math.abs(x).toLocaleString('en-IN', { maximumFractionDigits: 2 }); } }"
+    @bal-put.window="if ($event.detail.key === '{{ r.key }}') v = $event.detail.v"
     x-effect="$el.classList.toggle('is-typed', d !== null); $dispatch('bal-typed')">
   <div class="bal-who">
     <a href="{{ r.url }}" class="bal-name">{{ r.thing.name }}</a>

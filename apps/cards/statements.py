@@ -59,8 +59,8 @@ def card_report(user, card, st, today, bill=None):
             plus += add or ZERO
             minus += off or ZERO
             rows.append([i, e.date, _what(e), add, off])
-        cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("What"), "text", 4.2),
-                Col(_("Charged"), "money", 1.4), Col(_("Paid or credited"), "money", 1.5)]
+        cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.15, key="date"), Col(_("What"), "text", 4.2, key="what"),
+                Col(_("Charged"), "money", 1.4, key="out"), Col(_("Paid or credited"), "money", 1.5, key="back")]
         tone = "good" if b.status == sv.PAID else "critical" if b.overdue else "warn" if b.to_pay else None
         summary = [(_("Left from the bill before"), money(b.opening), None), (_("New on this bill"), money(b.charges), None),
                    (_("Paid in this period"), money(b.payments + b.credits), "good"), (_("The bill"), money(b.closing), "accent")]
@@ -79,6 +79,7 @@ def card_report(user, card, st, today, bill=None):
             note=(_("This bill is paid in full — no interest.") if b.status == sv.PAID else
                   _("The pay-by date has passed. Pay what's left as soon as you can — interest grows each day.") if b.overdue else
                   _("Pay at least the minimum by the pay-by date to avoid a late fee; pay it all to avoid interest.") if b.to_pay else ""),
+            look="card_bill", words={"card": c.name, "total": money(b.closing), "left": money(b.left), "due": date_format(b.due, "j M Y"), "period": date_format(b.date, "j M Y")},
         )
     return card_history_report(user, card, st, today)
 
@@ -92,8 +93,8 @@ def card_history_report(user, card, st, today):
         plus += add or ZERO
         minus += off or ZERO
         rows.append([i, e.date, _what(e), add, off, e.balance])
-    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("What"), "text", 3.8), Col(_("Added"), "money", 1.35),
-            Col(_("Paid or credited"), "money", 1.45), Col(_("Owed after"), "money", 1.45)]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.15, key="date"), Col(_("What"), "text", 3.8, key="what"), Col(_("Added"), "money", 1.35, key="out"),
+            Col(_("Paid or credited"), "money", 1.45, key="back"), Col(_("Owed after"), "money", 1.45, key="left")]
     summary = [(_("You owe now"), money(st.owed), "critical" if st.owed > 0 else "good")]
     if card.limit:
         summary.append((_("Limit"), money(card.limit), None))
@@ -103,6 +104,7 @@ def card_history_report(user, card, st, today):
         title=_("%(card)s — all records") % {"card": card.name}, filename=f"{card.name}-records",
         columns=cols, rows=rows, totals=[_("Total"), "", "", plus, minus, st.owed] if rows else None, tones=[None] * len(rows),
         subtitle=_card_line(card), filters=[_("All time")], summary=summary, prepared_for=_who(user),
+        look="card_records", words={"card": card.name, "left": money(st.owed), "period": _("All time")},
     )
 
 
@@ -145,9 +147,9 @@ def merchant_report(user, row, today, to_merchant=False):
             gross, cut, back = None, None, x.amount
         rows.append([i, mv["date"], what + (f" — {note}" if note else ""), gross, cut, back, mv["balance"], status])
         tones.append(tone)
-    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.1), Col(_("What"), "text", 2.9), Col(_("Paid by card"), "money", 1.3),
-            Col(w["cut"], "money", 1.1), Col(_("Came back"), "money", 1.3), Col(w["held"], "money", 1.4),
-            Col(_("By when"), "text", 2.1, tone=True)]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.1, key="date"), Col(_("What"), "text", 2.9, key="what"), Col(_("Paid by card"), "money", 1.3, key="out"),
+            Col(w["cut"], "money", 1.1, key="cut"), Col(_("Came back"), "money", 1.3, key="back"), Col(w["held"], "money", 1.4, key="left"),
+            Col(_("By when"), "text", 2.1, tone=True, key="status")]
     owed = row.owed
     summary = [(w["paid"], money(row.given), None), (w["cut"], money(row.cut), None), (_("Came back"), money(row.back), "good"),
                (w["held"], money(max(owed, ZERO)), "critical" if late_any else "warn" if owed > 0 else "good")]
@@ -169,6 +171,8 @@ def merchant_report(user, row, today, to_merchant=False):
         title=_("Merchant statement"), filename=f"merchant-{m.name}", columns=cols, rows=rows,
         totals=[_("Total"), "", "", row.given, row.cut, row.back, owed, ""] if rows else None, tones=tones,
         subtitle=" · ".join(facts), filters=[_("All time")], summary=summary, prepared_for=m.name if to_merchant else _who(user), note=note,
+        look="merchant", words={"name": _who(user), "person": m.name, "phone": m.phone or "", "out": money(row.given), "back": money(row.back), "left": money(max(owed, ZERO)),
+                                "period": _("All time")},
     )
 
 
@@ -176,22 +180,24 @@ def merchant_pdf(user, row, today, lang="bn"):
     """The merchant's statement as PDF bytes, in their language (Bangla to begin with) — for the email."""
     from django.utils import translation
 
+    from apps.core import filelook
     from apps.core.exports import as_pdf
 
-    with translation.override(lang):
-        return bytes(as_pdf(merchant_report(user, row, today, to_merchant=True)).content)
+    with translation.override(lang):                     # dressed as you set your merchant statements up, if you did
+        report = filelook.dress(merchant_report(user, row, today, to_merchant=True), filelook.of(user, "merchant"))
+        return bytes(as_pdf(report).content)
 
 
 def cards_report(user, rows, today):
     """My cards on one page: each with its limit, what's owed, the bill to pay and by when, its bill and pay-by days, and its yearly fee.
     `rows`: the page's own (views.card_list_view), the most urgent first. Only the last four digits, and never a CVV or PIN: none is kept."""
     usd = any(r["c"].has_usd for r in rows)
-    cols = [Col("#", "int", 0.4), Col(_("Card"), "text", 2.3), Col(_("Bank"), "text", 1.5, only="xlsx"), Col(_("Ends in"), "text", 0.8, only="xlsx"),
-            Col(_("Limit"), "money", 1.2), Col(_("You owe"), "money", 1.2), Col(_("Free to use"), "money", 1.2), Col(_("Used"), "pct", 0.65),
-            *([Col(_("Owed in dollars"), "text", 0.95)] if usd else []),
-            Col(_("Bill to pay"), "money", 1.2), Col(_("Pay by"), "date", 1.15, tone=True), Col(_("Minimum"), "money", 1.0, only="xlsx"),
-            Col(_("Bill day"), "int", 0.6, only="xlsx"), Col(_("Annual fee"), "money", 1.0, only="xlsx"),
-            Col(_("Interest a year"), "pct", 0.8, only="xlsx"), Col(_("Expires"), "text", 0.8, only="xlsx"), Col(_("Status"), "text", 1.0, only="xlsx")]
+    cols = [Col("#", "int", 0.4, key="no"), Col(_("Card"), "text", 2.3, key="name"), Col(_("Bank"), "text", 1.5, only="xlsx", key="bank"), Col(_("Ends in"), "text", 0.8, only="xlsx", key="last4"),
+            Col(_("Limit"), "money", 1.2, key="limit"), Col(_("You owe"), "money", 1.2, key="left"), Col(_("Free to use"), "money", 1.2, key="free"), Col(_("Used"), "pct", 0.65, key="pct"),
+            *([Col(_("Owed in dollars"), "text", 0.95, key="usd")] if usd else []),
+            Col(_("Bill to pay"), "money", 1.2, key="bill"), Col(_("Pay by"), "date", 1.15, tone=True, key="due"), Col(_("Minimum"), "money", 1.0, only="xlsx", key="minimum"),
+            Col(_("Bill day"), "int", 0.6, only="xlsx", key="bill_day"), Col(_("Annual fee"), "money", 1.0, only="xlsx", key="fee"),
+            Col(_("Interest a year"), "pct", 0.8, only="xlsx", key="interest"), Col(_("Expires"), "text", 0.8, only="xlsx", key="expiry"), Col(_("Status"), "text", 1.0, only="xlsx", key="status")]
     out, tones = [], []
     owed = limit = free = to_pay = minimum = ZERO
     for i, r in enumerate(rows, 1):
@@ -217,4 +223,5 @@ def cards_report(user, rows, today):
         summary=[(_("You owe on all cards"), money(owed), "critical" if owed else "good"), (_("Bills to pay now"), money(to_pay), "warn" if to_pay else "good"),
                  *([(_("Free to use"), money(free), "good")] if limit else [])],
         prepared_for=_who(user),
-        note=_("Pay each bill in full by its pay-by date: then a purchase costs no interest."))
+        note=_("Pay each bill in full by its pay-by date: then a purchase costs no interest."),
+        look="cards", words={"count": n, "left": money(owed), "bill": money(to_pay)})

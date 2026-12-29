@@ -17,8 +17,8 @@ def sources(user, rows_qs, filters, status):
     items = list(rows_qs)
     total = sum((s.total_amt for s in items), Decimal(0))
     with_note = any((s.description or "").strip() for s in items)
-    cols = [Col("#", "int", 0.45), Col(_("Source"), "text", 2.4), Col(_("Times"), "int", 0.7), Col(_("Last received"), "date", 1.3),
-            Col(_("Share"), "pct", 0.8), Col(_("Total Earned"), "money", 1.5), *([Col(_("Description"), "note", 2.6)] if with_note else [])]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Source"), "text", 2.4, key="name"), Col(_("Times"), "int", 0.7, key="times"), Col(_("Last received"), "date", 1.3, key="last"),
+            Col(_("Share"), "pct", 0.8, key="pct"), Col(_("Total Earned"), "money", 1.5, key="total"), *([Col(_("Description"), "note", 2.6, key="note")] if with_note else [])]
     rows = [[i, s.name, s.times, s.last_date, s.total_amt * 100 / total if total else None, s.total_amt,
              *([(s.description or "").strip()] if with_note else [])] for i, s in enumerate(items, 1)]
     names = [{"active": _("Active"), "inactive": _("Inactive"), "all": _("Active and inactive")}.get(status, "")]
@@ -36,19 +36,20 @@ def sources(user, rows_qs, filters, status):
         subtitle=_("Where money comes from, and how much each has brought in."), filters=[n for n in names if n],
         summary=[(_("Total Income"), money(total), "good"), (_("Total Sources"), str(len(items)), None),
                  (_("Avg per Source"), money(total / len(items) if items else 0), None)],
-        prepared_for=_who(user))
+        prepared_for=_who(user), look="income_sources", words={"count": len(items), "total": money(total)})
 
 
 def one_source(user, source, transactions, period, all_time):
     items = list(transactions)
     total = sum((t.amount for t in items), Decimal(0))
     with_wallet = any(t.wallet_id for t in items)
-    cols = [Col("#", "int", 0.45), Col(_("Date"), "date", 1.2), *([Col(_("Wallet"), "text", 1.5)] if with_wallet else []),
-            Col(_("Note"), "note", 3.4), Col(_("Amount"), "money", 1.4)]
+    cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.2, key="date"), *([Col(_("Wallet"), "text", 1.5, key="wallet")] if with_wallet else []),
+            Col(_("Note"), "note", 3.4, key="note"), Col(_("Amount"), "money", 1.4, key="amount")]
     rows = [[i, t.date, *([t.wallet.name if t.wallet else ""] if with_wallet else []), (t.note or "").strip(), t.amount] for i, t in enumerate(items, 1)]
     return Report(
         title=source.name, filename=f"{source.name}-income", columns=cols, rows=rows,
         totals=[_("Total (%(n)s)") % {"n": len(items)}, *([""] * (len(cols) - 2)), total], subtitle=_("Income from this source, the newest first."),
         filters=[period] if period else [],
         summary=[(_("Received"), money(total), "good"), (_("Times"), str(len(items)), None), (_("All Time"), money(all_time), None)],
-        prepared_for=_who(user))
+        prepared_for=_who(user), look="income_source",
+        words={"person": source.name, "count": len(items), "total": money(total), "period": period or _("All Time")})

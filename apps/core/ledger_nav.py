@@ -47,6 +47,7 @@ TOGETHER = (gettext_lazy("All of them together"), [
     ("week", N_("This week"), N_("Everything to do with your money in the next 7 days, one tap each"), "doc-check", "to do bills today tomorrow late"),
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
     ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
+    ("year", N_("Your year"), N_("The whole year on one page, and budgets for the next one"), "sparkles", "end january best month budget last"),
     ("card_merchants", N_("Card merchants"), N_("Who holds your card money"), "banknotes", "merchant qr"),
 ])
 
@@ -58,7 +59,7 @@ SHORT = {
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
     "people_order:creditor": N_("Order"), "people_order:debtor": N_("Order"), "people_order:shop": N_("Order"),
     "file_look:creditors": N_("Files"), "file_look:debtors": N_("Files"), "file_look:shops": N_("Files"),
-    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 

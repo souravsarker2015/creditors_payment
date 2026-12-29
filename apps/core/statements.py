@@ -100,10 +100,12 @@ def respond_given(request, fmt, *, person, contributions, one, year=None, month=
     who = person.name + (f" ({person.name_bn})" if person.name_bn else "")
     report = Report(
         title=_("Statement of Contributions"), filename=f"statement-{person.name}",
-        columns=[Col("#", "int", 0.45), Col(_("Date"), "date", 1.15), Col(_("Note"), "note", 4.2), Col(_("Given"), "money", 1.5), Col(_("Total so far"), "money", 1.6)],
+        columns=[Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.15, key="date"), Col(_("Note"), "note", 4.2, key="note"), Col(_("Given"), "money", 1.5, key="amount"),
+                 Col(_("Total so far"), "money", 1.6, key="total")],
         rows=rows, totals=[_("This period") if (year or month) else _("Total"), "", "", period, total] if shown else None, tones=tones,
         subtitle=" · ".join([f"{one}: {who}", *facts]), filters=[period_label] if (year or month) else [_("All time")],
         summary=summary, prepared_for=user.get_full_name() or user.username,
         note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note",
+        look="contributor", words={"person": who, "phone": person.phone or "", "total": money(period), "count": len(shown), "period": period_label or _("All time")},
     )
     return respond(report, fmt, request)

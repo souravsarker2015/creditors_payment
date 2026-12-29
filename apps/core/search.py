@@ -59,10 +59,12 @@ def _url(name, *args, query=""):
 # Pages anyone could be looking for by name ("feed plan", "বাকি"…):
 # (title, url name, area, capability or ""[, other words someone may type]).
 PAGES = [
+    (gettext_noop("How your files look"), "file_looks", "personal", "pdf excel template header footer letterhead logo design columns signature text"),
     (gettext_noop("Home"), "home", "personal", ""),
     (gettext_noop("This week"), "week", "personal", "to do seven days bills today tomorrow late what now"),
     (gettext_noop("Upcoming money"), "upcoming", "personal", ""),
     (gettext_noop("Money report"), "money_report", "personal", ""),
+    (gettext_noop("Your year"), "year", "personal", "whole year end january december best month next year budgets last year summary"),
     (gettext_noop("Net Worth"), "networth", "personal", ""),
     (gettext_noop("How this app works"), "help", "personal", ""),
     (gettext_noop("Use without internet"), "offline_settings", "personal", ""),

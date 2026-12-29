@@ -2,7 +2,7 @@
 A "Download" menu: Excel, PDF, and "With a place to sign…" (core/exports.signature_from reads it).
 Needs: url (the export view, no query). Optional: pairs ([(name, value)] kept in every link, e.g. the bill),
 label (the menu's first line), sign_name (Prepared by), who (a fourth suggestion for the second signer),
-button (the button's words), id (unique on the page).
+button (the button's words), look (a key of core/filelook.KINDS: "How it looks…"), id (unique on the page).
 {% endcomment %}{% with mid=id|default:"dl" %}
 <div class="menu-wrap" x-data="{ open: false, sign: false }" @click.outside="open = false" @keydown.escape="open = false">
   <button type="button" class="btn btn-secondary{% if small %} btn-sm{% endif %}" @click="open = !open" :aria-expanded="open" aria-haspopup="true">{% include "partials/icon.html" with name="download" %}{{ button|default:_("Download") }}{% include "partials/icon.html" with name="chevron-down" %}</button>
@@ -11,6 +11,7 @@ button (the button's words), id (unique on the page).
     <a href="{{ url }}?{% for k, v in pairs %}{{ k }}={{ v|urlencode }}&{% endfor %}export=pdf" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "PDF report" %}</b><small>{% translate "To print, or send on WhatsApp" %}</small></span></a>
     <a href="{{ url }}?{% for k, v in pairs %}{{ k }}={{ v|urlencode }}&{% endfor %}export=xlsx" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="grid" %}<span><b>{% translate "Excel" %}</b><small>{% translate "A sheet you can sort and sum" %}</small></span></a>
     <button type="button" class="menu-item" role="menuitem" @click="sign = !sign" :aria-expanded="sign">{% include "partials/icon.html" with name="edit" %}<span><b>{% translate "With a place to sign…" %}</b><small>{% translate "Lines at the end for you and one more person" %}</small></span></button>
+    {% if look %}<a href="{% url 'file_look' look %}" class="menu-item" role="menuitem">{% include "partials/icon.html" with name="palette" %}<span><b>{% translate "How it looks…" %}</b><small>{% translate "Your text on top or at the bottom, columns, colour" %}</small></span></a>{% endif %}
     <form method="get" action="{{ url }}" class="pl-sign" x-show="sign" x-cloak x-transition.opacity.duration.100ms>
       {% for k, v in pairs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <input type="hidden" name="sign" value="1">

@@ -18,7 +18,7 @@
         <label for="member-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'household_member_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
-      {% if page_obj.object_list %}{% url 'household_member_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="hml" %}{% endif %}
+      {% if page_obj.object_list %}{% url 'household_member_list' as dl_url %}{% include "partials/download_menu.html" with look="members" url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="hml" %}{% endif %}
       <a href="{% url 'household_member_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "New Member" %}</a>
     </div>
   </header>

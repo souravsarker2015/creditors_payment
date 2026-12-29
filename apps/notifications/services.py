@@ -301,6 +301,7 @@ def scan(user, today=None, s=None):
                           ("zakat", lambda: sources.zakat(user, today, s)),
                           ("household", lambda: sources.household(user, today, s)),
                           ("balances", lambda: sources.balances(user, today, s)),
+                          ("year", lambda: sources.year(user, today, s)),
                           ("family", lambda: sources.family(user, today, s)),
                           ("admin", lambda: _for_admins(user, s))):
             try:

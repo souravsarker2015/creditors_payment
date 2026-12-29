@@ -16,9 +16,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.http import urlencode
 from django.utils.translation import gettext as _, gettext_lazy, pgettext_lazy
 from django.views.decorators.http import require_POST
 
@@ -42,22 +43,53 @@ PARTS = [
 WORDS = {
     "date": gettext_lazy("Today's date"), "month": gettext_lazy("This month"), "name": gettext_lazy("Your name"),
     "person": gettext_lazy("Their name"), "phone": gettext_lazy("Their phone"), "period": gettext_lazy("The period"),
-    "count": gettext_lazy("How many people"), "left": gettext_lazy("Still open"), "out": gettext_lazy("Given or taken"), "back": gettext_lazy("Paid back"),
+    "count": gettext_lazy("How many"), "left": gettext_lazy("Still open"), "out": gettext_lazy("Given or taken"), "back": gettext_lazy("Paid back"),
+    "total": gettext_lazy("The total"), "card": gettext_lazy("The card"), "due": gettext_lazy("Pay by"), "bill": gettext_lazy("Bills to pay now"),
 }
 LIST_WORDS = ("date", "month", "name", "count", "left", "out", "back")
 ONE_WORDS = ("date", "month", "name", "person", "phone", "period", "left", "out", "back")
+SUM_WORDS = ("date", "month", "name", "count", "total")
+
+
+def _busiest(app, model, entries):
+    """user → (args, query) of the one with the most entries, to show the setup on; None when there is nobody yet."""
+    def find(user):
+        from django.apps import apps
+        from django.db.models import Count
+
+        one = apps.get_model(app, model).objects.filter(user=user).annotate(n_entries=Count(entries)).order_by("-is_active", "-n_entries", "pk").first()
+        return one and ([one.pk], {})
+    return find
+
+
+def _a_slip(user):
+    from .slip import newest
+
+    return newest(user)
+
+
+def _a_bill(user):
+    """The newest bill of any card."""
+    from apps.cards.services import states
+
+    bills = [(st.bill.date, st.card.pk) for st in states(user, timezone.localdate()) if st.bill]
+    return ([max(bills)[1]], {"bill": max(bills)[0].isoformat()}) if bills else None
 
 
 @dataclass(frozen=True)
 class Kind:
     key: str
     name: str                 # on the page's tabs
-    side: str                 # "creditor" | "debtor" | "shop"
+    side: str = ""            # "creditor" | "debtor" | "shop"
     one: bool = False         # one person's statement; else the whole list
+    area: str = "people"      # which of AREAS it stands under
+    page: str = ""            # the page it's downloaded from: shown on this page as that page makes it (sample)
+    of: object = None         # user → what the page is about (the busiest one, for the preview), or None when there is none yet
+    fills: tuple = ()         # its words, when not the usual ones
 
     @property
     def words(self):
-        return ONE_WORDS if self.one else LIST_WORDS
+        return self.fills or (ONE_WORDS if self.one else LIST_WORDS)
 
 
 KINDS = {k.key: k for k in (
@@ -67,7 +99,30 @@ KINDS = {k.key: k for k in (
     Kind("debtor_statement", gettext_lazy("One debtor"), "debtor", one=True),
     Kind("shops", gettext_lazy("Shops list"), "shop"),
     Kind("shop_statement", gettext_lazy("One shop"), "shop", one=True),
+    Kind("slip", gettext_lazy("Slip for one payment"), one=True, area="people", page="slip", of=_a_slip, fills=("date", "month", "name", "person", "phone", "total", "left")),
+    Kind("contributors", gettext_lazy("Contributors"), area="people", page="contributor_list", fills=SUM_WORDS),
+    Kind("contributor", gettext_lazy("One contributor"), one=True, area="people", page="contributor_statement",
+         of=_busiest("contributors", "Contributor", "contributions"), fills=("date", "month", "name", "person", "phone", "period", "count", "total")),
+    Kind("expenses", gettext_lazy("Expenses"), area="money", page="expense_list", fills=SUM_WORDS),
+    Kind("income_sources", gettext_lazy("Income sources"), area="money", page="income_source_list", fills=SUM_WORDS),
+    Kind("income_source", gettext_lazy("One income source"), one=True, area="money", page="income_source_detail",
+         of=_busiest("income", "IncomeSource", "transactions"), fills=("date", "month", "name", "person", "period", "count", "total")),
+    Kind("year", gettext_lazy("Your year"), area="money", page="year", fills=("date", "month", "name", "period", "count", "total")),
+    Kind("bazar", gettext_lazy("Bazar purchases"), area="household", page="household_purchase_all", fills=SUM_WORDS),
+    Kind("bazar_months", gettext_lazy("Bazar by month"), area="household", page="household_list", fills=SUM_WORDS),
+    Kind("bazar_categories", gettext_lazy("Bazar by category"), area="household", page="household_category_list", fills=SUM_WORDS),
+    Kind("members", gettext_lazy("Family members"), area="household", page="household_member_list"),
+    Kind("member_account", gettext_lazy("One member's account"), one=True, area="household", page="household_member_detail",
+         of=_busiest("household", "HouseholdMember", "purchases")),
+    Kind("cards", gettext_lazy("My credit cards"), area="cards", page="card_list", fills=("date", "month", "name", "count", "left", "bill")),
+    Kind("card_bill", gettext_lazy("One card bill"), one=True, area="cards", page="card_export", of=_a_bill,
+         fills=("date", "month", "name", "card", "period", "total", "left", "due")),
+    Kind("card_records", gettext_lazy("All records of a card"), one=True, area="cards", page="card_export", of=_busiest("cards", "Card", "entries"),
+         fills=("date", "month", "name", "card", "period", "left")),
+    Kind("merchant", gettext_lazy("Merchant statement"), one=True, area="cards", page="card_merchant_export", of=_busiest("cards", "Merchant", "entries")),
 )}
+AREAS = [("people", gettext_lazy("Creditors, debtors, shops")), ("money", gettext_lazy("Income and expenses")), ("household", gettext_lazy("Household")),
+         ("cards", gettext_lazy("Credit cards"))]
 # not copied by "the same for my other files": they belong to one kind of file
 OWN = {"id", "user", "key", "title", "subtitle", "columns", "numbers", "updated_at"}
 
@@ -167,7 +222,8 @@ def _side(kind):
 
 
 def sample(request, kind):
-    """A report of the person's own records to show the setup on: the whole list, or the statement of whoever has most entries."""
+    """A report of the person's own records to show the setup on: the whole list, or the statement of whoever has most entries. None when
+    there's nothing of that kind yet (no card, no merchant)."""
     from copy import copy
 
     from django.db.models import Count
@@ -176,9 +232,17 @@ def sample(request, kind):
     from .party_list import PartyList
     from .statements import statement
 
-    side = _side(kind)
     r = copy(request)
-    r.GET = QueryDict("")
+    r.GET, r.method = QueryDict(""), "GET"
+    if kind.page:                                            # asked of its own page, so what's shown here is what's downloaded there
+        found = kind.of(request.user) if kind.of else ([], {})
+        if found is None:
+            return None
+        args, query = found
+        r.GET = QueryDict(urlencode({**query, "export": "pdf"}))
+        r.only_report = True
+        return getattr(resolve(reverse(kind.page, args=args)).func(r, *args), "report", None)
+    side = _side(kind)
     if not kind.one:
         return PartyList(r, side).report()
     person = side.model.objects.filter(user=request.user).annotate(n=Count("transactions")).order_by("-is_active", "-n", "name").first()
@@ -281,12 +345,13 @@ def _css(col):
 def _paper(report):
     """What the preview shows: a few rows of the real thing."""
     cols, rows, totals, _tones = report.view("pdf")
-    cells = [[(colornote.to_html(str(v or "")) if c.kind == "note" else _text(v, c.kind), _css(c)) for v, c in zip(row, cols)] for row in rows[:5]]
+    shown = len(rows) if len(rows) < 10 else 5
+    cells = [[(colornote.to_html(str(v or "")) if c.kind == "note" else _text(v, c.kind), _css(c)) for v, c in zip(row, cols)] for row in rows[:shown]]
     span = _label_span(totals) if totals else 1
     end = [(_text(totals[0], "text"), "", span), *((_text(v, "text" if c.kind == "note" else c.kind), _css(c), 1)
                                                    for v, c in zip(totals[span:], cols[span:]))] if totals else []
     s = report.style
-    return {"r": report, "s": s, "cols": [(c.label, _css(c)) for c in cols], "rows": cells, "more": max(0, len(rows) - 5), "end": end,
+    return {"r": report, "s": s, "cols": [(c.label, _css(c)) for c in cols], "rows": cells, "more": len(rows) - shown, "end": end,
             "accent": "#%02x%02x%02x" % s.accent, "tint": "#%02x%02x%02x" % s.tint, "heads": report.heads(), "foot": report.foot(),
             "note": colornote.to_html(report.note) if report.note_kind == "note" else report.note}
 
@@ -298,10 +363,23 @@ def _kind(key):
 
 
 @login_required
+def looks_view(request):
+    """Every kind of file, by part of the app, with which ones have been set up."""
+    done = set(FileLook.objects.filter(user=request.user).values_list("key", flat=True))
+    return render(request, "core/file_looks.html", {
+        "areas": [(name, [(k, k.key in done) for k in KINDS.values() if k.area == key]) for key, name in AREAS]})
+
+
+@login_required
 def look_view(request, key):
     kind = _kind(key)
     look = of(request.user, key) or FileLook(user=request.user, key=key)
     report = sample(request, kind)
+    if report is None:
+        messages.info(request, _("There's nothing to put in “%(what)s” yet. Come back when there is.") % {"what": kind.name})
+        return redirect("file_looks")
+    if look.pk is None:
+        look.upright = report.style.upright                  # a slip stands upright from the start
     form = LookForm(request.POST or None, instance=look, report=report)
     if request.method == "POST" and form.is_valid():
         look = form.save()
@@ -315,12 +393,14 @@ def look_view(request, key):
         messages.success(request, text)
         return redirect("file_look", key=key)
     columns = _rows_of_columns(report, look)
-    side = _side(kind)
+    side = _side(kind) if kind.side else None
+    names = {"left": side.words["left"], "out": side.words["out"], "back": side.words["back"]} if side else {}
     return render(request, "core/file_look.html", {
-        "kind": kind, "kinds": list(KINDS.values()), "form": form, "look": look, "columns": columns, "parts": [(k, name, text, k not in look.hidden) for k, name, text in PARTS],
-        "words": [(w, {"left": side.words["left"], "out": side.words["out"], "back": side.words["back"]}.get(w, WORDS[w])) for w in kind.words],
+        "kind": kind, "kinds": [k for k in KINDS.values() if k.area == kind.area], "form": form, "look": look, "columns": columns, "parts": [(k, name, text, k not in look.hidden) for k, name, text in PARTS],
+        "words": [(w, names.get(w, WORDS[w])) for w in kind.words],
         "colours": [(k, name, "#%02x%02x%02x" % ACCENTS.get(k, (15, 92, 80))) for k, name in FileLook.COLOURS],
-        "paper": _paper(dress(report, look)), "back": reverse(side.urls["list"]), "back_name": side.words["title"], "has_numbers": not kind.one,
+        "paper": _paper(dress(report, look)), "back": reverse(side.urls["list"]) if side else reverse("file_looks"),
+        "back_name": side.words["title"] if side else _("All your files"), "has_numbers": bool(side) and not kind.one,
     })
 
 
@@ -332,6 +412,8 @@ def preview_view(request, key):
     saved = of(request.user, key)
     look = FileLook(user=request.user, key=key, columns=saved.columns if saved else [])
     report = sample(request, kind)
+    if report is None:
+        raise Http404
     form = LookForm(request.POST, instance=look, report=report)
     if form.is_valid():
         form.save(commit=False)

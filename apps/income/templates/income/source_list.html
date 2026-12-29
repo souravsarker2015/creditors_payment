@@ -18,7 +18,7 @@
         <label for="income-source-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
       <a href="{% url 'income_source_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
-      {% if total_sources %}{% url 'income_source_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="inc" %}{% endif %}
+      {% if total_sources %}{% url 'income_source_list' as dl_url %}{% include "partials/download_menu.html" with look="income_sources" url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="inc" %}{% endif %}
       <a href="{% url 'income_source_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Register New Source" %}</a>
     </div>
   </header>

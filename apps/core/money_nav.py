@@ -52,6 +52,7 @@ CONTRIBUTORS = (gettext_lazy("Contributors"), [
 TOGETHER = (gettext_lazy("All of them together"), [
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
     ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
+    ("year", N_("Your year"), N_("The whole year on one page, and budgets for the next one"), "sparkles", "end january best month budget last"),
 ])
 GROUPS = (HOUSEHOLD, EXPENSE, INCOME, WALLETS, SAVING, CONTRIBUTORS)
 
@@ -65,7 +66,7 @@ SHORT = {
     "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_create": N_("Add wallet"),
     "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"),
     "contributor_dashboard": N_("Overview"), "contributor_list": N_("Contributors"), "contributor_create": N_("Add"), "contributor_categories": N_("Categories"),
-    "upcoming": N_("Upcoming"), "money_report": N_("Report"),
+    "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “bazar” or “add”.")
 

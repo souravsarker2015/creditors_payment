@@ -19,13 +19,14 @@
       </form>
       <a href="{% url 'contributor_categories' %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
       <a href="{% url 'contributor_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
+      {% if page_obj.object_list %}{% url 'contributor_list' as dl_url %}{% include "partials/download_menu.html" with look="contributors" url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="ctl" %}{% endif %}
       <a href="{% url 'contributor_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "New Contributor" %}</a>
     </div>
   </header>
 
   {% url 'contributor_list' as reset_url %}
   {% translate "Name, phone or note" as search_placeholder %}
-  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder pdf=True %}
+  {% include "partials/entity_filters.html" with reset_url=reset_url search_placeholder=search_placeholder exports=True %}
 
   <div id="results" class="stack">
   {% if search_query %}<p class="sr-only" role="status">{% blocktranslate count counter=page_obj.paginator.count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %}</p>{% endif %}

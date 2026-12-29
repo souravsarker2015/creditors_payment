@@ -120,6 +120,7 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `on_time_days` | 10 | মাস শেষের কত দিনের মধ্যে পরিবারের কেউ দিলে সময়মতো ([কে সময়মতো দেন](../03-personal-finance/who-pays-on-time.md)) |
 | `room_days` | 14 | ধার বা শোধের সময় সামনের কত দিনের দেনা হিসাবে ধরবে ([টাকা থাকবে কি](../03-personal-finance/is-the-money-there.md)) |
 | `balance_check_days` | 30 | কেউ ওয়ালেট ও কার্ড আসলের সাথে না মেলালে কত দিন পরে মনে করাবে (০ = কখনো না) ([ব্যালান্স মেলানো](../03-personal-finance/check-your-balances.md)) |
+| `year_page_days` | 10 | জানুয়ারির প্রথম কত দিন গত বছরের পাতার কথা জানাবে (০ = কখনো না) ([আপনার বছর](../03-personal-finance/your-year.md)) |
 | `household_send_days` | 7 | মাসের প্রথম কত দিন গৃহস্থালির গত মাসের হিসাবের কথা মনে করাবে (০ = কখনো না) |
 | `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |
 | `push_on` | চালু | অ্যাপ বন্ধ থাকলেও ডিভাইসে পাঠানো ([Web Push](phone-push.md)) |

@@ -96,9 +96,9 @@
           </div>
           <div class="ledger-end">
             <span class="ledger-amount" data-tone="{% if tx.transaction_type == 'LEND' %}info{% else %}good{% endif %}">{{ tx.amount|money }}</span>
-            {% url 'debtor_transaction_edit' tx.pk as edit_url %}{% url 'debtor_transaction_delete' tx.pk as delete_url %}
+            {% url 'debtor_transaction_edit' tx.pk as edit_url %}{% url 'slip' 'debtor' tx.pk as slip_url %}{% url 'debtor_transaction_delete' tx.pk as delete_url %}
             {% translate "Delete this record? You can bring it back from Recently deleted." as confirm_text %}
-            {% include "partials/row_menu.html" with edit_url=edit_url delete_url=delete_url confirm=confirm_text up=forloop.last %}
+            {% include "partials/row_menu.html" with edit_url=edit_url slip_url=slip_url delete_url=delete_url confirm=confirm_text up=forloop.last %}
           </div>
         </li>
         {% endfor %}

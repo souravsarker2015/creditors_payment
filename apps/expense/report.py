@@ -41,9 +41,9 @@ def build(user, expenses, filters):
     cards = {ex.pk: ex.card_entry.card.name for ex in expenses if getattr(ex, "card_entry", None)}
     with_wallet = any(ex.wallet for ex in expenses)
     with_note = any((ex.note or "").strip() for ex in expenses)
-    cols = [Col("#", "int", 0.5), Col(_("Date"), "date", 1.2), Col(_("Category"), "text", 1.7),
-            *([Col(_("Wallet"), "text", 1.3)] if with_wallet else []), *([Col(_("Credit card"), "text", 1.5)] if cards else []),
-            *([Col(_("Note"), "note", 3)] if with_note else []), Col(_("Amount"), "money", 1.35)]
+    cols = [Col("#", "int", 0.5, key="no"), Col(_("Date"), "date", 1.2, key="date"), Col(_("Category"), "text", 1.7, key="category"),
+            *([Col(_("Wallet"), "text", 1.3, key="wallet")] if with_wallet else []), *([Col(_("Credit card"), "text", 1.5, key="card")] if cards else []),
+            *([Col(_("Note"), "note", 3, key="note")] if with_note else []), Col(_("Amount"), "money", 1.35, key="amount")]
     rows, by_category = [], {}
     for i, ex in enumerate(expenses, 1):
         name = ex.category.name if ex.category else _("General")
@@ -57,4 +57,4 @@ def build(user, expenses, filters):
         totals=[_("Total (%(n)s)") % {"n": len(rows)}, *([""] * (len(cols) - 2)), total],
         subtitle=_("What was spent, and on what."),
         summary=[(_("Total Spent"), money(total), "critical"), *((name, f"{money(a)} · {a * 100 / total:.0f}%" if total else money(a), None) for name, a in top)],
-        prepared_for=user.get_full_name() or user.username)
+        prepared_for=user.get_full_name() or user.username, look="expenses", words={"count": len(rows), "total": money(total)})

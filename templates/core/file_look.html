@@ -14,6 +14,7 @@
 
   <nav class="rc-cur" aria-label="{% translate 'Which file' %}">
     {% for k in kinds %}<a href="{% url 'file_look' k.key %}" class="rc-cur-chip"{% if k.key == kind.key %} aria-current="true"{% endif %}>{{ k.name }}</a>{% endfor %}
+    <a href="{% url 'file_looks' %}" class="rc-cur-chip">{% translate "Other files…" %}</a>
   </nav>
 
   <div class="fl-two">

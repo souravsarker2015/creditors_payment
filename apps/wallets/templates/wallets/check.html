@@ -13,6 +13,40 @@
   {% if all %}
   <form method="post" class="stack" x-data="{ n: 0 }" @bal-typed="n = $root.querySelectorAll('.bal-row.is-typed').length">
     {% csrf_token %}
+    <section class="card bal-sms" x-data="{
+        open: false, text: '', busy: false, got: null, fail: false,
+        put(key, v) { window.dispatchEvent(new CustomEvent('bal-put', { detail: { key, v } })) },
+        async read() {
+          this.busy = true; this.fail = false; this.got = null;
+          const body = new FormData(); body.append('text', this.text);
+          try {
+            const r = await fetch('{% url 'wallet_check_read' %}', { method: 'POST', body, credentials: 'same-origin', headers: { 'X-CSRFToken': this.$root.closest('form').querySelector('[name=csrfmiddlewaretoken]').value, 'X-Requested-With': 'fetch' } });
+            if (!r.ok) throw r;
+            this.got = await r.json(); this.got.put.forEach(x => this.put(x.key, x.v)); if (!this.got.none) this.text = '';
+          } catch (e) { this.fail = true }
+          this.busy = false } }">
+      <button type="button" class="bal-sms-open" @click="open = !open; if (open) $nextTick(() => $refs.text.focus())" :aria-expanded="open">{% include "partials/icon.html" with name="chat" %}
+        <span class="min-w-0"><b>{% translate "Have the SMS? Paste it" %}</b><small>{% translate "From the bank, bKash, Nagad or Rocket, one or many: the balances fill in by themselves." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</button>
+      <div class="bal-sms-in" x-show="open" x-cloak>
+        <label class="sr-only" for="bal-sms-text">{% translate "The messages" %}</label>
+        <textarea id="bal-sms-text" x-ref="text" x-model="text" rows="4" class="form-input" maxlength="20000" placeholder="{% translate 'e.g. … Balance Tk 1,234.50. TrxID …' %}"></textarea>
+        <div class="bal-sms-go"><button type="button" class="btn btn-secondary" @click="read()" :disabled="busy || !text.trim()">{% include "partials/icon.html" with name="search" %}{% translate "Find the balances" %}</button>
+          <small>{% translate "The messages aren't kept, and nothing is saved until you tap Save below." %}</small></div>
+      </div>
+      <div class="bal-sms-got" x-show="got || fail" x-cloak aria-live="polite">
+        <p x-show="fail" class="field-error">{% translate "That didn't work. Check the internet and try again." %}</p>
+        <template x-if="got"><div>
+          <p x-show="got.none" x-text="got.none"></p>
+          <ul x-show="got.put.length">
+            <template x-for="x in got.put" :key="x.key"><li>{% include "partials/icon.html" with name="check" %}<span><b x-text="x.name"></b>: <span x-text="x.say"></span><small x-show="x.when" x-text="x.when"></small></span></li></template>
+          </ul>
+          <template x-for="(x, n) in got.loose" :key="n"><div class="bal-loose" x-data="{ on: '' }">
+            <p><b x-text="x.say"></b> <span x-show="!on">{% translate "Whose is it?" %}</span><small x-text="x.text"></small><small x-show="x.when" x-text="x.when"></small></p>
+            <div class="bal-loose-who"><template x-for="w in x.for" :key="w.key"><button type="button" class="chip" :class="on === w.key ? 'is-active' : 'is-idle'" :aria-pressed="on === w.key" @click="on = w.key; put(w.key, x.v)" x-text="w.name"></button></template></div>
+          </div></template>
+        </div></template>
+      </div>
+    </section>
     {% if wallets %}
     <section class="card">
       <div class="card-header"><div><h2 class="card-title">{% translate "Your wallets" %}</h2><p class="card-subtitle">{% blocktranslate %}The app says {{ held }} in all{% endblocktranslate %}</p></div></div>

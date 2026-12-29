@@ -19,6 +19,7 @@ from apps.overview import on_time as overview_on_time
 from apps.overview import room as overview_room
 from apps.overview import remind as overview_remind
 from apps.overview import week as overview_week
+from apps.overview import year as overview_year
 from apps.overview import report as overview_report
 from apps.overview import views as overview_views
 
@@ -37,6 +38,8 @@ urlpatterns = [
     path("upcoming/", overview_views.upcoming_view, name="upcoming"),
     path("upcoming/reminders/", overview_views.reminders_view, name="money_reminders"),
     path("week/", overview_week.week_view, name="week"),
+    path("year/", overview_year.year_view, name="year"),
+    path("year/budgets/", overview_year.year_budgets_view, name="year_budgets"),
     path("report/", overview_report.report_view, name="money_report"),
     path("people/", overview_people.people_view, name="people"),
     path("people/set-off/", overview_people.set_off_view, name="people_set_off"),

@@ -92,7 +92,7 @@ class Report:
     rows: list                                      # [[value per column]]
     totals: list = None                             # [value per column] or None; text in the first one ("Total")
     subtitle: str = ""
-    filters: list = field(default_factory=list)     # ["Unpaid", "Category: Family"…]
+    filters: list = field(default_factory=list)     # ["Unpaid", "Category: Family"…]; None: no such line
     summary: list = field(default_factory=list)     # [(label, value text, tone)] boxes on top of the PDF
     tones: list = field(default_factory=list)       # per row: None | "critical" | "warn" | "good" | "muted"
     prepared_for: str = ""
@@ -133,6 +133,8 @@ class Report:
         return " · ".join(["FinTrack", str(self.title), *([] if "made" in self.style.hidden else [self.stamp()])])
 
     def filter_line(self):
+        if self.filters is None:                                 # nothing to pick from (a slip)
+            return ""
         return _("Showing: %(what)s") % {"what": " · ".join(self.filters)} if self.filters else _("Showing: everything")
 
 
@@ -274,7 +276,7 @@ def as_xlsx(report):
     ws.row_dimensions[1].height = 28
     line2 = " · ".join(str(x) for x in (report.subtitle, *report.heads()) if x)
     put(2, 1, line2, font=Font(size=10, color=hex_(MUTED)))
-    if "filters" not in hidden:
+    if "filters" not in hidden and report.filter_line():
         put(3, 1, report.filter_line(), font=Font(size=10, italic=True, color=hex_(MUTED)))
     r = 4
 
@@ -603,7 +605,7 @@ def as_pdf(report):
     pdf.set_line_width(0.6)
     pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + width, pdf.get_y())
     pdf.ln(2.5)
-    if "filters" not in hidden:
+    if "filters" not in hidden and report.filter_line():
         pdf.set_font("Body", "", 8)
         pdf.set_text_color(*MUTED)
         pdf.multi_cell(width, 4.5, report.filter_line())
@@ -770,6 +772,10 @@ FORMATS = {"xlsx": as_xlsx, "pdf": as_pdf}
 def respond(report, fmt, request=None):
     """The report as the format asked for; with the request, the signature block the person filled in (if any), and the way
     they set up this kind of file."""
+    if getattr(request, "only_report", False):               # filelook.sample: the page's report itself, not the file
+        got = HttpResponse()
+        got.report = report
+        return got
     if request is not None and report.signature is None:
         report.signature = signature_from(request, report.prepared_for)
     if request is not None and report.look:

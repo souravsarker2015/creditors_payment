@@ -33,7 +33,7 @@
       <p class="page-subtitle">{% translate "Tap a card to open it; ⋮ to change, stop or delete it." %}</p>
     </div>
     <div class="page-actions">
-      {% if rows %}{% url 'card_list' as dl_url %}{% include "partials/download_menu.html" with url=dl_url label=_("All your cards on one page") sign_name=user.get_full_name id="cls" %}{% endif %}
+      {% if rows %}{% url 'card_list' as dl_url %}{% include "partials/download_menu.html" with look="cards" url=dl_url label=_("All your cards on one page") sign_name=user.get_full_name id="cls" %}{% endif %}
       <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a>
     </div>
   </header>

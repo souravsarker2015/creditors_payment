@@ -3,13 +3,14 @@ from django.urls import path
 from .my_data import (my_data_cancel_view, my_data_copy_view, my_data_page_view, my_data_restore_view,
                       my_data_upload_view, my_data_view)
 from .delete_check import delete_check_view
-from .filelook import look_view, preview_view, reset_view
+from .filelook import look_view, looks_view, preview_view, reset_view
 from .launcher import launcher_view
 from .offline import offline_pages_view, offline_settings_view
 from .page_bar import page_bar_view
 from .quick_create import quick_create_view
 from .serials import order_view
 from .share import share_in_view
+from .slip import slip_view
 
 urlpatterns = [
     path("my-data.zip", my_data_view, name="my_data"),
@@ -24,9 +25,11 @@ urlpatterns = [
     path("share/", share_in_view, name="share_in"),
     path("shortcuts/", launcher_view, name="launcher"),
     path("bar/<slug:area>/", page_bar_view, name="page_bar"),
+    path("files/", looks_view, name="file_looks"),
     path("files/<slug:key>/", look_view, name="file_look"),
     path("files/<slug:key>/preview/", preview_view, name="file_look_preview"),
     path("files/<slug:key>/reset/", reset_view, name="file_look_reset"),
+    path("slip/<slug:kind>/<int:pk>/", slip_view, name="slip"),
     path("order/<slug:kind>/", order_view, name="people_order"),
     path("quick-add/<slug:kind>/", quick_create_view, name="quick_create"),
 ]
