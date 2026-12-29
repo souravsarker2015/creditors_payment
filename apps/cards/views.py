@@ -22,6 +22,7 @@ from django.utils.translation import get_language, gettext as _
 from django.utils.translation import gettext_lazy, ngettext, pgettext
 from django.views.decorators.http import require_POST
 
+from apps.core import mywords, serials
 from apps.core.ledger_views import _build_pagination_window
 from apps.core.nav import back_to
 from apps.core.templatetags.ui import dollars, money, signed_money
@@ -399,17 +400,20 @@ def card_list_view(request):
         r["js"] = {"id": c.pk, "i": i, "on": c.is_active, "owed": float(max(st.owed, ZERO)),
                    "free": float(st.available) if st.available is not None else -1.0,
                    "name": c.name.lower(), "find": " ".join(str(x) for x in (c.name, c.bank or "", c.network or "", c.last4 or "")).lower(),
-                   "due": st.to_pay.due.toordinal() if st.to_pay else far}
+                   "due": st.to_pay.due.toordinal() if st.to_pay else far, "n": c.serial or 99999}
     from apps.core.exports import respond, wanted
 
+    numbered = any(r["c"].serial for r in rows)            # your own order (core/serials.py): the page can show it, the files follow it
     if wanted(request):
         from .statements import cards_report
 
+        if numbered:
+            rows.sort(key=lambda r: (not r["c"].is_active, *serials.order_key(r["c"])))
         return respond(cards_report(request.user, rows, today), wanted(request), request)
     active = [r for r in rows if r["c"].is_active]
     limit = sum((r["c"].limit or ZERO for r in active), ZERO)
     return render(request, "cards/list.html", {
-        "rows": rows, "today": today, "js": [r["js"] for r in rows],
+        "rows": rows, "today": today, "js": [r["js"] for r in rows], "numbered": numbered,
         "n_active": len(active), "n_stopped": len(rows) - len(active),
         "owed": sum((max(r["st"].owed, ZERO) for r in rows), ZERO),
         "limit": limit,
@@ -1156,6 +1160,9 @@ def _remind_text(m, amount, card="", due=None):
     if card:
         return _("Hi %(m)s, the %(card)s bill (%(a)s) is due %(d)s and it hasn't reached the bank yet. Please pay it by then. Thanks!") % {
             "m": m.name, "card": card, "a": money(amount), "d": date_format(due, "j M")}
+    own = mywords.text_for(m, "merchant", name=m.name, amount=money(amount), date=date_format(due, "j F") if due else "")
+    if own:
+        return own
     if due and due < _today():
         return _("Hi %(m)s, you still have %(a)s of mine. I needed it by %(d)s. Please send it today. Thanks!") % {"m": m.name, "a": money(amount), "d": date_format(due, "j M")}
     if due:
@@ -1372,7 +1379,7 @@ def _claims(user, rows):
 
 def _wallets_by_kind(user):
     order = {WalletKind.CASH: 0, WalletKind.BANK: 1, WalletKind.MOBILE: 2}
-    return sorted(Wallet.objects.filter(user=user, is_active=True), key=lambda w: (order.get(w.kind, 3), w.name.lower()))
+    return sorted(Wallet.objects.filter(user=user, is_active=True), key=lambda w: (*serials.order_key(w), order.get(w.kind, 3), w.name.lower()))
 
 
 def _said(request, user, today, data, rows, plan=None):
@@ -1565,7 +1572,7 @@ PAYDAY_TO = ("own", "glance", "progress", "goal", "healthy", "usual")
 def _aside(user, data, today):
     """The wallets whose card money you said is for something else, while it would still count."""
     names = [n for n, at in hd.set_aside(data).items() if (today - timezone.localdate(at)).days <= hd.KEEP]
-    return list(Wallet.objects.filter(user=user, name__in=names).order_by("name")) if names else []
+    return list(Wallet.objects.filter(user=user, name__in=names).order_by(*serials.first("name"))) if names else []
 
 
 def _plan_setting(request, profile, data, action, today, to):
@@ -1979,7 +1986,7 @@ def _send_fees(user, c, today):
     """This card → each mobile banking wallet: the charge in words, and where to change it."""
     book = chg.Book(user)
     return [{"name": w.name, "text": (x := book.charge(w, "in", c)).text(today), "known": x.known, "url": chg.edit_url(w, "in", c.bank_id, x.rule.network_id if x.rule else None)}
-            for w in Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).order_by("name")]
+            for w in Wallet.objects.filter(user=user, is_active=True, kind=WalletKind.MOBILE).order_by(*serials.first("name"))]
 
 
 def _limit_note(request, c, old):
@@ -4702,7 +4709,7 @@ def records_view(request):
         "totals": {"taken": sums.get(EntryKind.CASH, ZERO) + sums.get(EntryKind.MERCHANT, ZERO) + paid_for_others, "spent": sums.get(EntryKind.SPEND, ZERO),
                    "paid": sums.get(EntryKind.PAY, ZERO) + sums.get(EntryKind.REFUND, ZERO), "costs": fees + charges},
         "cards": Card.objects.filter(user=user),
-        "wallets": Wallet.objects.filter(Q(pk__in=wallet_ids) | Q(user=user, kind=WalletKind.MOBILE), user=user).order_by("name"),
+        "wallets": Wallet.objects.filter(Q(pk__in=wallet_ids) | Q(user=user, kind=WalletKind.MOBILE), user=user).order_by(*serials.first("name")),
         "kinds": [(k, EntryKind(k).label) for k in RECORD_KINDS],
         "holders": AddonCard.objects.filter(card__user=user).select_related("card"),
         "categories": _used_categories(user),
@@ -4884,7 +4891,7 @@ def _links(user, w):
         return []
     fresh, pairs = chg.new_links(user), chg.used_pairs(user)
     return [{"card": c, "fresh": fresh.get((c.pk, w.pk)), "used": (c.pk, w.pk) in pairs}
-            for c in Card.objects.filter(user=user, is_active=True, close_asked__isnull=True, lost_on__isnull=True).order_by("name")]
+            for c in Card.objects.filter(user=user, is_active=True, close_asked__isnull=True, lost_on__isnull=True).order_by(*serials.first("name"))]
 
 
 @login_required
@@ -5016,9 +5023,11 @@ def _merchant_filter(request, rows):
     }
     show = request.GET.get("show", "")
     show = show if show in shows else ""
+    sorts = {**(dict([serials.BY_NUMBER]) if any(r.merchant.serial for r in rows) else {}), **MERCHANT_SORTS}
+    usual = next(iter(sorts))
     sort = request.GET.get("sort") or request.session.get("merchant_sort")
-    sort = sort if sort in MERCHANT_SORTS else "owed"
-    if request.session.get("merchant_sort", "owed") != sort:
+    sort = sort if sort in sorts else usual
+    if request.session.get("merchant_sort", usual) != sort:
         request.session["merchant_sort"] = sort
     q = " ".join(request.GET.get("q", "").split())
     out = shows[show]
@@ -5028,7 +5037,7 @@ def _merchant_filter(request, rows):
         out = [r for r in rows if low in r.merchant.name.lower() or low in (r.merchant.note or "").lower()
                or (len(digits) >= 3 and digits in "".join(c for c in r.merchant.phone if c.isdecimal()))]
     far, old = date.max, date.min
-    keys = {"soon": lambda r: (r.owed < 1, r.needed_by or far, -r.owed), "name": lambda r: r.merchant.name.lower(),
+    keys = {"serial": lambda r: serials.order_key(r.merchant), "soon": lambda r: (r.owed < 1, r.needed_by or far, -r.owed), "name": lambda r: r.merchant.name.lower(),
             "recent": lambda r: (-(r.last or old).toordinal(), r.merchant.name.lower())}
     if sort in keys:                              # (they come sorted by what they owe)
         out = sorted(out, key=keys[sort])
@@ -5036,7 +5045,7 @@ def _merchant_filter(request, rows):
         ("", pgettext("card list", "In use")), ("owes", _("Owe you")), ("late", _("Late")), ("stopped", _("Stopped")))
         if not k or shows[k] or k == show]
     query = urlencode([(k, v) for k, v in (("show", "" if q else show), ("q", q)) if v])
-    return {"rows": out, "show": show, "sort": sort, "q": q, "tabs": tabs, "sorts": list(MERCHANT_SORTS.items()), "query": query,
+    return {"rows": out, "show": show, "sort": sort, "q": q, "tabs": tabs, "sorts": list(sorts.items()), "query": query,
             "hidden": 0 if show or q else sum(1 for r in rows if settled(r)), "find": len(rows) > 5 or bool(q), "tools": len(rows) > 1}
 
 

@@ -16,7 +16,7 @@
   </nav>
 
   <form method="post" class="stack" id="cmx-form" action="{{ here }}"
-        hx-post="{{ here }}" hx-trigger="change delay:250ms, keyup[target.name === 'bank'] delay:700ms" hx-target="#cmx-result" hx-swap="outerHTML" hx-sync="this:queue last" @change="count()">
+        hx-post="{{ here }}" hx-trigger="change delay:250ms, input[target.name === 'bank'] delay:700ms" hx-target="#cmx-result" hx-swap="outerHTML" hx-sync="this:queue last" @change="count()">
     {% csrf_token %}
     <section class="card">
       <div class="card-body cmx-top">

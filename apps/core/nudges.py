@@ -1,15 +1,17 @@
 """Ready messages about money: to someone who owes you, and to someone you owe (creditors, shops).
 
 The words are only a start: WhatsApp and SMS open on the phone with them typed in, you change what you like and press send yourself.
-They're in the language you picked for messages (`language`): the app's own until you choose — many read the app in English and
-write to people in Bangla. A Bangla message uses the name written in Bangla, when there is one.
+Your own words go instead when you wrote some (mywords.py). They're in the language you picked for messages (`language`): the app's own
+until you choose — many read the app in English and write to people in Bangla. A Bangla message uses the name written in Bangla, when there is one.
 """
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+
+from .mywords import text_for
 
 LANGUAGES = (("bn", "বাংলা"), ("en", "English"))
 KEY = "message_language"
@@ -62,7 +64,9 @@ def owes_you(person, amount, due=None, lang=None, promise=None):
                 _("Hello %(name)s, just to note: you said you'll pay %(amount)s on %(date)s. Thank you!") if promise.days > 0 else \
                 _("Hello %(name)s, you said you'd pay %(amount)s by %(date)s, but it hasn't reached me yet. Could you please send it today? Thank you!")
             return Message(text % values, person.phone)
-        return Message(reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
+        own = text_for(person, "ask_late" if due and due < timezone.localdate() else "ask", name=name_for(person), amount=money(amount),
+                       date=date_format(due, "j F") if due else "")
+        return Message(own or reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
 
 
 def you_owe(person, amount, due=None, today=None, lang=None, promise=None):
@@ -76,6 +80,8 @@ def you_owe(person, amount, due=None, today=None, lang=None, promise=None):
                     _("Hello %(name)s, as I said, I'll pay you %(amount)s today. Thank you!") if promise.is_today else
                     _("Hello %(name)s, I'll pay you %(amount)s on %(date)s. Thank you for waiting!")) % {
                         **values, "amount": money(min(promise.left, amount) if promise.left else amount), "date": date_format(promise.day, "j F")}
+        elif own := text_for(person, "owe_late" if due and today and due < today else "owe", **values, date=date_format(due, "j F") if due else ""):
+            text = own
         elif due and today and due < today:
             text = _("Hello %(name)s, sorry, I'm late with the %(amount)s I owe you. I'll pay it as soon as I can. Thank you for waiting!") % values
         elif due:

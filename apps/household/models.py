@@ -1,5 +1,6 @@
 from django.db import models
 
+from apps.core import serials
 from apps.core.contact import Contact
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
@@ -86,6 +87,7 @@ class HouseholdMember(models.Model):
         help_text=_("Inactive ones are set aside: hidden from lists and left out of your totals. Their history is kept."),
         verbose_name=_("Active"),
     )
+    serial = serials.field()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -97,7 +99,7 @@ class HouseholdMember(models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        ordering = ["name"]
+        ordering = serials.first("name")
 
     def __str__(self):
         return self.name

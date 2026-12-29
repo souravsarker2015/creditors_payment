@@ -8,6 +8,8 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
+from apps.core import serials
+
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
@@ -154,7 +156,7 @@ class CardForm(forms.ModelForm):
         wf = self.fields["auto_pay_wallet"]
         keep_wallet = self.instance.auto_pay_wallet_id
         wallets = Wallet.objects.filter(user=user, is_active=True)
-        wf.queryset = (wallets | Wallet.objects.filter(pk=keep_wallet)).distinct().order_by("name") if keep_wallet else wallets.order_by("name")
+        wf.queryset = (wallets | Wallet.objects.filter(pk=keep_wallet)).distinct().order_by(*serials.first("name")) if keep_wallet else wallets.order_by(*serials.first("name"))
         wf.empty_label = _("Choose the account")
         self.fields["auto_pay"].seg_plain = True
         self.fields["auto_pay"].hide_optional = wf.hide_optional = True
@@ -533,7 +535,7 @@ class EntryForm(forms.ModelForm):
             if self.instance.wallet_id:
                 wallets = (wallets | Wallet.objects.filter(pk=self.instance.wallet_id)).distinct()
             held = balances(user)
-            mobile_first = sorted(wallets, key=lambda w: (w.kind != WalletKind.MOBILE, w.name.lower()))
+            mobile_first = sorted(wallets, key=lambda w: (*serials.order_key(w), w.kind != WalletKind.MOBILE, w.name.lower()))
             self.fields["wallet"].queryset = wallets
             self.fields["wallet"].quick_add = "card_wallet"
             self.fields["wallet"].choices = ([("", _("Not from a wallet"))] if kind == EntryKind.PAY else [("", "—")]) + [
@@ -650,7 +652,7 @@ class EntryForm(forms.ModelForm):
         f.hide_optional = True
         f.quick_add = "card_wallet"
         f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
-                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
+                                                         for w in sorted(wallets, key=lambda w: (*serials.order_key(w), order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
         f.help_text = WHERE_HELP
         self.fields["then_amount"].hide_optional = True
         self.fields["then_amount"].taka = True
@@ -1555,7 +1557,7 @@ class MerchantReturnForm(forms.ModelForm):
         f.queryset = wallets
         f.quick_add = "card_wallet"
         f.choices = [("", _("Choose where it went"))] + [(w.pk, f"{w.name} · {money(held.get(w.pk, w.opening_balance))}")
-                                                         for w in sorted(wallets, key=lambda w: (order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
+                                                         for w in sorted(wallets, key=lambda w: (*serials.order_key(w), order.get(w.kind, 3), w.name.lower()))] + [(USED, USED_NAME)]
         f.help_text = WHERE_HELP
         if self.instance.pk and self.instance.wallet_id is None:
             self.initial["wallet"] = USED
@@ -1604,7 +1606,7 @@ class OfferForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user, x = user, self.instance
-        cards = [c for c in Card.objects.filter(user=user, is_active=True).select_related("bank").order_by("name") if c.usable or c.pk == x.card_id]
+        cards = [c for c in Card.objects.filter(user=user, is_active=True).select_related("bank").order_by(*serials.first("name")) if c.usable or c.pk == x.card_id]
         if x.card_id and x.card_id not in {c.pk for c in cards}:
             cards.append(x.card)
         banks = {}

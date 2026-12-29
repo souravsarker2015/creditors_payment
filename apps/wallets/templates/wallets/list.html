@@ -27,6 +27,7 @@
     </div>
   </section>
 
+  {% if wallets|length > 1 %}<div class="sord-link"><a href="{% url 'people_order' 'wallet' %}" class="btn btn-ghost btn-sm" data-tip="{% translate 'Give them serial numbers: this page and every list you pick a wallet from follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a></div>{% endif %}
   <div class="card-grid card-grid-3">
     {% for w in wallets %}
     <a href="{% url 'wallet_detail' w.pk %}" class="card wallet-card">

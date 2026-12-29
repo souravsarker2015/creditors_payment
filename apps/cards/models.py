@@ -37,6 +37,7 @@ from django.utils import timezone
 from django.utils.dates import MONTHS as MONTH_NAMES
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
+from apps.core import serials
 from apps.core.contact import Contact
 
 MONTHS = list(MONTH_NAMES.items())
@@ -234,10 +235,11 @@ class Card(models.Model):
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.TextField(_("Note"), blank=True, default="")
     checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to the bank's app (wallets/check.py)
+    serial = serials.field()                     # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-is_active", "name"]
+        ordering = ["-is_active", *serials.first("name")]
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_name_unique_per_user")]
 
     def __str__(self):
@@ -469,10 +471,11 @@ class Merchant(models.Model):
                                     validators=[MinValueValidator(0)])
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    serial = serials.field()                     # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-is_active", "name"]
+        ordering = ["-is_active", *serials.first("name")]
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="card_merchant_unique_per_user")]
 
     def __str__(self):

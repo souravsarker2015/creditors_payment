@@ -1,12 +1,19 @@
-"""Your own serial numbers for creditors, debtors and shops: the order you want them in, on the page and in the Excel and PDF files.
+"""Your own serial numbers: the order you want your creditors, debtors, shops, wallets, cards, merchants, contributors and family members in,
+on the page and in the Excel and PDF files.
 
 `serial` is empty for everyone at first, and then nothing changes: the lists sort and count as they always did. As soon as one has a
 number the list opens in that order (the ones without a number after them, as before), and "#" in the files is that number; the ones
 without get the numbers after the highest, so no number is ever there twice. Another way of sorting can still be picked, and then "#"
 simply counts.
 
+Creditors, debtors and shops have a box for it on their own form too; the others (LISTS) only on "Set the order". Their models sort by it
+(`first` in Meta.ordering), so the lists you pick from follow it as well.
+
 One number belongs to one person. Giving someone a number that's taken moves that one, and those right behind it, down by one (make_room).
 """
+from dataclasses import dataclass
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -14,14 +21,21 @@ from django.db import models, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
 
 LAST = 9999
+BY_NUMBER = ("serial", gettext_lazy("My own order"))        # the way to sort, offered first once one has a number
 
 
 def field():
-    """The column, the same on the three models."""
+    """The column, the same on every model that has an order."""
     return models.PositiveSmallIntegerField(gettext_lazy("Serial number"), null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(LAST)])
+
+
+def first(*rest):
+    """For Meta.ordering and order_by: your own order, then as it was (`rest`)."""
+    return [models.F("serial").asc(nulls_last=True), *rest]
 
 
 def widget():
@@ -97,13 +111,83 @@ class SerialFormMixin:
 
 # ── "Set the order": everyone on one page ──
 
+@dataclass(frozen=True)
+class Listing:
+    """One of the other lists, with what the page needs of a party_list.Side."""
+    key: str
+    model: type
+    title: str
+    list_url: str
+    create_url: str
+    amounts: object                   # user → {pk: the amount shown beside the name}
+    session: str = ""                 # where its page keeps the way it's sorted: forgotten when the order is set
+    after: str = ""                   # added to the address of the list, so it opens in this order
+
+    @property
+    def words(self):
+        return {"title": self.title}
+
+    @property
+    def urls(self):
+        return {"list": self.list_url, "create": self.create_url}
+
+
+def _wallets():
+    from apps.wallets.models import Wallet
+    from apps.wallets.services import balances
+
+    return Listing("wallets", Wallet, _("Wallets"), "wallet_list", "wallet_create", balances)
+
+
+def _cards():
+    from apps.cards.models import Card
+    from apps.cards.services import states
+
+    return Listing("cards", Card, _("My cards"), "card_list", "card_create", lambda user: {st.card.pk: st.owed for st in states(user, timezone.localdate())}, after="?sort=mine")
+
+
+def _merchants():
+    from apps.cards.models import Merchant
+    from apps.cards.services import merchant_rows
+
+    return Listing("merchants", Merchant, _("Merchants"), "card_merchants", "card_merchant_add",
+                   lambda user: {r.merchant.pk: r.owed for r in merchant_rows(user, timezone.localdate())}, session="merchant_sort")
+
+
+def _contributors():
+    from apps.contributors.models import Contributor
+
+    return Listing("contributors", Contributor, _("Contributors"), "contributor_list", "contributor_create",
+                   lambda user: dict(Contributor.objects.filter(user=user).order_by().annotate(total=models.Sum("contributions__amount")).values_list("pk", "total")))
+
+
+def _members():
+    from apps.household.models import HouseholdMember
+
+    return Listing("members", HouseholdMember, _("Family members"), "household_member_list", "household_member_create",
+                   lambda user: {m.pk: m.balance_due for m in user.household_members.with_balances()}, session="member_sort")
+
+
+LISTS = {"wallet": _wallets, "card": _cards, "merchant": _merchants, "contributor": _contributors, "member": _members}
+
+
 def _side(kind):
     from . import party_list
 
-    sides = {"creditor": party_list.creditors, "debtor": party_list.debtors, "shop": party_list.shops}
+    sides = {"creditor": party_list.creditors, "debtor": party_list.debtors, "shop": party_list.shops, **LISTS}
     if kind not in sides:
         raise Http404
     return sides[kind]()
+
+
+def _people(request, side):
+    """(everyone on that list, in its own order, {pk: amount})."""
+    if isinstance(side, Listing):
+        return list(side.model.objects.filter(user=request.user)), side.amounts(request.user)
+    from .party_list import PartyList
+
+    people = PartyList.everyone(request, side)
+    return people, {p.pk: p.remaining_amt for p in people}
 
 
 def save_all(model, user, wanted):
@@ -137,23 +221,22 @@ def _wanted(post):
 @login_required
 def order_view(request, kind):
     """Tap them in the order you want, move one up or down, or type the numbers."""
-    from .party_list import PartyList
-
     side = _side(kind)
     if request.method == "POST":
         with transaction.atomic():
             n = save_all(side.model, request.user, _wanted(request.POST))
-        request.session.pop(f"list_sort:{side.key}", None)
+        request.session.pop(getattr(side, "session", "") or f"list_sort:{side.key}", None)
         if not n:
             messages.info(request, _("Nothing changed: the order is as it was."))
         elif any_numbered(side.model, request.user):
-            messages.success(request, _("Your order is saved. The list and its Excel and PDF files follow it."))
+            messages.success(request, _("Your order is saved. Every box you pick one from follows it too.") if side.key in ("wallets", "merchants") else
+                             _("Your order is saved. The list and its Excel and PDF files follow it."))
         else:
             messages.success(request, _("The numbers are gone. The list is sorted the way it was before."))
-        return redirect(side.urls["list"])
+        return redirect(reverse(side.urls["list"]) + (getattr(side, "after", "") if any_numbered(side.model, request.user) else ""))
     from .templatetags.ui import money
 
-    people = PartyList.everyone(request, side)
-    data = [{"pk": p.pk, "name": p.name, "bn": p.name_bn, "left": money(p.remaining_amt), "off": not p.is_active, "n": p.serial} for p in people]
+    people, amounts = _people(request, side)
+    data = [{"pk": p.pk, "name": p.name, "bn": getattr(p, "name_bn", ""), "left": money(amounts.get(p.pk) or Decimal(0)), "off": not p.is_active, "n": p.serial} for p in people]
     return render(request, "core/serial_order.html", {
         "side": side, "words": side.words, "people": data, "list_url": reverse(side.urls["list"]), "last": LAST})

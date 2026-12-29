@@ -58,7 +58,7 @@
           </li>
           {% endfor %}
         </ol>
-        {% if has_numbers %}<div class="card-body">{% include "partials/field.html" with field=form.numbers %}<p class="help"><a href="{% url 'people_order' kind.side %}" class="link">{% translate "Set the order" %}</a></p></div>{% endif %}
+        {% if has_numbers %}<div class="card-body">{% include "partials/field.html" with field=form.numbers %}<p class="help"><a href="{% url 'people_order' kind.order %}" class="link">{% translate "Set the order" %}</a></p></div>{% endif %}
       </section>
 
       <section class="card">

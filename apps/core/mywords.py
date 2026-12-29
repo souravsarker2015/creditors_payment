@@ -1,0 +1,151 @@
+"""Your own words for the ready messages (WhatsApp and SMS): asking for money back, "I haven't forgotten", "I got your payment"…
+
+The page (/my-words/) has a box for each message, in Bangla and in English apart, with the app's own words shown in it until you type.
+{name}, {amount}, {date}, {left} and {me} are filled in for each person. A text with a word there is nothing for this time (a {date} when
+no day was agreed) isn't used that once: the app's own words go instead, so a message never has a hole in it.
+
+Used by nudges.py (debtors, creditors, shops, family members), slip.py and the cards' merchants (cards/views._remind_text). What the app
+sends by itself (merchants' emails and SMS) and reminders of a day someone promised keep the app's words.
+"""
+import re
+from dataclasses import dataclass
+from datetime import timedelta
+from decimal import Decimal
+from types import SimpleNamespace
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone, translation
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, gettext_lazy, pgettext_lazy
+
+from .models import MessageText
+from .once import once
+
+MOST = 600                                    # letters: a WhatsApp link and an SMS must hold it
+WORDS = {"name": gettext_lazy("Their name"), "amount": gettext_lazy("The amount"), "date": pgettext_lazy("in a message", "The day"),
+         "left": gettext_lazy("What's left"), "me": gettext_lazy("Your name")}
+
+
+@dataclass(frozen=True)
+class Kind:
+    key: str
+    title: str
+    when: str                                 # who gets it, and when
+    words: tuple = ("name", "amount", "date", "me")
+
+
+KINDS = {k.key: k for k in (
+    Kind("ask", gettext_lazy("Asking for your money"), gettext_lazy("To a debtor, before the day or when there is none")),
+    Kind("ask_late", gettext_lazy("The day has passed"), gettext_lazy("To a debtor who is late")),
+    Kind("merchant", gettext_lazy("Asking a card merchant"), gettext_lazy("To a merchant who still has your card money")),
+    Kind("owe", gettext_lazy("I haven't forgotten"), gettext_lazy("To a creditor, a shop or a family member you owe")),
+    Kind("owe_late", gettext_lazy("Sorry, I'm late"), gettext_lazy("To a creditor or a shop, after the day")),
+    Kind("got", gettext_lazy("I got your money"), gettext_lazy("From a slip: someone paid you or lent to you"), ("name", "amount", "date", "left", "me")),
+    Kind("gave", gettext_lazy("I paid you"), gettext_lazy("From a slip: you paid someone or lent to them"), ("name", "amount", "date", "left", "me")),
+)}
+
+
+def _saved(user_id):
+    """{(key, language): text} of one person, and their name as {"me": …}. Asked once per page."""
+    def ask():
+        texts = {(t.key, t.lang): t.text for t in MessageText.objects.filter(user=user_id)}
+        if any("{me}" in t for t in texts.values()):
+            from django.contrib.auth import get_user_model
+
+            u = get_user_model().objects.get(pk=user_id)
+            texts["me"] = u.get_full_name() or u.username
+        return texts
+    return once(("my words", user_id), ask)
+
+
+def used(text):
+    """The {words} in a text."""
+    return re.findall(r"\{(\w*)\}", text)
+
+
+def text_for(person, key, **values):
+    """Your own words for `key` in the language that's on, filled in for this person; "" when there are none, or when they need
+    something there is nothing for this time."""
+    user_id = getattr(person, "user_id", None)
+    if not user_id:
+        return ""
+    texts = _saved(user_id)
+    text = texts.get((key, (translation.get_language() or "en")[:2]), "")
+    if not text:
+        return ""
+    values["me"] = texts.get("me", "")
+    if any(not values.get(w) for w in used(text)):
+        return ""
+    return re.sub(r"\{(\w+)\}", lambda m: str(values[m[1]]), text)
+
+
+# ── the page ──
+
+def _sample(kind, lang):
+    """The app's own words for it on made-up figures, the same with its {words} in it (to start from), and what they are here."""
+    from . import nudges, slip
+    from .templatetags.ui import money
+
+    today = timezone.localdate()
+    with translation.override(lang):
+        person = SimpleNamespace(name="Karim", name_bn="করিম", phone="", user_id=None)
+        amount, left, day = Decimal(5000), Decimal(2000), today + timedelta(days=5)
+        late = today - timedelta(days=3)
+        when = {"ask_late": late, "owe_late": late, "got": today, "gave": today}.get(kind.key, day)
+        if kind.key == "merchant":
+            from apps.cards.views import _remind_text
+
+            text = _remind_text(SimpleNamespace(name=nudges.name_for(person), user_id=None), amount, due=when)
+        elif kind.key in ("got", "gave"):
+            text = slip.message("debtor" if kind.key == "got" else "creditor", False, person, SimpleNamespace(amount=amount, date=when), left, lang).text
+        elif kind.key.startswith("ask"):
+            text = nudges.owes_you(person, amount, when).text
+        else:
+            text = nudges.you_owe(person, amount, when, today).text
+        values = {"name": nudges.name_for(person), "amount": money(amount), "date": date_format(when, "j F"), "left": money(left)}
+        start = text
+        for word, said in (("date", date_format(when, "j F Y")), ("date", date_format(when, "j M")), *values.items()):
+            start = start.replace(said, "{%s}" % word)
+        return text, start, values
+
+
+def _wrong(kind, text):
+    """What's the matter with a typed text, or ""."""
+    if len(text) > MOST:
+        return _("Too long for a message: at most %(n)s letters.") % {"n": MOST}
+    strange = [w for w in used(text) if w not in kind.words]
+    if strange:
+        return _("{%(w)s} isn't one of the words that are filled in. Tap one below the box.") % {"w": strange[0]}
+    return ""
+
+
+@login_required
+def words_view(request):
+    from . import nudges
+
+    lang = nudges.language(request)
+    saved = {t.key: t.text for t in MessageText.objects.filter(user=request.user, lang=lang)}
+    typed, errors = {}, {}
+    if request.method == "POST":
+        typed = {key: request.POST[key].replace("\r\n", "\n").strip() for key in KINDS if key in request.POST}
+        errors = {key: e for key, text in typed.items() if (e := _wrong(KINDS[key], text))}
+        if not errors:
+            with transaction.atomic():
+                for key, text in typed.items():
+                    if text and text != saved.get(key):
+                        MessageText.objects.update_or_create(user=request.user, key=key, lang=lang, defaults={"text": text})
+                    elif not text and key in saved:
+                        MessageText.objects.filter(user=request.user, key=key, lang=lang).delete()
+            messages.success(request, _("Saved. The messages use your words from now on.") if any(typed.values()) else _("The app's own words are back."))
+            return redirect(reverse("message_words"))
+    me = request.user.get_full_name() or request.user.username
+    rows = []
+    for kind in KINDS.values():
+        sample, start, values = _sample(kind, lang)
+        rows.append({"kind": kind, "text": typed.get(kind.key, saved.get(kind.key, "")), "sample": sample, "start": start, "error": errors.get(kind.key, ""),
+                     "values": {**values, "me": me}, "words": [(w, WORDS[w]) for w in kind.words], "mine": kind.key in saved})
+    return render(request, "core/my_words.html", {"rows": rows, "lang": lang, "languages": nudges.LANGUAGES, "most": MOST, "bad": bool(errors)})

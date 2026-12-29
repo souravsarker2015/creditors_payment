@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, pgettext
 
+from apps.core import serials
 from apps.core.exports import Col, Report, money_total
 from apps.core.templatetags.ui import money
 
@@ -70,12 +71,12 @@ def months(user, rows):
         look="bazar_months", words={"count": n, "total": money(total)})
 
 
-def members(user, items, filters):
-    """Who paid for bazar from their own money, what they got back and what's left."""
+def members(user, items, filters, numbered=False):
+    """Who paid for bazar from their own money, what they got back and what's left. `numbered`: in your own order, with your numbers."""
     cols = [Col("#", "int", 0.4, key="no"), Col(_("Name"), "text", 2, key="name"), Col(_("Phone Number"), "text", 1.4, key="phone"), Col(_("Fronted"), "money", 1.3, key="out"),
             Col(_("Given Back"), "money", 1.3, key="back"), Col(_("Balance Due"), "money", 1.3, key="left"), Col(_("Status"), "text", 1.2, tone=True, key="status")]
     rows, tones = [], []
-    for i, m in enumerate(items, 1):
+    for i, m in zip(serials.numbers(items) if numbered else range(1, len(items) + 1), items):
         over = m.balance_due < 0
         rows.append([i, m.name, m.phone, m.total_spent, m.total_settled, m.balance_due,
                      _("Given back too much") if over else _("Settled Up") if m.balance_due == 0 else _("You owe")])

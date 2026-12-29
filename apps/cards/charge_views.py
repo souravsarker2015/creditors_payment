@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
+from apps.core import serials
 from apps.core.nav import back_to
 from apps.core.templatetags.ui import money
 from apps.trash.undo import delete_with_undo
@@ -32,7 +33,7 @@ OUT_ICONS = {MoveWay.BILL: "cards", MoveWay.DEBIT: "wallet", MoveWay.BANK: "bank
 
 
 def _wallets(user):
-    return sorted(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE, is_active=True), key=lambda w: w.name.lower())     # bKash isn't after Upay
+    return sorted(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE, is_active=True), key=lambda w: (*serials.order_key(w), w.name.lower()))     # bKash isn't after Upay
 
 
 def _banks(user):

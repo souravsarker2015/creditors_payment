@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+from apps.core import serials
 from apps.core.people_categories import PersonCategory
 from apps.core.validators import above_zero
 
@@ -49,11 +50,12 @@ class Contributor(models.Model):
         help_text=_("Inactive ones are set aside: hidden from lists and left out of your totals. Their history is kept."),
         verbose_name=_("Active"),
     )
+    serial = serials.field()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = serials.first("name")
 
     def __str__(self):
         return self.name

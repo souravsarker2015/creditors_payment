@@ -2,7 +2,9 @@
 from datetime import date, timedelta
 from decimal import Decimal as D
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.core import sheets
@@ -166,3 +168,23 @@ class GlanceTests(SharedBase):
         CultureCycle.objects.update(status="finished", ended_on=TODAY)
         self.assertEqual(services.glance(self.b), [])
         self.assertNotContains(self.client.get(reverse("business:home")), "data-home-ponds")
+
+    def test_more_ponds_ask_the_database_no_more(self):
+        def asked():
+            with CaptureQueriesContext(connection) as told:
+                self.assertEqual(self.client.get(reverse("business:home")).status_code, 200)
+            return len(told)
+
+        rui = Species.objects.get(business=self.b, name="Rui")
+        kg = Unit.objects.get(business=self.b, symbol="kg")
+        Mortality.objects.create(business=self.b, cycle=self.c2, date=ago(1), species=rui, count=5)
+        asked()                                       # (what the first visit writes for itself)
+        two = asked()
+        for n in range(3):
+            pond = Pond.objects.create(business=self.b, name=f"More {n}")
+            c = CultureCycle.objects.create(business=self.b, pond=pond, start_date=ago(60))
+            Stocking.objects.create(business=self.b, cycle=c, date=ago(60), species=rui, count=500, weight=D("10"), weight_unit=kg)
+            Mortality.objects.create(business=self.b, cycle=c, date=ago(1), species=rui, count=50)
+            SampleWeighing.objects.create(business=self.b, cycle=c, date=ago(20), species=rui, fish_count=10, total_weight=D("2"), unit=kg)
+        self.assertLessEqual(asked(), two)
+        self.assertEqual([g.alive for g in services.glance(self.b)], [450, 450, 450, 990, 0])

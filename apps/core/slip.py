@@ -11,7 +11,7 @@ from django.utils import translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
-from . import inwords, nudges
+from . import inwords, mywords, nudges
 from .exports import Col, Report, Style, respond, wanted
 from .ledger_views import running_balances
 from .templatetags.ui import money
@@ -52,6 +52,10 @@ def _words(kind, out):
 def message(kind, out, person, tx, left, lang):
     """The same facts, in words to send."""
     with translation.override(lang):
+        own = mywords.text_for(person, "got" if (kind == "debtor") != out else "gave", name=nudges.name_for(person), amount=money(tx.amount),
+                               date=date_format(tx.date, "j F Y"), left=money(left) if left > 0 else "") if kind != "shop" or not out else ""
+        if own:
+            return nudges.Message(own, person.phone)
         said = {
             ("creditor", True): _("Hello %(name)s, I received %(amount)s from you on %(date)s."),
             ("creditor", False): _("Hello %(name)s, I paid you %(amount)s on %(date)s."),

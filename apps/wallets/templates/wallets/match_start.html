@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Match the records" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'wallet_list' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Wallets" %}</a>
+      <h1 class="page-title">{% translate "Match the records" %}</h1>
+      <p class="page-subtitle">{% translate "Pick a wallet, type what it really holds, and tick the records one by one until the difference is found." %}</p>
+    </div>
+  </header>
+  <section class="card">
+    <ul class="ledger">
+      {% for w in wallets %}
+      <li class="ledger-row cc-row">
+        <span class="ledger-icon">{% include "partials/icon.html" with name="wallet" %}</span>
+        <div class="ledger-main">
+          <p class="ledger-title"><a href="{% url 'wallet_match' w.pk %}" class="cc-row-link">{{ w.name }}</a></p>
+          <p class="ledger-meta">{% if w.checked_on == today %}{% translate "checked today" %}{% elif w.checked_on %}{% blocktranslate with d=w.checked_on|date:"j M Y" %}last matched on {{ d }}{% endblocktranslate %}{% else %}{% translate "never checked" %}{% endif %}</p>
+        </div>
+        <div class="ledger-end"><span class="ledger-amount">{{ w.balance|money }}</span></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <p class="help">{% translate "A credit card?" %} <a href="{% url 'card_match_start' %}" class="link">{% translate "Match with the bank" %}</a> · <a href="{% url 'wallet_check' %}" class="link">{% translate "Check your balances" %}</a></p>
+</div>
+{% endblock %}

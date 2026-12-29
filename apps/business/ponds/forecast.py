@@ -13,7 +13,9 @@ from decimal import Decimal
 
 from django.db.models import Prefetch, prefetch_related_objects
 
-from .models import CultureCycle, CycleStatus, SampleWeighing
+from apps.core.once import once
+
+from .models import CultureCycle, CycleStatus
 
 ZERO = Decimal(0)
 MIN_GAP_DAYS = 7      # two weighings closer than this don't show growth reliably
@@ -23,9 +25,14 @@ FAR_DAYS = 365
 
 
 def _prefetch():
-    return ("stockings__species", "mortalities__species", "harvests__species", "harvests__unit", "sales__lines__species", "sales__lines__unit",
-            "moves_in__species", "moves_in__cycle", "moves_out__species", "moves_out__to_cycle",
-            Prefetch("weighings", queryset=SampleWeighing.objects.select_related("species", "unit")))
+    """Everything count_fish() and a forecast read about a cycle: one question for each kind of record, with its fish and unit in it."""
+    def rows(name, *with_):
+        model = CultureCycle._meta.get_field(name).related_model
+        return Prefetch(name, queryset=model._default_manager.select_related(*with_))
+
+    return (rows("stockings", "species"), rows("mortalities", "species"), rows("harvests", "species", "unit"),
+            rows("moves_in", "species", "cycle__pond"), rows("moves_out", "species", "to_cycle__pond"), rows("weighings", "species", "unit"),
+            "sales__lines__species", "sales__lines__unit")
 
 
 @dataclass
@@ -161,8 +168,15 @@ def for_cycle(cycle, today=None, prices=None):
 
 
 def running_cycles(business):
-    return (CultureCycle.objects.filter(business=business, status=CycleStatus.RUNNING)
-            .select_related("pond").prefetch_related(*_prefetch()))
+    """The cycles with fish in them, in the farm's pond order, with all they need: read once for a page, shared by whoever asks."""
+    def ask():
+        found = list(CultureCycle.objects.filter(business=business, status=CycleStatus.RUNNING)
+                     .select_related("pond").prefetch_related(*_prefetch()).order_by("pond__order", "pond__name"))
+        for c in found:
+            c.business = business
+        return found
+
+    return list(once(("ponds.running", business.pk), ask))
 
 
 def for_farm(business, today=None):

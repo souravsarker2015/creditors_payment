@@ -17,6 +17,7 @@
         <input type="file" id="contributor-import-file" name="csv_file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="$el.form.submit()">
         <label for="contributor-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
       </form>
+      {% if total_contributors > 1 %}<a href="{% url 'people_order' 'contributor' %}" class="btn btn-ghost" data-tip="{% translate 'Give them serial numbers: the list, the Excel sheet and the PDF follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a>{% endif %}
       <a href="{% url 'contributor_categories' %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
       <a href="{% url 'contributor_import_template' %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
       {% if page_obj.object_list %}{% url 'contributor_list' as dl_url %}{% include "partials/download_menu.html" with look="contributors" url=dl_url pairs=dl_pairs label=_("What you see, as a file") sign_name=user.get_full_name id="ctl" %}{% endif %}

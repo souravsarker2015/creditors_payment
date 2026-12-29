@@ -9,7 +9,7 @@
     <div>
       <a href="{{ list_url }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ words.title }}</a>
       <h1 class="page-title">{% translate "Set the order" %}</h1>
-      <p class="page-subtitle">{% translate "Give them serial numbers. The list, the Excel sheet and the PDF then follow your order. Without a number everything stays as it is." %}</p>
+      <p class="page-subtitle">{% if side.key == "wallets" or side.key == "merchants" %}{% translate "Give them serial numbers. The list, and every box you pick one from, then follow your order. Without a number everything stays as it is." %}{% else %}{% translate "Give them serial numbers. The list, the Excel sheet and the PDF then follow your order. Without a number everything stays as it is." %}{% endif %}</p>
     </div>
   </header>
 
@@ -30,7 +30,7 @@
       </template>
     </ol>
     <template x-for="p in rest" :key="'r' + p.pk"><input type="hidden" :name="'n_' + p.pk" value=""></template>
-    <p class="pb-empty" x-show="!mine.length">{% translate "Nobody has a number yet. Tap the names below, the first one first." %}</p>
+    <p class="pb-empty" x-show="!mine.length">{% translate "None has a number yet. Tap the names below, the first one first." %}</p>
     <div class="card-footer form-actions">
       <button type="button" class="btn btn-ghost btn-lg" x-show="mine.length" x-cloak @click="clear()">{% translate "Take all numbers off" %}</button>
       <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
@@ -53,7 +53,7 @@
     <button type="submit" form="so-form" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
   </div>
   {% else %}
-  <div class="empty"><p class="empty-text">{% translate "Nobody is here yet. Add someone first." %}</p><a href="{% url side.urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add" context "someone" %}</a></div>
+  <div class="empty"><p class="empty-text">{% translate "Nothing here yet. Add one first." %}</p><a href="{% url side.urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add" %}</a></div>
   {% endif %}
 </div>
 <script>

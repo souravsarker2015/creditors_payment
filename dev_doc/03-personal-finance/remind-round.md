@@ -7,7 +7,7 @@
 | ফাইল | কাজ |
 |---|---|
 | [overview/remind.py](../../apps/overview/remind.py) | পাতা (`remind_view`), সারি (`Row`), "আজ মনে করানো হয়েছে" রাখা (`reminded_view`) |
-| [core/nudges.py](../../apps/core/nudges.py) | মেসেজের লেখা, ভাষা, WhatsApp/SMS লিংক (`Message`) |
+| [core/nudges.py](../../apps/core/nudges.py) | মেসেজের লেখা, ভাষা, WhatsApp/SMS লিংক (`Message`); [নিজের কথা](your-own-words.md) থাকলে সেটা |
 | [overview/remind.html](../../apps/overview/templates/overview/remind.html) | পাতা ও "Next" বোতাম |
 | [core/contact.py](../../apps/core/contact.py) | কবে মনে করানো হলো, কবে দেবেন বললেন, কবে হিসাব পাঠানো হলো: রাখা ও দেখানো (নিচে) |
 | [core/promises.py](../../apps/core/promises.py) | যে কথা এখনো বহাল: দেনাদার ও পরিবারের দেওয়া দিন, আর পাওনাদার ও দোকানকে **আপনার** দেওয়া দিন (`KINDS`); কবে, কত আশা করা যায় |

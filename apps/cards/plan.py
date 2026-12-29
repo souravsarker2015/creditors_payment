@@ -37,6 +37,8 @@ from functools import lru_cache
 
 from django.utils import timezone
 
+from apps.core import serials
+
 from . import choice as ch
 from . import ready
 from . import services as sv
@@ -302,7 +304,7 @@ def purses(user, today, states=(), days=1):
 
     from .charges import Book, limits, new_links
 
-    wallets = sorted(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE, is_active=True), key=lambda w: w.name.lower())
+    wallets = sorted(Wallet.objects.filter(user=user, kind=WalletKind.MOBILE, is_active=True), key=lambda w: (*serials.order_key(w), w.name.lower()))
     if not wallets:
         return None
     cash = {st.card.pk: (st.card.cash_limit, st.next_bill, sv.cash_used(st.card, today, st=st)[0]) for st in states if st.card.cash_limit}

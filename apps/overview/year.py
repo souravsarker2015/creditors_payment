@@ -90,10 +90,7 @@ def debts(user, first, last):
 
 def _quiet_days(user, first, last):
     """Days of the year nothing was spent on: (how many, the longest run of them)."""
-    led = Ledger(user)
-    spent = set()
-    for qs in led.outgoings:
-        spent.update(led._in(qs, first, last).order_by().values_list("date", flat=True).distinct())
+    spent = Ledger(user).days_spent(first, last)
     if not spent:
         return 0, 0
     quiet = longest = run = 0

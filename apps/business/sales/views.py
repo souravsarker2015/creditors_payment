@@ -243,11 +243,13 @@ def _medicine_waits(business):
     from django.utils.formats import date_format
 
     from apps.business.ponds.models import CultureCycle, CycleStatus
-    from apps.business.ponds.services import withdrawal
+    from apps.business.ponds.services import withdrawals
 
     out = {}
-    for c in CultureCycle.objects.filter(business=business, status=CycleStatus.RUNNING).select_related("pond"):
-        t = withdrawal(c)
+    running = list(CultureCycle.objects.filter(business=business, status=CycleStatus.RUNNING).select_related("pond"))
+    waits = withdrawals(running)
+    for c in running:
+        t = waits.get(c.pk)
         if t:
             out[str(c.pk)] = _("%(product)s was given to %(pond)s on %(given)s. Its waiting period ends %(date)s — fish sold before then may still carry the medicine.") % {
                 "product": t.product, "pond": c.pond.name, "given": date_format(t.date, "j M"), "date": date_format(t.safe_from, "j M")}

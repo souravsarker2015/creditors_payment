@@ -170,9 +170,15 @@ class SecuritySettings(models.Model):
         return "Security settings"
 
     @classmethod
+    def saved(cls):
+        """The row, asked once per page, or None while nothing was ever set."""
+        from apps.core.once import once
+
+        return once("security settings", lambda: cls.objects.filter(pk=1).first())
+
+    @classmethod
     def load(cls):
-        obj, _created = cls.objects.get_or_create(pk=1)
-        return obj
+        return cls.saved() or cls.objects.get_or_create(pk=1)[0]
 
     def requires_two_factor(self, user):
         if self.two_factor == TwoFactorPolicy.EVERYONE:

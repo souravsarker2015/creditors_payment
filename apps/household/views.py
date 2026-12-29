@@ -15,7 +15,7 @@ from django.db.models import Q, Sum, Count, DecimalField, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
 from django.utils import dateformat
-from apps.core import nudges
+from apps.core import nudges, serials
 from apps.core.contact import history as contact_history
 from apps.core.contact import What, account_sent
 from apps.core.exports import query_pairs, respond, wanted
@@ -269,7 +269,7 @@ def purchase_all_view(request):
         sort = "-date"
 
     categories = user.household_categories.order_by("name")
-    members = user.household_members.order_by("name")
+    members = user.household_members.order_by(*serials.first("name"))
     purchases = user.household_purchases.select_related("buyer", "category", "wallet", "card_entry__card")
     if q:
         purchases = purchases.filter(Q(description__icontains=q) | Q(category__name__icontains=q) | Q(buyer__name__icontains=q))
@@ -481,12 +481,15 @@ def member_list_view(request):
 
     total_owed = sum((m.balance_due for m in members if m.balance_due > 0), 0)
 
-    valid_sorts = {value for value, _label in MEMBER_SORT_OPTIONS}
+    sorts = [serials.BY_NUMBER, *MEMBER_SORT_OPTIONS] if any(m.serial for m in everyone) else MEMBER_SORT_OPTIONS
+    usual = "serial" if sorts[0] is serials.BY_NUMBER else "-balance"
     sort = request.GET.get("sort") or request.session.get("member_sort")
-    sort = sort if sort in valid_sorts else "-balance"
-    if request.session.get("member_sort", "-balance") != sort:
+    sort = sort if sort in dict(sorts) else usual
+    if request.session.get("member_sort", usual) != sort:
         request.session["member_sort"] = sort                    # the order you like is kept
-    if sort == "name":
+    if sort == "serial":
+        members.sort(key=lambda m: (*serials.order_key(m), m.name.lower()))
+    elif sort == "name":
         members.sort(key=lambda m: m.name.lower())
     elif sort == "-name":
         members.sort(key=lambda m: m.name.lower(), reverse=True)
@@ -496,7 +499,7 @@ def member_list_view(request):
         members.sort(key=lambda m: m.balance_due)
     if wanted(request):                                          # what the page shows, in its order
         shown = [next((str(t["name"]) for t in tabs if t["on"] and t["key"]), ""), search_query and f"{_('Search')}: “{search_query}”"]
-        return respond(report.members(request.user, members, [x for x in shown if x]), wanted(request), request)
+        return respond(report.members(request.user, members, [x for x in shown if x], numbered=sort == "serial"), wanted(request), request)
 
     paginator = Paginator(members, 12)
     page_number = request.GET.get("page")
@@ -518,7 +521,7 @@ def member_list_view(request):
         "search_query": search_query,
         "status": status,
         "sort": sort,
-        "sort_options": MEMBER_SORT_OPTIONS,
+        "sort_options": sorts, "members_count": len(everyone),
         "base_query_string": base_query_string,
     }
     return render(request, "household/member_list.html", {**context, "dl_pairs": query_pairs(request)})

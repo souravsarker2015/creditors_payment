@@ -18,6 +18,7 @@ from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from apps.core import serials
 from apps.core.templatetags.ui import money
 
 from . import sms as sm
@@ -394,7 +395,7 @@ def read(text, today, cards=(), known=()):
 
 def read_for(user, text, today):
     """`read`, with your cards and the shops you've written down before."""
-    cards = [c for c in Card.objects.filter(user=user, is_active=True).select_related("bank", "network").order_by("name") if c.usable]
+    cards = [c for c in Card.objects.filter(user=user, is_active=True).select_related("bank", "network").order_by(*serials.first("name")) if c.usable]
     known = list(CardOffer.objects.filter(user=user).values_list("shop", flat=True))
     known += [n for n in CardEntry.objects.filter(card__user=user, kind=EntryKind.SPEND).exclude(note="").order_by("-date").values_list("note", flat=True)[:300] if len(n) <= 40]
     return read(text, today, cards, list(dict.fromkeys(known)))

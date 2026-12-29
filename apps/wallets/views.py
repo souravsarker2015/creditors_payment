@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.ledger_views import safe_next
 from apps.core.templatetags.ui import money, signed_money
 from apps.trash.undo import delete_with_undo
 
@@ -96,7 +97,7 @@ def correct_balance_view(request, pk):
             messages.info(request, _("That's what the app shows already — nothing to correct."))
     else:
         messages.error(request, _("Enter the amount the wallet really holds."))
-    return redirect("wallet_detail", pk=w.pk)
+    return redirect(safe_next(request, reverse("wallet_detail", args=[w.pk])))
 
 
 @login_required
@@ -146,6 +147,7 @@ def _transfer_guide(user):
 @login_required
 def transfer_form_view(request, pk=None):
     obj = get_object_or_404(Transfer, pk=pk, user=request.user) if pk else None
+    back = safe_next(request, reverse("wallet_list"))            # "Match the records" sends you here and wants you back
     initial = {}
     if not obj and request.GET.get("from", "").isdigit():
         initial["from_wallet"] = request.GET["from"]
@@ -163,10 +165,10 @@ def transfer_form_view(request, pk=None):
         t.save()
         messages.success(request, _("Moved %(amount)s from %(a)s to %(b)s.") % {"amount": money(t.amount), "a": t.from_wallet, "b": t.to_wallet})
         services.warn_if_short(request, t.from_wallet_id)
-        return redirect("wallet_list")
+        return redirect(back)
     return render(request, "wallets/form.html", {
         "form": form, "title": _("Edit transfer") if obj else _("Move money between wallets"),
-        "subtitle": _("e.g. cash out from bKash, or put cash in the bank."), "back": reverse("wallet_list"),
+        "subtitle": _("e.g. cash out from bKash, or put cash in the bank."), "back": back,
         "transfer": obj, "guide": _transfer_guide(request.user),
     })
 

@@ -58,6 +58,7 @@ from django.utils.functional import cached_property
 from django.utils.formats import date_format
 from django.utils.translation import get_language, gettext as _, ngettext
 
+from apps.core import serials
 from apps.core.once import once, rows_of, share_out
 from apps.core.templatetags.ui import dollars, money
 
@@ -1937,7 +1938,7 @@ def mfs_wallets(user):
 
     used = set(CardEntry.objects.filter(card__user=user, wallet__isnull=False).values_list("wallet_id", flat=True))
     return list(Wallet.objects.filter(user=user).filter(Q(kind=WalletKind.MOBILE) | Q(pk__in=used))
-                .select_related("card_fees").order_by("-is_active", "name"))
+                .select_related("card_fees").order_by("-is_active", *serials.first("name")))
 
 
 @dataclass

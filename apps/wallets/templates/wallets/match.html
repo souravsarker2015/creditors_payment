@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Match the records" %} · {{ w.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack cmx-page" x-data="{ n: {{ ticked }}, all: {{ entries|length }}, hide: false, count() { this.n = $root.querySelectorAll('input[name=seen]:checked').length; } }">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ w.name }}</a>
+      <h1 class="page-title">{% translate "Match the records" %}</h1>
+      <p class="page-subtitle">{% if w.kind == "cash" %}{% translate "Count what's there, then tick each one you're sure of. What's left is where to look." %}{% else %}{% translate "Open its app or statement beside this. Tick each one that's there too, and what differs is soon found." %}{% endif %}</p>
+    </div>
+  </header>
+
+  <nav class="cmx-when" aria-label="{% translate "Which days" %}">
+    {% for x in periods %}<a href="{% url 'wallet_match' w.pk %}?days={{ x.key }}" class="chip"{% if x.key == p.key %} aria-current="page"{% endif %}>{{ x.label }}</a>{% endfor %}
+  </nav>
+
+  <form method="post" class="stack" id="cmx-form" action="{{ here }}"
+        hx-post="{{ here }}" hx-trigger="change delay:250ms, input[target.name === 'bank'] delay:700ms" hx-target="#cmx-result" hx-swap="outerHTML" hx-sync="this:queue last" @change="count()">
+    {% csrf_token %}
+    <section class="card">
+      <div class="card-body cmx-top">
+        <div>
+          <label class="label" for="cmx-bank">{% if w.kind == "cash" %}{% translate "How much is really there" %}{% else %}{% translate "The balance it shows now" %}{% endif %}</label>
+          <input type="text" name="bank" id="cmx-bank" class="form-input" inputmode="decimal" autocomplete="off" value="{% if bank is not None %}{{ bank|floatformat:"-2u" }}{% endif %}" placeholder="{{ app|floatformat:"-2u" }}">
+        </div>
+        {% include "wallets/_match_result.html" %}
+      </div>
+    </section>
+
+    <section class="card cmx-list-card" :class="hide &amp;&amp; 'is-hiding'">
+      <div class="card-header cmx-bar">
+        <div><h2 class="card-title">{% blocktranslate with f=p.first|date:"j M" %}Records from {{ f }}{% endblocktranslate %}</h2>
+          <p class="card-subtitle"><b x-text="n">{{ ticked }}</b> / {{ entries|length }} {% translate "ticked" %}</p></div>
+        {% if entries %}<div class="cmx-tools">
+          <button type="button" class="btn btn-ghost btn-sm" @click="hide = !hide" :aria-pressed="hide">{% include "partials/icon.html" with name="eye" %}<span x-text="hide ? '{% translate "Show all" as t1 %}{{ t1|escapejs }}' : '{% translate "Hide ticked" as t2 %}{{ t2|escapejs }}'">{% translate "Hide ticked" %}</span></button>
+          <button type="button" class="btn btn-ghost btn-sm" x-show="n &lt; all" @click="$root.querySelectorAll('input[name=seen]').forEach(function (i) { i.checked = true; }); $root.querySelector('input[name=seen]').dispatchEvent(new Event('change', { bubbles: true }))">{% include "partials/icon.html" with name="check" %}{% translate "Tick all" %}</button>
+        </div>{% endif %}
+      </div>
+      {% if entries %}
+      <progress class="cmx-progress" max="{{ entries|length }}" value="{{ ticked }}" :value="n" aria-label="{% translate "ticked" %}"></progress>
+      <ul class="cmx-list" role="list">
+        {% for e in entries %}
+        <li class="cmx-row">
+          <label class="cmx-tick">
+            <input type="checkbox" name="seen" value="{{ e.pk }}"{% if e.on_statement %} checked{% endif %}>
+            <span class="cmx-what">{{ e.title }}<small>{{ e.date|date:"j M" }}{% if e.detail %} · {{ e.detail }}{% endif %}</small></span>
+            <span class="cmx-amt"{% if e.debt > 0 %} data-tone="good"{% endif %}>{{ e.debt|signed_money }}</span>
+          </label>
+          <input type="hidden" name="shown" value="{{ e.pk }}">
+          {% if e.url %}<a href="{{ e.url }}{% if '?' in e.url %}&amp;{% else %}?{% endif %}next={{ here|urlencode }}" class="icon-btn cmx-open" aria-label="{% blocktranslate with n=e.title d=e.date|date:"j M" %}Open {{ n }} of {{ d }}{% endblocktranslate %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="cmx-up" x-show="!hide"><a href="#cmx-bank" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="arrow-up" %}{% translate "See what differs" %}</a></p>
+      <p class="cmx-done" x-show="hide &amp;&amp; n === all" x-cloak>{% translate "Every one is ticked." %}</p>
+      {% else %}
+      <p class="card-body help">{% translate "Nothing went in or out of it in these days." %}</p>
+      {% endif %}
+      {% if own %}
+      <details class="cmx-own">
+        <summary>{% blocktranslate count n=own|length %}{{ n }} correction in these days{% plural %}{{ n }} corrections in these days{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <ul class="cc-bill-items">{% for m in own %}<li><span>{{ m.date|date:"j M" }} · {{ m.title }}{% if m.detail %} <small>{{ m.detail }}</small>{% endif %}</span><b>{{ m.amount|signed_money }}</b></li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+      <noscript><div class="card-footer"><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></div></noscript>
+    </section>
+  </form>
+
+  <form method="post" action="{% url 'wallet_correct' w.pk %}" id="cmx-fix" hidden data-confirm="{% translate "Add a correction so the app shows the real balance? It says nothing about what it was, so look for it first. You can remove the correction later." %}"
+        @submit="$el.elements.actual.value = document.getElementById('cmx-bank').value.replace(/[৳,\s]/g, '')">
+    {% csrf_token %}<input type="hidden" name="actual" value="{{ bank|default_if_none:'' }}"><input type="hidden" name="note" value="{% translate "Matched record by record" %}"><input type="hidden" name="next" value="{{ here }}">
+  </form>
+
+  <section class="card">
+    <div class="card-body cmx-missing">
+      <h2 class="card-title">{% translate "One is missing here?" %}</h2>
+      <p class="help">{% translate "Write it down, and you come back to this page with your ticks kept." %}</p>
+      <div class="bc-actions">
+        <a href="{% url 'expense_create' %}?wallet={{ w.pk }}&amp;next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "An expense" %}</a>
+        <a href="{% url 'wallet_transfer' %}?from={{ w.pk }}&amp;next={{ here|urlencode }}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="swap" %}{% translate "Moved to another wallet" %}</a>
+        <a href="{% url 'income_source_list' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="arrow-down" %}{% translate "An income" %}</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

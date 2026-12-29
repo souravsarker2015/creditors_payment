@@ -4,15 +4,16 @@
 {% block content %}
 {{ js|json_script:"cl-data" }}
 <div class="page stack" x-data="{
-     tab: '{% if n_active %}on{% else %}all{% endif %}', q: '', sort: 'urgent', view: 'big',
+     tab: '{% if n_active %}on{% else %}all{% endif %}', q: '', sort: '{% if numbered %}mine{% else %}urgent{% endif %}', view: 'big',
      cards: JSON.parse(document.getElementById('cl-data').textContent),
      init() {
-       try { var s = localStorage.getItem('ft-cards-sort'), v = localStorage.getItem('ft-cards-view'); if (s) this.sort = s; if (v) this.view = v; } catch (e) {}
+       try { var just = location.search.indexOf('sort=mine') !== -1; if (just) localStorage.removeItem('ft-cards-sort'); var s = localStorage.getItem('ft-cards-sort'), v = localStorage.getItem('ft-cards-view'); if (s &amp;&amp; (s !== 'mine' || this.sort === 'mine')) this.sort = s; if (v) this.view = v; } catch (e) {}
        this.$watch('sort', function (v) { try { localStorage.setItem('ft-cards-sort', v); } catch (e) {} });
        this.$watch('view', function (v) { try { localStorage.setItem('ft-cards-view', v); } catch (e) {} });
      },
      get ranks() {
-       var by = { urgent: function (a, b) { return a.i - b.i; },
+       var by = { mine: function (a, b) { return b.on - a.on || a.n - b.n || a.i - b.i; },
+                  urgent: function (a, b) { return a.i - b.i; },
                   owed: function (a, b) { return b.owed - a.owed || a.i - b.i; },
                   free: function (a, b) { return b.free - a.free || a.i - b.i; },
                   name: function (a, b) { return a.name.localeCompare(b.name); } };
@@ -85,12 +86,14 @@
     <div class="cl-tools">
     <label class="cl-sort"><span>{% translate "Sort" %}</span>
       <select class="form-input" x-model="sort">
+        {% if numbered %}<option value="mine">{% translate "My own order" %}</option>{% endif %}
         <option value="urgent">{% translate "Needs paying first" %}</option>
         <option value="owed">{% translate "Owe the most" %}</option>
         <option value="free">{% translate "Most free to use" %}</option>
         <option value="name">{% translate "Name, A to Z" %}</option>
       </select>
     </label>
+    <a href="{% url 'people_order' 'card' %}" class="btn btn-ghost btn-sm" data-tip="{% translate 'Give them serial numbers: the list, the Excel sheet and the PDF follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a>
     <div class="seg cl-view" role="radiogroup" aria-label="{% translate 'How to show the cards' %}">
       <button type="button" role="radio" class="seg-item" :class="view === 'big' && 'is-active'" :aria-checked="view === 'big'" @click="view = 'big'" data-tip="{% translate 'With the card pictures' %}" aria-label="{% translate 'With the card pictures' %}">{% include "partials/icon.html" with name="cards" %}</button>
       <button type="button" role="radio" class="seg-item" :class="view === 'small' && 'is-active'" :aria-checked="view === 'small'" @click="view = 'small'" data-tip="{% translate 'Compact list' %}" aria-label="{% translate 'Compact list' %}">{% include "partials/icon.html" with name="list" %}</button>

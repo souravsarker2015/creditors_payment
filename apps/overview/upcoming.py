@@ -101,15 +101,22 @@ def card_items(user, today, until):
     return items
 
 
-def recurring_items(user, today, until):
+def recurring_rules(user):
+    """(regular income, regular spending) in use."""
     from apps.expense.models import RecurringExpense
     from apps.income.models import RecurringIncome
 
+    return (list(RecurringIncome.objects.filter(source__user=user, is_active=True).select_related("source")),
+            list(RecurringExpense.objects.filter(user=user, is_active=True).select_related("category")))
+
+
+def recurring_items(user, today, until, rules=None):
+    incomes, spendings = rules or recurring_rules(user)
     items = []
-    for r in RecurringIncome.objects.filter(source__user=user, is_active=True).select_related("source"):
+    for r in incomes:
         for d in repeat(r.next_run_date, r._advance, until, r.end_date):
             items.append(Item(r._effective_date(d), r.amount, r.source.name, _("Regular income"), reverse("recurring_income_list"), "recurring"))
-    for r in RecurringExpense.objects.filter(user=user, is_active=True).select_related("category"):
+    for r in spendings:
         name = r.category.name if r.category_id else _("Regular spending")
         for d in repeat(r.next_run_date, r._advance, until, r.end_date):
             items.append(Item(r._effective_date(d), -r.amount, name, _("Regular spending"), reverse("recurring_expense_list"), "recurring"))
@@ -128,15 +135,17 @@ def forecast(user, today, days):
     # (Celery on: the worker has written them down already, each hour.)
     from apps.core import jobs
 
-    if jobs.pages_do_it():
+    rules = recurring_rules(user)
+    if jobs.pages_do_it() and any(r.next_run_date <= today for kind in rules for r in kind):
         generate_due_recurring_income(user)
         generate_due_recurring_expense(user)
+        rules = recurring_rules(user)                    # their next days have moved
     wallets = holding(user)
     now = sum((w.balance for w in wallets), ZERO)
     until = today + timedelta(days=days)
     dues, undated = ledger_items(user, today, until)
     # Wallets are optional: without one there's no "money now", so only the
     # coming and going is shown, not a warning that it will run out.
-    f = build(now, dues + recurring_items(user, today, until), today, days, tracked=bool(wallets))
+    f = build(now, dues + recurring_items(user, today, until, rules), today, days, tracked=bool(wallets))
     f.undated = undated
     return f

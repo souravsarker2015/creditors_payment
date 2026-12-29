@@ -56,7 +56,7 @@ def networth_view(request):
     # Household Members' balance is clipped to >0 per member (matching the
     # Household dashboard's own convention) since an overpaid member isn't
     # a "negative debt" that offsets what you owe elsewhere.
-    household_members = list(user.household_members.filter(is_active=True).with_balances())
+    household_members = [m for m in _members(user) if m.is_active]
     household_payable = sum(
         (m.balance_due for m in household_members if m.balance_due > 0), ZERO
     )
@@ -286,6 +286,13 @@ def _bar_percent(value, *comparison_values):
     return min(100, int((value / scale) * 100))
 
 
+def _members(user):
+    """The household's members with what's still to give each, read once per page."""
+    from apps.core.once import once
+
+    return once(("members with balances", user.pk), lambda: list(user.household_members.with_balances()))
+
+
 def inactive_open(user):
     """What inactive people and shops still have open — left out of Home's balances, said under them so nothing is
     lost from sight. [{"label", "amount", "count", "url"}], only the kinds with something open."""
@@ -300,7 +307,7 @@ def inactive_open(user):
         amount = sum((r.left for r in idle), ZERO)
         if amount:
             rows.append({"label": label, "amount": amount, "count": len(idle), "url": reverse(url) + "?status=inactive"})
-    members = [m for m in user.household_members.filter(is_active=False).with_balances() if m.balance_due > 0]
+    members = [m for m in _members(user) if not m.is_active and m.balance_due > 0]
     if members:
         rows.append({"label": _("owed to family"), "amount": sum((m.balance_due for m in members), ZERO), "count": len(members),
                      "url": reverse("household_member_list") + "?status=inactive"})

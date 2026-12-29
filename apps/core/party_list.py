@@ -48,7 +48,7 @@ SORT_OPTIONS = [
     ("-last", gettext_lazy("Latest activity first")),
     ("progress", gettext_lazy("Least paid back first")),
 ]
-BY_SERIAL = ("serial", gettext_lazy("My own order"))           # offered (and first) once someone has a serial number: serials.py
+BY_SERIAL = serials.BY_NUMBER                                  # offered (and first) once someone has a serial number: serials.py
 
 
 @dataclass(frozen=True)

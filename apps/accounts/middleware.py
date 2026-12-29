@@ -20,7 +20,7 @@ class TwoFactorPolicyMiddleware:
     def __call__(self, request):
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated and not request.path.startswith(EXEMPT):
-            policy = SecuritySettings.objects.filter(pk=1).only("two_factor").first()
+            policy = SecuritySettings.saved()
             if policy is not None and policy.requires_two_factor(user):
                 from .twofactor import enabled_for
 

@@ -28,6 +28,7 @@ from apps.core.stats import month_compare, ranked, trend_summary, whole
 from apps.core.status import apply_status_filter, active_or_current, toggle_active
 from .forms import CATEGORY_ICONS, CategoryForm, ExpenseForm, RecurringExpenseForm
 from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_iso_date, _row_value  # shared by every ledger app
+from apps.core.flow import _amount as link_amount
 from apps.core.ledger_views import safe_next
 from apps.wallets.services import warn_if_short
 
@@ -372,11 +373,13 @@ def expense_create_view(request, copy_of=None):
             form.card_messages(request)
             _budget_alert(request, expense)
             warn_if_short(request, expense.wallet_id)
-            return redirect("expense_list")
+            return redirect(safe_next(request, reverse("expense_list")))
     else:
-        initial = {"date": django.utils.timezone.localdate()}
+        initial = {"date": _parse_iso_date(request.GET.get("date", "")) or django.utils.timezone.localdate()}
         if request.GET.get("wallet", "").isdecimal():             # from "Check your balances": the wallet it's missing from
             initial["wallet"] = request.GET["wallet"][:9]
+        if link_amount(request.GET.get("amount")):                # from "Match the records": how much is missing
+            initial["amount"] = link_amount(request.GET["amount"])
         if copy_of:
             src = get_object_or_404(Expense, pk=copy_of, user=request.user)
             initial.update(category=src.category_id, amount=src.amount, wallet=src.wallet_id, note=src.note)
@@ -384,7 +387,7 @@ def expense_create_view(request, copy_of=None):
             if paid is not None and paid.card.is_active:      # paid by card: the copy goes on the same card
                 initial.update(paid_with="card", card=paid.card_id)
         form = ExpenseForm(user=request.user, initial=initial)
-    return render(request, "expense/expense_form.html", {"form": form, "title": _("Add New Expense")})
+    return render(request, "expense/expense_form.html", {"form": form, "title": _("Add New Expense"), "back_url": safe_next(request, reverse("expense_list"))})
 
 
 @login_required

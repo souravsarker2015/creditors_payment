@@ -15,6 +15,7 @@ HOUSEHOLD = (gettext_lazy("Household (bazar)"), [
     ("household_messages", N_("Month's accounts"), N_("A message for each member: what they bought, what you gave back, what's left"), "chat", "send whatsapp sms summary month end statement"),
     ("household_member_create", N_("Add a member"), N_("Someone who sometimes pays for the bazar"), "plus", "new person family"),
     ("household_category_list", N_("Bazar categories"), N_("Fish, vegetables, rice… the names you pick from"), "tag", "group type"),
+    ("people_order:member", N_("Order of the family members"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
 ])
 EXPENSE = (gettext_lazy("Spending"), [
     ("expense_dashboard", N_("Spending overview"), N_("Where your money went this month"), "grid", "expense total chart"),
@@ -33,8 +34,10 @@ INCOME = (gettext_lazy("Income"), [
 WALLETS = (gettext_lazy("Wallets"), [
     ("wallet_list", N_("All wallets"), N_("Cash, bank, bKash: how much is in each"), "wallet", "balance money have edit delete"),
     ("wallet_check", N_("Check your balances"), N_("Every wallet and card on one page: type what each really shows"), "check", "match reconcile count cash correct wrong balance bank app"),
+    ("wallet_match_start", N_("Match the records"), N_("Tick each record its app or statement shows too, until the difference is found"), "target", "reconcile statement difference wrong balance tick bkash bank list"),
     ("wallet_transfer", N_("Move money"), N_("From one wallet to another"), "swap", "transfer send"),
     ("wallet_create", N_("Add a wallet"), N_("A bank account, a mobile wallet, a money box"), "plus", "new account bkash nagad"),
+    ("people_order:wallet", N_("Order of your wallets"), N_("Give them serial numbers: every list you pick a wallet from follows your order"), "list", "serial number sort arrange position"),
 ])
 SAVING = (gettext_lazy("Budgets & savings"), [
     ("budget_list", N_("Budgets"), N_("How much of each month's limit is left"), "pie", "limit cap month"),
@@ -48,6 +51,7 @@ CONTRIBUTORS = (gettext_lazy("Contributors"), [
     ("contributor_list", N_("All contributors"), N_("Open, change or delete one"), "users", "list person edit delete"),
     ("contributor_create", N_("Add a contributor"), N_("Someone new who gives you money"), "plus", "new person"),
     ("contributor_categories", N_("Contributor categories"), N_("Family, friends… the names you pick from"), "tag", "group type"),
+    ("people_order:contributor", N_("Order of your contributors"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
 ])
 TOGETHER = (gettext_lazy("All of them together"), [
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
@@ -63,9 +67,10 @@ SHORT = {
     "expense_dashboard": N_("Overview"), "expense_create": N_("Add"), "expense_list": N_("Expenses"), "recurring_expense_list": N_("Repeating"),
     "category_list": N_("Categories"),
     "income_dashboard": N_("Overview"), "income_source_list": N_("Sources"), "recurring_income_list": N_("Repeating"), "income_source_create": N_("Add source"),
-    "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_create": N_("Add wallet"),
+    "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_match_start": N_("Match"), "wallet_create": N_("Add wallet"),
     "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"),
     "contributor_dashboard": N_("Overview"), "contributor_list": N_("Contributors"), "contributor_create": N_("Add"), "contributor_categories": N_("Categories"),
+    "people_order:wallet": N_("Order"), "people_order:member": N_("Order"), "people_order:contributor": N_("Order"),
     "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “bazar” or “add”.")
@@ -79,17 +84,17 @@ def _area(key, first, usual, covers, pages, label):
 AREAS = (
     _area("household", HOUSEHOLD, ("household_dashboard", "household_now", "household_purchase_all", "household_member_list", "household_list", "household_category_list"),
           {"household_list": r"^household_month_detail$", "household_member_list": r"^household_member_detail$"},
-          "household_(dashboard|list|purchase_all|month_detail|member_list|member_detail|category_list|messages)", gettext_lazy("Household pages")),
+          "household_(dashboard|list|purchase_all|month_detail|member_list|member_detail|category_list|messages)|people_order:member", gettext_lazy("Household pages")),
     _area("expense", EXPENSE, ("expense_dashboard", "expense_create", "expense_list", "recurring_expense_list", "category_list", "budget_list"),
           {}, "expense_dashboard|expense_list|recurring_expense_list|category_list", gettext_lazy("Expense pages")),
     _area("income", INCOME, ("income_dashboard", "pick:income", "income_source_list", "recurring_income_list"),
           {"income_source_list": r"^income_source_detail$"}, "income_dashboard|income_source_(list|detail)|recurring_income_list|pick:income", gettext_lazy("Income pages")),
     _area("wallets", WALLETS, ("wallet_list", "wallet_transfer", "wallet_check", "wallet_create", "upcoming", "money_report"),
-          {"wallet_list": r"^wallet_detail$"}, "wallet_(list|detail|check)", gettext_lazy("Wallet pages")),
+          {"wallet_list": r"^wallet_detail$", "wallet_match_start": r"^wallet_match$"}, "wallet_(list|detail|check|match|match_start)|people_order:wallet", gettext_lazy("Wallet pages")),
     _area("saving", SAVING, ("budget_list", "goal_list", "budget_create", "goal_create", "zakat"),
           {"goal_list": r"^goal_detail$"}, "budget_list|goal_(list|detail)|zakat", gettext_lazy("Budget and savings pages")),
     _area("contributors", CONTRIBUTORS, ("contributor_dashboard", "contributor_list", "contributor_create", "contributor_categories"),
-          {"contributor_list": r"^contributor_detail$"}, "contributor_(dashboard|list|detail|categories)", gettext_lazy("Contributor pages")),
+          {"contributor_list": r"^contributor_detail$"}, "contributor_(dashboard|list|detail|categories)|people_order:contributor", gettext_lazy("Contributor pages")),
 )
 
 

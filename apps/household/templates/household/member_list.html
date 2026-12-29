@@ -42,6 +42,7 @@
       <select id="sort" name="sort" onchange="if (!window.htmx) this.form.submit()" class="form-input flex-1 sm:w-56">
         {% for value, label in sort_options %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
+      {% if members_count > 1 %}<a href="{% url 'people_order' 'member' %}" class="btn btn-ghost" data-tip="{% translate 'Give them serial numbers: the list, the Excel sheet and the PDF follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a>{% endif %}
     </div>
   </form>
 

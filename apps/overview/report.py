@@ -14,8 +14,8 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import DecimalField, Sum, Value
-from django.db.models.functions import Coalesce, TruncMonth
+from django.db.models import Count, DecimalField, IntegerField, Sum, Value
+from django.db.models.functions import Coalesce, ExtractMonth
 
 from django.shortcuts import render
 from django.urls import reverse
@@ -25,6 +25,7 @@ from django.utils.translation import gettext as _
 
 from apps.cards.models import AddonCard
 from apps.contributors.models import Contribution
+from apps.core.kept_sql import num
 from apps.core.stats import change, ranked
 from apps.creditors.models import Transaction as CreditorTx
 from apps.debtors.models import Transaction as DebtorTx
@@ -120,12 +121,41 @@ class Ledger:
     def _in(qs, start, end):
         return qs.filter(date__gte=start, date__lte=end)
 
-    def money_in(self, start, end):
-        return sum((_total(self._in(qs, start, end)) for qs in self.incomings), ZERO)
+    @property
+    def _flows(self):
+        """(1 in or -1 out, what, the field that counts, whether each is a record of its own) for everything that moves the totals."""
+        return [*((1, qs, "amount", True) for qs in self.incomings), *((-1, qs, "amount", True) for qs in self.outgoings),
+                (-1, self.fees, "fee", False), (-1, self.card_fees, "fee", False)]
 
-    def money_out(self, start, end):
-        return sum((_total(self._in(qs, start, end)) for qs in self.outgoings),
-                   _total(self._in(self.fees, start, end), "fee") + _total(self._in(self.card_fees, start, end), "fee"))
+    def both(self, *spans):
+        """[(money in, money out, how many records)] for each (first day, last day), all in one question."""
+        asks = []
+        for i, (start, end) in enumerate(spans):
+            for way, qs, amount, counts in self._flows:
+                asks.append(self._in(qs, start, end).order_by()
+                            .annotate(flow_span=Value(i, output_field=IntegerField()), flow_way=Value(way, output_field=IntegerField()))
+                            .values("flow_span", "flow_way").annotate(flow_sum=Sum(amount), flow_n=Count("pk") if counts else Value(0, output_field=IntegerField()))
+                            .values_list("flow_span", "flow_way", "flow_sum", "flow_n"))
+        out = [[ZERO, ZERO, 0] for _span in spans]
+        for i, way, total, n in asks[0].union(*asks[1:], all=True).order_by():
+            out[i][way < 0] += num(total)
+            out[i][2] += n
+        return out
+
+    def by_month(self, start, end):
+        """{month of the year: [in, out]} between two days of one year, in one question."""
+        asks = [self._in(qs, start, end).order_by().annotate(flow_month=ExtractMonth("date"), flow_way=Value(way, output_field=IntegerField()))
+                .values("flow_month", "flow_way").annotate(flow_sum=Sum(amount)).values_list("flow_month", "flow_way", "flow_sum")
+                for way, qs, amount, _counts in self._flows]
+        out = {}
+        for month, way, total in asks[0].union(*asks[1:], all=True).order_by():
+            out.setdefault(month, [ZERO, ZERO])[way < 0] += num(total)
+        return out
+
+    def days_spent(self, start, end):
+        """The days something was spent on, in one question."""
+        asks = [self._in(qs, start, end).order_by().values_list("date", flat=True) for qs in self.outgoings]
+        return set(asks[0].union(*asks[1:]).order_by())
 
 
 def _where(led, kind, first, start, end):
@@ -188,8 +218,6 @@ def differences(now, before):
 def build(user, kind, start, end, today):
     led = Ledger(user)
     upto = min(end, today) if start <= today else end      # a period still running is counted up to today
-    in_total, out_total = led.money_in(start, end), led.money_out(start, end)
-
     # The period before: the same number of days, so a half-gone month is
     # compared with the same half of last month.
     prev_start = _shift(kind, start, -1)
@@ -198,7 +226,8 @@ def build(user, kind, start, end, today):
         last_day = calendar.monthrange(prev_start.year, prev_start.month)[1]
         prev_upto = min(prev_upto, prev_start.replace(day=last_day))
     partial = start <= today < end
-    prev_in, prev_out = led.money_in(prev_start, prev_upto), led.money_out(prev_start, prev_upto)
+    (in_total, out_total, entries), (prev_in, prev_out, _n), *so_far = led.both((start, end), (prev_start, prev_upto), *([(start, upto)] if partial else []))
+    in_now, out_now = so_far[0][:2] if so_far else (in_total, out_total)
 
     def span(qs):
         return led._in(qs, start, end)
@@ -244,16 +273,11 @@ def build(user, kind, start, end, today):
 
     months = []
     if kind == "year":
-        def by_month(qs, field="amount"):
-            rows = qs.filter(date__gte=start, date__lte=end).annotate(m=TruncMonth("date")).values("m").annotate(t=Sum(field))
-            return {r["m"]: r["t"] for r in rows}
-        ins = [by_month(qs) for qs in led.incomings]
-        outs = [by_month(qs) for qs in led.outgoings] + [by_month(led.fees, "fee"), by_month(led.card_fees, "fee")]
+        flows = led.by_month(start, end)
         top = Decimal(0)
         for m in range(1, 13):
             first = date(start.year, m, 1)
-            a = sum((d.get(first) or ZERO for d in ins), ZERO)
-            b = sum((d.get(first) or ZERO for d in outs), ZERO)
+            a, b = flows.get(m, (ZERO, ZERO))
             months.append({"start": first, "in": a, "out": b, "net": a - b, "future": first > today,
                            "url": reverse("money_report") + _query("month", first)})
             top = max(top, a, b)
@@ -262,7 +286,6 @@ def build(user, kind, start, end, today):
             row["out_bar"] = int(row["out"] / top * 100) if top else 0
 
     days = max((upto - start).days + 1, 1) if start <= today else (end - start).days + 1
-    entries = sum(span(qs).count() for qs in (*led.outgoings, *led.incomings))
     net = in_total - out_total
     return {
         "in_total": in_total,
@@ -271,8 +294,8 @@ def build(user, kind, start, end, today):
         "savings_rate": int(net / in_total * 100) if in_total > 0 else None,
         "daily_out": (out_total / days).quantize(Decimal("1")) if out_total else ZERO,
         "days": days,
-        "in_change": change(in_total if not partial else led.money_in(start, upto), prev_in),
-        "out_change": change(out_total if not partial else led.money_out(start, upto), prev_out),
+        "in_change": change(in_now, prev_in),
+        "out_change": change(out_now, prev_out),
         "prev_in": prev_in,
         "prev_out": prev_out,
         "partial": partial,

@@ -31,6 +31,7 @@
         <label class="cl-sort"><span>{% translate "Sort" %}</span>
           <select name="sort" class="form-input" onchange="this.form.submit()">{% for k, name in f.sorts %}<option value="{{ k }}"{% if k == f.sort %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
         <noscript><button type="submit" class="btn btn-secondary btn-sm">{% translate "Show" %}</button></noscript>
+        <a href="{% url 'people_order' 'merchant' %}" class="btn btn-ghost btn-sm" data-tip="{% translate 'Give them serial numbers: this list and every box you pick from follow your order' %}">{% include "partials/icon.html" with name="lay-down" %}{% translate "Set the order" %}</a>
       </form>
     </div>
     {% endif %}

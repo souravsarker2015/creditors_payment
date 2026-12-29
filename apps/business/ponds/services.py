@@ -351,17 +351,22 @@ def lease_status(pond, today=None):
     return LeaseStatus(pond, pond.lease_amount or ZERO, paid, payments, used)
 
 
-def withdrawal(cycle, today=None):
-    """The medicine whose waiting period is still running in this cycle (the
-    one that ends last), or None. Fish shouldn't be sold before `safe_from`."""
-    today = today or date.today()
+def withdrawals(cycles, today=None):
+    """{cycle id: the medicine whose waiting period is still running (the one that ends last)}, with one question for them all.
+    Fish shouldn't be sold before its `safe_from`."""
     from .models import Treatment
 
-    latest = None
-    for t in Treatment.objects.filter(cycle=cycle, withdrawal_days__gt=0):
-        if t.safe_from > today and (latest is None or t.safe_from > latest.safe_from):
-            latest = t
+    today = today or date.today()
+    latest = {}
+    for t in Treatment.objects.filter(cycle__in=cycles, withdrawal_days__gt=0):
+        if t.safe_from > today and (t.cycle_id not in latest or t.safe_from > latest[t.cycle_id].safe_from):
+            latest[t.cycle_id] = t
     return latest
+
+
+def withdrawal(cycle, today=None):
+    """withdrawals() for one cycle: the medicine, or None."""
+    return withdrawals([cycle], today).get(cycle.pk)
 
 
 PRICE_DAYS = 90   # how far back "the price you usually get" looks
@@ -566,8 +571,9 @@ def farm_tasks(business, today=None):
             tasks.append(Task("weigh", "info", _("Weigh a sample in %(pond)s") % {"pond": c.pond.name},
                               detail, reverse("business:cycle_detail", args=[c.pk]) + "?add=weighing", _("Weigh")))
 
+    waiting = withdrawals(running, today) if running else {}
     for c in running:
-        wait = withdrawal(c, today)
+        wait = waiting.get(c.pk)
         if wait:
             tasks.append(Task("medicine", "warn", _("Don't sell fish from %(pond)s yet") % {"pond": c.pond.name},
                               _("%(product)s · waiting period ends %(date)s") % {"product": wait.product, "date": date_format(wait.safe_from, "j M")},
@@ -613,18 +619,22 @@ def _death_tasks(business, running, today):
     from django.urls import reverse
     from django.utils.translation import gettext as _, ngettext
 
+    from .forecast import running_cycles
     from .models import Mortality, PondAlerts
 
     limits = PondAlerts.for_business(business)
     since = today - timedelta(days=RECENT_DAYS)
     recent = dict(Mortality.objects.filter(business=business, cycle__in=running, date__gte=since)
                   .values_list("cycle_id").annotate(n=Sum("count")))
+    if not recent:
+        return []
+    read = {c.pk: c for c in running_cycles(business)}      # (with their records in them, instead of asking pond by pond)
     out = []
     for c in running:
         now = recent.get(c.pk) or 0
         if not now:
             continue
-        before = sum(r.alive for r in count_fish(c).values()) + now   # fish in the pond before these deaths
+        before = sum(r.alive for r in count_fish(read.get(c.pk, c)).values()) + now   # fish in the pond before these deaths
         if before > 0 and Decimal(now) * 100 / before > limits.deaths_pct:
             pct = (Decimal(now) * 100 / before).quantize(Decimal("0.1"))
             out.append(Task("deaths", "critical", _("Many fish dying in %(pond)s") % {"pond": c.pond.name},
@@ -681,14 +691,11 @@ def glance(business, today=None):
     """[Glance] for every pond with fish in it, in the farm's pond order."""
     from django.db.models import Sum as _Sum
 
+    from .forecast import running_cycles
     from .models import PondAlerts, WaterTest
 
     today = today or date.today()
-    running = list(CultureCycle.objects.filter(business=business, status=CycleStatus.RUNNING).select_related("pond")
-                   .prefetch_related("stockings__species", "moves_in__species", "moves_in__cycle__pond", "moves_out__species",
-                                     "moves_out__to_cycle__pond", "weighings__species", "weighings__unit", "mortalities__species",
-                                     "harvests__species", "harvests__unit", "sales__lines__species", "sales__lines__unit")
-                   .order_by("pond__order", "pond__name"))
+    running = running_cycles(business)
     if not running:
         return []
     fed = {}

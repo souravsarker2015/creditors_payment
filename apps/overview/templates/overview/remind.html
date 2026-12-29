@@ -14,6 +14,7 @@
   <div class="rr-bar">
     <nav class="rc-cur" aria-label="{% translate 'Who to remind' %}">{% for t in tabs %}<a href="?show={{ t.key }}" class="rc-cur-chip"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="cc-tab-n">{{ t.n }}</span></a>{% endfor %}</nav>
     <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="{% query_with say=k show=show %}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+    <a href="{% url 'message_words' %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Your own words" %}</a>
   </div>
   {% endif %}
 

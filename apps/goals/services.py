@@ -28,6 +28,15 @@ def with_saved(qs):
     )), Value(0, output_field=DecimalField())))
 
 
+def with_pace(qs, today):
+    """…and what progress() needs to know the pace: the first day, and the net of the last PACE_MONTHS months (nothing is older than the
+    first day, so a younger goal's is the same)."""
+    since = month_start(today, -(PACE_MONTHS - 1))
+    return with_saved(qs).annotate(first_on=Min("entries__date"), lately=Coalesce(Sum(Case(
+        When(entries__kind=GoalEntry.WITHDRAW, then=-F("entries__amount")), default=F("entries__amount"), output_field=DecimalField(),
+    ), filter=Q(entries__date__gte=since, entries__date__lte=today)), Value(0, output_field=DecimalField())))
+
+
 def months_between(start, end):
     """Whole calendar months from start's month to end's month, counting both."""
     return (end.year - start.year) * 12 + (end.month - start.month) + 1
@@ -50,11 +59,12 @@ def progress(goal, today=None):
 
     # Pace: net money added per month over the last PACE_MONTHS months
     # (or since the goal started, if it's younger).
-    first = goal.entries.aggregate(d=Min("date"))["d"]
+    known = hasattr(goal, "first_on")                    # with_pace(): asked for all the goals together
+    first = goal.first_on if known else goal.entries.aggregate(d=Min("date"))["d"]
     pace = ZERO
     if first and first <= today:
         since = max(month_start(today, -(PACE_MONTHS - 1)), first.replace(day=1))
-        recent = goal.entries.filter(date__gte=since, date__lte=today).aggregate(
+        recent = goal.lately if known else goal.entries.filter(date__gte=since, date__lte=today).aggregate(
             t=Coalesce(Sum(_signed()), Value(0, output_field=DecimalField())))["t"]
         pace = recent / months_between(since, today)
 
@@ -109,7 +119,7 @@ TONES = {"reached": "good", "on_track": "good", "saving": "info", "behind": "war
 
 
 def goal_rows(user, status="active", today=None):
-    qs = with_saved(SavingsGoal.objects.filter(user=user).select_related("autosave"))
+    qs = with_pace(SavingsGoal.objects.filter(user=user).select_related("autosave"), today or timezone.localdate())
     if status == "archived":
         qs = qs.filter(is_active=False)
     else:

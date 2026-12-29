@@ -41,20 +41,19 @@ def _cache(request, key, compute):
 
 
 def user_dashboards(user):
-    """Active dashboards this user may open, in menu order."""
-    qs = Dashboard.objects.filter(is_active=True)
-    if not user.is_superuser:
-        qs = qs.filter(grants__user=user)
-    return list(qs.order_by("order", "name").distinct())
+    """Active dashboards this user may open, in menu order. Asked once per page."""
+    def ask():
+        qs = Dashboard.objects.filter(is_active=True)
+        if not user.is_superuser:
+            qs = qs.filter(grants__user=user)
+        return list(qs.order_by("order", "name").distinct())
+    return list(once(("dashboards", user.pk), ask))
 
 
 def has_dashboard(user, code):
     if not user.is_authenticated:
         return False
-    if user.is_superuser:
-        return once(("dashboard on", code), lambda: Dashboard.objects.filter(code=code, is_active=True).exists())
-    return once(("dashboard of", user.pk, code),
-                lambda: UserDashboardAccess.objects.filter(user=user, dashboard__code=code, dashboard__is_active=True).exists())
+    return any(d.code == code for d in user_dashboards(user))
 
 
 def default_dashboard(user):

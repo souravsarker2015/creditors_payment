@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% comment %}Your own words for the ready WhatsApp and SMS messages (core/mywords.py): a box for each, with the message as it will look under it.{% endcomment %}
+{% block title %}{% translate "Your own words" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'people_remind' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Remind them" %}</a>
+      <h1 class="page-title">{% translate "Your own words" %}</h1>
+      <p class="page-subtitle">{% translate "How your WhatsApp and SMS messages say it. Leave a box empty and the app's own words go." %}</p>
+    </div>
+  </header>
+
+  <div class="rr-bar">
+    <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="?say={{ k }}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+    <span class="help">{% translate "Each language has its own boxes." %}</span>
+  </div>
+
+  {% if bad %}<div class="form-errors" role="alert"><p>{% translate "Nothing is saved yet. Look at the box marked below." %}</p></div>{% endif %}
+
+  <form method="post" class="stack" id="mw-form" x-data="{ changed: false }" @input="changed = true">
+    {% csrf_token %}
+    {% for r in rows %}
+    {{ r.values|json_script:r.kind.key }}
+    <section class="card mw-one" x-data="myWords('{{ r.kind.key }}')">
+      <div class="card-header"><div>
+        <h2 class="card-title"><label for="mw-{{ r.kind.key }}">{{ r.kind.title }}</label></h2>
+        <p class="card-subtitle">{{ r.kind.when }}</p>
+      </div>{% if r.mine %}<span class="badge" data-tone="good">{% translate "Your words" %}</span>{% endif %}</div>
+      <div class="card-body mw-body">
+        <textarea name="{{ r.kind.key }}" id="mw-{{ r.kind.key }}" class="form-input" rows="4" maxlength="{{ most }}" lang="{{ lang }}" x-ref="box" x-model="text" data-start="{{ r.start }}" data-sample="{{ r.sample }}" placeholder="{{ r.start }}"{% if r.error %} aria-invalid="true" aria-describedby="mw-e-{{ r.kind.key }}"{% endif %}>{{ r.text }}</textarea>
+        {% if r.error %}<p class="field-error" id="mw-e-{{ r.kind.key }}" role="alert">{{ r.error }}</p>{% endif %}
+        <div class="fl-words" role="group" aria-label="{% translate 'Words that are filled in' %}">
+          {% for w, name in r.words %}<button type="button" class="rc-cur-chip" @mousedown.prevent @click="word('{{ w }}')">+ {{ name }}</button>{% endfor %}
+        </div>
+        <div class="mw-shows">
+          <p class="help">{% translate "They get:" %}</p>
+          <p class="slip-text" lang="{{ lang }}" x-text="shown">{{ r.sample }}</p>
+        </div>
+        <div class="mw-acts">
+          <button type="button" class="btn btn-ghost btn-sm" x-show="!text.trim()" @click="start()">{% include "partials/icon.html" with name="edit" %}{% translate "Start from the app's words" %}</button>
+          <button type="button" class="btn btn-ghost btn-sm" x-show="text.trim()" x-cloak @click="empty()">{% include "partials/icon.html" with name="undo" %}{% translate "Use the app's words" %}</button>
+        </div>
+      </div>
+    </section>
+    {% endfor %}
+    <div class="card"><div class="card-footer form-actions"><button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div></div>
+    <div class="pb-save" :class="changed &amp;&amp; 'is-on'"><p role="status">{% translate "Not saved yet" %}</p><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+  </form>
+
+  <p class="help">{% translate "If a text has “the day” in it and none was agreed, the app's own words go that once, so no message has a hole in it. The same when nothing is left to pay. When someone promised a day themselves, the reminder is about that day." %}</p>
+</div>
+<script>
+document.addEventListener("alpine:init", function () {
+  Alpine.data("myWords", function (key) {
+    var values = JSON.parse(document.getElementById(key).textContent);
+    return {
+      text: "", sample: "",
+      init: function () { this.text = this.$refs.box.defaultValue; this.sample = this.$refs.box.dataset.sample; },
+      get shown() {
+        var t = this.text.trim();
+        return t ? t.replace(/\{(\w+)\}/g, function (all, w) { return Object.prototype.hasOwnProperty.call(values, w) ? values[w] : all; }) : this.sample;
+      },
+      put: function (t) {
+        this.text = t;
+        var box = this.$refs.box;
+        this.$nextTick(function () { box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); });
+      },
+      word: function (w) {                               // where the cursor stands
+        var box = this.$refs.box, a = box.selectionStart, b = box.selectionEnd, add = "{" + w + "}";
+        this.put(this.text.slice(0, a) + add + this.text.slice(b));
+        this.$nextTick(function () { setTimeout(function () { box.setSelectionRange(a + add.length, a + add.length); }); });
+      },
+      start: function () { this.put(this.$refs.box.dataset.start); },
+      empty: function () { this.put(""); },
+    };
+  });
+});
+</script>
+{% endblock %}

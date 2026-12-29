@@ -104,12 +104,12 @@ class MoneyOutTests(TestCase):
         Purchase.objects.create(user=self.user, buyer=self.mother, amount=D("800"), date=self.day)
 
     def test_buying_on_credit_is_not_spending_yet(self):
-        self.assertEqual(Ledger(self.user).money_out(self.day, self.day), 0)
+        self.assertEqual(Ledger(self.user).both((self.day, self.day))[0][1], 0)
 
     def test_paying_is(self):
         ShopTx.objects.create(shop=self.shop, transaction_type=ShopTx.PAYMENT, amount=D("3000"), date=self.day)
         Settlement.objects.create(member=self.mother, amount=D("800"), date=self.day)
-        self.assertEqual(Ledger(self.user).money_out(self.day, self.day), D("3800"))
+        self.assertEqual(Ledger(self.user).both((self.day, self.day))[0][1], D("3800"))
 
     def test_the_report_shows_where_it_went(self):
         ShopTx.objects.create(shop=self.shop, transaction_type=ShopTx.PAYMENT, amount=D("3000"), date=self.day)
@@ -132,7 +132,7 @@ class MoneyOutTests(TestCase):
         other = User.objects.create_user("karim", password="pw")
         theirs = Shop.objects.create(user=other, name="Theirs")
         ShopTx.objects.create(shop=theirs, transaction_type=ShopTx.PAYMENT, amount=D("9"), date=self.day)
-        self.assertEqual(Ledger(self.user).money_out(self.day, self.day), 0)
+        self.assertEqual(Ledger(self.user).both((self.day, self.day))[0][1], 0)
 
 
 class StoppedWalletTests(TestCase):
@@ -206,7 +206,7 @@ class TransferFeeTests(TestCase):
         Transfer.objects.create(user=self.user, from_wallet=bank, to_wallet=cash, amount=D("1000"), fee=D("18.50"), date=self.today)
 
     def test_the_fee_counts_and_the_amount_does_not(self):
-        self.assertEqual(Ledger(self.user).money_out(self.today, self.today), D("18.50"))
+        self.assertEqual(Ledger(self.user).both((self.today, self.today))[0][1], D("18.50"))
 
     def test_the_report_names_it(self):
         response = self.client.get(reverse("money_report"))

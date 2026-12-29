@@ -63072,3 +63072,271 @@ msgid "The longest run: %(n)s day"
 msgid_plural "The longest run: %(n)s days"
 msgstr[0] "সবচেয়ে লম্বা টানা: %(n)s দিন"
 msgstr[1] "সবচেয়ে লম্বা টানা: %(n)s দিন"
+
+msgid "Order of your cards"
+msgstr "আপনার কার্ডের ক্রম"
+
+msgid "Order of your merchants"
+msgstr "আপনার মার্চেন্টদের ক্রম"
+
+msgid "Give them serial numbers: every list you pick a merchant from follows your order"
+msgstr "সিরিয়াল নম্বর দিন: যেখানেই মার্চেন্ট বাছবেন, তালিকা আপনার ক্রমে থাকবে"
+
+msgid "Where every card stands on %(d)s."
+msgstr "%(d)s তারিখে প্রতিটা কার্ডের অবস্থা।"
+
+msgid "Give them serial numbers: this list and every box you pick from follow your order"
+msgstr "সিরিয়াল নম্বর দিন: এই তালিকা আর বাছাইয়ের সব ঘর আপনার ক্রমে চলবে"
+
+msgid "Your words"
+msgstr "আপনার কথা"
+
+msgid "Your own words"
+msgstr "আপনার নিজের কথা"
+
+msgid "How your WhatsApp and SMS messages say it, in Bangla and in English"
+msgstr "হোয়াটসঅ্যাপ ও এসএমএসে কথাটা কীভাবে বলা হবে, বাংলা ও ইংরেজিতে"
+
+msgid "Order of the family members"
+msgstr "পরিবারের সদস্যদের ক্রম"
+
+msgid "Match the records"
+msgstr "হিসাব মিলিয়ে দেখুন"
+
+msgid "Tick each record its app or statement shows too, until the difference is found"
+msgstr "অ্যাপ বা স্টেটমেন্টেও যা আছে তাতে টিক দিন, গরমিল না পাওয়া পর্যন্ত"
+
+msgid "Order of your wallets"
+msgstr "আপনার ওয়ালেটের ক্রম"
+
+msgid "Give them serial numbers: every list you pick a wallet from follows your order"
+msgstr "সিরিয়াল নম্বর দিন: যেখানেই ওয়ালেট বাছবেন, তালিকা আপনার ক্রমে থাকবে"
+
+msgid "Order of your contributors"
+msgstr "আপনার অবদানকারীদের ক্রম"
+
+msgid "Your own words for messages"
+msgstr "মেসেজে আপনার নিজের কথা"
+
+msgid "Your order is saved. Every box you pick one from follows it too."
+msgstr "আপনার ক্রম সেভ হয়েছে। বাছাইয়ের সব ঘরও এই ক্রমে চলবে।"
+
+msgid "Not sure? Match the records one by one"
+msgstr "নিশ্চিত নন? একটা একটা করে হিসাব মেলান"
+
+msgid "Find what differs first"
+msgstr "আগে গরমিলটা খুঁজুন"
+
+msgid "Give them serial numbers: this page and every list you pick a wallet from follow your order"
+msgstr "সিরিয়াল নম্বর দিন: এই পাতা আর ওয়ালেট বাছাইয়ের সব তালিকা আপনার ক্রমে চলবে"
+
+msgid "Give them serial numbers. The list, and every box you pick one from, then follow your order. Without a number everything stays as it is."
+msgstr "সিরিয়াল নম্বর দিন। তাহলে তালিকা আর বাছাইয়ের সব ঘর আপনার ক্রমে চলবে। নম্বর না দিলে সব আগের মতোই থাকবে।"
+
+msgid "None has a number yet. Tap the names below, the first one first."
+msgstr "এখনো কারো নম্বর নেই। নিচের নামগুলোতে ট্যাপ করুন, যেটা প্রথমে চান সেটা আগে।"
+
+msgid "Nothing here yet. Add one first."
+msgstr "এখানে এখনো কিছু নেই। আগে একটা যোগ করুন।"
+
+msgid "The amount"
+msgstr "টাকার পরিমাণ"
+
+msgid "What's left"
+msgstr "যা বাকি"
+
+msgid "Too long for a message: at most %(n)s letters."
+msgstr "মেসেজের জন্য বেশি লম্বা: সর্বোচ্চ %(n)s অক্ষর।"
+
+msgid "{%(w)s} isn't one of the words that are filled in. Tap one below the box."
+msgstr "{%(w)s} নিজে থেকে বসে এমন শব্দ নয়। ঘরের নিচের একটা শব্দে ট্যাপ করুন।"
+
+msgid "Asking for your money"
+msgstr "নিজের টাকা চাওয়া"
+
+msgid "To a debtor, before the day or when there is none"
+msgstr "দেনাদারকে, তারিখের আগে বা তারিখ না থাকলে"
+
+msgid "The day has passed"
+msgstr "তারিখ পেরিয়ে গেছে"
+
+msgid "To a debtor who is late"
+msgstr "যে দেনাদার দেরি করছেন তাঁকে"
+
+msgid "Asking a card merchant"
+msgstr "কার্ডের মার্চেন্টের কাছে চাওয়া"
+
+msgid "To a merchant who still has your card money"
+msgstr "যে মার্চেন্টের কাছে এখনো আপনার কার্ডের টাকা আছে তাঁকে"
+
+msgid "I haven't forgotten"
+msgstr "আমি ভুলিনি"
+
+msgid "To a creditor, a shop or a family member you owe"
+msgstr "যে পাওনাদার, দোকান বা পরিবারের সদস্য আপনার কাছে টাকা পান তাঁকে"
+
+msgid "Sorry, I'm late"
+msgstr "দুঃখিত, দেরি হয়ে গেছে"
+
+msgid "To a creditor or a shop, after the day"
+msgstr "পাওনাদার বা দোকানকে, তারিখ পেরোনোর পর"
+
+msgid "I got your money"
+msgstr "আপনার টাকা পেয়েছি"
+
+msgid "From a slip: someone paid you or lent to you"
+msgstr "রসিদ থেকে: কেউ আপনাকে টাকা দিলেন বা ধার দিলেন"
+
+msgid "I paid you"
+msgstr "আপনাকে টাকা দিয়েছি"
+
+msgid "From a slip: you paid someone or lent to them"
+msgstr "রসিদ থেকে: আপনি কাউকে টাকা দিলেন বা ধার দিলেন"
+
+msgid "Saved. The messages use your words from now on."
+msgstr "সেভ হয়েছে। এখন থেকে মেসেজে আপনার কথা যাবে।"
+
+msgid "The app's own words are back."
+msgstr "অ্যাপের নিজের কথা ফিরে এসেছে।"
+
+msgid "%(a)s: could it have gone the other way? Written as money in when it went out, or the other way round."
+msgstr "%(a)s: উল্টো লেখা হয়নি তো? টাকা বেরিয়েছে কিন্তু লেখা হয়েছে ঢুকেছে, বা উল্টোটা।"
+
+msgid "Add a wallet first."
+msgstr "আগে একটা ওয়ালেট যোগ করুন।"
+
+msgid "Could it be a charge? Sending money often costs %(g)s."
+msgstr "এটা কি চার্জ? টাকা পাঠাতে প্রায়ই %(g)s লাগে।"
+
+msgid "Since %(d)s, the last check"
+msgstr "%(d)s থেকে, শেষ মেলানোর পর"
+
+msgid "Could it be a charge? %(g)s is %(p)s%% of %(a)s (%(w)s, %(d)s)."
+msgstr "এটা কি চার্জ? %(g)s হলো %(a)s-এর %(p)s%% (%(w)s, %(d)s)।"
+
+msgid "Type what it really holds, and the app says how much is different and where to look."
+msgstr "আসলে কত আছে লিখুন, অ্যাপ বলে দেবে কত গরমিল আর কোথায় খুঁজবেন।"
+
+msgid "It really holds <b>%(a)s more</b> than the app says."
+msgstr "অ্যাপ যা বলছে তার চেয়ে আসলে <b>%(a)s বেশি</b> আছে।"
+
+msgid "It really holds <b>%(a)s less</b> than the app says."
+msgstr "অ্যাপ যা বলছে তার চেয়ে আসলে <b>%(a)s কম</b> আছে।"
+
+msgid "It may be written twice, on the wrong wallet, or never went through. Open it to put it right."
+msgstr "হয়তো দুবার লেখা, ভুল ওয়ালেটে লেখা, বা লেনদেনটা হয়ইনি। খুলে ঠিক করে নিন।"
+
+msgid "Write down %(a)s as an expense"
+msgstr "%(a)s খরচ হিসেবে লিখুন"
+
+msgid "%(a)s came in that isn't in the app."
+msgstr "%(a)s ঢুকেছে যা অ্যাপে নেই।"
+
+msgid "%(a)s went out that isn't in the app."
+msgstr "%(a)s বেরিয়েছে যা অ্যাপে নেই।"
+
+msgid "Often money someone sent, cashback, interest, or money moved from another wallet."
+msgstr "সাধারণত কারো পাঠানো টাকা, ক্যাশব্যাক, মুনাফা, বা অন্য ওয়ালেট থেকে আনা টাকা।"
+
+msgid "Often a charge, a recharge, or something bought and forgotten."
+msgstr "সাধারণত চার্জ, রিচার্জ, বা কিছু কিনে লিখতে ভুলে যাওয়া।"
+
+msgid "Often a bank charge, or something bought and forgotten. Or it was longer ago: pick more days above."
+msgstr "সাধারণত ব্যাংকের চার্জ, বা কিছু কিনে লিখতে ভুলে যাওয়া। অথবা আরও আগের: উপরে বেশি দিন বাছুন।"
+
+msgid "It came from another wallet"
+msgstr "অন্য ওয়ালেট থেকে এসেছে"
+
+msgid "It was an income"
+msgstr "এটা আয় ছিল"
+
+msgid "An expense of %(a)s"
+msgstr "%(a)s খরচ"
+
+msgid "It went to another wallet"
+msgstr "অন্য ওয়ালেটে গেছে"
+
+msgid "Now tick each record that's really there. What's left at the end is the difference."
+msgstr "এবার যেগুলো সত্যিই আছে সেগুলোতে টিক দিন। শেষে যা বাকি থাকবে সেটাই গরমিল।"
+
+msgid "Count what's there, then tick each one you're sure of. What's left is where to look."
+msgstr "যা আছে গুনুন, তারপর যেগুলো নিয়ে নিশ্চিত সেগুলোতে টিক দিন। যা বাকি থাকবে সেখানেই খুঁজবেন।"
+
+msgid "Open its app or statement beside this. Tick each one that's there too, and what differs is soon found."
+msgstr "পাশে এর অ্যাপ বা স্টেটমেন্ট খুলুন। সেখানেও যা আছে তাতে টিক দিন, গরমিলটা তাড়াতাড়ি বেরিয়ে আসবে।"
+
+msgid "How much is really there"
+msgstr "আসলে কত আছে"
+
+msgid "The balance it shows now"
+msgstr "এখন যে ব্যালেন্স দেখাচ্ছে"
+
+msgid "Records from %(f)s"
+msgstr "%(f)s থেকে হিসাব"
+
+msgid "Nothing went in or out of it in these days."
+msgstr "এই দিনগুলোতে কিছু ঢোকেনি, বেরোয়ওনি।"
+
+msgid "Add a correction so the app shows the real balance? It says nothing about what it was, so look for it first. You can remove the correction later."
+msgstr "সংশোধন যোগ করে অ্যাপে আসল ব্যালেন্স দেখাবেন? কী কারণে গরমিল তা এতে জানা যাবে না, তাই আগে খুঁজে দেখুন। সংশোধনটা পরে সরানো যাবে।"
+
+msgid "Matched record by record"
+msgstr "একটা একটা করে মেলানো"
+
+msgid "One is missing here?"
+msgstr "এখানে একটা নেই?"
+
+msgid "An expense"
+msgstr "একটা খরচ"
+
+msgid "Moved to another wallet"
+msgstr "অন্য ওয়ালেটে সরানো"
+
+msgid "An income"
+msgstr "একটা আয়"
+
+msgid "Pick a wallet, type what it really holds, and tick the records one by one until the difference is found."
+msgstr "একটা ওয়ালেট বাছুন, আসলে কত আছে লিখুন, আর গরমিল না পাওয়া পর্যন্ত একটা একটা করে টিক দিন।"
+
+msgid "A credit card?"
+msgstr "ক্রেডিট কার্ড?"
+
+msgid "How your WhatsApp and SMS messages say it. Leave a box empty and the app's own words go."
+msgstr "হোয়াটসঅ্যাপ ও এসএমএসে কথাটা কীভাবে যাবে। ঘর খালি রাখলে অ্যাপের নিজের কথা যাবে।"
+
+msgid "Each language has its own boxes."
+msgstr "প্রতিটা ভাষার ঘর আলাদা।"
+
+msgid "Nothing is saved yet. Look at the box marked below."
+msgstr "এখনো কিছু সেভ হয়নি। নিচে চিহ্ন দেওয়া ঘরটা দেখুন।"
+
+msgid "Words that are filled in"
+msgstr "যে শব্দগুলো নিজে থেকে বসে"
+
+msgid "They get:"
+msgstr "তাঁরা পাবেন:"
+
+msgid "Start from the app's words"
+msgstr "অ্যাপের কথা দিয়ে শুরু করুন"
+
+msgid "Use the app's words"
+msgstr "অ্যাপের কথাই থাক"
+
+msgid "Not saved yet"
+msgstr "এখনো সেভ হয়নি"
+
+msgid "If a text has “the day” in it and none was agreed, the app's own words go that once, so no message has a hole in it. The same when nothing is left to pay. When someone promised a day themselves, the reminder is about that day."
+msgstr "লেখায় “তারিখ” আছে কিন্তু কোনো তারিখ ঠিক হয়নি, তখন সেবার অ্যাপের নিজের কথা যায়, যাতে মেসেজে ফাঁক না থাকে। কিছু বাকি না থাকলেও তাই। কেউ নিজে তারিখ দিয়ে থাকলে মনে করানোটা সেই তারিখ নিয়েই হয়।"
+
+msgid "%(n)s correction in these days"
+msgid_plural "%(n)s corrections in these days"
+msgstr[0] "এই দিনগুলোতে %(n)sটা সংশোধন"
+msgstr[1] "এই দিনগুলোতে %(n)sটা সংশোধন"
+
+msgctxt "in a message"
+msgid "The day"
+msgstr "তারিখ"
+
+msgctxt "balance"
+msgid "Really"
+msgstr "আসলে আছে"

@@ -35,12 +35,13 @@
       {% csrf_token %}
       {% with form=correct_form %}{% for field in form %}{% include "partials/field.html" %}{% endfor %}{% endwith %}
       <p class="help">{% translate "The difference is saved as a correction, so the history still adds up." %}</p>
-      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save the real balance" %}</button></div>
+      <div class="flex flex-wrap gap-2"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save the real balance" %}</button>
+        <a href="{% url 'wallet_match' w.pk %}" class="btn btn-ghost">{% include "partials/icon.html" with name="search" %}{% translate "Find what differs first" %}</a></div>
     </form>
   </details>
 
   <section class="card">
-    <div class="card-header"><h2 class="card-title">{% translate "Money in and out" %}</h2></div>
+    <div class="card-header"><h2 class="card-title">{% translate "Money in and out" %}</h2>{% if rows %}<a href="{% url 'wallet_match' w.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Match the records" %}</a>{% endif %}</div>
     {% if rows %}
     <ul class="ledger">
       {% for m in rows %}

@@ -63,9 +63,9 @@ class BazarOnCardTests(Base):
 
         self.bazar()
         start = self.today.replace(day=1)
-        self.assertEqual(Ledger(self.me).money_out(start, self.today), D("2500"))      # as bazar — not as card spending too
+        self.assertEqual(Ledger(self.me).both((start, self.today))[0][1], D("2500"))      # as bazar — not as card spending too
         CardEntry.objects.create(card=self.card, kind=EntryKind.SPEND, amount=D("700"), date=self.today, note="Daraz")
-        self.assertEqual(Ledger(self.me).money_out(start, self.today), D("3200"))      # a purchase only on the card: still counted
+        self.assertEqual(Ledger(self.me).both((start, self.today))[0][1], D("3200"))      # a purchase only on the card: still counted
         home = self.client.get(reverse("networth"))
         self.assertEqual(home.context["total_expense"], D("3200"))
 
@@ -225,7 +225,7 @@ class ExpenseOnCardTests(Base):
         from apps.overview.report import Ledger
 
         self.post()
-        self.assertEqual(Ledger(self.me).money_out(self.today.replace(day=1), self.today), D("1200"))
+        self.assertEqual(Ledger(self.me).both((self.today.replace(day=1), self.today))[0][1], D("1200"))
 
     def test_a_copy_goes_on_the_same_card(self):
         self.post(card=self.city.pk)
@@ -258,7 +258,7 @@ class WrittenTwiceTests(Base):
         self.assertEqual(wallets.balances(self.me)[self.cash.pk], D("10000"))
         self.assertEqual(self.owed(self.card), D("2500"))                # on the card once
         from apps.overview.report import Ledger
-        self.assertEqual(Ledger(self.me).money_out(self.today - timedelta(days=5), self.today), D("2500"))    # spent once
+        self.assertEqual(Ledger(self.me).both((self.today - timedelta(days=5), self.today))[0][1], D("2500"))    # spent once
 
     def test_just_written_and_already_on_the_card(self):
         old = CardEntry.objects.create(card=self.card, kind=EntryKind.SPEND, amount=D("2500"), date=self.today, note="Shwapno")

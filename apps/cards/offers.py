@@ -13,6 +13,7 @@ from django.utils.formats import date_format
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
+from apps.core import serials
 from apps.core.templatetags.ui import money
 
 from .models import Card, CardOffer, OfferKind
@@ -79,7 +80,7 @@ def live(user, today):
     rows = list(CardOffer.objects.filter(user=user).filter(Q(until__isnull=True) | Q(until__gte=today)).select_related("card", "bank"))
     if not rows:
         return []
-    cards = [c for c in Card.objects.filter(user=user, is_active=True).order_by("name") if c.usable]
+    cards = [c for c in Card.objects.filter(user=user, is_active=True).order_by(*serials.first("name")) if c.usable]
     out = [Live(o, [c for c in cards if c.pk == o.card_id or o.bank_id and c.bank_id == o.bank_id], today) for o in rows]
     return [x for x in out if x.cards]
 

@@ -86,6 +86,12 @@ class Kind:
     page: str = ""            # the page it's downloaded from: shown on this page as that page makes it (sample)
     of: object = None         # user → what the page is about (the busiest one, for the preview), or None when there is none yet
     fills: tuple = ()         # its words, when not the usual ones
+    mine: str = ""            # a list that can have your own order (core/serials.py): its name there
+
+    @property
+    def order(self):
+        """What "Set the order" calls it, or "" for a file without your own serial numbers."""
+        return self.mine or (self.side if not self.one else "")
 
     @property
     def words(self):
@@ -100,7 +106,7 @@ KINDS = {k.key: k for k in (
     Kind("shops", gettext_lazy("Shops list"), "shop"),
     Kind("shop_statement", gettext_lazy("One shop"), "shop", one=True),
     Kind("slip", gettext_lazy("Slip for one payment"), one=True, area="people", page="slip", of=_a_slip, fills=("date", "month", "name", "person", "phone", "total", "left")),
-    Kind("contributors", gettext_lazy("Contributors"), area="people", page="contributor_list", fills=SUM_WORDS),
+    Kind("contributors", gettext_lazy("Contributors"), area="people", page="contributor_list", fills=SUM_WORDS, mine="contributor"),
     Kind("contributor", gettext_lazy("One contributor"), one=True, area="people", page="contributor_statement",
          of=_busiest("contributors", "Contributor", "contributions"), fills=("date", "month", "name", "person", "phone", "period", "count", "total")),
     Kind("expenses", gettext_lazy("Expenses"), area="money", page="expense_list", fills=SUM_WORDS),
@@ -111,10 +117,10 @@ KINDS = {k.key: k for k in (
     Kind("bazar", gettext_lazy("Bazar purchases"), area="household", page="household_purchase_all", fills=SUM_WORDS),
     Kind("bazar_months", gettext_lazy("Bazar by month"), area="household", page="household_list", fills=SUM_WORDS),
     Kind("bazar_categories", gettext_lazy("Bazar by category"), area="household", page="household_category_list", fills=SUM_WORDS),
-    Kind("members", gettext_lazy("Family members"), area="household", page="household_member_list"),
+    Kind("members", gettext_lazy("Family members"), area="household", page="household_member_list", mine="member"),
     Kind("member_account", gettext_lazy("One member's account"), one=True, area="household", page="household_member_detail",
          of=_busiest("household", "HouseholdMember", "purchases")),
-    Kind("cards", gettext_lazy("My credit cards"), area="cards", page="card_list", fills=("date", "month", "name", "count", "left", "bill")),
+    Kind("cards", gettext_lazy("My credit cards"), area="cards", page="card_list", fills=("date", "month", "name", "count", "left", "bill"), mine="card"),
     Kind("card_bill", gettext_lazy("One card bill"), one=True, area="cards", page="card_export", of=_a_bill,
          fills=("date", "month", "name", "card", "period", "total", "left", "due")),
     Kind("card_records", gettext_lazy("All records of a card"), one=True, area="cards", page="card_export", of=_busiest("cards", "Card", "entries"),
@@ -400,7 +406,7 @@ def look_view(request, key):
         "words": [(w, names.get(w, WORDS[w])) for w in kind.words],
         "colours": [(k, name, "#%02x%02x%02x" % ACCENTS.get(k, (15, 92, 80))) for k, name in FileLook.COLOURS],
         "paper": _paper(dress(report, look)), "back": reverse(side.urls["list"]) if side else reverse("file_looks"),
-        "back_name": side.words["title"] if side else _("All your files"), "has_numbers": bool(side) and not kind.one,
+        "back_name": side.words["title"] if side else _("All your files"), "has_numbers": bool(kind.order),
     })
 
 

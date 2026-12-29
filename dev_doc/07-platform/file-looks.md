@@ -10,6 +10,8 @@
 - Excel আর PDF-এ "#" তখন নিজের সিরিয়াল; নম্বর ছাড়ারা সবচেয়ে বড় নম্বরের পরের নম্বর পায়, তাই এক নম্বর দুবার আসে না। অন্য কোনোভাবে সাজালে "#" শুধু গোনে।
 - এক নম্বর একজনেরই। নেওয়া নম্বর কাউকে দিলে সে আর তার ঠিক পেছনেরগুলো এক ঘর নিচে যায় (`make_room`), আর পাতা সেটা বলে।
 - `/core/order/<creditor|debtor|shop>/` (`people_order`): তীর চেপে, নম্বর লিখে বা নামে চেপে সাজানো; সব নম্বর একবারে সরানো। যোগ/বদলের ফর্মেও ঘরটা আছে।
+- **ওয়ালেট, কার্ড, মার্চেন্ট, অবদানকারী আর পরিবারের সদস্যেরও একই `serial`** (`/core/order/<wallet|card|merchant|contributor|member>/`, `serials.LISTS`)। এদের ফর্মে ঘর নেই, শুধু "Set the order" পাতায়। Model-এর `Meta.ordering`-এ `serials.first(...)` থাকায় ওয়ালেট বা কার্ড বাছার প্রতিটা ঘরও সেই ক্রমে চলে; নিজে হাতে সাজানো জায়গায় `serials.order_key` বা `serials.first` দিতে হয়। বন্ধ করা কার্ড আর মার্চেন্ট তবু শেষে।
+- কার্ডের তালিকায় "My own order" তখন প্রথম পছন্দ, আর Excel/PDF সবসময় নিজের ক্রমে। সদস্য ও অবদানকারীর ফাইল পাতার সাজানো ক্রম ধরে।
 - Excel-এ কারও নম্বর থাকলে শেষে "Serial number" কলাম; import সেটা পড়ে। **"#" থেকে নম্বর পড়া হয় না**, নইলে শুধু গোনা সংখ্যাই সিরিয়াল হয়ে যেত।
 
 ## ফাইল দেখতে কেমন ([core/filelook.py](../../apps/core/filelook.py))
@@ -38,8 +40,8 @@
 ## সতর্কতা
 
 - `export` নামের বোতামে সাবমিট হলে পাতাটা থেকেই যায়, তাই `offline.js` তাতে একবারের চাবি (`_ft_key`) দেয় না: দিলে "Try the PDF"-এর পরের সেভ চুপচাপ বাদ পড়ত।
-- Migration: `core/0002`, `creditors/0017`, `debtors/0014`, `shops/0012`। সব শুধু schema; backup-এ `FileLook` আর `serial` দুটোই যায়।
+- Migration: `core/0002`, `creditors/0017`, `debtors/0014`, `shops/0012`; পরে `wallets/0003`, `cards/0050`, `contributors/0010`, `household/0010`। সব শুধু schema; backup-এ `FileLook` আর `serial` দুটোই যায়।
 
 ## টেস্ট
 
-[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py)
+[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_own_order.py](../../apps/core/tests/test_own_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py)

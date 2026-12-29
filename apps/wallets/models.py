@@ -15,6 +15,8 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.core import serials
+
 
 class WalletKind(models.TextChoices):
     CASH = "cash", _("Cash in hand")
@@ -34,10 +36,11 @@ class Wallet(models.Model):
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.TextField(_("Note"), blank=True, default="")
     checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to what it really holds (wallets/check.py)
+    serial = serials.field()                                                 # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-is_default", "name"]
+        ordering = serials.first("-is_default", "name")
         constraints = [models.UniqueConstraint(fields=["user", "name"], name="wallet_name_unique_per_user")]
 
     def __str__(self):

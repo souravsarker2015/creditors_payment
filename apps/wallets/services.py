@@ -23,6 +23,7 @@ class Move:
     kind: str = ""
     balance: Decimal = ZERO
     pk: int = 0           # a correction's own number: it can be removed from the list
+    ref: str = ""         # which record it is, the same every time (match.py keeps the ticks by it)
 
 
 def _sources(user):
@@ -69,24 +70,24 @@ def movements(user, wallet=None):
     for qs, sign, title, detail, url, kind in _sources(user):
         qs = qs.filter(wallet__isnull=False) if only is None else qs.filter(wallet_id=only)
         for o in qs:
-            rows.append(Move(o.date, o.wallet_id, o.amount * sign(o), title(o), (detail(o) or "")[:80], url(o), kind))
+            rows.append(Move(o.date, o.wallet_id, o.amount * sign(o), title(o), (detail(o) or "")[:80], url(o), kind, ref=f"{o._meta.label_lower}:{o.pk}"))
     transfers = Transfer.objects.filter(user=user).select_related("from_wallet", "to_wallet")
     for t in transfers:
         link = reverse("wallet_transfer_edit", args=[t.pk])
         if only is None or t.from_wallet_id == only:
             rows.append(Move(t.date, t.from_wallet_id, -(t.amount + t.fee), _("Sent to %(name)s") % {"name": t.to_wallet},
-                             _("incl. %(fee)s fee") % {"fee": money(t.fee)} if t.fee else (t.note or ""), link, "transfer"))
+                             _("incl. %(fee)s fee") % {"fee": money(t.fee)} if t.fee else (t.note or ""), link, "transfer", ref=f"transfer:{t.pk}:out"))
         if only is None or t.to_wallet_id == only:
-            rows.append(Move(t.date, t.to_wallet_id, t.amount, _("From %(name)s") % {"name": t.from_wallet}, t.note or "", link, "transfer"))
+            rows.append(Move(t.date, t.to_wallet_id, t.amount, _("From %(name)s") % {"name": t.from_wallet}, t.note or "", link, "transfer", ref=f"transfer:{t.pk}:in"))
     from apps.cards.services import wallet_moves
 
     for when, wallet_id, amount, title, detail, link in wallet_moves(user, only):      # credit cards ↔ bKash, Nagad…
-        rows.append(Move(when, wallet_id, amount, title, (detail or "")[:80], link, "card"))
+        rows.append(Move(when, wallet_id, amount, title, (detail or "")[:80], link, "card", ref=f"card:{link}:{when}:{amount}"))
     adjustments = Adjustment.objects.filter(wallet__user=user)
     if only is not None:
         adjustments = adjustments.filter(wallet_id=only)
     for a in adjustments:
-        rows.append(Move(a.date, a.wallet_id, a.amount, _("Balance corrected"), a.note or "", "", "adjust", pk=a.pk))
+        rows.append(Move(a.date, a.wallet_id, a.amount, _("Balance corrected"), a.note or "", "", "adjust", pk=a.pk, ref=f"adjust:{a.pk}"))
     # The opening balance already holds everything before its date.
     starts = dict(Wallet.objects.filter(user=user).values_list("pk", "opening_date"))
     rows = [m for m in rows if m.wallet_id in starts and m.date >= starts[m.wallet_id]]
@@ -130,12 +131,17 @@ def balances(user, only=None):
     return dict(once(("balances", user.pk, only), lambda: _balances(user, only)))
 
 
+def _own(user):
+    """All of the user's wallets, read once per page: the list is yours, the wallets are shared."""
+    from apps.core.once import once
+
+    return list(once(("wallets", user.pk), lambda: list(Wallet.objects.filter(user=user))))
+
+
 def _balances(user, only):
     from apps.core import kept_sql
 
-    wallets = Wallet.objects.filter(user=user)
-    if only is not None:
-        wallets = wallets.filter(pk=only)
+    wallets = _own(user) if only is None else Wallet.objects.filter(user=user, pk=only)
     totals = {w.pk: w.opening_balance for w in wallets}
     if not totals:
         return totals
@@ -193,7 +199,7 @@ def holding(user):
 
 def _holding(user):
     totals = balances(user)
-    wallets = list(Wallet.objects.filter(user=user))
+    wallets = _own(user)
     for w in wallets:
         w.balance = totals.get(w.pk, w.opening_balance)
     return [w for w in wallets if w.is_active or w.balance]

@@ -29,6 +29,7 @@
         {% if message.number %}<a href="{{ message.sms }}" class="btn btn-secondary">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>
         {% else %}<a href="{{ edit }}?next={{ request.get_full_path|urlencode }}" class="btn btn-ghost">{% include "partials/icon.html" with name="plus" %}{% translate "Add a phone number" %}</a>{% endif %}
         <button type="button" class="btn btn-ghost" data-text="{{ message.text }}" @click="navigator.clipboard.writeText($el.dataset.text).then(() => { done = true; setTimeout(() => done = false, 2500) })">{% include "partials/icon.html" with name="copy" %}<span x-text="done ? '{% filter escapejs %}{% translate "Copied" %}{% endfilter %}' : '{% filter escapejs %}{% translate "Copy message" %}{% endfilter %}'">{% translate "Copy message" %}</span></button>
+        <a href="{% url 'message_words' %}" class="btn btn-ghost">{% include "partials/icon.html" with name="edit" %}{% translate "Your own words" %}</a>
       </div>
     </div>
   </section>

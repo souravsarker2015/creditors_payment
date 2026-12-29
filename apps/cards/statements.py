@@ -11,6 +11,7 @@ from decimal import Decimal
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext
 
+from apps.core import serials
 from apps.core.exports import Col, Report
 from apps.core.templatetags.ui import money
 
@@ -200,7 +201,8 @@ def cards_report(user, rows, today):
             Col(_("Interest a year"), "pct", 0.8, only="xlsx", key="interest"), Col(_("Expires"), "text", 0.8, only="xlsx", key="expiry"), Col(_("Status"), "text", 1.0, only="xlsx", key="status")]
     out, tones = [], []
     owed = limit = free = to_pay = minimum = ZERO
-    for i, r in enumerate(rows, 1):
+    mine = any(r["c"].serial for r in rows)                      # then they come in your own order, with your numbers
+    for i, r in zip(serials.numbers([r["c"] for r in rows]), rows):
         c, st = r["c"], r["st"]
         b, have = st.to_pay, st.available
         owed += max(st.owed, ZERO)
@@ -218,7 +220,7 @@ def cards_report(user, rows, today):
         title=_("My credit cards"), filename="my-cards", columns=cols, rows=out, tones=tones,
         totals=[_("Total"), "", "", "", limit or None, owed, free if limit else None, None, *([""] if usd else []), to_pay or None, None, minimum or None,
                 None, None, None, "", ""],
-        subtitle=_("Where every card stands on %(d)s, the most urgent first.") % {"d": date_format(today, "j F Y")},
+        subtitle=(_("Where every card stands on %(d)s.") if mine else _("Where every card stands on %(d)s, the most urgent first.")) % {"d": date_format(today, "j F Y")},
         filters=[_("%(n)s in use") % {"n": n}, *([_("%(n)s stopped") % {"n": len(rows) - n}] if len(rows) > n else [])],
         summary=[(_("You owe on all cards"), money(owed), "critical" if owed else "good"), (_("Bills to pay now"), money(to_pay), "warn" if to_pay else "good"),
                  *([(_("Free to use"), money(free), "good")] if limit else [])],

@@ -16,7 +16,7 @@ from apps.core.csvsafe import safe_writer
 from apps.core.templatetags.ui import bd_number, money
 from apps.trash.undo import delete_with_undo
 from .models import Contributor, ContributorCategory, Contribution
-from apps.core import people_categories as pc
+from apps.core import people_categories as pc, serials
 from django.urls import reverse
 from apps.core.stats import month_compare, ranked, trend_summary
 from apps.core.status import ZERO, apply_status_filter, counted, toggle_active
@@ -121,7 +121,7 @@ def contributor_dashboard(request):
     }
     return render(request, 'contributors/dashboard.html', context)
 
-def _list_report(request, contributors, status, query, categories, filter_type):
+def _list_report(request, contributors, status, query, categories, filter_type, numbered=False):
     """The list as a file: everyone the filters show, what each has given, and the total (apps/core/exports.py)."""
     from apps.core.exports import Col, Report
 
@@ -134,7 +134,7 @@ def _list_report(request, contributors, status, query, categories, filter_type):
             Col(_("Last given"), "date", 1.3, key="last"), Col(_("Total Given"), "money", 1.4, key="total"),
             *([Col(_("Note"), "note", 3.2, key="note")] if with_note else [])]
     rows, tones = [], []
-    for i, p in enumerate(people, 1):
+    for i, p in zip(serials.numbers(people) if numbered else range(1, len(people) + 1), people):
         names = [p.name, *([f"{p.name}\n{p.name_bn}" if p.name_bn else p.name, p.name_bn] if with_bn else [])]
         rows.append([i, *names, p.get_category_display(), p.phone or "", p.times, p.last_date, p.total_amount,
                      *([(p.note or "").strip()] if with_note else [])])
@@ -180,15 +180,18 @@ def contributor_list(request):
 
     status, contributors_base_qs, status_counts = apply_status_filter(request, contributors_base_qs)
 
-    sort = request.GET.get("sort", "name")
-    if sort not in SORT_FIELDS:
-        sort = "name"
+    sorts, fields = SORT_OPTIONS, SORT_FIELDS
+    if serials.any_numbered(Contributor, request.user):         # your own order (core/serials.py) comes first once there is one
+        sorts, fields = [serials.BY_NUMBER, *SORT_OPTIONS], {"serial": serials.first("name"), **SORT_FIELDS}
+    sort = request.GET.get("sort", "")
+    if sort not in fields:
+        sort = sorts[0][0]
     contributors = contributors_base_qs.annotate(
         total_amount=Coalesce(
             Sum("contributions__amount"),
             Value(0, output_field=DecimalField()),
         )
-    ).order_by(*SORT_FIELDS[sort])
+    ).order_by(*fields[sort])
 
     total_contributors = contributors_base_qs.count()
     total_contribution_amount = contributors_base_qs.aggregate(
@@ -202,7 +205,7 @@ def contributor_list(request):
 
     fmt = request.GET.get("export", "")
     if fmt in FORMATS:
-        return respond(_list_report(request, contributors, status, search_query, selected_categories, filter_type), fmt, request)
+        return respond(_list_report(request, contributors, status, search_query, selected_categories, filter_type, numbered=sort == "serial"), fmt, request)
 
     paginator = Paginator(contributors, 9)
     page_number = request.GET.get("page")
@@ -225,7 +228,7 @@ def contributor_list(request):
         "status": status,
         "status_counts": status_counts,
         "sort": sort,
-        "sort_options": SORT_OPTIONS,
+        "sort_options": sorts,
         "base_query_string": base_query_string,
         "dl_pairs": query_pairs(request),
     }

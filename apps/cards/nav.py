@@ -18,10 +18,12 @@ GROUPS = [
         ("card_family", N_("Family cards"), N_("What each family member spent on their add-on card"), "users", "add-on supplementary"),
         ("wallet_check", N_("Check your balances"), N_("What each card really owes and each wallet holds, matched on one page"), "check", "match reconcile correct wrong bank app"),
         ("card_match_start", N_("Match with the bank"), N_("What the bank shows is different? Tick the records one by one and find it"), "doc-check", "reconcile difference wrong balance statement tick missing"),
+        ("people_order:card", N_("Order of your cards"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
         ("card_lists", N_("Banks & card types"), N_("The names you pick from, and each bank's phone and email"), "bank", "hotline customer care visa mastercard"),
     ]),
     (gettext_lazy("Merchants"), [
         ("card_merchants", N_("All merchants"), N_("Who holds your money: open, change or delete one"), "users", "merchant list qr agent shop cash edit delete"),
+        ("people_order:merchant", N_("Order of your merchants"), N_("Give them serial numbers: every list you pick a merchant from follows your order"), "list", "serial number sort arrange position"),
         ("card_merchant_add", N_("Add a merchant"), N_("Name, phone and the cut they keep"), "plus", "new create merchant"),
         ("card_entry_new:merchant", N_("Cash through a merchant"), N_("You paid a merchant by card, to get cash"), "banknotes", "qr pay merchant record"),
         ("card_return_new", N_("Money a merchant gave back"), N_("Into your cash, bank or bKash"), "arrow-down", "got it back return"),
@@ -74,7 +76,7 @@ COVERS = {
 # A word or two for each, for the bar.
 SHORT = {
     "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
-    "card_family": N_("Family"), "card_lists": N_("Banks"), "card_match_start": N_("Match"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
+    "card_family": N_("Family"), "card_lists": N_("Banks"), "card_match_start": N_("Match"), "people_order:card": N_("Order"), "people_order:merchant": N_("Order"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
     "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
     "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),
@@ -84,7 +86,7 @@ SHORT = {
 
 AREA = Area(
     key="cards", title=gettext_lazy("Everything in credit cards"), label=gettext_lazy("Credit card pages"), groups=GROUPS, usual=USUAL,
-    short=SHORT, covers=COVERS, pages=r"^card_", home="card_dashboard",
+    short=SHORT, covers=COVERS, pages=r"^(card_|people_order:(card|merchant)$)", home="card_dashboard",
     # No bar on: a form (one job at a time, with its own way back) and a merchant's own page (not the owner looking).
     forms=r"_(new|add|edit|create|delete|remove|save|toggle|ics|sms|text)$|^card_(merchant_page|calendar|return|move)",
     hint=gettext_lazy("Nothing by that name. Try another word, like “bill” or “bKash”."))

@@ -86,8 +86,10 @@ def _name(e):
     return f"{e.note or e.title}, {date_format(e.date, 'j M')}, {money(e.debt.copy_abs())}"
 
 
-def hints(entries, diff):
-    """The records that would explain `diff` (the bank's figure less the app's) by themselves, the likeliest first."""
+def hints(entries, diff, swapped=""):
+    """The records that would explain `diff` (the bank's figure less the app's) by themselves, the likeliest first.
+    A wallet's records come here too (wallets/match.py), with their own words for one written the wrong way round (`swapped`)."""
+    swapped = swapped or _("%(a)s: could it have gone the other way? Written as money back when it was spent, or as spent when it came back.")
     if abs(diff) < NEAR:
         return []
     left = [e for e in entries if not e.on_statement]
@@ -107,7 +109,7 @@ def hints(entries, diff):
                 break
     for e in left:
         if _close(-2 * e.debt, diff):                      # a purchase that was a refund, or the other way round
-            out.append(Hint("repeat", _("%(a)s: could it have gone the other way? Written as money back when it was spent, or as spent when it came back.") % {"a": _name(e)}, [e]))
+            out.append(Hint("repeat", swapped % {"a": _name(e)}, [e]))
         elif not e.in_usd and not e.fee:
             real = (e.debt + diff) * (1 if e.debt > 0 else -1)          # what its amount would have to be
             if real > 0 and (_digits(real) == _digits(e.amount) or real in (e.amount * 10, e.amount / 10)):

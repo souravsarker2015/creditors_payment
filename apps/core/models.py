@@ -62,3 +62,20 @@ class FileLook(models.Model):
 
     def __str__(self):
         return f"{self.user_id}:{self.key}"
+
+
+class MessageText(models.Model):
+    """Your own words for one of the ready messages, in one language. No row: the app's own words go (apps/core/mywords.py)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="message_texts")
+    key = models.CharField(max_length=20)                       # which message: mywords.KINDS
+    lang = models.CharField(max_length=5)                       # "bn" or "en": nudges.LANGUAGES
+    text = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["user", "key", "lang"], name="one_text_per_message")]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.key}:{self.lang}"
