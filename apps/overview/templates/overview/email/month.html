@@ -36,6 +36,10 @@
 {% if m.late %}<li style="color:#b91c1c;">{% blocktranslate count n=m.late %}{{ n }} of them is late already{% plural %}{{ n }} of them are late already{% endblocktranslate %}</li>{% endif %}
 {% for p in m.behind %}<li>{% if p.needed_per_month %}{% blocktranslate with g=p.goal.name a=p.needed_per_month|money %}{{ g }}: save {{ a }} this month to get back on track{% endblocktranslate %}{% else %}{% blocktranslate with g=p.goal.name %}{{ g }}: its day has passed — pick a new one{% endblocktranslate %}{% endif %}</li>{% endfor %}
 </ul></td></tr>{% endif %}
+{% if m.files.names or m.files.left %}<tr><td style="padding:18px 24px 0;">{% if m.files.names %}<h2 style="margin:0 0 6px;font-size:16px;">{% translate "With this email" %}</h2>
+<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6;">{% for n in m.files.names %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+{% if m.files.left %}<p style="margin:6px 0 0;font-size:13px;color:#b91c1c;">{% translate "Couldn't come along this time" %}: {{ m.files.left|join:", " }}</p>{% endif %}
+{% if base %}<p style="margin:6px 0 0;font-size:13px;"><a href="{{ base }}{{ files_page }}" style="color:#0f5c4d;">{% translate "Pick other files" %}</a></p>{% endif %}</td></tr>{% endif %}
 <tr><td style="padding:20px 24px 24px;">{% if base %}<a href="{{ base }}{{ page }}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#0f5c4d;color:#ffffff;text-decoration:none;font-weight:bold;">{% translate "Open the full report" %}</a>{% endif %}
 <p style="margin:16px 0 0;font-size:12px;color:#9ca3af;">{% translate "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”." %}{% if base %} <a href="{{ base }}{{ settings_url }}" style="color:#6b7280;">{% translate "Change it" %}</a>{% endif %}</p></td></tr>
 </table></body></html>

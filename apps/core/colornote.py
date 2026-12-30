@@ -8,6 +8,9 @@ or any mix — written in this order inside the marker:
     [[on yellow]]…[[/]]          yellow highlight, normal words
     [[b u red on yellow]]…[[/]]  bold, underlined red words on a yellow highlight
 
+A line that starts with "• " or "1. " is a line of a list (the editor's button writes it, Enter goes on with it), and a web address
+(https://…) can be tapped on the page. Neither has a marker of its own: they are plain text everywhere else.
+
 Stored as plain text with tiny markers, so a note still reads (and searches) as text anywhere; the editor
 (core/widgets/color_note.html + js/colornote.js) shows the styles and writes the markers. A marker it doesn't
 know ("[[pink]]…" — pink is a highlight, not a text colour) stays as typed. The same styles come out on the page
@@ -42,6 +45,8 @@ BACKS = {
 }
 RX = re.compile(r"\[\[([a-z ]{1,40})\]\](.*?)\[\[/\]\]", re.S)
 STYLES = ("b", "i", "u")
+ITEM = re.compile(r"(?:•|[0-9০-৯]{1,2}\.) ")                           # how a line of a list starts
+LINK = re.compile(r"https?://[^\s<>\"'“”]+[^\s<>\"'“”.,;:!?)\]।]", re.I)
 
 
 def read_tag(tag):
@@ -112,17 +117,44 @@ def plain(text):
     return "".join(p.text for p in parse(text))
 
 
-def to_html(text):
-    """Safe HTML: each styled part in a <span class="cn cn-b cn-red cn-on-yellow">, line breaks kept."""
-    out = []
+def _linked(text):
+    """The words as HTML, their web addresses to tap."""
+    out, at = [], 0
+    for m in LINK.finditer(text):
+        url = escape(m.group())
+        out += [escape(text[at:m.start()]), f'<a href="{url}" class="cn-link" target="_blank" rel="noopener noreferrer nofollow">{url}</a>']
+        at = m.end()
+    return "".join([*out, escape(text[at:])])
+
+
+def _lines(text):
+    """The note's parts, line by line."""
+    lines = [[]]
     for p in parse(text):
-        body = escape(p.text).replace("\n", "<br>")
-        if p.styled:
-            classes = " ".join(["cn"] + [f"cn-{x}" for x, on in (("b", p.b), ("i", p.i), ("u", p.u)) if on]
-                               + ([f"cn-{p.fg}"] if p.fg else []) + ([f"cn-on-{p.bg}"] if p.bg else []))
-            out.append(f'<span class="{classes}">{body}</span>')
-        else:
-            out.append(body)
+        first, *rest = p.text.split("\n")
+        lines[-1].append(p._replace(text=first))
+        lines += [[p._replace(text=t)] for t in rest]
+    return lines
+
+
+def to_html(text):
+    """Safe HTML: each styled part in a <span class="cn cn-b cn-red cn-on-yellow">, line breaks kept, the lines of a list set in."""
+    out, after = [], ""
+    for parts in _lines(text):
+        line = []
+        for p in parts:
+            if not p.text:
+                continue
+            body = _linked(p.text)
+            if p.styled:
+                classes = " ".join(["cn"] + [f"cn-{x}" for x, on in (("b", p.b), ("i", p.i), ("u", p.u)) if on]
+                                   + ([f"cn-{p.fg}"] if p.fg else []) + ([f"cn-on-{p.bg}"] if p.bg else []))
+                body = f'<span class="{classes}">{body}</span>'
+            line.append(body)
+        item = ITEM.match("".join(p.text for p in parts))
+        body = "".join(line)
+        out.append(f'<span class="cn-item">{body}</span>' if item else (after + body))
+        after = "" if item else "<br>"               # a list's line is a block: the next one begins under it by itself
     return mark_safe("".join(out))
 
 

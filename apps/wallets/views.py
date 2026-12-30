@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core import matched
 from apps.core.exports import respond, wanted
 from apps.core.ledger_views import safe_next
 from apps.core.templatetags.ui import money, signed_money
@@ -81,7 +82,7 @@ def wallet_detail_view(request, pk):
     seen = report.shown(rows, balance, period)
     return render(request, "wallets/detail.html", {
         "w": w, "rows": seen.rows[:300], "more": len(seen.rows) > 300, "balance": balance, "periods": every, "period": period, "seen": seen, "any": bool(rows), "dl_pairs": [("when", period.key)] if period.key else [],
-        "money_in": sum((m.amount for m in rows if m.amount > 0), ZERO),
+        "past": matched.past(w), "money_in": sum((m.amount for m in rows if m.amount > 0), ZERO),
         "money_out": -sum((m.amount for m in rows if m.amount < 0), ZERO),
         "correct_form": CorrectBalanceForm(initial={"actual": format(balance, "f")}),
     })
@@ -102,7 +103,7 @@ def correct_balance_view(request, pk):
                 "amount": signed_money(diff), "name": w.name, "balance": money(form.cleaned_data["actual"])})
         else:
             messages.info(request, _("That's what the app shows already — nothing to correct."))
-        match.keep(w, timezone.localdate())
+        match.keep(w, timezone.localdate(), diff)
     else:
         messages.error(request, _("Enter the amount the wallet really holds."))
     return redirect(safe_next(request, reverse("wallet_detail", args=[w.pk])))

@@ -37,6 +37,8 @@ class Wallet(models.Model):
     note = models.TextField(_("Note"), blank=True, default="")
     checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to what it really holds (wallets/check.py)
     matched = models.JSONField(null=True, blank=True, editable=False)        # what it held then and its last records (core/matched.py)
+    match_log = models.JSONField(default=list, blank=True, editable=False)    # its checks, newest first (core/matched.py): [{"day", "balance", "fixed"}]
+    month_file = models.CharField(max_length=4, blank=True, default="", editable=False)     # "pdf" | "xlsx": comes with the monthly email (core/monthly_files.py)
     serial = serials.field()                                                 # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 

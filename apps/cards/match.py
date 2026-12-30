@@ -56,10 +56,10 @@ def moves_of(st, today):
     return [matched.Move(e.date, e.owed, (e.entry.note if e.entry is not None else "") or str(e.title), e) for e in st.events if e.date <= today and e.owed]
 
 
-def keep(c, today):
+def keep(c, today, fixed=ZERO):
     """The app and the bank say the same now: noted (after whatever put it right was saved)."""
     st = sv.card_state(c, today)
-    return matched.keep(c, moves_of(st, today), st.owed, today)
+    return matched.keep(c, moves_of(st, today), st.owed, today, fixed)
 
 
 def periods(st, today, new=None):
@@ -210,14 +210,14 @@ def _look(request, c, key, today):
         "add_spend": reverse("card_entry_add", args=[c.pk, "spend"]) + "?" + urlencode(add),
         "add_refund": reverse("card_entry_add", args=[c.pk, "refund"]) + "?" + urlencode(add),
         "add_pay": reverse("card_entry_add", args=[c.pk, "pay"]) + "?" + urlencode(add),
-        "today": today, "back": reverse("card_detail", args=[c.pk]) + ("?tab=bills" if p.bill else ""),
+        "past": matched.past(c), "today": today, "back": reverse("card_detail", args=[c.pk]) + ("?tab=bills" if p.bill else ""),
     }
 
 
-def _keep_checked(request, c, p, bank, today):
+def _keep_checked(request, c, p, bank, today, fixed=ZERO):
     """It matches: the card counts as looked at today and what it owes is noted, a bill counts as checked."""
     if p.bill is None:
-        before, box = keep(c, today), dict(request.session.get(KEPT) or {})
+        before, box = keep(c, today, fixed), dict(request.session.get(KEPT) or {})
         slot = box.get(f"{c.pk}:base")
         if not (slot and slot[1] == today.isoformat()):                # (None: it never matched before)
             request.session[KEPT] = {**box, f"{c.pk}:base": [before, today.isoformat()]}
@@ -285,7 +285,7 @@ def match_fix_view(request, pk):
         note = _("Matched to the bank's statement of %(d)s") % {"d": date_format(p.bill.date, "j M Y")} if p.bill else _("Matched to the bank")
         CardEntry.objects.create(card=c, kind=EntryKind.ADJUST, amount=diff, date=min(p.end, today), note=note)
     p.app = bank
-    _keep_checked(request, c, p, bank, today)
+    _keep_checked(request, c, p, bank, today, diff)
     from .views import _over_warning
 
     messages.success(request, _("Corrected by %(a)s. The app and the bank say the same now.") % {"a": signed_money(diff)})

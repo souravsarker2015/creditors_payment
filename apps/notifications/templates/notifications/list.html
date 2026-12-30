@@ -113,6 +113,7 @@
           <small>{% if month_mail.email %}{% translate "On the 1st: what came in, what went out and where, what you saved, and what's coming this month." %}{% else %}{% translate "Add your email under Account & security first." %}{% endif %}</small>
         </span>
       </label>
+      {% if month_mail.files %}<a href="{% url 'monthly_files' %}" class="ntf-files">{% include "partials/icon.html" with name="doc-check" %}{% translate "Pick PDFs and Excel sheets to come with it" %}</a>{% endif %}
       {% endif %}
       {% if safety_mail %}
       <input type="hidden" name="safety_shown" value="1">

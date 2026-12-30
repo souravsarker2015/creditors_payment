@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Your files every month" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "Your files every month" %}</h1>
+      <p class="page-subtitle">{% translate "On the 1st, with the email about your month: the files you pick here, for the month that ended. A copy of your accounts, without opening the app." %}</p>
+    </div>
+    <div class="page-actions"><a href="{% url 'file_looks' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="palette" %}{% translate "How your files look" %}</a></div>
+  </header>
+
+  {% if why == "email" %}
+  <div class="callout" data-tone="warning" role="status">{% include "partials/icon.html" with name="mail" %}<div><p class="callout-title">{% translate "There's no email address in your account" %}</p><p class="callout-text"><a href="{% url 'account_settings' %}#email" class="link">{% translate "Add it" %}</a>{% translate ", then the files can come." %}</p></div></div>
+  {% elif why == "off" %}
+  <div class="callout" data-tone="warning" role="status">{% include "partials/icon.html" with name="alert" %}<div><p class="callout-title">{% translate "The monthly email is off here" %}</p><p class="callout-text">{% translate "You can still pick your files. They start coming when the admin turns that email on." %}</p></div></div>
+  {% elif why == "hidden" %}
+  <div class="callout" data-tone="warning" role="status">{% include "partials/icon.html" with name="eye-off" %}<div><p class="callout-title">{% translate "You hide amounts in emails" %}</p><p class="callout-text">{% translate "Files show them, so none are sent." %} <a href="{% url 'notifications' %}#choose" class="link">{% translate "Change it" %}</a></p></div></div>
+  {% endif %}
+
+  <form method="post" class="stack mf" data-most="{{ most }}" x-data="{ n: {{ picked }}, count() { this.n = [...$root.querySelectorAll('.mf-row input:checked')].filter(i => i.value && i.name !== 'lang').length } }" @change="count()">
+    {% csrf_token %}
+    {% for name, files in areas %}
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{{ name }}</h2></div>
+      <ul class="mf-list" role="list">
+        {% for f in files %}
+        <li class="mf-row" role="radiogroup" aria-label="{{ f.name }}">
+          <span>{{ f.name }}{% if f.of_month %} <small>{% translate "last month" %}</small>{% endif %}</span>
+          <span class="seg seg-sm">
+            <label class="seg-item"><input type="radio" class="sr-only" name="f_{{ f.key }}" value=""{% if not f.picked %} checked{% endif %}><span>{% translate "No" context "file" %}</span></label>
+            <label class="seg-item"><input type="radio" class="sr-only" name="f_{{ f.key }}" value="pdf"{% if f.picked == "pdf" %} checked{% endif %}><span>PDF</span></label>
+            <label class="seg-item"><input type="radio" class="sr-only" name="f_{{ f.key }}" value="xlsx"{% if f.picked == "xlsx" %} checked{% endif %}><span>Excel</span></label>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    <section class="card">
+      <div class="mf-row mf-lang" role="radiogroup" aria-label="{% translate 'Language of the files' %}">
+        <span>{% translate "Language of the files" %}</span>
+        <span class="seg seg-sm">
+          <label class="seg-item"><input type="radio" class="sr-only" name="lang" value="bn"{% if lang == "bn" %} checked{% endif %}><span lang="bn">বাংলা</span></label>
+          <label class="seg-item"><input type="radio" class="sr-only" name="lang" value="en"{% if lang == "en" %} checked{% endif %}><span lang="en">English</span></label>
+        </span>
+      </div>
+    </section>
+    <div class="mf-foot">
+      <p aria-live="polite" :class="n > {{ most }} && 'is-over'"><b x-text="n">{{ picked }}</b> {% blocktranslate with most=most %}of {{ most }} at most{% endblocktranslate %}</p>
+      <button type="submit" name="now" value="1" class="btn btn-secondary">{% include "partials/icon.html" with name="mail" %}{% translate "Save, and send me one now" %}</button>
+      <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

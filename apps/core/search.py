@@ -61,6 +61,7 @@ def _url(name, *args, query=""):
 PAGES = [
     (gettext_noop("Your own words for messages"), "message_words", "personal", "whatsapp sms reminder text wording template write"),
     (gettext_noop("How your files look"), "file_looks", "personal", "pdf excel template header footer letterhead logo design columns signature text"),
+    (gettext_noop("Your files every month"), "monthly_files", "personal", "email pdf excel automatic first of the month copy send"),
     (gettext_noop("Home"), "home", "personal", ""),
     (gettext_noop("This week"), "week", "personal", "to do seven days bills today tomorrow late what now"),
     (gettext_noop("Upcoming money"), "upcoming", "personal", ""),

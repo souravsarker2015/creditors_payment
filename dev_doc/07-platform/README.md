@@ -9,6 +9,7 @@
 | সাধারণ utility, search, রসিদ, Excel download/import, রঙিন নোট | [shared-utilities.md](shared-utilities.md) |
 | ইমেইল সার্ভার (SMTP) ও ব্যাকগ্রাউন্ডের কাজ (Celery beat + worker), quiet hours, সাপ্তাহিক ও কয়েক ঘণ্টা পরপর backup ইমেইলে, health check | [email-and-background-jobs.md](email-and-background-jobs.md) |
 | Excel ও PDF নিজের মতো সাজানো, সিরিয়াল নম্বর | [file-looks.md](file-looks.md) |
+| প্রতি মাসের ইমেইলে নিজের বাছা ফাইল | [files-every-month.md](files-every-month.md) |
 | Notification: উপরের বারের ঘণ্টা, panel, পুরো তালিকা, কী কী পাবেন, ডিভাইসে pop-up | [notifications.md](notifications.md) |
 | অ্যাপ বন্ধ থাকলেও ফোনে notification (Web Push) | [phone-push.md](phone-push.md) |
 | merchant-কে SMS ও WhatsApp (admin চালু করলে) | [sms-and-whatsapp.md](sms-and-whatsapp.md) |

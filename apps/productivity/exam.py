@@ -352,6 +352,26 @@ def _table(cells):
     return notes
 
 
+def from_sheet(data):
+    """An Excel file's first sheet as the text parse() reads: the question, answer, chapter and section columns, or without such a header
+    the first two columns. "" when it has none. (sheets.Unreadable: it can't be opened.)"""
+    from types import SimpleNamespace
+
+    from apps.core import sheets
+
+    rows = [row for row in sheets.rows_from(data) if any(c.strip() for c in row)]
+    if not rows:
+        return ""
+    start = next((i for i, row in enumerate(rows[:10]) if _has_head("\t".join(row))), 0)              # a title may stand over the header
+    wide = max(len(row) for row in rows)
+    cells = [row + [""] * (wide - len(row)) for row in rows[start:]]
+    found = _table(cells)
+    if found is None:
+        found = _table([row[:2] for row in cells if row[0].strip()]) if wide > 1 else [{"question": _question(row[0]), "answer": "", "chapter": ""} for row in cells]
+    notes = [SimpleNamespace(**{"section": "", **n}, order=i, pk=i, chapter_rank=0) for i, n in enumerate(found or [])]
+    return "\n".join(_as_lines(notes)).strip()
+
+
 def _columns(text, filled):
     """Two columns copied from a spreadsheet (tabs, as Anki and Quizlet export), or a .csv file."""
     if all("\t" in line for line in filled):
@@ -449,9 +469,14 @@ def next_order(subject):
 
 def as_text(subject, notes):
     """The subject as a Q:/A: list, chapters as ## headings, their sections ### — reads back in with parse()."""
-    out, chapter, section = [subject.name, ""], "", ""      # a plain line: a heading right before a Q: would read back as a chapter
+    # (its name on a plain line: a heading right before a Q: would read back as a chapter)
+    return "\n".join([subject.name, "", *_as_lines(ordered(notes))])
+
+
+def _as_lines(notes):
+    out, chapter, section = [], "", ""
     # (the ones with no chapter come first: an empty heading can't say "no chapter" for those after a chapter)
-    for n in sorted(ordered(notes), key=lambda n: bool(n.chapter)):
+    for n in sorted(notes, key=lambda n: bool(n.chapter)):
         sec = getattr(n, "section", "")
         if n.chapter != chapter or (n.chapter and sec != section):
             if n.chapter != chapter:
@@ -463,7 +488,7 @@ def as_text(subject, notes):
         out.append(f"Q: {n.question.strip()}")
         out.append(f"A: {n.answer.strip()}" if n.answer.strip() else "A:")
         out.append("")
-    return "\n".join(out)
+    return out
 
 
 def rev(note):

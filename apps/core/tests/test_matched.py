@@ -160,3 +160,44 @@ class CardTests(Base):
         self.c.refresh_from_db()
         self.assertEqual(D(self.c.matched["balance"]), 1250)
         self.assertEqual(self.client.get(self.url).context["new"].new, [])
+
+
+class PastChecksTests(Base):
+    """"Earlier checks": a line for each day it was checked, with what it took to put it right."""
+
+    def setUp(self):
+        super().setUp()
+        self.w = Wallet.objects.create(user=self.user, name="Cash", opening_balance=D(1000), opening_date=self.ago(90))
+
+    def past(self, thing):
+        thing.refresh_from_db()
+        return matched.past(thing)
+
+    def test_a_wallet_corrected_then_matched_by_itself(self):
+        self.assertIsNone(self.past(self.w))
+        self.client.post(reverse("wallet_correct", args=[self.w.pk]), {"actual": "900"})
+        self.client.post(reverse("wallet_correct", args=[self.w.pk]), {"actual": "850"})          # the same day: one line, both together
+        [c] = self.past(self.w).checks
+        self.assertEqual((c.day, c.balance, c.fixed), (self.today, D(850), D(-150)))
+        self.w.match_log[0]["day"] = self.ago(30).isoformat()
+        Wallet.objects.filter(pk=self.w.pk).update(match_log=self.w.match_log)
+        self.client.post(reverse("wallet_correct", args=[self.w.pk]), {"actual": "850"})
+        p = self.past(self.w)
+        self.assertEqual([c.fixed for c in p.checks], [D(0), D(-150)])
+        self.assertEqual((p.clean, p.off), (1, D(150)))
+        for page in ("wallet_detail", "wallet_match"):
+            self.assertContains(self.client.get(reverse(page, args=[self.w.pk])), "1 of 2 matched without a correction")
+
+    def test_check_your_balances_and_a_card(self):
+        card = Card.objects.create(user=self.user, name="Visa", statement_day=5, due_day=25, limit=D(50000), opening_date=self.ago(60), opening_balance=D(500))
+        self.client.post(reverse("wallet_check"), {f"w{self.w.pk}": "1000", f"c{card.pk}": "620"})
+        self.assertEqual(self.past(self.w).checks[0].fixed, 0)
+        self.assertEqual(self.past(card).checks[0].fixed, D(120))
+        self.assertContains(self.client.get(reverse("card_match", args=[card.pk])), "Earlier checks")
+
+    def test_not_more_than_three_years_of_months(self):
+        log = []
+        for n in range(50):
+            log = matched._logged(log, D(1), self.ago(50 - n), D(0))
+        self.assertEqual(len(log), matched.LOG)
+        self.assertEqual(log[0]["day"], self.ago(1).isoformat())

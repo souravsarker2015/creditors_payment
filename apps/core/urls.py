@@ -5,6 +5,7 @@ from .my_data import (my_data_cancel_view, my_data_copy_view, my_data_page_view,
 from .delete_check import delete_check_view
 from .filelook import look_view, looks_view, preview_view, reset_view
 from .launcher import launcher_view
+from .monthly_files import monthly_view
 from .mywords import words_view
 from .offline import offline_pages_view, offline_settings_view
 from .page_bar import page_bar_view
@@ -27,6 +28,7 @@ urlpatterns = [
     path("shortcuts/", launcher_view, name="launcher"),
     path("bar/<slug:area>/", page_bar_view, name="page_bar"),
     path("files/", looks_view, name="file_looks"),
+    path("files/every-month/", monthly_view, name="monthly_files"),
     path("files/<slug:key>/", look_view, name="file_look"),
     path("files/<slug:key>/preview/", preview_view, name="file_look_preview"),
     path("files/<slug:key>/reset/", reset_view, name="file_look_reset"),

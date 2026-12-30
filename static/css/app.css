@@ -6367,6 +6367,8 @@ span.cn[class*="cn-on-"].cn-blue { color: #1d4ed8; } span.cn[class*="cn-on-"].cn
 .cn-clear { display: inline-flex; gap: 0.3rem; font-size: 0.8125rem; color: var(--text-secondary); }
 .cn-hint { margin: 0; font-size: 0.75rem; color: var(--text-muted); }
 .cn-tip { color: #b45309; font-weight: 600; }
+.cn-item { display: block; padding-left: 1.1em; text-indent: -1.1em; }
+.cn-link { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
 .cn-area { min-height: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; cursor: text; }
 .cn-area[data-empty="1"]:not(:focus)::before { content: attr(data-placeholder); color: var(--text-muted); }
 .cn-editor .cn-area:focus { outline: none; }
@@ -7070,6 +7072,7 @@ a.wm-name:hover { text-decoration: underline; }
     .entity-foot > .btn { padding-inline: 0.625rem; }
     .page-actions > .btn { flex-basis: auto; min-width: max-content; padding-inline: 0.625rem; }
     .page-actions > .btn > svg { flex: none; }
+    .page-actions:has(> .menu-wrap > .btn-primary) > form:has(> .btn:not(.icon-btn)) { flex: 1 1 auto; min-width: max-content !important; }
 }
 /* four buttons or more beside the bin: the row wraps instead of squeezing every button */
 @media (max-width: 639.98px) {
@@ -8820,3 +8823,42 @@ a.yr-fact:hover { background: var(--surface-hover); }
 .wd-sums dt { font-size: .75rem; color: var(--text-muted); }
 .wd-sums dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .wd-when { padding-inline: 1rem; } }
+
+/* The files that come with the monthly email (core/monthly_files.py) */
+.fl-month { display: flex; align-items: center; gap: .75rem; padding: .875rem 1rem; }
+.fl-month:hover { background: var(--surface-sunken); }
+.fl-month > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--accent); }
+.fl-month > span { flex: 1; min-width: 0; }
+.fl-month b, .fl-month small { display: block; }
+.fl-month small { font-size: .8125rem; color: var(--text-muted); }
+.mf-list { margin: 0; padding: 0; list-style: none; }
+.mf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem 1rem; padding: .5rem 1.25rem; border-top: 1px solid var(--border-soft); font-weight: 550; }
+.mf-row > span:first-child { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.mf-row small { font-weight: 400; font-size: .75rem; color: var(--text-muted); }
+.mf-row .seg { flex: none; }
+.mf-row .seg-item { min-height: 2.25rem; }
+.mf-lang { border-top: 0; padding-block: .75rem; }
+.mf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .625rem; }
+.mf-foot p { flex: 1 1 8rem; margin: 0; color: var(--text-muted); font-size: .875rem; }
+.mf-foot .is-over { color: var(--status-critical); font-weight: 600; }
+@media (max-width: 640px) { .mf-row { padding-inline: 1rem; } .mf-foot .btn { flex: 1 1 100%; } }
+.ntf-files { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding-inline: .75rem; font-size: .8125rem; font-weight: 600; color: var(--accent); }
+.ntf-files svg { width: 1rem; height: 1rem; }
+
+/* "Earlier checks" of a wallet or a card (partials/past_checks.html) */
+.pc-box > summary { cursor: pointer; list-style: none; border-bottom-color: transparent; }
+.pc-box > summary::-webkit-details-marker { display: none; }
+.pc-box > summary > svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--text-muted); transition: transform .2s; }
+.pc-box[open] > summary { border-bottom-color: var(--border-soft); }
+.pc-box[open] > summary > svg { transform: rotate(180deg); }
+.pc-list { margin: 0; padding: 0; list-style: none; }
+.pc-list li { display: flex; align-items: center; gap: .75rem; padding: .625rem 1.25rem; border-top: 1px solid var(--border-soft); }
+.pc-list li:first-child { border-top: 0; }
+.pc-list li > span:first-child { flex: 1; min-width: 0; }
+.pc-list b, .pc-list small { display: block; }
+.pc-list small { font-size: .75rem; color: var(--text-muted); }
+.pc-sum { font-weight: 650; font-variant-numeric: tabular-nums; }
+.pc-list i { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 999px; background: var(--status-good-bg); color: var(--status-good); }
+.pc-list i[data-tone="warn"] { background: var(--status-warn-bg); color: var(--status-warn); }
+.pc-list i svg { width: .875rem; height: .875rem; }
+@media (max-width: 640px) { .pc-list li { padding-inline: 1rem; } }

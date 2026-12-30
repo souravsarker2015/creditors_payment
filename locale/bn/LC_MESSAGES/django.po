@@ -63539,3 +63539,134 @@ msgstr "দিনে গড়ে"
 msgctxt "money"
 msgid "Before"
 msgstr "আগে"
+
+msgid "PDFs and Excel sheets a person picks to come with that email, under “How your files look”. 0: nobody gets files."
+msgstr "“আপনার ফাইল দেখতে যেমন” পাতা থেকে যে PDF ও Excel বেছে নেওয়া হয়, সেগুলো ওই ইমেইলের সাথে যায়। 0 দিলে কেউ ফাইল পাবেন না।"
+
+msgid "Most files one monthly email may carry"
+msgstr "মাসের এক ইমেইলে সর্বোচ্চ কয়টি ফাইল"
+
+msgid "Your files every month"
+msgstr "প্রতি মাসে আপনার ফাইল"
+
+msgid "Pick PDFs and Excel sheets to come with it"
+msgstr "এর সাথে আসার PDF ও Excel বেছে নিন"
+
+msgid "your files"
+msgstr "আপনার ফাইল"
+
+msgid "With this email"
+msgstr "এই ইমেইলের সাথে"
+
+msgid "Couldn't come along this time"
+msgstr "এবার আসতে পারেনি"
+
+msgid "Pick other files"
+msgstr "অন্য ফাইল বেছে নিন"
+
+msgid "an Excel, .txt, .md or .csv file, or an export from Anki or Quizlet. You can drop it on the box too"
+msgstr "একটা Excel, .txt, .md বা .csv ফাইল, বা Anki বা Quizlet থেকে নামানো ফাইল। বাক্সের ওপর টেনে এনেও ছাড়তে পারেন"
+
+msgid "That file is too big (over 2 MB)."
+msgstr "ফাইলটা বেশি বড় (2 MB-র বেশি)।"
+
+msgid "No questions found in it. Put the questions in the first column and the answers in the second."
+msgstr "এতে কোনো প্রশ্ন পাওয়া যায়নি। প্রথম কলামে প্রশ্ন আর দ্বিতীয় কলামে উত্তর রাখুন।"
+
+msgid "Pick the ones to get by email on the 1st, by themselves"
+msgstr "মাসের 1 তারিখে নিজে নিজে ইমেইলে কোনগুলো আসবে বেছে নিন"
+
+msgid "Tick a file first."
+msgstr "আগে একটা ফাইল বেছে নিন।"
+
+msgid "You hide amounts in emails, so no files are sent."
+msgstr "আপনি ইমেইলে টাকার অঙ্ক লুকিয়ে রাখেন, তাই ফাইল পাঠানো হয় না।"
+
+msgid "%(card)s: the last bill"
+msgstr "%(card)s: শেষ বিল"
+
+msgid "Saved. No files come with the email."
+msgstr "সেভ হয়েছে। ইমেইলের সাথে কোনো ফাইল আসবে না।"
+
+msgid "One was sent a moment ago. Try again in a minute."
+msgstr "একটু আগেই একটা পাঠানো হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।"
+
+msgid "Sent to %(email)s. Look in your inbox."
+msgstr "%(email)s ঠিকানায় পাঠানো হয়েছে। ইনবক্স দেখুন।"
+
+msgid "On the 1st, with the email about your month: the files you pick here, for the month that ended. A copy of your accounts, without opening the app."
+msgstr "মাসের 1 তারিখে, মাসের হিসাবের ইমেইলের সাথে: এখানে বেছে নেওয়া ফাইল, শেষ হওয়া মাসের। অ্যাপ না খুলেই আপনার হিসাবের একটা কপি।"
+
+msgid "There's no email address in your account"
+msgstr "আপনার অ্যাকাউন্টে ইমেইল ঠিকানা নেই"
+
+msgid ", then the files can come."
+msgstr ", তাহলে ফাইল আসতে পারবে।"
+
+msgid "The monthly email is off here"
+msgstr "মাসের ইমেইল এখানে বন্ধ আছে"
+
+msgid "You can still pick your files. They start coming when the admin turns that email on."
+msgstr "ফাইল এখনই বেছে রাখতে পারেন। অ্যাডমিন ইমেইলটা চালু করলে আসা শুরু হবে।"
+
+msgid "You hide amounts in emails"
+msgstr "আপনি ইমেইলে টাকার অঙ্ক লুকিয়ে রাখেন"
+
+msgid "Files show them, so none are sent."
+msgstr "ফাইলে অঙ্ক দেখা যায়, তাই কোনোটা পাঠানো হয় না।"
+
+msgid "last month"
+msgstr "গত মাসের"
+
+msgid "Language of the files"
+msgstr "ফাইলগুলোর ভাষা"
+
+msgid "of %(most)s at most"
+msgstr "সর্বোচ্চ %(most)s-এর মধ্যে"
+
+msgid "Save, and send me one now"
+msgstr "সেভ করুন, আর এখনই একটা পাঠান"
+
+msgid "Earlier checks"
+msgstr "আগের মেলানোগুলো"
+
+msgid "%(a)s put right in all"
+msgstr "মোট %(a)s ঠিক করা হয়েছে"
+
+msgid "corrected by %(a)s"
+msgstr "%(a)s দিয়ে ঠিক করা"
+
+msgid "Exam notes: questions and answers by subject and chapter. Paste a list from ChatGPT, Claude, Anki or Quizlet, or open an Excel or .csv file. Spaced repetition brings each question back before you forget it, and ⋮ → Practice test times you and scores you chapter by chapter. Opened once, a subject also works with no internet."
+msgstr "পরীক্ষার নোট: বিষয় আর অধ্যায় ধরে প্রশ্ন ও উত্তর। ChatGPT, Claude, Anki, Quizlet বা Excel বা .csv ফাইল থেকে তালিকা পেস্ট করুন। ভুলে যাওয়ার আগেই স্পেসড রিপিটিশন প্রতিটি প্রশ্ন ফিরিয়ে আনে, আর ⋮ → অনুশীলন পরীক্ষা সময় ধরে অধ্যায় অনুযায়ী ফল দেখায়। একবার খোলা বিষয় ইন্টারনেট ছাড়াও চলে।"
+
+msgid "%(n)s file comes with the email on the 1st"
+msgid_plural "%(n)s files come with the email on the 1st"
+msgstr[0] "মাসের 1 তারিখের ইমেইলে %(n)sটি ফাইল আসে"
+msgstr[1] "মাসের 1 তারিখের ইমেইলে %(n)sটি ফাইল আসে"
+
+msgid "One email carries %(n)s file at most. Untick a few."
+msgid_plural "One email carries %(n)s files at most. Untick a few."
+msgstr[0] "এক ইমেইলে সর্বোচ্চ %(n)sটি ফাইল যায়। কয়েকটা বাদ দিন।"
+msgstr[1] "এক ইমেইলে সর্বোচ্চ %(n)sটি ফাইল যায়। কয়েকটা বাদ দিন।"
+
+msgid "Saved. %(n)s file comes with the email about each month."
+msgid_plural "Saved. %(n)s files come with the email about each month."
+msgstr[0] "সেভ হয়েছে। প্রতি মাসের ইমেইলের সাথে %(n)sটি ফাইল আসবে।"
+msgstr[1] "সেভ হয়েছে। প্রতি মাসের ইমেইলের সাথে %(n)sটি ফাইল আসবে।"
+
+msgid "%(c)s of %(n)s matched without a correction"
+msgid_plural "%(c)s of %(n)s matched without a correction"
+msgstr[0] "%(n)s বারের মধ্যে %(c)s বার নিজেই মিলেছে"
+msgstr[1] "%(n)s বারের মধ্যে %(c)s বার নিজেই মিলেছে"
+
+msgctxt "bullets"
+msgid "List"
+msgstr "তালিকা"
+
+msgctxt "file"
+msgid "No"
+msgstr "না"
+
+msgctxt "a check"
+msgid "matched"
+msgstr "মিলেছে"

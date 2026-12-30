@@ -138,7 +138,7 @@ def exam_subject_view(request, pk):
 def _board_data(request, s):
     """What the board and the overview start with; the questions themselves come a page at a time (notes_api)."""
     return {"api": reverse("work:api_exam_subject", args=[s.pk]), "noteBase": reverse("work:api_exam_note", args=[0])[:-2],
-            "notes": reverse("work:api_exam_notes", args=[s.pk]), "review": reverse("work:exam_review", args=[s.pk]),
+            "notes": reverse("work:api_exam_notes", args=[s.pk]), "fileText": reverse("work:api_exam_file"), "review": reverse("work:exam_review", args=[s.pk]),
             "overview": reverse("work:exam_overview", args=[s.pk]), "back": reverse("work:exam_subject", args=[s.pk]),
             "subject": s.pk, "daysLeft": s.days_left, **exam.counts(s), "categories": exam.category_tree(request.user),
             "categoriesUrl": reverse("work:api_exam_categories"),
@@ -220,6 +220,25 @@ def exam_export_view(request, pk):
 
 
 # ── In-page changes (Work.api) ───────────────────────────────────────────
+@work_required
+@require_POST
+def file_text_api(request):
+    """An Excel file picked under "Paste a list": its questions as text for the box, to look over before they're added. Nothing is saved."""
+    from apps.core import sheets
+
+    f = request.FILES.get("file")
+    if f is None or f.size > 2 * 1024 * 1024:
+        return JsonResponse({"ok": False, "error": _("That file is too big (over 2 MB).")}, status=400)
+    try:
+        data = f.read()
+        text = exam.from_sheet(data) if sheets.is_xlsx(data) else ""
+    except sheets.Unreadable:
+        return JsonResponse({"ok": False, "error": _("That Excel file couldn't be opened.")}, status=400)
+    if not text:
+        return JsonResponse({"ok": False, "error": _("No questions found in it. Put the questions in the first column and the answers in the second.")}, status=400)
+    return JsonResponse({"ok": True, "text": text})
+
+
 def _chapter_of(request):
     return (request.POST.get("chapter") or "").strip()[:exam.MAX_CHAPTER]
 

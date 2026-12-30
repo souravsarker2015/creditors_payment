@@ -46,7 +46,7 @@
 - [এই সপ্তাহ](03-personal-finance/this-week.md) — আজ আর পরের ৬ দিনে কী দেবেন, কার কাছে চাইবেন, কী মিলিয়ে দেখবেন, প্রতিটা এক চাপে
 - [আপনার বছর](03-personal-finance/your-year.md) — পুরো বছর এক পাতায়, সেরা মাস, দেনা-পাওনা তখন আর এখন, আসল খরচ থেকে সামনের বছরের বাজেট
 - [একটা লেনদেনের রসিদ](03-personal-finance/payment-slip.md) — কত দেওয়া হলো আর কত বাকি, কথায় অঙ্ক, PDF আর তৈরি WhatsApp/SMS বার্তা
-- [ওয়ালেটের হিসাব একটা একটা করে মেলানো](03-personal-finance/match-a-wallet.md) — bKash বা ব্যাংকের তালিকার সাথে টিক দিয়ে গরমিল খোঁজা, কোন রেকর্ডে হতে পারে তার ইঙ্গিত; শেষ মেলা মনে রাখা
+- [ওয়ালেটের হিসাব একটা একটা করে মেলানো](03-personal-finance/match-a-wallet.md) — bKash বা ব্যাংকের তালিকার সাথে টিক দিয়ে গরমিল খোঁজা, কোন রেকর্ডে হতে পারে তার ইঙ্গিত; শেষ মেলা মনে রাখা, আগের মেলানোর তালিকা
 - [মেসেজে নিজের কথা](03-personal-finance/your-own-words.md) — WhatsApp/SMS-এর তৈরি মেসেজ নিজের ভাষায়, বাংলা ও ইংরেজিতে
 - [প্রতিজনের নিজের ভাষা](03-personal-finance/language-for-each-person.md) — কারও জন্য বাংলা, কারও জন্য ইংরেজি: মেসেজ, বিবরণী, রসিদ নিজে নিজে সেই ভাষায়
 - [আয়](03-personal-finance/income.md)
@@ -145,8 +145,9 @@
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
 - [উপরের বার ও "All" বাক্স](07-platform/page-bar.md) — কার্ড, পাওনাদার, দেনাদার, দোকান, গৃহস্থালি, খরচ, আয়, ওয়ালেট, বাজেট ও সঞ্চয়, অবদানকারী, খামার, Productivity; নিজের বার বাছা; নতুন পাতা কোথায় লিখতে হয়
-- [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), rich-text নোট (`colornote.py` — লেখার রং, হাইলাইট, মোটা/বাঁকা/দাগ)
+- [সাধারণ utility](07-platform/shared-utilities.md) — Excel download/import (`sheets.py`), রিপোর্ট (`exports.py`), rich-text নোট (`colornote.py` — লেখার রং, হাইলাইট, মোটা/বাঁকা/দাগ, তালিকা, লিংক)
 - [Excel ও PDF নিজের মতো সাজানো, সিরিয়াল নম্বর](07-platform/file-looks.md) — ওপরে-নিচে নিজের লেখা, কলাম, কাগজ, রং, সই; ফাইল বাংলায় বা ইংরেজিতে, দুই ভাষার আলাদা সাজ; পাওনাদার, দেনাদার, দোকান, ওয়ালেট, কার্ড, মার্চেন্ট, অবদানকারী ও সদস্যের নিজের ক্রম
+- [প্রতি মাসে আপনার ফাইল](07-platform/files-every-month.md) — মাসের ১ তারিখের ইমেইলের সাথে নিজের বাছা PDF ও Excel
 - [উপরের বারের ক্যালেন্ডার](07-platform/nav-calendar.md)
 - [উপরের বারের Calculator](07-platform/calculator.md) — সাধারণ ও সায়েন্টিফিক (sin/cos/tan, log, √, xʸ, n!, π, Deg/Rad, Ans); ঋণের EMI ও বছর ধরে হিসাব, কত ঋণ নেওয়া যায়, আগে শোধ, ফ্ল্যাট রেট → আসল রেট, FDR/সঞ্চয়পত্র, DPS, লক্ষ্যের সঞ্চয়, কার্ডে শুধু ন্যূনতম, কার্ডে নগদ তোলার খরচ
 - [ইমেইল ও ব্যাকগ্রাউন্ডের কাজ](07-platform/email-and-background-jobs.md) — admin SMTP দেন (না দিলে .env), সময় ধরা ইমেইল পাতা খুললে নাকি Celery beat + worker দিয়ে, worker থামলে আবার পাতা থেকে; সাম্প্রতিক ইমেইল, শেষ দেখা, Check now; worker ঘণ্টায় নিয়মিত আয়, খরচ, কার্ড কেনাকাটা আর auto-save লেখে (তখন পাতা এগুলো করে না), notification দেখে, দিনে একবার পুরোনো জিনিস গোছায়; রাতে চুপ থাকা (quiet hours); সাপ্তাহিক backup ইমেইলে; কয়েক ঘণ্টা পরপর (৩/৬/১২/২৪ বা যেকোনো ঘণ্টা) backup নির্দিষ্ট ঠিকানায়, শুধু কিছু বদলালে; বাইরের health check (healthchecks.io-তে কাজ ব্যর্থ হলে সঙ্গে সঙ্গে `/fail`); ইমেইলের backup পাসওয়ার্ডে তালা দেওয়া; সকালের সারাংশ ইমেইল; মাসের শুরুতে গত মাসের টাকার হিসাব ইমেইলে; অটো-ডেবিট লেখা; "Your progress" ইমেইলও worker থেকে

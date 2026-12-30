@@ -295,3 +295,31 @@ class SheetWriterTests(TestCase):
         reader = sheets.dict_reader(w.content())
         self.assertEqual(reader.fieldnames, ["Name", "Due"])
         self.assertEqual(list(reader), [{"Name": "Karim", "Due": "2026-05-01"}, {"Name": "Nila", "Due": "12"}])
+
+
+class NoteListsAndLinksTests(TestCase):
+    """Lines of a list and web addresses in a note (core/colornote.py): plain text everywhere, set in and tappable on the page."""
+
+    def html(self, text):
+        from apps.core.colornote import to_html
+        return to_html(text)
+
+    def test_lists(self):
+        self.assertEqual(self.html("Buy:\n• rice\n• [[red]]oil[[/]]\nthen"),
+                         'Buy:<span class="cn-item">• rice</span><span class="cn-item">• <span class="cn cn-red">oil</span></span>then')
+        self.assertEqual(self.html("1. a\n১. খ"), '<span class="cn-item">1. a</span><span class="cn-item">১. খ</span>')
+        self.assertEqual(self.html("5.5 kg\na • b"), "5.5 kg<br>a • b")
+
+    def test_a_style_over_two_lines_and_empty_lines(self):
+        self.assertEqual(self.html("[[b]]x\ny[[/]]"), '<span class="cn cn-b">x</span><br><span class="cn cn-b">y</span>')
+        self.assertEqual(self.html("a\n\nb"), "a<br><br>b")
+
+    def test_links_are_safe(self):
+        got = self.html("see https://a.b/c?x=1&y=2. ok")
+        self.assertIn('<a href="https://a.b/c?x=1&amp;y=2" class="cn-link" target="_blank" rel="noopener noreferrer nofollow">', got)
+        self.assertTrue(got.endswith("</a>. ok"))
+        for bad in ('javascript:alert(1)', 'https://a.b/"onclick=alert(1)', "<b>https://a.b</b>"):
+            html = self.html(bad)
+            self.assertNotIn("<b>", html)
+            self.assertNotIn('"onclick', html)
+            self.assertNotIn('href="javascript', html)

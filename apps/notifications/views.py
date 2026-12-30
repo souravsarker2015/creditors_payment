@@ -127,7 +127,7 @@ def _month_state(user, s):
     if not (s.month_email_on and jobs.background()):
         return None
     on = UserProfile.objects.filter(user=user).values_list("month_email", flat=True).first()
-    return {"on": True if on is None else on, "email": user.email}
+    return {"on": True if on is None else on, "email": user.email, "files": s.month_files_most}
 
 
 def _safety_state(user, s):

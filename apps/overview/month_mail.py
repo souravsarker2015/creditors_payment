@@ -3,7 +3,7 @@ in, what went out and where it went, what was left, beside the month before; and
 
 From the background worker only (core/jobs.py). On for everyone unless the admin turns it off
 (ServerSettings.month_email_on) or the person does (Notifications → Choose what you get). A month with nothing written
-down sends nothing. The figures are the Money report's own (report.build), so the two always agree.
+down sends nothing, unless the person picked files to come with it (core/monthly_files.py). The figures are the Money report's own (report.build), so the two always agree.
 """
 import calendar
 import logging
@@ -96,6 +96,7 @@ class MonthMail:
     late: int = 0
     behind: list = field(default_factory=list)       # goals behind their plan
     farms: list = field(default_factory=list)        # [Farm]
+    files: object = None                             # what comes with it (core/monthly_files.Made)
 
     @property
     def net(self):
@@ -117,6 +118,8 @@ class MonthMail:
         if self.farms and not self.data["entries"]:          # only the farm has anything written down
             f = self.farms[0]
             return (_("%(farm)s lost %(a)s") if f.loss else _("%(farm)s made %(a)s")) % {"farm": f.name, "a": money(f.loss or f.profit)}
+        if self.files and self.files.files and not self.data["entries"]:
+            return _("your files")
         if self.net > 0:
             return _("%(a)s left over") % {"a": money(self.net)}
         if self.net < 0:
@@ -154,6 +157,7 @@ def build(user, today):
 def send(user, today=None, force=False):
     """Email one person last month. Returns "sent", "nothing" (no records that month: not asked again) or "failed"."""
     from apps.business.core.summary import site_url
+    from apps.core import monthly_files
 
     today = today or timezone.localdate()
     if not user.email:
@@ -162,14 +166,18 @@ def send(user, today=None, force=False):
     with translation.override(lang):
         m = build(user, today)
         mark = f"{m.start:%Y-%m}"
-        if not m.data["entries"] and not m.farms and not force:
+        m.files = monthly_files.make(user, m.start, m.end)
+        if not m.data["entries"] and not m.farms and not m.files.files and not force:
             UserProfile.objects.filter(user=user).update(month_email_sent=mark)
             return "nothing"
         ctx = {"m": m, "d": m.data, "user": user, "base": site_url(), "page": reverse("money_report") + f"?month={mark}",
-               "farm_page": reverse("business:statement"), "upcoming": reverse("upcoming"), "settings_url": reverse("notifications") + "#choose"}
+               "farm_page": reverse("business:statement"), "upcoming": reverse("upcoming"), "settings_url": reverse("notifications") + "#choose",
+               "files_page": reverse("monthly_files")}
         subject = _("Your %(month)s: %(headline)s") % {"month": date_format(m.start, "F"), "headline": m.headline()}
         msg = EmailMultiAlternatives(subject, render_to_string("overview/email/month.txt", ctx), None, [user.email])
         msg.attach_alternative(render_to_string("overview/email/month.html", ctx), "text/html")
+        for name, body, kind in m.files.files:
+            msg.attach(name, body, kind)
     try:
         msg.send()
     except Exception:  # noqa: BLE001 — a mail outage never stops the others: tried again in an hour

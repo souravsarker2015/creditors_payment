@@ -914,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "year_page_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "year_page_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -953,6 +953,7 @@ class NotifySettingsForm(forms.ModelForm):
                            "in their bell that needs them. Each person can turn it off on their Notifications page."),
             "month_email_on": _("From the background worker, at the morning reminder's hour: money in and out last month, what was "
                                 "saved, and where most of it went. Each person can turn it off on their Notifications page."),
+            "month_files_most": _("PDFs and Excel sheets a person picks to come with that email, under “How your files look”. 0: nobody gets files."),
             "safety_email_on": _("From the background worker, a day after the money one: new devices, wrong passwords and PINs, downloads and changes "
                                  "to the account. Each person can turn it off on their Notifications page."),
             "sheet_check_months": _("In the bell, when nobody has looked at it for that long, even if nothing changed. For people who have written on it or printed it."),
@@ -967,7 +968,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "year_page_days"))
+        return _keep_saved(self, ("month_files_most", "notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "year_page_days"))
 
 
 class CardUseSettingsForm(forms.ModelForm):

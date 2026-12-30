@@ -115,6 +115,8 @@ class UserProfile(models.Model):
     # The last page they opened by hand, kept to the hour (signins.mark_used): a trusted person may only look when this is old (trusted.py).
     used_at = models.DateTimeField(null=True, blank=True, editable=False)
     month_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)     # the last month emailed: "2026-12"
+    # The files that come with that email (core/monthly_files.py): {"expenses": "pdf", "lang": "bn"}; a wallet's or a card's is on it.
+    month_files = models.JSONField(default=dict, blank=True, editable=False)
     # The account's month: new devices, wrong tries, copies of the data (accounts/safety_mail.py), from the worker.
     safety_email = models.BooleanField(_("Email me a short security summary each month"), default=True)
     safety_email_sent = models.CharField(max_length=7, blank=True, default="", editable=False)
@@ -473,6 +475,7 @@ class ServerSettings(models.Model):
     text_balance_at = models.DateTimeField(null=True, blank=True, editable=False)
     # ── How last month went, by email on the 1st (overview/month_mail.py) — worker only ──
     month_email_on = models.BooleanField(_("Email everyone how their month went, on the 1st"), default=True)
+    month_files_most = models.PositiveSmallIntegerField(_("Most files one monthly email may carry"), default=8, validators=[MaxValueValidator(20)])
     # ── New devices, wrong tries and downloads of the month, by email on the 2nd (accounts/safety_mail.py) — worker only ──
     safety_email_on = models.BooleanField(_("Email everyone a short security summary of the month, on the 2nd"), default=True)
     # ── "Is your sheet still right?" (accounts/sheet.check_due) and an unfinished practice run (accounts/trusted.unfinished) ──

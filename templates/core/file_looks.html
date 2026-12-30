@@ -9,6 +9,7 @@
       <p class="page-subtitle">{% translate "Every Excel sheet and PDF you can download. Pick one and give it your own text, columns, paper and colour." %}</p>
     </div>
   </header>
+  {% if monthly %}<a href="{% url 'monthly_files' %}" class="card fl-month">{% include "partials/icon.html" with name="mail" %}<span><b>{% translate "Your files every month" %}</b><small>{% if picked %}{% blocktranslate count n=picked %}{{ n }} file comes with the email on the 1st{% plural %}{{ n }} files come with the email on the 1st{% endblocktranslate %}{% else %}{% translate "Pick the ones to get by email on the 1st, by themselves" %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
   {% for name, kinds in areas %}
   <section class="card">
     <div class="card-header"><h2 class="card-title">{{ name }}</h2></div>

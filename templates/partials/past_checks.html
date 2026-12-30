@@ -1,0 +1,7 @@
+{% load i18n ui %}{% comment %}
+The earlier checks of a wallet or a card (past: core/matched.Past): when, what it held, and whether it took a correction.
+{% endcomment %}<details class="card pc-box"><summary class="card-header"><div><h2 class="card-title">{% translate "Earlier checks" %}</h2>
+  <p class="card-subtitle">{% blocktranslate count n=past.checks|length with c=past.clean %}{{ c }} of {{ n }} matched without a correction{% plural %}{{ c }} of {{ n }} matched without a correction{% endblocktranslate %}{% if past.off %} · {% blocktranslate with a=past.off|money %}{{ a }} put right in all{% endblocktranslate %}{% endif %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <ul class="pc-list" role="list">{% for c in past.checks %}
+    <li><span><b>{{ c.day|date:"j M Y" }}</b><small>{% if c.fixed %}{% blocktranslate with a=c.fixed|signed_money %}corrected by {{ a }}{% endblocktranslate %}{% else %}{% translate "matched" context "a check" %}{% endif %}</small></span><span class="pc-sum">{{ c.balance|money }}</span>{% if c.fixed %}<i data-tone="warn" aria-hidden="true">{% include "partials/icon.html" with name="edit" %}</i>{% else %}<i data-tone="good" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</i>{% endif %}</li>{% endfor %}
+  </ul></details>

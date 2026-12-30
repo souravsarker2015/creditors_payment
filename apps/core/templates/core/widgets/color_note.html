@@ -33,6 +33,7 @@
       </span>
     </span>
     <span class="cn-sep" aria-hidden="true"></span>
+    <button type="button" class="cn-btn" @mousedown.prevent="list()" @click="$event.detail === 0 && list()" title="{% translate 'List' context 'bullets' %}" aria-label="{% translate 'List' context 'bullets' %}">{% include "partials/icon.html" with name="list" %}</button>
     <button type="button" class="cn-btn cn-clear" @mousedown.prevent="apply('clear')" @click="$event.detail === 0 && apply('clear')" title="{% translate 'Clear formatting' %}" aria-label="{% translate 'Clear formatting' %}">{% include "partials/icon.html" with name="x" %}<span class="cn-clear-text">{% translate "Clear" %}</span></button>
   </div>
   <div class="form-input cn-area" contenteditable="true" role="textbox" aria-multiline="true" x-ref="area" id="{{ widget.attrs.id }}-box"

@@ -17,7 +17,10 @@
 {% translate "This month" %}
 {% if m.to_pay %}- {% blocktranslate with a=m.to_pay|money %}{{ a }} to pay — dues, installments and card bills{% endblocktranslate %}
 {% endif %}{% if m.to_collect %}- {% blocktranslate with a=m.to_collect|money %}{{ a }} to collect{% endblocktranslate %}
-{% endif %}{% endif %}{% if base %}
+{% endif %}{% endif %}{% if m.files.names %}
+{% translate "With this email" %}: {{ m.files.names|join:", " }}
+{% endif %}{% if m.files.left %}{% translate "Couldn't come along this time" %}: {{ m.files.left|join:", " }}
+{% endif %}{% if base %}
 {% translate "Open the full report" %}: {{ base }}{{ page }}
 {% endif %}
 {% translate "You get this once a month. Turn it off on the Notifications page, under “Choose what you get”." %}

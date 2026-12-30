@@ -4,6 +4,8 @@ When the app and the bank say the same (wallets/match.py, cards/match.py, "Check
 records are noted on it (`matched`, a small JSON). At the next check since() tells what is new, what of the earlier ones was changed or
 removed, and whether something older moved: those are the only places a difference can come from.
 
+Each check is also one line of `match_log`: the day, what it held and by how much it had to be corrected (past() for the page).
+
 The note has days, amounts and names, no record numbers: a backup put back gives new numbers, and this still holds.
 """
 from collections import Counter
@@ -20,6 +22,7 @@ from .templatetags.ui import money, signed_money
 ZERO = Decimal(0)
 DAYS = 120                     # how far back the records are noted one by one…
 KEEP = 150                     # …and at most this many: what is older is one sum
+LOG = 36                       # checks remembered: three years of monthly ones
 NEAR = 1                       # under a taka is rounding, as in cards/match.py
 
 
@@ -71,13 +74,54 @@ def note(moves, balance, day):
             "before": str(balance - sum((m.amount for m in recent), ZERO)), "last": [[m.date.isoformat(), str(m.amount), m.title[:60]] for m in recent]}
 
 
-def keep(thing, moves, balance, day):
-    """It matches: noted on the wallet or card, which counts as checked that day. Returns what was noted before."""
-    before, said = thing.matched, note(moves, balance, day)
-    if said != before or thing.checked_on != day:
-        type(thing).objects.filter(pk=thing.pk).update(checked_on=day, matched=said)
-        thing.checked_on, thing.matched = day, said
+def keep(thing, moves, balance, day, fixed=ZERO):
+    """It matches: noted on the wallet or card, which counts as checked that day. `fixed`: the correction it took, if it did. Returns what
+    was noted before."""
+    before, said, log = thing.matched, note(moves, balance, day), _logged(thing.match_log, balance, day, fixed)
+    if said != before or thing.checked_on != day or log != thing.match_log:
+        type(thing).objects.filter(pk=thing.pk).update(checked_on=day, matched=said, match_log=log)
+        thing.checked_on, thing.matched, thing.match_log = day, said, log
     return before
+
+
+def _logged(log, balance, day, fixed):
+    """The log with this check in it, newest first: one line a day, its corrections added up."""
+    log = list(log or [])
+    if log and log[0]["day"] == day.isoformat():
+        fixed += Decimal(log[0]["fixed"])
+        log = log[1:]
+    return [{"day": day.isoformat(), "balance": f"{balance:.2f}", "fixed": f"{fixed:.2f}"}, *log][:LOG]
+
+
+@dataclass
+class Check:
+    day: date
+    balance: Decimal
+    fixed: Decimal             # 0: it matched by itself
+
+    @property
+    def size(self):
+        return abs(self.fixed)
+
+
+@dataclass
+class Past:
+    checks: list               # [Check], newest first
+
+    @property
+    def clean(self):
+        return sum(1 for c in self.checks if not c.fixed)
+
+    @property
+    def off(self):
+        """All the corrections together, + and − apart from each other's cancelling: how much went unwritten."""
+        return sum((c.size for c in self.checks), ZERO)
+
+
+def past(thing):
+    """The earlier checks of a wallet or card, or None before the first."""
+    rows = [Check(date.fromisoformat(r["day"]), Decimal(r["balance"]), Decimal(r["fixed"])) for r in thing.match_log or []]
+    return Past(rows) if rows else None
 
 
 def since(kept, moves, balance):

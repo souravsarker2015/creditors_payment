@@ -95,7 +95,7 @@ def _save(user, typed, today):
 
     for model, letter in ((Wallet, "w"), (Card, "c")):                 # writing first: the balances read after are the last word
         model.objects.filter(user=user, pk__in=[int(k[1:]) for k in typed if k[0] == letter]).update(checked_on=today)
-    fixed = []
+    fixed, put = [], {}
     for r in rows(user):
         diff = typed[r.key] - r.shown if r.key in typed else 0
         if not diff:
@@ -105,9 +105,10 @@ def _save(user, typed, today):
         else:
             Adjustment.objects.create(wallet=r.thing, amount=diff, date=today, note=_("Checked"))
         fixed.append((r.thing, diff))
+        put[r.key] = diff
     for r in rows(user):                                               # what each holds now is where its next check starts from
         if r.key in typed:
-            (cards if r.is_card else wallets).keep(r.thing, today)
+            (cards if r.is_card else wallets).keep(r.thing, today, put.get(r.key, 0))
     return fixed
 
 

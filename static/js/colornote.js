@@ -5,7 +5,8 @@
    Toolbar: undo, redo · bold, italic, underline · text colour, highlight (the button gives the last one used, its ▾
    opens the colours) · clear. Keys: Ctrl/⌘+B, I, U, Z, Shift+Z / Y. With words selected a button styles them (and they
    stay selected, so more can follow); pressed again it takes the style off. With nothing selected it's for what you
-   type next. Pasting brings plain text only. The box is redrawn after each change, so undo is the editor's own. */
+   type next. The list button starts the lines with "• "; Enter goes on with a list ("• " or "1. "), and once more on an empty
+   line ends it; "- " at the start of a line becomes "• ". Pasting brings plain text only. The box is redrawn after each change, so undo is the editor's own. */
 (function () {
   var FG = ["red", "amber", "green", "blue", "purple", "gray"], BG = ["yellow", "green", "blue", "pink", "orange", "purple"];
   var FLAGS = ["b", "i", "u"];
@@ -97,13 +98,15 @@
         if (/^(B|STRONG)$/.test(n.nodeName)) inner.b = true;
         if (/^(I|EM)$/.test(n.nodeName)) inner.i = true;
         if (n.nodeName === "U") inner.u = true;
+        if (/^(DIV|P)$/.test(n.nodeName) && !n.textContent && n.querySelectorAll("br").length === 1) return;     // an empty line: the <div> said so already
         walk(n, inner, out);
       }
     });
     return out;
   }
 
-  function read(box) { return walk(box, plainStyle(), []); }
+  /* (an emptied box keeps one <br> of the browser's: that isn't a line) */
+  function read(box) { return !box.textContent && box.querySelectorAll("br").length < 2 ? [] : walk(box, plainStyle(), []); }
   function textOf(runs) { return runs.map(function (r) { return r.t; }).join(""); }
 
   function chars(runs) {
@@ -140,6 +143,15 @@
     }
     return [box, box.childNodes.length];
   }
+
+  /* a line of a list: "• milk", "2. rice" */
+  var ITEM = /^(?:•|([0-9]{1,2})\.) /;
+  function lineAt(text, pos) {
+    var from = text.lastIndexOf("\n", pos - 1) + 1, to = text.indexOf("\n", pos);
+    if (to < 0) to = text.length;
+    return { from: from, to: to, text: text.slice(from, to) };
+  }
+  function letters(text) { return text.split("").map(function (ch) { return withText(plainStyle(), ch); }); }
 
   document.addEventListener("alpine:init", function () {
     window.Alpine.data("colorNote", function () {
@@ -282,6 +294,66 @@
           this.select(s, e);                                     // still selected: more can follow
           this.track();
         },
+        /* the lines of the selection become a list, or stop being one */
+        list: function () {
+          var area = this.$refs.area;
+          this.menu = "";
+          this.track();
+          if (!this.last) {
+            if (textOf(read(area)).trim()) { this.showTip(); area.focus(); return; }
+            this.last = [0, 0];                                  // an empty note: the list starts it
+          }
+          this.sync();
+          this.remember();
+          var all = chars(read(area)), text = textOf(all), s = this.last[0], e = Math.min(this.last[1], text.length), at = [], pos = lineAt(text, s).from;
+          for (;;) {
+            var line = lineAt(text, pos);
+            at.push(line);
+            pos = line.to + 1;
+            if (pos > e || line.to >= text.length) break;
+          }
+          var some = at.filter(function (l) { return l.text.trim(); });
+          if (!some.length) some = at.slice(0, 1);
+          var off = some.every(function (l) { return ITEM.test(l.text); }), first = s, last = e;
+          some.slice().reverse().forEach(function (l) {
+            var m = ITEM.exec(l.text), had = m ? m[0].length : 0, add = off ? [] : letters("• ");
+            all.splice.apply(all, [l.from, had].concat(add));
+            if (l.from <= s) first = Math.max(l.from, s + add.length - had);
+            last += add.length - had;
+          });
+          this.draw(serialize(merge(all)).replace(/\n$/, ""));
+          this.select(first, Math.max(first, last));
+          this.track();
+        },
+        /* "- " typed at the start of a line: "• " */
+        list1: function (l) {
+          this.sync();
+          this.remember();
+          var all = chars(read(this.$refs.area));
+          all.splice.apply(all, [l.from, 1].concat(letters("• ")));
+          this.draw(serialize(merge(all)).replace(/\n$/, ""));
+          this.select(l.from + 2, l.from + 2);
+          this.track();
+        },
+        /* Enter inside a list. True when it was handled here. */
+        nextItem: function () {
+          var all = chars(read(this.$refs.area)), text = textOf(all), s = this.last[0], line = lineAt(text, s), m = ITEM.exec(line.text), to;
+          if (!m || s - line.from < m[0].length) return false;
+          this.sync();
+          this.remember();
+          if (!line.text.slice(m[0].length).trim()) {            // an empty one: the list ends here
+            all.splice(line.from, line.text.length);
+            to = line.from;
+          } else {
+            var add = letters("\n" + (m[1] ? (+m[1] + 1) + ". " : "• "));
+            all.splice.apply(all, [s, this.last[1] - s].concat(add));
+            to = s + add.length;
+          }
+          this.draw(serialize(merge(all)).replace(/\n$/, to === line.from ? "\n" : ""));
+          this.select(to, to);
+          this.track();
+          return true;
+        },
         showTip: function () {
           this.tip = true;
           clearTimeout(this._tip);
@@ -300,6 +372,15 @@
             return;
           }
           if (t && t.indexOf("format") === 0) { e.preventDefault(); return; }       // no fonts, sizes… from the browser
+          if (t === "insertParagraph" || t === "insertLineBreak") {
+            this.track();
+            if (this.last && this.nextItem()) { e.preventDefault(); return; }
+          }
+          if (t === "insertText" && e.data === " ") this.track();
+          if (t === "insertText" && e.data === " " && this.last && this.last[0] === this.last[1]) {
+            var now = textOf(read(this.$refs.area)), l = lineAt(now, this.last[0]);
+            if (/^[-*]$/.test(l.text) && this.last[0] === l.to) { e.preventDefault(); this.list1(l); return; }
+          }
           if (Date.now() - this.typedAt > 1200 || /^(insertParagraph|insertLineBreak|delete)/.test(t)) { this.sync(); this.remember(); }
           this.typedAt = Date.now();
           if (this.pending && t === "insertText" && e.data && this.last && this.last[0] === this.last[1]) {

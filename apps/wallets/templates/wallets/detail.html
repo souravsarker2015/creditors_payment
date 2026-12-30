@@ -63,6 +63,8 @@
     {% endif %}
   </section>
 
+  {% if past %}{% include "partials/past_checks.html" %}{% endif %}
+
   <div class="wallet-manage">
     <form method="post" action="{% url 'wallet_toggle' w.pk %}">
       {% csrf_token %}

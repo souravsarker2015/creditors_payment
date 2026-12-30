@@ -444,7 +444,12 @@ def _kind(key):
 def looks_view(request):
     """Every kind of file, by part of the app, with which ones have been set up."""
     done = set(FileLook.objects.filter(user=request.user).values_list("key", flat=True))
+    from . import monthly_files
+
+    monthly = monthly_files.most()
+    picked = sum(1 for rows in monthly_files.files(request.user).values() for f in rows if f.picked) if monthly else 0
     return render(request, "core/file_looks.html", {
+        "monthly": monthly, "picked": picked,
         "areas": [(name, [(k, k.key in done) for k in KINDS.values() if k.area == key]) for key, name in AREAS]})
 
 

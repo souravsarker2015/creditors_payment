@@ -450,7 +450,13 @@
   })();
 
   /* ── Expose for the page components ──────────────────────────────────── */
-  window.Work = { api: api, ask: ask, toast: toast, undoable: undoable, play: play, tick: tick, audio: ctx, ringGap: RING_GAP, sounds: Object.keys(SOUNDS), notify: notify, askNotify: askNotify, clock: clock, hm: hm, cfg: CFG, flush: flush, recall: recall, store: store, putImages: putImages, shrinkImage: shrinkImage, zen: { on: zenOn, off: zenOff, toggle: zenToggle } };
+  /* a file sent for the server to read: no queue, it needs a connection */
+  function send(url, fd) {
+    return fetch(url, { method: "POST", body: fd, credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "fetch", Accept: "application/json" } })
+      .then(function (r) { return r.json(); });
+  }
+
+  window.Work = { api: api, send: send, ask: ask, toast: toast, undoable: undoable, play: play, tick: tick, audio: ctx, ringGap: RING_GAP, sounds: Object.keys(SOUNDS), notify: notify, askNotify: askNotify, clock: clock, hm: hm, cfg: CFG, flush: flush, recall: recall, store: store, putImages: putImages, shrinkImage: shrinkImage, zen: { on: zenOn, off: zenOff, toggle: zenToggle } };
 
   /* ── Focus (Pomodoro): one engine for every page ──────────────────────
    * The session lives in localStorage (by its end time), so it keeps going

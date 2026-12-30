@@ -499,3 +499,38 @@ class SpacedRepetitionTests(TestCase):
         self.client.post(reverse("work:api_exam_subject", args=[self.s.pk]), {"action": "reset"})
         self.n.refresh_from_db()
         self.assertEqual((self.n.is_known, self.n.due_on), (False, None))
+
+
+class ExcelFileTests(Base):
+    """An Excel file under "Paste a list": read by the server into the box."""
+
+    def send(self, *rows, raw=None):
+        import io
+
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        if raw is None:
+            wb, out = openpyxl.Workbook(), io.BytesIO()
+            for row in rows:
+                wb.active.append(row)
+            wb.save(out)
+            raw = out.getvalue()
+        return self.client.post(reverse("work:api_exam_file"), {"file": SimpleUploadedFile("q.xlsx", raw)})
+
+    def test_named_columns_with_chapters_and_long_answers(self):
+        r = self.send(["My list"], ["Chapter", "Question", "Answer"], ["Force", "What is it?", "A push,\nor a pull"], ["Force", "Its unit?", None], ["Heat", "What is heat?", "Energy"])
+        found = exam.parse(r.json()["text"])
+        self.assertEqual([(n["chapter"], n["question"], n["answer"]) for n in found],
+                         [("Force", "What is it?", "A push,\nor a pull"), ("Force", "Its unit?", ""), ("Heat", "What is heat?", "Energy")])
+
+    def test_two_plain_columns_and_one(self):
+        self.assertEqual(qa(exam.parse(self.send(["Capital of France", "Paris"], ["H2O", "Water"]).json()["text"])), [("Capital of France", "Paris"), ("H2O", "Water")])
+        self.assertEqual(qa(exam.parse(self.send(["What is a force?"], ["What is heat?"]).json()["text"])), [("What is a force?", ""), ("What is heat?", "")])
+
+    def test_what_cannot_be_read(self):
+        for r in (self.send(raw=b"PKnot really"), self.send(raw=b"plain"), self.send(), self.client.post(reverse("work:api_exam_file"))):
+            self.assertEqual(r.status_code, 400)
+            self.assertTrue(r.json()["error"])
+        self.client.logout()
+        self.assertNotEqual(self.send(["a", "b"]).status_code, 200)

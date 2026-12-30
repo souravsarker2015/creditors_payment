@@ -394,11 +394,19 @@
         },
         openFile: function (file) {
           var self = this;
+          if (file && /\.xlsx$/i.test(file.name)) {            // Excel: the server reads it (nothing is saved)
+            var fd = new FormData(); fd.append("file", file);
+            Work.send(D.fileText, fd).then(function (r) {
+              if (!r || !r.ok) { toast((r && r.error) || t("notSaved"), "warn"); return; }
+              self.many = true; self.paste = r.text;
+            }, function () { toast(t("notSaved"), "warn"); });
+            return;
+          }
           readFile(file).then(function (text) { self.many = true; self.paste = text; }, function () { toast(t("notSaved"), "warn"); });
         },
         dropFile: function (e) {
           var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (f && (/^text\//.test(f.type) || /\.(md|markdown|txt|csv|tsv)$/i.test(f.name))) { e.preventDefault(); this.openFile(f); }
+          if (f && (/^text\//.test(f.type) || /\.(md|markdown|txt|csv|tsv|xlsx)$/i.test(f.name))) { e.preventDefault(); this.openFile(f); }
         },
         copyPrompt: function () { copy(this.$refs.prompt.value).then(function () { toast(t("copied"), "good"); }); },
         /* one card */

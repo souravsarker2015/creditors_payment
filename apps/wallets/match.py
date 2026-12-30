@@ -49,10 +49,10 @@ def moves_of(rows):
     return [matched.Move(m.date, m.amount, " · ".join(x for x in (m.title, " ".join(m.detail.split())) if x), m) for m in reversed(rows)]
 
 
-def keep(w, today):
+def keep(w, today, fixed=ZERO):
     """The app and the wallet say the same now: noted (after whatever put it right was saved)."""
     rows, balance = services.history(w)
-    return matched.keep(w, moves_of(rows), balance, today)
+    return matched.keep(w, moves_of(rows), balance, today, fixed)
 
 
 def periods(since, today, new=None):
@@ -140,7 +140,7 @@ def _look(w, key, mine, today):
         "w": w, "p": p, "periods": every, "app": app, "bank": bank, "diff": diff, "gap": gap, "more": diff is not None and diff > 0,
         "entries": records, "own": [m for m in rows if m.kind == "adjust"], "ticked": len(ticked), "left": left, "all_ticked": bool(records) and not left,
         "explained": bool(diff) and bool(ticked) and bool(left) and abs(-sum((e.debt for e in left), ZERO) - diff) < NEAR,
-        "hints": found[:3], "new": new, "here": here, "today": today, "mobile": w.kind == WalletKind.MOBILE,
+        "hints": found[:3], "new": new, "past": matched.past(w), "here": here, "today": today, "mobile": w.kind == WalletKind.MOBILE,
         "add_expense": reverse("expense_create") + f"?wallet={w.pk}&{add}", "add_out": reverse("wallet_transfer") + f"?from={w.pk}&{add}",
         "add_in": reverse("wallet_transfer") + f"?to={w.pk}&{add}", "back": reverse("wallet_detail", args=[w.pk]),
     }

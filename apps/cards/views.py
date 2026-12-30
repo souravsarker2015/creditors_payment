@@ -2188,7 +2188,7 @@ def card_correct_view(request, pk):
             _over_warning(request, c)
         else:
             messages.info(request, _("That's what the app shows already — nothing to correct."))
-        match.keep(c, _today())
+        match.keep(c, _today(), diff)
     else:
         messages.error(request, _("Enter what you really owe on the card."))
     return redirect("card_detail", pk=c.pk)
