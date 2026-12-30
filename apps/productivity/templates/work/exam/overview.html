@@ -32,6 +32,7 @@
       <button type="button" class="wexo-tool" :class="answers && 'is-on'" @click="answers = !answers" :aria-pressed="answers.toString()"
               :data-tip="answers ? '{{ _("Hide the answers — test yourself")|escapejs }}' : '{{ _("Show every answer")|escapejs }}'">
         {% icon "book" %}<span x-text="answers ? '{{ _("Hide answers")|escapejs }}' : '{{ _("Show answers")|escapejs }}'"></span></button>
+      <button type="button" class="wexo-tool" data-hl-pen aria-pressed="false" x-show="answers" aria-label="{% translate 'Highlighter pen' %}" data-tip="{% translate 'Highlighter pen: tap a sentence to highlight it (H)' %}">{% icon "highlighter" %}</button>
       {% include "work/exam/_category_filter.html" %}
       <button type="button" class="wexo-tool" @click="zoom(-1)" :disabled="size <= 0.85" aria-label="{% translate 'Smaller text' %}" data-tip="{% translate 'Smaller text' %}"><small>A</small></button>
       <button type="button" class="wexo-tool" @click="zoom(1)" :disabled="size >= 1.4" aria-label="{% translate 'Bigger text' %}" data-tip="{% translate 'Bigger text' %}"><b>A</b></button>

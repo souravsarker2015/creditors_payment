@@ -105,6 +105,9 @@ def _texts():
         "hlBar": _("Highlight"), "hlIn": _("Highlight: %(colour)s"), "hlRemove": _("Take the highlight off"),
         "hlOff": _("Highlight taken off"), "hlYellow": _("Yellow"), "hlGreen": _("Green"), "hlBlue": _("Blue"), "hlPink": _("Pink"), "hlPurple": _("Purple"),
         "hlNotFound": _("Couldn't highlight that here — switch to Write and choose it there."),
+        "copyWords": _("Copy"), "hlCard": _("Make a flashcard of it"), "cardQuestion": _("Question"), "cardAnswer": _("Answer"), "cardMake": _("Add the flashcard"),
+        "cardMade": _("Flashcard added"), "openIt": _("Open"), "cancel": _("Cancel"),
+        "hlPen": _("Highlighter pen"), "hlPenTap": _("Tap a sentence to highlight it"), "hlPenDrag": _("Click a sentence, or drag over words"), "hlDone": _("Done"),
         # timers, the stopwatch and ringing (static/js/clock.js)
         "timer": _("Timer"), "timesUp": _("Time's up"), "plusMinute": _("+1 min"), "timerDeleted": _("Timer deleted"), "min": _("min"),
         "timerEndedAway": _("it ended while the app was closed."), "defaultsBack": _("Back to the usual settings."),

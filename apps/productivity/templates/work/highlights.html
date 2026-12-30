@@ -1,0 +1,60 @@
+{% extends "work/base.html" %}
+{% load i18n work %}
+
+{% block title %}{% translate "My highlights" %} | {% translate "Productivity" %}{% endblock %}
+
+{% block work %}
+{# Everything highlighted in notes and exam answers (highlights.py): read it again here, or go to it in its note #}
+<header class="wp-head">
+  <div class="min-w-0"><h1 class="wp-title">{% translate "My highlights" %}</h1>
+    <p class="wp-sub">{% if total %}{% blocktranslate count n=total %}{{ n }} highlight in your notes and exam answers{% plural %}{{ n }} highlights in your notes and exam answers{% endblocktranslate %}{% else %}{% translate "What you highlight in notes and exam answers comes together here." %}{% endif %}</p></div>
+  {% if total %}<div class="wp-actions"><a href="{% url 'work:highlights_export' %}{% if asked %}?{{ asked }}{% endif %}" class="btn btn-secondary" download>{% icon "download" %}{% translate "Download" %}</a></div>{% endif %}
+</header>
+
+{% if today %}
+<a class="card whl-today" href="{{ today.url }}" data-hl="{{ today.color }}">
+  <small>{% icon "sparkles" %}{% translate "One to remember today" %}</small>
+  <p>{{ today.text }}</p>
+  <span>{{ today.icon }} {{ today.title }}{% if today.question %} · {{ today.question }}{% elif today.under %} · {{ today.under }}{% endif %}</span>
+</a>
+{% endif %}
+
+{% if total or filtered %}
+<form method="get" class="whl-bar" role="search">
+  {% if color %}<input type="hidden" name="color" value="{{ color }}">{% endif %}
+  <div class="input-icon wf-search">{% icon "search" %}
+    <input type="search" name="q" value="{{ q }}" class="form-input input-compact" placeholder="{% translate 'Find in your highlights' %}" data-work-search aria-label="{% translate 'Find in your highlights' %}"></div>
+  <select name="kind" class="form-input input-compact" aria-label="{% translate 'From' %}" onchange="this.form.requestSubmit()">
+    <option value="">{% translate "Notes and exam notes" %}</option><option value="note"{% if kind == "note" %} selected{% endif %}>{% translate "Notes" %}</option><option value="exam"{% if kind == "exam" %} selected{% endif %}>{% translate "Exam notes" %}</option></select>
+  <div class="whl-colors" role="group" aria-label="{% translate 'Colour' %}">
+    {% for c, name in names %}<a href="?{% if color != c %}color={{ c }}{% if query %}&{{ query }}{% endif %}{% else %}{{ query }}{% endif %}" class="hl-dot{% if color == c %} is-last{% endif %}" data-hl-c="{{ c }}" aria-label="{{ name }}"{% if color == c %} aria-current="true"{% endif %} title="{{ name }}"></a>{% endfor %}
+  </div>
+  {% if filtered %}<a href="{% url 'work:highlights' %}" class="btn btn-ghost btn-sm">{% translate "Clear" %}</a>{% endif %}
+</form>
+{% endif %}
+
+<div class="whl-list">
+  {% for g in groups %}
+  <section class="card whl-group">
+    <h2><a href="{{ g.url }}">{% if g.icon %}<span class="wn-ico" aria-hidden="true">{{ g.icon }}</span>{% elif g.kind == "exam" %}{% icon "exam" %}{% else %}{% icon "note" %}{% endif %}<span>{{ g.title }}</span></a><small class="num">{{ g.rows|length }}</small></h2>
+    <ul>
+      {% for r in g.rows %}{% ifchanged r.question r.under %}{% if r.question or r.under %}<li class="whl-under">{{ r.question|default:r.under }}</li>{% endif %}{% endifchanged %}
+      <li class="whl-row" data-hl="{{ r.color }}"><a href="{{ r.url }}" title="{% translate 'Open it where it is' %}">{{ r.text }}</a>
+        <button type="button" class="icon-btn" data-copy="{{ r.text }}" aria-label="{% translate 'Copy' %}" data-tip="{% translate 'Copy' %}">{% icon "copy" %}</button></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <div class="card whl-none">
+    <span class="wd-empty-icon">{% icon "highlighter" %}</span>
+    {% if filtered %}<p><b>{% translate "No highlight matches." %}</b></p>
+    {% else %}<p><b>{% translate "Nothing highlighted yet" %}</b></p>
+    <ol><li>{% translate "Open a note or a subject and tap “Read it”." %}</li>
+      <li>{% translate "Choose words and pick a colour — or turn on the pen and just tap a sentence." %}</li>
+      <li>{% translate "Come back here to read only what mattered." %}</li></ol>
+    <div class="whl-none-acts"><a href="{% url 'work:notes' %}" class="btn btn-secondary">{% icon "note" %}{% translate "Notes" %}</a><a href="{% url 'work:exam' %}" class="btn btn-secondary">{% icon "exam" %}{% translate "Exam notes" %}</a></div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if more %}<p class="wp-sub whl-more">{% blocktranslate count n=more %}{{ n }} more: find it by a word or a colour, or download them all.{% plural %}{{ n }} more: find them by a word or a colour, or download them all.{% endblocktranslate %}</p>{% endif %}
+{% endblock %}

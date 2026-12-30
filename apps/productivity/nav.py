@@ -27,6 +27,7 @@ GROUPS = [
     ]),
     (gettext_lazy("Notes & know-how"), [
         ("work:notes", N_("Notes"), N_("Everything you wrote down: open, change or find one"), "note", "write document"),
+        ("work:highlights", N_("My highlights"), N_("Everything you highlighted in notes and exam answers"), "highlighter", "marked underline quotes reread"),
         ("work:diagrams", N_("Diagrams"), N_("Mind maps, flows and system designs"), "diagram", "mind map draw system design"),
         ("work:snippets", N_("Snippets"), N_("Bits of code to use again"), "code", "code copy"),
         ("work:tools", N_("Dev tools"), N_("JSON, time, text and other small helpers"), "wrench", "json base64 regex"),
@@ -79,7 +80,7 @@ AREA = Area(
     usual=("work:today", "work:tasks", "work:notes", "work:calendar", "work:projects", "work:time", "work:focus"),
     short=SHORT, covers=COVERS,
     # The pages with a list or a figure to look at. Not where you write, draw, read, focus or sit an exam: nothing else belongs there.
-    pages=r"^work:(today|dashboard|tasks|plan|week|calendar|projects?|sprints?|roadmaps|time|habits?|notes|diagrams|snippets|tools|exam|exam_subject"
+    pages=r"^work:(today|dashboard|tasks|plan|week|calendar|projects?|sprints?|roadmaps|time|habits?|notes|highlights|diagrams|snippets|tools|exam|exam_subject"
           r"|exam_overview|cards|deck|learning|paths|jobs?|offers|prep|questions|prep_topic|prep_contents|patterns|stories|review|wrapup|journal"
           r"|goals?|reports|report_\w+|settings|help)$",
     forms=r"^$", hint=gettext_lazy("Nothing by that name. Try another word, like “task” or “note”."), home="work:today",

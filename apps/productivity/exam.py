@@ -787,5 +787,5 @@ def plain(text):
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"(?m)^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)", "", text)
     text = re.sub(r"==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)      # highlights, any colour
-    text = re.sub(r"[*_`|]|==|\\[()[\]]|\$\$?", "", text)
+    text = re.sub(r"(?<!\w)_+|_+(?!\w)|[*`|]|==|\\[()[\]]|\$\$?", "", text)
     return " ".join(text.split())

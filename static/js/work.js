@@ -2376,17 +2376,32 @@
       return "[" + shown.replace(/([\\*_`\[\]])/g, "\\$1") + "](" + CFG.urls.noteGo + "?title=" + encodeURIComponent(title.trim()).replace(/\(/g, "%28").replace(/\)/g, "%29") + ")";
     });
   }
-  /* ==highlighted== words (as Obsidian writes them), or in a colour: =={green}words== — outside code; on a review
-     card's front they're the blanks (cloze). HL_RE finds them in Markdown; the n-th match is the n-th <mark> drawn. */
+  /* ==highlighted== words (as Obsidian writes them), or in a colour: =={green}words== — `code` can be among them, code
+     alone never makes one; on a review card's front they're the blanks (cloze). HL_RE finds them in hlMask(Markdown);
+     the n-th match is the n-th <mark> drawn. */
   var HL_COLORS = ["yellow", "green", "blue", "pink", "purple"];
   var HL_RE = /==(?:\{(yellow|green|blue|pink|purple)\})?(?=[^\s=])((?:[^=\n]|=(?!=))+?)(?<=\S)==/g;     // (one = inside is fine: a = b)
   var CODE_SPLIT = /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]+`)/;
-  function highlights(text) {
-    return String(text || "").split(CODE_SPLIT).map(function (part, i) {
-      return i % 2 ? part : part.replace(HL_RE, function (all, color, words) {
-        return "<mark" + (color && color !== "yellow" ? ' data-hl="' + color + '"' : "") + ">" + words + "</mark>";
-      });
+  /* The same text, as long, with what can't hold a highlight's marks covered: a ``` block by line ends (no highlight goes
+     over it), `code`, formulas, addresses and tags by a sign of their own — a == in them starts and ends nothing. */
+  var HL_COVER = "\uE000";
+  function cover(all) { return HL_COVER.repeat(all.length); }
+  function hlMask(src) {
+    return String(src || "").split(CODE_SPLIT).map(function (part, i) {
+      if (i % 2) return /^`[^`]/.test(part) ? cover(part) : "\n".repeat(part.length);
+      if (window.katex) part = part.replace(/\$\$[^$]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g, cover)
+        .replace(/(^|[^\\$\w])(\$(?!\s)[^\n$]+?(?<!\s)\$)(?!\w)/g, function (all, pre, tex) { return pre + cover(tex); });
+      return part.replace(/!\[[^\]\n]*\]\([^)\n]*\)|\[\[[^\[\]|\n]*\||<\/?[a-zA-Z][^>\n]*>/g, cover)
+        .replace(/(\])(\([^)\n]*\))/g, function (all, end, to) { return end + cover(to); })
+        .replace(/https?:\/\/[^\s<>()\]]+?(?===(?:[\s.,;:!?)|]|$)|[\s<>()\]]|$)/g, cover);
     }).join("");
+  }
+  function highlights(text) {
+    text = String(text || "");
+    if (text.indexOf("==") < 0) return text;
+    return hlSpans(text).reduceRight(function (out, h) {
+      return out.slice(0, h.s) + "<mark" + (h.color !== "yellow" ? ' data-hl="' + h.color + '"' : "") + ">" + out.slice(h.inS, h.inE) + "</mark>" + out.slice(h.e);
+    }, text);
   }
   /* ![[Another note]] (or ![[Note#Heading]]) on a line of its own: a box that Work.enrich fills with that
      note (a plain link until then, and where nothing fills it); written in a sentence it's just a link */
@@ -3122,15 +3137,31 @@
     if (!e) { toast(back ? t("nothingToUndo", "Nothing to undo.") : t("nothingToRedo", "Nothing to redo.")); return; }
     (back ? e.undo : e.redo)();
     to.push(e);
-    toast(back ? t("undone", "Undone") + " · " + t("redoHow", "Ctrl+Shift+Z redoes") : t("redone", "Redone"));
+    toast(back ? t("undone", "Undone") + (coarse() ? "" : " · " + t("redoHow", "Ctrl+Shift+Z redoes")) : t("redone", "Redone"));
   }
   // a change made in the preview is kept once it's done: what the text was before it, and is now
-  function liveCommit(el) {
+  function liveStep(el) {
     var st = el && el._live;
-    if (!st || st.committed == null || st.text === st.committed) { if (st) st.committed = st.text; return; }
+    if (!st || st.committed == null || st.text === st.committed) { if (st) st.committed = st.text; return null; }
     var before = st.committed, after = st.text;
     st.committed = after;
-    undoPush({ alive: function () { return d.contains(el); }, undo: function () { liveSetAll(el, before); }, redo: function () { liveSetAll(el, after); } });
+    return { alive: function () { return d.contains(el); }, undo: function () { liveSetAll(el, before); }, redo: function () { liveSetAll(el, after); } };
+  }
+  function liveCommit(el) { var step = liveStep(el); if (step) undoPush(step); }
+  /* Parts whose Markdown was just changed (a highlight): only those are drawn anew — all of a long note drawn again, 30,000
+     elements, was felt at each highlight. When the note falls into other parts than before, all of it. */
+  function liveChanged(el, list) {
+    var st = el._live, n = st.split.blocks.length, md = list.map(function (i) { return st.split.blocks[i] && st.split.blocks[i].md; });
+    liveText(el); st.split = liveSplit(st.text);
+    if (st.split.blocks.length !== n || list.some(function (i, k) { return !st.split.blocks[i] || st.split.blocks[i].md !== md[k]; })) { liveDraw(el); return; }
+    list.forEach(function (i) {
+      var old = el.querySelector(':scope > .md-block[data-i="' + i + '"]'), tmp = d.createElement("div");
+      if (!old) return;
+      tmp.innerHTML = liveBlockHtml(st, st.split.blocks[i], i);
+      var made = tmp.firstElementChild; old.replaceWith(made);
+      Work.enrich(made, { note: st.opts.note });
+    });
+    st.drawn = st.text;
   }
   function liveSetAll(el, text) {
     var st = el._live;
@@ -3160,22 +3191,43 @@
   function hlOpen(c) { return "==" + (c && c !== "yellow" ? "{" + c + "}" : ""); }
   // the highlights in the Markdown (outside code), in order: [{s, e, inS, inE, color}] — s…e with the marks, inS…inE the words
   function hlSpans(src) {
-    var out = [], pos = 0;
-    String(src || "").split(CODE_SPLIT).forEach(function (part, i) {
-      if (!(i % 2)) {
-        var re = new RegExp(HL_RE.source, "g"), m;
-        while ((m = re.exec(part))) {
-          var s = pos + m.index, open = 2 + (m[1] ? m[1].length + 2 : 0);
-          out.push({ s: s, e: s + m[0].length, inS: s + open, inE: s + m[0].length - 2, color: m[1] || "yellow" });
-        }
-      }
-      pos += part.length;
+    var out = [], re = new RegExp(HL_RE.source, "g"), mask = hlMask(src), m;
+    while ((m = re.exec(mask))) {
+      var open = 2 + (m[1] ? m[1].length + 2 : 0);
+      out.push({ s: m.index, e: m.index + m[0].length, inS: m.index + open, inE: m.index + m[0].length - 2, color: m[1] || "yellow" });
+    }
+    return out;
+  }
+  var LINE_MARKS = /^[ \t]*(?:(?:>[ \t]?)+|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|\[![\w-]+\][+-]?[ \t]*|<\/?(?:details|summary|div|p|table|thead|tbody|tr|t[dh]|ul|ol|li|h[1-6]|blockquote|section|center)\b[^>]*>[ \t]*)*/;
+  var TABLE_RULE = /^[ \t>]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+  // the places in line n that can be marked: [[from, to]] — the words after its "- " or "## ", each cell of a table's row
+  function hlPieces(lines, masks, n, tables) {
+    var line = lines[n], mask = masks[n];
+    if (!mask.trim() || TABLE_RULE.test(line) && (tables[n] || /-{3}/.test(line)) || /^[ \t>]*\$\$/.test(line)) return [];
+    if (!tables[n]) {
+      var lead = LINE_MARKS.exec(line)[0].length, end = /(?:<\/(?:details|summary|div|p|t[dhr]|li|h[1-6]|blockquote|section|center)>[ \t]*)*$/.exec(line).index;
+      return [[Math.min(lead, end), end]];
+    }
+    var out = [], from = 0;
+    for (var i = 0; i <= line.length; i++) {
+      if (i < line.length && (line.charAt(i) !== "|" || line.charAt(i - 1) === "\\")) continue;
+      if (i > from) out.push([from, i]);
+      from = i + 1;
+    }
+    return out;
+  }
+  function hlTables(lines) {              // which lines are rows of a table: {n: true}
+    var out = {};
+    lines.forEach(function (line, n) {
+      if (!n || line.indexOf("|") < 0 || !TABLE_RULE.test(line) || lines[n - 1].indexOf("|") < 0) return;
+      out[n - 1] = out[n] = true;
+      for (var k = n + 1; k < lines.length && lines[k].trim() && lines[k].indexOf("|") >= 0; k++) out[k] = true;
     });
     return out;
   }
-  var LINE_MARKS = /^[ \t]*(?:(?:>[ \t]?)+|#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)*/;
   /* src with s…e highlighted in `color` — or, with color null, its highlights taken off. A highlight can't cross
-     a line, so each line chosen gets its own (without its "- " or "## "). Returns { text, s, e } (the words, chosen). */
+     a line or a table's cell, so each line (each cell) chosen gets its own, without its "- " or "## ".
+     Returns { text, s, e } (the words, chosen). */
   function hlApply(src, s, e, color) {
     src = String(src || "");
     var spans = hlSpans(src).filter(function (h) { return h.s < e && h.e > s; });
@@ -3193,175 +3245,484 @@
       s = map(s); e = map(e);
     }
     if (!color) return { text: src, s: s, e: Math.max(s, e) };
-    var out = src.slice(0, s), first = -1, last = s, open2 = hlOpen(color);
-    src.slice(s, e).split("\n").forEach(function (line, n, all) {
-      var lead = n === 0 && s > 0 && src.charAt(s - 1) !== "\n" ? 0 : (LINE_MARKS.exec(line) || [""])[0].length;
-      var body = line.slice(lead), l = body.length - body.trimStart().length, r = body.trimEnd().length;
-      if (r > l && body.slice(l, r).indexOf("==") < 0) {     // (words with == in them can't be marked: it would end early)
-        var words = body.slice(l, r);
-        var piece = line.slice(0, lead + l) + open2 + words + "==" + body.slice(r);
-        if (first < 0) first = out.length + lead + l + open2.length;
-        out += piece; last = out.length - body.slice(r).length - 2;
-      } else out += line;
-      if (n < all.length - 1) out += "\n";
+    var lines = src.split("\n"), mask = hlMask(src), masks = [], at = 0, tables = src.indexOf("|") < 0 ? {} : hlTables(lines), open2 = hlOpen(color), out = "", done = 0, first = -1, last = s;
+    lines.forEach(function (line) { masks.push(mask.slice(at, at + line.length)); at += line.length + 1; });
+    at = 0;
+    lines.forEach(function (line, n) {
+      if (at < e && at + line.length > s) hlPieces(lines, masks, n, tables).forEach(function (piece) {
+        var a = Math.max(s, at + piece[0]), z = Math.min(e, at + piece[1]);
+        while (a < z && /[\s=]/.test(src.charAt(a))) a++;
+        while (z > a && /[\s=]/.test(src.charAt(z - 1))) z--;
+        if (z <= a || mask.slice(a, z).indexOf("==") >= 0) return;          // (words with == in them can't be marked: it would end early)
+        if (color !== "yellow" ? false : /^\{(?:yellow|green|blue|pink|purple)\}/.test(src.slice(a, z))) return;
+        out += src.slice(done, a) + open2;
+        if (first < 0) first = out.length;
+        out += src.slice(a, z); last = out.length; out += "=="; done = z;
+      });
+      at += line.length + 1;
     });
-    out += src.slice(e);
+    out += src.slice(done);
     return { text: out, s: first < 0 ? s : first, e: first < 0 ? s : last };
   }
 
-  // Where words chosen while reading are in the Markdown: the same letters, with any marks (** _ ` == [ ]( ) between them
-  var HL_GAP = "(?:[*_~`\\[]|\\]\\([^)\\s]*\\)|\\]|==(?:\\{[a-z]+\\})?)*";
-  var HL_WS = HL_GAP + "\\s+(?:(?:>|[-*+]|\\d+[.)]|#{1,6}|\\[[ xX]\\])[ \\t]+)*" + HL_GAP;
-  function hlFind(src, words, nth) {
-    words = words.replace(/ /g, " ").trim();
-    if (!words || words.length > 3000) return null;
-    var pat = "";
-    for (var i = 0; i < words.length; i++) {
-      var c = words.charAt(i);
-      if (/\s/.test(c)) { while (i + 1 < words.length && /\s/.test(words.charAt(i + 1))) i++; pat += HL_WS; continue; }
-      pat += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (i < words.length - 1 && !/\s/.test(words.charAt(i + 1)) ? HL_GAP : "");
-    }
-    var re, m, found = [];
-    try { re = new RegExp(pat, "g"); } catch (e) { return null; }
-    // only outside code, as highlights() draws them
-    var pos = 0;
-    src.split(CODE_SPLIT).forEach(function (part, k) {
-      if (!(k % 2)) { re.lastIndex = 0; while ((m = re.exec(part))) { found.push([pos + m.index, pos + m.index + m[0].length]); if (!m[0].length) re.lastIndex++; } }
-      pos += part.length;
+  /* ── Where words chosen while reading are in the Markdown ──
+     hlText(src): the words as they're drawn, without spaces, and where each letter is in the Markdown —
+     { text, from: [], to: [], whole: [[s, e, words from, words to, code]] } (whole: **bold**, `code`, [a link](…): what can't be cut in two). */
+  var ENTITY = /^&(?:amp|lt|gt|quot|apos|nbsp|#\d{1,6}|#x[\da-fA-F]{1,6});/, ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  function hlText(src) {
+    var out = { text: "", from: [], to: [], whole: [] }, skip = new Uint8Array(src.length + 1), letters = [];
+    function hide(a, z) { for (var i = a; i < z; i++) skip[i] = 1; }
+    hlSpans(src).forEach(function (h) { hide(h.s, h.inS); hide(h.inE, h.e); });
+    src.replace(/\[\[([^\[\]\n]{1,200})\]\]/g, function (all, inner, at) {
+      var bar = inner.indexOf("|"); hide(at, at + 2 + (bar < 0 ? 0 : bar + 1)); hide(at + all.length - 2, at + all.length);
+      out.whole.push([at, at + all.length, 0, 0, true]);
     });
-    if (!found.length) return null;
-    var at = found[Math.min(nth, found.length - 1)], a = at[0], b = at[1];
-    // the marks right around them come too: **bold** stays bold, inside the highlight
-    function mark(ch, nb) { return ch === "*" || ch === "~" || ch === "`" || (ch === "_" && !/\w/.test(nb || "")); }
-    while (a > 0 && mark(src.charAt(a - 1), src.charAt(a - 2))) a--;
-    while (b < src.length && mark(src.charAt(b), src.charAt(b + 1))) b++;
-    return [a, b];
+    if (window.katex) {
+      var maths = hlMask(src), n = 0;
+      src.replace(/\$\$[^$]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^\n$]+?(?<!\s)\$/g, function (all, at) {
+        if (maths.charAt(at) === HL_COVER && maths.charAt(at + all.length - 1) === HL_COVER) { hide(at, at + all.length); out.whole.push([at, at + all.length, 0, 0, true]); n++; }
+      });
+    }
+    function letter(c, a, z) { if (!skip[a] && !/\s/.test(c)) { letters.push(c); out.from.push(a); out.to.push(z); } }
+    function words(a, z) {                                  // plain words, as they are
+      for (var i = a; i < z; i++) {
+        var c = src.charAt(i), m = c === "&" && ENTITY.exec(src.slice(i, i + 10));
+        if (m) {
+          var name = m[0].slice(1, -1), v = ENTITIES[name] || String.fromCodePoint(name.charAt(1) === "x" ? parseInt(name.slice(2), 16) : +name.slice(1) || 32);
+          letter(v, i, i + m[0].length); i += m[0].length - 1;
+        } else letter(c, i, i + 1);
+      }
+    }
+    var cur = 0;
+    function find(raw, end) { var at = raw ? src.indexOf(raw, cur) : -1; return at >= 0 && at + raw.length <= end ? at : -1; }
+    function leaf(raw, end) {                               // (a list's or a quote's own signs may stand between its lines)
+      raw.split("\n").forEach(function (line) {
+        line = line.trim(); if (!line) return;
+        var at = find(line, end); if (at < 0) return;
+        words(at, at + line.length); cur = at + line.length;
+      });
+    }
+    function walk(tokens, end) {
+      (tokens || []).forEach(function (tk) {
+        var type = tk.type, raw = tk.raw || "", at = type === "text" && !tk.tokens ? -1 : find(raw, end), stop = at < 0 ? end : at + raw.length;
+        if (at > cur) cur = at;
+        if (type === "space" || type === "hr" || type === "br" || type === "def" || type === "image" || type === "checkbox") { if (at >= 0) cur = stop; return; }
+        if (type === "code") { if (at >= 0) { cur = stop; } return; }
+        if (type === "html") {
+          if (at < 0) return;
+          raw.split(/(<[^>]*>)/).forEach(function (bit, i) { if (!(i % 2)) words(cur, cur + bit.length); cur += bit.length; });
+          return;
+        }
+        if (type === "escape") { if (at >= 0) { letter(tk.text, at, stop); cur = stop; } return; }
+        if (type === "codespan") {
+          if (at < 0) return;
+          var ticks = /^`+/.exec(raw)[0].length, f0 = letters.length;
+          for (var i = at + ticks; i < stop - ticks; i++) letter(src.charAt(i), i, i + 1);
+          out.whole.push([at, stop, f0, letters.length, true]); cur = stop; return;
+        }
+        if (type === "table") {
+          tk.header.concat.apply(tk.header, tk.rows).forEach(function (cell) { walk(cell.tokens, stop); });
+          if (at >= 0) cur = stop;
+          return;
+        }
+        if (type === "list") { tk.items.forEach(function (it) { walk([it], stop); }); if (at >= 0) cur = stop; return; }
+        if (tk.tokens && tk.tokens.length) {
+          var f = letters.length, inline = type === "strong" || type === "em" || type === "del" || type === "link";
+          if (inline && at >= 0) cur = at + (type === "link" ? (raw.charAt(0) === "[" || raw.charAt(0) === "<" ? 1 : 0) : type === "em" ? 1 : type === "del" ? /^~+/.exec(raw)[0].length : 2);
+          walk(tk.tokens, stop);
+          if (inline && at >= 0) out.whole.push([at, stop, f, letters.length, false]);
+          if (at >= 0) cur = stop;
+          return;
+        }
+        leaf(raw || tk.text || "", end);
+      });
+    }
+    var toks = null;
+    try { if (window.marked) toks = marked.lexer(src, { gfm: true, breaks: true }); } catch (e) { toks = null; }
+    if (toks) walk(toks, src.length); else words(0, src.length);
+    out.text = letters.join("");
+    return out;
   }
-  function hlCount(hay, needle) {
-    if (!needle) return 0;
-    var n = 0, i = hay.indexOf(needle);
-    while (i >= 0) { n++; i = hay.indexOf(needle, i + needle.length); }
+  function hlCount(hay, needle, before) {                    // how many times (starting before that letter)
+    var n = 0, i = needle ? hay.indexOf(needle) : -1;
+    while (i >= 0 && (before == null || i < before)) { n++; i = hay.indexOf(needle, i + 1); }
     return n;
   }
-  // the part being read that holds these words: { el (drawn from one piece of Markdown), get(), set(md) }
+  /* The words chosen, letters from…to of what's drawn (`shown`, without spaces) → where they are in the Markdown: [s, e],
+     grown to the whole of a `code`, a **bold** or a [link](…) they'd cut in two. null: not there. */
+  function hlPlace(src, shown, from, to) {
+    var x = hlText(src), want = shown.slice(from, to), at = -1;
+    if (!want) return null;
+    if (x.text === shown) at = from;
+    else {
+      var nth = hlCount(shown, want, from), all = hlCount(x.text, want), i;
+      if (!all) return null;
+      nth = Math.min(nth, all - 1);
+      for (i = -1; nth >= 0; nth--) i = x.text.indexOf(want, i + 1);
+      at = i;
+    }
+    var s = x.from[at], e = x.to[at + want.length - 1], again = true;
+    while (again) {
+      again = false;
+      x.whole.forEach(function (w) {
+        if (w[1] <= s || w[0] >= e || (s <= w[0] && e >= w[1])) return;       // apart from it, or all of it in already
+        var all = w[4] || s < w[0] || e > w[1] || (x.from[w[2]] >= s && x.to[w[3] - 1] <= e);      // `code`, half in, or every word of it: with its marks
+        if (all) { s = Math.min(s, w[0]); e = Math.max(e, w[1]); again = true; }
+      });
+    }
+    return [s, e];
+  }
+  function hlFind(src, words, nth) {                         // the nth time these words are in it: [s, e]
+    var x = hlText(src).text, want = String(words || "").replace(/\s+/g, ""), i = -1;
+    if (!want) return null;
+    nth = Math.min(nth || 0, hlCount(x, want) - 1);
+    if (nth < 0) return null;
+    for (; nth >= 0; nth--) i = x.indexOf(want, i + 1);
+    return hlPlace(src, x, i, i + want.length);
+  }
+
+  // the part being read that holds these words: { el (drawn from one piece of Markdown), box (its note or answer), get() }
   function hlTarget(node) {
     var el = node && (node.nodeType === 1 ? node : node.parentElement);
-    if (!el || !el.closest || el.closest(".md-edit, textarea, input, .wn-embed, .md-menu")) return null;
+    if (!el || !el.closest || el.closest(".md-edit, textarea, input, .wn-embed, .md-menu, .wn-tasks")) return null;
     var block = el.closest(".md-block"), live = block && block.closest(".md-live");
     if (block && live && live._live) {
       var st = live._live, i = +block.getAttribute("data-i"), b = st.split.blocks[i];
       if (!b || (st.editing && st.editing.i === i)) return null;
-      return { el: block, get: function () { return b.md; }, set: function (md) {
-        if (st.editing) liveFinish(live, false);
-        b.md = md; liveText(live); st.split = liveSplit(st.text); liveDraw(live); liveCommit(live);
-      } };
+      return { el: block, box: live, i: i, get: function () { return b.md; } };
     }
     var own = el.closest("[data-hl-box]");
     if (own && own._hl) {
       var hl = own._hl;            // (kept: the box may be drawn anew, with a fresh one, before an undo)
-      return { el: own, get: function () { return hl.text; }, set: function (md, again) {
-        var was = hl.text;
-        hl.text = md; hl.set(md);
-        if (!again) undoPush({ undo: function () { hl.text = was; hl.set(was); }, redo: function () { hl.text = md; hl.set(md); } });
-      } };
+      return { el: own, box: own, hl: hl, get: function () { return hl.text; } };
     }
     return null;
   }
-  /* What the chosen words would change: { target, range, marks (indexes of the highlights it's in), within (all of it is
-     highlighted already) } — or null when they aren't all in one part that can be highlighted */
-  function hlChoice() {
-    var sel = window.getSelection && window.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
-    var range = sel.getRangeAt(0), a = hlTarget(range.startContainer), z = hlTarget(range.endContainer);
-    if (!a || !z || a.el !== z.el || !range.toString().trim()) return null;
-    var all = a.el.querySelectorAll("mark"), marks = [], within = true, walker = d.createTreeWalker(a.el, NodeFilter.SHOW_TEXT), tn;
-    Array.prototype.forEach.call(all, function (m, n) { if (range.intersectsNode(m)) marks.push(n); });
-    while ((tn = walker.nextNode())) {
-      if (!range.intersectsNode(tn) || !tn.data.trim()) continue;
-      var from = tn === range.startContainer ? range.startOffset : 0, to = tn === range.endContainer ? range.endOffset : tn.data.length;
-      if (tn.data.slice(from, to).trim() && !(tn.parentElement && tn.parentElement.closest("mark"))) { within = false; break; }
+  // The new Markdown of the parts changed, [{target, md}], written — a note's parts together, all of it one step of Undo
+  function hlWrite(list) {
+    var steps = [], lives = [];
+    list.forEach(function (c) {
+      var hl = c.target.hl;
+      if (!hl) { if (lives.indexOf(c.target.box) < 0) lives.push(c.target.box); return; }
+      var was = hl.text, put = function (md) { hl.text = md; hl.set(md); };
+      put(c.md);
+      steps.push({ alive: function () { return true; }, undo: function () { put(was); }, redo: function () { put(c.md); } });
+    });
+    lives.forEach(function (live) {
+      var st = live._live, mine = list.filter(function (c) { return c.target.box === live; });
+      if (st.editing) {                                      // (a part being written is closed first: the ones after it may move down)
+        var was = st.split.blocks.slice(); liveFinish(live, false);
+        mine.forEach(function (c) { var at = st.split.blocks.findIndex(function (b, n) { return b === was[c.target.i] || (n >= c.target.i && b.md === was[c.target.i].md); }); c.target.i = at; });
+      }
+      mine.forEach(function (c) { if (st.split.blocks[c.target.i]) st.split.blocks[c.target.i].md = c.md; });
+      liveChanged(live, mine.map(function (c) { return c.target.i; }));
+      var step = liveStep(live); if (step) steps.push(step);
+    });
+    if (steps.length) undoPush({
+      alive: function () { return steps.some(function (x) { return x.alive(); }); },
+      undo: function () { steps.slice().reverse().forEach(function (x) { if (x.alive()) x.undo(); }); },
+      redo: function () { steps.forEach(function (x) { if (x.alive()) x.redo(); }); },
+    });
+  }
+  // what's drawn in a part that isn't its words: buttons, code (never highlighted), formulas, a note shown inside
+  var HL_NOT = "pre, button, svg, style, script, .katex, .wn-embed, .wn-tasks, .wn-mermaid, .wn-code-bar, .md-handle, .sr-only, [data-hl-not]";
+  function hlWords(el, each) {
+    var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.data.trim() && !n.parentElement.closest(HL_NOT)) each(n);
+  }
+  /* What the chosen words would change: { range, parts: [{ target, marks (its <mark>s touched) }], marks, within (all of it is
+     highlighted already) } — over as many paragraphs, list items, cells and answers as are chosen. null: nothing to highlight there. */
+  function hlChoice(range) {
+    if (!range) {
+      var sel = window.getSelection && window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+      range = sel.getRangeAt(0);
     }
-    return { target: a, range: range, marks: marks, within: within && marks.length > 0 };
+    var root = range.commonAncestorContainer; if (root.nodeType !== 1) root = root.parentElement;
+    if (!root || root.closest(".md-edit, .md-menu, .hl-bar, .hl-penbar")) return null;
+    var parts = [], marks = [], within = true;
+    var see = function (n) {
+      if (!range.intersectsNode(n)) return;
+      var from = n === range.startContainer ? range.startOffset : 0, to = n === range.endContainer ? range.endOffset : n.data.length;
+      if (!n.data.slice(from, to).trim()) return;
+      var p = parts.length && parts[parts.length - 1].target.el.contains(n) ? parts[parts.length - 1] : null;
+      if (!p) { var tg = hlTarget(n); if (!tg) return; p = { target: tg, marks: [] }; parts.push(p); }
+      var m = n.parentElement.closest("mark");
+      if (!m || !p.target.el.contains(m)) within = false;
+      else if (p.marks.indexOf(m) < 0) { p.marks.push(m); marks.push(m); }
+    };
+    if (root.contains(range.startContainer) && range.startContainer === range.endContainer && range.startContainer.nodeType === 3) {
+      if (!range.startContainer.parentElement.closest(HL_NOT)) see(range.startContainer);
+    } else hlWords(root, see);
+    return parts.length ? { range: range, parts: parts, marks: marks, within: within && marks.length > 0 } : null;
+  }
+  // which highlight of the Markdown a <mark> is: the same place among them — or, where some aren't drawn, the same words
+  function hlSpanOf(target, spans, mark, src) {
+    var all = Array.prototype.filter.call(target.el.querySelectorAll("mark"), function (m) { return !m.closest(HL_NOT); }), n = all.indexOf(mark);
+    if (all.length === spans.length) return spans[n];
+    var words = function (v) { return String(v).replace(/\s+/g, ""); }, want = words(mark.textContent);
+    var nth = all.slice(0, n).filter(function (m) { return words(m.textContent) === want; }).length;
+    return spans.filter(function (h) { return hlText(src.slice(h.inS, h.inE)).text === want; })[nth] || spans[n];
   }
   // color: one of HL_COLORS, or null to take it off. Returns false (and says so) when the words can't be found.
-  function hlRead(color) {
-    var ch = hlChoice();
+  function hlRead(color, ch) {
+    ch = ch || hlChoice();
     if (!ch) return false;
-    var tg = ch.target, src = tg.get(), next = null, spans = hlSpans(src);
-    if (ch.within && ch.marks.every(function (n) { return spans[n]; })) {
-      next = src;
-      ch.marks.slice().reverse().forEach(function (n) { var h = spans[n]; next = hlApply(next, h.inS, h.inE, color).text; });
-    } else if (color) {
-      var pre = d.createRange(); pre.selectNodeContents(tg.el); pre.setEnd(ch.range.startContainer, ch.range.startOffset);
-      var words = ch.range.toString(), firstLine = words.trim().split(/\s+/).slice(0, 3).join(" ");
-      var at = hlFind(src, words, hlCount(pre.toString().replace(/\s+/g, " "), firstLine));
-      if (!at) { toast(t("hlNotFound", "Couldn't highlight that here — switch to Write and choose it there."), "warn"); return false; }
-      next = hlApply(src, at[0], at[1], color).text;
-    } else return false;
-    if (next === src) return true;
+    var changes = [], lost = 0;
+    ch.parts.forEach(function (p) {
+      var tg = p.target, src = tg.get(), next = src, spans = hlSpans(src);
+      if (ch.within || !color) {
+        var mine = p.marks.map(function (m) { return hlSpanOf(tg, spans, m, src); }).filter(Boolean);
+        mine.sort(function (a, b) { return b.s - a.s; }).forEach(function (h) { next = hlApply(next, h.inS, h.inE, color).text; });
+      } else {
+        var shown = "", from = -1, to = -1, range = ch.range;
+        hlWords(tg.el, function (n) {
+          var a = n === range.startContainer ? range.startOffset : 0, z = n === range.endContainer ? range.endOffset : n.data.length, letters = function (v) { return v.replace(/\s+/g, ""); };
+          if (range.intersectsNode(n) && n.data.slice(a, z).trim()) {
+            if (from < 0) from = shown.length + letters(n.data.slice(0, a)).length;
+            to = shown.length + letters(n.data.slice(0, z)).length;
+          }
+          shown += letters(n.data);
+        });
+        var at = hlPlace(src, shown, from, to);
+        if (!at) { lost++; return; }
+        next = hlApply(src, at[0], at[1], color).text;
+        if (next === src) { lost++; return; }
+      }
+      if (next !== src) changes.push({ target: tg, md: next });
+    });
+    if (!changes.length) {
+      if (lost) toast(t("hlNotFound", "Couldn't highlight that here — switch to Write and choose it there."), "warn");
+      return !lost;
+    }
     if (color) hlRemember(color);
     window.getSelection().removeAllRanges();
-    tg.set(next);
+    hlWrite(changes);
     // (a highlight shows itself; taking one off is said, with Undo)
-    if (!color) toast(t("hlOff", "Highlight taken off") + " · Ctrl+Z", "", { label: t("undo", "Undo"), run: function () { undoStep(true); } });
+    if (!color) toast(t("hlOff", "Highlight taken off") + (coarse() ? "" : " · Ctrl+Z"), "", { label: t("undo", "Undo"), run: function () { undoStep(true); } });
     return true;
   }
 
-  // the small bar over words chosen while reading
-  var hlBar = null, hlTimer = 0;
-  function hlBarHide() { if (hlBar) hlBar.classList.remove("is-on"); }
-  function hlBarMake() {
-    hlBar = d.createElement("div"); hlBar.className = "hl-bar"; hlBar.setAttribute("role", "toolbar"); hlBar.setAttribute("aria-label", t("hlBar", "Highlight"));
+  // the small bar over words chosen while reading — or over a highlight tapped (its colour, or off)
+  var hlBar = null, hlTimer = 0, hlTapped = null;
+  function hlBarHide() { hlTapped = null; if (hlBar) hlBar.classList.remove("is-on"); }
+  function hlDots() {
     var names = { yellow: t("hlYellow", "Yellow"), green: t("hlGreen", "Green"), blue: t("hlBlue", "Blue"), pink: t("hlPink", "Pink"), purple: t("hlPurple", "Purple") };
-    hlBar.innerHTML = '<span class="hl-bar-label" aria-hidden="true" title="Ctrl+Shift+H · Ctrl+Z">' + HL_PEN + "<kbd>Ctrl Shift H</kbd></span>" + HL_COLORS.map(function (c) {
+    return HL_COLORS.map(function (c) {
       var name = escAttr(t("hlIn", "Highlight: %(colour)s").replace("%(colour)s", names[c]));
       return '<button type="button" class="hl-dot" data-hl-c="' + c + '" title="' + name + '" aria-label="' + name + '"></button>';
-    }).join("") + '<button type="button" class="hl-dot hl-off" data-hl-c="" title="' + escAttr(t("hlRemove", "Take the highlight off")) + '" aria-label="' +
-      escAttr(t("hlRemove", "Take the highlight off")) + '">' + HL_ERASE + "</button>";
+    }).join("");
+  }
+  function hlShowLast(box) { var last = hlLast(); if (box) box.querySelectorAll(".hl-dot[data-hl-c]").forEach(function (b) { b.classList.toggle("is-last", b.getAttribute("data-hl-c") === last); }); }
+  function hlBarMake() {
+    hlBar = d.createElement("div"); hlBar.className = "hl-bar"; hlBar.setAttribute("role", "toolbar"); hlBar.setAttribute("aria-label", t("hlBar", "Highlight"));
+    var act = function (name, words, icon) { return '<button type="button" class="hl-act" data-hl-do="' + name + '" title="' + escAttr(words) + '" aria-label="' + escAttr(words) + '">' + icon + "</button>"; };
+    hlBar.innerHTML = '<span class="hl-bar-label" aria-hidden="true" title="Ctrl+Shift+H · Ctrl+Z">' + HL_PEN + "<kbd>Ctrl Shift H</kbd></span>" + hlDots() +
+      '<button type="button" class="hl-dot hl-off" data-hl-c="" title="' + escAttr(t("hlRemove", "Take the highlight off")) + '" aria-label="' +
+      escAttr(t("hlRemove", "Take the highlight off")) + '">' + HL_ERASE + '</button><i class="md-bubble-sep" aria-hidden="true"></i>' +
+      act("copy", t("copyWords", "Copy"), COPY_ICON) + (CFG.urls && CFG.urls.cardAdd ? act("card", t("hlCard", "Make a flashcard of it"), HL_CARD) : "");
     hlBar.addEventListener("mousedown", function (e) { e.preventDefault(); });          // the words stay chosen
     hlBar.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-hl-c]"); if (!b) return;
-      e.preventDefault(); hlRead(b.getAttribute("data-hl-c") || null); hlBarHide();
+      var b = e.target.closest("[data-hl-c], [data-hl-do]"), ch = hlTapped || hlChoice(); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var what = b.getAttribute("data-hl-do");
+      if (!ch) return hlBarHide();
+      if (what) { var words = hlSaid(ch); hlBarHide(); window.getSelection().removeAllRanges(); if (what === "copy") hlCopy(words); else hlCard(words, ch); return; }
+      hlRead(b.getAttribute("data-hl-c") || null, ch); hlBarHide();
     });
     d.body.appendChild(hlBar);
   }
-  function hlBarShow() {
-    var ch = hlChoice();
+  function hlSaid(ch) {                    // the words of it, as they're read
+    if (ch.tapped) return ch.tapped.textContent.replace(/\s+/g, " ").trim();
+    var sel = window.getSelection();
+    return String(sel && !sel.isCollapsed ? sel : ch.range).replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+  }
+  function hlCopy(words) {
+    var done = function () { toast(t("copied", "Copied")); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(words).then(done, function () { FT.showText(words); }); else FT.showText(words);
+  }
+  /* A flashcard of the words chosen: they're its answer; the question is the heading (or the exam question) over them, to change if you like */
+  function hlCard(words, ch) {
+    var el = ch.parts[0].target.el, box = ch.parts[0].target.box, q = box.getAttribute("data-hl-title") || "", at = ch.tapped || ch.range.startContainer;
+    if (at.nodeType !== 1) at = at.parentElement;
+    Array.prototype.forEach.call((box.classList.contains("md-live") ? box : el).querySelectorAll("h1, h2, h3, h4, h5, h6"), function (h) {
+      if (h !== at && !h.contains(at) && (h.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING)) q = h.textContent.trim();
+    });
+    var dlg = d.createElement("dialog"); dlg.className = "hl-carddlg"; dlg.setAttribute("aria-label", t("hlCard", "Make a flashcard of it"));
+    dlg.innerHTML = '<form method="dialog"><h2>' + HL_CARD + escAttr(t("hlCard", "Make a flashcard of it")) + "</h2><label><span>" + escAttr(t("cardQuestion", "Question")) +
+      '</span><textarea class="form-input" name="front" rows="2" maxlength="2000" required></textarea></label><label><span>' + escAttr(t("cardAnswer", "Answer")) +
+      '</span><textarea class="form-input" name="back" rows="4"></textarea></label><div class="hl-carddlg-foot"><button type="button" class="btn btn-ghost" data-x>' + escAttr(t("cancel", "Cancel")) +
+      '</button><button type="submit" class="btn btn-primary">' + escAttr(t("cardMake", "Add the flashcard")) + "</button></div></form>";
+    d.body.appendChild(dlg);
+    var front = dlg.querySelector("[name=front]"), back = dlg.querySelector("[name=back]");
+    front.value = q; back.value = words;
+    dlg.querySelector("[data-x]").onclick = function () { dlg.close(); };
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    dlg.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault(); if (!front.value.trim()) return;
+      dlg.close();
+      api(CFG.urls.cardAdd, { front: front.value, back: back.value }).then(function (r) {
+        if (r && r.ok) toast(t("cardMade", "Flashcard added"), "good", r.url ? { label: t("openIt", "Open"), run: function () { location.href = r.url; } } : undefined);
+        else if (r && !r.queued) toast(r.error || t("notSaved", "Not saved — check your connection."), "warn");
+      });
+    });
+    dlg.showModal(); (q ? back : front).focus();
+  }
+  function hlBarShow(tap) {
+    var ch = tap || hlTapped || hlChoice();
     if (!ch) return hlBarHide();
     if (!hlBar) hlBarMake();
+    hlTapped = ch.tapped ? ch : null;
+    if (ch.tapped && !ch.tapped.isConnected) return hlBarHide();
     hlBar.classList.toggle("has-marks", ch.marks.length > 0);
-    var last = hlLast();
-    hlBar.querySelectorAll(".hl-dot[data-hl-c]").forEach(function (b) { b.classList.toggle("is-last", b.getAttribute("data-hl-c") === last); });
+    hlBar.classList.toggle("is-tap", !!ch.tapped);
+    hlShowLast(hlBar);
     hlBar.classList.add("is-on");
-    var rs = ch.range.getClientRects(), first = rs[0] || ch.range.getBoundingClientRect(), end = rs[rs.length - 1] || first;
-    var w = hlBar.offsetWidth, h = hlBar.offsetHeight, touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    var rs = (ch.tapped || ch.range).getClientRects(), first = rs[0] || ch.range.getBoundingClientRect(), end = rs[rs.length - 1] || first;
+    var w = hlBar.offsetWidth, h = hlBar.offsetHeight, touch = window.matchMedia && matchMedia("(pointer: coarse)").matches, under = touch && !ch.tapped;
     // on a phone the system's own menu (Copy…) is over the words: this one goes under them
-    var top = touch ? end.bottom + 10 : first.top - h - 8;
-    if (!touch && top < 8) top = end.bottom + 8;
-    if (touch && top + h > innerHeight - 8) top = first.top - h - 10;
+    var top = under ? end.bottom + 10 : first.top - h - 8;
+    if (!under && top < 8) top = end.bottom + 8;
+    if (top + h > innerHeight - 8) top = Math.max(8, first.top - h - 10);
+    if (top < 8 || top + h > innerHeight - 8) top = innerHeight - h - 80;                  // (words longer than the screen)
     var left = Math.max(8, Math.min((touch ? end.left + end.width / 2 : first.left + (rs.length === 1 ? first.width / 2 : 0)) - w / 2, innerWidth - w - 8));
     hlBar.style.top = Math.round(top) + "px"; hlBar.style.left = Math.round(left) + "px";
   }
   var HL_PEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>';
   var HL_ERASE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  var HL_CARD = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="14" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11M10 11v5M7.5 13.5h5"/></svg>';
+  function coarse() { return !!(window.matchMedia && matchMedia("(pointer: coarse)").matches); }
   d.addEventListener("selectionchange", function () {
     clearTimeout(hlTimer);
     hlTimer = setTimeout(function () {
       var sel = window.getSelection();
-      if (!sel || sel.isCollapsed) return hlBarHide();
-      if (!d.querySelector(":active") || (window.matchMedia && matchMedia("(pointer: coarse)").matches)) hlBarShow();
+      if (!sel || sel.isCollapsed) { if (!hlTapped) hlBarHide(); return; }
+      hlTapped = null;
+      if (!d.querySelector(":active") || coarse()) hlBarShow();
     }, 180);
   });
-  d.addEventListener("mouseup", function (e) { if (hlBar && hlBar.contains(e.target)) return; setTimeout(function () { var s = window.getSelection(); if (s && !s.isCollapsed) hlBarShow(); else hlBarHide(); }, 0); });
+  d.addEventListener("mouseup", function (e) {
+    if (hlBar && hlBar.contains(e.target)) return;
+    var tapped = hlTapped;
+    setTimeout(function () {
+      var s = window.getSelection();
+      if (s && !s.isCollapsed) { hlTapped = null; if (penOn && !coarse() && hlPenDrawn()) return; hlBarShow(); }        // the pen: what's chosen is highlighted, right away
+      else if (hlTapped === tapped) hlBarHide();
+    }, 0);
+  });
+
+  /* ── The highlighter pen: on, a tap on a sentence highlights it (again: takes it off) — with a finger, choosing words
+     letter by letter is hard work. With a mouse, words dragged over are highlighted as they're let go. Any button with
+     data-hl-pen turns it on and off, and so does H; its colours and "Done" are in a small bar at the bottom. ── */
+  var penOn = false, penBar = null, SENTENCES = null;
+  function penShow() {
+    root.toggleAttribute("data-hl-pen-on", penOn);
+    d.querySelectorAll("[data-hl-pen]").forEach(function (b) { b.setAttribute("aria-pressed", String(penOn)); b.classList.toggle("is-on", penOn); });
+    if (!penOn) { if (penBar) penBar.classList.remove("is-on"); return; }
+    if (!penBar) {
+      penBar = d.createElement("div"); penBar.className = "hl-penbar"; penBar.setAttribute("role", "toolbar"); penBar.setAttribute("aria-label", t("hlPen", "Highlighter pen"));
+      penBar.innerHTML = '<span class="hl-penbar-say">' + HL_PEN + "<span>" + escAttr(coarse() ? t("hlPenTap", "Tap a sentence to highlight it") : t("hlPenDrag", "Click a sentence, or drag over words")) +
+        '</span></span><span class="hl-penbar-row">' + hlDots() + '<button type="button" class="hl-done" data-hl-done>' + escAttr(t("hlDone", "Done")) + "</button></span>";
+      penBar.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-hl-c], [data-hl-done]"); if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        if (b.hasAttribute("data-hl-done")) return pen(false);
+        hlRemember(b.getAttribute("data-hl-c")); hlShowLast(penBar); root.setAttribute("data-hl-pen-c", hlLast());
+      });
+      d.body.appendChild(penBar);
+    }
+    hlShowLast(penBar); root.setAttribute("data-hl-pen-c", hlLast());
+    penBar.classList.add("is-on");
+  }
+  function pen(on) { penOn = on == null ? !penOn : !!on; hlBarHide(); penShow(); }
+  window.Work.pen = pen;
+  function hlPenDrawn() { var ch = hlChoice(); if (!ch) return false; hlBarHide(); hlRead(ch.within ? null : hlLast(), ch); return true; }
+  // the sentences of a text: [[from, to]] (Bangla's । ends one too)
+  function sentences(text) {
+    var out = [];
+    try {
+      SENTENCES = SENTENCES || new Intl.Segmenter(d.documentElement.lang || "en", { granularity: "sentence" });
+      for (var x of SENTENCES.segment(text)) out.push([x.index, x.index + x.segment.length]);
+    } catch (e) {
+      out = []; text.replace(/[^.!?।\n]*(?:[.!?।]+(?=\s|$)|\n|$|[.!?।])+/g, function (all, at) { if (all) out.push([at, at + all.length]); return all; });
+    }
+    // "e.g. this" isn't two: a piece that begins with a small letter, or is only a number or a letter before a dot, goes with its neighbour
+    return out.reduce(function (list, b) {
+      var last = list[list.length - 1], was = last && text.slice(last[0], last[1]);
+      if (last && !/\n\s*$/.test(was) && (/^[a-z]/.test(text.slice(b[0], b[1])) || /^\s*(?:\d+|[A-Za-z])[.)]\s*$/.test(was))) last[1] = b[1]; else list.push(b);
+      return list;
+    }, []);
+  }
+  var PEN_BOX = "p, li, h1, h2, h3, h4, h5, h6, td, th, dd, dt, summary, blockquote, figcaption";
+  function sentenceAt(x, y) {
+    var node = null, off = 0, r;
+    if (d.caretPositionFromPoint) { r = d.caretPositionFromPoint(x, y); if (r) { node = r.offsetNode; off = r.offset; } }
+    else if (d.caretRangeFromPoint) { r = d.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+    var tg = node && node.nodeType === 3 && hlTarget(node); if (!tg) return null;
+    var box = node.parentElement.closest(PEN_BOX); if (!box || !tg.el.contains(box)) box = tg.el;
+    var text = "", at = -1, map = [], w = d.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 1) { if (n.tagName === "BR") text += "\n"; continue; }
+      if (n.parentElement.closest(HL_NOT) || n.parentElement.closest(PEN_BOX) !== (box.matches(PEN_BOX) ? box : null)) { if (!/\n$/.test(text)) text += "\n"; continue; }
+      if (n === node) at = text.length + off;
+      map.push([text.length, n]); text += n.data.replace(/\n/g, " ");
+    }
+    if (at < 0) return null;
+    var s = sentences(text).find(function (b) { return at >= b[0] && at <= b[1] && text.slice(b[0], b[1]).trim() && at < b[1] + (b[1] === text.length ? 1 : 0); });
+    if (!s) return null;
+    var a = s[0], z = s[1]; while (a < z && /\s/.test(text.charAt(a))) a++; while (z > a && /\s/.test(text.charAt(z - 1))) z--;
+    var place = function (p, end) { for (var i = map.length - 1; i >= 0; i--) if (map[i][0] < p || (!end && map[i][0] === p)) return [map[i][1], Math.min(p - map[i][0], map[i][1].data.length)]; return [map[0][1], 0]; };
+    var range = d.createRange(), from = place(a), to = place(z, true); range.setStart(from[0], from[1]); range.setEnd(to[0], to[1]);
+    return range;
+  }
+  // a tap on words being read: with the pen, their sentence — without it, a highlight opens its bar (another colour, off)
+  d.addEventListener("click", function (e) {
+    var tg = e.target;
+    if (e.button || e.defaultPrevented || !tg.closest || (hlBar && hlBar.contains(tg)) || (penBar && penBar.contains(tg))) return;
+    if (tg.closest("button, input, textarea, select, summary, label, [contenteditable='true'], .md-handle") || (!penOn && tg.closest("a"))) return;
+    var sel = window.getSelection(); if (sel && !sel.isCollapsed) return;
+    if (tg.closest(".rd.is-quiz .rd-ans:not(.is-shown)")) return;                          // (a hidden answer: the tap shows it)
+    var mark = tg.closest("mark"), part = hlTarget(mark || tg);
+    if (!part || (part.box._live && !part.box._live.ro && !penOn)) return;                 // (Preview: a click there opens the part to change it)
+    if (mark && !mark.closest(HL_NOT)) {
+      e.preventDefault(); e.stopPropagation();
+      var range = d.createRange(); range.selectNodeContents(mark);
+      var ch = { range: range, parts: [{ target: part, marks: [mark] }], marks: [mark], within: true, tapped: mark };
+      if (penOn) hlRead(mark.getAttribute("data-hl") === (hlLast() === "yellow" ? null : hlLast()) ? null : hlLast(), ch);
+      else if (hlTapped && hlTapped.tapped === mark) hlBarHide(); else hlBarShow(ch);
+      return;
+    }
+    if (!penOn) return;
+    e.preventDefault(); e.stopPropagation();
+    var r = sentenceAt(e.clientX, e.clientY), c = r && hlChoice(r);
+    if (c) hlRead(hlLast(), c);
+  }, true);
+  d.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-hl-pen]"); if (!b) return;
+    e.preventDefault(); pen();
+  });
+  // Esc closes the bar, then puts the pen down — before the note, the card or the Reader hears it
+  window.addEventListener("keydown", function (e) {
+    var bar = hlBar && hlBar.classList.contains("is-on");
+    if (e.key !== "Escape" || !(bar || penOn) || d.querySelector("dialog[open]")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (bar) { hlBarHide(); window.getSelection().removeAllRanges(); } else pen(false);
+  }, true);
+  // the note closed, or Write opened: no pen there any more
+  function penSeen() { return Array.prototype.some.call(d.querySelectorAll("[data-hl-pen]"), function (b) { return b.offsetWidth > 0; }); }
+  ["click", "keyup"].forEach(function (what) { d.addEventListener(what, function () { if (penOn) setTimeout(function () { if (penOn && !penSeen()) pen(false); }, 350); }, true); });
   d.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && hlBar && hlBar.classList.contains("is-on")) { hlBarHide(); return; }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === "h" || e.key === "H")) {
-      var ch = hlChoice();
+      var ch = hlTapped || hlChoice();
       if (!ch) return;
       e.preventDefault();
-      hlRead(ch.within ? null : hlLast());           // pressed again on a highlight: it comes off
-      hlBarHide();
+      hlRead(ch.within ? null : hlLast(), ch);           // pressed again on a highlight: it comes off
+      hlBarHide(); return;
     }
+    var tg = e.target;           // H: the pen, where there's one
+    if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !(tg && tg.closest && tg.closest("input, textarea, select, [contenteditable='true']")) &&
+        !d.querySelector("dialog[open]") && penSeen()) { e.preventDefault(); pen(); }
   });
   d.addEventListener("scroll", function () { if (hlBar && hlBar.classList.contains("is-on")) hlBarShow(); }, true);
 
@@ -3513,10 +3874,12 @@
   // a ⌨ button anywhere ([data-keys-open]) opens the sheet
   d.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-keys-open]")) d.dispatchEvent(new CustomEvent("work:help")); });
 
-  window.Work.hl = { colors: HL_COLORS, last: hlLast, remember: hlRemember, spans: hlSpans, apply: hlApply, find: hlFind };
-  /* A box drawn from Markdown (Work.markdown) where words chosen while reading can be highlighted: set(md) saves it. */
-  window.Work.highlightable = function (el, text, set) {
+  window.Work.hl = { colors: HL_COLORS, last: hlLast, remember: hlRemember, spans: hlSpans, apply: hlApply, find: hlFind, text: hlText, read: hlRead, choice: hlChoice, sentences: sentences };
+  /* A box drawn from Markdown (Work.markdown) where words chosen while reading can be highlighted: set(md) saves it.
+     title: what it's about (an exam question), for a flashcard made of its words. */
+  window.Work.highlightable = function (el, text, set, title) {
     if (!el) return;
+    if (title != null) el.setAttribute("data-hl-title", title);
     if (!set) { delete el._hl; el.removeAttribute("data-hl-box"); return; }
     el._hl = { text: String(text || ""), set: set }; el.setAttribute("data-hl-box", "");
   };

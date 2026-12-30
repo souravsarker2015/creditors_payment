@@ -141,7 +141,7 @@ def note_preview(note, length=420):
             lines.pop(0)
         lines = lines[1:]
     lines = [line for line in lines if not re.match(r"^\s*(```|~~~)", line)]        # a code block's fences (and its language) aren't text
-    text = "\n".join(re.sub(r"^\s{0,3}(#{1,6}\s+|>\s?)|[*_`]|==|!\[[^\]]*\]\([^)]*\)", "", line) for line in lines)
+    text = "\n".join(re.sub(r"^\s{0,3}(#{1,6}\s+|>\s?)|(?<!\w)_+|_+(?!\w)|[*`]|==|!\[[^\]]*\]\([^)]*\)", "", line) for line in lines)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text[:length - 1].rstrip() + "…" if len(text) > length else text
 
@@ -176,7 +176,7 @@ def note_card_lines(note, length=420):
         elif n in todos:
             m = CHECK_LINE.match(line)
             text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line[m.end():]).strip()     # a task link: just its words
-            row = {"todo": True, "done": m.group(2) != " ", "i": todos[n], "text": re.sub(r"[*_`]|==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)}
+            row = {"todo": True, "done": m.group(2) != " ", "i": todos[n], "text": re.sub(r"(?<!\w)_+|_+(?!\w)|[*`]|==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)}
         else:                                 # the note's shape kept: a heading bold, a list as a list, a quote as a quote
             kind, rest = "", line
             if (m := re.match(r"^\s{0,3}#{1,6}\s+", line)):
@@ -190,7 +190,7 @@ def note_card_lines(note, length=420):
             elif (m := re.match(r"^\s{0,3}>\s?", line)) and line.strip():
                 kind, rest = "q", line[m.end():]
             rest = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"!\[[^\]]*\]\([^)]*\)", "", rest))
-            row = {"todo": False, "kind": kind, "text": re.sub(r"[*_`]|==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", rest)}       # (highlights: any colour)
+            row = {"todo": False, "kind": kind, "text": re.sub(r"(?<!\w)_+|_+(?!\w)|[*`]|==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", rest)}       # (highlights: any colour)
         if not row["todo"] and not row["text"].strip() and (not out or not out[-1]["text"].strip()):
             continue                          # no blank lines at the top, or two in a row
         if used + len(row["text"]) > length:

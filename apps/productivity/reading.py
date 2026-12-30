@@ -25,6 +25,7 @@ from django.utils.translation import gettext as _
 
 from . import exam
 from .models import ExamNote, Note, NoteCategory, ReadingDay, ReadingProgress, WorkSettings
+from .services import one_line_end
 
 WPM = 200                 # words a minute, read with care (Medium counts 265 for skimming)
 MAX_STEP = 120            # seconds one report may add (a tab left open doesn't count for hours)
@@ -33,6 +34,7 @@ MAX_STEP = 120            # seconds one report may add (a tab left open doesn't 
 def words(text):
     """Words in Markdown: code, links' addresses and marks don't count."""
     text = re.sub(r"```.*?(```|$)", " ", text or "", flags=re.S)
+    text = re.sub(r"==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)       # (a highlight adds no words, so parts aren't cut elsewhere for it)
     text = re.sub(r"\]\([^)]*\)|[#*_>`=|\-]+|\{[a-z]+\}", " ", text)
     return len(text.split())
 
@@ -96,8 +98,10 @@ def _once_for(what, md, make):
     return _known[key]
 
 
-def _chapter(key, title, md, icon=""):
-    n, inside = _once_for("chapter", md or "", lambda: (words(md), sections(md)))
+def _chapter(key, title, md, icon="", heads=None):
+    """heads: the same text with only the headings that count as sections (exam_chapters)."""
+    seen = md if heads is None else heads
+    n, inside = _once_for("chapter", seen or "", lambda: (words(seen), sections(seen)))
     return {"key": str(key), "title": title, "icon": icon, "md": md, "words": n, "minutes": minutes(n), "sections": [dict(s) for s in inside]}
 
 
@@ -157,11 +161,15 @@ def _spans(lines, heads, lo, hi):
 def split(md):
     """A long text as parts: [(title — its first heading, or "" — , markdown)]; a short one is one part."""
     md = md or ""
-    cuts = _once_for("split", md, lambda: _cuts(md))
+    cuts = _known_cuts(md)
     if not cuts:
         return [("", md)]
     lines = md.split("\n")
     return [(title, "\n".join(lines[a:b]).strip("\n")) for title, a, b in cuts]
+
+
+def _known_cuts(md):
+    return _once_for("split", md, lambda: _cuts(md))
 
 
 def _cuts(md):
@@ -228,14 +236,16 @@ def note_chapters(notes, alone=False):
     out = []
     for n in notes:
         part = getattr(n, "part", "")
-        pieces = split(n.body)
+        body = one_line_end(n.body)
+        pieces = split(body)
         if len(pieces) == 1:
-            out.append(dict(_chapter(n.pk, n.display_title, n.body, n.icon), part=part, note=n.pk))
+            out.append(dict(_chapter(n.pk, n.display_title, body, n.icon), part=part, note=n.pk))
             continue
+        starts = [a for _title, a, _b in _known_cuts(body)]
         group = "" if alone else (part + " › " if part else "") + n.display_title
         for k, (title, md) in enumerate(pieces, 1):
             out.append(dict(_chapter(f"{n.pk}.{k}", title or f"{n.display_title} · {k}", md, n.icon if k == 1 else ""),
-                            part=group, note=n.pk, piece=k, pieces=len(pieces)))
+                            part=group, note=n.pk, piece=k, pieces=len(pieces), line=starts[k - 1]))
     return out
 
 
@@ -251,30 +261,63 @@ def parse_note_key(key):
     return int(head), part
 
 
+def _lowered(answer):
+    """An answer whose own headings stand below the questions' (###) — only for finding sections and where to cut: an
+    answer's "## Example" is a part of the answer, not a section of the chapter. As many lines, as many words."""
+    out, fenced = [], False
+    for line in answer.split("\n"):
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and (m := HEAD.match(line)):
+            line = re.sub("#+", "#" * min(6, len(m.group(1)) + 3), line, count=1)
+        out.append(line)
+    return out
+
+
 def exam_chapters(subject):
     """An exam subject's chapters, in the order the questions are in: each section a ## heading, each question a ###
-    heading with its answer below."""
+    heading with its answer below. `answers`: which lines of the chapter are which question's answer, so words highlighted
+    in it go into that answer (and "Quiz me" hides all of it): [{id, from, to, line (of the answer it begins at), q}]."""
     out, by = [], {}
     for q in exam.ordered(list(subject.notes.all())):
         if q.chapter not in by:
-            by[q.chapter] = []
+            by[q.chapter] = {"lines": [], "heads": [], "answers": [], "section": ""}
             out.append(q.chapter)
-        part = by[q.chapter]
-        if q.section and (not part or part[-1][0] != q.section):
-            part.append((q.section, "## " + q.section))
-        elif not q.section and part and part[-1][0]:                    # (after a section, the ones with none: under the chapter again)
-            part.append(("", "## " + (q.chapter or _("No chapter"))))
-        first, _sep, rest = q.question.strip().partition("\n")
-        part.append((q.section, "### " + first.strip() + ("\n\n" + rest.strip() if rest.strip() else "") + "\n\n" + (q.answer.strip() or "*" + _("No answer written yet.") + "*")))
+        ch = by[q.chapter]
+
+        def add(text, heads=None, ch=ch):
+            if ch["lines"]:
+                ch["lines"].append("")
+                ch["heads"].append("")
+            at, rows = len(ch["lines"]), text.split("\n")
+            ch["lines"] += rows
+            ch["heads"] += heads or rows
+            return at
+        if q.section != ch["section"]:              # (after a section, the ones with none: under the chapter again)
+            add("## " + (q.section or q.chapter or _("No chapter")))
+            ch["section"] = q.section
+        first, _sep, rest = one_line_end(q.question).strip().partition("\n")
+        add("### " + first.strip() + ("\n\n" + rest.strip() if rest.strip() else ""))
+        answer = one_line_end(q.answer).strip()
+        at = add(answer or "*" + _("No answer written yet.") + "*", _lowered(answer) if answer else None)
+        ch["answers"].append({"id": q.pk if answer else 0, "from": at, "to": len(ch["lines"]), "q": first.strip()})
     chapters = []
     for name in out:
-        md, title = "\n\n".join(m for _s, m in by[name]), name or _("No chapter")
-        pieces = split(md)
-        if len(pieces) == 1:
-            chapters.append(_chapter(name, title, md))
-            continue
-        for k, (head, text) in enumerate(pieces, 1):          # a long chapter: in parts (never inside a question)
-            chapters.append(dict(_chapter(f"{name}#{k}"[:120], head or f"{title} · {k}", text), part=title, piece=k, pieces=len(pieces)))
+        ch, title = by[name], name or _("No chapter")
+        heads = "\n".join(ch["heads"])
+        cuts = _known_cuts(heads) or [("", 0, len(ch["lines"]))]
+        for k, (head, a, b) in enumerate(cuts, 1):          # a long chapter: in parts (inside an answer only when it's a very long one)
+            while a < b and not ch["lines"][a].strip():
+                a += 1
+            while b > a and not ch["lines"][b - 1].strip():
+                b -= 1
+            answers = [{"id": x["id"], "from": max(x["from"], a) - a, "to": min(x["to"], b) - a, "line": max(0, a - x["from"]), "q": x["q"]}
+                       for x in ch["answers"] if x["from"] < b and x["to"] > a]
+            text, shape = "\n".join(ch["lines"][a:b]), "\n".join(ch["heads"][a:b])
+            if len(cuts) == 1:
+                chapters.append(dict(_chapter(name, title, text, heads=shape), answers=answers))
+            else:
+                chapters.append(dict(_chapter(f"{name}#{k}"[:120], head or f"{title} · {k}", text, heads=shape), part=title, piece=k, pieces=len(cuts), answers=answers))
     return chapters
 
 

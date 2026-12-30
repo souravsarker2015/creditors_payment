@@ -10,6 +10,7 @@
     <h1 class="wp-title">{% translate "Exam notes" %}</h1>
     <p class="wp-sub">{% translate "Write down questions and answers while you study. Before the exam, read through them or flip through them one by one." %}</p>
   </div>
+  {% if total %}<div class="wp-actions"><a href="{% url 'work:highlights' %}?kind=exam" class="btn btn-secondary">{% icon "highlighter" %}{% translate "My highlights" %}</a></div>{% endif %}
 </header>
 
 <div x-data="{ open: {% if subjects and not form.errors %}false{% else %}true{% endif %} }">
@@ -31,7 +32,7 @@
 <form method="get" class="wex-search">
   {% if current %}<input type="hidden" name="category" value="{{ current.id }}">{% endif %}
   <div class="input-icon wf-search">{% icon "search" %}
-    <input type="search" name="q" value="{{ q }}" class="form-input" placeholder="{% translate 'Search every question and answer' %}" aria-label="{% translate 'Search exam notes' %}"></div>
+    <input type="search" name="q" value="{{ q }}" class="form-input" placeholder="{% translate 'Find a question or answer' %}" aria-label="{% translate 'Search exam notes' %}"></div>
 </form>
 {% endif %}
 

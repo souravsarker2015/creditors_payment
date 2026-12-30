@@ -152,6 +152,7 @@
       <option value="new">{% translate "Newest first" %}</option>
     </select>
     {% include "work/exam/_category_filter.html" %}
+    <button type="button" class="wexo-tool" data-hl-pen aria-pressed="false" x-show="answers" x-cloak aria-label="{% translate 'Highlighter pen' %}" data-tip="{% translate 'Highlighter pen: tap a sentence to highlight it (H)' %}">{% icon "highlighter" %}</button>
     <button type="button" class="wexo-tool" data-keys-open aria-label="{% translate 'Keyboard shortcuts' %}" data-tip="{% translate 'Keyboard shortcuts (?)' %}">{% icon "keyboard" %}</button>
     <button type="button" class="wexo-tool" :class="selecting && 'is-on'" @click="selecting ? endSelect() : startSelect()" :aria-pressed="selecting.toString()" data-tip="{% translate 'Pick questions to delete, move or change together' %}">{% icon "check" %}<span>{% translate "Select" %}</span></button>
   </div>

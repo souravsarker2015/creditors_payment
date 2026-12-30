@@ -21,6 +21,8 @@
 
 `ExamSubject`, `ExamCategory`, `ExamNote`, `ExamNoteVersion`। বিষয়ভিত্তিক প্রশ্ন-উত্তর, অধ্যায়, পরীক্ষার তারিখ, review ও download।
 
+উত্তর হাইলাইট করা যায় Reader, বিষয়, Overview ও review-এ, কলম দিয়েও; নিয়ম [notes-and-reader.md](notes-and-reader.md)-এর "হাইলাইট" অংশে।
+
 paste করা তালিকা থেকে প্রশ্ন পড়া হয়: `Q:/A:` (বাংলা `প্রশ্ন/উত্তর` সহ), tab দিয়ে দুই কলাম, Markdown heading, নম্বর, bold লাইন, Anki export।
 
 **Excel ফাইল (৩০ ডিসেম্বর ২০২৬):** "Paste a list"-এর "Open a file"-এ `.xlsx`-ও দেওয়া যায়, টেনে এনেও ছাড়া যায়। সার্ভার (`api/exam/file/`, `exam.from_sheet`) প্রথম শিটটা `Q:/A:` লেখায় বদলে বাক্সে বসায়, **কিছু সেভ করে না**: দেখে তারপর যোগ করতে হয়। কলামের নাম থাকলে (question, answer, chapter, section বা বাংলায়) সেই মতো, না থাকলে প্রথম দুই কলাম। সীমা 2 MB, ইন্টারনেট লাগে।

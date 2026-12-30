@@ -11,7 +11,7 @@
 {{ texts|json_page:"read-text" }}
 {# The Reader (static/js/reader.js): a chapter at a time, as Kindle and Apple Books — keys: ← → chapters, T contents, A text, L listen, F focus line #}
 <div class="rd" x-data="reader(JSON.parse(document.getElementById('read-data').textContent))" data-keys-page="reader find"
-     data-page-keys="t a l s m f n p q [ ]" :class="{ 'is-quiz': prefs.quiz && data.kind === 'exam', 'is-focus': prefs.focus, 'is-bionic': prefs.bionic, 'bar-hidden': barHidden, 'toc-open': toc }"
+     data-page-keys="t a l s m f n p q h [ ]" :class="{ 'is-quiz': prefs.quiz && data.kind === 'exam', 'is-focus': prefs.focus, 'is-bionic': prefs.bionic, 'bar-hidden': barHidden, 'toc-open': toc }"
      :style="vars()" :data-rtheme="prefs.theme" :data-rfont="prefs.font">
 
   {# ── the bar: back, contents, where you are, today's reading, listen, text ── #}
@@ -30,6 +30,7 @@
     </button>
     <button type="button" class="rd-btn" @click="listen()" :class="speaking && 'is-on'" :aria-label="speaking ? T('pause') : T('listen')" data-tip="{% translate 'Listen — read it aloud (L)' %}">
       <span x-show="!speaking">{% icon "mic" %}</span><span x-show="speaking" x-cloak>{% icon "pause" %}</span></button>
+    <button type="button" class="rd-btn rd-hide-xs" data-hl-pen aria-pressed="false" aria-label="{% translate 'Highlighter pen' %}" data-tip="{% translate 'Highlighter pen: tap a sentence to highlight it (H)' %}">{% icon "highlighter" %}</button>
     <button type="button" class="rd-btn rd-snd" @click="snd = !snd" :class="$store.ambient.mixes.reading && !hushed && 'is-on'" :aria-expanded="snd.toString()" aria-label="{% translate 'Background sound' %}" data-tip="{% translate 'Background sound: rain, fire, sea… (S) · pause (M)' %}">{% icon "music" %}</button>
     <button type="button" class="rd-btn rd-aa" @click="aa = !aa" :aria-expanded="aa.toString()" aria-label="{% translate 'Text and colours' %}" data-tip="{% translate 'Text size, font, colours (A)' %}">Aa</button>
     <button type="button" class="rd-btn rd-hide-xs" data-keys-open aria-label="{% translate 'Keyboard shortcuts' %}" data-tip="{% translate 'Keyboard shortcuts (?)' %}">{% icon "keyboard" %}</button>
@@ -123,8 +124,30 @@
   <aside class="rd-toc" x-show="toc" x-cloak x-transition @keydown.escape.stop="toc = false" aria-label="{% translate 'Contents' %}">
     <header class="rd-toc-head"><b x-text="data.title"></b>
       <small x-text="doneCount() + ' / ' + chapters.length + ' {% translate "read" %} · ' + bookMinutesLeft() + ' {% translate "min to go" %}'"></small>
-      <div class="rd-bookbar" aria-hidden="true"><i :style="'width:' + (100 * doneCount() / chapters.length) + '%'"></i></div></header>
-    <ol class="rd-toc-list" x-ref="tocList">
+      <div class="rd-bookbar" aria-hidden="true"><i :style="'width:' + (100 * doneCount() / chapters.length) + '%'"></i></div>
+      <div class="rd-tabs" role="tablist">
+        <button type="button" role="tab" :aria-selected="(tab === 'toc').toString()" :class="tab === 'toc' && 'is-on'" @click="tab = 'toc'">{% translate "Chapters" %}</button>
+        <button type="button" role="tab" :aria-selected="(tab === 'hl').toString()" :class="tab === 'hl' && 'is-on'" @click="tab = 'hl'; listMarks()">{% translate "Highlights" context "marked words" %} <small class="num" x-show="hlTotal" x-text="hlTotal"></small></button>
+      </div></header>
+    {# this book's highlights: tap one to go to it #}
+    <div class="rd-hls" x-show="tab === 'hl'" x-cloak>
+      <div class="rd-hls-bar" x-show="hls.length">
+        <template x-for="x in markColors()" :key="x.c"><button type="button" class="rd-hls-c" :data-hl-c="x.c" :class="hlColor === x.c && 'is-on'" @click="hlColor = hlColor === x.c ? '' : x.c" :aria-pressed="(hlColor === x.c).toString()"><i class="hl-dot is-swatch" :data-hl-c="x.c"></i><span class="num" x-text="x.n"></span></button></template>
+        <span class="spacer"></span>
+        <button type="button" class="rd-btn" @click="copyMarks()" aria-label="{% translate 'Copy all' %}" data-tip="{% translate 'Copy all' %}">{% icon "copy" %}</button>
+      </div>
+      <ol class="rd-hls-list">
+        <template x-for="(h, i) in shownMarks()" :key="h.ci + '.' + h.id + '.' + h.n">
+          <li><small x-show="i === 0 || shownMarks()[i - 1].under !== h.under" x-text="h.under"></small>
+            <button type="button" @click="toMark(h)" :data-hl="h.color"><span x-text="h.text"></span></button></li>
+        </template>
+      </ol>
+      <div class="rd-hls-none" x-show="!hls.length">{% icon "highlighter" %}<b>{% translate "Nothing highlighted yet" %}</b>
+        <p>{% translate "Choose words and pick a colour, or turn on the pen and tap a sentence. What you highlight is listed here." %}</p>
+        <button type="button" class="rd-chip" data-hl-pen @click="toc = false">{% icon "highlighter" %}<span>{% translate "Turn on the pen" %}</span></button></div>
+      <a class="rd-hls-all" :href="data.highlights">{% translate "All my highlights" %} {% icon "arrow-right" %}</a>
+    </div>
+    <ol class="rd-toc-list" x-ref="tocList" x-show="tab === 'toc'">
       <template x-for="(c, i) in chapters" :key="c.key">
         <li :data-key="c.key" :class="{ 'is-here': i === idx, 'is-done': prog(c.key).done, 'has-part': partStart(i) }">
           <p class="rd-toc-part" x-show="partStart(i)" x-text="c.part"></p>
@@ -144,7 +167,7 @@
         </li>
       </template>
     </ol>
-    <p class="rd-toc-help" x-show="data.canOrder">{% translate "Drag the chapters into the order you want to read them." %}</p>
+    <p class="rd-toc-help" x-show="data.canOrder && tab === 'toc'">{% translate "Drag the chapters into the order you want to read them." %}</p>
   </aside>
 
   {# ── the chapter ── #}
@@ -192,11 +215,12 @@
     </section>
   </main>
 
-  {# on a phone: the chapters one tap away #}
-  <nav class="rd-foot" aria-label="{% translate 'Chapters' %}">
-    <button type="button" class="rd-btn" @click="go(idx - 1)" :disabled="idx === 0" aria-label="{% translate 'Previous chapter' %}" data-tip="←">{% icon "chevron-left" %}</button>
-    <span class="num" x-text="(idx + 1) + ' / ' + chapters.length"></span>
-    <button type="button" class="rd-btn" @click="go(idx + 1)" :disabled="idx >= chapters.length - 1" aria-label="{% translate 'Next chapter' %}" data-tip="→">{% icon "chevron-right" %}</button>
+  {# at the bottom: the chapters one tap away (more than one), and on a phone the highlighter pen #}
+  <nav class="rd-foot" :class="chapters.length < 2 && 'is-alone'" aria-label="{% translate 'Chapters' %}">
+    <button type="button" class="rd-btn" x-show="chapters.length > 1" @click="go(idx - 1)" :disabled="idx === 0" aria-label="{% translate 'Previous chapter' %}" data-tip="←">{% icon "chevron-left" %}</button>
+    <span class="num" x-show="chapters.length > 1" x-text="(idx + 1) + ' / ' + chapters.length"></span>
+    <button type="button" class="rd-btn" x-show="chapters.length > 1" @click="go(idx + 1)" :disabled="idx >= chapters.length - 1" aria-label="{% translate 'Next chapter' %}" data-tip="→">{% icon "chevron-right" %}</button>
+    <button type="button" class="rd-btn rd-only-xs" data-hl-pen aria-pressed="false" aria-label="{% translate 'Highlighter pen' %}">{% icon "highlighter" %}</button>
   </nav>
 
   {# listening: back, play / pause, forward #}

@@ -57,6 +57,7 @@ SHORTCUTS = {
     "plan": (gettext_lazy("Plan my day"), "work:plan", "", "clock", "work", "work"),
     "calendar": (gettext_lazy("Calendar"), "work:calendar", "", "calendar", "work", "work"),
     "notes": (gettext_lazy("Notes"), "work:notes", "", "note", "work", "work"),
+    "highlights": (gettext_lazy("My highlights"), "work:highlights", "", "highlighter", "work", "work"),
     "exam": (gettext_lazy("Exam notes"), "work:exam", "", "exam", "work", "work"),
     "flashcards": (gettext_lazy("Flashcards"), "work:cards", "", "cards", "work", "work"),
     "jobs": (gettext_lazy("Job search"), "work:jobs", "", "map", "work", "work"),

@@ -63764,3 +63764,105 @@ msgid "Corrected in most of its last checks: look at it every day."
 msgid_plural "Corrected in most of its last checks: look at it every %(n)s days."
 msgstr[0] "শেষ কয়েকবারের বেশিরভাগ সময় ঠিক করতে হয়েছে: প্রতিদিন মিলিয়ে নিন।"
 msgstr[1] "শেষ কয়েকবারের বেশিরভাগ সময় ঠিক করতে হয়েছে: %(n)s দিন পরপর মিলিয়ে নিন।"
+
+msgid "Everything you highlighted in notes and exam answers"
+msgstr "নোট আর পরীক্ষার উত্তরে যা যা হাইলাইট করেছেন, সব"
+
+msgid "Find a question or answer"
+msgstr "প্রশ্ন বা উত্তর খুঁজুন"
+
+msgid "Highlighter pen"
+msgstr "হাইলাইটার কলম"
+
+msgid "Highlighter pen: tap a sentence to highlight it (H)"
+msgstr "হাইলাইটার কলম: কোনো বাক্যে চাপ দিলেই হাইলাইট (H)"
+
+msgid "Highlighter pen: tap a sentence to highlight it"
+msgstr "হাইলাইটার কলম: কোনো বাক্যে চাপ দিলেই হাইলাইট"
+
+msgid "Click a highlight"
+msgstr "হাইলাইটে ক্লিক"
+
+msgid "Another colour, or take it off"
+msgstr "অন্য রং, বা তুলে ফেলা"
+
+msgid "Nothing highlighted yet"
+msgstr "এখনো কিছু হাইলাইট করা হয়নি"
+
+msgid "Choose words and pick a colour, or turn on the pen and tap a sentence. What you highlight is listed here."
+msgstr "শব্দ বেছে একটা রং দিন, অথবা কলম চালু করে বাক্যে চাপ দিন। যা হাইলাইট করবেন, এখানে দেখাবে।"
+
+msgid "Turn on the pen"
+msgstr "কলম চালু করুন"
+
+
+msgid "Make a flashcard of it"
+msgstr "এটা দিয়ে ফ্ল্যাশকার্ড বানান"
+
+msgid "Add the flashcard"
+msgstr "ফ্ল্যাশকার্ড যোগ করুন"
+
+msgid "Flashcard added"
+msgstr "ফ্ল্যাশকার্ড যোগ হয়েছে"
+
+msgid "Tap a sentence to highlight it"
+msgstr "হাইলাইট করতে বাক্যে চাপ দিন"
+
+msgid "Click a sentence, or drag over words"
+msgstr "বাক্যে ক্লিক করুন, বা শব্দের ওপর টেনে নিন"
+
+msgid "This text was changed somewhere else. Open it again, then highlight."
+msgstr "এই লেখা অন্য কোথাও বদলানো হয়েছে। আবার খুলে তারপর হাইলাইট করুন।"
+
+msgid "Open again"
+msgstr "আবার খুলুন"
+
+msgid "Highlights copied"
+msgstr "হাইলাইটগুলো কপি হয়েছে"
+
+msgid "What you highlight in notes and exam answers comes together here."
+msgstr "নোট আর পরীক্ষার উত্তরে যা হাইলাইট করবেন, সব এখানে একসাথে থাকবে।"
+
+msgid "One to remember today"
+msgstr "আজ মনে রাখার মতো একটা"
+
+msgid "Find in your highlights"
+msgstr "আপনার হাইলাইটে খুঁজুন"
+
+msgid "Notes and exam notes"
+msgstr "নোট আর পরীক্ষার নোট"
+
+msgid "Open it where it is"
+msgstr "যেখানে আছে, সেখানে খুলুন"
+
+msgid "No highlight matches."
+msgstr "মেলে এমন কোনো হাইলাইট নেই।"
+
+msgid "Open a note or a subject and tap “Read it”."
+msgstr "একটা নোট বা বিষয় খুলে “পড়ুন” চাপুন।"
+
+msgid "Choose words and pick a colour — or turn on the pen and just tap a sentence."
+msgstr "শব্দ বেছে একটা রং দিন — অথবা কলম চালু করে শুধু বাক্যে চাপ দিন।"
+
+msgid "Come back here to read only what mattered."
+msgstr "পরে এখানে এসে শুধু দরকারি অংশটুকু পড়ুন।"
+
+msgid "%(n)s highlight in your notes and exam answers"
+msgid_plural "%(n)s highlights in your notes and exam answers"
+msgstr[0] "আপনার নোট আর পরীক্ষার উত্তরে %(n)sটি হাইলাইট"
+msgstr[1] "আপনার নোট আর পরীক্ষার উত্তরে %(n)sটি হাইলাইট"
+
+msgid "%(n)s more: find it by a word or a colour, or download them all."
+msgid_plural "%(n)s more: find them by a word or a colour, or download them all."
+msgstr[0] "আরও %(n)sটি আছে: শব্দ বা রং দিয়ে খুঁজুন, বা সব ডাউনলোড করুন।"
+msgstr[1] "আরও %(n)sটি আছে: শব্দ বা রং দিয়ে খুঁজুন, বা সব ডাউনলোড করুন।"
+
+msgid "My highlights"
+msgstr "আমার হাইলাইট"
+
+msgid "All my highlights"
+msgstr "আমার সব হাইলাইট"
+
+msgctxt "marked words"
+msgid "Highlights"
+msgstr "হাইলাইট"

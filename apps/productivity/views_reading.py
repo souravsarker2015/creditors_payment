@@ -1,15 +1,16 @@
 """The Reader's pages (a note category, one note, an exam subject — as a book) and what it saves as you read
 (static/js/reader.js). The books themselves: reading.py."""
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
-from . import reading
+from . import exam, highlights, reading, services
 from .access import work_required
-from .models import ExamSubject, Note, NoteCategory, WorkSettings
+from .models import ExamNote, ExamSubject, Note, NoteCategory, WorkSettings
 from .views import render_work
 from apps.core.freshness import quiet
 
@@ -23,6 +24,8 @@ def _texts():
         "today": _("%(n)s / %(goal)s min today"), "todayNoGoal": _("%(n)s min today"), "copied": _("Copied"),
         "focusOn": _("Focus line on: ↑ ↓ move it"), "tapAnswer": _("Think of the answer, then tap to see it"),
         "remindSet": _("Reminder set for %(time)s each day"), "remindOff": _("No reminder"), "orderSaved": _("Order saved"), "undo": _("Undo"), "notSaved": _("Not saved."),
+        "markChanged": _("This text was changed somewhere else. Open it again, then highlight."), "openAgain": _("Open again"),
+        "copiedAll": _("Highlights copied"),
     }
 
 
@@ -38,17 +41,37 @@ def _page(request, *, title, kind, chapters, book_id, back, back_label, subject=
         if group:
             latest = max(((progress[k]["at"], k) for k in group if k in progress), default=None)
             start = latest[1] if latest and not progress[latest[1]].get("done") else next((k for k in group if not progress.get(k, {}).get("done")), group[0])
+    at = _asked_highlight(request, chapters)
+    if at:
+        start = at["key"]
     if start is None:                 # where you were: the chapter last read, else the first not done
         latest = max(((p["at"], k) for k, p in progress.items() if k in {c["key"] for c in chapters}), default=None)
         start = latest[1] if latest else next((c["key"] for c in chapters if not progress.get(c["key"], {}).get("done")), chapters[0]["key"])
     data = {
         "kind": kind, "book": book_id, "title": title, "chapters": chapters, "progress": progress, "start": str(start),
-        "stats": reading.day_stats(user), "api": reverse("work:api_reading"), "back": back,
+        "stats": reading.day_stats(user), "api": reverse("work:api_reading"), "mark": reverse("work:api_reading_mark"), "back": back, "highlights": reverse("work:highlights"),
         "review": reverse("work:exam_review", args=[subject.pk]) if subject else "",
         "canOrder": kind == "book",
+        "at": at,
         **(extra or {}),
     }
     return render_work(request, "work/read.html", {"title": title, "data": data, "texts": _texts(), "back": back, "back_label": back_label})
+
+
+def _asked_highlight(request, chapters):
+    """?hl=3 (with ?q=12, in an exam subject): the chapter the note's — the answer's — fourth highlight is in, and which it is there."""
+    n = request.GET.get("hl", "")
+    if not n.isdigit():
+        return None
+    n, q = int(n), request.GET.get("q", "")
+    for c in chapters:
+        texts = [(x["id"], "\n".join(c["md"].split("\n")[x["from"]:x["to"]])) for x in c["answers"] if str(x["id"]) == q] if "answers" in c else [(0, c["md"])]
+        for pk, text in texts:
+            here = len(highlights.spans(text))
+            if n < here:
+                return {"key": c["key"], "id": pk, "n": n}
+            n -= here
+    return None
 
 
 @work_required
@@ -146,6 +169,72 @@ def reading_api(request):
         book = NoteCategory.objects.filter(owner=user, pk=p.get("book") or 0).first() if kind == "book" else None
         reading.log(user, note=note, chapter=part, book=book, position=position, add_seconds=add, done=done, takeaway=takeaway)
     return JsonResponse({"ok": True, "stats": reading.day_stats(user)})
+
+
+@work_required
+@require_POST
+def reading_mark(request):
+    """A highlight made (or changed, or taken off) in the Reader, written into the note or the answer it's in:
+    `was` → `now`, a part of its text, which may differ in highlights and in nothing else."""
+    p = request.POST
+    was, now = services.one_line_end(p.get("was", "")), services.one_line_end(p.get("now", ""))
+    if not was.strip() or highlights.bare(was) != highlights.bare(now):
+        return JsonResponse({"ok": False, "error": _("Not allowed.")}, status=400)
+    line = int(p["line"]) if p.get("line", "").isdigit() else None
+    if p.get("kind") == "exam":
+        row = get_object_or_404(ExamNote, pk=p.get("id") or 0, owner=request.user)
+        field, keep, most = "answer", exam.remember, exam.MAX_ANSWER
+    else:
+        row = get_object_or_404(Note, pk=p.get("id") or 0, owner=request.user)
+        field, keep, most = "body", services.remember_note, None
+    text = highlights.written(services.one_line_end(getattr(row, field)), was, now, line)
+    if text is None or (most and len(text) > most):
+        return JsonResponse({"ok": False, "gone": True, "error": _("This text was changed somewhere else. Open it again, then highlight.")}, status=409)
+    if was != now:
+        keep(row)                                       # what it said before, in its History
+        setattr(row, field, text)
+        row.save(update_fields=[field, "updated_at"])
+    return JsonResponse({"ok": True})
+
+
+@work_required
+@require_GET
+def highlights_view(request):
+    """Every highlight of your notes and exam answers in one place, to read again; each opens where it is."""
+    q, color, kind = _asked(request)
+    groups = highlights.everything(request.user, q, color, kind)
+    total, shown = sum(len(g["rows"]) for g in groups), 0
+    page = []
+    for g in groups:                                    # (the newest SHOW_MOST; a search finds the others)
+        if shown >= SHOW_MOST:
+            break
+        g["rows"] = g["rows"][:SHOW_MOST - shown]
+        shown += len(g["rows"])
+        page.append(g)
+    names = dict(zip(highlights.COLORS, (_("Yellow"), _("Green"), _("Blue"), _("Pink"), _("Purple"))))
+    query = request.GET.copy()
+    query.pop("color", None)
+    return render_work(request, "work/highlights.html", {
+        "groups": page, "total": total, "more": total - shown, "q": q, "color": color, "kind": kind, "names": names.items(), "filtered": bool(q or color or kind),
+        "today": None if q or color or kind else highlights.of_the_day(request.user, groups), "query": query.urlencode(), "asked": request.GET.urlencode(),
+    })
+
+
+SHOW_MOST = 300
+
+
+def _asked(request):
+    color, kind = request.GET.get("color", ""), request.GET.get("kind", "")
+    return request.GET.get("q", "").strip()[:100], color if color in highlights.COLORS else "", kind if kind in ("note", "exam") else ""
+
+
+@work_required
+@require_GET
+def highlights_export(request):
+    """The highlights (those asked for) as a Markdown file."""
+    resp = HttpResponse(highlights.as_markdown(highlights.everything(request.user, *_asked(request))), content_type="text/markdown; charset=utf-8")
+    resp["Content-Disposition"] = content_disposition_header(True, _("My highlights") + ".md")
+    return resp
 
 
 @work_required

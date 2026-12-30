@@ -12,11 +12,13 @@
      or "Quiz me as I read": each answer hidden until you've thought of it (recalling beats rereading);
    - a chapter's sections (its headings; an exam chapter's sections or questions): listed at its start ("In this
      chapter", what's coming and how long), in the contents, ticked on the bar as you pass them, [ ] to step;
-   - a book's parts: the categories inside a note category, each a group of chapters.
+   - a book's parts: the categories inside a note category, each a group of chapters;
+   - highlighting (work.js: choose words, or the pen — tap a sentence): kept in the note, or in the answer the words are
+     in; all of the book's highlights are a tab of the contents.
 
    Time read is counted only while the page is in sight and you're reading (scrolling, keys, a tap in the last
    minute — or listening), and sent every 30 s (and on leaving). Keys: ← → chapters, T contents, A text, L listen,
-   F focus line (↑ ↓ move it), + − size, Esc closes. */
+   F focus line (↑ ↓ move it), H highlighter pen, + − size, Esc closes. */
 (function () {
   "use strict";
   var d = document, W = window.Work;
@@ -37,11 +39,15 @@
         idx: start, pos: 0, resumeAt: 0, toc: false, aa: false, snd: false, goalOpen: false, barHidden: false, justDone: false,
         takeaway: "", kept: false, speaking: false, listenPaused: false, at: -1, voices: [], voicesBn: [], voicesEn: [], warnedBn: false,
         pending: 0, lastActive: Date.now(), T: T, sec: -1, secMarks: [], secEls: [], tocOpen: {}, allSecs: false,
+        tab: "toc", hls: [], hlColor: "", hlTotal: 0,
 
         init: function () {
           var self = this;
           d.documentElement.setAttribute("data-reader", "");          // the app's menus step aside (as focus writing)
           this.open(this.idx, true);
+          this.countMarks();
+          if (data.at) this.$nextTick(function () { self.toMark({ ci: self.idx, id: data.at.id, n: data.at.n }); });      // a link to one highlight
+          this.$watch("toc", function (on) { if (on && self.tab === "hl") self.listMarks(); });
           this.watchScroll();
           this.countTime();
           this.keys();
@@ -83,12 +89,9 @@
           this.idx = i; this.justDone = false; this.kept = false; this.openedAt = Date.now(); clearTimeout(this.doneTimer);
           this.sec = -1; this.allSecs = false; this.secMarks = []; this.secEls = [];
           this.takeaway = this.prog(c.key).takeaway || "";
-          el.innerHTML = W.markdown(c.md || "");
-          if (W.enrich) try { W.enrich(el, {}); } catch (e) { /* diagrams etc. */ }
-          this.paintCode(el);
-          if (this.prefs.bionic) this.bionic(true);
-          this.wrapAnswers();
-          var u = new URL(location.href); u.searchParams.set("ch", c.key); history.replaceState(null, "", u);
+          this.speakList = null;
+          this.paint(c, el);
+          var u = new URL(location.href); u.searchParams.set("ch", c.key); u.searchParams.delete("hl"); u.searchParams.delete("q"); history.replaceState(null, "", u);
           var p = this.prog(c.key);
           this.resumeAt = p.done ? 0 : (p.position || 0);
           window.scrollTo({ top: 0, behavior: "instant" });
@@ -99,13 +102,127 @@
             setTimeout(function () { self.layout(); self.measure(); }, 600);     // (pictures and diagrams take a moment)
           });
         },
+        /* the chapter drawn: a note is one text; an exam chapter its questions, each answer a box of its own — so words
+           highlighted in it go into that answer, and "Quiz me" hides all of it, headings and all */
+        paint: function (c, el) {
+          var self = this;
+          el.innerHTML = ""; W.highlightable(el, "", null);
+          if (!c.answers) {
+            this.part(el, c.md || "", { c: c, kind: "note", id: c.note || c.key, line: c.line }, function (md) { c.md = md; }, c.title);
+          } else {
+            var lines = (c.md || "").split("\n"), at = 0;
+            var between = function (to) {
+              var bit = lines.slice(at, to).join("\n"); if (!bit.trim()) return;
+              var tmp = d.createElement("div"); tmp.innerHTML = W.markdown(bit);
+              while (tmp.firstChild) el.appendChild(tmp.firstChild);
+            };
+            c.answers.forEach(function (a) {
+              between(a.from); at = a.to;
+              var box = d.createElement("div"), md = lines.slice(a.from, a.to).join("\n");
+              box.className = "rd-ans"; box.setAttribute("data-hint", T("tapAnswer")); box.setAttribute("data-q", a.id);
+              el.appendChild(box);
+              self.part(box, md, { c: c, kind: "exam", id: a.id, line: a.line }, a.id ? function (now) {
+                var all = c.md.split("\n"); c.md = all.slice(0, a.from).concat(now.split("\n"), all.slice(a.to)).join("\n");       // (as many lines: a highlight never adds one)
+              } : null, a.q);
+            });
+            between(lines.length);
+          }
+          this.dress(el);
+        },
+        dress: function (el) {
+          if (W.enrich) try { W.enrich(el, { note: this.data.kind === "exam" ? "" : this.cur().note }); } catch (e) { /* diagrams etc. */ }
+          this.paintCode(el);
+          if (this.prefs.bionic) this.bionic(true, el);
+        },
+        part: function (box, md, where, keep, title) {
+          var self = this, now = md;
+          var draw = function (text) { var tmp = d.createElement("div"); tmp.innerHTML = W.markdown(text); return tmp; };
+          var made = draw(md), was = Array.prototype.map.call(made.children, function (x) { return x.outerHTML; });
+          while (made.firstChild) box.appendChild(made.firstChild);
+          if (!keep) return;
+          W.highlightable(box, md, function (next) {
+            var before = now; now = next; keep(next);
+            if (where.c === self.cur() && box.isConnected) {
+              // only the paragraphs that changed are drawn anew: your place stays, pictures and diagrams don't blink
+              var fresh = draw(next), html = Array.prototype.map.call(fresh.children, function (x) { return x.outerHTML; }), kids = Array.prototype.slice.call(box.children);
+              if (html.length === was.length && kids.length === was.length) Array.prototype.slice.call(fresh.children).forEach(function (x, i) {
+                if (html[i] === was[i]) return;
+                var hold = d.createElement("div"); hold.appendChild(x); self.dress(hold); kids[i].replaceWith(x);
+              }); else { box.innerHTML = ""; while (fresh.firstChild) box.appendChild(fresh.firstChild); self.dress(box); }
+              was = html;
+              if (self.speaking) self.speakList = self.spoken();
+              self.layout(); self.measure(); self.markFocus();
+            }
+            self.countMarks(); if (self.toc && self.tab === "hl") self.listMarks();
+            self.keepMark(where, before, next);
+          }, title);
+        },
+        // one after another: each is told what the text was before it
+        keepMark: function (where, was, now) {
+          var self = this;
+          this.active();
+          this.marking = (this.marking || Promise.resolve()).then(function () {
+            return W.api(self.data.mark, { kind: where.kind, id: where.id, line: where.line == null ? "" : where.line, was: was, now: now });
+          }).then(function (r) {
+            if (r && (r.ok || r.queued)) return;
+            W.toast((r && r.error) || T("notSaved"), "warn", r && r.gone ? { label: T("openAgain"), run: function () { location.reload(); } } : undefined);
+          });
+        },
+
+        /* ── the book's highlights: a tab of the contents ── */
+        texts: function (c) {              // the parts of a chapter that can be highlighted: [{id, md}]
+          if (!c.answers) return [{ id: 0, md: c.md || "" }];
+          var lines = c.md.split("\n");
+          return c.answers.filter(function (a) { return a.id; }).map(function (a) { return { id: a.id, md: lines.slice(a.from, a.to).join("\n"), q: a.q }; });
+        },
+        countMarks: function () {
+          var self = this;
+          this.hlTotal = this.chapters.reduce(function (n, c) {
+            return n + ((c.md || "").indexOf("==") < 0 ? 0 : self.texts(c).reduce(function (k, x) { return k + W.hl.spans(x.md).length; }, 0));
+          }, 0);
+        },
+        listMarks: function () {
+          var self = this, out = [], tmp = d.createElement("div");
+          this.chapters.forEach(function (c, ci) {
+            if ((c.md || "").indexOf("==") < 0) return;
+            self.texts(c).forEach(function (x) {
+              W.hl.spans(x.md).forEach(function (h, n) {
+                tmp.innerHTML = W.markdown(x.md.slice(h.inS, h.inE));
+                tmp.querySelectorAll(".katex-html").forEach(function (k) { k.remove(); });
+                out.push({ ci: ci, id: x.id, n: n, color: h.color, text: tmp.textContent.trim(), under: x.q || c.title });
+              });
+            });
+          });
+          this.hls = out;
+        },
+        shownMarks: function () { var c = this.hlColor; return this.hls.filter(function (h) { return !c || h.color === c; }); },
+        markColors: function () { var on = {}; this.hls.forEach(function (h) { on[h.color] = (on[h.color] || 0) + 1; }); return W.hl.colors.filter(function (c) { return on[c]; }).map(function (c) { return { c: c, n: on[c] }; }); },
+        copyMarks: function () {
+          var last = "", text = this.shownMarks().map(function (h) { var head = h.under !== last ? (last ? "\n" : "") + h.under + "\n" : ""; last = h.under; return head + "- " + h.text; }).join("\n");
+          var done = function () { W.toast(T("copiedAll")); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { FT.showText(text); }); else FT.showText(text);
+        },
+        toMark: function (h) {
+          var self = this;
+          this.toc = false;
+          if (h.ci !== this.idx) { this.go(h.ci); setTimeout(function () { self.toMark(h); }, 80); return; }
+          var box = h.id ? this.$refs.text.querySelector('.rd-ans[data-q="' + h.id + '"]') : this.$refs.text;
+          if (!box) return;
+          if (h.id) box.classList.add("is-shown");
+          var m = Array.prototype.filter.call(box.querySelectorAll("mark"), function (x) { return !x.closest("pre, .wn-embed"); })[h.n]; if (!m) return;
+          this.resumeAt = 0;
+          var r = m.getBoundingClientRect();
+          window.scrollTo({ top: Math.max(0, window.scrollY + r.top - innerHeight * 0.35), behavior: "instant" });
+          m.classList.add("is-found"); setTimeout(function () { m.classList.remove("is-found"); }, 2200);
+        },
+
         /* code blocks get their colours as they come near (a long chapter's 40 blocks all at once froze the page) */
         paintCode: function (el) {
           if (!window.hljs) return;
           var list = el.querySelectorAll("pre code:not(.language-mermaid):not([data-highlighted])");
           var go = function (x) { try { hljs.highlightElement(x); } catch (e) { /* ok */ } };
           if (!("IntersectionObserver" in window)) { list.forEach(go); return; }
-          if (this.codeSeen) this.codeSeen.disconnect();
+          if (this.codeSeen && el === this.$refs.text) this.codeSeen.disconnect();
           var io = this.codeSeen = new IntersectionObserver(function (es) {
             es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); go(e.target); } });
           }, { rootMargin: "800px 0px" });
@@ -130,7 +247,11 @@
         /* ── sections: a chapter's headings (server: reading.sections) found on the page, and where each starts ── */
         layout: function () {
           var el = this.$refs.text, c = this.cur();
-          this.secEls = (c.sections || []).map(function (s) { return el.querySelectorAll("h" + s.level)[s.n] || null; });
+          var heads = {};
+          this.secEls = (c.sections || []).map(function (s) {           // (an answer's own headings aren't sections)
+            heads[s.level] = heads[s.level] || Array.prototype.filter.call(el.querySelectorAll("h" + s.level), function (h) { return !h.closest(".rd-ans, .wn-embed"); });
+            return heads[s.level][s.n] || null;
+          });
           var r = el.getBoundingClientRect(), h = Math.max(1, r.height);
           this.secMarks = this.secEls.length > 1 ? this.secEls.map(function (x) { return x ? Math.max(0, Math.min(1, (x.getBoundingClientRect().top - r.top) / h)) : 0; }) : [];
         },
@@ -156,18 +277,8 @@
         whereText: function () { var s = this.secText(); return this.chapterOf() + (s ? " · " + s : "") + " · " + this.minLeftText(); },
         partStart: function (i) { var c = this.chapters[i]; return !!(c && c.part) && (i === 0 || this.chapters[i - 1].part !== c.part); },
 
-        /* Quiz me as I read (exam notes): what's under each question is hidden until tapped */
-        wrapAnswers: function () {
-          var el = this.$refs.text;
-          el.querySelectorAll(".rd-ans").forEach(function (a) { while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a); a.remove(); });
-          if (this.data.kind !== "exam" || !this.prefs.quiz) return;
-          el.querySelectorAll(":scope > h3").forEach(function (q) {
-            var box = d.createElement("div"), n = q.nextElementSibling;
-            box.className = "rd-ans"; box.setAttribute("data-hint", T("tapAnswer"));
-            while (n && !/^H[1-3]$/.test(n.tagName)) { var next = n.nextElementSibling; box.appendChild(n); n = next; }
-            q.after(box);
-          });
-        },
+        /* Quiz me as I read (exam notes): every answer hidden until it's tapped (.is-quiz) */
+        hideAnswers: function () { this.$refs.text.querySelectorAll(".rd-ans.is-shown").forEach(function (a) { a.classList.remove("is-shown"); }); },
         watchScroll: function () {
           var self = this, lastY = window.scrollY, timer = 0;
           window.addEventListener("scroll", function () {
@@ -286,16 +397,16 @@
           if (k === "theme") d.documentElement.setAttribute("data-rtheme", v);          // (the page around it too)
           if (k === "bionic") this.bionic(v);
           if (k === "focus") { this.markFocus(); if (v) W.toast(T("focusOn")); }
-          if (k === "quiz") this.wrapAnswers();
+          if (k === "quiz") this.hideAnswers();
           var self = this; this.$nextTick(function () { self.layout(); self.measure(); });
         },
         size: function (by) { this.set("size", Math.max(14, Math.min(32, this.prefs.size + by))); },
 
         /* Bold word starts: the first half of each word in bold — the eye jumps from one to the next */
-        bionic: function (on) {
-          var el = this.$refs.text;
+        bionic: function (on, part) {
+          var el = part || this.$refs.text;
           if (!on) { el.querySelectorAll("b.rd-bw").forEach(function (b) { b.replaceWith(d.createTextNode(b.textContent)); }); el.normalize(); return; }
-          if (el.querySelector("b.rd-bw")) return;
+          if (!part && el.querySelector("b.rd-bw")) return;
           var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
             return n.parentElement && n.parentElement.closest("pre, code, .katex, a, mark, b.rd-bw, svg") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), list = [], n;
           while ((n = w.nextNode())) if (n.data.trim()) list.push(n);
@@ -334,10 +445,11 @@
         listen: function () {
           if (!("speechSynthesis" in window)) { W.toast(T("noVoice"), "warn"); return; }
           if (this.speaking) { this.stopSpeaking(); this.listenPaused = true; return; }
-          this.speakList = this.blocks().filter(function (b) { return b.textContent.trim() && b.tagName !== "PRE" && !b.classList.contains("wn-code"); });
+          this.speakList = this.spoken();
           var from = this.at >= 0 && this.listenPaused ? this.at : Math.max(0, this.speakList.findIndex(function (b) { return b.getBoundingClientRect().bottom > innerHeight * 0.2; }));
           this.say(from);
         },
+        spoken: function () { return this.blocks().filter(function (b) { return b.textContent.trim() && b.tagName !== "PRE" && !b.classList.contains("wn-code"); }); },
         say: function (i) {
           var self = this;
           if (!this.speakList) return;

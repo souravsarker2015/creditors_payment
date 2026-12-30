@@ -1,6 +1,6 @@
 # Note ও Reader
 
-URL: `notes/`, `read/…` — কোড: [services.py](../../apps/productivity/services.py), [linked.py](../../apps/productivity/linked.py), [note_history.py](../../apps/productivity/note_history.py), [notes_import.py](../../apps/productivity/notes_import.py), [reading.py](../../apps/productivity/reading.py); JS: `work.js`, `writing.js`, `notes-board.js`, `reader.js`
+URL: `notes/`, `read/…`, `highlights/` — কোড: [services.py](../../apps/productivity/services.py), [linked.py](../../apps/productivity/linked.py), [note_history.py](../../apps/productivity/note_history.py), [notes_import.py](../../apps/productivity/notes_import.py), [reading.py](../../apps/productivity/reading.py), [highlights.py](../../apps/productivity/highlights.py); JS: `work.js`, `writing.js`, `notes-board.js`, `reader.js`
 
 ## মডেল
 
@@ -33,6 +33,35 @@ note category বা exam subject = বই; note বা অধ্যায় = 
 - ২৪০০ শব্দের (≈১২ মিনিট) বেশি হলে heading ধরে ভাগ।
 - দিনে ১০ মিনিট লক্ষ্য ও streak; অধ্যায় শেষে এক লাইনের takeaway।
 - এক রিপোর্টে সর্বোচ্চ ১২০ সেকেন্ড যোগ হয় (খোলা ট্যাব ঘণ্টার পর ঘণ্টা গোনা হয় না)।
+
+- অধ্যায় একটাই হলে নিচের "1 / 1" তীর দেখানো হয় না।
+
+## হাইলাইট (৩১ ডিসেম্বর ২০২৬)
+
+হাইলাইট থাকে লেখার ভেতরেই: `==শব্দ==` (হলুদ) বা `=={green}শব্দ==` (green, blue, pink, purple)। আলাদা কোনো টেবিল নেই, তাই backup, export, Obsidian সবখানে সাথে যায়।
+
+**কোথায় করা যায়:** note-এর View ও Preview, Reader (note, category-র বই, exam বিষয়), exam-এর বিষয় ও Overview পাতা, আর review-এ উত্তর দেখার সময়। Reader-এ আগে কাজ করত না (`reader.js` কখনো `Work.highlightable` ডাকত না)।
+
+**তিনভাবে:**
+
+1. শব্দ বেছে ছোট বার থেকে রং (Ctrl+Shift+H: শেষ রং)। এক সাথে কয়েক অনুচ্ছেদ, তালিকার লাইন, টেবিলের ঘর, এমনকি কয়েক উত্তর বাছলেও হয়: প্রতিটি লাইন ও ঘর নিজের দাগ পায়, Undo এক ধাপ।
+2. **কলম** (`Work.pen`, `data-hl-pen` থাকা যেকোনো বোতাম, H): চালু থাকলে বাক্যে চাপ দিলেই হাইলাইট, আবার চাপ দিলে ওঠে। মাউসে টেনে ছাড়লে সাথে সাথে হাইলাইট। বাক্য ভাগ করে `Intl.Segmenter` ("।" সহ)। Esc আগে খোলা বার বন্ধ করে, তারপর কলম রাখে, তার পরের Esc নোট বন্ধ করে। কলমের বোতামটা আর দেখা না গেলে (নোট বন্ধ, Write-এ ফেরা) কলম নিজে থেকেই বন্ধ হয়।
+3. আগের হাইলাইটে চাপ: অন্য রং, তুলে ফেলা, কপি, বা **ফ্ল্যাশকার্ড** (উত্তর = ওই শব্দ, প্রশ্ন = ওপরের heading বা পরীক্ষার প্রশ্ন; ডিফল্ট deck "My cards")।
+
+**কোড (`work.js`):**
+
+- `hlMask` — একই দৈর্ঘ্যের লেখা, যেখানে code, সূত্র, লিংকের ঠিকানা ও tag ঢাকা; `HL_RE` এর ওপর চলে। `highlights.py`-এর `_mask`/`spans` একই নিয়ম: **একটা বদলালে অন্যটাও বদলাতে হবে।**
+- `hlText` — Markdown থেকে আঁকা অক্ষরগুলো আর প্রতিটির জায়গা; `hlPlace` বাছা অক্ষর থেকে Markdown-এর জায়গা বের করে, `code`/**bold**/লিংক মাঝখানে কাটে না।
+- `hlApply` — দাগ বসায়; লাইন বা টেবিলের ঘর পার হয় না। ` ``` ` block হাইলাইট হয় না।
+- `hlWrite` — note-এ শুধু বদলানো অংশ আবার আঁকে (`liveChanged`)।
+
+**Reader-এ সেভ:** `api/reading/mark/` (`views_reading.reading_mark`) — `was` → `now`। হাইলাইট বাদ দিলে দুটো এক না হলে 400, তাই এই পথে অন্য কিছু বদলানো যায় না। লেখা অন্য কোথাও বদলে গেলে 409, কিছু লেখা হয় না। আগের লেখা History-তে থাকে।
+
+**exam অধ্যায়:** `exam_chapters` প্রতিটি উত্তরের লাইন জানায় (`answers: [{id, from, to, line, q}]`); Reader প্রতিটি উত্তর আলাদা বাক্সে (`.rd-ans`) আঁকে। উত্তরের নিজের heading এখন আর section গোনা হয় না, আর "Quiz me" পুরো উত্তর ঢাকে (আগে heading-এর নিচের অংশ দেখা যেত)।
+
+**দেখা:** Reader-এর Contents-এ Highlights ট্যাব (রং ধরে, কপি)। **My highlights** পাতা (`highlights/`): সব note ও exam উত্তরের হাইলাইট, খোঁজা, রং, Markdown ডাউনলোড, দিনে একটা "One to remember today"। প্রতিটি লিংক `?hl=<কততম>` (exam-এ `?q=<id>&hl=`) দিয়ে ঠিক সেই জায়গায় খোলে। পাতায় সর্বোচ্চ ৩০০টি (`SHOW_MOST`), বাকি খুঁজে বা ডাউনলোডে। archived ও template বাদ।
+
+Test: `tests/test_highlights.py`।
 
 ## Snippet — `snippets/`
 

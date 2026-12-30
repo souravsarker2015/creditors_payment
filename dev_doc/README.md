@@ -132,7 +132,7 @@
 - [Task, project, sprint](06-productivity/tasks.md)
 - [Time, focus, report, invoice](06-productivity/time-focus-reports.md)
 - [পরিকল্পনা, habit, journal, email](06-productivity/planning-habits-journal.md)
-- [Note ও Reader](06-productivity/notes-and-reader.md)
+- [Note ও Reader](06-productivity/notes-and-reader.md) — note, history, Reader, হাইলাইট ও কলম, My highlights পাতা
 - [Diagram](06-productivity/diagrams.md)
 - [পড়াশোনা ও interview](06-productivity/study.md)
 - [Roadmap ও চাকরি](06-productivity/roadmaps-and-jobs.md)
