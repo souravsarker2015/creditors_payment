@@ -12,7 +12,7 @@
 
 ## ডেটা মডেল
 
-- **Shop:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `shops/0010_name_bn`), `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।
+- **Shop:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `shops/0010_name_bn`), `language` ([নিজের ভাষা](language-for-each-person.md)), `category` (`ShopCategory`), `phone`, `note`, `due_date`, `is_active`।
 - **ShopContact:** কবে দেবেন বলেছেন (`day`, `amount`): "I gave a day" (২৯ ডিসেম্বর ২০২৬) — [remind-round.md](remind-round.md)।
 - **Transaction:** `shop`, `transaction_type` (`PURCHASE` = বাকিতে কেনা / `PAYMENT` = পরিশোধ), `amount`, `wallet`, `receipt` (দোকানের খাতার ছবি), `date`, `note`।
 

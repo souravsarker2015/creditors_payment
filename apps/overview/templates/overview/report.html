@@ -10,8 +10,8 @@
     </div>
     <div class="page-actions no-print">
       {% if kind == "year" %}<a href="{% url 'year' %}?year={{ start.year }}" class="btn btn-secondary">{% include "partials/icon.html" with name="sparkles" %}{% translate "Your year" %}</a>{% endif %}
-      <a href="{{ csv_url }}" class="btn btn-secondary" download>{% include "partials/icon.html" with name="download" %}{% translate "Excel" %}</a>
-      <button type="button" class="btn btn-secondary" onclick="window.print()">{% include "partials/icon.html" with name="printer" %}{% translate "Print / PDF" %}</button>
+      {% if entries %}{% url 'money_report' as here %}{% include "partials/download_menu.html" with url=here pairs=dl_pairs label=label sign_name=request.user.get_full_name|default:request.user.username look="money_report" %}{% endif %}
+      <button type="button" class="btn btn-secondary" onclick="window.print()">{% include "partials/icon.html" with name="printer" %}{% translate "Print" %}</button>
     </div>
   </header>
 

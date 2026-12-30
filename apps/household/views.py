@@ -795,7 +795,7 @@ def member_statement_view(request, pk):
     ]
 
     return _render_statement(
-        request,
+        request, person=member,
         entity_label=_("Household Member"),
         entity_name=member.name,
         entity_meta=[(_("Phone"), member.phone)],

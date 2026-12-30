@@ -56,7 +56,7 @@ class FileLanguageMiddleware:
         said = asked(request)
         if not said and OTHERS & set(match.namespaces):
             return
-        if said and said != usual(request.user):
+        if said and said != usual(request.user) and "theirs" not in request.GET:         # one person's own language isn't yours
             type(request.user.profile).objects.filter(user=request.user).update(file_lang=said)
             request.user.profile.file_lang = said
         request.file_lang = said or usual(request.user)

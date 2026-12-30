@@ -10,10 +10,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, ngettext, pgettext
 
+from apps.core import theirs
 from apps.core.contact import What
 from apps.core.nudges import Message, name_for
 
@@ -157,8 +158,8 @@ def accounts(user, month, today=None, lang=None, every=False):
     for c in MemberContact.objects.filter(person__in=list(out), what=What.ACCOUNT, day=month).order_by("created_at"):
         out[c.person_id].sent = c
     rows = [a for a in out.values() if a.bought or a.given or a.left and a.member.is_active]
-    with translation.override(lang or translation.get_language()):
-        for a in rows:
+    for a in rows:
+        with theirs.on(a.member, lang):
             a.message = Message(a.text(every), a.member.phone)
     return sorted(rows, key=lambda a: (a.sent is not None, -a.left, a.member.name.lower()))
 

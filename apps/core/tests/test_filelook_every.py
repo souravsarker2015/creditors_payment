@@ -17,6 +17,7 @@ from apps.creditors.models import Creditor, Transaction
 from apps.expense.models import Expense
 from apps.household.models import HouseholdMember, Purchase
 from apps.income.models import IncomeSource, IncomeTransaction
+from apps.wallets.models import Wallet
 
 
 class EveryKindTests(TestCase):
@@ -25,7 +26,8 @@ class EveryKindTests(TestCase):
         cls.user = User.objects.create_user("every", password="pw")
         today, u = timezone.localdate(), cls.user
         old = today - timedelta(days=50)
-        Expense.objects.create(user=u, amount=500, date=today, note="Rickshaw")
+        cash = Wallet.objects.create(user=u, name="Cash", opening_balance=3000, opening_date=old)
+        Expense.objects.create(user=u, amount=500, date=today, note="Rickshaw", wallet=cash)
         src = IncomeSource.objects.create(user=u, name="Salary")
         IncomeTransaction.objects.create(source=src, amount=50000, date=today)
         m = HouseholdMember.objects.create(user=u, name="Bhai", phone="01711")

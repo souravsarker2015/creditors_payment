@@ -9,7 +9,7 @@
       <h1 class="page-title">{{ title }}</h1>
       <p class="page-subtitle">{% translate "Send it, print it, or keep it: what was paid and what's left." %}</p>
     </div>
-    <div class="page-actions">{% include "partials/download_menu.html" with url=file_url look="slip" sign_name=me who=person.name %}</div>
+    <div class="page-actions">{% include "partials/download_menu.html" with url=file_url look="slip" sign_name=me who=person.name person=person %}</div>
   </header>
 
   <section class="card slip" aria-label="{{ title }}">

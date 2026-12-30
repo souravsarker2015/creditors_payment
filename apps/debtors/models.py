@@ -4,7 +4,7 @@ from django.db.models import Sum, Q
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from apps.core import serials
+from apps.core import serials, theirs
 from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
@@ -56,6 +56,7 @@ class Debtor(models.Model):
         verbose_name=_("Category"),
     )
     phone = models.CharField(max_length=20, blank=True, default="", verbose_name=_("Phone"))
+    language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.TextField(blank=True, default="", verbose_name=_("Note"))   # may colour parts of it: core/colornote.py
     due_date = models.DateField(
         null=True, blank=True, help_text=_("Next expected repayment date (optional)."),

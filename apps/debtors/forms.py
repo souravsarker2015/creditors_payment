@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.core import colornote, serials
+from apps.core import colornote, serials, theirs
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Debtor, DebtorCategory, Transaction
@@ -32,7 +32,7 @@ class DebtorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
 
     class Meta:
         model = Debtor
-        fields = ["name", "name_bn", "category", "phone", "due_date", "note", "serial"]
+        fields = ["name", "name_bn", "category", "phone", "due_date", "language", "note", "serial"]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control", "placeholder": _("Debtor's Name")}),
             "category": forms.Select(attrs={"class": "form-control"}),
@@ -41,11 +41,13 @@ class DebtorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
             "name_bn": forms.TextInput(attrs={"class": "form-control", "placeholder": _("e.g. রহিম উদ্দিন (optional)"), "lang": "bn"}),
             "note": colornote.widget(placeholder=_("Notes...")),
             "serial": serials.widget(),
+            "language": forms.Select(attrs={"class": "form-control"}),
         }
         help_texts = {
             "name_bn": _("Optional. Shown under the name, found by search, and in the Excel sheet and PDF."),
             "note": _("Colour any part of it — it shows the same in the Excel sheet and the PDF."),
             "serial": serials.HELP,
+            "language": theirs.HELP,
         }
 
 

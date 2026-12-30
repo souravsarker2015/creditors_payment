@@ -29,6 +29,7 @@ from django.utils.formats import date_format
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
+from apps.core import theirs
 from apps.core.templatetags.ui import money
 
 from . import services as sv
@@ -110,14 +111,14 @@ def message(user, row, step, today):
 
 
 def _attach_statement(msg, user, row, today):
-    """Their statement as a PDF (in Bangla): what they hold, payment by payment. Left out if it can't be made —
+    """Their statement as a PDF (in Bangla, or the language set for them): what they hold, payment by payment. Left out if it can't be made —
     the reminder still goes."""
     from django.utils.text import slugify
 
     from .statements import merchant_pdf
 
     try:
-        pdf = merchant_pdf(user, row, today, "bn")
+        pdf = merchant_pdf(user, row, today, theirs.of(row.merchant) or "bn")
     except Exception:  # noqa: BLE001
         log.exception("merchant statement for %s", row.merchant.pk)
         return

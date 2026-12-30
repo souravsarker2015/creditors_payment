@@ -41,13 +41,14 @@
 - [টাকা থাকবে কি?](03-personal-finance/is-the-money-there.md) — ধার, শোধ বা দিন দেওয়ার আগে: সামনের দেনা মিটিয়েও টাকা থাকবে কি না
 - [দোকানের বাকি](03-personal-finance/shops.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
 - [Contributors](03-personal-finance/contributors.md) — বাংলা নাম, রঙিন নোট, তালিকা PDF/Excel-এ
-- [Wallets](03-personal-finance/wallets.md)
+- [Wallets](03-personal-finance/wallets.md) — ব্যালেন্সের নিয়ম, ট্রান্সফার, আর ব্যাংকের মতো বিবরণী PDF/Excel-এ
 - [ব্যালান্স মিলিয়ে নেওয়া](03-personal-finance/check-your-balances.md) — সব ওয়ালেট ও কার্ড এক পাতায় আসলের সাথে মেলানো, পার্থক্য একবারে ঠিক, মাসে একবার মনে করানো
 - [এই সপ্তাহ](03-personal-finance/this-week.md) — আজ আর পরের ৬ দিনে কী দেবেন, কার কাছে চাইবেন, কী মিলিয়ে দেখবেন, প্রতিটা এক চাপে
 - [আপনার বছর](03-personal-finance/your-year.md) — পুরো বছর এক পাতায়, সেরা মাস, দেনা-পাওনা তখন আর এখন, আসল খরচ থেকে সামনের বছরের বাজেট
 - [একটা লেনদেনের রসিদ](03-personal-finance/payment-slip.md) — কত দেওয়া হলো আর কত বাকি, কথায় অঙ্ক, PDF আর তৈরি WhatsApp/SMS বার্তা
 - [ওয়ালেটের হিসাব একটা একটা করে মেলানো](03-personal-finance/match-a-wallet.md) — bKash বা ব্যাংকের তালিকার সাথে টিক দিয়ে গরমিল খোঁজা, কোন রেকর্ডে হতে পারে তার ইঙ্গিত; শেষ মেলা মনে রাখা
 - [মেসেজে নিজের কথা](03-personal-finance/your-own-words.md) — WhatsApp/SMS-এর তৈরি মেসেজ নিজের ভাষায়, বাংলা ও ইংরেজিতে
+- [প্রতিজনের নিজের ভাষা](03-personal-finance/language-for-each-person.md) — কারও জন্য বাংলা, কারও জন্য ইংরেজি: মেসেজ, বিবরণী, রসিদ নিজে নিজে সেই ভাষায়
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
 - [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে

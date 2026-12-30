@@ -343,7 +343,7 @@ def creditor_statement_view(request, pk):
     ]
 
     return _render_statement(
-        request,
+        request, person=creditor,
         entity_label=_("Creditor"),
         entity_name=creditor.name,
         entity_meta=[(_("Name in Bangla"), creditor.name_bn), (_("Phone"), creditor.phone), (_("Category"), creditor.get_category_display())],

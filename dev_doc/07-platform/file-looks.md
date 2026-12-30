@@ -29,8 +29,9 @@
 | বাংলা ফাইলে সংখ্যা ১ ২ ৩ না 1 2 3 | `figures` (শুধু বাংলার সারিতে) |
 | সই | `sign`, `sign_name`, `sign_title`, `sign_second`, `sign_date` |
 
-**সব ধরন এক জায়গায়:** `/core/files/` (`file_looks`)। মানুষ (তালিকা, একজনের বিবরণী, লেনদেনের রসিদ, অবদানকারী), আয়-খরচ (খরচ, আয়ের উৎস, বছর), গৃহস্থালি (কেনা, মাস, ক্যাটাগরি, সদস্য, এক সদস্যের হিসাব) আর কার্ড (তালিকা, এক বিল, সব রেকর্ড, মার্চেন্ট)। যেখান থেকে নামানো যায় সেই Download মেনুতেও "How it looks…" আছে (`download_menu.html`-এর `look`)।
+**সব ধরন এক জায়গায়:** `/core/files/` (`file_looks`)। মানুষ (তালিকা, একজনের বিবরণী, লেনদেনের রসিদ, অবদানকারী), আয়-খরচ (এক ওয়ালেট, খরচ, আয়ের উৎস, টাকার রিপোর্ট, বছর), গৃহস্থালি (কেনা, মাস, ক্যাটাগরি, সদস্য, এক সদস্যের হিসাব) আর কার্ড (তালিকা, এক বিল, সব রেকর্ড, মার্চেন্ট)। যেখান থেকে নামানো যায় সেই Download মেনুতেও "How it looks…" আছে (`download_menu.html`-এর `look`)।
 
+- `tones`-এ `"head"` দিলে সারিটা মোটা আর হালকা রঙের: এক টেবিলে কয়েক ভাগ করতে (টাকার রিপোর্ট)।
 - লেখার ভেতরে `{left}`, `{date}`, `{person}`… ফাইল বানানোর সময় বসে (`WORDS`)। এই ফাইলে যার মানে নেই তা ফাঁকা হয়; অচেনা `{…}` যেমন লেখা তেমনই থাকে।
 - পাতা `/core/files/<key>/` (`file_look`): পাশে নিজের রেকর্ড দিয়েই কাগজের নমুনা, লেখার সাথে বদলায় (`file_look_preview`); সেভের আগেই "Try the PDF"। "Use these texts… for my other files too" ধরনের নিজস্ব ঘর (`OWN`) বাদে বাকিগুলো নকল করে। "Back to how it was at first" সারিটা মুছে দেয়।
 - **নতুন রিপোর্ট যোগ করতে:** `Report(look="<key>")`, প্রতি `Col`-এ `key`, আর `KINDS`-এ এক লাইন (`area`, `page`; একজনের হলে `of`: নমুনায় কার ফাইল দেখাবে)। নমুনা ওই পাতাকেই জিজ্ঞেস করে বানানো (`sample`, `request.only_report`), তাই যা দেখা যায় তাই নামে। এখনো কিছু না থাকলে (কার্ড নেই) তালিকায় ফেরত। `exports.respond()` নিজেই `dress()` ডাকে। কলামে `key` না থাকলে কলাম সাজানো যায় না, বাকিটা যায়।
@@ -62,6 +63,16 @@
 
 **নতুন রিপোর্ট লিখতে:** যে লেখায় মানুষের নাম বা খোঁজা শব্দ মিশে আছে সেগুলো `Report(typed=[...])`-এ দিন, আর টেবিলের ঘরে অ্যাপের নিজের কথা ("Late since 3 Dec") `Said(...)` দিয়ে। `typed` না দিলে "Karim 2" হয়ে যাবে "Karim ২"। টেবিলের ঘরের সাধারণ লেখা কখনো বদলায় না।
 
+## সরাসরি পাঠানো: "Send the PDF…" (৩০ ডিসেম্বর ২০২৬)
+
+নামিয়ে খুঁজে বের না করে, Download মেনু থেকেই PDF যায় WhatsApp, ইমেইল বা ফোনের অন্য অ্যাপে ([sharefile.js](../../static/js/sharefile.js), Web Share API)।
+
+- বোতামটা দেখা যায় শুধু যে ব্রাউজার ফাইল পাঠাতে পারে সেখানে (`can-send-files` class); বেশির ভাগ ফোনে আছে, অনেক কম্পিউটারে নেই।
+- পাঠানো হয় মেনুর PDF লিংকের ফাইলটাই, বাছা ভাষায়। নতুন মেনু বানালে বাইরের ঘরে `data-files` আর বোতামে `data-send-file` দিন।
+- ফাইল বানাতে দেরি হলে ফোন পুরোনো চাপ আর মানে না। তখন বোতাম বলে "Ready. Tap once more to send", আর দ্বিতীয় চাপে ধরে রাখা ফাইলটাই যায়।
+- কাকে পাঠাবেন তা ফোনের তালিকা থেকে বাছতে হয়: ব্রাউজার থেকে সরাসরি একজনের WhatsApp-এ ফাইল দেওয়া যায় না। আসল ফোনে পরীক্ষা করা বাকি।
+- একজনের ফাইলের মেনুতে তাঁর [নিজের ভাষা](../03-personal-finance/language-for-each-person.md) আগে থেকে বাছা থাকে।
+
 ## সতর্কতা
 
 
@@ -70,4 +81,4 @@
 
 ## টেস্ট
 
-[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_own_order.py](../../apps/core/tests/test_own_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py), [test_filelook_every.py](../../apps/core/tests/test_filelook_every.py), [test_file_language.py](../../apps/core/tests/test_file_language.py)
+[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_own_order.py](../../apps/core/tests/test_own_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py), [test_filelook_every.py](../../apps/core/tests/test_filelook_every.py), [test_file_language.py](../../apps/core/tests/test_file_language.py), [test_theirs.py](../../apps/core/tests/test_theirs.py)

@@ -345,9 +345,11 @@ def plainnote(text):
 
 
 @register.simple_tag(takes_context=True)
-def file_lang(context):
-    """{"now": the language downloaded files are in for this person, "all": [(code, name)]} for a Download menu (core/filelang.py)."""
-    from apps.core import filelang
+def file_lang(context, person=None):
+    """{"now": the language downloaded files are in for this person, "all": [(code, name)]} for a Download menu (core/filelang.py).
+    `person`: whose statement or slip it is; with a language of their own (core/theirs.py) it starts from theirs ("own")."""
+    from apps.core import filelang, theirs
 
     request = context.get("request")
-    return {"now": filelang.usual(request.user) if request is not None else filelang.now(), "all": filelang.LANGUAGES}
+    own = theirs.of(person)
+    return {"now": own or (filelang.usual(request.user) if request is not None else filelang.now()), "all": filelang.LANGUAGES, "own": own}

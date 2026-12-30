@@ -4,7 +4,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from apps.core import serials
+from apps.core import serials, theirs
 from apps.core.contact import Contact
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
@@ -57,6 +57,7 @@ class Shop(models.Model):
         null=True, blank=True, help_text=_("Next settlement due date (optional)."),
         verbose_name=_("Due date"),
     )
+    language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.TextField(blank=True, default="", verbose_name=_("Note"))
     is_active = models.BooleanField(
         default=True,

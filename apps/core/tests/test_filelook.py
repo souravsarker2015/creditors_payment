@@ -33,7 +33,11 @@ class DressTests(SimpleTestCase):
         self.assertEqual([c.label for c in r.columns], ["Baki", "Name", "Note"])          # the one it doesn't know stays
         self.assertEqual(r.rows[0], [10, "A", "n"])
         self.assertTrue(r.totals[0].startswith("Total (2): ") and "30" in r.totals[0], r.totals)
-        self.assertEqual(r.tones, [])
+        self.assertFalse(any(r.tones))                                                    # the coloured column is off: no colour left…
+        r = report()
+        r.tones = ["head", "critical"]
+        filelook.dress(r, FileLook(key="creditors", columns=[{"key": "status", "on": False}]))
+        self.assertEqual(r.tones, ["head", None])                                         # …but a line that starts a part stays one
 
     def test_words_fill_themselves_in(self):
         r = self.dress(title="Baki {left} of {count}", top_text="{name} {nobody} {phone}|")

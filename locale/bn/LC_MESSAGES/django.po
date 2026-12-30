@@ -63458,3 +63458,84 @@ msgstr "বদলেছে"
 msgctxt "a record"
 msgid "removed"
 msgstr "মোছা হয়েছে"
+
+msgid "Your WhatsApp messages, their statement and their page are in it. “As usual”: messages as the app is, the statement and the page in Bangla."
+msgstr "আপনার WhatsApp মেসেজ, তাঁর বিবরণী আর তাঁর পাতা এই ভাষায় হবে। “সাধারণত যেমন”: মেসেজ অ্যাপের ভাষায়, বিবরণী আর পাতা বাংলায়।"
+
+msgid "One wallet"
+msgstr "একটা ওয়ালেট"
+
+msgid "Held before"
+msgstr "আগে যত ছিল"
+
+msgid "Nothing went in or out in these days."
+msgstr "এই দিনগুলোতে কিছু আসেনি, যায়ওনি।"
+
+msgid "Making the file…"
+msgstr "ফাইল তৈরি হচ্ছে…"
+
+msgid "Ready. Tap once more to send"
+msgstr "তৈরি। পাঠাতে আরেকবার চাপুন"
+
+msgid "That didn't work. Try again"
+msgstr "হলো না। আবার চেষ্টা করুন"
+
+msgid "Send the PDF…"
+msgstr "PDF পাঠান…"
+
+msgid "Straight to WhatsApp, email or another app"
+msgstr "সোজা WhatsApp, ইমেইল বা অন্য অ্যাপে"
+
+msgid "Their messages, statement and slips are in it by themselves. “As usual”: in the language you picked for everybody."
+msgstr "তাঁর মেসেজ, বিবরণী আর রসিদ নিজে থেকেই এই ভাষায় হবে। “সাধারণত যেমন”: সবার জন্য যে ভাষা বেছেছেন।"
+
+msgid "Write to them in"
+msgstr "তাঁকে যে ভাষায় লিখবেন"
+
+msgid "Balance at the end"
+msgstr "শেষে ব্যালান্স"
+
+msgctxt "money"
+msgid "In"
+msgstr "এসেছে"
+
+msgctxt "money"
+msgid "Out"
+msgstr "গেছে"
+
+msgctxt "language"
+msgid "As usual"
+msgstr "সাধারণত যেমন"
+
+msgctxt "wallet"
+msgid "Money in"
+msgstr "টাকা এসেছে"
+
+msgctxt "wallet"
+msgid "Money out"
+msgstr "টাকা গেছে"
+
+msgid "What was kept, month by month"
+msgstr "কোন মাসে কত থাকল"
+
+msgid "Put aside for goals"
+msgstr "লক্ষ্যের জন্য জমানো"
+
+msgid "Where the money came from and where it went."
+msgstr "টাকা কোথা থেকে এলো আর কোথায় গেল।"
+
+msgid "“Before” and “More or less” are for the same days, up to %(day)s."
+msgstr "“আগে” আর “কম-বেশি” একই দিনগুলোর হিসাব, %(day)s পর্যন্ত।"
+
+msgid "Part of it"
+msgstr "মোটের অংশ"
+
+msgid "More or less"
+msgstr "কম-বেশি"
+
+msgid "A day on average"
+msgstr "দিনে গড়ে"
+
+msgctxt "money"
+msgid "Before"
+msgstr "আগে"

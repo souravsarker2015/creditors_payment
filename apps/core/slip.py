@@ -94,7 +94,7 @@ def slip_view(request, kind, pk):
             rows=[list(line) for line in lines], summary=[(_("Amount"), money(tx.amount), "good"), (after, money(abs(left)), None)], filters=None, prepared_for=me, look="slip", style=Style(upright=True),
             words={"person": who, "phone": person.phone or "", "total": money(tx.amount), "left": money(abs(left)), "left_words": inwords.taka(left)}, typed=[who, person.name])
         return respond(report, wanted(request), request)
-    lang = nudges.language(request)
+    lang = nudges.language(request, person)
     return render(request, "core/slip.html", {
         "kind": kind, "tx": tx, "person": person, "title": title, "lines": lines, "number": number, "me": me, "message": message(kind, out, person, tx, left, lang),
         "lang": lang, "languages": nudges.LANGUAGES, "back": reverse(side.urls["detail"], args=[person.pk]), "edit": reverse(side.urls["edit"], args=[person.pk]),

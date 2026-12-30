@@ -1,6 +1,6 @@
 """Money report: one month or one year at a glance — where the money came
 from, where it went, how that compares with the period before, the biggest
-spends, and loans given and taken. Printable, and downloadable as CSV.
+spends, and loans given and taken. Downloadable as a PDF or an Excel sheet (_file).
 
 The totals follow the same rules as Home: money in is income, contributions
 and what family members paid you back for their add-on credit card; money out is what left your hands — expenses, bazar you paid
@@ -21,12 +21,15 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, pgettext
 
 from apps.cards.models import AddonCard
 from apps.contributors.models import Contribution
+from apps.core.exports import Col, Report, Style, respond, wanted
 from apps.core.kept_sql import num
+from apps.core.numerals import Said
 from apps.core.stats import change, ranked
+from apps.core.templatetags.ui import money
 from apps.creditors.models import Transaction as CreditorTx
 from apps.debtors.models import Transaction as DebtorTx
 from apps.expense.models import Expense
@@ -237,7 +240,8 @@ def build(user, kind, start, end, today):
     family_url = reverse("card_family") + f"?year={start.year}"
     # what was spent more or less on than in the same days before (the same rows, for both)
     now = _where(led, kind, start, start, upto) if partial else where
-    changes = differences(now, _where(led, kind, prev_start, prev_start, prev_upto)) if prev_out else None
+    before = _where(led, kind, prev_start, prev_start, prev_upto) if prev_out else {}
+    changes = differences(now, before) if prev_out else None
     in_rows = [(r["source__name"], r["t"], reverse("income_source_detail", args=[r["source_id"]]))
                for r in span(led.income).values("source_id", "source__name").annotate(t=Sum("amount"))]
     in_rows += [(r["contributor__name"], r["t"], reverse("contributor_detail", args=[r["contributor_id"]]))
@@ -309,6 +313,9 @@ def build(user, kind, start, end, today):
         "has_loans": any(loans.values()),
         "saved_goals": saved_goals,
         "months": months,
+        "where": where,
+        "now": now,
+        "before": before,
         "entries": entries,
         "family_in": _total(span(led.family_back)),
     }
@@ -319,6 +326,8 @@ def report_view(request):
     today = timezone.localdate()
     kind, start, end, label = _period(request, today)
     data = build(request.user, kind, start, end, today)
+    if wanted(request):
+        return respond(_file(request.user, kind, start, label, data, today), wanted(request), request)
     if request.GET.get("format") in ("xlsx", "csv"):
         return _csv(kind, start, label, data)
     prev, nxt = _shift(kind, start, -1), _shift(kind, start, 1)
@@ -339,14 +348,75 @@ def report_view(request):
         "is_current": start <= today <= end,
         "switch_url": _query("year" if kind == "month" else "month", start if kind == "month" else
                              (today.replace(day=1) if start.year == today.year else date(start.year, 12, 1))),
-        "csv_url": _query(kind, start) + "&format=xlsx",
+        "dl_pairs": [("year", start.year) if kind == "year" else ("month", f"{start:%Y-%m}")],
         "years": list(range(today.year, min(first_year, today.year) - 1, -1)),
         "month_value": f"{start:%Y-%m}",
     })
 
 
+def _file(user, kind, start, label, d, today):
+    """The report as a PDF or Excel file (apps/core/exports.py): one table in parts, each part starting with its own total. The part of the
+    whole stands beside each line and, for what went out, what it was in the same days before."""
+    rows, tones = [], []
+
+    def line(name, amount, whole=None, before=None, diff=None):
+        rows.append([name, amount, round(amount * 100 / whole) if whole and amount > 0 else None, before, diff])
+        tones.append(None if not diff else "critical" if diff > 0 else "good")
+
+    def part(name, amount=None):
+        rows.append([Said(name), amount, None, None, None])
+        tones.append("head")
+
+    if d["in_rows"]:
+        part(_("Where it came from"), d["in_total"])
+        for name, amount, _url in d["in_rows"]:
+            line(name, amount, d["in_total"])
+    if d["out_rows"]:
+        part(_("Where it went"), d["out_total"])
+        gone = {key: (row[0], ZERO, "") for key, row in d["before"].items() if key not in d["where"]}      # spent on before, nothing now
+        for key, (name, amount, _url) in [*sorted(d["where"].items(), key=lambda kv: -kv[1][1]), *gone.items()]:
+            if not d["before"]:
+                line(name, amount, d["out_total"])
+                continue
+            old = d["before"][key][1] if key in d["before"] else ZERO
+            line(name, amount, d["out_total"], old, (d["now"][key][1] if key in d["now"] else ZERO) - old)
+    if d["months"]:
+        part(_("What was kept, month by month"), d["net"])
+        for m in d["months"]:
+            if m["in"] or m["out"]:
+                line(Said(date_format(m["start"], "F")), m["net"])
+    if d["has_loans"]:
+        part(_("Loans"))
+        for key, title in (("borrowed", _("Borrowed")), ("repaid", _("Paid back")), ("lent", _("Lent")), ("got_back", _("Got back"))):
+            if d["loans"][key]:
+                line(title, d["loans"][key])
+    if d["saved_goals"]:
+        part(_("Put aside for goals"), d["saved_goals"])
+    columns = [Col(_("What"), "text", 3, key="what"), Col(_("Amount"), "money", 1.4, key="amount"), Col(_("Part of it"), "pct", 0.9, key="part"),
+               Col(pgettext("money", "Before"), "money", 1.4, key="before"), Col(_("More or less"), "money", 1.4, key="diff", tone=True)]
+    if not d["before"]:                          # nothing to compare with: no two empty columns
+        columns, rows = columns[:3], [row[:3] for row in rows]
+    lines = []
+    if d["biggest"]:
+        lines.append(_("Biggest spends") + ": " + "; ".join(
+            f"{date_format(b['date'], 'j M')}, {b['label']}" + (f" ({b['note']})" if b["note"] else "") + f": {money(b['amount'])}" for b in d["biggest"]))
+    if d["partial"] and d["before"]:
+        lines.append(_("“Before” and “More or less” are for the same days, up to %(day)s.") % {"day": date_format(today, "j M")})
+    kept = d["net"] >= 0
+    typed = [r[0] for r in rows if not isinstance(r[0], Said)] + [x for b in d["biggest"] for x in (b["label"], b["note"]) if x]
+    return Report(
+        title=_("Money report"), filename=f"money-report-{start.year}" + ("" if kind == "year" else f"-{start.month:02d}"),
+        subtitle=_("Where the money came from and where it went."), filters=[label],
+        columns=columns, rows=rows, tones=tones, totals=[_("Saved") if kept else _("Overspent"), abs(d["net"]), *[None] * (len(columns) - 2)],
+        summary=[(_("Money in"), money(d["in_total"]), "good"), (_("Money out"), money(d["out_total"]), "critical"),
+                 (_("Saved") if kept else _("Overspent"), money(abs(d["net"])), "good" if kept else "critical"),
+                 (_("A day on average"), money(d["daily_out"]), None)],
+        note="\n".join(lines), prepared_for=user.get_full_name() or user.username, look="money_report", style=Style(upright=True),
+        words={"period": label, "total": money(d["net"]), "count": d["entries"]}, typed=typed)
+
+
 def _csv(kind, start, label, data):
-    """The report as an Excel sheet (apps/core/sheets.py): the totals, where money came from and went, by month."""
+    """The old ?format=xlsx address, which bookmarks may still have: a plain sheet of the totals, where money came from and went, by month."""
     from apps.core import sheets
 
     name = f"money-report-{start.year}" + ("" if kind == "year" else f"-{start.month:02d}")

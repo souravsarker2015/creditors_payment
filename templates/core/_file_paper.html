@@ -12,8 +12,8 @@
   <table>
     <thead><tr>{% for label, num in paper.cols %}<th{% if num %} class="{{ num }}"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
     <tbody>
-      {% for row in paper.rows %}<tr>{% for v, num in row %}<td{% if num %} class="{{ num }}"{% endif %}>{{ v|linebreaksbr }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ paper.cols|length }}">{% translate "Your records will stand here." %}</td></tr>{% endfor %}
-      {% if paper.more %}<tr class="fl-more"><td colspan="{{ paper.cols|length }}">{% blocktranslate count counter=paper.more %}and {{ counter }} more{% plural %}and {{ counter }} more{% endblocktranslate %}</td></tr>{% endif %}
+      {% for row, starts in paper.rows %}<tr{% if starts %} class="fl-part"{% endif %}>{% for v, num in row %}<td{% if num %} class="{{ num }}"{% endif %}>{{ v|linebreaksbr }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ paper.cols|length }}">{{ paper.empty_said }}</td></tr>{% endfor %}
+      {% if paper.more %}<tr class="fl-more"><td colspan="{{ paper.cols|length }}">{{ paper.more_said }}</td></tr>{% endif %}
       {% if paper.end %}<tr class="fl-end">{% for v, num, span in paper.end %}<td{% if num %} class="{{ num }}"{% endif %}{% if span > 1 %} colspan="{{ span }}"{% endif %}>{{ v }}</td>{% endfor %}</tr>{% endif %}
     </tbody>
   </table>

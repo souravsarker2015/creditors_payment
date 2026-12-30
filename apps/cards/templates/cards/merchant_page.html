@@ -36,7 +36,7 @@ footer { text-align: center; font-size: .8125rem; color: var(--soft); }
 </style>
 </head>
 <body><main>
-  <header><span>FinTrack</span><a class="lang" href="{% if lang == 'en' %}?{% else %}?lang=en{% endif %}" lang="{% if lang == 'en' %}bn{% else %}en{% endif %}">{% if lang == "en" %}বাংলা{% else %}English{% endif %}</a></header>
+  <header><span>FinTrack</span><a class="lang" href="?lang={% if lang == 'en' %}bn{% else %}en{% endif %}" lang="{% if lang == 'en' %}bn{% else %}en{% endif %}">{% if lang == "en" %}বাংলা{% else %}English{% endif %}</a></header>
 {% if gone %}
   <section><h1>{% translate "This link doesn't work any more" %}</h1><p class="soft">{% translate "Ask the person who sent it for a new one." %}</p></section>
 {% else %}

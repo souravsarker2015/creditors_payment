@@ -11,7 +11,7 @@
 | মডেল | ঘর |
 |---|---|
 | `HouseholdCategory` | `user`, `name`, `is_active` |
-| `HouseholdMember` | `user`, `name`, `color` (৮টি), `phone`, `note`, `is_active` |
+| `HouseholdMember` | `user`, `name`, `color` (৮টি), `phone`, `note`, `is_active`, `language` ([নিজের ভাষা](language-for-each-person.md)) |
 | `Purchase` | `user`, `buyer` (ঐচ্ছিক সদস্য), `category`, `amount`, `date`, `wallet`, `receipt`, `description` |
 | `Settlement` | `member`, `amount`, `wallet`, `date`, `note` |
 | `MemberContact` | `person` (সদস্য), কোন মাসের হিসাব (`day` = মাসের ১ তারিখ), কবে, কীভাবে পাঠানো হলো |

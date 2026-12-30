@@ -22,7 +22,7 @@ from django.utils.translation import get_language, gettext as _
 from django.utils.translation import gettext_lazy, ngettext, pgettext
 from django.views.decorators.http import require_POST
 
-from apps.core import mywords, serials
+from apps.core import mywords, serials, theirs
 from apps.core.ledger_views import _build_pagination_window
 from apps.core.nav import back_to
 from apps.core.templatetags.ui import dollars, money, signed_money
@@ -1156,7 +1156,12 @@ def merchant_ask_back_view(request, pk):
 
 
 def _remind_text(m, amount, card="", due=None):
-    """What to send a merchant who hasn't done it yet — a bill to pay (`card`, `due`) or money to hand back."""
+    """What to send a merchant who hasn't done it yet — a bill to pay (`card`, `due`) or money to hand back — in their language."""
+    with theirs.on(m):
+        return _ask_text(m, amount, card, due)
+
+
+def _ask_text(m, amount, card, due):
     if card:
         return _("Hi %(m)s, the %(card)s bill (%(a)s) is due %(d)s and it hasn't reached the bank yet. Please pay it by then. Thanks!") % {
             "m": m.name, "card": card, "a": money(amount), "d": date_format(due, "j M")}
@@ -1173,7 +1178,8 @@ def _remind_text(m, amount, card="", due=None):
 def _with_link(request, m, text):
     """…and their own page (claims.py), to say it's given."""
     url = clm.link(m, request.build_absolute_uri("/"))
-    return text + " " + _("Given it already? Tap here: %(url)s") % {"url": url} if url else text
+    with theirs.on(m):
+        return text + " " + _("Given it already? Tap here: %(url)s") % {"url": url} if url else text
 
 
 def _nudge(request, row):

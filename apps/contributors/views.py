@@ -402,7 +402,7 @@ def contributor_statement_view(request, pk):
     rows = [(c.date.strftime("%d %b %Y"), c.note or "-", bd_number(c.amount)) for c in contributions]
 
     return _render_statement(
-        request,
+        request, person=contributor,
         entity_label=_("Contributor"),
         entity_name=contributor.name,
         entity_meta=[(_("Name in Bangla"), contributor.name_bn), (_("Phone"), contributor.phone), (_("Category"), contributor.get_category_display())],

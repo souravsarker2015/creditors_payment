@@ -1,6 +1,6 @@
 from django.db import models
 
-from apps.core import serials
+from apps.core import serials, theirs
 from apps.core.contact import Contact
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
@@ -79,6 +79,7 @@ class HouseholdMember(models.Model):
     )
     name = models.CharField(max_length=200, verbose_name=_("Name"))
     phone = models.CharField(max_length=20, blank=True, default="", verbose_name=_("Phone"))
+    language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.TextField(blank=True, default="", verbose_name=_("Note"))
     color = models.CharField(_("Colour"), max_length=10, blank=True, default="", choices=MemberColor.choices,
                              help_text=_("Shown with their name in the bazar list, so you see at a glance who paid."))

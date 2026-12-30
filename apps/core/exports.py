@@ -100,7 +100,7 @@ class Report:
     subtitle: str = ""
     filters: list = field(default_factory=list)     # ["Unpaid", "Category: Family"…]; None: no such line
     summary: list = field(default_factory=list)     # [(label, value text, tone)] boxes on top of the PDF
-    tones: list = field(default_factory=list)       # per row: None | "critical" | "warn" | "good" | "muted"
+    tones: list = field(default_factory=list)       # per row: None | "critical" | "warn" | "good" | "muted" | "head" (a bold line that starts a part)
     prepared_for: str = ""
     note: str = ""                                  # a line under the table (what was left out…)
     note_kind: str = "text"                         # "note": the line has coloured parts (a person's note)
@@ -381,14 +381,16 @@ def as_xlsx(report):
         height = 1
         for c, (value, col) in enumerate(zip(row, cols), 1):
             cell = put(r, c, value, col.kind, border=Border(bottom=thin), alignment=top_left if col.kind in ("note", "text") else Alignment(vertical="top"))
-            if i % 2:
+            if tone == "head":
+                cell.fill = PatternFill("solid", fgColor=hex_(style.tint))
+            elif i % 2:
                 cell.fill = zebra
             if col.kind == "note" and (back := note_fill(value)):
                 cell.fill = back                    # the note's highlight, over the stripe
-            if tone and c - 1 == tone_at:          # the status column carries the colour
-                cell.font = Font(bold=True, size=points, color=hex_(TONES.get(tone, INK)))
-            elif points != 11:
-                cell.font = Font(size=points)
+            if tone in TONES and c - 1 == tone_at:          # the status column carries the colour
+                cell.font = Font(bold=True, size=points, color=hex_(TONES[tone]))
+            elif tone == "head" or points != 11:
+                cell.font = Font(size=points, bold=tone == "head")
             if c - 1 in wraps and value not in (None, ""):
                 height = max(height, _lines(colornote.plain(str(value)), widths[c - 1] - 2))
         if height > 1:
@@ -730,10 +732,11 @@ def as_pdf(report):
             for i, values in enumerate(rows):
                 tone = tones[i] if i < len(tones) else None
                 row = table.row()
-                fill = ZEBRA if i % 2 else WHITE                 # every cell says its fill: fpdf would reuse the last one
+                starts = tone == "head"
+                fill = style.tint if starts else ZEBRA if i % 2 else WHITE                 # every cell says its fill: fpdf would reuse the last one
                 for j, (v, c) in enumerate(zip(values, cols)):
                     status = tone in TONES and j == tone_at
-                    row.cell(_text(v, c.kind, report.digits), style=FontFace(color=TONES[tone] if status else INK, emphasis="BOLD" if status else None,
+                    row.cell(_text(v, c.kind, report.digits), style=FontFace(color=TONES[tone] if status else INK, emphasis="BOLD" if status or starts else None,
                                                               fill_color=fill))
             if totals:
                 bold = FontFace(emphasis="BOLD", fill_color=style.tint, color=INK)

@@ -40,8 +40,12 @@
     </form>
   </details>
 
-  <section class="card">
-    <div class="card-header"><h2 class="card-title">{% translate "Money in and out" %}</h2>{% if rows %}<a href="{% url 'wallet_match' w.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Match the records" %}</a>{% endif %}</div>
+  <section class="card" id="wd-list">
+    <div class="card-header"><h2 class="card-title">{% translate "Money in and out" %}</h2>{% if any %}<div class="wd-tools"><a href="{% url 'wallet_match' w.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Match the records" %}</a>{% url 'wallet_detail' w.pk as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=dl_pairs look="wallet" label=period.label sign_name=user.get_full_name small=True id="wdl" %}</div>{% endif %}</div>
+    {% if any %}<div class="wd-when">
+      <nav class="seg seg-sm" aria-label="{% translate 'Which days' %}">{% for p in periods %}<a href="?{% if p.key %}when={{ p.key }}{% endif %}#wd-list" class="seg-item{% if p.key == period.key %} is-active{% endif %}"{% if p.key == period.key %} aria-current="true"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
+      {% if period.key %}<dl class="wd-sums"><div><dt>{% translate "Held before" %}</dt><dd>{{ seen.before|money }}</dd></div><div><dt>{% translate "Money in" context "wallet" %}</dt><dd>{{ seen.came|money }}</dd></div><div><dt>{% translate "Money out" context "wallet" %}</dt><dd>{{ seen.went|money }}</dd></div></dl>{% endif %}
+    </div>{% endif %}
     {% if rows %}
     <ul class="ledger">
       {% for m in rows %}
@@ -55,7 +59,7 @@
     </ul>
     {% if more %}<p class="help px-5 pb-4">{% translate "Showing the latest 300." %}</p>{% endif %}
     {% else %}
-    <div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Pick this wallet when you record an expense, income or payment." %}</p></div>
+    <div class="empty is-plain"><p class="empty-text">{% if any %}{% translate "Nothing went in or out in these days." %}{% else %}{% translate "Nothing yet. Pick this wallet when you record an expense, income or payment." %}{% endif %}</p></div>
     {% endif %}
   </section>
 

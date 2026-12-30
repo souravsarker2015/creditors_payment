@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
-from apps.core import serials
+from apps.core import serials, theirs
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
@@ -1440,7 +1440,7 @@ class MerchantForm(forms.ModelForm):
 
     class Meta:
         model = Merchant
-        fields = ["name", "fee_rate", "hold_most", "phone", "email", "mail_on", "statement_day", "text_via", "note"]
+        fields = ["name", "fee_rate", "hold_most", "phone", "email", "mail_on", "statement_day", "text_via", "language", "note"]
         widgets = {
             "email": _input(type="email", inputmode="email", placeholder="name@example.com", autocomplete="off"),
             "name": _input(placeholder=_("e.g. Rahim Store, Bismillah Telecom"), autofocus=True),
@@ -1458,6 +1458,7 @@ class MerchantForm(forms.ModelForm):
             "mail_on": _("The days are set by the admin (usually 2 days and 1 day before, on the day, and again if it's late)."),
             "statement_day": _("A PDF of every payment, what came back and what they still hold — only in a month they hold money "
                                "or something moved. No email? On that day you get a WhatsApp message to send, ready written. “Same as all merchants” goes while the reminders are on; a day of their own goes either way."),
+            "language": _("Your WhatsApp messages, their statement and their page are in it. “As usual”: messages as the app is, the statement and the page in Bangla."),
             "note": _("Shown whenever you're about to use them: on the check page, the pay plan and its questions."),
         }
 

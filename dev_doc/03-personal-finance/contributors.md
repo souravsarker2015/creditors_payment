@@ -10,7 +10,7 @@
 
 ## ডেটা মডেল
 
-- **Contributor:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `contributors/0009_name_bn`), `category` (`ContributorCategory`), `phone`, `note`, `is_active`।
+- **Contributor:** `user`, `name`, `name_bn` (বাংলা নাম, ঐচ্ছিক; migration `contributors/0009_name_bn`), `language` ([নিজের ভাষা](language-for-each-person.md)), `category` (`ContributorCategory`), `phone`, `note`, `is_active`।
 - **Contribution:** `contributor`, `amount` (> 0), `date`, `wallet`, `note`।
 
 ## বিজনেস লজিক

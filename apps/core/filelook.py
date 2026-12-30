@@ -25,7 +25,7 @@ from django.urls import resolve, reverse
 from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.http import urlencode
-from django.utils.translation import gettext as _, gettext_lazy, pgettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, ngettext, pgettext_lazy
 from django.views.decorators.http import require_POST
 
 from . import colornote, filelang
@@ -73,6 +73,14 @@ def _a_slip(user):
     return newest(user)
 
 
+def _a_wallet(user):
+    """The wallet used by default, or the first."""
+    from apps.wallets.models import Wallet
+
+    w = Wallet.objects.filter(user=user, is_active=True).order_by("-is_default", "pk").first()
+    return w and ([w.pk], {})
+
+
 def _a_bill(user):
     """The newest bill of any card."""
     from apps.cards.services import states
@@ -114,10 +122,13 @@ KINDS = {k.key: k for k in (
     Kind("contributors", gettext_lazy("Contributors"), area="people", page="contributor_list", fills=SUM_WORDS, mine="contributor"),
     Kind("contributor", gettext_lazy("One contributor"), one=True, area="people", page="contributor_statement",
          of=_busiest("contributors", "Contributor", "contributions"), fills=("date", "month", "name", "person", "phone", "period", "count", "total")),
+    Kind("wallet", gettext_lazy("One wallet"), one=True, area="money", page="wallet_detail", of=_a_wallet,
+         fills=("date", "month", "name", "person", "period", "count", "left", "left_words")),
     Kind("expenses", gettext_lazy("Expenses"), area="money", page="expense_list", fills=SUM_WORDS),
     Kind("income_sources", gettext_lazy("Income sources"), area="money", page="income_source_list", fills=SUM_WORDS),
     Kind("income_source", gettext_lazy("One income source"), one=True, area="money", page="income_source_detail",
          of=_busiest("income", "IncomeSource", "transactions"), fills=("date", "month", "name", "person", "period", "count", "total")),
+    Kind("money_report", gettext_lazy("Money report"), area="money", page="money_report", fills=("date", "month", "name", "period", "count", "total")),
     Kind("year", gettext_lazy("Your year"), area="money", page="year", fills=("date", "month", "name", "period", "count", "total")),
     Kind("bazar", gettext_lazy("Bazar purchases"), area="household", page="household_purchase_all", fills=SUM_WORDS),
     Kind("bazar_months", gettext_lazy("Bazar by month"), area="household", page="household_list", fills=SUM_WORDS),
@@ -218,7 +229,7 @@ def _columns(report, look):
     report.columns = [replace(report.columns[i], label=saved.get(report.columns[i].key, {}).get("label") or report.columns[i].label) for i in at]
     report.rows = [[row[i] for i in at] for row in report.rows]
     if had_tone and not any(c.tone for c in report.columns):
-        report.tones = []                                    # the column that carried the colours is off
+        report.tones = [t if t == "head" else None for t in report.tones]      # the column that carried the colours is off
     if totals:
         totals = [totals[i] for i in at]
         first = totals[0]
@@ -408,14 +419,16 @@ def _css(col):
 
 def _paper(report):
     """What the preview shows: a few rows of the real thing."""
-    cols, rows, totals, _tones = report.view("pdf")
+    cols, rows, totals, tones = report.view("pdf")
     shown = len(rows) if len(rows) < 10 else 5
     cells = [[(colornote.to_html(str(v or "")) if c.kind == "note" else _text(v, c.kind, report.digits), _css(c)) for v, c in zip(row, cols)] for row in rows[:shown]]
+    cells = [(row, i < len(tones) and tones[i] == "head") for i, row in enumerate(cells)]
     span = _label_span(totals) if totals else 1
     end = [(_text(totals[0], "text"), "", span), *((_text(v, "text" if c.kind == "note" else c.kind, report.digits), _css(c), 1)
                                                    for v, c in zip(totals[span:], cols[span:]))] if totals else []
     s = report.style
-    return {"r": report, "s": s, "cols": [(c.label, _css(c)) for c in cols], "rows": cells, "more": len(rows) - shown, "end": end,
+    return {"r": report, "s": s, "cols": [(c.label, _css(c)) for c in cols], "rows": cells, "more": (more := len(rows) - shown), "empty_said": _("Your records will stand here."),
+            "more_said": report.say(ngettext("and %(counter)s more", "and %(counter)s more", more) % {"counter": more}), "end": end,
             "accent": "#%02x%02x%02x" % s.accent, "tint": "#%02x%02x%02x" % s.tint, "heads": report.heads(), "foot": report.foot(), "filters": report.filter_line(), "page": report.say("1 / 1"), "lang": report.lang,
             "prepared": _("Prepared by"), "named": _("Name"), "dated": _("Date"),
             "note": colornote.to_html(report.note) if report.note_kind == "note" else report.note}

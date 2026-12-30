@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
-from apps.core import serials
+from apps.core import serials, theirs
 from apps.core.people_categories import PersonCategory
 from apps.core.validators import above_zero
 
@@ -44,6 +44,7 @@ class Contributor(models.Model):
         verbose_name=_("Category"),
     )
     phone = models.CharField(max_length=20, blank=True, null=True, verbose_name=_("Phone"))
+    language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.TextField(blank=True, null=True, verbose_name=_("Note"))
     is_active = models.BooleanField(
         default=True,

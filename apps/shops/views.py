@@ -354,7 +354,7 @@ def shop_statement_view(request, pk):
     ]
 
     return _render_statement(
-        request,
+        request, person=shop,
         entity_label=_("Shop"),
         entity_name=shop.name,
         entity_meta=[(_("Name in Bangla"), shop.name_bn), (_("Phone"), shop.phone), (_("Category"), shop.get_category_display())],

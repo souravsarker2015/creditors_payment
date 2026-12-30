@@ -8585,7 +8585,7 @@ a.ot-hint:hover { background: var(--surface-hover); }
 .fl-paper .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-paper td.day { white-space: nowrap; }
 .fl-more td { color: var(--dim); text-align: center; }
-.fl-end td { background: var(--tint); font-weight: 700; }
+.fl-part td, .fl-end td { background: var(--tint); font-weight: 700; }
 .fl-sign { display: flex; justify-content: space-between; gap: 2rem; margin-top: 2rem; }
 .fl-sign > div { width: 13rem; }
 .fl-sign small, .fl-sign span { display: block; color: var(--dim); }
@@ -8806,3 +8806,17 @@ a.yr-fact:hover { background: var(--surface-hover); }
 .cmx-since summary svg { width: .875rem; height: .875rem; transition: transform .15s; }
 .cmx-since details[open] summary svg { transform: rotate(180deg); }
 @media (max-width: 640px) { .cmx-since { margin: 0 1rem 1rem; } }
+
+/* "Send the PDF…" only where the phone can hand files over (sharefile.js) */
+[data-send-file] { display: none; }
+.can-send-files .pl-menu [data-send-file] { display: flex; }
+[data-send-file][aria-busy="true"] { opacity: .6; }
+
+/* A wallet's page: which days, and what it held (wallets/report.py) */
+.wd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.wd-when { display: grid; gap: .875rem; padding: .875rem 1.25rem; border-bottom: 1px solid var(--border); }
+.wd-when .seg { justify-self: start; max-width: 100%; }
+.wd-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+.wd-sums dt { font-size: .75rem; color: var(--text-muted); }
+.wd-sums dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .wd-when { padding-inline: 1rem; } }

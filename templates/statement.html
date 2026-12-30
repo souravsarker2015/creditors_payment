@@ -1,4 +1,4 @@
-{% load i18n ui %}{% file_lang as fl %}
+{% load i18n ui %}{% file_lang person as fl %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
@@ -51,6 +51,7 @@
         .toolbar .btn-back { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); }
         .toolbar-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
         .toolbar .btn-file { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); display: inline-block; }
+        [data-send-file] { display: none !important; } .can-send-files [data-send-file] { display: inline-block !important; }
         .file-lang { display: inline-flex; border: 1px solid rgba(255,255,255,0.3); border-radius: 0.5rem; overflow: hidden; }
         .toolbar .file-lang button { background: transparent; color: #eef1ea; border: 0; border-radius: 0; opacity: .75; }
         .toolbar .file-lang button[aria-pressed="true"] { background: #eef1ea; color: var(--ink); opacity: 1; }
@@ -151,16 +152,17 @@
 <body>
     <div class="toolbar">
         <a href="{{ back_url }}" class="btn-back">← {% translate "Back" %}</a>
-        <div class="toolbar-end">
+        <div class="toolbar-end" data-files>
             {% if downloads %}
             <span class="file-lang" role="group" aria-label="{% translate 'Language of the file' %}">{% for k, name in fl.all %}<button type="button" lang="{{ k }}" data-lang="{{ k }}" aria-pressed="{% if k == fl.now %}true{% else %}false{% endif %}">{{ name }}</button>{% endfor %}</span>
-            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf&file_lang={{ fl.now }}" class="btn-file" download>{% translate "PDF" %}</a>
-            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx&file_lang={{ fl.now }}" class="btn-file" download>{% translate "Excel" %}</a>
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf&file_lang={{ fl.now }}{% if fl.own %}&theirs=1{% endif %}" class="btn-file" download>{% translate "PDF" %}</a>
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx&file_lang={{ fl.now }}{% if fl.own %}&theirs=1{% endif %}" class="btn-file" download>{% translate "Excel" %}</a>
+            <button type="button" class="btn-file" data-send-file data-busy="{% translate 'Making the file…' %}" data-ready="{% translate 'Ready. Tap once more to send' %}" data-fail="{% translate "That didn't work. Try again" %}">{% translate "Send the PDF…" %}</button>
             <details class="sign-menu">
                 <summary class="btn-file">{% translate "With a place to sign…" %}</summary>
                 <form method="get" class="sign-form">
                     {% for key, value in export_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-                    <input type="hidden" name="sign" value="1"><input type="hidden" name="file_lang" value="{{ fl.now }}">
+                    <input type="hidden" name="sign" value="1"><input type="hidden" name="file_lang" value="{{ fl.now }}">{% if fl.own %}<input type="hidden" name="theirs" value="1">{% endif %}
                     <label>{% translate "Prepared by" %}<input type="text" name="sign_name" value="{{ sign_name }}" maxlength="80"></label>
                     <label>{% translate "Your title (optional)" %}<input type="text" name="sign_title" maxlength="80" placeholder="{% translate 'e.g. Owner' %}"></label>
                     <label>{% translate "Second person to sign (optional)" %}<input type="text" name="sign_second" maxlength="80" list="sign-who" placeholder="{% translate 'e.g. Receiver' %}"></label>
@@ -241,7 +243,8 @@
             <span>{{ generated_at|date:"d M Y, H:i" }}</span>
         </div>
     </div>
-    {% if downloads %}<script>
+    {% if downloads %}<script src="{% asset 'js/sharefile.js' %}"></script>
+    <script>
     /* the language picked goes with every file asked for here */
     document.querySelectorAll(".file-lang button").forEach(function (b, i, all) {
         b.addEventListener("click", function () {

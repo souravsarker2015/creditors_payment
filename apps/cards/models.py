@@ -37,7 +37,7 @@ from django.utils import timezone
 from django.utils.dates import MONTHS as MONTH_NAMES
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
-from apps.core import serials
+from apps.core import serials, theirs
 from apps.core.contact import Contact
 
 MONTHS = list(MONTH_NAMES.items())
@@ -471,6 +471,7 @@ class Merchant(models.Model):
     hold_most = models.DecimalField(_("The most they should hold at one time"), max_digits=12, decimal_places=2, null=True, blank=True,
                                     validators=[MinValueValidator(0)])
     is_active = models.BooleanField(_("In use"), default=True)
+    language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     serial = serials.field()                     # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)

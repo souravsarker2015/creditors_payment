@@ -1,4 +1,4 @@
-{% load i18n ui %}{% file_lang as fl %}{% comment %}
+{% load i18n ui %}{% file_lang person as fl %}{% comment %}
 "The file is in: বাংলা | English" in a Download menu (core/filelang.py). Its x-data holds lang; every link in the menu carries
 file_lang=…, changed by in_lang($el) as it's tapped. What's picked is remembered with the download.
 {% endcomment %}<div class="pl-lang" role="group" aria-label="{% translate 'Language of the file' %}"><span>{% translate "Language of the file" %}</span>

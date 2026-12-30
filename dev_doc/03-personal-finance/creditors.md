@@ -18,6 +18,7 @@
 | `name`, `phone` | পরিচয় |
 | `name_bn` | **বাংলায় নাম** (ঐচ্ছিক, "Name in Bangla")। নামের নিচে দেখায়, সার্চে ধরা পড়ে, Excel-এ আলাদা কলাম, PDF-এ নামের নিচে |
 | `serial` | নিজের সিরিয়াল নম্বর (ঐচ্ছিক); খালি = তালিকা আগের মতোই |
+| `language` | তাঁর [নিজের ভাষা](language-for-each-person.md): মেসেজ, বিবরণী, রসিদ (ঐচ্ছিক) |
 | `note` | নোট — ছোট rich-text editor: যেকোনো অংশ **মোটা**, *বাঁকা*, নিচে দাগ, নিজের **লেখার রং** ও **হাইলাইট** ([রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote--ছোট-rich-text-editor)); পাতায় ও PDF-এ হুবহু, Excel-এ লেখার ধরন হুবহু আর cell-এ প্রধান হাইলাইট |
 | `category` | `CreditorCategory` (SET_NULL) |
 | `due_date` | পরবর্তী পরিশোধের তারিখ (ঐচ্ছিক) |

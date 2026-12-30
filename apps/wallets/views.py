@@ -9,11 +9,12 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.exports import respond, wanted
 from apps.core.ledger_views import safe_next
 from apps.core.templatetags.ui import money, signed_money
 from apps.trash.undo import delete_with_undo
 
-from . import match, services
+from . import match, report, services
 from .check import last_checked
 from .forms import CorrectBalanceForm, TransferForm, WalletForm
 from .models import Adjustment, Transfer, Wallet, WalletKind
@@ -72,8 +73,14 @@ def wallet_form_view(request, pk=None):
 def wallet_detail_view(request, pk):
     w = _wallet(request, pk)
     rows, balance = services.history(w)
+    every = report.periods(timezone.localdate())
+    period = next((p for p in every if p.key == request.GET.get("when", "")), every[0])
+    fmt = wanted(request)
+    if fmt:
+        return respond(report.statement(request.user, w, rows, balance, period), fmt, request)
+    seen = report.shown(rows, balance, period)
     return render(request, "wallets/detail.html", {
-        "w": w, "rows": rows[:300], "more": len(rows) > 300, "balance": balance,
+        "w": w, "rows": seen.rows[:300], "more": len(seen.rows) > 300, "balance": balance, "periods": every, "period": period, "seen": seen, "any": bool(rows), "dl_pairs": [("when", period.key)] if period.key else [],
         "money_in": sum((m.amount for m in rows if m.amount > 0), ZERO),
         "money_out": -sum((m.amount for m in rows if m.amount < 0), ZERO),
         "correct_form": CorrectBalanceForm(initial={"actual": format(balance, "f")}),

@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.core import colornote, serials
+from apps.core import colornote, serials, theirs
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
@@ -41,11 +41,11 @@ class CreditorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
     )
     post_old_interest = forms.BooleanField(required=False, initial=True)
 
-    field_order = ["name", "name_bn", "category", "phone", "due_date", *INTEREST_TERMS, "interest_from", "post_old_interest", "note", "serial"]
+    field_order = ["name", "name_bn", "category", "phone", "due_date", *INTEREST_TERMS, "interest_from", "post_old_interest", "language", "note", "serial"]
 
     class Meta:
         model = Creditor
-        fields = ["name", "name_bn", "category", "phone", "due_date", "interest_type", "interest_basis", "interest_rate", "interest_fixed_amount", "note", "serial"]
+        fields = ["name", "name_bn", "category", "phone", "due_date", "interest_type", "interest_basis", "interest_rate", "interest_fixed_amount", "language", "note", "serial"]
         widgets = {
             "name": forms.TextInput(attrs={
                 "class": "form-input",
@@ -85,11 +85,13 @@ class CreditorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
             "name_bn": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. রহিম উদ্দিন (optional)"), "lang": "bn"}),
             "note": colornote.widget(placeholder=_("Add any additional details...")),
             "serial": serials.widget(),
+            "language": forms.Select(attrs={"class": "form-input"}),
         }
         help_texts = {
             "name_bn": _("Optional. Shown under the name, found by search, and in the Excel sheet and PDF."),
             "note": _("Colour any part of it — it shows the same in the Excel sheet and the PDF."),
             "serial": serials.HELP,
+            "language": theirs.HELP,
         }
 
     def __init__(self, *args, **kwargs):

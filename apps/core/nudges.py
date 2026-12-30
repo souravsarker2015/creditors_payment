@@ -11,15 +11,19 @@ from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
+from . import theirs
 from .mywords import text_for
 
 LANGUAGES = (("bn", "বাংলা"), ("en", "English"))
 KEY = "message_language"
 
 
-def language(request):
-    """The language messages to people are written in: the one picked, else the app's."""
+def language(request, person=None):
+    """The language messages to people are written in: the one picked, else the app's. For one `person` with a language of their own
+    (theirs.py): theirs, or what's picked on their page for this once."""
     said = request.GET.get("say", "")
+    if theirs.of(person):
+        return said if said in dict(LANGUAGES) else theirs.of(person)
     if said in dict(LANGUAGES):
         if request.session.get(KEY) != said:
             request.session[KEY] = said
@@ -57,7 +61,7 @@ def owes_you(person, amount, due=None, lang=None, promise=None):
     """A polite reminder to someone who owes you. `promise` (contact.Promise): the day they said themselves is what it's about."""
     from .templatetags.ui import money, reminder
 
-    with translation.override(lang or translation.get_language()):
+    with theirs.on(person, lang):
         if promise:
             values = {"name": name_for(person), "amount": money(min(promise.left, amount) if promise.left else amount), "date": date_format(promise.day, "j F")}
             text = _("Hello %(name)s, you said you'd pay %(amount)s today. Just a small reminder. Thank you!") if promise.is_today else \
@@ -73,7 +77,7 @@ def you_owe(person, amount, due=None, today=None, lang=None, promise=None):
     """To someone you owe: you haven't forgotten, and when you'll pay. `promise` (contact.Promise): the day you told them already."""
     from .templatetags.ui import money
 
-    with translation.override(lang or translation.get_language()):
+    with theirs.on(person, lang):
         values = {"name": name_for(person), "amount": money(amount)}
         if promise:
             text = (_("Hello %(name)s, I said I'd pay %(amount)s by %(date)s and I'm late, sorry. I'll pay it as soon as I can. Thank you for waiting!") if promise.over else

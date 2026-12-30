@@ -310,7 +310,7 @@ def debtor_statement_view(request, pk):
     ]
 
     return _render_statement(
-        request,
+        request, person=debtor,
         entity_label=_("Debtor"),
         entity_name=debtor.name,
         entity_meta=[(_("Name in Bangla"), debtor.name_bn), (_("Phone"), debtor.phone), (_("Category"), debtor.get_category_display())],

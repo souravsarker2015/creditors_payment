@@ -78,7 +78,7 @@ def _period_label(selected_year, selected_month):
     return _("All Time")
 
 
-def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url, downloads=False, look="", words=None):
+def _render_statement(request, *, entity_label, entity_name, entity_meta, period_label, summary_rows, columns, rows, back_url, downloads=False, look="", words=None, person=None):
     """The printable statement page. downloads: offer it as a PDF / Excel file too (?export=pdf|xlsx on the same URL).
     look: which of the person's own setups its texts come from (filelook.KINDS); words: what {person}, {left}… stand for in them."""
     from .filelook import texts_for_page
@@ -87,7 +87,7 @@ def _render_statement(request, *, entity_label, entity_name, entity_meta, period
     for key in ("export", "sign", "sign_name", "sign_title", "sign_second", "sign_date"):
         query.pop(key, None)
     return render(request, "statement.html", {
-        "downloads": downloads, "export_query": query.urlencode(),
+        "downloads": downloads, "person": person, "export_query": query.urlencode(),
         "export_pairs": [(k, v) for k, values in query.lists() for v in values],
         "sign_name": request.user.get_full_name() or request.user.username,
         "entity_label": entity_label,

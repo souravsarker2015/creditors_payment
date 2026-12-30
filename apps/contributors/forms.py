@@ -4,7 +4,7 @@ from apps.core.ledger_views import UniqueNameMixin
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Contributor, ContributorCategory, Contribution
-from apps.core import colornote, people_categories
+from apps.core import colornote, people_categories, theirs
 from apps.wallets.forms import WalletFieldMixin
 
 class ContributorCategoryForm(people_categories.NameForm, forms.ModelForm):
@@ -29,16 +29,18 @@ class ContributorForm(UniqueNameMixin, forms.ModelForm):
 
     class Meta:
         model = Contributor
-        fields = ["name", "name_bn", "category", "phone", "note"]
+        fields = ["name", "name_bn", "category", "phone", "language", "note"]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-input", "placeholder": _("Full Name")}),
             "category": forms.Select(attrs={"class": "form-input"}),
             "phone": forms.TextInput(attrs={"class": "form-input", "placeholder": _("Phone Number (optional)")}),
             "name_bn": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. রহিম উদ্দিন (optional)"), "lang": "bn"}),
+            "language": forms.Select(attrs={"class": "form-input"}),
             "note": colornote.widget(placeholder=_("Add any additional details...")),
         }
         help_texts = {
             "name_bn": _("Optional. Shown under the name, found by search, and in the Excel sheet and PDF."),
+            "language": theirs.HELP,
             "note": _("Colour any part of it — it shows the same in the Excel sheet and the PDF."),
         }
 

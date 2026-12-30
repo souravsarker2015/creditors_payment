@@ -15,6 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
+from apps.core import theirs
 from apps.core.templatetags.ui import money
 from apps.wallets.models import Wallet
 
@@ -42,9 +43,10 @@ def _time_from(day, clock):
 @never_cache
 @csrf_protect
 def page_view(request, key):
-    """The merchant's page. In Bangla; ?lang=en in English. Whoever has the link sees it, so it shows no more than their email does."""
+    """The merchant's page. In Bangla, or the language set for them (core/theirs.py); ?lang=en|bn: the other one. Whoever has the link sees it, so it shows no more than their email does."""
     m = cl.by_key(key)
-    lang = "en" if request.GET.get("lang") == "en" else "bn"
+    said = request.GET.get("lang")
+    lang = said if said in ("bn", "en") else theirs.of(m) or "bn"
     with translation.override(lang):
         if m is None:
             r = render(request, "cards/merchant_page.html", {"gone": True, "lang": lang}, status=410)
@@ -74,7 +76,7 @@ def _page(request, m, lang, error="", typed=None):
 
 def _say(request, m, lang):
     """What they said. A redirect once it's kept (a reload doesn't say it again); None or the page with an error otherwise."""
-    p, here = request.POST, request.path + ("?lang=en" if lang == "en" else "")
+    p, here = request.POST, request.path + (f"?lang={lang}" if request.GET.get("lang") else "")
     today = timezone.localdate()
     row = sv.merchant_rows(m.user, today, only=m)[0]
     if p.get("do") == "undo":
