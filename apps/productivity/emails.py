@@ -73,11 +73,13 @@ class Brief:
     offer_deadlines: list = field(default_factory=list)   # … and offers to answer within the next days
     exams: list = field(default_factory=list)         # exams in the next days
     exam_due: list = field(default_factory=list)      # exam questions that came due again, by subject
+    shares: list = field(default_factory=list)        # exams ahead with today's share of their questions (exam.plan)
+    revise: int = 0                                   # highlights to read again today
 
     @property
     def worth_sending(self):
         return bool(self.late or self.today_tasks or self.plan or self.reminders or self.habits or self.cards_due or self.note
-                    or self.interviews or self.job_steps or self.offer_deadlines or self.exams or self.exam_due)
+                    or self.interviews or self.job_steps or self.offer_deadlines or self.exams or self.exam_due or self.shares)
 
     def headline(self):
         parts = []
@@ -91,7 +93,7 @@ class Brief:
             parts.append(ngettext("%(n)s planned block", "%(n)s planned blocks", len(self.plan)) % {"n": len(self.plan)})
         if self.cards_due:
             parts.append(ngettext("%(n)s flashcard", "%(n)s flashcards", self.cards_due) % {"n": self.cards_due})
-        due = sum(s.n for s in self.exam_due)
+        due = sum(s.n for s in self.exam_due) + sum(p["today"] for p in self.shares)
         if due:
             parts.append(ngettext("%(n)s exam question", "%(n)s exam questions", due) % {"n": due})
         return " · ".join(parts) or _("A clear day")
@@ -112,7 +114,7 @@ def brief(user, today=None):
     if Deck.objects.filter(owner=user, is_archived=False).exists():
         b.cards_due = cards.due_count(user, today)
     b.note = (JournalEntry.objects.filter(owner=user, date=today).values_list("plan", flat=True).first() or "").strip()
-    from . import exam
+    from . import exam, highlights
     from .models import ExamSubject, JobApplication, JobRound, JobStage
 
     b.interviews = list(JobRound.objects.filter(application__owner=user, at__gte=lo, at__lt=hi).select_related("application").order_by("at"))
@@ -121,7 +123,12 @@ def brief(user, today=None):
     b.offer_deadlines = list(JobApplication.objects.filter(owner=user, stage=JobStage.OFFER, offer_deadline__gte=today,
                                                            offer_deadline__lte=today + timedelta(days=3)).order_by("offer_deadline"))
     b.exams = list(ExamSubject.objects.filter(owner=user, exam_date__gte=today, exam_date__lte=today + timedelta(days=7)).order_by("exam_date"))
-    b.exam_due = exam.due_today(user, today)[:6]
+    plans = exam.plans(user, today)
+    b.shares = [p for p in plans.values() if p["today"]][:6]
+    shared = {p["subject"].pk for p in b.shares}
+    b.exams = [x for x in b.exams if x.pk not in shared]
+    b.exam_due = [x for x in exam.due_today(user, today) if x.pk not in plans][:6]
+    b.revise = len(highlights.revision(user, today)["rows"])
     return b
 
 

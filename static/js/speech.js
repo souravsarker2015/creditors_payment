@@ -11,6 +11,8 @@
    - with no Bangla voice, the Bangla parts can't be read: hasBangla() says so, and the Reader tells you how to
      get one, instead of an English voice mumbling through them.
 
+   Speak.player reads a list one by one (the highlights); Speak.awake keeps the screen on meanwhile.
+
    The voices are kept here, out of Alpine's reactive data: a voice wrapped by it isn't accepted by speak(). */
 (function () {
   "use strict";
@@ -89,7 +91,53 @@
     return u;
   }
 
+  /* The screen stays on while something's read aloud: a phone that goes dark stops its voice. (Given back when the page is hidden, asked for again after.) */
+  var lock = null, awakeOn = false;
+  function awake(on) {
+    awakeOn = !!on;
+    if (!("wakeLock" in navigator)) return;
+    if (awakeOn && !lock && !document.hidden) navigator.wakeLock.request("screen").then(function (l) {
+      if (!awakeOn) { l.release(); return; }
+      lock = l; l.addEventListener("release", function () { lock = null; });
+    }).catch(function () { /* low battery, or not allowed */ });
+    else if (!awakeOn && lock) { lock.release(); lock = null; }
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && awakeOn) awake(true); });
+
+  /* Reads a list aloud, one thing after another: the highlights (highlights.js, the Reader's Highlights tab).
+     o: items() → [text], prefs() → {rate, voiceBn, voiceEn}, at(i): the one being read, state("on" | "paused" | "off"), noBangla().
+     Returns {play(from), toggle(), step(by), stop(), i, state, loop}. */
+  function player(o) {
+    var p = { i: 0, state: "off", loop: false }, turn = 0, warned = false;
+    function set(state) { if (p.state === state) return; p.state = state; awake(state === "on"); if (o.state) o.state(state); }
+    function say() {
+      var mine = ++turn, list = o.items(), prefs = o.prefs();
+      speechSynthesis.cancel();
+      if (p.i >= list.length) { if (p.loop && list.length && p.spoke) { p.i = 0; p.spoke = false; return say(); } return p.stop(); }
+      p.i = Math.max(0, p.i); set("on"); if (o.at) o.at(p.i);
+      var parts = [], k = 0;
+      (String(list[p.i]).match(/[^.!?।\n]+[.!?।\n]*\s*/g) || []).forEach(function (s) { parts = parts.concat(plan(s, prefs)); });        // (a sentence at a time: long ones get cut off)
+      if (!warned && parts.some(function (x) { return x.skip; })) { warned = true; if (o.noBangla) o.noBangla(); }
+      parts = parts.filter(function (x) { return !x.skip && x.text.trim(); });
+      if (parts.length) p.spoke = true;
+      var next = function () {
+        if (mine !== turn) return;
+        if (k >= parts.length) { p.i++; setTimeout(function () { if (mine === turn) say(); }, parts.length ? 350 : 0); return; }      // (a breath between two)
+        var u = utter(parts[k++], prefs.rate); u.onend = next; u.onerror = next;
+        speechSynthesis.speak(u);
+      };
+      next();
+    }
+    p.play = function (from) { if (from != null) p.i = from; p.spoke = false; say(); };
+    p.toggle = function () { if (p.state === "on") { turn++; speechSynthesis.cancel(); set("paused"); } else p.play(); };
+    p.step = function (by) { p.i = Math.max(0, Math.min(o.items().length - 1, p.i + by)); if (p.state === "on") say(); else if (o.at) o.at(p.i); };
+    p.stop = function () { turn++; speechSynthesis.cancel(); p.i = 0; set("off"); };
+    window.addEventListener("pagehide", function () { if (p.state !== "off") p.stop(); });
+    return p;
+  }
+
   window.Speak = {
+    player: player, awake: awake,
     ok: "speechSynthesis" in window,
     load: load,
     onChange: function (f) { listeners.push(f); },

@@ -5,12 +5,25 @@
 
 {% block work %}
 {# Everything highlighted in notes and exam answers (highlights.py): read it again here, or go to it in its note #}
+{{ hl_text|json_page:"hl-text" }}
+<div x-data="hlList">
 <header class="wp-head">
   <div class="min-w-0"><h1 class="wp-title">{% translate "My highlights" %}</h1>
     <p class="wp-sub">{% if total %}{% blocktranslate count n=total %}{{ n }} highlight in your notes and exam answers{% plural %}{{ n }} highlights in your notes and exam answers{% endblocktranslate %}{% else %}{% translate "What you highlight in notes and exam answers comes together here." %}{% endif %}</p></div>
-  {% if total %}<div class="wp-actions"><a href="{% url 'work:highlights_export' %}{% if asked %}?{{ asked }}{% endif %}" class="btn btn-secondary" download>{% icon "download" %}{% translate "Download" %}</a></div>{% endif %}
+  {% if total %}<div class="wp-actions"><button type="button" class="btn btn-secondary" x-show="canSpeak" @click="listen()" data-tip="{% translate 'All the highlights below read aloud, one after another' %}">{% icon "headphones" %}{% translate "Listen" %}</button><a href="{% url 'work:highlights_export' %}{% if asked %}?{{ asked }}{% endif %}" class="btn btn-secondary" download>{% icon "download" %}{% translate "Download" %}</a></div>{% endif %}
 </header>
 
+{% if revise and revise.goal and total %}
+{% with n=revise.rows|length %}
+<section class="card whl-day">
+  <span class="whl-day-ring{% if not n %} is-done{% endif %}" aria-hidden="true">{% if n %}{{ n }}{% else %}✓{% endif %}</span>
+  <div class="whl-day-text"><h2>{% if n %}{% blocktranslate count counter=n %}{{ counter }} highlight to read again today{% plural %}{{ counter }} highlights to read again today{% endblocktranslate %}{% elif revise.done %}{% translate "Today’s highlights are done" %}{% else %}{% translate "Nothing to read again today" %}{% endif %}</h2>
+    <p>{% if n %}{% translate "A minute now, and what you marked stays with you. Each one comes back later the better you know it." %}{% elif revise.waiting %}{% translate "Well done. You can go on with a few more if you like." %}{% else %}{% translate "They come back by themselves when it’s time." %}{% endif %}</p></div>
+  {% if n %}<a href="{% url 'work:highlights_revise' %}" class="btn btn-primary">{% icon "play" %}{% translate "Start" %}</a>
+  {% elif revise.waiting %}<a href="{% url 'work:highlights_revise' %}?more=1" class="btn btn-secondary">{% translate "A few more" %}</a>{% endif %}
+</section>
+{% endwith %}
+{% endif %}
 {% if today %}
 <a class="card whl-today" href="{{ today.url }}" data-hl="{{ today.color }}">
   <small>{% icon "sparkles" %}{% translate "One to remember today" %}</small>
@@ -35,11 +48,15 @@
 
 <div class="whl-list">
   {% for g in groups %}
-  <section class="card whl-group">
+  <section class="card whl-group" data-title="{{ g.title }}">
     <h2><a href="{{ g.url }}">{% if g.icon %}<span class="wn-ico" aria-hidden="true">{{ g.icon }}</span>{% elif g.kind == "exam" %}{% icon "exam" %}{% else %}{% icon "note" %}{% endif %}<span>{{ g.title }}</span></a><small class="num">{{ g.rows|length }}</small></h2>
     <ul>
       {% for r in g.rows %}{% ifchanged r.question r.under %}{% if r.question or r.under %}<li class="whl-under">{{ r.question|default:r.under }}</li>{% endif %}{% endifchanged %}
-      <li class="whl-row" data-hl="{{ r.color }}"><a href="{{ r.url }}" title="{% translate 'Open it where it is' %}">{{ r.text }}</a>
+      <li class="whl-row" data-hl="{{ r.color }}" data-kind="{{ r.kind }}" data-id="{{ r.id }}" data-n="{{ r.n }}" data-under="{{ r.question|default:r.under }}" data-note="{{ r.note }}">
+        <div class="whl-row-main"><a href="{{ r.url }}" title="{% translate 'Open it where it is' %}">{{ r.text }}</a>
+          <button type="button" class="whl-note" @click="think($el)" title="{% translate 'Change your thought' %}"{% if not r.note %} hidden{% endif %}>{% icon "chat" %}<span>{{ r.note }}</span></button></div>
+        <button type="button" class="icon-btn" x-show="canSpeak" @click="from($el)" aria-label="{% translate 'Listen from here' %}" data-tip="{% translate 'Listen from here' %}">{% icon "headphones" %}</button>
+        <button type="button" class="icon-btn" @click="think($el)" aria-label="{% translate 'Your thought on it' %}" data-tip="{% translate 'Your thought on it' %}">{% icon "chat" %}</button>
         <button type="button" class="icon-btn" data-copy="{{ r.text }}" aria-label="{% translate 'Copy' %}" data-tip="{% translate 'Copy' %}">{% icon "copy" %}</button></li>
       {% endfor %}
     </ul>
@@ -56,5 +73,25 @@
   </div>
   {% endfor %}
 </div>
+{% if revise and total %}<div class="whl-foot">
+  <label>{% translate "To read again each day" %}
+    <select class="form-input input-compact" @change="Work.api('{% url 'work:api_highlight' %}', { action: 'goal', goal: $event.target.value }).then((r) => r && r.ok && location.reload())">
+      {% for v in goals %}<option value="{{ v }}"{% if v == revise.goal %} selected{% endif %}>{% if v %}{{ v }}{% else %}{% translate "None" context "how many" %}{% endif %}</option>{% endfor %}</select></label>
+  {% if revise.left_out %}<button type="button" class="btn btn-ghost btn-sm" @click="Work.api('{% url 'work:api_highlight' %}', { action: 'all_back' }).then((r) => r && r.ok && location.reload())">{% icon "restore" %}{% blocktranslate count counter=revise.left_out %}Bring back {{ counter }} left out{% plural %}Bring back the {{ counter }} left out{% endblocktranslate %}</button>{% endif %}
+</div>{% endif %}
 {% if more %}<p class="wp-sub whl-more">{% blocktranslate count n=more %}{{ n }} more: find it by a word or a colour, or download them all.{% plural %}{{ n }} more: find them by a word or a colour, or download them all.{% endblocktranslate %}</p>{% endif %}
+
+{# listening: which one, back and forward, faster, over and over #}
+<div class="whl-player" x-show="state !== 'off'" x-cloak x-transition role="group" aria-label="{% translate 'Listening' %}">
+  <button type="button" @click="step(-1)" aria-label="{% translate 'The one before' %}">{% icon "chevron-left" %}</button>
+  <button type="button" class="is-main" @click="listen()" :aria-label="state === 'on' ? '{{ _("Pause")|escapejs }}' : '{{ _("Go on")|escapejs }}'"><span x-show="state === 'on'">{% icon "pause" %}</span><span x-show="state !== 'on'">{% icon "play" %}</span></button>
+  <button type="button" @click="step(1)" aria-label="{% translate 'The next one' %}">{% icon "chevron-right" %}</button>
+  <small class="num" x-text="(at + 1) + ' / ' + total"></small>
+  <button type="button" class="num" @click="faster()" x-text="rate + '×'" aria-label="{% translate 'Reading speed' %}"></button>
+  <button type="button" @click="again()" :class="loop && 'is-on'" :aria-pressed="loop.toString()" aria-label="{% translate 'Over and over' %}" data-tip="{% translate 'Over and over' %}">{% icon "repeat" %}</button>
+  <button type="button" @click="stop()" aria-label="{% translate 'Stop listening' %}">{% icon "x" %}</button>
+</div>
+</div>
 {% endblock %}
+
+{% block work_js %}<script src="{% asset 'js/speech.js' %}"></script><script src="{% asset 'js/highlights.js' %}"></script>{% endblock %}

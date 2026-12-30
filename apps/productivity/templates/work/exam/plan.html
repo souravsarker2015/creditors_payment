@@ -1,0 +1,75 @@
+{% extends "work/base.html" %}
+{% load i18n work %}
+
+{% block title %}{% translate "Countdown plan" %} · {{ s.name }} | {% translate "Exam notes" %}{% endblock %}
+
+{% block work %}
+{# The days until the exam and each one's share (exam.py: plan). It's worked out anew each day: a missed day is shared out over the rest. #}
+<div class="wxp">
+<header class="wp-head">
+  <div class="min-w-0">
+    <a href="{% url 'work:exam_subject' s.pk %}" class="back-link">{% icon "chevron-left" %}{{ s.name }}</a>
+    <h1 class="wp-title">{% translate "Countdown plan" %}</h1>
+    <p class="wp-sub">{% translate "Give the exam date, and what’s left is shared out over the days until then." %}</p>
+  </div>
+</header>
+
+<form method="post" class="card wxp-date">{% csrf_token %}
+  <label class="field"><span class="label">{% icon "calendar" %}{% translate "Exam date" %}</span>
+    <input type="date" name="exam_date" value="{{ s.exam_date|date:'Y-m-d' }}" class="form-input"></label>
+  <button type="submit" class="btn {% if plan %}btn-secondary{% else %}btn-primary{% endif %}">{% if s.exam_date %}{% translate "Save" %}{% else %}{% translate "Make the plan" %}{% endif %}</button>
+</form>
+
+{% if plan %}
+<section class="card wxp-today{% if not plan.ids %} is-done{% endif %}">
+  <div class="wxp-days"><b class="num">{{ plan.days }}</b><span>{% blocktranslate count counter=plan.days %}day left{% plural %}days left{% endblocktranslate %}</span></div>
+  <div class="wxp-share">
+    {% if plan.ids %}
+    <h2>{% blocktranslate count counter=plan.today %}Today: {{ counter }} question{% plural %}Today: {{ counter }} questions{% endblocktranslate %}</h2>
+    <ul>
+      {% if plan.everything %}<li>{% translate "Look over everything once more" %}</li>
+      {% else %}
+      {% if plan.weak %}<li class="is-weak">{% blocktranslate count counter=plan.weak %}{{ counter }} you didn’t know last time{% plural %}{{ counter }} you didn’t know last time{% endblocktranslate %}</li>{% endif %}
+      {% if plan.new %}<li class="is-new">{% blocktranslate count counter=plan.new %}{{ counter }} not looked at yet{% plural %}{{ counter }} not looked at yet{% endblocktranslate %}</li>{% endif %}
+      {% if plan.again %}<li class="is-again">{% blocktranslate count counter=plan.again %}{{ counter }} known, to look at again{% plural %}{{ counter }} known, to look at again{% endblocktranslate %}</li>{% endif %}
+      {% endif %}
+      <li class="is-time">{% blocktranslate count counter=plan.minutes %}about {{ counter }} minute{% plural %}about {{ counter }} minutes{% endblocktranslate %}</li>
+    </ul>
+    <a href="{% url 'work:exam_review' s.pk %}?which=plan" class="btn btn-primary btn-lg">{% icon "play" %}{% if plan.learnt %}{% translate "Go on with today’s share" %}{% else %}{% translate "Start today’s share" %}{% endif %}</a>
+    {% else %}
+    <h2>{% translate "Today’s share is done 🎉" %}</h2>
+    <p>{% if plan.left %}{% translate "You can rest, or take a few from tomorrow." %}{% else %}{% translate "You know all of it. The ones to look at again come back by themselves." %}{% endif %}</p>
+    {% if plan.left %}<a href="{% url 'work:exam_review' s.pk %}?which=unknown" class="btn btn-secondary">{% icon "play" %}{% translate "Go on with the rest" %}</a>{% endif %}
+    {% endif %}
+  </div>
+  <div class="wxp-known"><span class="wex-bar" role="img" aria-label="{% blocktranslate with k=plan.known n=plan.n %}{{ k }} of {{ n }} known{% endblocktranslate %}"><i style="width: {% widthratio plan.known plan.n 100 %}%"></i></span>
+    <small>{% blocktranslate with k=plan.known n=plan.n %}{{ k }} of {{ n }} known{% endblocktranslate %}</small></div>
+</section>
+
+{% if plan.too_many %}
+<p class="wxp-tip">{% icon "alert" %}<span>{% blocktranslate with n=plan.share %}That’s {{ n }} new questions a day: a lot.{% endblocktranslate %}
+  {% if plan.starred_left %}{% translate "Start with the important ones, so what matters most is safe." %} <a href="{% url 'work:exam_review' s.pk %}?which=starred">{% blocktranslate count counter=plan.starred_left %}Review the {{ counter }} important{% plural %}Review the {{ counter }} important{% endblocktranslate %}</a>
+  {% else %}{% translate "Mark the most important questions with a star and take those first." %}{% endif %}</span></p>
+{% endif %}
+
+<section class="card wxp-list">
+  <h2>{% translate "Day by day" %}</h2>
+  <p class="wxp-key"><span class="is-learn">{% translate "to learn" %}</span><span class="is-again">{% translate "to look at again" %}</span></p>
+  <ol>
+    {% for r in plan.rows|slice:":14" %}{% include "work/exam/_plan_day.html" with today=forloop.first %}{% endfor %}
+  </ol>
+  {% if plan.rows|length > 14 %}<details><summary>{% translate "All the days" %}</summary><ol>
+    {% for r in plan.rows|slice:"14:" %}{% include "work/exam/_plan_day.html" with today=False %}{% endfor %}
+  </ol></details>{% endif %}
+  <p class="wxp-exam">{% icon "exam" %}<b>{{ s.exam_date|date:"l, j F" }}</b> {% translate "the exam" %}</p>
+  <p class="help">{% translate "Missed a day? Nothing to do: tomorrow the plan shares out what’s left again. What you don’t know in a review comes first the next day." %}</p>
+</section>
+{% elif not n %}
+<section class="card wxp-none"><p>{% translate "There are no questions in this subject yet." %}</p>
+  <a href="{% url 'work:exam_subject' s.pk %}" class="btn btn-primary">{% icon "plus" %}{% translate "Write the first question" %}</a></section>
+{% elif s.exam_date %}
+<section class="card wxp-none"><p>{% if s.days_left == 0 %}{% translate "The exam is today — good luck!" %}{% else %}{% translate "This exam is over. Give a new date to plan the next one." %}{% endif %}</p>
+  {% if s.days_left == 0 %}<a href="{% url 'work:exam_overview' s.pk %}" class="btn btn-primary">{% icon "book" %}{% translate "Look everything over" %}</a>{% endif %}</section>
+{% endif %}
+</div>
+{% endblock %}

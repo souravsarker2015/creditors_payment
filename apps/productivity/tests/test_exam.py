@@ -413,10 +413,10 @@ class OrganiseTests(Base):
         self.note()
         r = self.client.get(reverse("work:today"))
         self.assertContains(r, "Exam in 3 days")
-        self.assertContains(r, "1 question to learn")
-        self.s.exam_date = timezone.localdate() + timedelta(days=30)
+        self.assertContains(r, "1 question today")
+        self.s.exam_date = timezone.localdate() + timedelta(days=90)
         self.s.save()
-        self.assertNotContains(self.client.get(reverse("work:today")), "Exam in 30 days")
+        self.assertNotContains(self.client.get(reverse("work:today")), "Exam in 90 days")
 
 
 class BackupTests(Base):

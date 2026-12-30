@@ -18,8 +18,11 @@
       <span>{% blocktranslate count counter=prep_due %}{{ counter }} question to practise today{% plural %}{{ counter }} questions to practise today{% endblocktranslate %}</span></a>{% endif %}
     {% for x in exam_due|slice:":3" %}<a href="{% url 'work:exam_review' x.pk %}?which=due" class="wd-sprint">{% icon "repeat" %}<strong>{{ x.name }}</strong>
       <span>{% blocktranslate count counter=x.n %}{{ counter }} exam question to revise today{% plural %}{{ counter }} exam questions to revise today{% endblocktranslate %}</span></a>{% endfor %}
-    {% if exam_soon %}{% with d=exam_soon.days_left %}<a href="{% url 'work:exam_review' exam_soon.pk %}" class="wd-sprint">{% icon "exam" %}<strong>{{ exam_soon.name }}</strong>
-      <span>{% if d == 0 %}{% translate "Exam today — good luck!" %}{% else %}{% blocktranslate count counter=d %}Exam in {{ counter }} day{% plural %}Exam in {{ counter }} days{% endblocktranslate %}{% endif %} · {% if exam_soon.left %}{% blocktranslate count counter=exam_soon.left %}{{ counter }} question to learn{% plural %}{{ counter }} questions to learn{% endblocktranslate %}{% else %}{% translate "all known" %}{% endif %}</span></a>{% endwith %}{% endif %}
+    {% if exam_now %}<a href="{% url 'work:exam_review' exam_now.pk %}?which=starred" class="wd-sprint">{% icon "exam" %}<strong>{{ exam_now.name }}</strong> <span>{% translate "Exam today — good luck!" %}</span></a>{% endif %}
+    {% for p in exam_plans %}<a href="{% if p.today %}{% url 'work:exam_review' p.subject.pk %}?which=plan{% else %}{% url 'work:exam_plan' p.subject.pk %}{% endif %}" class="wd-sprint">{% icon "exam" %}<strong>{{ p.subject.name }}</strong>
+      <span>{% blocktranslate count counter=p.days %}Exam in {{ counter }} day{% plural %}Exam in {{ counter }} days{% endblocktranslate %} · {% if p.today %}{% blocktranslate count counter=p.today %}{{ counter }} question today{% plural %}{{ counter }} questions today{% endblocktranslate %}{% else %}{% translate "today’s share is done" %}{% endif %}</span></a>{% endfor %}
+    {% if to_revise %}<a href="{% url 'work:highlights_revise' %}" class="wd-sprint">{% icon "highlighter" %}<strong>{% translate "Your highlights" %}</strong>
+      <span>{% blocktranslate count counter=to_revise %}{{ counter }} to read again today{% plural %}{{ counter }} to read again today{% endblocktranslate %}</span></a>{% endif %}
   </div>
   <div class="wp-actions">
     <a href="{% url 'work:dashboard' %}" class="btn btn-ghost" data-tip="{% translate 'How your days went: time, focus, tasks, reading, practice (g g)' %}">{% icon "chart" %}{% translate "Dashboard" %}</a>

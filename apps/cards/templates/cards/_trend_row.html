@@ -5,15 +5,15 @@ Needs: r, t (watch.Trends). Optional: manage (the categories page: change or rem
   <div class="tr-main">
     <p class="tr-head">
       {% if r.category %}<a href="{% url 'card_records' %}?category={{ r.category.pk }}&amp;start={{ t.start|date:'Y-m-d' }}&amp;end={{ t.upto|date:'Y-m-d' }}" class="tr-name">{{ r.category.name }}</a>{% else %}<span class="tr-name">{% translate "“What for?” not given" %}</span>{% endif %}
-      {% if r.change is not None %}<span class="tr-chip" data-dir="{% if r.change > 0 %}up{% elif r.change < 0 %}down{% else %}same{% endif %}" title="{% translate 'Against the same days last month' %}">{% if r.change > 0 %}↑ {{ r.change }}%{% elif r.change < 0 %}↓ {{ r.size }}%{% else %}={% endif %}</span>{% elif r.now > 0 and r.category %}<span class="tr-chip" data-dir="new">{% translate "New" %}</span>{% endif %}
+      {% if r.change is not None %}<span class="tr-chip" data-dir="{% if r.change > 0 %}up{% elif r.change < 0 %}down{% else %}same{% endif %}" title="{% if t.whole %}{% translate 'Against the month before' %}{% else %}{% translate 'Against the same days last month' %}{% endif %}">{% if r.change > 0 %}↑ {{ r.change }}%{% elif r.change < 0 %}↓ {{ r.size }}%{% else %}={% endif %}</span>{% elif r.now > 0 and r.category %}<span class="tr-chip" data-dir="new">{% translate "New" %}</span>{% endif %}
       <b class="tr-amt">{{ r.now|money }}</b>
     </p>
     {% if r.cap %}
     <div class="meter" role="progressbar" aria-valuenow="{{ r.cap.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{% blocktranslate with c=r.category.name %}{{ c }} cap{% endblocktranslate %}"><span style="width: {{ r.cap.pct }}%"></span></div>
-    <p class="tr-meta">{% if r.cap.over %}{% blocktranslate with o=r.cap.over|money c=r.cap.limit|money %}{{ o }} over your {{ c }} cap{% endblocktranslate %}{% else %}{% blocktranslate with l=r.cap.left|money c=r.cap.limit|money %}{{ l }} left of your {{ c }} cap{% endblocktranslate %}{% endif %}{% if r.before %} · {% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% endif %}</p>
+    <p class="tr-meta">{% if r.cap.over %}{% blocktranslate with o=r.cap.over|money c=r.cap.limit|money %}{{ o }} over your {{ c }} cap{% endblocktranslate %}{% else %}{% blocktranslate with l=r.cap.left|money c=r.cap.limit|money %}{{ l }} left of your {{ c }} cap{% endblocktranslate %}{% endif %}{% if r.before %} · {% if t.whole %}{% blocktranslate with b=r.before|money %}{{ b }} the month before{% endblocktranslate %}{% else %}{% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% endif %}{% endif %}</p>
     {% else %}
     <div class="tr-bar" aria-hidden="true"><span style="width: {% widthratio r.now t.top 100 %}%"></span></div>
-    <p class="tr-meta">{% if r.before %}{% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% else %}{% translate "Nothing by now last month" %}{% endif %}</p>
+    <p class="tr-meta">{% if r.before %}{% if t.whole %}{% blocktranslate with b=r.before|money %}{{ b }} the month before{% endblocktranslate %}{% else %}{% blocktranslate with b=r.before|money %}{{ b }} by now last month{% endblocktranslate %}{% endif %}{% else %}{% if t.whole %}{% translate "Nothing the month before" %}{% else %}{% translate "Nothing by now last month" %}{% endif %}{% endif %}</p>
     {% endif %}
   </div>
   {% if manage and r.category %}

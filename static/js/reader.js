@@ -39,7 +39,7 @@
         idx: start, pos: 0, resumeAt: 0, toc: false, aa: false, snd: false, goalOpen: false, barHidden: false, justDone: false,
         takeaway: "", kept: false, speaking: false, listenPaused: false, at: -1, voices: [], voicesBn: [], voicesEn: [], warnedBn: false,
         pending: 0, lastActive: Date.now(), T: T, sec: -1, secMarks: [], secEls: [], tocOpen: {}, allSecs: false,
-        tab: "toc", hls: [], hlColor: "", hlTotal: 0,
+        tab: "toc", hls: [], hlColor: "", hlTotal: 0, marksOn: false, markAt: 0,
 
         init: function () {
           var self = this;
@@ -59,7 +59,7 @@
             if (!a || a.classList.contains("is-shown") || !self2.prefs.quiz) return;
             e.preventDefault(); e.stopPropagation(); a.classList.add("is-shown"); self2.active();
           }, true);
-          this.$watch("speaking", function (on) { if (window.Ambient) Ambient.duck(on); });     // the background sound steps back while it's read aloud
+          this.$watch("speaking", function (on) { if (window.Ambient) Ambient.duck(on); if (window.Speak) Speak.awake(on); });     // the background sound steps back while it's read aloud
           if (window.Speak) {                                                 // the voices (speech.js): Bangla and English
             var load = function () { self.voicesBn = Speak.choices("bn"); self.voicesEn = Speak.choices("en"); self.voices = self.voicesBn.concat(self.voicesEn); };
             load(); Speak.onChange(load);
@@ -189,7 +189,7 @@
               W.hl.spans(x.md).forEach(function (h, n) {
                 tmp.innerHTML = W.markdown(x.md.slice(h.inS, h.inE));
                 tmp.querySelectorAll(".katex-html").forEach(function (k) { k.remove(); });
-                out.push({ ci: ci, id: x.id, n: n, color: h.color, text: tmp.textContent.trim(), under: x.q || c.title });
+                out.push({ ci: ci, id: x.id, n: n, color: h.color, text: tmp.textContent.trim(), note: h.note, under: x.q || c.title });
               });
             });
           });
@@ -198,9 +198,22 @@
         shownMarks: function () { var c = this.hlColor; return this.hls.filter(function (h) { return !c || h.color === c; }); },
         markColors: function () { var on = {}; this.hls.forEach(function (h) { on[h.color] = (on[h.color] || 0) + 1; }); return W.hl.colors.filter(function (c) { return on[c]; }).map(function (c) { return { c: c, n: on[c] }; }); },
         copyMarks: function () {
-          var last = "", text = this.shownMarks().map(function (h) { var head = h.under !== last ? (last ? "\n" : "") + h.under + "\n" : ""; last = h.under; return head + "- " + h.text; }).join("\n");
+          var last = "", text = this.shownMarks().map(function (h) { var head = h.under !== last ? (last ? "\n" : "") + h.under + "\n" : ""; last = h.under; return head + "- " + h.text + (h.note ? "\n  💭 " + h.note : ""); }).join("\n");
           var done = function () { W.toast(T("copiedAll")); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { FT.showText(text); }); else FT.showText(text);
+        },
+        listenMarks: function () {          // the highlights listed, read aloud one after another (Speak.player)
+          var self = this;
+          if (!window.Speak || !Speak.ok) { W.toast(T("noVoice"), "warn"); return; }
+          if (this.speaking) this.stopSpeaking(); this.listenPaused = false;
+          this.markPlayer = this.markPlayer || Speak.player({
+            items: function () { return self.shownMarks().map(function (h) { return h.text + (h.note ? ".\n" + h.note : ""); }); },
+            prefs: function () { return self.prefs; },
+            at: function (i) { self.markAt = i; self.active(); self.$nextTick(function () { var b = self.$root.querySelector(".rd-hls-list .is-read"); if (b) b.scrollIntoView({ block: "nearest" }); }); },
+            state: function (s) { self.marksOn = s === "on"; if (window.Ambient) Ambient.duck(s === "on"); },
+            noBangla: function () { W.toast(T("noBangla"), "warn"); },
+          });
+          if (this.markPlayer.state === "off") this.markPlayer.play(0); else this.markPlayer.toggle();
         },
         toMark: function (h) {
           var self = this;
@@ -322,7 +335,7 @@
           var self = this, wasMet = !!this.stats.reached;
           ["keydown", "pointerdown", "wheel", "touchstart"].forEach(function (t) { d.addEventListener(t, function () { self.active(); }, { passive: true }); });
           setInterval(function () {
-            if (!d.hidden && (self.speaking || Date.now() - self.lastActive < 60000)) self.pending++;
+            if (!d.hidden && (self.speaking || self.marksOn || Date.now() - self.lastActive < 60000)) self.pending++;
             if (!wasMet && self.stats.goal && self.todayMin() >= self.stats.goal) { wasMet = true; self.stats.reached = true; W.toast("🎯 " + T("goalMet"), "good"); }
           }, 1000);
           setInterval(function () { if (self.pending >= 30) self.flush(); }, 5000);
@@ -444,6 +457,7 @@
         /* ── listening (the browser reads aloud, part by part; Bangla with a Bangla voice where there is one) ── */
         listen: function () {
           if (!("speechSynthesis" in window)) { W.toast(T("noVoice"), "warn"); return; }
+          if (this.markPlayer) this.markPlayer.stop();
           if (this.speaking) { this.stopSpeaking(); this.listenPaused = true; return; }
           this.speakList = this.spoken();
           var from = this.at >= 0 && this.listenPaused ? this.at : Math.max(0, this.speakList.findIndex(function (b) { return b.getBoundingClientRect().bottom > innerHeight * 0.2; }));

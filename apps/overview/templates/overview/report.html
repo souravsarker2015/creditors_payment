@@ -46,6 +46,7 @@
       <h3 class="empty-title">{% if kind == "month" %}{% translate "Nothing was written down for this month." %}{% else %}{% translate "Nothing was written down for this year." %}{% endif %}</h3>
       <p class="empty-text">{% translate "Record what you earn and spend, and the report fills in by itself." %}</p>
       <a href="{% url 'expense_create' %}" class="btn btn-primary btn-sm mt-4 no-print">{% include "partials/icon.html" with name="plus" %}{% translate "New Expense" %}</a>
+      {% if is_current %}<a href="{{ prev_url }}" class="btn btn-secondary btn-sm mt-4 no-print">{% if kind == "month" %}{% blocktranslate with m=prev|date:"F" %}See {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate with m=prev|date:"Y" %}See {{ m }}{% endblocktranslate %}{% endif %}</a>{% endif %}
     </div>
   </div>
   {% else %}

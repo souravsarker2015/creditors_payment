@@ -31,6 +31,7 @@ from apps.trash.undo import delete_with_undo
 from apps.wallets.models import Wallet, WalletKind
 from apps.wallets.services import warn_if_short
 
+from . import again as ag
 from . import alerts as al
 from . import care, guard
 from . import charges as chg
@@ -1102,6 +1103,7 @@ def today_view(request):
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         **_said(request, request.user, today, data, merchants, plan),
         "came": sl.ask(request.user, today, profile, setup, plan) if plan else None,
+        "own": _own_enough(request.user, today, states, merchants) if steps and steps[0][1].kind in ("roll", "short") else None,
         "guard": pl.guard(states, today, plan) if plan and "monthly" in data else None,
         "fresh": pl.fresh_bills(states, plan, today) if plan else [],          # statement day: the new bill, and how it's paid
         "fixes": uf.fixes(request.user, today, states),                     # a dollar bill paid in taka: call the bank
@@ -1109,6 +1111,16 @@ def today_view(request):
         "told": pl.told_from(data),                                          # heads-ups sent to merchants
         "here": request.get_full_path(), "tips": [a for a in al.build(request.user, today, states, merchants, plan) if a.level == "critical" and not a.key.startswith("plan:")][:2],
     })
+
+
+def _own_enough(user, today, states, merchants):
+    """A bill is late and your own wallets hold enough for every one that is: the alerts.Ready of it, to say so before the merchant's step
+    (paid by yourself, nobody keeps a cut). None: nothing is late, or it isn't enough."""
+    late = [s for s in states if s.card.is_active and s.to_pay and s.to_pay.overdue and not (s.to_pay.last_day and s.to_pay.last_day >= today)]
+    if not late:
+        return None
+    r = al.ready(user, today, late, merchants)
+    return r if r.wallets >= r.due > 0 else None
 
 
 def _today_steps(plan, today):
@@ -2661,6 +2673,10 @@ def _entry_page(request, form, kind, card, obj=None):
         "back": _next(request, reverse("card_entry_detail", args=[obj.pk]) if obj else reverse("card_detail", args=[card.pk]) if card else reverse("card_dashboard")),
         "next": back_to(request, request.POST.get("next") or request.GET.get("next"), ""),
         "steps": _pay_after(request, kind, obj),
+        # the same as before, one tap to fill it in (again.py): on a form nothing was handed to yet
+        "same": ag.same(user, kind, _today(), card if request.resolver_match.kwargs.get("pk") else None)
+                if obj is None and request.method == "GET" and not set(request.GET) - {"copy", "next"} else [],
+        "copied": request.GET.get("copy", ""),
         "guide": ({"rates": rates, "limits": lims, "links": fresh, "pairs": pairs, "linkLimit": first, "linkHours": chg._link_rules()[1] if first else 0, "isToday": _today().isoformat(), "remember": bool(request.POST.get("remember")),
                    "names": {str(c.pk): c.name for c in cards.filter(is_active=True, close_asked__isnull=True, lost_on__isnull=True)}, "bankOf": {str(c.pk): c.bank.name if c.bank_id else "" for c in cards.select_related("bank")},
                    "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
@@ -3011,6 +3027,8 @@ def entry_add_view(request, kind, pk=None):
         if kind == EntryKind.SPEND:
             from .forms import other_parts
             initial["splits"] = json.dumps(other_parts(copy))         # split the same way
+        if copy.fee_rate is None:                                     # no % on it: the cut agreed, or the usual charge
+            del initial["fee_rate"]
         if copy.for_bills is not None:
             initial["keep"] = str(copy.for_card_id or "any") if copy.for_bills else "no"
     refund_of = CardEntry.objects.filter(pk=request.GET.get("refund_of"), card__user=request.user, kind=EntryKind.SPEND).first() \
@@ -3891,8 +3909,13 @@ def categories_view(request):
     raw = request.GET.get("category", "")
     existing = CardCap.objects.filter(user=user, category_id=raw).first() if raw.isdigit() else None
     form = CardCapForm(user=user, instance=existing, initial={"category": raw} if raw.isdigit() else None)
-    t = wt.cat_trends(user, today)
+    from .summary import months_with_entries
+
+    month = _month(request.GET.get("month", ""), today) if request.GET.get("month") else today
+    t = wt.cat_trends(user, today, month)
+    first = months_with_entries(user)
     return render(request, "cards/categories.html", {
+        "prev": t.prev_start if first and t.prev_start >= first else None, "next": wt.next_month(t.start) if t.whole else None,
         "t": t, "today": today, "form": form, "editing": existing,
         "has_categories": form.fields["category"].queryset.exists(),
         "family_caps": AddonCap.objects.filter(addon__card__user=user).exists(),
@@ -4540,7 +4563,7 @@ def repeat_delete_view(request, rep):
 def _month(raw, today):
     try:
         y, m = (int(v) for v in (raw or "").split("-"))
-        d = date(y, m, 1)
+        d = date(y, m, 1) if y >= 1990 else today.replace(day=1)          # (the month before year 1 is no date)
     except ValueError:
         return today.replace(day=1)
     return min(d, today.replace(day=1))

@@ -59,9 +59,31 @@ note category বা exam subject = বই; note বা অধ্যায় = 
 
 **exam অধ্যায়:** `exam_chapters` প্রতিটি উত্তরের লাইন জানায় (`answers: [{id, from, to, line, q}]`); Reader প্রতিটি উত্তর আলাদা বাক্সে (`.rd-ans`) আঁকে। উত্তরের নিজের heading এখন আর section গোনা হয় না, আর "Quiz me" পুরো উত্তর ঢাকে (আগে heading-এর নিচের অংশ দেখা যেত)।
 
-**দেখা:** Reader-এর Contents-এ Highlights ট্যাব (রং ধরে, কপি)। **My highlights** পাতা (`highlights/`): সব note ও exam উত্তরের হাইলাইট, খোঁজা, রং, Markdown ডাউনলোড, দিনে একটা "One to remember today"। প্রতিটি লিংক `?hl=<কততম>` (exam-এ `?q=<id>&hl=`) দিয়ে ঠিক সেই জায়গায় খোলে। পাতায় সর্বোচ্চ ৩০০টি (`SHOW_MOST`), বাকি খুঁজে বা ডাউনলোডে। archived ও template বাদ।
+**দেখা:** Reader-এর Contents-এ Highlights ট্যাব (রং ধরে, কপি)। **My highlights** পাতা (`highlights/`): সব note ও exam উত্তরের হাইলাইট, খোঁজা, রং, Markdown ডাউনলোড, দিনে কয়েকটা আবার পড়া (নিচে; বন্ধ থাকলে শুধু একটা "One to remember today")। প্রতিটি লিংক `?hl=<কততম>` (exam-এ `?q=<id>&hl=`) দিয়ে ঠিক সেই জায়গায় খোলে। পাতায় সর্বোচ্চ ৩০০টি (`SHOW_MOST`), বাকি খুঁজে বা ডাউনলোডে। archived ও template বাদ।
 
-Test: `tests/test_highlights.py`।
+### হাইলাইটে নিজের ভাবনা (৩১ ডিসেম্বর ২০২৬)
+
+CriticMarkup-এর মতো, হাইলাইটের ঠিক পরে: `==শব্দ=={>>কেন জরুরি<<}`। এটাও লেখার ভেতরে, তাই আলাদা টেবিল নেই।
+
+- হাইলাইটে চাপ দিলে বারে ভাবনাটা দেখা যায়, বুদবুদের বোতামে লেখা/বদলানো/তোলা (`Work.hl.askThought`)। শব্দ বেছেও একবারে হাইলাইট + ভাবনা। My highlights আর আবার পড়ার পাতা থেকেও (`api/highlights/`, action `think`; লেখা বদলে গেলে 409)।
+- আঁকার সময় শব্দের ভেতরে আসে না: `<mark data-note>`, পাশে ছোট চিহ্ন; ছাপলে বন্ধনীতে। রং বদলালে ভাবনা থাকে; দুটো হাইলাইট জুড়লে ভাবনাও " · " দিয়ে জোড়ে; দাগ তুললে ভাবনাও যায় (Undo আছে)।
+- সর্বোচ্চ ৫০০ অক্ষর, এক লাইন; `<<}` আর `|` নিরাপদ অক্ষরে বদলায় (`tidy_thought` = `hlTidy`)। **`_mask` ও `hlMask` আগে ভাবনা ঢাকে**, নইলে তার `$` বা `` ` `` বাইরের লেখা নষ্ট করত।
+- কার্ডের লেখা, email, search-এর টুকরো, শোনা, শব্দ গোনা: `without_thoughts`/`plain_line` ভাবনা বাদ দেয়। To-do থেকে task বানালে নামে যায় না, নোটে থেকে যায়।
+
+### হাইলাইট আবার পড়া — `highlights/revise/` (৩১ ডিসেম্বর ২০২৬)
+
+দিনে কয়টা: `WorkSettings.highlights_a_day` (ডিফল্ট ৫, ০ = বন্ধ), Settings-এ বা My highlights-এর নিচে।
+
+- `highlights.revision`: আগে যেগুলোর দিন এসেছে, তারপর কখনো না দেখা কয়েকটা; সারাদিন একই তালিকা। exam-এর হাইলাইট আগে প্রশ্নটা দেখায়।
+- "I remember it" → ৩, ৭, ১৬, ৩৫, ৭৫, ১৫০ দিন পরে; "Again tomorrow" → কাল; "Leave it out" → আর আসে না (সব একসাথে ফেরানো যায়)। Undo এক ধাপ করে (`HighlightReview.before`)।
+- `HighlightReview` (note বা answer + `key`): `key` হলো শব্দগুলোর hash (`key_of`), রং/bold/ভাবনা বদলালে একই থাকে; শব্দ বদলালে নতুন করে শুরু।
+- আজ পাতায় (Today) আর সকালের email-এ কয়টা বাকি তা দেখায়। শুধু হাইলাইটের জন্য email যায় না।
+
+### হাইলাইট শোনা (৩১ ডিসেম্বর ২০২৬)
+
+My highlights-এ Listen (এখন যা দেখানো হচ্ছে সব, ছাঁকনি সহ) বা একটা সারি থেকে; Reader-এর Highlights ট্যাবেও। `Speak.player` (`speech.js`): আগে/পরে, গতি, থামা, বারবার; কণ্ঠ ও গতি Reader-এর Aa থেকে। শিরোনাম বা প্রশ্ন বদলালে সেটা একবার পড়ে, ভাবনাও পড়ে। শোনার সময় স্ক্রিন জেগে থাকে (`Speak.awake`, Wake Lock), কারণ ফোনের স্ক্রিন নিভলে ব্রাউজার কণ্ঠ থামায়। **স্ক্রিন বন্ধ রেখে শোনা যায় না।**
+
+Test: `tests/test_highlights.py`, `tests/test_highlight_thoughts.py`।
 
 ## Snippet — `snippets/`
 

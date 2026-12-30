@@ -1,0 +1,59 @@
+{% extends "work/base.html" %}
+{% load i18n work %}
+
+{% block title %}{% translate "Read again" %} | {% translate "My highlights" %}{% endblock %}
+
+{% block work %}
+{# Today's highlights to read again, one at a time (static/js/highlights.js: hlRevise) — an exam highlight asks its question first #}
+{{ data|json_page:"hl-data" }}
+{{ hl_text|json_page:"hl-text" }}
+<div class="wfr whr" data-keys-page="highlights" x-data="hlRevise" data-own-keys @keydown.window="key($event)">
+  <header class="wfr-head">
+    <a href="{{ data.back }}" class="icon-btn" aria-label="{% translate 'Stop' %}" data-tip="{% translate 'Stop (Esc)' %}">{% icon "x" %}</a>
+    <div class="wfr-title"><b>{% translate "Your highlights" %}</b><small class="num" x-show="!over()" x-text="(pos + 1) + ' / ' + rows.length"></small></div>
+    <button type="button" class="icon-btn" @click="undo()" :disabled="!history.length" aria-label="{% translate 'Undo the last answer' %}" data-tip="{% translate 'Undo the last answer (Z)' %}">{% icon "undo" %}</button>
+    <button type="button" class="icon-btn" data-keys-open aria-label="{% translate 'Keyboard shortcuts' %}" data-tip="{% translate 'Keyboard shortcuts (?)' %}">{% icon "keyboard" %}</button>
+  </header>
+  <div class="wfr-progress" role="progressbar" :aria-valuenow="pos" aria-valuemin="0" :aria-valuemax="rows.length"><i :style="'width:' + (rows.length ? 100 * pos / rows.length : 0) + '%'"></i></div>
+
+  {% if data.rows %}
+  <section class="wfr-stage" x-show="!over()">
+    <article class="card whr-card" :data-hl="cur().color" :style="swipeStyle()" @pointerdown="down($event)" @pointermove="move($event)" @pointerup="up()" @pointercancel="swipe = null">
+      <header class="whr-from"><span x-text="(cur().icon ? cur().icon + ' ' : '') + cur().title"></span><small x-show="cur().under" x-text="cur().under"></small></header>
+      <p class="whr-q" x-show="cur().question" x-text="cur().question"></p>
+      <button type="button" class="whr-show" x-show="!open" @click="show()">{% icon "eye" %}<span>{% translate "What did you mark here? Think, then tap" %}</span></button>
+      <div class="whr-words wn-md" x-ref="words" x-show="open"></div>
+      <button type="button" class="whr-note" x-show="open && cur().note" x-cloak @click="think()" title="{% translate 'Change your thought' %}">{% icon "chat" %}<span x-text="cur().note"></span></button>
+      <footer class="whr-acts">
+        <button type="button" class="icon-btn" x-show="canSpeak" :class="speaking && 'is-on'" @click="listen()" aria-label="{% translate 'Listen' %}" data-tip="{% translate 'Listen (L)' %}">{% icon "headphones" %}</button>
+        <button type="button" class="icon-btn" x-show="open" @click="think()" aria-label="{% translate 'Your thought on it' %}" data-tip="{% translate 'Your thought on it (E)' %}">{% icon "chat" %}</button>
+        <a class="icon-btn" x-show="open" :href="cur().url" aria-label="{% translate 'Open it where it is' %}" data-tip="{% translate 'Open it where it is' %}">{% icon "book" %}</a>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost btn-sm" x-show="open" @click="look('out')" data-tip="{% translate 'It stays highlighted, but doesn’t come back here (3)' %}">{% translate "Leave it out" %}</button>
+      </footer>
+    </article>
+    <div class="wfr-actions">
+      <button type="button" class="btn btn-primary btn-lg wfr-show" x-show="!open" @click="show()">{% translate "Show it" %} <kbd>Space</kbd></button>
+      <div class="wex-rate" x-show="open" role="group" aria-label="{% translate 'Do you still know it?' %}">
+        <button type="button" class="wfr-btn" data-r="1" @click="look('again')"><b>{% translate "Again tomorrow" %}</b><small>{% translate "I had forgotten it" %}</small><kbd>1</kbd></button>
+        <button type="button" class="wfr-btn" data-r="3" @click="look('got')"><b>{% translate "I remember it" %}</b><small>{% translate "comes back later" %}</small><kbd>2</kbd></button>
+      </div>
+      <p class="whr-said" aria-live="polite" x-text="said"></p>
+    </div>
+  </section>
+  {% endif %}
+  <section class="wfr-end is-finished" x-show="over()"{% if data.rows %} x-cloak{% endif %}>
+    <div class="wfc-hero-stack is-big" aria-hidden="true"><i></i><i></i><i>{% if data.rows or asked.done %}🎉{% else %}🖍️{% endif %}</i></div>
+    <h2>{% if data.rows or asked.done %}{% translate "Done for today!" %}{% else %}{% translate "Nothing to read again today" %}{% endif %}</h2>
+    {% if data.rows %}<p x-text="'{{ _("You still knew {a} of {n}.")|escapejs }}'.replace('{a}', kept).replace('{n}', rows.length)"></p>
+    {% elif not asked.waiting and not asked.done %}<p>{% translate "Highlight what matters in a note or an exam answer, and a few come here each day." %}</p>{% endif %}
+    <div class="wfr-end-acts">
+      <a href="{{ data.back }}" class="btn btn-primary">{% translate "My highlights" %}</a>
+      {% if beyond > 0 %}<a href="?more=1" class="btn btn-secondary">{% icon "plus" %}{% translate "A few more" %}</a>{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block work_libs %}{% include "work/exam/_libs.html" %}{% endblock %}
+{% block work_js %}<script src="{% asset 'js/speech.js' %}"></script><script src="{% asset 'js/highlights.js' %}"></script>{% endblock %}

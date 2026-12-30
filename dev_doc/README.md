@@ -63,7 +63,7 @@
 ## 04 — ক্রেডিট কার্ড
 
 - [সূচি](04-cards/README.md)
-- [মডেল ও এন্ট্রি](04-cards/data-model-and-entries.md)
+- [মডেল ও এন্ট্রি](04-cards/data-model-and-entries.md) — "আগের মতোই?" এক ট্যাপে আবার
 - [কার্ডের পাতা: দ্রুত কাজ, এরপর কোন বিল, কার্ডের টাকা এখন কোথায়](04-cards/dashboard-where-money.md) — পাতা আসে দুই ভাগে; দেরি হওয়া বিল একবারই, ফলসহ
 - [ব্যাংকের SMS থেকে নতুন রেকর্ড](04-cards/record-from-sms.md) — একটা বা এক সপ্তাহের সব একসাথে
 - [ব্যাংকের স্টেটমেন্ট PDF পড়া](04-cards/statement-pdf.md)
@@ -132,9 +132,9 @@
 - [Task, project, sprint](06-productivity/tasks.md)
 - [Time, focus, report, invoice](06-productivity/time-focus-reports.md)
 - [পরিকল্পনা, habit, journal, email](06-productivity/planning-habits-journal.md)
-- [Note ও Reader](06-productivity/notes-and-reader.md) — note, history, Reader, হাইলাইট ও কলম, My highlights পাতা
+- [Note ও Reader](06-productivity/notes-and-reader.md) — note, history, Reader, হাইলাইট ও কলম, হাইলাইটে নিজের ভাবনা, My highlights পাতা, হাইলাইট আবার পড়া ও শোনা
 - [Diagram](06-productivity/diagrams.md)
-- [পড়াশোনা ও interview](06-productivity/study.md)
+- [পড়াশোনা ও interview](06-productivity/study.md) — flashcard, exam note, পরীক্ষার দিন গোনা পরিকল্পনা, interview প্রস্তুতি
 - [Roadmap ও চাকরি](06-productivity/roadmaps-and-jobs.md)
 - [API, webhook, import/export](06-productivity/developer-and-data.md)
 

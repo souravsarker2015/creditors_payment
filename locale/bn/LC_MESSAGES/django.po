@@ -63866,3 +63866,325 @@ msgstr "আমার সব হাইলাইট"
 msgctxt "marked words"
 msgid "Highlights"
 msgstr "হাইলাইট"
+
+msgid "Highlights to revise a day"
+msgstr "দিনে কয়টা হাইলাইট আবার পড়বেন"
+
+msgid "A few of what you marked in notes and exam answers, read again before you forget it. 0: none."
+msgstr "নোট ও পরীক্ষার উত্তরে যা দাগ দিয়েছেন তার কয়েকটা, ভুলে যাওয়ার আগে আবার পড়া। 0: একটাও না।"
+
+msgid "Today’s share of what’s left before the exam"
+msgstr "পরীক্ষার আগে যা বাকি, তার আজকের ভাগ"
+
+msgid "Set the exam date: a plan for each day"
+msgstr "পরীক্ষার তারিখ দিন: প্রতিদিনের পরিকল্পনা"
+
+msgid "The plan, day by day"
+msgstr "দিন ধরে পরিকল্পনা"
+
+msgid "Today’s share is done 🎉"
+msgstr "আজকের ভাগ শেষ 🎉"
+
+msgid "Today’s share"
+msgstr "আজকের ভাগ"
+
+msgid "Countdown plan"
+msgstr "পরীক্ষার দিন গোনা পরিকল্পনা"
+
+msgid "All the highlights below read aloud, one after another"
+msgstr "নিচের সব হাইলাইট একটার পর একটা পড়ে শোনাবে"
+
+msgid "Today’s highlights are done"
+msgstr "আজকের হাইলাইট পড়া শেষ"
+
+msgid "Nothing to read again today"
+msgstr "আজ আবার পড়ার কিছু নেই"
+
+msgid "A minute now, and what you marked stays with you. Each one comes back later the better you know it."
+msgstr "এখন এক মিনিট দিলেই যা দাগ দিয়েছেন তা মনে থাকবে। যেটা যত ভালো জানেন, সেটা তত দেরিতে ফিরে আসে।"
+
+msgid "Well done. You can go on with a few more if you like."
+msgstr "দারুণ। চাইলে আরও কয়েকটা পড়তে পারেন।"
+
+msgid "They come back by themselves when it’s time."
+msgstr "সময় হলে নিজে থেকেই ফিরে আসবে।"
+
+msgid "A few more"
+msgstr "আরও কয়েকটা"
+
+msgid "Change your thought"
+msgstr "আপনার ভাবনা বদলান"
+
+msgid "Listen from here"
+msgstr "এখান থেকে শুনুন"
+
+msgid "Your thought on it"
+msgstr "এটা নিয়ে আপনার ভাবনা"
+
+msgid "To read again each day"
+msgstr "প্রতিদিন আবার পড়বেন"
+
+msgid "Listening"
+msgstr "শোনা হচ্ছে"
+
+msgid "The one before"
+msgstr "আগেরটা"
+
+msgid "The next one"
+msgstr "পরেরটা"
+
+msgid "Over and over"
+msgstr "বারবার"
+
+msgid "Reading highlights again"
+msgstr "হাইলাইট আবার পড়া"
+
+msgid "Show it, then “I remember it”"
+msgstr "দেখান, তারপর “মনে আছে”"
+
+msgid "I remember it"
+msgstr "মনে আছে"
+
+msgid "Again tomorrow"
+msgstr "কাল আবার"
+
+msgid "Leave it out"
+msgstr "বাদ রাখুন"
+
+msgid "Listen to these"
+msgstr "এগুলো শুনুন"
+
+msgid "today’s share is done"
+msgstr "আজকের ভাগ শেষ"
+
+msgid "Your highlights"
+msgstr "আপনার হাইলাইট"
+
+msgid "Why it matters, an example, a question to ask…"
+msgstr "কেন জরুরি, একটা উদাহরণ, একটা প্রশ্ন…"
+
+msgid "Pick a date."
+msgstr "একটা তারিখ বেছে নিন।"
+
+msgid "Exam date saved."
+msgstr "পরীক্ষার তারিখ সেভ হয়েছে।"
+
+msgid "The exam is on %(day)s. The questions are shared out over the days left."
+msgstr "পরীক্ষা %(day)s। প্রশ্নগুলো বাকি দিনগুলোতে ভাগ করে দেওয়া হয়েছে।"
+
+msgid "Your thought"
+msgstr "আপনার ভাবনা"
+
+msgid "No Bangla voice in this browser, so the Bangla parts are skipped. Open Aa in the Reader to see how to get one."
+msgstr "এই ব্রাউজারে বাংলা কণ্ঠ নেই, তাই বাংলা অংশ বাদ যাচ্ছে। কীভাবে আনবেন তা রিডারের Aa-তে দেখুন।"
+
+msgid "Comes back on %(day)s"
+msgstr "%(day)s-এ ফিরে আসবে"
+
+msgid "You'll see it again on %(day)s"
+msgstr "%(day)s-এ আবার দেখবেন"
+
+msgid "Left out: it stays highlighted"
+msgstr "বাদ রাখা হলো: হাইলাইট কিন্তু থাকছে"
+
+msgid "This highlight was changed somewhere else. Open the page again."
+msgstr "হাইলাইটটা অন্য কোথাও বদলানো হয়েছে। পেজটা আবার খুলুন।"
+
+msgid "look over everything"
+msgstr "সব একবার দেখা"
+
+msgid "Give the exam date, and what’s left is shared out over the days until then."
+msgstr "পরীক্ষার তারিখ দিন, যা বাকি আছে তা ততদিন পর্যন্ত দিনগুলোতে ভাগ হয়ে যাবে।"
+
+msgid "Make the plan"
+msgstr "পরিকল্পনা বানান"
+
+msgid "Look over everything once more"
+msgstr "সব আরেকবার দেখে নিন"
+
+msgid "Go on with today’s share"
+msgstr "আজকের ভাগ চালিয়ে যান"
+
+msgid "Start today’s share"
+msgstr "আজকের ভাগ শুরু করুন"
+
+msgid "You can rest, or take a few from tomorrow."
+msgstr "বিশ্রাম নিতে পারেন, অথবা কালকের কয়েকটা এগিয়ে রাখুন।"
+
+msgid "You know all of it. The ones to look at again come back by themselves."
+msgstr "সবই জানেন। যেগুলো আবার দেখা দরকার সেগুলো নিজে থেকেই ফিরে আসবে।"
+
+msgid "Go on with the rest"
+msgstr "বাকিগুলো চালিয়ে যান"
+
+msgid "That’s %(n)s new questions a day: a lot."
+msgstr "দিনে %(n)sটা নতুন প্রশ্ন: অনেক বেশি।"
+
+msgid "Start with the important ones, so what matters most is safe."
+msgstr "আগে জরুরিগুলো ধরুন, যাতে আসলগুলো হাতে থাকে।"
+
+msgid "Mark the most important questions with a star and take those first."
+msgstr "সবচেয়ে জরুরি প্রশ্নগুলোতে তারা দিন, আগে সেগুলো পড়ুন।"
+
+msgid "to learn"
+msgstr "শেখার"
+
+msgid "to look at again"
+msgstr "আবার দেখার"
+
+msgid "All the days"
+msgstr "সব দিন"
+
+msgid "the exam"
+msgstr "পরীক্ষা"
+
+msgid "Missed a day? Nothing to do: tomorrow the plan shares out what’s left again. What you don’t know in a review comes first the next day."
+msgstr "একদিন বাদ গেছে? কিছু করতে হবে না: কাল যা বাকি তা আবার নতুন করে ভাগ হবে। রিভিউতে যেটা পারেননি, পরদিন সেটা আগে আসবে।"
+
+msgid "There are no questions in this subject yet."
+msgstr "এই বিষয়ে এখনো কোনো প্রশ্ন নেই।"
+
+msgid "Write the first question"
+msgstr "প্রথম প্রশ্নটা লিখুন"
+
+msgid "The exam is today — good luck!"
+msgstr "আজ পরীক্ষা, শুভকামনা!"
+
+msgid "This exam is over. Give a new date to plan the next one."
+msgstr "এই পরীক্ষা শেষ। পরেরটার জন্য নতুন তারিখ দিন।"
+
+msgid "Look everything over"
+msgstr "সব একবার দেখে নিন"
+
+msgid "Read again"
+msgstr "আবার পড়া"
+
+msgid "What did you mark here? Think, then tap"
+msgstr "এখানে কী দাগ দিয়েছিলেন? ভাবুন, তারপর চাপুন"
+
+msgid "Listen (L)"
+msgstr "শুনুন (L)"
+
+msgid "Your thought on it (E)"
+msgstr "এটা নিয়ে আপনার ভাবনা (E)"
+
+msgid "It stays highlighted, but doesn’t come back here (3)"
+msgstr "হাইলাইট থাকবে, কিন্তু এখানে আর আসবে না (3)"
+
+msgid "Show it"
+msgstr "দেখান"
+
+msgid "Do you still know it?"
+msgstr "এখনো মনে আছে?"
+
+msgid "I had forgotten it"
+msgstr "ভুলে গিয়েছিলাম"
+
+msgid "comes back later"
+msgstr "পরে ফিরে আসবে"
+
+msgid "Done for today!"
+msgstr "আজকের মতো শেষ!"
+
+msgid "You still knew {a} of {n}."
+msgstr "{n}টার মধ্যে {a}টা মনে ছিল।"
+
+msgid "Highlight what matters in a note or an exam answer, and a few come here each day."
+msgstr "নোট বা পরীক্ষার উত্তরে যা জরুরি তা হাইলাইট করুন, প্রতিদিন কয়েকটা এখানে আসবে।"
+
+msgid "%(name)s: %(counter)s question today"
+msgid_plural "%(name)s: %(counter)s questions today"
+msgstr[0] "%(name)s: আজ %(counter)sটা প্রশ্ন"
+msgstr[1] "%(name)s: আজ %(counter)sটা প্রশ্ন"
+
+msgid "%(counter)s highlight to read again"
+msgid_plural "%(counter)s highlights to read again"
+msgstr[0] "%(counter)sটা হাইলাইট আবার পড়ার"
+msgstr[1] "%(counter)sটা হাইলাইট আবার পড়ার"
+
+msgid "Today’s share: %(counter)s question"
+msgid_plural "Today’s share: %(counter)s questions"
+msgstr[0] "আজকের ভাগ: %(counter)sটা প্রশ্ন"
+msgstr[1] "আজকের ভাগ: %(counter)sটা প্রশ্ন"
+
+msgid "%(counter)s highlight to read again today"
+msgid_plural "%(counter)s highlights to read again today"
+msgstr[0] "আজ %(counter)sটা হাইলাইট আবার পড়ার"
+msgstr[1] "আজ %(counter)sটা হাইলাইট আবার পড়ার"
+
+msgid "Bring back %(counter)s left out"
+msgid_plural "Bring back the %(counter)s left out"
+msgstr[0] "বাদ রাখা %(counter)sটা ফিরিয়ে আনুন"
+msgstr[1] "বাদ রাখা %(counter)sটা ফিরিয়ে আনুন"
+
+msgid "%(counter)s question today"
+msgid_plural "%(counter)s questions today"
+msgstr[0] "আজ %(counter)sটা প্রশ্ন"
+msgstr[1] "আজ %(counter)sটা প্রশ্ন"
+
+msgid "%(counter)s to read again today"
+msgid_plural "%(counter)s to read again today"
+msgstr[0] "আজ %(counter)sটা আবার পড়ার"
+msgstr[1] "আজ %(counter)sটা আবার পড়ার"
+
+msgid "Today: %(counter)s question"
+msgid_plural "Today: %(counter)s questions"
+msgstr[0] "আজ: %(counter)sটা প্রশ্ন"
+msgstr[1] "আজ: %(counter)sটা প্রশ্ন"
+
+msgid "%(counter)s you didn’t know last time"
+msgid_plural "%(counter)s you didn’t know last time"
+msgstr[0] "%(counter)sটা গতবার পারেননি"
+msgstr[1] "%(counter)sটা গতবার পারেননি"
+
+msgid "%(counter)s not looked at yet"
+msgid_plural "%(counter)s not looked at yet"
+msgstr[0] "%(counter)sটা এখনো দেখেননি"
+msgstr[1] "%(counter)sটা এখনো দেখেননি"
+
+msgid "%(counter)s known, to look at again"
+msgid_plural "%(counter)s known, to look at again"
+msgstr[0] "%(counter)sটা জানা, আবার দেখার"
+msgstr[1] "%(counter)sটা জানা, আবার দেখার"
+
+msgid "about %(counter)s minute"
+msgid_plural "about %(counter)s minutes"
+msgstr[0] "প্রায় %(counter)s মিনিট"
+msgstr[1] "প্রায় %(counter)s মিনিট"
+
+msgid "Review the %(counter)s important"
+msgid_plural "Review the %(counter)s important"
+msgstr[0] "জরুরি %(counter)sটা রিভিউ করুন"
+msgstr[1] "জরুরি %(counter)sটা রিভিউ করুন"
+
+msgctxt "how many"
+msgid "None"
+msgstr "একটাও না"
+
+msgctxt "a day"
+msgid "free"
+msgstr "ফাঁকা"
+
+msgid "The same as before?"
+msgstr "আগের মতোই?"
+
+msgid "If you can spare it, pay them yourself: the interest stops today and no merchant keeps a cut."
+msgstr "সম্ভব হলে নিজেই দিয়ে দিন: আজই সুদ থামবে, কোনো মার্চেন্ট cut রাখবে না।"
+
+msgid "You have %(w)s in your own wallets. The late bills need %(d)s."
+msgstr "আপনার নিজের ওয়ালেটে %(w)s আছে। দেরি হওয়া বিলে লাগবে %(d)s।"
+
+msgid "%(n)s times"
+msgstr "%(n)s বার"
+
+msgid "%(m)s, against %(p)s — everything bought on your cards, family add-on cards too."
+msgstr "%(m)s, %(p)s-এর সাথে তুলনায়: কার্ডে কেনা সবকিছু, পরিবারের add-on কার্ডসহ।"
+
+msgid "Nothing bought on your cards in %(m)s yet"
+msgstr "%(m)s-এ এখনো কার্ডে কিছু কেনা হয়নি"
+
+msgid "%(b)s the month before"
+msgstr "আগের মাসে %(b)s"
+
+msgid "Nothing the month before"
+msgstr "আগের মাসে কিছু না"

@@ -14,7 +14,7 @@ PW = "Str0ng-pass-123"
 
 
 def words(text):
-    return [(text[a:z], c) for _s, _e, a, z, c in highlights.spans(text)]
+    return [(text[a:z], c) for _s, _e, a, z, c, _thought in highlights.spans(text)]
 
 
 class FindingTests(SimpleTestCase):
@@ -149,7 +149,7 @@ class PageTests(Base):
 
     def test_all_of_them_in_one_place(self):
         r = self.client.get(self.url)
-        for text in ("runs until you need", "select_related to join", "puts rows together", "What is a join?", "One to remember today"):
+        for text in ("runs until you need", "select_related to join", "puts rows together", "What is a join?", "3 highlights to read again today"):
             self.assertContains(r, text)
         self.assertContains(r, reverse("work:read_note", args=[self.n.pk]) + "?hl=1")
         self.assertContains(r, reverse("work:read_exam", args=[self.s.pk]) + f"?q={self.q2.pk}&amp;hl=0")

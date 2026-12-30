@@ -456,13 +456,22 @@ class Note(models.Model):
         return note_title_line(self.body)[1][:80] or str(_("Untitled note"))
 
 
+# Your own thought on a highlight, right after it: ==words=={>>why this matters<<} (as CriticMarkup writes a comment)
+THOUGHT = re.compile(r"(?<===)\{>>[^\n]*?<<\}")
+
+
+def without_thoughts(text):
+    """The text as it's read: a thought is seen by tapping its highlight, not among the words."""
+    return THOUGHT.sub("", text) if text and "{>>" in text else text
+
+
 _MD_LEAD = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)")
 
 
 def plain_line(line):
     """One line of Markdown as the words a person reads: no heading, list or quote marks, no **, `, ~~ or
     ==highlight==, a link as its words. An untitled note's card said "`hello`" with the backticks."""
-    s = _MD_LEAD.sub("", line.strip())
+    s = _MD_LEAD.sub("", without_thoughts(line).strip())
     s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
     s = re.sub(r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]", lambda m: m.group(2) or m.group(1), s)
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
@@ -697,6 +706,8 @@ class WorkSettings(models.Model):
                                                     help_text=_("A small daily goal in the Reader, with the days in a row you reached it. 0: no goal."))
     reading_remind_at = models.TimeField(_("Remind me to read at"), null=True, blank=True,
                                          help_text=_("Once a day, while the app is open — unless you've read enough already. Empty: no reminder."))
+    highlights_a_day = models.PositiveSmallIntegerField(_("Highlights to revise a day"), default=5, validators=[MaxValueValidator(50)],
+                                                        help_text=_("A few of what you marked in notes and exam answers, read again before you forget it. 0: none."))
     invoice_from = models.TextField(_("Your details on invoices"), blank=True,
                                     help_text=_("Your name, address, phone and how to pay you (bank, bKash…). Printed at the top of an invoice."))
     currency = models.CharField(_("Currency"), max_length=8, default="৳", help_text=_("Shown on invoices and earnings: ৳, $, €…"))
@@ -1669,6 +1680,27 @@ class ReadingDay(models.Model):
     class Meta:
         ordering = ["-day"]
         constraints = [models.UniqueConstraint(fields=["owner", "day"], name="reading_one_row_a_day")]
+
+
+class HighlightReview(models.Model):
+    """When a highlight (highlights.py: it's in the note's or the answer's own text) comes back to be read again. Known by its words, so
+    another colour, a thought or a move in the text doesn't forget it; one changed is a new one."""
+    owner = models.ForeignKey(**OWNER)
+    note = models.ForeignKey(Note, on_delete=models.CASCADE, null=True, blank=True, related_name="highlight_reviews")
+    answer = models.ForeignKey(ExamNote, on_delete=models.CASCADE, null=True, blank=True, related_name="highlight_reviews")
+    key = models.CharField(max_length=32, help_text="highlights.key_of its words.")
+    interval = models.PositiveSmallIntegerField(default=0, help_text="Days until it comes back after the last look.")
+    due_on = models.DateField(db_index=True)
+    seen_at = models.DateTimeField(default=timezone.now)
+    is_left_out = models.BooleanField(default=False, help_text="Not to be revised: it stays highlighted.")
+    before = models.JSONField(default=dict, blank=True, help_text="How it was before the last answer, for Undo.")
+
+    class Meta:
+        ordering = ["due_on", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["note", "key"], condition=models.Q(note__isnull=False), name="highlight_one_per_note"),
+            models.UniqueConstraint(fields=["answer", "key"], condition=models.Q(answer__isnull=False), name="highlight_one_per_answer"),
+        ]
 
 
 class ExamNoteVersion(models.Model):

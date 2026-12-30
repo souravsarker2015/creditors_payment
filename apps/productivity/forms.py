@@ -299,7 +299,7 @@ class SettingsForm(forms.ModelForm):
         fields = ("week_start", "focus_minutes", "short_break_minutes", "long_break_minutes", "long_break_every", "focus_goal", "task_goal",
                   "auto_start_breaks", "auto_start_focus", "sound_enabled", "sound", "break_sound", "timer_sound", "ring", "volume", "tick_sound",
                   "tick_style", "tick_everywhere", "sound_with_timers",
-                  "notifications", "long_timer_hours", "idle_minutes", "timer_follows_status", "ask_left_off", "default_project", "day_start", "day_end", "cards_remind_at", "reading_goal", "reading_remind_at", "progress_email",
+                  "notifications", "long_timer_hours", "idle_minutes", "timer_follows_status", "ask_left_off", "default_project", "day_start", "day_end", "cards_remind_at", "reading_goal", "reading_remind_at", "highlights_a_day", "progress_email",
                   "note_history_months", "note_history_minutes", "note_history_new",
                   "daily_email", "reminder_emails", "wip_limit", "invoice_from", "currency", "key_prefix", "branch_format")
         widgets = {"invoice_from": forms.Textarea(attrs={"rows": 4, "placeholder": _("Your name\nAddress\nPhone\nPay to: bank account or bKash number")}),
@@ -311,7 +311,7 @@ class SettingsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ("day_start", "day_end", "currency", "key_prefix", "branch_format", "focus_goal", "task_goal", "ring", "tick_style", "reading_goal",
+        for name in ("day_start", "day_end", "currency", "key_prefix", "branch_format", "focus_goal", "task_goal", "ring", "tick_style", "reading_goal", "highlights_a_day",
                      "note_history_months", "note_history_minutes"):      # left empty: keep what it was
             self.fields[name].required = False
         self.fields["default_project"].queryset = Project.objects.filter(owner=self.instance.owner, is_archived=False)
@@ -324,7 +324,7 @@ class SettingsForm(forms.ModelForm):
         end = data.get("day_end") or self.instance.day_end
         data["day_start"], data["day_end"] = start, end
         data["currency"] = (data.get("currency") or "").strip() or self.instance.currency or "৳"
-        for name in ("focus_goal", "task_goal", "ring", "tick_style", "reading_goal", "note_history_months", "note_history_minutes"):      # 0 is "no goal" / "until stopped"; left out (an older page): as it was
+        for name in ("focus_goal", "task_goal", "ring", "tick_style", "reading_goal", "highlights_a_day", "note_history_months", "note_history_minutes"):      # 0 is "no goal" / "until stopped"; left out (an older page): as it was
             if data.get(name) in (None, ""):
                 data[name] = getattr(self.instance, name)
         data["key_prefix"] = (data.get("key_prefix") or self.instance.key_prefix or "T").upper()

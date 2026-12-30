@@ -2380,27 +2380,32 @@
      alone never makes one; on a review card's front they're the blanks (cloze). HL_RE finds them in hlMask(Markdown);
      the n-th match is the n-th <mark> drawn. */
   var HL_COLORS = ["yellow", "green", "blue", "pink", "purple"];
-  var HL_RE = /==(?:\{(yellow|green|blue|pink|purple)\})?(?=[^\s=])((?:[^=\n]|=(?!=))+?)(?<=\S)==/g;     // (one = inside is fine: a = b)
+  var HL_RE = /==(?:\{(yellow|green|blue|pink|purple)\})?(?=[^\s=])((?:[^=\n]|=(?!=))+?)(?<=\S)==(\{>>[^\n]*?<<\})?/g;     // (one = inside is fine: a = b)
+  /* Your own thought on a highlight, right after it: ==words=={>>why this matters<<} (as CriticMarkup writes a comment). It isn't drawn among
+     the words: the <mark> carries it (data-note), a small sign says it's there, and a tap shows it. */
+  var HL_THOUGHT = /(?<===)\{>>([^\n]*?)<<\}/g;
   var CODE_SPLIT = /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]+`)/;
   /* The same text, as long, with what can't hold a highlight's marks covered: a ``` block by line ends (no highlight goes
      over it), `code`, formulas, addresses and tags by a sign of their own — a == in them starts and ends nothing. */
   var HL_COVER = "\uE000";
   function cover(all) { return HL_COVER.repeat(all.length); }
   function hlMask(src) {
-    return String(src || "").split(CODE_SPLIT).map(function (part, i) {
+    src = String(src || "");
+    if (src.indexOf("{>>") >= 0) src = src.replace(HL_THOUGHT, function (all, words) { return "{>>" + cover(words) + "<<}"; });      // (a $, a ` or a < in a thought starts nothing outside it)
+    return src.split(CODE_SPLIT).map(function (part, i) {
       if (i % 2) return /^`[^`]/.test(part) ? cover(part) : "\n".repeat(part.length);
       if (window.katex) part = part.replace(/\$\$[^$]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g, cover)
         .replace(/(^|[^\\$\w])(\$(?!\s)[^\n$]+?(?<!\s)\$)(?!\w)/g, function (all, pre, tex) { return pre + cover(tex); });
       return part.replace(/!\[[^\]\n]*\]\([^)\n]*\)|\[\[[^\[\]|\n]*\||<\/?[a-zA-Z][^>\n]*>/g, cover)
         .replace(/(\])(\([^)\n]*\))/g, function (all, end, to) { return end + cover(to); })
-        .replace(/https?:\/\/[^\s<>()\]]+?(?===(?:[\s.,;:!?)|]|$)|[\s<>()\]]|$)/g, cover);
+        .replace(/https?:\/\/[^\s<>()\]]+?(?===(?:[\s.,;:!?)|\]{]|$)|[\s<>()\]]|$)/g, cover);
     }).join("");
   }
   function highlights(text) {
     text = String(text || "");
     if (text.indexOf("==") < 0) return text;
     return hlSpans(text).reduceRight(function (out, h) {
-      return out.slice(0, h.s) + "<mark" + (h.color !== "yellow" ? ' data-hl="' + h.color + '"' : "") + ">" + out.slice(h.inS, h.inE) + "</mark>" + out.slice(h.e);
+      return out.slice(0, h.s) + "<mark" + (h.color !== "yellow" ? ' data-hl="' + h.color + '"' : "") + (h.note ? ' data-note="' + escAttr(h.note) + '"' : "") + ">" + out.slice(h.inS, h.inE) + "</mark>" + out.slice(h.e);
     }, text);
   }
   /* ![[Another note]] (or ![[Note#Heading]]) on a line of its own: a box that Work.enrich fills with that
@@ -2418,6 +2423,14 @@
   /* Formulas ($…$, $$…$$, \(…\), \[…\] — what ChatGPT and Claude write) on pages that load KaTeX. Code is left as it
      is, and $HOME/$PATH stays shell, not maths: a closing $ can't have a letter or digit right after it. */
   function renderMarkdown(text) {
+    text = String(text || "");
+    if (text.indexOf("{>>") < 0) return renderMaths(text);
+    // the thoughts step aside first, so nothing in one is taken for a formula, a link or a tag — and come back as plain words
+    var kept = [], html = renderMaths(text.replace(HL_THOUGHT, function (all, words) { kept.push(words.trim()); return "{>>\uE001" + (kept.length - 1) + "<<}"; }));
+    return html.replace(/data-note="\uE001(\d+)"/g, function (all, n) { return kept[n] ? 'data-note="' + escAttr(kept[n]) + '" title="' + escAttr(kept[n]) + '"' : ""; })
+      .replace(/\{&gt;&gt;\uE001(\d+)&lt;&lt;\}/g, function (all, n) { return "{&gt;&gt;" + escAttr(kept[n]) + "&lt;&lt;}"; });       // (in a code block: as it's written)
+  }
+  function renderMaths(text) {
     if (!window.katex) return drawMarkdown(text);
     var maths = [];
     function keep(display) {
@@ -3189,12 +3202,14 @@
   function hlLast() { try { var c = localStorage.getItem(HL_KEY); return HL_COLORS.indexOf(c) >= 0 ? c : "yellow"; } catch (e) { return "yellow"; } }
   function hlRemember(c) { try { localStorage.setItem(HL_KEY, c); } catch (e) { /* private window */ } }
   function hlOpen(c) { return "==" + (c && c !== "yellow" ? "{" + c + "}" : ""); }
-  // the highlights in the Markdown (outside code), in order: [{s, e, inS, inE, color}] — s…e with the marks, inS…inE the words
+  // the highlights in the Markdown (outside code), in order: [{s, e, inS, inE, color, note}] — s…e with the marks (and the thought), inS…inE the words
   function hlSpans(src) {
+    src = String(src || "");
     var out = [], re = new RegExp(HL_RE.source, "g"), mask = hlMask(src), m;
     while ((m = re.exec(mask))) {
       var open = 2 + (m[1] ? m[1].length + 2 : 0);
-      out.push({ s: m.index, e: m.index + m[0].length, inS: m.index + open, inE: m.index + m[0].length - 2, color: m[1] || "yellow" });
+      var end = m.index + m[0].length - (m[3] ? m[3].length : 0);
+      out.push({ s: m.index, e: m.index + m[0].length, inS: m.index + open, inE: end - 2, color: m[1] || "yellow", note: m[3] ? src.slice(end + 3, m.index + m[0].length - 3).trim() : "" });
     }
     return out;
   }
@@ -3234,18 +3249,19 @@
     var inside = spans.length === 1 && s >= spans[0].inS && e <= spans[0].inE;
     if (color && inside) {                                  // within one highlight: another colour
       var h = spans[0], open = hlOpen(color);
-      return { text: src.slice(0, h.s) + open + src.slice(h.inS, h.inE) + "==" + src.slice(h.e), s: h.s + open.length, e: h.s + open.length + (h.inE - h.inS) };
+      return { text: src.slice(0, h.s) + open + src.slice(h.inS), s: h.s + open.length, e: h.s + open.length + (h.inE - h.inS) };
     }
-    // take off the highlights it touches (the words chosen grow to cover them all)
+    // take off the highlights it touches (the words chosen grow to cover them all); the thoughts on them go to the new one
+    var thoughts = spans.map(function (x) { return x.note; }).filter(Boolean).join(" · ");
     spans.forEach(function (x) { s = Math.min(s, x.s); e = Math.max(e, x.e); });
     for (var k = spans.length - 1; k >= 0; k--) {
       var x = spans[k], cut = x.inS - x.s;
-      var map = function (p) { return p <= x.s ? p : p < x.inS ? x.s : p <= x.inE ? p - cut : p < x.e ? x.inE - cut : p - cut - 2; };
+      var map = function (p) { return p <= x.s ? p : p < x.inS ? x.s : p <= x.inE ? p - cut : p < x.e ? x.inE - cut : p - cut - (x.e - x.inE); };
       src = src.slice(0, x.s) + src.slice(x.inS, x.inE) + src.slice(x.e);
       s = map(s); e = map(e);
     }
     if (!color) return { text: src, s: s, e: Math.max(s, e) };
-    var lines = src.split("\n"), mask = hlMask(src), masks = [], at = 0, tables = src.indexOf("|") < 0 ? {} : hlTables(lines), open2 = hlOpen(color), out = "", done = 0, first = -1, last = s;
+    var lines = src.split("\n"), mask = hlMask(src), masks = [], at = 0, tables = src.indexOf("|") < 0 ? {} : hlTables(lines), open2 = hlOpen(color), out = "", done = 0, first = -1, last = s, shut = -1;
     lines.forEach(function (line) { masks.push(mask.slice(at, at + line.length)); at += line.length + 1; });
     at = 0;
     lines.forEach(function (line, n) {
@@ -3257,10 +3273,11 @@
         if (color !== "yellow" ? false : /^\{(?:yellow|green|blue|pink|purple)\}/.test(src.slice(a, z))) return;
         out += src.slice(done, a) + open2;
         if (first < 0) first = out.length;
-        out += src.slice(a, z); last = out.length; out += "=="; done = z;
+        out += src.slice(a, z); last = out.length; out += "=="; shut = out.length; done = z;
       });
       at += line.length + 1;
     });
+    if (thoughts && shut >= 0) out = out.slice(0, shut) + "{>>" + thoughts + "<<}" + out.slice(shut);
     out += src.slice(done);
     return { text: out, s: first < 0 ? s : first, e: first < 0 ? s : last };
   }
@@ -3464,8 +3481,12 @@
     var nth = all.slice(0, n).filter(function (m) { return words(m.textContent) === want; }).length;
     return spans.filter(function (h) { return hlText(src.slice(h.inS, h.inE)).text === want; })[nth] || spans[n];
   }
-  // color: one of HL_COLORS, or null to take it off. Returns false (and says so) when the words can't be found.
-  function hlRead(color, ch) {
+  function hlTidy(note) {                 // a thought as it can be kept (as tidy_thought in highlights.py)
+    return String(note || "").replace(/\s+/g, " ").replace(/<<\}/g, "‹‹}").replace(/\|/g, "｜").trim().slice(0, 500).trim();
+  }
+  function hlPutNote(src, h, note) { note = hlTidy(note); return src.slice(0, h.inE + 2) + (note ? "{>>" + note + "<<}" : "") + src.slice(h.e); }
+  // color: one of HL_COLORS, or null to take it off. note: your thought on it. Returns false (and says so) when the words can't be found.
+  function hlRead(color, ch, note) {
     ch = ch || hlChoice();
     if (!ch) return false;
     var changes = [], lost = 0;
@@ -3473,7 +3494,7 @@
       var tg = p.target, src = tg.get(), next = src, spans = hlSpans(src);
       if (ch.within || !color) {
         var mine = p.marks.map(function (m) { return hlSpanOf(tg, spans, m, src); }).filter(Boolean);
-        mine.sort(function (a, b) { return b.s - a.s; }).forEach(function (h) { next = hlApply(next, h.inS, h.inE, color).text; });
+        mine.sort(function (a, b) { return b.s - a.s; }).forEach(function (h) { next = note != null ? hlPutNote(next, h, note) : hlApply(next, h.inS, h.inE, color).text; });
       } else {
         var shown = "", from = -1, to = -1, range = ch.range;
         hlWords(tg.el, function (n) {
@@ -3486,8 +3507,12 @@
         });
         var at = hlPlace(src, shown, from, to);
         if (!at) { lost++; return; }
-        next = hlApply(src, at[0], at[1], color).text;
+        var made = hlApply(src, at[0], at[1], color); next = made.text;
         if (next === src) { lost++; return; }
+        if (note != null && p === ch.parts[ch.parts.length - 1]) {
+          var its = hlSpans(next).filter(function (h) { return h.s < made.e && h.e > made.s; }).pop();
+          if (its) next = hlPutNote(next, its, note);
+        }
       }
       if (next !== src) changes.push({ target: tg, md: next });
     });
@@ -3495,7 +3520,7 @@
       if (lost) toast(t("hlNotFound", "Couldn't highlight that here — switch to Write and choose it there."), "warn");
       return !lost;
     }
-    if (color) hlRemember(color);
+    if (color && note == null) hlRemember(color);
     window.getSelection().removeAllRanges();
     hlWrite(changes);
     // (a highlight shows itself; taking one off is said, with Undo)
@@ -3517,16 +3542,17 @@
   function hlBarMake() {
     hlBar = d.createElement("div"); hlBar.className = "hl-bar"; hlBar.setAttribute("role", "toolbar"); hlBar.setAttribute("aria-label", t("hlBar", "Highlight"));
     var act = function (name, words, icon) { return '<button type="button" class="hl-act" data-hl-do="' + name + '" title="' + escAttr(words) + '" aria-label="' + escAttr(words) + '">' + icon + "</button>"; };
-    hlBar.innerHTML = '<span class="hl-bar-label" aria-hidden="true" title="Ctrl+Shift+H · Ctrl+Z">' + HL_PEN + "<kbd>Ctrl Shift H</kbd></span>" + hlDots() +
+    hlBar.innerHTML = '<button type="button" class="hl-bar-note" data-hl-do="note" hidden></button><span class="hl-bar-label" aria-hidden="true" title="Ctrl+Shift+H · Ctrl+Z">' + HL_PEN + "<kbd>Ctrl Shift H</kbd></span>" + hlDots() +
       '<button type="button" class="hl-dot hl-off" data-hl-c="" title="' + escAttr(t("hlRemove", "Take the highlight off")) + '" aria-label="' +
       escAttr(t("hlRemove", "Take the highlight off")) + '">' + HL_ERASE + '</button><i class="md-bubble-sep" aria-hidden="true"></i>' +
-      act("copy", t("copyWords", "Copy"), COPY_ICON) + (CFG.urls && CFG.urls.cardAdd ? act("card", t("hlCard", "Make a flashcard of it"), HL_CARD) : "");
+      act("note", t("hlNote", "Your thought on it"), HL_NOTE) + act("copy", t("copyWords", "Copy"), COPY_ICON) + (CFG.urls && CFG.urls.cardAdd ? act("card", t("hlCard", "Make a flashcard of it"), HL_CARD) : "");
     hlBar.addEventListener("mousedown", function (e) { e.preventDefault(); });          // the words stay chosen
     hlBar.addEventListener("click", function (e) {
       var b = e.target.closest("[data-hl-c], [data-hl-do]"), ch = hlTapped || hlChoice(); if (!b) return;
       e.preventDefault(); e.stopPropagation();
       var what = b.getAttribute("data-hl-do");
       if (!ch) return hlBarHide();
+      if (what === "note") { var about = hlSaid(ch); hlBarHide(); hlThink(ch, about); return; }
       if (what) { var words = hlSaid(ch); hlBarHide(); window.getSelection().removeAllRanges(); if (what === "copy") hlCopy(words); else hlCard(words, ch); return; }
       hlRead(b.getAttribute("data-hl-c") || null, ch); hlBarHide();
     });
@@ -3540,6 +3566,30 @@
   function hlCopy(words) {
     var done = function () { toast(t("copied", "Copied")); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(words).then(done, function () { FT.showText(words); }); else FT.showText(words);
+  }
+  /* Your own thought on a highlight, beside the words. ch: the words chosen, not highlighted yet (they are when it's saved) or the highlight tapped */
+  function hlThink(ch, words) {
+    var was = (ch.tapped && ch.tapped.getAttribute("data-note")) || (ch.within && ch.marks.length === 1 && ch.marks[0].getAttribute("data-note")) || "", color = ch.within ? (ch.marks[0].getAttribute("data-hl") || "yellow") : hlLast();
+    hlAskThought(words, was, color, function (note) { hlRead(color, ch, note); });
+  }
+  // the box a thought is written in: words (what was marked), was (the thought there now), save(the new one)
+  function hlAskThought(words, was, color, save) {
+    var dlg = d.createElement("dialog"); dlg.className = "hl-carddlg hl-notedlg"; dlg.setAttribute("aria-label", t("hlNote", "Your thought on it"));
+    dlg.innerHTML = '<form method="dialog"><h2>' + HL_NOTE + escAttr(t("hlNote", "Your thought on it")) + '</h2><blockquote data-hl="' + escAttr(color || "yellow") + '"></blockquote><textarea class="form-input" name="note" rows="3" maxlength="500" aria-label="' +
+      escAttr(t("hlNote", "Your thought on it")) + '" placeholder="' + escAttr(t("hlNoteHint", "Why it matters, an example, a question to ask…")) + '"></textarea><div class="hl-carddlg-foot">' +
+      (was ? '<button type="button" class="btn btn-ghost" data-off>' + escAttr(t("hlNoteOff", "Take it off")) + '</button><span class="spacer"></span>' : "") + '<button type="button" class="btn btn-ghost" data-x>' + escAttr(t("cancel", "Cancel")) +
+      '</button><button type="submit" class="btn btn-primary">' + escAttr(t("save", "Save")) + "</button></div></form>";
+    d.body.appendChild(dlg);
+    var box = dlg.querySelector("textarea");
+    dlg.querySelector("blockquote").textContent = words; box.value = was;
+    var send = function (v) { dlg.close(); if (hlTidy(v) !== was) save(hlTidy(v)); };
+    dlg.querySelector("[data-x]").onclick = function () { dlg.close(); };
+    if (was) dlg.querySelector("[data-off]").onclick = function () { send(""); };
+    dlg.addEventListener("click", function (e) { if (e.target === dlg && hlTidy(box.value) === was) dlg.close(); });       // (words written aren't lost by a tap beside it)
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    dlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(box.value); } });
+    dlg.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); send(box.value); });
+    dlg.showModal(); box.focus(); box.setSelectionRange(was.length, was.length);
   }
   /* A flashcard of the words chosen: they're its answer; the question is the heading (or the exam question) over them, to change if you like */
   function hlCard(words, ch) {
@@ -3577,6 +3627,8 @@
     if (ch.tapped && !ch.tapped.isConnected) return hlBarHide();
     hlBar.classList.toggle("has-marks", ch.marks.length > 0);
     hlBar.classList.toggle("is-tap", !!ch.tapped);
+    var said = hlBar.querySelector(".hl-bar-note"), thought = (ch.tapped && ch.tapped.getAttribute("data-note")) || "";
+    said.hidden = !thought; said.textContent = thought; hlBar.classList.toggle("has-note", !!thought);
     hlShowLast(hlBar);
     hlBar.classList.add("is-on");
     var rs = (ch.tapped || ch.range).getClientRects(), first = rs[0] || ch.range.getBoundingClientRect(), end = rs[rs.length - 1] || first;
@@ -3590,6 +3642,7 @@
     hlBar.style.top = Math.round(top) + "px"; hlBar.style.left = Math.round(left) + "px";
   }
   var HL_PEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>';
+  var HL_NOTE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/><path d="M9 10.5h6M9 14h4"/></svg>';
   var HL_ERASE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   var HL_CARD = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="14" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11M10 11v5M7.5 13.5h5"/></svg>';
   function coarse() { return !!(window.matchMedia && matchMedia("(pointer: coarse)").matches); }
@@ -3874,7 +3927,7 @@
   // a ⌨ button anywhere ([data-keys-open]) opens the sheet
   d.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-keys-open]")) d.dispatchEvent(new CustomEvent("work:help")); });
 
-  window.Work.hl = { colors: HL_COLORS, last: hlLast, remember: hlRemember, spans: hlSpans, apply: hlApply, find: hlFind, text: hlText, read: hlRead, choice: hlChoice, sentences: sentences };
+  window.Work.hl = { colors: HL_COLORS, last: hlLast, remember: hlRemember, spans: hlSpans, apply: hlApply, find: hlFind, text: hlText, read: hlRead, choice: hlChoice, sentences: sentences, tidy: hlTidy, askThought: hlAskThought };
   /* A box drawn from Markdown (Work.markdown) where words chosen while reading can be highlighted: set(md) saves it.
      title: what it's about (an exam question), for a flashcard made of its words. */
   window.Work.highlightable = function (el, text, set, title) {

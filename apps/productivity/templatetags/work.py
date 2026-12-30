@@ -105,7 +105,9 @@ def plain(text):
     """Markdown without its marks, for a one-line preview."""
     import re
 
-    text = re.sub(r"```.*?(```|$)", " ", text or "", flags=re.S)
+    from ..models import without_thoughts
+
+    text = re.sub(r"```.*?(```|$)", " ", without_thoughts(text) or "", flags=re.S)
     text = re.sub(r"^\s{0,3}(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+|>\s?)", "", text, flags=re.M)
     text = re.sub(r"\[\[([^\]|]*)(?:\|([^\]]*))?\]\]", lambda m: m.group(2) or m.group(1), text)    # [[Note|words]] → words
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)            # [link](url) → link
@@ -135,7 +137,9 @@ def note_preview(note, length=420):
     without the first line when that line is already the card's title (a note with no title)."""
     import re
 
-    lines = (note.body or "").replace("\r", "").split("\n")
+    from ..models import without_thoughts
+
+    lines = (without_thoughts(note.body) or "").replace("\r", "").split("\n")
     if not (note.title or "").strip():
         while lines and not lines[0].strip():
             lines.pop(0)
@@ -152,10 +156,10 @@ def note_card_lines(note, length=420):
     note's to-dos), the rest as text, as note_preview cuts it. [{"text", "todo", "done", "i"}]"""
     import re
 
-    from ..models import note_title_line, plain_line
+    from ..models import note_title_line, plain_line, without_thoughts
     from ..services import CHECK_LINE, FENCE, todo_lines
 
-    lines = (note.body or "").replace("\r", "").split("\n")
+    lines = (without_thoughts(note.body) or "").replace("\r", "").split("\n")        # (never over a line: as many lines)
     todos = {n: i for i, n in enumerate(todo_lines(note.body))}
     title = (note.title or "").strip()
     if not title:                             # the first line with words is the card's title

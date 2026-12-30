@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST
 
 from apps.trash.undo import delete_with_undo
 
-from . import ambient, cards, dev, diagrams, exam, jobs, linked, paths, reading, reports, roadmap, services
+from . import ambient, cards, dev, diagrams, exam, highlights, jobs, linked, paths, reading, reports, roadmap, services
 from .api import card_json, entry_json
 from .access import can_use, work_required
 from .forms import FOCUS_FIELDS, DeckForm, EntryForm, GoalForm, HabitForm, LearningForm, ProjectForm, SettingsForm, SnippetForm, SprintForm, TagForm, TaskForm
@@ -106,7 +106,8 @@ def _texts():
         "hlOff": _("Highlight taken off"), "hlYellow": _("Yellow"), "hlGreen": _("Green"), "hlBlue": _("Blue"), "hlPink": _("Pink"), "hlPurple": _("Purple"),
         "hlNotFound": _("Couldn't highlight that here — switch to Write and choose it there."),
         "copyWords": _("Copy"), "hlCard": _("Make a flashcard of it"), "cardQuestion": _("Question"), "cardAnswer": _("Answer"), "cardMake": _("Add the flashcard"),
-        "cardMade": _("Flashcard added"), "openIt": _("Open"), "cancel": _("Cancel"),
+        "cardMade": _("Flashcard added"), "openIt": _("Open"), "cancel": _("Cancel"), "save": _("Save"),
+        "hlNote": _("Your thought on it"), "hlNoteHint": _("Why it matters, an example, a question to ask…"), "hlNoteOff": _("Take it off"),
         "hlPen": _("Highlighter pen"), "hlPenTap": _("Tap a sentence to highlight it"), "hlPenDrag": _("Click a sentence, or drag over words"), "hlDone": _("Done"),
         # timers, the stopwatch and ringing (static/js/clock.js)
         "timer": _("Timer"), "timesUp": _("Time's up"), "plusMinute": _("+1 min"), "timerDeleted": _("Timer deleted"), "min": _("min"),
@@ -340,11 +341,12 @@ def today_view(request):
 
         due = Question.objects.filter(owner=user, last_reviewed__isnull=False, due__lte=today).count()
         prep_due = due + min(new_left(user, today), Question.objects.filter(owner=user, last_reviewed__isnull=True).count())
-    exam_soon = (ExamSubject.objects.filter(owner=user, exam_date__gte=today, exam_date__lte=today + timedelta(days=14))
-                 .annotate(n=Count("notes"), left=Count("notes", filter=Q(notes__is_known=False))).filter(n__gt=0).order_by("exam_date").first())
+    exam_plans = exam.plans(user, today)                  # each exam ahead with today's share of its questions
+    exam_now = ExamSubject.objects.filter(owner=user, exam_date=today).order_by("name").first()
     return render_work(request, "work/today.html", {
-        "today": today, "greeting": greeting, "hour_late": hour >= 16, "sprint": sprint, "prep_due": prep_due, "exam_soon": exam_soon,
-        "exam_due": exam.due_today(user, today),
+        "today": today, "greeting": greeting, "hour_late": hour >= 16, "sprint": sprint, "prep_due": prep_due, "exam_now": exam_now, "exam_plans": list(exam_plans.values())[:3],
+        "exam_due": [x for x in exam.due_today(user, today) if x.pk not in exam_plans],
+        "to_revise": len(highlights.revision(user, today)["rows"]),
         "open_tasks": open_tasks, "done_today": done_today, "more_tasks": more, "cap": cap,
         "next_block": services.next_block(user), "now": timezone.now(),
         "leftovers": services.leftovers(user, today), "waiting": services.waiting_tasks(user)[:6],

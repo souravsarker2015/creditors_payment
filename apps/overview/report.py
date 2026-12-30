@@ -342,6 +342,7 @@ def report_view(request):
         "end": end,
         "label": label,
         "today": today,
+        "prev": prev,
         "prev_url": _query(kind, prev),
         "next_url": _query(kind, nxt) if nxt <= today else None,
         "this_url": _query(kind, today.replace(day=1) if kind == "month" else date(today.year, 1, 1)),

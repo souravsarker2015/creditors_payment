@@ -20,6 +20,15 @@
   </div>
   {% endif %}
 
+  {% if same %}
+  <section class="ag" aria-labelledby="ag-t">
+    <h2 class="ag-t" id="ag-t">{% include "partials/icon.html" with name="repeat" %}{% translate "The same as before?" %}</h2>
+    <div class="ag-row">{% for s in same %}<a href="{{ s.url }}{% if next %}&amp;next={{ next|urlencode }}{% endif %}" class="ag-one"{% if copied == s.entry.pk|stringformat:"s" %} aria-current="true"{% endif %}>
+      <b>{{ s.what }}</b><span class="num">{% if s.entry.in_usd %}${{ s.entry.usd }}{% else %}{{ s.entry.amount|money }}{% endif %}</span>
+      <small>{% if s.with_card %}{{ s.entry.card.name }} · {% endif %}{% if s.times > 1 %}{% blocktranslate with n=s.times %}{{ n }} times{% endblocktranslate %}{% else %}{{ s.entry.date|date:"j M" }}{% endif %}</small></a>{% endfor %}</div>
+  </section>
+  {% endif %}
+
   {% if kind == "merchant" and not obj %}
   <div class="callout mb-4" data-tone="info">{% include "partials/icon.html" with name="shield" %}
     <p class="callout-text !mt-0">{% translate "Not paid yet? Check first which card to use, and whether you can pay it back next month." %} <a :href="'{% url 'card_check' %}?amount=' + encodeURIComponent(amount || '') + (merchant ? '&merchant=' + merchant : '') + (rate !== '' && rate !== null ? '&rate=' + rate : '') + '#result'" href="{% url 'card_check' %}" class="link">{% translate "Check before paying" %}</a></p>

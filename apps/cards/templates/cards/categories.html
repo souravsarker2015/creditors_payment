@@ -7,17 +7,23 @@
     <div class="min-w-0">
       <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
       <h1 class="page-title">{% translate "Card spending by category" %}</h1>
-      <p class="page-subtitle">{% blocktranslate with m=t.start|date:"F" d=t.upto|date:"j M" pd=t.prev_upto|date:"j M" %}{{ m }} so far (to {{ d }}), against last month to {{ pd }} — everything bought on your cards, family add-on cards too.{% endblocktranslate %}</p>
+      <p class="page-subtitle">{% if t.whole %}{% blocktranslate with m=t.start|date:"F Y" p=t.prev_start|date:"F" %}{{ m }}, against {{ p }} — everything bought on your cards, family add-on cards too.{% endblocktranslate %}{% else %}{% blocktranslate with m=t.start|date:"F" d=t.upto|date:"j M" pd=t.prev_upto|date:"j M" %}{{ m }} so far (to {{ d }}), against last month to {{ pd }} — everything bought on your cards, family add-on cards too.{% endblocktranslate %}{% endif %}</p>
     </div>
   </header>
 
+  <nav class="sm-nav" aria-label="{% translate 'Month' %}">
+    {% if prev %}<a href="?month={{ prev|date:'Y-m' }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="chevron-left" %}{{ prev|date:"F" }}</a>{% else %}<span></span>{% endif %}
+    <b>{{ t.start|date:"F Y" }}</b>
+    {% if next %}<a href="?month={{ next|date:'Y-m' }}" class="btn btn-ghost btn-sm">{{ next|date:"F" }}{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+
   <section class="tr-sum card">
     <div class="card-body tr-sum-body">
-      <div><p class="tr-sum-label">{% translate "This month so far" %}</p><p class="tr-sum-amount">{{ t.now|money }}</p></div>
-      <div><p class="tr-sum-label">{% translate "Same days last month" %}</p><p class="tr-sum-amount is-muted">{{ t.before|money }}</p></div>
+      <div><p class="tr-sum-label">{% if t.whole %}{{ t.start|date:"F" }}{% else %}{% translate "This month so far" %}{% endif %}</p><p class="tr-sum-amount">{{ t.now|money }}</p></div>
+      <div><p class="tr-sum-label">{% if t.whole %}{{ t.prev_start|date:"F" }}{% else %}{% translate "Same days last month" %}{% endif %}</p><p class="tr-sum-amount is-muted">{{ t.before|money }}</p></div>
       {% if t.change is not None %}<span class="tr-chip tr-chip-lg" data-dir="{% if t.change > 0 %}up{% elif t.change < 0 %}down{% else %}same{% endif %}">{% if t.change > 0 %}↑ {{ t.change }}%{% elif t.change < 0 %}↓ {{ t.change|stringformat:"d"|cut:"-" }}%{% else %}={% endif %}</span>{% endif %}
     </div>
-    {% if t.headline_text %}<p class="tr-headline" data-dir="{% if t.headline.change > 0 %}up{% else %}down{% endif %}">{% include "partials/icon.html" with name="trend" %}<span>{{ t.headline_text }}</span></p>{% endif %}
+    {% if t.headline_text and not t.whole %}<p class="tr-headline" data-dir="{% if t.headline.change > 0 %}up{% else %}down{% endif %}">{% include "partials/icon.html" with name="trend" %}<span>{{ t.headline_text }}</span></p>{% endif %}
   </section>
 
   {% if t.rows %}
@@ -30,8 +36,9 @@
   {% else %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="chart" %}</div>
-    <p class="empty-title">{% translate "Nothing bought on your cards this month or last" %}</p>
+    <p class="empty-title">{% if t.whole %}{% blocktranslate with m=t.start|date:"F" %}Nothing on your cards in {{ m }}{% endblocktranslate %}{% else %}{% blocktranslate with m=t.start|date:"F" %}Nothing bought on your cards in {{ m }} yet{% endblocktranslate %}{% endif %}</p>
     <p class="empty-text">{% translate "Pick “What for?” on each purchase, and this page shows where the money goes — and how it compares with last month." %}</p>
+    {% if prev %}<a href="?month={{ prev|date:'Y-m' }}" class="btn btn-secondary btn-sm mt-4">{% blocktranslate with m=prev|date:"F" %}See {{ m }}{% endblocktranslate %}</a>{% endif %}
   </div>
   {% endif %}
 

@@ -234,6 +234,7 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 - `Trends.headline`: যে ধরনের পরিবর্তন ≥ ২০% (`TREND_PCT`) আর এখন বা আগে ≥ ৳১,০০০ (`TREND_MIN`), তাদের মধ্যে টাকায় সবচেয়ে বড় পরিবর্তন → "Groceries on your cards is up 30% from the same days last month: ৳9,000 → ৳11,700." (বাড়লে হলুদ, কমলে সবুজ)।
 - ড্যাশবোর্ড ("Which card to use today?"-এর পরে): "Card spending by category" — headline, প্রথম ৫টি ধরন (`_trend_row.html`: ↑/↓ chip, সীমা থাকলে meter, নইলে bar, "৳X by now last month"), "Caps & all" বোতাম। ধরন না দেওয়া থাকলে "What for?" বাছার পরামর্শ।
 - `categories/` পাতা: এ মাস বনাম গত মাস মোট, headline, সব ধরন (প্রতিটায় সীমা দেওয়া/বদলানো/সরানো), নিচে সীমার ফর্ম (`#caps`)। প্রতিটা ধরনের নাম `card_records?category=&start=&end=`-এ যায়।
+- **আগের মাস দেখা (৩১ ডিসেম্বর ২০২৬):** ওপরের তীর বা `?month=2026-12` — পুরো মাস বনাম তার আগের পুরো মাস (`Trends.whole`)। এ মাসে এখনো কিছু না থাকলে "See December" বোতাম। আগে মাসের ১ তারিখে ভুল করে "এ মাসে বা গত মাসে কিছু কেনা হয়নি" লেখা আসত। Money report-ও ফাঁকা মাসে আগের মাসের বোতাম দেয়।
 
 ### "What for?" নোট থেকে (`watch.category_hints`)
 

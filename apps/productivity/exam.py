@@ -675,6 +675,84 @@ def is_due(note, today=None):
     return bool(note.is_known and note.due_on and note.due_on <= (today or timezone.localdate()))
 
 
+# ── The countdown to an exam: what's still to learn, shared out over the days left ──
+TOO_MANY = 40             # to learn in one day: more than that is said out loud
+THINK = 0.5               # minutes to think of an answer, besides reading it
+
+
+def last_looks(days):
+    """How many of the days before the exam are kept to look over everything again."""
+    return 2 if days >= 14 else 1 if days >= 3 else 0
+
+
+def plan(subject, today=None):
+    """The days until the exam and each one's share, worked out anew each day — so a missed day is shared out over the rest, and one that
+    went well leaves less. None without an exam date ahead, or with no questions.
+
+    A share is the weak ones first (answered "Not yet", the most missed first), then those never looked at, in the subject's order; the ones
+    known come back on their own days (schedule); the last day or two are kept to look over everything."""
+    today = today or timezone.localdate()
+    days = (subject.exam_date - today).days if subject.exam_date else 0
+    if days < 1:
+        return None
+    from django.db.models.functions import Length
+
+    # (the texts stay in the database: only how long each answer is)
+    notes = list(in_order(subject.notes.annotate(size=Length("answer")).defer("question", "answer"), subject))
+    if not notes:
+        return None
+    seen_today = lambda n: n.reviewed_at and timezone.localdate(n.reviewed_at) == today      # noqa: E731
+    weak = sorted((n for n in notes if not n.is_known and (n.misses or n.reviewed_at)), key=lambda n: -n.misses)
+    new = [n for n in notes if not n.is_known and not (n.misses or n.reviewed_at)]
+    due = [n for n in notes if is_due(n, today)]
+    learnt = sum(1 for n in notes if n.is_known and n.interval == STEPS[0] and seen_today(n))         # known for the first time (or again) today
+    look = last_looks(days)
+    learn_days = max(1, days - look)
+    left = len(weak) + len(new)
+    share = -(-(left + learnt) // learn_days) if days > look else 0
+    todo = (weak + new)[:max(0, share - learnt)]
+    everything = days <= max(1, look)                      # the days kept for it, and always the day before: look over all of it (what's still to learn first)
+    if everything:
+        todo = weak + new
+        due = [n for n in notes if n.is_known and not seen_today(n)]
+    weak_ids = {n.pk for n in weak}
+    rows, rest = [], left - len(todo)
+    back = Counter(n.due_on for n in notes if n.is_known and n.due_on and n.due_on > today)
+    for d in range(days):
+        day = today + timedelta(days=d)
+        if d == 0:
+            learn, again = len(todo), len(due)
+        elif d < learn_days:
+            learn = min(rest, -(-rest // (learn_days - d)))
+            rest -= learn
+            again = back.get(day, 0)
+        else:
+            learn, again = 0, len(notes)
+        rows.append({"day": day, "learn": learn, "again": again, "all": d >= days - max(1, look)})
+    most = max([r["learn"] + r["again"] for r in rows if not r["all"]] or [1]) or 1
+    for r in rows:
+        r["pct_learn"], r["pct_again"] = (0, 100) if r["all"] else (round(100 * r["learn"] / most), round(100 * r["again"] / most))
+    ids = [n.pk for n in due] + [n.pk for n in todo] if not everything else [n.pk for n in todo] + [n.pk for n in due]
+    chosen = set(ids)
+    words = sum(n.size or 0 for n in notes if n.pk in chosen) / 6
+    return {"days": days, "left": left, "known": len(notes) - left, "n": len(notes), "ids": ids, "learn": len(todo), "weak": sum(1 for n in todo if n.pk in weak_ids),
+            "new": sum(1 for n in todo if n.pk not in weak_ids), "again": len(due), "today": len(ids), "learnt": learnt, "share": share, "look": look, "everything": everything,
+            "minutes": max(1, round(len(ids) * THINK + words / 200)) if ids else 0, "rows": rows, "too_many": share > TOO_MANY,
+            "starred_left": sum(1 for n in notes if n.is_starred and not n.is_known)}
+
+
+def plans(user, today=None, within=60):
+    """{subject id: its plan} for the exams of the next `within` days, soonest first (the plan's "subject": the subject)."""
+    from .models import ExamSubject
+
+    today, out = today or timezone.localdate(), {}
+    for s in ExamSubject.objects.filter(owner=user, exam_date__gt=today, exam_date__lte=today + timedelta(days=within)).order_by("exam_date", "name"):
+        p = plan(s, today)
+        if p:
+            out[s.pk] = dict(p, subject=s)
+    return out
+
+
 # ── Pages of questions, from the database (a subject can hold thousands) ────
 PAGE = 30
 SHOWS = ("all", "unknown", "due", "missed", "starred")
@@ -783,7 +861,9 @@ def move(note, before_id=None):
 
 def plain(text):
     """Markdown as one line of plain words, for a search result's snippet."""
-    text = re.sub(r"```\w*|~~~\w*|!\[[^\]]*\]\([^)]*\)", " ", text or "")
+    from .models import without_thoughts
+
+    text = re.sub(r"```\w*|~~~\w*|!\[[^\]]*\]\([^)]*\)", " ", without_thoughts(text) or "")
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"(?m)^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)", "", text)
     text = re.sub(r"==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)      # highlights, any colour

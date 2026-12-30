@@ -64,7 +64,7 @@ SHORT = {"work:focus": N_("Focus"), "work:review": N_("Review"), "work:journal":
 COVERS = {
     "work:projects": r"^work:project$", "work:sprints": r"^work:sprint$", "work:cards": r"^work:deck$", "work:jobs": r"^work:(job|offers)$",
     "work:prep": r"^work:(questions|prep_topic|prep_contents|patterns)$", "work:goals": r"^work:goal$", "work:habits": r"^work:habit$",
-    "work:exam": r"^work:(exam_subject|exam_overview)$", "work:reports": r"^work:report_",
+    "work:exam": r"^work:(exam_subject|exam_overview|exam_plan)$", "work:reports": r"^work:report_",
 }
 
 
@@ -81,7 +81,7 @@ AREA = Area(
     short=SHORT, covers=COVERS,
     # The pages with a list or a figure to look at. Not where you write, draw, read, focus or sit an exam: nothing else belongs there.
     pages=r"^work:(today|dashboard|tasks|plan|week|calendar|projects?|sprints?|roadmaps|time|habits?|notes|highlights|diagrams|snippets|tools|exam|exam_subject"
-          r"|exam_overview|cards|deck|learning|paths|jobs?|offers|prep|questions|prep_topic|prep_contents|patterns|stories|review|wrapup|journal"
+          r"|exam_overview|exam_plan|cards|deck|learning|paths|jobs?|offers|prep|questions|prep_topic|prep_contents|patterns|stories|review|wrapup|journal"
           r"|goals?|reports|report_\w+|settings|help)$",
     forms=r"^$", hint=gettext_lazy("Nothing by that name. Try another word, like “task” or “note”."), home="work:today",
     choose="work:page_bar", ways_in=ways_in)

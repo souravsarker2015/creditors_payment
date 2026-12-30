@@ -21,6 +21,7 @@
       <template x-for="c in chapters" :key="c"><option :value="c" x-text="c" :selected="c === chapter"></option></template>
     </select>
     <div class="seg" role="radiogroup" aria-label="{% translate 'Which questions' %}">
+      {% if plan.ids %}<button type="button" class="seg-item" :class="which === 'plan' && 'is-active'" @click="start('plan')" data-tip="{% translate 'Today’s share of what’s left before the exam' %}">{% translate "Today’s share" %}</button>{% endif %}
       <button type="button" class="seg-item" :class="which === 'today' && 'is-active'" @click="start('today')" data-tip="{% translate 'What to learn, and what’s due again today' %}">{% translate "Today" %}</button>
       <button type="button" class="seg-item" :class="which === 'unknown' && 'is-active'" @click="start('unknown')">{% translate "To learn" %}</button>
       <button type="button" class="seg-item" :class="which === 'missed' && 'is-active'" @click="start('missed')" data-tip="{% translate 'The most missed first' %}">{% translate "Missed" %}</button>

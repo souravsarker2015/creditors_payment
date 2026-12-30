@@ -1,0 +1,3 @@
+{% load i18n %}<li{% if today %} class="is-today"{% endif %}><span class="wxp-day">{% if today %}{% translate "Today" %}{% else %}{{ r.day|date:"D j M" }}{% endif %}</span>
+  <span class="wxp-bar" aria-hidden="true">{% if r.all %}<i class="is-all"></i>{% else %}<i class="is-learn" style="width: {{ r.pct_learn }}%"></i><i class="is-again" style="width: {{ r.pct_again }}%"></i>{% endif %}</span>
+  <span class="wxp-n">{% if r.all %}{% translate "look over everything" %}{% elif r.learn or r.again %}<b class="num">{{ r.learn }}</b>{% if r.again %} <i class="num">+ {{ r.again }}</i>{% endif %}{% else %}{% translate "free" context "a day" %}{% endif %}</span></li>

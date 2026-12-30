@@ -393,8 +393,8 @@ class ExamDaysTests(Base):
         self.question(s, "Due?", is_known=True, due_on=self.today)
         b = emails.brief(self.me, self.today)
         self.assertTrue(b.worth_sending)
-        self.assertEqual(b.exams, [s])
-        self.assertEqual(b.exam_due[0].n, 1)
+        self.assertEqual([(p["subject"], p["days"], p["today"]) for p in b.shares], [(s, 2, 1)])       # (said once: its share today, and the days left)
+        self.assertEqual((b.exams, b.exam_due), ([], []))
         self.assertIn("1 exam question", b.headline())
 
     def test_what_came_due_is_on_today(self):

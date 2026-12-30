@@ -18,6 +18,8 @@
       <span class="wex-bar" role="progressbar" :aria-valuenow="pct()" aria-valuemin="0" aria-valuemax="100"><i :style="'width:' + pct() + '%'"></i></span>
       <span class="wex-pace" x-text="pace()"></span>
     </div>
+    {% if n and plan %}<a class="wex-planlink" href="{% url 'work:exam_plan' s.pk %}">{% icon "calendar" %}<b>{% if plan.ids %}{% blocktranslate count counter=plan.today %}Today’s share: {{ counter }} question{% plural %}Today’s share: {{ counter }} questions{% endblocktranslate %}{% else %}{% translate "Today’s share is done 🎉" %}{% endif %}</b> · {% translate "The plan, day by day" %}</a>
+    {% elif n and not s.exam_date %}<a class="wex-planlink" href="{% url 'work:exam_plan' s.pk %}">{% icon "calendar" %}{% translate "Set the exam date: a plan for each day" %}</a>{% endif %}
   </div>
   <div class="wp-actions">
     <a href="{% url 'work:read_exam' s.pk %}" class="btn btn-secondary" x-show="shows.all" {% if not n %}x-cloak{% endif %} data-tip="{% translate 'Read it like a book: a chapter at a time, where you stopped kept, or listen' %}">{% icon "journey" %}{% translate "Read" %}</a>
@@ -27,6 +29,7 @@
       <button type="button" class="icon-btn" @click="open = !open" :aria-expanded="open" aria-label="{% translate 'More actions' %}">{% icon "dots" %}</button>
       <div class="menu" x-show="open" x-cloak role="menu">
         <a class="menu-item" role="menuitem" :href="withCategory('{% url 'work:exam_review' s.pk %}?test=1')">{% icon "timer" %}{% translate "Practice test" %}</a>
+        <a class="menu-item" role="menuitem" href="{% url 'work:exam_plan' s.pk %}">{% icon "calendar" %}{% translate "Countdown plan" %}</a>
         <a class="menu-item" role="menuitem" href="{% url 'work:exam_review' s.pk %}?which=missed">{% icon "alert" %}{% translate "Review the most missed" %}</a>
         <a class="menu-item" role="menuitem" href="{% url 'work:exam_review' s.pk %}?which=starred">{% icon "star" %}{% translate "Review the important ones" %}</a>
         <a class="menu-item" role="menuitem" href="{% url 'work:exam_review' s.pk %}?which=all&amp;shuffle=1">{% icon "repeat" %}{% translate "Review all, shuffled" %}</a>

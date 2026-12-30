@@ -24,7 +24,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from . import exam
-from .models import ExamNote, Note, NoteCategory, ReadingDay, ReadingProgress, WorkSettings
+from .models import ExamNote, Note, NoteCategory, ReadingDay, ReadingProgress, WorkSettings, without_thoughts
 from .services import one_line_end
 
 WPM = 200                 # words a minute, read with care (Medium counts 265 for skimming)
@@ -33,7 +33,7 @@ MAX_STEP = 120            # seconds one report may add (a tab left open doesn't 
 
 def words(text):
     """Words in Markdown: code, links' addresses and marks don't count."""
-    text = re.sub(r"```.*?(```|$)", " ", text or "", flags=re.S)
+    text = re.sub(r"```.*?(```|$)", " ", without_thoughts(text) or "", flags=re.S)
     text = re.sub(r"==(?:\{(?:yellow|green|blue|pink|purple)\})?", "", text)       # (a highlight adds no words, so parts aren't cut elsewhere for it)
     text = re.sub(r"\]\([^)]*\)|[#*_>`=|\-]+|\{[a-z]+\}", " ", text)
     return len(text.split())
@@ -49,7 +49,7 @@ FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 
 def plain_heading(text):
     """A heading's words, without its marks: **bold**, `code`, [links](…), ==highlights==."""
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", without_thoughts(text))
     return re.sub(r"[*_`=~]+|\{[a-z]+\}", "", text).strip()
 
 
@@ -89,7 +89,7 @@ def sections(md):
 _known, KNOWN_MOST = {}, 2000
 
 
-def _once_for(what, md, make):
+def once_for(what, md, make):
     key = (what, hashlib.blake2b(md.encode("utf-8", "surrogatepass"), digest_size=16).digest())
     if key not in _known:
         if len(_known) >= KNOWN_MOST:
@@ -101,7 +101,7 @@ def _once_for(what, md, make):
 def _chapter(key, title, md, icon="", heads=None):
     """heads: the same text with only the headings that count as sections (exam_chapters)."""
     seen = md if heads is None else heads
-    n, inside = _once_for("chapter", seen or "", lambda: (words(seen), sections(seen)))
+    n, inside = once_for("chapter", seen or "", lambda: (words(seen), sections(seen)))
     return {"key": str(key), "title": title, "icon": icon, "md": md, "words": n, "minutes": minutes(n), "sections": [dict(s) for s in inside]}
 
 
@@ -169,7 +169,7 @@ def split(md):
 
 
 def _known_cuts(md):
-    return _once_for("split", md, lambda: _cuts(md))
+    return once_for("split", md, lambda: _cuts(md))
 
 
 def _cuts(md):

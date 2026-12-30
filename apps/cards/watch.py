@@ -1057,6 +1057,7 @@ class Trends:
     prev_start: date
     prev_upto: date                # last month, the same day (or its last)
     top: Decimal = ZERO            # the biggest amount in rows, for the bars
+    whole: bool = False            # a month gone by, against the whole month before it
 
     @property
     def now(self):
@@ -1091,12 +1092,15 @@ class Trends:
                 _("%(cat)s on your cards is down %(pct)s%% from the same days last month: %(before)s → %(now)s.")) % d
 
 
-def cat_trends(user, today):
+def cat_trends(user, today, month=None):
     """Everything bought on your cards (family add-on cards too) this month to today, by category, against the
-    same days last month — with your cap on each, if you set one."""
+    same days last month — with your cap on each, if you set one. month: one gone by instead, all of it against all of the one before."""
+    whole = month is not None and month_start(month) < month_start(today)
+    if whole:
+        today = next_month(month) - timedelta(days=1)
     start = month_start(today)
     prev_start = prev_month(today)
-    prev_upto = min(prev_start + (today - start), start - timedelta(days=1))
+    prev_upto = start - timedelta(days=1) if whole else min(prev_start + (today - start), start - timedelta(days=1))
     rows = {}
     for since, until, attr in ((start, today, "now"), (prev_start, prev_upto, "before")):
         for cid, amount in cat_sums(CardEntry.objects.filter(card__user=user, date__gte=since, date__lte=until)).items():
@@ -1114,6 +1118,6 @@ def cat_trends(user, today):
         if r.now > 0 or r.before > 0 or r.cap:
             out.append(r)
     out.sort(key=lambda r: (r.category is None, -r.now, -r.before))
-    t = Trends(out, start, today, prev_start, prev_upto)
+    t = Trends(out, start, today, prev_start, prev_upto, whole=whole)
     t.top = max([r.now for r in out] + [r.before for r in out] + [r.cap.limit for r in out if r.cap], default=ZERO)
     return t

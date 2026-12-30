@@ -194,6 +194,7 @@ Plan পাতার ওপরে (`#glance`) এ মাস ও পরের ম
 
 ### "Did Rahim pay it?" (`plan.merchant_asks`, `views.merchant_ask_view`, [_merchant_ask.html](../../apps/cards/templates/cards/_merchant_ask.html))
 
+- **নিজের টাকায় হয়ে যায় কি না (৩১ ডিসেম্বর ২০২৬):** কোনো বিল দেরি হয়ে গেলে আর প্রথম ধাপ মার্চেন্ট দিয়ে হলে (`roll`) বা টাকা কম পড়লে (`short`), ওয়ালেটে সব দেরি হওয়া বিলের টাকা থাকলে ওপরে বলে দেয় (`_own_enough`): নিজে দিলে আজই সুদ থামে, কেউ cut রাখে না।
 - কাকে জিজ্ঞেস: merchant-এর দেওয়া বিল (`PAY`, `route=MERCHANT`, merchant আছে) যেটা **সেই দিনেই বা আগে** লেখা হয়েছিল (`localtime(created_at).date() ≤ date` — পরে লেখা মানে তখন জানাই ছিল), তারিখের **পরের দিন থেকে** `ASK_DAYS = 10` দিন, আর `card_plan["asked"]`-এ নেই। প্রতিটিতে `.due` = যে বিল মেটায় তার pay-by date (`due_for(bill_before(bill_for(date)))`)।
 - কোথায়: "Card step today" (`#asks`, সবার ওপরে), ড্যাশবোর্ড (Pay plan কার্ডের আগে), Plan পাতা (ওপরে)। লেখা: "Did Rahim pay the City Amex bill? ৳1,83,198 · marked paid 23 Dec · pay by 25 Dec"।
 - উত্তর (`POST cards/merchant-ask/<pk>/`, `answer=`; `next` দিয়ে ফেরত, নাহলে `card_today#asks`):

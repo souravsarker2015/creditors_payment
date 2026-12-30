@@ -296,8 +296,7 @@
           var left = this.shows.unknown;
           if (!this.shows.all) return "";
           if (!left) return t("allKnown");
-          if (D.daysLeft === null || D.daysLeft === undefined || D.daysLeft < 1) return "";
-          return t("perDay").replace("%(n)s", Math.ceil(left / D.daysLeft));
+          return "";                        // (how many a day: the countdown plan's line says it, exam.py: plan)
         },
         pinnedFirst: function () { return this.sort === "order" && this.show === "all" && this.chapter === null && this.category === null && !this.query.trim(); },
         firstOther: function (i) { return this.pinnedFirst() && i > 0 && this.notes[i - 1].starred && !this.notes[i].starred; },
@@ -821,12 +820,15 @@
           this.which = which;
           var list = only ? only.slice() : this.all.filter(function (q) {
             if (chapter && q.chapter !== chapter) return false;
+            if (which === "plan") return (D.plan || []).indexOf(q.id) >= 0;      // today's share before the exam
             if (which === "today") return !q.known || q.due;          // to learn, and due again (spaced repetition)
             if (which === "due") return q.due;
             return which === "all" || (which === "starred" ? q.starred : which === "missed" ? q.misses > 0 : !q.known);
           });
           if (this.shuffle) {
             for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = list[i]; list[i] = list[j]; list[j] = x; }
+          } else if (which === "plan") {
+            list.sort(function (a, b) { return D.plan.indexOf(a.id) - D.plan.indexOf(b.id); });       // what's due again, then the weak ones, then the new
           } else if (which === "missed") {
             list.sort(function (a, b) { return b.misses - a.misses || a.number - b.number; });       // the most missed first
           }

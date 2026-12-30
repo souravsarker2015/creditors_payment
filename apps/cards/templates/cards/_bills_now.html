@@ -25,12 +25,12 @@ Needs: to_pay ([CardState]), ready (alerts.Ready), next_bill (CardState or None)
       <div class="ledger-main">
         <p class="ledger-title"><a href="{% url 'card_detail' s.card.pk %}">{{ s.card.name }}</a> {% include "cards/_status.html" %}</p>
         <p class="ledger-meta">{% blocktranslate with due=b.due|date:"j M Y" %}pay by {{ due }}{% endblocktranslate %} · {% blocktranslate with m=b.min_due|money %}minimum {{ m }}{% endblocktranslate %}{% if b.paid %} · {% blocktranslate with p=b.paid|money %}{{ p }} paid{% endblocktranslate %}{% endif %}</p>
-        {% include "cards/_late_line.html" with c=s.card %}
       </div>
       <div class="ledger-end gap-2">
         <span class="ledger-amount"{% if b.overdue %} data-tone="critical"{% endif %}>{{ b.left|money }}</span>
         <a href="{% url 'card_entry_add' s.card.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-secondary btn-sm">{% translate "Pay" %}</a>
       </div>
+      {% include "cards/_late_line.html" with c=s.card %}
     </li>
     {% endwith %}{% endfor %}
   </ul>

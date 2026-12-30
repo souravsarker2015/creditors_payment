@@ -4,13 +4,15 @@ from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from . import exam, highlights, reading, services
 from .access import work_required
-from .models import ExamNote, ExamSubject, Note, NoteCategory, WorkSettings
+from .models import ExamNote, ExamSubject, HighlightReview, Note, NoteCategory, WorkSettings
 from .views import render_work
 from apps.core.freshness import quiet
 
@@ -211,16 +213,79 @@ def highlights_view(request):
         g["rows"] = g["rows"][:SHOW_MOST - shown]
         shown += len(g["rows"])
         page.append(g)
+    revise = None if q or color or kind else highlights.revision(request.user)
     names = dict(zip(highlights.COLORS, (_("Yellow"), _("Green"), _("Blue"), _("Pink"), _("Purple"))))
     query = request.GET.copy()
     query.pop("color", None)
     return render_work(request, "work/highlights.html", {
         "groups": page, "total": total, "more": total - shown, "q": q, "color": color, "kind": kind, "names": names.items(), "filtered": bool(q or color or kind),
-        "today": None if q or color or kind else highlights.of_the_day(request.user, groups), "query": query.urlencode(), "asked": request.GET.urlencode(),
+        "hl_text": _hl_texts(), "goals": sorted({0, 3, 5, 10, 15, 20, revise["goal"]}) if revise else (), "revise": revise, "today": None if revise is None or revise["goal"] else highlights.of_the_day(request.user, groups), "query": query.urlencode(), "asked": request.GET.urlencode(),
     })
 
 
 SHOW_MOST = 300
+
+
+def _hl_texts():
+    return {"api": reverse("work:api_highlight"), "notSaved": _("Not saved."), "thought": _("Your thought"), "noVoice": _("This browser can't read aloud."),
+            "noBangla": _("No Bangla voice in this browser, so the Bangla parts are skipped. Open Aa in the Reader to see how to get one."),
+            "backOn": _("Comes back on %(day)s"), "backSoon": _("You'll see it again on %(day)s"), "leftOut": _("Left out: it stays highlighted"), "undo": _("Undo")}
+
+
+@work_required
+@require_GET
+def highlights_revise(request):
+    """Today's highlights to read again, one at a time (highlights.revision). ?more=1: some beyond today's."""
+    asked = highlights.revision(request.user, more=MORE if request.GET.get("more") else 0)
+    rows = [{k: r.get(k, "") for k in ("kind", "id", "n", "key", "md", "text", "color", "under", "question", "note", "title", "icon", "url", "is_new")} for r in asked["rows"]]
+    return render_work(request, "work/highlights_revise.html", {
+        "asked": asked, "hl_text": _hl_texts(), "beyond": asked["waiting"] - len(rows),
+        "data": {"rows": rows, "api": reverse("work:api_highlight"), "back": reverse("work:highlights"), "done": asked["done"], "goal": asked["goal"]},
+    })
+
+
+MORE = 5
+
+
+@work_required
+@require_POST
+def highlight_api(request):
+    """One highlight, wherever it's shown outside its text: your thought on it (think), or an answer while revising (got, again, out, back) —
+    and how many come a day (goal), or all those left out put back (all_back)."""
+    p, user, action = request.POST, request.user, request.POST.get("action")
+    if action == "goal":
+        try:
+            goal = max(0, min(50, int(p.get("goal", ""))))
+        except ValueError:
+            return JsonResponse({"ok": False}, status=400)
+        ws = WorkSettings.for_user(user)
+        ws.highlights_a_day = goal
+        ws.save(update_fields=["highlights_a_day"])
+        return JsonResponse({"ok": True, "goal": goal})
+    if action == "all_back":
+        n = HighlightReview.objects.filter(owner=user, is_left_out=True).update(is_left_out=False, due_on=timezone.localdate(), before={})
+        return JsonResponse({"ok": True, "n": n})
+    pk = p.get("id") if (p.get("id") or "").isdigit() else 0
+    is_exam = p.get("kind") == "exam"
+    row = get_object_or_404(ExamNote if is_exam else Note, pk=pk, owner=user)
+    if action == "think":
+        field, keep, most = ("answer", exam.remember, exam.MAX_ANSWER) if is_exam else ("body", services.remember_note, None)
+        was = services.one_line_end(getattr(row, field))
+        text = highlights.with_thought(was, int(p["n"]) if (p.get("n") or "").isdigit() else 0, p.get("words", ""), p.get("note", ""))
+        if text is None or (most and len(text) > most):
+            return JsonResponse({"ok": False, "gone": True, "error": _("This highlight was changed somewhere else. Open the page again.")}, status=409)
+        if text != was:
+            keep(row)
+            setattr(row, field, text)
+            row.save(update_fields=[field, "updated_at"])
+        return JsonResponse({"ok": True, "note": highlights.tidy_thought(p.get("note", ""))})
+    key = (p.get("key") or "")[:32]
+    if action in ("got", "again", "out") and key:
+        r = highlights.looked(user, row, key, action)
+        return JsonResponse({"ok": True, "days": r.interval, "back": date_format(r.due_on, "j M") if action != "out" else ""})
+    if action == "back" and key:
+        return JsonResponse({"ok": highlights.look_back(user, row, key)})
+    return JsonResponse({"ok": False, "error": "action"}, status=400)
 
 
 def _asked(request):

@@ -24,7 +24,7 @@ from .forms import ExamSubjectForm
 from .models import Color, ExamCategory, ExamNote, ExamSubject
 from .views import render_work
 
-WHICH = ("today", "due", "unknown", "all", "starred", "missed")      # today: to learn, and the ones due again
+WHICH = ("plan", "today", "due", "unknown", "all", "starred", "missed")      # plan: today's share before the exam; today: to learn, and the ones due again
 
 
 def _texts():
@@ -51,7 +51,7 @@ def _texts():
         "catDeleted": _("Category deleted"), "catOffline": _("Adding or changing a category needs a connection."),
         "catAll": _("All categories"), "catNone": _("No category"), "catAdded": _("Added to categories"),
         "restoreAsk": _("Bring back this version? What's there now is kept as a version too."),
-        "perDay": _("about %(n)s a day to learn them all before the exam"), "allKnown": _("You know them all — keep them fresh with a quick review."),
+        "allKnown": _("You know them all — keep them fresh with a quick review."),
     }
 
 
@@ -98,7 +98,8 @@ def exam_home_view(request):
         return redirect("work:exam_subject", pk=s.pk)
     subjects = sorted(_subjects(request.user), key=lambda s: (s.exam_date is None or s.days_left < 0, s.exam_date or s.created_at.date(), s.name.lower()))
     for s in subjects:
-        s.today = s.n - s.known + s.due          # what a review today goes through: to learn, and due again
+        s.plan = exam.plan(s) if s.n and s.exam_date and s.days_left > 0 else None
+        s.today = s.plan["today"] if s.plan else s.n - s.known + s.due          # what a review today goes through: its share, or all there is to learn and due again
     q = (request.GET.get("q") or "").strip()
     tree, totals = exam.category_tree(request.user), exam.category_totals(request.user)
     current = next((c for c in tree if str(c["id"]) == request.GET.get("category")), None)
@@ -131,8 +132,26 @@ def exam_subject_view(request, pk):
             return redirect("work:exam_subject", pk=s.pk)
     return render_work(request, "work/exam/subject.html", {
         "s": s, "form": form, "n": s.notes.count(), "prompt": _ai_prompt(s), "colors": Color.choices,
-        "data": _board_data(request, s), "exam_text": _texts(),
+        "data": _board_data(request, s), "exam_text": _texts(), "plan": exam.plan(s),
     })
+
+
+@work_required
+def exam_plan_view(request, pk):
+    """The countdown to a subject's exam: today's share, and what each day until then holds. The exam's date is set here too."""
+    s = get_object_or_404(ExamSubject, pk=pk, owner=request.user)
+    if request.method == "POST":
+        raw = (request.POST.get("exam_date") or "").strip()
+        day = parse_date(raw)
+        if raw and day is None:
+            messages.error(request, _("Pick a date."))
+        else:
+            s.exam_date = day
+            s.save(update_fields=["exam_date", "updated_at"])
+            messages.success(request, _("The exam is on %(day)s. The questions are shared out over the days left.") % {"day": date_format(day, "j F")} if day and day > timezone.localdate()
+                             else _("Exam date saved."))
+        return redirect("work:exam_plan", pk=s.pk)
+    return render_work(request, "work/exam/plan.html", {"s": s, "plan": exam.plan(s), "n": s.notes.count()})
 
 
 def _board_data(request, s):
@@ -199,13 +218,16 @@ def exam_review_view(request, pk):
         found = set(exam.in_category(s.notes.all(), request.user, category).values_list("pk", flat=True))
         notes = [n for n in notes if n["id"] in found]
     which = request.GET.get("which") if request.GET.get("which") in WHICH else "today"
+    share = exam.plan(s) if which == "plan" or s.exam_date else None
+    if which == "plan" and not (share and share["ids"]):
+        which = "today"                       # no exam ahead, or today's share is done: what's left to learn
     if which in ("today", "unknown") and notes and not any(not n["known"] or (which == "today" and n["due"]) for n in notes):
         which = "all"                         # nothing left for today: the whole subject
     chapters = _chapters(notes)
     chapter = request.GET.get("chapter", "")
     return render_work(request, "work/exam/review.html", {
-        "s": s, "n": len(notes), "exam_text": _texts(),
-        "data": {"notes": notes, "noteBase": reverse("work:api_exam_note", args=[0])[:-2], "which": which, "chapters": chapters,
+        "s": s, "n": len(notes), "exam_text": _texts(), "plan": share,
+        "data": {"notes": notes, "noteBase": reverse("work:api_exam_note", args=[0])[:-2], "which": which, "plan": share["ids"] if share else [], "chapters": chapters,
                  "chapter": chapter if chapter in chapters else "", "shuffle": request.GET.get("shuffle") == "1", "test": request.GET.get("test") == "1",
                  "back": reverse("work:exam_subject", args=[s.pk])},
     })

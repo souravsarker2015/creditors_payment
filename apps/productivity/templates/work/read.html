@@ -29,7 +29,7 @@
       <span class="rd-streak" x-show="stats.streak" x-cloak>🔥<span class="num" x-text="stats.streak"></span></span>
     </button>
     <button type="button" class="rd-btn" @click="listen()" :class="speaking && 'is-on'" :aria-label="speaking ? T('pause') : T('listen')" data-tip="{% translate 'Listen — read it aloud (L)' %}">
-      <span x-show="!speaking">{% icon "mic" %}</span><span x-show="speaking" x-cloak>{% icon "pause" %}</span></button>
+      <span x-show="!speaking">{% icon "headphones" %}</span><span x-show="speaking" x-cloak>{% icon "pause" %}</span></button>
     <button type="button" class="rd-btn rd-hide-xs" data-hl-pen aria-pressed="false" aria-label="{% translate 'Highlighter pen' %}" data-tip="{% translate 'Highlighter pen: tap a sentence to highlight it (H)' %}">{% icon "highlighter" %}</button>
     <button type="button" class="rd-btn rd-snd" @click="snd = !snd" :class="$store.ambient.mixes.reading && !hushed && 'is-on'" :aria-expanded="snd.toString()" aria-label="{% translate 'Background sound' %}" data-tip="{% translate 'Background sound: rain, fire, sea… (S) · pause (M)' %}">{% icon "music" %}</button>
     <button type="button" class="rd-btn rd-aa" @click="aa = !aa" :aria-expanded="aa.toString()" aria-label="{% translate 'Text and colours' %}" data-tip="{% translate 'Text size, font, colours (A)' %}">Aa</button>
@@ -134,12 +134,13 @@
       <div class="rd-hls-bar" x-show="hls.length">
         <template x-for="x in markColors()" :key="x.c"><button type="button" class="rd-hls-c" :data-hl-c="x.c" :class="hlColor === x.c && 'is-on'" @click="hlColor = hlColor === x.c ? '' : x.c" :aria-pressed="(hlColor === x.c).toString()"><i class="hl-dot is-swatch" :data-hl-c="x.c"></i><span class="num" x-text="x.n"></span></button></template>
         <span class="spacer"></span>
+        <button type="button" class="rd-btn" @click="listenMarks()" :class="marksOn && 'is-on'" :aria-pressed="marksOn.toString()" aria-label="{% translate 'Listen to these' %}" data-tip="{% translate 'Listen to these' %}"><span x-show="!marksOn">{% icon "headphones" %}</span><span x-show="marksOn" x-cloak>{% icon "pause" %}</span></button>
         <button type="button" class="rd-btn" @click="copyMarks()" aria-label="{% translate 'Copy all' %}" data-tip="{% translate 'Copy all' %}">{% icon "copy" %}</button>
       </div>
       <ol class="rd-hls-list">
         <template x-for="(h, i) in shownMarks()" :key="h.ci + '.' + h.id + '.' + h.n">
           <li><small x-show="i === 0 || shownMarks()[i - 1].under !== h.under" x-text="h.under"></small>
-            <button type="button" @click="toMark(h)" :data-hl="h.color"><span x-text="h.text"></span></button></li>
+            <button type="button" @click="toMark(h)" :data-hl="h.color" :class="marksOn && i === markAt && 'is-read'"><span x-text="h.text"></span><em x-show="h.note" x-text="h.note"></em></button></li>
         </template>
       </ol>
       <div class="rd-hls-none" x-show="!hls.length">{% icon "highlighter" %}<b>{% translate "Nothing highlighted yet" %}</b>

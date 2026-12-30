@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 
 from .models import (
     KIND_ICONS, EntryKind, Goal, GoalStatus, GoalStep, Habit, HabitCheck, JournalEntry, LearningItem, LearningStatus, Note, Priority, Project,
-    Repeat, Status, Tag, Task, TaskActivity, TaskKind, TimeEntry, WorkSettings, link_label,
+    Repeat, Status, Tag, THOUGHT, Task, TaskActivity, TaskKind, TimeEntry, WorkSettings, link_label, without_thoughts,
 )
 
 
@@ -1721,14 +1721,15 @@ def note_todos_to_tasks(user, note, today=None):
         text = m.group(2)
         if TASK_URL.search(text):
             return m.group(0)
-        task = create_from_quick(user, text, project=note.project, today=today)
+        thoughts = " · ".join(x[3:-3].strip() for x in THOUGHT.findall(text))       # (on a highlight in it: kept in the note, not in the task's name)
+        task = create_from_quick(user, without_thoughts(text), project=note.project, today=today)
         if task is None:
             return m.group(0)
         task.from_note = note
         task.save(update_fields=["from_note"])
         made.append(task)
         label = task.title.replace("[", "(").replace("]", ")")
-        return f"{m.group(1)}[ ] [{label}]({reverse('work:task', args=[task.pk])})"
+        return f"{m.group(1)}[ ] [{label}]({reverse('work:task', args=[task.pk])})" + (f" — {thoughts}" if thoughts else "")
 
     body = TODO_LINE.sub(swap, note.body)
     if made:

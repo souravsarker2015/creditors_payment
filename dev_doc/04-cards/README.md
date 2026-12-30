@@ -6,7 +6,7 @@ URL: `/cards/`
 
 ## ডক
 
-1. [data-model-and-entries.md](data-model-and-entries.md) — মডেল ও এন্ট্রির ধরন
+1. [data-model-and-entries.md](data-model-and-entries.md) — মডেল ও এন্ট্রির ধরন, আগের মতো এক ট্যাপে আবার লেখা
 2. [billing-and-limits.md](billing-and-limits.md) — বিল চক্র, status, limit guard; প্রতিটি বিল ও সব রেকর্ড PDF/Excel-এ (সই করার জায়গাসহ)
 3. [emi.md](emi.md) — কিস্তি, ফ্ল্যাট রেট, "মার্চেন্ট নাকি ইএমআই?" তুলনা, কিস্তিতে কেনা, আগে শোধ, শেষ তারিখের আগে জানানো
 4. [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) — merchant, bKash/Nagad; merchant-কে ইমেইলে মনে করানো (টাকা লাগার ২/১ দিন আগে, সেদিন, দেরি হলে — admin ঠিক করেন), কার কাছে কত, কবে লাগবে; merchant-এর statement PDF/Excel, ইমেইলে statement পাঠানো, প্রতিটি মনে-করানোয় PDF সংযুক্ত; মাসিক statement admin-এর দিনে বা প্রতি merchant-এর নিজের দিনে (বা কখনো না); SMS বা WhatsApp-এ মনে করানো (admin চালু করলে); একই দিনের কয়েকটা পেমেন্ট একবারে লেখা, আলাদা রেকর্ডে
