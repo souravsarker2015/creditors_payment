@@ -2030,6 +2030,14 @@ class MerchantRow:
         return self.returned + self.bills
 
     @property
+    def took(self):
+        """The cut they took last, in %, when it isn't the one saved with them (as last_merchant_rate, from what is here already)."""
+        since = self.merchant.agreed()[1]
+        rate = next((x.fee_rate for m in self.moves if m["kind"] == "card" and (x := m["obj"]).fee_rate is not None
+                     and (not since or (x.created_at >= since and x.date >= timezone.localdate(since)))), None)
+        return rate if rate is not None and Decimal(rate) != self.merchant.cut_now else None
+
+    @property
     def owed_abs(self):
         return abs(self.owed)
 

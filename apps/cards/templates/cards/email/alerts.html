@@ -29,9 +29,9 @@
 
 {% if ready.bills %}
 <tr><td style="padding:18px 22px 0;">
-  <h2 style="margin:0 0 6px;font-size:16px;">{% translate "Can you pay this week's bills?" %}</h2>
+  <h2 style="margin:0 0 6px;font-size:16px;">{% if ready.late %}{% translate "Can you pay the late bills?" %}{% else %}{% translate "Can you pay this week's bills?" %}{% endif %}</h2>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border:1px solid #e5e7eb;border-radius:10px;">
-    <tr><td style="padding:8px 12px;color:#374151;">{% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}</td><td align="right" style="padding:8px 12px;font-weight:bold;">{{ ready.due|money }}</td></tr>
+    <tr><td style="padding:8px 12px;color:#374151;">{% if ready.late %}{% translate "Late bills, to pay now" %}{% else %}{% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}{% endif %}</td><td align="right" style="padding:8px 12px;font-weight:bold;">{{ ready.due|money }}</td></tr>
     <tr><td style="padding:8px 12px;color:#374151;border-top:1px solid #f1f1f1;">{% translate "In your wallets now" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ ready.wallets|money }}</td></tr>
     <tr><td style="padding:8px 12px;color:#374151;border-top:1px solid #f1f1f1;">{% translate "Merchants still owe you" %}</td><td align="right" style="padding:8px 12px;border-top:1px solid #f1f1f1;">{{ ready.merchants|money }}</td></tr>
     <tr><td style="padding:10px 12px;border-top:2px solid #e5e7eb;font-weight:bold;">{% if ready.short %}{% translate "Short by" %}{% else %}{% translate "Enough — left over after" %}{% endif %}</td>

@@ -1,9 +1,9 @@
 {% load i18n %}{% comment %}
 "They'll give it back on…": the day and time a merchant said (promise.py). Needs: m (Merchant), min_day, usual_time. Optional: entry
-(one payment; else all they still hold), at (what's set now), here (where to come back to), uid (when it's on a page more than once).
+(one payment) or entries ([OpenMoney], some of them); else all they still hold, at (what's set now), here (where to come back to), uid (when it's on a page more than once).
 {% endcomment %}
 <form method="post" action="{% url 'card_promise' m.pk %}" class="pr-form" data-online-only>{% csrf_token %}
-  {% if entry %}<input type="hidden" name="entry" value="{{ entry.pk }}">{% endif %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
+  {% if entry %}<input type="hidden" name="entry" value="{{ entry.pk }}">{% endif %}{% for x in entries %}<input type="hidden" name="entry" value="{{ x.entry.pk }}">{% endfor %}{% if here %}<input type="hidden" name="next" value="{{ here }}">{% endif %}
   <div class="pr-two">
     <div class="field"><label class="label" for="pr-d-{{ uid }}">{% translate "Day" %}</label>
       <input type="date" id="pr-d-{{ uid }}" name="day" class="form-input" required min="{{ min_day|date:'Y-m-d' }}" value="{% if at %}{{ at|date:'Y-m-d' }}{% endif %}"></div>

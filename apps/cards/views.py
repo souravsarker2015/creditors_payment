@@ -1,7 +1,8 @@
+import dataclasses
 import json
 import math
-import dataclasses
 import re
+from copy import copy as clone
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -289,7 +290,7 @@ def dashboard_view(request):
         request.META["QUERY_STRING"] = ""          # links back ("next") go to the overview, not to this piece of it
         return render(request, "cards/_dash_rest.html", {**context, "skip": tab, "tab": ""})
     soon = sv.coming_dates(states, today, merchants, days=13) if active else []
-    shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay and s.to_pay.status == sv.OPEN)
+    shown = tuple(f"bill:{s.card.pk}:" for s in to_pay if not s.card.auto_pay)          # told once: "Pay next" says it, late ones too
     tips = [a for a in _tips(states, today, merchants, request.user, plan) if not a.key.startswith(shown)]
     urgent = [a for a in tips if a.level in ("critical", "warn")]
     prog = context["prog"]() if part != "all" else context["prog"]
@@ -1811,7 +1812,7 @@ def _sooner(steps, less=()):
             "until": until, "until_d": until_d, "until_w": until_w, "free": free, "free_d": free_d, "free_w": free_w,
             "cost": money(p.cost), "cost_d": _("%(a)s less") % {"a": money(save)} if save >= 1 else _("%(a)s more") % {"a": money(-save)} if save <= -1 else "",
             "cost_w": save <= -1,
-            "short": _("%(a)s of the bills still can't be paid") % {"a": money(p.short)} if p.short >= 1 else "",
+            "short": _("%(a)s of the bills still can't be paid") % {"a": money(p.unpaid)} if p.unpaid >= 1 else "",
             # a plan that's clear sooner has fewer months: nothing left on the cards in the rest
             "bars": [round(float(m.left_after * 100 / top), 1) for m in p.months[:n]] + [0.0] * (n - len(p.months[:n])),
             "tips": [money(m.left_after) for m in p.months[:n]] + [money(ZERO)] * (n - len(p.months[:n])),
@@ -1838,8 +1839,8 @@ def _impact(before, after):
         out.append(_("Cards clear by %(new)s — was %(old)s.") % {"new": clear(after), "old": clear(before)})
     if abs(before.cost - after.cost) >= 1:
         out.append(_("%(what)s %(new)s — was %(old)s.") % {"what": after.cost_name, "new": money(after.cost), "old": money(before.cost)})
-    if after.short >= 1 and after.short > before.short:
-        out.append(_("At this amount %(a)s of the bills can't be paid — see the red note.") % {"a": money(after.short)})
+    if after.unpaid >= 1 and after.unpaid > before.unpaid:
+        out.append(_("At this amount %(a)s of the bills can't be paid — see the red note.") % {"a": money(after.unpaid)})
     return " ".join(out)
 
 
@@ -1892,7 +1893,7 @@ def _purse_offer(user, setup, plan, monthly, overrides, today, states):
     split = lambda: _split_offer(setup, purses, with_it, monthly, overrides)
     return {"split": (ready.keep(setup, "split", (monthly, overrides), split) if on else split()) if known else None,
             "on": on, "known": known, "names": ", ".join(w.name for w in used), "save": without.cost - with_it.cost, "times": len(with_it.through),
-            "wallets": ", ".join(w.name for w in purses.wallets), "short": without.short - with_it.short}
+            "wallets": ", ".join(w.name for w in purses.wallets), "short": without.unpaid - with_it.unpaid}
 
 
 def _split_offer(setup, purses, plan, monthly, overrides):
@@ -2664,6 +2665,7 @@ def _entry_page(request, form, kind, card, obj=None):
                    "names": {str(c.pk): c.name for c in cards.filter(is_active=True, close_asked__isnull=True, lost_on__isnull=True)}, "bankOf": {str(c.pk): c.bank.name if c.bank_id else "" for c in cards.select_related("bank")},
                    "owed": owed, "merchants": merchants, "card_rates": card_rates, "cash": cash, "health": health,
                    "free": {str(k): (float(v) if v is not None else None) for k, v in getattr(form, "free", {}).items()},
+                   "more": [x for x in str(form["more"].value() or "").split(",") if x.strip()] if "more" in form.fields else [],
                    "src": str(form["source"].value() or "wallet") if "source" in form.fields else "",
                    "fromCard": str(form["from_card"].value() or "") if "from_card" in form.fields else "",
                    "merchant": str(form["merchant"].value() or "") if "merchant" in form.fields else "",
@@ -2940,6 +2942,8 @@ def entry_add_view(request, kind, pk=None):
             initial["date"] = d
     except ValueError:
         pass
+    if request.method == "GET" and request.GET.get("card", "").isdigit() and cards.filter(pk=request.GET["card"]).exists():
+        initial["card"] = int(request.GET["card"])
     if card:
         initial["card"] = card.pk
     if request.GET.get("wallet", "").isdigit():
@@ -3031,6 +3035,8 @@ def entry_add_view(request, kind, pk=None):
         if rep.missed_on:
             from .repeats import due_note
             initial["note"] = due_note(rep, rep.missed_on)
+    if kind == EntryKind.MERCHANT and request.method == "GET" and not initial.get("merchant"):
+        initial["merchant"] = _likely_merchant(request.user)
     if kind == EntryKind.MERCHANT and initial.get("merchant"):
         m = Merchant.objects.filter(pk=initial["merchant"], user=request.user).first()
         if m:
@@ -3043,6 +3049,7 @@ def entry_add_view(request, kind, pk=None):
         try:                                     # the bank's own charges go on whatever room there is
             with guard.within([] if kind == EntryKind.CHARGE else [d.get("card"), d.get("from_card")], d["date"]):
                 e = form.save()
+                others = form.save_others(e)     # paid them more than once that day: each its own record
                 then = form.save_then(e) if "then" in form.fields else None
                 if e.merchant_id:                # paisa they kept: their cut, not money owed
                     sv.keep_paisa(e.merchant, _today())
@@ -3058,10 +3065,17 @@ def entry_add_view(request, kind, pk=None):
             done = max(d for d in (rep.missed_on, rep.last_made, e.date if not rep.missed_on else None) if d)
             CardRepeat.objects.filter(pk=rep.pk).update(missed_on=None, last_made=done)
             messages.success(request, _("%(name)s is recorded — it's entered for you again from its next day.") % {"name": rep.label})
+        whole = e
+        if others:                               # said together: the amounts and the cuts added up
+            whole = clone(e)
+            whole.amount, whole.fee = e.amount + sum(x.amount for x in others), e.fee + sum(x.fee for x in others)
         if then is None:
-            _after_save(request, e, True)
+            _after_save(request, whole, True)
         else:
-            _after_then(request, e, then)
+            _after_then(request, whole, then)
+        if others:
+            messages.info(request, ngettext("%(n)s payment is recorded.", "%(n)s payments are recorded, each on its own as the bank lists them.", len(others) + 1) % {
+                "n": len(others) + 1})
         if form.fee_entry:                       # the bank's fee on a dollar purchase, recorded with it
             f = form.fee_entry
             messages.info(request, _("The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge.") % {
@@ -3107,6 +3121,14 @@ def _likely_card(user, kind, cards):
         best = next((u for u in sv.use_today(states, _today()) if not u.late and (u.free is None or u.free > 0) and not u.state.card.lost_on), None)
         return best.state.card.pk if best else None
     return None
+
+
+def _likely_merchant(user):
+    """The only merchant in use, or the one paid today already: filled in, and free to change. None: they're asked."""
+    ms = list(Merchant.objects.filter(user=user, is_active=True).values_list("pk", flat=True)[:2])
+    if len(ms) == 1:
+        return ms[0]
+    return CardEntry.objects.filter(card__user=user, kind=EntryKind.MERCHANT, merchant__is_active=True, date=_today()).order_by("-pk").values_list("merchant_id", flat=True).first()
 
 
 def _entry_promise(e, today):
@@ -5153,9 +5175,27 @@ def _their_page(request, m, row):
     return {"on": m.link_on, "url": url, "wa": wt.wa_link(text, m.phone) if url else ""}
 
 
+@dataclasses.dataclass
+class _Held:
+    """Payments of one day on one card, given back at one time: one line on the merchant's page."""
+    items: list                # [services.OpenMoney]
+
+    def __getattr__(self, name):          # the card, the bill, the days: the same for all of them
+        if name == "items":
+            raise AttributeError(name)
+        return getattr(self.items[0], name)
+
+    @property
+    def left(self):
+        return sum((o.left for o in self.items), ZERO)
+
+
 def _open_money(row, today):
-    """The payments a merchant still holds money of, with how near each is ([OpenMoney] + left_days, tone)."""
-    out = sv.merchant_open(row) if row.owed > 0 else []
+    """The payments a merchant still holds money of, with how near each is ([_Held] + left_days, tone)."""
+    together = {}
+    for o in sv.merchant_open(row) if row.owed > 0 else []:
+        together.setdefault((o.entry.date, o.entry.card_id, o.entry.back_at), []).append(o)
+    out = [_Held(items) for items in together.values()]
     for o in out:
         o.left_days = (o.needed_by - today).days
         o.late_days = -o.left_days

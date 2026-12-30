@@ -6,6 +6,7 @@
     <a href="{{ r.url }}" class="bal-name">{{ r.thing.name }}</a>
     <span class="bal-app">{% if r.is_card %}{% blocktranslate with a=r.shown|money %}The app says you owe {{ a }}{% endblocktranslate %}{% else %}{% blocktranslate with a=r.shown|money %}The app says {{ a }}{% endblocktranslate %}{% endif %}</span>
     <span class="bal-when"{% if r.days == 0 %} data-tone="good"{% endif %}>{% if r.days == 0 %}{% include "partials/icon.html" with name="check" %}{% translate "checked today" %}{% elif r.days %}{% blocktranslate count n=r.days %}checked {{ n }} day ago{% plural %}checked {{ n }} days ago{% endblocktranslate %}{% else %}{% translate "never checked" %}{% endif %}</span>
+    {% if r.often_off and half %}<span class="bal-often">{% blocktranslate count n=half %}Corrected in most of its last checks: look at it every day.{% plural %}Corrected in most of its last checks: look at it every {{ n }} days.{% endblocktranslate %}</span>{% endif %}
   </div>
   <div class="bal-in">
     <label class="sr-only" for="{{ r.field.id_for_label }}">{% if r.is_card %}{% blocktranslate with n=r.thing.name %}What you owe on {{ n }}{% endblocktranslate %}{% else %}{% blocktranslate with n=r.thing.name %}What {{ n }} holds{% endblocktranslate %}{% endif %}</label>

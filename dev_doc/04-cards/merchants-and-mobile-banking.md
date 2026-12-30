@@ -111,3 +111,19 @@ owed = কার্ডে দেওয়া − merchant-এর cut − ফে�
     - `statement_day(today, day)` আর `next_statement(today, m)` merchant-এর দিন নেয়। পাতায় "(Their own day.)", বা Never হলে "No monthly statement for them — you turned it off…"।
     - দৈনিক run (`email.run_merchants`) এখন সেই মানুষদেরও ধরে যাঁদের কোনো merchant-এর নিজের দিন আছে। আগে কোনো একটি merchant-এর ইমেইল না থাকলে (`exclude` বহু-মানের সম্পর্কে) পুরো মানুষটিই বাদ পড়তেন — সেটা ঠিক করা হয়েছে (একই `filter()`-এ সব শর্ত)।
 - বাটনগুলো ("Email a reminder now", "Email the statement") admin-এর ঘণ্টার সীমায় পড়ে — [অপব্যবহার ঠেকানোর সীমা](../07-platform/rate-limits.md)।
+
+## একই দিনে কয়েকবার দিলে (৩০ ডিসেম্বর ২০২৬)
+
+QR-এ একবারে সীমিত টাকা যায়, তাই একই মার্চেন্টকে একদিনে কয়েকবার দেওয়া হয়। ফর্মে ("Cash through a merchant") পরিমাণের নিচে **"Paid them more than once? Add another amount"**:
+
+- বাকি পরিমাণগুলো লুকানো ঘর `more`-এ যায় ("5000,7000")। একবারে সর্বোচ্চ `MOST_AT_ONCE` = ২০টা। নতুন এন্ট্রিতেই শুধু; বদলানোর ফর্মে নেই।
+- **যাচাই মোট টাকার ওপর:** লিমিট, cut, "What did the merchant do with it?" (বিল দিল বা ফেরত দিল = একটাই রেকর্ড, মোট টাকার)।
+- **সেভ হয় আলাদা আলাদা** `CardEntry` (`EntryForm.save_others`), কারণ ব্যাংকের তালিকায় আলাদা থাকে ও মেলাতে হয়। cut আকার অনুযায়ী ভাগ হয় (`_share`), পয়সা মিলিয়ে, কোনোটা শূন্যের নিচে নয়। কার্ড, দিন, নোট, ফেরতের সময় সবগুলোর একই।
+- ভুল হলে কিছুই সেভ হয় না, ঘরগুলো যেমন ছিল থাকে (`guide.more`)।
+- পাতায় `first` + `more` = `amount`; বাকি সব হিসাব (`amount` থেকে) আগের মতোই।
+
+**নিজে থেকে বাছা:** একটাই চালু মার্চেন্ট থাকলে, বা আজ যাকে দেওয়া হয়েছে, সে আগে থেকেই বাছা থাকে (`_likely_merchant`)। `?card=<pk>` দিলে কার্ডটা বাছা থাকে।
+
+**মার্চেন্টের পাতা ও তালিকায় cut:** সেভ করা হার আর শেষবার নেওয়া হার আলাদা হলে শেষবারেরটা বলা হয়: "Kept 1.5% last time" (`MerchantRow.took`, বাড়তি query ছাড়া)।
+
+টেস্ট: [test_paid_more_than_once.py](../../apps/cards/tests/test_paid_more_than_once.py)

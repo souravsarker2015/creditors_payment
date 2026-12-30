@@ -67,6 +67,19 @@
               <button type="button" role="radio" class="seg-item" :class="src === 'merchant' && 'is-active'" :aria-checked="src === 'merchant'" @click="src = 'merchant'">{% include "partials/icon.html" with name="banknotes" %}<span class="cc-long">{% translate "A merchant paid it" %}</span><span class="cc-short">{% translate "Merchant" %}</span></button>
             </div>
           </div>
+        {% elif field.name == "more" %}
+          {{ field }}
+          <div class="field me-box">
+            <template x-for="(p, i) in more" :key="p.key">
+              <div class="me-row"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span>
+                <input type="text" class="form-input me-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" x-model="p.amount" @keydown.enter.prevent="addMore()" aria-label="{% translate "Amount of another payment" %}"></div>
+                <button type="button" class="btn btn-ghost btn-icon" @click="more.splice(i, 1)" aria-label="{% translate "Remove this payment" %}">{% include "partials/icon.html" with name="x" %}</button></div>
+            </template>
+            {% translate "%(n)s payments, %(a)s in all" as t_me_all %}
+            <p class="me-all" x-show="moreCount() > 1" x-cloak aria-live="polite" x-text="'{{ t_me_all|escapejs }}'.replace('%(n)s', moreCount()).replace('%(a)s', taka(num(amount)))"></p>
+            <button type="button" class="link split-add" @click="addMore()">{% include "partials/icon.html" with name="plus" %}<span>{% translate "Paid them more than once? Add another amount" %}</span></button>
+            <p class="help" x-show="more.length" x-cloak>{% translate "Each is saved on its own, as the bank lists them. The card, the day and their cut are the same for all." %}</p>
+          </div>
         {% elif field.name == "then" %}
           <div class="cc-then">
           <div class="field">
@@ -407,7 +420,7 @@
   {% endif %}
 
   <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-    <a href="{% url 'card_guide' %}#what-to-tap" class="link text-sm">{% include "partials/icon.html" with name="info" %}{% translate "Not sure this is the right one? See what to record when" %}</a>
+    <a href="{% url 'card_guide' %}#what-to-tap" class="link text-sm inline-flex items-start gap-1">{% include "partials/icon.html" with name="info" %}<span>{% translate "Not sure this is the right one? See what to record when" %}</span></a>
     {% if obj %}
     <form method="post" action="{% url 'card_entry_delete' obj.pk %}" data-confirm="{% translate "Delete this record? What you owe and the wallet's balance change back. You can undo it from Recently deleted." %}" data-confirm-after="back">
       {% csrf_token %}
@@ -428,6 +441,7 @@ document.addEventListener("alpine:init", function () {
       cur: g.cur || "bdt", usd: g.usdAmount || "", usdRate: g.usdRate || "", rateTyped: !!g.usdRate, addFee: !!g.addFee, g: g,
       holder: g.holder || "", category: g.category || "", catAuto: "", catFrom: "", catOff: !!g.category,
       parts: [], partKey: 0, remember: !!g.remember, justLinked: false, g: g, mt: {}, wayKept: "",
+      first: g.amount, more: [], moreKey: 0,
       noteText: "", keep: g.keep || "", keepTyped: !!g.keep,
       takenAt: g.takenAt || "", backDay: g.backDay || "", backTime: g.backTime || "",
       init: function () {
@@ -435,6 +449,14 @@ document.addEventListener("alpine:init", function () {
         var splitEl = this.$root.querySelector("[name=splits]");
         if (splitEl && splitEl.value) {          // editing a split purchase, or the form came back with an error
           try { JSON.parse(splitEl.value).forEach(function (p) { self.parts.push({ key: ++self.partKey, category: String(p.category || ""), amount: String(p.amount || "") }); }); } catch (e) { }
+        }
+        // paid the merchant more than once that day: `amount` is all of it, so what's free, their cut and what comes back follow it
+        if (this.$root.querySelector("[name=more]")) {
+          (g.more || []).forEach(function (a) { self.more.push({ key: ++self.moreKey, amount: a }); });
+          var whole = function () { self.amount = self.more.length ? String(Math.round((self.num(self.first) + self.more.reduce(function (t, p) { return t + self.num(p.amount); }, 0)) * 100) / 100) : self.first; };
+          whole();
+          this.$watch("first", whole);
+          this.$watch("more", whole);
         }
         if (this.cur === "usd") { if (!this.usdRate) this.usdRate = this.cardRate(); this.syncUsd(); }
         this.$watch("usd", function () { self.syncUsd(); });
@@ -521,6 +543,9 @@ document.addEventListener("alpine:init", function () {
       whoCatAfter: function () { var c = this.whoCat(); return c ? c.spent + (this.kind === "refund" ? -1 : 1) * this.mainAmount() : 0; },
       // one purchase split across categories: the other parts; what's left of the amount is "What for?"
       addPart: function () { this.parts.push({ key: ++this.partKey, category: "", amount: "" }); var self = this; this.$nextTick(function () { var s = self.$root.querySelectorAll(".split-row select"); if (s.length) s[s.length - 1].focus(); }); },
+      addMore: function () { this.more.push({ key: ++this.moreKey, amount: "" }); var self = this; this.$nextTick(function () { var s = self.$root.querySelectorAll(".me-amount"); if (s.length) s[s.length - 1].focus(); }); },
+      moreCount: function () { var self = this; return (this.num(this.first) > 0 ? 1 : 0) + this.more.filter(function (p) { return self.num(p.amount) > 0; }).length; },
+      moreText: function () { return this.more.map(function (p) { return String(p.amount || "").trim(); }).filter(Boolean).join(","); },
       partsSum: function () { var self = this; return this.parts.reduce(function (t, p) { return t + self.num(p.amount); }, 0); },
       rest: function () { return Math.round((this.num(this.amount) - this.partsSum()) * 100) / 100; },
       mainAmount: function () { return this.parts.length ? Math.max(this.rest(), 0) : this.num(this.amount); },

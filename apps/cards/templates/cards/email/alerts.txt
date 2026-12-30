@@ -7,8 +7,8 @@
   {{ a.text }}{% if base and a.action %}
   {{ a.action }}: {% if not a.external %}{{ base }}{% endif %}{{ a.action_url }}{% endif %}
 {% endfor %}{% if ready.bills %}
-{% translate "Can you pay this week's bills?" %}
-  {% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}: {{ ready.due|money }}
+{% if ready.late %}{% translate "Can you pay the late bills?" %}{% else %}{% translate "Can you pay this week's bills?" %}{% endif %}
+  {% if ready.late %}{% translate "Late bills, to pay now" %}{% else %}{% blocktranslate with d=ready.by|date:"j M" %}Bills to pay by {{ d }}{% endblocktranslate %}{% endif %}: {{ ready.due|money }}
   {% translate "In your wallets now" %}: {{ ready.wallets|money }}
   {% translate "Merchants still owe you" %}: {{ ready.merchants|money }}
   {% if ready.short %}{% translate "Short by" %}: {{ ready.short|money }}{% else %}{% translate "Enough — left over after" %}: {{ ready.spare|money }}{% endif %}

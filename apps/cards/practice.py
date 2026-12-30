@@ -61,7 +61,7 @@ class Practice:
     @property
     def short(self):
         """What couldn't be paid that can be now."""
-        return max(self.then.short - self.now.short, ZERO)
+        return max(self.then.unpaid - self.now.unpaid, ZERO)
 
     @property
     def first_short(self):
@@ -100,7 +100,7 @@ class Practice:
     def headline(self):
         v = {"m": self.merchant.name, "a": money(self.short), "c": money(self.size)}
         if self.short >= ONE:
-            return (_("%(a)s more of your bills couldn't be paid") if self.now.short >= ONE else _("%(a)s of your bills couldn't be paid")) % v
+            return (_("%(a)s more of your bills couldn't be paid") if self.now.unpaid >= ONE else _("%(a)s of your bills couldn't be paid")) % v
         if self.now.short >= ONE and (self.used or self.lost >= ONE):              # (some can't be paid as it is)
             return (_("No more would go unpaid than now, but %(h)s would be gone") % {"h": money(self.lost)} if self.lost >= ONE
                     else _("No more would go unpaid than now, for %(c)s more") % v if self.more >= ONE

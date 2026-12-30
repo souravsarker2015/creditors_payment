@@ -38,7 +38,7 @@ Needs: g, m (its PlanMonth), today, here. Optional: act (this month: the done bu
     {% if g.route == "merchant" and not compact %}{% who_for plan g as who %}{% if who %}{% include "cards/_plan_who_for.html" %}{% endif %}{% endif %}
     {% if g.route == "merchant" and g.merchant and not compact %}{% risk_for plan g as risk %}{% if risk %}{% include "cards/_plan_risk.html" %}{% endif %}{% include "cards/_plan_cant.html" with why="no" %}{% endif %}
     {% if g.merchant.note %}<p class="m-note">{% include "partials/icon.html" with name="note" %}<span>{{ g.merchant.name }}: {{ g.merchant.note }}</span></p>{% endif %}
-    {% if g.missed and g.route == "merchant" %}<p class="pg-sub pg-hurry">{% blocktranslate with d=g.due|date:"j M" %}Tell them it has to reach the bank by {{ d }}.{% endblocktranslate %}</p>{% endif %}
+    {% if g.missed and g.route == "merchant" %}<p class="pg-sub pg-hurry">{% if g.late %}{% translate "It's late already: ask them to pay the bank today." %}{% else %}{% blocktranslate with d=g.due|date:"j M" %}Tell them it has to reach the bank by {{ d }}.{% endblocktranslate %}{% endif %}</p>{% endif %}
     <p class="pg-sub">{% blocktranslate with c=g.card.name d=g.back_by|date:"j M" %}Clear it with the {{ c }} bill by {{ d }}{% endblocktranslate %}</p>
     {% elif g.kind == "short" %}
     <p class="pg-main">{% blocktranslate with a=g.amount|money %}<strong>{{ a }}</strong> can't be paid — no card has room{% endblocktranslate %}</p>

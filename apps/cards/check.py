@@ -155,7 +155,7 @@ class Result:
     @property
     def short_before(self):
         """Bills up to its pay-by date that can't be paid in full even without this payment."""
-        return _short_upto(self.before, self.info.due)
+        return pl.unpaid([b for b in self.before.bills if b.due <= self.info.due])
 
     @property
     def tone(self):

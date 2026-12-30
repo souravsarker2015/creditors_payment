@@ -1,3 +1,4 @@
+import copy
 import json
 from datetime import date
 from decimal import Decimal
@@ -272,9 +273,10 @@ class CardForm(forms.ModelForm):
         return data
 
 
+MOST_AT_ONCE = 20          # payments to a merchant saved together
 KIND_FIELDS = {
     EntryKind.CASH: ["card", "wallet", "amount", "fee_rate", "fee", "keep", "date", "note"],
-    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "back_day", "back_time", "date", "taken_at", "note"],
+    EntryKind.MERCHANT: ["card", "holder", "merchant", "amount", "more", "fee_rate", "fee", "then", "then_card", "then_wallet", "then_keep", "then_amount", "then_date", "back_day", "back_time", "date", "taken_at", "note"],
     EntryKind.SPEND: ["card", "holder", "currency", "amount", "usd", "usd_rate", "add_fee", "category", "splits", "date", "note"],
     EntryKind.CHARGE: ["card", "charge_type", "holder", "currency", "amount", "usd", "usd_rate", "date", "note"],
     EntryKind.PAY: ["card", "currency", "amount", "usd", "usd_rate", "source", "wallet", "route", "from_card", "merchant", "fee_rate", "fee", "date", "note"],
@@ -405,6 +407,8 @@ class EntryForm(forms.ModelForm):
                                  widget=forms.CheckboxInput(attrs={"x-model": "addFee"}))
     # A purchase split across categories: [{"category": id, "amount": "2000"}, …] — the other parts; the rest is "What for?"
     splits = forms.CharField(required=False, widget=forms.HiddenInput(attrs={":value": "splitsJson()"}))
+    # Paid the same merchant more than once that day (a QR takes only so much at a time): the other amounts, "5000,7000"
+    more = forms.CharField(required=False, widget=forms.HiddenInput(attrs={":value": "moreText()"}))
 
     class Meta:
         model = CardEntry
@@ -452,6 +456,7 @@ class EntryForm(forms.ModelForm):
                     del self.fields[name]
             else:
                 self.fields["amount"].required = False          # in dollars it's worked out (checked in clean)
+                self.fields["amount"].hide_optional = True      # …in taka it's needed: never "(optional)"
                 f = self.fields["usd"]
                 f.label, f.dollar, f.hide_optional = _("Dollars"), True, True
                 f = self.fields["usd_rate"]
@@ -587,6 +592,12 @@ class EntryForm(forms.ModelForm):
             self.fields["fee"].label = _("Their cut")
             self.fields["fee"].help_text = _("What the merchant keeps. They owe you the rest; it isn't added to the card.")
             self.fields["note"].widget.attrs["placeholder"] = _("e.g. for the house rent")
+        self.others = []                             # [(amount, cut)] of the other payments (save_others)
+        if "more" in self.fields:
+            if self.instance.pk:
+                del self.fields["more"]              # saved already: each is its own record
+            else:
+                self.fields["amount"].widget.attrs["x-model"] = "first"          # the page adds them up into `amount`
         if "then" in self.fields:
             self._then_setup(user)
         if "back_day" in self.fields:
@@ -692,6 +703,9 @@ class EntryForm(forms.ModelForm):
         amount = data.get("amount")
         if amount is not None and amount <= 0:
             self.add_error("amount", _("Enter an amount above zero."))
+        first, amounts = amount, self._more_clean(data) if amount and "more" in self.fields else []
+        if amounts:                                  # everything below is about them together: the limit, their cut, what came back
+            amount = data["amount"] = first + sum(amounts)
         if data.get("date") and data["date"] > timezone.localdate():
             self.add_error("date", _("This date is in the future."))
         fee_blank = "fee" in self.fields and data.get("fee") in (None, "")
@@ -760,7 +774,47 @@ class EntryForm(forms.ModelForm):
             self._then_clean(data)
         if "back_day" in self.fields:
             self._back_clean(data)
+        if amounts and not self.errors:
+            self._share(data, first, amounts)
         return data
+
+    def _more_clean(self, data):
+        """The other amounts paid that day, each above zero; empty boxes left out."""
+        out = []
+        for raw in filter(None, (x.strip() for x in (data.get("more") or "").split(","))):
+            try:
+                a = q(Decimal(raw))
+            except ArithmeticError:
+                a = Decimal(0)
+            if not a.is_finite() or a <= 0 or a >= Decimal(10) ** 10:
+                self.add_error("amount", _("One of the other payments isn't an amount above zero."))
+                return []
+            out.append(a)
+        if len(out) >= MOST_AT_ONCE:
+            self.add_error("amount", _("%(n)s payments at once is the most. Save these, then add the rest.") % {"n": MOST_AT_ONCE})
+            return []
+        return out
+
+    def _share(self, data, first, amounts):
+        """The cut, worked out on all of them, shared over the payments by their size to the paisa, none below zero."""
+        whole, fee = data["amount"], data.get("fee") or Decimal(0)
+        cuts, so_far, given = [], Decimal(0), Decimal(0)
+        for a in (first, *amounts):
+            so_far += a
+            cuts.append(q(fee * so_far / whole) - given)
+            given += cuts[-1]
+        data["amount"], data["fee"] = first, cuts[0]
+        self.others = list(zip(amounts, cuts[1:]))
+
+    def save_others(self, entry):
+        """The other payments of that day, each its own record as the bank lists them. Returns them."""
+        out = []
+        for amount, cut in self.others:
+            x = copy.copy(entry)
+            x.pk, x.amount, x.fee, x._state = None, amount, cut, type(entry._state)()
+            x.save()
+            out.append(x)
+        return out
 
     def _keep_clean(self, data):
         """Kept for a bill, or yours to use? Only what differs from usual_keep is a choice worth keeping."""

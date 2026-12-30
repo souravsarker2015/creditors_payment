@@ -4,7 +4,7 @@ piece counted in). Needs: c (check.Check with .together), merchant, rate. Option
 {% endcomment %}<section class="card ck-split">
   <div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=c.together_total|money %}All cards together: up to {{ a }}{% endblocktranslate %}</h2>
     <p class="card-subtitle">{% if short %}{% blocktranslate with a=c.amount|money %}Even split over every card, {{ a }} can't be paid back safely next month. This much can — pay the merchant in parts:{% endblocktranslate %}{% else %}{% translate "The most you can take today, paid in parts, one with each card — checked together, every bill next month is still paid in full." %}{% endif %}</p></div></div>
-  {% if c.together_later %}<ul class="card-body ck-reasons !mt-0">{% include "cards/_check_later.html" with x=c.together_later %}</ul>{% endif %}
+  {% if c.together_later %}<ul class="ck-reasons ck-later">{% include "cards/_check_later.html" with x=c.together_later %}</ul>{% endif %}
   <ul class="ledger">
     {% for p in c.together %}
     <li class="ledger-row">

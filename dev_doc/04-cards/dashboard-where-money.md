@@ -63,3 +63,10 @@
 ## Test
 
 [test_where_sms_letter.py](../../apps/cards/tests/test_where_sms_letter.py), [test_from_sms.py](../../apps/cards/tests/test_from_sms.py), দুই ভাগের জন্য [test_overview_parts.py](../../apps/cards/tests/test_overview_parts.py)
+
+## দেরি হওয়া বিল (৩০ ডিসেম্বর ২০২৬)
+
+- **একবারই বলা হয়:** দেরি হওয়া বিলও "Pay this now" বাক্সেই, নিচে এক লাইনে তার ফল (`_late_line.html`): মিনিমামও না দিলে লেট ফি ও CIB, মিনিমাম দিলে মাসে কত সুদ। তাই ওই বিলের আলাদা সতর্কতা পাতায় আসে না (`dashboard_view`-এর `shown`); ঘণ্টা ও ইমেইলে আসে। অটো-ডেবিটের কার্ডের সতর্কতা থাকে, কারণ সেখানে "ব্যাংক নিয়ে থাকলে লিখে রাখুন" বোতাম আছে।
+- **চলে যাওয়া তারিখ দিয়ে "by" বলা হয় না:** সব বিলই দেরি হলে `alerts.Ready.late` সত্য, তখন লেখা "You can pay all of it today", "Late bills: …"। পরিকল্পনার ধাপ, প্রথমবারের ধাপে ধাপে দেখানো, সতর্কতা ও ইমেইলেও একই নিয়ম।
+
+টেস্ট: [test_late_words.py](../../apps/cards/tests/test_late_words.py)

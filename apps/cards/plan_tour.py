@@ -22,7 +22,7 @@ def steps(plan, is_set, picks=()):
     if first is None:
         return []
     cards = {b.card.pk for b in plan.setup.bills if b.amount - b.annual >= ONE}
-    out = [{"kind": "owe", "total": plan.total, "cards": len(cards), "bill": first}]
+    out = [{"kind": "owe", "total": plan.total, "cards": len(cards), "bill": first, "late": first.due < plan.today}]
     parts = [(b, p) for b in plan.bills for p in b.parts]
     ready = plan.owed_by_merchants + sum((a for _w, a in plan.waiting), Decimal(0))
     if ready >= ONE:
@@ -32,6 +32,6 @@ def steps(plan, is_set, picks=()):
     roll = next(((b, p) for b, p in parts if p.kind == "roll"), None)
     way = plan.way
     out.append({"kind": "card", "bill": roll[0] if roll else None, "part": roll[1] if roll else None, "way": way, "until": plan.last_roll if roll else None,
-                "free_cut": bool(way and way.merchant and sv.q(way.rate) == 0), "set": is_set, "short": plan.short})
+                "free_cut": bool(way and way.merchant and sv.q(way.rate) == 0), "set": is_set, "short": plan.unpaid})
     out.append({"kind": "clear", "set": is_set, "free_by": plan.free_by, "cost": plan.cost, "usual": plan.usual})
     return out

@@ -76,7 +76,7 @@ def _looks(user, today):
     from apps.cards import services as sv
     from apps.cards.held import saved_plan
     from apps.cards.views import _today_steps
-    from apps.wallets.check import overdue
+    from apps.wallets.check import overdue, sooner
 
     states, data = sv.states(user, today), saved_plan(user)
     if states and "monthly" in data:
@@ -95,6 +95,11 @@ def _looks(user, today):
     if found:
         yield Do(today, _("Check your balances"), _("Last checked on %(d)s") % {"d": date_format(found[0], "j M")} if found[1] else _("Never checked yet"),
                  reverse("wallet_check"), "wallet", act=_("Check now"), act_url=reverse("wallet_check"))
+    else:
+        again = sooner(user, today, ServerSettings.current().balance_check_days)
+        if again:
+            yield Do(today, _("%(names)s: check it a bit sooner") % {"names": ", ".join(x.name for x in again)}, _("Corrected in most of its last checks"),
+                     reverse("wallet_check"), "wallet", act=_("Check now"), act_url=reverse("wallet_check"))
 
 
 def _settled(user, today):

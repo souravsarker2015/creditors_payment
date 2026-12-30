@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{{ m.name }} | FinTrack{% endblock %}
 {% block content %}
 <div class="page-medium stack">
@@ -10,7 +10,7 @@
         <h1 class="page-title">{{ m.name }}</h1>
         {% if not m.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% endif %}
       </div>
-      <p class="page-subtitle">{% if m.cut_now %}{% blocktranslate with x=m.cut_now|floatformat:"-2" %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
+      <p class="page-subtitle">{% if row.took is not None %}{% blocktranslate with x=row.took|pct %}Kept {{ x }}% last time{% endblocktranslate %}{% if m.cut_now %}, {% blocktranslate with x=m.cut_now|pct %}usually {{ x }}%{% endblocktranslate %}{% endif %}{% elif m.cut_now %}{% blocktranslate with x=m.cut_now|pct %}Usually keeps {{ x }}%{% endblocktranslate %}{% else %}{% translate "Takes no cut" %}{% endif %}{% if m.phone %} · <a href="tel:{{ m.phone }}" class="link">{{ m.phone }}</a>{% endif %}{% if m.note %} · {{ m.note }}{% endif %}</p>
     </div>
     <div class="page-actions">
       {% if row.moves %}{% url 'card_merchant_export' m.pk as dl_url %}{% translate "Every payment, what came back, what they still hold — and by when" as dl_label %}

@@ -13,7 +13,7 @@ The pay plan's first-time walk, told with your own figures (plan_tour.py): one s
       {% if s.kind == "owe" %}
       <p class="tw-label">{% translate "You owe on your cards" %}</p>
       <p class="tw-big">{{ s.total|money }}</p>
-      <p>{% if s.cards > 1 %}{% blocktranslate with n=s.cards c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}On {{ n }} cards. The first to pay is the {{ c }} bill: <b>{{ a }}</b> by <b>{{ d }}</b>.{% endblocktranslate %}{% else %}{% blocktranslate with c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}The first to pay is the {{ c }} bill: <b>{{ a }}</b> by <b>{{ d }}</b>.{% endblocktranslate %}{% endif %}</p>
+      <p>{% if s.cards > 1 %}{% blocktranslate with n=s.cards %}On {{ n }} cards.{% endblocktranslate %} {% endif %}{% if s.late %}{% blocktranslate with c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}The first to pay is the {{ c }} bill: <b>{{ a }}</b>. It was due on {{ d }}, so pay it today.{% endblocktranslate %}{% else %}{% blocktranslate with c=s.bill.card.name a=s.bill.amount|money d=s.bill.due|date:"j M" %}The first to pay is the {{ c }} bill: <b>{{ a }}</b> by <b>{{ d }}</b>.{% endblocktranslate %}{% endif %}</p>
       {% elif s.kind == "have" %}
       <p class="tw-label">{% translate "Some of it is yours already" %}</p>
       <p class="tw-big" data-tone="good">{{ s.total|money }}</p>

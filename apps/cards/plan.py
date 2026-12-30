@@ -691,6 +691,16 @@ class PlanMonth:
         return sorted(out.items(), key=lambda kv: -kv[1])
 
 
+def unpaid(bills):
+    """What can't be paid of these bills, each taka once (Plan.unpaid says why)."""
+    fresh, most, left = ZERO, ZERO, {}
+    for b in bills:
+        fresh += max(b.short - b.carried, ZERO)
+        left[b.card.pk] = b.short
+        most = max(most, sum(left.values(), ZERO))
+    return min(fresh, most)
+
+
 @dataclass
 class Plan:
     months: list
@@ -768,6 +778,13 @@ class Plan:
     @property
     def first_short(self):
         return next((b for m in self.months for b in m.bills if b.short > 0), None)
+
+    @property
+    def unpaid(self):
+        """What can't be paid, each taka once: the figure to show. (`short` counts what moves to the next bill again there, every month
+        it stays unpaid: right for telling which of two plans is worse, far too much to tell a person.) Without the bank's interest and
+        late fees on it; never more than is unpaid at one time."""
+        return unpaid(self.bills)
 
     @property
     def soon(self):

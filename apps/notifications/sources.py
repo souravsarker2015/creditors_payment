@@ -364,11 +364,14 @@ def year(user, today, s):
 
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
-    from apps.wallets.check import overdue
+    from apps.wallets.check import overdue, sooner
 
     found = overdue(user, today, s.balance_check_days)
     if not found:
-        return []
+        again = sooner(user, today, s.balance_check_days)          # wrong again and again: those few, after half the days
+        return [(Kind.DUE, Level.INFO, _("%(names)s: check it a bit sooner") % {"names": ", ".join(x.name for x in again)},
+                 _("It had to be corrected in most of its last checks. A look now, while you still remember, finds what was forgotten."),
+                 reverse("wallet_check"), "balances-soon:" + ",".join(f"{x._meta.model_name[0]}{x.pk}:{x.checked_on}" for x in again))] if again else []
     last, ever = found
     days = (today - last).days
     return [(Kind.DUE, Level.INFO, _("Do your balances still match?"),

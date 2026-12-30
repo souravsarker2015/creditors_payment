@@ -249,7 +249,7 @@ def facts(c):
             lines.append(f"Everyday shopping on the cards is counted in the plan: {money(p.usual)} a month (they said so). 'Clear' below means the debt is "
                          "gone and only that month's shopping is on the cards.")
         lines.append(f"The plan: everything owed {money(p.total)}; {clear}; merchants' cuts{' and charges' if p.charged else ''} on the way {money(p.cost)}"
-                     + (f"; NOT COVERED in all {money(p.short)}" if p.short else "") + ".")
+                     + (f"; NOT COVERED in all {money(p.unpaid)}" if p.unpaid else "") + ".")
         if p.own_from:
             lines.append(f"From {_month_name(p.own_from)}, own money alone pays every bill (no more merchant steps).")
         tg = pl.targets(setup, c.overrides)
@@ -307,8 +307,8 @@ def _month(c, key):
 
 def _summary(p):
     out = [f"Clear by: {_d(p.free_by) if p.free_by else 'not within 3 years'}.", f"Merchants' cuts in all: {money(p.cost)}."]
-    if p.short:
-        out.append(f"NOT COVERED: {money(p.short)}.")
+    if p.unpaid:
+        out.append(f"NOT COVERED: {money(p.unpaid)}.")
     if p.own_from:
         out.append(f"Own money alone pays every bill from {_month_name(p.own_from)}.")
     return out

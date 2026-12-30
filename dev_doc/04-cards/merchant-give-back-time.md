@@ -70,3 +70,8 @@ worker প্রতি মিনিটে ("merchant promises")। worker না
 ## টেস্ট
 
 [test_promise.py](../../apps/cards/tests/test_promise.py), সময়ের আগের কথা: [test_claims.py](../../apps/cards/tests/test_claims.py) (`SoonTests`)
+
+## এক লাইনে একসাথে (৩০ ডিসেম্বর ২০২৬)
+
+মার্চেন্টের পাতার "What they hold, and by when"-এ একই দিন, একই কার্ড ও একই ফেরতের সময়ের পেমেন্টগুলো এক লাইনে (`views._Held`), নিচে আলাদা পরিমাণগুলো।
+সেখানে "Set when they'll give it back" সবগুলোর জন্য একবারেই সময় বসায় (`promise_view` অনেক `entry` নেয়)।

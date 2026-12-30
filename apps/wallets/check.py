@@ -3,7 +3,8 @@
 Only what is typed is touched: an empty box leaves that one as it is. A difference is saved the same way as on the wallet's or the
 card's own page (a wallet correction, a card "Balance corrected" record), so the history still adds up and either can be removed again.
 `checked_on` on the wallet and the card says when each was last looked at, the same one included. When none has been for
-ServerSettings.balance_check_days, the bell asks (notifications/sources.balances).
+ServerSettings.balance_check_days, the bell asks (notifications/sources.balances). One that had to be corrected in two of its last three
+checks is asked about after half of that (sooner()).
 """
 from dataclasses import dataclass
 from datetime import timedelta
@@ -18,6 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _, ngettext
 
+from apps.core.matched import past
 from apps.core.templatetags.ui import money, signed_money
 
 from .models import Adjustment, Wallet
@@ -32,6 +34,11 @@ class Row:
     url: str
     missing: str             # where to write down what was forgotten, when the money is less (a card: when more is owed)
     field: object = None     # the form's box
+
+    @property
+    def often_off(self):
+        p = past(self.thing)
+        return bool(p and p.often_off)
 
     @property
     def days(self):
@@ -71,6 +78,21 @@ def overdue(user, today, every):
     """(day, ever checked) when nobody has looked for `every` days (0: never asks), or None."""
     last = last_checked(user) if every else None
     return last if last and today - last[0] >= timedelta(days=every) else None
+
+
+def half(every):
+    return max(every // 2, 1) if every else 0
+
+
+def sooner(user, today, every):
+    """The wallets and cards that were wrong again and again (matched.Past.often_off), once half of the days have gone by."""
+    from apps.cards.models import Card
+
+    if not every:
+        return []
+    return [x for model in (Wallet, Card)
+            for x in model.objects.filter(user=user, is_active=True, checked_on__lte=today - timedelta(days=half(every)))
+            if (p := past(x)) and p.often_off]
 
 
 class CheckForm(forms.Form):
@@ -114,6 +136,7 @@ def _save(user, typed, today):
 
 @login_required
 def check_view(request):
+    from apps.accounts.models import ServerSettings
     from apps.cards.models import Card
     from apps.cards.views import _over_warning as over_warning
 
@@ -137,7 +160,7 @@ def check_view(request):
         return redirect("wallet_check")
     wallets, cards = [r for r in every if not r.is_card], [r for r in every if r.is_card]
     return render(request, "wallets/check.html", {
-        "wallets": wallets, "cards": cards, "all": every, "form": form, "today": timezone.localdate(),
+        "wallets": wallets, "cards": cards, "all": every, "form": form, "today": timezone.localdate(), "half": half(ServerSettings.current().balance_check_days),
         "done": sum(1 for r in every if r.days == 0),
         "held": money(sum((r.shown for r in wallets), Decimal(0))), "owed": money(sum((r.shown for r in cards), Decimal(0))),
     })

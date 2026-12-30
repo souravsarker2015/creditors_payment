@@ -151,7 +151,7 @@ def _without(b, bill, plan):
     if now is None:
         return None
     return (now.own + now.rolled - bill.own - bill.rolled, list({p.card.pk: p.card for p in now.parts if p.kind == "roll"}.values()),
-            max(gone.short - plan.short, ZERO), max(gone.cost - plan.cost, ZERO))
+            max(gone.unpaid - plan.unpaid, ZERO), max(gone.cost - plan.cost, ZERO))
 
 
 def asked_again(data, merchant):

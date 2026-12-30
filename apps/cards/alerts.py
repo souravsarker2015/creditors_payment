@@ -63,6 +63,7 @@ class Ready:
     wallets: Decimal = ZERO      # in your wallets now (those in use, above zero)
     merchants: Decimal = ZERO    # merchants owe you
     room: list = field(default_factory=list)    # (card, free) other cards with room, most first
+    late: bool = False           # every one of them is past its day: "by 20 Dec" makes no sense any more
 
     @property
     def have(self):
@@ -130,6 +131,7 @@ def ready(user, today, states, merchants, plan=None):
             r.by = max(r.by or b.due, b.due)
     if not r.bills:
         return r
+    r.late = r.by < today
     held = balances(user)
     r.wallets = sum((max(held.get(w.pk, w.opening_balance), ZERO) for w in Wallet.objects.filter(user=user, is_active=True)), ZERO)
     # …not what a merchant usually takes longer to give back than there is time (turnaround.py)
@@ -283,7 +285,8 @@ def plan_steps(user, today, states, merchants, plan=None):
                     title = _("Missed the day — today: %(c)s, pay %(m)s %(t)s by card for the %(b)s bill (%(due)s)") % {
                         **v, "m": g.merchant.name if g.merchant else _("a merchant"), "t": money(g.charge)}
                     text = _("They pay %(bills)s — or give you the cash for it.") % {"bills": bills}
-                hurry = (_("Ask them to pay it today — tell them it has to reach the bank by %(d)s.") % {"d": _d(g.due)}
+                hurry = (_("It's late already: ask them to pay the bank today.") if g.route == "merchant" and g.late else
+                         _("Ask them to pay it today — tell them it has to reach the bank by %(d)s.") % {"d": _d(g.due)}
                          if g.route == "merchant" else "" if g.route == "wallet" else _("Paying it straight from the card reaches the bank at once."))
                 text = _("It was planned for %(p)s.") % {"p": _d(g.planned)} + " " + text + " " + hurry
             out.append(Alert(key, level, title, " ".join(x for x in (first, text, back) if x), plan_url, act, act_url, g.on,
@@ -1165,7 +1168,8 @@ def build(user, today, states=None, merchants=None, plan=None):
     if covered:                                   # not enough in the wallets, but the pay plan has a way for every bill
         out.append(Alert(
             f"cover:{r.by.isoformat()}", "info",
-            _("Bills due by %(by)s: %(due)s — your plan covers them") % {"by": _d(r.by), "due": money(r.due)},
+            (_("Late bills: %(due)s — your plan covers them") if r.late else _("Bills due by %(by)s: %(due)s — your plan covers them")) % {
+                "by": _d(r.by), "due": money(r.due)},
             pl_.cover_text(covered, r.wallets), reverse("card_plan") + "#glance", _("See the steps"), reverse("card_plan") + "#glance", r.by))
     elif r.short > 0:
         tip = ""
@@ -1174,8 +1178,10 @@ def build(user, today, states=None, merchants=None, plan=None):
             tip = " " + _("%(card)s has %(free)s free — it could pay part of a bill (with its fee).") % {"card": card, "free": money(free)}
         out.append(Alert(
             f"short:{r.by.isoformat()}", "critical",
-            _("Not enough money ready for this week's bills — short by %(short)s") % {"short": money(r.short)},
-            _("Bills due by %(by)s: %(due)s. In your wallets: %(wallets)s · merchants owe you: %(merchants)s.") % {
+            (_("Not enough money ready for the late bills — short by %(short)s") if r.late else
+             _("Not enough money ready for this week's bills — short by %(short)s")) % {"short": money(r.short)},
+            (_("Late bills: %(due)s. In your wallets: %(wallets)s · merchants owe you: %(merchants)s.") if r.late else
+             _("Bills due by %(by)s: %(due)s. In your wallets: %(wallets)s · merchants owe you: %(merchants)s.")) % {
                 "by": _d(r.by), "due": money(r.due), "wallets": money(r.wallets), "merchants": money(r.merchants)} + tip,
             reverse("card_dashboard"), when=r.by))
     out.sort(key=lambda a: (LEVELS[a.level], a.when or today, a.title))

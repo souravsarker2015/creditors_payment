@@ -110,3 +110,45 @@ class CheckTests(TestCase):
         self.client.force_login(other)
         self.assertContains(self.client.get(self.url), "Nothing to check yet")
         self.assertEqual(check.last_checked(other), None)
+
+
+class SoonerTests(TestCase):
+    """Corrected in two of its last three checks: asked about after half of the days."""
+
+    def setUp(self):
+        self.me = User.objects.create_user("me", password="pw12345!")
+        self.client.force_login(self.me)
+        self.today = date.today()
+        self.s = ServerSettings.current()
+        self.s.balance_check_days = 30
+        self.s.save()
+        self.bkash = self.wallet("bKash", ("-40", "0", "-55"))
+        self.cash = self.wallet("Cash", ("0", "0", "-300"))
+
+    def wallet(self, name, fixes, ago=15):
+        return Wallet.objects.create(user=self.me, name=name, opening_balance=D(100), checked_on=self.today - timedelta(days=ago), match_log=[
+            {"day": (self.today - timedelta(days=ago + 30 * i)).isoformat(), "balance": "100.00", "fixed": f} for i, f in enumerate(fixes)])
+
+    def test_only_the_one_that_is_often_wrong(self):
+        self.assertEqual(check.sooner(self.me, self.today, 30), [self.bkash])
+        self.assertEqual(check.sooner(self.me, self.today - timedelta(days=1), 30), [])
+        self.assertEqual(check.sooner(self.me, self.today, 0), [])
+        Wallet.objects.filter(pk=self.bkash.pk).update(is_active=False)
+        self.assertEqual(check.sooner(self.me, self.today, 30), [])
+
+    def test_cents_and_older_ones_dont_count(self):
+        self.wallet("Nagad", ("0.40", "-0.90", "-55"))
+        self.wallet("Rocket", ("0", "0", "-70", "-80", "-90"))
+        self.assertEqual(check.sooner(self.me, self.today, 30), [self.bkash])
+
+    def test_the_bell_says_it_and_the_whole_check_comes_first(self):
+        (n,) = sources.balances(self.me, self.today, self.s)
+        self.assertEqual(n[2], "bKash: check it a bit sooner")
+        self.assertEqual(sources.balances(self.me, self.today + timedelta(days=1), self.s)[0][5], n[5])           # the same key: said once
+        later = self.today + timedelta(days=15)
+        self.assertEqual(sources.balances(self.me, later, self.s)[0][2], "Do your balances still match?")
+
+    def test_the_page_says_how_often(self):
+        r = self.client.get(reverse("wallet_check"))
+        self.assertContains(r, "Corrected in most of its last checks: look at it every 15 days.", 1)
+        self.assertContains(self.client.get(reverse("week")), "bKash: check it a bit sooner")

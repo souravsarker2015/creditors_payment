@@ -113,6 +113,11 @@ class Past:
         return sum(1 for c in self.checks if not c.fixed)
 
     @property
+    def often_off(self):
+        """Corrected in at least two of its last three checks: something is forgotten again and again. Cents don't count."""
+        return sum(1 for c in self.checks[:3] if c.size >= NEAR) >= 2
+
+    @property
     def off(self):
         """All the corrections together, + and − apart from each other's cancelling: how much went unwritten."""
         return sum((c.size for c in self.checks), ZERO)

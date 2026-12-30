@@ -63670,3 +63670,97 @@ msgstr "না"
 msgctxt "a check"
 msgid "matched"
 msgstr "মিলেছে"
+
+msgid "It's late already: ask them to pay the bank today."
+msgstr "দেরি হয়েই গেছে: আজই ব্যাংকে দিতে বলুন।"
+
+msgid "Late bills: %(due)s — your plan covers them"
+msgstr "দেরি হওয়া বিল: %(due)s — আপনার পরিকল্পনায় মিটে যায়"
+
+msgid "Not enough money ready for the late bills — short by %(short)s"
+msgstr "দেরি হওয়া বিলের জন্য যথেষ্ট টাকা হাতে নেই — কম পড়ছে %(short)s"
+
+msgid "Late bills: %(due)s. In your wallets: %(wallets)s · merchants owe you: %(merchants)s."
+msgstr "দেরি হওয়া বিল: %(due)s। আপনার ওয়ালেটে: %(wallets)s · মার্চেন্টদের কাছে পাওনা: %(merchants)s।"
+
+msgid "One of the other payments isn't an amount above zero."
+msgstr "অন্য পেমেন্টগুলোর একটা শূন্যের বেশি কোনো পরিমাণ নয়।"
+
+msgid "%(n)s payments at once is the most. Save these, then add the rest."
+msgstr "একবারে সবচেয়ে বেশি %(n)sটা পেমেন্ট। এগুলো সেভ করুন, তারপর বাকিগুলো যোগ করুন।"
+
+msgid "Your plan covers the late bills."
+msgstr "দেরি হওয়া বিলগুলো আপনার পরিকল্পনায় মিটে যায়।"
+
+msgid "%(a)s short for the late bills."
+msgstr "দেরি হওয়া বিলের জন্য %(a)s কম আছে।"
+
+msgid "You can pay all of it today, with %(a)s left over."
+msgstr "আজই পুরোটা দিতে পারবেন, তারপরও %(a)s থাকবে।"
+
+msgid "On %(n)s cards."
+msgstr "%(n)sটা কার্ডে।"
+
+msgid "The first to pay is the %(c)s bill: <b>%(a)s</b>. It was due on %(d)s, so pay it today."
+msgstr "আগে দিতে হবে %(c)s-এর বিল: <b>%(a)s</b>। শেষ দিন ছিল %(d)s, তাই আজই দিন।"
+
+msgid "Can you pay the late bills?"
+msgstr "দেরি হওয়া বিলগুলো দিতে পারবেন?"
+
+msgid "Late bills, to pay now"
+msgstr "দেরি হওয়া বিল, এখনই দিতে হবে"
+
+msgid "Amount of another payment"
+msgstr "আরেকটা পেমেন্টের পরিমাণ"
+
+msgid "Remove this payment"
+msgstr "এই পেমেন্টটা বাদ দিন"
+
+msgid "%%(n)s payments, %%(a)s in all"
+msgstr "%%(n)sটা পেমেন্ট, মোট %%(a)s"
+
+msgid "Paid them more than once? Add another amount"
+msgstr "একাধিকবার দিয়েছেন? আরেকটা পরিমাণ যোগ করুন"
+
+msgid "Each is saved on its own, as the bank lists them. The card, the day and their cut are the same for all."
+msgstr "প্রতিটা আলাদা করে সেভ হয়, ব্যাংকের তালিকায় যেমন থাকে। কার্ড, দিন আর তাদের cut সবগুলোর একই।"
+
+msgid "Kept %(x)s%% last time"
+msgstr "গতবার %(x)s%% রেখেছেন"
+
+msgid "usually %(x)s%%"
+msgstr "সাধারণত %(x)s%%"
+
+msgid "took %(x)s%% last time"
+msgstr "গতবার %(x)s%% নিয়েছেন"
+
+msgid "It had to be corrected in most of its last checks. A look now, while you still remember, finds what was forgotten."
+msgstr "শেষ কয়েকবার মেলানোর বেশিরভাগ সময় ঠিক করতে হয়েছে। মনে থাকতে থাকতে এখনই দেখলে কী লেখা হয়নি তা বের হবে।"
+
+msgid "%(names)s: check it a bit sooner"
+msgstr "%(names)s: একটু আগেই মিলিয়ে নিন"
+
+msgid "Corrected in most of its last checks"
+msgstr "শেষ কয়েকবারের বেশিরভাগ সময় ঠিক করতে হয়েছে"
+
+msgid "Not even the minimum was paid: a late fee of %(f)s is likely, and the bank tells the credit bureau (CIB). Pay at least %(m)s today."
+msgstr "মিনিমামও দেওয়া হয়নি: %(f)s লেট ফি লাগতে পারে, আর ব্যাংক ক্রেডিট ব্যুরোকে (CIB) জানায়। আজই অন্তত %(m)s দিন।"
+
+msgid "Not even the minimum was paid: a late fee is likely, and the bank tells the credit bureau (CIB). Pay at least %(m)s today."
+msgstr "মিনিমামও দেওয়া হয়নি: লেট ফি লাগতে পারে, আর ব্যাংক ক্রেডিট ব্যুরোকে (CIB) জানায়। আজই অন্তত %(m)s দিন।"
+
+msgid "The minimum is paid, so there's no late fee. Interest is about %(x)s a month until all of it is paid."
+msgstr "মিনিমাম দেওয়া হয়েছে, তাই লেট ফি নেই। পুরোটা না দেওয়া পর্যন্ত মাসে প্রায় %(x)s সুদ।"
+
+msgid "The minimum is paid, so there's no late fee. Interest runs until all of it is paid."
+msgstr "মিনিমাম দেওয়া হয়েছে, তাই লেট ফি নেই। পুরোটা না দেওয়া পর্যন্ত সুদ চলে।"
+
+msgid "%(n)s payment is recorded."
+msgid_plural "%(n)s payments are recorded, each on its own as the bank lists them."
+msgstr[0] "%(n)sটা পেমেন্ট লেখা হয়েছে।"
+msgstr[1] "%(n)sটা পেমেন্ট লেখা হয়েছে, প্রতিটা আলাদা করে, ব্যাংকের তালিকায় যেমন থাকে।"
+
+msgid "Corrected in most of its last checks: look at it every day."
+msgid_plural "Corrected in most of its last checks: look at it every %(n)s days."
+msgstr[0] "শেষ কয়েকবারের বেশিরভাগ সময় ঠিক করতে হয়েছে: প্রতিদিন মিলিয়ে নিন।"
+msgstr[1] "শেষ কয়েকবারের বেশিরভাগ সময় ঠিক করতে হয়েছে: %(n)s দিন পরপর মিলিয়ে নিন।"

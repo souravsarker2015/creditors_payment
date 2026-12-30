@@ -26,7 +26,8 @@
       <div class="cc-item">
         {% include "cards/_card.html" with st=s %}
         <p class="cc-next">
-          {% if s.to_pay %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} to pay by {{ d }}{% endblocktranslate %}
+          {% if s.to_pay.overdue %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} was due {{ d }}{% endblocktranslate %}
+          {% elif s.to_pay %}{% blocktranslate with a=s.to_pay.left|money d=s.to_pay.due|date:"j M" %}{{ a }} to pay by {{ d }}{% endblocktranslate %}
           {% elif s.next_new > 0 %}{% blocktranslate with d=s.next_bill|date:"j M" a=s.next_new|money p=s.next_due|date:"j M" %}Next bill {{ d }} · {{ a }} so far · pay by {{ p }}{% endblocktranslate %}
           {% else %}{% blocktranslate with d=s.next_bill|date:"j M" %}Next bill {{ d }} · nothing on it yet{% endblocktranslate %}{% endif %}
         </p>
