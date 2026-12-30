@@ -154,7 +154,8 @@ def _list_report(request, contributors, status, query, categories, filter_type, 
         subtitle=_("People and organisations who support you, and how much each has given."), filters=filters,
         summary=[(_("Total Funding"), money(total), "good"), (_("People"), str(len(people)), None),
                  (_("Avg. Contribution"), money(total / len(people) if people else 0), None)],
-        prepared_for=request.user.get_full_name() or request.user.username, look="contributors", words={"count": len(people), "total": money(total)})
+        prepared_for=request.user.get_full_name() or request.user.username, look="contributors", words={"count": len(people), "total": money(total)},
+        typed=[query, *(str(name) for _key, name in pc.choices(ContributorCategory, request.user))])
 
 
 @login_required

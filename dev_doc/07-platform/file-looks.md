@@ -16,7 +16,7 @@
 
 ## ফাইল দেখতে কেমন ([core/filelook.py](../../apps/core/filelook.py))
 
-`core.FileLook`: প্রতি মানুষ আর ফাইলের ধরনে (`KINDS`) এক সারি। সারি না থাকলে অ্যাপের নিজের চেহারা।
+`core.FileLook`: প্রতি মানুষ, ফাইলের ধরন (`KINDS`) আর **ভাষায়** (`lang`) এক সারি। সারি না থাকলে অ্যাপের নিজের চেহারা।
 
 | যা সাজানো যায় | ঘর |
 |---|---|
@@ -26,6 +26,7 @@
 | কোন অংশ বাদ (৳ চিহ্ন, কার জন্য, সময়, filter, মোটের ঘর, নোট) | `hidden` |
 | প্রথম কলামের নম্বর: সিরিয়াল না শুধু গোনা | `numbers` |
 | কাগজ, খাড়া/শোয়ানো, অক্ষরের মাপ, রং, প্রতি পাতার নিচের লাইন | `paper`, `upright`, `table_size`, `colour`, `foot_line` |
+| বাংলা ফাইলে সংখ্যা ১ ২ ৩ না 1 2 3 | `figures` (শুধু বাংলার সারিতে) |
 | সই | `sign`, `sign_name`, `sign_title`, `sign_second`, `sign_date` |
 
 **সব ধরন এক জায়গায়:** `/core/files/` (`file_looks`)। মানুষ (তালিকা, একজনের বিবরণী, লেনদেনের রসিদ, অবদানকারী), আয়-খরচ (খরচ, আয়ের উৎস, বছর), গৃহস্থালি (কেনা, মাস, ক্যাটাগরি, সদস্য, এক সদস্যের হিসাব) আর কার্ড (তালিকা, এক বিল, সব রেকর্ড, মার্চেন্ট)। যেখান থেকে নামানো যায় সেই Download মেনুতেও "How it looks…" আছে (`download_menu.html`-এর `look`)।
@@ -37,11 +38,36 @@
 - ব্রাউজার থেকে ছাপার বিবরণী পাতাও ওপরের আর নিচের লেখা দেখায় (`texts_for_page`)।
 - PDF-এ টাকার অঙ্ক আর তারিখ কখনো দুই লাইনে ভাঙে না (`exports._whole_figures`)।
 
+## ফাইলের ভাষা: বাংলা বা ইংরেজি (৩০ ডিসেম্বর ২০২৬)
+
+অ্যাপ যে ভাষাতেই চলুক, প্রতিটা Download মেনু জিজ্ঞেস করে "Language of the file: বাংলা | English"।
+
+- **বাংলা ফাইলে** শিরোনাম, কলাম, মাস, অবস্থা বাংলায়, আর টাকা, তারিখ, গোনা বাংলা সংখ্যায় (৳১২,৫০০)। **মানুষ যা লিখেছে তা যেমন লেখা তেমনই থাকে**: নাম, ফোন, নোট।
+- শেষ যেটা বাছা হয়েছে সেটা `UserProfile.file_lang`-এ মনে থাকে, তাই মেনু ছাড়া ছোট বোতামগুলোও সেই ভাষায় নামায়। কিছু না বাছলে অ্যাপের ভাষা।
+- Excel-এ অঙ্ক **আসল সংখ্যাই** থাকে, শুধু বাংলা সংখ্যায় দেখায় (`[$-5000845]`), তাই যোগ আর সাজানো চলে। LibreOffice-এ পরীক্ষা করা; আসল Microsoft Excel-এ পরীক্ষা করা যায়নি।
+- বাংলা ফাইলের নামের শেষে `-bangla`।
+
+| কোড | কাজ |
+|---|---|
+| [core/filelang.py](../../apps/core/filelang.py) | ভাষা বাছা ও মনে রাখা; `FileLanguageMiddleware` শুধু ফাইলের অনুরোধে (`?export=`, `ALWAYS`) সেই ভাষা চালু করে। খামার আর Productivity-র ফাইল আলাদা, সেগুলো শুধু ঠিকানার `file_lang` মানে |
+| [core/numerals.py](../../apps/core/numerals.py) | সংখ্যা বদলানো (`bangla`), আর `Said`: ঘরের যে লেখা অ্যাপের নিজের |
+| `Report.speak()` | ফাইলের সব লেখা একবার সেই ভাষায় আনে; মানুষের নিজের ওপরের-নিচের লেখা বসে তার পরে, তাই তা বদলায় না |
+
+**দুই ভাষার আলাদা সাজ:** সাজানোর পাতায় (`?file_lang=bn|en`) ভাষা বাছলে সেই ভাষার লেখা, রং, কলাম।
+
+- এক ভাষা সাজানো থাকলে অন্যটা তার কাগজ, রং ও কলাম ধার নেয় (`LENT`), কিন্তু **কথা (`WORDY`) নেয় না**, নইলে বাংলা ফাইলে ইংরেজি লেখা চলে আসত। "Start from my … texts" চাইলে কথাগুলো কপি করে আনে।
+- দুই ভাষাই সাজানো থাকলে "The same paper, colour and columns in the … files too" দিয়ে একসাথে বদলানো যায়।
+- `lang=""` মানে ভাষা আসার আগের সারি: দুই ভাষাতেই চলে। প্রথমবার সেভ করলে দুই ভাগ হয় (`_apart`), তাই অন্য ভাষার ফাইল আগের মতোই থাকে।
+- মার্চেন্টকে ইমেইলের PDF যায় তার নিজের ভাষায়, সেই ভাষার সাজে।
+
+**নতুন রিপোর্ট লিখতে:** যে লেখায় মানুষের নাম বা খোঁজা শব্দ মিশে আছে সেগুলো `Report(typed=[...])`-এ দিন, আর টেবিলের ঘরে অ্যাপের নিজের কথা ("Late since 3 Dec") `Said(...)` দিয়ে। `typed` না দিলে "Karim 2" হয়ে যাবে "Karim ২"। টেবিলের ঘরের সাধারণ লেখা কখনো বদলায় না।
+
 ## সতর্কতা
 
+
 - `export` নামের বোতামে সাবমিট হলে পাতাটা থেকেই যায়, তাই `offline.js` তাতে একবারের চাবি (`_ft_key`) দেয় না: দিলে "Try the PDF"-এর পরের সেভ চুপচাপ বাদ পড়ত।
-- Migration: `core/0002`, `creditors/0017`, `debtors/0014`, `shops/0012`; পরে `wallets/0003`, `cards/0050`, `contributors/0010`, `household/0010`। সব শুধু schema; backup-এ `FileLook` আর `serial` দুটোই যায়।
+- Migration: ভাষার জন্য `core/0004`, `accounts/0049` (শুধু schema)। আগেরগুলো: `core/0002`, `creditors/0017`, `debtors/0014`, `shops/0012`; পরে `wallets/0003`, `cards/0050`, `contributors/0010`, `household/0010`। সব শুধু schema; backup-এ `FileLook` আর `serial` দুটোই যায়।
 
 ## টেস্ট
 
-[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_own_order.py](../../apps/core/tests/test_own_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py)
+[test_serial_order.py](../../apps/core/tests/test_serial_order.py), [test_own_order.py](../../apps/core/tests/test_own_order.py), [test_filelook.py](../../apps/core/tests/test_filelook.py), [test_filelook_every.py](../../apps/core/tests/test_filelook_every.py), [test_file_language.py](../../apps/core/tests/test_file_language.py)

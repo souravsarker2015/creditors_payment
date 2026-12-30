@@ -6,6 +6,7 @@ from django.utils.translation import gettext as _, pgettext
 
 from apps.core import serials
 from apps.core.exports import Col, Report, money_total
+from apps.core.numerals import Said
 from apps.core.templatetags.ui import money
 
 ZERO = Decimal(0)
@@ -33,8 +34,8 @@ def _biggest(by_name, total):
     return [(name, f"{money(a)} · {a * 100 / total:.0f}%" if total else money(a), None) for name, a in top]
 
 
-def purchases(user, items, filters):
-    """What the page of every purchase shows, with its filters."""
+def purchases(user, items, filters, asked=()):
+    """What the page of every purchase shows, with its filters (`asked`: what was typed or picked in them)."""
     items = list(items)
     cards = {p.pk: p.card_entry.card.name for p in items if getattr(p, "card_entry", None)}
     with_wallet, with_note = any(p.wallet_id for p in items), any((p.description or "").strip() for p in items)
@@ -53,7 +54,7 @@ def purchases(user, items, filters):
     return Report(title=_("Bazar purchases"), filename="bazar-purchases", columns=cols, rows=rows, filters=filters, totals=_total(cols, len(rows), total),
                   subtitle=_("What was bought for the house, and who paid."),
                   summary=[(_("Total Spent"), money(total), "critical"), *who, *_biggest(by_category, total)][:4], prepared_for=_for(user),
-                  look="bazar", words={"count": len(rows), "total": money(total)})
+                  look="bazar", words={"count": len(rows), "total": money(total)}, typed=[*by_category, *(p.buyer.name for p in items if p.buyer_id), *asked])
 
 
 def months(user, rows):
@@ -64,14 +65,14 @@ def months(user, rows):
     top = max(rows, key=lambda r: r["total"], default=None)
     return Report(
         title=_("Bazar by month"), filename="bazar-by-month", columns=cols,
-        rows=[[date_format(r["month"], "F Y"), r["count"], (r["total"] / r["count"]).quantize(Decimal("0.01")), r["total"]] for r in rows],
+        rows=[[Said(date_format(r["month"], "F Y")), r["count"], (r["total"] / r["count"]).quantize(Decimal("0.01")), r["total"]] for r in rows],
         totals=[_("Total (%(n)s)") % {"n": len(rows)}, n, "", total], subtitle=_("What the house bought each month."),
         summary=[(_("Total Spent"), money(total), "critical"), (_("A month, on average"), money(total / len(rows)), None),
                  (_("Highest month"), f"{date_format(top['month'], 'M Y')} · {money(top['total'])}", None)] if rows else [], prepared_for=_for(user),
         look="bazar_months", words={"count": n, "total": money(total)})
 
 
-def members(user, items, filters, numbered=False):
+def members(user, items, filters, numbered=False, asked=()):
     """Who paid for bazar from their own money, what they got back and what's left. `numbered`: in your own order, with your numbers."""
     cols = [Col("#", "int", 0.4, key="no"), Col(_("Name"), "text", 2, key="name"), Col(_("Phone Number"), "text", 1.4, key="phone"), Col(_("Fronted"), "money", 1.3, key="out"),
             Col(_("Given Back"), "money", 1.3, key="back"), Col(_("Balance Due"), "money", 1.3, key="left"), Col(_("Status"), "text", 1.2, tone=True, key="status")]
@@ -87,7 +88,7 @@ def members(user, items, filters, numbered=False):
                   totals=[_("Total (%(n)s)") % {"n": len(rows)}, "", "", spent, given, spent - given, ""],
                   subtitle=_("Who paid for bazar from their own money, and what you owe them."),
                   summary=[(_("Fronted"), money(spent), None), (_("Given Back"), money(given), "good"), (_("You owe"), money(owe), "critical" if owe else "good")],
-                  prepared_for=_for(user), look="members", words={"count": len(rows), "out": money(spent), "back": money(given), "left": money(owe)})
+                  prepared_for=_for(user), look="members", words={"count": len(rows), "out": money(spent), "back": money(given), "left": money(owe)}, typed=[*asked, *(m.name for m in items)])
 
 
 def account(user, member, activity, filters):
@@ -112,7 +113,7 @@ def account(user, member, activity, filters):
                  (_("Given back too much") if due < 0 else _("Left to give now"), money(abs(due)), "warn" if due < 0 else "critical" if due else "good")],
         prepared_for=_for(user), look="member_account",
         words={"person": member.name, "phone": member.phone or "", "out": money(bought), "back": money(given), "left": money(max(due, ZERO)),
-               "period": filters[0] if filters else _("All Time")})
+               "period": filters[0] if filters else _("All Time")}, typed=[member.name, member.phone])
 
 
 def categories(user, rows, filters):
@@ -123,4 +124,4 @@ def categories(user, rows, filters):
                   rows=[[i, r["name"], r["percent"], r["total_amt"]] for i, r in enumerate(rows, 1)], totals=_total(cols, len(rows), total), filters=filters,
                   subtitle=_("Which kind of thing the money went on."),
                   summary=[(_("Total Spent"), money(total), "critical"), *_biggest({r["name"]: r["total_amt"] for r in rows}, total)], prepared_for=_for(user),
-                  look="bazar_categories", words={"count": len(rows), "total": money(total)})
+                  look="bazar_categories", words={"count": len(rows), "total": money(total)}, typed=[r["name"] for r in rows])

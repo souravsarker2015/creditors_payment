@@ -14,6 +14,7 @@ from decimal import Decimal
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
+from . import inwords
 from .exports import Col, Report, respond
 from .templatetags.ui import money
 
@@ -69,7 +70,8 @@ def statement(request, *, person, side, transactions, out_type, year=None, month
         summary=summary, prepared_for=user.get_full_name() or user.username,
         note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note", look=look,
         words={"person": who, "phone": person.phone or "", "left": money(left), "out": money(total_out), "back": money(total_back),
-               "period": period_label or _("All time")},
+               "period": period_label or _("All time"), "left_words": inwords.taka(left)},
+        typed=[who, person.name, person.phone, person.get_category_display() if person.category_id else ""],
     )
 
 
@@ -107,5 +109,6 @@ def respond_given(request, fmt, *, person, contributions, one, year=None, month=
         summary=summary, prepared_for=user.get_full_name() or user.username,
         note=_("Note") + ": " + person.note.strip() if (person.note or "").strip() else "", note_kind="note",
         look="contributor", words={"person": who, "phone": person.phone or "", "total": money(period), "count": len(shown), "period": period_label or _("All time")},
+        typed=[who, person.name, person.phone, person.get_category_display() if person.category_id else ""],
     )
     return respond(report, fmt, request)

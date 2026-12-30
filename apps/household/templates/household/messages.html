@@ -65,6 +65,7 @@
     </ul>
   </section>
   <p class="help">{% translate "WhatsApp and SMS open on this phone with the message ready, so they cost what your own messages cost. Nothing is sent until you press send there." %}</p>
+  <p><a href="{% url 'message_words' %}?say={{ lang }}#mw-account" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Your own words" %}</a></p>
   {% else %}
   <div class="empty">
     <div class="empty-icon">{% include "partials/icon.html" with name="cart" %}</div>

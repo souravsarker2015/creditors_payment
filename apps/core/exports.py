@@ -15,10 +15,14 @@ fills it in from the Download menu (signature_from()).
 
 A report that says which kind it is (`look`) is dressed the way the person set that kind up — their own title, text on top and
 at the bottom, columns, paper, colour (apps/core/filelook.py). `Style` is all of that; the plain one is the app's own look.
+
+The file is in the language that's on while it's made: the Download menu says which (?file_lang=bn|en), and FileLanguageMiddleware turns it
+on for that one request. In Bangla its figures are in Bangla digits too (Report.speak, numerals.py); in the Excel sheet they stay real
+numbers and only look so, with a number format.
 """
 import io
 from copy import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -27,9 +31,9 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.text import slugify
-from django.utils.translation import gettext as _
+from django.utils.translation import get_language, gettext as _
 
-from . import colornote
+from . import colornote, numerals
 
 FONTS = Path(__file__).resolve().parent / "fonts"
 ACCENT, INK, MUTED, LINE, GOLD = (15, 92, 80), (27, 30, 26), (110, 116, 106), (216, 212, 196), (169, 121, 31)
@@ -38,6 +42,8 @@ TONES = {"critical": (176, 58, 46), "warn": (154, 102, 8), "good": (46, 125, 79)
 # Lakh grouping, as the app writes amounts: ৳12,34,567.00 (Excel has no built-in for it).
 XLSX_MONEY = '[>=10000000]"৳"##\\,##\\,##\\,##0.00;[>=100000]"৳"##\\,##\\,##0.00;"৳"#,##0.00'
 XLSX_DATE = "dd mmm yyyy"
+# In a Bangla file: 0845 is Bangla (Bangladesh), for the months' names; the 5 before it, Bangla digits. The cells stay numbers and dates.
+XLSX_BN, XLSX_BN_LATIN = "[$-5000845]", "[$-845]"
 
 
 # Inside the PDF a coloured part of a note is wrapped in two private-use characters, so only note cells are coloured
@@ -102,6 +108,40 @@ class Report:
     look: str = ""                                  # which kind of file it is (filelook.KINDS): the person's own setup of it is put on
     words: dict = field(default_factory=dict)       # what {total}, {name}… stand for in the person's own texts
     style: Style = field(default_factory=Style)
+    typed: list = field(default_factory=list)       # what somebody typed that stands in its texts (names, phones, a search): never changed
+    lang: str = ""                                  # "bn" | "en", once speak() was called
+    digits: str = ""                                # "bn": its figures are in Bangla digits
+
+    def speak(self, latin=False):
+        """The file in the language that's on now, its figures too (`latin`: a Bangla file with 1 2 3 all the same). Once, before the
+        person's own texts are put on: those stay as they typed them."""
+        if self.lang:
+            return self
+        self.lang = "bn" if (get_language() or "").startswith("bn") else "en"
+        self.digits = "bn" if self.lang == "bn" and not latin else ""
+        self.columns = [replace(c, label=str(c.label)) for c in self.columns]
+        self.title, self.subtitle = self.say(self.title), self.say(self.subtitle)
+        self.filters = [self.say(x) for x in self.filters] if self.filters is not None else None
+        self.summary = [(self.say(label), self.say(value), tone) for label, value, tone in self.summary]
+        self.note = str(self.note) if self.note_kind == "note" else self.say(self.note)
+        self.words = {k: v if k in ("person", "phone", "name", "card") else self.say(v) for k, v in self.words.items()}
+        if self.totals and isinstance(self.totals[0], str):
+            self.totals = [self.say(self.totals[0]), *self.totals[1:]]
+        if self.digits:
+            self.rows = [[self.say(v) if isinstance(v, numerals.Said) else v for v in row] for row in self.rows]
+        return self
+
+    def say(self, text):
+        """Words of the app's own, with the file's digits."""
+        return numerals.bangla(text, [*self.typed, self.prepared_for]) if self.digits else str(text)
+
+    def number_format(self, kind):
+        """How Excel shows an amount, a day, a share or a count."""
+        plain = {"money": XLSX_MONEY, "date": XLSX_DATE, "pct": "0%", "int": "#,##0"}[kind]
+        if self.lang != "bn" or not self.digits and kind != "date":
+            return plain
+        mark = XLSX_BN if self.digits else XLSX_BN_LATIN
+        return ";".join(part[:part.index("]") + 1] + mark + part[part.index("]") + 1:] if part.startswith("[>") else mark + part for part in plain.split(";"))
 
     def view(self, fmt):
         """(columns, rows, totals, tones) for one format: the columns marked only for the other one left out."""
@@ -120,7 +160,7 @@ class Report:
         return timezone.localtime()
 
     def stamp(self):
-        return date_format(self.made_at, "j M Y, H:i")
+        return self.say(date_format(self.made_at, "j M Y, H:i"))
 
     def heads(self):
         """[who it's for, when it was made], without the ones the person left out."""
@@ -140,6 +180,7 @@ class Report:
 
 def _name(report, ext):
     base = slugify(report.filename, allow_unicode=False) or "report"
+    base += "-bangla" if report.digits else ""               # the two languages side by side in one folder
     return f"{base}-{timezone.localdate():%Y-%m-%d}.{ext}"
 
 
@@ -149,20 +190,16 @@ def _attachment(response, report, ext):
     return response
 
 
-def _text(value, kind):
-    """A value as the app writes it (PDF and CSV)."""
+def _text(value, kind, digits=""):
+    """A value as the app writes it (the PDF and the preview); `digits` "bn": in Bangla digits."""
     from apps.core.templatetags.ui import bd_number, money
 
     if value is None or value == "":
         return ""
-    if kind == "money":
-        return money(value)
-    if kind == "date":
-        return date_format(value, "j M Y") if isinstance(value, (date, datetime)) else str(value)
-    if kind == "pct":
-        return f"{int(value)}%"
-    if kind == "int":
-        return bd_number(value, 0)
+    if kind in ("money", "date", "pct", "int"):
+        said = (money(value) if kind == "money" else f"{int(value)}%" if kind == "pct" else bd_number(value, 0) if kind == "int" else
+                date_format(value, "j M Y") if isinstance(value, (date, datetime)) else str(value))
+        return numerals.bangla(said) if digits else str(said)
     text = str(value).replace(CN_OPEN, "").replace(CN_CLOSE, "")
     if kind == "note":
         return "".join(f"{CN_OPEN}{p.fg or ''}|{p.bg or ''}|{'b' * p.b}{'i' * p.i}{'u' * p.u}{CN_CLOSE}{p.text}{CN_OPEN}/{CN_CLOSE}"
@@ -257,16 +294,16 @@ def as_xlsx(report):
                 cell.data_type = "s"               # never a formula, whatever it starts with
         elif kind == "money":
             cell.value = float(value) if value is not None else None
-            cell.number_format = XLSX_MONEY
+            cell.number_format = report.number_format("money")
         elif kind == "date":
             cell.value = value
-            cell.number_format = XLSX_DATE
+            cell.number_format = report.number_format("date")
         elif kind == "pct":
             cell.value = (float(value) / 100) if value is not None else None
-            cell.number_format = "0%"
+            cell.number_format = report.number_format("pct")
         else:
             cell.value = value
-            cell.number_format = "#,##0"
+            cell.number_format = report.number_format("int")
         for k, v in style.items():
             setattr(cell, k, v)
         return cell
@@ -538,8 +575,21 @@ def _pdf_class():
             self.set_font("Body", "", 7.5)
             self.set_text_color(*MUTED)
             self.cell(0, 5, self.report.foot(), align="L")
-            self.set_x(self.l_margin)
-            self.cell(0, 5, _("Page %(n)s of %(total)s") % {"n": self.page_no(), "total": "{nb}"}, align="R")
+            if not self.report.digits:
+                self.set_x(self.l_margin)
+                self.cell(0, 5, _("Page %(n)s of %(total)s") % {"n": self.page_no(), "total": "{nb}"}, align="R")
+
+        def number_pages(self):
+            """The page numbers of a Bangla file, once it's known how many there are (fpdf can only put 1 2 3 in for the total itself)."""
+            total = self.pages_count
+            self.set_auto_page_break(False)
+            for n in range(1, total + 1):
+                self.page = n
+                self.set_font("Body", "B", 9)                # (another one first: each page needs its own mention of the font)
+                self.set_font("Body", "", 7.5)
+                self.set_text_color(*MUTED)
+                self.set_xy(self.l_margin, -11)
+                self.cell(0, 5, self.report.say(_("Page %(n)s of %(total)s") % {"n": n, "total": total}), align="R")
 
     return ReportPDF
 
@@ -670,7 +720,7 @@ def as_pdf(report):
         pdf.cell(width, 12, _("Nothing matches these filters."), align="C")
     else:
         side = 1.8 if len(cols) < 10 or not style.upright else 1
-        widths = _whole_figures(pdf, cols, [*rows, *([totals] if totals else [])], widths, 2 * side + 0.6)
+        widths = _whole_figures(pdf, cols, [*rows, *([totals] if totals else [])], widths, 2 * side + 0.6, report.digits)
         with pdf.table(col_widths=widths, text_align=align, headings_style=head, line_height=5.6 * points / 8, padding=(1.4 * points / 8, side),
                        borders_layout=TableBordersLayout.HORIZONTAL_LINES,
                        cell_fill_mode=TableCellFillMode.NONE, first_row_as_headings=True, repeat_headings=1) as table:
@@ -683,7 +733,7 @@ def as_pdf(report):
                 fill = ZEBRA if i % 2 else WHITE                 # every cell says its fill: fpdf would reuse the last one
                 for j, (v, c) in enumerate(zip(values, cols)):
                     status = tone in TONES and j == tone_at
-                    row.cell(_text(v, c.kind), style=FontFace(color=TONES[tone] if status else INK, emphasis="BOLD" if status else None,
+                    row.cell(_text(v, c.kind, report.digits), style=FontFace(color=TONES[tone] if status else INK, emphasis="BOLD" if status else None,
                                                               fill_color=fill))
             if totals:
                 bold = FontFace(emphasis="BOLD", fill_color=style.tint, color=INK)
@@ -691,7 +741,7 @@ def as_pdf(report):
                 span = _label_span(totals)
                 row.cell(_text(totals[0], "text"), style=bold, colspan=span, align="LEFT")
                 for v, c in zip(totals[span:], cols[span:]):
-                    row.cell(_text(v, "text" if c.kind == "note" else c.kind), style=bold)
+                    row.cell(_text(v, "text" if c.kind == "note" else c.kind, report.digits), style=bold)
     if report.note and "note" not in hidden:
         pdf.ln(3)
         pdf.set_font("Body", "", 8)
@@ -702,20 +752,27 @@ def as_pdf(report):
         own_text(style.bottom, style.bottom_side)
     if report.signature:
         _pdf_signature(pdf, report.signature, width)
+    if report.digits:
+        pdf.number_pages()
 
     response = HttpResponse(bytes(pdf.output()), content_type="application/pdf")
     return _attachment(response, report, "pdf")
 
 
-def _whole_figures(pdf, cols, rows, widths, around):
-    """An amount or a date is never broken over two lines: its column takes what it needs from the ones with words, if they can spare it."""
-    needs = {i: max((pdf.get_string_width(_text(row[i], c.kind)) for row in rows), default=0) * 1.06 + around       # (bold totals are wider)
-             for i, c in enumerate(cols) if c.kind in ("date", "money", "pct", "int")}
-    short = sum(max(0, need - widths[i]) for i, need in needs.items())
-    spare = sum(w for i, w in enumerate(widths) if i not in needs)
-    if not short or short > spare * 0.5:
+def _whole_figures(pdf, cols, rows, widths, around, digits=""):
+    """An amount, a date or a phone number is never broken over two lines, nor a word of a heading: the column takes what it needs from the
+    ones that have more than they need, if they can spare it."""
+    wide = lambda text: pdf.get_string_width(text) * 1.06 + around  # noqa: E731  (bold totals and headings are wider)
+    heads = [max((wide(word) for word in str(c.label).split()), default=0) for c in cols]
+    whole = {i for i, c in enumerate(cols) if c.kind in ("date", "money", "pct", "int") or c.key == "phone"}
+    needs = [max(head, max((wide(_text(row[i], c.kind, digits)) for row in rows), default=0)) if i in whole else head
+             for i, (c, head) in enumerate(zip(cols, heads))]
+    short = sum(max(0, need - w) for need, w in zip(needs, widths))
+    spare = {i: w - needs[i] for i, w in enumerate(widths) if w > needs[i]}
+    if not short or short > sum(spare.values()) * 0.8:
         return widths
-    return [max(w, needs[i]) if i in needs else w * (spare - short) / spare for i, w in enumerate(widths)]
+    take = short / sum(spare.values())
+    return [w - spare[i] * take if i in spare else needs[i] for i, w in enumerate(widths)]
 
 
 def _pdf_signature(pdf, sign, width):
@@ -770,8 +827,8 @@ FORMATS = {"xlsx": as_xlsx, "pdf": as_pdf}
 
 
 def respond(report, fmt, request=None):
-    """The report as the format asked for; with the request, the signature block the person filled in (if any), and the way
-    they set up this kind of file."""
+    """The report as the format asked for, in the language that's on; with the request, the signature block the person filled in (if any),
+    and the way they set up this kind of file in that language."""
     if getattr(request, "only_report", False):               # filelook.sample: the page's report itself, not the file
         got = HttpResponse()
         got.report = report
@@ -782,7 +839,7 @@ def respond(report, fmt, request=None):
         from . import filelook
 
         filelook.dress(report, filelook.of(request.user, report.look))
-    return FORMATS[fmt](report)
+    return FORMATS[fmt](report.speak())
 
 
 def wanted(request):
@@ -793,7 +850,7 @@ def wanted(request):
 
 def query_pairs(request):
     """What the page shows (its filters), for every link of the Download menu (partials/download_menu.html)."""
-    return [(k, v) for k in request.GET for v in request.GET.getlist(k) if v and k not in ("page", "export") and not k.startswith("sign")]
+    return [(k, v) for k in request.GET for v in request.GET.getlist(k) if v and k not in ("page", "export", "file_lang") and not k.startswith("sign")]
 
 
 def money_total(values):

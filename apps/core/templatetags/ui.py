@@ -342,3 +342,12 @@ def plainnote(text):
     from apps.core.colornote import plain
 
     return plain(text)
+
+
+@register.simple_tag(takes_context=True)
+def file_lang(context):
+    """{"now": the language downloaded files are in for this person, "all": [(code, name)]} for a Download menu (core/filelang.py)."""
+    from apps.core import filelang
+
+    request = context.get("request")
+    return {"now": filelang.usual(request.user) if request is not None else filelang.now(), "all": filelang.LANGUAGES}

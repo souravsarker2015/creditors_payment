@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _, ngettext
 
 from apps.core import serials
 from apps.core.exports import Col, Report
+from apps.core.numerals import Said
 from apps.core.templatetags.ui import money
 
 from . import services as sv
@@ -42,6 +43,11 @@ def bill_status(b):
 def _card_line(c):
     bits = [c.bank.name if c.bank_id else "", f"•••• {c.last4}" if getattr(c, "last4", "") else ""]
     return " · ".join(x for x in bits if x)
+
+
+def _names(c):
+    """What of a card's own stands in the texts: its name and last digits are as on the card, in any language."""
+    return [str(c), c.name, c.last4 or "", c.bank.name if c.bank_id else ""]
 
 
 def _what(e):
@@ -81,6 +87,7 @@ def card_report(user, card, st, today, bill=None):
                   _("The pay-by date has passed. Pay what's left as soon as you can — interest grows each day.") if b.overdue else
                   _("Pay at least the minimum by the pay-by date to avoid a late fee; pay it all to avoid interest.") if b.to_pay else ""),
             look="card_bill", words={"card": c.name, "total": money(b.closing), "left": money(b.left), "due": date_format(b.due, "j M Y"), "period": date_format(b.date, "j M Y")},
+            typed=_names(c),
         )
     return card_history_report(user, card, st, today)
 
@@ -105,7 +112,7 @@ def card_history_report(user, card, st, today):
         title=_("%(card)s — all records") % {"card": card.name}, filename=f"{card.name}-records",
         columns=cols, rows=rows, totals=[_("Total"), "", "", plus, minus, st.owed] if rows else None, tones=[None] * len(rows),
         subtitle=_card_line(card), filters=[_("All time")], summary=summary, prepared_for=_who(user),
-        look="card_records", words={"card": card.name, "left": money(st.owed), "period": _("All time")},
+        look="card_records", words={"card": card.name, "left": money(st.owed), "period": _("All time")}, typed=_names(card),
     )
 
 
@@ -146,7 +153,7 @@ def merchant_report(user, row, today, to_merchant=False):
         else:
             what = _("Gave it back, into %(w)s") % {"w": x.wallet.name} if getattr(x, "wallet_id", None) else _("Gave it back")
             gross, cut, back = None, None, x.amount
-        rows.append([i, mv["date"], what + (f" — {note}" if note else ""), gross, cut, back, mv["balance"], status])
+        rows.append([i, mv["date"], what + (f" — {note}" if note else ""), gross, cut, back, mv["balance"], Said(status)])
         tones.append(tone)
     cols = [Col("#", "int", 0.45, key="no"), Col(_("Date"), "date", 1.1, key="date"), Col(_("What"), "text", 2.9, key="what"), Col(_("Paid by card"), "money", 1.3, key="out"),
             Col(w["cut"], "money", 1.1, key="cut"), Col(_("Came back"), "money", 1.3, key="back"), Col(w["held"], "money", 1.4, key="left"),
@@ -174,6 +181,7 @@ def merchant_report(user, row, today, to_merchant=False):
         subtitle=" · ".join(facts), filters=[_("All time")], summary=summary, prepared_for=m.name if to_merchant else _who(user), note=note,
         look="merchant", words={"name": _who(user), "person": m.name, "phone": m.phone or "", "out": money(row.given), "back": money(row.back), "left": money(max(owed, ZERO)),
                                 "period": _("All time")},
+        typed=[m.name, m.phone, *(name for x in {mv["obj"].card for mv in moves if mv["kind"] != "back" and getattr(mv["obj"], "card_id", None)} for name in _names(x))],
     )
 
 
@@ -211,8 +219,8 @@ def cards_report(user, rows, today):
         if b:
             to_pay, minimum = to_pay + b.left, minimum + max(b.min_due - b.paid, ZERO)
         out.append([i, c.name + (f" ···{c.last4}" if c.last4 else ""), str(c.bank or ""), c.last4 or "", c.limit, st.owed, have if c.is_active else None,
-                    st.use_pct, *([f"${st.usd.owed:,.2f}" if st.usd else ""] if usd else []), b.left if b else None, b.due if b else None,
-                    max(b.min_due - b.paid, ZERO) if b else None, c.statement_day, c.annual_fee, c.interest_rate, c.expiry or "",
+                    st.use_pct, *([Said(f"${st.usd.owed:,.2f}") if st.usd else ""] if usd else []), b.left if b else None, b.due if b else None,
+                    max(b.min_due - b.paid, ZERO) if b else None, c.statement_day, c.annual_fee, c.interest_rate, Said(c.expiry or ""),
                     _("In use") if c.is_active else _("Closed") if c.closed_on else _("Stopped")])
         tones.append("muted" if not c.is_active else "critical" if (b and b.overdue) or st.over else "warn" if b and b.days <= sv.SOON_DAYS else None)
     n = sum(1 for r in rows if r["c"].is_active)

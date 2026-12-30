@@ -63340,3 +63340,121 @@ msgstr "তারিখ"
 msgctxt "balance"
 msgid "Really"
 msgstr "আসলে আছে"
+
+msgid "New since today's match"
+msgstr "আজ মেলার পর যা নতুন"
+
+msgid "New since it matched, %(d)s"
+msgstr "%(d)s মিলেছিল, তারপর যা নতুন"
+
+msgid "Since the last bill"
+msgstr "শেষ বিলের পর থেকে"
+
+msgid "Look in Recently deleted"
+msgstr "সম্প্রতি মোছা তালিকায় দেখুন"
+
+msgid "Nothing new since it matched. If it differs now, something is missing here, or pick more days above."
+msgstr "মেলার পর নতুন কিছু নেই। এখন না মিললে এখানে কিছু লেখা বাকি আছে, অথবা উপরে আরও বেশি দিন বাছুন।"
+
+msgid "Still open, in words"
+msgstr "যা বাকি, কথায়"
+
+msgid "The same paper, colour and columns in the %(lang)s files too"
+msgstr "%(lang)s ফাইলেও একই কাগজ, রং আর কলাম"
+
+msgid "Saved, for your other %(lang)s files too."
+msgstr "সেভ হয়েছে, আপনার অন্য %(lang)s ফাইলের জন্যও।"
+
+msgid "Saved. Your “%(what)s” files in %(lang)s look like this from now on."
+msgstr "সেভ হয়েছে। এখন থেকে আপনার “%(what)s” ফাইল %(lang)s ভাষায় এমন দেখাবে।"
+
+msgid "The figures"
+msgstr "সংখ্যা"
+
+msgid "১ ২ ৩ (Bangla)"
+msgstr "১ ২ ৩ (বাংলা)"
+
+msgid "1 2 3 (English)"
+msgstr "1 2 3 (ইংরেজি)"
+
+msgid "The whole account"
+msgstr "পুরো হিসাব"
+
+msgid "What they bought"
+msgstr "তিনি যা কিনেছেন"
+
+msgid "What you gave back"
+msgstr "আপনি যা ফেরত দিয়েছেন"
+
+msgid "The month's account"
+msgstr "মাসের হিসাব"
+
+msgid "To a family member: what they bought, what you gave back and what's left"
+msgstr "পরিবারের সদস্যকে: কী কিনেছেন, কত ফেরত দিয়েছেন আর কত বাকি"
+
+msgid "Language of the file"
+msgstr "ফাইলের ভাষা"
+
+msgid "set up"
+msgstr "সাজানো আছে"
+
+msgid "In a Bangla file the headings, months and amounts are in Bangla: ৳১২,৫০০. What you type yourself, like names and notes, stays as you typed it."
+msgstr "বাংলা ফাইলে শিরোনাম, মাস আর টাকার অঙ্ক বাংলায় থাকে: ৳১২,৫০০। নাম আর নোটের মতো যা আপনি নিজে লেখেন, তা যেমন লিখেছেন তেমনই থাকে।"
+
+msgid "In an English file the headings, months and amounts are in English: ৳12,500. What you type yourself, like names and notes, stays as you typed it."
+msgstr "ইংরেজি ফাইলে শিরোনাম, মাস আর টাকার অঙ্ক ইংরেজিতে থাকে: ৳12,500। নাম আর নোটের মতো যা আপনি নিজে লেখেন, তা যেমন লিখেছেন তেমনই থাকে।"
+
+msgid "The paper, colour and columns are as in your %(other)s files until you save this one."
+msgstr "এটা সেভ না করা পর্যন্ত কাগজ, রং আর কলাম আপনার %(other)s ফাইলের মতোই থাকবে।"
+
+msgid "Start from my %(other)s texts"
+msgstr "আমার %(other)s লেখা থেকে শুরু করি"
+
+msgid "Your texts are copied here. Change them into this language, then save."
+msgstr "আপনার লেখাগুলো এখানে কপি হয়েছে। এই ভাষায় বদলে নিয়ে সেভ করুন।"
+
+msgid "Put this file back as it was at first? Your texts and choices for it are taken out, in both languages."
+msgstr "এই ফাইল শুরুতে যেমন ছিল তেমন করবেন? এর জন্য আপনার লেখা আর পছন্দ দুই ভাষা থেকেই মুছে যাবে।"
+
+msgid "Something older, or the balance you started with, was changed by %(a)s after it matched on %(d)s. It's exactly the difference."
+msgstr "%(d)s মেলার পর আরও পুরনো কোনো হিসাব, বা শুরুর ব্যালেন্স, %(a)s বদলেছে। তফাতটা ঠিক এটাই।"
+
+msgid "%(a)s (%(b)s) was here when it matched on %(d)s, and was removed after that. It's exactly the difference."
+msgstr "%(d)s মেলার সময় %(a)s (%(b)s) এখানে ছিল, তারপর মোছা হয়েছে। তফাতটা ঠিক এটাই।"
+
+msgid "%(a)s was %(b)s when it matched on %(d)s. Now it's %(c)s, and that is exactly the difference."
+msgstr "%(d)s মেলার সময় %(a)s ছিল %(b)s। এখন %(c)s, আর তফাতটা ঠিক এটাই।"
+
+msgid "It matched on %(d)s at <b>%(a)s</b>."
+msgstr "%(d)s এটা <b>%(a)s</b>-এ মিলেছিল।"
+
+msgid "Nothing is new since then."
+msgstr "তারপর নতুন কিছু নেই।"
+
+msgid "now on %(d)s"
+msgstr "এখন %(d)s তারিখে"
+
+msgid "Something older, or the balance you started with, was changed: %(a)s."
+msgstr "আরও পুরনো কোনো হিসাব, বা শুরুর ব্যালেন্স, বদলেছে: %(a)s।"
+
+msgid "%(n)s record is new since then: %(t)s."
+msgid_plural "%(n)s records are new since then: %(t)s."
+msgstr[0] "তারপর %(n)sটি নতুন হিসাব: %(t)s।"
+msgstr[1] "তারপর %(n)sটি নতুন হিসাব: %(t)s।"
+
+msgid "%(n)s earlier record was changed or removed"
+msgid_plural "%(n)s earlier records were changed or removed"
+msgstr[0] "আগের %(n)sটি হিসাব বদলানো বা মোছা হয়েছে"
+msgstr[1] "আগের %(n)sটি হিসাব বদলানো বা মোছা হয়েছে"
+
+msgctxt "in a message"
+msgid "The month"
+msgstr "মাস"
+
+msgctxt "a record"
+msgid "changed"
+msgstr "বদলেছে"
+
+msgctxt "a record"
+msgid "removed"
+msgstr "মোছা হয়েছে"

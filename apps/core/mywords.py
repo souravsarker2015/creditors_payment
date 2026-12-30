@@ -1,10 +1,10 @@
 """Your own words for the ready messages (WhatsApp and SMS): asking for money back, "I haven't forgotten", "I got your payment"…
 
-The page (/my-words/) has a box for each message, in Bangla and in English apart, with the app's own words shown in it until you type.
+The page (/core/my-words/) has a box for each message, in Bangla and in English apart, with the app's own words shown in it until you type.
 {name}, {amount}, {date}, {left} and {me} are filled in for each person. A text with a word there is nothing for this time (a {date} when
 no day was agreed) isn't used that once: the app's own words go instead, so a message never has a hole in it.
 
-Used by nudges.py (debtors, creditors, shops, family members), slip.py and the cards' merchants (cards/views._remind_text). What the app
+Used by nudges.py (debtors, creditors, shops, family members), household/month_end.py (their month's account), slip.py and the cards' merchants (cards/views._remind_text). What the app
 sends by itself (merchants' emails and SMS) and reminders of a day someone promised keep the app's words.
 """
 import re
@@ -27,7 +27,9 @@ from .once import once
 
 MOST = 600                                    # letters: a WhatsApp link and an SMS must hold it
 WORDS = {"name": gettext_lazy("Their name"), "amount": gettext_lazy("The amount"), "date": pgettext_lazy("in a message", "The day"),
-         "left": gettext_lazy("What's left"), "me": gettext_lazy("Your name")}
+         "left": gettext_lazy("What's left"), "me": gettext_lazy("Your name"),
+         "month": pgettext_lazy("in a message", "The month"), "account": gettext_lazy("The whole account"), "bought": gettext_lazy("What they bought"),
+         "given": gettext_lazy("What you gave back")}
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,8 @@ KINDS = {k.key: k for k in (
     Kind("merchant", gettext_lazy("Asking a card merchant"), gettext_lazy("To a merchant who still has your card money")),
     Kind("owe", gettext_lazy("I haven't forgotten"), gettext_lazy("To a creditor, a shop or a family member you owe")),
     Kind("owe_late", gettext_lazy("Sorry, I'm late"), gettext_lazy("To a creditor or a shop, after the day")),
+    Kind("account", gettext_lazy("The month's account"), gettext_lazy("To a family member: what they bought, what you gave back and what's left"),
+         ("name", "month", "account", "bought", "given", "left", "me")),
     Kind("got", gettext_lazy("I got your money"), gettext_lazy("From a slip: someone paid you or lent to you"), ("name", "amount", "date", "left", "me")),
     Kind("gave", gettext_lazy("I paid you"), gettext_lazy("From a slip: you paid someone or lent to them"), ("name", "amount", "date", "left", "me")),
 )}
@@ -85,6 +89,23 @@ def text_for(person, key, **values):
 
 # ── the page ──
 
+def _account_sample(person, today):
+    """A made-up month of a family member: three purchases, a part given back."""
+    from apps.household.month_end import Account, first_of
+    from .nudges import name_for
+    from .templatetags.ui import money
+
+    month = first_of(first_of(today) - timedelta(days=1))
+    things = [SimpleNamespace(amount=Decimal(a), date=month, description="", category=SimpleNamespace(name=name))
+              for a, name in ((1800, _("Fish")), (900, _("Groceries")), (300, _("Vegetables")))]
+    a = Account(person, month, today, bought=things, given=Decimal(1000))
+    values = {"name": name_for(person), "month": date_format(month, "F Y"), "account": a.sums(), "bought": money(a.spent), "given": money(a.given), "left": money(a.left)}
+    text = start = a.text()
+    for word in ("account", "name", "month"):
+        start = start.replace(values[word], "{%s}" % word)
+    return text, start, values
+
+
 def _sample(kind, lang):
     """The app's own words for it on made-up figures, the same with its {words} in it (to start from), and what they are here."""
     from . import nudges, slip
@@ -96,6 +117,8 @@ def _sample(kind, lang):
         amount, left, day = Decimal(5000), Decimal(2000), today + timedelta(days=5)
         late = today - timedelta(days=3)
         when = {"ask_late": late, "owe_late": late, "got": today, "gave": today}.get(kind.key, day)
+        if kind.key == "account":
+            return _account_sample(person, today)
         if kind.key == "merchant":
             from apps.cards.views import _remind_text
 

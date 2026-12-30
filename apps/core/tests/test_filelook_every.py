@@ -63,7 +63,7 @@ class EveryKindTests(TestCase):
             page = self.client.post(reverse("file_look_preview", args=[look]), data)
             self.assertContains(page, "Sarker every", msg_prefix=look)
             self.assertContains(page, "Zed", msg_prefix=look) if look not in ("cards",) else None      # its last column is for Excel only
-            self.assertRedirects(self.client.post(reverse("file_look", args=[look]), data), reverse("file_look", args=[look]))
+            self.assertRedirects(self.client.post(reverse("file_look", args=[look]), data), reverse("file_look", args=[look]) + "?file_lang=en")
             kind = KINDS[look]
             args, query = kind.of(self.user) if kind.of else ([], {})
             got = self.client.get(reverse(kind.page, args=args), {**query, "export": "xlsx"})

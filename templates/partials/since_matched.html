@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}
+On "Match the records": what it held when it last matched, and what was done to it since (s: core/matched.Since).
+{% endcomment %}<div class="cmx-since">{% include "partials/icon.html" with name="history" %}<div>
+  <p>{% blocktranslate with d=s.day|date:"j M" a=s.balance|money %}It matched on {{ d }} at <b>{{ a }}</b>.{% endblocktranslate %} {% if s.new %}{% blocktranslate count n=s.new|length with t=s.total|signed_money %}{{ n }} record is new since then: {{ t }}.{% plural %}{{ n }} records are new since then: {{ t }}.{% endblocktranslate %}{% else %}{% translate "Nothing is new since then." %}{% endif %}</p>
+  {% if s.changed %}<details><summary>{% blocktranslate count n=s.changed|length %}{{ n }} earlier record was changed or removed{% plural %}{{ n }} earlier records were changed or removed{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul class="cc-bill-items">{% for c in s.changed|slice:":20" %}<li><span>{{ c.was.date|date:"j M" }} · {{ c.was.title }} <small>{% if c.now %}{% if c.now.date != c.was.date %}{% blocktranslate with d=c.now.date|date:"j M" %}now on {{ d }}{% endblocktranslate %}{% else %}{% translate "changed" context "a record" %}{% endif %}{% else %}{% translate "removed" context "a record" %}{% endif %}</small></span><b>{{ c.was.amount|signed_money }}{% if c.now and c.now.amount != c.was.amount %} &rarr; {{ c.now.amount|signed_money }}{% endif %}</b></li>{% endfor %}</ul></details>{% endif %}
+  {% if s.older_moved %}<p>{% blocktranslate with a=s.older|signed_money %}Something older, or the balance you started with, was changed: {{ a }}.{% endblocktranslate %}</p>{% endif %}
+</div></div>

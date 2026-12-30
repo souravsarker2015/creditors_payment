@@ -18,22 +18,26 @@ class OfflineReceipt(models.Model):
         indexes = [models.Index(fields=["created_at"])]
 
     def __str__(self):
-        return f"{self.user_id}:{self.key}"
+        return f"{self.user_id}:{self.key}:{self.lang}"
 
 
 class FileLook(models.Model):
     """How one kind of Excel and PDF file looks for one person: their own title, text on top and at the bottom, which columns and in
-    what order, the paper, the colour, who signs. No row: the app's own look (apps/core/filelook.py says what each part means)."""
+    what order, the paper, the colour, who signs. One for its files in Bangla and one in English, each with its own words; a language that
+    has none borrows the other's paper, colour and columns. No row: the app's own look (apps/core/filelook.py says what each part means)."""
 
     LEFT, CENTER, RIGHT = "left", "center", "right"
     SIDES = [(LEFT, pgettext_lazy("side", "Left")), (CENTER, _("Middle")), (RIGHT, pgettext_lazy("side", "Right"))]
     SIZES = [("small", _("Small")), ("", _("Normal")), ("large", _("Large"))]
     PAPERS = [("A4", "A4"), ("Letter", "Letter"), ("Legal", "Legal")]
     COLOURS = [("", _("Green")), ("blue", _("Blue")), ("purple", _("Purple")), ("maroon", _("Maroon")), ("brown", _("Brown")), ("black", _("Black"))]
+    FIGURES = [("", _("১ ২ ৩ (Bangla)")), ("latin", _("1 2 3 (English)"))]
     NUMBERS = [("", _("My own serial numbers")), ("count", _("Simply count: 1, 2, 3"))]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="file_looks")
     key = models.CharField(max_length=40)                       # which file: filelook.KINDS
+    lang = models.CharField(max_length=2, blank=True, default="", editable=False)      # "bn" or "en"; "": made before each had its own, so for both
+    figures = models.CharField(_("The figures"), max_length=5, choices=FIGURES, blank=True, default="")      # of a Bangla file
     title = models.CharField(_("Title"), max_length=120, blank=True, default="")
     subtitle = models.CharField(_("Line under the title"), max_length=200, blank=True, default="")
     top_text = models.TextField(_("Text on top"), blank=True, default="")             # may colour parts of it: colornote.py
@@ -58,7 +62,7 @@ class FileLook(models.Model):
 
     class Meta:
         ordering = ["pk"]
-        constraints = [models.UniqueConstraint(fields=["user", "key"], name="one_look_per_file")]
+        constraints = [models.UniqueConstraint(fields=["user", "key", "lang"], name="one_look_per_file")]
 
     def __str__(self):
         return f"{self.user_id}:{self.key}"

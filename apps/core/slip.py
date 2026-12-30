@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 
 from . import inwords, mywords, nudges
 from .exports import Col, Report, Style, respond, wanted
+from .numerals import Said
 from .ledger_views import running_balances
 from .templatetags.ui import money
 
@@ -83,15 +84,15 @@ def slip_view(request, kind, pk):
     number = f"{kind[0].upper()}-{tx.pk:05d}"
     who = person.name + (f" ({person.name_bn})" if person.name_bn else "")
     after = _("Paid too much") if left < 0 else _("Left after this")
-    lines = [(_("Slip number"), number), (_("Date"), date_format(tx.date, "j F Y")), (before, who), *([(_("Phone"), person.phone)] if person.phone else []),
-             (_("Amount"), money(tx.amount)), (_("In words"), inwords.taka(tx.amount)), *([(_("Wallet"), tx.wallet.name)] if tx.wallet_id else []),
-             *([(_("Note"), tx.note.strip())] if (tx.note or "").strip() else []), (after, money(abs(left)))]
+    lines = [(_("Slip number"), number), (_("Date"), Said(date_format(tx.date, "j F Y"))), (before, who), *([(_("Phone"), person.phone)] if person.phone else []),
+             (_("Amount"), Said(money(tx.amount))), (_("In words"), inwords.taka(tx.amount)), *([(_("Wallet"), tx.wallet.name)] if tx.wallet_id else []),
+             *([(_("Note"), tx.note.strip())] if (tx.note or "").strip() else []), (after, Said(money(abs(left))))]
     me = request.user.get_full_name() or request.user.username
     if wanted(request):
         report = Report(
             title=title, filename=f"slip-{number}-{person.name}", subtitle=f"{before}: {who}", columns=[Col(_("What"), "text", 1.3, key="what"), Col(_("Details"), "note", 3, key="details")],
             rows=[list(line) for line in lines], summary=[(_("Amount"), money(tx.amount), "good"), (after, money(abs(left)), None)], filters=None, prepared_for=me, look="slip", style=Style(upright=True),
-            words={"person": who, "phone": person.phone or "", "total": money(tx.amount), "left": money(abs(left))})
+            words={"person": who, "phone": person.phone or "", "total": money(tx.amount), "left": money(abs(left)), "left_words": inwords.taka(left)}, typed=[who, person.name])
         return respond(report, wanted(request), request)
     lang = nudges.language(request)
     return render(request, "core/slip.html", {

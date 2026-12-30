@@ -38,7 +38,7 @@ class FilesTests(TestCase):
         for name, _label in self.PAGES:
             url = reverse(name)
             page = self.client.get(url)
-            self.assertContains(page, f'href="{url}?export=pdf"')
+            self.assertContains(page, f'href="{url}?export=pdf')
             self.assertContains(page, "With a place to sign")
             pdf = self.client.get(url, {"export": "pdf"})
             self.assertEqual((pdf["Content-Type"], pdf.content[:4]), ("application/pdf", b"%PDF"), name)

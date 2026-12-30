@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n ui %}{% file_lang as fl %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
@@ -51,6 +51,9 @@
         .toolbar .btn-back { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); }
         .toolbar-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
         .toolbar .btn-file { background: transparent; color: #eef1ea; border-color: rgba(255,255,255,0.3); display: inline-block; }
+        .file-lang { display: inline-flex; border: 1px solid rgba(255,255,255,0.3); border-radius: 0.5rem; overflow: hidden; }
+        .toolbar .file-lang button { background: transparent; color: #eef1ea; border: 0; border-radius: 0; opacity: .75; }
+        .toolbar .file-lang button[aria-pressed="true"] { background: #eef1ea; color: var(--ink); opacity: 1; }
         .toolbar .btn-file:hover, .toolbar .btn-back:hover { background: rgba(255,255,255,0.08); }
         .sign-menu { position: relative; }
         .sign-menu > summary { list-style: none; cursor: pointer; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.03em;
@@ -66,7 +69,8 @@
         .sign-go { display: flex; gap: 0.5rem; }
         .sign-go button { flex: 1; background: var(--accent); color: #fff; border: none; }
         .sign-go button.alt { background: #eef1ea; color: var(--ink); }
-        @media (max-width: 640px) { .toolbar { flex-wrap: wrap; } .sign-form { position: fixed; left: 1rem; right: 1rem; top: auto; width: auto; } }
+        @media (max-width: 640px) { .toolbar { flex-wrap: wrap; } .sign-form { position: fixed; left: 1rem; right: 1rem; top: auto; width: auto; } .period-block { text-align: left !important; } }
+        @media (max-width: 350px) { thead th, tbody td { padding-inline: 0.3rem !important; } }
 
         .sheet {
             max-width: 780px; margin: 2rem auto 4rem; background: var(--paper);
@@ -149,13 +153,14 @@
         <a href="{{ back_url }}" class="btn-back">← {% translate "Back" %}</a>
         <div class="toolbar-end">
             {% if downloads %}
-            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf" class="btn-file" download>{% translate "PDF" %}</a>
-            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx" class="btn-file" download>{% translate "Excel" %}</a>
+            <span class="file-lang" role="group" aria-label="{% translate 'Language of the file' %}">{% for k, name in fl.all %}<button type="button" lang="{{ k }}" data-lang="{{ k }}" aria-pressed="{% if k == fl.now %}true{% else %}false{% endif %}">{{ name }}</button>{% endfor %}</span>
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=pdf&file_lang={{ fl.now }}" class="btn-file" download>{% translate "PDF" %}</a>
+            <a href="?{{ export_query }}{% if export_query %}&{% endif %}export=xlsx&file_lang={{ fl.now }}" class="btn-file" download>{% translate "Excel" %}</a>
             <details class="sign-menu">
                 <summary class="btn-file">{% translate "With a place to sign…" %}</summary>
                 <form method="get" class="sign-form">
                     {% for key, value in export_pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-                    <input type="hidden" name="sign" value="1">
+                    <input type="hidden" name="sign" value="1"><input type="hidden" name="file_lang" value="{{ fl.now }}">
                     <label>{% translate "Prepared by" %}<input type="text" name="sign_name" value="{{ sign_name }}" maxlength="80"></label>
                     <label>{% translate "Your title (optional)" %}<input type="text" name="sign_title" maxlength="80" placeholder="{% translate 'e.g. Owner' %}"></label>
                     <label>{% translate "Second person to sign (optional)" %}<input type="text" name="sign_second" maxlength="80" list="sign-who" placeholder="{% translate 'e.g. Receiver' %}"></label>
@@ -168,7 +173,7 @@
                 </form>
             </details>
             {% endif %}
-            {% if look %}<a href="{% url 'file_look' look %}" class="btn-file">{% translate "How it looks…" %}</a>{% endif %}
+            {% if look %}<a href="{% url 'file_look' look %}?file_lang={{ fl.now }}" class="btn-file">{% translate "How it looks…" %}</a>{% endif %}
             <button type="button" class="btn-print" onclick="window.print()">{% translate "Print / Save as PDF" %}</button>
         </div>
     </div>
@@ -236,5 +241,15 @@
             <span>{{ generated_at|date:"d M Y, H:i" }}</span>
         </div>
     </div>
+    {% if downloads %}<script>
+    /* the language picked goes with every file asked for here */
+    document.querySelectorAll(".file-lang button").forEach(function (b, i, all) {
+        b.addEventListener("click", function () {
+            all.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+            document.querySelectorAll('a[href*="file_lang="]').forEach(function (a) { a.href = a.href.replace(/file_lang=\w+/, "file_lang=" + b.dataset.lang); });
+            document.querySelector(".sign-form [name=file_lang]").value = b.dataset.lang;
+        });
+    });
+    </script>{% endif %}
 </body>
 </html>

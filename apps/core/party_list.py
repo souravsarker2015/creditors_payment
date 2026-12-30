@@ -398,6 +398,8 @@ class PartyList:
 
     def report(self):
         from .exports import Col, Report
+        from . import inwords
+        from .numerals import Said
         from .templatetags.ui import money
 
         w, t = self.side.words, self.totals
@@ -431,7 +433,7 @@ class PartyList:
             bn = getattr(p, "name_bn", "")
             names = [p.name, *([f"{p.name}\n{bn}" if bn else p.name, bn] if with_bn else [])]
             rows.append([i, *names, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
-                         p.pct, p.last_date, status, *([(p.note or "").strip()] if with_note else []), *([p.serial] if with_no else [])])
+                         p.pct, p.last_date, Said(status), *([(p.note or "").strip()] if with_note else []), *([p.serial] if with_no else [])])
             tones.append(tone)
         blank = [""] * (3 if with_bn else 1)
         totals = [_("Total (%(n)s)") % {"n": t.count}, *blank, "", "", None, t.out, t.back, t.left, t.pct, None, "",
@@ -449,4 +451,5 @@ class PartyList:
         return Report(title=w["title"], filename=self.side.key, columns=cols, rows=rows, totals=totals, subtitle=w["subtitle"],
                       filters=self.filter_words(), summary=summary, tones=tones,
                       prepared_for=self.request.user.get_full_name() or self.request.user.username, note=note, look=self.side.key,
-                      words={"count": str(t.count), "left": money(t.left), "out": money(t.out), "back": money(t.back)})
+                      words={"count": str(t.count), "left": money(t.left), "out": money(t.out), "back": money(t.back), "left_words": inwords.taka(t.left)},
+                      typed=[self.q, *(str(name) for _key, name in pc.choices(self.side.category_model, self.request.user))])

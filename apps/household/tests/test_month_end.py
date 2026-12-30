@@ -175,3 +175,32 @@ class BellTests(Base):
 
     def test_nothing_bought_nothing_said(self):
         self.assertEqual(self.waiting(date(2027, 2, 2)), [])
+
+
+class OwnWordsTests(Base):
+    """The month's account in your own words (core/mywords.py, "account")."""
+
+    def words(self, text):
+        from apps.core.models import MessageText
+
+        MessageText.objects.update_or_create(user=self.user, key="account", lang="en", defaults={"text": text})
+
+    def test_your_words_around_the_account(self):
+        self.words("Dear {name}, {month}:\n{account}\n{bought} / {given} / {left}\n{me}")
+        text = self.one().message.text
+        self.assertTrue(text.startswith("Dear Rima, December 2026:\nFrom before: ৳500\nYou bought: ৳3,200 (2 times)"))
+        self.assertTrue(text.endswith("After that I gave ৳1,000 more.\n৳3,200 / ৳2,000 / ৳1,700\nhome"))
+        self.assertIn("Ilish", self.one(every=True).message.text)
+        self.assertContains(self.client.get(self.url + "?month=2026-12&say=en"), "Dear Rima")
+        self.assertIn("Dear Ali", next(a for a in self.bought_by_ali() if a.member == self.ali).message.text)
+
+    def bought_by_ali(self):
+        self.buy(self.ali, 100, date(2026, 12, 9))
+        return me.accounts(self.user, DEC, date(2027, 1, 3), "en")
+
+    def test_money_extra_with_no_word_for_it(self):
+        self.give(self.rima, 5000, date(2026, 12, 30))
+        self.words("{name}: {left}")
+        self.assertIn("extra", self.one().message.text)                # nothing for {left}: the app's words say it
+        self.words("{name}: {account}")
+        self.assertIn("You have ৳3,300 extra", self.one().message.text)

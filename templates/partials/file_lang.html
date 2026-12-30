@@ -1,0 +1,6 @@
+{% load i18n ui %}{% file_lang as fl %}{% comment %}
+"The file is in: বাংলা | English" in a Download menu (core/filelang.py). Its x-data holds lang; every link in the menu carries
+file_lang=…, changed by in_lang($el) as it's tapped. What's picked is remembered with the download.
+{% endcomment %}<div class="pl-lang" role="group" aria-label="{% translate 'Language of the file' %}"><span>{% translate "Language of the file" %}</span>
+  <div class="seg seg-sm">{% for k, name in fl.all %}<button type="button" class="seg-item" lang="{{ k }}" :class="lang === '{{ k }}' &amp;&amp; 'is-active'" :aria-pressed="lang === '{{ k }}'" @click="lang = '{{ k }}'">{{ name }}</button>{% endfor %}</div>
+</div>

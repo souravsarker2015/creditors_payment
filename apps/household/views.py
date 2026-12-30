@@ -295,7 +295,7 @@ def purchase_all_view(request):
         shown = [report.period(date_from, date_to),
                  category and f"{_('Category')}: " + (_("No category") if category == "none" else categories.get(pk=category).name),
                  paid and f"{pgettext('a person', 'Paid by')}: " + (_("Me") if paid == "me" else members.get(pk=paid).name), q and f"{_('Search')}: “{q}”"]
-        return respond(report.purchases(user, purchases, [x for x in shown if x]), wanted(request), request)
+        return respond(report.purchases(user, purchases, [x for x in shown if x], asked=[q, *(c.name for c in categories), *(m.name for m in members)]), wanted(request), request)
 
     summary = purchases.aggregate(total=Coalesce(Sum("amount"), Value(0, output_field=DecimalField())), count=Count("id"))
     page_obj = Paginator(purchases, ALL_PURCHASES_PAGE_SIZE).get_page(request.GET.get("page"))
@@ -499,7 +499,7 @@ def member_list_view(request):
         members.sort(key=lambda m: m.balance_due)
     if wanted(request):                                          # what the page shows, in its order
         shown = [next((str(t["name"]) for t in tabs if t["on"] and t["key"]), ""), search_query and f"{_('Search')}: “{search_query}”"]
-        return respond(report.members(request.user, members, [x for x in shown if x], numbered=sort == "serial"), wanted(request), request)
+        return respond(report.members(request.user, members, [x for x in shown if x], numbered=sort == "serial", asked=[search_query]), wanted(request), request)
 
     paginator = Paginator(members, 12)
     page_number = request.GET.get("page")

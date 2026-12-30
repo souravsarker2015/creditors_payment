@@ -13,9 +13,18 @@
   </header>
 
   <nav class="rc-cur" aria-label="{% translate 'Which file' %}">
-    {% for k in kinds %}<a href="{% url 'file_look' k.key %}" class="rc-cur-chip"{% if k.key == kind.key %} aria-current="true"{% endif %}>{{ k.name }}</a>{% endfor %}
+    {% for k in kinds %}<a href="{% url 'file_look' k.key %}?file_lang={{ lang }}" class="rc-cur-chip"{% if k.key == kind.key %} aria-current="true"{% endif %}>{{ k.name }}</a>{% endfor %}
     <a href="{% url 'file_looks' %}" class="rc-cur-chip">{% translate "Other files…" %}</a>
   </nav>
+
+  <section class="card fl-lang"><div class="card-body">
+    <div class="fl-lang-row"><span class="label" id="fl-langs">{% translate "Language of the file" %}</span>
+      <nav class="seg" aria-labelledby="fl-langs">{% for k, name, done in languages %}<a href="?file_lang={{ k }}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}{% if done %}{% include "partials/icon.html" with name="check" %}<span class="sr-only">{% translate "set up" %}</span>{% endif %}</a>{% endfor %}</nav></div>
+    <p class="help">{% if lang == "bn" %}{% translate "In a Bangla file the headings, months and amounts are in Bangla: ৳১২,৫০০. What you type yourself, like names and notes, stays as you typed it." %}{% else %}{% translate "In an English file the headings, months and amounts are in English: ৳12,500. What you type yourself, like names and notes, stays as you typed it." %}{% endif %}
+      {% if borrowed %}{% blocktranslate with other=borrowed %}The paper, colour and columns are as in your {{ other }} files until you save this one.{% endblocktranslate %}{% endif %}</p>
+    {% if lend %}<a href="?file_lang={{ lang }}&amp;copy=1" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="copy" %}{% blocktranslate with other=lend %}Start from my {{ other }} texts{% endblocktranslate %}</a>{% endif %}
+    {% if copied %}<p class="help" role="status">{% translate "Your texts are copied here. Change them into this language, then save." %}</p>{% endif %}
+  </div></section>
 
   <div class="fl-two">
     <section class="card fl-see" id="see" aria-label="{% translate 'Preview' %}">
@@ -25,8 +34,8 @@
       <p class="help fl-lost" x-show="lost" x-cloak role="status" x-text="lost"></p>
     </section>
 
-    <form method="post" id="fl-form" class="fl-form" novalidate x-ref="form" @input="soon()" @change="soon()" @cn-change="soon()" @focusin="at = $event.target">
-      {% csrf_token %}
+    <form method="post" id="fl-form" class="fl-form" action="{{ here }}" novalidate x-ref="form" @input="soon()" @change="soon()" @cn-change="soon()" @focusin="at = $event.target">
+      {% csrf_token %}<input type="hidden" name="file_lang" value="{{ lang }}">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
       <section class="card">
@@ -78,6 +87,7 @@
               <label class="seg-item"><input type="radio" class="sr-only" name="upright" value="False"{% if not form.instance.upright %} checked{% endif %}><span>{% translate "Lying" %}</span></label>
               <label class="seg-item"><input type="radio" class="sr-only" name="upright" value="True"{% if form.instance.upright %} checked{% endif %}><span>{% translate "Upright" %}</span></label>
             </div><p class="help">{% translate "Upright has less room: turn a few columns off." %}</p></div>
+          {% if form.figures %}{% include "partials/field.html" with field=form.figures %}{% endif %}
           {% include "partials/field.html" with field=form.paper %}
           {% include "partials/field.html" with field=form.table_size %}
           <div class="field"><span class="label" id="fl-colour">{% translate "Colour" %}</span>
@@ -98,7 +108,7 @@
         </div>
       </section>
 
-      <section class="card"><div class="card-body">{% include "partials/field.html" with field=form.also %}</div></section>
+      <section class="card"><div class="card-body form-stack">{% if form.same %}{% include "partials/field.html" with field=form.same %}{% endif %}{% include "partials/field.html" with field=form.also %}</div></section>
       <div class="fl-bar">
         <a href="#see" class="btn btn-secondary fl-jump">{% include "partials/icon.html" with name="eye" %}{% translate "Preview" %}</a>
         <button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
@@ -106,8 +116,8 @@
     </form>
   </div>
 
-  {% if look.pk %}
-  <form method="post" action="{% url 'file_look_reset' kind.key %}" data-confirm="{% translate 'Put this file back as it was at first? Your texts and choices for it are taken out.' %}">{% csrf_token %}
+  {% if set_up %}
+  <form method="post" action="{% url 'file_look_reset' kind.key %}" data-confirm="{% translate 'Put this file back as it was at first? Your texts and choices for it are taken out, in both languages.' %}">{% csrf_token %}<input type="hidden" name="file_lang" value="{{ lang }}">
     <button type="submit" class="btn btn-ghost">{% include "partials/icon.html" with name="undo" %}{% translate "Back to how it was at first" %}</button></form>
   {% endif %}
 </div>

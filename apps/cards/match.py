@@ -19,6 +19,7 @@ from django.utils.formats import date_format
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
+from apps.core import matched
 from apps.core.templatetags.ui import money, signed_money
 
 from . import services as sv
@@ -27,6 +28,7 @@ from .models import BillCheck, Card, CardEntry, EntryKind
 ZERO = Decimal(0)
 BILLS = 3                    # how many of the last bills can be matched here
 NEAR = 1                     # under a taka is rounding, as in services.check_bill
+ALL = "all"                  # the period with everything since the last bill, when there is also "new since it matched"
 KEPT = "card_match"          # what was typed, in the session: still there after adding or changing a record; gone the next day
 
 
@@ -38,6 +40,7 @@ class Period:
     end: date
     app: Decimal             # what the app says: owed now, or the bill's total
     bill: object = None
+    since: object = None     # only what is new after it matched (core/matched.Since)
 
 
 @dataclass
@@ -45,13 +48,29 @@ class Hint:
     icon: str
     text: str
     entries: list
+    removed: bool = False    # it's about a record that isn't there any more
 
 
-def periods(st, today):
-    """What can be matched: now, and the last bills (newest first)."""
+def moves_of(st, today):
+    """The card's events as core/matched.py reads them, oldest first."""
+    return [matched.Move(e.date, e.owed, (e.entry.note if e.entry is not None else "") or str(e.title), e) for e in st.events if e.date <= today and e.owed]
+
+
+def keep(c, today):
+    """The app and the bank say the same now: noted (after whatever put it right was saved)."""
+    st = sv.card_state(c, today)
+    return matched.keep(c, moves_of(st, today), st.owed, today)
+
+
+def periods(st, today, new=None):
+    """What can be matched: now (what is new since it last matched, or all since the last bill), and the last bills, newest first."""
     c, last = st.card, st.bill
     since = sv.cutoff(c, last.date) + timedelta(days=1) if last else c.opening_date
     out = [Period("", _("Now"), min(since, today), today, st.owed)]
+    if new:
+        first = min([m.date for m in new.new] + [new.day])
+        name = _("New since today's match") if new.day == today else _("New since it matched, %(d)s") % {"d": date_format(new.day, "j M")}
+        out = [Period("", name, first, today, st.owed, since=new), Period(ALL, _("Since the last bill"), min(since, today), today, st.owed)]
     for b in list(reversed(st.bills))[:BILLS]:
         first, end = sv.covers(c, b.date)
         out.append(Period(b.date.isoformat(), _("%(d)s bill") % {"d": date_format(b.date, "j M")}, first, end, b.closing, b))
@@ -62,7 +81,7 @@ def split_rows(st, p):
     """(records to tick, what the app counts by itself: EMI, the dollar's rate, another card's bill paid with this one…), newest first."""
     mine, own = [], []
     for e in reversed(st.events):
-        if not p.first <= e.date <= p.end:
+        if not p.first <= e.date <= p.end or p.since and not p.since.has(e):
             continue
         if e.entry is not None and e.entry.card_id == st.card.pk and e.kind != "pay_other":
             if e.kind != EntryKind.ADJUST:
@@ -129,7 +148,7 @@ def read_amount(text):
 
 def _typed(request, c, p, today):
     """The bank's figure for this period: just typed, in the address, typed earlier today, or the bill's last check."""
-    slot = f"{c.pk}:{p.key}"
+    slot = f"{c.pk}:{p.key if p.bill else ''}"
     box = {k: v for k, v in (request.session.get(KEPT) or {}).items() if v[1] == today.isoformat()}
     given = request.POST.get("bank") if request.method == "POST" else request.GET.get("bank")
     if given is not None:
@@ -151,9 +170,16 @@ def _here(c, p):
     return reverse("card_match", args=[c.pk]) + (f"?{urlencode({'bill': p.key})}" if p.key else "")
 
 
+def _base(request, c, today):
+    """What it was when it last matched. Matched on this page today: the one before that, so the list you're on doesn't empty itself."""
+    kept = (request.session.get(KEPT) or {}).get(f"{c.pk}:base")
+    return kept[0] if kept and kept[1] == today.isoformat() else c.matched
+
+
 def _look(request, c, key, today):
     st = sv.card_state(c, today)
-    every = periods(st, today)
+    new = matched.since(_base(request, c, today), moves_of(st, today), st.owed)
+    every = periods(st, today, new)
     p = next((x for x in every if x.key == key), every[0])
     bank = _typed(request, c, p, today)
     entries, own = split_rows(st, p)
@@ -164,18 +190,22 @@ def _look(request, c, key, today):
     left = [e for e in entries if not e.on_statement]
     unticked = sum((e.debt for e in left), ZERO)
     earlier = None                                         # was it different already on the last bill?
-    if not p.bill and st.bill:
+    if not p.bill and st.bill and not (new and new.day > st.bill.date):
         chk = sv.last_checks(c).get(st.bill.date)
         gap = chk.total - st.bill.closing if chk else None
-        earlier = {"bill": every[1], "checked": chk is not None, "ok": gap is not None and abs(gap) < NEAR,
+        earlier = {"bill": next(x for x in every if x.bill), "checked": chk is not None, "ok": gap is not None and abs(gap) < NEAR,
                    "same": bool(diff) and gap is not None and abs(gap) >= NEAR and _close(gap, diff)}
+    found = hints(entries, diff) if diff else []
+    if diff and not p.bill:
+        found = [Hint(icon, text, [e.entry] if e is not None and e.entry is not None and e.entry.card_id == c.pk else [], removed=icon == "trash")
+                 for icon, text, e in matched.reasons(new, diff)] + found
     here = _here(c, p)
     add = {"amount": f"{abs(diff):f}", "date": p.end.isoformat(), "next": here} if diff else {}
     return {
         "c": c, "p": p, "periods": every, "bank": bank, "diff": diff, "more": diff is not None and diff > 0, "gap": abs(diff) if diff else ZERO,
         "entries": entries, "own": own, "ticked": len(ticked), "left": left, "all_ticked": bool(entries) and not left,
         "explained": bool(diff) and bool(ticked) and bool(left) and _close(-unticked, diff),
-        "hints": hints(entries, diff) if diff else [], "earlier": earlier, "here": here,
+        "hints": found[:3], "new": new, "earlier": earlier, "here": here,
         "add_charge": reverse("card_entry_add", args=[c.pk, "charge"]) + "?" + urlencode(add),
         "add_spend": reverse("card_entry_add", args=[c.pk, "spend"]) + "?" + urlencode(add),
         "add_refund": reverse("card_entry_add", args=[c.pk, "refund"]) + "?" + urlencode(add),
@@ -184,11 +214,13 @@ def _look(request, c, key, today):
     }
 
 
-def _keep_checked(c, p, bank, today):
-    """It matches: the card counts as looked at today, a bill as checked."""
+def _keep_checked(request, c, p, bank, today):
+    """It matches: the card counts as looked at today and what it owes is noted, a bill counts as checked."""
     if p.bill is None:
-        if c.checked_on != today:
-            Card.objects.filter(pk=c.pk).update(checked_on=today)
+        before, box = keep(c, today), dict(request.session.get(KEPT) or {})
+        slot = box.get(f"{c.pk}:base")
+        if not (slot and slot[1] == today.isoformat()):                # (None: it never matched before)
+            request.session[KEPT] = {**box, f"{c.pk}:base": [before, today.isoformat()]}
         return
     last = sv.last_checks(c).get(p.bill.date)
     if last is None or abs(last.total - p.app) >= NEAR:
@@ -221,7 +253,7 @@ def match_view(request, pk):
     look = _look(request, c, key, today)
     if request.method == "POST":
         if look["diff"] == 0:
-            _keep_checked(c, look["p"], look["bank"], today)
+            _keep_checked(request, c, look["p"], look["bank"], today)
         look["bad"] = look["bank"] is None and bool(request.POST.get("bank", "").strip())
         if request.headers.get("HX-Request"):
             return render(request, "cards/_match_result.html", look)
@@ -242,7 +274,7 @@ def match_fix_view(request, pk):
     with transaction.atomic():
         Card.objects.filter(pk=c.pk).update(checked_on=c.checked_on)      # takes the write lock first: two taps make one correction
         st = sv.card_state(c, today)
-        every = periods(st, today)
+        every = periods(st, today, matched.since(_base(request, c, today), moves_of(st, today), st.owed))
         p = next((x for x in every if x.key == request.POST.get("bill", "")), every[0])
         bank = read_amount(request.POST.get("bank"))
         entries, _own = split_rows(st, p)
@@ -253,7 +285,7 @@ def match_fix_view(request, pk):
         note = _("Matched to the bank's statement of %(d)s") % {"d": date_format(p.bill.date, "j M Y")} if p.bill else _("Matched to the bank")
         CardEntry.objects.create(card=c, kind=EntryKind.ADJUST, amount=diff, date=min(p.end, today), note=note)
     p.app = bank
-    _keep_checked(c, p, bank, today)
+    _keep_checked(request, c, p, bank, today)
     from .views import _over_warning
 
     messages.success(request, _("Corrected by %(a)s. The app and the bank say the same now.") % {"a": signed_money(diff)})

@@ -1,10 +1,11 @@
 """Match a wallet's records with the bank's or bKash's own list: tick each one it shows too, until what differs is found.
 
 The same idea as a card's page (cards/match.py, whose hints and figures are used here). What differs is always about the balance now; the
-days picked only say which records are worth looking at: usually the ones since you last checked it.
+days picked only say which records are worth looking at: usually what is new since it last matched (core/matched.py).
 
 The ticks are kept in the session for today only. They help you to count along; they say nothing about your money, so nothing of them is
-saved, backed up or sent anywhere. When it matches, the wallet counts as checked today (`checked_on`, as on "Check your balances").
+saved, backed up or sent anywhere. When it matches, the wallet counts as checked today, and what it held is noted (`matched`): the next
+check starts from there, and says when an earlier record was changed or removed after it.
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -21,13 +22,14 @@ from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
 from apps.cards.match import NEAR, Hint, hints, read_amount
+from apps.core import matched
 from apps.core.templatetags.ui import money, plain_amount
 
 from . import services
 from .models import Wallet, WalletKind
 
 ZERO = Decimal(0)
-KEPT = "wallet_match"                       # in the session: {wallet: {day, bank, ticks}}
+KEPT = "wallet_match"                       # in the session: {wallet: {day, bank, ticks, since, base}}
 DAYS = (7, 30, 90)
 MOST = 400                                  # more records than this can't be ticked by hand
 CHARGE = (Decimal("0.4"), Decimal("2"))     # a forgotten charge is about this % of what went out (bKash, Nagad, Rocket)
@@ -39,12 +41,27 @@ class Period:
     key: str
     label: str
     first: date
+    since: object = None        # only what is new after it matched (matched.Since)
 
 
-def periods(since, today):
-    """The days to look at: since the last check, or the last week, month, three months."""
+def moves_of(rows):
+    """services.history()'s rows as core/matched.py reads them, oldest first."""
+    return [matched.Move(m.date, m.amount, " · ".join(x for x in (m.title, " ".join(m.detail.split())) if x), m) for m in reversed(rows)]
+
+
+def keep(w, today):
+    """The app and the wallet say the same now: noted (after whatever put it right was saved)."""
+    rows, balance = services.history(w)
+    return matched.keep(w, moves_of(rows), balance, today)
+
+
+def periods(since, today, new=None):
+    """The days to look at: what is new since it matched (or since the last check), or the last week, month, three months."""
     out = []
-    if since:
+    if new:
+        first = min([m.date for m in new.new] + [new.day])
+        out.append(Period("check", _("New since today's match") if new.day == today else _("New since it matched, %(d)s") % {"d": date_format(new.day, "j M")}, first, new))
+    elif since:
         out.append(Period("check", _("Since %(d)s, the last check") % {"d": date_format(since, "j M")}, since))
     names = {7: _("Last 7 days"), 30: _("Last 30 days"), 90: _("Last 3 months")}
     out += [Period(str(n), names[n], today - timedelta(days=n - 1)) for n in DAYS]
@@ -96,11 +113,12 @@ def _here(w, key):
 def _look(w, key, mine, today):
     moves, app = services.history(w)
     since = date.fromisoformat(mine["since"]) if mine["since"] else None
-    every = periods(since, today)
-    usual = "check" if since and (today - since).days <= DAYS[-1] else "30"
+    new = matched.since(mine["base"] if "base" in mine else w.matched, moves_of(moves), app)
+    every = periods(since, today, new)
+    usual = "check" if new or since and (today - since).days <= DAYS[-1] else "30"
     p = next((x for x in every if x.key == key), None) or next(x for x in every if x.key == usual)
     ticks = set(mine["ticks"])
-    rows = [m for m in moves if m.date >= p.first]
+    rows = [m for m in moves if p.since.has(m)] if p.since else [m for m in moves if m.date >= p.first]
     records = [_record(m, ticks) for m in rows if m.kind != "adjust"][:MOST]
     bank = Decimal(mine["bank"]) if mine["bank"] is not None else None
     diff = bank - app if bank is not None else None
@@ -113,6 +131,8 @@ def _look(w, key, mine, today):
         found = hints(records, diff, _("%(a)s: could it have gone the other way? Written as money in when it went out, or the other way round."))
         extra = _charge_hint(w, records, diff) if not found else None
         found += [extra] if extra else []
+        found = [Hint(icon, text, [SimpleNamespace(url=m.url, date=m.date, amount=abs(m.amount))] if m else [], removed=icon == "trash")
+                 for icon, text, m in matched.reasons(new, diff)] + found
     here = _here(w, p.key)
     gap = abs(diff) if diff else ZERO
     add = urlencode({"amount": f"{gap:f}", "next": here}) if diff else urlencode({"next": here})
@@ -120,7 +140,7 @@ def _look(w, key, mine, today):
         "w": w, "p": p, "periods": every, "app": app, "bank": bank, "diff": diff, "gap": gap, "more": diff is not None and diff > 0,
         "entries": records, "own": [m for m in rows if m.kind == "adjust"], "ticked": len(ticked), "left": left, "all_ticked": bool(records) and not left,
         "explained": bool(diff) and bool(ticked) and bool(left) and abs(-sum((e.debt for e in left), ZERO) - diff) < NEAR,
-        "hints": found, "here": here, "today": today, "mobile": w.kind == WalletKind.MOBILE,
+        "hints": found[:3], "new": new, "here": here, "today": today, "mobile": w.kind == WalletKind.MOBILE,
         "add_expense": reverse("expense_create") + f"?wallet={w.pk}&{add}", "add_out": reverse("wallet_transfer") + f"?from={w.pk}&{add}",
         "add_in": reverse("wallet_transfer") + f"?to={w.pk}&{add}", "back": reverse("wallet_detail", args=[w.pk]),
     }
@@ -164,8 +184,11 @@ def match_view(request, pk):
     known = {e.pk for e in look["entries"]}
     mine["ticks"] = [t for t in mine["ticks"] if t in known or t not in shown]     # only what is really a record here
     _keep(request, w, box, mine)
-    if look["diff"] == 0 and w.checked_on != today:
-        Wallet.objects.filter(pk=w.pk).update(checked_on=today)
+    if look["diff"] == 0:
+        before = keep(w, today)
+        if "base" not in mine:                               # today's list goes on from the match before this one (None: never)
+            mine["base"] = before
+            _keep(request, w, box, mine)
     if request.headers.get("HX-Request"):
         return render(request, "wallets/_match_result.html", look)
     if bad:

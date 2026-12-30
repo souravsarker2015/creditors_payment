@@ -1,12 +1,12 @@
 {% load i18n %}{% comment %}The preview of a file (core/filelook._paper): the first rows of the person's own records, as the PDF would have them.{% endcomment %}
 {% with s=paper.s %}
-<div class="fl-paper{% if s.upright %} is-upright{% endif %}" data-table="{{ s.table }}" data-text="{{ s.text }}" style="--ac: {{ paper.accent }}; --tint: {{ paper.tint }}">
+<div class="fl-paper{% if s.upright %} is-upright{% endif %}" data-table="{{ s.table }}" data-text="{{ s.text }}" lang="{{ paper.lang }}" style="--ac: {{ paper.accent }}; --tint: {{ paper.tint }}">
   <div class="fl-head">
     {% if "mark" not in s.hidden %}<i class="fl-mark" aria-hidden="true">৳</i>{% endif %}
     <div class="fl-title"><b>{{ paper.r.title }}</b><span>{{ paper.r.subtitle }}</span></div>
     <div class="fl-right">{% for h in paper.heads %}<span>{{ h }}</span>{% endfor %}</div>
   </div>
-  {% if "filters" not in s.hidden and paper.r.filter_line %}<p class="fl-small">{{ paper.r.filter_line }}</p>{% endif %}
+  {% if "filters" not in s.hidden and paper.filters %}<p class="fl-small">{{ paper.filters }}</p>{% endif %}
   {% if s.top %}<div class="fl-own" style="text-align: {{ s.top_side }}">{{ s.top|colornote }}</div>{% endif %}
   {% if paper.r.summary and "summary" not in s.hidden %}<div class="fl-boxes">{% for label, value, tone in paper.r.summary %}<div data-tone="{{ tone|default_if_none:'' }}"><small>{{ label }}</small><b>{{ value }}</b></div>{% endfor %}</div>{% endif %}
   <table>
@@ -19,7 +19,7 @@
   </table>
   {% if paper.note and "note" not in s.hidden %}<p class="fl-small">{{ paper.note }}</p>{% endif %}
   {% if s.bottom %}<div class="fl-own" style="text-align: {{ s.bottom_side }}">{{ s.bottom|colornote }}</div>{% endif %}
-  {% if paper.r.signature %}{% with g=paper.r.signature %}<div class="fl-sign"><div><small>{% translate "Prepared by" %}</small><i></i><b>{{ g.name }}</b>{% if g.title %}<span>{{ g.title }}</span>{% endif %}{% if g.dated %}<span>{% translate "Date" %}: ________</span>{% endif %}</div>{% if g.second %}<div><small>{{ g.second }}</small><i></i><b>{% translate "Name" %}</b>{% if g.dated %}<span>{% translate "Date" %}: ________</span>{% endif %}</div>{% endif %}</div>{% endwith %}{% endif %}
-  <p class="fl-foot"><span>{{ paper.foot }}</span><span>1 / 1</span></p>
+  {% if paper.r.signature %}{% with g=paper.r.signature %}<div class="fl-sign"><div><small>{{ paper.prepared }}</small><i></i><b>{{ g.name }}</b>{% if g.title %}<span>{{ g.title }}</span>{% endif %}{% if g.dated %}<span>{{ paper.dated }}: ________</span>{% endif %}</div>{% if g.second %}<div><small>{{ g.second }}</small><i></i><b>{{ paper.named }}</b>{% if g.dated %}<span>{{ paper.dated }}: ________</span>{% endif %}</div>{% endif %}</div>{% endwith %}{% endif %}
+  <p class="fl-foot"><span>{{ paper.foot }}</span><span>{{ paper.page }}</span></p>
 </div>
 {% endwith %}

@@ -36,7 +36,8 @@ def sources(user, rows_qs, filters, status):
         subtitle=_("Where money comes from, and how much each has brought in."), filters=[n for n in names if n],
         summary=[(_("Total Income"), money(total), "good"), (_("Total Sources"), str(len(items)), None),
                  (_("Avg per Source"), money(total / len(items) if items else 0), None)],
-        prepared_for=_who(user), look="income_sources", words={"count": len(items), "total": money(total)})
+        prepared_for=_who(user), look="income_sources", words={"count": len(items), "total": money(total)},
+        typed=[filters["search_query"], *(s.name for s in filters["all_sources"])])
 
 
 def one_source(user, source, transactions, period, all_time):
@@ -52,4 +53,4 @@ def one_source(user, source, transactions, period, all_time):
         filters=[period] if period else [],
         summary=[(_("Received"), money(total), "good"), (_("Times"), str(len(items)), None), (_("All Time"), money(all_time), None)],
         prepared_for=_who(user), look="income_source",
-        words={"person": source.name, "count": len(items), "total": money(total), "period": period or _("All Time")})
+        words={"person": source.name, "count": len(items), "total": money(total), "period": period or _("All Time")}, typed=[source.name])

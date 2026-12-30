@@ -545,12 +545,13 @@ def _money(value):
 def report(t, parts):
     """The same as one PDF or Excel file."""
     from apps.core.exports import Col, Report
+    from apps.core.numerals import Said
 
     rows, tones = [], []
     for p in parts:
         for r in p.rows:
-            rows.append([p.title, r.name, r.note, r.phone, r.amount])
+            rows.append([p.title, r.name, Said(r.note), r.phone, r.amount])
             tones.append(None)
     return Report(title=_("The accounts of %(who)s") % {"who": owner_name(t.user)}, filename="fintrack-page",
                   columns=[Col(_("Part"), width=1.6), Col(_("Name"), width=1.8), Col(_("Details"), width=2.2), Col(_("Phone"), width=1.2), Col(_("Amount"), "money", 1.2)],
-                  rows=rows, tones=tones, summary=[(p.title, _money(p.total), p.tone or None) for p in parts if p.total is not None], prepared_for=t.name, note=t.note)
+                  rows=rows, tones=tones, summary=[(p.title, _money(p.total), p.tone or None) for p in parts if p.total is not None], prepared_for=t.name, note=t.note, typed=[owner_name(t.user), t.note])

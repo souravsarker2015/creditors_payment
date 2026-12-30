@@ -79,12 +79,24 @@ class Account:
         return sorted(sums.items(), key=lambda x: -x[1])
 
     def text(self, every=False):
-        """The message, in the language that's on. `every`: each purchase on its own line."""
+        """The message, in the language that's on: your own words for it (core/mywords.py), or the app's."""
+        from apps.core import mywords
         from apps.core.templatetags.ui import money
 
-        month = date_format(self.month, "F Y")
-        out = [(_("Hello %(name)s, your bazar account for %(month)s so far:") if self.current else _("Hello %(name)s, your bazar account for %(month)s:")) % {
-            "name": name_for(self.member), "month": month}, ""]
+        name, month, sums = name_for(self.member), date_format(self.month, "F Y"), self.sums(every)
+        # (with money extra there is no "what's left" to name: then the app's words go, which say it)
+        mine = mywords.text_for(self.member, "account", name=name, month=month, account=sums, bought=money(self.spent), given=money(self.given),
+                                left=money(self.left) if self.left >= 0 else "")
+        if mine:
+            return mine
+        hello = _("Hello %(name)s, your bazar account for %(month)s so far:") if self.current else _("Hello %(name)s, your bazar account for %(month)s:")
+        return "\n\n".join([hello % {"name": name, "month": month}, sums, _("Tell me if something isn't right. Thank you!")])
+
+    def sums(self, every=False):
+        """The account itself, a line for each part. `every`: each purchase on its own line."""
+        from apps.core.templatetags.ui import money
+
+        out = []
         if self.before > 0:
             out.append(_("From before: %(a)s") % {"a": money(self.before)})
         elif self.before < 0:
@@ -113,7 +125,6 @@ class Account:
             out.append(_("All settled, nothing is left."))
         if self.since:
             out.append(_("After that I gave %(a)s more.") % {"a": money(self.since)})
-        out += ["", _("Tell me if something isn't right. Thank you!")]
         return "\n".join(out)
 
 

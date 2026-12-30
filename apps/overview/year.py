@@ -192,7 +192,7 @@ def _report(user, year, label, d, facts_, owed):
         summary=[(_("Money in"), money(d["in_total"]), "good"), (_("Money out"), money(d["out_total"]), "critical"),
                  (_("Saved") if d["net"] >= 0 else _("Overspent"), money(abs(d["net"])), "good" if d["net"] >= 0 else "critical")],
         note="\n".join(x for x in lines if x), prepared_for=user.get_full_name() or user.username, look="year", style=Style(upright=True),
-        words={"period": str(year), "total": money(d["net"]), "count": d["entries"]})
+        words={"period": str(year), "total": money(d["net"]), "count": d["entries"]}, typed=[name for name, _amount, _url in d["out_rows"]])
 
 
 @login_required

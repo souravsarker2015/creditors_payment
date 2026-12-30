@@ -26,11 +26,12 @@
         </div>
         {% include "wallets/_match_result.html" %}
       </div>
+      {% if new %}{% include "partials/since_matched.html" with s=new %}{% endif %}
     </section>
 
     <section class="card cmx-list-card" :class="hide &amp;&amp; 'is-hiding'">
       <div class="card-header cmx-bar">
-        <div><h2 class="card-title">{% blocktranslate with f=p.first|date:"j M" %}Records from {{ f }}{% endblocktranslate %}</h2>
+        <div><h2 class="card-title">{% if p.since %}{{ p.label }}{% else %}{% blocktranslate with f=p.first|date:"j M" %}Records from {{ f }}{% endblocktranslate %}{% endif %}</h2>
           <p class="card-subtitle"><b x-text="n">{{ ticked }}</b> / {{ entries|length }} {% translate "ticked" %}</p></div>
         {% if entries %}<div class="cmx-tools">
           <button type="button" class="btn btn-ghost btn-sm" @click="hide = !hide" :aria-pressed="hide">{% include "partials/icon.html" with name="eye" %}<span x-text="hide ? '{% translate "Show all" as t1 %}{{ t1|escapejs }}' : '{% translate "Hide ticked" as t2 %}{{ t2|escapejs }}'">{% translate "Hide ticked" %}</span></button>
@@ -55,7 +56,7 @@
       <p class="cmx-up" x-show="!hide"><a href="#cmx-bank" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="arrow-up" %}{% translate "See what differs" %}</a></p>
       <p class="cmx-done" x-show="hide &amp;&amp; n === all" x-cloak>{% translate "Every one is ticked." %}</p>
       {% else %}
-      <p class="card-body help">{% translate "Nothing went in or out of it in these days." %}</p>
+      <p class="card-body help">{% if p.since %}{% translate "Nothing new since it matched. If it differs now, something is missing here, or pick more days above." %}{% else %}{% translate "Nothing went in or out of it in these days." %}{% endif %}</p>
       {% endif %}
       {% if own %}
       <details class="cmx-own">

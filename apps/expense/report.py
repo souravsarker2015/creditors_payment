@@ -57,4 +57,5 @@ def build(user, expenses, filters):
         totals=[_("Total (%(n)s)") % {"n": len(rows)}, *([""] * (len(cols) - 2)), total],
         subtitle=_("What was spent, and on what."),
         summary=[(_("Total Spent"), money(total), "critical"), *((name, f"{money(a)} · {a * 100 / total:.0f}%" if total else money(a), None) for name, a in top)],
-        prepared_for=user.get_full_name() or user.username, look="expenses", words={"count": len(rows), "total": money(total)})
+        prepared_for=user.get_full_name() or user.username, look="expenses", words={"count": len(rows), "total": money(total)},
+        typed=[filters["search_query"], *by_category, *(c.name for c in filters["all_categories"]), *(w.name for w in filters["wallets"])])

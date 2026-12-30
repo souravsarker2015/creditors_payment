@@ -77,7 +77,7 @@ class PageTests(TestCase):
         self.assertEqual(self.client.get(reverse("file_look", args=["what"])).status_code, 404)
 
     def test_the_texts_are_in_the_excel_sheet_the_pdf_is_made_and_the_rest_is_off(self):
-        self.assertRedirects(self.post(), reverse("file_look", args=["creditors"]))
+        self.assertRedirects(self.post(), reverse("file_look", args=["creditors"]) + "?file_lang=en")
         rows = self.xlsx(reverse("creditor_list"))
         flat = ["\n".join(map(str, row)) for row in rows]
         self.assertIn("Sarker & Sons\n৳5,000", flat)
@@ -106,7 +106,7 @@ class PageTests(TestCase):
         self.assertContains(r, "Leave at least one column on.")
 
     def test_the_same_for_the_other_files_keeps_their_own_columns_and_title(self):
-        FileLook.objects.create(user=self.user, key="creditor_statement", title="Mine", columns=[{"key": "note", "on": False, "label": ""}])
+        FileLook.objects.create(user=self.user, key="creditor_statement", lang="en", title="Mine", columns=[{"key": "note", "on": False, "label": ""}])
         self.post(title="List", also="on")
         other = FileLook.objects.get(user=self.user, key="creditor_statement")
         self.assertEqual((other.title, other.colour, other.columns[0]["key"]), ("Mine", "purple", "note"))

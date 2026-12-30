@@ -78,6 +78,8 @@ class UserProfile(models.Model):
     view_mode = models.CharField(
         max_length=5, choices=ViewMode.choices, default=ViewMode.AUTO
     )
+    # The language of downloaded files, as last picked in a Download menu (core/filelang.py); "": the app's own.
+    file_lang = models.CharField(max_length=2, choices=Language.choices, blank=True, default="", editable=False)
     phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
     # Morning email of money that's late or due soon (apps/overview/reminders.py).
     money_reminders = models.BooleanField(_("Morning money reminders"), default=False)

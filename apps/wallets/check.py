@@ -88,7 +88,10 @@ class CheckForm(forms.Form):
 @transaction.atomic
 def _save(user, typed, today):
     """typed: {key: what it really shows}. Returns [(wallet or card, difference)] of those put right."""
+    from apps.cards import match as cards
     from apps.cards.models import Card, CardEntry, EntryKind
+
+    from . import match as wallets
 
     for model, letter in ((Wallet, "w"), (Card, "c")):                 # writing first: the balances read after are the last word
         model.objects.filter(user=user, pk__in=[int(k[1:]) for k in typed if k[0] == letter]).update(checked_on=today)
@@ -102,6 +105,9 @@ def _save(user, typed, today):
         else:
             Adjustment.objects.create(wallet=r.thing, amount=diff, date=today, note=_("Checked"))
         fixed.append((r.thing, diff))
+    for r in rows(user):                                               # what each holds now is where its next check starts from
+        if r.key in typed:
+            (cards if r.is_card else wallets).keep(r.thing, today)
     return fixed
 
 

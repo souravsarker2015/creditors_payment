@@ -13,7 +13,7 @@ from apps.core.ledger_views import safe_next
 from apps.core.templatetags.ui import money, signed_money
 from apps.trash.undo import delete_with_undo
 
-from . import services
+from . import match, services
 from .check import last_checked
 from .forms import CorrectBalanceForm, TransferForm, WalletForm
 from .models import Adjustment, Transfer, Wallet, WalletKind
@@ -86,7 +86,7 @@ def correct_balance_view(request, pk):
     w = _wallet(request, pk)
     form = CorrectBalanceForm(request.POST)
     if form.is_valid():
-        Wallet.objects.filter(pk=w.pk).update(checked_on=timezone.localdate())
+        Wallet.objects.filter(pk=w.pk).update(checked_on=timezone.localdate())       # writing first (SQLite)
         _rows, balance = services.history(w)
         diff = form.cleaned_data["actual"] - balance
         if diff:
@@ -95,6 +95,7 @@ def correct_balance_view(request, pk):
                 "amount": signed_money(diff), "name": w.name, "balance": money(form.cleaned_data["actual"])})
         else:
             messages.info(request, _("That's what the app shows already — nothing to correct."))
+        match.keep(w, timezone.localdate())
     else:
         messages.error(request, _("Enter the amount the wallet really holds."))
     return redirect(safe_next(request, reverse("wallet_detail", args=[w.pk])))

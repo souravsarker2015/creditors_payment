@@ -128,6 +128,7 @@ MIDDLEWARE = [
     "apps.cards.ready.PlanReadyMiddleware",  # you saved something: the pay plan is made ready again in the background
     "apps.notifications.middleware.NotificationMiddleware",  # the bell: what needs you, checked after the first page each hour (Celery off)
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.filelang.FileLanguageMiddleware",  # a download is made in the language picked for files
     "apps.core.bad_input.BadInputMiddleware",  # ?year=99999 is a page not found, not a crash
 ]
 

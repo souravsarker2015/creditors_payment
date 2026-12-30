@@ -36,6 +36,7 @@ class Wallet(models.Model):
     is_active = models.BooleanField(_("In use"), default=True)
     note = models.TextField(_("Note"), blank=True, default="")
     checked_on = models.DateField(null=True, blank=True, editable=False)     # when you last matched it to what it really holds (wallets/check.py)
+    matched = models.JSONField(null=True, blank=True, editable=False)        # what it held then and its last records (core/matched.py)
     serial = serials.field()                                                 # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 

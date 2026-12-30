@@ -25,7 +25,7 @@ form="cmx-fix": they belong to a form of their own, outside the one with the tic
   {% else %}
   {% for h in hints %}
   <div class="cmx-found" data-soft>{% include "partials/icon.html" with name=h.icon %}<div><p>{{ h.text }}</p>
-    <p class="cmx-links">{% for e in h.entries %}<a href="{% url 'card_entry_detail' e.pk %}?next={{ here|urlencode }}" class="link">{% blocktranslate with d=e.date|date:"j M" a=e.amount|money %}Open {{ a }} of {{ d }}{% endblocktranslate %}</a>{% endfor %}</p></div></div>
+    <p class="cmx-links">{% for e in h.entries %}<a href="{% url 'card_entry_detail' e.pk %}?next={{ here|urlencode }}" class="link">{% blocktranslate with d=e.date|date:"j M" a=e.amount|money %}Open {{ a }} of {{ d }}{% endblocktranslate %}</a>{% empty %}{% if h.removed %}<a href="{% url 'trash_list' %}" class="link">{% translate "Look in Recently deleted" %}</a>{% endif %}{% endfor %}</p></div></div>
   {% endfor %}
   {% if all_ticked or not entries %}
   <div class="cmx-found">{% include "partials/icon.html" with name="search" %}<div>

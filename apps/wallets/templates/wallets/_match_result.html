@@ -21,7 +21,7 @@ form="cmx-fix": a form of its own, outside the one with the ticks.
   {% else %}
   {% for h in hints %}
   <div class="cmx-found" data-soft>{% include "partials/icon.html" with name=h.icon %}<div><p>{{ h.text }}</p>
-    <p class="cmx-links">{% for e in h.entries %}{% if e.url %}<a href="{{ e.url }}{% if '?' in e.url %}&amp;{% else %}?{% endif %}next={{ here|urlencode }}" class="link">{% blocktranslate with d=e.date|date:"j M" a=e.amount|money %}Open {{ a }} of {{ d }}{% endblocktranslate %}</a>{% endif %}{% empty %}<a href="{{ add_expense }}" class="link">{% blocktranslate with a=gap|money %}Write down {{ a }} as an expense{% endblocktranslate %}</a>{% endfor %}</p></div></div>
+    <p class="cmx-links">{% for e in h.entries %}{% if e.url %}<a href="{{ e.url }}{% if '?' in e.url %}&amp;{% else %}?{% endif %}next={{ here|urlencode }}" class="link">{% blocktranslate with d=e.date|date:"j M" a=e.amount|money %}Open {{ a }} of {{ d }}{% endblocktranslate %}</a>{% endif %}{% empty %}{% if h.removed %}<a href="{% url 'trash_list' %}" class="link">{% translate "Look in Recently deleted" %}</a>{% elif h.icon != "clock" %}<a href="{{ add_expense }}" class="link">{% blocktranslate with a=gap|money %}Write down {{ a }} as an expense{% endblocktranslate %}</a>{% endif %}{% endfor %}</p></div></div>
   {% endfor %}
   {% if all_ticked or not entries %}
   <div class="cmx-found">{% include "partials/icon.html" with name="search" %}<div>
