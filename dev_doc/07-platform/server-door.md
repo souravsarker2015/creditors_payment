@@ -23,6 +23,7 @@
 ## নিয়ম
 
 - `door_tries` বার (শুরুতে ৩) ভুল চেষ্টা অল্প সময়ে হলে প্রায় `door_minutes` মিনিট (শুরুতে ৬০) আটকানো। একবার connect করে যতবারই চেষ্টা করুক, সেটা এক চেষ্টা।
+- তিন রকম চেষ্টার ওজন সমান (`authfail`, `noauth`, `grace-exceeded`)। নেই এমন নাম দিয়ে চেষ্টা করলে (অচেনারা প্রায় সবাই তাই করে) SSH সেটাকে `noauth`, মানে "চেষ্টা না করেই চলে গেছে" ধরে। `noauth` হালকা করলে প্রায় কেউ আটকায় না।
 - প্রতি চেষ্টায় `মিনিট × 60 / বার` সেকেন্ড জমা হয়, আর জমা (`বার − 1`) চেষ্টার বেশি হলে দরজা বন্ধ (`min`)। অনেক ধীরে চেষ্টা করলে জমা মুছে যায়, আটকায় না।
 - ০ বার = বন্ধ: ফাইলটা মুছে যায়, SSH-এর নিজের হালকা ব্যবস্থা থাকে।
 - **নিজেকে আটকানো যায় না:** গত ১৪ দিনে key দিয়ে ঢুকেছে এমন ঠিকানা `PerSourcePenaltyExemptList`-এ থাকে। তালিকাটা দিনে একবার নতুন হয়।
@@ -40,6 +41,10 @@ log-এর লাইনে user-এর নাম অচেনা লোকের
 - পাতায় "isn't in force yet" থেকে গেলে: `systemctl status fintrack-door`।
 - `deploy/door/` বা `deploy/systemd/fintrack-door.*` বদলালে `bash deploy/door.sh` আবার চালান; `update.sh` এগুলো বসায় না।
 - নিজে আটকে গেলে: অপেক্ষা করুন, অন্য ইন্টারনেট থেকে ঢুকুন, বা Oracle Console-এর Cloud Shell/serial console থেকে `bash deploy/door.sh off`।
+
+## সত্যিই আটকায় কি না দেখা
+
+আসল SSH-এ হাত না দিয়ে সার্ভারে অন্য port-এ (শুধু 127.0.0.1) আরেকটা sshd চালান: `sudo /usr/sbin/sshd -D -e -p 2299 -o ListenAddress=127.0.0.1 -o PidFile=none -o LogLevel=DEBUG1 -o "PerSourcePenalties …"` (লাইনটা `10-fintrack-door.conf` থেকে)। অন্য terminal থেকে `ssh -p 2299 nobody-here@127.0.0.1` চারবার: চতুর্থবার কোনো উত্তর আসবে না, আর log-এ থাকবে `drop connection … penalty`। শেষে Ctrl+C।
 
 ## টেস্ট
 

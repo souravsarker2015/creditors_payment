@@ -46,12 +46,15 @@ def known():
 
 
 def text(tries, minutes, skip):
-    """Each wrong try adds `each` seconds; the door shuts once more than `tries` − 1 of them have added up, and opens when they've run out."""
+    """Each wrong try adds `each` seconds; the door shuts once more than `tries` − 1 of them have added up, and opens when they've run out.
+
+    All three kinds weigh the same. Where only a key opens the door, SSH counts a try with a name that doesn't exist, which is what nearly
+    every stranger does, as "connected without trying" (noauth). A lighter noauth would shut out hardly anyone."""
     whole = minutes * 60
     each = max(whole // tries, 2)
     least = each * (tries - 1) + 1
     lines = ["# Written by FinTrack (deploy/door/fintrack-door). Change it on the app's Email & background jobs page.", f"# tries={tries} minutes={minutes}",
-             f"PerSourcePenalties authfail:{each}s noauth:{max(each // 10, 1)}s grace-exceeded:{max(each // 2, 1)}s min:{least}s max:{max(whole, least)}s"]
+             f"PerSourcePenalties authfail:{each}s noauth:{each}s grace-exceeded:{each}s min:{least}s max:{max(whole, least)}s"]
     if skip:
         lines.append("PerSourcePenaltyExemptList " + ",".join(skip))
     return "\n".join(lines) + "\n"

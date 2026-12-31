@@ -27,7 +27,8 @@ KEY, KEEP = "door-counts", 60 * 10
 DAY, WEEK = 86400, 7 * 86400
 # Matched from the start of what SSH itself wrote, the address last: a visitor picks the user name, and could write anything in it.
 WRONG = re.compile(r"^(?:Connection (?:closed|reset) by|Disconnected from|Disconnecting) (?:authenticating|invalid) user .* ([0-9a-fA-F.:]+) port \d+(?::.*)? \[preauth\]$")
-SHUT = re.compile(r"^srclimit_penalise: ([0-9a-fA-F.:]+)/\d+: activating ")
+# The second way of saying it: shut out on the very first try.
+SHUT = re.compile(r"^srclimit_penalise: (?:(?=\S+: activating )|ipv[46]: new (?=\S+ active penalty ))([0-9a-fA-F.:]+)/\d+[: ]")
 TURNED = re.compile(r"^drop connection #\d+ from \[[^\]]+\]:\d+ on .* penalty: ")
 MORE = re.compile(r"^PerSourcePenalties logging rate-limited: additional (\d+) connections dropped")
 LET_IN = re.compile(r"^Accepted (\S+) for \S+ from ([0-9a-fA-F.:]+) port \d+ ")

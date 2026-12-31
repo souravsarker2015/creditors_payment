@@ -38,6 +38,8 @@ Connection closed by 203.0.113.7 port 4006
 srclimit_penalise: 203.0.113.5/32: activating ipv4 penalty of 3600 seconds for penalty: failed authentication
 srclimit_penalise: 203.0.113.5/32: activating ipv4 penalty of 3600 seconds for penalty: failed authentication
 srclimit_penalise: 2001:db8::1/128: activating ipv6 penalty of 3600 seconds for penalty: failed authentication
+srclimit_penalise: ipv4: new 203.0.113.9/32 active penalty of 3600 seconds for penalty: connections without attempting authentication
+srclimit_penalise: ipv4: new 203.0.113.10/32 deferred penalty of 1200 seconds for penalty: connections without attempting authentication
 drop connection #0 from [203.0.113.5]:4100 on [10.0.0.2]:22 penalty: failed authentication
 PerSourcePenalties logging rate-limited: additional 41 connections dropped
 Accepted publickey for ubuntu from 192.0.2.10 port 5000 ssh2: RSA SHA256:abc
@@ -48,7 +50,7 @@ Invalid user Accepted publickey for root from 9.9.9.9 port 1 ssh2: from 203.0.11
 class CountTests(SimpleTestCase):
     def test_what_the_log_says(self):
         got = door.count([(100.0, x) for x in LOG.splitlines()], 50)
-        self.assertEqual(got, {"tries": 5, "places": 3, "shut": 2, "turned": 42, "in": 1, "in_places": 1, "password": 0})
+        self.assertEqual(got, {"tries": 5, "places": 3, "shut": 3, "turned": 42, "in": 1, "in_places": 1, "password": 0})
         self.assertEqual(door.count([(100.0, x) for x in LOG.splitlines()], 150)["tries"], 0)
 
     def test_a_password_is_noticed(self):
@@ -77,8 +79,9 @@ class ScriptTests(SimpleTestCase):
                 self.assertLess(n["authfail"] * (tries - 1), n["min"], (tries, minutes))
                 self.assertGreaterEqual(n["authfail"] * tries, n["min"], (tries, minutes))
                 self.assertLessEqual(n["min"], n["max"])
-                self.assertGreater(n["noauth"], 0)
-        self.assertEqual(self.numbers(s.text(3, 60, [])), {"authfail": 1200, "noauth": 120, "grace-exceeded": 600, "min": 2401, "max": 3600})
+                # SSH calls a try with a name that doesn't exist "noauth": lighter than a wrong key, it would shut out hardly anyone.
+                self.assertEqual({n["noauth"], n["grace-exceeded"]}, {n["authfail"]})
+        self.assertEqual(self.numbers(s.text(3, 60, [])), {"authfail": 1200, "noauth": 1200, "grace-exceeded": 1200, "min": 2401, "max": 3600})
 
     def test_the_app_reads_back_what_the_script_wrote(self):
         with tempfile.TemporaryDirectory() as d:
@@ -188,7 +191,7 @@ class PageTests(TestCase):
 
         with patch.object(door, "_lines", lambda: [(time.time() - 60, x) for x in LOG.splitlines()]):
             page = self.client.get(self.url)
-        self.assertContains(page, "2 addresses shut out today")
+        self.assertContains(page, "3 addresses shut out today")
         self.assertContains(page, "5 wrong tries in 24 hours")
         ServerSettings.objects.update(status_api_on=True)
         got = self.client.get(reverse("api_status"))
