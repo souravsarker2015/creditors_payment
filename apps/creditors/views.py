@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
-from apps.core.flow import record_initial, record_next, warn_if_overpaid
+from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_overpaid
 from django.db.models import Case, DecimalField, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -160,6 +160,9 @@ def dashboard_view(request):
         detail_urlname="creditor_detail", overdue=overdue_creditors,
         trend_out=trend_borrowed, trend_in=trend_paid,
     ))
+    from apps.overview.pay_back import mini
+
+    context["pb"] = mini(request.user)
     return render(request, "creditors/dashboard.html", context)
 
 
@@ -174,8 +177,14 @@ def creditor_create_view(request):
             creditor.user = request.user
             form.make_room(request.user)
             creditor.save()
+            first = form.save_first(creditor)
             form.say(request, "creditors")
-            messages.success(request, _("Creditor '%(name)s' added successfully.") % {"name": creditor.name})
+            if first is None:
+                messages.success(request, _("Creditor '%(name)s' added successfully.") % {"name": creditor.name})
+            else:
+                said_saved(request, creditor, first.transaction_type, first.amount)
+                if (request.GET.get("record") or first.transaction_type) == first.transaction_type:       # that was the entry they came to write
+                    return redirect("creditor_detail", pk=creditor.pk)
             return record_next(request, "creditor_detail", creditor.pk) or redirect("creditor_list")
     else:
         form = CreditorForm()
@@ -211,7 +220,9 @@ def creditor_detail_view(request, pk):
         form = TransactionForm(request.POST, request.FILES, instance=Transaction(creditor=creditor))
         if form.is_valid():
             transaction = form.save()
-            messages.success(request, _("Transaction of ৳%(amount)s added.") % {"amount": plain_amount(transaction.amount)})
+            said_saved(request, creditor, transaction.transaction_type, transaction.amount)
+            if transaction.transaction_type == Transaction.BORROW:
+                fresh_start(request, creditor, transaction.amount, transaction.date)
             warn_if_overpaid(request, creditor.name, creditor.remaining)
             if transaction.transaction_type == Transaction.REPAY:
                 warn_if_short(request, transaction.wallet_id)

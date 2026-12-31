@@ -5,6 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Debtor, DebtorCategory, Transaction
 from apps.core import people_categories
+from apps.core.first_entry import FirstEntryMixin
 from apps.core.ledger_views import UniqueNameMixin
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.wallets.forms import WalletFieldMixin
@@ -19,7 +20,11 @@ class DebtorCategoryForm(people_categories.NameForm, forms.ModelForm):
         widgets = {"name": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. Neighbour, Office colleague")})}
 
 
-class DebtorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+class DebtorForm(FirstEntryMixin, serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+    first_type = Transaction.LEND
+    first_words = (_("How much did you lend?"), _("What they still owe you. You can add more on their page later."),
+                   _("Lent on"), _("Which wallet did it come from?"),
+                   _("The day they said they'd give it back."))
     owner_related_name = "debtors"
 
     def __init__(self, *args, **kwargs):

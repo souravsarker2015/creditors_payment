@@ -8890,3 +8890,51 @@ a.yr-fact:hover { background: var(--surface-hover); }
 .ag-one b { font-size: 0.875rem; font-weight: 600; } .ag-one span { font-size: 1rem; font-weight: 700; } .ag-one small { font-size: 0.75rem; color: var(--text-muted); }
 .ag-one[aria-current] { border-color: var(--accent); background: var(--accent-soft); }
 .nb-more .cc-bill-row > .nb-late { flex: 1 0 100%; margin-top: 0; }
+
+/* When will you be clear? (overview/pay_back.html) */
+.pyb-bars { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 0.1875rem; height: 5rem; margin-top: 1.25rem; }
+.pyb-bars > span { flex: 1 1 0; max-width: 2.5rem; height: 100%; display: flex; align-items: flex-end; }
+.pyb-bars i { display: block; width: 100%; border-radius: 0.1875rem 0.1875rem 0 0; background: #8fe0b0; opacity: 0.85; }
+.pyb-ends { position: relative; z-index: 1; display: flex; justify-content: space-between; margin: 0.375rem 0 0; font-size: 0.75rem; color: var(--text-on-ink-muted); }
+.pyb-ask { display: flex; align-items: flex-start; gap: 0.5rem; } .pyb-in { flex: 1; min-width: 0; }
+.pyb-small { margin: 0 0 0.375rem; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.pyb-targets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pyb-target { display: grid; padding: 0.625rem 0.5rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface-raised); color: var(--text-primary); text-align: center; text-decoration: none; transition: border-color .15s; }
+.pyb-target:hover { border-color: var(--accent); } .pyb-target[aria-current] { border-color: var(--accent); background: var(--accent-soft); }
+.pyb-target span, .pyb-target small { font-size: 0.75rem; color: var(--text-muted); } .pyb-target b { font-size: 0.9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pyb-meter { padding: 0.875rem 1.25rem 0; }
+.pyb-now, .pyb-line, .pyb-after, .pyb-months ol, .pyb-months ul { margin: 0; padding: 0; list-style: none; }
+.pyb-now > li, .pyb-line > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; border-top: 1px solid var(--border-soft); }
+.pyb-now > li:first-child { border-top: 0; }
+.pyb-who { flex: 1; min-width: 0; } .pyb-who a { display: block; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; } .pyb-who a:hover { color: var(--accent); }
+.pyb-who small, .pyb-end small { display: block; font-size: 0.75rem; color: var(--text-muted); } .pyb-who em { font-style: normal; color: var(--status-critical); }
+.pyb-act { display: grid; justify-items: end; gap: 0.375rem; } .pyb-act b, .pyb-end b { font-variant-numeric: tabular-nums; }
+.pyb-end { flex: none; text-align: right; }
+.pyb-now > .pyb-none { color: var(--status-good); font-size: 0.875rem; font-weight: 600; } .pyb-none svg { width: 1.125rem; height: 1.125rem; flex: none; }
+.pyb-tips { display: grid; gap: 0.625rem; }
+.pyb-tip, .pyb-link { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.875rem 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface-raised); color: var(--text-primary); text-align: left; text-decoration: none; cursor: pointer; transition: border-color .15s; }
+.pyb-tip:hover, .pyb-link:hover { border-color: var(--accent); }
+.pyb-tip > span, .pyb-link > span { flex: 1; min-width: 0; } .pyb-tip b, .pyb-link b { display: block; font-size: 0.9375rem; font-weight: 600; } .pyb-tip small, .pyb-link small { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.pyb-tip > svg, .pyb-link > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--accent); } .pyb-tip > svg:last-child, .pyb-link > svg:last-child { width: 1rem; height: 1rem; color: var(--text-muted); }
+.pyb-after { margin-top: 0.5rem; font-size: 0.8125rem; } .pyb-after li + li { margin-top: 0.25rem; }
+.pyb-orders { display: grid; gap: 0.5rem; padding: 0.5rem 1.25rem 1.125rem; }
+@media (min-width: 640px) { .pyb-orders { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pyb-order { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.875rem; cursor: pointer; }
+.pyb-order:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); } .pyb-order:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pyb-order input { margin-top: 0.1875rem; accent-color: var(--accent); } .pyb-order b { display: block; font-size: 0.875rem; font-weight: 600; } .pyb-order small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.pyb-dot { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.8125rem; font-weight: 700; }
+.pyb-line > li[data-late] .pyb-dot { background: var(--status-critical-bg); color: var(--status-critical); }
+.pyb-shops { padding: 0.75rem 1.25rem 1rem; border-top: 1px solid var(--border-soft); font-size: 0.8125rem; }
+.pyb-months > summary { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; cursor: pointer; list-style: none; } .pyb-months > summary::-webkit-details-marker { display: none; }
+.pyb-months > summary > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--accent); } .pyb-months > summary > svg:last-child { width: 1rem; height: 1rem; color: var(--text-muted); transition: transform .2s; } .pyb-months[open] > summary > svg:last-child { transform: rotate(180deg); }
+.pyb-months > summary > span { flex: 1; min-width: 0; } .pyb-months > summary b { display: block; font-size: 0.9375rem; } .pyb-months > summary small { display: block; font-size: 0.8125rem; color: var(--text-muted); }
+.pyb-months ol > li { padding: 0.875rem 1.25rem; border-top: 1px solid var(--border-soft); }
+.pyb-months ol p { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.375rem; font-size: 0.875rem; } .pyb-months ol p span { font-size: 0.75rem; color: var(--text-muted); }
+.pyb-months ul li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.1875rem 0; font-size: 0.8125rem; color: var(--text-secondary); } .pyb-months ul i { color: var(--status-good); } .pyb-months ul i svg { display: inline; width: 0.875rem; height: 0.875rem; vertical-align: -0.125rem; }
+.pyb-rest { margin: 0; padding: 0.875rem 1.25rem; border-top: 1px solid var(--border-soft); font-size: 0.8125rem; color: var(--text-muted); }
+@media (max-width: 640px) { .pyb-now > li, .pyb-line > li, .pyb-orders, .pyb-shops, .pyb-months > summary, .pyb-months ol > li, .pyb-meter, .pyb-rest { padding-inline: 1rem; } }
+.fm-rest { padding: 0.25rem 1rem 1rem; }
+.pyb-ask { margin-top: 0.375rem; }
+.pl-head-menu { width: min(17rem, calc(100vw - 2rem)); }
+.pl-head-menu .menu-item { white-space: normal; }
+.page-actions > .menu-wrap:has(> .pl-head-menu) { flex: none; }

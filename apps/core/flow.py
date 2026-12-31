@@ -11,7 +11,8 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils.translation import gettext as _
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _, gettext_lazy as _l
 
 from .templatetags.ui import money
 
@@ -62,6 +63,33 @@ def warn_if_overpaid(request, name, remaining):
     if remaining < 0:
         messages.warning(request, _("That's %(extra)s more than the balance with %(name)s. If it was a typing slip, edit the entry.") % {
             "extra": money(-remaining), "name": name})
+
+
+SAID = {   # what was written down, and where it leaves you with them: (still open, nothing left)
+    "BORROW": (_l("%(a)s borrowed from %(n)s. You owe them %(left)s now."), _l("%(a)s borrowed from %(n)s.")),
+    "REPAY": (_l("%(a)s paid back to %(n)s. You still owe %(left)s."), _l("%(a)s paid back to %(n)s. All paid back. Well done!")),
+    "LEND": (_l("%(a)s lent to %(n)s. They owe you %(left)s now."), _l("%(a)s lent to %(n)s.")),
+    "RECEIVE": (_l("%(a)s back from %(n)s. They still owe you %(left)s."), _l("%(a)s back from %(n)s. All settled!")),
+    "PURCHASE": (_l("%(a)s bought from %(n)s on credit. You owe them %(left)s now."), _l("%(a)s bought from %(n)s on credit.")),
+    "PAYMENT": (_l("%(a)s paid to %(n)s. You still owe %(left)s."), _l("%(a)s paid to %(n)s. Nothing left to pay there. Well done!")),
+}
+
+
+def said_saved(request, person, kind, amount):
+    """After an entry on someone's page: what it was, and what's still open between you."""
+    left = person.remaining
+    messages.success(request, SAID[kind][0 if left > 0 else 1] % {"a": money(amount), "n": person.name, "left": money(max(left, 0))})
+
+
+def fresh_start(request, person, amount, day):
+    """Something new was borrowed (lent, bought on credit) after everything before it was settled: the old due date was for that, so
+    it goes, or they'd be late from the first minute. Not with an installment plan, which keeps the date itself (plans/services.py)."""
+    if not person.due_date or person.due_date >= day or getattr(person, "plan", None) or person.remaining - amount > 0:
+        return
+    old, person.due_date = person.due_date, None
+    person.save(update_fields=["due_date"])
+    messages.info(request, _("The old due date, %(d)s, is taken off: what it was for is settled. If there's a new day, set it with “Edit Profile”.") % {
+        "d": date_format(old, "j M Y")})
 
 
 def once_an_hour(key):

@@ -75,7 +75,7 @@ def passkey_done_view(request):
         twofactor.right_code(request.user)
         return JsonResponse({"ok": True, "go": _safe_next(request) or reverse("account_settings")})
     user, nxt = found.user, _safe_next(request) or reverse("home")
-    messages.success(request, _("Welcome back, %(username)s!") % {"username": user.username})
+    messages.success(request, _("Welcome back, %(username)s!") % {"username": user.first_name or user.username})
     return twofactor.finish_login(request, user, bool(request.POST.get("remember")), lambda: JsonResponse({"ok": True, "go": nxt}), how=SignInHow.PASSKEY)
 
 

@@ -105,7 +105,7 @@ def login_view(request):
                     if problem:
                         messages.error(request, problem)
                 return redirect("two_factor_verify")
-            messages.success(request, _("Welcome back, %(username)s!") % {"username": user.username})
+            messages.success(request, _("Welcome back, %(username)s!") % {"username": user.first_name or user.username})
             return twofactor.finish_login(request, user, remember, lambda: redirect(nxt or "home"),
                                           how=SignInHow.TRUSTED if tf else SignInHow.PASSWORD)
     else:
@@ -156,7 +156,7 @@ def two_factor_verify_view(request):
                 twofactor.notify(request, user, _("A recovery code was used on your FinTrack account"),
                                  _("Someone signed in to your FinTrack account with a recovery code on %(when)s. %(left)s codes are left.") % {"when": twofactor.when_text(), "left": left})
             else:
-                messages.success(request, _("Welcome back, %(username)s!") % {"username": user.username})
+                messages.success(request, _("Welcome back, %(username)s!") % {"username": user.first_name or user.username})
             return response
         history.add(request, user, EventKind.WRONG_CODE)
         pending["tries"] = pending.get("tries", 0) + 1

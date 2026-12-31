@@ -53,6 +53,16 @@ def taka_short(value):
 
 
 @register.filter
+def nth(day):
+    """20 → "20th" in English; other languages have their own words around the number."""
+    from django.utils.translation import get_language
+
+    if not (get_language() or "en").startswith("en"):
+        return day
+    return f"{day}{'th' if day % 100 in (11, 12, 13) else {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')}"
+
+
+@register.filter
 def pct(rate):
     """1.50 → 1.5 (a merchant's cut, as in the messages to them)."""
     from ..lower_cut import pct as say

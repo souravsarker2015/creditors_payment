@@ -51,7 +51,7 @@
     <div class="td-free">
       <span class="td-free-ico" aria-hidden="true">{% include "partials/icon.html" with name="check" %}</span>
       <div><p class="td-free-title">{% translate "Nothing to do today" %}</p>
-        <p class="td-free-text">{% if next %}{% translate "Enjoy the day — the next step is below." %}{% elif plan.bills %}{% translate "Your own money covers what's coming." %}{% else %}{% translate "Nothing to pay on your cards." %}{% endif %}</p></div>
+        <p class="td-free-text">{% if next %}{% translate "Enjoy the day — the next step is below." %}{% elif ahead %}{% blocktranslate with c=ahead.card.name a=ahead.amount|money d=ahead.due|date:"j F" %}The next to pay is the {{ c }} bill: {{ a }} so far, by {{ d }}.{% endblocktranslate %}{% else %}{% translate "Nothing to pay on your cards." %}{% endif %}</p></div>
     </div>
     {% endif %}
   </section>

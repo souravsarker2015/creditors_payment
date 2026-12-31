@@ -1,0 +1,43 @@
+{% load i18n %}{% comment %}
+Add or change a creditor, a debtor or a shop: what matters in front, the rest folded under "More". Needs: form (core/first_entry.py), title, back.
+Opened by an error or something filled in under it; a creditor's interest fields show as their type asks for them.
+{% endcomment %}
+<div class="page-narrow">
+  <header class="page-header">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{{ title }}</h1>
+    </div>
+  </header>
+  <form method="post" class="card" novalidate{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}
+        x-data="{ first: '{{ form.first_amount.value|default_if_none:""|escapejs }}', interestType: '{{ form.interest_type.value|default_if_none:"" }}', interestBasis: '{{ form.interest_basis.value|default_if_none:"" }}' }">
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form.front %}
+        {% if field.name == "first_date" or field.name == "first_wallet" %}<div x-show="parseFloat(first) > 0" x-cloak>{% include "partials/field.html" %}</div>
+        {% else %}{% include "partials/field.html" %}{% endif %}
+      {% endfor %}
+      <details class="fm-more" id="more"{% if form.rest_open %} open{% endif %}>
+        <summary class="fm-more-head"><span><b>{% translate "More" context "form" %}</b><small>{% if form.interest_type %}{% translate "Interest, name in Bangla, their language, a note, serial number. All optional." %}{% else %}{% translate "Name in Bangla, their language, a note, serial number. All optional." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <div class="fm-rest form-stack">
+        {% for field in form.rest %}
+          {% if field.name == "interest_type" %}
+          <div><p class="card-title">{% translate "Interest" %}</p><p class="help mt-0.5">{% translate "Optional. Leave the type blank for interest-free debt." %}</p></div>
+          {% include "partials/field.html" %}
+          {% elif field.name == "interest_basis" %}<div x-show="interestType && interestType !== 'FIXED'" x-cloak>{% include "partials/field.html" %}</div>
+          {% elif field.name == "interest_rate" %}<div x-show="interestType && interestType !== 'FIXED' && interestBasis === 'PERCENTAGE'" x-cloak>{% include "partials/field.html" %}</div>
+          {% elif field.name == "interest_fixed_amount" %}<div x-show="interestType === 'FIXED' || (interestType && interestBasis === 'FIXED')" x-cloak>{% include "partials/field.html" %}</div>
+          {% elif field.name == "interest_from" %}<div x-show="interestType && interestType !== 'FIXED'" x-cloak>{% include "partials/field.html" %}</div>
+          {% elif field.name == "post_old_interest" %}<div class="callout" data-tone="warn">{% include "partials/field.html" %}</div>
+          {% else %}{% include "partials/field.html" %}{% endif %}
+        {% endfor %}
+        </div>
+      </details>
+    </div>
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+</div>

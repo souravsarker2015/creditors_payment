@@ -35,6 +35,8 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 
 ড্যাশবোর্ড, লিস্ট, ফিল্টার, statement (প্রিন্ট পাতা আর সরাসরি PDF/Excel ফাইল, `debtors/<pk>/statement/?export=pdf|xlsx`), Excel import (`Name in Bangla` কলামসহ) — সব আচরণ [পাওনাদার](creditors.md)-এর মতো। `name_bn` (বাংলায় নাম), `language` ([নিজের ভাষা](language-for-each-person.md)) আর rich-text `note` (মোটা/বাঁকা/দাগ, লেখার রং, হাইলাইট — [রঙিন নোট](../07-platform/shared-utilities.md#রঙিন-নোট-colornote--ছোট-rich-text-editor)) সবই আছে। লিস্ট একই engine-এ চলে ([core/party_list.py](../../apps/core/party_list.py), `debtors()`), তাই নিষ্ক্রিয়দের আলাদা রাখা/ধরা, নতুন ফিল্টার (কবে পাওনা, কত বাকি, কত দিন চুপ), cards/table, আর Excel/PDF download (মোটসহ, বাংলায় নাম ও রঙিন নোটসহ, চাইলে সই করার জায়গা) — সব [পাওনাদারের লিস্ট](creditors.md#লিস্ট-পাওনাদার-ও-দেনাদারের-একই-engine)-এ বর্ণিত। শব্দগুলো শুধু উল্টো: "Lent", "Collected", "still to collect"।
 
+যোগ করার ফর্মে [কত ধার দিয়েছেন](00-shared-ledger-rules.md#যোগ-করার-সময়ই-টাকা-৩১-ডিসেম্বর-২০২৬) একসাথে লেখা যায়।
+
 ## অন্য ফিচারের সাথে সম্পর্ক
 
 - একই ব্যক্তি পাওনাদারেও থাকলে set-off করা যায় — [overview](overview-home-networth.md)।

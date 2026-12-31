@@ -7,7 +7,7 @@
   </div>
   {% if st.usd and st.usd.free is not None %}<div class="ccard-mid"><span class="ccard-chip" aria-hidden="true"></span><span class="ccard-usd" title="{% translate 'Free on the dollar part' %}">{% blocktranslate with a=st.usd.free|usd %}{{ a }} free{% endblocktranslate %}</span></div>
   {% else %}<span class="ccard-chip" aria-hidden="true"></span>{% endif %}
-  <p class="ccard-num">{% if c.last4 %}•••• •••• •••• {{ c.last4 }}{% else %}{{ c.name }}{% endif %}</p>
+  <p class="ccard-num">{% if c.last4 %}•••• •••• •••• {{ c.last4 }}{% elif c.bank %}{{ c.name }}{% else %}•••• •••• •••• ••••{% endif %}</p>
   <div class="ccard-foot">
     <div><span>{% translate "You owe" %}</span><b>{{ st.owed|money }}</b></div>
     {% if c.limit %}{% if st.over %}<div class="text-right"><span>{% translate "Over the limit by" %}</span><b class="ccard-over">{{ st.over|money }}</b></div>

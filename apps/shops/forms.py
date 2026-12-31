@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Shop, ShopCategory, Transaction
 from apps.core import colornote, people_categories, serials, theirs
+from apps.core.first_entry import FirstEntryMixin
 from apps.core.ledger_views import UniqueNameMixin
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.wallets.forms import WalletFieldMixin
@@ -17,7 +18,11 @@ class ShopCategoryForm(people_categories.NameForm, forms.ModelForm):
         widgets = {"name": forms.TextInput(attrs={"class": "form-input", "placeholder": _("e.g. Fish market, Tailor")})}
 
 
-class ShopForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+class ShopForm(FirstEntryMixin, serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+    first_type = Transaction.PURCHASE
+    first_words = (_("How much do you owe there now?"), _("What's on their list for you today. New purchases go on the shop's page."),
+                   _("As of"), None,
+                   _("The day you said you'd pay."))
     owner_related_name = "shops"
 
     def __init__(self, *args, **kwargs):

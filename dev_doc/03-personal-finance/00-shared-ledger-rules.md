@@ -10,6 +10,7 @@
 | Active / Inactive, মোট থেকে বাদ দেওয়া, ডিলিট | [apps/core/status.py](../../apps/core/status.py) |
 | ব্যক্তিভিত্তিক ক্যাটাগরি (পাওনাদার, দেনাদার, দোকান, অবদানকারী) | [apps/core/people_categories.py](../../apps/core/people_categories.py) |
 | "টাকা রেকর্ড করুন" শর্টকাট, অতিরিক্ত পেমেন্ট সতর্কতা | [apps/core/flow.py](../../apps/core/flow.py) |
+| যোগ করার ফর্মে প্রথম টাকা, আর ভাঁজ করা "More" | [apps/core/first_entry.py](../../apps/core/first_entry.py), [person_form.html](../../templates/partials/person_form.html) |
 | ড্যাশবোর্ডের পরিসংখ্যান (মাস তুলনা, ranking) | [apps/core/stats.py](../../apps/core/stats.py) |
 | টাকার ঘরের validator | [apps/core/validators.py](../../apps/core/validators.py) |
 | রিসিট ছবি | [apps/core/receipts.py](../../apps/core/receipts.py) |
@@ -75,3 +76,17 @@
 ## "টাকা রেকর্ড করুন" শর্টকাট
 
 Home → ব্যক্তি বাছাই → detail পাতা `?record=<TYPE>&amount=<n>` দিয়ে খোলে, form আগে থেকে পূরণ থাকে (`record_initial`)। নতুন ব্যক্তি যোগ করলেও `record_next` একই প্যারামিটার বহন করে।
+
+## যোগ করার সময়ই টাকা (৩১ ডিসেম্বর ২০২৬)
+
+পাওনাদার, দেনাদার ও দোকান যোগের ফর্মে "How much did you borrow?" (দেনাদারে lend, দোকানে "owe there now"): ঐচ্ছিক। লিখলে মানুষটার সাথে প্রথম এন্ট্রিও (`BORROW` / `LEND` / `PURCHASE`) জমা হয়, আর সরাসরি তাঁর পাতা খোলে। কোড: `FirstEntryMixin` (`first_amount`, `first_date`, `first_wallet`; শুধু যোগ করার সময়, সম্পাদনায় নেই)।
+
+- তারিখ না দিলে আজ। ওয়ালেট শুরুতে ফাঁকা: অ্যাপের আগের পুরোনো ধারে কোনো ওয়ালেট নড়ে না। দোকানে ওয়ালেট নেই।
+- সামনে থাকে নাম, টাকা, শেষ তারিখ, ফোন, ক্যাটাগরি (`FRONT`); সুদ, বাংলায় নাম, ভাষা, নোট, ক্রমিক নম্বর "More"-এর ভেতরে। সেখানে ভুল বা কিছু পূরণ থাকলে নিজে খোলা থাকে।
+- `?record=REPAY` দিয়ে এলে প্রথম টাকার পরে শোধের ফর্মও খোলে।
+- এন্ট্রি সম্পাদনাও একই `*_form.html` ব্যবহার করে: `form.front` না থাকলে সাধারণ `form_page.html` দেখায়।
+
+## এন্ট্রির পরের কথা ও পুরোনো শেষ তারিখ (`flow.said_saved`, `flow.fresh_start`)
+
+- এন্ট্রি জমা হলে বলে কী হলো আর কত বাকি থাকল: "৳400 paid back to Karim. You still owe ৳600."
+- সব মিটে যাওয়ার পর আবার ধার (বা বাকি) নিলে পুরোনো পার হওয়া `due_date` তুলে দেওয়া হয়, নইলে প্রথম মিনিট থেকেই "দেরি" দেখাত। কিস্তির পরিকল্পনা থাকলে নয়; আগের কিছু বাকি থাকলে বা তারিখ সামনে থাকলেও নয়।

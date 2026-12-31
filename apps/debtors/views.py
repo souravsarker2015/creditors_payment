@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
-from apps.core.flow import record_initial, record_next, warn_if_overpaid
+from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_overpaid
 from django.db.models import Case, DecimalField, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -176,8 +176,14 @@ def debtor_create_view(request):
             debtor.user = request.user
             form.make_room(request.user)
             debtor.save()
+            first = form.save_first(debtor)
             form.say(request, "debtors")
-            messages.success(request, _("Debtor '%(name)s' added successfully.") % {"name": debtor.name})
+            if first is None:
+                messages.success(request, _("Debtor '%(name)s' added successfully.") % {"name": debtor.name})
+            else:
+                said_saved(request, debtor, first.transaction_type, first.amount)
+                if (request.GET.get("record") or first.transaction_type) == first.transaction_type:       # that was the entry they came to write
+                    return redirect("debtor_detail", pk=debtor.pk)
             return record_next(request, "debtor_detail", debtor.pk) or redirect("debtor_list")
     else:
         form = DebtorForm()
@@ -210,7 +216,9 @@ def debtor_detail_view(request, pk):
         form = TransactionForm(request.POST, request.FILES, instance=Transaction(debtor=debtor))
         if form.is_valid():
             transaction = form.save()
-            messages.success(request, _("Transaction of ৳%(amount)s added.") % {"amount": plain_amount(transaction.amount)})
+            said_saved(request, debtor, transaction.transaction_type, transaction.amount)
+            if transaction.transaction_type == Transaction.LEND:
+                fresh_start(request, debtor, transaction.amount, transaction.date)
             warn_if_overpaid(request, debtor.name, debtor.remaining)
             if transaction.transaction_type == Transaction.LEND:
                 warn_if_short(request, transaction.wallet_id)

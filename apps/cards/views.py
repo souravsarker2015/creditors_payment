@@ -1099,6 +1099,7 @@ def today_view(request):
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active), "try_emi": try_emi,
         "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
+        "ahead": min((b for b in plan.bills if b.amount > 0), key=lambda b: b.due, default=None) if plan and not steps and not nxt else None,
         "prog": prog, "pace": pl.pace(plan, today) if plan and "monthly" in data else None,
         "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         **_said(request, request.user, today, data, merchants, plan),
@@ -5466,24 +5467,38 @@ def merchant_delete_view(request, merchant):
     return redirect("card_merchants")
 
 
-@login_required
-def return_form_view(request, pk=None):
-    """Money a merchant gave back: into cash in hand, a bank / debit card or bKash."""
-    obj = get_object_or_404(MerchantReturn, pk=pk, merchant__user=request.user) if pk else None
-    today = _today()
+def _return_start(request, today):
+    """What the "Money back" form opens with, for a new one: (initial, the merchant or None)."""
     initial = {"date": today}
     m = Merchant.objects.filter(pk=request.GET.get("merchant"), user=request.user).first() if request.GET.get("merchant", "").isdigit() else None
+    if m is None:                                 # only one holds your money: it's them
+        holding = [r for r in sv.merchant_rows(request.user, today) if r.owed > 0]
+        if len(holding) == 1:
+            m = holding[0].merchant
     if m:
         initial["merchant"] = m.pk
         owed = sv.merchant_owed(m, today)
         if owed > 0:
             part = _amount(request.GET.get("amount"))            # one payment's money, from the list of what's coming back
             initial["amount"] = part if part and part < owed else owed
-    cash = Wallet.objects.filter(user=request.user, is_active=True, kind=WalletKind.CASH).first()
-    if cash:
-        initial["wallet"] = cash.pk
+    # Where it went the last time they gave some back, else the last time anyone did, else cash in hand, else the only wallet there is
+    wallets = Wallet.objects.filter(user=request.user, is_active=True)
+    before = MerchantReturn.objects.filter(merchant__user=request.user, wallet__in=wallets).order_by("-date", "-pk")
+    last = (before.filter(merchant=m).first() if m else None) or before.first()
+    into = last.wallet if last else wallets.filter(kind=WalletKind.CASH).first() or (wallets.first() if len(wallets) == 1 else None)
+    if into:
+        initial["wallet"] = into.pk
     if (keep := request.GET.get("keep", "")).isdecimal() or keep == "any":        # from a bill's step in the pay plan
         initial["keep"] = keep
+    return initial, m
+
+
+@login_required
+def return_form_view(request, pk=None):
+    """Money a merchant gave back: into cash in hand, a bank / debit card or bKash."""
+    obj = get_object_or_404(MerchantReturn, pk=pk, merchant__user=request.user) if pk else None
+    today = _today()
+    initial, m = ({}, None) if obj else _return_start(request, today)         # changing one: what's saved stays as it is
     form = MerchantReturnForm(request.POST or None, instance=obj, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         b = form.save()

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{% translate "My cards" %} | FinTrack{% endblock %}
 {% block content %}
 {{ js|json_script:"cl-data" }}
@@ -115,7 +115,7 @@
           {% translate "Delete this card with everything recorded on it? You can undo this from Recently deleted." as confirm_text %}
           {% include "cards/_menu.html" with detail_url=detail_url edit_url=edit_url toggle_url=toggle_url active=c.is_active delete_url=delete_url confirm=confirm_text next=request.get_full_path check=True %}
         </div>
-        <p class="cl-when">{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}</p>
+        <p class="cl-when">{% blocktranslate with s=c.statement_day|nth d=c.due_day|nth %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}</p>
 
         {% if not c.is_active %}
         <p class="cl-status" data-tone="muted">{% include "partials/icon.html" with name="pause" %}<span>{% if st.owed > 0 %}{% blocktranslate with a=st.owed|money %}Not in use · {{ a }} still owed{% endblocktranslate %}{% else %}{% translate "Not in use · nothing owed" %}{% endif %}</span></p>

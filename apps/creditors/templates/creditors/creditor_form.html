@@ -5,47 +5,6 @@
 
 {% block content %}
 {% url 'creditor_list' as default_back %}
-{% with back=back_url|default:default_back %}
-<div class="page-narrow">
-  <header class="page-header">
-    <div>
-      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
-      <h1 class="page-title">{{ title }}</h1>
-    </div>
-  </header>
-
-  <form method="post" class="card" novalidate{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}
-        x-data="{ interestType: '{{ form.interest_type.value|default_if_none:"" }}', interestBasis: '{{ form.interest_basis.value|default_if_none:"" }}' }">
-    {% csrf_token %}
-    <div class="card-body form-stack">
-      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for field in form %}
-        {% if field.name == "interest_type" %}
-          <div class="border-t pt-4" style="border-color: var(--border-soft);">
-            <p class="card-title">{% translate "Interest" %}</p>
-            <p class="help mt-0.5">{% translate "Optional. Leave the type blank for interest-free debt." %}</p>
-          </div>
-          {% include "partials/field.html" %}
-        {% elif field.name == "interest_basis" %}
-          <div x-show="interestType && interestType !== 'FIXED'" x-cloak>{% include "partials/field.html" %}</div>
-        {% elif field.name == "interest_rate" %}
-          <div x-show="interestType && interestType !== 'FIXED' && interestBasis === 'PERCENTAGE'" x-cloak>{% include "partials/field.html" %}</div>
-        {% elif field.name == "interest_fixed_amount" %}
-          <div x-show="interestType === 'FIXED' || (interestType && interestBasis === 'FIXED')" x-cloak>{% include "partials/field.html" %}</div>
-        {% elif field.name == "interest_from" %}
-          <div x-show="interestType && interestType !== 'FIXED'" x-cloak>{% include "partials/field.html" %}</div>
-        {% elif field.name == "post_old_interest" %}
-          <div class="callout" data-tone="warn">{% include "partials/field.html" %}</div>
-        {% else %}
-          {% include "partials/field.html" %}
-        {% endif %}
-      {% endfor %}
-    </div>
-    <div class="card-footer form-actions">
-      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
-      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
-    </div>
-  </form>
-</div>
-{% endwith %}
+{% if form.front %}{% include "partials/person_form.html" with back=back_url|default:default_back %}
+{% else %}{# an entry of theirs #}{% translate "Save" as submit_label %}{% include "partials/form_page.html" with back=back_url|default:default_back %}{% endif %}
 {% endblock %}

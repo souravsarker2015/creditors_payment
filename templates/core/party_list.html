@@ -16,14 +16,19 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       <p class="page-subtitle">{{ words.subtitle }}</p>
     </div>
     <div class="page-actions">
-      <form method="post" action="{% url import_url %}" enctype="multipart/form-data" x-data>
-        {% csrf_token %}
-        <input type="file" id="party-import-file" name="csv_file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="$el.form.submit()">
-        <label for="party-import-file" class="btn btn-secondary cursor-pointer" data-tip="{% translate 'Upload an Excel sheet to add many at once. Download the sample sheet to see the columns.' %}">{% include "partials/icon.html" with name="upload" %}{% translate "Import from Excel" %}</label>
-      </form>
-      <a href="{% url categories_url %}" class="btn btn-ghost" data-tip="{% translate 'Add, rename or hide the categories you pick from' %}">{% include "partials/icon.html" with name="tag" %}{% translate "Categories" %}</a>
-      <a href="{% url import_template_url %}" class="btn btn-ghost" data-tip="{% translate 'Download a sample Excel sheet with the expected columns.' %}">{% translate "Sample sheet" %}</a>
       <a href="{% url urls.create %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{{ new_label }}</a>
+      <div class="menu-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+        <button type="button" class="icon-btn" @click="open = !open" :aria-expanded="open" aria-haspopup="true" aria-label="{% translate 'More actions' %}" data-tip="{% translate 'More actions' %}"><span class="h-[1.125rem] w-[1.125rem]">{% include "partials/icon.html" with name="dots" %}</span></button>
+        <div class="menu pl-menu pl-head-menu" x-show="open" x-cloak x-transition.opacity.scale.95.duration.100ms role="menu">
+          <a href="{% url categories_url %}" class="menu-item" role="menuitem">{% include "partials/icon.html" with name="tag" %}<span><b>{% translate "Categories" %}</b><small>{% translate "Add, rename or hide the ones you pick from" %}</small></span></a>
+          <form method="post" action="{% url import_url %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="file" id="party-import-file" name="csv_file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="sr-only" @change="$el.form.submit()">
+            <label for="party-import-file" class="menu-item cursor-pointer" role="menuitem">{% include "partials/icon.html" with name="upload" %}<span><b>{% translate "Import from Excel" %}</b><small>{% translate "Add many at once from a sheet" %}</small></span></label>
+          </form>
+          <a href="{% url import_template_url %}" class="menu-item" role="menuitem" data-no-prefetch download>{% include "partials/icon.html" with name="download" %}<span><b>{% translate "Sample sheet" %}</b><small>{% translate "An Excel sheet with the columns to fill in" %}</small></span></a>
+        </div>
+      </div>
     </div>
   </header>
 

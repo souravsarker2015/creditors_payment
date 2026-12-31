@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
-from apps.core.flow import record_initial, record_next, warn_if_overpaid
+from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_overpaid
 from django.db.models import DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import dateformat
@@ -186,6 +186,9 @@ def dashboard_view(request):
         detail_urlname="shop_detail", overdue=overdue_shops,
         trend_out=trend_due, trend_in=trend_paid,
     ))
+    from apps.overview.pay_back import mini
+
+    context["pb"] = mini(request.user)
     return render(request, "shops/dashboard.html", context)
 
 
@@ -198,8 +201,14 @@ def shop_create_view(request):
             shop.user = request.user
             form.make_room(request.user)
             shop.save()
+            first = form.save_first(shop)
             form.say(request, "shops")
-            messages.success(request, _("Shop '%(name)s' added successfully.") % {"name": shop.name})
+            if first is None:
+                messages.success(request, _("Shop '%(name)s' added successfully.") % {"name": shop.name})
+            else:
+                said_saved(request, shop, first.transaction_type, first.amount)
+                if (request.GET.get("record") or first.transaction_type) == first.transaction_type:       # that was the entry they came to write
+                    return redirect("shop_detail", pk=shop.pk)
             return record_next(request, "shop_detail", shop.pk) or redirect("shop_list")
     else:
         form = ShopForm()
@@ -232,7 +241,9 @@ def shop_detail_view(request, pk):
         form = TransactionForm(request.POST, request.FILES, instance=Transaction(shop=shop))
         if form.is_valid():
             transaction = form.save()
-            messages.success(request, _("Transaction of ৳%(amount)s added.") % {"amount": plain_amount(transaction.amount)})
+            said_saved(request, shop, transaction.transaction_type, transaction.amount)
+            if transaction.transaction_type == Transaction.PURCHASE:
+                fresh_start(request, shop, transaction.amount, transaction.date)
             warn_if_overpaid(request, shop.name, shop.remaining)
             if transaction.transaction_type == Transaction.PAYMENT:
                 warn_if_short(request, transaction.wallet_id)

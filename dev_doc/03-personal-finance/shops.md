@@ -31,6 +31,8 @@ Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Baker
 
 দোকানের বিবরণী পাতায় **PDF** ও **Excel** (`<pk>/statement/?export=pdf|xlsx`, বছর/মাসের ফিল্টারসহ): প্রতিটা বাকি ও পরিশোধ, পাশে বাকি কত ([core/statements.py](../../apps/core/statements.py) `respond_statement`, ২৫ ডিসেম্বর ২০২৬)। Test: [test_statement_file.py](../../apps/shops/tests/test_statement_file.py)।
 
+যোগ করার ফর্মে [এখন কত বাকি](00-shared-ledger-rules.md#যোগ-করার-সময়ই-টাকা-৩১-ডিসেম্বর-২০২৬) একসাথে লেখা যায়। ড্যাশবোর্ডের উপরে [কবে ঋণমুক্ত হবেন](pay-back-plan.md)।
+
 ### বিস্তারিত পাতার "Balance Summary" ফিল্টার
 
 `_parse_balance_summary_filter` আলাদা ফিল্টার দেয়: `due_year`, `due_month` (একাধিক), `due_date_from`, `due_date_to`। এর যেকোনো একটি সেট থাকলে এটি Transaction History-র সাধারণ year/month ফিল্টারের **জায়গা নেয়**। from > to হলে দুটো অদলবদল হয়।

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n plan_tags %}
 {% block title %}{{ c.name }} | FinTrack{% endblock %}
 {% block content %}
 <div class="page stack" x-data="{ tab: '{{ tab }}',
@@ -11,7 +11,7 @@
         <h1 class="page-title">{{ c.name }}</h1>
         {% if c.closed_on %}<span class="badge" data-tone="muted">{% translate "Closed" %}</span>{% elif not c.is_active %}<span class="badge" data-tone="muted">{% translate "Not in use" %}</span>{% elif c.close_asked %}<a href="{% url 'card_close' c.pk %}" class="badge" data-tone="info">{% translate "Being closed" %}</a>{% elif c.lost_on %}<span class="badge" data-tone="critical">{% translate "Card blocked" %}</span>{% endif %}
       </div>
-      <p class="page-subtitle">{% if c.bank %}{{ c.bank }} · {% endif %}{% blocktranslate with s=c.statement_day d=c.due_day %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}{% if c.masked %} · {{ c.masked }}{% endif %}</p>
+      <p class="page-subtitle">{% if c.bank %}{{ c.bank }} · {% endif %}{% blocktranslate with s=c.statement_day|nth d=c.due_day|nth %}bill on the {{ s }}, pay by the {{ d }}{% endblocktranslate %}{% if c.masked %} · {{ c.masked }}{% endif %}</p>
     </div>
     <div class="page-actions">
       {% if c.bank.tel %}{% blocktranslate with b=c.bank.name n=c.bank.hotline asvar call_tip %}Call {{ b }} customer care · {{ n }}{% endblocktranslate %}<a href="tel:{{ c.bank.tel }}" class="btn btn-secondary call-now-top" data-tip="{{ call_tip }}" aria-label="{{ call_tip }}">{% include "partials/icon.html" with name="phone" %}<span>{% blocktranslate with b=c.bank.name %}Call {{ b }}{% endblocktranslate %}</span></a>{% endif %}

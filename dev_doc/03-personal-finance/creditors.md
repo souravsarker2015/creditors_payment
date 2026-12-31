@@ -72,9 +72,9 @@
 
 | URL | কাজ |
 |---|---|
-| `creditors/overview/` | ড্যাশবোর্ড |
+| `creditors/overview/` | ড্যাশবোর্ড; উপরে [কবে ঋণমুক্ত হবেন](pay-back-plan.md) |
 | `creditors/` | লিস্ট |
-| `creditors/add/`, `<pk>/edit/` | যোগ / সম্পাদনা |
+| `creditors/add/`, `<pk>/edit/` | যোগ ([প্রথম টাকাসহ](00-shared-ledger-rules.md#যোগ-করার-সময়ই-টাকা-৩১-ডিসেম্বর-২০২৬)) / সম্পাদনা |
 | `creditors/<pk>/` | বিস্তারিত + নতুন এন্ট্রি |
 | `creditors/<pk>/statement/` | প্রিন্ট বিবরণী; `?export=pdf|xlsx` (+ `sign=1…`) সরাসরি PDF/Excel ফাইল |
 | `creditors/<pk>/toggle-active/`, `delete/` | সরিয়ে রাখা / মোছা |
@@ -91,6 +91,7 @@
 
 কোড: [core/party_list.py](../../apps/core/party_list.py) (`PartyList`, `creditors()` / `debtors()` শুধু শব্দ আর URL আলাদা করে), template [core/party_list.html](../../templates/core/party_list.html), ফিল্টার [partials/entity_filters.html](../../templates/partials/entity_filters.html)। পুরোনো `creditor_list.html` / `debtor_list.html` মুছে ফেলা হয়েছে।
 
+- **উপরের বোতাম:** নতুন যোগ, আর ⋮ মেনুতে ক্যাটাগরি, Excel থেকে আনা, নমুনা শিট (৩১ ডিসেম্বর ২০২৬; তিন তালিকাতেই)।
 - **উপরের ৪টি সংখ্যা:** মোট ধার, পরিশোধ, বাকি (কতজনের এখনো বাকি), আর চতুর্থটা লিংক — দেরি হলে "N past the due date — show" (লাল), নইলে "N coming up — show" (৭ দিনের মধ্যে), কিছু না থাকলে "Nothing is past its due date"। **সব সংখ্যা ফিল্টার মেনে চলে।**
 - **প্রতিজনের দুই বোতাম** (২৮ ডিসেম্বর ২০২৬), যাঁর হিসাব খোলা ও চালু: **Paid back / Got money back / Paid the shop** (তাঁর পাতায় ফর্ম খোলে) আর WhatsApp মেসেজ — দেনাদারে **Remind**, পাওনাদার ও দোকানে **Message** ("ভুলিনি, … তারিখের মধ্যে দেব")। কার্ডে ও টেবিলে দুই জায়গাতেই; টেবিলে নামের নিচে, কারণ পাশে সরালেও ওই কলাম দেখা যায়। টেমপ্লেট [_party_quick.html](../../templates/core/_party_quick.html), লেখা [nudges.py](../../apps/core/nudges.py) ([বিস্তারিত](remind-round.md#মেসেজের-ভাষা))।
 - **এক চাপের ট্যাব** (`PartyList.tabs()`, ২৮ ডিসেম্বর ২০২৬): In use · You owe (দেনাদারে Owe you) · Late · Due soon · Paid up · Inactive · All। প্রতিটিতে কতজন; খালি ট্যাব দেখায় না (যেটি খোলা সেটি বাদে)।

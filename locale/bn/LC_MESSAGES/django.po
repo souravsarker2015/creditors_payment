@@ -64188,3 +64188,296 @@ msgstr "আগের মাসে %(b)s"
 
 msgid "Nothing the month before"
 msgstr "আগের মাসে কিছু না"
+
+msgid "%(a)s borrowed from %(n)s. You owe them %(left)s now."
+msgstr "%(n)s-এর কাছ থেকে %(a)s ধার নেওয়া হলো। এখন তাঁর পাওনা %(left)s।"
+
+msgid "%(a)s borrowed from %(n)s."
+msgstr "%(n)s-এর কাছ থেকে %(a)s ধার নেওয়া হলো।"
+
+msgid "%(a)s paid back to %(n)s. You still owe %(left)s."
+msgstr "%(n)s-কে %(a)s ফেরত দেওয়া হলো। এখনো বাকি %(left)s।"
+
+msgid "%(a)s paid back to %(n)s. All paid back. Well done!"
+msgstr "%(n)s-কে %(a)s ফেরত দেওয়া হলো। সব শোধ। দারুণ!"
+
+msgid "%(a)s lent to %(n)s. They owe you %(left)s now."
+msgstr "%(n)s-কে %(a)s ধার দেওয়া হলো। এখন তাঁর কাছে আপনার পাওনা %(left)s।"
+
+msgid "%(a)s lent to %(n)s."
+msgstr "%(n)s-কে %(a)s ধার দেওয়া হলো।"
+
+msgid "%(a)s back from %(n)s. They still owe you %(left)s."
+msgstr "%(n)s-এর কাছ থেকে %(a)s ফেরত এসেছে। এখনো পাওনা %(left)s।"
+
+msgid "%(a)s back from %(n)s. All settled!"
+msgstr "%(n)s-এর কাছ থেকে %(a)s ফেরত এসেছে। সব মিটে গেছে!"
+
+msgid "%(a)s bought from %(n)s on credit. You owe them %(left)s now."
+msgstr "%(n)s থেকে %(a)s বাকিতে কেনা হলো। এখন সেখানে বাকি %(left)s।"
+
+msgid "%(a)s bought from %(n)s on credit."
+msgstr "%(n)s থেকে %(a)s বাকিতে কেনা হলো।"
+
+msgid "%(a)s paid to %(n)s. You still owe %(left)s."
+msgstr "%(n)s-এ %(a)s দেওয়া হলো। এখনো বাকি %(left)s।"
+
+msgid "%(a)s paid to %(n)s. Nothing left to pay there. Well done!"
+msgstr "%(n)s-এ %(a)s দেওয়া হলো। সেখানে আর কিছু বাকি নেই। দারুণ!"
+
+msgid "The old due date, %(d)s, is taken off: what it was for is settled. If there's a new day, set it with “Edit Profile”."
+msgstr "পুরোনো শোধের তারিখ %(d)s তুলে দেওয়া হলো: যেটার জন্য ছিল, তা মিটে গেছে। নতুন দিন থাকলে “প্রোফাইল সম্পাদনা” থেকে দিন।"
+
+msgid "The next to pay is the %(c)s bill: %(a)s so far, by %(d)s."
+msgstr "এর পরে দিতে হবে %(c)s-এর বিল: এখন পর্যন্ত %(a)s, %(d)s-এর মধ্যে।"
+
+msgid "When will you be clear?"
+msgstr "কবে ঋণমুক্ত হবেন?"
+
+msgid "Clear by"
+msgstr "কবে শোধ"
+
+msgid "One amount a month: who to pay first, and the month you owe nobody"
+msgstr "মাসে একটা পরিমাণ: আগে কাকে দেবেন, আর কোন মাসে কারো কাছে ঋণ থাকবে না"
+
+msgid "How much did you borrow?"
+msgstr "কত ধার নিয়েছেন?"
+
+msgid "What you still owe them. You can add more on their page later."
+msgstr "এখনো তাঁর যত পাওনা। পরে তাঁর পেজে আরও যোগ করতে পারবেন।"
+
+msgid "Borrowed on"
+msgstr "ধার নেওয়ার তারিখ"
+
+msgid "Where did the money go?"
+msgstr "টাকাটা কোথায় রেখেছেন?"
+
+msgid "The day you said you'd pay it back."
+msgstr "যেদিন ফেরত দেবেন বলেছেন।"
+
+msgid "How much did you lend?"
+msgstr "কত ধার দিয়েছেন?"
+
+msgid "What they still owe you. You can add more on their page later."
+msgstr "তাঁর কাছে এখনো আপনার যত পাওনা। পরে তাঁর পেজে আরও যোগ করতে পারবেন।"
+
+msgid "Lent on"
+msgstr "ধার দেওয়ার তারিখ"
+
+msgid "Which wallet did it come from?"
+msgstr "কোন ওয়ালেট থেকে দিয়েছেন?"
+
+msgid "The day they said they'd give it back."
+msgstr "যেদিন ফেরত দেবেন বলেছেন।"
+
+msgid "How much do you owe there now?"
+msgstr "সেখানে এখন কত বাকি?"
+
+msgid "What's on their list for you today. New purchases go on the shop's page."
+msgstr "আজ তাঁদের খাতায় আপনার নামে যত আছে। নতুন কেনাকাটা দোকানের পেজে লিখবেন।"
+
+msgid "The day you said you'd pay."
+msgstr "যেদিন দেবেন বলেছেন।"
+
+msgid "Add, rename or hide the ones you pick from"
+msgstr "যেগুলো থেকে বাছাই করেন, সেগুলো যোগ করুন, নাম বদলান বা লুকান"
+
+msgid "Add many at once from a sheet"
+msgstr "একটা শিট থেকে একসাথে অনেকজন যোগ করুন"
+
+msgid "An Excel sheet with the columns to fill in"
+msgstr "পূরণ করার কলামসহ একটা Excel শিট"
+
+msgid "Just now? Pick the wallet, and its balance follows. An old one, from before you used the app? Leave it."
+msgstr "এইমাত্র হয়েছে? ওয়ালেট বেছে নিন, তার ব্যালেন্স নিজেই বদলাবে। অ্যাপ ব্যবহারের আগের পুরোনো? তাহলে এভাবেই থাক।"
+
+msgid "By their dates"
+msgstr "তারিখ অনুযায়ী"
+
+msgid "Whose day comes first is paid first."
+msgstr "যাঁর দিন আগে, তাঁকে আগে।"
+
+msgid "Interest first"
+msgstr "সুদ আগে"
+
+msgid "Who charges the most is paid first. It costs you the least."
+msgstr "যাঁর সুদ সবচেয়ে বেশি, তাঁকে আগে। এতে আপনার খরচ সবচেয়ে কম।"
+
+msgid "Smallest first"
+msgstr "ছোটগুলো আগে"
+
+msgid "The small ones are done quickly, one after another. Good for the heart."
+msgstr "ছোটগুলো একটার পর একটা তাড়াতাড়ি শেষ হয়। মনে জোর আসে।"
+
+msgid "You'll be clear in %(m)s"
+msgstr "%(m)s-এ ঋণমুক্ত হবেন"
+
+msgid "This month:"
+msgstr "এই মাসে:"
+
+msgid "This month's part is paid. Well done!"
+msgstr "এই মাসের অংশ দেওয়া হয়ে গেছে। দারুণ!"
+
+msgid "The interest grows faster than you pay"
+msgstr "আপনি যত দিচ্ছেন, সুদ তার চেয়ে দ্রুত বাড়ছে"
+
+msgid "See what would be enough"
+msgstr "কত দিলে হবে দেখুন"
+
+msgid "Say what you can pay back a month: see the day, and who to pay first."
+msgstr "মাসে কত ফেরত দিতে পারবেন বলুন: কবে শেষ হবে আর আগে কাকে দেবেন, দেখে নিন।"
+
+msgid "Say what you can pay back a month. The app says who to pay first, how much, and the month you owe nobody."
+msgstr "মাসে কত ফেরত দিতে পারবেন বলুন। আগে কাকে, কত দেবেন, আর কোন মাসে কারো কাছে ঋণ থাকবে না, অ্যাপ বলে দেবে।"
+
+msgid "You owe nobody anything"
+msgstr "কারো কাছে আপনার কোনো ঋণ নেই"
+
+msgid "Only shops are waiting. Count them too?"
+msgstr "শুধু দোকানের বাকি আছে। সেগুলোও ধরবেন?"
+
+msgid "Nothing to pay back. When you borrow again, this page plans it for you."
+msgstr "ফেরত দেওয়ার কিছু নেই। আবার ধার নিলে এই পেজ আপনার জন্য হিসাব সাজিয়ে দেবে।"
+
+msgid "Count the shops too"
+msgstr "দোকানগুলোও ধরুন"
+
+msgid "With %(a)s a month, clear in"
+msgstr "মাসে %(a)s দিলে ঋণমুক্ত হবেন"
+
+msgid "You'll be clear in"
+msgstr "ঋণমুক্ত হবেন"
+
+msgid "about %(i)s of it is interest"
+msgstr "এর মধ্যে প্রায় %(i)s সুদ"
+
+msgid "This isn't enough"
+msgstr "এতে হবে না"
+
+msgid "The interest grows faster than %(a)s a month pays it. With about %(l)s a month you'd be clear within 5 years."
+msgstr "মাসে %(a)s দিলে সুদ তার চেয়ে দ্রুত বাড়ে। মাসে প্রায় %(l)s দিলে ৫ বছরের মধ্যে ঋণমুক্ত হবেন।"
+
+msgid "What you owe goes down from %(a)s to nothing in %(m)s"
+msgstr "আপনার ঋণ %(a)s থেকে কমে %(m)s-এ শূন্য হবে"
+
+msgid "How much can you pay back each month?"
+msgstr "প্রতি মাসে কত ফেরত দিতে পারবেন?"
+
+msgid "e.g. 10000"
+msgstr "যেমন 10000"
+
+msgid "Keep this"
+msgstr "এটাই রাখুন"
+
+msgid "See the plan"
+msgstr "হিসাব দেখুন"
+
+msgid "You're only looking: your plan is still %(a)s a month."
+msgstr "শুধু দেখছেন: আপনার হিসাব এখনো মাসে %(a)s।"
+
+msgid "Back to my plan"
+msgstr "আমার হিসাবে ফিরুন"
+
+msgid "You're only looking. Tap “Keep this” to make it your plan."
+msgstr "শুধু দেখছেন। এটাই আপনার হিসাব করতে “এটাই রাখুন” চাপুন।"
+
+msgid "To be clear in…"
+msgstr "ঋণমুক্ত হতে চাইলে…"
+
+msgid "You've paid back %(p)s this month. Well done!"
+msgstr "এই মাসে %(p)s ফেরত দিয়েছেন। দারুণ!"
+
+msgid "%(p)s of %(a)s paid back so far."
+msgstr "এখন পর্যন্ত %(a)s-এর মধ্যে %(p)s ফেরত দিয়েছেন।"
+
+msgid "Who to pay now, and how much."
+msgstr "এখন কাকে, কত দেবেন।"
+
+msgid "All of it. Done with them!"
+msgstr "পুরোটা। তাঁর হিসাব শেষ!"
+
+msgid "Nothing more this month. The next one starts by itself."
+msgstr "এই মাসে আর কিছু না। পরের মাস নিজেই শুরু হবে।"
+
+msgid "and about %(s)s less interest"
+msgstr "আর সুদ প্রায় %(s)s কম"
+
+msgid "“%(o)s” costs about %(s)s less interest"
+msgstr "“%(o)s” দিলে সুদ প্রায় %(s)s কম"
+
+msgid "Tap to pay in that order"
+msgstr "এই ক্রমে দিতে চাপুন"
+
+msgid "Tell them now, and give them a new day. It's easier than after the day has passed."
+msgstr "এখনই জানিয়ে নতুন একটা দিন দিন। দিন পার হওয়ার পরে বলার চেয়ে এটা সহজ।"
+
+msgid "expects it by %(d)s, done in %(m)s"
+msgstr "আশা করছেন %(d)s-এর মধ্যে, শেষ হবে %(m)s-এ"
+
+msgid "One after another"
+msgstr "একের পর এক"
+
+msgid "When each of them is done."
+msgstr "কার হিসাব কবে শেষ হবে।"
+
+msgid "installments, %(a)s a month"
+msgstr "কিস্তি, মাসে %(a)s"
+
+msgid "takes interest"
+msgstr "সুদ নেন"
+
+msgid "no interest"
+msgstr "সুদ নেই"
+
+msgid "done %(m)s"
+msgstr "শেষ %(m)s"
+
+msgid "not at this amount"
+msgstr "এই পরিমাণে শেষ হবে না"
+
+msgid "Leave the shops out"
+msgstr "দোকানগুলো বাদ দিন"
+
+msgid "Who gets how much, and what's left after."
+msgstr "কে কত পাবেন, আর তারপরে কত বাকি থাকবে।"
+
+msgid "%(a)s left after"
+msgstr "তারপরে বাকি %(a)s"
+
+msgid "nothing left!"
+msgstr "আর কিছু বাকি নেই!"
+
+msgid "Paid already"
+msgstr "আগেই দেওয়া হয়েছে"
+
+msgid "Interest is an estimate: simple interest by the month, on what's left. "
+msgstr "সুদ একটা আনুমানিক হিসাব: যত বাকি, তার ওপর মাসে সরল সুদ। "
+
+msgid "Nothing here changes your records. Tap “I paid” when you pay someone, and the plan follows."
+msgstr "এখানকার কিছুই আপনার হিসাবের খাতা বদলায় না। কাউকে দিলে “দিয়েছি” চাপুন, হিসাব নিজেই বদলে যাবে।"
+
+msgid "Interest, name in Bangla, their language, a note, serial number. All optional."
+msgstr "সুদ, বাংলায় নাম, তাঁর ভাষা, নোট, ক্রমিক নম্বর। সবই ঐচ্ছিক।"
+
+msgid "Name in Bangla, their language, a note, serial number. All optional."
+msgstr "বাংলায় নাম, তাঁর ভাষা, নোট, ক্রমিক নম্বর। সবই ঐচ্ছিক।"
+
+msgid "%(n)s month from now, this one counted"
+msgid_plural "%(n)s months from now, this one counted"
+msgstr[0] "এই মাস ধরে %(n)s মাস"
+msgstr[1] "এই মাস ধরে %(n)s মাস"
+
+msgid "to %(n)s person or shop"
+msgid_plural "to %(n)s people and shops"
+msgstr[0] "%(n)s জন বা দোকানের কাছে"
+msgstr[1] "%(n)s জন ও দোকানের কাছে"
+
+msgid "%(m)s more a month: clear %(n)s month sooner"
+msgid_plural "%(m)s more a month: clear %(n)s months sooner"
+msgstr[0] "মাসে %(m)s বেশি দিলে %(n)s মাস আগে ঋণমুক্ত"
+msgstr[1] "মাসে %(m)s বেশি দিলে %(n)s মাস আগে ঋণমুক্ত"
+
+msgid "%(n)s will be paid after the day they expect"
+msgid_plural "%(n)s will be paid after the day they expect"
+msgstr[0] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন"
+msgstr[1] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন"

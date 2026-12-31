@@ -89,6 +89,8 @@ class UserProfile(models.Model):
     card_alerts_checked_on = models.DateField(null=True, blank=True, editable=False)
     card_alerts_sent = models.JSONField(default=dict, blank=True, editable=False)   # {warning key: day emailed}
     card_plan = models.JSONField(default=dict, blank=True, editable=False)          # pay plan: {"monthly": own money a month, "months": {"2027-01": amount}}
+    # Paying everyone back (apps/overview/pay_back.py): {"monthly": "5000.00", "order": "date" | "interest" | "small", "shops": true}
+    pay_back = models.JSONField(default=dict, blank=True, editable=False)
     # The month in short by email (apps/cards/summary.py), early each month — its own switch, apart from the warnings.
     card_summary_email = models.BooleanField(_("Monthly card summary by email"), default=True)
     # Purchases the app thought were monthly subscriptions, and you said aren't: ["<card id>:<note words>"]

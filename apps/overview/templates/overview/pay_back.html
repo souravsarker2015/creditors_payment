@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "When will you be clear?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Creditors Overview" %}</a>
+      <h1 class="page-title">{% translate "When will you be clear?" %}</h1>
+      <p class="page-subtitle">{% translate "Say what you can pay back a month. The app says who to pay first, how much, and the month you owe nobody." %}</p>
+    </div>
+  </header>
+
+  {% if not rows %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
+    <h3 class="empty-title">{% translate "You owe nobody anything" %}</h3>
+    <p class="empty-text">{% if has_shops %}{% translate "Only shops are waiting. Count them too?" %}{% else %}{% translate "Nothing to pay back. When you borrow again, this page plans it for you." %}{% endif %}</p>
+    {% if has_shops %}<form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="shops" value="1"><button class="btn btn-primary btn-sm">{% translate "Count the shops too" %}</button></form>{% endif %}
+  </div></div>
+  {% else %}
+
+  <section class="hero pyb-hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if plan.clear %}
+      <p class="hero-label">{% if trying %}{% blocktranslate with a=amount|money %}With {{ a }} a month, clear in{% endblocktranslate %}{% else %}{% translate "You'll be clear in" %}{% endif %}</p>
+      <p class="hero-value">{{ plan.clear|date:"F Y" }}</p>
+      <p class="hero-sub">{% blocktranslate count n=plan.n %}{{ n }} month from now, this one counted{% plural %}{{ n }} months from now, this one counted{% endblocktranslate %}{% if interest %} · {% blocktranslate with i=interest|money %}about {{ i }} of it is interest{% endblocktranslate %}{% endif %}</p>
+      {% elif plan %}
+      <p class="hero-label">{% translate "This isn't enough" %}</p>
+      <p class="hero-value">{{ total|money }}</p>
+      <p class="hero-sub">{% blocktranslate with a=amount|money l=least|money %}The interest grows faster than {{ a }} a month pays it. With about {{ l }} a month you'd be clear within 5 years.{% endblocktranslate %}</p>
+      {% else %}
+      <p class="hero-label">{% translate "You owe in all" %}</p>
+      <p class="hero-value">{{ total|money }}</p>
+      <p class="hero-sub">{% blocktranslate count n=rows|length %}to {{ n }} person or shop{% plural %}to {{ n }} people and shops{% endblocktranslate %}</p>
+      {% endif %}
+    </div></div>
+    {% if plan.clear and plan.n > 1 %}
+    <div class="pyb-bars" role="img" aria-label="{% blocktranslate with a=total|money m=plan.clear|date:'F Y' %}What you owe goes down from {{ a }} to nothing in {{ m }}{% endblocktranslate %}">
+      {% for b in bars %}<span title="{{ b.first|date:'M Y' }}: {{ b.left|money }}"><i style="height: {{ b.h }}%"></i></span>{% endfor %}
+    </div>
+    <p class="pyb-ends" aria-hidden="true"><span>{{ bars.0.first|date:"M Y" }}</span><span>{% if bars_more %}…{% else %}{{ plan.clear|date:"M Y" }}{% endif %}</span></p>
+    {% endif %}
+  </section>
+
+  <section class="card" id="amount">
+    <form method="post" action="{% url 'pay_back_save' %}" class="card-body form-stack" x-data="{ amount: '{{ typed }}' }">
+      {% csrf_token %}
+      <div>
+        <label class="label" for="pb-amount">{% translate "How much can you pay back each month?" %}</label>
+        <div class="pyb-ask"><div class="pyb-in"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pb-amount" class="form-input" type="number" name="monthly" inputmode="decimal" step="0.01" min="1" required x-model="amount" placeholder="{% translate 'e.g. 10000' %}"></div></div>
+          <button type="submit" class="btn btn-primary">{% if trying %}{% translate "Keep this" %}{% elif monthly %}{% translate "Save" %}{% else %}{% translate "See the plan" %}{% endif %}</button></div>
+        {% if trying %}<p class="help">{% if monthly %}{% blocktranslate with a=monthly|money %}You're only looking: your plan is still {{ a }} a month.{% endblocktranslate %} <a href="{% url 'pay_back' %}" class="link">{% translate "Back to my plan" %}</a>{% else %}{% translate "You're only looking. Tap “Keep this” to make it your plan." %}{% endif %}</p>{% endif %}
+      </div>
+      <div>
+        <p class="pyb-small">{% translate "To be clear in…" %}</p>
+        <div class="pyb-targets">{% for n, a in targets %}<a href="?try={{ a|stringformat:'d' }}" class="pyb-target"{% if amount == a %} aria-current="true"{% endif %}><span>{% blocktranslate count n=n %}{{ n }} month{% plural %}{{ n }} months{% endblocktranslate %}</span><b>{{ a|money }}</b><small>{% translate "a month" %}</small></a>{% endfor %}</div>
+      </div>
+    </form>
+  </section>
+
+  {% if plan %}
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "This month" %}</h2>
+      <p class="card-subtitle">{% if now_done %}{% blocktranslate with p=paid|money %}You've paid back {{ p }} this month. Well done!{% endblocktranslate %}{% elif paid %}{% blocktranslate with p=paid|money a=amount|money %}{{ p }} of {{ a }} paid back so far.{% endblocktranslate %}{% else %}{% translate "Who to pay now, and how much." %}{% endif %}</p>
+    </div></div>
+    {% if paid %}<div class="pyb-meter"><div class="meter" data-tone="good" role="progressbar" aria-valuenow="{{ now_pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ now_pct }}%"></span></div></div>{% endif %}
+    <ul class="pyb-now">
+      {% for p in now.pays %}
+      <li><span class="avatar">{{ p.who.name|first }}</span>
+        <span class="pyb-who"><a href="{{ p.who.url }}">{{ p.who.name }}</a><small>{% if p.done %}{% translate "All of it. Done with them!" %}{% else %}{% blocktranslate with a=p.who.total|money %}of {{ a }}{% endblocktranslate %}{% endif %}</small></span>
+        <span class="pyb-act"><b>{{ p.amount|money }}</b><a href="{{ p.who.url }}?record={% if p.who.kind == 'shop' %}PAYMENT{% else %}REPAY{% endif %}&amp;amount={{ p.amount|floatformat:'2u' }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid" context "a day you gave" %}</a></span></li>
+      {% empty %}<li class="pyb-none">{% include "partials/icon.html" with name="check" %}{% translate "Nothing more this month. The next one starts by itself." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if faster or better %}
+  <section class="pyb-tips">
+    {% if faster %}<a href="?try={{ faster.amount|floatformat:'2u' }}" class="pyb-tip">{% include "partials/icon.html" with name="sparkles" %}<span><b>{% blocktranslate with m=faster.more|money count n=faster.months %}{{ m }} more a month: clear {{ n }} month sooner{% plural %}{{ m }} more a month: clear {{ n }} months sooner{% endblocktranslate %}</b>{% if faster.saves %}<small>{% blocktranslate with s=faster.saves|money %}and about {{ s }} less interest{% endblocktranslate %}</small>{% endif %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+    {% if better %}<form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="order" value="{{ better.key }}"><button type="submit" class="pyb-tip">{% include "partials/icon.html" with name="scale" %}<span><b>{% blocktranslate with o=better.name s=better.saves|money %}“{{ o }}” costs about {{ s }} less interest{% endblocktranslate %}</b><small>{% translate "Tap to pay in that order" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</button></form>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if after and plan.clear %}
+  <div class="callout" data-tone="warn">{% include "partials/icon.html" with name="calendar" %}
+    <div class="min-w-0"><p class="callout-title">{% blocktranslate count n=after|length %}{{ n }} will be paid after the day they expect{% plural %}{{ n }} will be paid after the day they expect{% endblocktranslate %}</p>
+      <p class="callout-text">{% translate "Tell them now, and give them a new day. It's easier than after the day has passed." %}</p>
+      <ul class="pyb-after">{% for x in after %}<li><a href="{{ x.o.url }}" class="link">{{ x.o.name }}</a> · {% blocktranslate with d=x.o.due|date:"j M" m=x.done|date:"F Y" %}expects it by {{ d }}, done in {{ m }}{% endblocktranslate %}</li>{% endfor %}</ul></div>
+  </div>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "One after another" %}</h2>
+      <p class="card-subtitle">{% translate "When each of them is done." %}</p>
+    </div></div>
+    <form method="post" action="{% url 'pay_back_save' %}" class="pyb-orders" x-data>
+      {% csrf_token %}
+      {% for k, n, w in orders %}<label class="pyb-order"><input type="radio" name="order" value="{{ k }}"{% if k == order %} checked{% endif %} @change="$el.form.requestSubmit()"><span><b>{{ n }}</b><small>{{ w }}</small></span></label>{% endfor %}
+      <noscript><button class="btn btn-secondary btn-sm">{% translate "Save" %}</button></noscript>
+    </form>
+    <ol class="pyb-line">
+      {% for x in line %}
+      <li{% if x.late %} data-late{% endif %}><span class="pyb-dot" aria-hidden="true">{{ forloop.counter }}</span>
+        <span class="pyb-who"><a href="{{ x.o.url }}">{{ x.o.name }}</a><small>{% if x.late %}<em>{% blocktranslate with d=x.o.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}</em> · {% elif x.o.due %}{% blocktranslate with d=x.o.due|date:"j M" %}due {{ d }}{% endblocktranslate %} · {% endif %}{% if x.o.agreed %}{% blocktranslate with a=x.o.agreed|money %}installments, {{ a }} a month{% endblocktranslate %} · {% endif %}{% if x.o.kind == "shop" %}{% translate "Shop" %}{% elif x.o.costs %}{% translate "takes interest" %}{% else %}{% translate "no interest" %}{% endif %}</small></span>
+        <span class="pyb-end"><b>{{ x.o.total|money }}</b><small>{% if x.done %}{% blocktranslate with m=x.done|date:"M Y" %}done {{ m }}{% endblocktranslate %}{% else %}{% translate "not at this amount" %}{% endif %}</small></span></li>
+      {% endfor %}
+    </ol>
+    {% if has_shops %}<form method="post" action="{% url 'pay_back_save' %}" class="pyb-shops">{% csrf_token %}<input type="hidden" name="shops" value="{{ shops|yesno:'0,1' }}"><button type="submit" class="link">{% if shops %}{% translate "Leave the shops out" %}{% else %}{% translate "Count the shops too" %}{% endif %}</button></form>{% endif %}
+  </section>
+
+  {% if plan.clear %}
+  <details class="card pyb-months">
+    <summary>{% include "partials/icon.html" with name="calendar" %}<span><b>{% translate "Month by month" %}</b><small>{% translate "Who gets how much, and what's left after." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ol>
+      {% for m in month_list %}<li><p><b>{{ m.first|date:"F Y" }}</b><span>{% if m.left %}{% blocktranslate with a=m.left|money %}{{ a }} left after{% endblocktranslate %}{% else %}{% translate "nothing left!" %}{% endif %}</span></p>
+        <ul>{% for p in m.pays %}<li><span>{{ p.who.name }}{% if p.done %} <i>{% include "partials/icon.html" with name="check" %}<span class="sr-only">{% translate "Done" %}</span></i>{% endif %}</span><span class="num">{{ p.amount|money }}</span></li>{% empty %}<li><span>{% translate "Paid already" %}</span></li>{% endfor %}</ul></li>{% endfor %}
+    </ol>
+    {% if rest %}<p class="pyb-rest">{% blocktranslate count n=rest %}…and {{ n }} more month the same way.{% plural %}…and {{ n }} more months the same way.{% endblocktranslate %}</p>{% endif %}
+  </details>
+  {% endif %}
+  <p class="help">{% if built or plan.interest %}{% translate "Interest is an estimate: simple interest by the month, on what's left. " %}{% endif %}{% translate "Nothing here changes your records. Tap “I paid” when you pay someone, and the plan follows." %}</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

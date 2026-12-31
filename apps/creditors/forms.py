@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Creditor, CreditorCategory, InterestBasis, InterestType, Transaction
 from apps.core import people_categories
+from apps.core.first_entry import FirstEntryMixin
 from apps.core.ledger_views import UniqueNameMixin
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.core.templatetags.ui import money
@@ -30,7 +31,11 @@ class CreditorCategoryForm(people_categories.NameForm, forms.ModelForm):
 INTEREST_TERMS = ("interest_type", "interest_basis", "interest_rate", "interest_fixed_amount")
 
 
-class CreditorForm(serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+class CreditorForm(FirstEntryMixin, serials.SerialFormMixin, UniqueNameMixin, forms.ModelForm):
+    first_type = Transaction.BORROW
+    first_words = (_("How much did you borrow?"), _("What you still owe them. You can add more on their page later."),
+                   _("Borrowed on"), _("Where did the money go?"),
+                   _("The day you said you'd pay it back."))
     owner_related_name = "creditors"
 
     interest_from = forms.DateField(

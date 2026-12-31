@@ -5,6 +5,6 @@
 
 {% block content %}
 {% url 'shop_list' as default_back %}
-{% translate "Save" as submit_label %}
-{% include "partials/form_page.html" with back=back_url|default:default_back %}
+{% if form.front %}{% include "partials/person_form.html" with back=back_url|default:default_back %}
+{% else %}{# an entry of theirs #}{% translate "Save" as submit_label %}{% include "partials/form_page.html" with back=back_url|default:default_back %}{% endif %}
 {% endblock %}

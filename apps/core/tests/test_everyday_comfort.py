@@ -106,7 +106,7 @@ class AmountsInMessagesTests(TestCase):
         cr = Creditor.objects.create(user=user, name="Karim")
         r = self.client.post(reverse("creditor_detail", args=[cr.pk]),
                              {"transaction_type": CreditorTx.BORROW, "amount": "180000", "date": "2026-01-05"}, follow=True)
-        self.assertContains(r, "Transaction of ৳1,80,000 added.")
+        self.assertContains(r, "৳1,80,000 borrowed from Karim. You owe them ৳1,80,000 now.")
         e = Expense.objects.create(user=user, amount=Decimal("250.00"), date=date(2026, 1, 1))
         r = self.client.post(reverse("expense_delete", args=[e.pk]), follow=True)
         self.assertContains(r, "Expense of ৳250 deleted.")

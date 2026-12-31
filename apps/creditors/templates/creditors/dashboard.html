@@ -32,6 +32,8 @@
     </div>
   </section>
 
+  {% include "overview/_pay_back_link.html" %}
+
   <dl class="stat-grid">
     <div class="stat" data-tone="good">
       <div class="stat-top"><dt class="stat-label">{% translate "Repaid this month" %}</dt>{% include "partials/delta.html" with change=in_month.change good="up" %}</div>
