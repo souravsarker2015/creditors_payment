@@ -164,6 +164,9 @@ def dashboard_view(request):
         detail_urlname="debtor_detail", overdue=overdue_debtors,
         trend_out=trend_lent, trend_in=trend_received,
     ))
+    from apps.overview.pay_me_back import mini
+
+    context["pmb"] = mini(request.user)
     return render(request, "debtors/dashboard.html", context)
 
 

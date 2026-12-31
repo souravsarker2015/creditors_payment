@@ -89,7 +89,8 @@ class UserProfile(models.Model):
     card_alerts_checked_on = models.DateField(null=True, blank=True, editable=False)
     card_alerts_sent = models.JSONField(default=dict, blank=True, editable=False)   # {warning key: day emailed}
     card_plan = models.JSONField(default=dict, blank=True, editable=False)          # pay plan: {"monthly": own money a month, "months": {"2027-01": amount}}
-    # Paying everyone back (apps/overview/pay_back.py): {"monthly": "5000.00", "order": "date" | "interest" | "small", "shops": true}
+    # Paying everyone back (apps/overview/pay_back.py): {"monthly": "5000.00", "order": "date" | "interest" | "small", "shops": true,
+    # "cards": true, "payday": true, "told": {"creditor:5": [the day before, the day told]}}
     pay_back = models.JSONField(default=dict, blank=True, editable=False)
     # The month in short by email (apps/cards/summary.py), early each month — its own switch, apart from the warnings.
     card_summary_email = models.BooleanField(_("Monthly card summary by email"), default=True)
@@ -365,6 +366,7 @@ class ServerSettings(models.Model):
     balance_check_days = models.PositiveSmallIntegerField(_("Ask to check the balances after"), default=30, validators=[MaxValueValidator(365)])
     room_days = models.PositiveSmallIntegerField(_("When you lend or pay back, look this many days ahead"), default=14, validators=[MinValueValidator(1), MaxValueValidator(60)])
     household_send_days = models.PositiveSmallIntegerField(_("Say last month's household accounts are ready for"), default=7, validators=[MaxValueValidator(28)])
+    pay_day_days = models.PositiveSmallIntegerField(_("When money comes in, say who to pay back for"), default=5, validators=[MaxValueValidator(28)])
     year_page_days = models.PositiveSmallIntegerField(_("Say the year that ended is ready for"), default=10, validators=[MaxValueValidator(31)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)

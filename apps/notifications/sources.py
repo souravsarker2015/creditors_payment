@@ -10,6 +10,7 @@
     offers of the job search, exams, a work goal past its date, a sprint that ended open, late roadmap items;
   * goals(): a goal past its date, or behind its plan (once a month);
   * zakat(): the days before your zakat day;
+  * pay_day(): money came in, and who to pay back this month;
   * household(): last month's account of each family member is ready to send.
 
 A key says one thing once; when the source stops giving it, an unread notification is marked read by itself.
@@ -360,6 +361,13 @@ def year(user, today, s):
     y = bell(user, today, s.year_page_days)
     return [(Kind.DUE, Level.INFO, _("Your %(y)s, on one page") % {"y": y}, _("What came in, what you kept, your best month, and budgets for the new year from what you really spent."),
              reverse("year") + f"?year={y}", f"year:{y}")] if y else []
+
+
+def pay_day(user, today, s):
+    """Money came in: who to pay back this month (overview/pay_day.py)."""
+    from apps.overview.pay_day import bell
+
+    return bell(user, today, s)
 
 
 def balances(user, today, s):

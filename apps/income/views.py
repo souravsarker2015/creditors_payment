@@ -417,6 +417,8 @@ def _for_cards(user):
 
 @login_required
 def income_source_detail_view(request, pk):
+    from apps.overview import pay_day
+
     source = get_object_or_404(IncomeSource, pk=pk, user=request.user)
     all_transactions = source.transactions.all()
 
@@ -481,7 +483,7 @@ def income_source_detail_view(request, pk):
         "selected_year": selected_year,
         "date_from": date_from.isoformat() if date_from else "",
         "date_to": date_to.isoformat() if date_to else "",
-        "came": _for_cards(request.user),
+        "came": _for_cards(request.user), "payday": pay_day.find(request.user),
     }
     return render(request, "income/source_detail.html", context)
 

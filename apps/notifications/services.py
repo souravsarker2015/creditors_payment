@@ -37,7 +37,7 @@ log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
 CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
-                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:")
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:", "pay-day:")
 DUE_KINDS = ("due", "plan", "bill", "said", "mine")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -300,6 +300,7 @@ def scan(user, today=None, s=None):
                           ("goals", lambda: sources.goals(user, today)),
                           ("zakat", lambda: sources.zakat(user, today, s)),
                           ("household", lambda: sources.household(user, today, s)),
+                          ("pay-day", lambda: sources.pay_day(user, today, s)),
                           ("balances", lambda: sources.balances(user, today, s)),
                           ("year", lambda: sources.year(user, today, s)),
                           ("family", lambda: sources.family(user, today, s)),

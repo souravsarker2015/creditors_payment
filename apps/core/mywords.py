@@ -46,6 +46,7 @@ KINDS = {k.key: k for k in (
     Kind("merchant", gettext_lazy("Asking a card merchant"), gettext_lazy("To a merchant who still has your card money")),
     Kind("owe", gettext_lazy("I haven't forgotten"), gettext_lazy("To a creditor, a shop or a family member you owe")),
     Kind("owe_late", gettext_lazy("Sorry, I'm late"), gettext_lazy("To a creditor or a shop, after the day")),
+    Kind("new_day", gettext_lazy("I need more time"), gettext_lazy("To a creditor or a shop, from “When will you be clear?”: the new day you'll pay")),
     Kind("account", gettext_lazy("The month's account"), gettext_lazy("To a family member: what they bought, what you gave back and what's left"),
          ("name", "month", "account", "bought", "given", "left", "me")),
     Kind("got", gettext_lazy("I got your money"), gettext_lazy("From a slip: someone paid you or lent to you"), ("name", "amount", "date", "left", "me")),
@@ -127,6 +128,8 @@ def _sample(kind, lang):
             text = slip.message("debtor" if kind.key == "got" else "creditor", False, person, SimpleNamespace(amount=amount, date=when), left, lang).text
         elif kind.key.startswith("ask"):
             text = nudges.owes_you(person, amount, when).text
+        elif kind.key == "new_day":
+            text = nudges.new_day(person, amount, when).text
         else:
             text = nudges.you_owe(person, amount, when, today).text
         values = {"name": nudges.name_for(person), "amount": money(amount), "date": date_format(when, "j F"), "left": money(left)}

@@ -171,7 +171,7 @@ class PageTests(TestCase):
 
     def test_only_shops_owed_and_left_out(self):
         self.shop("Bismillah", 700)
-        self.assertContains(self.save(shops="0"), "Only shops are waiting")
+        self.assertContains(self.save(shops="0"), "Only what you left out")
         self.assertEqual(len(self.save(shops="1").context["rows"]), 1)
 
     def test_interest_installments_and_a_better_order(self):
@@ -200,7 +200,7 @@ class PageTests(TestCase):
         self.borrow("Big", 90000, due_date=soon)
         self.borrow("Late", 1000, due_date=self.today - timedelta(days=3))
         page = self.save(monthly="10000")
-        self.assertEqual([x["o"].name for x in page.context["after"]], ["Big"])
+        self.assertEqual([x["o"].name for x in page.context["line"] if x["after"]], ["Big"])
         self.assertEqual([x["o"].name for x in page.context["line"] if x["late"]], ["Late"])
 
     def test_in_bangla(self):

@@ -14,6 +14,7 @@ from apps.core.receipts import receipt_view
 from apps.core.search import search_view
 from apps.core.server_status import health_api_view, status_api_view
 from apps.accounts import views as account_views
+from apps.overview import pay_me_back as overview_pay_me_back
 from apps.overview import people as overview_people
 from apps.overview import on_time as overview_on_time
 from apps.overview import pay_back as overview_pay_back
@@ -48,6 +49,8 @@ urlpatterns = [
     path("people/on-time/me/", overview_on_time.on_time_view, {"me": True}, name="people_on_time_me"),
     path("people/pay-back/", overview_pay_back.pay_back_view, name="pay_back"),
     path("people/pay-back/save/", overview_pay_back.pay_back_save_view, name="pay_back_save"),
+    path("people/pay-back/told/<slug:kind>/<int:pk>/", overview_pay_back.told_view, name="pay_back_told"),
+    path("people/pay-me-back/", overview_pay_me_back.pay_me_back_view, name="pay_me_back"),
     path("people/room/", overview_room.room_view, name="people_room"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),
     path("people/remind/<slug:kind>/<int:pk>/", overview_remind.reminded_view, name="people_reminded"),

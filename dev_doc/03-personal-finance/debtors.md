@@ -39,6 +39,7 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 
 ## অন্য ফিচারের সাথে সম্পর্ক
 
+- ড্যাশবোর্ডের উপরে সম্ভাব্য ফেরতের মাস — [কবে ফেরত পাব](pay-me-back.md)।
 - একই ব্যক্তি পাওনাদারেও থাকলে set-off করা যায় — [overview](overview-home-networth.md)।
 - পাওনা টাকা Home/Net worth ও [যাকাত](zakat.md) হিসাবে receivable।
 

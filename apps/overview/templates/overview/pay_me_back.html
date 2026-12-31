@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "When will they pay me back?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Debtors Overview" %}</a>
+      <h1 class="page-title">{% translate "When will they pay me back?" %}</h1>
+      <p class="page-subtitle">{% translate "The likely day for each debtor, from how they've paid you so far." %}</p>
+    </div>
+  </header>
+
+  {% if not rows %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="check" %}</div>
+    <h3 class="empty-title">{% translate "Nobody owes you anything" %}</h3>
+    <p class="empty-text">{% translate "When you lend to someone, this page says when it should come back." %}</p>
+    <a href="{% url 'pick' 'lend' %}" class="btn btn-secondary">{% include "partials/icon.html" with name="plus" %}{% translate "I lent" %}</a>
+  </div></div>
+  {% else %}
+  <section class="hero pyb-hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if last %}
+      <p class="hero-label">{% blocktranslate with a=coming_sum|money %}{{ a }} should be back by{% endblocktranslate %}</p>
+      <p class="hero-value">{{ last|date:"F Y" }}</p>
+      {% else %}
+      <p class="hero-label">{% translate "They owe you" %}</p>
+      <p class="hero-value">{{ total|money }}</p>
+      {% endif %}
+      <p class="hero-sub">{% if unknown and last %}{% blocktranslate with a=unknown_sum|money count n=unknown|length %}{{ n }} more owes you {{ a }}, and there's no telling when{% plural %}{{ n }} more owe you {{ a }}, and there's no telling when{% endblocktranslate %}{% elif unknown %}{% translate "There's no telling when yet. Ask them for a day." %}{% else %}{% blocktranslate count n=rows|length %}from {{ n }} person{% plural %}from {{ n }} people{% endblocktranslate %}{% endif %}</p>
+    </div></div>
+    {% if bars|length > 1 %}
+    <div class="pyb-bars" role="img" aria-label="{% blocktranslate with a=total|money %}What they owe you goes down from {{ a }}, month by month{% endblocktranslate %}">{% for b in bars %}<span title="{{ b.first|date:'M Y' }}: {{ b.left|money }}"><i style="height: {{ b.h }}%"></i></span>{% endfor %}</div>
+    <p class="pyb-ends" aria-hidden="true"><span>{{ bars.0.first|date:"M Y" }}</span><span>{% if bars_more %}…{% else %}{% with b=bars|last %}{{ b.first|date:"M Y" }}{% endwith %}{% endif %}</span></p>
+    {% endif %}
+  </section>
+
+  {% if now %}
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "This month" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with a=now.in|money %}{{ a }} should come.{% endblocktranslate %}</p></div></div>
+    <ul class="pyb-now">{% for r, a in now.who %}<li><span class="avatar">{{ r.person.name|first }}</span><span class="pyb-who"><a href="{% url 'debtor_detail' r.person.pk %}">{{ r.person.name }}</a><small>{{ r.why }}</small></span>
+      <span class="pyb-act"><b>{{ a|money }}</b><a href="{% url 'debtor_detail' r.person.pk %}?record=RECEIVE&amp;amount={{ a|floatformat:'2u' }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "Got it back" %}</a></span></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "One after another" %}</h2>
+      <p class="card-subtitle">{% translate "When each of them should be done, and why we think so." %}</p></div>
+      <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="?say={{ k }}" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav></div>
+    <ul class="ledger" id="rr-list">
+      {% for r in rows %}
+      {% url 'people_reminded' 'debtor' r.person.pk as told %}{% url 'people_promise' 'debtor' r.person.pk as promise_url %}
+      <li class="ledger-row remind-row" data-remind-row{% if r.person.reminded_on == today %} data-reminded="today"{% endif %}>
+        <span class="ledger-icon" data-tone="{{ r.tone }}">{% if r.parts %}{% include "partials/icon.html" with name="calendar" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}</span>
+        <div class="ledger-main">
+          <div class="rr-head"><p class="ledger-title"><a href="{% url 'debtor_detail' r.person.pk %}" class="hover:underline">{{ r.person.name }}</a> <span class="remind-done">{% include "partials/icon.html" with name="check" %}{% translate "Reminded today" %}</span></p>
+            <strong class="rr-amount">{{ r.left|money }}</strong></div>
+          <p class="pmb-when" data-tone="{{ r.tone }}">{% if r.done %}{% if r.how == "pace" %}{% blocktranslate with d=r.done|date:"F Y" %}about {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=r.done|date:"j M Y" %}about {{ d }}{% endblocktranslate %}{% endif %}{% elif r.slow %}{% translate "over 5 years at this pace" %}{% else %}{% translate "no telling yet" %}{% endif %}</p>
+          <p class="ledger-meta">{{ r.why }}{% if r.score.known %} <a href="{% url 'people_on_time' %}" class="link">{{ r.score.known }}</a>{% endif %}</p>
+          <div class="remind-acts">
+            <a href="{{ r.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" data-remind="{{ told }}" aria-label="{% translate 'WhatsApp' %}: {{ r.person.name }}">{% include "partials/icon.html" with name="chat" %}{% translate "Remind" context "a debtor" %}</a>
+            {% include "partials/promise_btn.html" with url=promise_url name=r.person.name amount=r.ask said=r.said cls="btn btn-ghost btn-sm" %}
+          </div>
+          <button type="button" class="link rr-undo" data-remind-undo="{{ told }}">{% translate "I didn't send it" %}</button>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if months|length > 1 %}
+  <details class="card pyb-months">
+    <summary>{% include "partials/icon.html" with name="calendar" %}<span><b>{% translate "Month by month" %}</b><small>{% translate "Who should give how much, and what's left after." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ol>{% for m in months %}<li><p><b>{{ m.first|date:"F Y" }}</b><span>{% if m.left > 0 %}{% blocktranslate with a=m.left|money %}{{ a }} left after{% endblocktranslate %}{% else %}{% translate "nothing left!" %}{% endif %}</span></p>
+      <ul>{% for r, a in m.who %}<li><span>{{ r.person.name }}</span><span class="num">{{ a|money }}</span></li>{% endfor %}</ul></li>{% endfor %}</ol>
+  </details>
+  {% endif %}
+  <a href="{% url 'pay_back' %}" class="pyb-link">{% include "partials/icon.html" with name="target" %}<span><b>{% translate "When will you be clear?" %}</b><small>{% translate "The same for what you owe: one amount a month, and the day you owe nobody." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  <p class="help">{% translate "An estimate from your own records: installments, the days they gave, how late they usually are, and how much they give back a month. The more you write down, the better it gets." %}</p>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% if rows %}{% include "partials/remind_js.html" %}{% include "partials/promise_box.html" %}{% endif %}{% endblock %}

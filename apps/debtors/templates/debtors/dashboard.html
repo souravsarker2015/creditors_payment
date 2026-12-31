@@ -56,6 +56,8 @@
     </div>
   </dl>
 
+  {% include "overview/_pay_me_back_link.html" %}
+
   {% include "partials/attention_list.html" with overdue=overdue_debtors due_soon=due_soon_debtors detail_urlname="debtor_detail" %}
 
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">

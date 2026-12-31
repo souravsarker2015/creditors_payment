@@ -33,6 +33,7 @@
   </div>
   {% endif %}
 
+  {% include "overview/_pay_day.html" %}
   {% if came %}{% include "cards/_salary_ask.html" with here=request.path %}{% endif %}
 
   <dl class="stat-grid">

@@ -95,6 +95,19 @@ def you_owe(person, amount, due=None, today=None, lang=None, promise=None):
         return Message(text, person.phone)
 
 
+def new_day(person, amount, day, late=False, part=0, lang=None):
+    """To someone you owe, whose day the plan can't keep (overview/pay_back.py): the day it can. `part`: what they get this month already."""
+    from .templatetags.ui import money
+
+    with theirs.on(person, lang):
+        values = {"name": name_for(person), "amount": money(amount), "date": date_format(day, "j F Y")}
+        if own := text_for(person, "new_day", **values):
+            return Message(own, person.phone)
+        text = _("Hello %(name)s, sorry, I'm late with the %(amount)s I owe you.") if late else _("Hello %(name)s, about the %(amount)s I owe you: I need a little more time.")
+        text += " " + (_("I'll give you %(part)s this month, and all of it by %(date)s.") if part else _("I'll pay all of it by %(date)s."))
+        return Message((text + " " + _("Thank you for waiting!")) % {**values, "part": money(part)}, person.phone)
+
+
 def part_due(person, remaining):
     """What to ask for: on an installment plan the installment (and anything late), else all of it. `person`: a ledger's, with its plan."""
     from apps.plans.services import status

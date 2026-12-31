@@ -64481,3 +64481,245 @@ msgid "%(n)s will be paid after the day they expect"
 msgid_plural "%(n)s will be paid after the day they expect"
 msgstr[0] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন"
 msgstr[1] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন"
+
+msgid "Days after an income, in the bell of those who owe someone: who to pay this month, and how much. 0: never."
+msgstr "আয় আসার পর যত দিন, যাঁর কারো কাছে ঋণ আছে তাঁর notification-এ: এই মাসে কাকে কত দেবেন। 0: কখনো না।"
+
+msgid "When money comes in, say who to pay back for"
+msgstr "টাকা এলে কাকে ফেরত দেবেন তা জানানো হবে"
+
+msgid "When will they pay me back?"
+msgstr "কবে ফেরত পাব?"
+
+msgid "Back by"
+msgstr "কবে পাব"
+
+msgid "For each debtor, the likely day, from how they've paid so far"
+msgstr "কোন দেনাদার কবে ফেরত দিতে পারেন, এত দিন যেভাবে দিয়েছেন তা দেখে"
+
+msgid "To a creditor or a shop, from “When will you be clear?”: the new day you'll pay"
+msgstr "পাওনাদার বা দোকানকে, “কবে ঋণমুক্ত হবেন?” থেকে: নতুন যেদিন দেবেন"
+
+msgid "Hello %(name)s, sorry, I'm late with the %(amount)s I owe you."
+msgstr "প্রিয় %(name)s, আপনার পাওনা %(amount)s দিতে দেরি হয়ে গেছে, দুঃখিত।"
+
+msgid "Hello %(name)s, about the %(amount)s I owe you: I need a little more time."
+msgstr "প্রিয় %(name)s, আপনার পাওনা %(amount)s দিতে আমার আরেকটু সময় লাগবে।"
+
+msgid "I'll give you %(part)s this month, and all of it by %(date)s."
+msgstr "এই মাসে %(part)s দেব, আর পুরোটা %(date)s-এর মধ্যে।"
+
+msgid "I'll pay all of it by %(date)s."
+msgstr "পুরোটা %(date)s-এর মধ্যে দিয়ে দেব।"
+
+msgid "Thank you for waiting!"
+msgstr "অপেক্ষা করার জন্য ধন্যবাদ!"
+
+msgid "Only what you left out of this plan is waiting. Count it too?"
+msgstr "এই হিসাব থেকে যা বাদ রেখেছেন, শুধু সেটাই বাকি আছে। সেটাও ধরবেন?"
+
+msgid "Count the cards too"
+msgstr "কার্ডগুলোও ধরুন"
+
+msgid "about %(i)s of it is interest and card costs"
+msgstr "এর মধ্যে প্রায় %(i)s সুদ ও কার্ডের খরচ"
+
+msgid "It doesn't end within 30 years this way. Try a bigger amount."
+msgstr "এভাবে ৩০ বছরেও শেষ হবে না। আরেকটু বেশি দিয়ে দেখুন।"
+
+msgid "Count your cards too: %(a)s"
+msgstr "কার্ডগুলোও ধরুন: %(a)s"
+
+msgid "One amount a month for everything you owe. Then see if it's still enough."
+msgstr "সব ঋণের জন্য মাসে একটাই পরিমাণ। তারপর দেখুন তাতে হয় কি না।"
+
+msgid "pay by %(d)s · %(a)s in all"
+msgstr "%(d)s-এর মধ্যে দিন · মোট %(a)s"
+
+msgid "Tell me this when money comes in"
+msgstr "টাকা এলে আমাকে এটা জানান"
+
+msgid "Write down your salary, and a notification says who to pay and how much."
+msgstr "বেতন লিখলেই একটা notification বলে দেবে কাকে কত দেবেন।"
+
+msgid "About %(a)s should come by then. See who, and when."
+msgstr "তত দিনে প্রায় %(a)s আসার কথা। কে কবে দেবেন দেখুন।"
+
+msgid "Give them a new day"
+msgstr "তাঁদের নতুন দিন দিন"
+
+msgid "Told. The new day is kept"
+msgstr "জানানো হয়েছে। নতুন দিন লেখা থাকল"
+
+msgid "you said %(d)s"
+msgstr "আপনি বলেছেন %(d)s"
+
+msgid "new day: %(d)s"
+msgstr "নতুন দিন: %(d)s"
+
+msgid "Nothing is sent until you press send there. Opening it keeps the new day: until then they don't count as late, and you're reminded before it."
+msgstr "সেখানে আপনি send না চাপা পর্যন্ত কিছু যায় না। মেসেজ খুললে নতুন দিনটা লেখা থাকে: তত দিন এটা দেরি ধরা হয় না, আর তার আগে আপনাকে মনে করিয়ে দেওয়া হয়।"
+
+msgid "Leave the cards out"
+msgstr "কার্ডগুলো বাদ দিন"
+
+msgid "%(a)s of card money that merchants or your wallets still hold is taken off the bills. "
+msgstr "কার্ডের যে %(a)s এখনো মার্চেন্ট বা আপনার ওয়ালেটে আছে, তা বিল থেকে বাদ দিয়ে ধরা হয়েছে। "
+
+msgid "Each card's minimum is paid first, so there's no late fee. What can't be paid of a bill yet is counted at a merchant's cut, or the card's interest, each month. New purchases aren't counted."
+msgstr "প্রতিটি কার্ডের মিনিমাম আগে দেওয়া হয়, তাই লেট ফি লাগে না। বিলের যতটুকু এখনো দেওয়া যায় না, তার ওপর মাসে মার্চেন্টের cut বা কার্ডের সুদ ধরা হয়। নতুন কেনাকাটা ধরা হয়নি।"
+
+msgid "Which card pays which bill: the pay plan"
+msgstr "কোন কার্ড দিয়ে কোন বিল দেবেন: পে প্ল্যান"
+
+msgid "%(who)s. Tap to see them, and write down each one as you pay."
+msgstr "%(who)s। চাপলে তালিকা দেখবেন, দেওয়ার সাথে সাথে লিখে রাখুন।"
+
+msgid "%(a)s came in. Pay some of it back?"
+msgstr "%(a)s এসেছে। কিছুটা দিয়ে ঋণ শোধ করবেন?"
+
+msgid "%(a)s came in. %(b)s of it is to pay back this month"
+msgstr "%(a)s এসেছে। এর মধ্যে %(b)s এই মাসে ফেরত দেওয়ার"
+
+msgid "%(a)s came in. This month there's %(b)s to pay back"
+msgstr "%(a)s এসেছে। এই মাসে ফেরত দিতে হবে %(b)s"
+
+msgid "The day has passed. Ask them for a new one."
+msgstr "দিন পার হয়ে গেছে। নতুন একটা দিন চেয়ে নিন।"
+
+msgid "No day, and too little given back to tell. Ask them for a day."
+msgstr "কোনো দিন দেননি, আর যা ফেরত দিয়েছেন তা থেকে বোঝা যায় না। একটা দিন চেয়ে নিন।"
+
+msgid "By the installments agreed."
+msgstr "কথা দেওয়া কিস্তি অনুযায়ী।"
+
+msgid "They usually give it back the same day."
+msgstr "সাধারণত সেদিনই ফেরত দেন।"
+
+msgid "They give back about %(a)s a month, so it takes longer than %(d)s."
+msgstr "মাসে প্রায় %(a)s ফেরত দেন, তাই %(d)s-এর চেয়ে বেশি সময় লাগবে।"
+
+msgid "They give back about %(a)s a month."
+msgstr "মাসে প্রায় %(a)s ফেরত দেন।"
+
+msgid "They said %(d)s."
+msgstr "বলেছেন %(d)s"
+
+msgid "Due %(d)s."
+msgstr "দেওয়ার কথা %(d)s"
+
+msgid "Pay back %(a)s from it this month"
+msgstr "এর থেকে এই মাসে %(a)s ফেরত দিন"
+
+msgid "Pay some of it back?"
+msgstr "কিছুটা দিয়ে ঋণ শোধ করবেন?"
+
+msgid "All of it should be back by %(m)s"
+msgstr "সব %(m)s-এর মধ্যে ফেরত আসার কথা"
+
+msgid "Most should be back by %(m)s"
+msgstr "বেশির ভাগ %(m)s-এর মধ্যে ফেরত আসার কথা"
+
+msgid "%(a)s of it this month."
+msgstr "এর মধ্যে এই মাসে %(a)s।"
+
+msgid "See each one's likely day, and why."
+msgstr "কে কবে দিতে পারেন আর কেন, দেখুন।"
+
+msgid "The likely day for each debtor, from how they've paid you so far."
+msgstr "কোন দেনাদার কবে ফেরত দিতে পারেন, এত দিন যেভাবে দিয়েছেন তা দেখে।"
+
+msgid "When you lend to someone, this page says when it should come back."
+msgstr "কাউকে ধার দিলে এই পেজ বলবে কবে ফেরত আসার কথা।"
+
+msgid "%(a)s should be back by"
+msgstr "%(a)s ফেরত আসার কথা"
+
+msgid "There's no telling when yet. Ask them for a day."
+msgstr "কবে আসবে এখনো বোঝা যায় না। তাঁদের কাছে একটা দিন চান।"
+
+msgid "What they owe you goes down from %(a)s, month by month"
+msgstr "আপনার পাওনা %(a)s থেকে মাসে মাসে কমবে"
+
+msgid "%(a)s should come."
+msgstr "%(a)s আসার কথা।"
+
+msgid "When each of them should be done, and why we think so."
+msgstr "কার হিসাব কবে শেষ হওয়ার কথা, আর কেন তা মনে হয়।"
+
+msgid "about %(d)s"
+msgstr "প্রায় %(d)s"
+
+msgid "over 5 years at this pace"
+msgstr "এভাবে ৫ বছরের বেশি লাগবে"
+
+msgid "no telling yet"
+msgstr "এখনো বোঝা যায় না"
+
+msgid "Who should give how much, and what's left after."
+msgstr "কে কত দেওয়ার কথা, আর তারপরে কত বাকি থাকবে।"
+
+msgid "The same for what you owe: one amount a month, and the day you owe nobody."
+msgstr "আপনার ঋণের জন্যও একই: মাসে একটা পরিমাণ, আর যেদিন কারো কাছে ঋণ থাকবে না।"
+
+msgid "An estimate from your own records: installments, the days they gave, how late they usually are, and how much they give back a month. The more you write down, the better it gets."
+msgstr "আপনার নিজের লেখা হিসাব থেকে একটা অনুমান: কিস্তি, তাঁদের দেওয়া দিন, সাধারণত কত দেরি করেন, আর মাসে কত ফেরত দেন। যত লিখবেন, তত ঠিক হবে।"
+
+msgid "to %(n)s place"
+msgid_plural "to %(n)s places"
+msgstr[0] "%(n)s জায়গায়"
+msgstr[1] "%(n)s জায়গায়"
+
+msgid "Pass on what debtors give back: clear %(n)s month sooner"
+msgid_plural "Pass on what debtors give back: clear %(n)s months sooner"
+msgstr[0] "দেনাদাররা যা ফেরত দেবেন তা দিয়ে শোধ করলে %(n)s মাস আগে ঋণমুক্ত"
+msgstr[1] "দেনাদাররা যা ফেরত দেবেন তা দিয়ে শোধ করলে %(n)s মাস আগে ঋণমুক্ত"
+
+msgid "%(n)s will be paid later than they expect. The message is written: it's easier now than after the day has passed."
+msgid_plural "%(n)s will be paid later than they expect. The messages are written: it's easier now than after the day has passed."
+msgstr[0] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন। মেসেজ লেখা আছে: দিন পার হওয়ার পরে বলার চেয়ে এখন বলা সহজ।"
+msgstr[1] "%(n)s জন যেদিন আশা করছেন, তার পরে টাকা পাবেন। মেসেজ লেখা আছে: দিন পার হওয়ার পরে বলার চেয়ে এখন বলা সহজ।"
+
+msgid "You owe %(t)s to %(n)s person. Say what you can pay back a month, and the app says how much, and when you'll be clear."
+msgid_plural "You owe %(t)s to %(n)s people. Say what you can pay back a month, and the app says who first, how much, and when you'll be clear."
+msgstr[0] "আপনার কাছে %(n)s জনের পাওনা %(t)s। মাসে কত ফেরত দিতে পারবেন বলুন, কত দেবেন আর কবে ঋণমুক্ত হবেন অ্যাপ বলে দেবে।"
+msgstr[1] "আপনার কাছে %(n)s জনের পাওনা %(t)s। মাসে কত ফেরত দিতে পারবেন বলুন, আগে কাকে কত দেবেন আর কবে ঋণমুক্ত হবেন অ্যাপ বলে দেবে।"
+
+msgid "By the installments, and they're usually %(n)s day late."
+msgid_plural "By the installments, and they're usually %(n)s days late."
+msgstr[0] "কিস্তি অনুযায়ী, তবে সাধারণত %(n)s দিন দেরি করেন।"
+msgstr[1] "কিস্তি অনুযায়ী, তবে সাধারণত %(n)s দিন দেরি করেন।"
+
+msgid "They usually give it back in %(n)s day."
+msgid_plural "They usually give it back in %(n)s days."
+msgstr[0] "সাধারণত %(n)s দিনে ফেরত দেন।"
+msgstr[1] "সাধারণত %(n)s দিনে ফেরত দেন।"
+
+msgid "They said %(d)s, and they're usually %(n)s day late."
+msgid_plural "They said %(d)s, and they're usually %(n)s days late."
+msgstr[0] "বলেছেন %(d)s, তবে সাধারণত %(n)s দিন দেরি করেন।"
+msgstr[1] "বলেছেন %(d)s, তবে সাধারণত %(n)s দিন দেরি করেন।"
+
+msgid "Due %(d)s, and they're usually %(n)s day late."
+msgid_plural "Due %(d)s, and they're usually %(n)s days late."
+msgstr[0] "দেওয়ার কথা %(d)s, তবে সাধারণত %(n)s দিন দেরি করেন।"
+msgstr[1] "দেওয়ার কথা %(d)s, তবে সাধারণত %(n)s দিন দেরি করেন।"
+
+msgid "%(n)s person gave no day: ask them."
+msgid_plural "%(n)s people gave no day: ask them."
+msgstr[0] "%(n)s জন কবে দেবেন বোঝা যায় না: জিজ্ঞেস করুন।"
+msgstr[1] "%(n)s জন কবে দেবেন বোঝা যায় না: জিজ্ঞেস করুন।"
+
+msgid "%(n)s more owes you %(a)s, and there's no telling when"
+msgid_plural "%(n)s more owe you %(a)s, and there's no telling when"
+msgstr[0] "আরও %(n)s জনের কাছে %(a)s, কবে দেবেন বোঝা যায় না"
+msgstr[1] "আরও %(n)s জনের কাছে %(a)s, কবে দেবেন বোঝা যায় না"
+
+msgid "from %(n)s person"
+msgid_plural "from %(n)s people"
+msgstr[0] "%(n)s জনের কাছ থেকে"
+msgstr[1] "%(n)s জনের কাছ থেকে"
+
+msgctxt "a debtor"
+msgid "Remind"
+msgstr "মনে করান"
