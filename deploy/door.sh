@@ -22,9 +22,13 @@ if ! sudo sshd -T | grep -q '^persourcepenalties '; then
 fi
 mkdir -p run
 sudo install -o root -g root -m 755 deploy/door/fintrack-door /usr/local/sbin/fintrack-door
+# Through a plain file: Ubuntu's `install` (uutils) fails now and then when it reads from a pipe.
+unit=$(mktemp)
 for f in service path timer; do
-    sed "s#@HERE@#$here#g" "deploy/systemd/fintrack-door.$f" | sudo install -o root -g root -m 644 /dev/stdin "/etc/systemd/system/fintrack-door.$f"
+    sed "s#@HERE@#$here#g" "deploy/systemd/fintrack-door.$f" > "$unit"
+    sudo install -o root -g root -m 644 "$unit" "/etc/systemd/system/fintrack-door.$f"
 done
+rm -f "$unit"
 sudo systemctl daemon-reload
 .venv/bin/python manage.py door
 sudo systemctl enable --now $units
