@@ -23,6 +23,8 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `due` (আরও) | অনেক দিন ব্যালান্স মেলানো হয়নি | `sources.balances` — [ব্যালান্স মেলানো](../03-personal-finance/check-your-balances.md) |
 | `due` (আরও) | গত মাসের গৃহস্থালির হিসাব পাঠানোর জন্য তৈরি | `sources.household` — [ঘরের সদস্য](../03-personal-finance/household.md) |
 | `due` (আরও) | টাকা এসেছে: এই মাসে কাকে কত ফেরত দেবেন (`pay-day:`) | `sources.pay_day` — [কবে ঋণমুক্ত হবেন](../03-personal-finance/pay-back-plan.md) |
+| `due` (আরও) | গত মাসে কত শোধ করলেন, ঋণমুক্তির দিন এগোল না পেছাল (`pay-month:`) | `sources.pay_month` |
+| `due` (আরও) | নতুন দিনে রাজি হয়েছেন কি না (`agree:`) | `sources.agreed` |
 | `due` (আরও) | আপনার যাকাতের দিন | `sources.zakat` — [যাকাত](../03-personal-finance/zakat.md) |
 | `safety` (আরও) | ["আমার কিছু হলে" কাগজ](../02-accounts/if-something-happens.md) এক বছর না দেখা; [ভরসার মানুষের](../02-accounts/trusted-person.md) মহড়া শেষ হয়নি | `sources.family` |
 | `safety` | নতুন device-এ সাইন ইন হয়েছে ("Was it you?"), স্তর `critical` | `accounts.signins._tell_owner` — [নিরাপত্তার ইমেইল](../02-accounts/security-alerts.md); `accounts.trusted._tell_owner` — [ভরসার মানুষ](../02-accounts/trusted-person.md) দেখতে চাইলে বা দেখলে |
@@ -122,6 +124,8 @@ App: [apps/notifications/](../../apps/notifications/)। ব্যক্তি�
 | `room_days` | 14 | ধার বা শোধের সময় সামনের কত দিনের দেনা হিসাবে ধরবে ([টাকা থাকবে কি](../03-personal-finance/is-the-money-there.md)) |
 | `balance_check_days` | 30 | কেউ ওয়ালেট ও কার্ড আসলের সাথে না মেলালে কত দিন পরে মনে করাবে (০ = কখনো না) ([ব্যালান্স মেলানো](../03-personal-finance/check-your-balances.md)) |
 | `pay_day_days` | 5 | টাকা আসার পর কত দিন বলবে এই মাসে কাকে কত ফেরত দেবেন (০ = কখনো না) ([কবে ঋণমুক্ত হবেন](../03-personal-finance/pay-back-plan.md)) |
+| `pay_month_days` | 7 | মাসের শুরুতে কত দিন বলবে গত মাসে কথামতো শোধ হলো কি না (০ = কখনো না) |
+| `agree_days` | 3 | সময় চাওয়ার কত দিন পর জিজ্ঞেস করবে রাজি হয়েছেন কি না (০ = কখনো না) |
 | `year_page_days` | 10 | জানুয়ারির প্রথম কত দিন গত বছরের পাতার কথা জানাবে (০ = কখনো না) ([আপনার বছর](../03-personal-finance/your-year.md)) |
 | `household_send_days` | 7 | মাসের প্রথম কত দিন গৃহস্থালির গত মাসের হিসাবের কথা মনে করাবে (০ = কখনো না) |
 | `zakat_days` | 30, 7, 1 | যাকাতের দিনের কত দিন আগে জানাবে (দিনটি নিজে সবসময়) |

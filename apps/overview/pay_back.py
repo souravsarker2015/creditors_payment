@@ -11,7 +11,10 @@ Cards (pay_back_cards.py) bring their pay-by dates: a bill costs nothing until i
 
 Someone whose day comes before the plan gets to them: a message is ready that gives them the day the plan does (`tell`). Opening it keeps that
 day as one you gave them (core/promises.py), and `told` in UserProfile.pay_back remembers whose turn it was, so giving a later day doesn't
-put them behind the others.
+put them behind the others. A few days later: did they agree (`agree_view`)? If they want it sooner, that day is `firm`: they're paid before
+everyone else, and when the amount isn't enough for it the page says which one is (`needed_for`).
+
+How each month went against the plan: pay_back_months.py. If a debtor doesn't pay you: `unpaid`.
 """
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -19,7 +22,8 @@ from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db import transaction
+from django.db.models import F, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -35,6 +39,7 @@ ZERO, PAISA = Decimal(0), Decimal("0.01")
 MOST = 360                                       # months looked ahead; not clear by then: "stuck"
 SHOWN = 12                                       # months written out on the page
 BARS = 24                                        # …and drawn
+DEBTORS = 12                                     # shown in "what if they don't pay you?"
 TARGETS = (6, 12, 24)                            # "to be clear in…"
 MONTHS = {"MONTHLY": 1, "QUARTERLY": 3, "SEMI_ANNUAL": 6, "YEARLY": 12}         # creditors.InterestType → months in a period
 A_MONTH = {"weekly": Decimal(52) / 12, "biweekly": Decimal(26) / 12, "monthly": Decimal(1)}
@@ -62,6 +67,9 @@ class Owed:
     least: tuple = None            # …its minimum payment: (share of the bill, but at least)
     turn: date = None              # the day that says when it's their turn, when they were told a later one (`told`)
     said: bool = False             # `due` is a day you gave them
+    firm: bool = False             # …and the one they insisted on: paid before the others
+    asked: date = None             # the day you asked them to wait until `due`, while their answer isn't written down
+    agreed_to: bool = False        # they said yes to `due`
 
     @property
     def name(self):
@@ -122,7 +130,8 @@ def month_end(first):
 
 
 def owed(user, today=None, shops=True, cards=False, told=None):
-    """[Owed]: everyone active with a balance. `told`: {"creditor:5": [the day it was before, the day you told them]}."""
+    """[Owed]: everyone active with a balance. `told`: {"creditor:5": [the day it was before, the day you told them, their answer]}; the
+    answer is "yes", "wants" (the day is theirs, sooner than you asked for) or not there yet."""
     from apps.core import promises
 
     today, told = today or timezone.localdate(), told or {}
@@ -142,7 +151,13 @@ def owed(user, today=None, shops=True, cards=False, told=None):
                     o.rate = (r.interest_rate or ZERO) / 100 / months
                 elif months:
                     o.flat = (r.interest_fixed_amount or ZERO) / months
-            o.turn = _turn(told.get(f"{ledger.key}:{r.pk}"), said.get(r.pk))
+            was, p = told.get(f"{ledger.key}:{r.pk}"), said.get(r.pk)
+            o.turn = _turn(was, p)
+            if o.turn:
+                answer = _answer(was)
+                o.agreed_to, o.firm, o.asked = answer == "yes", answer == "wants", None if answer else p.said
+                if o.firm:
+                    o.turn = None                  # their own day says it
             out.append(o)
     return out + pc.read(user, today).rows if cards else out
 
@@ -155,11 +170,15 @@ def _turn(was, promise):
         return None
 
 
+def _answer(was):
+    return was[2] if len(was) > 2 else ""
+
+
 def ranked(rows, order):
     far = date.max
     keys = {"date": lambda o: (o.turn or o.due or far, -o.costs, o.left), "interest": lambda o: (-o.costs, o.due or far, o.left),
             "small": lambda o: (o.total, o.due or far)}
-    return sorted(rows, key=lambda o: (*keys[order if order in keys else "date"](o), o.name.lower()))
+    return sorted(rows, key=lambda o: (o.due or far if o.firm else far, *keys[order if order in keys else "date"](o), o.name.lower()))
 
 
 def simulate(rows, monthly, order="date", today=None, paid=ZERO, upto=MOST, extra=None):
@@ -205,6 +224,9 @@ def simulate(rows, monthly, order="date", today=None, paid=ZERO, upto=MOST, extr
                 give(o, o.agreed)
             elif o.least:
                 give(o, max((now(o) * o.least[0]).quantize(PAISA, ROUND_UP), min(o.least[1], now(o))))
+        for o in line:                            # a day they insisted on (the first of `line`, by their days)
+            if o.firm:
+                give(o, now(o))
         for day, _i, o in stops:
             sooner = o.comes and day and day > end and next(c[2] for c in o.comes if c[0] == day)
             give(o, max(left[o] - o.not_due(day), ZERO) + built[o] if sooner else now(o))
@@ -231,14 +253,38 @@ def needed(rows, months, order="date", today=None, paid=ZERO):
     end = month_end(step((today or timezone.localdate()).replace(day=1), months - 1))
     if any(o.not_due(end, fixed=True) > 0 for o in rows):
         return None
+    return _least(rows, months, paid, lambda a: simulate(rows, a, order, today, paid, months).clear)
+
+
+def _least(rows, months, paid, enough):
+    """The least a month, to the next ৳100, that is `enough`: never more than all of it at once."""
     lo, hi = 0, int((sum((o.total * (1 + o.rate * months) + o.flat * months for o in rows), ZERO) + paid) // 100) + 2
     while lo < hi:
         mid = (lo + hi) // 2
-        if simulate(rows, Decimal(mid * 100), order, today, paid, months).clear:
+        if enough(Decimal(mid * 100)):
             hi = mid
         else:
             lo = mid + 1
     return Decimal(lo * 100)
+
+
+def in_time(o, plan):
+    """Are they paid by their day? By the month, as the plan goes."""
+    done = plan.done.get(o)
+    return bool(done and o.due and done <= o.due)
+
+
+def needed_for(rows, firm, order="date", today=None, paid=ZERO):
+    """The least a month that pays each of `firm` by their day."""
+    first = (today or timezone.localdate()).replace(day=1)
+    last = max(o.due for o in firm)
+    months = max((last.year - first.year) * 12 + last.month - first.month + 1, 1)
+
+    def enough(a):
+        plan = simulate(rows, a, order, today, paid, months)
+        return all(in_time(o, plan) for o in firm)
+
+    return _least(rows, months, paid, enough)
 
 
 def paid_now(user, today, shops=True, cards=False):
@@ -273,16 +319,34 @@ class Saved:
     cards: bool = True
     payday: bool = True            # tell me who to pay when money comes in (pay_day.py)
     told: dict = field(default_factory=dict)
+    review: bool = True            # tell me each month if I kept to it (pay_back_months.py)
+    months: dict = field(default_factory=dict)      # …how each one began
 
 
 def saved(user):
     from apps.accounts.models import UserProfile
 
     p = UserProfile.objects.filter(user=user).values_list("pay_back", flat=True).first() or {}
-    monthly, order, told = amount_of(p.get("monthly")), p.get("order"), p.get("told")
+    monthly, order, told, months = amount_of(p.get("monthly")), p.get("order"), p.get("told"), p.get("months")
     # an amount said before cards were counted here was meant without them: the page asks
     return Saved(monthly, order if order in ORDERS else "date", p.get("shops", True) is not False, p.get("cards", monthly is None) is not False,
-                 p.get("payday", True) is not False, told if isinstance(told, dict) else {})
+                 p.get("payday", True) is not False, told if isinstance(told, dict) else {}, p.get("review", True) is not False,
+                 months if isinstance(months, dict) else {})
+
+
+def change(user, edit):
+    """Keep what `edit(data)` does to UserProfile.pay_back. The row is written first, so a page and the worker doing it at the same moment
+    wait for each other, and neither loses what the other kept."""
+    from apps.accounts.models import UserProfile
+
+    UserProfile.objects.get_or_create(user=user)
+    with transaction.atomic():
+        UserProfile.objects.filter(user=user).update(pay_back=F("pay_back"))
+        profile = UserProfile.objects.get(user=user)
+        data = dict(profile.pay_back or {})
+        edit(data)
+        profile.pay_back = data
+        profile.save(update_fields=["pay_back"])
 
 
 def now_plan(user, today=None):
@@ -329,8 +393,8 @@ def tell(line, plan, today, lang):
     out = []
     for x in line:
         o, done = x["o"], x["done"]
-        if o.kind == "card" or not done or not (x["late"] or x["after"]):
-            continue
+        if o.kind == "card" or not done or not (x["late"] or x["after"]) or (o.firm and not x["late"]):
+            continue                              # (they insisted on that day: `firm` on the page says what it takes)
         day = month_end(done)
         if day <= today:                          # the last day of the month: pay it, there's no other day to give
             continue
@@ -344,40 +408,116 @@ def tell(line, plan, today, lang):
 @require_POST
 def told_view(request, kind, pk):
     """Asked in the background when that message is opened: the day is kept as one you gave them. `off`: it wasn't sent after all."""
-    from apps.accounts.models import UserProfile
     from apps.core import contact, promises
 
-    k = promises.KINDS.get(kind)
-    if k is None or kind not in ("creditor", "shop"):
-        raise Http404
-    person, today = get_object_or_404(k.model, pk=pk, user=request.user), timezone.localdate()
-    profile, _created = UserProfile.objects.get_or_create(user=request.user)
-    data, key = dict(profile.pay_back or {}), f"{kind}:{pk}"
-    told = {a: b for a, b in (data.get("told") or {}).items() if a != key}
+    person, today, key = _theirs(request, kind, pk), timezone.localdate(), f"{kind}:{pk}"
     mine = person.contacts.filter(what=contact.What.PROMISED, date=today)
+    told = saved(request.user).told
     if request.POST.get("off"):
-        was = (data.get("told") or {}).get(key)
+        was = told.get(key)
         if was:
             mine.filter(day=was[1]).delete()
+        new = None
     else:
-        try:
-            day = date.fromisoformat(request.GET.get("day", ""))
-        except ValueError:
-            return HttpResponse(status=400)
-        left = person.remaining
-        if left <= 0 or not today < day <= today + timedelta(days=366 * 31):
+        day, left = _day(request.GET.get("day")), person.remaining
+        if day is None or left <= 0 or not today < day <= today + timedelta(days=366 * 31):
             return HttpResponse(status=400)
         now = promises.open_now(kind, person, today)
-        if not (now and now.day == day):          # tapped twice, or by SMS as well
-            before = _turn((data.get("told") or {}).get(key), now) or promises.expected(person, now)
-            person.contacts.create(what=contact.What.PROMISED, date=today, day=day, amount=left)
-            told[key] = [before.isoformat() if before else day.isoformat(), day.isoformat()]
-        elif key in (data.get("told") or {}):
-            told[key] = data["told"][key]
-    data["told"] = told
-    profile.pay_back = data
-    profile.save(update_fields=["pay_back"])
+        if now and now.day == day:                # tapped twice, or by SMS as well
+            new = told.get(key)
+        else:
+            new = _give(person, day, left, told.get(key), now, today)
+    change(request.user, lambda data: _keep_told(data, key, new))
     return HttpResponse(status=204)
+
+
+def _theirs(request, kind, pk):
+    from apps.core import promises
+
+    if kind not in ("creditor", "shop"):
+        raise Http404
+    return get_object_or_404(promises.KINDS[kind].model, pk=pk, user=request.user)
+
+
+def _day(raw):
+    try:
+        return date.fromisoformat(raw or "")
+    except ValueError:
+        return None
+
+
+def _give(person, day, left, was, now, today, answer=""):
+    """`day` is kept as one you gave them; what `told` remembers of it. `now`: the promise that counted before."""
+    from apps.core import contact, promises
+
+    before = _turn(was, now) or promises.expected(person, now)
+    person.contacts.create(what=contact.What.PROMISED, date=today, day=day, amount=left)
+    return [before.isoformat() if before else day.isoformat(), day.isoformat()] + ([answer] if answer else [])
+
+
+def _keep_told(data, key, new):
+    told = {a: b for a, b in (data.get("told") or {}).items() if a != key}
+    data["told"] = told | ({key: new} if new else {})
+
+
+# ── A few days later: did they agree? ───────────────────────────────────────
+
+@login_required
+@require_POST
+def agree_view(request, kind, pk):
+    """`answer` "yes": the day you asked for is fine with them. "no", with the `day` they want: the plan pays them by it."""
+    from django.utils.formats import date_format
+
+    from apps.core import promises
+
+    user, today, key = request.user, timezone.localdate(), f"{kind}:{pk}"
+    person = _theirs(request, kind, pk)
+    was, now, back = saved(user).told.get(key), promises.open_now(kind, person, today), redirect(reverse("pay_back") + "#agree")
+    if not was or not _turn(was, now):            # paid meanwhile, or another day was given
+        messages.info(request, _("That's settled already."))
+        return back
+    day = now.day
+    if request.POST.get("answer") == "no":
+        day = _day(request.POST.get("day"))
+        if day is None or not today <= day <= today + timedelta(days=366 * 3):
+            messages.error(request, _("Pick the day they want."))
+            return back
+    if day >= now.day:                            # fine with them, or they can wait even longer
+        new = [*was[:2], "yes"] if day == now.day else _give(person, day, person.remaining, was, now, today, "yes")
+        change(user, lambda data: _keep_told(data, key, new))
+        messages.success(request, _("Good. %(name)s agreed to %(d)s.") % {"name": person.name, "d": date_format(day, "j F Y")})
+        return back
+    _s, _rows, _paid, before = now_plan(user, today)
+    new = _give(person, day, person.remaining, was, now, today, "wants")
+    change(user, lambda data: _keep_told(data, key, new))
+    _s, _rows, _paid, after = now_plan(user, today)
+    words = {"name": person.name, "d": date_format(day, "j F Y")}
+    mine = next((o for o in after.done if (o.kind, o.person.pk) == (kind, pk)), None) if after else None
+    if mine is None or not in_time(mine, after):
+        messages.warning(request, _("Noted: %(name)s wants it by %(d)s. This amount a month isn't enough for that. See below what is.") % words)
+        return redirect(reverse("pay_back") + "#firm")
+    was_done = {(o.kind, o.person.pk): d for o, d in before.done.items()} if before else {}
+    later = [f"{o.name} ({date_format(d, 'M Y')})" for o, d in after.done.items() if was_done.get((o.kind, o.person.pk), date.max) < d]
+    text = _("The plan now pays %(name)s by %(d)s.") % words
+    if later:
+        text += " " + _("Later because of it: %(who)s.") % {"who": ", ".join(later[:4]) + (f" +{len(later) - 4}" if len(later) > 4 else "")}
+    messages.success(request, text)
+    return back
+
+
+def agree_bell(user, today, s):
+    """For notifications/sources.py: asked in the bell ServerSettings.agree_days days after you asked them to wait."""
+    from django.utils.formats import date_format
+
+    from apps.notifications.models import Kind, Level
+
+    mine = saved(user)
+    if not s.agree_days or all(_answer(w) for w in mine.told.values() if isinstance(w, list)):
+        return []
+    return [(Kind.DUE, Level.INFO, _("Did %(name)s agree to %(d)s?") % {"name": o.name, "d": date_format(o.due, "j F")},
+             _("You asked for more time on %(d)s. Say yes, or the day they want, and the plan follows.") % {"d": date_format(o.asked, "j F")},
+             reverse("pay_back") + "#agree", f"agree:{o.kind}:{o.person.pk}:{o.due.isoformat()}")
+            for o in owed(user, today, mine.shops, False, mine.told) if o.asked and o.due >= today and o.asked + timedelta(days=s.agree_days) <= today]
 
 
 def _faster(rows, monthly, order, today, paid, plan):
@@ -392,24 +532,59 @@ def _faster(rows, monthly, order, today, paid, plan):
     return None
 
 
-def _with_debtors(user, rows, s, amount, today, paid, plan):
-    """If those who owe you pay as they usually do, and it all goes to those you owe: {"months": sooner, "sum"}, or None."""
-    from .pay_me_back import by_month
+# ── What if a debtor doesn't pay you? ───────────────────────────────────────
 
-    if not plan.clear or plan.n < 3:
+@dataclass
+class Unpaid:
+    clear: date                    # everyone pays you as they usually do, and you pass it all on
+    sooner: int                    # months before the plan without any of it
+    coming: Decimal                # what should come by the time the plan ends
+    rows: list                     # [{"r": pay_me_back.Row, "sum", "later": months, "picked"}] the biggest first
+    more: int = 0                  # debtors not shown
+    unknown: list = field(default_factory=list)     # there's no telling when: not counted on anyway
+    picked: list = field(default_factory=list)      # those who may not pay
+    then: date = None              # clear without them
+    later: int = 0
+    lost: Decimal = ZERO
+    interest: Decimal = ZERO       # …and what more interest that costs
+
+
+def unpaid(user, rows, amount, order, today, paid, plan, picked=()):
+    """What each debtor's money does for your clear day, and the day without those `picked` (their ids). None: no money of theirs in it."""
+    from .pay_me_back import by_month, rows_for
+
+    debtors = rows_for(user, today)
+    if not plan.clear or not debtors:
         return None
-    coming = {m: a for m, a in by_month(user, today).items() if m <= plan.clear}
-    if not coming:
+
+    def go(without=()):
+        return simulate(rows, amount, order, today, paid, extra=by_month(user, today, without))
+
+    end = month_end(plan.clear)
+    sums = {r.person.pk: sum((a for d, a in r.parts if d <= end), ZERO) for r in debtors}
+    counted = sorted((r for r in debtors if sums[r.person.pk] > 0), key=lambda r: (r.person.pk not in picked, -sums[r.person.pk], r.person.name.lower()))
+    if not counted:
         return None
-    p = simulate(rows, amount, s.order, today, paid, extra=coming)
-    return {"months": plan.n - p.n, "sum": about(sum(coming.values(), ZERO))} if p.clear and p.n < plan.n else None
+    all_pay = go()
+    out = Unpaid(all_pay.clear, plan.n - all_pay.n, sum(sums.values(), ZERO), [], max(len(counted) - DEBTORS, 0), [r for r in debtors if not r.parts])
+    for r in sorted(counted[:DEBTORS], key=lambda r: (-sums[r.person.pk], r.person.name.lower())):        # (a tick doesn't move them)
+        out.rows.append({"r": r, "sum": sums[r.person.pk], "later": go({r.person.pk}).n - all_pay.n, "picked": r.person.pk in picked})
+    out.picked = [x["r"] for x in out.rows if x["picked"]]
+    if out.picked:
+        then = go({r.person.pk for r in out.picked})
+        out.then, out.later, out.lost = then.clear, then.n - all_pay.n, sum((sums[r.person.pk] for r in out.picked), ZERO)
+        out.interest = about(max(then.interest - all_pay.interest, ZERO))
+    return out
 
 
 @login_required
 def pay_back_view(request):
     from apps.core import nudges
 
+    from . import pay_back_months as pm
+
     user, today = request.user, timezone.localdate()
+    pm.note(user, today)
     s, rows, paid, plan = now_plan(user, today)
     trying = amount_of(request.GET.get("try"))              # "what if": shown, not kept
     amount, order = trying or s.monthly, s.order
@@ -419,7 +594,7 @@ def pay_back_view(request):
            "shops": s.shops, "with_cards": s.cards, "payday": s.payday, "today": today, "paid": paid,
            "total": sum((o.total for o in rows), ZERO), "built": sum((o.built for o in rows), ZERO), "carded": any(o.kind == "card" for o in rows),
            "has_shops": any(r.left > 0 for r in everyone(user)[1].active), "has_cards": bool(cards.rows), "cards_sum": sum((o.left for o in cards.rows), ZERO), "cards_held": cards.held,
-           "orders": [(k, n, w) for k, (n, w) in ORDERS.items()]}
+           "orders": [(k, n, w) for k, (n, w) in ORDERS.items()], "review": s.review, "kept": pm.reviews(user, s, today)}
     if rows:
         ctx["targets"] = [(n, a) for n in TARGETS if (a := needed(rows, n, order, today, paid)) is not None]
     if rows and amount:
@@ -430,19 +605,26 @@ def pay_back_view(request):
         now = plan.months[0]
         line = [{"o": o, "from": plan.begins.get(o), "done": plan.done.get(o),
                  # done after the day they were given; or that day has gone already
-                 "late": bool(o.due and o.due < today), "after": bool(o.kind != "card" and o.due and o.due >= today and (plan.done.get(o) or date.max) > o.due.replace(day=1))}
+                 "late": bool(o.due and o.due < today), "after": bool(o.kind != "card" and o.due and o.due >= today and not in_time(o, plan))}
                 for o in ranked(rows, order)]
         line.sort(key=lambda x: (x["done"] or date.max))
         others = {k: simulate(rows, amount, k, today, paid) for k in ORDERS if k != order} if plan.clear else {}
         better = min((p for p in others.items() if p[1].clear), key=lambda p: p[1].interest, default=None)
         lang = nudges.language(request)
+        firm = [o for o in rows if o.firm and o.due >= today]
+        missed = [{"o": o, "done": plan.done.get(o)} for o in firm if not in_time(o, plan)]
+        picked = {int(x) for x in request.GET.getlist("without") if x.isdecimal() and len(x) < 12}
+        without = unpaid(user, rows, amount, order, today, paid, plan, picked)
         ctx |= {
             "plan": plan, "interest": about(plan.interest), "now": now, "month_list": plan.months[:SHOWN], "rest": max(plan.n - SHOWN, 0) if plan.clear else 0, "line": line,
             "bars": [{"first": m.first, "left": m.left, "h": max(int(m.left * 100 / top), 2) if top and m.left else 0} for m in months[:BARS]],
             "bars_more": len(months) > BARS, "now_done": paid >= amount, "now_pct": min(int(paid * 100 / amount), 100),
             "tell": tell(line, plan, today, lang) if plan.clear and not ctx["trying"] else [], "lang": lang, "languages": nudges.LANGUAGES,
             "least": ZERO if plan.clear else needed(rows, 60, order, today, paid),
-            "faster": _faster(rows, amount, order, today, paid, plan), "debtors": _with_debtors(user, rows, s, amount, today, paid, plan),
+            "faster": _faster(rows, amount, order, today, paid, plan), "unpaid": without,
+            "debtors": {"months": without.sooner, "sum": about(without.coming)} if without and without.sooner > 0 and plan.n > 2 else None,
+            "missed": missed, "firm_needs": needed_for(rows, firm, order, today, paid) if missed else None,
+            "asked": [{"o": o, "message": nudges.new_day(o.person, o.left, o.due, lang=lang)} for o in rows if o.asked and o.due >= today],
             "better": {"key": better[0], "name": ORDERS[better[0]][0], "saves": about(plan.interest - better[1].interest)}
             if better and plan.interest - better[1].interest >= 100 else None,
         }
@@ -452,22 +634,25 @@ def pay_back_view(request):
 @login_required
 @require_POST
 def pay_back_save_view(request):
-    from apps.accounts.models import UserProfile
+    from . import pay_back_months as pm
 
-    profile, _created = UserProfile.objects.get_or_create(user=request.user)
-    data = dict(profile.pay_back or {})
+    amount = None
     if "monthly" in request.POST:
         amount = amount_of(request.POST["monthly"])
         if amount is None:
             messages.error(request, _("Enter an amount above zero."))
             return redirect("pay_back")
-        data.setdefault("cards", amount_of(data.get("monthly")) is None)       # as it's shown when the amount is said
-        data["monthly"] = str(amount)
-    if request.POST.get("order") in ORDERS:
-        data["order"] = request.POST["order"]
-    for key in ("shops", "cards", "payday"):
-        if key in request.POST:
-            data[key] = request.POST[key] == "1"
-    profile.pay_back = data
-    profile.save(update_fields=["pay_back"])
+
+    def edit(data):
+        if amount is not None:
+            data.setdefault("cards", amount_of(data.get("monthly")) is None)       # as it's shown when the amount is said
+            data["monthly"] = str(amount)
+        if request.POST.get("order") in ORDERS:
+            data["order"] = request.POST["order"]
+        for key in ("shops", "cards", "payday", "review"):
+            if key in request.POST:
+                data[key] = request.POST.getlist(key)[-1] == "1"
+
+    change(request.user, edit)
+    pm.note(request.user, timezone.localdate(), again=True)
     return redirect("pay_back")

@@ -64723,3 +64723,262 @@ msgstr[1] "%(n)s জনের কাছ থেকে"
 msgctxt "a debtor"
 msgid "Remind"
 msgstr "মনে করান"
+
+msgid "Days at the start of a month, to those with an amount a month on “When will you be clear?”: what they paid back, and whether their clear day moved. 0: never."
+msgstr "মাসের শুরুতে যত দিন, যাঁরা “কবে ঋণমুক্ত হবেন?” পাতায় মাসের পরিমাণ লিখেছেন তাঁদের: কত শোধ করলেন, আর ঋণমুক্তির দিন এগোল না পেছাল। 0: কখনো না।"
+
+msgid "After they asked a creditor or a shop to wait longer. If the answer is no, the plan is made to fit. 0: never."
+msgstr "পাওনাদার বা দোকানের কাছে সময় চাওয়ার পর। উত্তর না হলে হিসাবটা সেভাবে মিলিয়ে নেওয়া হয়। 0: কখনো না।"
+
+msgid "Tries in a short time, from one address. 0: only the server's own mild way."
+msgstr "অল্প সময়ে, একটা ঠিকানা থেকে যত চেষ্টা। 0: শুধু সার্ভারের নিজের হালকা ব্যবস্থা।"
+
+msgid "Minutes. Then it may try again, and is shut out again."
+msgstr "মিনিট। তারপর আবার চেষ্টা করতে পারে, আবার আটকানো হয়।"
+
+msgid "Say how last month went against someone's pay-back plan for"
+msgstr "গত মাসে শোধের হিসাব কতটা রাখা হলো, তা জানানো হবে"
+
+msgid "Ask if someone agreed to a new day, this many days after"
+msgstr "নতুন দিনে রাজি হয়েছেন কি না, এত দিন পর জিজ্ঞেস করা হবে"
+
+msgid "Shut an address out after this many wrong tries"
+msgstr "এতবার ভুল চেষ্টার পর ঠিকানাটা আটকানো হবে"
+
+msgid "For about"
+msgstr "আটকে রাখা হবে প্রায়"
+
+msgid "The server's door"
+msgstr "সার্ভারের দরজা"
+
+msgid "Strangers guessing at SSH"
+msgstr "অচেনা কেউ SSH-এ ঢোকার চেষ্টা করলে"
+
+msgid "Strangers all over the world try to sign in to every server (SSH). Only your key opens this one. After a few wrong tries an address isn't even listened to for a while."
+msgstr "সারা দুনিয়া থেকে অচেনা লোক সব সার্ভারেই ঢোকার চেষ্টা করে (SSH)। এটা শুধু আপনার key দিয়ে খোলে। কয়েকবার ভুল চেষ্টার পর সেই ঠিকানার কথা কিছুক্ষণ শোনাই হয় না।"
+
+msgid "Off: only SSH's own mild way, a few seconds at a time."
+msgstr "বন্ধ: শুধু SSH-এর নিজের হালকা ব্যবস্থা, একবারে কয়েক সেকেন্ড।"
+
+msgid "Not set up on this server. Once, in the app's folder on the server:"
+msgstr "এই সার্ভারে সেট করা হয়নি। সার্ভারে অ্যাপের ফোল্ডারে একবার চালান:"
+
+msgid "Your last choice isn't in force yet. It takes a few seconds. If this stays, look at “systemctl status fintrack-door” on the server."
+msgstr "আপনার শেষ পছন্দটা এখনো চালু হয়নি। কয়েক সেকেন্ড লাগে। এটা থেকে গেলে সার্ভারে “systemctl status fintrack-door” দেখুন।"
+
+msgid "Someone signed in to the server with a password, not a key. If it wasn't you, act now."
+msgstr "কেউ key নয়, পাসওয়ার্ড দিয়ে সার্ভারে ঢুকেছে। আপনি না হলে এখনই ব্যবস্থা নিন।"
+
+msgid "24 hours"
+msgstr "২৪ ঘণ্টা"
+
+msgid "Addresses shut out"
+msgstr "আটকানো ঠিকানা"
+
+msgid "Turned away while shut out"
+msgstr "আটকানো অবস্থায় ফেরত পাঠানো"
+
+msgid "Addresses they came from"
+msgstr "যত ঠিকানা থেকে এসেছে"
+
+msgid "Got in, with your key"
+msgstr "আপনার key দিয়ে ঢুকেছে"
+
+msgid "From the server's own log, looked at every ten minutes. If “Got in” is more than you'd expect, change the key."
+msgstr "সার্ভারের নিজের log থেকে, দশ মিনিট পরপর দেখা হয়। “ঢুকেছে” সংখ্যাটা আপনার ধারণার চেয়ে বেশি হলে key বদলান।"
+
+msgid "The server's log can't be read here, so there are no numbers."
+msgstr "এখানে সার্ভারের log পড়া যাচ্ছে না, তাই কোনো সংখ্যা নেই।"
+
+msgid "Addresses that got in with the key in the last 14 days are never shut out, so you can't lock yourself out by a slip."
+msgstr "গত ১৪ দিনে key দিয়ে ঢুকেছে এমন ঠিকানা কখনো আটকানো হয় না, তাই ভুল করে নিজেকে আটকে ফেলবেন না।"
+
+msgid "Saved. The server follows it within a few seconds."
+msgstr "সেভ হয়েছে। কয়েক সেকেন্ডের মধ্যে সার্ভার এটা মেনে চলবে।"
+
+msgid "Saved, but the door isn't set up on this server yet. See how under “The server's door”."
+msgstr "সেভ হয়েছে, তবে এই সার্ভারে দরজাটা এখনো সেট করা হয়নি। কীভাবে করবেন “সার্ভারের দরজা” অংশে দেখুন।"
+
+msgid "The plan now pays %(name)s by %(d)s."
+msgstr "এখন হিসাবে %(name)s %(d)s-এর মধ্যে টাকা পাবেন।"
+
+msgid "That's settled already."
+msgstr "এটা আগেই মিটে গেছে।"
+
+msgid "Pick the day they want."
+msgstr "তাঁরা যেদিন চান সেটা বেছে নিন।"
+
+msgid "Good. %(name)s agreed to %(d)s."
+msgstr "ভালো। %(name)s %(d)s তারিখে রাজি।"
+
+msgid "Noted: %(name)s wants it by %(d)s. This amount a month isn't enough for that. See below what is."
+msgstr "লেখা হলো: %(name)s %(d)s-এর মধ্যে চান। মাসে এই টাকায় তা হবে না। কত হলে হবে নিচে দেখুন।"
+
+msgid "Later because of it: %(who)s."
+msgstr "এতে যাঁরা পরে পাবেন: %(who)s।"
+
+msgid "Did %(name)s agree to %(d)s?"
+msgstr "%(name)s কি %(d)s তারিখে রাজি হয়েছেন?"
+
+msgid "You asked for more time on %(d)s. Say yes, or the day they want, and the plan follows."
+msgstr "আপনি %(d)s তারিখে আরও সময় চেয়েছিলেন। হ্যাঁ বলুন, নইলে তাঁরা যেদিন চান সেটা দিন, হিসাব সেভাবে বদলাবে।"
+
+msgid "%(n)s wants it by %(d)s"
+msgstr "%(n)s %(d)s-এর মধ্যে চান"
+
+msgid "At %(a)s a month they're paid in %(d)s."
+msgstr "মাসে %(a)s দিলে তিনি %(d)s-এ পাবেন।"
+
+msgid "%(a)s a month never gets to them."
+msgstr "মাসে %(a)s দিলে তাঁর পালাই আসে না।"
+
+msgid "See what the plan looks like with it. Or ask them for another day."
+msgstr "এতে হিসাব কেমন হয় দেখুন। নইলে তাঁর কাছে অন্য একটা দিন চান।"
+
+msgid "Did they agree?"
+msgstr "তাঁরা কি রাজি হয়েছেন?"
+
+msgid "%(a)s by %(d)s, asked on %(s)s"
+msgstr "%(a)s · নতুন দিন %(d)s · বলেছেন %(s)s"
+
+msgid "They agreed"
+msgstr "রাজি হয়েছেন"
+
+msgid "They want another day"
+msgstr "অন্য দিন চান"
+
+msgid "The day they want"
+msgstr "যেদিন চান"
+
+msgid "Make the plan fit"
+msgstr "হিসাব মিলিয়ে নিন"
+
+msgid "they agreed"
+msgstr "রাজি হয়েছেন"
+
+msgid "the day they want"
+msgstr "তিনি এই দিন চান"
+
+msgid "What if they don't pay you?"
+msgstr "তাঁরা টাকা না দিলে কী হবে?"
+
+msgid "Tick who may not pay you back, and see what it does to your clear day."
+msgstr "কে টাকা ফেরত না-ও দিতে পারেন টিক দিন, আপনার ঋণমুক্তির দিন কতটা পেছায় দেখুন।"
+
+msgid "Still clear in %(d)s"
+msgstr "তবু %(d)s-এ ঋণমুক্ত"
+
+msgid "%(a)s wouldn't come, so you'd pay that much yourself."
+msgstr "%(a)s আসবে না, তাই ওই টাকাটা নিজের থেকে দিতে হবে।"
+
+msgid "And about %(a)s more interest."
+msgstr "আর সুদ প্রায় %(a)s বেশি।"
+
+msgid "Clear in %(d)s if they all pay"
+msgstr "সবাই দিলে %(d)s-এ ঋণমুক্ত"
+
+msgid "About %(a)s should come by then, if they pay as they usually do and you pass it on."
+msgstr "তাঁরা সাধারণত যেভাবে দেন সেভাবে দিলে তত দিনে প্রায় %(a)s আসার কথা, আর আপনি সেটা দিয়ে ঋণ শোধ করলে।"
+
+msgid "no difference"
+msgstr "কোনো তফাত নেই"
+
+msgid "What if one of them doesn't pay?"
+msgstr "কেউ একজন টাকা না দিলে?"
+
+msgid "See how much later you'd be clear yourself."
+msgstr "আপনার নিজের ঋণমুক্তি কতটা পেছাবে দেখুন।"
+
+msgid "%(m)s: you kept to your plan and paid back %(p)s"
+msgstr "%(m)s: কথামতো %(p)s শোধ করেছেন"
+
+msgid "%(m)s: you paid back %(p)s of the %(a)s you meant to"
+msgstr "%(m)s: %(a)s শোধ করার কথা ছিল, করেছেন %(p)s"
+
+msgid "You owe nobody now!"
+msgstr "এখন কারো কাছে আপনার ঋণ নেই!"
+
+msgid "%(a)s was added to what you owe (borrowed, bought or interest)."
+msgstr "আপনার ঋণে %(a)s যোগ হয়েছে (ধার, কেনাকাটা বা সুদ)।"
+
+msgid "At this amount it no longer ends."
+msgstr "এই পরিমাণে এখন আর শেষ হচ্ছে না।"
+
+msgid "The amount still isn't enough to end it."
+msgstr "পরিমাণটা এখনো শেষ করার জন্য যথেষ্ট নয়।"
+
+msgid "See how the month went."
+msgstr "মাসটা কেমন গেল দেখুন।"
+
+msgid "Still clear in %(m)s."
+msgstr "আগের মতোই %(m)s-এ ঋণমুক্ত হবেন।"
+
+msgid "Now you'll be clear in %(m)s."
+msgstr "এখন %(m)s-এ ঋণমুক্ত হবেন।"
+
+msgid "Did you keep to the plan?"
+msgstr "কথামতো শোধ করেছেন?"
+
+msgid "What you meant to pay back each month, and what you did."
+msgstr "প্রতি মাসে কত শোধ করার কথা ছিল, আর কত করেছেন।"
+
+msgid "%(p)s of %(a)s"
+msgstr "%(a)s-এর মধ্যে %(p)s"
+
+msgid "Tell me this at the start of each month"
+msgstr "প্রতি মাসের শুরুতে আমাকে জানান"
+
+msgid "%(n)s address shut out today"
+msgid_plural "%(n)s addresses shut out today"
+msgstr[0] "আজ %(n)sটা ঠিকানা আটকানো"
+msgstr[1] "আজ %(n)sটা ঠিকানা আটকানো"
+
+msgid "%(n)s wrong try in 24 hours"
+msgid_plural "%(n)s wrong tries in 24 hours"
+msgstr[0] "২৪ ঘণ্টায় %(n)sটা ভুল চেষ্টা"
+msgstr[1] "২৪ ঘণ্টায় %(n)sটা ভুল চেষ্টা"
+
+msgid "In force: out for about %(m)s minutes after %(n)s wrong try."
+msgid_plural "In force: out for about %(m)s minutes after %(n)s wrong tries."
+msgstr[0] "চালু আছে: %(n)sবার ভুল চেষ্টার পর প্রায় %(m)s মিনিট আটকানো।"
+msgstr[1] "চালু আছে: %(n)sবার ভুল চেষ্টার পর প্রায় %(m)s মিনিট আটকানো।"
+
+msgid "%(a)s a month is enough for that day"
+msgid_plural "%(a)s a month is enough for those days"
+msgstr[0] "মাসে %(a)s হলে ওই দিন রাখা যাবে"
+msgstr[1] "মাসে %(a)s হলে ওই দিন রাখা যাবে"
+
+msgid "You asked %(n)s to wait longer. Write down the answer, and the plan follows it."
+msgid_plural "You asked %(n)s to wait longer. Write down their answers, and the plan follows them."
+msgstr[0] "%(n)s জনের কাছে সময় চেয়েছেন। উত্তরটা লিখুন, হিসাব সেভাবে বদলাবে।"
+msgstr[1] "%(n)s জনের কাছে সময় চেয়েছেন। উত্তরটা লিখুন, হিসাব সেভাবে বদলাবে।"
+
+msgid "Clear in %(d)s: %(n)s month later"
+msgid_plural "Clear in %(d)s: %(n)s months later"
+msgstr[0] "%(d)s-এ ঋণমুক্ত: %(n)s মাস পরে"
+msgstr[1] "%(d)s-এ ঋণমুক্ত: %(n)s মাস পরে"
+
+msgid "%(n)s month later without"
+msgid_plural "%(n)s months later without"
+msgstr[0] "না দিলে %(n)s মাস পরে"
+msgstr[1] "না দিলে %(n)s মাস পরে"
+
+msgid "And %(n)s more who owes you less."
+msgid_plural "And %(n)s more who owe you less."
+msgstr[0] "আর %(n)s জন, যাঁদের কাছে পাওনা কম।"
+msgstr[1] "আর %(n)s জন, যাঁদের কাছে পাওনা কম।"
+
+msgid "%(n)s more owes you, but there's no telling when, so nothing here counts on it."
+msgid_plural "%(n)s more owe you, but there's no telling when, so nothing here counts on it."
+msgstr[0] "আরও %(n)s জনের কাছে পাওনা আছে, কিন্তু কবে দেবেন বোঝার উপায় নেই, তাই এখানে ধরা হয়নি।"
+msgstr[1] "আরও %(n)s জনের কাছে পাওনা আছে, কিন্তু কবে দেবেন বোঝার উপায় নেই, তাই এখানে ধরা হয়নি।"
+
+msgid "Clear in %(m)s, %(n)s month sooner than before."
+msgid_plural "Clear in %(m)s, %(n)s months sooner than before."
+msgstr[0] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস আগে।"
+msgstr[1] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস আগে।"
+
+msgid "Clear in %(m)s, %(n)s month later than before."
+msgid_plural "Clear in %(m)s, %(n)s months later than before."
+msgstr[0] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস পরে।"
+msgstr[1] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস পরে।"

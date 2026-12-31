@@ -8942,3 +8942,19 @@ a.yr-fact:hover { background: var(--surface-hover); }
 .pyb-now .avatar svg { width: 1.125rem; height: 1.125rem; }
 .pmb-when { margin-top: 0.125rem; font-size: 0.9375rem; font-weight: 650; color: var(--status-good); } .pmb-when[data-tone="warn"] { color: var(--status-warn); } .pmb-when[data-tone="muted"] { color: var(--text-muted); }
 @media (max-width: 640px) { .pyb-day, .pyb-foot { padding-inline: 1rem; } }
+/* pay back: did they agree, what if they don't pay you, did you keep to it (round 83) */
+.pyb-tip[data-tone="warn"] { border-color: var(--status-warn); } .pyb-tip[data-tone="warn"] > svg:first-child { color: var(--status-warn); }
+.pyb-tip[data-tone="warn"] > svg:last-child { width: 1.25rem; height: 1.25rem; color: var(--status-warn); }
+.pyb-agree > li { align-items: flex-start; }
+.pyb-answer { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+.pyb-want { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; width: 100%; } .pyb-want label { width: 100%; font-size: 0.8125rem; color: var(--text-secondary); } .pyb-want .form-input { flex: 1 1 9rem; min-width: 0; }
+.pyb-if { margin: 0.875rem 1.25rem; padding: 0.875rem 1rem; border-radius: 0.875rem; background: var(--surface-sunken); font-size: 0.8125rem; color: var(--text-secondary); }
+.pyb-if p { margin: 0; } .pyb-if p + p { margin-top: 0.25rem; } .pyb-if b { font-size: 1rem; color: var(--text-primary); } .pyb-if[data-tone="warn"] b { color: var(--status-warn); }
+.pyb-miss > li { padding: 0; } .pyb-miss label { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 1.25rem; cursor: pointer; } .pyb-miss > li:hover { background: var(--surface-sunken); }
+.pyb-miss input { flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--accent); } .pyb-miss .pyb-who b { display: block; font-weight: 600; overflow-wrap: anywhere; } .pyb-miss small[data-tone="warn"] { color: var(--status-warn); }
+.pyb-kept { margin: 0; padding: 0; list-style: none; } .pyb-kept > li { padding: 0.875rem 1.25rem; border-top: 1px solid var(--border-soft); }
+.pyb-kept-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; margin: 0 0 0.5rem; font-size: 0.875rem; } .pyb-kept-sum { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.pyb-kept-sum[data-ok="1"] { color: var(--status-good); font-weight: 600; } .pyb-kept-sum svg { width: 1rem; height: 1rem; }
+.pyb-kept-say { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--text-secondary); } .pyb-kept-say[data-tone="good"] { color: var(--status-good); } .pyb-kept-say[data-tone="warn"] { color: var(--status-warn); } .pyb-kept-say span { color: var(--text-muted); }
+@media (max-width: 640px) { .pyb-miss label, .pyb-kept > li { padding-inline: 1rem; } .pyb-if { margin-inline: 1rem; } }
+.sv-door { margin-top: 0.875rem; } .sv-door table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; } .sv-door th, .sv-door td { padding: 0.5rem 0.25rem; border-top: 1px solid var(--border-soft); } .sv-door thead th { border-top: 0; font-size: 0.75rem; color: var(--text-muted); } .sv-door th[scope="row"] { font-weight: 500; text-align: left; white-space: normal; } .sv-door td, .sv-door thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }

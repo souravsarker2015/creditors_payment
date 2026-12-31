@@ -29,7 +29,7 @@ Admin-এর পাতা **Account & security → Email & background jobs → S
 
 ### JSON-এ কী থাকে (`snapshot()`)
 
-`time`, `timezone`, `app` (version, django, debug), `server` (uptime, load, cpus, memory, disk, process_mb, python), `database`, `cache`, `redis` (না থাকলে `null`), `jobs` (switch, worker_alive, in_background, শেষ tick, health ping), `backups` (সাপ্তাহিক, আর `regular_email`: কত ঘণ্টা পরপর, শেষ কবে গেল/দেখা হলো, দেরি কিনা), `usage` (কতজন, কোন টেবিলে কত সারি), `ai` (এ মাসের token), `email.set_up`, `warnings`, `ok`।
+`time`, `timezone`, `app` (version, django, debug), `server` (uptime, load, cpus, memory, disk, process_mb, python), `database`, `cache`, `redis` (না থাকলে `null`), `jobs` (switch, worker_alive, in_background, শেষ tick, health ping), `backups` (সাপ্তাহিক, আর `regular_email`: কত ঘণ্টা পরপর, শেষ কবে গেল/দেখা হলো, দেরি কিনা), `usage` (কতজন, কোন টেবিলে কত সারি), `ai` (এ মাসের token), `email.set_up`, `door` ([সার্ভারের দরজা](server-door.md): কত চেষ্টা, কত ঠিকানা আটকানো; ঠিকানা কখনো নয়), `warnings`, `ok`।
 
 - প্রতিটি অংশ আলাদা `try`-তে চলে। একটা ভাঙলে সেখানে `{"error": "<class>"}` বসে, বাকিগুলো ঠিকই আসে।
 - **কখনো থাকে না:** কোনো গোপন তথ্য (key, পাসওয়ার্ড, token), কারও টাকার হিসাব, ইমেইল ঠিকানা। test-এ এটা যাচাই করা হয়।

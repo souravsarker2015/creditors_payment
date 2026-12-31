@@ -1,0 +1,11 @@
+# Once a day: the addresses that got in with the key lately (never shut out) may be others now.
+[Unit]
+Description=FinTrack: the server's door, once a day
+
+[Timer]
+OnCalendar=*-*-* 04:40
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -95,6 +95,14 @@
         <span class="sv-tile-meta">{% if limit_events %}{% blocktranslate with when=limit_events.0.at|date:"j M, H:i" %}Last stopped {{ when }}{% endblocktranslate %}{% else %}{% translate "Nothing stopped lately" %}{% endif %}</span>
       </span>
     </a>
+    {% if server.door %}<a href="#door" class="sv-tile">
+      <span class="sv-tile-icon" data-tone="{% if server.door.week.password %}warn{% elif server.door.in_force %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="lock" %}</span>
+      <span class="min-w-0">
+        <span class="sv-tile-label">{% translate "The server's door" %}</span>
+        <span class="sv-tile-value">{% if server.door.day %}{% blocktranslate count n=server.door.day.shut %}{{ n }} address shut out today{% plural %}{{ n }} addresses shut out today{% endblocktranslate %}{% elif server.door.in_force %}{% translate "On" %}{% else %}{% translate "Not set up" %}{% endif %}</span>
+        <span class="sv-tile-meta">{% if server.door.day %}{% blocktranslate count n=server.door.day.tries %}{{ n }} wrong try in 24 hours{% plural %}{{ n }} wrong tries in 24 hours{% endblocktranslate %}{% else %}{% translate "Strangers guessing at SSH" %}{% endif %}</span>
+      </span>
+    </a>{% endif %}
     <a href="#site" class="sv-tile">
       <span class="sv-tile-icon" data-tone="{% if site_name.name %}good{% else %}muted{% endif %}">{% include "partials/icon.html" with name="globe" %}</span>
       <span class="min-w-0">
@@ -656,6 +664,8 @@
         {% with field=notify_form.room_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.balance_check_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.pay_day_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.pay_month_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.agree_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.year_page_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">
@@ -943,6 +953,49 @@
         {% with field=limits_form.limit_block_after %}{% include "partials/field.html" %}{% endwith %}
         {% with field=limits_form.limit_block_ips %}{% include "partials/field.html" %}{% endwith %}
       </div>
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+  </section>
+
+  {# ── The server's own door: SSH (core/door.py) ── #}
+  <section class="card" id="door">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="lock" %}</span>{% translate "The server's door" %}</h2>
+        <p class="card-subtitle">{% translate "Strangers all over the world try to sign in to every server (SSH). Only your key opens this one. After a few wrong tries an address isn't even listened to for a while." %}</p>
+      </div>
+    </div>
+    {% with door=server.door %}
+    <div class="card-body !pb-0">
+      <ul class="sv-checks">
+        {% if door.in_force %}<li data-ok="1">{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate count n=door.in_force.tries with m=door.in_force.minutes %}In force: out for about {{ m }} minutes after {{ n }} wrong try.{% plural %}In force: out for about {{ m }} minutes after {{ n }} wrong tries.{% endblocktranslate %}</span></li>
+        {% elif door.ready %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Off: only SSH's own mild way, a few seconds at a time." %}</span></li>
+        {% else %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Not set up on this server. Once, in the app's folder on the server:" %} <code class="sv-code">bash deploy/door.sh</code></span></li>{% endif %}
+        {% if door.waiting %}<li data-ok="0">{% include "partials/icon.html" with name="clock" %}<span>{% translate "Your last choice isn't in force yet. It takes a few seconds. If this stays, look at “systemctl status fintrack-door” on the server." %}</span></li>{% endif %}
+        {% if door.week.password %}<li data-ok="0">{% include "partials/icon.html" with name="alert" %}<span class="sv-bad">{% translate "Someone signed in to the server with a password, not a key. If it wasn't you, act now." %}</span></li>{% endif %}
+      </ul>
+      {% if door.day %}
+      <div class="table-wrap sv-door"><table>
+        <thead><tr><th></th><th>{% translate "24 hours" %}</th><th>{% translate "7 days" %}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{% translate "Addresses shut out" %}</th><td>{{ door.day.shut }}</td><td>{{ door.week.shut }}</td></tr>
+          <tr><th scope="row">{% translate "Turned away while shut out" %}</th><td>{{ door.day.turned }}</td><td>{{ door.week.turned }}</td></tr>
+          <tr><th scope="row">{% translate "Wrong tries" %}</th><td>{{ door.day.tries }}</td><td>{{ door.week.tries }}</td></tr>
+          <tr><th scope="row">{% translate "Addresses they came from" %}</th><td>{{ door.day.places }}</td><td>{{ door.week.places }}</td></tr>
+          <tr><th scope="row">{% translate "Got in, with your key" %}</th><td>{{ door.day.in }}</td><td>{{ door.week.in }}</td></tr>
+        </tbody></table></div>
+      <p class="help">{% translate "From the server's own log, looked at every ten minutes. If “Got in” is more than you'd expect, change the key." %}</p>
+      {% else %}<p class="help mt-2">{% translate "The server's log can't be read here, so there are no numbers." %}</p>{% endif %}
+    </div>
+    {% endwith %}
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="door">
+      <div class="form-grid form-grid-2">
+        {% with field=door_form.door_tries %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=door_form.door_minutes %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      <p class="help">{% translate "Addresses that got in with the key in the last 14 days are never shut out, so you can't lock yourself out by a slip." %}</p>
       <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
     </form>
   </section>

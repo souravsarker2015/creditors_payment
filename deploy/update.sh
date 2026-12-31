@@ -16,6 +16,7 @@ echo "→ Database changes"
 echo "→ CSS and JS"
 .venv/bin/python manage.py collectstatic --noinput -v 0
 .venv/bin/python manage.py check --deploy
+if [ -d run ]; then .venv/bin/python manage.py door; fi          # the settings may have come back from a backup
 echo "→ Restarting"
 sudo systemctl restart fintrack-web
 for unit in fintrack-worker fintrack-beat; do

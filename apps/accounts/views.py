@@ -32,7 +32,7 @@ from apps.core.nav import back_to
 from . import alerts, bigstep, history, passkeys, quicklock, safety_mail, sheet, signins, totp, trusted, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, PasswordForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
-    LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    DOOR_FIELDS, DoorForm, LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, email_taken, signup_counted, signup_limited,
 )
 from .models import (
@@ -815,6 +815,7 @@ def server_settings_view(request):
     notify_form = NotifySettingsForm(instance=s, prefix="notify")
     card_use_form = CardUseSettingsForm(instance=s, prefix="carduse")
     status_form = StatusApiForm(instance=s, prefix="status")
+    door_form = DoorForm(instance=s, prefix="door")
     limits_form = LimitsForm(instance=s, prefix="limits", request=request)
     lock_form = BackupLockForm(prefix="lock")
     drive_form = DriveForm(instance=s, prefix="drive")
@@ -918,6 +919,19 @@ def server_settings_view(request):
                     + " " + (_("Merchants: %(days)s days before.") % {"days": obj.merchant_mail_days} if obj.merchant_mail_days
                              else _("Merchants: no reminders before the day.")))
                 return redirect(reverse("server_settings") + "#carduse")
+        elif action == "door":
+            from apps.core import door
+
+            door_form = DoorForm(request.POST, instance=s, prefix="door")
+            if door_form.is_valid():
+                obj = door_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*DOOR_FIELDS, "updated_at", "updated_by"])
+                if door.ask(obj):
+                    messages.success(request, _("Saved. The server follows it within a few seconds."))
+                else:
+                    messages.warning(request, _("Saved, but the door isn't set up on this server yet. See how under “The server's door”."))
+                return redirect(reverse("server_settings") + "#door")
         elif action == "status":
             status_form = StatusApiForm(request.POST, instance=s, prefix="status")
             if status_form.is_valid():
@@ -1071,7 +1085,7 @@ def server_settings_view(request):
         "ai_form": ai_form, "ai": _ai_status(s),
         "notify_form": notify_form, "card_use_form": card_use_form, "no_holidays": _no_holidays(s), "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
         "site_name": site_name.state(request), "site_check": site_check,
-        "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
+        "door_form": door_form, "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
         **_blocks(s),
         "sms_form": sms_form, "wa_form": wa_form, "text_form": text_form, "texts": _text_state(),
         "drive_form": drive_form, "drive_keep_form": DriveKeepForm(instance=ServerSettings.current(), prefix="drivekeep"),

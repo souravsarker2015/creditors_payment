@@ -215,6 +215,9 @@ __marimo__/
 # collectstatic output — built on the server by deploy/update.sh, never committed
 /staticfiles/
 
+# What the app asks of the server itself (apps/core/door.py)
+/run/
+
 # Uploaded photos and receipts stay on the server, out of this public repository
 media/*
 !media/.gitkeep

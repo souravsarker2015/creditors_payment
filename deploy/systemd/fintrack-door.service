@@ -1,0 +1,11 @@
+# The server's door (SSH): puts the admin's choice (run/door.json) in force. Started by fintrack-door.path and fintrack-door.timer.
+# Installed by: bash deploy/door.sh
+[Unit]
+Description=FinTrack: how strict SSH is with those who guess at it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fintrack-door @HERE@/run/door.json
+NoNewPrivileges=yes
+ProtectHome=read-only
+PrivateTmp=yes

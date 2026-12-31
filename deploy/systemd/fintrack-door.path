@@ -1,0 +1,9 @@
+# As soon as an admin saves another choice on the page.
+[Unit]
+Description=FinTrack: watch the choice for the server's door
+
+[Path]
+PathChanged=@HERE@/run/door.json
+
+[Install]
+WantedBy=multi-user.target

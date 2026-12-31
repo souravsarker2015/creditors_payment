@@ -50,6 +50,7 @@ urlpatterns = [
     path("people/pay-back/", overview_pay_back.pay_back_view, name="pay_back"),
     path("people/pay-back/save/", overview_pay_back.pay_back_save_view, name="pay_back_save"),
     path("people/pay-back/told/<slug:kind>/<int:pk>/", overview_pay_back.told_view, name="pay_back_told"),
+    path("people/pay-back/agree/<slug:kind>/<int:pk>/", overview_pay_back.agree_view, name="pay_back_agree"),
     path("people/pay-me-back/", overview_pay_me_back.pay_me_back_view, name="pay_me_back"),
     path("people/room/", overview_room.room_view, name="people_room"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),

@@ -18,4 +18,5 @@
 | অপব্যবহার ঠেকানোর সীমা: সাইন ইন, রিসেট, মিনিটে পাতা, স্ক্যানার বন্ধ, বারবার ফিরে আসা ঠিকানা চিরতরে বা ৩০ দিন আটকানো, বাটনের ইমেইল (admin-এর সংখ্যা) | [rate-limits.md](rate-limits.md) |
 | উপরের বারের Calculator: সাধারণ ও সায়েন্টিফিক, ঋণ/সঞ্চয়/কার্ডের হিসাব | [calculator.md](calculator.md) |
 | সার্ভারের অবস্থা (মেমরি, ডিস্ক, সতর্কতা) ও status API (token, IP, health) | [server-status-api.md](server-status-api.md) |
+| সার্ভারের দরজা (SSH): অচেনা ঠিকানা আটকানো | [server-door.md](server-door.md) |
 | নিজের VPS-এ চালানো (gunicorn, nginx, PostgreSQL-এ সরানো) | [vps-setup.md](vps-setup.md) |

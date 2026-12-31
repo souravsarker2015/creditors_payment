@@ -19,6 +19,7 @@
     {% if has_shops %}<form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="shops" value="1"><button class="btn btn-primary btn-sm">{% translate "Count the shops too" %}</button></form>{% endif %}
     {% if has_cards %}<form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="cards" value="1"><button class="btn btn-primary btn-sm">{% translate "Count the cards too" %}</button></form>{% endif %}
   </div></div>
+  {% include "overview/_kept.html" %}
   {% else %}
 
   <section class="hero pyb-hero">
@@ -47,6 +48,13 @@
 
   {% if has_cards and not with_cards %}
   <form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="cards" value="1"><button type="submit" class="pyb-tip">{% include "partials/icon.html" with name="cards" %}<span><b>{% blocktranslate with a=cards_sum|money %}Count your cards too: {{ a }}{% endblocktranslate %}</b><small>{% translate "One amount a month for everything you owe. Then see if it's still enough." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</button></form>
+  {% endif %}
+
+  {% if missed %}
+  <section class="pyb-tips" id="firm">
+    {% for m in missed %}<div class="pyb-tip" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<span><b>{% blocktranslate with n=m.o.name d=m.o.due|date:"j F" %}{{ n }} wants it by {{ d }}{% endblocktranslate %}</b><small>{% if m.done %}{% blocktranslate with a=amount|money d=m.done|date:"F Y" %}At {{ a }} a month they're paid in {{ d }}.{% endblocktranslate %}{% else %}{% blocktranslate with a=amount|money %}{{ a }} a month never gets to them.{% endblocktranslate %}{% endif %}</small></span></div>{% endfor %}
+    <a href="?try={{ firm_needs|floatformat:'2u' }}" class="pyb-tip">{% include "partials/icon.html" with name="sparkles" %}<span><b>{% blocktranslate with a=firm_needs|money count n=missed|length %}{{ a }} a month is enough for that day{% plural %}{{ a }} a month is enough for those days{% endblocktranslate %}</b><small>{% translate "See what the plan looks like with it. Or ask them for another day." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  </section>
   {% endif %}
 
   <section class="card" id="amount">
@@ -84,6 +92,30 @@
       <label class="check"><input type="checkbox" name="payday" value="1"{% if payday %} checked{% endif %} @change="$el.form.requestSubmit()"><span><span class="check-label">{% translate "Tell me this when money comes in" %}</span><small>{% translate "Write down your salary, and a notification says who to pay and how much." %}</small></span></label>
       <noscript><button class="btn btn-secondary btn-sm">{% translate "Save" %}</button></noscript></form>
   </section>
+
+  {% if asked %}
+  <section class="card" id="agree">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Did they agree?" %}</h2>
+      <p class="card-subtitle">{% blocktranslate count n=asked|length %}You asked {{ n }} to wait longer. Write down the answer, and the plan follows it.{% plural %}You asked {{ n }} to wait longer. Write down their answers, and the plan follows them.{% endblocktranslate %}</p>
+    </div></div>
+    <ul class="pyb-now pyb-agree">
+      {% for a in asked %}
+      <li x-data="{ no: false }"><span class="avatar">{{ a.o.name|first }}</span>
+        <div class="pyb-who"><a href="{{ a.o.url }}">{{ a.o.name }}</a><small>{% blocktranslate with a=a.o.left|money d=a.o.due|date:"j M Y" s=a.o.asked|date:"j M" %}{{ a }} by {{ d }}, asked on {{ s }}{% endblocktranslate %}</small>
+          <form method="post" action="{% url 'pay_back_agree' a.o.kind a.o.person.pk %}" class="pyb-answer">{% csrf_token %}
+            <button type="submit" name="answer" value="yes" class="btn btn-soft btn-sm" x-show="!no">{% include "partials/icon.html" with name="check" %}{% translate "They agreed" %}</button>
+            <button type="button" class="btn btn-ghost btn-sm" x-show="!no" x-cloak @click="no = true; $nextTick(() => $refs.day.focus())">{% translate "They want another day" %}</button>
+            <a href="{{ a.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" x-show="!no">{% include "partials/icon.html" with name="chat" %}{% translate "Ask again" %}</a>
+            <span class="pyb-want" x-show="no" x-cloak><label for="want-{{ a.o.kind }}-{{ a.o.person.pk }}">{% translate "The day they want" %}</label>
+              <input type="date" name="day" id="want-{{ a.o.kind }}-{{ a.o.person.pk }}" data-native class="form-input" min="{{ today|date:'Y-m-d' }}" x-ref="day">
+              <button type="submit" name="answer" value="no" class="btn btn-primary btn-sm">{% translate "Make the plan fit" %}</button>
+              <button type="button" class="btn btn-ghost btn-sm" x-cloak @click="no = false">{% translate "Cancel" %}</button></span>
+          </form></div></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   {% if faster or better or debtors %}
   <section class="pyb-tips">
@@ -138,7 +170,7 @@
     <ol class="pyb-line">
       {% for x in line %}
       <li{% if x.late %} data-late{% endif %}><span class="pyb-dot" aria-hidden="true">{{ forloop.counter }}</span>
-        <span class="pyb-who"><a href="{{ x.o.url }}">{{ x.o.name }}</a><small>{% if x.late %}<em>{% blocktranslate with d=x.o.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}</em> · {% elif x.o.said %}{% blocktranslate with d=x.o.due|date:"j M" %}you said {{ d }}{% endblocktranslate %} · {% elif x.o.due %}{% blocktranslate with d=x.o.due|date:"j M" %}due {{ d }}{% endblocktranslate %} · {% endif %}{% if x.o.agreed %}{% blocktranslate with a=x.o.agreed|money %}installments, {{ a }} a month{% endblocktranslate %} · {% endif %}{% if x.o.kind == "card" %}{% translate "Card" %}{% elif x.o.kind == "shop" %}{% translate "Shop" %}{% elif x.o.costs %}{% translate "takes interest" %}{% else %}{% translate "no interest" %}{% endif %}</small></span>
+        <span class="pyb-who"><a href="{{ x.o.url }}">{{ x.o.name }}</a><small>{% if x.late %}<em>{% blocktranslate with d=x.o.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}</em> · {% elif x.o.said %}{% blocktranslate with d=x.o.due|date:"j M" %}you said {{ d }}{% endblocktranslate %}{% if x.o.agreed_to %} ({% translate "they agreed" %}){% elif x.o.firm %} ({% translate "the day they want" %}){% endif %} · {% elif x.o.due %}{% blocktranslate with d=x.o.due|date:"j M" %}due {{ d }}{% endblocktranslate %} · {% endif %}{% if x.o.agreed %}{% blocktranslate with a=x.o.agreed|money %}installments, {{ a }} a month{% endblocktranslate %} · {% endif %}{% if x.o.kind == "card" %}{% translate "Card" %}{% elif x.o.kind == "shop" %}{% translate "Shop" %}{% elif x.o.costs %}{% translate "takes interest" %}{% else %}{% translate "no interest" %}{% endif %}</small></span>
         <span class="pyb-end"><b>{{ x.o.total|money }}</b><small>{% if x.done %}{% blocktranslate with m=x.done|date:"M Y" %}done {{ m }}{% endblocktranslate %}{% else %}{% translate "not at this amount" %}{% endif %}</small></span></li>
       {% endfor %}
     </ol>
@@ -147,6 +179,31 @@
       {% if has_cards %}<form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="cards" value="{{ with_cards|yesno:'0,1' }}"><button type="submit" class="link">{% if with_cards %}{% translate "Leave the cards out" %}{% else %}{% translate "Count the cards too" %}{% endif %}</button></form>{% endif %}
     </div>{% endif %}
   </section>
+
+  {% if unpaid %}
+  <section class="card" id="without">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "What if they don't pay you?" %}</h2>
+      <p class="card-subtitle">{% translate "Tick who may not pay you back, and see what it does to your clear day." %}</p>
+    </div></div>
+    <div class="pyb-if" data-tone="{% if unpaid.later %}warn{% else %}muted{% endif %}" role="status">
+      {% if unpaid.picked %}<p><b>{% if unpaid.later %}{% blocktranslate with d=unpaid.then|date:"F Y" count n=unpaid.later %}Clear in {{ d }}: {{ n }} month later{% plural %}Clear in {{ d }}: {{ n }} months later{% endblocktranslate %}{% else %}{% blocktranslate with d=unpaid.then|date:"F Y" %}Still clear in {{ d }}{% endblocktranslate %}{% endif %}</b></p>
+      <p>{% blocktranslate with a=unpaid.lost|money %}{{ a }} wouldn't come, so you'd pay that much yourself.{% endblocktranslate %}{% if unpaid.interest %} {% blocktranslate with a=unpaid.interest|money %}And about {{ a }} more interest.{% endblocktranslate %}{% endif %}</p>
+      {% else %}<p><b>{% blocktranslate with d=unpaid.clear|date:"F Y" %}Clear in {{ d }} if they all pay{% endblocktranslate %}</b></p>
+      <p>{% blocktranslate with a=unpaid.coming|money %}About {{ a }} should come by then, if they pay as they usually do and you pass it on.{% endblocktranslate %}</p>{% endif %}
+    </div>
+    <form method="get" action="#without" hx-get="{% url 'pay_back' %}" hx-trigger="change" hx-select="#without" hx-target="#without" hx-swap="outerHTML show:none">
+      {% if trying %}<input type="hidden" name="try" value="{{ typed }}">{% endif %}
+      <ul class="pyb-now pyb-miss">
+        {% for x in unpaid.rows %}<li><label><input type="checkbox" name="without" value="{{ x.r.person.pk }}"{% if x.picked %} checked{% endif %} id="without-{{ x.r.person.pk }}">
+          <span class="pyb-who"><b>{{ x.r.person.name }}</b><small>{{ x.r.why }}</small></span>
+          <span class="pyb-end"><b>{{ x.sum|money }}</b><small{% if x.later %} data-tone="warn"{% endif %}>{% if x.later %}{% blocktranslate count n=x.later %}{{ n }} month later without{% plural %}{{ n }} months later without{% endblocktranslate %}{% else %}{% translate "no difference" %}{% endif %}</small></span></label></li>{% endfor %}
+      </ul>
+      <noscript><div class="pyb-foot"><button class="btn btn-secondary btn-sm">{% translate "See" %}</button></div></noscript>
+    </form>
+    <p class="help pyb-foot">{% if unpaid.more %}{% blocktranslate count n=unpaid.more %}And {{ n }} more who owes you less.{% plural %}And {{ n }} more who owe you less.{% endblocktranslate %} {% endif %}{% if unpaid.unknown %}{% blocktranslate count n=unpaid.unknown|length %}{{ n }} more owes you, but there's no telling when, so nothing here counts on it.{% plural %}{{ n }} more owe you, but there's no telling when, so nothing here counts on it.{% endblocktranslate %} {% endif %}<a href="{% url 'pay_me_back' %}" class="link">{% translate "When will they pay me back?" %}</a></p>
+  </section>
+  {% endif %}
 
   {% if plan.clear %}
   <details class="card pyb-months">
@@ -158,6 +215,7 @@
     {% if rest %}<p class="pyb-rest">{% blocktranslate count n=rest %}…and {{ n }} more month the same way.{% plural %}…and {{ n }} more months the same way.{% endblocktranslate %}</p>{% endif %}
   </details>
   {% endif %}
+  {% include "overview/_kept.html" %}
   {% if carded %}<p class="help">{% if cards_held %}{% blocktranslate with a=cards_held|money %}{{ a }} of card money that merchants or your wallets still hold is taken off the bills. {% endblocktranslate %}{% endif %}{% translate "Each card's minimum is paid first, so there's no late fee. What can't be paid of a bill yet is counted at a merchant's cut, or the card's interest, each month. New purchases aren't counted." %} <a href="{% url 'card_plan' %}" class="link">{% translate "Which card pays which bill: the pay plan" %}</a></p>{% endif %}
   <p class="help">{% if built or plan.interest %}{% translate "Interest is an estimate: simple interest by the month, on what's left. " %}{% endif %}{% translate "Nothing here changes your records. Tap “I paid” when you pay someone, and the plan follows." %}</p>
   {% endif %}

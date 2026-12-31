@@ -370,6 +370,20 @@ def pay_day(user, today, s):
     return bell(user, today, s)
 
 
+def pay_month(user, today, s):
+    """How last month went against the pay-back plan (overview/pay_back_months.py)."""
+    from apps.overview.pay_back_months import bell
+
+    return bell(user, today, s)
+
+
+def agreed(user, today, s):
+    """Did they agree to the new day you asked for? (overview/pay_back.py)"""
+    from apps.overview.pay_back import agree_bell
+
+    return agree_bell(user, today, s)
+
+
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
     from apps.wallets.check import overdue, sooner

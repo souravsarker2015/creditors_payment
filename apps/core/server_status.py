@@ -14,7 +14,7 @@ SHA-256 is kept. A caller is allowed the admin's number of questions a minute (3
 What's in it (never a secret, a person's money or an email address): the app's version, the server's memory, disk,
 load and uptime, the database (answers? how fast, how big, connections), the cache and Redis (answers? memory,
 jobs waiting), background jobs (switch, worker last seen, last tick), the weekly backup, email set up or not, the
-AI helper's tokens this month, how many people and how many records, and warnings worth acting on.
+AI helper's tokens this month, the server's own door (core/door.py: tries, addresses shut out, never which ones), how many people and how many records, and warnings worth acting on.
 """
 import hashlib
 import hmac
@@ -306,6 +306,12 @@ def _certificate(s):
     return {"ends": c.end.isoformat(), "left_pct": c.left_pct, "expired": c.expired, "low": c.low(s.status_cert_warn)} if c else None
 
 
+def _door(s):
+    from . import door
+
+    return door.state(s)
+
+
 def _warnings(data, s):
     out = []
     mem, disk = (data["server"].get("memory") or {}), data["server"]["disk"]
@@ -331,6 +337,8 @@ def _warnings(data, s):
         out.append(_("The HTTPS certificate has run out."))
     elif c.get("low"):
         out.append(_("The HTTPS certificate hasn't been renewed: %(pct)s%% of its life is left.") % {"pct": c["left_pct"]})
+    if (data.get("door") or {}).get("week", {}).get("password"):
+        out.append(_("Someone signed in to the server with a password, not a key. If it wasn't you, act now."))
     if data["app"]["debug"]:
         out.append(_("Debug mode is on."))
     return out
@@ -343,7 +351,7 @@ def snapshot():
     data = {"time": timezone.now().isoformat(), "timezone": settings.TIME_ZONE,
             "app": {"version": _version(), "django": __import__("django").get_version(), "debug": settings.DEBUG}}
     parts = (("server", _server), ("database", _database), ("cache", _cache), ("redis", _redis),
-             ("certificate", lambda: _certificate(s)), ("jobs", lambda: _jobs(s)), ("backups", lambda: _backups(s)), ("usage", _usage), ("ai", lambda: _ai(s)))
+             ("certificate", lambda: _certificate(s)), ("jobs", lambda: _jobs(s)), ("backups", lambda: _backups(s)), ("usage", _usage), ("ai", lambda: _ai(s)), ("door", lambda: _door(s)))
     for name, run in parts:
         try:
             data[name] = run()

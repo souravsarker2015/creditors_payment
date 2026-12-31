@@ -1,0 +1,19 @@
+{% load i18n %}{% comment %}Did you keep to the plan? `kept`: [pay_back_months.Kept], the last month first.{% endcomment %}
+{% if kept %}
+<section class="card" id="kept">
+  <div class="card-header"><div>
+    <h2 class="card-title">{% translate "Did you keep to the plan?" %}</h2>
+    <p class="card-subtitle">{% translate "What you meant to pay back each month, and what you did." %}</p>
+  </div></div>
+  <ol class="pyb-kept">
+    {% for k in kept %}
+    <li><p class="pyb-kept-top"><b>{{ k.first|date:"F Y" }}</b><span class="pyb-kept-sum" data-ok="{{ k.ok|yesno:'1,0' }}">{% if k.ok %}{% include "partials/icon.html" with name="check" %}{% endif %}{% blocktranslate with p=k.paid|money a=k.meant|money %}{{ p }} of {{ a }}{% endblocktranslate %}</span></p>
+      <div class="meter" data-tone="{% if k.ok %}good{% else %}warn{% endif %}" role="progressbar" aria-valuenow="{{ k.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ k.first|date:'F Y' }}"><span style="width: {{ k.pct }}%"></span></div>
+      {% if k.words %}<p class="pyb-kept-say" data-tone="{{ k.tone }}">{{ k.words }}{% if k.added >= 1 %} <span>{% blocktranslate with a=k.added|money %}{{ a }} was added to what you owe (borrowed, bought or interest).{% endblocktranslate %}</span>{% endif %}</p>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  <form method="post" action="{% url 'pay_back_save' %}" class="pyb-day" x-data>{% csrf_token %}<input type="hidden" name="review" value="0">
+    <label class="check"><input type="checkbox" name="review" value="1"{% if review %} checked{% endif %} @change="$el.form.requestSubmit()"><span><span class="check-label">{% translate "Tell me this at the start of each month" %}</span></span></label>
+    <noscript><button class="btn btn-secondary btn-sm">{% translate "Save" %}</button></noscript></form>
+</section>
+{% endif %}

@@ -205,10 +205,12 @@ def _rows(user, today):
     return sorted(out, key=lambda r: (not r.parts, r.slow, r.parts[-1][0] if r.parts else today, r.person.name.lower()))
 
 
-def by_month(user, today=None):
-    """{first of the month: what should come back in it}."""
+def by_month(user, today=None, without=()):
+    """{first of the month: what should come back in it}. `without`: ids of debtors not to count on."""
     out = {}
     for r in rows_for(user, today):
+        if r.person.pk in without:
+            continue
         for d, a in r.parts:
             out[d.replace(day=1)] = out.get(d.replace(day=1), ZERO) + a
     return dict(sorted(out.items()))
@@ -227,7 +229,7 @@ def mini(user, today=None):
 
 @login_required
 def pay_me_back_view(request):
-    from .pay_back import step
+    from .pay_back import now_plan, step
 
     today, lang = timezone.localdate(), nudges.language(request)
     rows = rows_for(request.user, today, lang)
@@ -247,5 +249,5 @@ def pay_me_back_view(request):
         "rows": rows, "total": total, "last": last, "known": [r for r in rows if r.parts], "unknown": unknown, "unknown_sum": sum((r.left for r in unknown), ZERO),
         "coming_sum": sum(months.values(), ZERO), "now": walk[0] if walk and walk[0]["in"] else None, "bars": walk[:BARS], "bars_more": len(walk) > BARS,
         "months": [m for m in walk if m["in"]][:SHOWN], "today": today, "lang": lang, "languages": nudges.LANGUAGES, "after": [r for r in rows if r.after],
-        "back": reverse("debtor_dashboard"),
+        "back": reverse("debtor_dashboard"), "planned": bool(months and (plan := now_plan(request.user, today)[3]) and plan.clear and min(months) <= plan.clear),
     })

@@ -90,7 +90,8 @@ class UserProfile(models.Model):
     card_alerts_sent = models.JSONField(default=dict, blank=True, editable=False)   # {warning key: day emailed}
     card_plan = models.JSONField(default=dict, blank=True, editable=False)          # pay plan: {"monthly": own money a month, "months": {"2027-01": amount}}
     # Paying everyone back (apps/overview/pay_back.py): {"monthly": "5000.00", "order": "date" | "interest" | "small", "shops": true,
-    # "cards": true, "payday": true, "told": {"creditor:5": [the day before, the day told]}}
+    # "cards": true, "payday": true, "review": true, "told": {"creditor:5": [the day before, the day told, "yes" | "wants"]},
+    # "months": {"2026-12": {"meant", "owed", "clear", "with"}} (pay_back_months.py)}
     pay_back = models.JSONField(default=dict, blank=True, editable=False)
     # The month in short by email (apps/cards/summary.py), early each month — its own switch, apart from the warnings.
     card_summary_email = models.BooleanField(_("Monthly card summary by email"), default=True)
@@ -367,6 +368,8 @@ class ServerSettings(models.Model):
     room_days = models.PositiveSmallIntegerField(_("When you lend or pay back, look this many days ahead"), default=14, validators=[MinValueValidator(1), MaxValueValidator(60)])
     household_send_days = models.PositiveSmallIntegerField(_("Say last month's household accounts are ready for"), default=7, validators=[MaxValueValidator(28)])
     pay_day_days = models.PositiveSmallIntegerField(_("When money comes in, say who to pay back for"), default=5, validators=[MaxValueValidator(28)])
+    pay_month_days = models.PositiveSmallIntegerField(_("Say how last month went against someone's pay-back plan for"), default=7, validators=[MaxValueValidator(28)])
+    agree_days = models.PositiveSmallIntegerField(_("Ask if someone agreed to a new day, this many days after"), default=3, validators=[MaxValueValidator(60)])
     year_page_days = models.PositiveSmallIntegerField(_("Say the year that ended is ready for"), default=10, validators=[MaxValueValidator(31)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)
@@ -493,6 +496,9 @@ class ServerSettings(models.Model):
     digest_hour = models.PositiveSmallIntegerField(_("At"), choices=HOURS, default=8)
     # Emailed backups locked with a password (core/backup_lock.py). Encrypted like the SMTP password; empty = not locked.
     backup_lock = models.TextField(blank=True, editable=False)
+    # The server's own door, SSH (core/door.py): handed to the server, which does the shutting out. 0 tries: SSH's own mild way
+    door_tries = models.PositiveSmallIntegerField(_("Shut an address out after this many wrong tries"), default=3, validators=[MaxValueValidator(20)])
+    door_minutes = models.PositiveSmallIntegerField(_("For about"), default=60, validators=[MinValueValidator(1), MaxValueValidator(1440)])
     # Limits against misuse (core/ratelimit.py)
     limit_login_pair = models.PositiveSmallIntegerField(_("Wrong passwords for one account, from one place"), choices=LOGIN_PAIR, default=5)
     limit_login_account = models.PositiveSmallIntegerField(_("Wrong passwords for one account, from anywhere"), choices=LOGIN_ACCOUNT, default=20)

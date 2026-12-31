@@ -77,6 +77,7 @@
       <ul>{% for r, a in m.who %}<li><span>{{ r.person.name }}</span><span class="num">{{ a|money }}</span></li>{% endfor %}</ul></li>{% endfor %}</ol>
   </details>
   {% endif %}
+  {% if planned %}<a href="{% url 'pay_back' %}#without" class="pyb-link">{% include "partials/icon.html" with name="scale" %}<span><b>{% translate "What if one of them doesn't pay?" %}</b><small>{% translate "See how much later you'd be clear yourself." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
   <a href="{% url 'pay_back' %}" class="pyb-link">{% include "partials/icon.html" with name="target" %}<span><b>{% translate "When will you be clear?" %}</b><small>{% translate "The same for what you owe: one amount a month, and the day you owe nobody." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
   <p class="help">{% translate "An estimate from your own records: installments, the days they gave, how late they usually are, and how much they give back a month. The more you write down, the better it gets." %}</p>
   {% endif %}

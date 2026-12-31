@@ -256,6 +256,8 @@ script-টি এক এক করে করে:
 
 কোনো ধাপ ব্যর্থ হলে সেখানেই থেমে যায়।
 
+**SSH-এ অচেনা লোক আটকানো:** একবার `bash deploy/door.sh` — [সার্ভারের দরজা](server-door.md)।
+
 **`deploy/` ফোল্ডার নিজে বসে না।** `deploy/nginx/*.conf` বা `deploy/systemd/*.service` বদলালে script সেগুলো install করে না, হাতে করতে হয়:
 
 ```bash
