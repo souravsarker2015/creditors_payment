@@ -64982,3 +64982,841 @@ msgid "Clear in %(m)s, %(n)s month later than before."
 msgid_plural "Clear in %(m)s, %(n)s months later than before."
 msgstr[0] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস পরে।"
 msgstr[1] "%(m)s-এ ঋণমুক্ত, আগের চেয়ে %(n)s মাস পরে।"
+
+msgid "In the bell, so a fault can still be repaired for free. Again 3 days before. 0: never."
+msgstr "ঘণ্টায় জানানো হয়, যাতে বিনা খরচে সারানোর সময় থাকে। 3 দিন আগে আবার। 0: কখনো না।"
+
+msgid "Best when nobody uses the app: it keeps the server busy for a minute or two."
+msgstr "যখন কেউ অ্যাপ ব্যবহার করে না তখন ভালো: এক-দুই মিনিট সার্ভার ব্যস্ত থাকে।"
+
+msgid "If something is wrong, you're always told, in the bell."
+msgstr "কিছু ভুল থাকলে সবসময়ই ঘণ্টায় জানানো হয়।"
+
+msgid "Off: don't try backups"
+msgstr "বন্ধ: ব্যাকআপ পরীক্ষা হবে না"
+
+msgid "Try the newest backup every"
+msgstr "সবচেয়ে নতুন ব্যাকআপ পরীক্ষা হবে প্রতি"
+
+msgid "Tell me when it went well too"
+msgstr "সব ঠিক থাকলেও জানান"
+
+msgid "Say that a warranty ends, this many days before"
+msgstr "ওয়ারেন্টি শেষ হওয়ার এত দিন আগে জানানো হবে"
+
+msgid "Is my backup really good?"
+msgstr "আমার ব্যাকআপ কি সত্যিই ঠিক আছে?"
+
+msgid "Once a week the newest backup is restored in an empty test place on this server, and every record is compared. Your real data isn't touched."
+msgstr "সপ্তাহে একবার সবচেয়ে নতুন ব্যাকআপটা এই সার্ভারের একটা খালি পরীক্ষার জায়গায় ফিরিয়ে এনে প্রতিটা রেকর্ড মিলিয়ে দেখা হয়। আপনার আসল তথ্যে হাত পড়ে না।"
+
+msgid "Not tried yet."
+msgstr "এখনো পরীক্ষা হয়নি।"
+
+msgid "Good on %(when)s: all %(n)s records came back the same."
+msgstr "%(when)s-এ ঠিক ছিল: %(n)sটা রেকর্ডের সবই হুবহু ফিরেছে।"
+
+msgid "See it, or try it now, on Backup & restore"
+msgstr "ব্যাকআপ ও রিস্টোর পাতায় দেখুন, বা এখনই পরীক্ষা করুন"
+
+msgid "The background worker does it, and it isn't running here. A server without it can do it from a scheduled task that runs every hour:"
+msgstr "কাজটা ব্যাকগ্রাউন্ড worker করে, আর সেটা এখানে চলছে না। worker ছাড়া সার্ভারে প্রতি ঘণ্টায় চলা একটা নির্ধারিত কাজ দিয়ে করা যায়:"
+
+msgid "backup tried"
+msgstr "ব্যাকআপ পরীক্ষা হয়েছে"
+
+msgid "Saved. Backups aren't tried by themselves."
+msgstr "সেভ হয়েছে। ব্যাকআপ নিজে থেকে পরীক্ষা হবে না।"
+
+msgid "Saved. The newest backup is tried every %(day)s from %(time)s."
+msgstr "সেভ হয়েছে। প্রতি %(day)s %(time)s থেকে সবচেয়ে নতুন ব্যাকআপ পরীক্ষা হবে।"
+
+msgid "Its warranty"
+msgstr "এর ওয়ারেন্টি"
+
+msgid "It has a warranty"
+msgstr "এর ওয়ারেন্টি আছে"
+
+msgid "The server is trying it now. It takes a minute or two, and the answer comes on this page."
+msgstr "সার্ভার এখন পরীক্ষা করছে। এক-দুই মিনিট লাগে, উত্তর এই পাতাতেই আসবে।"
+
+msgid "Your backup would bring everything back."
+msgstr "আপনার ব্যাকআপ দিয়ে সব ফিরে আসবে।"
+
+msgid "Your backup would bring everything back"
+msgstr "আপনার ব্যাকআপ দিয়ে সব ফিরে আসবে"
+
+msgid "Extra money"
+msgstr "বাড়তি টাকা"
+
+msgid "No income"
+msgstr "আয় না এলে"
+
+msgid "Extra money came"
+msgstr "বাড়তি টাকা এসেছে"
+
+msgid "Split a bonus or a gift between your bills, who you owe and your savings"
+msgstr "বোনাস বা উপহারের টাকা বিল, পাওনাদার আর সঞ্চয়ে ভাগ করুন"
+
+msgid "A month without income"
+msgstr "আয় ছাড়া একটা মাস"
+
+msgid "How long your money lasts, what can't wait, and whom to ask for more time"
+msgstr "টাকা কত দিন চলবে, কোনটা দিতেই হবে, কার কাছে সময় চাইবেন"
+
+msgid "How long your money lasts, what can't wait, and whom to ask for more time."
+msgstr "টাকা কত দিন চলবে, কোনটা দিতেই হবে, কার কাছে সময় চাইবেন।"
+
+msgid "Warranties"
+msgstr "ওয়ারেন্টি"
+
+msgid "Receipts and warranties"
+msgstr "রসিদ ও ওয়ারেন্টি"
+
+msgid "What you bought with a warranty: the receipt, the last day, whom to call"
+msgstr "ওয়ারেন্টিসহ যা কিনেছেন: রসিদ, শেষ দিন, কাকে ফোন করবেন"
+
+msgid "Warranty"
+msgstr "ওয়ারেন্টি"
+
+msgid "The last trial restore of a backup didn't bring everything back."
+msgstr "শেষ পরীক্ষায় ব্যাকআপ থেকে সব ফিরে আসেনি।"
+
+msgid "%(a)s of it they let you off"
+msgstr "এর মধ্যে %(a)s মাফ পেয়েছেন"
+
+msgid "%(a)s of it you let go"
+msgstr "এর মধ্যে %(a)s আপনি ছেড়ে দিয়েছেন"
+
+msgid "What did you buy?"
+msgstr "কী কিনেছেন?"
+
+msgid "Last day of the warranty"
+msgstr "ওয়ারেন্টির শেষ দিন"
+
+msgid "Photo of the receipt"
+msgstr "রসিদের ছবি"
+
+msgid "Photo of the warranty card"
+msgstr "ওয়ারেন্টি কার্ডের ছবি"
+
+msgid "Shop or company"
+msgstr "দোকান বা কোম্পানি"
+
+msgid "Phone for repairs"
+msgstr "সার্ভিসের ফোন নম্বর"
+
+msgid "Serial or model number"
+msgstr "সিরিয়াল বা মডেল নম্বর"
+
+msgid "Card record"
+msgstr "কার্ডের রেকর্ড"
+
+msgid "warranty"
+msgstr "ওয়ারেন্টি"
+
+msgid "warranties"
+msgstr "ওয়ারেন্টি"
+
+msgid "Is it a bonus or a gift? See how best to split it"
+msgstr "বোনাস বা উপহার? কীভাবে ভাগ করলে ভালো দেখুন"
+
+msgid "Your extra money: %(d)s of %(a)s given out"
+msgstr "আপনার বাড়তি টাকা: %(a)s-এর মধ্যে %(d)s দেওয়া হয়েছে"
+
+msgid "All of it is where it should be. Well done!"
+msgstr "সবটা ঠিক জায়গায় পৌঁছে গেছে। দারুণ!"
+
+msgid "See who is still to get their part."
+msgstr "কার ভাগ দেওয়া বাকি দেখুন।"
+
+msgid "Extra money came?"
+msgstr "বাড়তি টাকা এসেছে?"
+
+msgid "A bonus or a gift: see how to split it, and how much sooner you'd be clear."
+msgstr "বোনাস বা উপহার: কীভাবে ভাগ করবেন, আর কত আগে ঋণমুক্ত হবেন দেখুন।"
+
+msgid "What if no income comes?"
+msgstr "আয় না এলে কী হবে?"
+
+msgid "The trial stopped halfway, so there's no answer. The server's log says why."
+msgstr "পরীক্ষাটা মাঝপথে থেমে গেছে, তাই উত্তর পাওয়া যায়নি। কারণ সার্ভারের লগে আছে।"
+
+msgid "The server ran out of memory while trying it, so there's no answer. Try again when it's less busy."
+msgstr "পরীক্ষার সময় সার্ভারের মেমরি শেষ হয়ে গেছে, তাই উত্তর পাওয়া যায়নি। ব্যস্ততা কমলে আবার চেষ্টা করুন।"
+
+msgid "It took longer than 15 minutes, so there's no answer. Try again when the server is less busy."
+msgstr "15 মিনিটের বেশি লেগেছে, তাই উত্তর পাওয়া যায়নি। সার্ভারের ব্যস্ততা কমলে আবার চেষ্টা করুন।"
+
+msgid "Some records came back different: %(tables)s."
+msgstr "কিছু রেকর্ড বদলে ফিরেছে: %(tables)s।"
+
+msgid "Your newest backup wouldn't bring everything back"
+msgstr "আপনার সবচেয়ে নতুন ব্যাকআপ দিয়ে সব ফিরবে না"
+
+msgid "The backup couldn't be tried"
+msgstr "ব্যাকআপটা পরীক্ষা করা যায়নি"
+
+msgid "Make a new one now, and try it."
+msgstr "এখনই নতুন একটা বানিয়ে পরীক্ষা করুন।"
+
+msgid "The newest one was restored in an empty test place: %(n)s records, and every one came back the same."
+msgstr "সবচেয়ে নতুনটা একটা খালি পরীক্ষার জায়গায় ফিরিয়ে আনা হয়েছে: %(n)sটা রেকর্ড, সবই হুবহু ফিরেছে।"
+
+msgid "There's nothing left between you."
+msgstr "আপনাদের মধ্যে আর কোনো দেনা-পাওনা নেই।"
+
+msgid "Enter an amount up to %(left)s."
+msgstr "%(left)s বা তার কম লিখুন।"
+
+msgid "From what you wrote down: %(a)s on %(d)s."
+msgstr "আপনার লেখা খরচ থেকে: %(d)s-এ %(a)s।"
+
+msgid "Take a photo of the receipt before the ink fades. You're told before the warranty ends."
+msgstr "কালি মুছে যাওয়ার আগেই রসিদের ছবি তুলে রাখুন। ওয়ারেন্টি শেষ হওয়ার আগে আপনাকে জানানো হবে।"
+
+msgid "The receipt photo you kept with it comes along by itself."
+msgstr "এর সাথে রাখা রসিদের ছবিটা নিজে থেকেই চলে আসবে।"
+
+msgid "More: shop, phone, price, warranty card"
+msgstr "আরও: দোকান, ফোন, দাম, ওয়ারেন্টি কার্ড"
+
+msgid "The spend it came from"
+msgstr "যে খরচ থেকে এসেছে"
+
+msgid "The card purchase it came from"
+msgstr "কার্ডের যে কেনাকাটা থেকে এসেছে"
+
+msgid "Delete this warranty and its photos? You can bring it back from Recently deleted."
+msgstr "এই ওয়ারেন্টি আর এর ছবিগুলো মুছবেন? “সম্প্রতি মুছে ফেলা” থেকে ফিরিয়ে আনতে পারবেন।"
+
+msgid "What you bought that can be repaired for free, with its receipt. You're told before a warranty ends."
+msgstr "যা কিনেছেন আর বিনা খরচে সারানো যাবে, রসিদসহ। ওয়ারেন্টি শেষ হওয়ার আগে জানানো হয়।"
+
+msgid "Keep a warranty"
+msgstr "ওয়ারেন্টি রাখুন"
+
+msgid "Nothing kept yet"
+msgstr "এখনো কিছু রাখা হয়নি"
+
+msgid "Bought a phone, a fan or a fridge? Take a photo of its receipt here. When something breaks, you'll have it, and you'll know if the repair is still free."
+msgstr "ফোন, ফ্যান বা ফ্রিজ কিনেছেন? এখানে রসিদের ছবি তুলে রাখুন। নষ্ট হলে রসিদটা হাতের কাছে পাবেন, আর জানবেন এখনো বিনা খরচে সারানো যাবে কি না।"
+
+msgid "Already wrote it down as a spend? Tap ⋮ beside it, then “It has a warranty”."
+msgstr "খরচ হিসেবে আগেই লিখেছেন? পাশের ⋮ চাপুন, তারপর “এর ওয়ারেন্টি আছে”।"
+
+msgid "Your spending"
+msgstr "আপনার খরচ"
+
+msgid "Together they cost %(a)s."
+msgstr "সব মিলিয়ে দাম %(a)s।"
+
+msgid "Find by name or shop"
+msgstr "নাম বা দোকান দিয়ে খুঁজুন"
+
+msgid "Add the receipt photo"
+msgstr "রসিদের ছবি দিন"
+
+msgid "Bought %(d)s"
+msgstr "কেনা %(d)s"
+
+msgid "Call for repair"
+msgstr "সার্ভিসে ফোন করুন"
+
+msgid "Warranty card"
+msgstr "ওয়ারেন্টি কার্ড"
+
+msgid "1½ years"
+msgstr "দেড় বছর"
+
+msgid "10 years"
+msgstr "১০ বছর"
+
+msgid "I'll pick the last day"
+msgstr "শেষ দিনটা নিজে দেব"
+
+msgid "How long is the warranty?"
+msgstr "ওয়ারেন্টি কত দিনের?"
+
+msgid "See the warranty card"
+msgstr "ওয়ারেন্টি কার্ড দেখুন"
+
+msgid "ended"
+msgstr "শেষ হয়ে গেছে"
+
+msgid "%(time)s left"
+msgstr "%(time)s বাকি"
+
+msgid "Ends soon"
+msgstr "শিগগির শেষ"
+
+msgid "Still running"
+msgstr "এখনো চলছে"
+
+msgid "Over"
+msgstr "শেষ"
+
+msgid "%(name)s deleted."
+msgstr "%(name)s মুছে ফেলা হয়েছে।"
+
+msgid "That's before you bought it."
+msgstr "এটা কেনার আগের তারিখ।"
+
+msgid "Kept, though this warranty has ended already."
+msgstr "রাখা হয়েছে, তবে এই ওয়ারেন্টি আগেই শেষ হয়ে গেছে।"
+
+msgid "Warranty of %(name)s"
+msgstr "%(name)s-এর ওয়ারেন্টি"
+
+msgid "Pick the last day of the warranty."
+msgstr "ওয়ারেন্টির শেষ দিনটা দিন।"
+
+msgid "Kept. You'll be told before the warranty ends on %(d)s."
+msgstr "রাখা হয়েছে। %(d)s-এ ওয়ারেন্টি শেষ হওয়ার আগে জানানো হবে।"
+
+msgid "e.g. Fridge, phone, fan"
+msgstr "যেমন ফ্রিজ, ফোন, ফ্যান"
+
+msgid "e.g. compressor 10 years, parts 2 years"
+msgstr "যেমন কম্প্রেসর 10 বছর, যন্ত্রাংশ 2 বছর"
+
+msgid "%(name)s: today is the last day of its warranty"
+msgstr "%(name)s: আজ ওয়ারেন্টির শেষ দিন"
+
+msgid "If anything is wrong with it, have it seen by %(d)s, while it's free."
+msgstr "কোনো সমস্যা থাকলে %(d)s-এর মধ্যে দেখিয়ে নিন, তখনো বিনা খরচে হবে।"
+
+msgid "Its receipt is kept here."
+msgstr "রসিদটা এখানেই রাখা আছে।"
+
+msgid "Kept. Write each part down as you give it, and it's ticked off here."
+msgstr "রাখা হয়েছে। একেকটা ভাগ দিয়ে লিখে রাখুন, এখানে নিজে থেকেই টিক পড়বে।"
+
+msgid "Done with it. Good work!"
+msgstr "কাজ শেষ। দারুণ করেছেন!"
+
+msgid "Forgotten. Nothing you wrote down has changed."
+msgstr "বাদ দেওয়া হয়েছে। আপনার লেখা কিছুই বদলায়নি।"
+
+msgid "The minimum of the bill"
+msgstr "বিলের ন্যূনতম অংশ"
+
+msgid "The rest of the bill"
+msgstr "বিলের বাকি অংশ"
+
+msgid "It can wait"
+msgstr "এটা পরে দেওয়া যায়"
+
+msgid "It can't wait"
+msgstr "এটা দিতেই হবে"
+
+msgid "A bonus, a gift, something you sold: see how best to split it between your bills, the people you owe and your savings."
+msgstr "বোনাস, উপহার বা কিছু বিক্রির টাকা: বিল, পাওনাদার আর সঞ্চয়ে কীভাবে ভাগ করলে সবচেয়ে ভালো দেখুন।"
+
+msgid "You're still giving out %(a)s"
+msgstr "আপনার %(a)s ভাগ করে দেওয়া এখনো চলছে"
+
+msgid "Back to that split. Keeping this one takes its place."
+msgstr "সেই ভাগে ফিরে যান। এটা রাখলে আগেরটা বাদ যাবে।"
+
+msgid "How much came?"
+msgstr "কত টাকা এসেছে?"
+
+msgid "e.g. 20000"
+msgstr "যেমন 20000"
+
+msgid "See the split"
+msgstr "ভাগটা দেখুন"
+
+msgid "Is it this?"
+msgstr "এটা কি?"
+
+msgid "It's in one of my wallets already"
+msgstr "টাকাটা আমার কোনো ওয়ালেটে আগেই আছে"
+
+msgid "You've written it down as income here."
+msgstr "এখানে আয় হিসেবে লেখা হয়ে গেছে।"
+
+msgid "How much of it to your savings?"
+msgstr "এর কতটা সঞ্চয়ে রাখবেন?"
+
+msgid "Less than that goes to your savings this time: what's due in the next 30 days needs the rest."
+msgstr "এবার সঞ্চয়ে তার চেয়ে কম যাচ্ছে: বাকিটা আগামী 30 দিনের পরিশোধে লাগবে।"
+
+msgid "Nothing can go to your savings this time: what's due in the next 30 days needs all of it."
+msgstr "এবার সঞ্চয়ে কিছু রাখা যাচ্ছে না: আগামী 30 দিনের পরিশোধে সবটাই লাগবে।"
+
+msgid "Some of what you owe costs interest or fees. Paying that first gains you more than saving does."
+msgstr "আপনার কিছু ঋণে সুদ বা ফি লাগছে। সঞ্চয়ের চেয়ে আগে সেটা শোধ করলেই লাভ বেশি।"
+
+msgid "Nothing you owe costs interest, so a little for a bad day does no harm."
+msgstr "আপনার কোনো ঋণে সুদ নেই, তাই বিপদের দিনের জন্য কিছু রাখলে ক্ষতি নেই।"
+
+msgid "Who first?"
+msgstr "আগে কাকে?"
+
+msgid "All given out. Well done!"
+msgstr "সবটা দেওয়া হয়ে গেছে। দারুণ!"
+
+msgid "Your split of %(d)s"
+msgstr "আপনার %(d)s-এর ভাগ"
+
+msgid "%(a)s less interest"
+msgstr "সুদ %(a)s কম"
+
+msgid "About %(a)s less interest"
+msgstr "সুদ প্রায় %(a)s কম"
+
+msgid "%(d)s given out so far"
+msgstr "এ পর্যন্ত %(d)s দেওয়া হয়েছে"
+
+msgid "With this %(a)s you're clear"
+msgstr "এই %(a)s দিলে ঋণমুক্ত হবেন"
+
+msgid "%(b)s instead of %(a)s"
+msgstr "%(a)s-এর বদলে %(b)s-এ"
+
+msgid "You'd owe less by"
+msgstr "ঋণ কমবে"
+
+msgid "And you'd be clear in %(b)s. Without it, never at this amount a month."
+msgstr "আর %(b)s-এ ঋণমুক্ত হবেন। এটা ছাড়া মাসে এই পরিমাণে কখনো শেষ হতো না।"
+
+msgid "Still clear in %(b)s, with less to pay in the last month."
+msgstr "আগের মতোই %(b)s-এ ঋণমুক্ত, তবে শেষ মাসে কম দিতে হবে।"
+
+msgid "And %(a)s less interest."
+msgstr "আর সুদ %(a)s কম লাগবে।"
+
+msgid "Say what you can pay back a month, and this page says how much sooner you'd be clear."
+msgstr "মাসে কত শোধ করতে পারবেন লিখুন, কত আগে ঋণমুক্ত হবেন এই পাতা বলে দেবে।"
+
+msgid "For your savings"
+msgstr "সঞ্চয়ের জন্য"
+
+msgid "The bills come first, then this."
+msgstr "আগে বিল, তারপর এটা।"
+
+msgid "You owe nobody anything, so it can work for you."
+msgstr "কারও কাছে আপনার ঋণ নেই, তাই টাকাটা আপনার কাজে লাগতে পারে।"
+
+msgid "Better keep all of it"
+msgstr "সবটা রেখে দেওয়াই ভালো"
+
+msgid "It's all yours"
+msgstr "সবটাই আপনার"
+
+msgid "What's due in the next 30 days needs it."
+msgstr "আগামী 30 দিনের পরিশোধে এটা লাগবে।"
+
+msgid "Nobody is waiting for it. Enjoy!"
+msgstr "কেউ এর অপেক্ষায় নেই। উপভোগ করুন!"
+
+msgid "Savings"
+msgstr "সঞ্চয়"
+
+msgid "Tap to split it that way"
+msgstr "সেভাবে ভাগ করতে চাপুন"
+
+msgid "Where it goes"
+msgstr "কোথায় কত যাবে"
+
+msgid "Every part is written down."
+msgstr "সব ভাগ লেখা হয়ে গেছে।"
+
+msgid "Give it, then tap “I paid”. It's ticked off by itself."
+msgstr "টাকা দিয়ে “দিয়েছি” চাপুন। নিজে থেকেই টিক পড়বে।"
+
+msgid "On top of what you pay back this month anyway."
+msgstr "এ মাসে এমনিতে যা শোধ করেন তার বাইরে।"
+
+msgid "In this order."
+msgstr "এই ক্রমে।"
+
+msgid "Is it written down as income?"
+msgstr "এটা কি আয় হিসেবে লেখা হয়েছে?"
+
+msgid "Then your wallets know about it too."
+msgstr "তাহলে ওয়ালেটের হিসাবেও আসবে।"
+
+msgid "Keep it in your wallet"
+msgstr "ওয়ালেটে রেখে দিন"
+
+msgid "Without it the money runs short on %(d)s (%(n)s)."
+msgstr "এটা না রাখলে %(d)s-এ টাকা কম পড়বে (%(n)s)।"
+
+msgid "For what's due in the next 30 days."
+msgstr "আগামী 30 দিনের পরিশোধের জন্য।"
+
+msgid "See what's coming"
+msgstr "সামনে কী আছে দেখুন"
+
+msgid "%(a)s of %(b)s given"
+msgstr "%(b)s-এর মধ্যে %(a)s দেওয়া হয়েছে"
+
+msgid "Savings goal: that fills it!"
+msgstr "সঞ্চয়ের লক্ষ্য: এতেই পূরণ হয়ে যাবে!"
+
+msgid "Savings goal, it's behind"
+msgstr "সঞ্চয়ের লক্ষ্য, পিছিয়ে আছে"
+
+msgid "costs interest"
+msgstr "সুদ লাগছে"
+
+msgid "For a bad day"
+msgstr "বিপদের দিনের জন্য"
+
+msgid "You have no savings goal waiting. Start one, and it has a place."
+msgstr "টাকা রাখার মতো কোনো সঞ্চয়ের লক্ষ্য নেই। একটা শুরু করুন, তাহলে জায়গা হবে।"
+
+msgid "Yours to enjoy"
+msgstr "নিজের আনন্দের জন্য"
+
+msgid "Nobody needs this part."
+msgstr "এই অংশটা কারও দরকার নেই।"
+
+msgid "Forget this split? What you wrote down stays."
+msgstr "এই ভাগটা বাদ দেবেন? যা লিখেছেন তা থেকে যাবে।"
+
+msgid "Done with it"
+msgstr "কাজ শেষ"
+
+msgid "Do it this way"
+msgstr "এভাবেই করব"
+
+msgid "Then each part has a button to write it down as you give it."
+msgstr "তারপর প্রতিটা ভাগের পাশে একটা বোতাম থাকবে, দিয়েই লিখে রাখতে পারবেন।"
+
+msgid "How much sooner would you be clear?"
+msgstr "কত আগে ঋণমুক্ত হবেন?"
+
+msgid "Nothing here changes your records."
+msgstr "এখানে কিছু করলে আপনার হিসাব বদলায় না।"
+
+msgid "Interest is an estimate."
+msgstr "সুদ আনুমানিক।"
+
+msgid "Say how much, and see where it helps most"
+msgstr "কত টাকা লিখুন, কোথায় দিলে সবচেয়ে কাজে লাগবে দেখুন"
+
+msgid "First what's due soon, then who you owe, then your savings. You decide in the end."
+msgstr "আগে সামনের পরিশোধ, তারপর পাওনাদার, তারপর সঞ্চয়। শেষ সিদ্ধান্ত আপনার।"
+
+msgid "Between jobs, ill, or the salary is late: how long your money lasts, what can't wait, and whom to ask for more time."
+msgstr "চাকরি নেই, অসুস্থ, বা বেতন দেরিতে: টাকা কত দিন চলবে, কোনটা দিতেই হবে, আর কার কাছে সময় চাইবেন।"
+
+msgid "How long without income"
+msgstr "কত দিন আয় ছাড়া"
+
+msgid "Nothing to pay is known"
+msgstr "দেওয়ার মতো কিছু জানা নেই"
+
+msgid "Say below what living costs you a month, and this page does the rest."
+msgstr "সংসার চালাতে মাসে কত লাগে নিচে লিখুন, বাকিটা এই পাতা করবে।"
+
+msgid "That's only what can't wait."
+msgstr "শুধু যেগুলো দিতেই হবে সেগুলোর জন্য।"
+
+msgid "Paying only what can't wait, your money lasts"
+msgstr "শুধু যা দিতেই হবে তা দিলে টাকা চলবে"
+
+msgid "over a year"
+msgstr "এক বছরের বেশি"
+
+msgid "not even today"
+msgstr "আজও চলবে না"
+
+msgid "Over a year too if you pay everything"
+msgstr "সব দিলেও এক বছরের বেশি"
+
+msgid "The same if you pay everything"
+msgstr "সব দিলেও একই"
+
+msgid "Paying everything: only until %(d)s"
+msgstr "সব দিলে: শুধু %(d)s পর্যন্ত"
+
+msgid "Paying everything that's due: it's short today"
+msgstr "যা দেওয়ার সব দিলে: আজই কম পড়ছে"
+
+msgid "What is left at the end of each month"
+msgstr "প্রতি মাসের শেষে কত থাকে"
+
+msgid "Everyday living isn't counted yet"
+msgstr "রোজকার খরচ এখনো ধরা হয়নি"
+
+msgid "Say below what food, transport and the like cost you a month, or it looks longer than it is."
+msgstr "খাবার, যাতায়াত এসবে মাসে কত লাগে নিচে লিখুন, নইলে আসলের চেয়ে বেশি দিন দেখাবে।"
+
+msgid "With the cash, bank and bKash you have, this page says how long it lasts."
+msgstr "নগদ, ব্যাংক আর বিকাশে কত আছে জানলে এই পাতা বলবে কত দিন চলবে।"
+
+msgid "Paying everything, you'd be %(a)s short."
+msgstr "সব দিতে গেলে %(a)s কম পড়বে।"
+
+msgid "There's enough for all of it. Nobody has to be asked."
+msgstr "সবকিছুর জন্যই যথেষ্ট আছে। কারও কাছে সময় চাইতে হবে না।"
+
+msgid "Debtors give back"
+msgstr "দেনাদাররা ফেরত দেবেন"
+
+msgid "Can't wait, with living"
+msgstr "যা দিতেই হবে, সংসার খরচসহ"
+
+msgid "Left for the rest"
+msgstr "বাকিগুলোর জন্য থাকে"
+
+msgid "Can wait"
+msgstr "পরে দেওয়া যায়"
+
+msgid "Count the %(a)s debtors should give back"
+msgstr "দেনাদারদের যে %(a)s ফেরত দেওয়ার কথা তা ধরুন"
+
+msgid "Ask them for more time"
+msgstr "তাঁদের কাছে সময় চান"
+
+msgid "Even if they all wait, %(a)s is missing. See below what else helps."
+msgstr "সবাই অপেক্ষা করলেও %(a)s কম পড়ে। আর কী করা যায় নিচে দেখুন।"
+
+msgid "The message is written."
+msgstr "মেসেজ লেখাই আছে।"
+
+msgid "Can't wait"
+msgstr "দিতেই হবে"
+
+msgid "%(a)s until %(d)s"
+msgstr "%(d)s পর্যন্ত %(a)s"
+
+msgid "Everyday living"
+msgstr "রোজকার খরচ"
+
+msgid "your own figure"
+msgstr "আপনার দেওয়া হিসাব"
+
+msgid "Food, transport and the like, a month"
+msgstr "খাবার, যাতায়াত ইত্যাদি, মাসে"
+
+msgid "Use the average: %(a)s"
+msgstr "গড়টা ধরুন: %(a)s"
+
+msgid "Something here can't? Move it up."
+msgstr "এর কোনোটা কি দিতেই হবে? উপরে তুলে দিন।"
+
+msgid "What you leave of a card bill costs interest. With the minimum paid there's no late fee."
+msgstr "কার্ডের বিলের যেটুকু বাকি রাখবেন তাতে সুদ লাগবে। ন্যূনতমটা দিলে বিলম্ব ফি লাগে না।"
+
+msgid "Your savings: %(a)s"
+msgstr "আপনার সঞ্চয়: %(a)s"
+
+msgid "Monthly payments on your cards: %(a)s"
+msgstr "কার্ডে প্রতি মাসের পেমেন্ট: %(a)s"
+
+msgid "Then you keep more for a bad day."
+msgstr "তাহলে বিপদের দিনের জন্য হাতে বেশি থাকবে।"
+
+msgid "Regular income isn't counted here. New card purchases and dues without a date aren't known, so they aren't either. Nothing here changes your records."
+msgstr "নিয়মিত আয় এখানে ধরা হয় না। কার্ডের নতুন কেনাকাটা আর তারিখ ছাড়া দেনা জানা নেই, তাই সেগুলোও না। এখানে কিছু করলে আপনার হিসাব বদলায় না।"
+
+msgid "The newest backup is restored in an empty test place on this server, and every record is compared. Your real data isn't touched."
+msgstr "সবচেয়ে নতুন ব্যাকআপটা এই সার্ভারের একটা খালি পরীক্ষার জায়গায় ফিরিয়ে এনে প্রতিটা রেকর্ড মিলিয়ে দেখা হয়। আপনার আসল তথ্যে হাত পড়ে না।"
+
+msgid "Trying it now. The answer comes here by itself in a minute or two."
+msgstr "এখন পরীক্ষা চলছে। এক-দুই মিনিটে উত্তর এখানেই চলে আসবে।"
+
+msgid "Not tried yet. Press the button to see if your newest backup would bring everything back."
+msgstr "এখনো পরীক্ষা হয়নি। সবচেয়ে নতুন ব্যাকআপ দিয়ে সব ফিরবে কি না দেখতে বোতামটা চাপুন।"
+
+msgid "Yes. It would bring everything back."
+msgstr "হ্যাঁ। এটা দিয়ে সব ফিরে আসবে।"
+
+msgid "Your own money in it"
+msgstr "এতে আপনার টাকার হিসাব"
+
+msgid "Brought back"
+msgstr "ফিরে এসেছে"
+
+msgid "At that time in the app"
+msgstr "তখন অ্যাপে ছিল"
+
+msgid "The two differ only by what you wrote down after the backup was made."
+msgstr "দুটোর পার্থক্য শুধু ব্যাকআপের পরে আপনি যা লিখেছেন তার জন্য।"
+
+msgid "No. It wouldn't bring everything back."
+msgstr "না। এটা দিয়ে সব ফিরে আসবে না।"
+
+msgid "It couldn't be tried."
+msgstr "পরীক্ষা করা যায়নি।"
+
+msgid "Press “Save a copy on this server” to make a new one, then try again."
+msgstr "“এই সার্ভারে একটি কপি রাখুন” চেপে নতুন একটা বানিয়ে আবার পরীক্ষা করুন।"
+
+msgid "Tried on %(when)s. It took %(n)s seconds."
+msgstr "পরীক্ষা হয়েছে %(when)s-এ। %(n)s সেকেন্ড লেগেছে।"
+
+msgid "The backup made on %(when)s."
+msgstr "%(when)s-এ বানানো ব্যাকআপ।"
+
+msgid "That's an old one. Turn on a regular backup, so there's always a fresh one."
+msgstr "এটা পুরোনো। নিয়মিত ব্যাকআপ চালু করুন, তাহলে সবসময় নতুন একটা থাকবে।"
+
+msgid "There was no backup on this server, so one was made only for this. Save one to keep."
+msgstr "এই সার্ভারে কোনো ব্যাকআপ ছিল না, তাই শুধু পরীক্ষার জন্য একটা বানানো হয়েছে। রেখে দেওয়ার জন্য একটা সেভ করুন।"
+
+msgid "Try it now"
+msgstr "এখনই পরীক্ষা করুন"
+
+msgid "By itself every %(day)s at %(time)s"
+msgstr "প্রতি %(day)s %(time)s-এ নিজে থেকেই"
+
+msgid "Have it tried every week by itself"
+msgstr "প্রতি সপ্তাহে নিজে থেকে পরীক্ষা হোক"
+
+msgid "Won't they pay it all back?"
+msgstr "সবটা কি ফেরত দেবেন না?"
+
+msgid "Did the shop give a discount?"
+msgstr "দোকান কি ছাড় দিয়েছে?"
+
+msgid "Did they let you off some of it?"
+msgstr "কিছুটা কি মাফ করে দিয়েছেন?"
+
+msgid "Let go of what you won't get."
+msgstr "যেটা পাবেন না সেটা ছেড়ে দিন।"
+
+msgid "Take it off what you owe."
+msgstr "ঋণ থেকে বাদ দিন।"
+
+msgid "How much?"
+msgstr "কত?"
+
+msgid "It isn't counted as money that came back, and your wallets don't change. You can delete it later like any entry."
+msgstr "এটা ফেরত আসা টাকা হিসেবে ধরা হয় না, ওয়ালেটও বদলায় না। অন্য এন্ট্রির মতো পরে মুছতে পারবেন।"
+
+msgid "It isn't counted as money you paid, and your wallets don't change. You can delete it later like any entry."
+msgstr "এটা আপনার দেওয়া টাকা হিসেবে ধরা হয় না, ওয়ালেটও বদলায় না। অন্য এন্ট্রির মতো পরে মুছতে পারবেন।"
+
+msgid "Let it go"
+msgstr "ছেড়ে দিন"
+
+msgid "%(n)s photo didn't come back as it was."
+msgid_plural "%(n)s photos didn't come back as they were."
+msgstr[0] "%(n)sটা ছবি আগের মতো ফেরেনি।"
+msgstr[1] "%(n)sটা ছবি আগের মতো ফেরেনি।"
+
+msgid "%(n)s thing you own is still covered."
+msgid_plural "%(n)s things you own are still covered."
+msgstr[0] "আপনার %(n)sটা জিনিসের ওয়ারেন্টি এখনো আছে।"
+msgstr[1] "আপনার %(n)sটা জিনিসের ওয়ারেন্টি এখনো আছে।"
+
+msgid "%(n)s year"
+msgid_plural "%(n)s years"
+msgstr[0] "%(n)s বছর"
+msgstr[1] "%(n)s বছর"
+
+msgid "%(name)s: its warranty ends in %(n)s day"
+msgid_plural "%(name)s: its warranty ends in %(n)s days"
+msgstr[0] "%(name)s: ওয়ারেন্টি %(n)s দিনে শেষ"
+msgstr[1] "%(name)s: ওয়ারেন্টি %(n)s দিনে শেষ"
+
+msgid "It makes you clear %(n)s month sooner"
+msgid_plural "It makes you clear %(n)s months sooner"
+msgstr[0] "এতে %(n)s মাস আগে ঋণমুক্ত হবেন"
+msgstr[1] "এতে %(n)s মাস আগে ঋণমুক্ত হবেন"
+
+msgid "For %(n)s month without income you need"
+msgid_plural "For %(n)s months without income you need"
+msgstr[0] "আয় ছাড়া %(n)s মাসে লাগবে"
+msgstr[1] "আয় ছাড়া %(n)s মাসে লাগবে"
+
+msgid "If %(n)s waits, and you pay only the minimum of your card bills, your money is enough."
+msgid_plural "If these %(n)s wait, and you pay only the minimum of your card bills, your money is enough."
+msgstr[0] "এই %(n)s জন অপেক্ষা করলে, আর কার্ডের বিলের শুধু ন্যূনতমটা দিলে, আপনার টাকায় চলবে।"
+msgstr[1] "এই %(n)s জন অপেক্ষা করলে, আর কার্ডের বিলের শুধু ন্যূনতমটা দিলে, আপনার টাকায় চলবে।"
+
+msgid "If %(n)s waits, your money is enough."
+msgid_plural "If these %(n)s wait, your money is enough."
+msgstr[0] "এই %(n)s জন অপেক্ষা করলে আপনার টাকায় চলবে।"
+msgstr[1] "এই %(n)s জন অপেক্ষা করলে আপনার টাকায় চলবে।"
+
+msgid "as last month"
+msgid_plural "the average of your last %(n)s months"
+msgstr[0] "গত মাসের মতো"
+msgstr[1] "আপনার শেষ %(n)s মাসের গড়"
+
+msgid "Enough for %(n)s more day of what can't wait, if they aren't in the wallets above."
+msgid_plural "Enough for %(n)s more days of what can't wait, if they aren't in the wallets above."
+msgstr[0] "যা দিতেই হবে তা আরও %(n)s দিন চলবে, যদি উপরের ওয়ালেটে না ধরা থাকে।"
+msgstr[1] "যা দিতেই হবে তা আরও %(n)s দিন চলবে, যদি উপরের ওয়ালেটে না ধরা থাকে।"
+
+msgid "%(n)s of them. Pause what you can do without."
+msgid_plural "%(n)s of them. Pause what you can do without."
+msgstr[0] "%(n)sটা আছে। যেটা ছাড়া চলে সেটা থামিয়ে রাখুন।"
+msgstr[1] "%(n)sটা আছে। যেটা ছাড়া চলে সেটা থামিয়ে রাখুন।"
+
+msgid "%(n)s more you could ask"
+msgid_plural "%(n)s more you could ask"
+msgstr[0] "আরও %(n)s জনের কাছে সময় চাইতে পারেন"
+msgstr[1] "আরও %(n)s জনের কাছে সময় চাইতে পারেন"
+
+msgid "%(total)s record came back exactly the same."
+msgid_plural "All %(total)s records came back exactly the same."
+msgstr[0] "%(total)sটা রেকর্ডের সবই হুবহু ফিরেছে।"
+msgstr[1] "%(total)sটা রেকর্ডের সবই হুবহু ফিরেছে।"
+
+msgid "%(n)s photo or file too."
+msgid_plural "%(n)s photos and files too."
+msgstr[0] "%(n)sটা ছবি ও ফাইলও।"
+msgstr[1] "%(n)sটা ছবি ও ফাইলও।"
+
+msgctxt "share of extra money"
+msgid "None"
+msgstr "কিছু না"
+
+msgctxt "extra money"
+msgid "Keep"
+msgstr "হাতে রাখুন"
+
+msgctxt "extra money"
+msgid "Yours"
+msgstr "আপনার"
+
+msgctxt "savings goal"
+msgid "I put it in"
+msgstr "রেখেছি"
+
+msgctxt "money"
+msgid "Short"
+msgstr "কম পড়ছে"
+
+msgid "Take it off what I owe"
+msgstr "আমার ঋণ থেকে বাদ দিন"
+
+msgid "They let you off"
+msgstr "মাফ করে দিয়েছেন"
+
+msgid "You let it go"
+msgstr "আপনি ছেড়ে দিয়েছেন"
+
+msgid "%(n)s let you off %(a)s. You still owe %(left)s."
+msgstr "%(n)s %(a)s মাফ করেছেন। এখনো %(left)s ঋণ আছে।"
+
+msgid "%(n)s let you off %(a)s. Nothing is left to pay back. A thank you would be nice!"
+msgstr "%(n)s %(a)s মাফ করেছেন। আর কিছু শোধ করার নেই। একটা ধন্যবাদ জানালে ভালো হয়!"
+
+msgid "You let %(a)s go for %(n)s. They still owe you %(left)s."
+msgstr "%(n)s-এর %(a)s ছেড়ে দিলেন। তাঁর কাছে এখনো %(left)s পাওনা।"
+
+msgid "You let %(a)s go for %(n)s. That's kind. Nothing is left between you."
+msgstr "%(n)s-এর %(a)s ছেড়ে দিলেন। বড় মনের কাজ। আপনাদের মধ্যে আর কোনো দেনা-পাওনা নেই।"
+
+msgid "%(n)s gave a discount of %(a)s. You still owe %(left)s."
+msgstr "%(n)s %(a)s ছাড় দিয়েছে। এখনো %(left)s বাকি আছে।"
+
+msgid "%(n)s gave a discount of %(a)s. Nothing left to pay there."
+msgstr "%(n)s %(a)s ছাড় দিয়েছে। সেখানে আর কিছু বাকি নেই।"
+
+msgid "All of it. The bill is gone!"
+msgstr "পুরোটা। বিল শেষ!"
+
+msgctxt "extra money"
+msgid "Pay back"
+msgstr "শোধে"

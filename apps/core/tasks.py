@@ -24,6 +24,14 @@ def send_email(self, packed):
             raise self.retry(exc=exc, countdown=60 * (self.request.retries + 1))
 
 
+@shared_task(name="fintrack.backup_trial", ignore_result=True, soft_time_limit=16 * 60, time_limit=17 * 60)      # it stops itself after 15 minutes
+def try_backup():
+    """The weekly trial, or "Try it now" on the Backup & restore page (core/backup_trial.py)."""
+    from . import backup_trial
+
+    backup_trial.run_due()
+
+
 @shared_task(name="fintrack.drive_copy", ignore_result=True)
 def drive_copy():
     """"Copy one now" to Google Drive on the admin page (core/drive.py)."""

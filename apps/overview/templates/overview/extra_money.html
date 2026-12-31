@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Extra money came" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'pay_back' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "When will you be clear?" %}</a>
+      <h1 class="page-title">{% translate "Extra money came" %}</h1>
+      <p class="page-subtitle">{% translate "A bonus, a gift, something you sold: see how best to split it between your bills, the people you owe and your savings." %}</p>
+    </div>
+  </header>
+
+  {% if other %}<a href="{% url 'extra_money' %}" class="pyb-tip">{% include "partials/icon.html" with name="gift" %}<span><b>{% blocktranslate with a=other.amount|money %}You're still giving out {{ a }}{% endblocktranslate %}</b><small>{% translate "Back to that split. Keeping this one takes its place." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+
+  <div id="xm" class="stack">
+  {% if not kept %}
+  <form method="get" action="{% url 'extra_money' %}" class="card" id="ask" x-data hx-get="{% url 'extra_money' %}" hx-trigger="submit, change" hx-select="#xm" hx-target="#xm" hx-swap="outerHTML show:none" hx-push-url="true">
+    <div class="card-body form-stack">
+      <div>
+        <label class="label" for="xm-amount">{% translate "How much came?" %}</label>
+        <div class="pyb-ask"><div class="pyb-in"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="xm-amount" class="form-input" type="number" name="amount" inputmode="decimal" step="0.01" min="1" required value="{{ typed }}" placeholder="{% translate 'e.g. 20000' %}"></div></div>
+          <button type="submit" class="btn btn-primary">{% translate "See the split" %}</button></div>
+        {% if lately %}<div class="chip-row xm-lately"><span class="chip-row-label">{% translate "Is it this?" %}</span>{% for i in lately %}<a class="chip" href="?amount={{ i.amount|floatformat:'2u' }}&amp;in=1"><span>{{ i.source.name }} <b>{{ i.amount|money }}, {{ i.date|date:"j M" }}</b></span></a>{% endfor %}</div>{% endif %}
+      </div>
+      <label class="check xm-pick"><input type="checkbox" id="xm-in" name="in" value="1"{% if inside %} checked{% endif %}><span><span class="check-label">{% translate "It's in one of my wallets already" %}</span><small>{% translate "You've written it down as income here." %}</small></span></label>
+      {% if sp %}
+      <fieldset class="xm-pick"><legend class="label">{% translate "How much of it to your savings?" %}</legend>
+        <div class="xm-shares">{% for n in shares %}<label class="xm-share"><input type="radio" id="xm-save-{{ n }}" name="save" value="{{ n }}"{% if sp.share == n %} checked{% endif %}><span>{% if n %}{{ n }}%{% else %}{% translate "None" context "share of extra money" %}{% endif %}</span></label>{% endfor %}</div>
+        {% if sp.cut %}<p class="help tone-warn">{% if sp.save %}{% translate "Less than that goes to your savings this time: what's due in the next 30 days needs the rest." %}{% else %}{% translate "Nothing can go to your savings this time: what's due in the next 30 days needs all of it." %}{% endif %}</p>
+        {% elif rows %}<p class="help">{% if costly %}{% translate "Some of what you owe costs interest or fees. Paying that first gains you more than saving does." %}{% else %}{% translate "Nothing you owe costs interest, so a little for a bad day does no harm." %}{% endif %}</p>{% endif %}
+      </fieldset>
+      {% if rows|length > 1 %}<fieldset class="xm-pick"><legend class="label">{% translate "Who first?" %}</legend>
+        <div class="xm-shares">{% for k, n in orders %}<label class="xm-share"><input type="radio" id="xm-order-{{ k }}" name="order" value="{{ k }}"{% if sp.order == k %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+      {% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  <div id="split" class="stack">
+  {% if sp %}
+  <section class="hero pyb-hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if kept %}
+      <p class="hero-label">{% if sp.finished %}{% translate "All given out. Well done!" %}{% else %}{% blocktranslate with d=sp.since|date:"j F" %}Your split of {{ d }}{% endblocktranslate %}{% endif %}</p>
+      <p class="hero-value">{{ sp.amount|money }}</p>
+      <p class="hero-sub">{% if sp.sooner %}{% blocktranslate count n=sp.sooner %}It makes you clear {{ n }} month sooner{% plural %}It makes you clear {{ n }} months sooner{% endblocktranslate %}{% if sp.saves %} · {% blocktranslate with a=sp.saves|money %}{{ a }} less interest{% endblocktranslate %}{% endif %}{% elif sp.saves %}{% blocktranslate with a=sp.saves|money %}About {{ a }} less interest{% endblocktranslate %}{% elif sp.parts %}{% blocktranslate with d=sp.done|money %}{{ d }} given out so far{% endblocktranslate %}{% endif %}</p>
+      {% elif sp.sooner %}
+      <p class="hero-label">{% blocktranslate with a=sp.amount|money %}With this {{ a }} you're clear{% endblocktranslate %}</p>
+      <p class="hero-value">{% blocktranslate count n=sp.sooner %}{{ n }} month sooner{% plural %}{{ n }} months sooner{% endblocktranslate %}</p>
+      <p class="hero-sub">{% blocktranslate with a=sp.was|date:"F Y" b=sp.clear|date:"F Y" %}{{ b }} instead of {{ a }}{% endblocktranslate %}{% if sp.saves %} · {% blocktranslate with a=sp.saves|money %}{{ a }} less interest{% endblocktranslate %}{% endif %}</p>
+      {% elif sp.debts %}
+      <p class="hero-label">{% translate "You'd owe less by" %}</p>
+      <p class="hero-value">{{ sp.to_debts|money }}</p>
+      <p class="hero-sub">{% if sp.clear and not sp.was %}{% blocktranslate with b=sp.clear|date:"F Y" %}And you'd be clear in {{ b }}. Without it, never at this amount a month.{% endblocktranslate %}{% elif sp.clear %}{% blocktranslate with b=sp.clear|date:"F Y" %}Still clear in {{ b }}, with less to pay in the last month.{% endblocktranslate %}{% if sp.saves %} {% blocktranslate with a=sp.saves|money %}And {{ a }} less interest.{% endblocktranslate %}{% endif %}{% elif not monthly %}{% translate "Say what you can pay back a month, and this page says how much sooner you'd be clear." %}{% endif %}</p>
+      {% elif sp.save %}
+      <p class="hero-label">{% translate "For your savings" %}</p>
+      <p class="hero-value">{{ sp.save|money }}</p>
+      <p class="hero-sub">{% if rows %}{% translate "The bills come first, then this." %}{% else %}{% translate "You owe nobody anything, so it can work for you." %}{% endif %}</p>
+      {% else %}
+      <p class="hero-label">{% if sp.keep %}{% translate "Better keep all of it" %}{% else %}{% translate "It's all yours" %}{% endif %}</p>
+      <p class="hero-value">{{ sp.amount|money }}</p>
+      <p class="hero-sub">{% if sp.keep %}{% translate "What's due in the next 30 days needs it." %}{% else %}{% translate "Nobody is waiting for it. Enjoy!" %}{% endif %}</p>
+      {% endif %}
+    </div></div>
+    <div class="xm-bar" aria-hidden="true">{% for k, a, w in sp.bars %}<i data-part="{{ k }}" style="flex-grow: {{ w|stringformat:'.2f' }}"></i>{% endfor %}</div>
+    <ul class="xm-key">{% for k, a, w in sp.bars %}<li data-part="{{ k }}"><span>{% if k == "keep" %}{% translate "Keep" context "extra money" %}{% elif k == "debts" %}{% translate "Pay back" context "extra money" %}{% elif k == "save" %}{% translate "Savings" %}{% else %}{% translate "Yours" context "extra money" %}{% endif %}</span> <b>{{ a|money }}</b></li>{% endfor %}</ul>
+  </section>
+
+  {% if cheaper %}<a href="?amount={{ sp.amount|floatformat:'2u' }}{% if inside %}&amp;in=1{% endif %}&amp;save={{ sp.share }}&amp;order={{ cheaper.key }}" class="pyb-tip">{% include "partials/icon.html" with name="scale" %}<span><b>{% blocktranslate with o=cheaper.name s=cheaper.saves|money %}“{{ o }}” costs about {{ s }} less interest{% endblocktranslate %}</b><small>{% translate "Tap to split it that way" %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% if kept %}{% translate "One after another" %}{% else %}{% translate "Where it goes" %}{% endif %}</h2>
+      <p class="card-subtitle">{% if kept %}{% if sp.finished %}{% translate "Every part is written down." %}{% else %}{% translate "Give it, then tap “I paid”. It's ticked off by itself." %}{% endif %}{% elif sp.debts %}{% translate "On top of what you pay back this month anyway." %}{% else %}{% translate "In this order." %}{% endif %}</p>
+    </div></div>
+    <ul class="pyb-now xm-parts">
+      {% if ask_income %}<li><span class="avatar">{% include "partials/icon.html" with name="wallet" %}</span><span class="pyb-who"><b>{% translate "Is it written down as income?" %}</b><small>{% translate "Then your wallets know about it too." %}</small></span><span class="pyb-act"><a href="{% url 'income_source_list' %}" class="btn btn-ghost btn-sm">{% translate "Write it down" %}</a></span></li>{% endif %}
+      {% if sp.keep %}<li><span class="avatar">{% include "partials/icon.html" with name="shield" %}</span><span class="pyb-who"><b>{% translate "Keep it in your wallet" %}</b><small>{% if sp.why %}{% blocktranslate with d=sp.why.0|date:"j M" n=sp.why.1 %}Without it the money runs short on {{ d }} ({{ n }}).{% endblocktranslate %}{% else %}{% translate "For what's due in the next 30 days." %}{% endif %} <a href="{% url 'upcoming' %}" class="link">{% translate "See what's coming" %}</a></small></span><span class="pyb-end"><b>{{ sp.keep|money }}</b></span></li>{% endif %}
+      {% for p in sp.parts %}
+      <li{% if p.done and kept %} data-done{% endif %}><span class="avatar">{% if p.done and kept %}{% include "partials/icon.html" with name="check" %}{% elif p.kind == "card" %}{% include "partials/icon.html" with name="cards" %}{% elif p.kind == "goal" %}{% include "partials/icon.html" with name="target" %}{% else %}{{ p.name|first }}{% endif %}</span>
+        <span class="pyb-who"><a href="{{ p.url }}">{{ p.name }}</a><small>{% if kept %}{% if p.done %}{% translate "Done" %}{% elif p.paid %}{% blocktranslate with a=p.paid|money b=p.amount|money %}{{ a }} of {{ b }} given{% endblocktranslate %}{% elif p.kind == "goal" %}{% translate "Savings goal" %}{% elif p.kind == "card" %}{% translate "Card bill" %}{% elif p.of %}{% blocktranslate with a=p.of|money %}of {{ a }}{% endblocktranslate %}{% endif %}{% else %}{% if p.kind == "goal" %}{% if p.all %}{% translate "Savings goal: that fills it!" %}{% elif p.late %}{% translate "Savings goal, it's behind" %}{% else %}{% translate "Savings goal" %}{% endif %}{% elif p.all and p.kind == "card" %}{% translate "All of it. The bill is gone!" %}{% elif p.all %}{% translate "All of it. Done with them!" %}{% else %}{% if p.late %}<em>{% translate "late" %}</em> · {% endif %}{% if p.costs %}{% translate "costs interest" %} · {% endif %}{% blocktranslate with a=p.of|money %}of {{ a }}{% endblocktranslate %}{% endif %}{% endif %}</small></span>
+        <span class="pyb-act"><b>{{ p.amount|money }}</b>{% if kept and not p.done %}<a href="{{ p.act }}" class="btn btn-soft btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% if p.kind == "goal" %}{% translate "I put it in" context "savings goal" %}{% else %}{% translate "I paid" context "a day you gave" %}{% endif %}</a>{% endif %}</span></li>
+      {% endfor %}
+      {% if sp.save and not sp.goals %}<li><span class="avatar">{% include "partials/icon.html" with name="target" %}</span><span class="pyb-who"><b>{% translate "For a bad day" %}</b><small>{% translate "You have no savings goal waiting. Start one, and it has a place." %}</small></span><span class="pyb-act"><b>{{ sp.save|money }}</b><a href="{% url 'goal_create' %}" class="btn btn-soft btn-sm">{% translate "Start a goal" %}</a></span></li>{% endif %}
+      {% if sp.mine %}<li><span class="avatar">{% include "partials/icon.html" with name="sparkles" %}</span><span class="pyb-who"><b>{% translate "Yours to enjoy" %}</b><small>{% translate "Nobody needs this part." %}</small></span><span class="pyb-end"><b>{{ sp.mine|money }}</b></span></li>{% endif %}
+    </ul>
+    <div class="pyb-foot xm-foot">
+      {% if kept %}
+      <form method="post" action="{% url 'extra_money_save' %}"{% if not sp.finished %} data-confirm="{% translate 'Forget this split? What you wrote down stays.' %}"{% endif %}>{% csrf_token %}<input type="hidden" name="off" value="{% if sp.finished %}done{% else %}1{% endif %}"><button class="btn {% if sp.finished %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{% if sp.finished %}{% translate "Done with it" %}{% else %}{% translate "Start over" %}{% endif %}</button></form>
+      {% elif sp.parts %}
+      <form method="post" action="{% url 'extra_money_save' %}">{% csrf_token %}<input type="hidden" name="amount" value="{{ sp.amount|floatformat:'2u' }}">{% if inside %}<input type="hidden" name="in" value="1">{% endif %}<input type="hidden" name="save" value="{{ sp.share }}"><input type="hidden" name="order" value="{{ sp.order }}"><button class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Do it this way" %}</button></form>
+      <p class="help">{% translate "Then each part has a button to write it down as you give it." %}</p>
+      {% endif %}
+    </div>
+  </section>
+  {% if not kept and not monthly and rows %}<a href="{% url 'pay_back' %}" class="pyb-tip">{% include "partials/icon.html" with name="target" %}<span><b>{% translate "How much sooner would you be clear?" %}</b><small>{% translate "Say what you can pay back a month: see the day, and who to pay first." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+  <p class="help">{% translate "Nothing here changes your records." %}{% if sp.saves %} {% translate "Interest is an estimate." %}{% endif %}</p>
+  {% elif not kept %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="gift" %}</div>
+    <h3 class="empty-title">{% translate "Say how much, and see where it helps most" %}</h3>
+    <p class="empty-text">{% translate "First what's due soon, then who you owe, then your savings. You decide in the end." %}</p>
+  </div></div>
+  {% endif %}
+  </div>
+  </div>
+</div>
+{% endblock %}

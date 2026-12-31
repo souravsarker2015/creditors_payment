@@ -1,0 +1,45 @@
+{% load i18n ui %}
+<section class="card" id="trial"{% if trial.busy %} hx-get="{% url 'backup_home' %}" hx-trigger="every 6s" hx-select="#trial" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  <div class="card-header">
+    <span class="backup-icon" data-tone="{% if not trial.at %}accent{% elif trial.ok %}good{% else %}critical{% endif %}">{% include "partials/icon.html" with name="shield" %}</span>
+    <div>
+      <h2 class="card-title">{% translate "Is my backup really good?" %}</h2>
+      <p class="card-subtitle">{% translate "The newest backup is restored in an empty test place on this server, and every record is compared. Your real data isn't touched." %}</p>
+    </div>
+  </div>
+  <div class="card-body stack">
+    {% if trial.busy %}
+    <div class="callout" data-tone="info" role="status">{% include "partials/icon.html" with name="clock" %}<p>{% translate "Trying it now. The answer comes here by itself in a minute or two." %}</p></div>
+    {% elif not trial.at %}
+    <div class="callout" data-tone="info">{% include "partials/icon.html" with name="info" %}<p>{% translate "Not tried yet. Press the button to see if your newest backup would bring everything back." %}</p></div>
+    {% elif trial.ok %}
+    <div class="callout" data-tone="good" role="status">{% include "partials/icon.html" with name="check" %}<div class="min-w-0">
+      <p class="callout-title">{% translate "Yes. It would bring everything back." %}</p>
+      <p class="callout-text">{% blocktranslate count n=trial.r.records with total=trial.r.records|floatformat:"0g" %}{{ total }} record came back exactly the same.{% plural %}All {{ total }} records came back exactly the same.{% endblocktranslate %}{% if trial.r.photos %} {% blocktranslate count n=trial.r.photos %}{{ n }} photo or file too.{% plural %}{{ n }} photos and files too.{% endblocktranslate %}{% endif %}</p>
+    </div></div>
+    {% if trial.sums %}
+    <div class="table-wrap bt-sums"><table>
+      <caption class="sr-only">{% translate "Your own money in it" %}</caption>
+      <thead><tr><th>{% translate "Your own money in it" %}</th><th>{% translate "Brought back" %}</th><th>{% translate "At that time in the app" %}</th></tr></thead>
+      <tbody>{% for x in trial.sums %}<tr><th scope="row">{{ x.name }}</th><td>{{ x.back|money }}</td><td>{{ x.now|money }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if not trial.all_same %}<p class="help">{% translate "The two differ only by what you wrote down after the backup was made." %}</p>{% endif %}
+    {% endif %}
+    {% else %}
+    <div class="callout" data-tone="critical" role="alert">{% include "partials/icon.html" with name="alert" %}<div class="min-w-0">
+      <p class="callout-title">{% if trial.r.why == "refused" or trial.r.why == "differs" %}{% translate "No. It wouldn't bring everything back." %}{% else %}{% translate "It couldn't be tried." %}{% endif %}</p>
+      <p class="callout-text">{{ trial.why }}{% if trial.r.why == "refused" or trial.r.why == "differs" %} {% translate "Press “Save a copy on this server” to make a new one, then try again." %}{% endif %}</p>
+    </div></div>
+    {% endif %}
+    {% if trial.at and not trial.busy %}
+    <ul class="sv-checks">
+      <li data-ok="1">{% include "partials/icon.html" with name="clock" %}<span>{% blocktranslate with when=trial.at|date:"j M Y, H:i" n=trial.r.seconds %}Tried on {{ when }}. It took {{ n }} seconds.{% endblocktranslate %}</span></li>
+      <li data-ok="{{ trial.old|yesno:'0,1' }}">{% include "partials/icon.html" with name="archive" %}<span>{% if trial.r.name %}{% blocktranslate with when=trial.made|date:"j M Y, H:i" %}The backup made on {{ when }}.{% endblocktranslate %}{% if trial.old %} {% translate "That's an old one. Turn on a regular backup, so there's always a fresh one." %}{% endif %}{% else %}{% translate "There was no backup on this server, so one was made only for this. Save one to keep." %}{% endif %}</span></li>
+    </ul>
+    {% endif %}
+    <div class="bt-foot">
+      <form method="post" action="{% url 'backup_try' %}">{% csrf_token %}<button type="submit" class="btn btn-secondary"{% if trial.busy %} disabled{% endif %}>{% include "partials/icon.html" with name="repeat" %}{% translate "Try it now" %}</button></form>
+      <a href="{% url 'server_settings' %}#trial" class="link">{% if trial.on %}{% blocktranslate with day=trial.day time=trial.hour %}By itself every {{ day }} at {{ time }}{% endblocktranslate %}{% else %}{% translate "Have it tried every week by itself" %}{% endif %}</a>
+    </div>
+  </div>
+</section>

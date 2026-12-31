@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.core import colornote, serials, theirs
+from apps.core import colornote, let_go, serials, theirs
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
@@ -197,4 +197,5 @@ class TransactionForm(WalletFieldMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        let_go.trim(self)
         attach_viewer(self, "loan")

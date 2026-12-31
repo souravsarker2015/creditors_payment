@@ -80,7 +80,7 @@ class Ledger:
         self.contrib = Contribution.objects.filter(contributor__user=user)
         self.expense = Expense.objects.filter(user=user)
         self.bazar = Purchase.objects.filter(user=user, buyer__isnull=True)
-        self.shops = ShopTx.objects.filter(shop__user=user, transaction_type=ShopTx.PAYMENT)
+        self.shops = ShopTx.objects.filter(shop__user=user, transaction_type=ShopTx.PAYMENT, let_go=False)
         self.paid_back = Settlement.objects.filter(member__user=user)
         from apps.cards.services import money_out_querysets
 
@@ -264,7 +264,7 @@ def build(user, kind, start, end, today):
     biggest = sorted(biggest, key=lambda r: (-r["amount"], r["date"]))[:6]
 
     def tx(model, owner, kind_value):
-        return _total(model.objects.filter(**{f"{owner}__user": user, "transaction_type": kind_value, "date__gte": start, "date__lte": end}))
+        return _total(model.objects.filter(**{f"{owner}__user": user, "transaction_type": kind_value, "let_go": False, "date__gte": start, "date__lte": end}))
 
     loans = {
         "borrowed": tx(CreditorTx, "creditor", CreditorTx.BORROW),

@@ -109,6 +109,7 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | মাস কেমন গেল | মাসের ১–৭ তারিখ, `remind_hour`-এর পর, ঘণ্টায় একবার দেখা; প্রত্যেককে মাসে একবার (`month_email_on` থাকলে) | `overview.month_mail.run_due(now)` — দেখুন [মাস কেমন গেল](../03-personal-finance/upcoming-report-reminders.md#মাস-কেমন-গেল-ইমেইল) |
 | [নিরাপত্তার সারসংক্ষেপ](../02-accounts/monthly-security-summary.md) ("security summaries") | মাসের ২–৮ তারিখ, `remind_hour`-এর পর; প্রত্যেককে মাসে একবার (`safety_email_on` থাকলে) | `accounts.safety_mail.run_due(now)` |
 | কয়েক ঘণ্টা পরপর backup ("regular backup") | প্রতিটি সময়-ভাগে একবার; চুপ থাকার সময় শুধু admin অনুমতি দিলে; ব্যর্থ হলে পরের ঘণ্টায় | `backup_mail.run_often(now)` — নিচে আলাদা অংশ |
+| [backup-এর পরীক্ষা](backup-trial.md) ("backup trial") | `trial_day`-এ `trial_hour`-এর পর, ঘণ্টায় একবার দেখা; চুপ থাকার সময়েও (ইমেইল নেই) | `backup_trial.weekly` → আলাদা task `fintrack.backup_trial` |
 | সাপ্তাহিক backup ইমেইল | `backup_day`-এ, `backup_hour`-এর পর, দিনে একবার; ব্যর্থ হলে এক ঘণ্টা পরে আবার | `backup_mail.run_due(now)` |
 | রেকর্ড লেখা: নিয়মিত আয়, নিয়মিত খরচ, নিয়মিত কার্ড কেনাকাটা, কার্ডের অটো-ডেবিট (`care.record_auto_pay`) আর goal-এর auto-save | ঘণ্টায় একবার, সবার জন্য (রাতেও — এতে ইমেইল যায় না) | `jobs.keep_records(today)`। যাদের কিছু বকেয়া শুধু তাদের জন্য `generate_due_transactions`, `make_due` আর `run_due_autosaves` চালায়, যাতে অ্যাপ না খুললেও মোট, প্ল্যান আর ইমেইল ঠিক থাকে। প্রত্যেকে প্রতি ধরনে একটা `entered` notification পান। worker চললে পাতাগুলো এটা **আর করে না** (`jobs.pages_do_it()`), দেখুন [Recurring](../03-personal-finance/recurring-schedules.md)। |
 | notification-এর check | ঘণ্টায় একবার, সবার জন্য (`notify_on` থাকলে) | `notifications.services.scan_all(today)` — দেখুন [Notification](notifications.md)। worker না থাকলে প্রতি মানুষের ঘণ্টার প্রথম পাতার পরে। |
@@ -248,6 +249,7 @@ worker চালু থাকলে আগে ৭/৩/১ দিনের ডল
   - নিচে সার্ভারের সাপ্তাহিক কপির তালিকা, Download লিংকসহ।
 - **SMS and WhatsApp to merchants** (`#texts`, `SmsForm`, `WhatsAppForm`, `TextLimitForm`): দুই পথের সেটআপ, পরীক্ষার মেসেজ, মাসের সীমা, শেষ মেসেজগুলো — [SMS ও WhatsApp](sms-and-whatsapp.md)।
 - **A second copy in Google Drive** (`#drive`, `DriveForm`, `DriveKeepForm`): সংযোগের ধাপ, কোড, "Copy one now" — [Google Drive](google-drive-backup.md)।
+- **Is my backup really good?** (`#trial`, `TrialForm`, `action=trial`): কোন দিন, কয়টায়, ভালো হলেও জানাবে কি না — [পরীক্ষা](backup-trial.md)।
 - **Outside health check** (`HealthSettingsForm`, `action=health`):
   - ঠিকানা আর কত মিনিট পরপর।
   - শেষ visit-এর ফল দেখায়। worker না চললে বলে যে সার্ভিস "down" দেখাবে।

@@ -242,11 +242,17 @@ def _backups(s):
     copies = bk.server_backups()
     return {"weekly_email": s.backup_on, "last_emailed_at": s.backup_sent_at.isoformat() if s.backup_sent_at else None,
             "late": bool(backup_mail.overdue(s)), "copies_on_server": len(copies),
-            "newest_copy": copies[0]["name"] if copies else None,
+            "newest_copy": copies[0]["name"] if copies else None, "trial": _trial(s),
             "regular_email": {"every_hours": s.backup_often_hours,
                               "last_emailed_at": s.backup_often_sent_at.isoformat() if s.backup_often_sent_at else None,
                               "last_look_at": s.backup_often_checked_at.isoformat() if s.backup_often_checked_at else None,
                               "late": bool(backup_mail.overdue_often(s))}}
+
+
+def _trial(s):
+    """Would it bring everything back? The last look at that (backup_trial.py)."""
+    r = s.trial_result or {}
+    return {"on": s.trial_day is not None, "at": r.get("at"), "ok": r.get("ok"), "records": r.get("records")}
 
 
 def _usage():
@@ -332,6 +338,8 @@ def _warnings(data, s):
         out.append(_("The weekly backup email is late."))
     if data["backups"].get("regular_email", {}).get("late"):
         out.append(_("The regular backup email isn't going out."))
+    if (t := data["backups"].get("trial") or {}).get("at") and not t["ok"]:
+        out.append(_("The last trial restore of a backup didn't bring everything back."))
     c = data.get("certificate") or {}
     if c.get("expired"):
         out.append(_("The HTTPS certificate has run out."))

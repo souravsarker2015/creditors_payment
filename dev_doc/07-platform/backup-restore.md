@@ -57,7 +57,9 @@ python manage.py unlock_backup weekly-backup-….zip.locked [--out restored.zip]
 
 পুরনো backup restore হয় যদি পরের migration-গুলো কেবল **যোগ** করে। কোনো migration-এ `RunPython`/`RunSQL` থাকলে পুরনো backup **প্রত্যাখ্যাত** হবে, যদি না [backup_upgrades.UPGRADES](../../apps/core/backup_upgrades.py)-এ একই পরিবর্তন backup-এর row-তে করার ধাপ নিবন্ধিত থাকে।
 
-**ডেটা migration লিখলে upgrader লিখতেই হবে।** বর্তমানে: creditors 0013, debtors 0009, shops 0008, contributors 0007।
+**ডেটা migration লিখলে upgrader লিখতেই হবে।** বর্তমানে: creditors 0011 ও 0013, debtors 0009, shops 0008, contributors 0007, household 0007, productivity 0038। (creditors 0011, household 0007 আর productivity 0038 ৩১ ডিসেম্বর ২০২৬-এ যোগ: তার আগে ওই পরিবর্তনের আগের backup ফেরানো যেত না।)
+
+সপ্তাহে একবার backup সত্যি ফেরে কি না পরীক্ষা হয়: [ব্যাকআপ কি সত্যিই ঠিক আছে](backup-trial.md)।
 
 ## My data ([my_data.py](../../apps/core/my_data.py), [personal_backup.py](../../apps/core/personal_backup.py))
 

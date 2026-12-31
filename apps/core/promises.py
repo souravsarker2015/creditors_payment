@@ -41,7 +41,7 @@ class Kind:
 
 
 KINDS = {k.key: k for k in (
-    Kind("debtor", "debtors.Debtor", "debtors.DebtorContact", "user", ("debtors.Transaction", "debtor", {"transaction_type": "RECEIVE"}), "debtor_detail"),
+    Kind("debtor", "debtors.Debtor", "debtors.DebtorContact", "user", ("debtors.Transaction", "debtor", {"transaction_type": "RECEIVE", "let_go": False}), "debtor_detail"),
     Kind("family", "cards.AddonCard", "cards.AddonContact", "card__user", ("cards.AddonSettle", "addon", {}), "card_addon_statement"),
     Kind("creditor", "creditors.Creditor", "creditors.CreditorContact", "user", ("creditors.Transaction", "creditor", {"transaction_type": "REPAY"}), "creditor_detail", True),
     Kind("shop", "shops.Shop", "shops.ShopContact", "user", ("shops.Transaction", "shop", {"transaction_type": "PAYMENT"}), "shop_detail", True),
@@ -110,7 +110,8 @@ def on_page(request, kind, person, remaining, transactions):
         message = nudges.you_owe(person, ask, person.due_date, today, lang, said) if k.mine else nudges.owes_you(person, ask, person.due_date, lang, said)
     return {
         "said": said, "ask": ask, "message": message, "due_status": status, "paid_url": f"?record={paid}&amount={ask:.2f}#record",
-        "history": contact.history(person, [(t.date, t.created_at, t.amount, t.note) for t in transactions if t.transaction_type == paid], today, mine=k.mine),
+        "history": contact.history(person, [(t.date, t.created_at, t.amount, t.note) for t in transactions if t.transaction_type == paid and not t.let_go], today, mine=k.mine),
+        "let_go_sum": sum(t.amount for t in transactions if t.let_go),
     }
 
 

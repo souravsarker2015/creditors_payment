@@ -7,7 +7,7 @@ Admin-এর পাতা **Account & security → Email & background jobs → S
 ## পাতায় যা দেখায়
 
 - **Tile:** "All well" অথবা "N things to look at", সঙ্গে "Memory x% · disk y%" আর API চালু কিনা।
-- **সতর্কতা** (`_warnings`), যেমন: ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে; ডেটাবেস, cache বা Redis সাড়া দিচ্ছে না; সুইচ চালু অথচ worker থেমে আছে; সাপ্তাহিক backup দেরি করছে; `DEBUG` চালু।
+- **সতর্কতা** (`_warnings`), যেমন: ডিস্ক বা মেমরি admin-এর সীমা ছাড়িয়েছে; ডেটাবেস, cache বা Redis সাড়া দিচ্ছে না; সুইচ চালু অথচ worker থেমে আছে; সাপ্তাহিক backup দেরি করছে; শেষ পরীক্ষায় backup থেকে সব ফেরেনি; `DEBUG` চালু।
 - **মিটার:** মেমরি আর ডিস্ক। admin-এর সীমায় পৌঁছালে লাল, তার ১৫% নিচ থেকে হলুদ।
 - **তথ্য:** চালু আছে কতক্ষণ; চাপ (১, ৫, ১৫ মিনিট, কয়টা CPU); ডেটাবেস (কত ms, কত বড়, কয়টা connection); cache; Redis (কত MB, কয়টা কাজ অপেক্ষায়); অ্যাপের version (`.git` থেকে); কয়টা অ্যাকাউন্ট, এ সপ্তাহে কয়জন সক্রিয়।
 
@@ -29,7 +29,7 @@ Admin-এর পাতা **Account & security → Email & background jobs → S
 
 ### JSON-এ কী থাকে (`snapshot()`)
 
-`time`, `timezone`, `app` (version, django, debug), `server` (uptime, load, cpus, memory, disk, process_mb, python), `database`, `cache`, `redis` (না থাকলে `null`), `jobs` (switch, worker_alive, in_background, শেষ tick, health ping), `backups` (সাপ্তাহিক, আর `regular_email`: কত ঘণ্টা পরপর, শেষ কবে গেল/দেখা হলো, দেরি কিনা), `usage` (কতজন, কোন টেবিলে কত সারি), `ai` (এ মাসের token), `email.set_up`, `door` ([সার্ভারের দরজা](server-door.md): কত চেষ্টা, কত ঠিকানা আটকানো; ঠিকানা কখনো নয়), `warnings`, `ok`।
+`time`, `timezone`, `app` (version, django, debug), `server` (uptime, load, cpus, memory, disk, process_mb, python), `database`, `cache`, `redis` (না থাকলে `null`), `jobs` (switch, worker_alive, in_background, শেষ tick, health ping), `backups` (`trial`: [শেষ পরীক্ষা](backup-trial.md) কবে, ঠিক ছিল কি না; সাপ্তাহিক, আর `regular_email`: কত ঘণ্টা পরপর, শেষ কবে গেল/দেখা হলো, দেরি কিনা), `usage` (কতজন, কোন টেবিলে কত সারি), `ai` (এ মাসের token), `email.set_up`, `door` ([সার্ভারের দরজা](server-door.md): কত চেষ্টা, কত ঠিকানা আটকানো; ঠিকানা কখনো নয়), `warnings`, `ok`।
 
 - প্রতিটি অংশ আলাদা `try`-তে চলে। একটা ভাঙলে সেখানে `{"error": "<class>"}` বসে, বাকিগুলো ঠিকই আসে।
 - **কখনো থাকে না:** কোনো গোপন তথ্য (key, পাসওয়ার্ড, token), কারও টাকার হিসাব, ইমেইল ঠিকানা। test-এ এটা যাচাই করা হয়।

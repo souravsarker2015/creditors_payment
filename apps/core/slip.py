@@ -77,7 +77,7 @@ def slip_view(request, kind, pk):
     if kind not in KINDS:
         raise Http404
     side = _side(kind)
-    tx = get_object_or_404(_entries(kind).objects.select_related(kind, "wallet"), pk=pk, **{f"{kind}__user": request.user})
+    tx = get_object_or_404(_entries(kind).objects.select_related(kind, "wallet"), pk=pk, let_go=False, **{f"{kind}__user": request.user})      # (a slip is for money handed over)
     person, out = getattr(tx, kind), tx.transaction_type == side.out_type
     left = running_balances(person.transactions.all(), side.out_type).get(tx.pk, 0)
     title, before = _words(kind, out)

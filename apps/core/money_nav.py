@@ -22,6 +22,7 @@ EXPENSE = (gettext_lazy("Spending"), [
     ("expense_create", N_("Write down a spend"), N_("Something you paid for"), "plus", "new expense add record"),
     ("expense_list", N_("All expenses"), N_("Find, change or delete one"), "list", "ledger search excel edit delete"),
     ("recurring_expense_list", N_("Repeating expenses"), N_("Rent, bills, school fees: written down by themselves"), "repeat", "recurring monthly automatic"),
+    ("warranty_list", N_("Receipts and warranties"), N_("What you bought with a warranty: the receipt, the last day, whom to call"), "shield", "guarantee repair fridge phone tv bill memo photo service"),
     ("category_list", N_("Expense categories"), N_("Food, travel, bills… the names you pick from"), "tag", "group type merge"),
 ])
 INCOME = (gettext_lazy("Income"), [
@@ -55,6 +56,8 @@ CONTRIBUTORS = (gettext_lazy("Contributors"), [
 ])
 TOGETHER = (gettext_lazy("All of them together"), [
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
+    ("no_income", N_("A month without income"), N_("How long your money lasts, what can't wait, and whom to ask for more time"), "shield", "job loss lost unemployed salary late emergency runway bad day survive"),
+    ("extra_money", N_("Extra money came"), N_("Split a bonus or a gift between your bills, who you owe and your savings"), "gift", "bonus gift eid windfall sold split share sooner clear"),
     ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
     ("year", N_("Your year"), N_("The whole year on one page, and budgets for the next one"), "sparkles", "end january best month budget last"),
 ])
@@ -65,13 +68,13 @@ SHORT = {
     "household_member_list": N_("Members"), "household_member_list?show=owe": N_("To pay back"), "household_member_create": N_("Add member"), "household_messages": N_("Accounts"),
     "household_category_list": N_("Categories"),
     "expense_dashboard": N_("Overview"), "expense_create": N_("Add"), "expense_list": N_("Expenses"), "recurring_expense_list": N_("Repeating"),
-    "category_list": N_("Categories"),
+    "category_list": N_("Categories"), "warranty_list": N_("Warranties"),
     "income_dashboard": N_("Overview"), "income_source_list": N_("Sources"), "recurring_income_list": N_("Repeating"), "income_source_create": N_("Add source"),
     "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_match_start": N_("Match"), "wallet_create": N_("Add wallet"),
     "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"),
     "contributor_dashboard": N_("Overview"), "contributor_list": N_("Contributors"), "contributor_create": N_("Add"), "contributor_categories": N_("Categories"),
     "people_order:wallet": N_("Order"), "people_order:member": N_("Order"), "people_order:contributor": N_("Order"),
-    "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"),
+    "upcoming": N_("Upcoming"), "no_income": N_("No income"), "extra_money": N_("Extra money"), "money_report": N_("Report"), "year": N_("Your year"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “bazar” or “add”.")
 
@@ -85,8 +88,8 @@ AREAS = (
     _area("household", HOUSEHOLD, ("household_dashboard", "household_now", "household_purchase_all", "household_member_list", "household_list", "household_category_list"),
           {"household_list": r"^household_month_detail$", "household_member_list": r"^household_member_detail$"},
           "household_(dashboard|list|purchase_all|month_detail|member_list|member_detail|category_list|messages)|people_order:member", gettext_lazy("Household pages")),
-    _area("expense", EXPENSE, ("expense_dashboard", "expense_create", "expense_list", "recurring_expense_list", "category_list", "budget_list"),
-          {}, "expense_dashboard|expense_list|recurring_expense_list|category_list", gettext_lazy("Expense pages")),
+    _area("expense", EXPENSE, ("expense_dashboard", "expense_create", "expense_list", "recurring_expense_list", "warranty_list", "category_list", "budget_list"),
+          {}, "expense_dashboard|expense_list|recurring_expense_list|warranty_list|category_list", gettext_lazy("Expense pages")),
     _area("income", INCOME, ("income_dashboard", "pick:income", "income_source_list", "recurring_income_list"),
           {"income_source_list": r"^income_source_detail$"}, "income_dashboard|income_source_(list|detail)|recurring_income_list|pick:income", gettext_lazy("Income pages")),
     _area("wallets", WALLETS, ("wallet_list", "wallet_transfer", "wallet_check", "wallet_create", "upcoming", "money_report"),

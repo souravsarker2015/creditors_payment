@@ -123,9 +123,9 @@ def paid_by_month(user, first, last, shops=True, cards=False):
 
     from .pay_back import month_end, step
 
-    asks = [CT.objects.filter(creditor__user=user, creditor__is_active=True, transaction_type=CT.REPAY)]
+    asks = [CT.objects.filter(creditor__user=user, creditor__is_active=True, transaction_type=CT.REPAY, let_go=False)]
     if shops:
-        asks.append(ST.objects.filter(shop__user=user, shop__is_active=True, transaction_type=ST.PAYMENT))
+        asks.append(ST.objects.filter(shop__user=user, shop__is_active=True, transaction_type=ST.PAYMENT, let_go=False))
     out = {}
     for ask in asks:
         for m, a in ask.filter(date__gte=first, date__lte=last).order_by().annotate(m=TruncMonth("date")).values_list("m").annotate(a=Sum("amount")):

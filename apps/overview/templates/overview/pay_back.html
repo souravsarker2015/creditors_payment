@@ -50,6 +50,8 @@
   <form method="post" action="{% url 'pay_back_save' %}">{% csrf_token %}<input type="hidden" name="cards" value="1"><button type="submit" class="pyb-tip">{% include "partials/icon.html" with name="cards" %}<span><b>{% blocktranslate with a=cards_sum|money %}Count your cards too: {{ a }}{% endblocktranslate %}</b><small>{% translate "One amount a month for everything you owe. Then see if it's still enough." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</button></form>
   {% endif %}
 
+  <a href="{% url 'extra_money' %}" class="pyb-tip">{% include "partials/icon.html" with name="gift" %}<span>{% if extra %}<b>{% blocktranslate with d=extra.done|money a=extra.amount|money %}Your extra money: {{ d }} of {{ a }} given out{% endblocktranslate %}</b><small>{% if extra.finished %}{% translate "All of it is where it should be. Well done!" %}{% else %}{% translate "See who is still to get their part." %}{% endif %}</small>{% else %}<b>{% translate "Extra money came?" %}</b><small>{% translate "A bonus or a gift: see how to split it, and how much sooner you'd be clear." %}</small>{% endif %}</span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+
   {% if missed %}
   <section class="pyb-tips" id="firm">
     {% for m in missed %}<div class="pyb-tip" data-tone="warn">{% include "partials/icon.html" with name="alert" %}<span><b>{% blocktranslate with n=m.o.name d=m.o.due|date:"j F" %}{{ n }} wants it by {{ d }}{% endblocktranslate %}</b><small>{% if m.done %}{% blocktranslate with a=amount|money d=m.done|date:"F Y" %}At {{ a }} a month they're paid in {{ d }}.{% endblocktranslate %}{% else %}{% blocktranslate with a=amount|money %}{{ a }} a month never gets to them.{% endblocktranslate %}{% endif %}</small></span></div>{% endfor %}
@@ -132,27 +134,7 @@
       <p class="card-subtitle">{% blocktranslate count n=tell|length %}{{ n }} will be paid later than they expect. The message is written: it's easier now than after the day has passed.{% plural %}{{ n }} will be paid later than they expect. The messages are written: it's easier now than after the day has passed.{% endblocktranslate %}</p>
     </div>
     <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="?say={{ k }}#tell" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav></div>
-    <ul class="ledger" id="rr-list">
-      {% for t in tell %}
-      <li class="ledger-row remind-row" id="tell-{{ t.who.kind }}-{{ t.who.person.pk }}" data-remind-row>
-        <span class="ledger-icon" data-tone="{% if t.who.due < today %}critical{% else %}warn{% endif %}">{% if t.who.kind == "shop" %}{% include "partials/icon.html" with name="cart" %}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
-        <div class="ledger-main">
-          <div class="rr-head"><p class="ledger-title"><a href="{{ t.who.url }}" class="hover:underline">{{ t.who.name }}</a> <span class="remind-done">{% include "partials/icon.html" with name="check" %}{% translate "Told. The new day is kept" %}</span></p>
-            <strong class="rr-amount">{{ t.who.left|money }}</strong></div>
-          <p class="ledger-meta">{% if t.who.due < today %}<span class="tone-critical">{% blocktranslate with d=t.who.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}</span>{% elif t.who.said %}{% blocktranslate with d=t.who.due|date:"j M" %}you said {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=t.who.due|date:"j M" %}due {{ d }}{% endblocktranslate %}{% endif %} · <b>{% blocktranslate with d=t.day|date:"j M Y" %}new day: {{ d }}{% endblocktranslate %}</b></p>
-          <div class="remind-acts">
-            <a href="{{ t.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" data-remind="{{ t.url }}" aria-label="{% translate 'WhatsApp' %}: {{ t.who.name }}">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>
-            {% if t.message.number %}<a href="{{ t.message.sms }}" class="btn btn-soft btn-sm" data-remind="{{ t.url }}" aria-label="{% translate 'SMS' %}: {{ t.who.name }}">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>{% endif %}
-            {% url 'people_promise' t.who.kind t.who.person.pk as promise_url %}{% include "partials/promise_btn.html" with url=promise_url name=t.who.name amount=t.who.left mine=True cls="btn btn-ghost btn-sm" %}
-          </div>
-          <button type="button" class="link rr-undo" data-remind-undo="{{ t.url }}">{% translate "I didn't send it" %}</button>
-          <details class="rr-msg"><summary>{% translate "See the message" %}</summary>
-            <p lang="{{ lang }}">{{ t.message.text|linebreaksbr }}</p>
-            <button type="button" class="btn btn-ghost btn-sm" data-rr-copy="{{ t.message.text }}" data-done="{% translate 'Message copied. Paste it anywhere.' %}">{% include "partials/icon.html" with name="copy" %}{% translate "Copy message" %}</button></details>
-        </div>
-      </li>
-      {% endfor %}
-    </ul>
+    <ul class="ledger" id="rr-list">{% for t in tell %}{% include "overview/_tell.html" %}{% endfor %}</ul>
     <p class="help pyb-foot">{% translate "Nothing is sent until you press send there. Opening it keeps the new day: until then they don't count as late, and you're reminded before it." %} <a href="{% url 'message_words' %}" class="link">{% translate "Your own words" %}</a></p>
   </section>
   {% endif %}

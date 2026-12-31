@@ -129,6 +129,7 @@
       <dl class="trend-sum">
         <div><dt>{% translate "Bought on credit" %}</dt><dd>{{ out_12|money }}</dd></div>
         <div><dt>{% translate "Paid" %}</dt><dd style="color: var(--status-good);">{{ in_12|money }}</dd></div>
+        {% if let_12 %}<div><dt>{% translate "Discount" %}</dt><dd>{{ let_12|money }}</dd></div>{% endif %}
         <div><dt>{% translate "Due change" %}</dt><dd style="color: {% if net_12 > 0 %}var(--status-critical){% else %}var(--status-good){% endif %};">{{ net_12|signed_money }}</dd></div>
       </dl>
     </div>

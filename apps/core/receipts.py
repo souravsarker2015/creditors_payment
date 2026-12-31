@@ -64,10 +64,10 @@ class ReceiptInput(forms.ClearableFileInput):
         return ctx
 
 
-def attach_viewer(form, kind, label=""):
+def attach_viewer(form, kind, label="", name="receipt"):
     """Point the receipt widget at the private viewer for an existing receipt."""
-    field = form.fields.get("receipt")
-    if field is not None and form.instance.pk and getattr(form.instance, "receipt", None):
+    field = form.fields.get(name)
+    if field is not None and form.instance.pk and getattr(form.instance, name, None):
         field.widget.view_url = reverse("receipt_view", args=[kind, form.instance.pk])
         field.widget.view_label = label
 
@@ -105,6 +105,10 @@ def _record(request, kind, pk):
         from apps.shops.models import Transaction
 
         return get_object_or_404(Transaction, pk=pk, shop__user=request.user)
+    if kind in ("warranty", "warranty-card"):
+        from apps.expense.models import Warranty
+
+        return get_object_or_404(Warranty, pk=pk, user=request.user)
     if kind == "sheet":
         from apps.accounts.models import SheetPhoto
 
@@ -175,7 +179,7 @@ def _small(handle):
 def receipt_view(request, kind, pk):
     """The file. ?small=1: a little picture of it."""
     record = _record(request, kind, pk)
-    f = getattr(record, "receipt", None) or getattr(record, "photo", None) or getattr(record, "file", None)
+    f = record.file if kind == "warranty-card" else getattr(record, "receipt", None) or getattr(record, "photo", None) or getattr(record, "file", None)
     if not f:
         raise Http404
     try:

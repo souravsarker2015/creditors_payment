@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header">
+    <div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{% if source %}{% blocktranslate with a=source.amount|money d=source.date|date:"j M Y" %}From what you wrote down: {{ a }} on {{ d }}.{% endblocktranslate %}{% else %}{% translate "Take a photo of the receipt before the ink fades. You're told before the warranty ends." %}{% endif %}</p>
+    </div>
+  </header>
+  <form method="post" class="card" novalidate enctype="multipart/form-data" x-data="{{ form.alpine }}">
+    {% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form.first %}{% include "partials/field.html" %}{% endfor %}
+      {% if photo %}<p class="help wr-photo">{% include "partials/icon.html" with name="check" %}{% translate "The receipt photo you kept with it comes along by itself." %}</p>{% endif %}
+      <details class="wr-more"{% if form.more_open %} open{% endif %}>
+        <summary>{% include "partials/icon.html" with name="chevron-right" %}{% translate "More: shop, phone, price, warranty card" %}</summary>
+        <div class="form-stack">{% for field in form.more %}{% include "partials/field.html" %}{% endfor %}</div>
+      </details>
+    </div>
+    <div class="card-footer form-actions">
+      <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button>
+    </div>
+  </form>
+  {% if w %}
+  <div class="wr-end">
+    {% if w.expense %}<a href="{% url 'expense_edit' w.expense_id %}" class="link">{% translate "The spend it came from" %}</a>{% elif w.entry %}<a href="{% url 'card_entry_detail' w.entry_id %}" class="link">{% translate "The card purchase it came from" %}</a>{% endif %}
+    <form method="post" action="{% url 'warranty_delete' w.pk %}" data-confirm="{% translate 'Delete this warranty and its photos? You can bring it back from Recently deleted.' %}">{% csrf_token %}<button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button></form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -402,6 +402,37 @@
     </div>
   </section>
 
+  {# ── Is the backup really good? ── #}
+  <section class="card" id="trial">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title inline-flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="shield" %}</span>{% translate "Is my backup really good?" %}</h2>
+        <p class="card-subtitle">{% translate "Once a week the newest backup is restored in an empty test place on this server, and every record is compared. Your real data isn't touched." %}</p>
+      </div>
+    </div>
+    <div class="card-body !pb-0">
+      <ul class="sv-checks">
+        {% if not trial.at %}<li data-ok="0">{% include "partials/icon.html" with name="info" %}<span>{% translate "Not tried yet." %}</span></li>
+        {% elif trial.ok %}<li data-ok="1">{% include "partials/icon.html" with name="check" %}<span>{% blocktranslate with when=trial.at|date:"j M Y, H:i" n=trial.r.records|floatformat:"0g" %}Good on {{ when }}: all {{ n }} records came back the same.{% endblocktranslate %}</span></li>
+        {% else %}<li data-ok="0">{% include "partials/icon.html" with name="alert" %}<span class="sv-bad">{{ trial.why }}</span></li>{% endif %}
+        <li data-ok="1">{% include "partials/icon.html" with name="archive" %}<span><a class="link" href="{% url 'backup_home' %}#trial">{% translate "See it, or try it now, on Backup & restore" %}</a></span></li>
+      </ul>
+      {% if trial.on and not status.background %}
+      <div class="sv-gmail">{% include "partials/icon.html" with name="info" %}<div class="min-w-0"><span>{% translate "The background worker does it, and it isn't running here. A server without it can do it from a scheduled task that runs every hour:" %}</span>{% include "accounts/_copy_cmd.html" with cmd="python manage.py backup_try --if-due" %}</div></div>
+      {% endif %}
+    </div>
+    <form method="post" class="card-body form-stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="trial">
+      <div class="form-grid form-grid-2">
+        {% with field=trial_form.trial_day %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=trial_form.trial_hour %}{% include "partials/field.html" %}{% endwith %}
+      </div>
+      {% with field=trial_form.trial_tell %}{% include "partials/field.html" %}{% endwith %}
+      <div class="form-actions !justify-start"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+    </form>
+  </section>
+
   {# ── Lock emailed backups ── #}
   <section class="card" id="lock">
     <div class="card-header">
@@ -666,6 +697,7 @@
         {% with field=notify_form.pay_day_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.pay_month_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.agree_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=notify_form.warranty_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=notify_form.year_page_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <div class="form-actions !justify-start">

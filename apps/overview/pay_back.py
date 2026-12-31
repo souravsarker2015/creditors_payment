@@ -293,9 +293,9 @@ def paid_now(user, today, shops=True, cards=False):
     from apps.shops.models import Transaction as ST
 
     now = {"date__gte": today.replace(day=1), "date__lte": today}
-    total = CT.objects.filter(creditor__user=user, creditor__is_active=True, transaction_type=CT.REPAY, **now).aggregate(t=Sum("amount"))["t"] or ZERO
+    total = CT.objects.filter(creditor__user=user, creditor__is_active=True, transaction_type=CT.REPAY, let_go=False, **now).aggregate(t=Sum("amount"))["t"] or ZERO
     if shops:
-        total += ST.objects.filter(shop__user=user, shop__is_active=True, transaction_type=ST.PAYMENT, **now).aggregate(t=Sum("amount"))["t"] or ZERO
+        total += ST.objects.filter(shop__user=user, shop__is_active=True, transaction_type=ST.PAYMENT, let_go=False, **now).aggregate(t=Sum("amount"))["t"] or ZERO
     return total + pc.read(user, today).paid if cards else total
 
 
@@ -350,15 +350,17 @@ def change(user, edit):
 
 
 def now_plan(user, today=None):
-    """(Saved, [Owed], paid so far this month, Plan or None) as the page has it. Once per page."""
+    """(Saved, [Owed], paid so far this month (without what came from extra money), Plan or None) as the page has it. Once per page."""
     from apps.core.once import once
+
+    from .extra_money import on_top
 
     today = today or timezone.localdate()
 
     def work():
         s = saved(user)
         rows = owed(user, today, s.shops, s.cards, s.told)
-        paid = paid_now(user, today, s.shops, s.cards) if rows else ZERO
+        paid = max(paid_now(user, today, s.shops, s.cards) - on_top(user, today), ZERO) if rows else ZERO
         return s, rows, paid, simulate(rows, s.monthly, s.order, today, paid) if rows and s.monthly else None
 
     return once(("pay_back", user.pk, today), work)
@@ -581,7 +583,7 @@ def unpaid(user, rows, amount, order, today, paid, plan, picked=()):
 def pay_back_view(request):
     from apps.core import nudges
 
-    from . import pay_back_months as pm
+    from . import extra_money, pay_back_months as pm
 
     user, today = request.user, timezone.localdate()
     pm.note(user, today)
@@ -594,7 +596,8 @@ def pay_back_view(request):
            "shops": s.shops, "with_cards": s.cards, "payday": s.payday, "today": today, "paid": paid,
            "total": sum((o.total for o in rows), ZERO), "built": sum((o.built for o in rows), ZERO), "carded": any(o.kind == "card" for o in rows),
            "has_shops": any(r.left > 0 for r in everyone(user)[1].active), "has_cards": bool(cards.rows), "cards_sum": sum((o.left for o in cards.rows), ZERO), "cards_held": cards.held,
-           "orders": [(k, n, w) for k, (n, w) in ORDERS.items()], "review": s.review, "kept": pm.reviews(user, s, today)}
+           "orders": [(k, n, w) for k, (n, w) in ORDERS.items()], "review": s.review, "kept": pm.reviews(user, s, today),
+           "extra": extra_money.kept(user, today)}
     if rows:
         ctx["targets"] = [(n, a) for n in TARGETS if (a := needed(rows, n, order, today, paid)) is not None]
     if rows and amount:

@@ -7,6 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.flow import record_initial
 from apps.core.templatetags.ui import bd_number, money
 from apps.trash.undo import delete_with_undo
 from .forms import AutoSaveForm, EntryForm, GoalForm
@@ -83,7 +84,7 @@ def goal_edit_view(request, pk):
 def goal_detail_view(request, pk):
     catch_up_autosaves(request, page=True)
     goal = get_object_or_404(SavingsGoal, pk=pk, user=request.user)
-    form = EntryForm(goal=goal)
+    form = EntryForm(goal=goal, initial=record_initial(request, ()))         # (?amount=: from "Extra money came")
     if request.method == "POST":
         form = EntryForm(request.POST, goal=goal)
         if form.is_valid():

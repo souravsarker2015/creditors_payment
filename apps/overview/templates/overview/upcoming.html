@@ -14,6 +14,7 @@
   {% translate "Give a loan or a due a date, add an installment plan, or set up regular income and spending — they'll show here on their day." as empty_text %}
   {% include "partials/forecast.html" with now_label=now_label empty_text=empty_text %}
 
+  <a href="{% url 'no_income' %}" class="pyb-link">{% include "partials/icon.html" with name="shield" %}<span><b>{% translate "What if no income comes?" %}</b><small>{% translate "How long your money lasts, what can't wait, and whom to ask for more time." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
 
   <section class="card remind-card" id="reminders" data-reminders="{% if remind.money_reminders and user.email %}on{% else %}off{% endif %}">
     <div class="remind-head">

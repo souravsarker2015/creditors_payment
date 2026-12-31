@@ -128,7 +128,7 @@ def dashboard_view(request):
     # Rolling 12-month Lent vs Received trend.
     month_starts = _last_12_month_starts()
     monthly_totals = (
-        Transaction.objects.filter(debtor__in=debtors_base_qs, date__gte=month_starts[0])
+        Transaction.objects.filter(debtor__in=debtors_base_qs, date__gte=month_starts[0], let_go=False)
         .annotate(month=TruncMonth("date"))
         .values("month", "transaction_type")
         .annotate(total=Sum("amount"))

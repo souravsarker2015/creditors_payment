@@ -61,6 +61,7 @@
     <div class="stat" data-tone="good">
       <dt class="stat-label">{% translate "Total Repaid" %}</dt>
       <dd class="stat-value">{{ paid|money }}</dd>
+      {% if let_go_sum %}<dd class="stat-hint">{% blocktranslate with a=let_go_sum|money %}{{ a }} of it they let you off{% endblocktranslate %}</dd>{% endif %}
     </div>
   </dl>
 
@@ -142,7 +143,7 @@
           </div>
           <div class="ledger-end">
             <span class="ledger-amount" data-tone="{% if tx.transaction_type == 'BORROW' %}critical{% else %}good{% endif %}">{{ tx.amount|money }}</span>
-            {% url 'transaction_edit' tx.pk as edit_url %}{% url 'slip' 'creditor' tx.pk as slip_url %}{% url 'transaction_delete' tx.pk as delete_url %}
+            {% url 'transaction_edit' tx.pk as edit_url %}{% if tx.let_go %}{% firstof '' as slip_url %}{% else %}{% url 'slip' 'creditor' tx.pk as slip_url %}{% endif %}{% url 'transaction_delete' tx.pk as delete_url %}
             {% translate "Delete this record? You can bring it back from Recently deleted." as confirm_text %}
             {% include "partials/row_menu.html" with edit_url=edit_url slip_url=slip_url delete_url=delete_url confirm=confirm_text up=forloop.last %}
           </div>
@@ -187,6 +188,7 @@
       </section>
       {% endif %}
 
+      {% include "partials/let_go.html" with kind="creditor" pk=creditor.pk %}
       {% include "partials/contact_history.html" with h=history kind="creditor" title=_("What you paid and promised") %}
     </aside>
   </div>

@@ -13,6 +13,9 @@ from django.utils import timezone
 
 # (app, migration) -> "module.function"
 UPGRADES = {
+    ("creditors", "0011_interest_from"): "apps.core.backup_upgrades.interest_from",
+    ("productivity", "0038_note_categories_apart"): "apps.core.backup_upgrades.note_categories_apart",
+    ("household", "0007_member_color"): "apps.core.backup_upgrades.member_colors",
     ("creditors", "0013_creditor_categories"): "apps.core.backup_upgrades.creditor_categories",
     ("debtors", "0009_debtor_categories"): "apps.core.backup_upgrades.debtor_categories",
     ("shops", "0008_shop_categories"): "apps.core.backup_upgrades.shop_categories",
@@ -87,3 +90,63 @@ def shop_categories(backup):
 def contributor_categories(backup):
     starters = import_module("apps.contributors.migrations.0007_contributor_categories").STARTERS
     _person_categories(backup, person="contributors.contributor", category="contributors.contributorcategory", starters=starters)
+
+
+def interest_from(backup):
+    """Interest used to restart at the last entry: counted on from there."""
+    last = {}
+    for r in backup.rows:
+        if r["model"] == "creditors.transaction":
+            who, day = r["fields"].get("creditor"), r["fields"].get("date")
+            last[who] = max(last.get(who) or "", day or "")
+    for r in backup.rows:
+        if r["model"] == "creditors.creditor" and r["fields"].get("interest_type") and not r["fields"].get("interest_from"):
+            r["fields"]["interest_from"] = last.get(r["pk"]) or None
+
+
+def member_colors(backup):
+    """Each person's family members get a colour, in the order they were added."""
+    colors = import_module("apps.household.migrations.0007_member_color").COLORS
+    seen = {}
+    members = [r for r in backup.rows if r["model"] == "household.householdmember"]
+    for r in sorted(members, key=lambda r: (str(r["fields"].get("user")), str(r["fields"].get("created_at")), r["pk"])):
+        if not r["fields"].get("color"):
+            n = seen.get(r["fields"].get("user"), 0)
+            r["fields"]["color"] = colors[n % len(colors)]
+            seen[r["fields"].get("user")] = n + 1
+
+
+def note_categories_apart(backup):
+    """Notes were kept in the exam categories: those that hold notes (and the ones above them) are copied to the notes' own, and an exam
+    category that only ever held notes goes."""
+    exam_label, note_label = "productivity.examcategory", "productivity.notecategory"
+    exam = {r["pk"]: r for r in backup.rows if r["model"] == exam_label}
+    parent = {pk: r["fields"].get("parent") for pk, r in exam.items()}
+
+    def branch(used):
+        """Those used, and every one above them."""
+        out = set()
+        for pk in used:
+            while pk in exam and pk not in out:
+                out.add(pk)
+                pk = parent[pk]
+        return out
+
+    notes = [r for r in backup.rows if r["model"] == "productivity.note"]
+    wanted = branch(c for r in notes for c in r["fields"].get("categories") or [])
+    asked = branch(c for r in backup.rows if r["model"] == "productivity.examnote" for c in r["fields"].get("categories") or [])
+    new = {old: n for n, old in enumerate(sorted(wanted), 1)}
+    added = [{"model": note_label, "pk": pk,
+              "fields": {"owner": exam[old]["fields"].get("owner"), "name": exam[old]["fields"].get("name"), "parent": new.get(parent[old]),
+                         "created_at": exam[old]["fields"].get("created_at") or timezone.now().isoformat()}} for old, pk in new.items()]
+    for r in notes:
+        r["fields"]["categories"] = sorted(new[c] for c in r["fields"].get("categories") or [] if c in new)
+    gone = wanted - asked
+    while blocked := {parent[pk] for pk in exam if pk not in gone} & gone:            # one that still holds another stays
+        gone -= blocked
+    backup.rows[:] = [r for r in backup.rows if not (r["model"] == exam_label and r["pk"] in gone)] + added
+    counts = backup.manifest.setdefault("counts", {})
+    counts[note_label] = counts.get(note_label, 0) + len(added)
+    counts[exam_label] = counts.get(exam_label, 0) - len(gone)
+    if "total" in backup.manifest:
+        backup.manifest["total"] += len(added) - len(gone)

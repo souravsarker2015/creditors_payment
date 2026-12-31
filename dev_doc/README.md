@@ -38,6 +38,9 @@
 - [দেনাদার (debtors)](03-personal-finance/debtors.md) — পাওনাদারের মতোই (বাংলায় নাম, rich-text নোট, বিবরণী PDF)
 - [কবে ঋণমুক্ত হবেন](03-personal-finance/pay-back-plan.md) — মাসে একটা পরিমাণ: আগে কাকে, কত, কার হিসাব কবে শেষ, সুদ ও কার্ডসহ; দেরি হলে নতুন দিনের মেসেজ; টাকা এলে কাকে দেবেন; মাস শেষে কথামতো হলো কি না; দেনাদার না দিলে কী হবে
 - [কবে ফেরত পাব](03-personal-finance/pay-me-back.md) — প্রতিটি দেনাদার এত দিন যেভাবে দিয়েছেন তা দেখে টাকা ফেরতের সম্ভাব্য দিন
+- [বাড়তি টাকা এসেছে](03-personal-finance/extra-money.md) — বোনাস বা উপহার: হাতে কত রাখবেন, কাকে কত, সঞ্চয়ে কত, কত আগে ঋণমুক্ত
+- [আয় ছাড়া একটা মাস](03-personal-finance/no-income.md) — টাকা কত দিন চলবে, কোনটা দিতেই হবে, কার কাছে সময় চাইবেন
+- [ছেড়ে দেওয়া, মাফ পাওয়া, দোকানের ছাড়](03-personal-finance/let-it-go.md) — বাকি কমে, কিন্তু টাকা নড়ে না
 - [একে একে মনে করানো](03-personal-finance/remind-round.md) — যাঁদের কাছে টাকা পাওনা (দেনাদার, merchant, পরিবারের কার্ড) এক পাতায়, WhatsApp/SMS মেসেজ তৈরি, আজ কাকে মনে করানো হলো; "৫ তারিখে দেব" এক চাপে রাখা (তাঁদের দেওয়া দিন, আর পাওনাদার/দোকানকে আপনার দেওয়া দিন); কবে মনে করালেন ও কবে টাকা এলো তার ইতিহাস
 - [কে সময়মতো দেন](03-personal-finance/who-pays-on-time.md) — দেনাদার, merchant ও পরিবার পাশাপাশি: কতবার সময়মতো, টাকা সাধারণত কত দিন থাকে; দেওয়ার আগে ইঙ্গিত; আর আপনি নিজে কেমন দেন
 - [টাকা থাকবে কি?](03-personal-finance/is-the-money-there.md) — ধার, শোধ বা দিন দেওয়ার আগে: সামনের দেনা মিটিয়েও টাকা থাকবে কি না
@@ -53,6 +56,7 @@
 - [প্রতিজনের নিজের ভাষা](03-personal-finance/language-for-each-person.md) — কারও জন্য বাংলা, কারও জন্য ইংরেজি: মেসেজ, বিবরণী, রসিদ নিজে নিজে সেই ভাষায়
 - [আয়](03-personal-finance/income.md)
 - [খরচ ও বাজার](03-personal-finance/expense.md)
+- [রসিদ ও ওয়ারেন্টি](03-personal-finance/warranties.md) — রসিদের ছবি, শেষ দিন, শেষ হওয়ার আগে জানানো
 - [Recurring](03-personal-finance/recurring-schedules.md) — worker চালু থাকলে ঘণ্টায় সবার জন্য, নইলে পাতা খুললে
 - [Budget](03-personal-finance/budgets.md)
 - [Goal](03-personal-finance/goals.md)
@@ -144,6 +148,7 @@
 
 - [সূচি](07-platform/README.md)
 - [Backup ও restore](07-platform/backup-restore.md) — My data-তে নিজের পাসওয়ার্ড
+- [ব্যাকআপ কি সত্যিই ঠিক আছে](07-platform/backup-trial.md) — সপ্তাহে একবার খালি জায়গায় restore করে মেলানো
 - [Recently deleted](07-platform/trash-undo.md)
 - [Offline, PWA, freshness](07-platform/offline-pwa-freshness.md)
 - [উপরের বার ও "All" বাক্স](07-platform/page-bar.md) — কার্ড, পাওনাদার, দেনাদার, দোকান, গৃহস্থালি, খরচ, আয়, ওয়ালেট, বাজেট ও সঞ্চয়, অবদানকারী, খামার, Productivity; নিজের বার বাছা; নতুন পাতা কোথায় লিখতে হয়

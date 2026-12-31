@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "A month without income" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'upcoming' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Upcoming money" %}</a>
+      <h1 class="page-title">{% translate "A month without income" %}</h1>
+      <p class="page-subtitle">{% translate "Between jobs, ill, or the salary is late: how long your money lasts, what can't wait, and whom to ask for more time." %}</p>
+    </div>
+  </header>
+
+  <nav class="seg xm-months" aria-label="{% translate 'How long without income' %}">{% for n in choices %}<a href="?months={{ n }}{% if count_back %}&amp;back=1{% endif %}" class="seg-item{% if n == months %} is-active{% endif %}"{% if n == months %} aria-current="true"{% endif %}>{% blocktranslate count n=n %}{{ n }} month{% plural %}{{ n }} months{% endblocktranslate %}</a>{% endfor %}</nav>
+
+  <section class="hero pyb-hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if nothing %}
+      <p class="hero-label">{% translate "Nothing to pay is known" %}</p>
+      <p class="hero-value">{{ f.now|money }}</p>
+      <p class="hero-sub">{% translate "Say below what living costs you a month, and this page does the rest." %}</p>
+      {% elif not f.tracked %}
+      <p class="hero-label">{% blocktranslate count n=months %}For {{ n }} month without income you need{% plural %}For {{ n }} months without income you need{% endblocktranslate %}</p>
+      <p class="hero-value">{{ slow.need|money }}</p>
+      <p class="hero-sub">{% translate "That's only what can't wait." %}</p>
+      {% else %}
+      <p class="hero-label">{% translate "Paying only what can't wait, your money lasts" %}</p>
+      <p class="hero-value">{% if not slow.until %}{% translate "over a year" %}{% elif slow.days %}{% blocktranslate with d=slow.until|date:"j F" %}until {{ d }}{% endblocktranslate %}{% else %}{% translate "not even today" %}{% endif %}</p>
+      <p class="hero-sub">{% if slow.until and slow.days %}{% blocktranslate count n=slow.days %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %} · {% endif %}{% if not full.until %}{% translate "Over a year too if you pay everything" %}{% elif full.until == slow.until %}{% translate "The same if you pay everything" %}{% elif full.days %}{% blocktranslate with d=full.until|date:"j F" %}Paying everything: only until {{ d }}{% endblocktranslate %}{% else %}{% translate "Paying everything that's due: it's short today" %}{% endif %}</p>
+      {% endif %}
+    </div></div>
+    {% if f.tracked and bars|length > 1 %}
+    <div class="pyb-bars" role="img" aria-label="{% translate 'What is left at the end of each month' %}">{% for b in bars %}<span title="{{ b.first|date:'M Y' }}: {{ b.left|money }}"><i style="height: {{ b.h }}%"></i></span>{% endfor %}</div>
+    <p class="pyb-ends" aria-hidden="true"><span>{{ bars.0.first|date:"M Y" }}</span><span>{% with b=bars|last %}{{ b.first|date:"M Y" }}{% endwith %}</span></p>
+    {% endif %}
+  </section>
+
+  {% if not living and not nothing %}
+  <a href="#list" class="pyb-tip" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span><b>{% translate "Everyday living isn't counted yet" %}</b><small>{% translate "Say below what food, transport and the like cost you a month, or it looks longer than it is." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</a>
+  {% endif %}
+  {% if not f.tracked %}
+  <a href="{% url 'wallet_create' %}" class="pyb-tip">{% include "partials/icon.html" with name="wallet" %}<span><b>{% translate "Add your wallets" %}</b><small>{% translate "With the cash, bank and bKash you have, this page says how long it lasts." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% elif not nothing %}
+  <section class="card">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% blocktranslate with d=end|date:"j F Y" %}Until {{ d }}{% endblocktranslate %}</h2>
+      <p class="card-subtitle">{% if short %}{% blocktranslate with a=short|money %}Paying everything, you'd be {{ a }} short.{% endblocktranslate %}{% else %}{% translate "There's enough for all of it. Nobody has to be asked." %}{% endif %}</p>
+    </div></div>
+    <dl class="ni-sums">
+      <div><dt>{% translate "In your wallets" %}</dt><dd>{{ f.now|money }}</dd></div>
+      {% if count_back %}<div><dt>{% translate "Debtors give back" %}</dt><dd>+ {{ back|money }}</dd></div>{% endif %}
+      <div><dt>{% translate "Can't wait, with living" %}</dt><dd>− {{ slow.need|money }}</dd></div>
+      <div data-sum><dt>{% if slow.left < 0 %}{% translate "Short" context "money" %}{% else %}{% translate "Left for the rest" %}{% endif %}</dt><dd data-tone="{% if slow.left < 0 %}critical{% else %}good{% endif %}">{{ slow.left|money }}</dd></div>
+      {% if wait_sum %}<div><dt>{% translate "Can wait" %}</dt><dd>− {{ wait_sum|money }}</dd></div>{% endif %}
+    </dl>
+    {% if back or count_back %}<form method="get" class="pyb-day" x-data><input type="hidden" name="months" value="{{ months }}">
+      <label class="check"><input type="checkbox" name="back" value="1"{% if count_back %} checked{% endif %} @change="$el.form.requestSubmit()"><span><span class="check-label">{% blocktranslate with a=back|money %}Count the {{ a }} debtors should give back{% endblocktranslate %}</span><small><a href="{% url 'people_remind' %}" class="link">{% translate "Remind them" %}</a></small></span></label>
+      <noscript><button class="btn btn-secondary btn-sm">{% translate "See" %}</button></noscript></form>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if first %}
+  <section class="card" id="ask">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Ask them for more time" %}</h2>
+      <p class="card-subtitle">{% if still %}{% blocktranslate with a=still|money %}Even if they all wait, {{ a }} is missing. See below what else helps.{% endblocktranslate %}{% else %}{% if minimum %}{% blocktranslate count n=first|length %}If {{ n }} waits, and you pay only the minimum of your card bills, your money is enough.{% plural %}If these {{ n }} wait, and you pay only the minimum of your card bills, your money is enough.{% endblocktranslate %}{% else %}{% blocktranslate count n=first|length %}If {{ n }} waits, your money is enough.{% plural %}If these {{ n }} wait, your money is enough.{% endblocktranslate %}{% endif %} {% translate "The message is written." %}{% endif %}</p>
+    </div>
+    <nav class="seg seg-sm" aria-label="{% translate 'Language of the messages' %}">{% for k, name in languages %}<a href="?{{ here }}&amp;say={{ k }}#ask" class="seg-item{% if k == lang %} is-active{% endif %}" lang="{{ k }}"{% if k == lang %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</nav></div>
+    <ul class="ledger" id="rr-list">{% for t in first %}{% include "overview/_tell.html" %}{% endfor %}</ul>
+    <p class="help pyb-foot">{% translate "Nothing is sent until you press send there. Opening it keeps the new day: until then they don't count as late, and you're reminded before it." %}</p>
+  </section>
+  {% endif %}
+
+  <section class="card" id="list">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Can't wait" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with a=slow.need|money d=end|date:"j M" %}{{ a }} until {{ d }}{% endblocktranslate %}</p>
+    </div></div>
+    <ul class="pyb-now">
+      <li class="ni-living" x-data="{ edit: {% if living %}false{% else %}true{% endif %} }"><span class="avatar">{% include "partials/icon.html" with name="cart" %}</span>
+        <div class="pyb-who"><b>{% translate "Everyday living" %}</b><small x-show="!edit">{% blocktranslate with a=living|money %}{{ a }} a month{% endblocktranslate %}{% if own %}, {% translate "your own figure" %}{% elif over %}, {% blocktranslate count n=over %}as last month{% plural %}the average of your last {{ n }} months{% endblocktranslate %}{% endif %} · <button type="button" class="link" @click="edit = true; $nextTick(() => $refs.living.focus())">{% translate "Change" %}</button></small>
+          <form method="post" action="{% url 'no_income_save' %}" class="ni-edit" x-show="edit" x-cloak>{% csrf_token %}<input type="hidden" name="months" value="{{ months }}">{% if count_back %}<input type="hidden" name="back" value="1">{% endif %}
+            <label for="ni-living">{% translate "Food, transport and the like, a month" %}</label>
+            <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="ni-living" class="form-input" type="number" name="living" inputmode="decimal" min="1" step="any" value="{{ typed }}" x-ref="living"></div>
+            <button class="btn btn-primary btn-sm">{% translate "Save" %}</button>{% if own and usual %}<button class="btn btn-ghost btn-sm" @click="$refs.living.value = ''">{% blocktranslate with a=usual|money %}Use the average: {{ a }}{% endblocktranslate %}</button>{% endif %}</form></div>
+        <span class="pyb-end"><b>{{ living_sum|money }}</b></span></li>
+      {% for b in must %}{% include "overview/_no_income_row.html" with to="wait" %}{% endfor %}
+    </ul>
+  </section>
+
+  {% if wait %}
+  <section class="card" id="wait">
+    <div class="card-header"><div>
+      <h2 class="card-title">{% translate "Can wait" %}</h2>
+      <p class="card-subtitle">{% blocktranslate with a=wait_sum|money d=end|date:"j M" %}{{ a }} until {{ d }}{% endblocktranslate %} · {% translate "Something here can't? Move it up." %}</p>
+    </div></div>
+    <ul class="pyb-now">{% for b in wait %}{% include "overview/_no_income_row.html" with to="must" %}{% endfor %}</ul>
+    {% if card_rest %}<p class="help pyb-foot">{% translate "What you leave of a card bill costs interest. With the minimum paid there's no late fee." %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if pots > 0 or subs_n or others %}
+  <section class="pyb-tips">
+    {% if pots > 0 %}<a href="{% url 'goal_list' %}" class="pyb-tip">{% include "partials/icon.html" with name="target" %}<span><b>{% blocktranslate with a=pots|money %}Your savings: {{ a }}{% endblocktranslate %}</b><small>{% if pot_days %}{% blocktranslate count n=pot_days %}Enough for {{ n }} more day of what can't wait, if they aren't in the wallets above.{% plural %}Enough for {{ n }} more days of what can't wait, if they aren't in the wallets above.{% endblocktranslate %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+    {% if subs_n %}<a href="{% url 'card_repeats' %}" class="pyb-tip">{% include "partials/icon.html" with name="cards" %}<span><b>{% blocktranslate with a=subs|money %}Monthly payments on your cards: {{ a }}{% endblocktranslate %}</b><small>{% blocktranslate count n=subs_n %}{{ n }} of them. Pause what you can do without.{% plural %}{{ n }} of them. Pause what you can do without.{% endblocktranslate %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if others %}
+  <details class="card pyb-months">
+    <summary>{% include "partials/icon.html" with name="users" %}<span><b>{% blocktranslate count n=others|length %}{{ n }} more you could ask{% plural %}{{ n }} more you could ask{% endblocktranslate %}</b><small>{% translate "Then you keep more for a bad day." %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul class="ledger"{% if not first %} id="rr-list"{% endif %}>{% for t in others %}{% include "overview/_tell.html" %}{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <p class="help">{% translate "Regular income isn't counted here. New card purchases and dues without a date aren't known, so they aren't either. Nothing here changes your records." %}</p>
+</div>
+{% endblock %}
+{% block extra_js %}{% if first or others %}{% include "partials/remind_js.html" %}{% include "partials/round_js.html" %}{% include "partials/promise_box.html" with mine=True %}{% endif %}{% endblock %}

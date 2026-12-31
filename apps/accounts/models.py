@@ -91,7 +91,9 @@ class UserProfile(models.Model):
     card_plan = models.JSONField(default=dict, blank=True, editable=False)          # pay plan: {"monthly": own money a month, "months": {"2027-01": amount}}
     # Paying everyone back (apps/overview/pay_back.py): {"monthly": "5000.00", "order": "date" | "interest" | "small", "shops": true,
     # "cards": true, "payday": true, "review": true, "told": {"creditor:5": [the day before, the day told, "yes" | "wants"]},
-    # "months": {"2026-12": {"meant", "owed", "clear", "with"}} (pay_back_months.py)}
+    # "months": {"2026-12": {"meant", "owed", "clear", "with"}} (pay_back_months.py),
+    # "extra": the split of extra money you decided on: {"amount", "in", "keep", "save", "mine", "sooner", "saves", "since", "parts": [[kind, id, amount]]}
+    # (extra_money.py), "no_income": {"living": "12000", "pick": {"bill:3": "must" | "wait"}} (no_income.py)}
     pay_back = models.JSONField(default=dict, blank=True, editable=False)
     # The month in short by email (apps/cards/summary.py), early each month — its own switch, apart from the warnings.
     card_summary_email = models.BooleanField(_("Monthly card summary by email"), default=True)
@@ -326,6 +328,11 @@ class ServerSettings(models.Model):
     backup_often_checked_at = models.DateTimeField(null=True, blank=True, editable=False)  # the last look that went fine: sent, or nothing had changed
     backup_often_hash = models.CharField(max_length=64, blank=True, editable=False)        # what the records looked like then (backup_mail.fingerprint)
     backup_often_error = models.CharField(max_length=300, blank=True, editable=False)      # why the last one didn't go ("" when it did)
+    # Once a week the newest backup is restored in an empty test place (core/backup_trial.py). No day: off.
+    trial_day = models.PositiveSmallIntegerField(_("Try the newest backup every"), choices=sorted(WEEKDAYS.items()), null=True, blank=True, default=4)
+    trial_hour = models.PositiveSmallIntegerField(_("Time"), choices=HOURS, default=5)
+    trial_tell = models.BooleanField(_("Tell me when it went well too"), default=True)
+    trial_result = models.JSONField(default=dict, blank=True, editable=False)
     # A second copy of each backup in Google Drive (core/drive.py). The secret and the key are encrypted like the SMTP password.
     drive_on = models.BooleanField(_("Copy each backup to Google Drive"), default=False)
     drive_client_id = models.CharField(_("Client ID"), max_length=200, blank=True)
@@ -370,6 +377,7 @@ class ServerSettings(models.Model):
     pay_day_days = models.PositiveSmallIntegerField(_("When money comes in, say who to pay back for"), default=5, validators=[MaxValueValidator(28)])
     pay_month_days = models.PositiveSmallIntegerField(_("Say how last month went against someone's pay-back plan for"), default=7, validators=[MaxValueValidator(28)])
     agree_days = models.PositiveSmallIntegerField(_("Ask if someone agreed to a new day, this many days after"), default=3, validators=[MaxValueValidator(60)])
+    warranty_days = models.PositiveSmallIntegerField(_("Say that a warranty ends, this many days before"), default=30, validators=[MaxValueValidator(180)])
     year_page_days = models.PositiveSmallIntegerField(_("Say the year that ended is ready for"), default=10, validators=[MaxValueValidator(31)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)
@@ -589,6 +597,11 @@ class ServerSettings(models.Model):
         if not self.often_on:
             return False
         return self.backup_often_checked_at is None or self.backup_often_checked_at < self.often_period(now)
+
+    def trial_due(self, now=None):
+        from apps.core import backup_trial
+
+        return backup_trial.due(self, timezone.localtime(now))
 
     def backup_due(self, now=None):
         """This week's backup should have gone by now and hasn't: its day, from its hour on."""

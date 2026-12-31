@@ -2,7 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse_lazy
 from .models import Shop, ShopCategory, Transaction
-from apps.core import colornote, people_categories, serials, theirs
+from apps.core import colornote, let_go, people_categories, serials, theirs
 from apps.core.first_entry import FirstEntryMixin
 from apps.core.ledger_views import UniqueNameMixin
 from apps.core.receipts import ReceiptInput, attach_viewer
@@ -78,6 +78,7 @@ class TransactionForm(WalletFieldMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        let_go.trim(self)
         attach_viewer(self, "shop", _("See the memo"))
         if "receipt" in self.fields:
             self.fields["receipt"].help_text = _("Optional: a photo of the shop's memo (খাতা) for this entry.")

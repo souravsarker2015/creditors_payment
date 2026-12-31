@@ -101,6 +101,34 @@ class Expense(models.Model):
         return f"৳{self.amount} spent on {self.date}"
 
 
+class Warranty(models.Model):
+    """Something you bought that can be repaired or changed for free until a day: its receipt, where it's from, whom to call (warranties.py).
+    Not spending by itself: `expense` or `entry` says which record it was, when there is one."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="warranties")
+    name = models.CharField(_("What did you buy?"), max_length=120)
+    bought_on = models.DateField(_("Bought on"))
+    until = models.DateField(_("Last day of the warranty"))
+    receipt = models.FileField(_("Photo of the receipt"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    file = models.FileField(_("Photo of the warranty card"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    shop_name = models.CharField(_("Shop or company"), max_length=120, blank=True, default="")
+    phone = models.CharField(_("Phone for repairs"), max_length=30, blank=True, default="")
+    price = models.DecimalField(_("Price"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[above_zero])
+    serial_no = models.CharField(_("Serial or model number"), max_length=80, blank=True, default="")
+    note = models.TextField(_("Note"), blank=True, default="")
+    expense = models.ForeignKey(Expense, on_delete=models.SET_NULL, null=True, blank=True, related_name="warranties", verbose_name=_("Expense"))
+    entry = models.ForeignKey("cards.CardEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="warranties", verbose_name=_("Card record"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("warranty"), _("warranties")
+        ordering = ["until", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
 def _add_months(d, months):
     month_index = d.month - 1 + months
     year = d.year + month_index // 12

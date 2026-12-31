@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, warranties
 
 urlpatterns = [
     path("dashboard/", views.dashboard_view, name="expense_dashboard"),
@@ -17,6 +17,10 @@ urlpatterns = [
     path("categories/<int:pk>/toggle-active/", views.category_toggle_active_view, name="category_toggle_active"),
     path("categories/import/", views.category_import_view, name="category_import"),
     path("categories/import/template/", views.category_import_template_view, name="category_import_template"),
+    path("warranties/", warranties.list_view, name="warranty_list"),
+    path("warranties/add/", warranties.create_view, name="warranty_create"),
+    path("warranties/<int:pk>/edit/", warranties.edit_view, name="warranty_edit"),
+    path("warranties/<int:pk>/delete/", warranties.delete_view, name="warranty_delete"),
     path("recurring/", views.recurring_expense_list_view, name="recurring_expense_list"),
     path("recurring/add/", views.recurring_expense_create_view, name="recurring_expense_create"),
     path("recurring/<int:pk>/edit/", views.recurring_expense_edit_view, name="recurring_expense_edit"),

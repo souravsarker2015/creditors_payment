@@ -914,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "year_page_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "year_page_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -944,6 +944,7 @@ class NotifySettingsForm(forms.ModelForm):
             "pay_day_days": _("Days after an income, in the bell of those who owe someone: who to pay this month, and how much. 0: never."),
             "pay_month_days": _("Days at the start of a month, to those with an amount a month on “When will you be clear?”: what they paid back, and whether their clear day moved. 0: never."),
             "agree_days": _("After they asked a creditor or a shop to wait longer. If the answer is no, the plan is made to fit. 0: never."),
+            "warranty_days": _("In the bell, so a fault can still be repaired for free. Again 3 days before. 0: never."),
             "year_page_days": _("Days at the start of January. 0: never."),
             "balance_check_days": _("Days since anyone matched their wallets and cards to the real thing: then the bell asks. 0: never."),
             "room_days": _("Under the amount, and in the box where you give a day: is the money there, with what's due in these days still covered?"),
@@ -971,7 +972,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("month_files_most", "notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "year_page_days"))
+        return _keep_saved(self, ("month_files_most", "notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "year_page_days"))
 
 
 class CardUseSettingsForm(forms.ModelForm):
@@ -1140,6 +1141,33 @@ class StatusApiForm(forms.ModelForm):
         except ValueError:
             raise forms.ValidationError(_("That isn't a list of IP addresses. Write them like 203.0.113.7, or 198.51.100.0/24 for a range."))
         return ", ".join(str(n) if n.num_addresses > 1 else str(n.network_address) for n in nets)
+
+
+TRIAL_FIELDS = ("trial_day", "trial_hour", "trial_tell")
+
+
+class TrialForm(forms.ModelForm):
+    """The weekly trial of the newest backup (apps/core/backup_trial.py): which day, what time."""
+
+    class Meta:
+        from .models import ServerSettings
+
+        model = ServerSettings
+        fields = TRIAL_FIELDS
+        help_texts = {"trial_hour": _("Best when nobody uses the app: it keeps the server busy for a minute or two."),
+                      "trial_tell": _("If something is wrong, you're always told, in the bell.")}
+
+    def __init__(self, *args, **kwargs):
+        from django.utils.dates import WEEKDAYS
+
+        super().__init__(*args, **kwargs)
+        self.fields["trial_day"].choices = [("", _("Off: don't try backups"))] + sorted(WEEKDAYS.items())
+        for name in TRIAL_FIELDS:
+            self.fields[name].hide_optional = True
+            self.fields[name].required = False
+
+    def clean(self):
+        return _keep_saved(self, ("trial_hour",))
 
 
 DOOR_FIELDS = ("door_tries", "door_minutes")

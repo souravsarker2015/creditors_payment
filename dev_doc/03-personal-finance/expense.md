@@ -9,6 +9,7 @@
 - **ExpenseCategory:** `user`, `name`, `icon` (emoji), `color` (৬টি), `is_active`।
 - **Expense:** `user`, `category` (ঐচ্ছিক; ফাঁকা = "General"), `amount`, `wallet`, `receipt`, `date`, `note`, `recurring_source`।
 - **RecurringExpense:** [recurring-schedules.md](recurring-schedules.md)।
+- **Warranty:** [রসিদ ও ওয়ারেন্টি](warranties.md)। খরচের ⋮ মেনু থেকে যোগ হয়।
 
 ## বিজনেস লজিক
 

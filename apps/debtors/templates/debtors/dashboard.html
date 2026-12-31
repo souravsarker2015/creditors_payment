@@ -130,6 +130,7 @@
       <dl class="trend-sum">
         <div><dt>{% translate "Lent" %}</dt><dd>{{ out_12|money }}</dd></div>
         <div><dt>{% translate "Received" %}</dt><dd style="color: var(--status-good);">{{ in_12|money }}</dd></div>
+        {% if let_12 %}<div><dt>{% translate "You let it go" %}</dt><dd>{{ let_12|money }}</dd></div>{% endif %}
         <div><dt>{% translate "Owed to you change" %}</dt><dd style="color: {% if net_12 > 0 %}var(--status-info){% else %}var(--status-good){% endif %};">{{ net_12|signed_money }}</dd></div>
       </dl>
     </div>

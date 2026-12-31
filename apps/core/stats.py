@@ -150,10 +150,11 @@ def ledger_extras(*, entities, transactions, out_type, in_type, out_attr, in_att
             remaining_rows.append((e.name, out - back, url))
         if back > 0:
             back_rows.append((e.name, back, url))
+    let_12 = total(transactions.filter(let_go=True, date__gte=last_n_month_starts()[0]), "amount")
     return {
         "progress_pct": min(100, int(sum_in / sum_out * 100)) if sum_out > 0 else 0,
         "out_month": month_compare(transactions.filter(transaction_type=out_type)),
-        "in_month": month_compare(transactions.filter(transaction_type=in_type)),
+        "in_month": month_compare(transactions.filter(transaction_type=in_type, let_go=False)),
         "rank_remaining": ranked(remaining_rows),
         "rank_back": ranked(back_rows),
         "open_count": open_count,
@@ -161,7 +162,8 @@ def ledger_extras(*, entities, transactions, out_type, in_type, out_attr, in_att
         "overdue_count": len(overdue),
         "out_12": _dsum(trend_out),
         "in_12": _dsum(trend_in),
-        "net_12": _dsum(trend_out) - _dsum(trend_in),
+        "let_12": let_12,                          # let go of (core/let_go.py): no money moved, but the balance went down by it
+        "net_12": _dsum(trend_out) - _dsum(trend_in) - let_12,
     }
 
 

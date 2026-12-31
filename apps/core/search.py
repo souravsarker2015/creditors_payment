@@ -65,6 +65,7 @@ PAGES = [
     (gettext_noop("Home"), "home", "personal", ""),
     (gettext_noop("This week"), "week", "personal", "to do seven days bills today tomorrow late what now"),
     (gettext_noop("Upcoming money"), "upcoming", "personal", ""),
+    (gettext_noop("A month without income"), "no_income", "personal", "job loss lost unemployed salary late emergency runway how long money lasts survive"),
     (gettext_noop("Money report"), "money_report", "personal", ""),
     (gettext_noop("Your year"), "year", "personal", "whole year end january december best month next year budgets last year summary"),
     (gettext_noop("Net Worth"), "networth", "personal", ""),
@@ -120,7 +121,7 @@ def _personal(user, text):
     from apps.contributors.models import Contributor
     from apps.creditors.models import Creditor
     from apps.debtors.models import Debtor
-    from apps.expense.models import Expense
+    from apps.expense.models import Expense, Warranty
     from apps.goals.models import SavingsGoal
     from apps.household.models import HouseholdMember
     from apps.income.models import IncomeSource
@@ -152,6 +153,8 @@ def _personal(user, text):
         other.hits.append(Hit(s.name, _("Income source"), _url("income_source_detail", s.pk), "arrow-down"))
     for g in SavingsGoal.objects.filter(_q(text, "name", "note"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(g.name, _("Savings goal"), _url("goal_detail", g.pk), "flag"))
+    for w in Warranty.objects.filter(_q(text, "name", "shop_name", "serial_no", "note"), user=user)[:PER_GROUP]:
+        other.hits.append(Hit(w.name, " · ".join((_("Warranty"), _("until %(d)s") % {"d": f"{w.until:%d %b %Y}"})), _url("warranty_edit", w.pk), "shield"))
     for e in Expense.objects.filter(_q(text, "note", "category__name"), user=user).select_related("category").order_by("-date")[:PER_GROUP]:
         other.hits.append(Hit(f"{e.category} · {_money(e.amount)}", " · ".join(x for x in (_("Expense"), f"{e.date:%d %b %Y}", (e.note or "")[:60]) if x),
                               _url("expense_edit", e.pk), "arrow-up"))

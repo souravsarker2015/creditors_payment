@@ -14,6 +14,7 @@ CREDITORS = (gettext_lazy("People you owe (creditors)"), [
     ("pick:repay", N_("I paid back"), N_("Record money you gave back"), "arrow-up", "repaid payment record"),
     ("creditor_list?due=late", N_("Late to pay back"), N_("Creditors whose day has passed"), "alert", "overdue due date"),
     ("pay_back", N_("When will you be clear?"), N_("One amount a month: who to pay first, and the month you owe nobody"), "target", "pay back plan debt free loan finish date snowball interest first clear"),
+    ("extra_money", N_("Extra money came"), N_("Split a bonus or a gift between your bills, who you owe and your savings"), "gift", "bonus gift eid windfall sold split share sooner clear"),
     ("people_on_time_me", N_("How you pay"), N_("Card bills, creditors and shops: how often you paid on time"), "trophy", "my late record score streak on time"),
     ("creditor_categories", N_("Creditor categories"), N_("Family, bank, friends… the names you pick from"), "tag", "group type"),
     ("people_order:creditor", N_("Order of your creditors"), N_("Give them serial numbers: the list, Excel and PDF follow your order"), "list", "serial number sort arrange position"),
@@ -49,6 +50,7 @@ TOGETHER = (gettext_lazy("All of them together"), [
     ("message_words", N_("Your own words"), N_("How your WhatsApp and SMS messages say it, in Bangla and in English"), "edit", "message text reminder whatsapp sms wording template"),
     ("week", N_("This week"), N_("Everything to do with your money in the next 7 days, one tap each"), "doc-check", "to do bills today tomorrow late"),
     ("upcoming", N_("Upcoming money"), N_("What's coming in and going out, day by day"), "calendar", "due date reminder forecast"),
+    ("no_income", N_("A month without income"), N_("How long your money lasts, what can't wait, and whom to ask for more time"), "shield", "job loss lost unemployed salary late emergency runway bad day survive"),
     ("money_report", N_("Money report"), N_("Every part of your money on one page"), "note", "pdf print summary"),
     ("year", N_("Your year"), N_("The whole year on one page, and budgets for the next one"), "sparkles", "end january best month budget last"),
     ("card_merchants", N_("Card merchants"), N_("Who holds your card money"), "banknotes", "merchant qr"),
@@ -62,7 +64,7 @@ SHORT = {
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
     "people_order:creditor": N_("Order"), "people_order:debtor": N_("Order"), "people_order:shop": N_("Order"),
     "file_look:creditors": N_("Files"), "file_look:debtors": N_("Files"), "file_look:shops": N_("Files"),
-    "people_remind": N_("Remind"), "message_words": N_("Your words"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "pay_back": N_("Clear by"), "pay_me_back": N_("Back by"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "message_words": N_("Your words"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "pay_back": N_("Clear by"), "extra_money": N_("Extra money"), "no_income": N_("No income"), "pay_me_back": N_("Back by"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 
@@ -78,7 +80,7 @@ def _area(key, one, first, usual, picks, label, more="$^"):
 
 AREAS = (
     _area("creditors", "creditor", CREDITORS, ("dashboard", "creditor_list", "pick:borrow", "pick:repay", "pay_back", "creditor_create", "creditor_list?due=late"),
-          "borrow|repay", gettext_lazy("Creditor pages"), "people_on_time_me|pay_back"),
+          "borrow|repay", gettext_lazy("Creditor pages"), "people_on_time_me|pay_back|extra_money"),
     _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "people_remind", "pay_me_back", "debtor_list?due=late"),
           "lend|collect", gettext_lazy("Debtor pages"), "people_remind|people_on_time|pay_me_back|message_words"),
     _area("shops", "shop", SHOPS, ("shop_dashboard", "shop_list", "pick:shop", "shop_create", "shop_list?due=late"),

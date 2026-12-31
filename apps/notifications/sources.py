@@ -384,6 +384,13 @@ def agreed(user, today, s):
     return agree_bell(user, today, s)
 
 
+def warranties(user, today, s):
+    """A warranty ends soon (expense/warranties.py)."""
+    from apps.expense.warranties import bell
+
+    return bell(user, today, s)
+
+
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
     from apps.wallets.check import overdue, sooner

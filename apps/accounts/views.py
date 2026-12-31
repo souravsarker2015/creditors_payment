@@ -32,7 +32,7 @@ from apps.core.nav import back_to
 from . import alerts, bigstep, history, passkeys, quicklock, safety_mail, sheet, signins, totp, trusted, twofactor
 from .forms import (
     AI_FIELDS, BACKUP_FIELDS, HEALTH_FIELDS, CardUseSettingsForm, JOB_FIELDS, MAIL_FIELDS, OFTEN_FIELDS, AiSettingsForm, BackupSettingsForm, NotifySettingsForm, OftenBackupForm, StatusApiForm, CodeForm, PasswordForm, EmailChangeForm, HealthSettingsForm, JobsSettingsForm, LoginForm, MailSettingsForm, PasswordAndCodeForm,
-    DOOR_FIELDS, DoorForm, LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
+    DOOR_FIELDS, DoorForm, TRIAL_FIELDS, TrialForm, LIMIT_FIELDS, SMS_FIELDS, TEXT_FIELDS, WA_FIELDS, SmsForm, TextLimitForm, WhatsAppForm, BackupLockForm, DriveForm, DriveKeepForm, LimitsForm, ProfileForm, SecuritySettingsForm, SignupForm, ThrottledPasswordResetForm, TwoFactorVerifyForm, UserAdminForm,
     UserCreateForm, email_taken, signup_counted, signup_limited,
 )
 from .models import (
@@ -816,6 +816,7 @@ def server_settings_view(request):
     card_use_form = CardUseSettingsForm(instance=s, prefix="carduse")
     status_form = StatusApiForm(instance=s, prefix="status")
     door_form = DoorForm(instance=s, prefix="door")
+    trial_form = TrialForm(instance=s, prefix="trial")
     limits_form = LimitsForm(instance=s, prefix="limits", request=request)
     lock_form = BackupLockForm(prefix="lock")
     drive_form = DriveForm(instance=s, prefix="drive")
@@ -1000,6 +1001,15 @@ def server_settings_view(request):
                     messages.success(request, _("Saved. A backup will be emailed every %(day)s at %(time)s.") % {
                         "day": obj.get_backup_day_display(), "time": obj.get_backup_hour_display()})
                 return redirect(reverse("server_settings") + "#backup")
+        elif action == "trial":
+            trial_form = TrialForm(request.POST, instance=s, prefix="trial")
+            if trial_form.is_valid():
+                obj = trial_form.save(commit=False)
+                obj.updated_by = request.user
+                obj.save(update_fields=[*TRIAL_FIELDS, "updated_at", "updated_by"])
+                messages.success(request, _("Saved. Backups aren't tried by themselves.") if obj.trial_day is None else
+                                 _("Saved. The newest backup is tried every %(day)s from %(time)s.") % {"day": obj.get_trial_day_display(), "time": obj.get_trial_hour_display()})
+                return redirect(reverse("server_settings") + "#trial")
         elif action == "backup_now":
             return _email_backup_now(request)
         elif action == "often":
@@ -1050,7 +1060,7 @@ def server_settings_view(request):
                 messages.error(request, _("The worker isn't running, so it can't be asked. The pages are sending meanwhile."))
             return redirect(reverse("server_settings") + "#jobs")
     from apps.core import backup as bk
-    from apps.core import backup_mail
+    from apps.core import backup_mail, backup_trial
 
     smtp = mailer.smtp_config(s)
     found = bk.server_backups()
@@ -1073,7 +1083,7 @@ def server_settings_view(request):
                       "merchant promises": _("merchants past their give-back time"),
                       "card warnings": _("card emails"), "security summaries": _("security summaries"), "money reminders": _("money reminders"),
                       "farm summaries": _("farm summaries"), "work emails": _("work emails"),
-                      "weekly backup": _("backup emailed"), "regular backup": _("regular backup emailed"),
+                      "weekly backup": _("backup emailed"), "backup trial": _("backup tried"), "regular backup": _("regular backup emailed"),
                       "notifications": _("notifications"),
                       "trusted people": _("trusted person reminders"), "month emails": _("month emails"),
                       "upkeep": _("old things tidied"), "morning summary": _("morning summaries"), "pay plans": _("pay plans made ready")},
@@ -1085,7 +1095,7 @@ def server_settings_view(request):
         "ai_form": ai_form, "ai": _ai_status(s),
         "notify_form": notify_form, "card_use_form": card_use_form, "no_holidays": _no_holidays(s), "status_form": status_form, "server": _server_now(), "site_cert": _site_cert(),
         "site_name": site_name.state(request), "site_check": site_check,
-        "door_form": door_form, "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
+        "door_form": door_form, "trial_form": trial_form, "trial": backup_trial.view(s, request.user), "limits_form": limits_form, "limit_events": _limit_events(), "shut_out": _shut_out(),
         **_blocks(s),
         "sms_form": sms_form, "wa_form": wa_form, "text_form": text_form, "texts": _text_state(),
         "drive_form": drive_form, "drive_keep_form": DriveKeepForm(instance=ServerSettings.current(), prefix="drivekeep"),

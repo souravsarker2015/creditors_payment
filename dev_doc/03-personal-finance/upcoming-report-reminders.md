@@ -23,6 +23,8 @@
 
 তারিখ ছাড়া বাকি আলাদা করে "undated" হিসেবে গোনা হয়।
 
+পাতার নিচ থেকে: [আয় না এলে কী হবে](no-income.md)।
+
 ## Money report (`report/`)
 
 `?month=YYYY-MM` বা `?year=YYYY`।

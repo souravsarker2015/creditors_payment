@@ -9,11 +9,14 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from apps.core.let_go import let_go_view
 from apps.core.pwa import favicon_view, manifest_view, offline_view, robots_view, service_worker_view
 from apps.core.receipts import receipt_view
 from apps.core.search import search_view
 from apps.core.server_status import health_api_view, status_api_view
 from apps.accounts import views as account_views
+from apps.overview import extra_money as overview_extra
+from apps.overview import no_income as overview_no_income
 from apps.overview import pay_me_back as overview_pay_me_back
 from apps.overview import people as overview_people
 from apps.overview import on_time as overview_on_time
@@ -52,6 +55,11 @@ urlpatterns = [
     path("people/pay-back/told/<slug:kind>/<int:pk>/", overview_pay_back.told_view, name="pay_back_told"),
     path("people/pay-back/agree/<slug:kind>/<int:pk>/", overview_pay_back.agree_view, name="pay_back_agree"),
     path("people/pay-me-back/", overview_pay_me_back.pay_me_back_view, name="pay_me_back"),
+    path("people/extra/", overview_extra.extra_view, name="extra_money"),
+    path("people/extra/save/", overview_extra.extra_save_view, name="extra_money_save"),
+    path("upcoming/no-income/", overview_no_income.no_income_view, name="no_income"),
+    path("upcoming/no-income/save/", overview_no_income.no_income_save_view, name="no_income_save"),
+    path("people/let-go/<slug:kind>/<int:pk>/", let_go_view, name="people_let_go"),
     path("people/room/", overview_room.room_view, name="people_room"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),
     path("people/remind/<slug:kind>/<int:pk>/", overview_remind.reminded_view, name="people_reminded"),

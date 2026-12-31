@@ -36,8 +36,8 @@ from .models import Kind, Level, Notification
 log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
-CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
-                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:", "pay-day:", "pay-month:", "agree:")
+CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "trial:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:", "pay-day:", "pay-month:", "agree:", "warranty:")
 DUE_KINDS = ("due", "plan", "bill", "said", "mine")          # forecast items that need someone to act (not regular income/spending)
 
 
@@ -217,6 +217,9 @@ def _for_admins(user, s):
     if often:
         out.append((Kind.APP, Level.CRITICAL if s.backup_often_error else Level.WARN, _("The regular backup email isn't going out"), often,
                     reverse("server_settings") + "#often", f"often-late:{timezone.localdate().isoformat()}"))
+    from apps.core import backup_trial
+
+    out += backup_trial.bell(s)
     if s.drive_error and s.drive_on:
         out.append((Kind.APP, Level.WARN, _("The backup copy to Google Drive isn't going"), s.drive_error,
                     reverse("server_settings") + "#drive", f"drive:{timezone.localdate().isoformat()}"))
@@ -303,6 +306,7 @@ def scan(user, today=None, s=None):
                           ("pay-day", lambda: sources.pay_day(user, today, s)),
                           ("pay-month", lambda: sources.pay_month(user, today, s)),
                           ("agreed", lambda: sources.agreed(user, today, s)),
+                          ("warranties", lambda: sources.warranties(user, today, s)),
                           ("balances", lambda: sources.balances(user, today, s)),
                           ("year", lambda: sources.year(user, today, s)),
                           ("family", lambda: sources.family(user, today, s)),

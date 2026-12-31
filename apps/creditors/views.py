@@ -123,7 +123,7 @@ def dashboard_view(request):
     # Rolling 12-month Borrowed vs Repaid trend.
     month_starts = _last_12_month_starts()
     monthly_totals = (
-        Transaction.objects.filter(creditor__in=creditors_base_qs, date__gte=month_starts[0])
+        Transaction.objects.filter(creditor__in=creditors_base_qs, date__gte=month_starts[0], let_go=False)
         .annotate(month=TruncMonth("date"))
         .values("month", "transaction_type")
         .annotate(total=Sum("amount"))

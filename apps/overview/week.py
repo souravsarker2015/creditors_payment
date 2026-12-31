@@ -110,10 +110,10 @@ def _settled(user, today):
     from apps.shops.models import Transaction as Baki
 
     since = {"date__gt": today - timedelta(days=7), "date__lte": today}
-    out = [Transaction.objects.filter(creditor__user=user, transaction_type=Transaction.REPAY, **since),
-           Baki.objects.filter(shop__user=user, transaction_type=Baki.PAYMENT, **since),
+    out = [Transaction.objects.filter(creditor__user=user, transaction_type=Transaction.REPAY, let_go=False, **since),
+           Baki.objects.filter(shop__user=user, transaction_type=Baki.PAYMENT, let_go=False, **since),
            CardEntry.objects.filter(card__user=user, kind=EntryKind.PAY, **since)]
-    back = [Lent.objects.filter(debtor__user=user, transaction_type=Lent.RECEIVE, **since),
+    back = [Lent.objects.filter(debtor__user=user, transaction_type=Lent.RECEIVE, let_go=False, **since),
             MerchantReturn.objects.filter(merchant__user=user, **since)]
 
     def add(asked):

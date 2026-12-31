@@ -39,6 +39,8 @@ def backup_home_view(request):
 
     from apps.accounts.models import ServerSettings
 
+    from . import backup_trial
+
     counts = bk.current_counts()
     copies = bk.server_backups()
     last = next((b for b in copies if not b["automatic"]), None)
@@ -50,6 +52,7 @@ def backup_home_view(request):
         "last": last,
         "last_days": (timezone.now() - last["when"]).days if last else None,
         "weekly": ServerSettings.current(),
+        "trial": backup_trial.view(ServerSettings.current(), request.user),
     })
 
 
@@ -88,6 +91,22 @@ def backup_delete_view(request, name):
         request.deleted_label = name
         messages.success(request, _("Deleted %(name)s.") % {"name": name})
     return redirect("backup_home")
+
+
+@site_admin_required
+@require_POST
+def backup_try_view(request):
+    """Restore the newest backup in an empty test place, and compare (backup_trial.py)."""
+    from . import backup_trial
+
+    result = backup_trial.ask()
+    if result is None:
+        messages.info(request, _("The server is trying it now. It takes a minute or two, and the answer comes on this page."))
+    elif result["ok"]:
+        messages.success(request, _("Your backup would bring everything back."))
+    else:
+        messages.error(request, backup_trial.why(result))
+    return redirect(reverse("backup_home") + "#trial")
 
 
 def _stage(request, source):

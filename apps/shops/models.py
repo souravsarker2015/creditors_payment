@@ -159,12 +159,18 @@ class Transaction(models.Model):
                                verbose_name=_("Wallet"))
     receipt = models.FileField(_("Receipt photo"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS,
                                help_text=_("Optional: a photo of the memo, slip or signed paper."))
+    let_go = models.BooleanField(default=False, editable=False)       # nobody will pay this part: no money moved (core/let_go.py)
     date = models.DateField(verbose_name=_("Date"))
     note = models.TextField(blank=True, default="", verbose_name=_("Note"))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-date", "-created_at"]
+
+    def get_transaction_type_display(self):
+        from apps.core.let_go import label
+
+        return label(self, "shop")
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} ৳{self.amount} — {self.shop.name}"

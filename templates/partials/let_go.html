@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}On the page of someone with money open between you: it won't all be paid (core/let_go.py). Needs: kind, pk, remaining.{% endcomment %}
+{% if remaining > 0 %}<details class="card lg-card">
+  <summary>{% include "partials/icon.html" with name="heart" %}<span><b>{% if kind == "debtor" %}{% translate "Won't they pay it all back?" %}{% elif kind == "shop" %}{% translate "Did the shop give a discount?" %}{% else %}{% translate "Did they let you off some of it?" %}{% endif %}</b><small>{% if kind == "debtor" %}{% translate "Let go of what you won't get." %}{% elif kind == "shop" %}{% translate "Take it off what you owe." %}{% else %}{% translate "Take it off what you owe." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <form method="post" action="{% url 'people_let_go' kind pk %}" class="card-body form-stack">{% csrf_token %}
+    <div><label class="label" for="lg-amount">{% translate "How much?" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="lg-amount" class="form-input" type="number" name="amount" inputmode="decimal" step="0.01" min="0.01" max="{{ remaining|floatformat:'2u' }}" value="{{ remaining|floatformat:'2u' }}" required></div></div>
+    <div><label class="label" for="lg-note">{% translate "Note" %} <span class="optional">{% translate "(optional)" %}</span></label><input id="lg-note" class="form-input" type="text" name="note" maxlength="300"></div>
+    <p class="help">{% if kind == "debtor" %}{% translate "It isn't counted as money that came back, and your wallets don't change. You can delete it later like any entry." %}{% else %}{% translate "It isn't counted as money you paid, and your wallets don't change. You can delete it later like any entry." %}{% endif %}</p>
+    <button class="btn btn-secondary btn-block">{% if kind == "debtor" %}{% translate "Let it go" %}{% else %}{% translate "Take it off what I owe" %}{% endif %}</button>
+  </form>
+</details>{% endif %}

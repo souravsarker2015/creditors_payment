@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}One person to give a new day, the message ready (pay_back.Tell). Needs: t, today, lang; the page has remind_js, round_js and promise_box.{% endcomment %}
+<li class="ledger-row remind-row" id="tell-{{ t.who.kind }}-{{ t.who.person.pk }}" data-remind-row>
+  <span class="ledger-icon" data-tone="{% if t.who.due < today %}critical{% else %}warn{% endif %}">{% if t.who.kind == "shop" %}{% include "partials/icon.html" with name="cart" %}{% else %}{% include "partials/icon.html" with name="users" %}{% endif %}</span>
+  <div class="ledger-main">
+    <div class="rr-head"><p class="ledger-title"><a href="{{ t.who.url }}" class="hover:underline">{{ t.who.name }}</a> <span class="remind-done">{% include "partials/icon.html" with name="check" %}{% translate "Told. The new day is kept" %}</span></p>
+      <strong class="rr-amount">{{ t.who.left|money }}</strong></div>
+    <p class="ledger-meta">{% if t.who.due < today %}<span class="tone-critical">{% blocktranslate with d=t.who.due|date:"j M" %}was due {{ d }}{% endblocktranslate %}</span>{% elif t.who.said %}{% blocktranslate with d=t.who.due|date:"j M" %}you said {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=t.who.due|date:"j M" %}due {{ d }}{% endblocktranslate %}{% endif %} · <b>{% blocktranslate with d=t.day|date:"j M Y" %}new day: {{ d }}{% endblocktranslate %}</b></p>
+    <div class="remind-acts">
+      <a href="{{ t.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" data-remind="{{ t.url }}" aria-label="{% translate 'WhatsApp' %}: {{ t.who.name }}">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>
+      {% if t.message.number %}<a href="{{ t.message.sms }}" class="btn btn-soft btn-sm" data-remind="{{ t.url }}" aria-label="{% translate 'SMS' %}: {{ t.who.name }}">{% include "partials/icon.html" with name="mail" %}{% translate "SMS" %}</a>{% endif %}
+      {% url 'people_promise' t.who.kind t.who.person.pk as promise_url %}{% include "partials/promise_btn.html" with url=promise_url name=t.who.name amount=t.who.left mine=True cls="btn btn-ghost btn-sm" %}
+    </div>
+    <button type="button" class="link rr-undo" data-remind-undo="{{ t.url }}">{% translate "I didn't send it" %}</button>
+    <details class="rr-msg"><summary>{% translate "See the message" %}</summary>
+      <p lang="{{ lang }}">{{ t.message.text|linebreaksbr }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" data-rr-copy="{{ t.message.text }}" data-done="{% translate 'Message copied. Paste it anywhere.' %}">{% include "partials/icon.html" with name="copy" %}{% translate "Copy message" %}</button></details>
+  </div>
+</li>

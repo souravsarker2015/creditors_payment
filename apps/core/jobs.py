@@ -418,6 +418,10 @@ def _due_jobs(s, now, quiet=False):
     # a new day (or a new version) is a new pay plan: ready before it's opened. Each hour, for what the jobs changed: one that's the same costs little
     if cache.add(f"jobs:plans:{today}:{now.hour}:{plans.code()}", 1, 60 * 70):
         yield "pay plans", plans.warm_all
+    if s.trial_due(now) and cache.add(f"jobs:trial:{today}:{now.hour}", 1, 60 * 70):       # no email in it: quiet hours are the best time
+        from . import backup_trial
+
+        yield "backup trial", backup_trial.weekly
     # the regular backup: at night only if the admin lets it; a failure is tried again the next hour
     if s.often_due(now) and (not quiet or s.backup_often_quiet) and cache.add(f"jobs:often:{today}:{now.hour}", 1, 60 * 70):
         yield "regular backup", lambda: backup_mail.run_often(now)

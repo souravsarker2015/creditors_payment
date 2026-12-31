@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Receipts and warranties" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="{ q: '' }">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "Receipts and warranties" %}</h1>
+      <p class="page-subtitle">{% translate "What you bought that can be repaired for free, with its receipt. You're told before a warranty ends." %}</p>
+    </div>
+    {% if total %}<div class="page-actions"><a href="{% url 'warranty_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Keep a warranty" %}</a></div>{% endif %}
+  </header>
+  {% if not total %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="shield" %}</div>
+    <h3 class="empty-title">{% translate "Nothing kept yet" %}</h3>
+    <p class="empty-text">{% translate "Bought a phone, a fan or a fridge? Take a photo of its receipt here. When something breaks, you'll have it, and you'll know if the repair is still free." %}</p>
+    <a href="{% url 'warranty_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Keep a warranty" %}</a>
+    <p class="help mt-3">{% blocktranslate %}Already wrote it down as a spend? Tap ⋮ beside it, then “It has a warranty”.{% endblocktranslate %} <a class="link" href="{% url 'expense_list' %}">{% translate "Your spending" %}</a></p>
+  </div>
+  {% else %}
+  {% if running %}<p class="wr-sum">{% include "partials/icon.html" with name="shield" %}<span>{% blocktranslate count n=running %}{{ n }} thing you own is still covered.{% plural %}{{ n }} things you own are still covered.{% endblocktranslate %}{% if worth %} {% blocktranslate with a=worth|money %}Together they cost {{ a }}.{% endblocktranslate %}{% endif %}</span></p>{% endif %}
+  {% if many %}<div class="input-icon">{% include "partials/icon.html" with name="search" %}<input type="search" class="form-input" x-model="q" placeholder="{% translate 'Find by name or shop' %}" aria-label="{% translate 'Find by name or shop' %}"></div>{% endif %}
+  {% for g in groups %}
+  <details class="card wr-group" {% if g.key != "over" or groups|length == 1 %}open{% endif %}>
+    <summary><h2 class="card-title">{{ g.name }}</h2><span>{{ g.rows|length }}</span>{% include "partials/icon.html" with name="chevron-right" %}</summary>
+    <ul class="wr-list">
+      {% for r in g.rows %}{% with w=r.w %}
+      <li data-tone="{{ g.key }}" data-find="{{ w.name|lower }} {{ w.shop_name|lower }} {{ w.serial_no|lower }}" x-show="!q || $el.dataset.find.includes(q.trim().toLowerCase())">
+        {% if w.receipt %}<a class="wr-thumb" href="{% url 'receipt_view' 'warranty' w.pk %}" target="_blank" rel="noopener" aria-label="{% translate 'See the receipt' %}">{% if w.receipt.name|slice:"-4:"|lower == ".pdf" %}{% include "partials/icon.html" with name="note" %}{% else %}<img src="{% url 'receipt_view' 'warranty' w.pk %}?small=1" alt="" loading="lazy" width="56" height="56">{% endif %}</a>
+        {% else %}<a class="wr-thumb is-empty" href="{% url 'warranty_edit' w.pk %}" aria-label="{% translate 'Add the receipt photo' %}">{% include "partials/icon.html" with name="plus" %}</a>{% endif %}
+        <div class="wr-main">
+          <p class="wr-name"><a href="{% url 'warranty_edit' w.pk %}">{{ w.name }}</a></p>
+          <p class="wr-when"><b>{{ r.left }}</b> · {% blocktranslate with d=w.until|date:"j M Y" %}until {{ d }}{% endblocktranslate %}</p>
+          <span class="wr-bar" aria-hidden="true"><i style="width: {{ r.pct }}%"></i></span>
+          <p class="wr-meta">{% blocktranslate with d=w.bought_on|date:"j M Y" %}Bought {{ d }}{% endblocktranslate %}{% if w.shop_name %} · {{ w.shop_name }}{% endif %}{% if w.price %} · {{ w.price|money }}{% endif %}{% if w.serial_no %} · {{ w.serial_no }}{% endif %}</p>
+          {% if w.note %}<p class="wr-meta">{{ w.note }}</p>{% endif %}
+          {% if w.phone or w.file or not w.receipt %}<p class="wr-acts">
+            {% if w.phone %}<a href="tel:{{ w.phone }}" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="phone" %}{% translate "Call for repair" %}</a>{% endif %}
+            {% if w.file %}<a href="{% url 'receipt_view' 'warranty-card' w.pk %}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="shield" %}{% translate "Warranty card" %}</a>{% endif %}
+            {% if not w.receipt %}<a href="{% url 'warranty_edit' w.pk %}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="upload" %}{% translate "Add the receipt photo" %}</a>{% endif %}
+          </p>{% endif %}
+        </div>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
