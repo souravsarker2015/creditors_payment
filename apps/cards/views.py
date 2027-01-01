@@ -67,9 +67,9 @@ from . import usdfix as uf
 from . import watch as wt
 from .bankdays import Days
 from .money import where as where_now
-from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
+from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, PayRoute, PointsMove, RefundWait, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, OfferKind, PayRoute, PointsMove, RefundWait, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -303,7 +303,7 @@ def dashboard_view(request):
         # what the rest of this page doesn't already show: bills to pay and merchant money have their own lists
         "soon": [x for x in soon if x.kind in ("bill", "best", "annual", "expiry") or (x.kind == "due" and not x.known)][:3],
         "record": sv.pay_record(states, today),
-        "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit), ZERO) if limit else None,   # what you can still use
+        "owed": owed, "limit": limit, "available": sum((max(s.available, ZERO) for s in active if s.card.limit and s.card.usable), ZERO) if limit else None,   # what you can still use
         "used_pct": max(0, min(100, int(sum((s.used for s in active if s.card.limit), ZERO) * 100 / limit))) if limit else None,
         "billed": sum((s.to_pay.left for s in to_pay), ZERO),
         "to_pay": to_pay,
@@ -347,7 +347,7 @@ def _dash_tabs(request, today, month_start, states, active, merchants, owing, pr
         return out
 
     use_today = _Later(lambda: sv.use_today(states, today)[:4])
-    deals = _Later(lambda: of.live(user, today))
+    deals = _Later(lambda: [x for x in of.live(user, today) if not x.used_up])
     waivers = _Later(lambda: sv.waivers(user, today))
     waive = _Later(lambda: sv.waive_totals(waivers()))
     series = _Later(lambda: sv.series(states, today))
@@ -417,12 +417,13 @@ def card_list_view(request):
         return respond(cards_report(request.user, rows, today), wanted(request), request)
     active = [r for r in rows if r["c"].is_active]
     limit = sum((r["c"].limit or ZERO for r in active), ZERO)
+    open_limit = sum((r["c"].limit or ZERO for r in active if r["c"].usable), ZERO)          # not a blocked card's, nor one being closed
     return render(request, "cards/list.html", {
         "rows": rows, "today": today, "js": [r["js"] for r in rows], "numbered": numbered,
         "n_active": len(active), "n_stopped": len(rows) - len(active),
         "owed": sum((max(r["st"].owed, ZERO) for r in rows), ZERO),
-        "limit": limit,
-        "available": sum((max(r["st"].available, ZERO) for r in active if r["c"].limit), ZERO) if limit else None,
+        "limit": open_limit,
+        "available": sum((max(r["st"].available, ZERO) for r in active if r["c"].limit and r["c"].usable), ZERO) if open_limit else None,
         "billed": sum((r["st"].to_pay.left for r in rows if r["st"].to_pay), ZERO),
     })
 
@@ -803,7 +804,7 @@ def plan_view(request):
         "overs": [st for st in active if st.over > 0],
         "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_emi": try_emi,
         "emi_tip": ec.tip(plan, today, 31),
-        "try_cards": _try_cards(active), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
+        "try_cards": _try_cards([s for s in active if s.card.usable]), "asks": pl.merchant_asks(request.user, today, data), "remind": _remind(request),
         "came": sl.ask(request.user, today, profile, setup, plan), "quiet": sl.stopped(data),
         **_said(request, request.user, today, data, merchants, plan),
         "usual": ans["usual"],
@@ -1099,7 +1100,7 @@ def today_view(request):
     return render(request, "cards/today.html", {
         "today": today, "plan": plan, "has_cards": bool(states), "set": "monthly" in data, "ai_ready": core_ai.ready(),
         "goal": _goal_offer(request.user, plan, today) if plan and "monthly" in data else None,
-        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards(active), "try_emi": try_emi,
+        "whatif": whatif, "try_card": try_card, "try_amount": try_amount, "try_cards": _try_cards([s for s in active if s.card.usable]), "try_emi": try_emi,
         "try_action": reverse("card_today"),
         "first": steps[0] if steps else None, "also": steps[1:4], "next": nxt[:3],
         "ahead": min((b for b in plan.bills if b.amount > 0), key=lambda b: b.due, default=None) if plan and not steps and not nxt else None,
@@ -2160,7 +2161,6 @@ def card_detail_view(request, pk):
         "changes": (changes := list(c.changes.all())), "limit_story": care.limit_story(c, changes),
         "subs": care.subscriptions(c),
         "lounge": (lg := care.lounge(c, today)), "lounge_form": LoungeForm(initial={"date": today}) if lg else None,
-        "block_form": BlockForm(initial={"on": today}, card=c) if c.is_active and not c.lost_on else None,
         "new_card_form": NewCardForm(initial={"on": today, "expiry": c.expiry}, card=c) if c.lost_on else None,
         "new_number": care.new_number(c, today) if c.is_active else None,
         "fee_flags": wt.fee_flags(st, today),               # bank charges that look wrong
@@ -2632,7 +2632,7 @@ def _entry_page(request, form, kind, card, obj=None):
     if kind == EntryKind.SPEND and obj is None:      # a purchase today: days to pay on each card, a card giving more, waiting
         usd["buy"] = {str(u.state.card.pk): u.js() for u in sv.use_today(sv.states(user, _today()), _today())}
         usd["today"] = _today().isoformat()
-        usd["offers"] = [o.js() for o in of.live(user, _today())]
+        usd["offers"] = [o.js() for o in of.live(user, _today()) if not o.used_up]
     if kind in (EntryKind.SPEND, EntryKind.MERCHANT, EntryKind.REFUND):     # reward points each card gives for ৳100
         usd["points"] = {str(c.pk): {"per": float(c.points_per), "qr": c.points_on_qr} for c in cards.filter(points_per__isnull=False)}
     if "holder" in form.fields:                # family add-on cards on each card: "Who used it?"
@@ -3118,6 +3118,7 @@ def entry_add_view(request, kind, pk=None):
             messages.info(request, _("The bank's %(rate)s%% fee, %(fee)s, is recorded with it as a bank charge.") % {
                 "rate": f"{e.card.usd_fee_rate.normalize():f}", "fee": dollars(f.usd)})
         _remember_charge(request, e)
+        _offer_used(request, e)
         if request.POST.get("just_linked") and e.kind == EntryKind.CASH and e.wallet and e.wallet.kind == WalletKind.MOBILE \
                 and not MfsLink.objects.filter(card=e.card, wallet=e.wallet).exists():
             _link(request, e.card, e.wallet, timezone.now())
@@ -3142,6 +3143,26 @@ def entry_add_view(request, kind, pk=None):
             return redirect(_next(request, reverse("card_merchant_detail", args=[e.merchant_id])))
         return redirect(_next(request, reverse("card_detail", args=[e.card_id])))
     return _entry_page(request, form, kind, card)
+
+
+def _offer_used(request, e):
+    """"I'm using it", ticked beside an offer at this shop (offers.py): the purchase is tied to it. "no": it wasn't."""
+    raw = request.POST.get("offer", "")
+    if e.kind != EntryKind.SPEND or not raw:
+        return
+    if raw == "no":
+        of.use(e, None)
+        return
+    x = next((x for x in of.live(request.user, _today()) if str(x.offer.pk) == raw and not x.used_up and e.card_id in {c.pk for c in x.cards}
+              and (x.offer.until is None or e.date <= x.offer.until)), None)
+    if x is None:
+        return
+    of.use(e, x.offer)
+    x = of.of_entry(request.user, e, _today())[0]
+    got = next((u.got for u in x.uses if u.entry.pk == e.pk), ZERO)
+    if got:
+        words = _("About %(a)s saved with the offer.") if x.offer.kind == OfferKind.OFF else _("About %(a)s cashback should come for it. Note it on the purchase's page, and you're told if it's late.")
+        messages.info(request, words % {"a": money(got.quantize(Decimal(1)))} + (f" {x.used_text}." if x.offer.total or x.offer.times else ""))
 
 
 def _remember_charge(request, e):
@@ -3422,7 +3443,9 @@ def entry_detail_view(request, pk, sms=None):
     shares = list(e.shares.select_related("addon"))
     share_mine = (e.amount - sum((x.amount for x in shares), ZERO)) if shares else None
     share_mine = share_mine if share_mine and share_mine >= 1 else None     # all of it is theirs (a paisa of rounding left): no "You" line
+    with_offer, may_offer = of.of_entry(request.user, e, today) if e.kind == EntryKind.SPEND else (None, [])
     return render(request, "cards/entry_detail.html", {
+        "with_offer": with_offer, "offer_use": next((u for u in with_offer.uses if u.entry.pk == e.pk), None) if with_offer else None, "may_offer": may_offer[:2],
         "shares": shares, "share_mine": share_mine,
         "rep_price": rep_price, "repeat_url": repeat_url, "emi_url": _emi_url(e, st, on_bill, today),
         "refund_wait": next((w for w in rf.waiting(request.user, today) if w.obj.of_id == e.pk), None) if e.kind == EntryKind.SPEND else None,
@@ -3694,6 +3717,7 @@ def letter_view(request, pk):
 def card_close_view(request, pk):
     """Closing a card for good (closing.py): what to settle first, the letter, the day the bank was asked and its deadline, then closed."""
     from . import letter as lt
+    from . import without as wo
 
     c, today = _card(request, pk), _today()
     here = reverse("card_close", args=[c.pk])
@@ -3727,7 +3751,8 @@ def card_close_view(request, pk):
         "c": c, "st": st, "steps": steps, "ready": cl.ready(steps), "form": form, "due": due, "today": today,
         "left": Days().left(today, due) if due else 0, "late": bool(due and today > due), "close_days": rules.CLOSE_DAYS,
         "settled": sum(1 for s in steps if s.ok), "to_settle": sum(1 for s in steps if s.ok is not None),
-        "langs": lt.LANGS, "lang": lang, "subject": subject, "text": text, "mail_to": c.bank.email if c.bank_id else ""})
+        "langs": lt.LANGS, "lang": lang, "subject": subject, "text": text, "mail_to": c.bank.email if c.bank_id else "",
+        "w": None if c.close_asked else wo.look(request.user, c, today)})
 
 
 def _first_error(form):
@@ -3762,38 +3787,6 @@ def dispute_view(request, pk):
         else:
             messages.error(request, _first_error(form))
     return redirect(back)
-
-
-@login_required
-@require_POST
-def card_lost_view(request, pk):
-    """The card is lost or stolen (`action`): blocked at the bank, found again, or the new one came with its number."""
-    c = _card(request, pk)
-    here = reverse("card_detail", args=[c.pk])
-    action, today = request.POST.get("action"), _today()
-    if action == "found" and care.found(c):
-        messages.success(request, _("Good that it turned up. %(card)s is in use again.") % {"card": c})
-        _make_repeats(request, today)
-    elif action == "new" and c.lost_on:
-        form = NewCardForm(request.POST, card=c)
-        if not form.is_valid():
-            messages.error(request, _first_error(form))
-            return redirect(here + "?tab=details#lost")
-        d = form.cleaned_data
-        care.replaced(c, d["last4"], d["expiry"], d["on"])
-        subs = care.subscriptions(c)
-        messages.success(request, _("The new card is in. Everything recorded, the limit and the bills stay as they were.") + (
-            " " + ngettext("%(n)s subscription still has the old number — see below.", "%(n)s subscriptions still have the old number — see below.",
-                           len(subs)) % {"n": len(subs)} if subs else ""))
-        _make_repeats(request, today)
-    elif action == "block" and c.is_active and not c.lost_on:
-        form = BlockForm(request.POST, card=c)
-        if not form.is_valid():
-            messages.error(request, _first_error(form))
-            return redirect(here + "?tab=details#lost")
-        care.block(c, form.cleaned_data["on"])
-        messages.success(request, _("%(card)s is marked as blocked. It isn't suggested for anything until the new one comes — keep paying its bill.") % {"card": c})
-    return redirect(here + "#lost")
 
 
 @login_required
@@ -3841,21 +3834,6 @@ def lounge_delete_view(request, visit):
     delete_with_undo(request, v, _("Lounge visit of %(d)s deleted.") % {"d": date_format(v.date, "j M Y")},
                      label=f"{v.card.name} · {date_format(v.date, 'j M Y')}", back_url=back)
     return redirect(back)
-
-
-@login_required
-@require_POST
-def limit_nudge_view(request, pk):
-    """“I asked” or “Not now” on asking for a higher limit: either way, not again for six months."""
-    c = _card(request, pk)
-    c.limit_nudged = _today()
-    c.save(update_fields=["limit_nudged"])
-    if request.POST.get("did") == "asked":
-        messages.success(request, _("Good. When the bank raises it, change the limit under Edit card — the app then shows "
-                                    "how much of the new limit you use."))
-    else:
-        messages.info(request, _("All right — the app will remind you again in six months if the bills are still paid on time."))
-    return redirect(_next(request, reverse("card_detail", args=[c.pk])))
 
 
 @login_required
@@ -4499,7 +4477,7 @@ def repeat_move_view(request, rep):
 
     x = get_object_or_404(CardRepeat.objects.select_related("card", "holder"), pk=rep, card__user=request.user)
     to = Card.objects.filter(user=request.user, is_active=True, pk=request.POST.get("card") or 0).first()
-    back = reverse("card_repeats") + f"#rep-{x.pk}"
+    back = _next(request, reverse("card_repeats") + f"#rep-{x.pk}")
     if to is None or to.pk == x.card_id:
         return redirect(back)
     if x.usd and not to.has_usd:

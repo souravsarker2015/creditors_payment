@@ -15,6 +15,9 @@ GROUPS = [
         ("card_dates", N_("Card dates"), N_("When each bill is made and when to pay it"), "calendar", "bill day due statement"),
         ("card_best_day", N_("Best card each day"), N_("The card that gives you the longest time to pay"), "sparkles", "which card use"),
         ("card_travel", N_("Before you travel"), N_("Bills due while you're away, which card to take, and what to tell the bank"), "globe", "trip abroad foreign passport dollar endorsement holiday tour airport lounge"),
+        ("card_lost_any", N_("Lost a card?"), N_("Call the bank, then what to do, step by step"), "shield", "stolen lost block theft thief snatched missing card hotline gd police"),
+        ("card_higher_limit", N_("A higher limit?"), N_("Is it a good time to ask, how much for, and the letter"), "trend", "raise increase limit enhancement credit limit letter bank ask"),
+        ("card_new_offer", N_("A new card on offer?"), N_("Is it worth it for the way you shop, and what to ask before you sign"), "scale", "apply take another card agent sales yearly annual fee free for life lifetime worth compare"),
         ("card_offers", N_("Offers on your cards"), N_("Cashback, discounts and 0% EMI you saved"), "gift", "cashback discount buy one get one"),
         ("card_family", N_("Family cards"), N_("What each family member spent on their add-on card"), "users", "add-on supplementary"),
         ("wallet_check", N_("Check your balances"), N_("What each card really owes and each wallet holds, matched on one page"), "check", "match reconcile correct wrong bank app"),
@@ -68,7 +71,7 @@ GROUPS = [
 # The bar until a person chooses their own (the first four on a phone too), and what else lights each one up.
 USUAL = ("card_dashboard", "card_list", "card_merchants", "card_plan", "card_records", "card_dates", "card_mfs")
 COVERS = {
-    "card_list": r"^card_(detail|pay_less|statement|history|close|offers?|best_day|review|lists|family|travel)$",
+    "card_list": r"^card_(detail|pay_less|statement|history|close|offers?|best_day|review|lists|family|travel|lost|lost_any|limit_nudge|higher_limit|new_offer)$",
     "card_merchants": r"^card_merchant",
     "card_plan": r"^card_(plan|today|practice|check$)",
     "card_match_start": r"^card_match",
@@ -77,7 +80,7 @@ COVERS = {
 }
 # A word or two for each, for the bar.
 SHORT = {
-    "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"), "card_travel": N_("Travel"),
+    "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"), "card_travel": N_("Travel"), "card_lost_any": N_("Lost card"), "card_higher_limit": N_("Higher limit"), "card_new_offer": N_("New card?"),
     "card_family": N_("Family"), "card_lists": N_("Banks"), "card_match_start": N_("Match"), "people_order:card": N_("Order"), "people_order:merchant": N_("Order"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
     "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),

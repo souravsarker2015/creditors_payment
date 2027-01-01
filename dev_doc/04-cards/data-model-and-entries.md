@@ -49,6 +49,9 @@
 | `usd_limit`, `usd_rate`, `usd_opening`, `usd_convert`, `usd_fee_rate` | ডলার অংশ — দেখুন [dollar-part.md](dollar-part.md) |
 | `points_per`, `points_value`, `points_opening`, `points_on_qr`, `points_expire_months` | রিওয়ার্ড পয়েন্ট — দেখুন [points-and-statement-check.md](points-and-statement-check.md) |
 | `limit_nudged` | শেষ কবে লিমিট বাড়ানোর পরামর্শে "I asked"/"Not now" — দেখুন [fees-limit-addons.md](fees-limit-addons.md) |
+| `limit_asked`, `limit_asked_for` | ব্যাংককে লিমিট বাড়াতে কবে বলা হয়েছে, কত; উত্তর এলে খালি হয় — [fees-limit-addons.md](fees-limit-addons.md) |
+
+`CardEntry.offer`, `offer_no`: কেনাকাটাটা কোন অফারে, বা কোনোটায় নয়; দেনা বদলায় না ([best-card-and-offers.md](best-card-and-offers.md))।
 
 `CardEntry.usd`, `CardEntry.usd_rate`: এন্ট্রি ডলারে হলে (`spend`, `charge`, `refund`, `pay`); তখন `amount = usd × usd_rate`।
 

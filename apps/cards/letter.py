@@ -4,13 +4,14 @@ app's own language is. The person can change any word before it's copied, sent o
 Only the card's last 4 digits are ever written (the app has no more), and a line at the bottom of the page says never to add the
 full number, PIN or OTP.
 
-write() is to the bank, or to Bangladesh Bank (to="bb") when the bank hasn't settled it. closing() asks the bank to close a card.
+write() is to the bank, or to Bangladesh Bank (to="bb") when the bank hasn't settled it. closing() asks the bank to close a card,
+lost() tells it in writing that a card is gone, higher_limit() asks for a higher limit.
 """
 from django.http import HttpResponse
 from django.utils import translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy, pgettext
+from django.utils.translation import gettext_lazy, ngettext, pgettext
 
 from apps.core.templatetags.ui import money, usd
 
@@ -156,6 +157,46 @@ def closing(c, lang, today, credit=None):
             _sign(c.user),
         ]
         return subject, "\n\n".join(p for p in parts if p)
+
+
+def _to_bank(c, subject, lang_day, *parts):
+    """A letter to the card's bank around these paragraphs (empty ones left out)."""
+    return "\n\n".join(p for p in (
+        _("Date: %(d)s") % {"d": lang_day},
+        pgettext("letter", "To") + "\n" + _("The Manager, Credit Card Division") + (f"\n{c.bank.name}" if c.bank_id else ""),
+        _("Subject: %(s)s") % {"s": subject}, _("Dear Sir or Madam,"), *parts, _sign(c.user)) if p)
+
+
+def _ending(c):
+    return _(" ending %(n)s") % {"n": c.last4} if c.last4 else ""
+
+
+def lost(c, lang, today, on=None):
+    """(subject, text): the card is lost or stolen — after the call, in writing. `on`: the day it was blocked."""
+    with translation.override(lang):
+        day = lambda d: date_format(d, "j F Y")  # noqa: E731
+        subject = _("My credit card%(ending)s is lost") % {"ending": _ending(c)}
+        return subject, _to_bank(
+            c, subject, day(today),
+            _("My %(card)s credit card%(ending)s has been lost or stolen.") % {"card": c.name, "ending": _ending(c)},
+            _("I told your customer care on %(d)s and asked for it to be blocked.") % {"d": day(on)} if on else _("Please block it at once, if that isn't done yet."),
+            _("I did not make or allow any payment with it since then. As I understand paragraph 12(g) of Bangladesh Bank's guidelines on credit cards (BRPD-1 "
+              "Circular No. 9 of 15 March 2026), a payment made after the card was reported is not mine to bear."),
+            _("Please send me a new card with a new number, and confirm in writing the date and time it was blocked."))
+
+
+def higher_limit(c, lang, today, amount, streak=0):
+    """(subject, text): asking for a higher limit, on the record there is."""
+    with translation.override(lang):
+        subject = _("Please raise the limit of my credit card%(ending)s") % {"ending": _ending(c)}
+        since = _("I have held your %(card)s credit card%(ending)s since %(d)s.") % {"card": c.name, "ending": _ending(c), "d": date_format(c.opened_on, "F Y")} if c.opened_on \
+            else _("I hold your %(card)s credit card%(ending)s.") % {"card": c.name, "ending": _ending(c)}
+        return subject, _to_bank(
+            c, subject, date_format(today, "j F Y"),
+            since + (" " + ngettext("I paid my last bill in full and on time.", "I paid my last %(n)s bills in full and on time.", streak) % {"n": streak} if streak else ""),
+            _("Its limit is %(a)s now. Please raise it to %(b)s.") % {"a": money(c.limit), "b": money(amount)},
+            _("I can give my salary certificate, bank statement or tax papers if you need them. Please let me know your decision, and any fee for it, before you change "
+              "anything."))
 
 
 def write(e, reason, lang, today, right=None, flag="", lost=None):

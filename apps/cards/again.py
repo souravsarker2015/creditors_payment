@@ -38,7 +38,7 @@ def same(user, kind, today, card=None):
     """[Same]: up to MOST records of this kind to fill the form in with, on this card only when it's one card's form."""
     if kind not in KINDS:
         return []
-    rows = CardEntry.objects.filter(card__user=user, card__is_active=True, card__lost_on=None, kind=kind, date__gte=today - timedelta(days=DAYS), date__lte=today,
+    rows = CardEntry.objects.filter(card__user=user, card__is_active=True, card__lost_on=None, card__close_asked=None, kind=kind, date__gte=today - timedelta(days=DAYS), date__lte=today,
                                     repeat=None, bazar=None, expense=None).select_related("card", "merchant", "wallet", "category")
     if card is not None:
         rows = rows.filter(card=card)

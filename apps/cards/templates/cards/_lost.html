@@ -19,6 +19,7 @@ two weeks after, the subscriptions that need the new number. Needs: c, new_card_
   {% if subs %}<p class="ls-subs">{% include "partials/icon.html" with name="repeat" %}<span>{% blocktranslate count n=subs|length %}{{ n }} subscription is charged to this card:{% plural %}{{ n }} subscriptions are charged to this card:{% endblocktranslate %} {% for r in subs %}<b>{{ r.label }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}. {% translate "Each will need the new number." %}</span></p>{% endif %}
   <div class="ls-foot">
     {% include "cards/_call_bank.html" %}
+    <a href="{% url 'card_lost' c.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="list" %}{% translate "All the steps" %}</a>
     <form method="post" action="{% url 'card_lost' c.pk %}" data-confirm="{% translate "Found it, and the bank opened it again? The card is used as before, with the same number." %}" data-confirm-ok="{% translate "Yes, use it again" %}" data-confirm-tone="plain">
       {% csrf_token %}<input type="hidden" name="action" value="found">
       <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Found it" %}</button>

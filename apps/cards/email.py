@@ -80,7 +80,7 @@ def send(user, today=None, request=None, force=False):
             "new_count": sum(1 for a in todo if a.new),
             "owed": sum((max(s.owed, sv.ZERO) for s in states), sv.ZERO),
             "to_pay": to_pay, "billed": sum((s.to_pay.left for s in to_pay), sv.ZERO),
-            "free": sum((max(s.available, sv.ZERO) for s in states if s.card.is_active and s.available is not None), sv.ZERO),
+            "free": sum((max(s.available, sv.ZERO) for s in states if s.card.usable and s.available is not None), sv.ZERO),
             "has_limit": any(s.card.limit is not None for s in states if s.card.is_active),
             "merchants_owed": sum((m.owed for m in merchants if m.owed > 0), sv.ZERO),
             "page": reverse("card_dashboard"),

@@ -108,6 +108,7 @@
 - [পুরো বিল দিতে না পারলে](04-cards/pay-less.md)
 - [এই বিল আগেরটার চেয়ে বেশি কেন](04-cards/why-this-bill.md)
 - [বেড়াতে যাওয়ার আগে](04-cards/before-you-travel.md)
+- [ব্যাংক নতুন কার্ড নিতে বলছে](04-cards/new-card-on-offer.md)
 - [Pay plan আগে থেকে তৈরি রাখা](04-cards/plan-kept-ready.md)
 - [এ মাসের কার্ডের কেনাকাটা](04-cards/shopping-this-month.md)
 - [Pay plan প্রথমবার ধাপে ধাপে](04-cards/plan-walk.md)

@@ -20,6 +20,7 @@
 | কার্ডের সুদ বাংলাদেশ ব্যাংকের সীমার বেশি | `rules.rate_over()`, admin-এর `card_rate_cap`। key = `rate:<card>:<হার>` (হার না বদলালে একবার) — [নিয়ম](card-rules.md) | হ্যাঁ, `info` স্তরে |
 | ব্যাংক চার্জ ভুল হতে পারে | `watch.fee_flags()`: সময়মতো শোধের পরে লেট ফি/সুদ, মওকুফ হওয়ার কথা বা বেশি বার্ষিক ফি, একই চার্জ দুবার। key = `fee:<entry>` | হ্যাঁ (warn)। বোতাম: "Got it back" → refund `?fee=<entry>` |
 | লিমিট বাড়াতে বলুন | `watch.limit_nudge()`: টানা ৬, ১২, ১৮… বিল সময়মতো, ব্যবহার ≥ কার্ডের সুস্থ সীমা (সাধারণ ৩০%), ৬ মাসে "I asked"/"Not now" চাপা হয়নি। key = `limit:<card>:<৬-এর গুণিতক>` | হ্যাঁ (info) |
+| লিমিটের কথা ব্যাংক কী বলল? | `Card.limit_asked` আছে, প্রতি `card_dispute_days` দিনে একবার ([fees-limit-addons.md](fees-limit-addons.md))। key = `limitask:<card>:<দিন>:<n>` | হ্যাঁ (info) |
 | অ্যাড-অন কার্ডের মাসিক সীমা | সীমার ≥৮০% / পার। key = `addon:<id>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | অ্যাড-অন কার্ডের ধরন অনুযায়ী সীমা | `AddonCap`-এর ≥৮০% / পার। key = `addoncat:<cap>:<YYYY-MM>:near/over` | হ্যাঁ (near info, over warn) |
 | পরিবারের মাসের হিসাব ও মনে করানো | মাসের ১–৭ তারিখ, যিনি টাকা ফেরত দেন (`pays_back`) তাঁর আগের মাসের টাকা বাকি থাকলে। key = `famstmt:<id>:<YYYY-MM>` | হ্যাঁ (info)। বোতাম: "Remind on WhatsApp" — বাইরের লিংক (`Alert.external`) |

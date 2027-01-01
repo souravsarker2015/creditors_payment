@@ -28,6 +28,8 @@
   </section>
   {% endif %}
 
+  {% if w %}{% include "cards/_without.html" %}{% endif %}
+
   <section class="card" aria-labelledby="cx-steps">
     <div class="card-header"><div class="min-w-0"><h2 class="card-title" id="cx-steps">{% if ready %}{% translate "Ready to close" %}{% else %}{% translate "Before you ask the bank" %}{% endif %}</h2>
       <p class="card-subtitle">{% blocktranslate count n=settled with of=to_settle %}{{ n }} of {{ of }} done{% plural %}{{ n }} of {{ of }} done{% endblocktranslate %}</p></div>
@@ -53,6 +55,6 @@
 
   {% include "cards/_letter_text.html" with card=c central=False switch=True %}
   {% endif %}
-  <p class="help">{% translate "Closing a card lowers your total limit, so what you owe on the others becomes a bigger share of it. An old card without a yearly fee can be worth keeping." %} <a href="{% url 'card_rights' %}#close" class="link">{% translate "Your rights" %}</a></p>
+  <p class="help">{% translate "An old card without a yearly fee can be worth keeping: it makes your record longer." %} <a href="{% url 'card_rights' %}#close" class="link">{% translate "Your rights" %}</a></p>
 </div>
 {% endblock %}

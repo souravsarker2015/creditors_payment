@@ -60,7 +60,7 @@
     {% if abroad and trip.quota %}<p class="help card-body !pt-0">{% if trip.quota.limit %}{% blocktranslate with l=trip.quota.left|usd y=trip.quota.year %}Your yearly dollar limit: {{ l }} left in {{ y }}.{% endblocktranslate %}{% if trip.new_year %} {% translate "It starts again on 1 January." %}{% endif %}{% else %}{% translate "There's a yearly limit on the dollars you may spend, written in your passport. Save it once, and the app counts for you." %}{% endif %} <a class="link" href="{% url 'card_usd_quota' %}">{% if trip.quota.limit %}{% translate "See it" %}{% else %}{% translate "Save it" %}{% endif %}</a></p>{% endif %}
   </section>
 
-  <section class="card" x-data="travelList('{{ trip.first|date:'Ymd' }}')"><div class="card-header"><div><h2 class="card-title">{% translate "Tick them off" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Kept on this phone for this trip." %}</p></div></div>
+  <section class="card" x-data="tickList('ft-travel-{{ trip.first|date:'Ymd' }}')"><div class="card-header"><div><h2 class="card-title">{% translate "Tick them off" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Kept on this phone for this trip." %}</p></div></div>
     <ul class="trv-list">
       {% if trip.to_pay %}<li><label><input type="checkbox" value="pay"><span>{% blocktranslate with a=trip.to_pay|money %}Pay the bills, {{ a }}, or set up auto-debit{% endblocktranslate %}</span></label></li>{% endif %}
       {% if trip.merchants %}<li><label><input type="checkbox" value="merchants"><span>{% translate "Get your money back from the merchants" %}</span></label></li>{% endif %}
@@ -76,22 +76,4 @@
   {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script>
-function travelList(trip) {
-  var key = "ft-travel-" + trip;
-  return {
-    n: 0, all: 0,
-    init() {
-      var boxes = [...this.$root.querySelectorAll("input[type=checkbox]")], done = [];
-      try { done = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
-      boxes.forEach((b) => { b.checked = done.includes(b.value); });
-      var count = () => { this.n = boxes.filter((b) => b.checked).length; };
-      this.all = boxes.length; count();
-      this.$root.addEventListener("change", () => {
-        count();
-        try { localStorage.setItem(key, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.value))); } catch (e) {}
-      });
-    }
-  };
-}
-</script>{% endblock %}
+{% block extra_js %}{{ block.super }}{% include "cards/_ticks_js.html" %}{% endblock %}

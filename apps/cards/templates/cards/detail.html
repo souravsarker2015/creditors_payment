@@ -28,7 +28,7 @@
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
     <a href="{% url 'card_entry_add' c.pk 'pay' %}{% if pay_amount %}?amount={{ pay_amount|stringformat:'s' }}{% endif %}" class="cc-action" data-tone="good">{% include "partials/icon.html" with name="check" %}<span>{% translate "Pay the bill" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="cc-action" data-tone="warn">{% include "partials/icon.html" with name="cart" %}<span>{% translate "Bought with it" %}</span></a>
-    {% if not c.lost_on %}<a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
+    {% if c.usable or not c.is_active %}<a href="{% url 'card_entry_add' c.pk 'cash' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="phone" %}<span>{% translate "Take money to bKash / Nagad" %}</span></a>
     <a href="{% url 'card_entry_add' c.pk 'merchant' %}" class="cc-action" data-tone="accent">{% include "partials/icon.html" with name="banknotes" %}<span>{% translate "Cash via a merchant" %}</span></a>{% endif %}
     {% if c.has_usd %}<a href="{% url 'card_entry_add' c.pk 'spend' %}?currency=usd" class="cc-action" data-tone="info">{% include "partials/icon.html" with name="dollar" %}<span>{% translate "Bought in dollars" %}</span></a>{% endif %}
     <a href="{% url 'card_entry_add' c.pk 'charge' %}" class="cc-action" data-tone="critical">{% include "partials/icon.html" with name="percent" %}<span>{% translate "Bank charge" %}</span></a>
@@ -353,20 +353,9 @@
     </div>
     <div class="stack">
       {% include "cards/_history.html" %}
-      {% if block_form %}
-      <details class="card wallet-correct" id="lost" x-init="if (location.hash === '#lost') { go('details'); $el.open = true; $nextTick(() => $el.scrollIntoView({block: 'start'})) }">
-        <summary class="card-header"><div><h2 class="card-title">{% translate "Card lost or stolen?" %}</h2><p class="card-subtitle">{% translate "Block it at the bank first, then say so here." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
-        <form method="post" action="{% url 'card_lost' c.pk %}" class="card-body form-stack">
-          {% csrf_token %}<input type="hidden" name="action" value="block">
-          <ol class="ls-steps">
-            <li>{% translate "Call the bank now and ask them to block it. Whatever is bought before that can be yours to pay." %} <span class="ls-call">{% include "cards/_call_bank.html" with tone="primary" %}</span></li>
-            <li>{% translate "Mark it here: the app stops suggesting it, and its repeating purchases wait for the new card." %}</li>
-            <li>{% translate "When the new card comes, type its last 4 digits — you're told which subscriptions need the new number." %}</li>
-          </ol>
-          {% for field in block_form %}{% include "partials/field.html" %}{% endfor %}
-          <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="shield" %}{% translate "It's blocked" %}</button></div>
-        </form>
-      </details>
+      {% if c.is_active %}
+      <a class="card go-row" {% if not c.lost_on %}id="lost" {% endif %}href="{% url 'card_lost' c.pk %}">{% include "partials/icon.html" with name="shield" %}<span><b>{% translate "Card lost or stolen?" %}</b><small>{% translate "What to do, step by step, with the bank's number." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+      {% if c.limit %}<a class="card go-row" href="{% url 'card_limit_nudge' c.pk %}">{% include "partials/icon.html" with name="trend" %}<span><b>{% translate "A higher limit?" %}</b><small>{% if c.limit_asked %}{% blocktranslate with d=c.limit_asked|date:"j M Y" %}You asked on {{ d }}. Has the bank answered?{% endblocktranslate %}{% else %}{% translate "Is it a good time to ask, and the letter." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
       {% endif %}
       <details class="card wallet-correct">
         <summary class="card-header"><div><h2 class="card-title">{% translate "Match the bank" %}</h2><p class="card-subtitle">{% translate "The bank app shows a different amount owed? Type it here." %}{% if c.checked_on %} {% blocktranslate with d=c.checked_on|date:"j M Y" %}Last matched to the real thing: {{ d }}{% endblocktranslate %}{% endif %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>

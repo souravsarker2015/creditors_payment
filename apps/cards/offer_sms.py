@@ -100,6 +100,9 @@ class Read:
     fixed: Decimal = None           # "flat BDT 100 off"
     most: Decimal = None
     least: Decimal = None
+    total: Decimal = None           # over every purchase together…
+    times: int = None
+    monthly: bool = False           # …both in a month, not in all
     until: date = None
     shop: str = ""
     note: str = ""
@@ -132,7 +135,7 @@ class Read:
 
     def initial(self):
         """The form's fields."""
-        out = {k: getattr(self, k) for k in ("kind", "rate", "fixed", "most", "least", "until", "shop", "note", "who")}
+        out = {k: getattr(self, k) for k in ("kind", "rate", "fixed", "most", "least", "total", "times", "monthly", "until", "shop", "note", "who")}
         return {k: v.normalize() if isinstance(v, Decimal) and v != v.to_integral() else int(v) if isinstance(v, Decimal) else v for k, v in out.items() if v}
 
 
@@ -282,6 +285,27 @@ def _weekdays(text):
     return got if 0 < len(got) < 7 else []
 
 
+def _often(text):
+    """(how many times, "month" · "day" · "week" · "" for in all), or None."""
+    m = OFTEN.search(text)
+    if not m:
+        return None
+    n = int(m.group(2)) if m.group(2) else 2 if m.group(1).lower() in ("twice", "two times") else 1
+    per = (m.group(3) or "").lower()
+    if n and (per or n > 1 or re.search(r"only|per|maximum|max", text[max(0, m.start() - 12):m.end() + 6], re.I)):
+        return n, per if per in ("month", "day", "week") else ""
+    return None
+
+
+def _limits(text, caps):
+    """{"total", "times", "monthly"}: what it can give over all the purchases, when that's for a month or for the whole offer (not a day or a week)."""
+    total, often = next((v for v, each in caps if each == "month"), None), _often(text)
+    times = often[0] if often and often[1] in ("month", "") else None
+    if total and times and often[1] != "month":              # one for a month, the other for all of it: only the money is followed
+        times = None
+    return {"total": total, "times": times, "monthly": bool(total or times and often[1] == "month")}
+
+
 def _note(text, kind, up_to, caps):
     """The small print worth keeping, short: it's shown beside the offer at the shop."""
     out = []
@@ -298,12 +322,9 @@ def _note(text, kind, up_to, caps):
     m = CODE.search(text)
     if m and (code := next(x for x in m.groups() if x)) and (code.isupper() or any(ch.isdigit() for ch in code)):
         out.append(_("code %(c)s") % {"c": code})
-    if m := OFTEN.search(text):
-        n = int(m.group(2)) if m.group(2) else 2 if m.group(1).lower() in ("twice", "two times") else 1
-        per = (m.group(3) or "").lower()
-        if per or n > 1 or re.search(r"only|per|maximum|max", text[max(0, m.start() - 12):m.end() + 6], re.I):
-            words = ngettext("%(n)s time", "%(n)s times", n) % {"n": n}
-            out.append({"month": _("%(t)s a month"), "day": _("%(t)s a day"), "week": _("%(t)s a week")}.get(per, _("%(t)s in all")) % {"t": words})
+    if often := _often(text):
+        words = ngettext("%(n)s time", "%(n)s times", often[0]) % {"n": often[0]}
+        out.append({"month": _("%(t)s a month"), "day": _("%(t)s a day"), "week": _("%(t)s a week")}.get(often[1], _("%(t)s in all")) % {"t": words})
     if FIRST.search(text):
         out.append(_("the first purchase only"))
     if ONLINE.search(text) and not IN_SHOP.search(text) and re.search(r"online (?:only|purchase|order|payment|transaction)|(?:through|via|using|on)\s+(?:the\s+)?(?:\w+\s+)?(?:app|website)\b|only (?:on|for) online|অনলাইন", text, re.I):
@@ -389,6 +410,8 @@ def read(text, today, cards=(), known=()):
     out.until = _until(text, today)
     out.shop = _shop(text, known)
     out.note = _note(text, out.kind, bool(out.rate and got[2]), caps if out.rate else [])
+    for k, v in _limits(text, caps if out.rate else []).items():
+        setattr(out, k, v)
     out.who, out.named, out.bank = _who(text, list(cards), sm._digits(text))
     return out
 

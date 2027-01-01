@@ -214,6 +214,9 @@ class Card(models.Model):
                                                             validators=[MinValueValidator(1), MaxValueValidator(120)])
     # "Ask the bank for a higher limit": when you said you asked (or not now) — the nudge rests for half a year after.
     limit_nudged = models.DateField(_("Asked for a higher limit on"), null=True, blank=True)
+    # …and really asked (limit_ask.py): when, and for how much, until the bank says yes or no.
+    limit_asked = models.DateField(_("Asked the bank on"), null=True, blank=True)
+    limit_asked_for = models.DecimalField(_("The limit you asked for"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     # How much of the limit is healthy to owe on the bill day (the day the bank reports it). Empty: the site's
     # default (ServerSettings.card_use_target, 30% unless the admin changed it). Above it, a reminder before the bill day.
     use_target = models.PositiveSmallIntegerField(_("Keep use under (%)"), null=True, blank=True,
@@ -825,6 +828,8 @@ class CardEntry(models.Model):
     back_told = models.PositiveSmallIntegerField(default=0)                      # how many times it's been said
     back_soon = models.BooleanField(default=False)                               # the polite word before that time went (or isn't needed)
     back_missed = models.PositiveSmallIntegerField(default=0)                    # times they gave before this one, and missed
+    offer = models.ForeignKey("CardOffer", on_delete=models.SET_NULL, null=True, blank=True, related_name="uses", verbose_name=_("Bought with the offer"))    # offers.py
+    offer_no = models.BooleanField(default=False, editable=False)                # …asked, and it wasn't: not asked again
     date = models.DateField(_("Date"), default=date.today)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1120,6 +1125,9 @@ class CardOffer(models.Model):
     fixed = models.DecimalField(_("Or a fixed amount"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])      # "flat ৳100 off"
     most = models.DecimalField(_("At most"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     least = models.DecimalField(_("Spend at least"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    total = models.DecimalField(_("In all, at most"), max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])     # over every purchase together
+    times = models.PositiveSmallIntegerField(_("How many times"), null=True, blank=True)
+    monthly = models.BooleanField(_("These two start again each month"), default=False)
     until = models.DateField(_("Last day"), null=True, blank=True)
     note = models.CharField(_("Note"), max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)

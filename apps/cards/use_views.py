@@ -61,6 +61,8 @@ def best_day_view(request):
 def offers_view(request):
     today = timezone.localdate()
     on = of.live(request.user, today)
+    of.ask(request.user, on, today)
+    on.sort(key=lambda x: x.used_up)                         # what's used up comes last
     return render(request, "cards/offers.html", {
         "on": on, "over": of.over(request.user, today, on), "today": today, "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(),
         "back": reverse("card_dashboard") + "?tab=use"})
@@ -104,6 +106,23 @@ def offer_delete_view(request, pk):
     return redirect("card_offers")
 
 
+@login_required
+@require_POST
+def offer_use_view(request, pk):
+    """Was this purchase made with the offer? `offer`: its number, or "no" (none of them; not asked again)."""
+    e = get_object_or_404(CardEntry.objects.select_related("card"), pk=pk, card__user=request.user, kind=EntryKind.SPEND)
+    raw = request.POST.get("offer", "")
+    o = CardOffer.objects.filter(pk=raw, user=request.user).first() if raw.isdecimal() else None
+    if o is not None:
+        of.use(e, o)
+        x = of.of_entry(request.user, e, timezone.localdate())[0]
+        messages.success(request, _("Counted: bought with the offer at %(shop)s.") % {"shop": o.shop} + (f" {x.used_text}." if x.used_text else ""))
+    elif raw == "no":
+        of.use(e, None)
+        messages.success(request, _("All right: it wasn't with an offer."))
+    return redirect(back_to(request, request.POST.get("next"), reverse("card_entry_detail", args=[e.pk])))
+
+
 # ── Before you travel (travel.py) ──
 
 @login_required
@@ -143,7 +162,9 @@ def refund_form_view(request, pk=None):
     of_ = CardEntry.objects.filter(pk=get["entry"], card__user=request.user, kind=EntryKind.SPEND).first() if get["entry"].isdecimal() else None
     offer = CardOffer.objects.filter(pk=get["offer"], user=request.user).first() if get["offer"].isdecimal() else None
     initial = {"asked_on": today, "by": today + timedelta(days=rf.usual_days())}
-    if of_:
+    if of_ and offer:                                        # the cashback of an offer, for this purchase
+        initial.update({"why": RefundWhy.CASHBACK, "card": of_.card_id, "who": offer.shop, "amount": of.saved(offer, of_.amount) or None, "asked_on": of_.date})
+    elif of_:
         initial.update(rf.from_entry(of_))
     elif offer:
         initial.update({"why": RefundWhy.CASHBACK if offer.kind == OfferKind.BACK else RefundWhy.OTHER, "who": offer.shop, "card": offer.card_id, "amount": offer.fixed})

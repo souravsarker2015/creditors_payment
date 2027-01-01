@@ -133,18 +133,20 @@
 
         <dl class="cl-facts">
           {% if c.limit %}<div class="kv"><dt class="kv-label">{% translate "Limit" %}</dt><dd class="kv-value">{{ c.limit|money }}{% if st.use_pct is not None %} <span class="cl-dim">· </span><span class="cl-use" data-tone="{{ st.use_tone }}">{% blocktranslate with p=st.use_pct %}{{ p }}% used{% endblocktranslate %}</span>{% if c.is_active and st.to_healthy %} <span class="cl-dim">({% blocktranslate with t=st.target %}over your {{ t }}%{% endblocktranslate %})</span>{% endif %}{% endif %}</dd></div>{% endif %}
-          {% if r.cash_left is not None %}<div class="kv"><dt class="kv-label">{% translate "Cash / transfer left" %}</dt><dd class="kv-value"{% if r.cash_left <= 0 %} data-tone="warn"{% endif %}>{% blocktranslate with a=r.cash_left|money l=c.cash_limit|money %}{{ a }} of {{ l }}{% endblocktranslate %}</dd></div>{% endif %}
+          {% if r.cash_left is not None and c.usable %}<div class="kv"><dt class="kv-label">{% translate "Cash / transfer left" %}</dt><dd class="kv-value"{% if r.cash_left <= 0 %} data-tone="warn"{% endif %}>{% blocktranslate with a=r.cash_left|money l=c.cash_limit|money %}{{ a }} of {{ l }}{% endblocktranslate %}</dd></div>{% endif %}
           {% if st.usd and st.usd.limit %}<div class="kv"><dt class="kv-label">{% translate "Dollar part" %}</dt><dd class="kv-value">{% blocktranslate with o=st.usd.owed|usd l=st.usd.limit|usd %}{{ o }} of {{ l }} used{% endblocktranslate %}</dd></div>{% endif %}
           {% if st.emi_left > 0 %}<div class="kv"><dt class="kv-label">{% translate "EMIs" %}</dt><dd class="kv-value">{% blocktranslate with a=st.emi_left|money %}{{ a }} still to come{% endblocktranslate %}</dd></div>{% endif %}
         </dl>
-        {% if r.expiry_soon is not None and c.is_active %}<p class="cl-note">{% include "partials/icon.html" with name="info" %}{% blocktranslate with e=c.expiry %}Runs out at the end of {{ e }} — check the bank has sent the new card.{% endblocktranslate %}</p>{% endif %}
+        {% if r.expiry_soon is not None and c.usable %}<p class="cl-note">{% include "partials/icon.html" with name="info" %}{% blocktranslate with e=c.expiry %}Runs out at the end of {{ e }} — check the bank has sent the new card.{% endblocktranslate %}</p>{% endif %}
 
         <div class="cl-actions">
           {% if c.is_active %}
           {% if b %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=b.left|money %}Pay {{ a }}{% endblocktranslate %}</a>
           {% elif st.owed > 0 %}<a href="{% url 'card_entry_add' c.pk 'pay' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Pay now" %}</a>{% endif %}
-          <a href="{% url 'card_entry_add' c.pk 'spend' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "Bought with it" %}</a>
-          <a href="{% url 'card_entry_add' c.pk 'cash' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="phone" %}{% translate "Take money" %}</a>
+          {% if c.lost_on %}<a href="{% url 'card_lost' c.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="shield" %}{% translate "What to do next" %}</a>
+          {% elif c.close_asked %}<a href="{% url 'card_close' c.pk %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="clock" %}{% translate "Being closed" %}</a>
+          {% else %}<a href="{% url 'card_entry_add' c.pk 'spend' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="cart" %}{% translate "Bought with it" %}</a>
+          <a href="{% url 'card_entry_add' c.pk 'cash' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="phone" %}{% translate "Take money" %}</a>{% endif %}
           {% else %}
           <form method="post" action="{% url 'card_toggle' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="play" %}{% translate "Use again" %}</button>

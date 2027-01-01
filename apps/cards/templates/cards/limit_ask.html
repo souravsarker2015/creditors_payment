@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "A higher limit?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{% url 'card_detail' c.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+    <h1 class="page-title">{% blocktranslate with c=c.name %}A higher limit on {{ c }}?{% endblocktranslate %}</h1>
+  </div></header>
+
+  {% if c.limit_asked %}
+  <section class="card lsp" id="answer" aria-labelledby="la-ans">
+    <h2 class="lsp-title" id="la-ans">{% translate "What did the bank say?" %}</h2>
+    <p class="help">{% blocktranslate with d=c.limit_asked|date:"j M Y" %}You asked on {{ d }}.{% endblocktranslate %}{% if c.limit_asked_for %} {% blocktranslate with a=c.limit_asked_for|money %}You asked for {{ a }}.{% endblocktranslate %}{% endif %}</p>
+    <form method="post" class="form-stack">{% csrf_token %}<input type="hidden" name="did" value="raised">
+      {% for field in raised_form %}{% include "partials/field.html" %}{% endfor %}
+      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "They raised it" %}</button></div></form>
+    <div class="dsp-actions">
+      <form method="post">{% csrf_token %}<input type="hidden" name="did" value="refused"><button type="submit" class="btn btn-secondary btn-sm">{% translate "They said no" %}</button></form>
+      {% include "cards/_call_bank.html" %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="did" value="forget"><button type="submit" class="btn btn-ghost btn-sm">{% translate "I didn't ask" %}</button></form></div>
+  </section>
+  {% endif %}
+
+  <section class="card la" data-tone="{{ x.tone }}" aria-labelledby="la-v">
+    <div class="la-verdict"><span class="ln-icon">{% if x.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% elif x.verdict == "wait" %}{% include "partials/icon.html" with name="clock" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}</span>
+      <div class="min-w-0"><h2 class="lsp-title" id="la-v">{{ x.headline }}</h2><p class="help">{% if x.verdict == "good" and x.enough %}{% blocktranslate with p=x.peak_pct %}Your biggest bill takes only {{ p }}% of the limit. That's healthy already.{% endblocktranslate %}{% else %}{% translate "Every bank decides in its own way, but these are what most look at." %}{% endif %}</p></div></div>
+    <ul class="cx-steps">{% for k in x.checks %}<li data-tone="{% if k.ok %}good{% else %}warn{% endif %}"><span class="cx-dot">{% if k.ok %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+      <div class="min-w-0"><p class="cx-what">{{ k.title }}{% if k.ok %}<span class="sr-only"> ({% translate "done" %})</span>{% endif %}</p>{% if k.text or k.ready %}<p class="help">{{ k.text }}{% if k.ready %} {% blocktranslate with d=k.ready|date:"j M Y" %}That's {{ d }}.{% endblocktranslate %}{% endif %}</p>{% endif %}</div></li>{% endfor %}</ul>
+  </section>
+
+  <section class="card lsp" id="much" aria-labelledby="la-m">
+    <h2 class="lsp-title" id="la-m">{% translate "How much to ask for" %}</h2>
+    <p class="help">{% blocktranslate with a=x.peak|money l=c.limit|money p=x.peak_pct %}Your biggest bill in a year was {{ a }}, {{ p }}% of the {{ l }} limit. Tap one to see what it would be.{% endblocktranslate %}</p>
+    <ul class="la-tries">{% for t in x.tries %}<li><a href="?to={{ t.limit|stringformat:'.0f' }}#much"{% if t is pick %} aria-current="true"{% endif %}>
+      <b>{{ t.limit|money }}</b><span class="meter" aria-hidden="true"><span style="width: {{ t.pct }}%"></span></span><small>{% blocktranslate with p=t.pct %}that bill: {{ p }}%{% endblocktranslate %}</small>{% if t.best %}<em>{% if x.enough %}{% translate "A small step" %}{% else %}{% translate "About right" %}{% endif %}</em>{% endif %}</a></li>{% endfor %}</ul>
+    <form method="get" action="#much" class="la-own"><label for="la-to" class="label">{% translate "Or your own amount" %}</label><div class="lt-right"><input id="la-to" name="to" type="number" inputmode="numeric" min="{{ c.limit|stringformat:'.0f' }}" step="1" class="form-input" placeholder="{{ want|stringformat:'.0f' }}"><button type="submit" class="btn btn-secondary">{% translate "See" %}</button></div></form>
+    {% if has_others %}<p class="help">{% if total_now != total_then %}{% blocktranslate with a=total_now b=total_then %}On all your cards together you'd be using {{ b }}% of the limits, not {{ a }}%.{% endblocktranslate %}{% else %}{% blocktranslate with a=total_now %}On all your cards together you use {{ a }}% of the limits. It would stay about the same.{% endblocktranslate %}{% endif %}</p>{% endif %}
+    <p class="help lt-safe">{% include "partials/icon.html" with name="info" %}<span>{% translate "A higher limit isn't more money. It only makes the same bill a smaller part of the limit. If it would make you spend more, leave it as it is." %}</span></p>
+  </section>
+
+  {% if not c.limit_asked %}
+  <details class="card wallet-correct"{% if x.verdict == "good" and not x.enough %} open{% endif %}><summary class="card-header"><div><h2 class="card-title">{% translate "I've asked the bank" %}</h2><p class="card-subtitle">{% translate "You'll be reminded to ask again until they answer." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <form method="post" class="card-body form-stack" novalidate>{% csrf_token %}<input type="hidden" name="did" value="asked">
+      <div class="ls-fields">{% for field in ask_form %}{% include "partials/field.html" %}{% endfor %}</div>
+      <div class="dsp-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "I asked" %}</button>{% include "cards/_call_bank.html" %}</div></form></details>
+  {% endif %}
+  <section class="card lsp" aria-labelledby="la-p"><h2 class="lsp-title" id="la-p">{% translate "Keep these ready" %}</h2>
+    <ul class="la-papers"><li>{% translate "Your NID" %}</li><li>{% translate "A salary certificate, or a trade licence if you have a business" %}</li><li>{% translate "Bank statement of the last six months" %}</li><li>{% translate "Proof that you filed your tax return" %}</li></ul>
+    <p class="help">{% translate "Ask whether there's a fee before you agree." %}</p></section>
+  {% include "cards/_letter_text.html" with card=c central=False switch=True %}
+</div>
+{% endblock %}

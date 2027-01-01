@@ -31,6 +31,8 @@
 
 সেভ হয় না offline-এ: `/accounts/`, `/admin/`, `/backup/`, My data, `/i18n/`। `/accounts/trusted/`-ও এর মধ্যে, তাই অন্যের হিসাব কোনো ফোনে থেকে যায় না।
 
+কার্ড থাকলে "কার্ড হারিয়েছে?" পাতা (`/cards/lost/`) সবসময় ফোনে রাখা পাতাগুলোর মধ্যে থাকে: ব্যাংকের নম্বরটা ইন্টারনেট ছাড়াও পাওয়া চাই।
+
 সেটিংস: `/core/offline/`।
 
 ## Freshness ([freshness.py](../../apps/core/freshness.py))

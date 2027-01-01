@@ -212,7 +212,7 @@ class LimitNudgeTests(Base):
         c = self.card()
         self.paid_months(c, 6)
         r = self.client.post(reverse("card_limit_nudge", args=[c.pk]), {"did": "asked"}, follow=True)
-        self.assertContains(r, "When the bank raises it, change the limit under Edit card")
+        self.assertContains(r, "When the bank answers, say here what they said")
         c.refresh_from_db()
         self.assertEqual(c.limit_nudged, TODAY)
         self.assertIsNone(wt.limit_nudge(sv.card_state(c, TODAY), TODAY))

@@ -603,6 +603,13 @@ class CardState:
             return None
         return max(0, min(100, int(self.used * 100 / self.card.limit)))
 
+    @property
+    def late(self):
+        """A bill not paid in full by its date: the one to pay, or the last one already past its date (a newer bill being open
+        doesn't make up for it — the bank charges interest on what's carried, and on new purchases too)."""
+        b, past = self.to_pay, next((x for x in reversed(self.bills) if x.days < 0 and x.status != NONE), None)
+        return bool(b and b.overdue) or bool(past and past.overdue)
+
     # ── Healthy use: how much of the limit is owed on the bill day — the figure the bank reports ──
     @property
     def target_amount(self):
@@ -1322,11 +1329,7 @@ class UseToday:
 
     @property
     def late(self):
-        """A bill not paid in full by its date: its own, or the last one already past its date (a newer bill being open
-        doesn't make up for it — the bank charges interest on what's carried, and on new purchases too)."""
-        b = self.state.to_pay
-        past = next((x for x in reversed(self.state.bills) if x.days < 0 and x.status != NONE), None)
-        return bool(b and b.overdue) or bool(past and past.overdue)
+        return self.state.late
 
     def js(self):
         """For the pages that weigh a purchase by its price (the dashboard, the purchase form)."""
@@ -1499,7 +1502,7 @@ def coming_dates(sts, today, merchants=(), days=56):
                 # a bill not made yet: what's on it so far (the next one), or not known yet (a later one)
                 out.append(DateItem(due, "due", c, st.next_new if s == st.next_bill else None, False, bill=s))
             start = cutoff(c, s) + timedelta(days=1)          # the first day that goes on the next bill
-            if today <= start <= end:
+            if today <= start <= end and c.usable:            # (nothing new goes on a blocked card, or one being closed)
                 nb = bill_for(c, start)
                 nd = due_for(c, nb)
                 out.append(DateItem(start, "best", c, bill=nb, due=nd, days=(nd - start).days))
@@ -1510,7 +1513,7 @@ def coming_dates(sts, today, merchants=(), days=56):
             if day <= end and not fee_free(f, day):
                 out.append(DateItem(day, "annual", f, f.annual_due))
         last = last_day(c)
-        if last and today <= last <= end:
+        if last and today <= last <= end and c.usable:         # blocked: another is on its way
             out.append(DateItem(last, "expiry", c))
     for m in merchants:
         if m.owed > 0 and m.needed_by:
@@ -2241,7 +2244,7 @@ def card_rate(card):
 def card_routes(user, card, amount, today):
     """Your other cards that could pay `amount` of this card's bill — ones with the room first, then the cheapest."""
     out = []
-    for c in user_cards(user, include_stopped=False).filter(lost_on__isnull=True).exclude(pk=card.pk):
+    for c in user_cards(user, include_stopped=False).filter(lost_on__isnull=True, close_asked__isnull=True).exclude(pk=card.pk):
         rate = card_rate(c)
         out.append(CardRoute(c, rate, q(amount * rate / 100), free_limit(c, today), amount))
     out.sort(key=lambda r: (not r.enough, r.fee, -(r.free if r.free is not None else Decimal("1e12"))))

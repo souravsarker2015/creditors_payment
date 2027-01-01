@@ -22,22 +22,29 @@
   {% else %}
   {% if on|length > 5 %}<label class="sr-only" for="of-find">{% translate "Find a shop" %}</label><input id="of-find" type="search" class="form-input" x-model="find" placeholder="{% translate 'Find a shop' %}" autocomplete="off">{% endif %}
   <ul class="of-list">
-    {% for x in on %}<li class="card of" data-find="{{ x.offer.shop|lower }} {{ x.names|lower }}" x-show="!find || $el.dataset.find.includes(find.toLowerCase().trim())">
+    {% for x in on %}<li class="card of{% if x.used_up %} is-used{% endif %}" data-find="{{ x.offer.shop|lower }} {{ x.names|lower }}" x-show="!find || $el.dataset.find.includes(find.toLowerCase().trim())">
       <div class="of-top"><span class="of-what" data-kind="{{ x.offer.kind }}">{{ x.what }}</span>
         {% url 'card_offer_edit' x.offer.pk as edit_url %}{% url 'card_offer_delete' x.offer.pk as delete_url %}{% blocktranslate with s=x.offer.shop asvar t_del %}Delete the offer at {{ s }}?{% endblocktranslate %}{% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=t_del %}</div>
       <h2 class="of-shop">{{ x.offer.shop }}</h2>
       <p class="of-card">{% for c in x.cards %}<i class="cd-dot" data-color="{{ c.color }}"></i>{% endfor %}<span>{{ x.names }}</span></p>
       {% if x.terms %}<p class="of-terms">{{ x.terms }}</p>{% endif %}
       <p class="of-until"{% if x.soon %} data-soon="1"{% endif %}>{% include "partials/icon.html" with name="clock" %}{% if x.left is None %}{% translate "No end date" %}{% elif x.left == 0 %}{% translate "Last day today" %}{% elif x.left == 1 %}{% translate "Ends tomorrow" %}{% elif x.soon %}{% blocktranslate count n=x.left with d=x.offer.until|date:"j M" %}{{ n }} day left, until {{ d }}{% plural %}{{ n }} days left, until {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=x.offer.until|date:"j M Y" %}Until {{ d }}{% endblocktranslate %}{% endif %}</p>
-      {% if x.offer.kind == "back" %}<p class="of-back"><a class="link" href="{% url 'card_refund_add' %}?offer={{ x.offer.pk }}">{% translate "Used it? Note the cashback to come" %}</a></p>{% endif %}
+      {% if x.used_text %}<div class="of-used">{% if x.pct is not None %}<div class="meter" role="img" aria-label="{{ x.pct }}%"{% if not x.used_up %} data-tone="good"{% endif %}><span style="width: {{ x.pct }}%"></span></div>{% endif %}<p>{{ x.used_text }}</p>
+        {% if x.more %}<p class="help">{% blocktranslate with a=x.more|money %}About {{ a }} more shopping there gets the rest.{% endblocktranslate %}</p>{% endif %}</div>{% endif %}
+      {% if x.uses %}<details class="of-uses"><summary>{% blocktranslate count n=x.uses|length %}{{ n }} purchase with it{% plural %}{{ n }} purchases with it{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <ul>{% for u in x.uses %}<li><a href="{% url 'card_entry_detail' u.entry.pk %}?next={{ request.path|urlencode }}"><span>{{ u.entry.date|date:"j M" }} · {{ u.entry.amount|money }}</span>{% if u.got %}<b>{% blocktranslate with a=u.got|floatformat:0|money %}about {{ a }}{% endblocktranslate %}</b>{% endif %}</a>
+          {% if x.offer.kind == "back" %}{% if u.wait.got_id %}<small class="tone-good">{% translate "Cashback came" %}</small>{% elif u.wait %}<a class="link" href="{% url 'card_refunds' %}#rw-{{ u.wait.pk }}">{% translate "Waiting for the cashback" %}</a>{% else %}<a class="link" href="{% url 'card_refund_add' %}?offer={{ x.offer.pk }}&amp;entry={{ u.entry.pk }}">{% translate "Note the cashback to come" %}</a>{% endif %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+      {% if x.ask %}<div class="of-ask"><p>{% translate "Bought there lately. Was it with this offer?" %}</p>
+        {% for e in x.ask %}<form method="post" action="{% url 'card_entry_offer' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><span>{{ e.date|date:"j M" }} · {{ e.amount|money }}</span><button class="btn btn-secondary btn-sm" name="offer" value="{{ x.offer.pk }}">{% translate "Yes" %}</button><button class="btn btn-ghost btn-sm" name="offer" value="no">{% translate "No" %}</button></form>{% endfor %}</div>{% endif %}
+      {% if x.offer.kind == "back" and not x.uses %}<p class="of-back"><a class="link" href="{% url 'card_refund_add' %}?offer={{ x.offer.pk }}">{% translate "Used it? Note the cashback to come" %}</a></p>{% endif %}
     </li>{% endfor %}
   </ul>
   <p class="help">{% translate "An offer is worth it for something you were going to buy anyway. Ask the shop before you pay: banks change offers." %}</p>
   {% endif %}
 
   {% if over %}
-  <details class="card of-over"><summary>{% blocktranslate count n=over|length %}{{ n }} old offer{% plural %}{{ n }} old offers{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
-    <ul>{% for x in over %}<li><div class="min-w-0"><b>{{ x.offer.shop }}</b><small>{{ x.what }} · {{ x.names }}{% if x.offer.until %} · {% blocktranslate with d=x.offer.until|date:"j M Y" %}until {{ d }}{% endblocktranslate %}{% endif %}</small></div>
+  <details class="card of-over"><summary>{% blocktranslate count n=over|length %}{{ n }} you can't use now{% plural %}{{ n }} you can't use now{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul>{% for x in over %}<li><div class="min-w-0"><b>{{ x.offer.shop }}</b><small>{{ x.what }} · {{ x.names }}{% if not x.ended %} · {% translate "its card is blocked or not in use" %}{% endif %}{% if x.offer.until %} · {% blocktranslate with d=x.offer.until|date:"j M Y" %}until {{ d }}{% endblocktranslate %}{% endif %}{% if x.saved_all %} · {% blocktranslate with a=x.saved_all|floatformat:0|money %}about {{ a }} saved{% endblocktranslate %}{% endif %}</small></div>
       {% url 'card_offer_edit' x.offer.pk as edit_url %}{% url 'card_offer_delete' x.offer.pk as delete_url %}{% blocktranslate with s=x.offer.shop asvar t_del %}Delete the offer at {{ s }}?{% endblocktranslate %}{% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=t_del up=True %}</li>{% endfor %}</ul></details>
   {% endif %}
 </div>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Card lost or stolen" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{% url 'card_detail' c.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+    <h1 class="page-title">{% if c.lost_on %}{% blocktranslate with c=c.name %}{{ c }} is blocked{% endblocktranslate %}{% elif new %}{% translate "The new card is here" %}{% else %}{% blocktranslate with c=c.name %}Lost {{ c }}?{% endblocktranslate %}{% endif %}</h1>
+    <p class="page-subtitle">{% if c.lost_on %}{% blocktranslate with d=c.lost_on|date:"j M Y" %}Since {{ d }}. The worst is over. Here's what's left.{% endblocktranslate %}{% elif new %}{% translate "Only the number has changed. Your bills and your limit are the same." %}{% else %}{% translate "Take a breath. One phone call makes it safe, and the rest is here in order." %}{% endif %}</p>
+  </div></header>
+
+  {% if not c.lost_on and not new %}
+  <section class="card lsp" data-now aria-labelledby="ls-1">
+    <h2 class="lsp-title" id="ls-1"><i>1</i>{% translate "Call the bank now" %}</h2>
+    <p class="help">{% translate "Until they block it, what a thief buys can be yours to pay. After that, it's theirs." %}</p>
+    <div class="lsp-call">{% include "cards/_call_bank.html" with tone="primary" %}</div>
+    <div class="lsp-say" x-data="{ l: '{{ say_now }}' }">
+      <div class="lsp-say-head"><b>{% translate "What to say" %}</b><div class="cx-lang">{% for v, label, lines in say %}<button type="button" class="btn btn-ghost btn-sm" lang="{{ v }}" :class="l === '{{ v }}' && 'is-on'" :aria-pressed="l === '{{ v }}'" @click="l = '{{ v }}'">{{ label }}</button>{% endfor %}</div></div>
+      {% for v, label, lines in say %}<ul lang="{{ v }}" x-show="l === '{{ v }}'"{% if v != say_now %} x-cloak{% endif %}>{% for t in lines %}<li>{{ t }}</li>{% endfor %}</ul>{% endfor %}
+    </div>
+    <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "They may ask your name, birth date or mother's name. They never need your PIN, CVV or an OTP: if someone asks for those, hang up." %}</span></p>
+  </section>
+  <section class="card lsp" aria-labelledby="ls-2">
+    <h2 class="lsp-title" id="ls-2"><i>2</i>{% translate "They blocked it? Say so here" %}</h2>
+    <p class="help">{% translate "The app stops suggesting it, and its repeating purchases wait. If it turns up, one tap brings it back." %}</p>
+    <form method="post" class="form-stack">{% csrf_token %}<input type="hidden" name="action" value="block"><input type="hidden" name="next" value="{{ here }}">
+      {% for field in block_form %}{% include "partials/field.html" %}{% endfor %}
+      <div><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="shield" %}{% translate "It's blocked" %}</button></div></form>
+  </section>
+  {% endif %}
+
+  {% if c.lost_on %}
+  <section class="card lsp" id="new" aria-labelledby="ls-new">
+    <h2 class="lsp-title" id="ls-new">{% translate "The new card came?" %}</h2>
+    <form method="post" class="form-stack">{% csrf_token %}<input type="hidden" name="action" value="new"><input type="hidden" name="next" value="{{ here }}">
+      <div class="ls-fields">{% for field in new_card_form %}{% include "partials/field.html" %}{% endfor %}</div>
+      <div class="dsp-actions"><button type="submit" class="btn btn-primary">{% include "partials/icon.html" with name="cards" %}{% translate "Use the new card" %}</button>{% include "cards/_call_bank.html" %}</div></form>
+    <form method="post" class="lsp-found" data-confirm="{% translate "Found it, and the bank opened it again? The card is used as before, with the same number." %}" data-confirm-ok="{% translate "Yes, use it again" %}" data-confirm-tone="plain">{% csrf_token %}<input type="hidden" name="action" value="found"><input type="hidden" name="next" value="{{ here }}">
+      <button type="submit" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "Found it" %}</button></form>
+  </section>
+  {% endif %}
+
+  <section class="card" id="subs" x-data="tickList('{{ tick_key }}')" aria-labelledby="ls-3">
+    <div class="card-header"><div><h2 class="card-title" id="ls-3">{% if new %}{% translate "To finish it off" %}{% else %}{% translate "Once it's blocked" %}{% endif %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Tick each one off. Kept on this phone." %}</p></div></div>
+    <ul class="trv-list">
+      {% if not new %}<li><label><input type="checkbox" value="ref"><span>{% translate "Write down the bank's complaint number, and the time of the call" %}<small>{% translate "It proves when you told them." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="look"><span>{% translate "Look for payments that aren't yours" %}<small>{% translate "Compare the bank's app or SMS with the list below. One that isn't there isn't yours: tell the bank today." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="police"><span>{% translate "Stolen? Make a GD at the police station" %}<small>{% translate "Free, and some banks ask for a copy. You can do it online at gd.police.gov.bd too." %}</small></span></label></li>{% endif %}
+      {% for w in wallets %}<li><label><input type="checkbox" value="w{{ w.pk }}"><span>{% if new %}{% blocktranslate with w=w.name %}Add the new card to {{ w }}{% endblocktranslate %}{% else %}{% blocktranslate with w=w.name %}Take the card out of {{ w }}{% endblocktranslate %}<small>{% translate "In its app, under saved cards. The new one goes in when it comes." %}</small>{% endif %}</span></label></li>{% endfor %}
+      <li><label><input type="checkbox" value="saved"><span>{% if new %}{% translate "Put the new number where the old one was saved: Google, Daraz, Foodpanda, Uber…" %}{% else %}{% translate "Take it out of Google, Daraz, Foodpanda, Uber, wherever it's saved" %}{% endif %}</span></label></li>
+      {% for r in subs %}<li><label><input type="checkbox" value="r{{ r.pk }}"><span>{% blocktranslate with r=r.label %}{{ r }}: give it a card that works{% endblocktranslate %}<small>{% if r.usd %}{{ r.usd|usd }}{% else %}{{ r.amount|money }}{% endif %}{% if r.coming %} · {% blocktranslate with d=r.coming|date:"j M" %}next on {{ d }}{% endblocktranslate %}{% endif %}{% if r.usd and not r.to %} · {% translate "none of your other cards has a dollar part" %}{% endif %}</small></span></label>
+        {% if r.to %}<form method="post" action="{% url 'card_repeat_move' r.pk %}" class="lsp-move">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}#subs">
+          <label class="sr-only" for="mv-{{ r.pk }}">{% blocktranslate with r=r.label %}Move {{ r }} to{% endblocktranslate %}</label>
+          <select id="mv-{{ r.pk }}" name="card" class="form-input">{% for o in r.to %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select><button type="submit" class="btn btn-secondary btn-sm">{% translate "Move it here" %}</button></form>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+
+  {% if recent and not new %}
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% translate "Your last records on it" %}</h2><p class="card-subtitle">{% translate "One of these isn't yours? Open it, and tell the bank from there." %}</p></div></div>
+    <ul class="ledger">{% for e in recent %}<li><a class="ledger-row" href="{% url 'card_entry_detail' e.pk %}"><span class="ledger-icon" data-tone="muted">{% include "partials/icon.html" with name="cart" %}</span><div class="ledger-main"><p class="ledger-title">{{ e.title }}</p><p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.note %} · {{ e.note }}{% endif %}</p></div><div class="ledger-end"><span class="ledger-amount">{{ e.amount|money }}</span></div></a></li>{% endfor %}</ul></section>
+  {% endif %}
+
+  {% if not new %}<p class="help">{% translate "What you owe stays the same, and so does the day to pay it. Keep paying the bill." %} <a href="{% url 'card_rights' %}#lost" class="link">{% translate "Your rights" %}</a></p>
+  <details class="card wallet-correct"{% if request.GET.lang %} open{% endif %}><summary class="card-header"><div><h2 class="card-title">{% translate "Tell the bank in writing too" %}</h2><p class="card-subtitle">{% translate "A letter or an email is proof, if a charge comes later." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    {% include "cards/_letter_text.html" with card=c central=False switch=True %}</details>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}{% include "cards/_ticks_js.html" %}{% endblock %}

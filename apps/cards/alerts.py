@@ -139,7 +139,7 @@ def ready(user, today, states, merchants, plan=None):
     r.merchants = sum((max(m.owed - sum((a for day, a, _c in late.get(m.merchant.pk, ()) if day >= r.by), ZERO), ZERO) for m in merchants if m.owed > 0), ZERO)
     due_cards = {s.card.pk for s in r.bills}
     r.room = sorted(((s.card, s.available) for s in states
-                     if s.card.is_active and s.card.pk not in due_cards and s.available is not None and s.available > 0),
+                     if s.card.usable and s.card.pk not in due_cards and s.available is not None and s.available > 0),
                     key=lambda t: -t[1])
     return r
 
@@ -303,12 +303,15 @@ def offer_steps(user, today, days):
 
     out = []
     for x in of.live(user, today):
-        if x.offer.until is None or x.left > days:
+        if x.offer.until is None or x.left > days or x.used_up:          # all used: nothing left to lose
             continue
         title = (_("Last day: %(what)s at %(shop)s") if not x.left else _("Ends tomorrow: %(what)s at %(shop)s") if x.left == 1 else
                  _("Ends %(d)s: %(what)s at %(shop)s")) % {"what": x.what, "shop": x.offer.shop, "d": _d(x.offer.until)}
-        out.append(Alert(f"cardoffer:{x.offer.pk}:{x.offer.until:%Y%m%d}", "info", title,
-                         _("With %(who)s. Worth it only for something you were going to buy anyway.") % {"who": x.names}, reverse("card_offers"),
+        used = f"{x.used_text}. " if x.used_text else _("You haven't used it yet. ") if not x.uses else ""
+        if x.more:
+            used += _("About %(a)s more shopping there gets the rest. ") % {"a": money(x.more)}
+        out.append(Alert(f"cardoffer:{x.offer.pk}:{x.offer.until:%Y%m%d}", "info", title, used
+                         + _("With %(who)s. Worth it only for something you were going to buy anyway.") % {"who": x.names}, reverse("card_offers"),
                          _("See the offers"), reverse("card_offers"), x.offer.until))
     return out
 
@@ -927,14 +930,14 @@ def build(user, today, states=None, merchants=None, plan=None):
                   "Edit card; if not, ask the bank.") % {"cap": rules.pct(caps.rate)},
                 reverse("card_rights"), _("Your rights"), reverse("card_rights"), today))
         n = wt.limit_nudge(s, today)
-        if n:                                        # 6, 12, 18… bills in a row paid on time: ask for a higher limit
+        if n and not c.limit_asked:                  # 6, 12, 18… bills in a row paid on time: ask for a higher limit
             out.append(Alert(
                 f"limit:{c.pk}:{n.milestone}", "info",
                 _("%(card)s: %(n)s bills in a row paid on time — ask for a higher limit") % {"card": c, "n": n.streak},
                 _("Banks often raise the limit for a record like this. With a limit of %(new)s, the %(peak)s%% your bills took of it "
                   "would be about %(after)s%% — better for your credit record. Only ask if you won't spend more because of it.") % {
                     "new": money(n.new_limit), "peak": n.peak_pct, "after": n.peak_after},
-                url + "#limit-nudge", when=today))
+                reverse("card_limit_nudge", args=[c.pk]), _("How much, and the letter"), reverse("card_limit_nudge", args=[c.pk]), today))
         for r in wt.addon_rows(c, today, active_only=True) if c.is_active else ():
             records = reverse("card_records") + f"?holder={r.addon.pk}"
             for k in r.cats:                         # their cap on one kind of spending
@@ -982,7 +985,7 @@ def build(user, today, states=None, merchants=None, plan=None):
                     _("The bank takes back points not used by %(d)s.") % {"d": _d(soon["date"], "j M Y")} + worth
                     + " " + _("Use them for a bill credit, a voucher or miles before then."),
                     url, _("Use points"), reverse("card_points", args=[c.pk, "use"]) + f"?points={soon['points']}", soon["date"]))
-        if c.is_active and c.expiry:
+        if c.usable and c.expiry:
             try:
                 mm, yy = (int(x) for x in c.expiry.split("/"))
             except ValueError:
@@ -1207,7 +1210,7 @@ def refunds_late(user, today, every):
 
 
 def care_steps(user, today):
-    """Complaints the bank hasn't settled, blocked cards, and subscriptions that need a new card's number (care.py)."""
+    """Complaints the bank hasn't settled, a higher limit asked for, blocked cards, and subscriptions that need a new card's number (care.py)."""
     from . import care
 
     out, every, answer = [], care.dispute_days(), care.answer_days()
@@ -1248,6 +1251,12 @@ def care_steps(user, today):
                     _("%(card)s: has the bank closed it?") % {"card": c},
                     _("You asked on %(on)s. With nothing owed it has %(n)s working days, up to %(by)s. Call and ask, and get it in writing.") % {
                         "on": _d(c.close_asked), "n": rules.CLOSE_DAYS, "by": _d(by)}, here, _("It's closed"), here, by))
+        if c.limit_asked and every and (n := (today - c.limit_asked).days // every):      # asked for a higher limit: what did they say?
+            here = reverse("card_limit_nudge", args=[c.pk])
+            out.append(Alert(
+                f"limitask:{c.pk}:{c.limit_asked.isoformat()}:{n}", "info", _("%(card)s: has the bank answered about the limit?") % {"card": c},
+                _("You asked for a higher one on %(d)s. Call and ask where it stands, then say here what they said.") % {"d": _d(c.limit_asked)},
+                here, _("Say what they said"), here + "#answer", today))
         if c.lost_on:
             weeks = (today - c.lost_on).days // 7
             if weeks >= 1:                        # a new card usually comes within days: a word a week until it does
@@ -1256,7 +1265,7 @@ def care_steps(user, today):
                     _("%(card)s: has the new card come?") % {"card": c},
                     _("It's been blocked since %(d)s. Got the new one? Put in its last 4 digits. Not yet? Ask the bank — and keep "
                       "paying its bill meanwhile: what you owe stays the same.") % {"d": _d(c.lost_on)},
-                    reverse("card_detail", args=[c.pk]) + "#lost", _("The new card came"), reverse("card_detail", args=[c.pk]) + "#lost", today))
+                    reverse("card_lost", args=[c.pk]), _("The new card came"), reverse("card_lost", args=[c.pk]) + "#new", today))
             continue
         got = care.new_number(c, today)
         if got:
@@ -1268,7 +1277,7 @@ def care_steps(user, today):
                     "card": c, "n": len(subs)},
                 _("%(names)s — each is charged to the old card until you change it on their site or app. Do it before the next charge, "
                   "so nothing is cut off.") % {"names": names},
-                reverse("card_repeats"), _("See them"), reverse("card_repeats"), change.date))
+                reverse("card_lost", args=[c.pk]) + "#subs", _("See them"), reverse("card_lost", args=[c.pk]) + "#subs", change.date))
     return out
 
 

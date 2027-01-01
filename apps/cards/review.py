@@ -261,7 +261,7 @@ def _tips(cy, today):
     if not cy.used and c.is_active and not cy.lately:
         if c.annual_fee:
             out.append((_("Not used this year, but it has an annual fee of %(a)s. Ask the bank to waive it — or close the card "
-                          "if you won't need it.") % {"a": money(c.annual_fee)}, ""))
+                          "if you won't need it.") % {"a": money(c.annual_fee)}, reverse("card_close", args=[c.pk])))
         else:
             out.append((_("Not used this year. With no annual fee it costs nothing to keep — its limit is a good backup."), ""))
     if cy.used and c.points_per is None and cy.spent > 0:

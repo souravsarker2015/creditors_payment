@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Lost a card?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "Lost a card?" %}</h1>
+    <p class="page-subtitle">{% translate "Call its bank first. Everything else can wait five minutes." %}</p>
+  </div></header>
+  <section class="card"><ul class="lsa">{% for c in cards %}<li>
+    <div class="min-w-0"><p class="trv-name"><i class="cd-dot" data-color="{{ c.color }}"></i><b>{{ c.name }}</b>{% if c.last4 %}<span class="help">•••• {{ c.last4 }}</span>{% endif %}{% if c.lost_on %}<span class="badge" data-tone="critical">{% translate "Card blocked" %}</span>{% endif %}</p></div>
+    <div class="lsa-acts">{% if c.lost_on %}{% include "cards/_call_bank.html" with here=bank_back %}{% else %}{% include "cards/_call_bank.html" with tone="primary" here=bank_back %}{% endif %}
+      <a class="btn btn-secondary btn-sm" href="{% url 'card_lost' c.pk %}">{% translate "Then these steps" %}</a></div></li>
+  {% empty %}<li class="help">{% translate "No card in use right now." %}</li>{% endfor %}</ul></section>
+  {% if cards %}<p class="help lt-safe">{% include "partials/icon.html" with name="phone" %}<span>{% translate "This page opens without internet too, once you've seen it on this phone. Your phone's own contacts are a good second place for these numbers." %}</span></p>{% endif %}
+</div>
+{% endblock %}

@@ -249,6 +249,10 @@ def offline_pages_view(request):
         for kind, label in (("income", _("I got money")), ("borrow", _("I borrowed")), ("repay", _("I paid back")),
                             ("lend", _("I lent")), ("collect", _("I got it back")), ("shop", _("Shop Dues"))):
             add(label, "pick", kind)
+        from apps.cards.models import Card
+
+        if Card.objects.filter(user=user, is_active=True).exists():
+            add(_("Lost a card?"), "card_lost_any")           # the bank's number, where there may be no internet
         for p in _people(user):
             if p["url"] not in seen:
                 seen.add(p["url"])

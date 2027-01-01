@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import charge_views, claim_views, match, plan_views, use_views, views
+from . import care_views, charge_views, claim_views, match, plan_views, use_views, views
 
 urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
@@ -25,6 +25,10 @@ urlpatterns = [
     path("offers/add/", use_views.offer_form_view, name="card_offer_add"),
     path("offers/<int:pk>/edit/", use_views.offer_form_view, name="card_offer_edit"),
     path("offers/<int:pk>/delete/", use_views.offer_delete_view, name="card_offer_delete"),
+    path("entry/<int:pk>/offer/", use_views.offer_use_view, name="card_entry_offer"),
+    path("lost/", care_views.lost_any_view, name="card_lost_any"),
+    path("new-card/", care_views.new_card_view, name="card_new_offer"),
+    path("higher-limit/", care_views.higher_limit_view, name="card_higher_limit"),
     path("travel/", use_views.travel_view, name="card_travel"),
     path("refunds/", use_views.refunds_view, name="card_refunds"),
     path("refunds/add/", use_views.refund_form_view, name="card_refund_add"),
@@ -80,11 +84,11 @@ urlpatterns = [
     path("entry/<int:pk>/sms/", views.entry_sms_view, name="card_entry_sms"),
     path("<int:pk>/pay-less/", plan_views.pay_less_view, name="card_pay_less"),
     path("<int:pk>/close/", views.card_close_view, name="card_close"),
-    path("<int:pk>/lost/", views.card_lost_view, name="card_lost"),
+    path("<int:pk>/lost/", care_views.card_lost_view, name="card_lost"),
     path("history/<int:change>/delete/", views.card_change_delete_view, name="card_change_delete"),
     path("<int:pk>/lounge/", views.lounge_view, name="card_lounge"),
     path("lounge/<int:visit>/delete/", views.lounge_delete_view, name="card_lounge_delete"),
-    path("<int:pk>/higher-limit/", views.limit_nudge_view, name="card_limit_nudge"),
+    path("<int:pk>/higher-limit/", care_views.limit_ask_view, name="card_limit_nudge"),
     path("<int:pk>/add-on/", views.addon_form_view, name="card_addon_add"),
     path("add-on/<int:addon>/edit/", views.addon_form_view, name="card_addon_edit"),
     path("add-on/<int:addon>/delete/", views.addon_delete_view, name="card_addon_delete"),

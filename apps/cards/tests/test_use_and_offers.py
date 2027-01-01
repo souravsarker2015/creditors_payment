@@ -101,7 +101,7 @@ class Offers(Cards):
         self.assertEqual(({c.pk for c in x.cards}, x.what, x.offer.rate, x.offer.most), ({self.card.pk, extra.pk}, "Buy one, get one", None, None))
         Card.objects.filter(bank=self.ebl).update(close_asked=self.today)
         self.assertEqual(of.live(self.me, self.today), [])                 # nothing to use it with
-        self.assertContains(self.client.get(reverse("card_offers")), "1 old offer")
+        self.assertContains(self.client.get(reverse("card_offers")), "1 you can't use now")
 
     def test_what_isnt_right_is_said(self):
         theirs = Card.objects.create(user=self.other, name="Theirs", limit=D("1000"), statement_day=1, due_day=20)

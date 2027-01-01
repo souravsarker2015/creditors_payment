@@ -106,7 +106,7 @@ class ThePage(Cards):
         self.assertContains(self.client.post(self.add, {**data, "fixed": ""}), "or a fixed amount below")
         self.assertContains(self.client.post(self.add, {**data, "most": "50"}, follow=True), "৳100 off")
         x = of.live(self.me, self.today)[0]
-        self.assertEqual((x.offer.most, x.js()["fixed"], [x.gain(D(a)) for a in (499, 500, 9000)]), (None, 100.0, [D(0), D(100), D(100)]))
+        self.assertEqual((x.offer.most, x.js()["fixed"], [x.gain(D(a)) for a in (399, 400, 9000)]), (None, 100.0, [D(0), D(100), D(100)]))      # charged: ৳500 less the ৳100
 
     def test_from_the_sms_reader_and_the_phone(self):
         r = self.client.post(reverse("card_sms"), {"sms": self.text})

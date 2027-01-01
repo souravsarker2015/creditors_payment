@@ -1,0 +1,11 @@
+{% load i18n ui %}{% comment %}What closing this card would change, before the bank is asked (without.Without). Needs: w.{% endcomment %}
+<section class="card wo" data-tone="{{ w.tone }}" aria-labelledby="wo-t">
+  <div class="la-verdict"><span class="ln-icon">{% if w.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="alert" %}{% endif %}</span>
+    <div class="min-w-0"><p class="help">{% translate "If you close it" %}</p><h2 class="lsp-title" id="wo-t">{{ w.headline }}</h2>{% if w.last %}<p class="help">{% translate "With no card, your record at the banks stops growing, and there's nothing for an emergency." %}</p>{% endif %}</div></div>
+  {% if w.rows %}<table class="wo-rows"><thead><tr><th scope="col"><span class="sr-only">{% translate "What changes" %}</span></th><th scope="col">{% translate "Now" %}</th><th scope="col">{% translate "Without it" %}</th></tr></thead><tbody>
+    {% for r in w.rows %}<tr><th scope="row">{{ r.name }}{% if r.note %}<small>{{ r.note }}</small>{% endif %}</th><td>{{ r.was }}</td><td{% if r.worse %} data-tone="critical"{% elif r.worse is False %} data-tone="good"{% endif %}>{{ r.now }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  {% if w.gone or w.good %}<div class="wo-lists">
+    {% if w.gone %}<div><p class="wo-sub">{% translate "You'd lose" %}</p><ul class="wo-gone">{% for t in w.gone %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if w.good %}<div><p class="wo-sub">{% translate "You'd be rid of" %}</p><ul class="wo-good">{% for t in w.good %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}</div>{% endif %}
+  {% if w.then %}<p class="help wo-foot">{% translate "From your pay plan, made again without this card. Its own bills are still paid in it." %}</p>{% endif %}
+</section>

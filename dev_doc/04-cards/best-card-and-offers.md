@@ -26,11 +26,23 @@ URL: `cards/offers/`, `add/`, `<pk>/edit/`, `<pk>/delete/`।
 | `kind`, `rate`, `fixed` | ছাড়, ক্যাশব্যাক, একটা কিনলে একটা, 0% EMI; প্রথম দুটোয় % **বা** নির্দিষ্ট টাকা ("৳১০০ ছাড়", migration 0038) |
 | `most`, `least` | সর্বোচ্চ কত পাবেন, কমপক্ষে কত খরচ |
 | `until`, `note` | শেষ দিন, নোট |
+| `total`, `times`, `monthly` | সব কেনাকাটা মিলিয়ে সর্বোচ্চ কত, কতবার; `monthly` হলে দুটোই প্রতি মাসে নতুন করে (migration 0056) |
 
 - কেনাকাটা লেখার ফর্মে নোটে দোকানের নাম মিললে অফারটা দেখায়: কোন কার্ড, কত বাঁচবে, আরও কত খরচ লাগবে।
-- শেষ হওয়ার `ServerSettings.offer_end_days` দিন আগে মনে করানো (`alerts.offer_steps`)।
+- শেষ হওয়ার `ServerSettings.offer_end_days` দিন আগে মনে করানো (`alerts.offer_steps`): কতটা ব্যবহার হয়েছে, আর কত কিনলে বাকিটা পাওয়া যাবে। সবটা ব্যবহার হয়ে গেলে মনে করায় না।
 - dashboard-এর "Which card" ট্যাবে চালু অফার; global search-এও পাওয়া যায়।
-- পুরোনো অফার আলাদা ভাঁজে। Backup-এ যায়।
+- শেষ হওয়া অফার, আর যেগুলোর কার্ড ব্লক বা ব্যবহারে নেই, আলাদা ভাঁজে ("you can't use now")। Backup-এ যায়।
+
+### কতটা ব্যবহার হলো (১ জানুয়ারি ২০২৭)
+
+`CardEntry.offer` (FK, `SET_NULL`) = কেনাকাটাটা কোন অফারে। `CardEntry.offer_no` = "না, অফারে ছিল না" বলা হয়েছে, আর জিজ্ঞেস করা হয় না।
+
+- **কীভাবে যুক্ত হয়:** কেনাকাটার ফর্মে অফারটা দেখালে টিক দিয়ে; পরে `card_entry_offer`-এ (কেনাকাটার পাতা থেকে); বা অফারের পাতায় "Bought there lately. Was it with this offer?" প্রশ্নে হ্যাঁ/না (`offers.ask`)।
+- **কত পেলেন (`Use.got`):** আন্দাজ, তাই লেখায় "About"। ছাড় হিসাব হয় কার্ড থেকে কাটা অঙ্ক থেকে উল্টো দিকে: ১০% ছাড়ে ৳৯,০০০ কাটলে আসল দাম ৳১০,০০০, বাঁচল ৳১,০০০।
+- `Live`: `got`, `rest` (আর কত দিতে পারে), `times_left`, `used_up`, `again` (মাসিক হলে কবে আবার শুরু), `more` (আর কত কিনলে বাকিটা), `used_text`।
+- ফর্মে কত বাঁচবে দেখানোর সময় বাকি অংশের বেশি কখনো দেখায় না।
+- ক্যাশব্যাক হলে সেটা [আসার অপেক্ষায়](refunds-to-come.md) রাখা যায়।
+- ব্যাংকের মেসেজ থেকে "মাসে সর্বোচ্চ ৳X", "মাসে দুবার" এখন এই ঘরগুলোতেও বসে (`offer_sms._limits`)। দিন বা সপ্তাহের সীমা শুধু নোটে থাকে।
 
 ### ব্যাংকের মেসেজ থেকে ([offer_sms.py](../../apps/cards/offer_sms.py))
 
@@ -45,4 +57,4 @@ URL: `cards/offers/`, `add/`, `<pk>/edit/`, `<pk>/delete/`।
 
 নমুনাগুলো ব্যাংকের ওয়েবসাইটের অফারের ভাষা ধরে বানানো; আসল SMS দিয়ে মেলানো হয়নি। ভুল পড়লে নমুনাটা `test_offer_sms.py`-তে যোগ করে regex ঠিক করুন।
 
-Test: [test_offer_sms.py](../../apps/cards/tests/test_offer_sms.py), [test_use_and_offers.py](../../apps/cards/tests/test_use_and_offers.py)।
+Test: [test_offer_sms.py](../../apps/cards/tests/test_offer_sms.py), [test_use_and_offers.py](../../apps/cards/tests/test_use_and_offers.py), [test_offer_use.py](../../apps/cards/tests/test_offer_use.py)।

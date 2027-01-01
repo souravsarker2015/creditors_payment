@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "A new card on offer?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "A new card on offer?" %}</h1>
+    <p class="page-subtitle">{% translate "Put in what the bank told you. See if it's worth it for the way you shop. Nothing is saved." %}</p>
+  </div></header>
+
+  <form method="get" action="#nc" class="card"><div class="card-body form-stack">
+    {% if wrong %}<p class="form-errors" role="alert">{% translate "One of the numbers can't be right. Check them and try again." %}</p>{% endif %}
+    <div class="trv-dates">
+      <div><label class="label" for="nc-fee">{% translate "Yearly fee" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="nc-fee" name="fee" class="form-input" type="number" inputmode="numeric" min="0" step="any" placeholder="3000" value="{{ o.fee|default_if_none:''|stringformat:'s' }}"></div><p class="help">{% translate "Without VAT. 0 if it's free for life." %}</p></div>
+      <div><label class="label" for="nc-back">{% translate "Gives back on shopping" %}</label><div class="input-affix has-end"><input id="nc-back" name="back" class="form-input" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="1" value="{{ o.back|default_if_none:''|stringformat:'s' }}"><span class="affix affix-end" aria-hidden="true">%</span></div><p class="help">{% translate "Cashback, or what its points are worth." %}</p></div>
+    </div>
+    <label class="of-use"><input type="checkbox" name="free" value="1"{% if o.free %} checked{% endif %}><span>{% translate "No fee in the first year" %}</span></label>
+    <div><label class="label" for="nc-month">{% translate "You shop by card in a month" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="nc-month" name="month" class="form-input" type="number" inputmode="numeric" min="0" step="any" value="{% if o.month is not None %}{{ o.month|stringformat:'s' }}{% elif h.known %}{{ h.month|stringformat:'s' }}{% endif %}" placeholder="10000"></div>
+      <p class="help">{% if h.known %}{% blocktranslate with a=h.month|money %}From your records: about {{ a }} a month.{% endblocktranslate %}{% else %}{% translate "Your best guess. After two months of records, the app fills it in." %}{% endif %}</p></div>
+    <fieldset class="trv-where"><legend class="label">{% translate "How much of that would go on the new card?" %}</legend><div class="xm-shares">{% for s in shares %}<label class="xm-share"><input type="radio" name="share" value="{{ s }}"{% if o.share == s %} checked{% endif %}><span>{% if s == 100 %}{% translate "All of it" context "shopping" %}{% elif s == 50 %}{% translate "Half" %}{% else %}{% translate "A quarter" %}{% endif %}</span></label>{% endfor %}</div></fieldset>
+    <details class="nc-more"{% if o.count or o.spend or o.most %} open{% endif %}><summary>{% translate "The fee is skipped if you use it enough? Or the cashback has a limit?" %}{% include "partials/icon.html" with name="chevron-down" %}</summary><div class="trv-dates">
+      <div><label class="label" for="nc-count">{% translate "Purchases a year" %}</label><input id="nc-count" name="count" class="form-input" type="number" inputmode="numeric" min="0" max="1000" placeholder="18" value="{{ o.count|default_if_none:''|stringformat:'s' }}"></div>
+      <div><label class="label" for="nc-spend">{% translate "Or spending a year" %}</label><input id="nc-spend" name="spend" class="form-input" type="number" inputmode="numeric" min="0" step="any" placeholder="150000" value="{{ o.spend|default_if_none:''|stringformat:'s' }}"></div>
+      <div><label class="label" for="nc-most">{% translate "Most it gives back a month" %}</label><input id="nc-most" name="most" class="form-input" type="number" inputmode="numeric" min="0" step="any" placeholder="500" value="{{ o.most|default_if_none:''|stringformat:'s' }}"></div></div>
+      <label class="of-use"><input type="checkbox" name="any" value="1"{% if o.any %} checked{% endif %}><span>{% translate "With both targets, either one is enough" %}</span></label></details>
+    <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="scale" %}{% translate "Is it worth it?" %}</button>
+  </div></form>
+
+  {% if w %}
+  <section class="card wo" id="nc" data-tone="{{ w.tone }}" aria-labelledby="nc-v">
+    <div class="la-verdict"><span class="ln-icon">{% if w.tone == "good" %}{% include "partials/icon.html" with name="check" %}{% elif w.tone == "warn" %}{% include "partials/icon.html" with name="alert" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}</span>
+      <div class="min-w-0"><h2 class="lsp-title" id="nc-v">{{ w.headline }}</h2>{% for t in w.stop %}<p class="help">{{ t }}</p>{% endfor %}
+        {% if w.free and not w.skipped and not w.stop %}<p class="help">{% if w.first >= 0 %}{% blocktranslate with a=w.first|money %}The first year is free, so then it's {{ a }} to the good. Put the day the fee begins in your calendar.{% endblocktranslate %}{% else %}{% translate "The first year has no fee. Put the day it begins in your calendar." %}{% endif %}</p>{% endif %}</div></div>
+    <div class="nc-sum">
+      <div class="kv"><dt class="kv-label">{% blocktranslate with a=w.moved|money %}It gives back, on {{ a }} a year{% endblocktranslate %}</dt><dd class="kv-value">{{ w.back|money }}</dd></div>
+      {% if w.already %}<div class="kv"><dt class="kv-label">{% translate "Your cards give on the same shopping" %}</dt><dd class="kv-value">−{{ w.already|money }}</dd></div>{% endif %}
+      <div class="kv"><dt class="kv-label">{% translate "Yearly fee with VAT" %}{% if w.skip_words %}<small>{% if w.skipped %}{% translate "Skipped." %}{% else %}{% translate "Not skipped." %}{% endif %} {{ w.skip_words }}</small>{% endif %}</dt><dd class="kv-value">{% if w.skipped %}<s>{{ w.fee|money }}</s> {{ 0|money }}{% elif w.paid %}−{{ w.paid|money }}{% else %}{{ 0|money }}{% endif %}</dd></div>
+      <div class="kv nc-net"><dt class="kv-label">{% translate "In a usual year" %}</dt><dd class="kv-value">{% if w.net < 0 %}−{{ w.net_size|money }}{% else %}{{ w.net|money }}{% endif %}</dd></div>
+    </div>
+    {% if w.day %}<p class="help wo-foot">{% blocktranslate with d=w.day l=w.days|join:", " %}Taking it? Ask for a bill day around {{ d }}. Yours are on {{ l }}, so one card always gives you a long time to pay.{% endblocktranslate %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card" x-data="tickList('ft-new-card')" aria-labelledby="nc-ask"><div class="card-header"><div><h2 class="card-title" id="nc-ask">{% translate "Ask before you sign" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Get the answers in writing or an SMS. What an agent says doesn't bind the bank." %}</p></div></div>
+    <ul class="trv-list">
+      <li><label><input type="checkbox" value="life"><span>{% translate "Is the fee really free for life, or only for the first year?" %}</span></label></li>
+      <li><label><input type="checkbox" value="skip"><span>{% translate "What counts for skipping the fee, and from which day?" %}<small>{% translate "Often EMI, bKash and bill payments don't count." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="rate"><span>{% blocktranslate with r=most_rate %}What's the yearly interest? It can't be over {{ r }}.{% endblocktranslate %}</span></label></li>
+      <li><label><input type="checkbox" value="cash"><span>{% translate "What does it cost to send money to bKash or Nagad, or take cash?" %}</span></label></li>
+      <li><label><input type="checkbox" value="shield"><span>{% translate "Is any insurance added by itself?" %}<small>{% translate "Some banks add a “credit shield” that takes a part of every bill. You can say no." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="limit"><span>{% translate "What limit will it have?" %}</span></label></li>
+      <li><label><input type="checkbox" value="signed"><span>{% translate "Never sign an empty form, and never give anyone an OTP" %}</span></label></li>
+    </ul></section>
+  <div class="dsp-actions"><a class="btn btn-secondary" href="{% url 'card_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "I got it: add the card" %}</a></div>
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}{% include "cards/_ticks_js.html" %}{% endblock %}

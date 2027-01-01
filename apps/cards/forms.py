@@ -11,6 +11,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.core import serials, theirs
+from apps.core.templatetags.ui import money
 
 from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind, RefundWait,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
@@ -318,8 +319,6 @@ def over_limit(card, add, on, exclude=None, extra=None):
     """The error to show when `add` more on `card` from day `on` would take it over its limit; None if it fits.
     `extra`: the record itself (not saved), when what it takes isn't simply `add` — dollars on a card you convert
     on come out of the taka already set aside for them."""
-    from apps.core.templatetags.ui import money
-
     free = free_limit(card, on, exclude)
     if free is None:
         return None
@@ -364,8 +363,6 @@ def over_usd(card, add, on, exclude=None):
 
 def card_choices(cards, free):
     """Each card with what's free on it, so the one with room is easy to pick: “UCB Visa · ৳52,000 free”."""
-    from apps.core.templatetags.ui import money
-
     out = []
     for c in cards:
         f = free.get(c.pk)
@@ -433,7 +430,6 @@ class EntryForm(forms.ModelForm):
 
     def __init__(self, *args, user, kind, **kwargs):
         super().__init__(*args, **kwargs)
-        from apps.core.templatetags.ui import money
         from apps.wallets.models import Wallet, WalletKind
         from apps.wallets.services import balances
 
@@ -642,7 +638,6 @@ class EntryForm(forms.ModelForm):
 
     def _then_setup(self, user):
         """Through a merchant, a new record: what they did with the money, saved with it (editing: each is its own record)."""
-        from apps.core.templatetags.ui import money
         from apps.wallets.models import Wallet, WalletKind
         from apps.wallets.services import balances
 
@@ -846,8 +841,6 @@ class EntryForm(forms.ModelForm):
 
     def _splits_clean(self, data):
         """The other parts of a split purchase: each a category of yours, above zero, together less than the whole."""
-        from apps.core.templatetags.ui import money
-
         raw = (data.get("splits") or "").strip()
         rows = []
         try:
@@ -914,7 +907,6 @@ class EntryForm(forms.ModelForm):
             from .services import merchant_owed
             most = merchant_owed(data["merchant"], timezone.localdate()) + net
             if extra > most:
-                from apps.core.templatetags.ui import money
                 self.add_error("then_amount", _("More than they owe you (%(most)s, with this). Record only what they paid.") % {"most": money(most)})
         if extra is not None and net is not None and 0 < net - extra < 1:
             data["fee"] = fee + (net - extra)                # the paisa they don't hand back: part of their cut
@@ -1469,7 +1461,6 @@ class AddonSettleForm(forms.ModelForm):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        from apps.core.templatetags.ui import money
         from apps.wallets.models import Wallet
         from apps.wallets.services import balances
 
@@ -1593,7 +1584,6 @@ class MerchantReturnForm(forms.ModelForm):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        from apps.core.templatetags.ui import money
         from apps.wallets.models import Wallet, WalletKind
         from apps.wallets.services import balances
 
@@ -1640,7 +1630,7 @@ class OfferForm(forms.ModelForm):
 
     class Meta:
         model = CardOffer
-        fields = ["shop", "kind", "rate", "fixed", "most", "least", "until", "note"]
+        fields = ["shop", "kind", "rate", "fixed", "most", "least", "total", "times", "monthly", "until", "note"]
         widgets = {
             "shop": _input(placeholder=_("e.g. Shwapno, or: any restaurant"), autocomplete="off"),
             "kind": forms.RadioSelect,
@@ -1648,6 +1638,8 @@ class OfferForm(forms.ModelForm):
             "fixed": _num(**{**MONEY, "placeholder": _("e.g. 100")}),
             "most": _num(**{**MONEY, "placeholder": _("e.g. 500")}),
             "least": _num(**{**MONEY, "placeholder": _("e.g. 2000")}),
+            "total": _num(**{**MONEY, "placeholder": _("e.g. 1000")}),
+            "times": _input(inputmode="numeric", maxlength=3, placeholder=_("e.g. 2"), autocomplete="off"),
             "until": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
             "note": _input(placeholder=_("e.g. Fridays only, twice a month, code EBL10")),
         }
@@ -1656,6 +1648,9 @@ class OfferForm(forms.ModelForm):
             "fixed": _("For “flat ৳100 off”: the taka, and leave the % empty."),
             "most": _("The most you get each time. Empty: no limit, or you don't know."),
             "least": _("Empty: any amount."),
+            "total": _("Over all your purchases together. Empty: no limit, or you don't know."),
+            "times": _("How often you may use it in all. Empty: as often as you like."),
+            "monthly": _("For “৳500 a month” or “twice a month”."),
             "until": _("Empty: no end date. The app says so shortly before the last day."),
         }
 
@@ -1676,11 +1671,11 @@ class OfferForm(forms.ModelForm):
         if x.pk:
             self.initial["who"] = f"c-{x.card_id}" if x.card_id else f"b-{x.bank_id}"
         self.fields["kind"].seg = "kind"
-        self.fields["rate"].percent = self.fields["fixed"].taka = self.fields["most"].taka = self.fields["least"].taka = True
-        for name in ("rate", "fixed", "most"):
+        self.fields["rate"].percent = self.fields["fixed"].taka = self.fields["most"].taka = self.fields["least"].taka = self.fields["total"].taka = True
+        for name in ("rate", "fixed", "most", "total"):
             self.fields[name].show_when = "kind === 'off' || kind === 'back'"
         self.fields["rate"].hide_optional = True
-        self.order_fields(["who", "shop", "kind", "rate", "fixed", "most", "least", "until", "note"])
+        self.order_fields(["who", "shop", "kind", "rate", "fixed", "most", "least", "until", "total", "times", "monthly", "note"])
 
     def clean_shop(self):
         return " ".join(self.cleaned_data["shop"].split())
@@ -1695,10 +1690,13 @@ class OfferForm(forms.ModelForm):
                 self.add_error("rate", _("Put in the %, e.g. 10, or a fixed amount below."))
             if data.get("fixed"):
                 data["most"] = None
+            if data.get("total") and data.get("most") and data["total"] < data["most"]:
+                self.add_error("total", _("That's less than what you can get each time."))
         else:
-            data["rate"] = data["fixed"] = data["most"] = None
-        for name in ("most", "least"):
+            data["rate"] = data["fixed"] = data["most"] = data["total"] = None
+        for name in ("most", "least", "total", "times"):
             data[name] = data.get(name) or None                  # 0 means there isn't one
+        data["monthly"] = bool(data.get("monthly") and (data["total"] or data["times"]))
         if data.get("until") and data["until"] < timezone.localdate() and data["until"] != self.initial.get("until"):
             self.add_error("until", _("That day is over."))
         kind, _dash, pk = (data.get("who") or "").partition("-")
@@ -1975,6 +1973,38 @@ class NewCardForm(_DayForm):
         if self.card.lost_on and on < self.card.lost_on:
             raise forms.ValidationError(_("That's before the old one was blocked (%(d)s).") % {"d": date_format(self.card.lost_on, "j M Y")})
         return on
+
+
+class LimitAskForm(_DayForm):
+    """The bank was asked for a higher limit: when, and up to how much."""
+    on = forms.DateField(label=_("Asked the bank on"), widget=forms.DateInput(attrs=DATE, format="%Y-%m-%d"))
+    amount = forms.DecimalField(label=_("The limit you asked for"), min_value=1, max_digits=12, decimal_places=2, required=False, widget=_num(**MONEY),
+                                help_text=_("Empty if you left it to the bank."))
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card, self.fields["amount"].taka = card, True
+
+    def clean_amount(self):
+        x = self.cleaned_data.get("amount")
+        if x and self.card.limit and x <= self.card.limit:
+            raise forms.ValidationError(_("That's not higher than the limit now, %(a)s.") % {"a": money(self.card.limit)})
+        return x
+
+
+class LimitRaisedForm(forms.Form):
+    """The bank raised it: the new limit."""
+    limit = forms.DecimalField(label=_("The new limit"), min_value=1, max_digits=12, decimal_places=2, widget=_num(**MONEY))
+
+    def __init__(self, *args, card, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card, self.fields["limit"].taka = card, True
+
+    def clean_limit(self):
+        x = self.cleaned_data["limit"]
+        if self.card.limit and x <= self.card.limit:
+            raise forms.ValidationError(_("That's not higher than the limit now, %(a)s.") % {"a": money(self.card.limit)})
+        return x
 
 
 class PayOffForm(forms.Form):

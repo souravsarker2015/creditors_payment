@@ -68809,3 +68809,780 @@ msgstr[1] "এয়ারপোর্ট লাউঞ্জ: এ বছর আ�
 msgctxt "paying a bill"
 msgid "All of it"
 msgstr "পুরোটা"
+
+msgid "You haven't used it yet. "
+msgstr "এখনো এটা ব্যবহার করেননি। "
+
+msgid "About %(a)s more shopping there gets the rest. "
+msgstr "ওখানে আরও প্রায় %(a)s কেনাকাটা করলে বাকিটুকু পাবেন। "
+
+msgid "How much, and the letter"
+msgstr "কত চাইবেন, আর চিঠি"
+
+msgid "Say what they said"
+msgstr "কী বলল লিখুন"
+
+msgid "%(card)s: has the bank answered about the limit?"
+msgstr "%(card)s: লিমিট নিয়ে ব্যাংক কি কিছু জানিয়েছে?"
+
+msgid "You asked for a higher one on %(d)s. Call and ask where it stands, then say here what they said."
+msgstr "%(d)s তারিখে লিমিট বাড়াতে বলেছিলেন। ফোন করে জানুন কত দূর, তারপর কী বলল এখানে লিখুন।"
+
+msgid "Over all your purchases together. Empty: no limit, or you don't know."
+msgstr "সব কেনাকাটা মিলিয়ে। সীমা না থাকলে বা না জানলে খালি রাখুন।"
+
+msgid "How often you may use it in all. Empty: as often as you like."
+msgstr "মোট কতবার ব্যবহার করা যাবে। যতবার খুশি হলে খালি রাখুন।"
+
+msgid "For “৳500 a month” or “twice a month”."
+msgstr "“মাসে ৳500” বা “মাসে দুবার” হলে টিক দিন।"
+
+msgid "The limit you asked for"
+msgstr "যত লিমিট চেয়েছেন"
+
+msgid "Empty if you left it to the bank."
+msgstr "ব্যাংকের ওপর ছেড়ে দিলে খালি রাখুন।"
+
+msgid "The new limit"
+msgstr "নতুন লিমিট"
+
+msgid "That's less than what you can get each time."
+msgstr "এটা একবারে যত পাওয়া যায় তার চেয়ে কম।"
+
+msgid "That's not higher than the limit now, %(a)s."
+msgstr "এটা এখনকার লিমিট %(a)s-এর চেয়ে বেশি নয়।"
+
+msgid "e.g. 1000"
+msgstr "যেমন 1000"
+
+msgid "My credit card%(ending)s is lost"
+msgstr "আমার ক্রেডিট কার্ড%(ending)s হারিয়ে গেছে"
+
+msgid "Please raise the limit of my credit card%(ending)s"
+msgstr "আমার ক্রেডিট কার্ড%(ending)s-এর লিমিট বাড়ানোর আবেদন"
+
+msgid "I did not make or allow any payment with it since then. As I understand paragraph 12(g) of Bangladesh Bank's guidelines on credit cards (BRPD-1 Circular No. 9 of 15 March 2026), a payment made after the card was reported is not mine to bear."
+msgstr "এরপর এই কার্ড দিয়ে আমি কোনো লেনদেন করিনি, কাউকে করতেও দিইনি। বাংলাদেশ ব্যাংকের ক্রেডিট কার্ড নীতিমালার (বিআরপিডি-১ সার্কুলার নং ৯, ১৫ মার্চ ২০২৬) অনুচ্ছেদ 12(g) আমি যেমন বুঝেছি, জানানোর পরে হওয়া লেনদেনের দায় আমার নয়।"
+
+msgid "Please send me a new card with a new number, and confirm in writing the date and time it was blocked."
+msgstr "অনুগ্রহ করে নতুন নম্বরের একটি নতুন কার্ড পাঠান, আর কোন দিন কয়টায় কার্ডটি বন্ধ করা হয়েছে তা লিখিতভাবে জানান।"
+
+msgid "I have held your %(card)s credit card%(ending)s since %(d)s."
+msgstr "%(d)s থেকে আমি আপনাদের %(card)s ক্রেডিট কার্ড%(ending)s ব্যবহার করছি।"
+
+msgid "I hold your %(card)s credit card%(ending)s."
+msgstr "আমি আপনাদের %(card)s ক্রেডিট কার্ড%(ending)s ব্যবহার করি।"
+
+msgid "I can give my salary certificate, bank statement or tax papers if you need them. Please let me know your decision, and any fee for it, before you change anything."
+msgstr "প্রয়োজনে আমার বেতনের সনদ, ব্যাংক স্টেটমেন্ট বা আয়করের কাগজ দিতে পারব। কিছু বদলানোর আগে আপনাদের সিদ্ধান্ত আর কোনো ফি থাকলে তা জানাবেন।"
+
+msgid "My %(card)s credit card%(ending)s has been lost or stolen."
+msgstr "আমার %(card)s ক্রেডিট কার্ড%(ending)s হারিয়ে গেছে বা চুরি হয়েছে।"
+
+msgid "Please block it at once, if that isn't done yet."
+msgstr "এখনো বন্ধ করা না হয়ে থাকলে অনুগ্রহ করে এখনই বন্ধ করুন।"
+
+msgid "Its limit is %(a)s now. Please raise it to %(b)s."
+msgstr "এর লিমিট এখন %(a)s। অনুগ্রহ করে এটি বাড়িয়ে %(b)s করুন।"
+
+msgid "I told your customer care on %(d)s and asked for it to be blocked."
+msgstr "%(d)s তারিখে আপনাদের কাস্টমার কেয়ারে জানিয়ে কার্ডটি বন্ধ করতে বলেছি।"
+
+msgid "In all, at most"
+msgstr "সব মিলিয়ে সর্বোচ্চ"
+
+msgid "How many times"
+msgstr "কতবার"
+
+msgid "These two start again each month"
+msgstr "এ দুটো প্রতি মাসে নতুন করে শুরু হয়"
+
+msgid "Bought with the offer"
+msgstr "অফারে কেনা"
+
+msgid "Lost card"
+msgstr "হারানো কার্ড"
+
+msgid "Higher limit"
+msgstr "লিমিট বাড়ানো"
+
+msgid "New card?"
+msgstr "নতুন কার্ড?"
+
+msgid "Lost a card?"
+msgstr "কার্ড হারিয়েছেন?"
+
+msgid "Call the bank, then what to do, step by step"
+msgstr "আগে ব্যাংকে ফোন, তারপর কী করবেন একে একে"
+
+msgid "A higher limit?"
+msgstr "লিমিট বাড়াবেন?"
+
+msgid "Is it a good time to ask, how much for, and the letter"
+msgstr "এখন বলার ভালো সময় কি না, কত চাইবেন, আর চিঠি"
+
+msgid "A new card on offer?"
+msgstr "নতুন কার্ড নিতে বলছে?"
+
+msgid "Is it worth it for the way you shop, and what to ask before you sign"
+msgstr "আপনার কেনাকাটায় লাভ হবে কি না, আর সই করার আগে কী জানবেন"
+
+msgid "All used"
+msgstr "সবটুকু ব্যবহার হয়ে গেছে"
+
+msgid "All used this month, again from %(d)s"
+msgstr "এ মাসেরটা শেষ, আবার %(d)s থেকে"
+
+msgid "About %(g)s of %(t)s used this month"
+msgstr "এ মাসে %(t)s-এর মধ্যে প্রায় %(g)s ব্যবহার হয়েছে"
+
+msgid "About %(g)s of %(t)s used"
+msgstr "%(t)s-এর মধ্যে প্রায় %(g)s ব্যবহার হয়েছে"
+
+msgid "Used %(n)s of %(t)s times this month"
+msgstr "এ মাসে %(t)s বারের মধ্যে %(n)s বার ব্যবহার হয়েছে"
+
+msgid "Used %(n)s of %(t)s times"
+msgstr "%(t)s বারের মধ্যে %(n)s বার ব্যবহার হয়েছে"
+
+msgid ", about %(g)s saved"
+msgstr ", প্রায় %(g)s বেঁচেছে"
+
+msgid "All the steps"
+msgstr "সব ধাপ"
+
+msgid "An old card without a yearly fee can be worth keeping: it makes your record longer."
+msgstr "বছরের ফি নেই এমন পুরোনো কার্ড রেখে দেওয়াই ভালো হতে পারে: এতে আপনার রেকর্ড লম্বা হয়।"
+
+msgid "What to do, step by step, with the bank's number."
+msgstr "কী করবেন একে একে, ব্যাংকের নম্বরসহ।"
+
+msgid "You asked on %(d)s. Has the bank answered?"
+msgstr "%(d)s তারিখে বলেছেন। ব্যাংক কি জানিয়েছে?"
+
+msgid "Is it a good time to ask, and the letter."
+msgstr "এখন বলার ভালো সময় কি না, আর চিঠি।"
+
+msgid "Bought with an offer: %(w)s at %(s)s"
+msgstr "অফারে কেনা: %(s)s-এ %(w)s"
+
+msgid "About %(a)s cashback for this one."
+msgstr "এটায় প্রায় %(a)s ক্যাশব্যাক।"
+
+msgid "It saved about %(a)s."
+msgstr "প্রায় %(a)s বেঁচেছে।"
+
+msgid "Cashback came"
+msgstr "ক্যাশব্যাক এসেছে"
+
+msgid "Waiting for the cashback"
+msgstr "ক্যাশব্যাকের অপেক্ষায়"
+
+msgid "Note the cashback to come"
+msgstr "ক্যাশব্যাক আসবে, লিখে রাখুন"
+
+msgid "It wasn't with the offer"
+msgstr "অফারে কেনা নয়"
+
+msgid "Was it with an offer?"
+msgstr "অফারে কিনেছিলেন?"
+
+msgid "I'm using it"
+msgstr "এটা ব্যবহার করছি"
+
+msgid "What to do next"
+msgstr "এরপর কী করবেন"
+
+msgid "About %(a)s more shopping there gets the rest."
+msgstr "ওখানে আরও প্রায় %(a)s কেনাকাটা করলে বাকিটুকু পাবেন।"
+
+msgid "about %(a)s"
+msgstr "প্রায় %(a)s"
+
+msgid "Bought there lately. Was it with this offer?"
+msgstr "সম্প্রতি ওখানে কিনেছেন। এই অফারে কি?"
+
+msgid "about %(a)s saved"
+msgstr "প্রায় %(a)s বেঁচেছে"
+
+msgid "All right: it wasn't with an offer."
+msgstr "ঠিক আছে, এটা অফারে কেনা নয়।"
+
+msgid "Counted: bought with the offer at %(shop)s."
+msgstr "ধরা হলো: %(shop)s-এর অফারে কেনা।"
+
+msgid "About %(a)s saved with the offer."
+msgstr "অফারে প্রায় %(a)s বেঁচেছে।"
+
+msgid "About %(a)s cashback should come for it. Note it on the purchase's page, and you're told if it's late."
+msgstr "এতে প্রায় %(a)s ক্যাশব্যাক আসার কথা। কেনাকাটার পাতায় লিখে রাখুন, দেরি হলে জানানো হবে।"
+
+msgid "Noted. When the bank answers, say here what they said."
+msgstr "লেখা হলো। ব্যাংক জানালে কী বলল এখানে লিখুন।"
+
+msgid "Put in the card's limit first."
+msgstr "আগে কার্ডের লিমিট লিখুন।"
+
+msgid "This card isn't in use now."
+msgstr "এই কার্ড এখন ব্যবহারে নেই।"
+
+msgid "My name is %(n)s. I've lost my %(c)s credit card, ending %(d)s. Please block it right now."
+msgstr "আমার নাম %(n)s। আমার %(c)s ক্রেডিট কার্ড হারিয়ে গেছে, শেষ চার সংখ্যা %(d)s। এখনই বন্ধ করে দিন।"
+
+msgid "My name is %(n)s. I've lost my %(c)s credit card. Please block it right now."
+msgstr "আমার নাম %(n)s। আমার %(c)s ক্রেডিট কার্ড হারিয়ে গেছে। এখনই বন্ধ করে দিন।"
+
+msgid "Was anything charged on it today? Please tell me each amount."
+msgstr "আজ এতে কোনো লেনদেন হয়েছে? হলে প্রতিটা কত টাকার বলুন।"
+
+msgid "Please give me the complaint number, and send me a new card. Is there a fee for it?"
+msgstr "অভিযোগ নম্বরটা দিন, আর নতুন কার্ড পাঠান। এর জন্য কি কোনো ফি আছে?"
+
+msgid "All right. Keep paying the bills in full on time, and ask again after %(d)s."
+msgstr "ঠিক আছে। বিলগুলো সময়মতো পুরো দিতে থাকুন, %(d)s-এর পর আবার বলুন।"
+
+msgid "Taken back."
+msgstr "ফিরিয়ে নেওয়া হলো।"
+
+msgid "Not yet: put these right first"
+msgstr "এখনই নয়, আগে এগুলো ঠিক করুন"
+
+msgid "You asked on %(d)s"
+msgstr "%(d)s তারিখে বলেছেন"
+
+msgid "You could ask, but you don't need to"
+msgstr "বলতে পারেন, তবে দরকার নেই"
+
+msgid "It's a good time to ask"
+msgstr "এখন বলার ভালো সময়"
+
+msgid "Better wait until %(d)s"
+msgstr "%(d)s পর্যন্ত অপেক্ষা করা ভালো"
+
+msgid "A bill is late now"
+msgstr "একটা বিল এখন দেরিতে আছে"
+
+msgid "This is what banks look at most."
+msgstr "ব্যাংক এটাই সবচেয়ে বেশি দেখে।"
+
+msgid "The last bill wasn't paid in full on time"
+msgstr "শেষ বিলটা সময়মতো পুরো শোধ হয়নি"
+
+msgid "No bill has been paid here yet"
+msgstr "এখানে এখনো কোনো বিল শোধ হয়নি"
+
+msgid "Pay at least that much first."
+msgstr "আগে অন্তত এতটুকু দিন।"
+
+msgid "Pay the %(a)s first. The bank sees it at once."
+msgstr "আগে %(a)s দিন। ব্যাংক এটা সঙ্গে সঙ্গেই দেখে।"
+
+msgid "You've had it since %(d)s"
+msgstr "%(d)s থেকে কার্ডটা আছে"
+
+msgid "Banks usually want to see six months first."
+msgstr "ব্যাংক সাধারণত আগে ছয় মাস দেখতে চায়।"
+
+msgid "The limit last went up on %(d)s"
+msgstr "শেষবার লিমিট বেড়েছে %(d)s"
+
+msgid "Banks rarely raise it twice within six months."
+msgstr "ছয় মাসের মধ্যে ব্যাংক সাধারণত দুবার বাড়ায় না।"
+
+msgid "It's over its limit by %(a)s"
+msgstr "লিমিটের চেয়ে %(a)s বেশি হয়ে আছে"
+
+msgid "A nearly full card looks like trouble to a bank. Ask after the next bill is paid."
+msgstr "প্রায় ভরা কার্ড দেখলে ব্যাংক ভাবে আপনি চাপে আছেন। পরের বিল দেওয়ার পরে বলুন।"
+
+msgid "It's %(p)s%% full now"
+msgstr "এখন লিমিটের %(p)s%% ভরা"
+
+msgid "%(p)s%% of the limit is used now"
+msgstr "এখন লিমিটের %(p)s%% ব্যবহার হচ্ছে"
+
+msgid "It makes hardly any difference"
+msgstr "তেমন কোনো তফাত হবে না"
+
+msgid "Worth it: about %(a)s a year to the good"
+msgstr "নেওয়ার মতো: বছরে প্রায় %(a)s লাভ"
+
+msgid "It would cost you about %(a)s a year"
+msgstr "বছরে আপনার প্রায় %(a)s খরচ হবে"
+
+msgid "%(a)s a year: you'd spend about %(b)s"
+msgstr "বছরে %(a)s খরচ লাগে, আপনার হবে প্রায় %(b)s"
+
+msgid "A bill is late on %(c)s. Pay that first: the new bank sees it too."
+msgstr "%(c)s-এ একটা বিল দেরিতে আছে। আগে সেটা দিন, নতুন ব্যাংকও এটা দেখে।"
+
+msgid "%(c)s is over its limit."
+msgstr "%(c)s লিমিটের বেশি হয়ে আছে।"
+
+msgid "You owe %(p)s%% of all your limits. Bring it down first: another card makes it easier to owe more."
+msgstr "আপনার সব লিমিটের %(p)s%% দেনা। আগে এটা কমান, আরেকটা কার্ড থাকলে দেনা আরও বাড়ানো সহজ হয়ে যায়।"
+
+msgid "If you close it"
+msgstr "বন্ধ করলে"
+
+msgid "With no card, your record at the banks stops growing, and there's nothing for an emergency."
+msgstr "কোনো কার্ড না থাকলে ব্যাংকে আপনার রেকর্ড আর বাড়ে না, জরুরি দরকারেও কিছু থাকে না।"
+
+msgid "What changes"
+msgstr "কী বদলাবে"
+
+msgid "Without it"
+msgstr "এটা ছাড়া"
+
+msgid "You'd lose"
+msgstr "যা হারাবেন"
+
+msgid "You'd be rid of"
+msgstr "যা থেকে বাঁচবেন"
+
+msgid "From your pay plan, made again without this card. Its own bills are still paid in it."
+msgstr "এই কার্ড বাদ দিয়ে আপনার পরিকল্পনা আবার বানিয়ে দেখা। কার্ডটার নিজের বিলগুলো তাতে শোধ হচ্ছে।"
+
+msgid "Which bank to ask, and when. It looks at how you've paid, as the bank will."
+msgstr "কোন ব্যাংককে বলবেন, কখন বলবেন। ব্যাংকের মতোই দেখা হয় আপনি কীভাবে শোধ করেছেন।"
+
+msgid "Limit %(l)s, your biggest bill took %(p)s%%"
+msgstr "লিমিট %(l)s, সবচেয়ে বড় বিলে লেগেছে %(p)s%%"
+
+msgid "Add a card with its limit first."
+msgstr "আগে লিমিটসহ একটা কার্ড যোগ করুন।"
+
+msgid "A higher limit isn't more money. It only makes the same bill a smaller part of the limit. If it would make you spend more, leave it as it is."
+msgstr "লিমিট বাড়া মানে টাকা বাড়া নয়। এতে শুধু একই বিল লিমিটের ছোট অংশ হয়। বেশি খরচ হয়ে যাবে মনে হলে যেমন আছে তেমনই থাক।"
+
+msgid "A higher limit on %(c)s?"
+msgstr "%(c)s-এর লিমিট বাড়াবেন?"
+
+msgid "What did the bank say?"
+msgstr "ব্যাংক কী বলল?"
+
+msgid "You asked on %(d)s."
+msgstr "%(d)s তারিখে বলেছেন।"
+
+msgid "You asked for %(a)s."
+msgstr "চেয়েছেন %(a)s।"
+
+msgid "They raised it"
+msgstr "বাড়িয়েছে"
+
+msgid "They said no"
+msgstr "না বলেছে"
+
+msgid "I didn't ask"
+msgstr "আমি বলিনি"
+
+msgid "Your biggest bill takes only %(p)s%% of the limit. That's healthy already."
+msgstr "আপনার সবচেয়ে বড় বিলেও লিমিটের মাত্র %(p)s%% লাগে। এটা এমনিতেই ভালো।"
+
+msgid "Every bank decides in its own way, but these are what most look at."
+msgstr "প্রতিটা ব্যাংক নিজের মতো ঠিক করে, তবে বেশির ভাগ এগুলোই দেখে।"
+
+msgid "That's %(d)s."
+msgstr "মানে %(d)s।"
+
+msgid "How much to ask for"
+msgstr "কত চাইবেন"
+
+msgid "Your biggest bill in a year was %(a)s, %(p)s%% of the %(l)s limit. Tap one to see what it would be."
+msgstr "এক বছরে আপনার সবচেয়ে বড় বিল %(a)s, %(l)s লিমিটের %(p)s%%। কত হলে কেমন হবে দেখতে একটায় চাপুন।"
+
+msgid "that bill: %(p)s%%"
+msgstr "ওই বিল: %(p)s%%"
+
+msgid "A small step"
+msgstr "অল্প বাড়ানো"
+
+msgid "About right"
+msgstr "মানানসই"
+
+msgid "Or your own amount"
+msgstr "অথবা নিজের মতো"
+
+msgid "On all your cards together you'd be using %(b)s%% of the limits, not %(a)s%%."
+msgstr "সব কার্ড মিলিয়ে লিমিটের %(a)s%% নয়, %(b)s%% ব্যবহার হবে।"
+
+msgid "On all your cards together you use %(a)s%% of the limits. It would stay about the same."
+msgstr "সব কার্ড মিলিয়ে লিমিটের %(a)s%% ব্যবহার হচ্ছে। এটা প্রায় একই থাকবে।"
+
+msgid "You'll be reminded to ask again until they answer."
+msgstr "জবাব না আসা পর্যন্ত আবার খোঁজ নিতে মনে করানো হবে।"
+
+msgid "Keep these ready"
+msgstr "এগুলো হাতের কাছে রাখুন"
+
+msgid "Your NID"
+msgstr "জাতীয় পরিচয়পত্র"
+
+msgid "A salary certificate, or a trade licence if you have a business"
+msgstr "বেতনের সনদ, ব্যবসা থাকলে ট্রেড লাইসেন্স"
+
+msgid "Bank statement of the last six months"
+msgstr "শেষ ছয় মাসের ব্যাংক স্টেটমেন্ট"
+
+msgid "Proof that you filed your tax return"
+msgstr "আয়কর রিটার্ন জমার প্রমাণ"
+
+msgid "Ask whether there's a fee before you agree."
+msgstr "রাজি হওয়ার আগে জেনে নিন কোনো ফি আছে কি না।"
+
+msgid "Card lost or stolen"
+msgstr "কার্ড হারিয়েছে বা চুরি হয়েছে"
+
+msgid "%(c)s is blocked"
+msgstr "%(c)s বন্ধ করা আছে"
+
+msgid "The new card is here"
+msgstr "নতুন কার্ড এসে গেছে"
+
+msgid "Lost %(c)s?"
+msgstr "%(c)s হারিয়েছেন?"
+
+msgid "Since %(d)s. The worst is over. Here's what's left."
+msgstr "%(d)s থেকে। আসল ভয় কেটে গেছে। এখন বাকি এগুলো।"
+
+msgid "Only the number has changed. Your bills and your limit are the same."
+msgstr "শুধু নম্বর বদলেছে। বিল আর লিমিট আগের মতোই আছে।"
+
+msgid "Take a breath. One phone call makes it safe, and the rest is here in order."
+msgstr "ঘাবড়াবেন না। একটা ফোনেই কার্ড নিরাপদ, বাকিটা এখানে একে একে আছে।"
+
+msgid "Call the bank now"
+msgstr "এখনই ব্যাংকে ফোন করুন"
+
+msgid "Until they block it, what a thief buys can be yours to pay. After that, it's theirs."
+msgstr "বন্ধ করার আগে চোর যা কিনবে তা আপনাকেই দিতে হতে পারে। বন্ধ করার পরে সেটা ব্যাংকের দায়।"
+
+msgid "What to say"
+msgstr "কী বলবেন"
+
+msgid "They may ask your name, birth date or mother's name. They never need your PIN, CVV or an OTP: if someone asks for those, hang up."
+msgstr "ওরা নাম, জন্মতারিখ বা মায়ের নাম জানতে চাইতে পারে। পিন, সিভিভি বা ওটিপি কখনো লাগে না: কেউ চাইলে ফোন কেটে দিন।"
+
+msgid "They blocked it? Say so here"
+msgstr "বন্ধ করেছে? এখানে জানান"
+
+msgid "The app stops suggesting it, and its repeating purchases wait. If it turns up, one tap brings it back."
+msgstr "অ্যাপ আর এটা ব্যবহার করতে বলবে না, এর নিয়মিত কেনাকাটাও থেমে থাকবে। কার্ড পাওয়া গেলে এক চাপেই আগের মতো।"
+
+msgid "To finish it off"
+msgstr "শেষ কাজগুলো"
+
+msgid "Once it's blocked"
+msgstr "বন্ধ করার পরে"
+
+msgid "Tick each one off. Kept on this phone."
+msgstr "একটা একটা করে টিক দিন। এই ফোনেই থাকে।"
+
+msgid "Write down the bank's complaint number, and the time of the call"
+msgstr "ব্যাংকের অভিযোগ নম্বর আর ফোনের সময় লিখে রাখুন"
+
+msgid "It proves when you told them."
+msgstr "কখন জানিয়েছেন, এটাই তার প্রমাণ।"
+
+msgid "Look for payments that aren't yours"
+msgstr "আপনার নয় এমন লেনদেন খুঁজুন"
+
+msgid "Compare the bank's app or SMS with the list below. One that isn't there isn't yours: tell the bank today."
+msgstr "ব্যাংকের অ্যাপ বা SMS নিচের তালিকার সাথে মেলান। এখানে নেই এমন কিছু থাকলে সেটা আপনার নয়, আজই ব্যাংককে জানান।"
+
+msgid "Stolen? Make a GD at the police station"
+msgstr "চুরি হয়েছে? থানায় জিডি করুন"
+
+msgid "Free, and some banks ask for a copy. You can do it online at gd.police.gov.bd too."
+msgstr "টাকা লাগে না, কিছু ব্যাংক কপি চায়। অনলাইনেও করা যায়: gd.police.gov.bd"
+
+msgid "Add the new card to %(w)s"
+msgstr "%(w)s-এ নতুন কার্ড যোগ করুন"
+
+msgid "Take the card out of %(w)s"
+msgstr "%(w)s থেকে কার্ডটা সরিয়ে দিন"
+
+msgid "In its app, under saved cards. The new one goes in when it comes."
+msgstr "ওই অ্যাপে সেভ করা কার্ডের জায়গায় পাবেন। নতুন কার্ড এলে সেটা যোগ করবেন।"
+
+msgid "Put the new number where the old one was saved: Google, Daraz, Foodpanda, Uber…"
+msgstr "যেখানে পুরোনো নম্বর সেভ ছিল সেখানে নতুনটা দিন: Google, Daraz, Foodpanda, Uber…"
+
+msgid "Take it out of Google, Daraz, Foodpanda, Uber, wherever it's saved"
+msgstr "Google, Daraz, Foodpanda, Uber, যেখানে যেখানে সেভ আছে সরিয়ে দিন"
+
+msgid "%(r)s: give it a card that works"
+msgstr "%(r)s: চালু আছে এমন একটা কার্ড দিন"
+
+msgid "next on %(d)s"
+msgstr "পরেরটা %(d)s"
+
+msgid "none of your other cards has a dollar part"
+msgstr "আপনার আর কোনো কার্ডে ডলার অংশ নেই"
+
+msgid "Move %(r)s to"
+msgstr "%(r)s যে কার্ডে যাবে"
+
+msgid "Move it here"
+msgstr "এতে সরান"
+
+msgid "Your last records on it"
+msgstr "এতে আপনার শেষ রেকর্ডগুলো"
+
+msgid "One of these isn't yours? Open it, and tell the bank from there."
+msgstr "এর কোনোটা আপনার নয়? খুলে সেখান থেকেই ব্যাংককে জানান।"
+
+msgid "What you owe stays the same, and so does the day to pay it. Keep paying the bill."
+msgstr "দেনা আগের মতোই থাকে, শোধের তারিখও। বিল দিতে থাকুন।"
+
+msgid "Tell the bank in writing too"
+msgstr "ব্যাংককে লিখেও জানান"
+
+msgid "A letter or an email is proof, if a charge comes later."
+msgstr "পরে কোনো চার্জ এলে চিঠি বা ইমেইলটাই প্রমাণ।"
+
+msgid "Call its bank first. Everything else can wait five minutes."
+msgstr "আগে ওই ব্যাংকে ফোন করুন। বাকি সব পাঁচ মিনিট পরে হলেও চলবে।"
+
+msgid "Then these steps"
+msgstr "তারপর এই ধাপগুলো"
+
+msgid "This page opens without internet too, once you've seen it on this phone. Your phone's own contacts are a good second place for these numbers."
+msgstr "এই ফোনে একবার দেখে রাখলে ইন্টারনেট ছাড়াও পাতাটা খোলে। নম্বরগুলো ফোনের কন্টাক্টেও রেখে দিন।"
+
+msgid "Put in what the bank told you. See if it's worth it for the way you shop. Nothing is saved."
+msgstr "ব্যাংক যা বলেছে লিখুন। আপনার কেনাকাটায় এটা নেওয়ার মতো কি না দেখুন। কিছুই সেভ হয় না।"
+
+msgid "One of the numbers can't be right. Check them and try again."
+msgstr "কোনো একটা সংখ্যা ঠিক নেই। দেখে আবার দিন।"
+
+msgid "Yearly fee"
+msgstr "বছরের ফি"
+
+msgid "Without VAT. 0 if it's free for life."
+msgstr "ভ্যাট ছাড়া। আজীবন ফ্রি হলে 0।"
+
+msgid "Gives back on shopping"
+msgstr "কেনাকাটায় ফেরত দেয়"
+
+msgid "Cashback, or what its points are worth."
+msgstr "ক্যাশব্যাক, বা পয়েন্টের যা দাম।"
+
+msgid "You shop by card in a month"
+msgstr "মাসে কার্ডে কেনাকাটা"
+
+msgid "From your records: about %(a)s a month."
+msgstr "আপনার রেকর্ড থেকে: মাসে প্রায় %(a)s।"
+
+msgid "Your best guess. After two months of records, the app fills it in."
+msgstr "আন্দাজে লিখুন। দুই মাসের রেকর্ড হলে অ্যাপ নিজেই বসিয়ে দেবে।"
+
+msgid "How much of that would go on the new card?"
+msgstr "এর কতটা নতুন কার্ডে যাবে?"
+
+msgid "A quarter"
+msgstr "চার ভাগের এক ভাগ"
+
+msgid "The fee is skipped if you use it enough? Or the cashback has a limit?"
+msgstr "যথেষ্ট ব্যবহার করলে ফি মাফ? নাকি ক্যাশব্যাকের সীমা আছে?"
+
+msgid "Purchases a year"
+msgstr "বছরে কেনাকাটা"
+
+msgid "Or spending a year"
+msgstr "বা বছরে খরচ"
+
+msgid "Most it gives back a month"
+msgstr "মাসে সর্বোচ্চ ফেরত"
+
+msgid "With both targets, either one is enough"
+msgstr "দুটো শর্ত থাকলে যেকোনো একটা পূরণ হলেই হয়"
+
+msgid "Is it worth it?"
+msgstr "নেওয়ার মতো?"
+
+msgid "The first year is free, so then it's %(a)s to the good. Put the day the fee begins in your calendar."
+msgstr "প্রথম বছর ফ্রি, তাই তখন %(a)s লাভ। যেদিন থেকে ফি শুরু, ক্যালেন্ডারে লিখে রাখুন।"
+
+msgid "The first year has no fee. Put the day it begins in your calendar."
+msgstr "প্রথম বছর ফি নেই। যেদিন থেকে শুরু, ক্যালেন্ডারে লিখে রাখুন।"
+
+msgid "It gives back, on %(a)s a year"
+msgstr "বছরে %(a)s কেনাকাটায় ফেরত"
+
+msgid "Your cards give on the same shopping"
+msgstr "একই কেনাকাটায় এখনকার কার্ডগুলো দেয়"
+
+msgid "Yearly fee with VAT"
+msgstr "ভ্যাটসহ বছরের ফি"
+
+msgid "Skipped."
+msgstr "মাফ হবে।"
+
+msgid "Not skipped."
+msgstr "মাফ হবে না।"
+
+msgid "In a usual year"
+msgstr "সাধারণ একটা বছরে"
+
+msgid "Taking it? Ask for a bill day around %(d)s. Yours are on %(l)s, so one card always gives you a long time to pay."
+msgstr "নিচ্ছেন? বিলের দিন %(d)s তারিখের কাছাকাছি চান। আপনারগুলো %(l)s তারিখে, তাহলে সব সময় একটা কার্ডে শোধের জন্য লম্বা সময় পাবেন।"
+
+msgid "Ask before you sign"
+msgstr "সই করার আগে জানুন"
+
+msgid "Get the answers in writing or an SMS. What an agent says doesn't bind the bank."
+msgstr "জবাবগুলো লিখিত বা SMS-এ নিন। এজেন্টের মুখের কথায় ব্যাংক বাধ্য নয়।"
+
+msgid "Is the fee really free for life, or only for the first year?"
+msgstr "ফি কি সত্যিই আজীবন ফ্রি, নাকি শুধু প্রথম বছর?"
+
+msgid "What counts for skipping the fee, and from which day?"
+msgstr "ফি মাফের জন্য কী কী ধরা হয়, আর কোন দিন থেকে?"
+
+msgid "Often EMI, bKash and bill payments don't count."
+msgstr "প্রায়ই EMI, bKash আর বিল দেওয়া ধরা হয় না।"
+
+msgid "What's the yearly interest? It can't be over %(r)s."
+msgstr "বছরে সুদ কত? %(r)s-এর বেশি হতে পারে না।"
+
+msgid "What does it cost to send money to bKash or Nagad, or take cash?"
+msgstr "bKash বা Nagad-এ টাকা পাঠাতে, বা নগদ তুলতে কত লাগে?"
+
+msgid "Is any insurance added by itself?"
+msgstr "নিজে থেকে কোনো বীমা যোগ হয় কি?"
+
+msgid "Some banks add a “credit shield” that takes a part of every bill. You can say no."
+msgstr "কিছু ব্যাংক “ক্রেডিট শিল্ড” যোগ করে দেয়, যা প্রতি বিল থেকে একটা অংশ নেয়। আপনি না করতে পারেন।"
+
+msgid "What limit will it have?"
+msgstr "লিমিট কত হবে?"
+
+msgid "Never sign an empty form, and never give anyone an OTP"
+msgstr "ফাঁকা ফর্মে কখনো সই করবেন না, কাউকে ওটিপি দেবেন না"
+
+msgid "I got it: add the card"
+msgstr "কার্ড পেয়েছি: যোগ করুন"
+
+msgid "You'd hardly notice it"
+msgstr "তেমন কিছুই টের পাবেন না"
+
+msgid "It's your only card"
+msgstr "এটাই আপনার একমাত্র কার্ড"
+
+msgid "Every bill still gets paid, but your cards are clear later"
+msgstr "সব বিল শোধ হবে, তবে কার্ডগুলো শোধ হতে দেরি হবে"
+
+msgid "The bills are fine, but your other cards would look fuller"
+msgstr "বিলে সমস্যা নেই, তবে বাকি কার্ডগুলো আরও ভরা দেখাবে"
+
+msgid "Your only card that can pay in dollars"
+msgstr "ডলারে দেওয়ার একমাত্র কার্ড"
+
+msgid "Its free airport lounge"
+msgstr "এর ফ্রি এয়ারপোর্ট লাউঞ্জ"
+
+msgid "Keep it for now: without it, %(a)s of your bills couldn't be paid"
+msgstr "আপাতত রাখুন: এটা না থাকলে আপনার বিলের %(a)s শোধ করা যাবে না"
+
+msgid "Your oldest card, since %(y)s: a long record is good to have"
+msgstr "আপনার সবচেয়ে পুরোনো কার্ড, %(y)s থেকে: লম্বা রেকর্ড থাকা ভালো"
+
+msgid "Your limits together"
+msgstr "সব লিমিট মিলিয়ে"
+
+msgid "%(a)s a year in annual fee"
+msgstr "বছরে %(a)s বার্ষিক ফি"
+
+msgid "Every bill still gets paid, but it costs you %(a)s more over 3 years"
+msgstr "সব বিল শোধ হবে, তবে 3 বছরে %(a)s বেশি খরচ হবে"
+
+msgid "Every bill still gets paid, but it costs you %(a)s more"
+msgstr "সব বিল শোধ হবে, তবে %(a)s বেশি খরচ হবে"
+
+msgid "Used on your other cards"
+msgstr "বাকি কার্ডগুলোয় ব্যবহার"
+
+msgid "over the next 3 years"
+msgstr "আগামী 3 বছরে"
+
+msgid "until they're clear"
+msgstr "সব শোধ হওয়া পর্যন্ত"
+
+msgid "Lenders look at this: under 30% is best."
+msgstr "ঋণদাতারা এটা দেখেন: 30%-এর নিচে সবচেয়ে ভালো।"
+
+msgid "I paid my last bill in full and on time."
+msgid_plural "I paid my last %(n)s bills in full and on time."
+msgstr[0] "আমার শেষ বিলটি সময়মতো পুরো শোধ করেছি।"
+msgstr[1] "আমার শেষ %(n)sটি বিল সময়মতো পুরো শোধ করেছি।"
+
+msgid "Used %(n)s time"
+msgid_plural "Used %(n)s times"
+msgstr[0] "%(n)s বার ব্যবহার হয়েছে"
+msgstr[1] "%(n)s বার ব্যবহার হয়েছে"
+
+msgid "%(n)s purchase with it"
+msgid_plural "%(n)s purchases with it"
+msgstr[0] "এতে %(n)sটা কেনাকাটা"
+msgstr[1] "এতে %(n)sটা কেনাকাটা"
+
+msgid "%(n)s bill in a row paid in full, on time"
+msgid_plural "%(n)s bills in a row paid in full, on time"
+msgstr[0] "টানা %(n)sটা বিল সময়মতো পুরো শোধ"
+msgstr[1] "টানা %(n)sটা বিল সময়মতো পুরো শোধ"
+
+msgid "%(n)s more, and it's a record worth showing."
+msgid_plural "%(n)s more in a row, and it's a record worth showing."
+msgstr[0] "আর %(n)sটা হলেই দেখানোর মতো রেকর্ড হবে।"
+msgstr[1] "টানা আরও %(n)sটা হলে দেখানোর মতো রেকর্ড হবে।"
+
+msgid "%(n)s purchase a year: you'd make about %(m)s"
+msgid_plural "%(n)s purchases a year: you'd make about %(m)s"
+msgstr[0] "বছরে %(n)sটা কেনাকাটা লাগে, আপনার হবে প্রায় %(m)sটা"
+msgstr[1] "বছরে %(n)sটা কেনাকাটা লাগে, আপনার হবে প্রায় %(m)sটা"
+
+msgid "%(n)s point, if you don't use it first"
+msgid_plural "%(n)s points, if you don't use them first"
+msgstr[0] "%(n)s পয়েন্ট, আগে ব্যবহার না করলে"
+msgstr[1] "%(n)s পয়েন্ট, আগে ব্যবহার না করলে"
+
+msgid "%(n)s offer that's only for this card"
+msgid_plural "%(n)s offers that are only for this card"
+msgstr[0] "%(n)sটা অফার, যা শুধু এই কার্ডের"
+msgstr[1] "%(n)sটা অফার, যা শুধু এই কার্ডের"
+
+msgid "%(n)s subscription has to move to another card"
+msgid_plural "%(n)s subscriptions have to move to another card"
+msgstr[0] "%(n)sটা সাবস্ক্রিপশন অন্য কার্ডে নিতে হবে"
+msgstr[1] "%(n)sটা সাবস্ক্রিপশন অন্য কার্ডে নিতে হবে"
+
+msgid "its card is blocked or not in use"
+msgstr "এর কার্ড বন্ধ বা ব্যবহারে নেই"
+
+msgid "My card is lost or stolen"
+msgstr "আমার কার্ড হারিয়েছে বা চুরি হয়েছে"
+
+msgid ": the bank's number, what to say, and everything after that in order."
+msgstr ": ব্যাংকের নম্বর, কী বলবেন, আর তারপর সব একে একে।"
+
+msgid "I'd like a higher limit"
+msgstr "লিমিট বাড়াতে চাই"
+
+msgid ": whether now is a good time, how much to ask for, and the letter."
+msgstr ": এখন বলার ভালো সময় কি না, কত চাইবেন, আর চিঠি।"
+
+msgid "A bank wants me to take a new card"
+msgstr "একটা ব্যাংক নতুন কার্ড নিতে বলছে"
+
+msgid ": whether it pays for the way you shop, and what to ask first."
+msgstr ": আপনার কেনাকাটায় লাভ হবে কি না, আর আগে কী জানবেন।"
+
+msgctxt "shopping"
+msgid "All of it"
+msgstr "সবটুকু"
+
+msgid "%(n)s you can't use now"
+msgid_plural "%(n)s you can't use now"
+msgstr[0] "%(n)sটা এখন ব্যবহার করা যাবে না"
+msgstr[1] "%(n)sটা এখন ব্যবহার করা যাবে না"

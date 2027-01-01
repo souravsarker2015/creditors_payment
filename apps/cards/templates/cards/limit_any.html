@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "A higher limit?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "A higher limit?" %}</h1>
+    <p class="page-subtitle">{% translate "Which bank to ask, and when. It looks at how you've paid, as the bank will." %}</p>
+  </div></header>
+  {% if rows %}<section class="card"><ul class="ledger">{% for x in rows %}<li><a class="ledger-row" href="{% url 'card_limit_nudge' x.card.pk %}">
+    <span class="ledger-icon" data-tone="{{ x.tone }}">{% include "partials/icon.html" with name="trend" %}</span>
+    <div class="ledger-main"><p class="ledger-title">{{ x.card.name }}</p><p class="ledger-meta la-head" data-tone="{{ x.tone }}">{{ x.asked_on|default:x.headline }}</p><p class="ledger-meta">{% blocktranslate with l=x.card.limit|money p=x.peak_pct %}Limit {{ l }}, your biggest bill took {{ p }}%{% endblocktranslate %}</p></div>
+    <span class="go-end">{% include "partials/icon.html" with name="chevron-right" %}</span></a></li>{% endfor %}</ul></section>
+  {% else %}<p class="empty-text">{% translate "Add a card with its limit first." %} <a class="link" href="{% url 'card_create' %}">{% translate "Add a card" %}</a></p>{% endif %}
+  <p class="help lt-safe">{% include "partials/icon.html" with name="info" %}<span>{% translate "A higher limit isn't more money. It only makes the same bill a smaller part of the limit. If it would make you spend more, leave it as it is." %}</span></p>
+</div>
+{% endblock %}

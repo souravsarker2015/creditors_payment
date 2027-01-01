@@ -58,9 +58,44 @@
 
 - কার্ডের পাতা: `_limit_nudge.html` (`#limit-nudge`) — "এখন" বনাম "৳X হলে" দুটো meter, "৩০%-এর নিচে ভালো, কিন্তু বেশি খরচের জন্য চাইবেন না"। বোতাম:
   - ব্যাংকের নম্বর (`CardBank.hotline`) রাখা থাকলে প্রথমে "Call UCB 16419" (`_call_bank.html`); না থাকলে কার্ডের নিচে নম্বর রাখার লিংক;
-  - "I asked" / "Not now" → POST `card_limit_nudge` (`<pk>/higher-limit/`), `did=asked|later`: `limit_nudged = আজ`;
-  - "Limit raised? Change it" → কার্ড এডিট।
-- সতর্কতা: key `limit:<card>:<milestone>`, info, ইমেইলসহ — প্রতি ৬ বিলে একবার।
+  - পুরো পাতায় যাওয়ার বোতাম (`card_limit_nudge`, নিচে);
+  - "Not now" → POST একই URL, `did=later`: `limit_nudged = আজ`।
+- সতর্কতা: key `limit:<card>:<milestone>`, info, ইমেইলসহ — প্রতি ৬ বিলে একবার। ব্যাংককে বলা হয়ে থাকলে (`limit_asked`) আসে না।
+
+### লিমিট বাড়াতে বলা ([limit_ask.py](../../apps/cards/limit_ask.py), ১ জানুয়ারি ২০২৭)
+
+- `/cards/higher-limit/` (`card_higher_limit`): সব কার্ড, কোনটায় আগে বলা ভালো।
+- `/cards/<id>/higher-limit/` (`card_limit_nudge`): এক কার্ডের পাতা। কার্ড ব্লক বা বন্ধ হলে, বা লিমিট লেখা না থাকলে খোলে না।
+
+**এখন ভালো সময়?** (`Look.verdict`) ব্যাংক সাধারণত যা দেখে:
+
+| দেখা হয় | কখন ঠিক আছে |
+|---|---|
+| টানা পুরো শোধ | `watch.LIMIT_STREAK` (৬) বিল |
+| কার্ড কত দিনের | `YOUNG` (১৮২ দিন); `opened_on` থাকলে |
+| আগে কবে বেড়েছে | `watch.LIMIT_REST_DAYS`-এর আগে (`CardChange.LIMIT`) |
+| এখন কত ভরা | `FULL` (৮০%)-এর কম, লিমিট পার নয় |
+| দেরি হওয়া বিল | নেই |
+
+- `GOOD`; `WAIT`: শুধু সময় লাগবে, `when` = কবে; `NO`: আগে কিছু ঠিক করতে হবে।
+- বিলগুলো এমনিতেই সুস্থ সীমায় থাকলে (`enough`) বলে: চাইতে পারেন, কিন্তু দরকার নেই।
+
+**কত চাইবেন** (`Try`): লিমিটের ১.২৫, ১.৫, ২ গুণ, আর যেটায় গত ১২ মাসের সবচেয়ে বড় বিল সুস্থ সীমায় থাকে; ৳৫,০০০-এ গোল। নিজের অঙ্কও দেখা যায় (`?to=`)।
+
+**চিঠি** (`letter.higher_limit`): বাংলা বা ইংরেজি, বদলানো যায়, PDF। জমা থাকে না।
+
+**বলার পর** (`Card.limit_asked`, `limit_asked_for`):
+
+| `did` | কী হয় |
+|---|---|
+| `asked` | তারিখ ও অঙ্ক রাখে |
+| `raised` | নতুন লিমিট বসে, ইতিহাসে এক লাইন, তারপর নিচের "well done" মেসেজ |
+| `refused` | ছয় মাস আর পরামর্শ আসে না |
+| `forget` | ভুলে চাপা হয়েছিল |
+
+সতর্কতা `limitask:` ব্যাংক উত্তর না দেওয়া পর্যন্ত প্রতি `ServerSettings.card_dispute_days` দিনে একবার। **লিমিট যাচাইয়ের নিয়ম বদলায়নি।** ব্যাংক না বাড়ানো পর্যন্ত পুরোনো লিমিটই চলে।
+
+Test: [test_looking_after.py](../../apps/cards/tests/test_looking_after.py) (`HigherLimit`)।
 
 ### লিমিট বাড়ানোর পর ("well done") — `views._limit_note`
 
