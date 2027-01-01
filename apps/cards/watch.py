@@ -1029,6 +1029,7 @@ def card_cap_rows(user, today, exclude=None):
 
 
 TREND_MIN = Decimal(1000)        # a change worth saying in the headline: at least this much now or before…
+EARLY = 4                        # before this day of a month it isn't set against the month before
 TREND_PCT = 20                   # …and at least this many % up or down
 
 
@@ -1038,11 +1039,12 @@ class TrendRow:
     now: Decimal = ZERO            # this month, to today
     before: Decimal = ZERO         # last month, the same days
     cap: CapRow = None
+    early: bool = False            # the month has only begun: a day or two against a day or two says nothing
 
     @property
     def change(self):
         """% up (+) or down (−) from the same days last month; None when there was nothing then."""
-        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 else None
+        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 and not self.early else None
 
     @property
     def size(self):
@@ -1060,6 +1062,10 @@ class Trends:
     whole: bool = False            # a month gone by, against the whole month before it
 
     @property
+    def early(self):
+        return not self.whole and self.upto.day < EARLY
+
+    @property
     def now(self):
         return sum((r.now for r in self.rows), ZERO)
 
@@ -1069,7 +1075,7 @@ class Trends:
 
     @property
     def change(self):
-        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 else None
+        return int(round((self.now - self.before) * 100 / self.before)) if self.before > 0 and not self.early else None
 
     @property
     def given(self):
@@ -1114,7 +1120,7 @@ def cat_trends(user, today, month=None):
     names = {c.pk: c for c in ExpenseCategory.objects.filter(pk__in=[k for k in rows if k])}
     out = []
     for cid, r in rows.items():
-        r.category, r.cap = names.get(cid), caps.get(cid)
+        r.category, r.cap, r.early = names.get(cid), caps.get(cid), not whole and today.day < EARLY
         if r.now > 0 or r.before > 0 or r.cap:
             out.append(r)
     out.sort(key=lambda r: (r.category is None, -r.now, -r.before))

@@ -419,6 +419,8 @@ class ServerSettings(models.Model):
                                                               choices=STATEMENT_DAYS, default=0)
     # ── A charge the bank was told is wrong (cards/care.py), not settled: ask them again every so many days ──
     card_dispute_days = models.PositiveSmallIntegerField(_("Remind about an open complaint to the bank every"), choices=DISPUTE_DAYS, default=15)
+    # ── A refund or cashback someone said is coming to a card (cards/refunds.py): the day filled in for it ──
+    refund_days = models.PositiveSmallIntegerField(_("A refund to a card usually takes (days)"), default=10, validators=[MinValueValidator(1), MaxValueValidator(90)])
     # ── Bangladesh Bank's rules for cards (cards/rules.py): a card or a charge over them is pointed out ──
     card_rate_cap = models.DecimalField(_("Most interest a year"), max_digits=5, decimal_places=2, default=25,
                                         validators=[MinValueValidator(0), MaxValueValidator(100)])

@@ -14,6 +14,7 @@ GROUPS = [
         ("card_create", N_("Add a card"), N_("Its limit, bill day and pay-by day"), "plus", "new create"),
         ("card_dates", N_("Card dates"), N_("When each bill is made and when to pay it"), "calendar", "bill day due statement"),
         ("card_best_day", N_("Best card each day"), N_("The card that gives you the longest time to pay"), "sparkles", "which card use"),
+        ("card_travel", N_("Before you travel"), N_("Bills due while you're away, which card to take, and what to tell the bank"), "globe", "trip abroad foreign passport dollar endorsement holiday tour airport lounge"),
         ("card_offers", N_("Offers on your cards"), N_("Cashback, discounts and 0% EMI you saved"), "gift", "cashback discount buy one get one"),
         ("card_family", N_("Family cards"), N_("What each family member spent on their add-on card"), "users", "add-on supplementary"),
         ("wallet_check", N_("Check your balances"), N_("What each card really owes and each wallet holds, matched on one page"), "check", "match reconcile correct wrong bank app"),
@@ -44,6 +45,7 @@ GROUPS = [
         ("card_entry_new:spend", N_("Bought something"), N_("Record a purchase on a card"), "cart", "purchase shopping record"),
         ("card_sms", N_("Record from an SMS"), N_("Paste the bank's message, the app fills it in"), "chat", "message paste many"),
         ("card_records", N_("All card records"), N_("Everything on every card: find, change or delete one"), "list", "entries history edit delete"),
+        ("card_refunds", N_("Refunds to come"), N_("A shop's refund or a cashback that isn't on your card yet"), "undo", "return returned cancelled order cashback waiting money back"),
         ("card_repeats", N_("Repeating purchases"), N_("Netflix, mobile package, gym… charged every month"), "repeat", "subscription"),
         ("card_categories", N_("Card spending by category"), N_("Food, travel, bills… and a cap for each"), "chart", "category cap"),
     ]),
@@ -66,20 +68,20 @@ GROUPS = [
 # The bar until a person chooses their own (the first four on a phone too), and what else lights each one up.
 USUAL = ("card_dashboard", "card_list", "card_merchants", "card_plan", "card_records", "card_dates", "card_mfs")
 COVERS = {
-    "card_list": r"^card_(detail|statement|history|close|offers?|best_day|review|lists|family)$",
+    "card_list": r"^card_(detail|pay_less|statement|history|close|offers?|best_day|review|lists|family|travel)$",
     "card_merchants": r"^card_merchant",
     "card_plan": r"^card_(plan|today|practice|check$)",
     "card_match_start": r"^card_match",
-    "card_records": r"^card_(entry_detail|categories|repeats)",
+    "card_records": r"^card_(entry_detail|categories|repeats|refunds)",
     "card_mfs": r"^card_(mfs|charge|ways)",
 }
 # A word or two for each, for the bar.
 SHORT = {
-    "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"),
+    "card_create": N_("Add card"), "card_list": N_("Cards"), "card_dates": N_("Dates"), "card_best_day": N_("Best card"), "card_offers": N_("Offers"), "card_travel": N_("Travel"),
     "card_family": N_("Family"), "card_lists": N_("Banks"), "card_match_start": N_("Match"), "people_order:card": N_("Order"), "people_order:merchant": N_("Order"), "card_merchants": N_("Merchants"), "card_merchant_add": N_("Add merchant"),
     "card_entry_new:merchant": N_("Pay merchant"), "card_return_new": N_("Got it back"), "card_merchant_report": N_("Report card"), "people_remind": N_("Remind"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"),
     "card_plan": N_("Plan"), "card_today": N_("Today"), "card_emi_new": N_("New EMI"), "card_emi_compare": N_("EMI or not"),
-    "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"),
+    "card_entry_new:spend": N_("Bought"), "card_sms": N_("From SMS"), "card_records": N_("Records"), "card_repeats": N_("Repeating"), "card_refunds": N_("Refunds"),
     "card_categories": N_("Categories"), "card_entry_new:cash": N_("To bKash"), "card_charges": N_("Charges"), "card_ways": N_("Ways"),
     "card_summary": N_("Month"), "card_year": N_("Year"), "card_rights": N_("Rights"),
 }

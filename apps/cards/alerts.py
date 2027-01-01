@@ -1154,8 +1154,8 @@ def build(user, today, states=None, merchants=None, plan=None):
                      "%(n)s haven't been looked at for three months — %(names)s… together %(a)s a month. A quick look could save money.", len(ask)) % {
                 "n": len(ask), "names": ", ".join(r.label for r in ask[:2]), "a": money(sum((rp.per_month(r) for r in ask), ZERO))},
             reverse("card_repeats") + "#rp-check", _("Have a look"), reverse("card_repeats") + "#rp-check", today))
-    if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1).exists():
-        out.append(Alert(                            # a new year: last year's card review is ready
+    if today.month == 1 and today.day <= 15 and CardEntry.objects.filter(card__user=user, date__year=today.year - 1, date__lte=date(today.year - 1, 12, 1)).exists():
+        out.append(Alert(                            # a new year: last year's card review is ready (a month of it at least)
             f"review:{today.year - 1}", "info",
             _("Your %(y)s card review is ready") % {"y": today.year - 1},
             year_line(user, today.year - 1, today, states)
@@ -1188,6 +1188,24 @@ def build(user, today, states=None, merchants=None, plan=None):
     return out
 
 
+def refunds_late(user, today, every):
+    """A refund or cashback that should have come by now (refunds.py): the day after, and again as often as a complaint."""
+    from . import refunds as rf
+
+    out, page = [], reverse("card_refunds")
+    for w in rf.waiting(user, today):
+        o = w.obj
+        if not w.late:
+            continue
+        v = {"a": money(o.amount), "who": o.who, "card": o.card, "on": _d(o.asked_on), "by": _d(o.by)}
+        out.append(Alert(
+            f"refund:{o.pk}:{(w.late - 1) // every if every else 0}", "warn",
+            _("%(a)s from %(who)s hasn't come back to %(card)s yet") % v,
+            _("They said so on %(on)s, and it should have come by %(by)s. Look at the card's last records in the bank's app. If it isn't there, ask them: the message is ready.") % v,
+            page + f"#rw-{o.pk}", _("It came"), w.came_url, o.by))
+    return out
+
+
 def care_steps(user, today):
     """Complaints the bank hasn't settled, blocked cards, and subscriptions that need a new card's number (care.py)."""
     from . import care
@@ -1217,6 +1235,7 @@ def care_steps(user, today):
                 "n": days, "what": e.note or e.title, "d": _d(e.date)} + ref + " "
             + _("Call and ask where it stands. When the money is back, tap “Got it back”."),
             reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Got it back"), care.back_url(e), today))
+    out += refunds_late(user, today, every)
     in_use = list(Card.objects.filter(user=user, is_active=True))
     share_out(in_use, "changes", "card", lambda: CardChange.objects.filter(card__in=in_use))
     for c in in_use:

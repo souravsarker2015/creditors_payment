@@ -46,6 +46,8 @@ from . import plan as pl
 from . import ready
 from . import rules
 from . import report_card as rc
+from . import bill_change as bc
+from . import refunds as rf
 from . import review as rv
 from . import salary as sl
 from . import many, match
@@ -67,7 +69,7 @@ from .bankdays import Days
 from .money import where as where_now
 from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, BlockForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, PayRoute, PointsMove, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, PayRoute, PointsMove, RefundWait, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -194,7 +196,7 @@ def review_view(request):
     today = _today()
     years = rv.years(request.user, today)
     try:
-        year = int(request.GET.get("year") or today.year)
+        year = int(request.GET.get("year") or rv.first_shown(years, today))
     except ValueError:
         year = today.year
     if year not in years:
@@ -320,6 +322,7 @@ def dashboard_view(request):
         "remind": _remind(request),                                       # …and "Not yet": a WhatsApp nudge, once
         "guard": pl.guard(states, today, plan) if plan_set and states else None,   # cleared once, owed again: keep them clear
         "fresh": pl.fresh_bills(states, plan, today) if plan_set and plan else [],   # statement day: the new bill, and how it's paid
+        "refund_waits": (waits := rf.waiting(request.user, today)), "refund_total": rf.total(waits),      # a shop's refund, a cashback: on its way
         "fixes": uf.fixes(request.user, today, states) if states else [],   # a dollar bill paid in taka: call the bank
         "told": pl.told_from(profile.card_plan),
         "goal": _goal_offer(request.user, plan, today) if plan_set and plan else None,   # cards clear: the monthly money to savings
@@ -2112,6 +2115,7 @@ def card_detail_view(request, pk):
         chk = checks.get(b.date)
         b.check = chk
         b.check_ok = chk is not None and all(r.ok for r in sv.check_bill(c, b, chk))
+        b.change = bc.change(st.bills, b)      # what it's made of, beside the bill before it
     to_check = sv.bill_to_check(st, today, checks)      # the newest bill, not checked yet: a nudge to check it
     here = reverse("card_detail", args=[c.pk]) + "?tab=records" + (f"&show={show}" if show != "all" else "")
     routes = sv.pay_routes(request.user, pay_amount, card=c) if pay_amount > 0 else []
@@ -2151,6 +2155,8 @@ def card_detail_view(request, pk):
         "points": sv.points_state(c, today) if c.points_per is not None else None,
         "to_check": to_check,
         "disputes": list(care.open_disputes(card=c)),
+        "refund_waits": rf.on_card(request.user, today, c),
+        "why": bc.change(st.bills, st.to_pay) if st.to_pay else None,      # more or less than the last one, and what did it
         "changes": (changes := list(c.changes.all())), "limit_story": care.limit_story(c, changes),
         "subs": care.subscriptions(c),
         "lounge": (lg := care.lounge(c, today)), "lounge_form": LoungeForm(initial={"date": today}) if lg else None,
@@ -3042,6 +3048,18 @@ def entry_add_view(request, kind, pk=None):
                         "note": (_("Back: %(what)s") % {"what": refund_of.note or refund_of.title})[:200]})
         if refund_of.in_usd:
             initial.update({"currency": "usd", "usd": refund_of.usd})
+    wait = RefundWait.objects.filter(pk=request.GET.get("refund_wait"), card__user=request.user, got__isnull=True).select_related("card", "of").first() \
+        if kind == EntryKind.REFUND and request.GET.get("refund_wait", "").isdigit() else None
+    if wait:                                     # "It came": a refund that was waited for (refunds.py), as the purchase it's for was
+        refund_of, card = wait.of if wait.of and wait.of.card_id == wait.card_id else None, wait.card
+        initial.update({"card": card.pk, "amount": wait.amount, "note": (_("Back: %(what)s") % {"what": wait.who})[:200]})
+        if refund_of:
+            from .forms import other_parts
+            initial.update({"holder": refund_of.holder_id, "category": refund_of.category_id})
+            if refund_of.amount == wait.amount:
+                initial["splits"] = json.dumps(other_parts(refund_of))
+                if refund_of.in_usd:
+                    initial.update({"currency": "usd", "usd": refund_of.usd})
     rep = None
     if kind == EntryKind.SPEND and request.GET.get("repeat", "").isdigit():
         rep = CardRepeat.objects.filter(pk=request.GET["repeat"], card__user=request.user).select_related("card").first()
@@ -3108,6 +3126,10 @@ def entry_add_view(request, kind, pk=None):
         _watch_notes(request, e, back_for)
         if (told := back_for or refund_of) is not None and care.got_back(told, e.date):
             messages.success(request, _("Your complaint about it is settled — well done for asking."))
+        if wait:
+            less = rf.settle(wait, e)
+            if less > 0:
+                messages.warning(request, _("That's %(a)s less than %(who)s said. Ask them about the rest.") % {"a": money(less), "who": wait.who})
         if "another" in request.POST:            # "Save and add another": the same form again, for the same card
             return redirect(reverse("card_entry_add", args=[e.card_id, kind]))
         if (after := _pay_after(request, kind)) and after["n"] == 1 and e.wallet:   # the plan's step through a wallet: now the bill from there
@@ -3403,6 +3425,7 @@ def entry_detail_view(request, pk, sms=None):
     return render(request, "cards/entry_detail.html", {
         "shares": shares, "share_mine": share_mine,
         "rep_price": rep_price, "repeat_url": repeat_url, "emi_url": _emi_url(e, st, on_bill, today),
+        "refund_wait": next((w for w in rf.waiting(request.user, today) if w.obj.of_id == e.pk), None) if e.kind == EntryKind.SPEND else None,
         "refund_url": reverse("card_entry_add", args=[e.card_id, "refund"]) + f"?refund_of={e.pk}"
         if e.kind == EntryKind.SPEND and e.card.is_active else "",
         "promise": _entry_promise(e, today), "promise_at": timezone.localtime(e.back_at) if e.back_at else None,
@@ -4575,7 +4598,7 @@ def family_view(request):
     """Each family member's year on their add-on card: by category, month by month, paid back — to look at or send."""
     today = _today()
     raw = request.GET.get("year", "").strip()
-    year = int(raw) if raw.isdigit() and 2000 <= int(raw) <= today.year else today.year
+    year = int(raw) if raw.isdigit() and 2000 <= int(raw) <= today.year else rv.first_shown(rv.years(request.user, today), today)
     from . import repeats as rp
 
     reps = CardRepeat.objects.filter(card__user=request.user, is_active=True).select_related("card", "holder").prefetch_related("share_with", "parts")

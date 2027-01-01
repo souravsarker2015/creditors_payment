@@ -8,6 +8,10 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 
 এক ক্যালেন্ডার বছর (চলতি বছর হলে আজ পর্যন্ত)। প্রতিটা কার্ডে কত খরচ হলো (ফি আর সুদ), পয়েন্টে কী ফেরত দিল, বিল কীভাবে শোধ হলো, আর সাদা ভাষায় রাখার মতো কিনা ও কীভাবে খরচ কমবে।
 
+**জানুয়ারিতে** ঠিকানায় বছর না থাকলে আগের বছর খোলে, যদি তাতে কিছু থাকে (`review.first_shown`)। Family, Ways, merchant-দের report card ও "The year on one page"-এও তাই।
+
+**শেষ ১৮০ দিনে ব্যবহার করা কার্ড** (`LATELY`, `CardYear.lately`) বছরের শুরুতে "Not used yet" দেখায়; বন্ধ করার পরামর্শ দেয় না, `Review.idle`-এও পড়ে না।
+
 ### হিসাব (`review.review(user, year, today)` → `Review`)
 
 প্রতিটা কার্ডের জন্য `CardYear`:
@@ -85,7 +89,7 @@ URL: `/cards/review/?year=2026` (`card_review`) → `cards/review.html`। ক�
 
 ### জানুয়ারির সতর্কতা
 
-১–১৫ জানুয়ারি, যদি আগের বছরে কোনো এন্ট্রি থাকে:
+১–১৫ জানুয়ারি, যদি আগের বছরের ১ ডিসেম্বর বা তার আগের কোনো এন্ট্রি থাকে:
 - লেখা: "Your 2026 card review is ready" (info, ইমেইলসহ)। বর্ণনার শুরুতে বছরের এক লাইন (`alerts.year_line`), যেমন "2026 on your cards: ৳2,13,198 paid off, ৳3,198 to merchants, 4 wins." (দেনা না কমলে নিজের টাকা বা "more owed than in January")।
 - key: `review:<আগের বছর>` — বছরে একবার।
 - বোতাম: "See the review"।

@@ -5,13 +5,14 @@ from decimal import Decimal
 
 from django import forms
 from django.core.validators import MaxLengthValidator
+from django.db.models import Q as models_q
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.core import serials, theirs
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind, RefundWait,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -1891,6 +1892,49 @@ class DisputeForm(_DayForm):
         if on < self.entry.date:
             raise forms.ValidationError(_("That's before the charge itself (%(d)s).") % {"d": date_format(self.entry.date, "j M Y")})
         return on
+
+
+class RefundWaitForm(forms.ModelForm):
+    """A refund or cashback someone said is coming to a card (refunds.py)."""
+
+    class Meta:
+        model = RefundWait
+        fields = ["card", "why", "who", "amount", "asked_on", "by", "ref", "note"]
+        widgets = {
+            "card": forms.Select(attrs={"class": "form-input"}), "why": forms.RadioSelect,
+            "who": _input(placeholder=_("e.g. Daraz, Aarong, City Bank"), autocomplete="off"),
+            "amount": _num(**MONEY),
+            "asked_on": forms.DateInput(attrs=DATE, format="%Y-%m-%d"), "by": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "ref": _input(placeholder=_("e.g. an order or refund number"), autocomplete="off"),
+            "note": _input(placeholder=_("e.g. the blue panjabi, size 42")),
+        }
+        help_texts = {
+            "by": _("Once this day has passed, the app reminds you. Don't know? Leave it as it is."),
+            "ref": _("If you have one: it makes asking quicker."),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        now = self.instance.card_id
+        self.fields["card"].queryset = Card.objects.filter(user=user).filter(models_q(is_active=True) | models_q(pk=now)).order_by(*serials.first("name"))
+        self.fields["card"].empty_label = None
+        self.fields["why"].seg_plain = True
+        self.fields["amount"].taka = True
+
+    def clean_who(self):
+        return " ".join(self.cleaned_data["who"].split())
+
+    def clean_asked_on(self):
+        on = self.cleaned_data["asked_on"]
+        if on and on > timezone.localdate():
+            raise forms.ValidationError(_("That day hasn't come yet."))
+        return on
+
+    def clean(self):
+        data = super().clean()
+        if data.get("by") and data.get("asked_on") and data["by"] < data["asked_on"]:
+            self.add_error("by", _("That's before the day they said so."))
+        return data
 
 
 class CloseForm(_DayForm):

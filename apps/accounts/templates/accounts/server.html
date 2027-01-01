@@ -728,9 +728,10 @@
         {% with field=card_use_form.card_waive_days %}{% include "partials/field.html" %}{% endwith %}
         {% with field=card_use_form.card_waive_pace %}{% include "partials/field.html" %}{% endwith %}
       </div>
-      <h3 class="sv-sub">{% translate "Complaints to the bank" %}</h3>
+      <h3 class="sv-sub">{% translate "Complaints to the bank, and refunds to come" %}</h3>
       <div class="form-grid sv-hours">
         {% with field=card_use_form.card_dispute_days %}{% include "partials/field.html" %}{% endwith %}
+        {% with field=card_use_form.refund_days %}{% include "partials/field.html" %}{% endwith %}
       </div>
       <h3 class="sv-sub">{% translate "Bangladesh Bank's rules for cards" %}</h3>
       <p class="help">{% translate "Checked against the circular itself: BRPD-1 Circular No. 9 of 15 March 2026. Change these when the rules change." %} <a href="{% url 'card_rights' %}" class="link">{% translate "Every rule the app knows" %}</a></p>

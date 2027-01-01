@@ -220,7 +220,7 @@ def ways_view(request):
     today = timezone.localdate()
     years = rv.years(request.user, today)
     raw = request.GET.get("year", "")
-    v = ways.year(request.user, int(raw) if raw.isdecimal() and int(raw) in years else today.year, today)
+    v = ways.year(request.user, int(raw) if raw.isdecimal() and int(raw) in years else rv.first_shown(years, today), today)
     months = v.months
     for m in months:
         m.day = date(v.year, m.n, 1)

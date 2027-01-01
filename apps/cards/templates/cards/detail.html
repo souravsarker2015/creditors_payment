@@ -61,6 +61,7 @@
         <p class="stat-label flex flex-wrap items-center gap-2">{% blocktranslate with d=b.date|date:"j M" %}Bill of {{ d }}{% endblocktranslate %} {% include "cards/_status.html" %}</p>
         <p class="cc-now-amount{% if b.overdue %} tone-critical{% endif %}">{{ b.left|money }}</p>
         <p class="help">{% if b.overdue %}{% blocktranslate with d=b.due|date:"j M Y" %}Was due {{ d }}. Pay it now — interest is running.{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"l, j M" %}Pay by {{ d }} to pay no interest.{% endblocktranslate %}{% endif %}</p>
+        {% if why.before %}<p class="help bcx-say">{% if why.same %}{% translate "About the same as the last bill." %}{% elif why.diff > 0 %}{% blocktranslate with a=why.gap|money %}{{ a }} more than the last bill.{% endblocktranslate %}{% else %}{% blocktranslate with a=why.gap|money %}{{ a }} less than the last bill.{% endblocktranslate %}{% endif %} <button type="button" class="link" @click="go('bills'); $nextTick(() => document.querySelector('.cc-tabs').scrollIntoView({ block: 'start' }))">{% if why.main %}{% blocktranslate with m=why.main.name %}Mostly: {{ m }}{% endblocktranslate %}{% else %}{% translate "See what's on it" %}{% endif %}</button></p>{% endif %}
         <dl class="mt-3">
           <div class="kv"><dt class="kv-label">{% translate "The bill" %}</dt><dd class="kv-value">{{ b.closing|money }}</dd></div>
           {% if b.usd > 0 %}<div class="kv"><dt class="kv-label">{% translate "Of it, the dollar part" %}</dt><dd class="kv-value">{{ b.usd|usd }}</dd></div>{% endif %}
@@ -68,10 +69,9 @@
           <div class="kv"><dt class="kv-label">{% translate "Minimum to pay" %}</dt><dd class="kv-value">{{ b.min_due|money }}</dd></div>
           {% if b.interest %}<div class="kv"><dt class="kv-label">{% translate "Interest if it stays unpaid" %}</dt><dd class="kv-value" data-tone="warn">{% blocktranslate with x=b.interest|money %}about {{ x }} a month{% endblocktranslate %}</dd></div>{% endif %}
         </dl>
-        {% if not c.interest_rate and b.left > b.min_due %}<p class="help mt-2">{% translate "Paying only the minimum? The bank charges interest on the rest." %} <a href="{% url 'card_edit' c.pk %}#id_interest_rate" class="link">{% translate "Add the card's interest rate to see how much" %}</a></p>{% endif %}
         <div class="mt-4 flex flex-wrap gap-2">
           <a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ b.left|stringformat:'s' }}" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=b.left|money %}Pay {{ a }}{% endblocktranslate %}</a>
-          {% if b.left > b.min_due %}{% blocktranslate with d=b.date|date:'M Y' asvar emi_title %}Bill of {{ d }}{% endblocktranslate %}<a href="{% url 'card_emi_add' c.pk %}?amount={{ b.left|stringformat:'s' }}&amp;title={{ emi_title|urlencode }}" class="btn btn-secondary">{% include "partials/icon.html" with name="repeat" %}{% translate "Can't pay it all? EMI" %}</a>{% endif %}
+          <a href="{% url 'card_pay_less' c.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="scale" %}{% translate "Can't pay it all?" %}</a>
         </div>
       </div>
       {% else %}
@@ -94,6 +94,7 @@
   {% if c.limit and c.is_active %}{% include "cards/_use_panel.html" with hist=use_hist %}{% endif %}
   {% include "cards/_fee_flags.html" with flags=fee_flags here=request.get_full_path %}
   {% include "cards/_disputes.html" with rows=disputes %}
+  {% include "cards/_refund_waits.html" with rows=refund_waits total=None %}
   {% if to_check %}
   <div class="callout bc-nudge" data-tone="info">{% include "partials/icon.html" with name="doc-check" %}
     <div class="callout-text !mt-0"><p>{% blocktranslate with d=to_check.date|date:"j M" t=to_check.closing|money %}Got the bank's statement for {{ d }}? Check it in a minute: type its total and see if the app's {{ t }} matches.{% endblocktranslate %}</p>
@@ -211,6 +212,7 @@
                 {% if b.usd > 0 %}<div class="kv"><dt class="kv-label">{% translate "Of it, the dollar part" %}</dt><dd class="kv-value">{{ b.usd|usd }}{% if b.usd_new %}<span class="kv-sub">{% blocktranslate with a=b.usd_new|usd %}{{ a }} new on this bill{% endblocktranslate %}</span>{% endif %}</dd></div>{% endif %}
                 {% if b.closing > 0 %}<div class="kv"><dt class="kv-label">{% translate "Minimum" %}</dt><dd class="kv-value">{{ b.min_due|money }}</dd></div>{% endif %}
               </dl>
+              {% include "cards/_bill_change.html" with x=b.change open=forloop.first %}
               <div class="bc-row">
                 {% if b.check %}<span class="help">{% if b.check_ok %}{% blocktranslate with t=b.check.total|money %}Checked: the bank's statement says {{ t }} too.{% endblocktranslate %}{% else %}{% blocktranslate with t=b.check.total|money %}The bank's statement says {{ t }}.{% endblocktranslate %}{% endif %}</span>{% endif %}
                 <span class="bc-dl" role="group" aria-label="{% translate 'Download this bill' %}">

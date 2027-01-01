@@ -27,6 +27,7 @@ from . import plan as pl
 from . import promise as pr
 from . import proof
 from . import report_card as rc
+from . import review as rv
 from . import risk as rk
 from . import services as sv
 from .models import CardEntry, ClaimHow, Merchant, MerchantClaim
@@ -331,7 +332,7 @@ def report_view(request):
     raw = request.GET.get("year", "")
     if raw and not (raw.isdecimal() and int(raw) in years):
         raise Http404
-    y = int(raw) if raw else today.year
+    y = int(raw) if raw else rv.first_shown(years, today)
     data = getattr(getattr(request.user, "profile", None), "card_plan", None)
     states = sv.states(request.user, today)
     cards = rc.year(request.user, y, now, records=pl.merchant_record(states, today), data=data)

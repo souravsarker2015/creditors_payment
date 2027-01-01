@@ -106,7 +106,7 @@ class DashboardButtonTests(Base):
         html = r.content.decode()
         self.assertIn(f'<a href="{reverse("card_list")}" class="cnav-item"', html)
         self.assertLess(html.find('class="cnav"'), html.find("page-title"))
-        self.assertContains(r, "See all 1 card")
+        self.assertContains(r, "See your card")
 
     def test_every_card_can_be_changed_from_the_list_and_deleting_comes_back_to_it(self):
         old = self.make("Old DBBL", is_active=False)

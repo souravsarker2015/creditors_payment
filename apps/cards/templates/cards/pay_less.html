@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Can't pay it all?" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+    <h1 class="page-title">{% translate "Can't pay it all?" %}</h1>
+    <p class="page-subtitle">{% if b.overdue %}{% blocktranslate with a=b.left|money d=b.due|date:"j M" %}{{ a }} of this bill is unpaid, and its date was {{ d }}. See what paying a part of it now does.{% endblocktranslate %}{% else %}{% blocktranslate with a=b.left|money d=b.due|date:"j M" %}{{ a }} is to be paid by {{ d }}. See what paying only a part of it costs, before you decide.{% endblocktranslate %}{% endif %}</p>
+  </div></header>
+
+  <form method="get" class="card" action="{% url 'card_pay_less' c.pk %}" x-data="payLess({{ b.left|stringformat:'s' }}, {{ x.pay|stringformat:'s' }})"
+        hx-get="{% url 'card_pay_less' c.pk %}" hx-trigger="submit, set" hx-select="#pl" hx-target="#pl" hx-swap="outerHTML show:none">
+    <div class="card-body pl-ask">
+      <div><label class="label" for="pl-amount">{% translate "How much can you pay now?" %}</label>
+        <div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="pl-amount" class="form-input" type="number" name="amount" inputmode="decimal" step="any" min="0" max="{{ b.left|stringformat:'s' }}" value="{{ x.pay|stringformat:'s' }}" x-model="amount" x-ref="box" @change="ask()"></div></div>
+      <input type="range" class="so-range" min="0" max="1000" step="1" aria-label="{% translate 'How much can you pay now?' %}" :aria-valuetext="'৳' + amount" x-cloak :value="at()" @input="slide($event.target.value)" @change="ask()" :style="`--to: ${at() / 10}%`">
+      <div class="chip-row">{% for k, a in picks %}<button type="button" class="chip" @click="put({{ a|stringformat:'s' }})" :class="+amount === {{ a|stringformat:'s' }} && 'is-active'">{% if k == "min" %}{% translate "The minimum" %}{% elif k == "half" %}{% translate "Half of it" %}{% else %}{% translate "All of it" context "paying a bill" %}{% endif %} <b>{{ a|money }}</b></button>{% endfor %}</div>
+      <noscript><button class="btn btn-primary">{% translate "See what it costs" %}</button></noscript>
+    </div>
+  </form>
+
+  <div id="pl" class="stack" aria-live="polite">
+  {% if x.left <= 0 %}
+    <section class="card pl-sum" data-tone="good"><p class="pl-big">{% translate "No interest, no fee" %}</p><p>{% translate "All of it paid: it costs you nothing, and it's one more bill on your good record." %}</p></section>
+  {% else %}
+    <section class="card pl-sum" data-tone="{% if x.under %}critical{% else %}warn{% endif %}">
+      <p class="pl-label">{% blocktranslate with a=x.left|money %}{{ a }} stays unpaid. That costs about{% endblocktranslate %}</p>
+      <p class="pl-big">{{ x.cost|money }} <small>{% translate "in the first month" %}</small></p>
+      <dl>
+        <div class="kv"><dt class="kv-label">{% blocktranslate with r=x.rate|floatformat:"-2" %}Interest, at {{ r }}% a year{% endblocktranslate %}</dt><dd class="kv-value">{{ x.interest|money }}</dd></div>
+        {% if x.late_fee %}<div class="kv"><dt class="kv-label">{% translate "Late fee: it's under the minimum" %}</dt><dd class="kv-value" data-tone="critical">{{ x.late_fee|money }}</dd></div>{% endif %}
+      </dl>
+      {% if x.under %}<p class="pl-say" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% if b.overdue %}{% blocktranslate with a=x.need|money %}{{ a }} of the minimum is still unpaid. Pay at least that as soon as you can: until then it can count as missed with the bank and at CIB.{% endblocktranslate %}{% else %}{% blocktranslate with a=x.need|money %}Pay at least {{ a }} by the date. Under that it counts as missed: the bank adds a late fee, and it can show up at CIB when you ask for a loan.{% endblocktranslate %}{% endif %}</span></p>{% endif %}
+      {% if not x.known %}<p class="help">{% blocktranslate with r=x.rate|floatformat:"-2" %}This card's interest rate isn't filled in, so it's counted at {{ r }}%, the most a bank may take.{% endblocktranslate %} <a class="link" href="{% url 'card_edit' c.pk %}#id_interest_rate">{% translate "Fill it in" %}</a></p>{% endif %}
+    </section>
+
+    <section class="card"><div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=x.left|money %}And the other {{ a }}?{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "The ways to be done with it, and what each one takes." %}</p></div></div>
+      <ul class="pl-ways">
+        <li data-tone="critical"><div><b>{% translate "Only the minimum, month after month" %}</b><small>{% if x.months %}{% if x.years %}{% blocktranslate count n=x.years %}Clear after {{ n }} year{% plural %}Clear after {{ n }} years{% endblocktranslate %}{% if x.rest_months %} {% blocktranslate count n=x.rest_months %}and {{ n }} month{% plural %}and {{ n }} months{% endblocktranslate %}{% endif %}{% else %}{% blocktranslate count n=x.months %}Clear after {{ n }} month{% plural %}Clear after {{ n }} months{% endblocktranslate %}{% endif %}{% else %}{% translate "It never ends: the interest is as big as the minimum" %}{% endif %}</small></div><span>{% if x.total is not None %}{{ x.total|money }}{% else %}∞{% endif %}</span></li>
+        <li data-tone="warn"><div><b>{% blocktranslate with a=x.spread.each|money %}{{ a }} a month, left on the card{% endblocktranslate %}</b><small>{% blocktranslate with n=x.spread.months %}Clear after {{ n }} months, nothing to ask the bank{% endblocktranslate %}</small></div><span>{{ x.spread.cost|money }}</span></li>
+        <li data-tone="info"><div><b>{% blocktranslate with a=x.emi.each|money %}EMI with the bank, {{ a }} a month{% endblocktranslate %}</b><small>{% blocktranslate with n=x.emi.months %}Over {{ n }} months, with its fee.{% endblocktranslate %} {% if x.emi_known %}{% translate "By your bank's own terms." %}{% else %}{% translate "At a usual rate: ask your bank for theirs." %}{% endif %} <a class="link" href="{% url 'card_emi_compare' %}?bill={{ c.pk }}-{{ b.date|date:'Ymd' }}&amp;amount={{ x.left|stringformat:'s' }}">{% translate "Look closer" %}</a></small></div><span>{{ x.emi.cost|money }}</span></li>
+        {% if x.merchant %}<li data-tone="good"><div><b>{% blocktranslate with m=x.merchant.name %}Through {{ m }}, with another card{% endblocktranslate %}</b><small>{% blocktranslate with r=x.cut_rate|floatformat:"-2" %}Their cut of {{ r }}%, each time you move it on.{% endblocktranslate %} <a class="link" href="{% url 'card_plan' %}">{% translate "See your plan" %}</a></small></div><span>{{ x.cut|money }}</span></li>{% endif %}
+      </ul>
+      <p class="help card-body !pt-0">{% translate "These are close estimates, without anything new you buy on the card." %}</p>
+    </section>
+  {% endif %}
+    {% if x.pay > 0 %}<a href="{% url 'card_entry_add' c.pk 'pay' %}?amount={{ x.pay|stringformat:'s' }}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% blocktranslate with a=x.pay|money %}Pay {{ a }}{% endblocktranslate %}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script>
+function payLess(left, now) {
+  return {
+    amount: String(now),
+    at() { return left > 0 ? Math.round(Math.min(Math.max(+this.amount || 0, 0), left) / left * 1000) : 0; },
+    /* the slider moves in round hundreds; its end is all of it, to the paisa */
+    slide(v) { this.amount = String(+v >= 1000 ? left : Math.min(Math.round(left * v / 1000 / 100) * 100, left)); this.say(); },
+    put(v) { this.amount = String(v); this.say(); this.ask(); },
+    /* the "= ৳41,000" under the box follows too */
+    say() { this.$nextTick(() => this.$refs.box.dispatchEvent(new Event("input", { bubbles: true }))); },
+    ask() { this.$nextTick(() => htmx.trigger(this.$root, "set")); }
+  };
+}
+</script>{% endblock %}

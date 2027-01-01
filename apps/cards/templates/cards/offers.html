@@ -29,6 +29,7 @@
       <p class="of-card">{% for c in x.cards %}<i class="cd-dot" data-color="{{ c.color }}"></i>{% endfor %}<span>{{ x.names }}</span></p>
       {% if x.terms %}<p class="of-terms">{{ x.terms }}</p>{% endif %}
       <p class="of-until"{% if x.soon %} data-soon="1"{% endif %}>{% include "partials/icon.html" with name="clock" %}{% if x.left is None %}{% translate "No end date" %}{% elif x.left == 0 %}{% translate "Last day today" %}{% elif x.left == 1 %}{% translate "Ends tomorrow" %}{% elif x.soon %}{% blocktranslate count n=x.left with d=x.offer.until|date:"j M" %}{{ n }} day left, until {{ d }}{% plural %}{{ n }} days left, until {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=x.offer.until|date:"j M Y" %}Until {{ d }}{% endblocktranslate %}{% endif %}</p>
+      {% if x.offer.kind == "back" %}<p class="of-back"><a class="link" href="{% url 'card_refund_add' %}?offer={{ x.offer.pk }}">{% translate "Used it? Note the cashback to come" %}</a></p>{% endif %}
     </li>{% endfor %}
   </ul>
   <p class="help">{% translate "An offer is worth it for something you were going to buy anyway. Ask the shop before you pay: banks change offers." %}</p>

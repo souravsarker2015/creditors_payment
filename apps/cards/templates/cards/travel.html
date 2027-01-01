@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Before you travel" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "Before you travel" %}</h1>
+    <p class="page-subtitle">{% translate "Give the two dates. You'll see which bills come due while you're away, which card to take, and what to tell the bank." %}</p>
+  </div></header>
+
+  <form method="get" class="card"><div class="card-body form-stack">
+    <div class="trv-dates">
+      <div><label class="label" for="tv-from">{% translate "You leave on" %}</label><input type="date" id="tv-from" name="from" class="form-input" required value="{{ first|date:'Y-m-d' }}"></div>
+      <div><label class="label" for="tv-to">{% translate "You're back on" %}</label><input type="date" id="tv-to" name="to" class="form-input" required min="{{ today|date:'Y-m-d' }}" value="{{ last|date:'Y-m-d' }}"></div>
+    </div>
+    {% if wrong %}<p class="form-errors" role="alert">{% if wrong == "order" %}{% translate "You can't be back before you leave. Check the two dates." %}{% elif wrong == "past" %}{% translate "That trip is over already. Pick the dates of the next one." %}{% else %}{% blocktranslate with n=longest %}That's over {{ n }} days. Pick a shorter time: bills that far off can't be known yet.{% endblocktranslate %}{% endif %}</p>{% endif %}
+    <fieldset class="trv-where"><legend class="label">{% translate "Where to?" %}</legend><div class="xm-shares">
+      <label class="xm-share"><input type="radio" name="in" value="abroad"{% if abroad %} checked{% endif %}><span>{% translate "Abroad" %}</span></label>
+      <label class="xm-share"><input type="radio" name="in" value="bd"{% if not abroad %} checked{% endif %}><span>{% translate "In Bangladesh" %}</span></label></div></fieldset>
+    <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="globe" %}{% translate "See what to do" %}</button>
+  </div></form>
+
+  {% if trip and not has_cards %}<p class="empty-text">{% translate "Add a card first, and come back here before you leave." %} <a class="link" href="{% url 'card_create' %}">{% translate "Add a card" %}</a></p>
+  {% elif trip %}
+  <section class="hero"><div class="hero-inner"><div class="min-w-0">
+    <p class="hero-label">{% blocktranslate count n=trip.days with a=trip.first|date:"j M" b=trip.last|date:"j M" %}{{ a }} – {{ b }}, {{ n }} day{% plural %}{{ a }} – {{ b }}, {{ n }} days{% endblocktranslate %}</p>
+    {% if trip.to_pay %}<p class="hero-value">{{ trip.to_pay|money }}</p><p class="hero-sub">{% translate "to pay or put aside before you leave, so no bill is late" %}</p>
+    {% else %}<p class="hero-value">{% translate "No bill to worry about" %}</p><p class="hero-sub">{% if trip.bills %}{% translate "The bank takes them by itself. Keep enough in the account." %}{% else %}{% translate "Nothing comes due until after you're home. Enjoy the trip!" %}{% endif %}</p>{% endif %}
+  </div></div></section>
+
+  {% if trip.bills or trip.later %}
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% translate "Bills that come due" %}</h2><p class="card-subtitle">{% translate "Until three days after you're home, when a bill is easily forgotten." %}</p></div></div>
+    <ul class="ledger trv-bills">{% for b in trip.bills %}<li class="ledger-row">
+      <span class="ledger-icon" data-tone="{% if b.auto %}good{% elif b.when == 'late' %}critical{% elif b.when == 'before' %}info{% else %}warn{% endif %}">{% include "partials/icon.html" with name="calendar" %}</span>
+      <div class="ledger-main"><p class="ledger-title">{{ b.card.name }}</p>
+        <p class="ledger-meta">{% if b.when == "late" %}{% blocktranslate with d=b.due|date:"j M" %}late since {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate with d=b.due|date:"j M" %}pay by {{ d }}{% endblocktranslate %}{% endif %}{% if b.when == "away" %} · {% translate "you're away then" %}{% elif b.when == "after" %} · {% translate "just after you're home" %}{% endif %}{% if b.made %} · {% blocktranslate with d=b.made|date:"j M" %}bill made on {{ d }}, this much on it so far{% endblocktranslate %}{% endif %}{% if b.auto %} · {% translate "the bank takes it by itself" %}{% elif b.auto_min %} · {% translate "the bank takes only the minimum by itself" %}{% endif %}</p></div>
+      <div class="ledger-end"><span class="ledger-amount">{{ b.amount|money }}</span>{% if not b.auto and not b.made %}<a class="btn btn-secondary btn-sm" href="{% url 'card_entry_add' b.card.pk 'pay' %}?amount={{ b.amount|stringformat:'s' }}">{% translate "Pay" %}</a>{% endif %}</div></li>{% endfor %}</ul>
+    {% if trip.later %}<p class="help card-body">{% blocktranslate with c=trip.later|join:", " %}One more bill comes due in that time on {{ c }}. The amount can't be known yet, so leave some money for it.{% endblocktranslate %}</p>{% endif %}
+  </section>{% endif %}
+
+  {% if trip.merchants %}
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% blocktranslate with a=trip.held|money %}{{ a }} of yours is with merchants{% endblocktranslate %}</h2><p class="card-subtitle">{% translate "Get it back before you leave, or ask them to send it to your bKash or bank." %}</p></div></div>
+    <ul class="ledger">{% for m in trip.merchants %}<li><a class="ledger-row" href="{% url 'card_merchant_detail' m.merchant.pk %}"><span class="ledger-icon" data-tone="muted">{% include "partials/icon.html" with name="users" %}</span>
+      <div class="ledger-main"><p class="ledger-title">{{ m.merchant.name }}</p>{% if m.needed_by %}<p class="ledger-meta">{% blocktranslate with d=m.needed_by|date:"j M" %}you need it by {{ d }}{% endblocktranslate %}</p>{% endif %}</div><div class="ledger-end"><span class="ledger-amount">{{ m.owed|money }}</span></div></a></li>{% endfor %}</ul>
+  </section>{% endif %}
+
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% translate "Which card to take" %}</h2><p class="card-subtitle">{% if abroad %}{% translate "Only a card with a dollar part works abroad. Take two, and keep them in different places." %}{% else %}{% translate "Take two if you can, and keep them in different places." %}{% endif %}</p></div></div>
+    <ul class="trv-cards">{% for x in trip.cards %}<li data-tone="{{ x.tone }}">
+      <p class="trv-name"><i class="cd-dot" data-color="{{ x.card.color }}"></i><b>{{ x.card.name }}</b>{% if x.best %} <span class="badge" data-tone="good">{% translate "Pay with this one" %}</span>{% endif %}</p>
+      <ul class="trv-facts">
+        {% if x.ends_when == "before" %}<li class="tone-critical">{% blocktranslate with d=x.ends|date:"j M Y" %}It stops working on {{ d }}, before you're home. Ask the bank for the new one now.{% endblocktranslate %}</li>
+        {% elif x.ends_when %}<li class="tone-warn">{% blocktranslate with d=x.ends|date:"j M Y" %}It works until {{ d }}. Some hotels refuse a card that ends so soon.{% endblocktranslate %}</li>
+        {% elif not x.ends %}<li>{% translate "Its expiry date isn't filled in: look at the card." %}</li>{% endif %}
+        {% if abroad %}{% if x.card.has_usd %}<li>{% if x.usd.free is not None %}{% blocktranslate with u=x.usd.free|usd %}{{ u }} free to spend{% endblocktranslate %}{% else %}{% translate "It has a dollar part" %}{% endif %}{% if x.card.usd_fee_rate %}, {% blocktranslate with r=x.card.usd_fee_rate|floatformat:"-2" %}the bank adds {{ r }}%{% endblocktranslate %}{% endif %}</li>{% else %}<li>{% translate "No dollar part here, so don't count on it abroad. Ask the bank if it can be opened." %}</li>{% endif %}
+        {% elif x.free is not None %}<li>{% blocktranslate with a=x.free|money %}{{ a }} free on it{% endblocktranslate %}</li>{% endif %}
+        {% if x.lounge %}<li>{% if x.lounge.any %}{% translate "Airport lounge: no limit on visits" %}{% else %}{% blocktranslate count n=x.lounge.left %}Airport lounge: {{ n }} free visit left this year{% plural %}Airport lounge: {{ n }} free visits left this year{% endblocktranslate %}{% endif %}</li>{% endif %}
+        {% if x.card.bank.tel %}<li>{{ x.card.bank.name }}: {{ x.card.bank.hotline }}</li>{% endif %}
+      </ul></li>{% empty %}<li>{% translate "No card in use right now." %}</li>{% endfor %}</ul>
+    {% if abroad and trip.quota %}<p class="help card-body !pt-0">{% if trip.quota.limit %}{% blocktranslate with l=trip.quota.left|usd y=trip.quota.year %}Your yearly dollar limit: {{ l }} left in {{ y }}.{% endblocktranslate %}{% if trip.new_year %} {% translate "It starts again on 1 January." %}{% endif %}{% else %}{% translate "There's a yearly limit on the dollars you may spend, written in your passport. Save it once, and the app counts for you." %}{% endif %} <a class="link" href="{% url 'card_usd_quota' %}">{% if trip.quota.limit %}{% translate "See it" %}{% else %}{% translate "Save it" %}{% endif %}</a></p>{% endif %}
+  </section>
+
+  <section class="card" x-data="travelList('{{ trip.first|date:'Ymd' }}')"><div class="card-header"><div><h2 class="card-title">{% translate "Tick them off" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Kept on this phone for this trip." %}</p></div></div>
+    <ul class="trv-list">
+      {% if trip.to_pay %}<li><label><input type="checkbox" value="pay"><span>{% blocktranslate with a=trip.to_pay|money %}Pay the bills, {{ a }}, or set up auto-debit{% endblocktranslate %}</span></label></li>{% endif %}
+      {% if trip.merchants %}<li><label><input type="checkbox" value="merchants"><span>{% translate "Get your money back from the merchants" %}</span></label></li>{% endif %}
+      {% if abroad %}<li><label><input type="checkbox" value="endorse"><span>{% translate "Have dollars endorsed in your passport for the card" %}<small>{% translate "The bank does it. Without it, a payment abroad can be refused." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="tell"><span>{% blocktranslate with a=trip.first|date:"j M" b=trip.last|date:"j M" %}Tell the bank you're away {{ a }} – {{ b }}, and to which country{% endblocktranslate %}<small>{% translate "A payment from a new country can look like theft, and the card gets blocked." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="number"><span>{% translate "Save the bank's full phone number, the one with +880" %}<small>{% if trip.short_numbers %}{% blocktranslate with b=trip.short_numbers|join:", " %}{{ b }}: you have a short number saved, and those don't work from abroad. The full one is on the back of the card.{% endblocktranslate %}{% else %}{% translate "It's on the back of the card. Short numbers don't work from abroad." %}{% endif %}</small></span></label></li>
+      <li><label><input type="checkbox" value="sim"><span>{% translate "Keep your SIM working for the bank's codes" %}<small>{% translate "Turn on roaming, or ask the bank to send codes by email." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="local"><span>{% translate "When a shop asks, pay in their own money, not in taka" %}<small>{% translate "Paying in taka there uses the shop's own rate, and it's nearly always worse." %}</small></span></label></li>
+      {% else %}<li><label><input type="checkbox" value="number"><span>{% translate "Save the bank's phone number on your phone" %}<small>{% translate "So you can block a lost card in a minute." %}</small></span></label></li>{% endif %}
+      <li><label><input type="checkbox" value="home"><span>{% translate "Back home: write down what you bought, and look for payments you don't know" %}</span></label></li>
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script>
+function travelList(trip) {
+  var key = "ft-travel-" + trip;
+  return {
+    n: 0, all: 0,
+    init() {
+      var boxes = [...this.$root.querySelectorAll("input[type=checkbox]")], done = [];
+      try { done = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+      boxes.forEach((b) => { b.checked = done.includes(b.value); });
+      var count = () => { this.n = boxes.filter((b) => b.checked).length; };
+      this.all = boxes.length; count();
+      this.$root.addEventListener("change", () => {
+        count();
+        try { localStorage.setItem(key, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.value))); } catch (e) {}
+      });
+    }
+  };
+}
+</script>{% endblock %}

@@ -916,7 +916,7 @@ def _keep_saved(form, names):
 
 NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "big_cost_days", "samity_run_days", "lent_days", "year_page_days",
                  "push_on", "push_quiet_critical")
-CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
+CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "refund_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
                    "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_link", "claim_photo", "claim_photo_mb", "late_extra", "lower_cut", "hold_most", "hold_near", "usual_days", "shop_near", "bank_holidays")
 TEXT_FIELDS = ("text_lang", "text_month_max")
@@ -990,7 +990,8 @@ class CardUseSettingsForm(forms.ModelForm):
         help_texts = {
             "card_use_target": _("Of a card's limit, owed on its bill day. 30% is the usual advice; 10% is excellent. A card can set its own when it's edited."),
             "card_use_days": _("By email and in the bell, with how much to pay. The card's dashboard shows it earlier too."),
-            "card_dispute_days": _("When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled."),
+            "card_dispute_days": _("When someone notes on a charge that they told the bank it's wrong: asked about again this often until it's settled. A refund that's late, too."),
+            "refund_days": _("Filled in as the day it should come, when someone writes down a refund or cashback they're waiting for. They can change it."),
             "card_rate_cap": _("25% (paragraph 7c). A card, or interest on a bill, over it is pointed out. 0: don't check."),
             "card_cash_cap": _("50% (paragraph 6g). A card set to more is pointed out. 0: don't check."),
             "card_credit_cap": _("10% (paragraph 6h). A card with more of your own money on it than this is pointed out. 0: don't check."),
@@ -1040,6 +1041,7 @@ class CardUseSettingsForm(forms.ModelForm):
         widgets = {"card_rate_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": "0.01", "inputmode": "decimal"}),
                    "card_cash_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
                    "card_credit_cap": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 100, "step": 1, "inputmode": "numeric"}),
+                   "refund_days": forms.NumberInput(attrs={"class": "form-input", "min": 1, "max": 90, "step": 1, "inputmode": "numeric"}),
                    "card_answer_days": forms.NumberInput(attrs={"class": "form-input", "min": 0, "max": 180, "step": 1, "inputmode": "numeric"}),
                    "mfs_day_limit": forms.NumberInput(attrs={"class": "form-input", "min": 0, "step": 1000, "inputmode": "numeric"}),
                    "mfs_month_limit": forms.NumberInput(attrs={"class": "form-input", "min": 0, "step": 1000, "inputmode": "numeric"}),
@@ -1104,7 +1106,7 @@ class CardUseSettingsForm(forms.ModelForm):
         return ", ".join(str(d) for d in day_list(value))
 
     def clean(self):
-        return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "merchant_mail_late", "merchant_statement_day",
+        return _keep_saved(self, ("card_use_target", "card_use_days", "card_dispute_days", "refund_days", "merchant_mail_late", "merchant_statement_day",
                                   "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
                                   "mfs_link_limit", "mfs_link_hours", "offer_end_days", "split_days", "charge_check_day", "emi_tell_days", "emi_tell_least", "emi_usual_rate", "emi_usual_fee", "merchant_ask_days", "merchant_ask_again", "promise_hour", "promise_wait", "promise_again", "promise_most", "promise_before", "claim_photo_mb", "late_extra", "lower_cut", "hold_most", "hold_near", "usual_days", "shop_near"))
 

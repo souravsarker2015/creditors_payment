@@ -1,0 +1,9 @@
+{% load i18n ui %}{# What one bill is made of, beside the one before it (bill_change.Change). Needs: x, and open. #}{% if x.rows %}<details class="bcx"{% if open %} open{% endif %}>
+  <summary>{% include "partials/icon.html" with name="scale" %}<span>{% if not x.before %}{% translate "What this bill is made of" %}{% elif x.same %}{% translate "About the same as the last bill" %}{% elif x.diff > 0 %}{% blocktranslate with a=x.gap|money %}Why {{ a }} more than the last bill?{% endblocktranslate %}{% else %}{% blocktranslate with a=x.gap|money %}Why {{ a }} less than the last bill?{% endblocktranslate %}{% endif %}</span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+  <ul class="bcx-rows">{% for r, now, was in x.bars %}
+    <li><span class="bcx-name">{% include "partials/icon.html" with name=r.icon %}{{ r.name }}</span><b>{{ r.now|money }}</b>
+      <span class="bcx-bar" aria-hidden="true"><i style="width: {{ now }}%"></i>{% if x.before %}<u style="inset-inline-start: {{ was }}%"></u>{% endif %}</span>
+      {% if x.before %}<small>{% if not r.diff %}{% translate "same as the last one" %}{% else %}{% blocktranslate with w=r.was|money d=r.diff|signed_money %}{{ d }}, last time {{ w }}{% endblocktranslate %}{% endif %}</small>{% endif %}</li>{% endfor %}</ul>
+  {% if x.before %}<p class="bcx-key" aria-hidden="true"><i></i>{% translate "this bill" %} <u></u>{% translate "the last one" %}</p>{% endif %}
+  {% if x.top %}<p class="bcx-top"><b>{% translate "Biggest buys on it" %}</b>{% for e in x.top %}<a href="{% url 'card_entry_detail' e.entry.pk %}">{{ e.entry.note|default:e.title }} <span>{{ e.billable|money }}</span></a>{% endfor %}</p>{% endif %}
+</details>{% endif %}

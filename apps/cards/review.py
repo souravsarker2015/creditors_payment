@@ -6,7 +6,7 @@ CardState.events for the costs (services.costs), the bills for how they were pai
 (healthy use, against the card's level today), earns_points for the points.
 """
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.urls import reverse
@@ -19,6 +19,7 @@ from . import watch as wt
 from .models import CardEntry, EntryKind
 
 ZERO = Decimal(0)
+LATELY = 180         # days: a card used in them isn't "not used this year", however new the year is
 
 
 @dataclass
@@ -31,6 +32,7 @@ class CardYear:
     cash: Decimal = ZERO           # taken out: to bKash / Nagad, and through merchants
     costs: sv.Costs = field(default_factory=sv.Costs)
     points: int = 0                # earned on what was recorded this year
+    lately: bool = False           # bought or taken money with it in the last LATELY days (said before "not used this year")
     points_gone: int = 0           # went unused this year (points_expire_months)
     on_time: int = 0               # bills paid in full by the date
     not_on_time: int = 0           # paid late, only the minimum, or not even that
@@ -109,7 +111,7 @@ class CardYear:
     def verdict(self):
         """(key, words, tone) — the one-line answer to "is this card worth keeping?"."""
         if not self.used:
-            return "idle", _("Not used"), "muted"
+            return "idle", _("Not used yet") if self.lately else _("Not used"), "muted"
         if self.not_on_time and self.back >= self.cost:      # interest is only counted once it's recorded: don't call it good
             return "late", _("Bills not paid on time"), "warn"
         if not self.cost:
@@ -169,7 +171,7 @@ class Review:
 
     @property
     def idle(self):
-        return [c for c in self.cards if not c.used]
+        return [c for c in self.cards if not c.used and not c.lately]
 
     @property
     def not_on_time(self):
@@ -207,6 +209,11 @@ class Review:
         """The card kept lowest (when there's more than one to compare)."""
         cards = self.use_cards
         return cards[0] if len(cards) > 1 else None
+
+
+def first_shown(years, today):
+    """The year a looking-back page opens on: January has nothing to show yet, so the year just ended, when there's something in it."""
+    return today.year - 1 if today.month == 1 and today.year - 1 in years else today.year
 
 
 def years(user, today):
@@ -251,7 +258,7 @@ def _tips(cy, today):
     if cy.not_on_time:
         out.append((ngettext("%(n)s bill of %(t)s wasn't paid in full by its date.", "%(n)s bills of %(t)s weren't paid in full by their date.",
                              cy.not_on_time) % {"n": cy.not_on_time, "t": cy.bills}, ""))
-    if not cy.used and c.is_active:
+    if not cy.used and c.is_active and not cy.lately:
         if c.annual_fee:
             out.append((_("Not used this year, but it has an annual fee of %(a)s. Ask the bank to waive it — or close the card "
                           "if you won't need it.") % {"a": money(c.annual_fee)}, ""))
@@ -281,6 +288,8 @@ def review(user, year, today):
         cy = CardYear(c, year)
         credits = {m.credit_id for m in c.points_moves.all() if m.credit_id} if c.points_per is not None else set()
         any_event = False
+        cy.lately = year == today.year and any(e.entry is not None and e.entry.kind in (EntryKind.SPEND, EntryKind.CASH, EntryKind.MERCHANT)
+                                               and today - timedelta(days=LATELY) <= e.date <= today for e in st.events)
         for e in st.events:
             if not (start <= e.date <= end):
                 continue

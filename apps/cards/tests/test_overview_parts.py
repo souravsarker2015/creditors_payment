@@ -31,7 +31,7 @@ class PartsTests(Base):
     def test_another_tab_open(self):
         html = self.html("?tab=money")
         self.assertEqual(self.shown(html), [PANELS[0], PANELS[2]])        # "To do" is always there: its numbers are worked out for the top anyway
-        self.assertIn("See all 1 card", html)
+        self.assertIn("See your card", html)
         self.assertEqual(self.shown(self.html("?tab=money&part=rest")), [p for p in PANELS[1:] if "money" not in p])
 
     def test_every_tab_opened_first(self):
@@ -39,7 +39,7 @@ class PartsTests(Base):
         for tab in ("now", "use", "money", "spend", "year"):
             first, rest = self.html(f"?tab={tab}"), self.html(f"?tab={tab}&part=rest")
             self.assertEqual(sorted(self.shown(first) + self.shown(rest)), sorted(PANELS), tab)
-            for words in ("See all 1 card", "All 1 record"):
+            for words in ("See your card", "All 1 record"):
                 self.assertIn(words, whole)
                 self.assertIn(words, first + rest, tab)
 

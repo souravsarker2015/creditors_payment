@@ -10,6 +10,7 @@
   {% if urgent %}{% translate "Needs your attention" as t_urgent %}{% include "cards/_alerts.html" with tips=urgent name=t_urgent %}{% endif %}
 
   {% if remind %}{% include "cards/_merchant_remind.html" %}{% endif %}
+  {% include "cards/_refund_waits.html" with rows=refund_waits total=refund_total %}
   {% if fixes %}{% include "cards/_usd_fix.html" with here=request.get_full_path %}{% endif %}
   {% if fresh %}{% include "cards/_fresh_bill.html" with here=request.get_full_path %}{% endif %}
   {% if guard %}{% include "cards/_card_guard.html" %}{% endif %}
@@ -20,7 +21,7 @@
 
   <section id="my-cards">
     <div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="section-title">{% translate "Your cards" %}</h2>
-      <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See all {{ n }} card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
+      <a href="{% url 'card_list' %}" class="link text-sm inline-flex items-center gap-1">{% blocktranslate count n=card_count %}See your card{% plural %}See all {{ n }} cards{% endblocktranslate %}{% include "partials/icon.html" with name="arrow-right" %}</a></div>
     <div class="cc-grid cc-swipe"{% if states|length > 1 %} tabindex="0" role="group" aria-label="{% translate 'Your cards' %}"{% endif %}>
       {% for s in where.cards|default:states %}
       <div class="cc-item">

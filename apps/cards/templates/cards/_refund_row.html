@@ -1,0 +1,17 @@
+{% load i18n ui %}{# One refund or cashback to come (refunds.Wait). Needs: w. #}{% with o=w.obj %}<li class="card rw" id="rw-{{ o.pk }}" data-tone="{{ w.tone }}">
+  <div class="rw-top">
+    <div class="min-w-0"><h2 class="rw-who">{{ o.who }}</h2>
+      <p class="rw-card"><i class="cd-dot" data-color="{{ o.card.color }}"></i>{{ o.card.name }} · {% if o.why == "back" %}{% translate "cashback" %}{% else %}{% blocktranslate with d=o.asked_on|date:"j M" %}they said so on {{ d }}{% endblocktranslate %}{% endif %}</p></div>
+    <p class="rw-amt">{{ o.amount|money }}</p>
+    {% url 'card_refund_edit' o.pk as edit_url %}{% url 'card_refund_delete' o.pk as delete_url %}{% blocktranslate with s=o.who asvar t_del %}Delete what you noted about {{ s }}?{% endblocktranslate %}{% include "cards/_menu.html" with edit_url=edit_url delete_url=delete_url confirm=t_del %}
+  </div>
+  <p class="rw-when" data-tone="{{ w.tone }}">{% include "partials/icon.html" with name="clock" %}<span>{% if w.late %}{% blocktranslate count n=w.late with d=o.by|date:"j M" %}{{ n }} day late: it should have come by {{ d }}{% plural %}{{ n }} days late: it should have come by {{ d }}{% endblocktranslate %}{% elif w.left == 0 %}{% translate "Should come today" %}{% elif w.left is not None %}{% blocktranslate count n=w.left with d=o.by|date:"j M" %}Should come by {{ d }}, in {{ n }} day{% plural %}Should come by {{ d }}, in {{ n }} days{% endblocktranslate %}{% else %}{% blocktranslate count n=w.waited %}Waiting {{ n }} day{% plural %}Waiting {{ n }} days{% endblocktranslate %}{% endif %}{% if o.ref %} · {{ o.ref }}{% endif %}</span></p>
+  {% if o.note %}<p class="help">{{ o.note }}</p>{% endif %}
+  {% if w.found %}<form method="post" action="{% url 'card_refund_found' o.pk %}" class="rw-found">{% csrf_token %}<input type="hidden" name="entry" value="{{ w.found.pk }}">
+    <p>{% blocktranslate with a=w.found.amount|money d=w.found.date|date:"j M" %}A refund of {{ a }} is on this card since {{ d }}. Is this it?{% endblocktranslate %}</p><button type="submit" class="btn btn-primary btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Yes, that's it" %}</button></form>{% endif %}
+  <div class="rw-acts">
+    <a href="{{ w.came_url }}&amp;next={% url 'card_refunds' %}" class="btn {% if w.found %}btn-secondary{% else %}btn-primary{% endif %} btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "It came" %}</a>
+    <button type="button" class="btn {% if w.late %}btn-secondary{% else %}btn-ghost{% endif %} btn-sm" data-rw-copy="{{ w.message }}">{% include "partials/icon.html" with name="copy" %}{% translate "Copy a message" %}</button>
+    <form method="post" action="{% url 'card_refund_stop' o.pk %}" data-confirm="{% blocktranslate with a=o.amount|money s=o.who %}Stop waiting for {{ a }} from {{ s }}? You can wait for it again later.{% endblocktranslate %}" data-confirm-ok="{% translate 'Stop waiting' %}" data-confirm-tone="plain">{% csrf_token %}<button type="submit" class="rw-stop">{% translate "It isn't coming" %}</button></form>
+  </div>
+</li>{% endwith %}

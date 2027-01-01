@@ -229,7 +229,7 @@ URL: `family/?year=YYYY` (`card_family`)। ভুল বা ভবিষ্য�
 
 ### প্রবণতা (`watch.cat_trends`)
 
-এ মাসের ১ তারিখ থেকে আজ পর্যন্ত বনাম গত মাসের একই দিনগুলো (গত মাস ছোট হলে তার শেষ দিন পর্যন্ত), আপনার কার্ডে কেনা সবকিছু (পরিবারসহ), ধরন অনুযায়ী। `TrendRow`: `category` (বা `None` = "“What for?” not given", সবার শেষে), `now`, `before`, `change` (%; আগে কিছু না থাকলে `None` → "New"), `cap`। সীমা আছে কিন্তু খরচ নেই এমন ধরনও আসে।
+এ মাসের ১ তারিখ থেকে আজ পর্যন্ত বনাম গত মাসের একই দিনগুলো (গত মাস ছোট হলে তার শেষ দিন পর্যন্ত), আপনার কার্ডে কেনা সবকিছু (পরিবারসহ), ধরন অনুযায়ী। মাসের প্রথম ৩ দিন (`EARLY = 4`) % বদল দেখায় না: এক-দুই দিনের তুলনায় কিছু বোঝা যায় না। `TrendRow`: `category` (বা `None` = "“What for?” not given", সবার শেষে), `now`, `before`, `change` (%; আগে কিছু না থাকলে `None` → "New"), `cap`। সীমা আছে কিন্তু খরচ নেই এমন ধরনও আসে।
 
 - `Trends.headline`: যে ধরনের পরিবর্তন ≥ ২০% (`TREND_PCT`) আর এখন বা আগে ≥ ৳১,০০০ (`TREND_MIN`), তাদের মধ্যে টাকায় সবচেয়ে বড় পরিবর্তন → "Groceries on your cards is up 30% from the same days last month: ৳9,000 → ৳11,700." (বাড়লে হলুদ, কমলে সবুজ)।
 - ড্যাশবোর্ড ("Which card to use today?"-এর পরে): "Card spending by category" — headline, প্রথম ৫টি ধরন (`_trend_row.html`: ↑/↓ chip, সীমা থাকলে meter, নইলে bar, "৳X by now last month"), "Caps & all" বোতাম। ধরন না দেওয়া থাকলে "What for?" বাছার পরামর্শ।

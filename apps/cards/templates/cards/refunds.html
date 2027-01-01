@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Refunds to come" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Refunds to come" %}</h1>
+      <p class="page-subtitle">{% translate "Took something back, cancelled an order, or waiting for a cashback? Note it here, so nobody forgets to send your money." %}</p>
+    </div>
+    {% if has_cards and rows %}<div class="page-actions"><a href="{% url 'card_refund_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add one" %}</a></div>{% endif %}
+  </header>
+
+  {% if rows %}
+  <section class="hero rw-hero" aria-label="{% translate 'On its way back to your cards' %}"><div class="hero-inner"><div class="min-w-0">
+    <p class="hero-label">{% translate "On its way back to your cards" %}</p>
+    <p class="hero-value">{{ total|money }}</p>
+    <p class="hero-sub">{% if late %}{% blocktranslate count n=late %}{{ n }} is late: ask them about it{% plural %}{{ n }} are late: ask them about those{% endblocktranslate %}{% else %}{% translate "Nothing is late. The app tells you if one is." %}{% endif %}</p>
+  </div></div></section>
+  <ul class="rw-list">{% for w in rows %}{% include "cards/_refund_row.html" %}{% endfor %}</ul>
+  <p class="help rw-note">{% include "partials/icon.html" with name="info" %}<span>{% translate "Until the money is there, pay the bill as it stands. What comes back later is taken off what you owe then." %}</span></p>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="undo" %}</div>
+    <h2 class="empty-title">{% translate "Nothing on its way" %}</h2>
+    <p class="empty-text">{% translate "A shop's refund can take weeks, and it's easy to forget. Note who, how much and by when. The app says so if it's late, with a message ready to ask for it." %}</p>
+    <a href="{% url 'card_refund_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a refund to come" %}</a>
+  </div>
+  {% endif %}
+
+  {% if over %}
+  <details class="card of-over"{% if not rows %} open{% endif %}><summary>{% blocktranslate count n=over|length %}{{ n }} that's over{% plural %}{{ n }} that are over{% endblocktranslate %}{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul>{% for r in over %}<li><div class="min-w-0"><b>{{ r.who }} · {{ r.amount|money }}</b>
+      <small>{{ r.card.name }} · {% if r.got %}<a class="link" href="{% url 'card_entry_detail' r.got.pk %}">{% blocktranslate with d=r.got.date|date:"j M Y" %}came on {{ d }}{% endblocktranslate %}</a>{% if r.got.amount < r.amount %} ({{ r.got.amount|money }}){% endif %}{% else %}{% blocktranslate with d=r.stopped_on|date:"j M Y" %}stopped waiting on {{ d }}{% endblocktranslate %}{% endif %}</small></div>
+      {% if not r.got %}<form method="post" action="{% url 'card_refund_stop' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Wait again" %}</button></form>{% endif %}
+      {% url 'card_refund_delete' r.pk as delete_url %}{% blocktranslate with s=r.who asvar t_del %}Delete what you noted about {{ s }}? A refund on the card stays.{% endblocktranslate %}{% include "cards/_menu.html" with delete_url=delete_url confirm=t_del up=True edit_url="" %}</li>{% endfor %}</ul></details>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script>
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-rw-copy]"); if (!b) return;
+  navigator.clipboard.writeText(b.dataset.rwCopy).then(function () { FT.toast('{% translate "Message copied. Paste it where you talk to them." as c %}{{ c|escapejs }}', "good"); });
+});
+</script>{% endblock %}

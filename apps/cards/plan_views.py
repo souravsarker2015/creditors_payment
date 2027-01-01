@@ -16,8 +16,10 @@ from apps.core.templatetags.ui import money
 
 from . import emi_compare as ec
 from . import month_review as mr
+from . import pay_less as lessen
 from . import plan as pl
 from . import salary as sl
+from . import services as sv
 
 
 @login_required
@@ -81,6 +83,23 @@ def income_answer_view(request):
         messages.info(request, change)
     mr.remember(request.user, today, now, was)
     return redirect(reverse("card_plan") + "#glance")
+
+
+@login_required
+def pay_less_view(request, pk):
+    """Can't pay it all? — ?amount=: what paying only that much of the card's bill costs, and what would cost less. Nothing is saved."""
+    from .views import _amount, _card
+
+    card, today = _card(request, pk), timezone.localdate()
+    back = back_to(request, request.GET.get("next"), reverse("card_detail", args=[card.pk]))
+    bill = sv.card_state(card, today).to_pay
+    if bill is None:
+        messages.info(request, _("%(name)s has no bill to pay right now.") % {"name": card.name})
+        return redirect("card_detail", pk=card.pk)
+    asked = _amount(request.GET["amount"]) if "amount" in request.GET else None
+    picks = lessen.suggestions(bill)
+    x = lessen.look(card, bill, picks[0][1] if asked is None else asked)
+    return render(request, "cards/pay_less.html", {"c": card, "b": bill, "x": x, "picks": picks, "back": back, "today": today})
 
 
 @login_required
@@ -207,6 +226,7 @@ def practice_view(request):
 def year_view(request):
     """Your year with the cards on one page (year_end.py): ?year=2026."""
     from . import alerts as al
+    from . import review as rv
     from . import services as sv
     from . import year_end as ye
 
@@ -215,7 +235,7 @@ def year_view(request):
     years = ye.years(request.user, today)
     raw = request.GET.get("year", "")
     # January looks back on the year just ended
-    year = int(raw) if raw.isdecimal() and int(raw) in years else today.year - 1 if not raw and today.month == 1 and today.year - 1 in years else today.year
+    year = int(raw) if raw.isdecimal() and int(raw) in years else rv.first_shown(years, today) if not raw else today.year
     states = sv.states(request.user, today)
     y = ye.year_end(request.user, year, now, today, states)
     goal, first = "", today.replace(day=1)

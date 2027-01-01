@@ -1,0 +1,11 @@
+{% load i18n ui %}{# Refunds to come, in short: one line each, the page has the rest. Needs: rows ([refunds.Wait]), total (optional). #}{% if rows %}
+<section class="card" id="refunds-to-come">
+  <div class="card-header"><div><h2 class="card-title">{% translate "Refunds to come" %}{% if total %} · {{ total|money }}{% endif %}</h2><p class="card-subtitle">{% translate "On its way back. Not counted on the card until it's there." %}</p></div></div>
+  <ul class="ledger">{% for w in rows|slice:":3" %}
+    <li><a href="{% url 'card_refunds' %}#rw-{{ w.obj.pk }}" class="ledger-row">
+      <span class="ledger-icon" data-tone="{{ w.tone }}">{% include "partials/icon.html" with name="undo" %}</span>
+      <div class="ledger-main"><p class="ledger-title">{{ w.obj.who }}</p>
+        <p class="ledger-meta">{{ w.obj.card.name }} · {% if w.late %}<span style="color: var(--status-warn);">{% blocktranslate count n=w.late %}{{ n }} day late{% plural %}{{ n }} days late{% endblocktranslate %}</span>{% elif w.obj.by %}{% blocktranslate with d=w.obj.by|date:"j M" %}by {{ d }}{% endblocktranslate %}{% else %}{% blocktranslate count n=w.waited %}Waiting {{ n }} day{% plural %}Waiting {{ n }} days{% endblocktranslate %}{% endif %}</p></div>
+      <div class="ledger-end"><span class="ledger-amount">{{ w.obj.amount|money }}</span></div></a></li>{% endfor %}</ul>
+  {% if rows|length > 3 %}<p class="card-body !pt-0"><a class="link" href="{% url 'card_refunds' %}">{% blocktranslate count n=rows|length %}See all {{ n }}{% plural %}See all {{ n }}{% endblocktranslate %}</a></p>{% endif %}
+</section>{% endif %}

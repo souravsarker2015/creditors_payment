@@ -1132,6 +1132,36 @@ class CardOffer(models.Model):
         return f"{self.shop} · {self.card or self.bank}"
 
 
+class RefundWhy(models.TextChoices):
+    SHOP = "shop", _("Shop's refund")
+    CASHBACK = "back", _("Cashback")
+    OTHER = "other", _("Something else")
+
+
+class RefundWait(models.Model):
+    """Money on its way back to a card: a shop's refund, a cancelled order, an offer's cashback (refunds.py). It isn't counted
+    on the card until it's there: then it's a refund like any other (`got`)."""
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="refund_waits", verbose_name=_("Card"))
+    why = models.CharField(_("What is it?"), max_length=5, choices=RefundWhy.choices, default=RefundWhy.SHOP)
+    who = models.CharField(_("Who is sending it?"), max_length=80)
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    of = models.ForeignKey(CardEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="refund_waits", verbose_name=_("The purchase"))
+    asked_on = models.DateField(_("They said so on"), default=date.today)
+    by = models.DateField(_("It should come by"), null=True, blank=True)
+    ref = models.CharField(_("Their number for it"), max_length=60, blank=True, default="")
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    got = models.OneToOneField(CardEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="refund_wait", editable=False)
+    stopped_on = models.DateField(null=True, blank=True, editable=False)        # you stopped waiting for it
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["by", "id"]
+        verbose_name = _("refund to come")
+
+    def __str__(self):
+        return f"{self.who} · {self.amount}"
+
+
 class PlanMonthSaid(models.Model):
     """What the pay plan said for a month, kept so the month can be looked back on: what you meant to do beside what you did
     (month_review.py). Written once when the month begins (or the plan does), and again when you change the plan yourself."""

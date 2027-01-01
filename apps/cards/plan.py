@@ -58,6 +58,7 @@ MAX_LEAD = 7        # …more for a merchant who paid a bill late before (mercha
 LATE_DAYS = 180     # a late bill counts this long
 AGAIN = 4           # bills that can't be paid, at most, for which the plan looks again (simulate)
 CRUMB = 100         # a card filled one way isn't used another way as well for less than this
+POCKET = 200        # a bill short of less than this: from your own pocket, not a trip to a merchant (PlanMonth.glance)
 BOTHER = 20         # taka an extra day through a wallet has to save to be worth it (Purses.ways)
 SOON = 35           # bills due within this many days get the "record it" buttons
 
@@ -495,6 +496,7 @@ class Glance:
     kept: bool = False           # held: you kept it for this bill when a merchant handed it over
     comes: date = None           # merchant: the last of it should be here by then
     tight: bool = False          # roll: a day later than is safe with this merchant (Part.tight)
+    pocket: bool = False         # own: only a few taka short, too little to go to a merchant for (POCKET)
 
     @property
     def out_text(self):
@@ -677,6 +679,9 @@ class PlanMonth:
                                wallet=p.wallet, out=p.out)
                     out.append(g)
                 g._add(b, p)
+        for g in out:                                       # ৳17 through a merchant helps nobody: said as your own money, a row of its own
+            if g.kind == "roll" and g.route != "card" and g.charge < POCKET:       # (charge and cut stay: the plan has it on that card until it's paid)
+                g.kind, g.pocket, g.start, g.on = "own", True, None, g.due
         order = {"held": -1, "merchant": 0, "own": 1, "roll": 2, "short": 3}
         return sorted(out, key=lambda g: (order[g.kind], g.on or date.min, -g.charge))
 
@@ -1138,11 +1143,18 @@ def prepare(user, today, states=None, merchant_rows=None):
                 continue
             upcoming[s] = upcoming.get(s, ZERO) + e.billable
         annual = _annual_fees(st, today, end)
+        fee_room = sum(annual.values(), ZERO)
         for s, fee in annual.items():
             upcoming[s] = upcoming.get(s, ZERO) + fee
         if annual:
             first = min(annual)
             fees.append((c, first, annual[first]))
+        # more paid than is billed (a bill paid in full, then turned into EMI; a refund): the bank takes it off the next bills, one after another
+        credit = -(st.billable + sum((e.billable for e in st.events if today < e.date <= sv.cutoff(c, st.next_bill) and e.kind in ("emi_inst", "emi_close")), ZERO))
+        if credit > 0:
+            emis[c.pk] = _less(emis.get(c.pk, ()), credit)
+            upcoming = dict(_less(sorted(upcoming.items()), credit))
+            annual = {s: min(fee, upcoming[s]) for s, fee in annual.items() if s in upcoming}
         for s, amount in sorted(upcoming.items()):
             if amount > 0:
                 bills.append(PlanBill(c, s, sv.due_for(c, s), amount, late=sv.due_for(c, s) < today, annual=annual.get(s, ZERO)))
@@ -1151,7 +1163,7 @@ def prepare(user, today, states=None, merchant_rows=None):
                 no_limit.append(c)
             else:
                 # below 0 when over the limit: paying it frees less. The annual fees to come take room too.
-                rooms[c.pk] = (st.available or ZERO) - reserve - sum(annual.values(), ZERO)
+                rooms[c.pk] = (st.available or ZERO) - reserve - fee_room
                 levels[c.pk] = (c.limit, st.target_amount, st.target)
                 if st.coming:
                     coming[c.pk] = (st.next_bill, st.coming_sum)
@@ -1181,6 +1193,17 @@ def prepare(user, today, states=None, merchant_rows=None):
                  pot=kept_from_before(data, today, states, in_hand), usual=usual, usual_bills=usual_rows,
                  board=board, picks=_picks(data, board), turns=turned, arrivals=tr.arrivals(owing, turned, today), said=tr.said_days(owing), way_slow=turn if turn and turn.lead >= lead > LEAD and late is None else None,
                  refused=refused, backup=backup, keep=True)
+
+
+def _less(rows, credit):
+    """[(day, amount)] with what's been paid ahead taken off, the soonest first; those it covers whole are gone."""
+    out = []
+    for d, a in rows:
+        off = min(a, max(credit, ZERO))
+        credit -= off
+        if a > off:
+            out.append((d, a - off))
+    return out
 
 
 def _annual_fees(st, today, end):

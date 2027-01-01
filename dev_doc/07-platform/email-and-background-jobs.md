@@ -48,7 +48,8 @@ Admin-এর পাতা: **Account & security → Email & background jobs** (`
 | `shop_near` (৮০) | নিজের ঠিক করা মাসের কেনাকাটার কত % শেষ হলে জানানো হবে (০ = শুধু পার হলে) — দেখুন [এ মাসের কেনাকাটা](../04-cards/shopping-this-month.md) |
 | `card_waive_days` ("60, 30, 14, 7, 3"), `card_waive_pace` (চালু) | annual fee মওকুফের মনে করানো: ফি-বিলের কত দিন আগে (কমা দিয়ে, ফাঁকা = শুধু সুখবর), আর পিছিয়ে থাকলে মাসে একবার — একই সেকশন `#carduse`, দেখুন [মওকুফ](../04-cards/alerts-dates-waiver.md) |
 | `card_use_target` (৩০), `card_use_days` (৫) | কার্ডের সুস্থ ব্যবহার: যে কার্ড নিজের সীমা দেয়নি তার সীমা (% of limit); বিলের দিনের কত দিন আগে মনে করানো — সেকশন `#carduse`, দেখুন [সুস্থ ব্যবহার](../04-cards/healthy-use.md)। |
-| `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |
+| `card_dispute_days` (১৫) | ব্যাংকে করা অভিযোগ না মিটলে কত দিন পরপর মনে করানো, দেরি হওয়া রিফান্ডেও (০ = কখনো না) — `#carduse`, দেখুন [কার্ডের দেখাশোনা](../04-cards/looking-after-a-card.md) |
+| `refund_days` (১০) | কার্ডে রিফান্ড আসতে সাধারণত কত দিন; ফর্মে আসার দিন হিসেবে ভরা থাকে — দেখুন [যে রিফান্ড আসবে](../04-cards/refunds-to-come.md) |
 | `month_email_on` (চালু), `month_files_most` (৮), `zakat_days` ("30, 7, 1") | মাসের হিসাবের ইমেইল; তার সাথে [নিজের বাছা ফাইল](files-every-month.md) সর্বোচ্চ কয়টা; যাকাতের দিনের মনে করানো — `#notify` |
 | `card_credit_cap` (১০), `card_answer_days` (৩০), `card_dormant_months` (১২), `bank_holidays` | কার্ডে আগাম টাকার সীমা, অভিযোগের উত্তরের দিন, ঘুমন্ত কার্ডের মাস, ব্যাংকের ছুটি — `#carduse`, দেখুন [নিয়ম ও অধিকার](../04-cards/card-rules.md) |
 | `sms_*`, `wa_*`, `text_*` | merchant-কে SMS ও WhatsApp (শুরুতে বন্ধ) — `#texts`, দেখুন [SMS ও WhatsApp](sms-and-whatsapp.md) |

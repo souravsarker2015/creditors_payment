@@ -6,20 +6,23 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.formats import get_format
+from django.utils.formats import date_format, get_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.nav import back_to
+from apps.core.templatetags.ui import money
 from apps.trash.undo import delete_with_undo
 
 from . import best_day as bd
 from . import offer_sms as osm
 from . import offers as of
+from . import refunds as rf
 from . import services as sv
 from . import sms as sm
-from .forms import OfferForm
-from .models import Card, CardOffer
+from . import travel as tv
+from .forms import OfferForm, RefundWaitForm
+from .models import Card, CardEntry, CardOffer, EntryKind, OfferKind, RefundWait, RefundWhy
 
 
 @login_required
@@ -99,3 +102,97 @@ def offer_delete_view(request, pk):
     o = get_object_or_404(CardOffer, pk=pk, user=request.user)
     delete_with_undo(request, o, _("Deleted: the offer at %(shop)s.") % {"shop": o.shop}, back_url=reverse("card_offers"))
     return redirect("card_offers")
+
+
+# ── Before you travel (travel.py) ──
+
+@login_required
+def travel_view(request):
+    """?from=&to=&in=bd: what the cards need before a trip. Nothing is saved."""
+    today, g = timezone.localdate(), request.GET
+    first, last, wrong = tv.read_dates(g, today)
+    ready = bool(first and last and not wrong)
+    return render(request, "cards/travel.html", {
+        "trip": tv.plan(request.user, today, first, last, g.get("in") != "bd") if ready else None, "first": first, "last": last, "wrong": wrong,
+        "abroad": g.get("in") != "bd", "today": today, "longest": tv.LONGEST, "has_cards": Card.objects.filter(user=request.user, is_active=True).exists()})
+
+
+# ── Refunds to come (refunds.py) ──
+
+@login_required
+def refunds_view(request):
+    today = timezone.localdate()
+    rows = rf.waiting(request.user, today)
+    return render(request, "cards/refunds.html", {
+        "rows": rows, "total": rf.total(rows), "late": sum(1 for w in rows if w.late), "over": rf.over(request.user), "today": today,
+        "has_cards": Card.objects.filter(user=request.user, is_active=True).exists(), "here": request.get_full_path(), "back": reverse("card_dashboard")})
+
+
+def _wait(request, pk):
+    return get_object_or_404(RefundWait.objects.select_related("card", "got"), pk=pk, card__user=request.user)
+
+
+@login_required
+def refund_form_view(request, pk=None):
+    """?entry= the purchase that was taken back; ?offer= an offer whose cashback should come; ?card="""
+    obj, today = _wait(request, pk) if pk else None, timezone.localdate()
+    if obj is None and not Card.objects.filter(user=request.user, is_active=True).exists():
+        messages.info(request, _("Add your card first."))
+        return redirect("card_create")
+    get = {k: request.GET.get(k, "") for k in ("entry", "offer", "card")}
+    of_ = CardEntry.objects.filter(pk=get["entry"], card__user=request.user, kind=EntryKind.SPEND).first() if get["entry"].isdecimal() else None
+    offer = CardOffer.objects.filter(pk=get["offer"], user=request.user).first() if get["offer"].isdecimal() else None
+    initial = {"asked_on": today, "by": today + timedelta(days=rf.usual_days())}
+    if of_:
+        initial.update(rf.from_entry(of_))
+    elif offer:
+        initial.update({"why": RefundWhy.CASHBACK if offer.kind == OfferKind.BACK else RefundWhy.OTHER, "who": offer.shop, "card": offer.card_id, "amount": offer.fixed})
+    elif get["card"].isdecimal():
+        initial["card"] = int(get["card"])
+    form = RefundWaitForm(request.POST or None, instance=obj, user=request.user, initial=None if obj else {k: v for k, v in initial.items() if v is not None})
+    back = back_to(request, request.GET.get("next"), reverse("card_refunds"))
+    if request.method == "POST" and form.is_valid():
+        x = form.save(commit=False)
+        if of_ and obj is None:
+            x.of = of_
+        x.save()
+        messages.success(request, _("Saved. The app reminds you if %(a)s from %(who)s hasn't come by %(d)s.") % {
+            "a": money(x.amount), "who": x.who, "d": date_format(x.by, "j M")} if x.by else _("Saved: %(a)s to come from %(who)s.") % {"a": money(x.amount), "who": x.who})
+        return redirect(reverse("card_refunds") + f"#rw-{x.pk}")
+    return render(request, "cards/refund_form.html", {"form": form, "obj": obj, "of": of_ or (obj.of if obj else None), "back": back,
+                                                       "title": _("Change it") if obj else _("A refund to come")})
+
+
+@login_required
+@require_POST
+def refund_found_view(request, pk):
+    """The refund is on the card already, written down some other way (an SMS, by hand): that's the one."""
+    w = _wait(request, pk)
+    e = CardEntry.objects.filter(pk=request.POST.get("entry") if request.POST.get("entry", "").isdecimal() else 0, card=w.card, kind=EntryKind.REFUND, refund_wait__isnull=True).first()
+    if e is None or w.got_id:
+        messages.error(request, _("That record isn't there any more."))
+    else:
+        rf.settle(w, e)
+        messages.success(request, _("Good: %(a)s from %(who)s is back.") % {"a": money(e.amount), "who": w.who})
+    return redirect("card_refunds")
+
+
+@login_required
+@require_POST
+def refund_stop_view(request, pk):
+    """It isn't coming: stop waiting. Again: wait for it after all."""
+    w = _wait(request, pk)
+    if w.got_id is None:
+        w.stopped_on = None if w.stopped_on else timezone.localdate()
+        w.save(update_fields=["stopped_on"])
+        messages.success(request, (_("You're not waiting for %(a)s from %(who)s any more.") if w.stopped_on else _("Waiting for %(a)s from %(who)s again.")) % {
+            "a": money(w.amount), "who": w.who})
+    return redirect("card_refunds")
+
+
+@login_required
+@require_POST
+def refund_delete_view(request, pk):
+    w = _wait(request, pk)
+    delete_with_undo(request, w, _("Deleted: %(a)s to come from %(who)s.") % {"a": money(w.amount), "who": w.who}, back_url=reverse("card_refunds"))
+    return redirect("card_refunds")
