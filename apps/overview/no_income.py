@@ -4,13 +4,14 @@ What's to pay comes from the same forecast as "Upcoming money" (upcoming.py), wi
 counted only when you say so. Everyday living (food, transport: what isn't regular) is the average of the last MONTHS_BACK whole months, or
 your own figure.
 
-Each thing to pay either can't wait or can. At first: regular bills, installments and each card's minimum payment can't; a creditor's or a
-shop's due and the rest of a card bill can. One tap moves one to the other side (UserProfile.pay_back["no_income"]["pick"]), only for this page.
+Each thing to pay either can't wait or can. At first: regular bills, installments, samity payments and each card's minimum payment can't; a
+creditor's or a shop's due, a big cost of the year and the rest of a card bill can. One tap moves one to the other side (UserProfile.pay_back["no_income"]["pick"]), only for this page.
 
 The page shows two days the money would run out: paying everything, and paying only what can't wait. Those to ask are the biggest dues first,
 until the months you picked are covered; the message gives them the end of the month after (pay_back.told_view keeps it as a day you gave).
 Nothing here is a record.
 """
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_UP, Decimal
@@ -37,9 +38,9 @@ MONTH_DAYS = Decimal("30.44")
 @dataclass(eq=False)
 class Bill:
     """One thing to pay, on each of its days."""
-    key: str                   # "bill:3" (RecurringExpense) | "creditor:5" | "shop:2" | "card:1" | "card:1:rest"
+    key: str                   # "bill:3" (RecurringExpense) | "creditor:5" | "shop:2" | "samity:1" | "big:4" | "card:1" | "card:1:rest"
     name: str
-    kind: str                  # "bill" | "creditor" | "shop" | "card"
+    kind: str                  # "bill" | "creditor" | "shop" | "samity" | "big" | "card"
     url: str
     days: list = field(default_factory=list)       # [(day, amount)] today or later
     must: bool = True
@@ -123,6 +124,9 @@ def bills(user, today, items, pick):
             add(key, r.name, kind, i.url, i.date, -i.amount, pick.get(key, "must" if plan else "wait") == "must", note="plan" if plan else "")
         elif i.url in cards:
             add(f"card:{cards[i.url].pk}:rest", i.title, "card", i.url, i.date, -i.amount, False, fixed=True, note="rest")
+        elif i.kind in ("samity", "big"):
+            key = f"{i.kind}:{re.findall(r'[0-9]+', i.url)[-1]}"
+            add(key, i.title, i.kind, i.url, i.date, -i.amount, pick.get(key, "must" if i.kind == "samity" else "wait") == "must")
         else:
             add(i.url or i.title, i.title, "bill", i.url, i.date, -i.amount, True, fixed=True)
     for b in out.values():
@@ -280,7 +284,7 @@ def no_income_save_view(request):
         mine = dict(data.get("no_income") or {})
         if "living" in request.POST:
             mine["living"] = str(living) if living else ""
-        elif side in ("must", "wait") and len(key) < 40 and key.split(":")[0] in ("bill", "creditor", "shop"):
+        elif side in ("must", "wait") and len(key) < 40 and key.split(":")[0] in ("bill", "creditor", "shop", "samity", "big"):
             mine["pick"] = dict(mine.get("pick") or {}) | {key: side}
         data["no_income"] = mine
 

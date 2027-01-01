@@ -494,15 +494,18 @@ def _sorted(rows):
 def _owed(user, today):
     from apps.cards.services import merchant_rows
     from apps.debtors.models import Debtor, Transaction
+    from apps.goals.samity import all_states
     from apps.overview.people import _with_balance
 
     rows = [Row(d.name, d._out - d._in, phone=d.phone) for d in _with_balance(Debtor.objects.filter(user=user), Transaction.LEND, Transaction.RECEIVE) if d._out > d._in]
     rows += [Row(m.merchant.name, m.owed, _("Card merchant, holds money from the cards"), m.merchant.phone) for m in merchant_rows(user, today) if m.owed > 0]
+    rows += [Row(st.s.name, st.held, _("Samity, holds money that was paid in") + (f" · {st.s.holder}" if st.s.holder else ""), st.s.phone) for st in all_states(user, today) if st.held > 0]
     return Part("owed", _("People who owe %(who)s") % {"who": owner_name(user)}, _sorted(rows), "arrow-down", "good")
 
 
 def _owe(user, today):
     from apps.creditors.models import Creditor, Transaction
+    from apps.goals.samity import all_states
     from apps.overview.people import _with_balance
     from apps.shops.models import Shop
     from apps.shops.models import Transaction as ShopTx
@@ -510,6 +513,7 @@ def _owe(user, today):
     rows = [Row(c.name, c._out - c._in, phone=c.phone) for c in _with_balance(Creditor.objects.filter(user=user), Transaction.BORROW, Transaction.REPAY) if c._out > c._in]
     rows += [Row(s.name, s._out - s._in, _("Shop"), s.phone) for s in _with_balance(Shop.objects.filter(user=user), ShopTx.PURCHASE, ShopTx.PAYMENT) if s._out > s._in]
     rows += [Row(m.name, m.balance_due, _("Family, paid for the bazar"), m.phone) for m in user.household_members.with_balances() if m.balance_due > 0]
+    rows += [Row(st.s.name, st.owe, _("Samity, the turn was taken, payments are left") + (f" · {st.s.holder}" if st.s.holder else ""), st.s.phone) for st in all_states(user, today) if st.owe > 0]
     return Part("owe", _("People %(who)s owes") % {"who": owner_name(user)}, _sorted(rows), "arrow-up", "critical")
 
 

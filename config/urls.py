@@ -9,6 +9,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from apps.core import loan_paper
 from apps.core.let_go import let_go_view
 from apps.core.pwa import favicon_view, manifest_view, offline_view, robots_view, service_worker_view
 from apps.core.receipts import receipt_view
@@ -60,6 +61,12 @@ urlpatterns = [
     path("upcoming/no-income/", overview_no_income.no_income_view, name="no_income"),
     path("upcoming/no-income/save/", overview_no_income.no_income_save_view, name="no_income_save"),
     path("people/let-go/<slug:kind>/<int:pk>/", let_go_view, name="people_let_go"),
+    path("people/paper/<slug:kind>/new/<int:pk>/", loan_paper.new_view, name="loan_paper_new"),
+    path("people/paper/<slug:kind>/<int:pk>/", loan_paper.paper_view, name="loan_paper"),
+    path("people/paper/<slug:kind>/<int:pk>/edit/", loan_paper.edit_view, name="loan_paper_edit"),
+    path("people/paper/<slug:kind>/<int:pk>/pdf/", loan_paper.pdf_view, name="loan_paper_pdf"),
+    path("people/paper/<slug:kind>/<int:pk>/photo/", loan_paper.photo_view, name="loan_paper_photo"),
+    path("people/paper/<slug:kind>/<int:pk>/delete/", loan_paper.delete_view, name="loan_paper_delete"),
     path("people/room/", overview_room.room_view, name="people_room"),
     path("people/remind/", overview_remind.remind_view, name="people_remind"),
     path("people/remind/<slug:kind>/<int:pk>/", overview_remind.reminded_view, name="people_reminded"),

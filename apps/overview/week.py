@@ -2,7 +2,7 @@
 that finishes it. What's late stands first.
 
 Nothing is kept for this page. It's put together from what the other pages already know:
-  * loans, shop dues, installments, card bills, regular income and spending, days people gave (overview/upcoming.forecast);
+  * loans, shop dues, installments, samity payments, big costs, card bills, regular income and spending, days people gave (overview/upcoming.forecast);
   * card merchants who should give back, or said they would, by then (overview/remind);
   * things to look at, without an amount: steps of the card plan, a bill the bank's statement has come for, balances nobody has
     checked for a while (as the bell asks).
@@ -23,7 +23,7 @@ from django.utils.translation import gettext as _, ngettext
 
 ZERO = Decimal(0)
 DAYS = 6                      # today and the six after it
-ICONS = {"bill": "cards", "recurring": "repeat", "said": "calendar", "mine": "calendar", "plan": "list", "due": "clock"}
+ICONS = {"bill": "cards", "recurring": "repeat", "said": "calendar", "mine": "calendar", "plan": "list", "due": "clock", "samity": "users", "big": "calendar"}
 
 
 @dataclass

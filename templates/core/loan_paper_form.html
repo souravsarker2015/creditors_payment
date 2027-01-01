@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Loan paper" %} · {{ person.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% if paper %}{% translate "Back" %}{% else %}{{ person.name }}{% endif %}</a>
+    <h1 class="page-title">{% if paper %}{% translate "Change the paper" %}{% else %}{% translate "A loan paper to sign" %}{% endif %}</h1>
+    <p class="page-subtitle">{% translate "One page with what you two agreed on. What you leave empty is a dotted line there, to write by hand." %}</p>
+  </div></header>
+  <form method="post" class="stack" novalidate x-data="{{ form.alpine }}">{% csrf_token %}
+    {% if form.errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% empty %}<p>{% translate "Look at the marked boxes below." %}</p>{% endfor %}</div>{% endif %}
+    <section class="card"><div class="card-body form-stack">
+      {% for field in form.money %}{% if field.name != "terms" %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+      <div x-data="{ add(t) { const b = document.getElementById('{{ form.terms.id_for_label }}'); b.value = (b.value.trim() ? b.value.replace(/\s+$/, '') + '\n' : '') + t; b.dispatchEvent(new Event('input', { bubbles: true })); b.focus(); } }">
+        {% with field=form.terms %}{% include "partials/field.html" %}{% endwith %}
+        {% for lang, lines in ideas %}<div class="lnp-ideas" lang="{{ lang }}" x-show="lang === '{{ lang }}'" x-cloak><span>{% translate "Tap to add:" %}</span>{% for t in lines %}<button type="button" class="chip" data-line="{{ t }}" @click="add($el.dataset.line)">{% include "partials/icon.html" with name="plus" %}<span>{{ t }}</span></button>{% endfor %}</div>{% endfor %}
+      </div>
+    </div></section>
+    <section class="card"><div class="card-header"><div><h2 class="card-title">{{ person.name }}</h2><p class="card-subtitle">{% if kind == "creditor" %}{% translate "They give the money" %}{% else %}{% translate "They take the money" %}{% endif %}</p></div></div>
+      <div class="card-body form-stack">{% for field in form.theirs %}{% include "partials/field.html" %}{% endfor %}</div></section>
+    <section class="card"><div class="card-header"><div><h2 class="card-title">{% translate "You" %}</h2><p class="card-subtitle">{% if kind == "creditor" %}{% translate "You take the money" %}{% else %}{% translate "You give the money" %}{% endif %} · {% translate "remembered for your next paper" %}</p></div></div>
+      <div class="card-body form-stack">{% for field in form.mine %}{% include "partials/field.html" %}{% endfor %}</div></section>
+    <section class="card"><div class="card-header"><h2 class="card-title">{% translate "Witnesses and printing" %}</h2></div>
+      <div class="card-body form-stack">{% for field in form.last %}{% include "partials/field.html" %}{% endfor %}</div>
+      <div class="card-footer form-actions"><a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a><button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="doc-check" %}{% translate "Make the paper" %}</button></div></section>
+  </form>
+</div>
+{% endblock %}

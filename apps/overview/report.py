@@ -21,7 +21,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _, pgettext
+from django.utils.translation import gettext as _, gettext_lazy, pgettext
 
 from apps.cards.models import AddonCard
 from apps.contributors.models import Contribution
@@ -33,6 +33,7 @@ from apps.core.templatetags.ui import money
 from apps.creditors.models import Transaction as CreditorTx
 from apps.debtors.models import Transaction as DebtorTx
 from apps.expense.models import Expense
+from apps.goals import samity
 from apps.goals.models import GoalEntry
 from apps.household.models import Purchase, Settlement
 from apps.income.models import IncomeTransaction
@@ -200,6 +201,8 @@ class Change:
         return self.now - self.before
 
 
+LOANS = (("borrowed", gettext_lazy("Borrowed")), ("repaid", gettext_lazy("Paid back")), ("lent", gettext_lazy("Lent")), ("got_back", gettext_lazy("Got back")))
+SAMITY = (("samity_paid", gettext_lazy("Paid into samities")), ("samity_got", gettext_lazy("Got from samities")))
 SHOWN = 4                           # the biggest changes, up and down each
 
 
@@ -272,6 +275,8 @@ def build(user, kind, start, end, today):
         "lent": tx(DebtorTx, "debtor", DebtorTx.LEND),
         "got_back": tx(DebtorTx, "debtor", DebtorTx.RECEIVE),
     }
+    paid_in, got_out = samity.moved(user, start, end)
+    loans.update(samity_paid=paid_in, samity_got=got_out)
     goal_entries = GoalEntry.objects.filter(goal__user=user, date__gte=start, date__lte=end)
     saved_goals = _total(goal_entries.filter(kind=GoalEntry.DEPOSIT)) - _total(goal_entries.filter(kind=GoalEntry.WITHDRAW))
 
@@ -312,6 +317,7 @@ def build(user, kind, start, end, today):
         "loans": loans,
         "has_loans": any(loans.values()),
         "saved_goals": saved_goals,
+        "anything": bool(entries or saved_goals or any(loans.values())),        # a month with only a loan in it isn't empty
         "months": months,
         "where": where,
         "now": now,
@@ -388,7 +394,7 @@ def _file(user, kind, start, label, d, today):
                 line(Said(date_format(m["start"], "F")), m["net"])
     if d["has_loans"]:
         part(_("Loans"))
-        for key, title in (("borrowed", _("Borrowed")), ("repaid", _("Paid back")), ("lent", _("Lent")), ("got_back", _("Got back"))):
+        for key, title in (*LOANS, *SAMITY):
             if d["loans"][key]:
                 line(title, d["loans"][key])
     if d["saved_goals"]:
@@ -450,6 +456,6 @@ def _csv(kind, start, label, data):
         w.writerow([])
         w.header([_("Loans"), _("Amount")])
         loans = data["loans"]
-        for key, title in (("borrowed", _("Borrowed")), ("repaid", _("Paid back")), ("lent", _("Lent")), ("got_back", _("Got back"))):
+        for key, title in (*LOANS, *(row for row in SAMITY if loans[row[0]])):
             w.writerow([title, loans[key]])
     return w.response(f"{name}.xlsx")

@@ -48,7 +48,10 @@ def networth_view(request):
     creditors_payable, shops_payable, debtors_receivable = (sum((r.left for r in ledger.active), ZERO) for ledger in everyone(user))
     from apps.cards.services import merchants_owed
     merchants_receivable = merchants_owed(user, timezone.localdate())   # paid a merchant's QR by card: they owe the cash back
-    receivables = debtors_receivable + merchants_receivable
+    from apps.goals.samity import balances as samity_balances
+
+    samity_held, samity_owed = samity_balances(user, timezone.localdate())      # yours, still with them; had your turn: still to be paid in
+    receivables = debtors_receivable + merchants_receivable + samity_held
 
     # Payables: money you owe. Creditors and Shops are structurally
     # identical (an amount owed to a third party); Household Members are
@@ -64,7 +67,7 @@ def networth_view(request):
     from apps.cards.services import total_owed as cards_owed
 
     cards_payable = cards_owed(user, timezone.localdate())       # credit cards: everything owed on them, EMIs included
-    payables = creditors_payable + shops_payable + household_payable + cards_payable
+    payables = creditors_payable + shops_payable + household_payable + cards_payable + samity_owed
     net_balance = receivables - payables
 
     # ── Lifetime cash flow: everything ever earned vs ever spent ──
@@ -138,7 +141,7 @@ def networth_view(request):
         "net_12": sum(net_series, ZERO),
         "positive_months": sum(1 for v in net_series if v > 0),
         "attention": (attention := _attention(user, today)),
-        "to_remind": any(a["kind"] == "collect" for a in attention),
+        "to_remind": any(a["kind"] == "collect" and not a.get("apart") for a in attention),
         "jumps": jumps(user, today),
         "upcoming": _upcoming(user, today),
         "goals": goal_rows(user, "active", today)[:3],
@@ -150,6 +153,8 @@ def networth_view(request):
         "shops_payable": shops_payable,
         "household_payable": household_payable,
         "cards_payable": cards_payable,
+        "samity_held": samity_held,
+        "samity_owed": samity_owed,
         "payables": payables,
         "net_balance": net_balance,
         "income_earned": income_earned,
@@ -224,6 +229,7 @@ def _recent_entries(user, limit=6):
     "did I already write that down?" — whichever page it was written on."""
     from django.utils.translation import gettext as _
 
+    from apps.goals.models import SamityEntry
     from apps.household.models import Settlement
 
     rows = []
@@ -244,12 +250,16 @@ def _recent_entries(user, limit=6):
 
     def creditor_row(t):
         borrowed = t.transaction_type == CreditorTransaction.BORROW
+        if t.let_go:                # no money moved (core/let_go.py)
+            return t.creditor.name, t.get_transaction_type_display(), -t.amount, "muted", reverse("creditor_detail", args=[t.creditor_id])
         return (t.creditor.name, _("Borrowed") if borrowed else _("Paid back"), t.amount if borrowed else -t.amount,
                 "good" if borrowed else "critical", reverse("creditor_detail", args=[t.creditor_id]))
     add(CreditorTransaction.objects.filter(creditor__user=user).select_related("creditor"), creditor_row)
 
     def debtor_row(t):
         lent = t.transaction_type == DebtorTransaction.LEND
+        if t.let_go:
+            return t.debtor.name, t.get_transaction_type_display(), -t.amount, "muted", reverse("debtor_detail", args=[t.debtor_id])
         return (t.debtor.name, _("Lent") if lent else _("Got back"), -t.amount if lent else t.amount,
                 "critical" if lent else "good", reverse("debtor_detail", args=[t.debtor_id]))
     add(DebtorTransaction.objects.filter(debtor__user=user).select_related("debtor"), debtor_row)
@@ -257,6 +267,8 @@ def _recent_entries(user, limit=6):
     def shop_row(t):
         # Bought on credit moves no money yet: still a minus (it's owed), in the warning colour, not as spent.
         bought = t.transaction_type == ShopTransaction.PURCHASE
+        if t.let_go:
+            return t.shop.name, t.get_transaction_type_display(), -t.amount, "muted", reverse("shop_detail", args=[t.shop_id])
         return (t.shop.name, _("Bought on baki") if bought else _("Paid the shop"), -t.amount,
                 "warn" if bought else "critical", reverse("shop_detail", args=[t.shop_id]))
     add(ShopTransaction.objects.filter(shop__user=user).select_related("shop"), shop_row)
@@ -271,6 +283,11 @@ def _recent_entries(user, limit=6):
         lambda s: (s.member.name, _("Paid back"), -s.amount, "critical", reverse("household_member_detail", args=[s.member_id])))
     add(Contribution.objects.filter(contributor__user=user).select_related("contributor"),
         lambda c: (c.contributor.name, _("Received"), c.amount, "good", reverse("contributor_detail", args=[c.contributor_id])))
+
+    def samity_row(e):
+        got = e.transaction_type == SamityEntry.GET
+        return e.samity.name, _("From the samity") if got else _("Paid into the samity"), e.amount if got else -e.amount, "good" if got else "critical", reverse("samity_detail", args=[e.samity_id])
+    add(SamityEntry.objects.filter(samity__user=user).select_related("samity"), samity_row)
 
     rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
     return [{"date": d, "title": title, "kind": kind, "amount": amount, "tone": tone, "url": url}
@@ -368,6 +385,11 @@ def _attention(user, today):
             items.append({"name": card.name, "amount": b.left, "due_date": b.due, "kind": "pay", "installment": False,
                           "overdue": b.due < today, "days": (b.due - today).days, "late": (today - b.due).days,
                           "url": reverse("card_detail", args=[card.pk])})
+    from apps.goals import big_costs, samity
+
+    for i in samity.items(user, today, cutoff) + big_costs.items(user, today, cutoff):
+        items.append({"name": i.title, "amount": abs(i.amount), "due_date": i.date, "kind": "collect" if i.amount > 0 else "pay", "installment": False, "apart": True,
+                      "overdue": i.date < today, "days": (i.date - today).days, "late": (today - i.date).days, "url": i.url})
     items.sort(key=lambda i: i["due_date"])
     return items
 
@@ -468,6 +490,10 @@ def _help_content():
         (_("I told someone I'd pay on the 10th. Can I be reminded?"), _("Yes. Open the creditor or the shop and tap “I gave a day”, then the day. You're reminded the day before and on the day, and it doesn't count as late until then.")),
         (_("Should I lend to them again?"), _("Look at “Who pays on time” (All → Who pays on time). Debtors, card merchants and family are side by side, with how often each paid on time and how long your money usually stays with them.")),
         (_("How do I tell the family what I owe them for the month's bazar?"), _("Open Household and tap “Send everyone their month's account”. Each member has a message ready: what they bought, what you gave back and what's left. You press send yourself.")),
+        (_("We ate out together and I paid. How do I share the bill?"), _("Open Debtors, tap All, then “Split a bill”. Write the bill once and tap who was there: your part is a spend, theirs goes to what they owe you, and a message is ready for each.")),
+        (_("I'm in a samity. Is what I pay in an expense?"), _("No, it's still your money. Keep it under “Samity”: what you've paid in counts as yours until your turn, and after your turn the payments that are left count as what you owe.")),
+        (_("Eid and the school fees always catch me short."), _("Write them in “Big costs of the year”. It says how much to put aside each month so the money is ready on the day.")),
+        (_("I'm lending a big amount. Can I have it in writing?"), _("Yes. Open that person and tap “Make a loan paper to sign”. It's one page to print and sign, and you can keep a photo of the signed paper.")),
         (_("Can I get a reminder before something is due?"), _("Yes. Give a loan or a shop due a “due date”. It shows on Home in “Needs attention” a week before, and in red once it is late. To get it by email each morning, turn on the reminder email on the Upcoming money page.")),
         (_("I owe a friend money, and they owe me too."), _("Keep them in both lists — Creditors and Debtors — with the same phone number or name. “Both ways” in the menu shows what you owe each other overall, and “Set off” cancels the smaller amount on both sides so only the difference is left.")),
         (_("Can I keep a photo of the paper or the shop's memo?"), _("Yes. When you add an expense, a bazar, a loan entry or a shop due, tap “Take or choose a photo”. Only you can open it later, from the “receipt” or “memo” link on that entry.")),

@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from apps.core import serials, theirs
 from apps.core.contact import Contact
+from apps.core.loan_paper import LoanPaper
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.validators import above_zero
@@ -376,3 +377,12 @@ class CreditorContact(Contact):
     class Meta(Contact.Meta):
         verbose_name = _("Promise to a creditor")
         verbose_name_plural = _("Promises to creditors")
+
+
+class CreditorPaper(LoanPaper):
+    """A paper both sign for what you borrowed from them (core/loan_paper.py)."""
+
+    person = models.ForeignKey(Creditor, on_delete=models.CASCADE, related_name="papers")
+
+    class Meta(LoanPaper.Meta):
+        verbose_name, verbose_name_plural = _("Loan paper"), _("Loan papers")

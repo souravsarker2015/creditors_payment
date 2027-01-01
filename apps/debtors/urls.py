@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import split, views
 
 urlpatterns = [
     path("dashboard/", views.dashboard_view, name="debtor_dashboard"),
@@ -13,6 +13,11 @@ urlpatterns = [
     path("debtors/<int:pk>/delete/", views.debtor_delete_view, name="debtor_delete"),
     path("debtors/<int:pk>/edit/", views.debtor_edit_view, name="debtor_edit"),
     path("debtors/<int:pk>/statement/", views.debtor_statement_view, name="debtor_statement"),
+    path("split/", split.list_view, name="split_list"),
+    path("split/new/", split.create_view, name="split_new"),
+    path("split/<int:pk>/", split.detail_view, name="split_detail"),
+    path("split/<int:pk>/edit/", split.edit_view, name="split_edit"),
+    path("split/<int:pk>/delete/", split.delete_view, name="split_delete"),
     path("transactions/<int:pk>/edit/", views.transaction_edit_view, name="debtor_transaction_edit"),
     path("transactions/<int:pk>/delete/", views.transaction_delete_view, name="debtor_transaction_delete"),
 ]

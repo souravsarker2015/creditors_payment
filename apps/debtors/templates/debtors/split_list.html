@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Split a bill" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <h1 class="page-title">{% translate "Split a bill" %}</h1>
+      <p class="page-subtitle">{% translate "A dinner, a trip, a taxi: one bill, and each one's part goes to your debtors by itself." %}</p>
+    </div>
+    {% if bills %}<div class="page-actions"><a href="{% url 'split_new' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Split a new bill" %}</a></div>{% endif %}
+  </header>
+  {% if bills %}
+  <section class="card"><ul class="ledger">
+    {% for b in bills %}<li><a href="{% url 'split_detail' b.pk %}" class="ledger-row"><span class="date-chip"><b>{{ b.date|date:"j" }}</b><small>{{ b.date|date:"M" }}</small></span>
+      <div class="ledger-main"><p class="ledger-title">{{ b.title }}</p><p class="ledger-meta">{% if b.payer %}{% blocktranslate with n=b.payer a=b.mine|money %}{{ n }} paid, your part {{ a }}{% endblocktranslate %}{% else %}{{ b.names|truncatechars:80 }}{% endif %}</p></div>
+      <span class="ledger-amount">{{ b.total|money }}</span></a></li>{% endfor %}
+  </ul></section>
+  {% else %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="pie" %}</div>
+    <h3 class="empty-title">{% translate "Went out together, and one of you paid?" %}</h3>
+    <p class="empty-text">{% translate "Write the bill once and tap who was there. Your part is a spend, theirs is what they owe you, and a message is ready for each." %}</p>
+    <a href="{% url 'split_new' %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Split a bill" %}</a>
+  </div></div>
+  {% endif %}
+</div>
+{% endblock %}

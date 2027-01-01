@@ -46,3 +46,5 @@
 - admin পুরো feature বন্ধ করতে পারেন: `SecuritySettings.trusted_people`। তখন কোনো লিংক খোলে না, দিনও শেষ হয় না।
 - মালিকের: `/accounts/account/trusted/…` (`trusted_people`, `trusted_add`, `trusted_edit`, `trusted_preview`, `trusted_answer`, `trusted_send`, `trusted_practice_send`, `trusted_remove`)।
 - মানুষটির: `/accounts/trusted/<key>/`; মহড়া: `/accounts/trusted/<key>/practice/`; মালিকের বারণ: `/accounts/trusted/<stop_key>/stop/`।
+
+[সমিতির](../03-personal-finance/samity.md) টাকা ও বাকি কিস্তিও এই পাতায় আর পরিবারের কাগজে আসে।

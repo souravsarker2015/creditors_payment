@@ -7,6 +7,7 @@
 | [ledger_views.py](../../apps/core/ledger_views.py) | ব্যক্তিগত খাতাগুলোর list/detail/statement/Excel-এর সাধারণ অংশ: search, running balance, অনন্য নাম, `safe_next`, import (`ImportRows`) |
 | [sheets.py](../../apps/core/sheets.py) | **সব download ও import-এর Excel** — `Writer` (CSV writer-এর মতোই `writerow`, সাথে `title`/`header`/`total`), `response()`, `dict_reader()` (Excel বা পুরোনো CSV, `csv.DictReader`-এর মতো), `text_from()`, `read_bytes()` (টেস্টের জন্য) |
 | [exports.py](../../apps/core/exports.py) | মোট ও সারাংশসহ রিপোর্ট (পাওনাদার/দেনাদারের তালিকা, বিবরণী): Excel ও PDF, রঙিন নোট, সই করার জায়গা |
+| [pdfbase.py](../../apps/core/pdfbase.py) | `PDF`: অ্যাপের সব PDF এই class দিয়ে আঁকতে হবে, সরাসরি `fpdf.FPDF` নয়। fpdf2 2.9-এ নতুন font-এর প্রথম লেখা বাংলা হলে পরের ইংরেজি পড়া যেত না; এটা সেই ভুল ঠেকায় ([test_pdf_fonts.py](../../apps/core/tests/test_pdf_fonts.py)) |
 | [statements.py](../../apps/core/statements.py) | একজনের বিবরণী PDF/Excel ফাইল হিসেবে ("Brought forward" সহ) |
 | [templates/partials/download_menu.html](../../templates/partials/download_menu.html) | সাধারণ "Download" মেনু: PDF, Excel, "With a place to sign…" (নাম/পদবি দিয়ে সই করার জায়গা)। মান: `url`, `pairs`, `label`, `sign_name`, `who`, `button`, `id`, `small`। কার্ডের বিল/রেকর্ড আর merchant statement এটা ব্যবহার করে |
 | [colornote.py](../../apps/core/colornote.py) | নোটের অংশে অংশে মোটা/বাঁকা/দাগ, লেখার রং ও হাইলাইট — ছোট rich-text editor (নিচে দেখুন) |

@@ -914,7 +914,7 @@ def _keep_saved(form, names):
     return data
 
 
-NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "year_page_days",
+NOTIFY_FIELDS = ("notify_on", "notify_due_days", "notify_keep_days", "notify_poll", "digest_on", "digest_hour", "month_email_on", "month_files_most", "safety_email_on", "sheet_check_months", "practice_remind_days", "zakat_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "big_cost_days", "year_page_days",
                  "push_on", "push_quiet_critical")
 CARD_USE_FIELDS = ("card_use_target", "card_use_days", "card_dispute_days", "card_waive_days", "card_waive_pace", "merchant_mail_days", "merchant_mail_today", "merchant_mail_late",
                    "merchant_statement_day", "card_rate_cap", "card_cash_cap", "card_credit_cap", "card_answer_days", "card_dormant_months", "mfs_day_limit", "mfs_month_limit",
@@ -945,6 +945,7 @@ class NotifySettingsForm(forms.ModelForm):
             "pay_month_days": _("Days at the start of a month, to those with an amount a month on “When will you be clear?”: what they paid back, and whether their clear day moved. 0: never."),
             "agree_days": _("After they asked a creditor or a shop to wait longer. If the answer is no, the plan is made to fit. 0: never."),
             "warranty_days": _("In the bell, so a fault can still be repaired for free. Again 3 days before. 0: never."),
+            "big_cost_days": _("Eid, school fees, insurance…: in the bell, with what's put aside for it so far. Again the day before. 0: never."),
             "year_page_days": _("Days at the start of January. 0: never."),
             "balance_check_days": _("Days since anyone matched their wallets and cards to the real thing: then the bell asks. 0: never."),
             "room_days": _("Under the amount, and in the box where you give a day: is the money there, with what's due in these days still covered?"),
@@ -972,7 +973,7 @@ class NotifySettingsForm(forms.ModelForm):
             self.fields[name].required = False
 
     def clean(self):
-        return _keep_saved(self, ("month_files_most", "notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "year_page_days"))
+        return _keep_saved(self, ("month_files_most", "notify_due_days", "notify_keep_days", "notify_poll", "digest_hour", "sheet_check_months", "practice_remind_days", "household_send_days", "promise_eve_days", "on_time_days", "room_days", "balance_check_days", "pay_day_days", "pay_month_days", "agree_days", "warranty_days", "big_cost_days", "year_page_days"))
 
 
 class CardUseSettingsForm(forms.ModelForm):

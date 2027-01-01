@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+{% if samity %}{% include "partials/form_page.html" %}{% else %}{% translate "How much, how often and how many times: the rest can wait." as sub %}{% include "partials/form_page.html" with subtitle=sub %}{% endif %}
+{% endblock %}

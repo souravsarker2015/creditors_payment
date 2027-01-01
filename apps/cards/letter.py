@@ -185,10 +185,9 @@ def write(e, reason, lang, today, right=None, flag="", lost=None):
 def as_pdf(text, title, lang, filename):
     """The letter on one A4 page (or more, if it's long), ready to print and sign."""
     from apps.core.exports import FONTS, INK
+    from apps.core.pdfbase import PDF
 
-    from fpdf import FPDF
-
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf = PDF(orientation="P", unit="mm", format="A4")
     pdf.set_title(title)
     pdf.set_creator("FinTrack")
     pdf.add_font("Body", "", str(FONTS / "NotoSans-Regular.ttf"))

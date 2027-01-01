@@ -2,6 +2,7 @@
 "Which card to use today?" with a price, waiting for the bill day (services.wait_tip), and the purchase form."""
 from datetime import date
 from decimal import Decimal as D
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -90,13 +91,14 @@ class ReviewTests(Base):
         self.assertEqual(cy.verdict, ("late", "Bills not paid on time", "warn"))
         self.assertContains(self.client.get(reverse("card_review") + "?year=2026"), "interest may be coming on them")
 
+    @mock.patch("apps.cards.views._today", lambda: TODAY)        # (2026 is "this year" here)
     def test_the_page(self):
         r = self.client.get(reverse("card_review") + "?year=2026")
         self.assertContains(r, "Card review 2026")
         self.assertContains(r, "Cost you the most")
         self.assertContains(r, 'href="?year=2025"')
-        self.assertEqual(self.client.get(reverse("card_review") + "?year=1999").context["r"].year, timezone.localdate().year)
-        self.assertEqual(self.client.get(reverse("card_review") + "?year=x").context["r"].year, timezone.localdate().year)
+        self.assertEqual(self.client.get(reverse("card_review") + "?year=1999").context["r"].year, TODAY.year)
+        self.assertEqual(self.client.get(reverse("card_review") + "?year=x").context["r"].year, TODAY.year)
         self.assertContains(self.client.get(reverse("card_dashboard"), {"part": "all"}), reverse("card_review"))
 
     def test_nothing_yet(self):

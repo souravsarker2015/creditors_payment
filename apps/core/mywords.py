@@ -4,7 +4,7 @@ The page (/core/my-words/) has a box for each message, in Bangla and in English 
 {name}, {amount}, {date}, {left} and {me} are filled in for each person. A text with a word there is nothing for this time (a {date} when
 no day was agreed) isn't used that once: the app's own words go instead, so a message never has a hole in it.
 
-Used by nudges.py (debtors, creditors, shops, family members), household/month_end.py (their month's account), slip.py and the cards' merchants (cards/views._remind_text). What the app
+Used by nudges.py (debtors, creditors, shops, family members), household/month_end.py (their month's account), slip.py, debtors/split.py and the cards' merchants (cards/views._remind_text). What the app
 sends by itself (merchants' emails and SMS) and reminders of a day someone promised keep the app's words.
 """
 import re
@@ -29,7 +29,7 @@ MOST = 600                                    # letters: a WhatsApp link and an 
 WORDS = {"name": gettext_lazy("Their name"), "amount": gettext_lazy("The amount"), "date": pgettext_lazy("in a message", "The day"),
          "left": gettext_lazy("What's left"), "me": gettext_lazy("Your name"),
          "month": pgettext_lazy("in a message", "The month"), "account": gettext_lazy("The whole account"), "bought": gettext_lazy("What they bought"),
-         "given": gettext_lazy("What you gave back")}
+         "given": gettext_lazy("What you gave back"), "title": pgettext_lazy("in a message", "What it was for"), "total": gettext_lazy("The whole bill")}
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,7 @@ KINDS = {k.key: k for k in (
     Kind("new_day", gettext_lazy("I need more time"), gettext_lazy("To a creditor or a shop, from “When will you be clear?”: the new day you'll pay")),
     Kind("account", gettext_lazy("The month's account"), gettext_lazy("To a family member: what they bought, what you gave back and what's left"),
          ("name", "month", "account", "bought", "given", "left", "me")),
+    Kind("split", gettext_lazy("Your part of a bill"), gettext_lazy("To each one you shared a bill with (“Split a bill”)"), ("name", "title", "amount", "total", "date", "me")),
     Kind("got", gettext_lazy("I got your money"), gettext_lazy("From a slip: someone paid you or lent to you"), ("name", "amount", "date", "left", "me")),
     Kind("gave", gettext_lazy("I paid you"), gettext_lazy("From a slip: you paid someone or lent to them"), ("name", "amount", "date", "left", "me")),
 )}
@@ -107,6 +108,20 @@ def _account_sample(person, today):
     return text, start, values
 
 
+def _split_sample(person, lang):
+    """A made-up restaurant bill."""
+    from apps.debtors import split
+    from .nudges import name_for
+    from .templatetags.ui import money
+
+    amount, bill = Decimal(450), SimpleNamespace(title=_("Dinner with friends"), total=Decimal(1800), date=timezone.localdate())
+    values = {"title": bill.title, "name": name_for(person), "amount": money(amount), "total": money(bill.total), "date": date_format(bill.date, "j F")}
+    text = start = split.message(person, bill, amount, lang).text
+    for word, said in values.items():
+        start = start.replace(said, "{%s}" % word)
+    return text, start, values
+
+
 def _sample(kind, lang):
     """The app's own words for it on made-up figures, the same with its {words} in it (to start from), and what they are here."""
     from . import nudges, slip
@@ -126,6 +141,8 @@ def _sample(kind, lang):
             text = _remind_text(SimpleNamespace(name=nudges.name_for(person), user_id=None), amount, due=when)
         elif kind.key in ("got", "gave"):
             text = slip.message("debtor" if kind.key == "got" else "creditor", False, person, SimpleNamespace(amount=amount, date=when), left, lang).text
+        elif kind.key == "split":
+            return _split_sample(person, lang)
         elif kind.key.startswith("ask"):
             text = nudges.owes_you(person, amount, when).text
         elif kind.key == "new_day":

@@ -378,6 +378,7 @@ class ServerSettings(models.Model):
     pay_month_days = models.PositiveSmallIntegerField(_("Say how last month went against someone's pay-back plan for"), default=7, validators=[MaxValueValidator(28)])
     agree_days = models.PositiveSmallIntegerField(_("Ask if someone agreed to a new day, this many days after"), default=3, validators=[MaxValueValidator(60)])
     warranty_days = models.PositiveSmallIntegerField(_("Say that a warranty ends, this many days before"), default=30, validators=[MaxValueValidator(180)])
+    big_cost_days = models.PositiveSmallIntegerField(_("Say that a big cost is near, this many days before"), default=14, validators=[MaxValueValidator(90)])
     year_page_days = models.PositiveSmallIntegerField(_("Say the year that ended is ready for"), default=10, validators=[MaxValueValidator(31)])
     notify_keep_days = models.PositiveSmallIntegerField(_("Keep notifications for"), choices=NOTIFY_KEEP, default=60)
     notify_poll = models.PositiveSmallIntegerField(_("Check for new ones while a page is open"), choices=NOTIFY_POLL, default=60)

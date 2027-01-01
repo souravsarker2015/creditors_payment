@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Big costs of the year" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div>
+      <h1 class="page-title">{% translate "Big costs of the year" %}</h1>
+      <p class="page-subtitle">{% translate "Eid, school fees, insurance: put a little aside each month, and none of them is a surprise." %}</p>
+    </div>
+    {% if p.rows %}<div class="page-actions"><a href="{% url 'big_cost_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a big cost" %}</a></div>{% endif %}
+  </header>
+
+  {% if p.rows %}
+  <section class="hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if p.a_month %}
+      <p class="hero-label">{% translate "Put aside each month" %}</p>
+      <p class="hero-value">{{ p.a_month|money }}</p>
+      <p class="hero-sub">{% if p.until and p.later != p.a_month %}{% blocktranslate with n=p.until.name d=p.until.day|date:"F" %}Until {{ n }} in {{ d }}.{% endblocktranslate %} {% if p.later %}{% blocktranslate with a=p.later|money %}After it {{ a }} a month is enough.{% endblocktranslate %}{% else %}{% translate "After it nothing more is needed this year." %}{% endif %}{% else %}{% blocktranslate with a=p.total|money %}Enough for all of the next 12 months: {{ a }}.{% endblocktranslate %}{% endif %}</p>
+      {% else %}
+      <p class="hero-label">{% translate "Everything is covered" %}</p>
+      <p class="hero-value">{{ p.saved|money }}</p>
+      <p class="hero-sub">{% blocktranslate with a=p.total|money %}The jar holds enough for all of the next 12 months ({{ a }}). Well done!{% endblocktranslate %}</p>
+      {% endif %}
+    </div>
+    <div class="hero-progress">
+      <div class="hero-progress-row"><span>{% translate "In the jar" %}</span><strong>{{ p.saved|money }}</strong></div>
+      <div class="meter"><span style="width: {% widthratio p.saved p.total 100 as jar_pct %}{% if jar_pct|add:0 > 100 %}100{% elif jar_pct|add:0 < 0 %}0{% else %}{{ jar_pct }}{% endif %}%"></span></div>
+    </div></div>
+  </section>
+
+  {% if p.a_month %}<section class="card">
+    <form method="post" action="{% url 'big_cost_put' %}" class="card-body">{% csrf_token %}
+      <label class="label" for="bgc-put">{% if p.left %}{% if p.put %}{% blocktranslate with a=p.put|money l=p.left|money %}{{ a }} put aside this month, {{ l }} to go{% endblocktranslate %}{% else %}{% translate "Did you put it aside this month?" %}{% endif %}{% else %}{% translate "This month's part is in. Want to add more?" %}{% endif %}</label>
+      <div class="pyb-ask"><div class="pyb-in"><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="bgc-put" class="form-input" type="number" name="amount" inputmode="decimal" step="0.01" min="1" required value="{% if p.left %}{{ p.left|floatformat:'0u' }}{% endif %}"></div></div>
+        <button class="btn {% if p.left %}btn-primary{% else %}btn-secondary{% endif %}">{% include "partials/icon.html" with name="check" %}{% translate "Into the jar" %}</button></div>
+      <p class="help">{% translate "No money moves by this: it only marks how much of what's in your wallets is meant for these." %}{% if p.jar %} <a href="{% url 'goal_detail' p.jar.pk %}" class="link">{% if autosave and autosave.is_active %}{% blocktranslate with a=autosave.amount|money %}{{ a }} goes in by itself{% endblocktranslate %}{% else %}{% translate "Let it happen by itself each month" %}{% endif %}</a>{% endif %}</p>
+    </form>
+  </section>{% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "What's coming" %}</h2><p class="card-subtitle">{% translate "The nearest first. The jar fills them in this order." %}</p></div></div>
+    <ul class="bgc-list">
+      {% for r in listed %}
+      <li{% if r.cost %} id="c{{ r.cost.pk }}"{% endif %}{% if r.late %} data-late{% endif %} x-data="{ open: {% if r.cost and r.cost.pk|stringformat:'s' == open|stringformat:'s' %}true{% else %}false{% endif %} }">
+        <span class="date-chip" data-tone="{% if r.late %}critical{% elif r.days <= 30 %}warn{% endif %}"><b>{{ r.day|date:"j" }}</b><small>{{ r.day|date:"M" }}</small></span>
+        <div class="bgc-main">
+          <p class="bgc-top"><a href="{{ r.url }}">{{ r.name }}</a><b>{{ r.amount|money }}</b></p>
+          <div class="meter" data-tone="good"><span style="width: {{ r.pct }}%"></span></div>
+          <p class="bgc-meta">{% if r.late %}<em>{% translate "The day has passed" %}</em>{% elif r.days == 0 %}{% translate "Today" %}{% else %}{% blocktranslate count n=r.days %}in {{ n }} day{% plural %}in {{ n }} days{% endblocktranslate %}{% endif %} · {% if not r.left %}{% translate "all of it is ready" %}{% elif r.covered %}{% blocktranslate with a=r.left|money %}{{ a }} missing{% endblocktranslate %}{% else %}{% translate "nothing ready yet" %}{% endif %}{% if r.cost and r.cost.every %} · {% if r.cost.every == "year" %}{% translate "every year" %}{% elif r.cost.every == "moon" %}{% translate "every year, by the moon" %}{% else %}{% translate "every 6 months" %}{% endif %}{% elif not r.cost %} · {% translate "written down by itself" %}{% endif %}{% if r.last %} · {% blocktranslate with a=r.last.amount|money d=r.last.date|date:"M Y" %}last time {{ a }} ({{ d }}){% endblocktranslate %}{% endif %}</p>
+          {% if r.cost %}
+          <button type="button" class="btn {% if r.late or r.days <= 7 %}btn-primary{% else %}btn-soft{% endif %} btn-sm" x-show="!open" @click="open = true" :aria-expanded="open">{% include "partials/icon.html" with name="check" %}{% translate "I paid it" %}</button>
+          <div x-show="open" x-cloak class="bgc-pay">
+            <form method="post" action="{% url 'big_cost_paid' r.cost.pk %}" class="form-stack">{% csrf_token %}
+              {% for e in r.form.non_field_errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+              {% for field in r.form %}{% include "partials/field.html" %}{% endfor %}
+              <div class="bgc-acts"><button class="btn btn-primary">{% translate "Write it down as spent" %}</button><button type="button" class="btn btn-ghost" @click="open = false">{% translate "Cancel" %}</button></div>
+            </form>
+            <form method="post" action="{% url 'big_cost_paid' r.cost.pk %}" class="bgc-skip">{% csrf_token %}<input type="hidden" name="skip" value="1"><button class="link">{% translate "Not this time, or it's written down already" %}</button></form>
+          </div>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if moon %}<p class="help bgc-foot">{% translate "Days by the moon can be a day or two off. Open one to correct it when it's announced." %}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Month by month" %}</h2><p class="card-subtitle">{% translate "What you put aside, what is needed, and what's left in the jar." %}</p></div></div>
+    <ol class="bgc-months">{% for m in p.months %}
+      <li{% if m.rows %} data-has{% endif %}><span class="bgc-m">{{ m.first|date:"M" }}{% if m.first.month == 1 or forloop.first %}<small>{{ m.first|date:"Y" }}</small>{% endif %}</span>
+        <span class="bgc-bars" aria-hidden="true"><i data-k="put" style="width: {{ m.line }}%"></i><i data-k="cost" style="width: {{ m.h }}%"></i></span>
+        <span class="bgc-say">{% if m.rows %}<b>−{{ m.cost|money }}</b> <small>{% for r in m.rows %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% else %}<small>{% if m.put %}+{{ m.put|money }}{% endif %}</small>{% endif %}</span>
+        <span class="bgc-after">{{ m.after|money }}</span></li>{% endfor %}
+    </ol>
+    <p class="bgc-key"><span data-k="put">{% translate "Put aside" %}</span><span data-k="cost">{% translate "Needed" context "big costs" %}</span><span>{% translate "On the right: in the jar at the month's end" %}</span></p>
+  </section>
+  {% else %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
+    <h3 class="empty-title">{% translate "Which big costs come every year?" %}</h3>
+    <p class="empty-text">{% translate "Tap one below, or add your own. Say about how much and when, and you'll see what to put aside each month." %}</p>
+    <a href="{% url 'big_cost_create' %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Add my own" %}</a>
+  </div></div>
+  {% endif %}
+
+  {% if ideas %}<section class="card card-body">
+    <h2 class="card-title">{% if p.rows %}{% translate "Did you forget one?" %}{% else %}{% translate "What many people have" %}{% endif %}</h2>
+    <div class="bgc-ideas">{% for i in ideas %}<a class="chip" href="{% url 'big_cost_create' %}?idea={{ i.n }}"><span aria-hidden="true">{{ i.icon }}</span><span>{{ i.name }}</span></a>{% endfor %}</div>
+  </section>{% endif %}
+
+  {% if over %}<details class="card bgc-over"><summary><b>{% translate "Paid and over" %}</b><span>{{ over|length }}</span>{% include "partials/icon.html" with name="chevron-right" %}</summary>
+    <ul class="ledger">{% for c in over %}<li><a href="{% url 'big_cost_edit' c.pk %}" class="ledger-row"><div class="ledger-main"><p class="ledger-title">{{ c.name }}</p><p class="ledger-meta">{% for x in c.paid.all|slice:":1" %}{{ x.date|date:"j M Y" }}{% endfor %}</p></div><span class="ledger-amount">{{ c.amount|money }}</span></a></li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endblock %}

@@ -9,6 +9,8 @@
 - **SavingsGoal:** `user`, `name`, `target_amount` (≥ 1), `target_date`, `color`, `note`, `is_active` (false = archive), `reached_at`।
 - **GoalEntry:** `goal`, `kind` (`DEPOSIT`/`WITHDRAW`), `amount` (≥ 1), `date`, `note`, `is_auto`।
 - **AutoSave:** লক্ষ্যপ্রতি সর্বোচ্চ একটি। [recurring-schedules.md](recurring-schedules.md)।
+- `is_jar`: [বছরের বড় খরচের](big-costs.md) জমানো টাকা, প্রতিজনের একটাই। target নিজে বদলায়।
+- একই অ্যাপে আছে [সমিতি](samity.md) (`Samity`, `SamityTurn`, `SamityEntry`)।
 
 ## মূল ধারণা
 

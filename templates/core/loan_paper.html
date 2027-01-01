@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Loan paper" %} · {{ person.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+      <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ person.name }}</a>
+      <h1 class="page-title">{% translate "Loan paper" %}</h1>
+      <p class="page-subtitle">{% if paper.file %}{% translate "Signed, and its photo is kept here." %}{% else %}{% translate "Read it once together, print two copies, and both sign both of them." %}{% endif %}</p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'loan_paper_pdf' kind paper.pk %}" target="_blank" rel="noopener" class="btn btn-primary">{% include "partials/icon.html" with name="download" %}{% translate "Open the PDF" %}</a>
+      <a href="{% url 'loan_paper_edit' kind paper.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Change it" %}</a>
+      {% url "loan_paper_delete" kind paper.pk as delete_url %}{% include "partials/delete_record.html" with url=delete_url %}
+    </div>
+  </header>
+
+  <article class="lnp-sheet" lang="{{ paper.lang }}" aria-label="{{ c.title }}">
+    <h2>{{ c.title }}</h2>
+    <p class="lnp-date">{{ c.labels.date }}: {{ c.date }}</p>
+    <div class="lnp-two">{% for p in parties %}<div><p class="lnp-role">{{ p.role }}</p><p class="lnp-name">{{ p.name }}</p>
+      <dl>{% for k, v in p.lines %}<div><dt>{{ k }}</dt><dd>{% if v %}{{ v }}{% else %}<i class="lnp-dots"></i>{% endif %}</dd></div>{% endfor %}</dl></div>{% endfor %}</div>
+    <p class="lnp-sum"><b>{{ c.amount }}</b><span>{{ c.words }}</span></p>
+    <p>{{ c.says }}</p>
+    <p class="lnp-role">{{ c.labels.terms }}</p>
+    <ol>{% for n, t in c.terms %}<li><span>{{ n }}</span>{{ t }}</li>{% endfor %}</ol>
+    <div class="lnp-two lnp-signs">{% for p in parties %}<div><i class="lnp-dots"></i><b>{{ p.name }}</b><small>{{ p.role }} · {{ c.signs }}</small></div>{% endfor %}
+      {% for label, name in witnesses %}<div><i class="lnp-dots"></i><b>{{ name|default:"&nbsp;" }}</b><small>{{ label }} · {{ c.signs }}</small></div>{% endfor %}</div>
+  </article>
+
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% if paper.file %}{% translate "The signed paper" %}{% else %}{% translate "Signed it?" %}{% endif %}</h2>
+      <p class="card-subtitle">{% if paper.file %}{% translate "Only you can open it. It's in your backups too." %}{% else %}{% translate "Take a photo of it, so it can't get lost." %}{% endif %}</p></div></div>
+    <div class="card-body form-stack">
+      {% if paper.file %}<div class="lnp-acts"><a href="{% url 'receipt_view' kind|add:'-paper' paper.pk %}" target="_blank" rel="noopener" class="btn btn-soft">{% include "partials/icon.html" with name="eye" %}{% translate "See the photo" %}</a>
+        <form method="post" action="{% url 'loan_paper_photo' kind paper.pk %}" data-confirm="{% translate 'Take the photo away?' %}">{% csrf_token %}<input type="hidden" name="clear" value="1"><button class="btn btn-ghost">{% translate "Take it away" %}</button></form></div>{% endif %}
+      <form method="post" action="{% url 'loan_paper_photo' kind paper.pk %}" enctype="multipart/form-data" class="lnp-acts">{% csrf_token %}
+        <label class="receipt-pick">{% include "partials/icon.html" with name="upload" %}<span data-receipt-name>{% if paper.file %}{% translate "Replace with another photo" %}{% else %}{% translate "Take or choose a photo" %}{% endif %}</span><input type="file" name="file" accept="image/*,application/pdf" data-shrink="1600" class="sr-only" required></label>
+        <button class="btn btn-primary">{% translate "Keep it" %}</button></form>
+    </div></section>
+  <p class="help lt-safe">{% include "partials/icon.html" with name="info" %}<span>{% translate "This paper is a proof between you two. It isn't legal advice: for a big amount use stamp paper and ask a lawyer." %}</span></p>
+</div>
+{% endblock %}

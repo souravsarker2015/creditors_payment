@@ -26,6 +26,7 @@ DEBTORS = (gettext_lazy("People who owe you (debtors)"), [
     ("debtor_create", N_("Add a debtor"), N_("Someone new you lent money to"), "plus", "new create person"),
     ("pick:lend", N_("I lent"), N_("Record money you gave to someone"), "arrow-up", "loan given record"),
     ("pick:collect", N_("I got it back"), N_("Record money someone gave back"), "arrow-down", "received collected record"),
+    ("split_list", N_("Split a bill"), N_("One restaurant or trip bill, shared: each one's part, with a message ready"), "pie", "share friends restaurant dinner trip divide equally group"),
     ("debtor_list?due=late", N_("Late to give back"), N_("Debtors whose day has passed"), "alert", "overdue due date"),
     ("people_remind", N_("Remind them"), N_("A message ready for each who owes you: one tap, then send"), "bell", "whatsapp sms late reminder everyone merchant"),
     ("people_remind?show=said", N_("They gave a day"), N_("Who told you which day they'll pay"), "calendar", "promise promised date said word"),
@@ -64,7 +65,7 @@ SHORT = {
     "creditor_categories": N_("Categories"), "debtor_categories": N_("Categories"), "shop_categories": N_("Categories"),
     "people_order:creditor": N_("Order"), "people_order:debtor": N_("Order"), "people_order:shop": N_("Order"),
     "file_look:creditors": N_("Files"), "file_look:debtors": N_("Files"), "file_look:shops": N_("Files"),
-    "people_remind": N_("Remind"), "message_words": N_("Your words"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "pay_back": N_("Clear by"), "extra_money": N_("Extra money"), "no_income": N_("No income"), "pay_me_back": N_("Back by"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"), "card_merchants": N_("Merchants"),
+    "people_remind": N_("Remind"), "split_list": N_("Split a bill"), "message_words": N_("Your words"), "people_remind?show=said": N_("Gave a day"), "people_on_time": N_("On time"), "people_on_time_me": N_("How you pay"), "pay_back": N_("Clear by"), "extra_money": N_("Extra money"), "no_income": N_("No income"), "pay_me_back": N_("Back by"), "week": N_("This week"), "upcoming": N_("Upcoming"), "money_report": N_("Report"), "year": N_("Your year"), "card_merchants": N_("Merchants"),
 }
 HINT = gettext_lazy("Nothing by that name. Try another word, like “late” or “paid”.")
 
@@ -81,8 +82,8 @@ def _area(key, one, first, usual, picks, label, more="$^"):
 AREAS = (
     _area("creditors", "creditor", CREDITORS, ("dashboard", "creditor_list", "pick:borrow", "pick:repay", "pay_back", "creditor_create", "creditor_list?due=late"),
           "borrow|repay", gettext_lazy("Creditor pages"), "people_on_time_me|pay_back|extra_money"),
-    _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "people_remind", "pay_me_back", "debtor_list?due=late"),
-          "lend|collect", gettext_lazy("Debtor pages"), "people_remind|people_on_time|pay_me_back|message_words"),
+    _area("debtors", "debtor", DEBTORS, ("debtor_dashboard", "debtor_list", "pick:lend", "pick:collect", "debtor_create", "people_remind", "split_list", "pay_me_back", "debtor_list?due=late"),
+          "lend|collect", gettext_lazy("Debtor pages"), "people_remind|people_on_time|pay_me_back|message_words|split_(list|detail)"),
     _area("shops", "shop", SHOPS, ("shop_dashboard", "shop_list", "pick:shop", "shop_create", "shop_list?due=late"),
           "shop", gettext_lazy("Shop dues pages")),
 )

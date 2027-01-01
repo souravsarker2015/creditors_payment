@@ -9,6 +9,7 @@
 ```python
 from apps.trash.undo import delete_with_undo
 delete_with_undo(request, obj, _("Expense of ৳500 deleted."))
+delete_with_undo(request, bill, _("…"), also=[entry, expense])    # এগুলোও একসাথে যায়, একসাথে ফেরে
 ```
 
 ## কীভাবে কাজ করে

@@ -1,5 +1,6 @@
-"""Upcoming money on the personal side: dues and installments either way,
-regular income and regular spending, against the money in your wallets."""
+"""Upcoming money on the personal side: dues and installments either way, samity
+payments and turns, big costs of the year, regular income and regular spending,
+against the money in your wallets."""
 from decimal import Decimal
 
 from django.urls import reverse
@@ -41,7 +42,7 @@ def ledger_items(user, today, until):
                     undated["in" if sign > 0 else "out"] += rest
                 elif rest > 0:                   # an installment plan: the ones after the one the day was given for
                     left, st = rest, plan_status(plan, today)
-                    for when in st.dates[st.paid_count + 1:]:
+                    for when in st.dates[st.paid_count + max(int(part // plan.amount), 1):]:
                         if when > until or left <= 0:
                             break
                         items.append(Item(max(when, promise.day), sign * min(plan.amount, left), r.name, _("Installment") + " · " + label, url, "plan"))
@@ -49,7 +50,10 @@ def ledger_items(user, today, until):
             elif plan is not None:
                 st = plan_status(plan, today)
                 left = remaining
-                for n, when in enumerate(st.dates[st.paid_count:]):
+                ahead = st.dates[st.paid_count:]
+                if st.missed > 1:                # everything that's late is one line, on the first day that was missed
+                    ahead = [ahead[0], *(d for d in ahead[1:] if d > today)]
+                for n, when in enumerate(ahead):
                     if when > until or left <= 0:
                         break
                     amount = min(st.next_amount if n == 0 else plan.amount, left)
@@ -127,6 +131,7 @@ def forecast(user, today, days):
     from datetime import timedelta
 
     from apps.expense.models import generate_due_recurring_expense
+    from apps.goals import big_costs, samity
     from apps.income.models import generate_due_recurring_income
     from apps.wallets.services import holding
 
@@ -144,6 +149,7 @@ def forecast(user, today, days):
     now = sum((w.balance for w in wallets), ZERO)
     until = today + timedelta(days=days)
     dues, undated = ledger_items(user, today, until)
+    dues += samity.items(user, today, until) + big_costs.items(user, today, until)
     # Wallets are optional: without one there's no "money now", so only the
     # coming and going is shown, not a warning that it will run out.
     f = build(now, dues + recurring_items(user, today, until, rules), today, days, tracked=bool(wallets))

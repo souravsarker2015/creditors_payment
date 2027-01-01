@@ -32,6 +32,7 @@ def _sources(user):
     from apps.creditors.models import Transaction as CreditorTx
     from apps.debtors.models import Transaction as DebtorTx
     from apps.expense.models import Expense
+    from apps.goals.models import SamityEntry
     from apps.household.models import Purchase, Settlement
     from apps.income.models import IncomeTransaction
     from apps.shops.models import Transaction as ShopTx
@@ -60,6 +61,9 @@ def _sources(user):
         (Contribution.objects.filter(contributor__user=user).select_related("contributor"), lambda o: 1,
          lambda o: _("From %(name)s") % {"name": o.contributor.name}, lambda o: o.note,
          lambda o: reverse("contributor_detail", args=[o.contributor_id]), "contribution"),
+        (SamityEntry.objects.filter(samity__user=user).select_related("samity"), lambda o: 1 if o.transaction_type == SamityEntry.GET else -1,
+         lambda o: (_("From %(name)s") if o.transaction_type == SamityEntry.GET else _("Paid into %(name)s")) % {"name": o.samity.name},
+         lambda o: o.note, lambda o: reverse("samity_detail", args=[o.samity_id]), "samity"),
     ]
 
 
@@ -102,6 +106,7 @@ def _signed_totals(user):
     from apps.creditors.models import Transaction as CreditorTx
     from apps.debtors.models import Transaction as DebtorTx
     from apps.expense.models import Expense
+    from apps.goals.models import SamityEntry
     from apps.household.models import Purchase, Settlement
     from apps.income.models import IncomeTransaction
     from apps.shops.models import Transaction as ShopTx
@@ -117,6 +122,8 @@ def _signed_totals(user):
         (Purchase.objects.filter(user=user, buyer__isnull=True), -1),
         (Settlement.objects.filter(member__user=user), -1),
         (Contribution.objects.filter(contributor__user=user), 1),
+        (SamityEntry.objects.filter(samity__user=user, transaction_type=SamityEntry.GET), 1),
+        (SamityEntry.objects.filter(samity__user=user).exclude(transaction_type=SamityEntry.GET), -1),
         (Adjustment.objects.filter(wallet__user=user), 1),
     ]
 

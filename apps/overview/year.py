@@ -72,6 +72,7 @@ def debts(user, first, last):
     from apps.cards.services import merchants_owed, total_owed
     from apps.creditors.models import Transaction as CT
     from apps.debtors.models import Transaction as DT
+    from apps.goals.samity import balances_on
     from apps.shops.models import Transaction as ST
 
     eve = first - timedelta(days=1)
@@ -79,8 +80,10 @@ def debts(user, first, last):
         (_("You owe people"), lambda d: _left(CT, "creditor", CT.BORROW, CT.REPAY, user, d), "creditor_list", True),
         (_("You owe shops"), lambda d: _left(ST, "shop", ST.PURCHASE, ST.PAYMENT, user, d), "shop_list", True),
         (_("On your credit cards"), lambda d: total_owed(user, d), "card_dashboard", True),
+        (_("Samity payments left"), lambda d: balances_on(user, d)[1], "samity_list", True),
         (_("People owe you"), lambda d: _left(DT, "debtor", DT.LEND, DT.RECEIVE, user, d), "debtor_list", False),
         (_("Merchants owe you"), lambda d: merchants_owed(user, d), "card_merchants", False),
+        (_("Your money in samities"), lambda d: balances_on(user, d)[0], "samity_list", False),
     ]
     found = [Debt(name, ask(eve), ask(last), reverse(page), mine) for name, ask, page, mine in rows]
     return [d for d in found if d.before or d.now]

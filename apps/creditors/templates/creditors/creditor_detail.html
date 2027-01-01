@@ -188,6 +188,7 @@
       </section>
       {% endif %}
 
+      {% include "partials/papers.html" with kind="creditor" person=creditor %}
       {% include "partials/let_go.html" with kind="creditor" pk=creditor.pk %}
       {% include "partials/contact_history.html" with h=history kind="creditor" title=_("What you paid and promised") %}
     </aside>

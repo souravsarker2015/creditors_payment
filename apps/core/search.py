@@ -120,9 +120,9 @@ def _money(value):
 def _personal(user, text):
     from apps.contributors.models import Contributor
     from apps.creditors.models import Creditor
-    from apps.debtors.models import Debtor
+    from apps.debtors.models import Debtor, SplitBill
     from apps.expense.models import Expense, Warranty
-    from apps.goals.models import SavingsGoal
+    from apps.goals.models import BigCost, Samity, SavingsGoal
     from apps.household.models import HouseholdMember
     from apps.income.models import IncomeSource
     from apps.shops.models import Shop
@@ -153,6 +153,12 @@ def _personal(user, text):
         other.hits.append(Hit(s.name, _("Income source"), _url("income_source_detail", s.pk), "arrow-down"))
     for g in SavingsGoal.objects.filter(_q(text, "name", "note"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(g.name, _("Savings goal"), _url("goal_detail", g.pk), "flag"))
+    for s in Samity.objects.filter(_q(text, "name", "holder", "phone", "note"), user=user)[:PER_GROUP]:
+        other.hits.append(Hit(s.name, " · ".join(x for x in (_("Samity"), s.holder) if x), _url("samity_detail", s.pk), "users"))
+    for c in BigCost.objects.filter(_q(text, "name", "note"), user=user)[:PER_GROUP]:
+        other.hits.append(Hit(c.name, " · ".join((_("Big cost"), f"{c.date:%d %b %Y}", _money(c.amount))), _url("big_cost_edit", c.pk), "calendar"))
+    for b in SplitBill.objects.filter(_q(text, "title", "note", "payer", "shares__name"), user=user).distinct()[:PER_GROUP]:
+        other.hits.append(Hit(b.title, " · ".join((_("Shared bill"), f"{b.date:%d %b %Y}", _money(b.total))), _url("split_detail", b.pk), "pie"))
     for w in Warranty.objects.filter(_q(text, "name", "shop_name", "serial_no", "note"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(w.name, " · ".join((_("Warranty"), _("until %(d)s") % {"d": f"{w.until:%d %b %Y}"})), _url("warranty_edit", w.pk), "shield"))
     for e in Expense.objects.filter(_q(text, "note", "category__name"), user=user).select_related("category").order_by("-date")[:PER_GROUP]:

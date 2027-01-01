@@ -143,6 +143,7 @@
       </section>
       {% endif %}
 
+      {% include "partials/papers.html" with kind="debtor" person=debtor %}
       {% include "partials/let_go.html" with kind="debtor" pk=debtor.pk %}
       {% include "partials/contact_history.html" with h=history kind="debtor" %}
     </aside>

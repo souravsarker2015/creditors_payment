@@ -243,7 +243,7 @@ class NotSpendingTests(Base):
         self.assertEqual(sum(wt.cat_sums(CardEntry.objects.all()).values()), 3000)
         s = month_summary(self.me, self.today.replace(day=1), self.today)
         self.assertEqual((s.total, s.taken), (3000, 100000))
-        self.assertContains(self.client.get(reverse("card_summary")), "Taken as cash")
+        self.assertContains(self.client.get(reverse("card_summary") + f"?month={self.today:%Y-%m}"), "Taken as cash")      # (the first days of a month open on the last one)
 
     def test_a_family_members_is(self):
         a = AddonCard.objects.create(card=self.card, name="Ma")

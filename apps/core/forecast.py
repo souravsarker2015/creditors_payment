@@ -26,7 +26,7 @@ class Item:
     title: str
     detail: str = ""
     url: str = ""
-    kind: str = ""           # what it is, for the icon: due | plan | said | mine | recurring | loan | bill | baki | wages
+    kind: str = ""           # what it is, for the icon: due | plan | said | mine | samity | big | recurring | loan | bill | baki | wages
     late: bool = False       # was due before today and still isn't settled
     act: str = ""            # what to do when it's settled ("Paid back"), and where it's written down (overview/week.py)
     act_url: str = ""

@@ -477,9 +477,9 @@ def _xlsx_signature(ws, put, sign, r, n, hex_, Font, Border, Side):
 # ── PDF ─────────────────────────────────────────────────────────────────────
 
 def _pdf_class():
-    from fpdf import FPDF
+    from .pdfbase import PDF
 
-    class ReportPDF(FPDF):
+    class ReportPDF(PDF):
         report = None
 
         def __init__(self, *args, **kwargs):

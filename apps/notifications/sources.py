@@ -391,6 +391,13 @@ def warranties(user, today, s):
     return bell(user, today, s)
 
 
+def big_costs(user, today, s):
+    """Eid, school fees, insurance… is near: is the money put aside? (goals/big_costs.py)"""
+    from apps.goals.big_costs import bell
+
+    return bell(user, today, s)
+
+
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
     from apps.wallets.check import overdue, sooner

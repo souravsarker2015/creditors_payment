@@ -45,6 +45,9 @@ SAVING = (gettext_lazy("Budgets & savings"), [
     ("budget_create", N_("Set a budget"), N_("A limit for a category, or for the bazar"), "plus", "new limit cap"),
     ("goal_list", N_("Savings goals"), N_("What you're saving for, and how far you are"), "trophy", "target dps save"),
     ("goal_create", N_("Start a goal"), N_("Something to save for, bit by bit"), "plus", "new target"),
+    ("samity_list", N_("Samity"), N_("What you pay in each time, whose turn it is, and when yours comes"), "users", "committee somiti lottery turn savings group rosca chit pot"),
+    ("samity_create", N_("Add a samity"), N_("A savings group you've joined"), "plus", "new committee somiti lottery"),
+    ("big_costs", N_("Big costs of the year"), N_("Eid, school fees, insurance: what to put aside each month"), "calendar", "yearly annual qurbani eid school admission insurance premium tax wedding trip sinking fund jar"),
     ("zakat", N_("Zakat helper"), N_("Whether zakat is due, and how much"), "scale", "nisab charity"),
 ])
 CONTRIBUTORS = (gettext_lazy("Contributors"), [
@@ -71,7 +74,7 @@ SHORT = {
     "category_list": N_("Categories"), "warranty_list": N_("Warranties"),
     "income_dashboard": N_("Overview"), "income_source_list": N_("Sources"), "recurring_income_list": N_("Repeating"), "income_source_create": N_("Add source"),
     "wallet_list": N_("Wallets"), "wallet_check": N_("Check"), "wallet_match_start": N_("Match"), "wallet_create": N_("Add wallet"),
-    "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"),
+    "goal_list": N_("Goals"), "budget_create": N_("New budget"), "goal_create": N_("New goal"), "zakat": N_("Zakat"), "samity_list": N_("Samity"), "samity_create": N_("Add samity"), "big_costs": N_("Big costs"),
     "contributor_dashboard": N_("Overview"), "contributor_list": N_("Contributors"), "contributor_create": N_("Add"), "contributor_categories": N_("Categories"),
     "people_order:wallet": N_("Order"), "people_order:member": N_("Order"), "people_order:contributor": N_("Order"),
     "upcoming": N_("Upcoming"), "no_income": N_("No income"), "extra_money": N_("Extra money"), "money_report": N_("Report"), "year": N_("Your year"),
@@ -94,8 +97,8 @@ AREAS = (
           {"income_source_list": r"^income_source_detail$"}, "income_dashboard|income_source_(list|detail)|recurring_income_list|pick:income", gettext_lazy("Income pages")),
     _area("wallets", WALLETS, ("wallet_list", "wallet_transfer", "wallet_check", "wallet_create", "upcoming", "money_report"),
           {"wallet_list": r"^wallet_detail$", "wallet_match_start": r"^wallet_match$"}, "wallet_(list|detail|check|match|match_start)|people_order:wallet", gettext_lazy("Wallet pages")),
-    _area("saving", SAVING, ("budget_list", "goal_list", "budget_create", "goal_create", "zakat"),
-          {"goal_list": r"^goal_detail$"}, "budget_list|goal_(list|detail)|zakat", gettext_lazy("Budget and savings pages")),
+    _area("saving", SAVING, ("budget_list", "goal_list", "samity_list", "big_costs", "budget_create", "goal_create", "zakat"),
+          {"goal_list": r"^goal_detail$", "samity_list": r"^samity_detail$"}, "budget_list|goal_(list|detail)|samity_(list|detail)|big_costs|zakat", gettext_lazy("Budget and savings pages")),
     _area("contributors", CONTRIBUTORS, ("contributor_dashboard", "contributor_list", "contributor_create", "contributor_categories"),
           {"contributor_list": r"^contributor_detail$"}, "contributor_(dashboard|list|detail|categories)|people_order:contributor", gettext_lazy("Contributor pages")),
 )

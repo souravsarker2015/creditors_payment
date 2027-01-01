@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from apps.core import serials, theirs
 from apps.core.contact import Contact
+from apps.core.loan_paper import LoanPaper
 from apps.core.people_categories import PersonCategory
 from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.validators import above_zero
@@ -188,3 +189,55 @@ class DebtorContact(Contact):
     class Meta(Contact.Meta):
         verbose_name = _("Reminder or promise")
         verbose_name_plural = _("Reminders and promises")
+
+
+class DebtorPaper(LoanPaper):
+    """A paper both sign for what you lent them (core/loan_paper.py)."""
+
+    person = models.ForeignKey(Debtor, on_delete=models.CASCADE, related_name="papers")
+
+    class Meta(LoanPaper.Meta):
+        verbose_name, verbose_name_plural = _("Loan paper"), _("Loan papers")
+
+
+class SplitBill(models.Model):
+    """A bill shared with others (split.py). You paid it: your own part is a spend and everyone else's is lent to them. One of them paid it:
+    your part is a spend, borrowed from them. The bill itself is only what ties those records together."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="split_bills")
+    title = models.CharField(_("What was it for?"), max_length=120)
+    date = models.DateField(_("Date"))
+    total = models.DecimalField(_("The whole bill"), max_digits=12, decimal_places=2, validators=[above_zero])
+    mine = models.DecimalField(_("My part"), max_digits=12, decimal_places=2, default=0)
+    people = models.PositiveSmallIntegerField(_("How many shared it"), default=2)
+    payer = models.CharField(_("Who paid"), max_length=200, blank=True, default="")                 # empty: you
+    paid_by = models.ForeignKey("creditors.Creditor", on_delete=models.SET_NULL, null=True, blank=True, related_name="split_bills", verbose_name=_("Creditor"))
+    expense = models.ForeignKey("expense.Expense", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Expense"))
+    borrowed = models.ForeignKey("creditors.Transaction", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Borrowed"))
+    receipt = models.FileField(_("Photo of the bill"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    note = models.TextField(_("Note"), blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("shared bill"), _("shared bills")
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return self.title
+
+
+class SplitShare(models.Model):
+    """One person's part of a bill you paid."""
+
+    bill = models.ForeignKey(SplitBill, on_delete=models.CASCADE, related_name="shares")
+    debtor = models.ForeignKey(Debtor, on_delete=models.SET_NULL, null=True, blank=True, related_name="split_shares", verbose_name=_("Debtor"))
+    name = models.CharField(_("Name"), max_length=200)
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[above_zero])
+    entry = models.ForeignKey(Transaction, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Entry"))
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("share of a bill"), _("shares of bills")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.name} ৳{self.amount}"

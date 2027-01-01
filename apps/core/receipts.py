@@ -26,7 +26,7 @@ def _owner_id(instance):
     owner = getattr(instance, "user_id", None)
     if owner:
         return owner
-    for parent in ("creditor", "debtor", "shop", "line"):
+    for parent in ("creditor", "debtor", "shop", "line", "samity", "person"):
         if getattr(instance, f"{parent}_id", None):
             return getattr(instance, parent).user_id
     return None
@@ -109,6 +109,18 @@ def _record(request, kind, pk):
         from apps.expense.models import Warranty
 
         return get_object_or_404(Warranty, pk=pk, user=request.user)
+    if kind == "samity":
+        from apps.goals.models import SamityEntry
+
+        return get_object_or_404(SamityEntry, pk=pk, samity__user=request.user)
+    if kind == "bill":
+        from apps.debtors.models import SplitBill
+
+        return get_object_or_404(SplitBill, pk=pk, user=request.user)
+    if kind in ("creditor-paper", "debtor-paper"):
+        from .loan_paper import model_of
+
+        return get_object_or_404(model_of(kind.split("-")[0]), pk=pk, person__user=request.user)
     if kind == "sheet":
         from apps.accounts.models import SheetPhoto
 

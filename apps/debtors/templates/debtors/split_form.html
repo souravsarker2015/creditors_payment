@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{% if bill %}{% translate "The records on everyone's page change with it." %}{% else %}{% translate "Write the bill, tap who was there, done." %}{% endif %}</p>
+  </div></header>
+  <form method="post" class="card" novalidate enctype="multipart/form-data" x-data="splitBill">{% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% for field in form %}{% if field.name == "title" or field.name == "amount" or field.name == "payer" %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+
+      <div x-show="payer === 'me'" x-cloak class="spb-part">
+        <div class="field"><span class="label" id="spb-l">{% translate "Who shared it with you?" %}</span>
+          <div class="spb-chips" role="group" aria-labelledby="spb-l">
+            <template x-for="d in offered" :key="d.id"><button type="button" class="chip" @click="add(d.name, d.id)">{% include "partials/icon.html" with name="plus" %}<span x-text="d.name"></span></button></template>
+          </div>
+          <div class="pyb-ask"><div class="pyb-in"><input class="form-input" type="text" maxlength="200" list="spb-known" x-model="typed" @keydown.enter.prevent="addTyped()" @change="pickKnown()" aria-label="{% translate 'Another name' %}" placeholder="{% translate 'Another name' %}" autocomplete="off"></div>
+            <button type="button" class="btn btn-secondary" @click="addTyped()" :disabled="!typed.trim()">{% translate "Add" %}</button></div>
+          <datalist id="spb-known"><template x-for="d in known" :key="d.id"><option :value="d.name"></option></template></datalist>
+          <p class="help">{% translate "A new name becomes a debtor by itself." %}</p>
+        </div>
+        <template x-if="people.length"><div>
+          <div class="seg seg-block spb-how" role="group" aria-label="{% translate 'How to split it' %}"><button type="button" class="seg-item" :class="even &amp;&amp; 'is-active'" :aria-pressed="even" @click="even = true">{% translate "Equally" %}</button><button type="button" class="seg-item" :class="!even &amp;&amp; 'is-active'" :aria-pressed="!even" @click="own()">{% translate "Each their own" %}</button></div>
+          <ul class="spb-people">
+            <li><span class="avatar">{% include "partials/icon.html" with name="wallet" %}</span><span class="spb-name"><b>{% translate "You" %}</b><label class="spb-me"><input type="checkbox" x-model="withMe">{% translate "I was part of it" %}</label></span><b class="spb-sum" :data-bad="rest < 0" x-text="withMe || rest ? taka(rest) : '–'"></b><span class="spb-x"></span></li>
+            <template x-for="(p, i) in people" :key="p.name"><li><span class="avatar" x-text="p.name.slice(0, 1)"></span><span class="spb-name"><b x-text="p.name"></b></span>
+              <b class="spb-sum" x-show="even" x-text="taka(share(i))"></b>
+              <span class="input-affix has-start spb-in" x-show="!even"><span class="affix affix-start" aria-hidden="true">৳</span><input class="form-input" type="number" inputmode="decimal" step="0.01" min="0" x-model="p.part" :aria-label="p.name"></span>
+              <button type="button" class="icon-btn spb-x" @click="people.splice(i, 1)" :aria-label="'{% filter escapejs %}{% translate "Take off:" %}{% endfilter %} ' + p.name">{% include "partials/icon.html" with name="x" %}</button>
+              <input type="hidden" name="who" :value="p.id"><input type="hidden" name="name" :value="p.name"><input type="hidden" name="part" :value="share(i).toFixed(2)"></li></template>
+          </ul>
+          <p class="help spb-say" aria-live="polite" :data-tone="rest < 0 || (!withMe &amp;&amp; rest > 0.004) ? 'critical' : ''" x-text="say"></p>
+        </div></template>
+        <input type="hidden" name="how" :value="even ? 'even' : 'own'"><input type="hidden" name="without_me" :value="withMe ? '' : '1'">
+      </div>
+
+      <div x-show="payer === 'friend'" x-cloak class="form-stack">
+        <div class="field"><label class="label" for="spb-friend">{% translate "Who paid?" %}</label><input class="form-input" id="spb-friend" name="friend" type="text" maxlength="200" list="spb-friends" x-model="friend" autocomplete="off"{% if bill %} readonly{% endif %}><datalist id="spb-friends">{% for n in friends %}<option value="{{ n }}"></option>{% endfor %}</datalist>
+          <p class="help">{% translate "Your part goes to what you owe them. A new name becomes a creditor by itself." %}</p></div>
+        <div class="field"><label class="label" for="spb-n">{% translate "How many of you shared it?" %}</label><input class="form-input" id="spb-n" name="sharers" type="number" inputmode="numeric" min="1" max="200" x-model="sharers"></div>
+        <div class="field"><label class="label" for="spb-mine">{% translate "Your part" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input class="form-input" id="spb-mine" name="mine" type="number" inputmode="decimal" step="0.01" min="0" :value="mineTouched ? mine : evenMine" @input="mine = $el.value; mineTouched = true"></div>
+          <button type="button" class="link" x-show="mineTouched &amp;&amp; Number(mine) !== Number(evenMine)" @click="mineTouched = false">{% translate "Back to an equal part" %}</button></div>
+      </div>
+
+      {% for field in form %}{% if field.name == "date" or field.name == "wallet" or field.name == "category" %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+      <details class="more-fold"{% if form.receipt.errors or form.note.value %} open{% endif %}><summary>{% include "partials/icon.html" with name="chevron-right" %}{% translate "Photo of the bill, a note" %}</summary><div class="form-stack">{% for field in form %}{% if field.name == "receipt" or field.name == "note" %}{% include "partials/field.html" %}{% endif %}{% endfor %}</div></details>
+    </div>
+    <div class="card-footer form-actions"><a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% if bill %}{% translate "Save" %}{% else %}{% translate "Share it" %}{% endif %}</button></div>
+  </form>
+</div>
+{{ state|json_script:"split-state" }}
+{% endblock %}
+{% block extra_js %}
+<script>
+/* The parts of a shared bill (debtors/split.py works them out again from what is posted). Counted in paisa, so nothing gets lost. */
+document.addEventListener("alpine:init", function () {
+  var T = { left: "{% filter escapejs %}{% translate "{a} isn't anyone's yet." %}{% endfilter %}", over: "{% filter escapejs %}{% translate "The parts are {a} more than the bill." %}{% endfilter %}",
+            ok: "{% filter escapejs %}{% translate "{n} people, {a} comes back to you." %}{% endfilter %}", none: "{% filter escapejs %}{% translate "Write the whole bill first." %}{% endfilter %}" };
+  Alpine.data("splitBill", function () {
+    return Object.assign({                              // (what is worked out stays live: the state is put into it, not the other way round)
+      typed: "",
+      get paisa() { return Math.max(Math.round((parseFloat(this.total) || 0) * 100), 0); },
+      get offered() { var on = this.people.map(function (p) { return p.name.toLowerCase(); }); return this.known.filter(function (d) { return on.indexOf(d.name.toLowerCase()) < 0; }).slice(0, {{ chips }}); },
+      /* whole taka for each when the bill is whole; what's over goes to you, or one by one to the first ones when you weren't part of it */
+      evenParts() {
+        var n = this.people.length + (this.withMe ? 1 : 0), unit = this.paisa % 100 ? 1 : 100, each = n ? Math.floor(this.paisa / n / unit) * unit : 0;
+        var over = this.withMe ? 0 : this.paisa - each * n;
+        return this.people.map(function () { var more = Math.min(over, unit); over -= more; return each + more; });
+      },
+      share(i) { return this.even ? this.evenParts()[i] / 100 : Math.round((parseFloat(this.people[i].part) || 0) * 100) / 100; },
+      get others() { var s = 0; for (var i = 0; i < this.people.length; i++) s += Math.round(this.share(i) * 100); return s; },
+      get rest() { return (this.paisa - this.others) / 100; },
+      get evenMine() { var n = Math.max(parseInt(this.sharers) || 1, 1); return this.paisa ? (Math.round(this.paisa / n) / 100).toFixed(2) : ""; },
+      get say() {
+        if (!this.paisa) return T.none;
+        if (this.rest < 0) return T.over.replace("{a}", this.taka(-this.rest));
+        if (!this.withMe && this.rest > 0.004) return T.left.replace("{a}", this.taka(this.rest));
+        return T.ok.replace("{n}", this.people.length + (this.withMe ? 1 : 0)).replace("{a}", this.taka(this.others / 100));
+      },
+      taka(v) { return (v < 0 ? "−" : "") + "৳" + Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); },
+      own() { var self = this; if (this.even) this.people.forEach(function (p, i) { p.part = self.share(i) ? String(self.share(i)) : p.part; }); this.even = false; },
+      add(name, id) {
+        name = name.replace(/\s+/g, " ").trim();
+        var low = name.toLowerCase();
+        if (!name || this.people.some(function (p) { return p.name.toLowerCase() === low; })) return;
+        var have = this.known.find(function (d) { return d.name.toLowerCase() === low; });
+        this.people.push({ id: id || (have ? have.id : ""), name: have ? have.name : name, part: "" });
+      },
+      addTyped() { this.add(this.typed); this.typed = ""; },
+      pickKnown() { var low = this.typed.trim().toLowerCase(); if (this.known.some(function (d) { return d.name.toLowerCase() === low; })) this.addTyped(); },
+    }, JSON.parse(document.getElementById("split-state").textContent));
+  });
+});
+</script>
+{% endblock %}

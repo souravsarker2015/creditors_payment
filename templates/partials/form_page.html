@@ -2,6 +2,7 @@
 {% comment %}
 Standard add/edit page: back link, title, one card with every field, and a
 sticky-feeling action row. Needs: form, title, back. Optional: subtitle, submit_label.
+A long form can say `front` (its fields) and `folds` ([(words, fields, open)]): the rest stays folded.
 {% endcomment %}
 <div class="page-narrow">
   <header class="page-header">
@@ -15,7 +16,8 @@ sticky-feeling action row. Needs: form, title, back. Optional: subtitle, submit_
     {% csrf_token %}
     <div class="card-body form-stack">
       {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      {% for field in form.front|default:form %}{% include "partials/field.html" %}{% endfor %}
+      {% for words, fields, open in form.folds %}<details class="more-fold"{% if open %} open{% endif %}><summary>{% include "partials/icon.html" with name="chevron-right" %}{{ words }}</summary><div class="form-stack">{% for field in fields %}{% include "partials/field.html" %}{% endfor %}</div></details>{% endfor %}
     </div>
     <div class="card-footer form-actions">
       <a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>

@@ -135,7 +135,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title flex items-center gap-2">{% translate "Needs Attention" %}{% if attention %}<span class="badge" data-tone="critical">{{ attention|length }}</span>{% endif %}</h2>
-          <p class="card-subtitle">{% translate "Overdue or due within 7 days, across creditors, shops and debtors." %}</p>
+          <p class="card-subtitle">{% translate "Overdue or due within 7 days, across everyone you owe, everyone who owes you, samities and big costs." %}</p>
         </div>
         {% if to_remind %}<a href="{% url 'people_remind' %}" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="bell" %}{% translate "Remind them" %}</a>{% endif %}
       </div>
@@ -260,10 +260,12 @@
           <dl>
             <div class="kv"><dt><a href="{% url 'debtor_dashboard' %}" class="kv-label">{% translate "Owed to you (Debtors)" %}</a></dt><dd class="kv-value" data-tone="good">{{ debtors_receivable|signed_money }}</dd></div>
             {% if merchants_receivable %}<div class="kv"><dt><a href="{% url 'card_merchants' %}" class="kv-label">{% translate "Owed to you (Merchants, card cash)" %}</a></dt><dd class="kv-value" data-tone="good">{{ merchants_receivable|signed_money }}</dd></div>{% endif %}
+            {% if samity_held %}<div class="kv"><dt><a href="{% url 'samity_list' %}" class="kv-label">{% translate "Yours (in samities)" %}</a></dt><dd class="kv-value" data-tone="good">{{ samity_held|signed_money }}</dd></div>{% endif %}
             <div class="kv"><dt><a href="{% url 'dashboard' %}" class="kv-label">{% translate "You owe (Creditors)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ creditors_payable|money }}</dd></div>
             <div class="kv"><dt><a href="{% url 'shop_dashboard' %}" class="kv-label">{% translate "You owe (Shop Dues)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ shops_payable|money }}</dd></div>
             <div class="kv"><dt><a href="{% url 'household_member_list' %}" class="kv-label">{% translate "You owe (Household Members)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ household_payable|money }}</dd></div>
             {% if cards_payable %}<div class="kv"><dt><a href="{% url 'card_dashboard' %}" class="kv-label">{% translate "You owe (Credit cards)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ cards_payable|money }}</dd></div>{% endif %}
+            {% if samity_owed %}<div class="kv"><dt><a href="{% url 'samity_list' %}" class="kv-label">{% translate "You owe (Samity, after your turn)" %}</a></dt><dd class="kv-value" data-tone="critical">−{{ samity_owed|money }}</dd></div>{% endif %}
           </dl>
           <div class="mt-3 space-y-1.5" aria-hidden="true">
             <div class="meter" data-tone="good"><span style="width: {{ receivables_pct }}%"></span></div>
@@ -330,6 +332,8 @@
       <a href="{% url 'shop_dashboard' %}" class="guide-tile" data-tone="critical">{% include "partials/icon.html" with name="tag" %}<span><b>{% translate "Shop Dues" %}</b><small>{% translate "Shops where you buy now and pay later (baki)." %}</small></span><em>{{ shops_payable|money }}<small>{% translate "you owe" %}</small></em></a>
       <a href="{% url 'budget_list' %}" class="guide-tile">{% include "partials/icon.html" with name="target" %}<span><b>{% translate "Budgets" %}</b><small>{% translate "A spending limit for each month, with a warning before you cross it." %}</small></span></a>
       <a href="{% url 'goal_list' %}" class="guide-tile">{% include "business/partials/icon.html" with name="flag" %}<span><b>{% translate "Savings Goals" %}</b><small>{% translate "Save up for something, step by step." %}</small></span><em>{{ goal_totals.saved|money }}<small>{% translate "saved" %}</small></em></a>
+      <a href="{% url 'samity_list' %}" class="guide-tile">{% include "partials/icon.html" with name="users" %}<span><b>{% translate "Samity" %}</b><small>{% translate "What you pay in each time, and when your turn comes." %}</small></span>{% if samity_held or not samity_owed %}<em>{{ samity_held|money }}<small>{% translate "with them" %}</small></em>{% else %}<em>{{ samity_owed|money }}<small>{% translate "still to pay in" %}</small></em>{% endif %}</a>
+      <a href="{% url 'big_costs' %}" class="guide-tile">{% include "partials/icon.html" with name="calendar" %}<span><b>{% translate "Big costs of the year" %}</b><small>{% translate "Eid, school fees, insurance: what to put aside each month." %}</small></span></a>
       <a href="{% url 'contributor_dashboard' %}" class="guide-tile">{% include "partials/icon.html" with name="heart" %}<span><b>{% translate "Contributors" %}</b><small>{% translate "Family or friends who help you with money." %}</small></span><em>{{ contributors_received|money }}<small>{% translate "received" %}</small></em></a>
       <a href="{% url 'zakat' %}" class="guide-tile">{% include "business/partials/icon.html" with name="percent" %}<span><b>{% translate "Zakat helper" %}</b><small>{% translate "Works out how much zakat you owe this year." %}</small></span></a>
       <a href="{% url 'help' %}" class="guide-tile">{% include "partials/icon.html" with name="info" %}<span><b>{% translate "How this app works" %}</b><small>{% translate "Simple answers to common questions." %}</small></span></a>

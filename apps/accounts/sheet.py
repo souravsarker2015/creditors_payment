@@ -280,9 +280,9 @@ def _money(value):
 def _pdf():
     from apps.core.exports import FONTS, MUTED
 
-    from fpdf import FPDF
+    from apps.core.pdfbase import PDF
 
-    class Paper(FPDF):
+    class Paper(PDF):
         foot = ""
 
         def footer(self):

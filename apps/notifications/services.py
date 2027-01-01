@@ -37,8 +37,8 @@ log = logging.getLogger(__name__)
 
 # The keys the check owns: an unread one whose key the check no longer makes is put right (marked read).
 CHECK_PREFIXES = ("due:", "late:", "short:", "budget-", "repeat-miss:", "card-use:", "card-waive:", "worker:", "backup-late:", "trial:", "disk-full:", "memory-high:", "often-late:", "drive:", "mail-failed:", "cert:",
-                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:", "pay-day:", "pay-month:", "agree:", "warranty:")
-DUE_KINDS = ("due", "plan", "bill", "said", "mine")          # forecast items that need someone to act (not regular income/spending)
+                  "block-offer:", "card:", "farm:", "work:", "goal-late:", "goal-behind:", "zakat:", "sheet-check:", "practice-late:", "household:", "balances:", "pay-day:", "pay-month:", "agree:", "warranty:", "big:")
+DUE_KINDS = ("due", "plan", "bill", "said", "mine", "samity")          # forecast items that need someone to act (not regular income/spending)
 
 
 def _settings():
@@ -307,6 +307,7 @@ def scan(user, today=None, s=None):
                           ("pay-month", lambda: sources.pay_month(user, today, s)),
                           ("agreed", lambda: sources.agreed(user, today, s)),
                           ("warranties", lambda: sources.warranties(user, today, s)),
+                          ("big-costs", lambda: sources.big_costs(user, today, s)),
                           ("balances", lambda: sources.balances(user, today, s)),
                           ("year", lambda: sources.year(user, today, s)),
                           ("family", lambda: sources.family(user, today, s)),

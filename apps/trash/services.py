@@ -91,18 +91,22 @@ def _relinks(collector):
     return out
 
 
-def trash(user, obj, label, back_url=""):
-    """Delete `obj` (and what cascades with it), keeping a copy to restore."""
+def trash(user, obj, label, back_url="", also=()):
+    """Delete `obj` (and what cascades with it), keeping a copy to restore. `also`: other records that go, and come back, with it."""
     with transaction.atomic():
         from apps.core.backup import FullTimeEncoder        # times to the microsecond, so Undo brings back exactly what was there
 
         collector = Collector(using=router.db_for_write(type(obj), instance=obj))
         collector.collect([obj])
+        for other in also:
+            collector.collect([other])
         rows = _instances(collector)
         item = DeletedItem.objects.create(
             user=user, label=label[:200], kind=str(type(obj)._meta.verbose_name).capitalize()[:80],
             data=serializers.serialize("json", rows, cls=FullTimeEncoder), relinks=_relinks(collector), count=len(rows), back_url=back_url[:300])
         obj.delete()
+        for other in also:
+            other.delete()
     purge_old(user)
     return item
 

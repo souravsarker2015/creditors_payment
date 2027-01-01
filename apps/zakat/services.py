@@ -251,6 +251,13 @@ def sheet(request, settings):
     household = sum((m.balance_due for m in user.household_members.filter(is_active=True).with_balances() if m.balance_due > 0), ZERO)
     if household:
         s.lines.append(Line("household", _("Owed to family for bazar"), household, side="owe"))
+    from apps.goals.samity import balances
+
+    held, owed = balances(user)
+    if held:
+        s.lines.append(Line("samity", _("Your money in samities"), held, _("What you paid in and haven't got back yet.")))
+    if owed:
+        s.lines.append(Line("samity_owed", _("Samity payments left"), owed, _("You've had your turn: this is still to be paid in."), side="owe"))
     s.lines.append(Line("other_debts", _("Other debts due now"), dec(st.other_debts), _("Typed in below."), side="owe", auto=False))
     _farm(request, s)
     return s

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+{% if moon %}{% translate "The day is worked out from the moon calendar, so it can be a day or two off. Correct it when it's announced." as sub %}{% elif not cost %}{% translate "Say about how much and when. The page works out what to put aside each month." as sub %}{% endif %}
+{% url "big_costs" as back %}{% include "partials/form_page.html" with subtitle=sub %}
+{% if cost %}<div class="page-narrow mt-4"><form method="post" action="{% url 'big_cost_delete' cost.pk %}" data-confirm="{% translate 'Delete this cost? You can bring it back from Recently deleted.' %}" data-confirm-after="back">{% csrf_token %}<button type="submit" class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button></form></div>{% endif %}
+{% endblock %}

@@ -10,7 +10,7 @@
     </div>
     <div class="page-actions no-print">
       {% if kind == "year" %}<a href="{% url 'year' %}?year={{ start.year }}" class="btn btn-secondary">{% include "partials/icon.html" with name="sparkles" %}{% translate "Your year" %}</a>{% endif %}
-      {% if entries %}{% url 'money_report' as here %}{% include "partials/download_menu.html" with url=here pairs=dl_pairs label=label sign_name=request.user.get_full_name|default:request.user.username look="money_report" %}{% endif %}
+      {% if anything %}{% url 'money_report' as here %}{% include "partials/download_menu.html" with url=here pairs=dl_pairs label=label sign_name=request.user.get_full_name|default:request.user.username look="money_report" %}{% endif %}
       <button type="button" class="btn btn-secondary" onclick="window.print()">{% include "partials/icon.html" with name="printer" %}{% translate "Print" %}</button>
     </div>
   </header>
@@ -39,7 +39,7 @@
 
   <h2 class="rp-title">{{ label }}{% if partial %} <small>{% blocktranslate with day=today|date:"j M" %}so far, to {{ day }}{% endblocktranslate %}</small>{% endif %}</h2>
 
-  {% if not entries %}
+  {% if not anything %}
   <div class="card">
     <div class="empty">
       <div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div>
@@ -166,6 +166,8 @@
         {% if loans.repaid %}<div><dt>{% translate "Paid back to lenders" %}</dt><dd>{{ loans.repaid|money }}</dd></div>{% endif %}
         {% if loans.lent %}<div><dt>{% translate "Lent to others" %}</dt><dd>{{ loans.lent|money }}</dd></div>{% endif %}
         {% if loans.got_back %}<div><dt>{% translate "Got back from others" %}</dt><dd>{{ loans.got_back|money }}</dd></div>{% endif %}
+        {% if loans.samity_paid %}<div><dt>{% translate "Paid into samities" %}</dt><dd>{{ loans.samity_paid|money }}</dd></div>{% endif %}
+        {% if loans.samity_got %}<div><dt>{% translate "Got from samities" %}</dt><dd>{{ loans.samity_got|money }}</dd></div>{% endif %}
         {% if saved_goals %}<div><dt>{% translate "Put into savings goals" %}</dt><dd>{{ saved_goals|signed_money }}</dd></div>{% endif %}
       </dl>
     </section>

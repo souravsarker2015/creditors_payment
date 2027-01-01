@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ s.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page stack">
+  <header class="page-header !mb-0">
+    <div>
+      <a href="{% url 'samity_list' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Samity" %}</a>
+      <h1 class="page-title">{{ s.name }}</h1>
+      <div class="meta-list">
+        <span class="meta-item">{% include "partials/icon.html" with name="repeat" %}{{ st.each|money }} {{ s.get_frequency_display|lower }}{% if s.shares > 1 %} ({% blocktranslate with n=s.shares %}{{ n }} shares{% endblocktranslate %}){% endif %}</span>
+        {% if s.holder %}<span class="meta-item">{% include "partials/icon.html" with name="users" %}{{ s.holder }}</span>{% endif %}
+        {% if s.phone %}<a href="tel:{{ s.phone }}" class="meta-item">{% include "partials/icon.html" with name="phone" %}{{ s.phone }}</a>{% endif %}
+        {% if s.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ s.note }}</span></span>{% endif %}
+      </div>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'samity_edit' s.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
+      {% url 'samity_toggle' s.pk as toggle_url %}{% include "partials/toggle_active_item.html" with url=toggle_url active=s.is_active as_button=True %}
+      {% url 'samity_delete' s.pk as delete_url %}{% include "partials/delete_record.html" with url=delete_url %}
+    </div>
+  </header>
+
+  {% if not s.is_active %}<div class="callout" data-tone="info">{% include "partials/icon.html" with name="archive" %}<p>{% translate "This samity is set aside: no reminders, and it isn't in your totals." %}</p></div>{% endif %}
+
+  <section class="hero">
+    <div class="hero-inner"><div class="min-w-0">
+      {% if st.over %}
+      <p class="hero-label">{% translate "It's finished" %}</p>
+      <p class="hero-value">{% if st.result %}{{ st.result|signed_money }}{% else %}{{ st.got|money }}{% endif %}</p>
+      <p class="hero-sub">{% blocktranslate with a=st.paid|money b=st.got|money %}You paid in {{ a }} and got {{ b }}.{% endblocktranslate %}</p>
+      {% elif st.my_turn and st.my_turn.day >= today %}
+      <p class="hero-label">{% translate "Your turn comes on" %}</p>
+      <p class="hero-value">{{ st.my_turn.day|date:"j F Y" }}</p>
+      <p class="hero-sub">{% blocktranslate with n=st.my_turn.number a=st.pot|money %}Turn {{ n }}. It brings {{ a }}.{% endblocktranslate %}{% if st.waiting|length > 1 %} {% blocktranslate with d=st.waiting.1.day|date:"j F Y" %}The next one is on {{ d }}.{% endblocktranslate %}{% endif %}</p>
+      {% elif st.my_turn %}
+      <p class="hero-label">{% translate "Did you get your money?" %}</p>
+      <p class="hero-value">{{ st.pot|money }}</p>
+      <p class="hero-sub">{% blocktranslate with d=st.my_turn.day|date:"j F Y" %}Your turn was on {{ d }}.{% endblocktranslate %}{% if st.my_turn.got %} {% blocktranslate with a=st.my_turn.got|money %}{{ a }} of it has come.{% endblocktranslate %}{% endif %}</p>
+      {% elif st.unknown %}
+      <p class="hero-label">{% translate "Your turn isn't known yet" %}</p>
+      <p class="hero-value">{{ st.pot|money }}</p>
+      <p class="hero-sub">{% translate "That's what it brings. When your name comes up, write it down here." %}</p>
+      {% elif st.by_turns %}
+      <p class="hero-label">{% translate "Still to pay in" %}</p>
+      <p class="hero-value">{{ st.owe|money }}</p>
+      <p class="hero-sub">{% blocktranslate with a=st.got|money %}You've had your turn ({{ a }}).{% endblocktranslate %}{% if st.last_day %} {% blocktranslate with d=st.last_day|date:"F Y" %}The last payment is in {{ d }}.{% endblocktranslate %}{% endif %}</p>
+      {% else %}
+      <p class="hero-label">{% translate "Yours so far" %}</p>
+      <p class="hero-value">{{ st.held|money }}</p>
+      <p class="hero-sub">{% if st.last_day %}{% blocktranslate with d=st.last_day|date:"j F Y" %}It all comes back after {{ d }}.{% endblocktranslate %}{% else %}{% translate "It all comes back at the end." %}{% endif %}</p>
+      {% endif %}
+    </div>
+    {% if s.members and not st.over %}<div class="hero-progress">
+      <div class="hero-progress-row"><span>{% blocktranslate with a=st.paid_n b=s.members %}{{ a }} of {{ b }} payments made{% endblocktranslate %}</span><strong>{{ st.pct }}%</strong></div>
+      <div class="meter"><span style="width: {{ st.pct }}%"></span></div>
+    </div>{% endif %}</div>
+  </section>
+
+  {% if st.next_day and s.is_active %}
+  <div class="pyb-tip smt-next"{% if st.late %} data-tone="warn"{% endif %}>{% include "partials/icon.html" with name="calendar" %}
+    <span><b>{% if st.missed > 1 %}{% blocktranslate with n=st.missed a=st.behind|money %}{{ n }} payments are late: {{ a }}{% endblocktranslate %}{% elif st.late %}{% blocktranslate with a=st.behind|money %}{{ a }} is late{% endblocktranslate %}{% elif st.next_day == today %}{% blocktranslate with a=st.next_amount|money %}{{ a }} to pay in today{% endblocktranslate %}{% else %}{% blocktranslate with a=st.next_amount|money d=st.next_day|date:"j F" %}Next: {{ a }} on {{ d }}{% endblocktranslate %}{% endif %}</b>
+      <small>{% if st.late %}{% blocktranslate with d=st.next_day|date:"j F" %}Since {{ d }}. Paid it already? Write it down here.{% endblocktranslate %}{% elif st.next_turn and st.next_turn.name %}{% blocktranslate with n=st.next_turn.name d=st.next_turn.day|date:"j M" %}It goes to {{ n }} on {{ d }}{% endblocktranslate %}{% elif st.next_turn and st.next_turn.mine %}{% translate "This time the pot is yours" %}{% else %}{% translate "It's in “Upcoming money” too, and you're told before it" %}{% endif %}</small></span>
+    <a href="?record=PAY&amp;amount={{ st.next_amount|floatformat:'2u' }}#record" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid in" %}</a></div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <div class="stack">
+    {% if st.by_turns %}
+    <section class="card" id="turns" x-data="{ edit: false }">
+      <div class="card-header"><div>
+        <h2 class="card-title">{% translate "Whose turn" %}</h2>
+        <p class="card-subtitle">{% translate "Write the names you know. The rest can wait." %}</p>
+      </div><button type="button" class="btn btn-secondary btn-sm" x-show="!edit" @click="edit = true">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</button></div>
+      <ol class="smt-turns" x-show="!edit">
+        {% for t in st.turns %}<li data-state="{{ t.state }}"{% if t.mine %} data-mine{% endif %}><span class="smt-n">{% if t.state == "past" %}{% include "partials/icon.html" with name="check" %}{% else %}{{ t.number }}{% endif %}</span>
+          <span class="smt-who"><b>{% if t.mine %}{% translate "You" %}{% if t.name %} ({{ t.name }}){% endif %}{% elif t.name %}{{ t.name }}{% else %}<i>{% translate "Not known yet" %}</i>{% endif %}</b><small>{{ t.day|date:"j M Y" }}{% if t.got %} · {% blocktranslate with a=t.got|money %}got {{ a }}{% endblocktranslate %}{% elif t.state == "next" %} · {% translate "next" %}{% endif %}</small></span>
+          {% if t.mine and not t.done %}<a href="?record=GET&amp;amount={{ st.pot|floatformat:'2u' }}&amp;turn={{ t.number }}#record" class="btn btn-soft btn-sm" data-no-prefetch>{% translate "I got the money" %}</a>{% endif %}</li>{% endfor %}
+      </ol>
+      <form method="post" action="{% url 'samity_turns' s.pk %}" x-show="edit" x-cloak>{% csrf_token %}
+        <ol class="smt-turns smt-edit">
+          {% for t in st.turns %}<li><span class="smt-n">{{ t.number }}</span><label class="smt-who"><span class="sr-only">{% blocktranslate with n=t.number d=t.day|date:"j M Y" %}Who takes turn {{ n }}, {{ d }}{% endblocktranslate %}</span><input class="form-input" name="name-{{ t.number }}" value="{{ t.name }}" maxlength="120" placeholder="{{ t.day|date:'j M Y' }}"></label>
+            <label class="smt-mine"><input type="checkbox" name="mine" value="{{ t.number }}"{% if t.mine %} checked{% endif %}>{% translate "Mine" context "samity turn" %}</label></li>{% endfor %}
+        </ol>
+        <div class="card-footer form-actions"><button type="button" class="btn btn-ghost" @click="edit = false">{% translate "Cancel" %}</button><button class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">{% translate "What you paid and got" %}</h2></div>
+      {% if st.entries %}
+      <ul class="ledger">{% for e in st.entries %}
+        <li class="ledger-row"><span class="ledger-icon" data-tone="{% if e.transaction_type == 'GET' %}good{% else %}info{% endif %}">{% if e.transaction_type == "GET" %}{% include "partials/icon.html" with name="arrow-down" %}{% else %}{% include "partials/icon.html" with name="arrow-up" %}{% endif %}</span>
+          <div class="ledger-main"><p class="ledger-title">{{ e.get_transaction_type_display }}{% if e.turn %} · {% blocktranslate with n=e.turn %}turn {{ n }}{% endblocktranslate %}{% endif %}</p>
+            <p class="ledger-meta">{{ e.date|date:"j M Y" }}{% if e.wallet %} · {{ e.wallet.name }}{% endif %}{% if e.note %} · {{ e.note }}{% endif %}{% if e.more %} · {% translate "the rest is still to come" %}{% endif %}{% if e.receipt %} · <a href="{% url 'receipt_view' 'samity' e.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p></div>
+          <div class="ledger-end"><span class="ledger-amount" data-tone="{% if e.transaction_type == 'GET' %}good{% else %}info{% endif %}">{{ e.amount|money }}</span>
+            {% url 'samity_entry_edit' e.pk as edit_url %}{% url 'samity_entry_delete' e.pk as delete_url %}{% translate "Delete this record? You can bring it back from Recently deleted." as confirm_text %}
+            {% include "partials/row_menu.html" with edit_url=edit_url delete_url=delete_url confirm=confirm_text up=forloop.last %}</div></li>{% endfor %}
+      </ul>
+      {% else %}<div class="empty is-plain"><p class="empty-text">{% translate "Nothing yet. Write down the first payment when you make it." %}</p></div>{% endif %}
+    </section>
+    </div>
+
+    <aside class="detail-side">
+      <section class="card" id="record" x-data="{ open: {{ form.errors|yesno:'true,false' }} || {% if not st.entries %}true{% else %}false{% endif %} || location.hash === '#record' }" x-init="if (location.hash === '#record') $nextTick(() => { $el.scrollIntoView({ block: 'start' }); const a = $el.querySelector('[name=amount]'); if (a) a.focus({ preventScroll: true }); })">
+        <button type="button" class="collapse-toggle" @click="open = !open" :aria-expanded="open.toString()">
+          <span class="flex items-center gap-2"><span class="h-5 w-5" style="color: var(--accent);">{% include "partials/icon.html" with name="plus" %}</span>{% translate "Paid in, or got the money?" %}</span>
+          {% include "partials/icon.html" with name="chevron-down" %}
+        </button>
+        <div class="collapse-body" :class="open && 'is-open'">
+          <div class="card-header hidden lg:flex"><h2 class="card-title">{% translate "Paid in, or got the money?" %}</h2></div>
+          <form method="post" class="card-body form-stack" enctype="multipart/form-data" x-data="{{ form.alpine }}">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+            {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+            <button type="submit" class="btn btn-primary btn-lg btn-block">{% translate "Save" %}</button>
+          </form>
+        </div>
+      </section>
+      <section class="card card-body">
+        <dl class="smt-sums">
+          <div><dt>{% translate "Paid in" %}</dt><dd>{{ st.paid|money }}</dd></div>
+          <div><dt>{% translate "Got" context "from a samity" %}</dt><dd>{{ st.got|money }}</dd></div>
+          {% if st.held > 0 %}<div data-sum><dt>{% translate "Yours, with them" %}</dt><dd data-tone="good">{{ st.held|money }}</dd></div>{% elif st.owe %}<div data-sum><dt>{% translate "Still to pay in" %}</dt><dd data-tone="critical">{{ st.owe|money }}</dd></div>{% endif %}
+          {% if st.total and not st.over %}<div><dt>{% translate "All payments together" %}</dt><dd>{{ st.total|money }}</dd></div>{% endif %}
+        </dl>
+        <p class="help">{% translate "It isn't counted as spending or income: until your turn it's your money, after it it's what you still owe." %}</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
