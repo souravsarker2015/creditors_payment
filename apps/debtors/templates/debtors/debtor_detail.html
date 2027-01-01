@@ -4,7 +4,7 @@
 
 {% block title %}{{ debtor.name }} | FinTrack{% endblock %}
 
-{% block content %}
+{% block content %}{% paid_over "debtor" remaining as over %}
 <div class="page stack">
   <header class="page-header !mb-0">
     <div>
@@ -17,7 +17,7 @@
             {% if said %}<span class="badge" data-tone="{{ said.tone }}">{% include "partials/icon.html" with name="calendar" %}{{ said.words }}</span>
             {% elif due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
-            {% if remaining <= 0 and lent > 0 %}<span class="badge badge-dot" data-tone="good">{% translate "Fully Collected" %}</span>{% endif %}
+            {% if over %}<span class="badge badge-dot" data-tone="warn">{{ over.label }}</span>{% elif remaining <= 0 and lent > 0 %}<span class="badge badge-dot" data-tone="good">{% translate "Fully Collected" %}</span>{% endif %}
             {% if not debtor.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
           </div>
         </div>
@@ -47,12 +47,14 @@
   </div>
   {% endif %}
 
+  {% url 'debtor_detail' debtor.pk as own_url %}{% include "partials/paid_over.html" with url=own_url %}
+
   {% if said %}{% include "partials/promise_said.html" with name=debtor.name paid_url=paid_url %}{% endif %}
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if remaining > 0 %}info{% else %}good{% endif %}">
-      <dt class="stat-label inline-flex items-center">{% translate "Still Owed to You" %}{% translate "Total lent minus total received back." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
-      <dd class="stat-value is-tone">{{ remaining|money }}</dd>
+    <div class="stat" data-tone="{% if remaining > 0 %}info{% elif over %}warn{% else %}good{% endif %}">
+      <dt class="stat-label inline-flex items-center">{% if over %}{{ over.label }}{% else %}{% translate "Still Owed to You" %}{% endif %}{% translate "Total lent minus total received back." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
+      <dd class="stat-value is-tone">{% if over %}{{ over.amount|money }}{% else %}{{ remaining|money }}{% endif %}</dd>
     </div>
     <div class="stat">
       <dt class="stat-label">{% translate "Total Lent" %}</dt>
@@ -133,9 +135,9 @@
 
       {% if lent > 0 %}
       <section class="card card-body">
-        {% widthratio received lent 100 as repaid_pct %}
+        {% paid_pct received lent as repaid_pct %}
         <div class="meter-row"><span class="font-semibold" style="color: var(--text-primary);">{% translate "Collected So Far" %}</span><span class="num">{{ repaid_pct }}%</span></div>
-        <div class="meter meter-lg" data-tone="good"><span style="width: {% if repaid_pct|add:0 > 100 %}100{% else %}{{ repaid_pct }}{% endif %}%"></span></div>
+        <div class="meter meter-lg" data-tone="good"><span style="width: {{ repaid_pct }}%"></span></div>
         <div class="mt-3 flex justify-between gap-2 text-xs" style="color: var(--text-muted);">
           <span>{% translate "Received" %} <strong class="num" style="color: var(--status-good);">{{ received|money }}</strong></span>
           <span>{% translate "Remaining" %} <strong class="num" style="color: var(--status-info);">{{ chart_remaining|money }}</strong></span>

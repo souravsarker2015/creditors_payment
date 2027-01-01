@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Members" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{% if new %}{% translate "Who is in it with you?" %}{% else %}{% translate "Members" %}{% endif %}</h1>
+    <p class="page-subtitle">{% if from_turns %}{% translate "The names from the list of turns are here already. Add the rest, and their phones for the reminders." %}{% else %}{% translate "Everyone except you. The phone is for the reminder, and can wait." %}{% endif %}</p>
+  </div></header>
+  <form method="post" class="card" novalidate x-data="peopleRows">{% csrf_token %}
+    <div class="card-body form-stack">
+      {% if wrong %}<div class="form-errors"><p>{{ wrong }}</p></div>{% endif %}
+      {% translate "Shares" as unit %}{% include "partials/people_rows.html" %}
+      {% if times|length > 1 %}<div class="field"><label class="label" for="smr-from">{% translate "Count who paid from" %}</label>
+        <select class="form-input" id="smr-from" name="run_from">{% for n, day in times %}<option value="{{ n }}"{% if n == start %} selected{% endif %}>{% blocktranslate with d=day|date:"j M Y" %}{{ d }} (payment {{ n }}){% endblocktranslate %}</option>{% endfor %}</select>
+        <p class="help">{% translate "Nobody is asked about the payments before it." %}</p></div>{% else %}<input type="hidden" name="run_from" value="{{ start }}">{% endif %}
+    </div>
+    <div class="card-footer form-actions"><a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+  </form>
+  {% if not new %}<div class="wr-end"><span></span><form method="post" action="{% url 'samity_run_stop' s.pk %}"{% if s.runs %} data-confirm="{% translate "Stop running this samity? Nobody is asked any more; the list is kept." %}"{% endif %}>{% csrf_token %}<button class="btn btn-ghost">{% if s.runs %}{% translate "I don't run it any more" %}{% else %}{% translate "I run it again" %}{% endif %}</button></form></div>{% endif %}
+</div>
+{{ state|json_script:"ppl-state" }}
+{% endblock %}
+{% block extra_js %}{% include "partials/people_rows_js.html" %}{% endblock %}

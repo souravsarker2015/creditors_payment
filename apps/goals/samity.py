@@ -282,7 +282,7 @@ class SamityForm(forms.ModelForm):
 
     class Meta:
         model = Samity
-        fields = ["name", "kind", "amount", "frequency", "start_date", "members", "shares", "my_turn", "had", "before", "holder", "phone", "note"]
+        fields = ["name", "kind", "amount", "frequency", "start_date", "members", "shares", "my_turn", "runs", "had", "before", "holder", "phone", "note"]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-input", "placeholder": _l("e.g. Office samity, Bazar lottery")}),
             "amount": forms.NumberInput(attrs={"class": "form-input", "placeholder": "0.00"}),
@@ -319,7 +319,7 @@ class SamityForm(forms.ModelForm):
             del f["kind"]
         self.alpine = "{ kind: '%s' }" % (kind if kind in dict(Samity.KINDS) else Samity.TURNS)
 
-    FRONT = ("name", "kind", "amount", "frequency", "start_date", "members", "my_turn")
+    FRONT = ("name", "kind", "amount", "frequency", "start_date", "members", "my_turn", "runs")
 
     @property
     def front(self):
@@ -411,6 +411,11 @@ def list_view(request):
     running.sort(key=lambda st: (st.next_day is None, st.next_day or today))
     held, owe = balances(request.user, today)
     month = [i for i in items(request.user, today, today + timedelta(days=30)) if i.amount < 0]
+    from .samity_run import running as run_by_you
+
+    boards = {b.s.pk: b for b in run_by_you(request.user, today)}
+    for st in running:
+        st.board = boards.get(st.s.pk)
     return render(request, "goals/samity_list.html", {
         "running": running, "done": [st for st in found if st.over or not st.s.is_active], "held": held, "owe": owe, "today": today,
         "month": -sum((i.amount for i in month), ZERO), "any": bool(found)})
@@ -434,7 +439,7 @@ def create_view(request):
             if turn and data.get("had"):
                 s.entries.create(transaction_type=SamityEntry.GET, amount=s.amount * s.members, turn=turn, date=nth(s, turn - 1), note=said)
         messages.success(request, _("%(name)s is kept. You're reminded before each payment.") % {"name": s.name})
-        return redirect("samity_detail", pk=s.pk)
+        return redirect("samity_members_edit" if s.runs else "samity_detail", pk=s.pk)
     return render(request, "goals/samity_form.html", {"form": form, "title": _("Add a samity"), "back": reverse("samity_list")})
 
 
@@ -445,7 +450,7 @@ def edit_view(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _("Saved."))
-        return redirect("samity_detail", pk=pk)
+        return redirect("samity_members_edit" if s.runs and not s.people.exists() else "samity_detail", pk=pk)
     return render(request, "goals/samity_form.html", {"form": form, "title": _("Edit %(name)s") % {"name": Samity.objects.get(pk=pk).name}, "back": reverse("samity_detail", args=[pk]), "samity": s})
 
 
@@ -463,7 +468,14 @@ def detail_view(request, pk):
         if e.transaction_type == SamityEntry.PAY:
             warn_if_short(request, e.wallet_id)
         return redirect("samity_detail", pk=pk)
-    return render(request, "goals/samity_detail.html", {"st": st, "s": s, "form": form, "today": st.today, "asked": request.GET.get("record", "")})
+    return render(request, "goals/samity_detail.html", {"st": st, "s": s, "form": form, "today": st.today, "asked": request.GET.get("record", ""), "run": _run(st)})
+
+
+def _run(st):
+    """The newest payment day of a samity you run (samity_run.Board), or None."""
+    from .samity_run import board
+
+    return board(st) if st.s.runs else None
 
 
 def _start(request, st):

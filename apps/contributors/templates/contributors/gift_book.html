@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Gift book" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="{ q: '' }">
+  <header class="page-header !mb-0"><div>
+      <h1 class="page-title">{% translate "Gift book" %}</h1>
+      <p class="page-subtitle">{% translate "What you gave and what you got at weddings, birthdays and Eid, so you know what to give back." %}</p>
+    </div>
+    {% if any %}<div class="page-actions">{% url 'gift_book' as file_url %}{% include "partials/download_menu.html" with url=file_url pairs=dl_pairs %}<a href="{% url 'gift_new' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Write a gift down" %}</a></div>{% endif %}
+  </header>
+  {% if not any %}
+  <div class="card"><div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="gift" %}</div>
+    <h3 class="empty-title">{% translate "Invited to a wedding?" %}</h3>
+    <p class="empty-text">{% translate "Write what you give, and what came to your own. Next time a card comes from them, you open this and see what they gave you." %}</p>
+    <a href="{% url 'gift_new' %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Write a gift down" %}</a>
+    <p class="help">{% translate "Many envelopes from one day? After the first, “Save, and another” keeps the occasion: only the name and the amount are left." %}</p></div></div>
+  {% else %}
+  <section class="gft-sums"><div class="card"><span>{% translate "I gave" %}</span><b>{{ all.gave|money }}</b>{% if all.gave_things %}<small>{% blocktranslate count n=all.gave_things|length %}and {{ n }} thing without a price{% plural %}and {{ n }} things without a price{% endblocktranslate %}</small>{% endif %}</div>
+    <div class="card"><span>{% translate "I got" %}</span><b data-tone="good">{{ all.got|money }}</b>{% if all.got_things %}<small>{% blocktranslate count n=all.got_things|length %}and {{ n }} thing without a price{% plural %}and {{ n }} things without a price{% endblocktranslate %}</small>{% endif %}</div></section>
+
+  {% if events %}<section class="card" x-data="{ all: false }"><div class="card-header"><h2 class="card-title">{% translate "Occasions" %}</h2></div>
+    <ul class="ledger">{% for e in events %}<li{% if forloop.counter > 4 %} x-show="all" x-cloak{% endif %}><a href="{% url 'gift_event' %}?name={{ e.name|urlencode }}" class="ledger-row"><span class="date-chip"><b>{{ e.date|date:"j" }}</b><small>{{ e.date|date:"M" }}</small></span>
+      <div class="ledger-main"><p class="ledger-title">{{ e.name }}</p><p class="ledger-meta">{{ e.date|date:"Y" }} · {% blocktranslate count n=e.gifts|length %}{{ n }} gift{% plural %}{{ n }} gifts{% endblocktranslate %}</p></div>
+      <span class="ledger-amount"{% if e.got %} data-tone="good"{% endif %}>{% if e.got %}{{ e.got|money }}{% elif e.gave %}{{ e.gave|money }}{% endif %}</span></a></li>{% endfor %}</ul>{% if events|length > 4 %}<div class="card-footer" x-show="!all"><button type="button" class="btn btn-ghost btn-sm" @click="all = true">{% blocktranslate with n=events|length %}Show all {{ n }}{% endblocktranslate %}</button></div>{% endif %}</section>{% endif %}
+
+  <section class="card"><div class="card-header gft-head"><h2 class="card-title">{% translate "People" context "gift book" %}</h2>
+      <nav class="seg seg-sm" aria-label="{% translate 'Show' %}">{% for key, name, n in tabs %}<a href="{% if key %}?show={{ key }}{% else %}{% url 'gift_book' %}{% endif %}" class="seg-item{% if key == show %} is-active{% endif %}"{% if key == show %} aria-current="true"{% endif %}>{{ name }} <small>{{ n }}</small></a>{% endfor %}</nav></div>
+    {% if many %}<div class="gft-find"><div class="input-icon">{% include "partials/icon.html" with name="search" %}<input type="search" class="form-input" x-model="q" placeholder="{% translate 'Find by name' %}" aria-label="{% translate 'Find by name' %}"></div></div>{% endif %}
+    <ul class="ledger">{% for r in rows %}<li{% if many %} x-show="!q || $el.dataset.find.includes(q.trim().toLowerCase())" data-find="{{ r.person.name|lower }}"{% endif %}><a href="{% url 'gift_person' r.person.pk %}" class="ledger-row"><span class="avatar">{{ r.person.name|first }}</span>
+      <div class="ledger-main"><p class="ledger-title">{{ r.person.name }}</p><p class="ledger-meta">{% if r.gave or r.got %}{% blocktranslate with a=r.gave|money b=r.got|money %}gave {{ a }}, got {{ b }}{% endblocktranslate %}{% endif %}{% if r.got_things %}{% if r.gave or r.got %} · {% endif %}{% blocktranslate with t=r.got_things|join:", " %}got: {{ t }}{% endblocktranslate %}{% endif %}{% if r.gave_things %}{% if r.gave or r.got or r.got_things %} · {% endif %}{% blocktranslate with t=r.gave_things|join:", " %}gave: {{ t }}{% endblocktranslate %}{% endif %}{% if r.last %} · {{ r.last.date|date:"M Y" }}{% endif %}</p></div>
+      {% if r.net %}<span class="gft-net" data-tone="{% if r.net > 0 %}warn{% endif %}"><b>{{ r.off|money }}</b><small>{% if r.net > 0 %}{% translate "they gave more" %}{% else %}{% translate "you gave more" %}{% endif %}</small></span>{% elif r.gave %}<span class="gft-net"><small>{% translate "the same" context "gifts both ways" %}</small></span>{% endif %}</a></li>
+      {% empty %}<li class="empty is-plain"><p class="empty-text">{% translate "Nobody here." %}</p></li>{% endfor %}</ul></section>
+  {% endif %}
+</div>
+{% endblock %}

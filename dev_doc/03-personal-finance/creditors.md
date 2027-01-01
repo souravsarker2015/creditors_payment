@@ -33,6 +33,8 @@
 
 **Transaction:** `creditor`, `transaction_type` (`BORROW` / `REPAY`), `amount`, `wallet`, `receipt`, `date`, `note`, `created_at`।
 
+[টাকা কোথায় পাঠাবেন](pay-to.md): `pay_to` ঘরে তাঁর বিকাশ বা ব্যাংক নম্বর, পাতায় কপি করার বোতামসহ (১ জানুয়ারি ২০২৭)।
+
 ## হিসাব
 
 - `remaining = মোট BORROW − মোট REPAY`

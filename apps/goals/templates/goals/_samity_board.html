@@ -1,0 +1,39 @@
+{% load i18n ui %}
+<div id="smr-board" class="stack">
+  {% if b.last > 1 or b.number > 1 %}<nav class="smr-times" aria-label="{% translate 'Payment day' %}">
+    {% if b.number > 1 %}<a href="{% query_with time=b.number|add:-1 %}" class="icon-btn" aria-label="{% translate 'The one before' %}">{% include "partials/icon.html" with name="chevron-left" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+    <p><b>{{ b.day|date:"j F Y" }}</b><small>{% if s.members %}{% blocktranslate with a=b.number b=s.members %}Payment {{ a }} of {{ b }}{% endblocktranslate %}{% else %}{% blocktranslate with a=b.number %}Payment {{ a }}{% endblocktranslate %}{% endif %}{% if b.taker.mine %} · {% translate "the pot is yours" %}{% elif b.taker.name %} · {% blocktranslate with n=b.taker.name %}goes to {{ n }}{% endblocktranslate %}{% endif %}</small></p>
+    {% if b.number < b.last %}<a href="{% query_with time=b.number|add:1 %}" class="icon-btn" aria-label="{% translate 'The next one' %}">{% include "partials/icon.html" with name="chevron-right" %}</a>{% else %}<span class="icon-btn" aria-hidden="true"></span>{% endif %}
+  </nav>{% endif %}
+
+  <section class="hero" aria-live="polite"><div class="hero-inner"><div class="min-w-0">
+      <p class="hero-label">{% if b.done %}{% translate "Everyone has paid" %}{% elif b.came %}{% translate "Still to collect" %}{% else %}{% blocktranslate with d=b.day|date:"j F" %}To collect by {{ d }}{% endblocktranslate %}{% endif %}</p>
+      <p class="hero-value">{% if b.done %}{{ b.whole|money }}{% else %}{{ b.left|money }}{% endif %}</p>
+      <p class="hero-sub">{% if b.done %}{% if b.taker.mine %}{% translate "This time the pot is yours" %}{% elif b.taker.name %}{% blocktranslate with n=b.taker.name %}It goes to {{ n }}.{% endblocktranslate %}{% else %}{% translate "All of it is in your hands." %}{% endif %}{% else %}{% blocktranslate with a=b.got|money b=b.whole|money %}{{ a }} of {{ b }} has come{% endblocktranslate %}{% endif %}</p>
+    </div>
+    <div class="hero-progress"><div class="hero-progress-row"><span>{% blocktranslate with a=b.paid_n b=b.people_n %}{{ a }} of {{ b }} have paid{% endblocktranslate %}</span><strong>{{ b.pct }}%</strong></div>
+      <div class="meter"><span style="width: {{ b.pct }}%"></span></div></div></div></section>
+
+  {% if b.shares_off %}<div class="callout" data-tone="info">{% include "partials/icon.html" with name="info" %}<p>{% if b.shares_off > 0 %}{% blocktranslate count n=b.shares_off with all=s.members %}{{ all }} shares in all: {{ n }} isn't on the list yet.{% plural %}{{ all }} shares in all: {{ n }} aren't on the list yet.{% endblocktranslate %}{% else %}{% blocktranslate with all=s.members n=b.shares %}There are {{ all }} shares in all, but {{ n }} are on the list.{% endblocktranslate %}{% endif %} <a href="{% url 'samity_members_edit' s.pk %}" class="link">{% translate "Change the members" %}</a></p></div>{% endif %}
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">{% translate "Tick who has paid" %}</h2><p class="card-subtitle">{% translate "It's saved by itself. Ticked by mistake? Tap again." %}</p></div>
+      {% if b.unpaid %}<form method="post" action="{% url 'samity_members' s.pk %}" hx-post="{% url 'samity_members' s.pk %}" hx-target="#smr-board" hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="time" value="{{ b.number }}"><button name="all" value="1" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="check" %}{% translate "Everyone" %}</button></form>{% endif %}</div>
+    <ul class="smr-rows">
+      <li{% if b.mine_paid %} data-paid{% endif %}><span class="smr-tick" aria-hidden="true">{% if b.mine_paid %}{% include "partials/icon.html" with name="check" %}{% endif %}</span>
+        <div class="smr-who"><p><b>{% translate "You" %}</b><b class="smr-sum">{{ st.each|money }}</b></p>
+          <small>{% if b.mine_paid %}{% translate "You've paid in" %}{% else %}<a href="{% url 'samity_detail' s.pk %}?record=PAY&amp;amount={{ st.next_amount|floatformat:'2u' }}#record" class="link" data-no-prefetch>{% translate "Write down your own payment" %}</a>{% endif %}</small></div></li>
+      {% for r in b.rows %}<li{% if r.paid %} data-paid{% endif %}>
+        <form method="post" action="{% url 'samity_members' s.pk %}" hx-post="{% url 'samity_members' s.pk %}" hx-trigger="change" hx-target="#smr-board" hx-swap="outerHTML" hx-sync="#smr-board:queue all">{% csrf_token %}<input type="hidden" name="time" value="{{ b.number }}"><input type="hidden" name="only" value="{{ r.m.pk }}">
+          <label class="smr-tick"><input type="checkbox" name="member" value="{{ r.m.pk }}" id="smr-{{ r.m.pk }}"{% if r.paid %} checked{% endif %}><span class="sr-only">{% blocktranslate with n=r.m.name %}{{ n }} has paid{% endblocktranslate %}</span>{% include "partials/icon.html" with name="check" %}</label></form>
+        <div class="smr-who"><p><label for="smr-{{ r.m.pk }}"><b>{{ r.m.name }}</b></label><b class="smr-sum">{{ r.amount|money }}</b></p>
+          <small>{% if r.m.shares > 1 %}{% blocktranslate with n=r.m.shares %}{{ n }} shares{% endblocktranslate %} · {% endif %}{% if r.paid %}{% translate "Paid" context "samity member" %}{% if r.before %} · <span data-tone="critical">{% blocktranslate count n=r.before with a=r.owes|money %}{{ n }} other is missing: {{ a }}{% plural %}{{ n }} others are missing: {{ a }}{% endblocktranslate %}</span>{% endif %}{% elif r.before > 1 or r.before and not b.came %}<span data-tone="critical">{% blocktranslate count n=r.before with a=r.owes|money %}{{ n }} payment is missing: {{ a }}{% plural %}{{ n }} payments are missing: {{ a }}{% endblocktranslate %}</span>{% else %}{% translate "Not paid yet" %}{% endif %}</small>
+          {% if grid %}<span class="smr-marks" role="img" aria-label="{% for n, day, ok in r.marks %}{{ day|date:'j M' }}: {% if ok %}{% translate 'paid' context 'samity member' %}{% else %}{% translate 'not paid' context 'samity member' %}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for n, day, ok in r.marks %}<i{% if ok %} data-ok{% endif %}{% if n == b.number %} data-now{% endif %} title="{{ day|date:'j M Y' }}"></i>{% endfor %}</span>{% endif %}
+          {% if not r.paid %}<div class="spb-acts">
+            <a href="{{ r.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="chat" %}{% translate "WhatsApp" %}</a>
+            {% if r.message.number %}<a href="{{ r.message.sms }}" class="btn btn-ghost btn-sm">{% translate "SMS" %}</a><a href="tel:{{ r.m.phone }}" class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="phone" %}{% translate "Call" %}</a>{% endif %}</div>
+          <details class="spb-text"><summary>{% translate "See the message" %}</summary><p>{{ r.message.text }}</p></details>{% endif %}</div></li>{% endfor %}
+    </ul>
+    <div class="smr-foot">{% include "partials/say_in.html" %}<a href="{{ group }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="users" %}{% translate "Tell the whole group" %}</a></div>
+  </section>
+</div>

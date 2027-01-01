@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
-from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_overpaid
+from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_not_yet, warn_if_overpaid
 from django.db.models import Case, DecimalField, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -26,7 +26,7 @@ from apps.wallets.services import warn_if_short
 from apps.trash.undo import delete_with_undo
 from .models import Creditor, CreditorCategory, Transaction
 from apps.core import people_categories as pc
-from apps.core import promises, serials
+from apps.core import pay_to, promises, serials
 from apps.core.stats import ledger_extras
 from apps.core.status import apply_status_filter, counted, delete_record, open_balance, toggle_active
 from apps.core.ledger_views import _build_pagination_window, _csv_response, _last_12_month_starts, _parse_year_month, _period_label, _render_statement, _row_value  # shared by every ledger app
@@ -102,8 +102,10 @@ def dashboard_view(request):
     creditor_remaining = []
     creditor_paid = []
     
+    over_sum = 0                                   # paid too much, all together (core/overpaid.py)
     for c in creditors_qs:
         rem = c.c_borrowed - c.c_paid
+        over_sum += min(rem, 0)
         if c.c_borrowed > 0 or c.c_paid > 0:
             creditor_labels.append(c.name)
             creditor_remaining.append(float(rem) if rem > 0 else 0)
@@ -138,6 +140,7 @@ def dashboard_view(request):
         "total_borrowed": total_borrowed,
         "total_paid": total_paid,
         "remaining": remaining,
+        "over_sum": over_sum,
         "creditor_labels": creditor_labels,
         "creditor_remaining": creditor_remaining,
         "creditor_paid": creditor_paid,
@@ -224,6 +227,7 @@ def creditor_detail_view(request, pk):
             if transaction.transaction_type == Transaction.BORROW:
                 fresh_start(request, creditor, transaction.amount, transaction.date)
             warn_if_overpaid(request, creditor.name, creditor.remaining)
+            warn_if_not_yet(request, transaction.date)
             if transaction.transaction_type == Transaction.REPAY:
                 warn_if_short(request, transaction.wallet_id)
             return redirect("creditor_detail", pk=pk)
@@ -428,7 +432,7 @@ def creditor_import_view(request):
         since = rows.date(row, line, "date", "opening date")
         creditor = Creditor.objects.create(
             user=request.user, name=name, name_bn=" ".join(rows.value(row, "name in bangla", "name_bn", "bangla name").split())[:200],
-            phone=rows.value(row, "phone"), note=rows.value(row, "note"), category=category,
+            phone=rows.value(row, "phone"), pay_to=pay_to.tidy(rows.value(row, "where to send the money", "pay_to"))[:300], note=rows.value(row, "note"), category=category,
             due_date=rows.date(row, line, "due date", "due_date"),
         )
         serials.imported(creditor, rows.value(row, "serial number", "serial", "serial no"))
@@ -458,6 +462,7 @@ def transaction_edit_view(request, pk):
             form.save()
             messages.success(request, _("Transaction updated."))
             warn_if_overpaid(request, creditor.name, creditor.remaining)
+            warn_if_not_yet(request, transaction.date)
             if transaction.transaction_type == Transaction.REPAY:
                 warn_if_short(request, transaction.wallet_id)
             return redirect("creditor_detail", pk=creditor.pk)

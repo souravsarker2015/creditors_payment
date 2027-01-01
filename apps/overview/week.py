@@ -5,7 +5,7 @@ Nothing is kept for this page. It's put together from what the other pages alrea
   * loans, shop dues, installments, samity payments, big costs, card bills, regular income and spending, days people gave (overview/upcoming.forecast);
   * card merchants who should give back, or said they would, by then (overview/remind);
   * things to look at, without an amount: steps of the card plan, a bill the bank's statement has come for, balances nobody has
-    checked for a while (as the bell asks).
+    checked for a while (as the bell asks), members who haven't paid into a samity you run, things that should go back.
 A merchant's money is card money that goes back to the cards: it's shown, but not in "To come in".
 """
 from dataclasses import dataclass
@@ -76,6 +76,8 @@ def _looks(user, today):
     from apps.cards import services as sv
     from apps.cards.held import saved_plan
     from apps.cards.views import _today_steps
+    from apps.debtors.things import due_now
+    from apps.goals.samity_run import running as samity_running
     from apps.wallets.check import overdue, sooner
 
     states, data = sv.states(user, today), saved_plan(user)
@@ -91,6 +93,15 @@ def _looks(user, today):
             url = reverse("card_bill_check", args=[st.card.pk, b.date.isoformat()])
             yield Do(today, _("%(card)s: does the bill match the bank's?") % {"card": st.card.name}, _("The statement of %(d)s has come by now") % {"d": date_format(b.date, "j M")},
                      url, "doc-check", act=_("Check the bill"), act_url=url)
+    for b in samity_running(user, today):
+        if b.unpaid:
+            url = reverse("samity_members", args=[b.s.pk])
+            yield Do(today, ngettext("%(title)s: %(n)s member hasn't paid yet", "%(title)s: %(n)s members haven't paid yet", len(b.unpaid)) % {"title": b.s.name, "n": len(b.unpaid)},
+                     _("A samity you run"), url, "users", act=_("Remind them"), act_url=url)
+    for t in due_now(user, today, DAYS):
+        lent = t.way == t.LENT
+        yield Do(max(t.due, today), t.thing, (_("%(name)s should give it back") if lent else _("To give back to %(name)s")) % {"name": t.name}, reverse("thing_list"), "wrench", late=t.due < today,
+                 act=_("Ask for it") if lent else _("See it"), act_url=reverse("thing_list"))
     found = overdue(user, today, ServerSettings.current().balance_check_days)
     if found:
         yield Do(today, _("Check your balances"), _("Last checked on %(d)s") % {"d": date_format(found[0], "j M")} if found[1] else _("Never checked yet"),

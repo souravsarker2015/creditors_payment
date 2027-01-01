@@ -33,6 +33,7 @@
         <div><dt>{% if st.by_turns %}{% translate "Your turn" %}{% else %}{% translate "It ends" %}{% endif %}</dt><dd>{% if not st.by_turns %}{% if st.last_day %}{{ st.last_day|date:"j M Y" }}{% else %}{% translate "Nobody has said" %}{% endif %}{% elif st.my_turn %}{{ st.my_turn.day|date:"j M Y" }}{% elif st.unknown %}{% translate "By lottery" %}{% else %}{% translate "You've had it" %}{% endif %}</dd></div>
       </dl>
       {% if st.next_day %}<a href="{% url 'samity_detail' st.s.pk %}?record=PAY&amp;amount={{ st.next_amount|floatformat:'2u' }}#record" class="btn {% if st.late %}btn-primary{% else %}btn-soft{% endif %} btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid in" %}</a>{% endif %}
+      {% if st.board.unpaid %}<a href="{% url 'samity_members' st.s.pk %}" class="link smr-link">{% include "partials/icon.html" with name="users" %}{% blocktranslate count n=st.board.unpaid|length %}{{ n }} member hasn't paid yet{% plural %}{{ n }} members haven't paid yet{% endblocktranslate %}</a>{% endif %}
     </li>
     {% endfor %}
   </ul>

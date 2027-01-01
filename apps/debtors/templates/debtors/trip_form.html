@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Back" %}</a>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{% translate "A name, the day, and who is coming. The bills come later." %}</p>
+  </div></header>
+  <form method="post" class="card" novalidate x-data="peopleRows">{% csrf_token %}
+    <div class="card-body form-stack">
+      {% if wrong %}<div class="form-errors"><p>{{ wrong }}</p></div>{% endif %}
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.date %}
+      <div class="field"><span class="label">{% translate "Who is in it with you?" %}</span>
+        {% translate "Counts as" as unit %}{% include "partials/people_rows.html" %}
+        <p class="help">{% translate "A family of three that shares everything? Write one name that counts as 3." %}</p></div>
+      <div class="field"><label class="label" for="trp-me">{% translate "And you count as" %}</label><input class="form-input trp-me" id="trp-me" name="my_heads" type="number" inputmode="numeric" min="1" max="20" value="{{ my_heads }}"></div>
+      <details class="more-fold"{% if form.note.value %} open{% endif %}><summary>{% include "partials/icon.html" with name="chevron-right" %}{% translate "Note" %}</summary><div class="form-stack">{% include "partials/field.html" with field=form.note %}</div></details>
+    </div>
+    <div class="card-footer form-actions"><a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% if trip %}{% translate "Save" %}{% else %}{% translate "Start" context "a trip" %}{% endif %}</button></div>
+  </form>
+</div>
+{{ state|json_script:"ppl-state" }}
+{% endblock %}
+{% block extra_js %}{% include "partials/people_rows_js.html" %}{% endblock %}

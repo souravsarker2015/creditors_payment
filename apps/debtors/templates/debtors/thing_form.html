@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+{% translate "A book, a tool, a charger. Who has it, and since when." as subtitle %}{% include "partials/form_page.html" %}
+<datalist id="thing-people">{% for n in names %}<option value="{{ n }}"></option>{% endfor %}</datalist>
+{% if t %}<div class="page-narrow"><div class="wr-end"><span></span><form method="post" action="{% url 'thing_delete' t.pk %}" data-confirm="{% translate "Delete this? You can bring it back from Recently deleted." %}">{% csrf_token %}<button class="btn btn-ghost is-danger">{% include "partials/icon.html" with name="trash" %}{% translate "Delete" %}</button></form></div></div>{% endif %}
+{% endblock %}

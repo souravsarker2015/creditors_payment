@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BigCost, GoalEntry, Samity, SamityEntry, SavingsGoal
+from .models import BigCost, GoalEntry, Samity, SamityEntry, SamityMember, SavingsGoal
 
 
 class GoalEntryInline(admin.TabularInline):
@@ -20,11 +20,16 @@ class SamityEntryInline(admin.TabularInline):
     extra = 0
 
 
+class SamityMemberInline(admin.TabularInline):
+    model = SamityMember
+    extra = 0
+
+
 @admin.register(Samity)
 class SamityAdmin(admin.ModelAdmin):
     list_display = ("name", "user", "kind", "amount", "shares", "members", "is_active")
     list_filter = ("kind", "is_active")
-    inlines = [SamityEntryInline]
+    inlines = [SamityMemberInline, SamityEntryInline]
 
 
 @admin.register(BigCost)

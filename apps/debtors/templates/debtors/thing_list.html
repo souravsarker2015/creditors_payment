@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Things lent" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <h1 class="page-title">{% translate "Things lent" %}</h1>
+      <p class="page-subtitle">{% translate "Not money: who has your book, your drill, your charger, and what you have of theirs." %}</p>
+    </div>
+    {% if any %}<div class="page-actions"><a href="{% url 'thing_new' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Write one down" %}</a></div>{% endif %}
+  </header>
+  {% if not any %}
+  <div class="card"><div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="wrench" %}</div>
+    <h3 class="empty-title">{% translate "Who has your umbrella?" %}</h3>
+    <p class="empty-text">{% translate "Write it down the moment you hand it over. A month later you'll know who has it, and a friendly message is ready to ask for it." %}</p>
+    <a href="{% url 'thing_new' %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "Write one down" %}</a></div></div>
+  {% elif not groups %}<div class="card"><div class="empty is-plain"><p class="empty-text">{% translate "Everything is back where it belongs." %}</p></div></div>{% endif %}
+
+  {% for way, name, rows in groups %}
+  <section class="card"><div class="card-header"><h2 class="card-title">{{ name }} <small class="thg-n">{{ rows|length }}</small></h2>{% if forloop.first %}{% include "partials/say_in.html" %}{% endif %}</div>
+    <ul class="wr-list">{% for t in rows %}<li>
+      {% if t.photo %}<a class="wr-thumb" href="{% url 'receipt_view' 'thing' t.pk %}" target="_blank" rel="noopener" aria-label="{% translate 'See the photo' %}">{% if t.photo.name|slice:"-4:"|lower == ".pdf" %}{% include "partials/icon.html" with name="note" %}{% else %}<img src="{% url 'receipt_view' 'thing' t.pk %}?small=1" alt="" loading="lazy" width="56" height="56">{% endif %}</a>{% else %}<span class="wr-thumb" aria-hidden="true">{% include "partials/icon.html" with name="wrench" %}</span>{% endif %}
+      <div class="wr-main"><p class="wr-name"><a href="{% url 'thing_edit' t.pk %}">{{ t.thing }}</a></p>
+        <p class="thg-who">{{ t.name }} · {% if t.days == 0 %}{% translate "since today" %}{% else %}{% blocktranslate count n=t.days with d=t.since|date:"j M Y" %}since {{ d }}, {{ n }} day{% plural %}since {{ d }}, {{ n }} days{% endblocktranslate %}{% endif %}</p>
+        {% if t.due %}<p class="thg-due"{% if t.late %} data-tone="critical"{% endif %}>{% if t.late %}{% blocktranslate count n=t.late_days with d=t.due|date:"j M" %}Should be back by {{ d }}, {{ n }} day ago{% plural %}Should be back by {{ d }}, {{ n }} days ago{% endblocktranslate %}{% elif t.due == today %}{% translate "Should be back today" %}{% else %}{% blocktranslate with d=t.due|date:"j M Y" %}Back by {{ d }}{% endblocktranslate %}{% endif %}</p>{% endif %}
+        {% if t.worth or t.note %}<p class="wr-meta">{% if t.worth %}{% blocktranslate with a=t.worth|money %}worth {{ a }}{% endblocktranslate %}{% endif %}{% if t.worth and t.note %} · {% endif %}{{ t.note }}</p>{% endif %}
+        <div class="spb-acts">
+          <form method="post" action="{% url 'thing_back' t.pk %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="check" %}{% if way == "LENT" %}{% translate "I got it back" %}{% else %}{% translate "I gave it back" %}{% endif %}</button></form>
+          <a href="{{ t.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="chat" %}{% if way == "LENT" %}{% translate "Ask for it" %}{% else %}{% translate "Tell them" %}{% endif %}</a>
+          {% if t.message.number %}<a href="{{ t.message.sms }}" class="btn btn-ghost btn-sm">{% translate "SMS" %}</a>{% endif %}</div>
+        <details class="spb-text"><summary>{% translate "See the message" %}</summary><p>{{ t.message.text }}</p></details></div></li>{% endfor %}</ul></section>
+  {% endfor %}
+
+  {% if back %}<details class="card wr-group"{% if not groups %} open{% endif %}><summary><h2 class="card-title">{% translate "Came back" %}</h2><span>{{ back_n }}</span>{% include "partials/icon.html" with name="chevron-right" %}</summary>
+    <ul class="ledger">{% for t in back %}<li class="ledger-row"><div class="ledger-main"><p class="ledger-title"><a href="{% url 'thing_edit' t.pk %}">{{ t.thing }}</a></p><p class="ledger-meta">{{ t.name }} · {{ t.since|date:"j M Y" }} – {{ t.back_on|date:"j M Y" }}</p></div>
+      <form method="post" action="{% url 'thing_back' t.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% translate "Not back after all" %}</button></form></li>{% endfor %}</ul></details>{% endif %}
+  {% if out %}<p class="help"><a href="{% url 'message_words' %}" class="link">{% translate "Write the message in your own words" %}</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 import datetime
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Sum, Q
 from django.contrib.auth.models import User
@@ -241,3 +242,121 @@ class SplitShare(models.Model):
 
     def __str__(self):
         return f"{self.name} ৳{self.amount}"
+
+
+class Trip(models.Model):
+    """Several people, many bills, each paid by whoever had the money at hand (trips.py). Nothing of it is in your own books until you
+    finish it: then your part is a spend, and what's between you and the others goes to your debtors or creditors (TripRecord)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="trips")
+    title = models.CharField(_("What do you call it?"), max_length=120)
+    date = models.DateField(_("It starts on"))
+    note = models.TextField(_("Note"), blank=True, default="")
+    done_on = models.DateField(_("Finished on"), null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("trip"), _("trips")
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return self.title
+
+
+class TripPerson(models.Model):
+    """One on a trip; `me` is you. `heads`: how many they pay for when a bill is split equally (a family of three: 3)."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="people")
+    name = models.CharField(_("Name"), max_length=200)
+    me = models.BooleanField(_("It's me"), default=False)
+    heads = models.PositiveSmallIntegerField(_("Counts as"), default=1, validators=[MinValueValidator(1), MaxValueValidator(20)])
+    phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("person on a trip"), _("people on trips")
+        ordering = ["-me", "pk"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def user_id(self):                             # whose own words the message is in (core/mywords.py)
+        return self.trip.user_id
+
+
+class TripBill(models.Model):
+    """One thing paid for on a trip, by one of them."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="bills")
+    title = models.CharField(_("What was it for?"), max_length=120)
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[above_zero])
+    date = models.DateField(_("Date"))
+    payer = models.ForeignKey(TripPerson, on_delete=models.CASCADE, related_name="paid_bills", verbose_name=_("Who paid"))
+    even = models.BooleanField(_("Split equally"), default=True)
+    receipt = models.FileField(_("Photo of the bill"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("trip bill"), _("trip bills")
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.title} ৳{self.amount}"
+
+
+class TripShare(models.Model):
+    """One person's part of a trip's bill."""
+
+    bill = models.ForeignKey(TripBill, on_delete=models.CASCADE, related_name="shares")
+    person = models.ForeignKey(TripPerson, on_delete=models.CASCADE, related_name="shares", verbose_name=_("Person"))
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, validators=[above_zero])
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("part of a trip's bill"), _("parts of trips' bills")
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["bill", "person"], name="trip_share_once")]
+
+    def __str__(self):
+        return f"{self.person} ৳{self.amount}"
+
+
+class TripRecord(models.Model):
+    """What finishing a trip wrote in your books: one of the three each. Opening the trip again deletes them."""
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="records")
+    expense = models.ForeignKey("expense.Expense", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Expense"))
+    lent = models.ForeignKey(Transaction, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Lent"))
+    borrowed = models.ForeignKey("creditors.Transaction", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Borrowed"))
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("trip record"), _("trip records")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return str(self.expense or self.lent or self.borrowed or self.pk)
+
+
+class LentThing(models.Model):
+    """Not money: a book, a drill, a charger somebody has of yours, or you have of theirs (things.py)."""
+
+    LENT, BORROWED = "LENT", "BORROWED"
+    WAYS = [(LENT, _("They have mine")), (BORROWED, _("I have theirs"))]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lent_things")
+    way = models.CharField(_("Who has it?"), max_length=8, choices=WAYS, default=LENT)
+    thing = models.CharField(_("What is it?"), max_length=120)
+    name = models.CharField(_("Who?"), max_length=200)
+    phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+    since = models.DateField(_("Since"))
+    due = models.DateField(_("Back by"), null=True, blank=True)
+    back_on = models.DateField(_("Came back on"), null=True, blank=True)
+    worth = models.DecimalField(_("What it's worth"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[above_zero])
+    photo = models.FileField(_("Photo of it"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    note = models.TextField(_("Note"), blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("thing lent"), _("things lent")
+        ordering = ["since", "pk"]
+
+    def __str__(self):
+        return f"{self.thing} · {self.name}"

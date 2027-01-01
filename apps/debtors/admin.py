@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce
 
 from apps.core.templatetags.ui import bd_number
 
-from .models import Debtor, DebtorCategory, Transaction
+from .models import Debtor, DebtorCategory, LentThing, Transaction, Trip, TripBill, TripPerson
 
 
 class TransactionInline(admin.TabularInline):
@@ -90,3 +90,27 @@ class DebtorCategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "user", "code", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name", "user__username")
+
+
+class TripPersonInline(admin.TabularInline):
+    model = TripPerson
+    extra = 0
+
+
+class TripBillInline(admin.TabularInline):
+    model = TripBill
+    extra = 0
+
+
+@admin.register(Trip)
+class TripAdmin(admin.ModelAdmin):
+    list_display = ("title", "user", "date", "done_on")
+    search_fields = ("title", "user__username")
+    inlines = [TripPersonInline, TripBillInline]
+
+
+@admin.register(LentThing)
+class LentThingAdmin(admin.ModelAdmin):
+    list_display = ("thing", "name", "way", "user", "since", "due", "back_on")
+    list_filter = ("way",)
+    search_fields = ("thing", "name", "user__username")

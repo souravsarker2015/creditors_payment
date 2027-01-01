@@ -55,6 +55,8 @@
     </div>
   </dl>
 
+  {% url 'household_member_edit' member.pk as their_edit %}{% include "partials/pay_to.html" with person=member edit_url=their_edit remaining=balance_due %}
+
   <div class="detail-grid">
     <section class="card">
       <div class="card-header">

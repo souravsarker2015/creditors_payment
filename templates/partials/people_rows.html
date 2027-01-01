@@ -1,0 +1,17 @@
+{% load i18n %}{% comment %}
+A list of people to write: name, phone and one small number each (posted as the lists `id`, `name`, `phone`, `unit`). Needs: state ({"people", "known"?, "mine"?,
+"all"?, "say"?}) put on the page with json_script "ppl-state", unit (what the number is), and partials/people_rows_js.html in extra_js. Inside x-data="peopleRows".
+{% endcomment %}
+<div class="ppl">
+  <div class="spb-chips" role="group" aria-label="{% translate 'People you know' %}" x-show="offered.length"><template x-for="d in offered" :key="d.name"><button type="button" class="chip" @click="take(d)">{% include "partials/icon.html" with name="plus" %}<span x-text="d.name"></span></button></template></div>
+  <ol class="ppl-rows">
+    <template x-for="(p, i) in people" :key="p.key"><li>
+      <input type="hidden" name="id" :value="p.id">
+      <input class="form-input ppl-name" name="name" maxlength="120" x-model="p.name" :id="'ppl-' + p.key" @keydown.enter.prevent="next(i)" aria-label="{% translate 'Name' %}" placeholder="{% translate 'Name' %}" autocomplete="off">
+      <button type="button" class="icon-btn" @click="people.splice(i, 1)" aria-label="{% translate 'Take off the list' %}">{% include "partials/icon.html" with name="x" %}</button>
+      <input class="form-input ppl-phone" name="phone" type="tel" inputmode="tel" maxlength="20" x-model="p.phone" aria-label="{% translate 'Phone' %}" placeholder="{% translate 'Phone' %}" autocomplete="off">
+      <label class="ppl-unit"><span>{{ unit }}</span><input class="form-input" name="unit" type="number" inputmode="numeric" min="1" max="20" x-model="p.unit"></label></li></template>
+  </ol>
+  <button type="button" class="btn btn-secondary" @click="add()">{% include "partials/icon.html" with name="plus" %}{% translate "One more" %}</button>
+  <p class="help" aria-live="polite" x-show="say" x-text="say"></p>
+</div>

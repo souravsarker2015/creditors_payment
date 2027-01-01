@@ -18,6 +18,8 @@
 
 Starter ক্যাটাগরি: Grocery, Pharmacy, Vegetable & Fruit, Bakery, Hardware Store, Clothing, Electronics, Stationery, Restaurant, Other।
 
+[টাকা কোথায় পাঠাবেন](pay-to.md): `pay_to` ঘরে তাঁর বিকাশ বা ব্যাংক নম্বর, পাতায় কপি করার বোতামসহ (১ জানুয়ারি ২০২৭)।
+
 ## বিজনেস লজিক
 
 - `remaining = মোট PURCHASE − মোট PAYMENT`

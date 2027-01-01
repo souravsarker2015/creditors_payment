@@ -1,0 +1,3 @@
+{% load i18n ui %}{# More was paid than was owed (core/overpaid.py). Needs: over, url (their own page). #}
+{% if over %}<div class="callout ovp" data-tone="warn">{% include "partials/icon.html" with name="info" %}
+  <div><p>{{ over.say }}</p>{% if over.button %}<a href="{{ url }}?{{ over.query }}#record" class="btn btn-secondary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{{ over.button }}</a>{% endif %}</div></div>{% endif %}

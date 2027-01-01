@@ -67069,3 +67069,1091 @@ msgstr "বড় অঙ্কের টাকা ধার দিচ্ছি�
 
 msgid "Yes. Open that person and tap “Make a loan paper to sign”. It's one page to print and sign, and you can keep a photo of the signed paper."
 msgstr "হ্যাঁ। সেই মানুষের পাতা খুলে “সই করার ধারের কাগজ বানান” ট্যাপ করুন। এক পাতার কাগজ, ছাপিয়ে সই করবেন, আর সই করা কাগজের ছবিও রাখতে পারবেন।"
+
+msgid "In the bell of whoever ticks who has paid, with a reminder ready for each. 0: never."
+msgstr "যিনি কে দিলো টিক দেন তাঁর ঘণ্টায় আসে, প্রত্যেকের জন্য মনে করানোর মেসেজ তৈরি থাকে। 0: কখনো না।"
+
+msgid "“Things lent”: again each time as many days go by. One with a day given is asked about on that day. 0: only those."
+msgstr "“ধার দেওয়া জিনিস”: প্রতি এত দিন পরপর আবার জানাবে। যেটার দিন দেওয়া আছে সেটা সেই দিনে। 0: শুধু দিন দেওয়াগুলো।"
+
+msgid "Say who hasn't paid into a samity you run, this many days after the payment day"
+msgstr "আপনি চালান এমন সমিতিতে কে দেয়নি, জমার দিনের এত দিন পর জানাবে"
+
+msgid "Ask about a thing you lent with no day given, after this many days"
+msgstr "দিন ঠিক না করে দেওয়া জিনিসের কথা এত দিন পর মনে করাবে"
+
+msgid "Whose occasion"
+msgstr "কার অনুষ্ঠান"
+
+msgid "Money or a thing?"
+msgstr "টাকা না জিনিস?"
+
+msgid "What was it?"
+msgstr "কী ছিল?"
+
+msgid "person in the gift book"
+msgstr "উপহারের খাতার মানুষ"
+
+msgid "people in the gift book"
+msgstr "উপহারের খাতার মানুষ"
+
+msgid "I gave"
+msgstr "দিয়েছি"
+
+msgid "I got"
+msgstr "পেয়েছি"
+
+msgid "A thing"
+msgstr "জিনিস"
+
+msgid "Wedding"
+msgstr "বিয়ে"
+
+msgid "Gaye holud"
+msgstr "গায়ে হলুদ"
+
+msgid "Birthday"
+msgstr "জন্মদিন"
+
+msgid "Akika"
+msgstr "আকিকা"
+
+msgid "New baby"
+msgstr "নতুন বাবু"
+
+msgid "Eid"
+msgstr "ঈদ"
+
+msgid "Puja"
+msgstr "পূজা"
+
+msgid "New house"
+msgstr "নতুন বাড়ি"
+
+msgid "A visit"
+msgstr "বেড়াতে যাওয়া"
+
+msgid "Contribution"
+msgstr "অনুদান"
+
+msgid "gift"
+msgstr "উপহার"
+
+msgid "gifts"
+msgstr "উপহার"
+
+msgid "Trips and shared costs"
+msgstr "ট্যুর ও ভাগের খরচ"
+
+msgid "Things lent"
+msgstr "ধার দেওয়া জিনিস"
+
+msgid "Gift book"
+msgstr "উপহারের খাতা"
+
+msgid "Trips"
+msgstr "ট্যুর"
+
+msgid "Several people, many bills: who gives whom at the end, in the fewest payments"
+msgstr "কয়েকজন, অনেক বিল: শেষে কে কাকে দেবে, সবচেয়ে কম লেনদেনে"
+
+msgid "Who has your book, drill or charger, and what you have of theirs"
+msgstr "আপনার বই, ড্রিল বা চার্জার কার কাছে, আর আপনার কাছে কার কী আছে"
+
+msgid "Add a gift"
+msgstr "উপহার লিখুন"
+
+msgid "What you gave and got at weddings, birthdays and Eid"
+msgstr "বিয়ে, জন্মদিন, ঈদে কী দিয়েছেন আর কী পেয়েছেন"
+
+msgid "Write a gift down"
+msgstr "উপহার লিখে রাখুন"
+
+msgid "What you give, or what came to your own occasion"
+msgstr "যা দিচ্ছেন, বা আপনার অনুষ্ঠানে যা এসেছে"
+
+msgid "Cox's Bazar"
+msgstr "কক্সবাজার"
+
+msgid "Drill machine"
+msgstr "ড্রিল মেশিন"
+
+msgid "Your part of a trip"
+msgstr "ট্যুরে আপনার ভাগ"
+
+msgid "To each one who has something to give at the end (“Trips and shared costs”)"
+msgstr "শেষে যার যার কিছু দেওয়ার আছে তাকে (“ট্যুর ও ভাগের খরচ”)"
+
+msgid "Your samity payment"
+msgstr "আপনার সমিতির জমা"
+
+msgid "To a member who hasn't paid, of a samity you run"
+msgstr "আপনি চালান এমন সমিতির যে সদস্য এখনো দেননি তাকে"
+
+msgid "Asking for your thing back"
+msgstr "নিজের জিনিস ফেরত চাওয়া"
+
+msgid "To somebody who has your book, drill or charger (“Things lent”)"
+msgstr "যার কাছে আপনার বই, ড্রিল বা চার্জার আছে তাকে (“ধার দেওয়া জিনিস”)"
+
+msgid "Office samity"
+msgstr "অফিসের সমিতি"
+
+msgid "Trip"
+msgstr "ট্যুর"
+
+msgid "It starts on"
+msgstr "শুরু হবে"
+
+msgid "It's me"
+msgstr "এটা আমি"
+
+msgid "Counts as"
+msgstr "কয়জন"
+
+msgid "Split equally"
+msgstr "সমান ভাগ"
+
+msgid "Who has it?"
+msgstr "কার কাছে আছে?"
+
+msgid "Who?"
+msgstr "কে?"
+
+msgid "Since"
+msgstr "কবে থেকে"
+
+msgid "Came back on"
+msgstr "ফেরত এসেছে"
+
+msgid "What it's worth"
+msgstr "দাম কত"
+
+msgid "Photo of it"
+msgstr "জিনিসটার ছবি"
+
+msgid "trip"
+msgstr "ট্যুর"
+
+msgid "trips"
+msgstr "ট্যুর"
+
+msgid "person on a trip"
+msgstr "ট্যুরের মানুষ"
+
+msgid "people on trips"
+msgstr "ট্যুরের মানুষ"
+
+msgid "trip bill"
+msgstr "ট্যুরের বিল"
+
+msgid "trip bills"
+msgstr "ট্যুরের বিল"
+
+msgid "part of a trip's bill"
+msgstr "ট্যুরের বিলের ভাগ"
+
+msgid "parts of trips' bills"
+msgstr "ট্যুরের বিলের ভাগ"
+
+msgid "trip record"
+msgstr "ট্যুরের হিসাব"
+
+msgid "trip records"
+msgstr "ট্যুরের হিসাব"
+
+msgid "They have mine"
+msgstr "আমার জিনিস ওদের কাছে"
+
+msgid "I have theirs"
+msgstr "ওদের জিনিস আমার কাছে"
+
+msgid "thing lent"
+msgstr "ধার দেওয়া জিনিস"
+
+msgid "things lent"
+msgstr "ধার দেওয়া জিনিস"
+
+msgid "I run this samity"
+msgstr "এই সমিতি আমি চালাই"
+
+msgid "Count who paid from payment number"
+msgstr "কত নম্বর জমা থেকে হিসাব"
+
+msgid "Shares"
+msgstr "শেয়ার"
+
+msgid "Payment number"
+msgstr "জমার নম্বর"
+
+msgid "You collect from the others: tick who has paid each time, and remind those who haven't."
+msgstr "আপনি সবার টাকা তোলেন: প্রতিবার কে দিলো টিক দিন, যে দেয়নি তাকে মনে করান।"
+
+msgid "samity member"
+msgstr "সমিতির সদস্য"
+
+msgid "samity members"
+msgstr "সমিতির সদস্য"
+
+msgid "samity tick"
+msgstr "সমিতির টিক"
+
+msgid "samity ticks"
+msgstr "সমিতির টিক"
+
+msgid "All the others have paid"
+msgstr "বাকি সবাই দিয়েছে"
+
+msgid "%(d)s: %(a)s of %(b)s. Tick who pays, remind who hasn't."
+msgstr "%(d)s: %(b)s জনের মধ্যে %(a)s জন। যে দেয় টিক দিন, যে দেয়নি তাকে মনে করান।"
+
+msgid "Who is in it with you?"
+msgstr "আপনার সাথে আর কে কে আছে?"
+
+msgid "Write the names once. Then you tick who has paid each time."
+msgstr "নামগুলো একবার লিখুন। তারপর প্রতিবার শুধু টিক দেবেন কে দিলো।"
+
+msgid "Do you run this samity?"
+msgstr "এই সমিতি কি আপনি চালান?"
+
+msgid "Tick who has paid each time, with a reminder ready for those who haven't."
+msgstr "প্রতিবার কে দিলো টিক দিন; যে দেয়নি তার জন্য মেসেজ তৈরি থাকবে।"
+
+msgid "A samity you run"
+msgstr "আপনার চালানো সমিতি"
+
+msgid "%(name)s should give it back"
+msgstr "%(name)s ফেরত দেওয়ার কথা"
+
+msgid "To give back to %(name)s"
+msgstr "%(name)s-কে ফেরত দিতে হবে"
+
+msgid "Ask for it"
+msgstr "ফেরত চান"
+
+msgid "See it"
+msgstr "দেখুন"
+
+msgid "They have your %(t)s"
+msgstr "আপনার “%(t)s” ওনার কাছে"
+
+msgid "You have their %(t)s"
+msgstr "ওনার “%(t)s” আপনার কাছে"
+
+msgid "since %(d)s"
+msgstr "%(d)s থেকে"
+
+msgid "What you gave becomes a spend; money you got goes to your contributors. Tick it only if it isn't written there already."
+msgstr "যা দিয়েছেন তা খরচে যাবে; যে টাকা পেয়েছেন তা অনুদানে যাবে। ওখানে আগে লেখা না থাকলেই টিক দিন।"
+
+msgid "Gift for %(what)s (%(name)s)"
+msgstr "উপহার: %(what)s (%(name)s)"
+
+msgid "Gift at %(what)s (%(name)s)"
+msgstr "উপহার পেয়েছি: %(what)s (%(name)s)"
+
+msgid "Write it in my books too"
+msgstr "আমার হিসাবেও লিখুন"
+
+msgid "The same name on each gift puts them on one list, with a total."
+msgstr "প্রতিটি উপহারে একই নাম দিলে সব এক তালিকায় আসবে, মোটসহ।"
+
+msgid "Where the money came from, or went to."
+msgstr "টাকাটা কোথা থেকে গেছে, বা কোথায় এসেছে।"
+
+msgid "Occasion"
+msgstr "অনুষ্ঠান"
+
+msgid "What was given and what was got."
+msgstr "কী দেওয়া হয়েছে আর কী পাওয়া গেছে।"
+
+msgid "Deleted, and its record in your books too."
+msgstr "মুছে গেছে, আপনার হিসাবের লেখাটাও।"
+
+msgid "The gift is deleted."
+msgstr "উপহারটা মুছে গেছে।"
+
+msgid "Photo, a note"
+msgstr "ছবি, নোট"
+
+msgid "A price is needed to write it in your books."
+msgstr "হিসাবে লিখতে হলে দাম লাগবে।"
+
+msgid "Change the gift"
+msgstr "উপহার বদলান"
+
+msgid "This name is in the book already."
+msgstr "এই নাম খাতায় আগেই আছে।"
+
+msgid "How much was it?"
+msgstr "কত টাকা?"
+
+msgid "Gave you more"
+msgstr "বেশি দিয়েছে"
+
+msgid "You gave more"
+msgstr "আপনি বেশি দিয়েছেন"
+
+msgid "Last time they gave you %(what)s: %(title)s, %(date)s."
+msgstr "গতবার ওনারা আপনাকে দিয়েছিলেন %(what)s: %(title)s, %(date)s।"
+
+msgid "In all you gave %(a)s and got %(b)s."
+msgstr "সব মিলিয়ে দিয়েছেন %(a)s, পেয়েছেন %(b)s।"
+
+msgid "A name, or a family"
+msgstr "একজনের নাম, বা পরিবারের"
+
+msgid "e.g. Our wedding, Karim's daughter"
+msgstr "যেমন আমাদের বিয়ে, করিমের মেয়ে"
+
+msgid "e.g. A sari, a dinner set"
+msgstr "যেমন শাড়ি, ডিনার সেট"
+
+msgid "%(what)s for %(name)s is in the book."
+msgstr "%(name)s-এর জন্য %(what)s খাতায় লেখা হলো।"
+
+msgid "%(what)s from %(name)s is in the book."
+msgstr "%(name)s-এর দেওয়া %(what)s খাতায় লেখা হলো।"
+
+msgid "e.g. uncle's side, lives in Cumilla"
+msgstr "যেমন মামার দিকের, কুমিল্লায় থাকেন"
+
+msgid "in your books"
+msgstr "হিসাবে আছে"
+
+msgid "photo"
+msgstr "ছবি"
+
+msgid "Delete this gift, and its record in your books? You can bring them back from Recently deleted."
+msgstr "উপহারটা আর হিসাবের লেখাটা মুছবেন? “সম্প্রতি মোছা” থেকে ফিরিয়ে আনা যাবে।"
+
+msgid "Delete this? You can bring it back from Recently deleted."
+msgstr "মুছে ফেলবেন? “সম্প্রতি মোছা” থেকে ফিরিয়ে আনা যাবে।"
+
+msgid "What you gave and what you got at weddings, birthdays and Eid, so you know what to give back."
+msgstr "বিয়ে, জন্মদিন আর ঈদে কী দিয়েছেন আর কী পেয়েছেন, যাতে জানেন ফিরতি কত দেবেন।"
+
+msgid "Invited to a wedding?"
+msgstr "বিয়ের দাওয়াত পেয়েছেন?"
+
+msgid "Write what you give, and what came to your own. Next time a card comes from them, you open this and see what they gave you."
+msgstr "যা দিচ্ছেন লিখুন, আপনার অনুষ্ঠানে যা এসেছে তাও। পরে ওনাদের কার্ড এলে এখানে দেখে নেবেন ওনারা কত দিয়েছিলেন।"
+
+msgid "Many envelopes from one day? After the first, “Save, and another” keeps the occasion: only the name and the amount are left."
+msgstr "এক দিনে অনেক খাম? প্রথমটার পর “সেভ করে আরেকটা” চাপলে অনুষ্ঠান থেকে যায়: শুধু নাম আর টাকা লিখবেন।"
+
+msgid "Occasions"
+msgstr "অনুষ্ঠান"
+
+msgid "Find by name"
+msgstr "নাম দিয়ে খুঁজুন"
+
+msgid "gave %(a)s, got %(b)s"
+msgstr "দিয়েছেন %(a)s, পেয়েছেন %(b)s"
+
+msgid "they gave more"
+msgstr "ওনারা বেশি"
+
+msgid "you gave more"
+msgstr "আপনি বেশি"
+
+msgid "Nobody here."
+msgstr "এখানে কেউ নেই।"
+
+msgid "and gave %(a)s"
+msgstr "আর দিয়েছেন %(a)s"
+
+msgid "All the gifts"
+msgstr "সব উপহার"
+
+msgid "For your memory: nobody else sees it."
+msgstr "আপনার মনে রাখার জন্য: আর কেউ দেখে না।"
+
+msgid "Give the same"
+msgstr "সমান দিন"
+
+msgid "Save, and another"
+msgstr "সেভ করে আরেকটা"
+
+msgid "Another gift"
+msgstr "আরেকটা উপহার"
+
+msgid "They gave you more"
+msgstr "ওনারা আপনাকে বেশি দিয়েছেন"
+
+msgid "You gave them more"
+msgstr "আপনি ওনাদের বেশি দিয়েছেন"
+
+msgid "The same both ways"
+msgstr "দুই দিকেই সমান"
+
+msgid "No gifts now"
+msgstr "এখন কোনো উপহার নেই"
+
+msgid "You gave %(a)s and got %(b)s."
+msgstr "দিয়েছেন %(a)s, পেয়েছেন %(b)s।"
+
+msgid "And got, without a price: %(t)s."
+msgstr "আর পেয়েছেন, দাম লেখা নেই: %(t)s।"
+
+msgid "Write at least one name."
+msgstr "অন্তত একটা নাম লিখুন।"
+
+msgid "A book, a tool, a charger. Who has it, and since when."
+msgstr "বই, যন্ত্রপাতি, চার্জার। কার কাছে আছে, কবে থেকে।"
+
+msgid "Not money: who has your book, your drill, your charger, and what you have of theirs."
+msgstr "টাকা নয়: আপনার বই, ড্রিল, চার্জার কার কাছে, আর আপনার কাছে কার কী আছে।"
+
+msgid "Write one down"
+msgstr "একটা লিখে রাখুন"
+
+msgid "Who has your umbrella?"
+msgstr "আপনার ছাতাটা কার কাছে?"
+
+msgid "Write it down the moment you hand it over. A month later you'll know who has it, and a friendly message is ready to ask for it."
+msgstr "দেওয়ার সময়ই লিখে রাখুন। এক মাস পরেও জানবেন কার কাছে আছে, ফেরত চাওয়ার ভদ্র মেসেজও তৈরি থাকবে।"
+
+msgid "Everything is back where it belongs."
+msgstr "সব জিনিস যার যার কাছে ফিরে এসেছে।"
+
+msgid "since today"
+msgstr "আজ থেকে"
+
+msgid "Should be back today"
+msgstr "আজ ফেরত আসার কথা"
+
+msgid "Back by %(d)s"
+msgstr "%(d)s-এর মধ্যে ফেরত"
+
+msgid "worth %(a)s"
+msgstr "দাম %(a)s"
+
+msgid "I gave it back"
+msgstr "ফেরত দিয়েছি"
+
+msgid "Not back after all"
+msgstr "আসলে ফেরত আসেনি"
+
+msgid "For whom?"
+msgstr "কার কার জন্য?"
+
+msgid "Tick at least one who shares it."
+msgstr "অন্তত একজনকে টিক দিন।"
+
+msgid "Add a bill"
+msgstr "বিল লিখুন"
+
+msgid "You get back"
+msgstr "আপনি ফেরত পাবেন"
+
+msgid "You still give"
+msgstr "আপনাকে দিতে হবে"
+
+msgid "You're even"
+msgstr "আপনার হিসাব সমান"
+
+msgid "You paid %(a)s, your part is %(b)s."
+msgstr "আপনি খরচ করেছেন %(a)s, আপনার ভাগ %(b)s।"
+
+msgid "All of it"
+msgstr "মোট খরচ"
+
+msgid "Finished: what was written down"
+msgstr "শেষ: যা যা লেখা হয়েছে"
+
+msgid "When money comes or goes, write it on that person's page, as always."
+msgstr "টাকা এলে বা দিলে আগের মতোই ওই মানুষের পাতায় লিখুন।"
+
+msgid "Your part, as a spend"
+msgstr "আপনার ভাগ, খরচ হিসেবে"
+
+msgid "somebody else paid this"
+msgstr "এটা অন্য কেউ দিয়েছে"
+
+msgid "still gives you %(a)s"
+msgstr "আপনাকে আরও %(a)s দেবে"
+
+msgid "you give %(a)s"
+msgstr "আপনি দেবেন %(a)s"
+
+msgid "The records it wrote were deleted."
+msgstr "এর লেখাগুলো মুছে ফেলা হয়েছে।"
+
+msgid "Open the trip again? The records it wrote are taken back, and written again when you finish it. Money already paid back stays."
+msgstr "ট্যুরটা আবার খুলবেন? যা লেখা হয়েছিল তুলে নেওয়া হবে, শেষ করলে আবার লেখা হবে। যে টাকা ফেরত দেওয়া হয়েছে তা থাকবে।"
+
+msgid "Something was wrong? Open it again"
+msgstr "কিছু ভুল ছিল? আবার খুলুন"
+
+msgid "Nobody owes anybody anything"
+msgstr "কারও কাছে কারও পাওনা নেই"
+
+msgid "It can't be done with fewer."
+msgstr "এর চেয়ে কমে হয় না।"
+
+msgid "Tell %(n)s"
+msgstr "%(n)s-কে জানান"
+
+msgid "Send it all to the group"
+msgstr "পুরো হিসাব গ্রুপে পাঠান"
+
+msgid "Is that the last bill? Finish it, and your part and who owes whom go to your own books."
+msgstr "এটাই কি শেষ বিল? শেষ করুন, তাহলে আপনার ভাগ আর কে কাকে দেবে তা আপনার হিসাবে চলে যাবে।"
+
+msgid "Finish the trip"
+msgstr "ট্যুর শেষ করুন"
+
+msgid "Who paid how much"
+msgstr "কে কত দিয়েছে"
+
+msgid "gets %(a)s"
+msgstr "পাবে %(a)s"
+
+msgid "gives %(a)s"
+msgstr "দেবে %(a)s"
+
+msgid "The bills"
+msgstr "বিলগুলো"
+
+msgid "for everyone"
+msgstr "সবার জন্য"
+
+msgid "for %(names)s"
+msgstr "%(names)s-এর জন্য"
+
+msgid "each their own"
+msgstr "যার যার ভাগ আলাদা"
+
+msgid "No bills yet"
+msgstr "এখনো কোনো বিল নেই"
+
+msgid "When somebody pays for something, write what, how much, and who paid. The sums are done for you."
+msgstr "কেউ কিছুর টাকা দিলে লিখুন কী, কত, আর কে দিলো। হিসাব আপনাআপনি হবে।"
+
+msgid "The first bill"
+msgstr "প্রথম বিল"
+
+msgid "This is what goes to your own books. Nothing was written there until now."
+msgstr "এগুলো আপনার নিজের হিসাবে যাবে। এতক্ষণ ওখানে কিছুই লেখা হয়নি।"
+
+msgid "owes you: on your debtors' list"
+msgstr "আপনাকে দেবে: দেনাদারের তালিকায়"
+
+msgid "you owe them: on your creditors' list"
+msgstr "আপনি দেবেন: পাওনাদারের তালিকায়"
+
+msgid "Finish and write it down"
+msgstr "শেষ করে লিখে রাখুন"
+
+msgid "A name, the day, and who is coming. The bills come later."
+msgstr "একটা নাম, কবে, আর কে কে যাচ্ছে। বিল পরে।"
+
+msgid "A family of three that shares everything? Write one name that counts as 3."
+msgstr "তিনজনের পরিবার একসাথে? একটা নাম লিখে 3 জন ধরুন।"
+
+msgid "And you count as"
+msgstr "আর আপনি কয়জন"
+
+msgid "Everyone pays for something. At the end you see who gives whom, in the fewest payments."
+msgstr "সবাই কিছু না কিছু দেয়। শেষে দেখবেন কে কাকে দেবে, সবচেয়ে কম লেনদেনে।"
+
+msgid "A new trip"
+msgstr "নতুন ট্যুর"
+
+msgid "Going somewhere together?"
+msgstr "একসাথে কোথাও যাচ্ছেন?"
+
+msgid "One pays the hotel, another the bus, a third the food. Write each bill as it comes. At the end three friends don't send each other six payments: two are enough."
+msgstr "একজন হোটেল দিলো, একজন বাস, একজন খাবার। যখন যে বিল আসে লিখুন। শেষে তিন বন্ধুকে ছয়বার টাকা পাঠাতে হবে না: দুবারেই শেষ।"
+
+msgid "Only one bill?"
+msgstr "মাত্র একটা বিল?"
+
+msgid "Your part: %(a)s"
+msgstr "আপনার ভাগ: %(a)s"
+
+msgid "You're told on that day. Leave empty if nobody said."
+msgstr "সেদিন আপনাকে জানানো হবে। দিন ঠিক না হলে খালি রাখুন।"
+
+msgid "Leave empty for somebody whose number is kept here already."
+msgstr "যার নম্বর এখানে আগেই আছে তার জন্য খালি রাখুন।"
+
+msgid "Hello %(name)s, I still have your “%(title)s”. I haven't forgotten, I'll bring it back soon. Thank you!"
+msgstr "%(name)s, আপনার “%(title)s” এখনো আমার কাছে আছে। ভুলিনি, শিগগির ফেরত দিয়ে যাব। ধন্যবাদ!"
+
+msgid "Photo, phone, what it's worth, a note"
+msgstr "ছবি, ফোন, দাম, নোট"
+
+msgid "That's before it went."
+msgstr "এটা তো দেওয়ার আগের দিন।"
+
+msgid "Hello %(name)s, do you still have my “%(title)s”? You took it on %(date)s. I'd like it back when it's easy for you. Thank you!"
+msgstr "%(name)s, আমার “%(title)s” কি এখনো আপনার কাছে আছে? %(date)s নিয়েছিলেন। সুবিধামতো ফেরত দিলে ভালো হয়। ধন্যবাদ!"
+
+msgid "A thing that changes hands"
+msgstr "হাত বদলানো জিনিস"
+
+msgid "%(thing)s is out again."
+msgstr "%(thing)s আবার বাইরে আছে।"
+
+msgid "%(name)s still has %(thing)s"
+msgstr "%(thing)s এখনো %(name)s-এর কাছে"
+
+msgid "You still have %(thing)s from %(name)s"
+msgstr "%(name)s-এর %(thing)s এখনো আপনার কাছে"
+
+msgid "Good, %(thing)s is back with you."
+msgstr "ভালো, %(thing)s ফেরত এসেছে।"
+
+msgid "Good, %(thing)s is back with %(name)s."
+msgstr "ভালো, %(thing)s %(name)s-কে ফেরত দেওয়া হয়েছে।"
+
+msgid "%(thing)s should be back from %(name)s by now"
+msgstr "%(name)s-এর কাছ থেকে %(thing)s এতদিনে ফেরত আসার কথা"
+
+msgid "%(thing)s should come back from %(name)s today"
+msgstr "%(name)s-এর কাছ থেকে %(thing)s আজ ফেরত আসার কথা"
+
+msgid "%(thing)s should be back with %(name)s by now"
+msgstr "%(name)s-কে %(thing)s এতদিনে ফেরত দেওয়ার কথা"
+
+msgid "Give %(thing)s back to %(name)s"
+msgstr "%(name)s-কে %(thing)s ফেরত দিন"
+
+msgid "The day was %(d)s."
+msgstr "দিন ছিল %(d)s।"
+
+msgid "Since %(d)s."
+msgstr "%(d)s থেকে।"
+
+msgid "e.g. Drill, a book, phone charger"
+msgstr "যেমন ড্রিল, বই, ফোনের চার্জার"
+
+msgid "e.g. with the small bits, in a red box"
+msgstr "যেমন ছোট বিটসহ, লাল বাক্সে"
+
+msgid "Kept. %(thing)s is with %(name)s."
+msgstr "লেখা হলো। %(thing)s আছে %(name)s-এর কাছে।"
+
+msgid "Kept. You have %(thing)s from %(name)s."
+msgstr "লেখা হলো। %(name)s-এর %(thing)s আপনার কাছে।"
+
+msgid "A friendly message is ready."
+msgstr "একটা ভদ্র মেসেজ তৈরি আছে।"
+
+msgid "me"
+msgstr "আমি"
+
+msgid "This trip is finished. Open it again first to change it."
+msgstr "ট্যুরটা শেষ করা হয়েছে। বদলাতে হলে আগে আবার খুলুন।"
+
+msgid "There are no bills yet."
+msgstr "এখনো কোনো বিল নেই।"
+
+msgid "Finished. Your part is among your expenses, and what's between you and the others is on their pages."
+msgstr "শেষ। আপনার ভাগ খরচে লেখা হয়েছে, আর কার সাথে কত বাকি তা যার যার পাতায়।"
+
+msgid "“%(title)s”: %(total)s in all"
+msgstr "“%(title)s”: মোট %(total)s"
+
+msgid "%(name)s: paid %(paid)s, part %(part)s"
+msgstr "%(name)s: দিয়েছে %(paid)s, ভাগ %(part)s"
+
+msgid "To settle it all:"
+msgstr "হিসাব মেটাতে:"
+
+msgid "Nobody owes anybody anything."
+msgstr "কারও কাছে কারও পাওনা নেই।"
+
+msgid "%(names)s is on a bill of this trip. Take them off the bill first."
+msgstr "%(names)s এই ট্যুরের বিলে আছে। আগে বিল থেকে বাদ দিন।"
+
+msgid "Change the trip"
+msgstr "ট্যুর বদলান"
+
+msgid "A bill of the trip"
+msgstr "ট্যুরের একটা বিল"
+
+msgid "It's open again, and its records are taken back. Finish it when the bills are right."
+msgstr "আবার খোলা হলো, লেখাগুলো তুলে নেওয়া হয়েছে। বিল ঠিক হলে আবার শেষ করুন।"
+
+msgid "Hello %(name)s, the sums of “%(title)s” are done (%(total)s in all). You have %(amount)s left to give, to %(to)s. Please send it when you can. Thank you!"
+msgstr "%(name)s, “%(title)s”-এর হিসাব হয়ে গেছে (মোট %(total)s)। আপনার দেওয়া বাকি %(amount)s, দেবেন: %(to)s। সময় করে পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+msgid "Hello %(name)s, the sums of “%(title)s” are done (%(total)s in all). You have %(amount)s left to give me. Please send it when you can. Thank you!"
+msgstr "%(name)s, “%(title)s”-এর হিসাব হয়ে গেছে (মোট %(total)s)। আমাকে আপনার দেওয়া বাকি %(amount)s। সময় করে পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+msgid "%(a)s gives %(b)s %(amount)s"
+msgstr "%(a)s দেবে %(b)s-কে %(amount)s"
+
+msgid "The %(a)s you paid on the trip comes out of it."
+msgstr "ট্যুরে আপনার দেওয়া %(a)s এখান থেকে যাবে।"
+
+msgid "Ready. Write each bill when somebody pays it."
+msgstr "তৈরি। কেউ টাকা দিলেই বিলটা লিখুন।"
+
+msgid "e.g. Cox's Bazar, flat share in March"
+msgstr "যেমন কক্সবাজার, মার্চের মেসের খরচ"
+
+msgid "e.g. Hotel, bus, lunch"
+msgstr "যেমন হোটেল, বাস, দুপুরের খাবার"
+
+msgid "%(what)s is written down. The next one?"
+msgstr "%(what)s লেখা হলো। এর পরেরটা?"
+
+msgid "%(what)s is written down."
+msgstr "%(what)s লেখা হলো।"
+
+msgid "The members are saved."
+msgstr "সদস্যদের নাম সেভ হয়েছে।"
+
+msgid "You run this samity again."
+msgstr "এই সমিতি আবার আপনি চালাচ্ছেন।"
+
+msgid "You don't run this samity now. The list of members is kept, in case you do again."
+msgstr "এখন আর আপনি এই সমিতি চালান না। সদস্যদের তালিকা রাখা আছে, আবার চালালে লাগবে।"
+
+msgid "Hello %(name)s, just to note: your %(amount)s for “%(title)s” is due on %(date)s. Thank you!"
+msgstr "%(name)s, মনে করিয়ে দিচ্ছি: “%(title)s”-এর %(amount)s দেওয়ার দিন %(date)s। ধন্যবাদ!"
+
+msgid "“%(title)s”, %(date)s"
+msgstr "“%(title)s”, %(date)s"
+
+msgid "%(a)s of %(b)s have paid (%(sum)s)."
+msgstr "%(b)s জনের মধ্যে %(a)s জন দিয়েছে (%(sum)s)।"
+
+msgid "Everyone has paid. Thank you!"
+msgstr "সবাই দিয়েছে। ধন্যবাদ!"
+
+msgid "Still to come: %(names)s."
+msgstr "এখনো বাকি: %(names)s।"
+
+msgid "This time it goes to me."
+msgstr "এবার পাচ্ছি আমি।"
+
+msgid "This time it goes to %(n)s."
+msgstr "এবার পাচ্ছে %(n)s।"
+
+msgid "{a} shares with yours."
+msgstr "আপনারটাসহ {a}টা নাম।"
+
+msgid "{a} shares with yours, of {b}: {c} to go."
+msgstr "আপনারটাসহ {a}টা নাম, মোট {b}টা: আর {c}টা বাকি।"
+
+msgid "{a} shares with yours, but there are only {b}."
+msgstr "আপনারটাসহ {a}টা নাম, কিন্তু মোট তো {b}টা।"
+
+msgid "Saved. %(names)s is off the list."
+msgstr "সেভ হয়েছে। %(names)s তালিকা থেকে বাদ।"
+
+msgid "%(names)s. A reminder is ready for each."
+msgstr "%(names)s। প্রত্যেকের জন্য মেসেজ তৈরি আছে।"
+
+msgid "Hello %(name)s, %(n)s payments for “%(title)s” haven't reached me yet, since %(date)s: %(amount)s in all. Please send it when you can. Thank you!"
+msgstr "%(name)s, “%(title)s”-এর %(n)sটা জমা এখনো পাইনি, %(date)s থেকে: মোট %(amount)s। সময় করে পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+msgid "Hello %(name)s, your %(amount)s for “%(title)s” (%(date)s) hasn't reached me yet. Please send it when you can. Thank you!"
+msgstr "%(name)s, “%(title)s”-এর আপনার %(amount)s (%(date)s) এখনো পাইনি। সময় করে পাঠিয়ে দেবেন। ধন্যবাদ!"
+
+msgid "Payment day"
+msgstr "জমার দিন"
+
+msgid "Payment %(a)s of %(b)s"
+msgstr "%(b)sটার মধ্যে %(a)s নম্বর জমা"
+
+msgid "Payment %(a)s"
+msgstr "%(a)s নম্বর জমা"
+
+msgid "the pot is yours"
+msgstr "এবার আপনি পাবেন"
+
+msgid "goes to %(n)s"
+msgstr "পাবে %(n)s"
+
+msgid "To collect by %(d)s"
+msgstr "%(d)s-এর মধ্যে তুলতে হবে"
+
+msgid "It goes to %(n)s."
+msgstr "পাবে %(n)s।"
+
+msgid "All of it is in your hands."
+msgstr "সব টাকা আপনার হাতে।"
+
+msgid "%(a)s of %(b)s has come"
+msgstr "%(b)s-এর মধ্যে এসেছে %(a)s"
+
+msgid "%(a)s of %(b)s have paid"
+msgstr "%(b)s জনের মধ্যে %(a)s জন দিয়েছে"
+
+msgid "There are %(all)s shares in all, but %(n)s are on the list."
+msgstr "মোট নাম %(all)sটা, কিন্তু তালিকায় আছে %(n)sটা।"
+
+msgid "Change the members"
+msgstr "সদস্য বদলান"
+
+msgid "Tick who has paid"
+msgstr "যে দিয়েছে টিক দিন"
+
+msgid "It's saved by itself. Ticked by mistake? Tap again."
+msgstr "আপনাআপনি সেভ হয়। ভুলে টিক পড়লে আবার চাপুন।"
+
+msgid "You've paid in"
+msgstr "আপনি দিয়েছেন"
+
+msgid "Write down your own payment"
+msgstr "আপনার নিজের জমা লিখুন"
+
+msgid "%(n)s has paid"
+msgstr "%(n)s দিয়েছে"
+
+msgid "Tell the whole group"
+msgstr "পুরো গ্রুপকে জানান"
+
+msgid "Who has paid?"
+msgstr "কে কে দিয়েছে?"
+
+msgid "What the others give isn't yours, so it isn't counted in your wallets or totals. Your own payment is written on the samity's page."
+msgstr "অন্যদের দেওয়া টাকা আপনার নয়, তাই আপনার ওয়ালেট বা মোটে ধরা হয় না। আপনার নিজের জমা সমিতির পাতায় লিখবেন।"
+
+msgid "The names from the list of turns are here already. Add the rest, and their phones for the reminders."
+msgstr "পালার তালিকার নামগুলো এখানে আছে। বাকিদের নাম আর মনে করানোর জন্য ফোন নম্বর দিন।"
+
+msgid "Everyone except you. The phone is for the reminder, and can wait."
+msgstr "আপনি ছাড়া সবাই। ফোন নম্বর মনে করানোর জন্য, পরে দিলেও হবে।"
+
+msgid "Count who paid from"
+msgstr "কবে থেকে হিসাব"
+
+msgid "%(d)s (payment %(n)s)"
+msgstr "%(d)s (%(n)s নম্বর জমা)"
+
+msgid "Nobody is asked about the payments before it."
+msgstr "এর আগের জমা নিয়ে কাউকে বলা হবে না।"
+
+msgid "Stop running this samity? Nobody is asked any more; the list is kept."
+msgstr "এই সমিতি আর চালাবেন না? কাউকে আর মনে করানো হবে না; তালিকা থেকে যাবে।"
+
+msgid "I don't run it any more"
+msgstr "আমি আর চালাই না"
+
+msgid "I run it again"
+msgstr "আবার আমি চালাই"
+
+msgid "People you know"
+msgstr "চেনা মানুষ"
+
+msgid "Take off the list"
+msgstr "তালিকা থেকে বাদ দিন"
+
+msgid "%(n)s member hasn't paid yet"
+msgid_plural "%(n)s members haven't paid yet"
+msgstr[0] "%(n)s জন এখনো দেয়নি"
+msgstr[1] "%(n)s জন এখনো দেয়নি"
+
+msgid "%(title)s: %(n)s member hasn't paid yet"
+msgid_plural "%(title)s: %(n)s members haven't paid yet"
+msgstr[0] "%(title)s: %(n)s জন এখনো দেয়নি"
+msgstr[1] "%(title)s: %(n)s জন এখনো দেয়নি"
+
+msgid "and %(n)s thing without a price"
+msgid_plural "and %(n)s things without a price"
+msgstr[0] "আর %(n)sটা জিনিস, দাম লেখা নেই"
+msgstr[1] "আর %(n)sটা জিনিস, দাম লেখা নেই"
+
+msgid "%(n)s gift"
+msgid_plural "%(n)s gifts"
+msgstr[0] "%(n)sটা উপহার"
+msgstr[1] "%(n)sটা উপহার"
+
+msgid "%(n)s is a thing without a price"
+msgid_plural "%(n)s are things without a price"
+msgstr[0] "%(n)sটা জিনিসের দাম লেখা নেই"
+msgstr[1] "%(n)sটা জিনিসের দাম লেখা নেই"
+
+msgid "since %(d)s, %(n)s day"
+msgid_plural "since %(d)s, %(n)s days"
+msgstr[0] "%(d)s থেকে, %(n)s দিন"
+msgstr[1] "%(d)s থেকে, %(n)s দিন"
+
+msgid "Should be back by %(d)s, %(n)s day ago"
+msgid_plural "Should be back by %(d)s, %(n)s days ago"
+msgstr[0] "%(d)s ফেরত আসার কথা ছিল, %(n)s দিন আগে"
+msgstr[1] "%(d)s ফেরত আসার কথা ছিল, %(n)s দিন আগে"
+
+msgid "%(n)s payment settles it all"
+msgid_plural "%(n)s payments settle it all"
+msgstr[0] "%(n)sটা লেনদেনেই সব শেষ"
+msgstr[1] "%(n)sটা লেনদেনেই সব শেষ"
+
+msgid "%(all)s shares in all: %(n)s isn't on the list yet."
+msgid_plural "%(all)s shares in all: %(n)s aren't on the list yet."
+msgstr[0] "মোট নাম %(all)sটা: %(n)sটা এখনো তালিকায় নেই।"
+msgstr[1] "মোট নাম %(all)sটা: %(n)sটা এখনো তালিকায় নেই।"
+
+msgid "%(n)s other is missing: %(a)s"
+msgid_plural "%(n)s others are missing: %(a)s"
+msgstr[0] "অন্য %(n)sটা জমা বাকি: %(a)s"
+msgstr[1] "অন্য %(n)sটা জমা বাকি: %(a)s"
+
+msgid "%(n)s payment is missing: %(a)s"
+msgid_plural "%(n)s payments are missing: %(a)s"
+msgstr[0] "%(n)sটা জমা বাকি: %(a)s"
+msgstr[1] "%(n)sটা জমা বাকি: %(a)s"
+
+msgctxt "in a message"
+msgid "Who gets it"
+msgstr "কে পাবে"
+
+msgctxt "gifts both ways"
+msgid "the same"
+msgstr "সমান"
+
+msgctxt "owes nothing"
+msgid "even"
+msgstr "সমান"
+
+msgctxt "on a trip"
+msgid "Paid"
+msgstr "দিয়েছে"
+
+msgctxt "of the trip"
+msgid "Part"
+msgstr "ভাগ"
+
+msgctxt "a trip"
+msgid "Start"
+msgstr "শুরু করুন"
+
+msgctxt "samity member"
+msgid "Paid"
+msgstr "দিয়েছে"
+
+msgctxt "samity member"
+msgid "paid"
+msgstr "দিয়েছে"
+
+msgctxt "samity member"
+msgid "not paid"
+msgstr "দেয়নি"
+
+msgid "you get %(a)s"
+msgstr "আপনি পাবেন %(a)s"
+
+msgid "got: %(t)s"
+msgstr "পেয়েছেন: %(t)s"
+
+msgid "gave: %(t)s"
+msgstr "দিয়েছেন: %(t)s"
+
+msgctxt "gift book"
+msgid "People"
+msgstr "মানুষ"
+
+msgid "On a trip several people pay for things. Who owes whom at the end?"
+msgstr "ট্যুরে একেকজন একেক খরচ দেয়। শেষে কে কাকে কত দেবে?"
+
+msgid "Open Debtors, tap All, then “Trips”. Write each bill with who paid and for whom. At the end it shows the fewest payments that settle everything, with a message for each, and your side goes to your books."
+msgstr "দেনাদার খুলে “সব” চাপুন, তারপর “ট্যুর”। প্রতিটা বিল লিখুন: কে দিয়েছে, কার কার জন্য। শেষে সবচেয়ে কম কয়টা লেনদেনে সব মিটে যায় তা দেখাবে, প্রত্যেকের জন্য মেসেজ তৈরি থাকবে, আর আপনার অংশ আপনার হিসাবে চলে যাবে।"
+
+msgid "I collect the samity's money. How do I keep track of who has paid?"
+msgstr "সমিতির টাকা আমি তুলি। কে দিয়েছে কীভাবে মনে রাখব?"
+
+msgid "Open the samity, edit it and tick that you run it, then write the members. Each time you tick who has paid, and a reminder is ready for those who haven't."
+msgstr "সমিতিটা খুলে এডিটে গিয়ে জানান যে আপনি এটা চালান, তারপর সদস্যদের নাম লিখুন। প্রতিবার কে দিয়েছে টিক দিন, যারা দেয়নি তাদের জন্য মনে করানোর মেসেজ তৈরি থাকবে।"
+
+msgid "Somebody has my book or my drill. Can I write that down?"
+msgstr "আমার বই বা ড্রিল আরেকজনের কাছে। লিখে রাখা যায়?"
+
+msgid "Yes. Open Debtors, tap All, then “Things lent”. Write what it is and who has it. After a while the app reminds you, with a friendly message to ask for it back."
+msgstr "হ্যাঁ। দেনাদার খুলে “সব” চাপুন, তারপর “ধার দেওয়া জিনিস”। কী জিনিস আর কার কাছে আছে লিখুন। কিছুদিন পর অ্যাপ মনে করিয়ে দেবে, ফেরত চাওয়ার একটা সুন্দর মেসেজও তৈরি থাকবে।"
+
+msgid "There's a wedding. How much did they give at ours?"
+msgstr "একটা বিয়ের দাওয়াত আছে। ওনারা আমাদের বিয়েতে কত দিয়েছিলেন?"
+
+msgid "Look in the “Gift book” under Contributors. Write what you gave and got at each occasion, and when you write a new gift it says what that person gave you last time."
+msgstr "অবদানকারীর নিচে “উপহারের খাতা” দেখুন। প্রতিটা অনুষ্ঠানে কী দিয়েছেন আর কী পেয়েছেন লিখে রাখুন। নতুন উপহার লেখার সময় ওনারা গতবার কত দিয়েছিলেন তা দেখাবে।"
+
+msgid "They gave you too much"
+msgstr "বেশি দিয়েছেন"
+
+msgid "They gave you %(a)s more than they owed. It's taken off your total until you give it back or lend to them again."
+msgstr "ওনার কাছে যা পাওনা ছিল তার চেয়ে %(a)s বেশি দিয়েছেন। ফেরত না দেওয়া বা আবার ধার না দেওয়া পর্যন্ত এটা আপনার মোট পাওনা থেকে বাদ থাকবে।"
+
+msgid "%(a)s you got too much is taken off"
+msgstr "বেশি পাওয়া %(a)s বাদ দেওয়া হয়েছে"
+
+msgid "Gave back what they paid too much"
+msgstr "বেশি দেওয়া টাকা ফেরত দিলাম"
+
+msgid "Paid ahead"
+msgstr "আগাম দেওয়া"
+
+msgid "You've paid %(a)s more than you bought. It comes off the next thing you buy there on credit."
+msgstr "যত বাকি ছিল তার চেয়ে %(a)s বেশি দিয়েছেন। পরেরবার বাকিতে কিছু কিনলে সেখান থেকে কেটে যাবে।"
+
+msgid "%(a)s paid ahead is taken off"
+msgstr "আগাম দেওয়া %(a)s বাদ দেওয়া হয়েছে"
+
+msgid "You gave back %(a)s more than you owed. It's taken off your total until they return it or you borrow again."
+msgstr "যত দেনা ছিল তার চেয়ে %(a)s বেশি ফেরত দিয়েছেন। ওনারা ফেরত না দেওয়া বা আবার ধার না নেওয়া পর্যন্ত এটা আপনার মোট দেনা থেকে বাদ থাকবে।"
+
+msgid "%(a)s you gave too much is taken off"
+msgstr "বেশি দেওয়া %(a)s বাদ দেওয়া হয়েছে"
+
+msgid "They returned it"
+msgstr "ফেরত পেয়েছি"
+
+msgid "They returned what I paid too much"
+msgstr "বেশি দেওয়া টাকা ফেরত পেলাম"
+
+msgid "Nothing written yet"
+msgstr "এখনো কিছু লেখা হয়নি"
+
+msgid "%(d)s hasn't come yet, but it's counted already. If it was a slip, edit the entry's date."
+msgstr "%(d)s এখনো আসেনি, তবু হিসাবে ধরা হয়েছে। ভুল হলে এন্ট্রির তারিখ বদলে নিন।"
+
+msgid "Where to send the money"
+msgstr "টাকা কোথায় পাঠাবেন"
+
+msgid "Where to send it"
+msgstr "কোথায় পাঠাবে"
+
+msgid "Their bKash, Nagad or bank account, a line for each. It's on their page, with a button to copy the number."
+msgstr "ওনাদের বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্ট, প্রতি লাইনে একটা। ওনাদের পাতায় থাকবে, নম্বর কপি করার বোতামসহ।"
+
+msgid "e.g. bKash 01711-111111"
+msgstr "যেমন বিকাশ 01711-111111"
+
+msgid "You can send it here:"
+msgstr "এখানে পাঠাতে পারেন:"
+
+msgid "Copy %(n)s"
+msgstr "%(n)s কপি করুন"
+
+msgid "Add their bKash or bank number, to have it when you pay"
+msgstr "ওনাদের বিকাশ বা ব্যাংক নম্বর লিখে রাখুন, টাকা দেওয়ার সময় কাজে লাগবে"
+
+msgid "Where people can send you money"
+msgstr "আপনাকে কোথায় টাকা পাঠাবে"
+
+msgid "Your bKash, Nagad or bank account, a line for each. It goes at the end of every message that asks for money, in both languages."
+msgstr "আপনার বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্ট, প্রতি লাইনে একটা। টাকা চাওয়ার প্রতিটা মেসেজের শেষে যাবে, দুই ভাষাতেই।"
+
+msgid "Empty: the messages don't say where."
+msgstr "খালি রাখলে মেসেজে কোথায় পাঠাবে তা থাকবে না।"
+
+msgid "Saved. Messages that ask for money say where to send it."
+msgstr "সংরক্ষণ হয়েছে। টাকা চাওয়ার মেসেজে এখন কোথায় পাঠাবে তা থাকবে।"
+
+msgid "They don't know where to send the money. Can the message say it?"
+msgstr "কোথায় টাকা পাঠাবে তা ওনারা জানেন না। মেসেজে কি থাকতে পারে?"
+
+msgid "Yes. Open “Your own words” from Debtors and write your bKash or bank number at the top. Every message that asks for money then ends with it. For someone you pay, write theirs on their page: one tap copies it."
+msgstr "হ্যাঁ। দেনাদার থেকে “আপনার নিজের কথা” খুলে উপরে আপনার বিকাশ বা ব্যাংক নম্বর লিখুন। টাকা চাওয়ার প্রতিটা মেসেজের শেষে সেটা থাকবে। যাকে আপনি টাকা দেন, তার নম্বর তার পাতায় লিখে রাখুন: এক চাপে কপি হবে।"
+
+msgid "Interest, their bKash or bank number, name in Bangla, their language, a note, serial number. All optional."
+msgstr "সুদ, ওনাদের বিকাশ বা ব্যাংক নম্বর, বাংলায় নাম, তাঁর ভাষা, নোট, ক্রমিক নম্বর। সবই ঐচ্ছিক।"
+
+msgid "Their bKash or bank number, name in Bangla, their language, a note, serial number. All optional."
+msgstr "ওনাদের বিকাশ বা ব্যাংক নম্বর, বাংলায় নাম, তাঁর ভাষা, নোট, ক্রমিক নম্বর। সবই ঐচ্ছিক।"

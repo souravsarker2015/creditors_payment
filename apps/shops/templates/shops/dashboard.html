@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n ui %}
 
 {% block title %}{% translate "Shop Dues Dashboard" %} | FinTrack{% endblock %}
 
@@ -21,9 +21,10 @@
   <section class="hero">
     <div class="hero-inner">
       <div class="min-w-0">
-        <p class="hero-label inline-flex items-center">{% translate "You owe shops" %}{% translate "What you owe all shops right now: purchases on credit minus payments." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
-        <p class="hero-value">{{ remaining|money }}</p>
+        <p class="hero-label inline-flex items-center">{% paid_over "shop" remaining as all_over %}{% if all_over %}{{ all_over.label }}{% else %}{% translate "You owe shops" %}{% endif %}{% translate "What you owe all shops right now: purchases on credit minus payments." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
+        <p class="hero-value">{% if all_over %}{{ all_over.amount|money }}{% else %}{{ remaining|money }}{% endif %}</p>
         <p class="hero-sub">{% translate "Total Due" %} {{ total_due|money }} · {% translate "Paid" %} {{ total_paid|money }}</p>
+        {% paid_over "shop" over_sum as some_over %}{% if some_over and not all_over %}<p class="hero-sub">{{ some_over.hint }}</p>{% endif %}
       </div>
       <div class="hero-progress">
         <div class="hero-progress-row"><span>{% translate "Paid back so far" %}</span><strong>{{ progress_pct }}%</strong></div>

@@ -169,6 +169,8 @@ class Samity(models.Model):
     holder = models.CharField(_("Who keeps the money?"), max_length=120, blank=True, default="")
     phone = models.CharField(_("Their phone"), max_length=20, blank=True, default="")
     note = models.TextField(_("Note"), blank=True, default="")
+    runs = models.BooleanField(_("I run this samity"), default=False, help_text=_("You collect from the others: tick who has paid each time, and remind those who haven't."))
+    run_from = models.PositiveSmallIntegerField(_("Count who paid from payment number"), default=1, validators=[MinValueValidator(1)])
     is_active = models.BooleanField(_("Active"), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -264,3 +266,39 @@ class BigCostPaid(models.Model):
     class Meta:
         verbose_name, verbose_name_plural = _("big cost paid"), _("big costs paid")
         ordering = ["-date", "-pk"]
+
+
+class SamityMember(models.Model):
+    """One of the others in a samity you run (samity_run.py). You aren't among them: your own part is the samity's `shares`."""
+
+    samity = models.ForeignKey(Samity, on_delete=models.CASCADE, related_name="people")
+    name = models.CharField(_("Name"), max_length=120)
+    phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+    shares = models.PositiveSmallIntegerField(_("Shares"), default=1, validators=[MinValueValidator(1), MaxValueValidator(20)])
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("samity member"), _("samity members")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def user_id(self):                             # whose own words the message is in (core/mywords.py)
+        return self.samity.user_id
+
+
+class SamityPaid(models.Model):
+    """One member has paid one time's share. It's only a tick: their money isn't yours, so no wallet and no total knows of it."""
+
+    member = models.ForeignKey(SamityMember, on_delete=models.CASCADE, related_name="paid")
+    number = models.PositiveSmallIntegerField(_("Payment number"), validators=[MinValueValidator(1)])
+    date = models.DateField(_("Date"))
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("samity tick"), _("samity ticks")
+        ordering = ["number", "pk"]
+        constraints = [models.UniqueConstraint(fields=["member", "number"], name="samity_paid_once")]
+
+    def __str__(self):
+        return f"{self.member} #{self.number}"

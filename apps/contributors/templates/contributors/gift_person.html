@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ p.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <a href="{% url 'gift_book' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Gift book" %}</a>
+      <h1 class="page-title">{{ p.name }}</h1>
+      {% if p.phone or p.note %}<div class="meta-list">{% if p.phone %}<a href="tel:{{ p.phone }}" class="meta-item">{% include "partials/icon.html" with name="phone" %}{{ p.phone }}</a>{% endif %}{% if p.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ p.note }}</span></span>{% endif %}</div>{% endif %}
+    </div>
+    <div class="page-actions"><a href="{% url 'gift_new' %}?who={{ p.name|urlencode }}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Another gift" %}</a>
+      <a href="{% url 'gift_person_edit' p.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Edit" %}</a>
+      {% url 'gift_person_delete' p.pk as delete_url %}{% include "partials/delete_record.html" with url=delete_url %}</div>
+  </header>
+  <section class="hero"><div class="hero-inner"><div class="min-w-0">
+      <p class="hero-label">{% if r.net > 0 %}{% translate "They gave you more" %}{% elif r.net < 0 %}{% translate "You gave them more" %}{% elif r.gifts %}{% translate "The same both ways" %}{% else %}{% translate "No gifts now" %}{% endif %}</p>
+      <p class="hero-value">{{ r.off|money }}</p>
+      <p class="hero-sub">{% blocktranslate with a=r.gave|money b=r.got|money %}You gave {{ a }} and got {{ b }}.{% endblocktranslate %}{% if r.got_things %} {% blocktranslate with t=r.got_things|join:", " %}And got, without a price: {{ t }}.{% endblocktranslate %}{% endif %}</p></div></div></section>
+  {% if r.gifts %}<section class="card"><div class="card-header"><h2 class="card-title">{% translate "All the gifts" %}</h2></div>{% include "contributors/_gift_rows.html" with gifts=r.gifts %}</section>{% endif %}
+</div>
+{% endblock %}

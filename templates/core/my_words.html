@@ -21,6 +21,13 @@
 
   <form method="post" class="stack" id="mw-form" x-data="{ changed: false }" @input="changed = true">
     {% csrf_token %}
+    <section class="card mw-one" id="pay-to"><div class="card-header"><div>
+      <h2 class="card-title"><label for="mw-pay-to">{% translate "Where people can send you money" %}</label></h2>
+      <p class="card-subtitle">{% translate "Your bKash, Nagad or bank account, a line for each. It goes at the end of every message that asks for money, in both languages." %}</p></div></div>
+      <div class="card-body mw-body"><textarea name="pay_to" id="mw-pay-to" class="form-input" rows="2" maxlength="{{ pay_to_most }}" placeholder="{% translate 'e.g. bKash 01711-111111' %}"{% if pay_to_error %} aria-invalid="true" aria-describedby="mw-e-pay-to"{% endif %}>{{ pay_to }}</textarea>
+        {% if pay_to_error %}<p class="field-error" id="mw-e-pay-to" role="alert">{{ pay_to_error }}</p>{% endif %}
+        <p class="help">{% translate "Empty: the messages don't say where." %}</p></div>
+    </section>
     {% for r in rows %}
     {{ r.values|json_script:r.kind.key }}
     <section class="card mw-one" x-data="myWords('{{ r.kind.key }}')">
@@ -29,14 +36,14 @@
         <p class="card-subtitle">{{ r.kind.when }}</p>
       </div>{% if r.mine %}<span class="badge" data-tone="good">{% translate "Your words" %}</span>{% endif %}</div>
       <div class="card-body mw-body">
-        <textarea name="{{ r.kind.key }}" id="mw-{{ r.kind.key }}" class="form-input" rows="4" maxlength="{{ most }}" lang="{{ lang }}" x-ref="box" x-model="text" data-start="{{ r.start }}" data-sample="{{ r.sample }}" placeholder="{{ r.start }}"{% if r.error %} aria-invalid="true" aria-describedby="mw-e-{{ r.kind.key }}"{% endif %}>{{ r.text }}</textarea>
+        <textarea name="{{ r.kind.key }}" id="mw-{{ r.kind.key }}" class="form-input" rows="4" maxlength="{{ most }}" lang="{{ lang }}" x-ref="box" x-model="text" data-start="{{ r.start }}" data-sample="{{ r.sample }}" data-tail="{{ r.tail }}" placeholder="{{ r.start }}"{% if r.error %} aria-invalid="true" aria-describedby="mw-e-{{ r.kind.key }}"{% endif %}>{{ r.text }}</textarea>
         {% if r.error %}<p class="field-error" id="mw-e-{{ r.kind.key }}" role="alert">{{ r.error }}</p>{% endif %}
         <div class="fl-words" role="group" aria-label="{% translate 'Words that are filled in' %}">
           {% for w, name in r.words %}<button type="button" class="rc-cur-chip" @mousedown.prevent @click="word('{{ w }}')">+ {{ name }}</button>{% endfor %}
         </div>
         <div class="mw-shows">
           <p class="help">{% translate "They get:" %}</p>
-          <p class="slip-text" lang="{{ lang }}" x-text="shown">{{ r.sample }}</p>
+          <p class="slip-text" lang="{{ lang }}" x-text="shown">{{ r.sample }}{{ r.tail }}</p>
         </div>
         <div class="mw-acts">
           <button type="button" class="btn btn-ghost btn-sm" x-show="!text.trim()" @click="start()">{% include "partials/icon.html" with name="edit" %}{% translate "Start from the app's words" %}</button>
@@ -60,7 +67,8 @@ document.addEventListener("alpine:init", function () {
       init: function () { this.text = this.$refs.box.defaultValue; this.sample = this.$refs.box.dataset.sample; },
       get shown() {
         var t = this.text.trim();
-        return t ? t.replace(/\{(\w+)\}/g, function (all, w) { return Object.prototype.hasOwnProperty.call(values, w) ? values[w] : all; }) : this.sample;
+        var said = t ? t.replace(/\{(\w+)\}/g, function (all, w) { return Object.prototype.hasOwnProperty.call(values, w) ? values[w] : all; }) : this.sample;
+        return t.indexOf("{pay_to}") < 0 ? said + this.$refs.box.dataset.tail : said;        // your number at the end, when there is one
       },
       put: function (t) {
         this.text = t;

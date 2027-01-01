@@ -210,7 +210,7 @@ def _drop_messages(request):
 SKIP_NAMES = re.compile(
     r"(^admin:|^djdt:|import|template|login|logout|signup|password|account_settings|server_settings|preferences|my_data|offline|backup|"
     r"^search$|^delete_check$|^work:cli$|manifest|service_worker|switch_business|default_dashboard|export|_ics$|^business:setup$|"
-    r"page_bar$|preview|quick|empty|copy|cancel|access_admin|budget_edit|two_factor|quick_lock|passkey|^pin_|^security_|^trusted_|^safety_|^user_|:api_|^work:share$|^share_in$|^work:note_go$|^work:note_today$|_weather$|^sign_out|^money_reminders$|^card_alerts$|^people_set_off$|^people_room$|^wallet_check(_read)?$|^year_budgets$|^pay_back_save$|^extra_money_save$|^no_income_save$|^big_cost_put$|^wallet_match_start$|^message_words$|^card_match_start$|^household_now$|^work:diagram_new$|^work:deck_new$|^work:exam_new$|^work:path_example$|^work:roadmap_example$|^work:roadmap_json$|^card_emi_new$|^card_offer_add$|^card_charge_sms$|^card_sms(_save)?$|^card_colours$|^card_calendar$|^card_merchant_page$|^card_cap_save$|^card_summary_email$|^card_repeat_not$|^card_repeat_group$|^card_repeat_check$|^card_plan_goal$|^card_plan_ai$|^card_plan_income$|^card_emi_terms$|^notifications_(panel|count|read_all|clear|settings|push|push_test)$|^api_(status|health)$|^favicon$|^robots$)"
+    r"page_bar$|preview|quick|empty|copy|cancel|access_admin|budget_edit|two_factor|quick_lock|passkey|^pin_|^security_|^trusted_|^safety_|^user_|:api_|^work:share$|^share_in$|^work:note_go$|^work:note_today$|_weather$|^sign_out|^money_reminders$|^card_alerts$|^people_set_off$|^people_room$|^wallet_check(_read)?$|^year_budgets$|^pay_back_save$|^extra_money_save$|^no_income_save$|^big_cost_put$|^gift_event$|^wallet_match_start$|^message_words$|^card_match_start$|^household_now$|^work:diagram_new$|^work:deck_new$|^work:exam_new$|^work:path_example$|^work:roadmap_example$|^work:roadmap_json$|^card_emi_new$|^card_offer_add$|^card_charge_sms$|^card_sms(_save)?$|^card_colours$|^card_calendar$|^card_merchant_page$|^card_cap_save$|^card_summary_email$|^card_repeat_not$|^card_repeat_group$|^card_repeat_check$|^card_plan_goal$|^card_plan_ai$|^card_plan_income$|^card_emi_terms$|^notifications_(panel|count|read_all|clear|settings|push|push_test)$|^api_(status|health)$|^favicon$|^robots$)"
 )
 MORE_LIMIT = 400
 
@@ -327,9 +327,9 @@ def _detail_pages(user, personal, membership, work=False):
                 return
 
     if personal:
-        from apps.contributors.models import Contributor
+        from apps.contributors.models import Contributor, GiftPerson
         from apps.creditors.models import Creditor
-        from apps.debtors.models import Debtor
+        from apps.debtors.models import Debtor, Trip
         from apps.goals.models import Samity, SavingsGoal
         from apps.household.models import HouseholdMember
         from apps.income.models import IncomeSource
@@ -338,8 +338,9 @@ def _detail_pages(user, personal, membership, work=False):
 
         for model, name in ((Creditor, "creditor_detail"), (Debtor, "debtor_detail"), (Shop, "shop_detail"),
                             (IncomeSource, "income_source_detail"), (Contributor, "contributor_detail"),
-                            (HouseholdMember, "household_member_detail"), (SavingsGoal, "goal_detail"), (Samity, "samity_detail"), (Wallet, "wallet_detail")):
-            each(name, model.objects.filter(user=user, is_active=True).order_by("-pk").values_list("pk", flat=True))
+                            (HouseholdMember, "household_member_detail"), (SavingsGoal, "goal_detail"), (Samity, "samity_detail"), (Trip, "trip_detail"), (GiftPerson, "gift_person"), (Wallet, "wallet_detail")):
+            on = {"done_on": None} if model is Trip else {} if model is GiftPerson else {"is_active": True}
+            each(name, model.objects.filter(user=user, **on).order_by("-pk").values_list("pk", flat=True))
         today = timezone.localdate()
         for back in (1, 2):
             y, mth = today.year, today.month - back

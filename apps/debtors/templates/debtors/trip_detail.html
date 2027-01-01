@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ trip.title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <a href="{% url 'trip_list' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Trips" %}</a>
+      <h1 class="page-title">{{ trip.title }}</h1>
+      <div class="meta-list"><span class="meta-item">{% include "partials/icon.html" with name="calendar" %}{{ trip.date|date:"j M Y" }}</span>
+        <span class="meta-item">{% include "partials/icon.html" with name="users" %}{% blocktranslate count n=b.people|length %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</span>
+        {% if trip.note %}<span class="meta-item">{% include "partials/icon.html" with name="note" %}<span data-clamp="3">{{ trip.note }}</span></span>{% endif %}</div>
+    </div>
+    <div class="page-actions">
+      {% if trip.done_on %}<a href="{% url 'trip_new' %}?like={{ trip.pk }}" class="btn btn-secondary">{% include "partials/icon.html" with name="copy" %}{% translate "Same people again" %}</a>
+      {% else %}<a href="{% url 'trip_bill_new' trip.pk %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a bill" %}</a>
+      <a href="{% url 'trip_edit' trip.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Change" %}</a>{% endif %}
+      {% url 'trip_delete' trip.pk as delete_url %}{% include "partials/delete_record.html" with url=delete_url %}
+    </div>
+  </header>
+
+  {% if b.bills %}
+  <section class="hero"><div class="hero-inner"><div class="min-w-0">
+      <p class="hero-label">{% if b.me.net > 0 %}{% translate "You get back" %}{% elif b.me.net < 0 %}{% translate "You still give" %}{% else %}{% translate "You're even" %}{% endif %}</p>
+      <p class="hero-value">{% if b.me.net %}{{ b.me.off|money }}{% else %}{{ b.me.part|money }}{% endif %}</p>
+      <p class="hero-sub">{% blocktranslate with a=b.me.paid|money b=b.me.part|money %}You paid {{ a }}, your part is {{ b }}.{% endblocktranslate %}</p></div>
+    <div class="smt-month"><span>{% translate "All of it" %}</span><b>{{ b.total|money }}</b></div></div></section>
+
+  {% if records %}
+  <section class="card"><div class="card-header"><div><h2 class="card-title">{% translate "Finished: what was written down" %}</h2><p class="card-subtitle">{% translate "When money comes or goes, write it on that person's page, as always." %}</p></div></div>
+    <ul class="ledger">
+      {% for e in records.spent %}<li class="ledger-row"><span class="ledger-icon" data-tone="critical">{% include "partials/icon.html" with name="cart" %}</span><div class="ledger-main"><p class="ledger-title">{% translate "Your part, as a spend" %}</p><p class="ledger-meta"><a href="{% url 'expense_edit' e.pk %}" class="link">{% translate "Open it" %}</a>{% if not e.wallet_id and records.borrowed %} · {% translate "somebody else paid this" %}{% endif %}</p></div><span class="ledger-amount">{{ e.amount|money }}</span></li>{% endfor %}
+      {% for t in records.lent %}<li class="ledger-row"><span class="avatar">{{ t.debtor.name|first }}</span><div class="ledger-main"><p class="ledger-title"><a href="{% url 'debtor_detail' t.debtor.pk %}">{{ t.debtor.name }}</a></p><p class="ledger-meta">{% if t.left %}{% blocktranslate with a=t.left|money %}still gives you {{ a }}{% endblocktranslate %}{% else %}{% translate "Paid you back" %}{% endif %}</p></div>
+        {% if t.left %}<a href="{% url 'debtor_detail' t.debtor.pk %}?record=RECEIVE&amp;amount={{ t.left|floatformat:'2u' }}#record" class="btn btn-secondary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "Got it" context "money" %}</a>{% else %}<span class="ledger-amount" data-tone="good">{{ t.amount|money }}</span>{% endif %}</li>{% endfor %}
+      {% for t in records.borrowed %}<li class="ledger-row"><span class="avatar">{{ t.creditor.name|first }}</span><div class="ledger-main"><p class="ledger-title"><a href="{% url 'creditor_detail' t.creditor.pk %}">{{ t.creditor.name }}</a></p><p class="ledger-meta">{% if t.left %}{% blocktranslate with a=t.left|money %}you give {{ a }}{% endblocktranslate %}{% else %}{% translate "You've paid them back" %}{% endif %}</p></div>
+        {% if t.left %}<a href="{% url 'creditor_detail' t.creditor.pk %}?record=REPAY&amp;amount={{ t.left|floatformat:'2u' }}#record" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid back" %}</a>{% else %}<span class="ledger-amount">{{ t.amount|money }}</span>{% endif %}</li>{% endfor %}
+      {% if not records.any %}<li class="empty is-plain"><p class="empty-text">{% translate "The records it wrote were deleted." %}</p></li>{% endif %}
+    </ul>
+    <div class="card-footer"><form method="post" action="{% url 'trip_reopen' trip.pk %}" data-confirm="{% translate "Open the trip again? The records it wrote are taken back, and written again when you finish it. Money already paid back stays." %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% include "partials/icon.html" with name="edit" %}{% translate "Something was wrong? Open it again" %}</button></form></div></section>
+  {% endif %}
+
+  <section class="card" id="settle">
+    <div class="card-header"><div><h2 class="card-title">{% if b.pays %}{% blocktranslate count n=b.pays|length %}{{ n }} payment settles it all{% plural %}{{ n }} payments settle it all{% endblocktranslate %}{% else %}{% translate "Nobody owes anybody anything" %}{% endif %}</h2>
+      {% if b.pays %}<p class="card-subtitle">{% if b.exact %}{% translate "It can't be done with fewer." %} {% endif %}{% translate "The message opens on this phone with the words ready. You press send." %}</p>{% endif %}</div></div>
+    <ul class="spb-rows">{% for x in b.pays %}<li><div class="spb-who"><p><span class="trp-pay"><b>{% if x.giver.me %}{% translate "You" %}{% else %}{{ x.giver.name }}{% endif %}</b>{% include "partials/icon.html" with name="arrow-right" %}<b>{% if x.getter.me %}{% translate "You" %}{% else %}{{ x.getter.name }}{% endif %}</b></span><b class="spb-sum"{% if x.getter.me %} data-tone="good"{% elif x.giver.me %} data-tone="critical"{% endif %}>{{ x.amount|money }}</b></p>
+        {% if x.message %}<div class="spb-acts"><a href="{{ x.message.whatsapp }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="chat" %}{% blocktranslate with n=x.giver.name %}Tell {{ n }}{% endblocktranslate %}</a>{% if x.message.number %}<a href="{{ x.message.sms }}" class="btn btn-ghost btn-sm">{% translate "SMS" %}</a>{% endif %}</div>
+        <details class="spb-text"><summary>{% translate "See the message" %}</summary><p>{{ x.message.text }}</p></details>{% endif %}</div></li>{% endfor %}</ul>
+    <div class="smr-foot">{% include "partials/say_in.html" with hash="settle" %}<a href="{{ group }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="users" %}{% translate "Send it all to the group" %}</a></div>
+    {% if not trip.done_on %}<div class="card-footer trp-end"><p>{% translate "Is that the last bill? Finish it, and your part and who owes whom go to your own books." %}</p><a href="{% url 'trip_finish' trip.pk %}" class="btn btn-primary">{% include "partials/icon.html" with name="check" %}{% translate "Finish the trip" %}</a></div>{% endif %}
+  </section>
+
+  <section class="card"><div class="card-header"><h2 class="card-title">{% translate "Who paid how much" %}</h2></div>
+    <ul class="trp-rows">{% for r in b.rows %}<li><p><b>{% if r.p.me %}{% translate "You" %}{% else %}{{ r.p.name }}{% endif %}{% if r.p.heads > 1 %} <small>× {{ r.p.heads }}</small>{% endif %}</b><b data-tone="{% if r.net > 0 %}good{% elif r.net < 0 %}critical{% endif %}">{% if r.p.me and r.net > 0 %}{% blocktranslate with a=r.net|money %}you get {{ a }}{% endblocktranslate %}{% elif r.p.me and r.net < 0 %}{% blocktranslate with a=r.off|money %}you give {{ a }}{% endblocktranslate %}{% elif r.net > 0 %}{% blocktranslate with a=r.net|money %}gets {{ a }}{% endblocktranslate %}{% elif r.net < 0 %}{% blocktranslate with a=r.off|money %}gives {{ a }}{% endblocktranslate %}{% else %}{% translate "even" context "owes nothing" %}{% endif %}</b></p>
+      <div class="trp-bars"><span>{% translate "Paid" context "on a trip" %}</span><i><em style="width: {{ r.paid_pct }}%"></em></i><span>{{ r.paid|money }}</span><span>{% translate "Part" context "of the trip" %}</span><i data-part><em style="width: {{ r.part_pct }}%"></em></i><span>{{ r.part|money }}</span></div></li>{% endfor %}</ul></section>
+
+  <section class="card"><div class="card-header"><h2 class="card-title">{% translate "The bills" %}</h2>{% if not trip.done_on %}<a href="{% url 'trip_bill_new' trip.pk %}" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add a bill" %}</a>{% endif %}</div>
+    <ul class="ledger">{% for x in b.bills %}<li class="ledger-row"><span class="date-chip"><b>{{ x.date|date:"j" }}</b><small>{{ x.date|date:"M" }}</small></span>
+      <div class="ledger-main"><p class="ledger-title">{{ x.title }}</p><p class="ledger-meta">{% if x.payer.me %}{% translate "You paid" %}{% else %}{% blocktranslate with n=x.payer.name %}{{ n }} paid{% endblocktranslate %}{% endif %} · {% if x.shares.all|length == b.people|length %}{% translate "for everyone" %}{% else %}{% blocktranslate with names=x.names %}for {{ names }}{% endblocktranslate %}{% endif %}{% if not x.even %} · {% translate "each their own" %}{% endif %}{% if x.receipt %} · <a href="{% url 'receipt_view' 'trip' x.pk %}" target="_blank" rel="noopener" class="receipt-link">{% translate "receipt" %}</a>{% endif %}</p></div>
+      <div class="ledger-end"><span class="ledger-amount">{{ x.amount|money }}</span>{% if not trip.done_on %}{% url 'trip_bill_edit' x.pk as edit_url %}{% url 'trip_bill_delete' x.pk as delete_url %}{% translate "Delete this record? You can bring it back from Recently deleted." as confirm_text %}{% include "partials/row_menu.html" with edit_url=edit_url delete_url=delete_url confirm=confirm_text up=forloop.last %}{% endif %}</div></li>{% endfor %}</ul></section>
+  {% else %}
+  <div class="card"><div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="note" %}</div>
+    <h3 class="empty-title">{% translate "No bills yet" %}</h3>
+    <p class="empty-text">{% translate "When somebody pays for something, write what, how much, and who paid. The sums are done for you." %}</p>
+    <a href="{% url 'trip_bill_new' trip.pk %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "The first bill" %}</a></div></div>
+  {% endif %}
+</div>
+{% endblock %}

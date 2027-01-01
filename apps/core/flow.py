@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy as _l
 
@@ -29,6 +30,9 @@ def record_initial(request, choices, initial=None):
     amount = _amount(request.GET.get("amount"))
     if amount is not None:
         initial["amount"] = amount
+    note = " ".join(request.GET.get("note", "").split())[:200]
+    if note and kind:
+        initial["note"] = note
     return initial
 
 
@@ -63,6 +67,12 @@ def warn_if_overpaid(request, name, remaining):
     if remaining < 0:
         messages.warning(request, _("That's %(extra)s more than the balance with %(name)s. If it was a typing slip, edit the entry.") % {
             "extra": money(-remaining), "name": name})
+
+
+def warn_if_not_yet(request, day):
+    """An entry dated after today counts from now on all the same. Usually it's a wrong month or year, so it's said out loud."""
+    if day and day > timezone.localdate():
+        messages.warning(request, _("%(d)s hasn't come yet, but it's counted already. If it was a slip, edit the entry's date.") % {"d": date_format(day, "j M Y")})
 
 
 SAID = {   # what was written down, and where it leaves you with them: (still open, nothing left)

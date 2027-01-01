@@ -38,7 +38,7 @@ def _sources(user):
     from apps.shops.models import Transaction as ShopTx
 
     return [
-        (Expense.objects.filter(user=user).select_related("category"), lambda o: -1, lambda o: str(o.category),
+        (Expense.objects.filter(user=user).select_related("category"), lambda o: -1, lambda o: o.category.name if o.category_id else _("General"),
          lambda o: o.note, lambda o: reverse("expense_edit", args=[o.pk]), "expense"),
         (IncomeTransaction.objects.filter(source__user=user).select_related("source"), lambda o: 1, lambda o: str(o.source),
          lambda o: o.note, lambda o: reverse("income_source_detail", args=[o.source_id]), "income"),
@@ -53,7 +53,7 @@ def _sources(user):
         (ShopTx.objects.filter(shop__user=user, transaction_type=ShopTx.PAYMENT).select_related("shop"), lambda o: -1,
          lambda o: _("Paid %(name)s") % {"name": o.shop.name}, lambda o: o.note, lambda o: reverse("shop_detail", args=[o.shop_id]), "shop"),
         (Purchase.objects.filter(user=user, buyer__isnull=True).select_related("category"), lambda o: -1,
-         lambda o: _("Bazar: %(what)s") % {"what": o.category}, lambda o: o.description,
+         lambda o: _("Bazar: %(what)s") % {"what": o.category.name} if o.category_id else _("Bazar"), lambda o: o.description,
          lambda o: reverse("household_month_detail", kwargs={"year": o.date.year, "month": o.date.month}), "household"),
         (Settlement.objects.filter(member__user=user).select_related("member"), lambda o: -1,
          lambda o: _("Paid back %(name)s") % {"name": o.member.name}, lambda o: o.note,

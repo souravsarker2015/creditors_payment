@@ -1,5 +1,5 @@
 from django.urls import path
-from . import split, views
+from . import split, things, trips, views
 
 urlpatterns = [
     path("dashboard/", views.dashboard_view, name="debtor_dashboard"),
@@ -18,6 +18,21 @@ urlpatterns = [
     path("split/<int:pk>/", split.detail_view, name="split_detail"),
     path("split/<int:pk>/edit/", split.edit_view, name="split_edit"),
     path("split/<int:pk>/delete/", split.delete_view, name="split_delete"),
+    path("trips/", trips.list_view, name="trip_list"),
+    path("trips/new/", trips.create_view, name="trip_new"),
+    path("trips/<int:pk>/", trips.detail_view, name="trip_detail"),
+    path("trips/<int:pk>/edit/", trips.edit_view, name="trip_edit"),
+    path("trips/<int:pk>/bill/", trips.bill_create_view, name="trip_bill_new"),
+    path("trips/<int:pk>/finish/", trips.finish_view, name="trip_finish"),
+    path("trips/<int:pk>/open/", trips.reopen_view, name="trip_reopen"),
+    path("trips/<int:pk>/delete/", trips.delete_view, name="trip_delete"),
+    path("trips/bills/<int:pk>/edit/", trips.bill_edit_view, name="trip_bill_edit"),
+    path("trips/bills/<int:pk>/delete/", trips.bill_delete_view, name="trip_bill_delete"),
+    path("things/", things.list_view, name="thing_list"),
+    path("things/new/", things.create_view, name="thing_new"),
+    path("things/<int:pk>/edit/", things.edit_view, name="thing_edit"),
+    path("things/<int:pk>/back/", things.back_view, name="thing_back"),
+    path("things/<int:pk>/delete/", things.delete_view, name="thing_delete"),
     path("transactions/<int:pk>/edit/", views.transaction_edit_view, name="debtor_transaction_edit"),
     path("transactions/<int:pk>/delete/", views.transaction_delete_view, name="debtor_transaction_delete"),
 ]

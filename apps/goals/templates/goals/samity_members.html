@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ s.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <a href="{% url 'samity_detail' s.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ s.name }}</a>
+      <h1 class="page-title">{% translate "Who has paid?" %}</h1>
+    </div>
+    <div class="page-actions"><a href="{% url 'samity_members_edit' s.pk %}" class="btn btn-secondary">{% include "partials/icon.html" with name="edit" %}{% translate "Members" %}</a></div>
+  </header>
+  {% include "goals/_samity_board.html" %}
+  <p class="help">{% translate "What the others give isn't yours, so it isn't counted in your wallets or totals. Your own payment is written on the samity's page." %} <a href="{% url 'message_words' %}" class="link">{% translate "Write the message in your own words" %}</a></p>
+</div>
+{% endblock %}

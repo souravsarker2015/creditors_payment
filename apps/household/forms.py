@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.core import theirs
+from apps.core import pay_to, theirs
 from apps.core.ledger_views import UniqueNameMixin
 from django.utils.translation import gettext_lazy as _
 from apps.core.status import active_or_current
@@ -27,7 +27,7 @@ class HouseholdMemberForm(UniqueNameMixin, forms.ModelForm):
 
     class Meta:
         model = HouseholdMember
-        fields = ["name", "color", "phone", "language", "note"]
+        fields = ["name", "color", "phone", "pay_to", "language", "note"]
         widgets = {
             "color": forms.RadioSelect,          # drawn as colour dots (partials/field.html: `swatches`)
             "name": forms.TextInput(attrs={
@@ -43,9 +43,10 @@ class HouseholdMemberForm(UniqueNameMixin, forms.ModelForm):
                 "placeholder": _("Add any additional details..."),
                 "rows": 3,
             }),
+            "pay_to": pay_to.widget(),
             "language": forms.Select(attrs={"class": "form-input"}),
         }
-        help_texts = {"language": theirs.HELP}
+        help_texts = {"pay_to": pay_to.HELP, "language": theirs.HELP}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

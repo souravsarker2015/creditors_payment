@@ -37,3 +37,5 @@
 ## টেস্ট
 
 [apps/contributors/tests/](../../apps/contributors/tests/)
+
+- আরও: [উপহারের খাতা](gift-book.md)।

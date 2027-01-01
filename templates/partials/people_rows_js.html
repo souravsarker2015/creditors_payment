@@ -1,0 +1,25 @@
+<script>
+/* The list of people in partials/people_rows.html. state.say: {all, left, over}, with {a} units written (yours counted), {b} there are, {c} still to go. */
+document.addEventListener("alpine:init", function () {
+  Alpine.data("peopleRows", function () {
+    var got = JSON.parse(document.getElementById("ppl-state").textContent), key = 0;
+    return {
+      people: got.people.map(function (p) { p.key = ++key; return p; }),
+      init() { if (!this.people.length && !(got.known || []).length) for (var i = 0; i < 3; i++) this.add(true); },
+      add(quiet) { this.people.push({ key: ++key, id: "", name: "", phone: "", unit: 1 }); if (quiet !== true) this.focus(key); },
+      take(d) {
+        var free = this.people.find(function (p) { return !p.name.trim(); });
+        if (free) { free.name = d.name; free.phone = d.phone || ""; } else this.people.push({ key: ++key, id: "", name: d.name, phone: d.phone || "", unit: 1 });
+      },
+      focus(k) { this.$nextTick(function () { var el = document.getElementById("ppl-" + k); if (el) el.focus(); }); },
+      next(i) { if (i === this.people.length - 1) this.add(); else this.focus(this.people[i + 1].key); },
+      get offered() { var on = this.people.map(function (p) { return p.name.trim().toLowerCase(); }); return (got.known || []).filter(function (d) { return on.indexOf(d.name.toLowerCase()) < 0; }).slice(0, 10); },
+      get say() {
+        if (!got.say) return "";
+        var n = this.people.reduce(function (s, p) { return s + (p.name.trim() ? Math.max(parseInt(p.unit) || 1, 1) : 0); }, got.mine || 0);
+        return (!got.all || n === got.all ? got.say.all : n < got.all ? got.say.left : got.say.over).replace("{a}", n).replace("{b}", got.all).replace("{c}", got.all - n);
+      }
+    };
+  });
+});
+</script>

@@ -11,7 +11,7 @@ from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
-from . import theirs
+from . import pay_to, theirs
 from .mywords import text_for
 
 LANGUAGES = (("bn", "বাংলা"), ("en", "English"))
@@ -67,10 +67,10 @@ def owes_you(person, amount, due=None, lang=None, promise=None):
             text = _("Hello %(name)s, you said you'd pay %(amount)s today. Just a small reminder. Thank you!") if promise.is_today else \
                 _("Hello %(name)s, just to note: you said you'll pay %(amount)s on %(date)s. Thank you!") if promise.days > 0 else \
                 _("Hello %(name)s, you said you'd pay %(amount)s by %(date)s, but it hasn't reached me yet. Could you please send it today? Thank you!")
-            return Message(text % values, person.phone)
+            return Message(pay_to.asked(person, text % values), person.phone)
         own = text_for(person, "ask_late" if due and due < timezone.localdate() else "ask", name=name_for(person), amount=money(amount),
                        date=date_format(due, "j F") if due else "")
-        return Message(own or reminder(name_for(person), amount, due, person.phone)["text"], person.phone)
+        return Message(pay_to.asked(person, own or reminder(name_for(person), amount, due, person.phone)["text"]), person.phone)
 
 
 def you_owe(person, amount, due=None, today=None, lang=None, promise=None):

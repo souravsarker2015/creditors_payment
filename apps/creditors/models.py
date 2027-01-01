@@ -6,7 +6,7 @@ from django.db.models import Sum, Q
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from apps.core import serials, theirs
+from apps.core import pay_to, serials, theirs
 from apps.core.contact import Contact
 from apps.core.loan_paper import LoanPaper
 from apps.core.people_categories import PersonCategory
@@ -99,6 +99,7 @@ class Creditor(models.Model):
         verbose_name=_("Category"),
     )
     phone = models.CharField(max_length=20, blank=True, default="", verbose_name=_("Phone"))
+    pay_to = pay_to.field()                     # their bKash or bank account (core/pay_to.py)
     language = theirs.field()                   # what goes to them is in it (core/theirs.py)
     note = models.TextField(blank=True, default="", verbose_name=_("Note"))   # may colour parts of it: core/colornote.py
     due_date = models.DateField(

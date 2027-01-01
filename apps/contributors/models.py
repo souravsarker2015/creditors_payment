@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from apps.core import serials, theirs
 from apps.core.people_categories import PersonCategory
+from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.validators import above_zero
 
 
@@ -87,3 +88,67 @@ class Contribution(models.Model):
 
     def __str__(self):
         return f"{self.contributor.name} - {self.amount} on {self.date}"
+
+
+class GiftPerson(models.Model):
+    """A person or a family in the gift book (gifts.py)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gift_people")
+    name = models.CharField(_("Name"), max_length=200)
+    phone = models.CharField(_("Phone"), max_length=20, blank=True, default="")
+    note = models.TextField(_("Note"), blank=True, default="")
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("person in the gift book"), _("people in the gift book")
+        ordering = ["name", "pk"]
+        constraints = [models.UniqueConstraint(fields=["user", "name"], name="gift_person_unique_name")]
+
+    def __str__(self):
+        return self.name
+
+
+class Gift(models.Model):
+    """One gift, given or got. It's money or a thing; a thing's price may be left out. `expense` / `contribution`: the record of the
+    same money in your books, when you asked for one."""
+
+    GAVE, GOT = "GAVE", "GOT"
+    WAYS = [(GAVE, _("I gave")), (GOT, _("I got"))]
+    MONEY, THING = "MONEY", "THING"
+    KINDS = [(MONEY, _("Money")), (THING, _("A thing"))]
+    OCCASIONS = [("WEDDING", _("Wedding")), ("HOLUD", _("Gaye holud")), ("BIRTHDAY", _("Birthday")), ("AKIKA", _("Akika")), ("BABY", _("New baby")),
+                 ("EID", _("Eid")), ("PUJA", _("Puja")), ("HOUSE", _("New house")), ("VISIT", _("A visit")), ("OTHER", _("Something else"))]
+
+    person = models.ForeignKey(GiftPerson, on_delete=models.CASCADE, related_name="gifts", verbose_name=_("Person"))
+    way = models.CharField(_("Which way?"), max_length=4, choices=WAYS, default=GAVE)
+    occasion = models.CharField(_("What was it for?"), max_length=10, choices=OCCASIONS, default="WEDDING")
+    event = models.CharField(_("Whose occasion"), max_length=120, blank=True, default="")
+    date = models.DateField(_("Date"))
+    kind = models.CharField(_("Money or a thing?"), max_length=5, choices=KINDS, default=MONEY)
+    amount = models.DecimalField(_("Amount"), max_digits=12, decimal_places=2, null=True, blank=True, validators=[above_zero])
+    thing = models.CharField(_("What was it?"), max_length=120, blank=True, default="")
+    photo = models.FileField(_("Photo"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    note = models.TextField(_("Note"), blank=True, default="")
+    expense = models.ForeignKey("expense.Expense", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Expense"))
+    contribution = models.ForeignKey(Contribution, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("Contribution"))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name, verbose_name_plural = _("gift"), _("gifts")
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.person} · {self.what}"
+
+    @property
+    def what(self):
+        """"৳2,000", or "A sari (৳3,500)"."""
+        from apps.core.templatetags.ui import money
+
+        if self.kind == self.MONEY or not self.thing:
+            return money(self.amount or 0)
+        return f"{self.thing} ({money(self.amount)})" if self.amount else self.thing
+
+    @property
+    def title(self):
+        """"Rahim's wedding", or just "Wedding"."""
+        return self.event or self.get_occasion_display()

@@ -353,3 +353,33 @@ def file_lang(context, person=None):
     request = context.get("request")
     own = theirs.of(person)
     return {"now": own or (filelang.usual(request.user) if request is not None else filelang.now()), "all": filelang.LANGUAGES, "own": own}
+
+
+@register.filter
+def pay_to_lines(text):
+    """Where to send someone money, line by line, each with the number to copy (pay_to.py)."""
+    from apps.core.pay_to import lines
+
+    return lines(text)
+
+
+@register.simple_tag
+def paid_pct(paid, whole):
+    """How much of it is paid, 0–100, counted down: 99.6% isn't "100%" while something is still owed (the lists count the same way)."""
+    return min(100, max(0, int(paid / whole * 100))) if whole and whole > 0 else 0
+
+
+@register.simple_tag
+def paid_over(kind, remaining):
+    """The words for a balance below zero (overpaid.py), or None."""
+    from apps.core.overpaid import over
+
+    return over(kind, remaining)
+
+
+@register.simple_tag
+def things_with(person):
+    """Things still out between you and a debtor or creditor (debtors/things.py)."""
+    from apps.debtors.things import with_person
+
+    return with_person(person)

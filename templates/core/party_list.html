@@ -52,6 +52,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       <dt class="stat-label inline-flex items-center">{{ words.total_left }}{% translate "These totals follow your search, your filters and the tab you're on." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
       <dd class="stat-value">{{ totals.left|money }}</dd>
       <dd class="pl-stat-sub">{% blocktranslate count counter=totals.open_count %}{{ counter }} still open{% plural %}{{ counter }} still open{% endblocktranslate %}</dd>
+      {% if totals.over %}<dd class="pl-stat-sub">{{ totals.over.hint }}</dd>{% endif %}
     </div>
     <div class="stat" data-tone="{% if side.owe %}critical{% else %}accent{% endif %}">
       <dt class="stat-label">{{ words.total_out }}</dt>
@@ -155,7 +156,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
         <tr class="{% if not p.is_active %}is-inactive{% endif %}{% if p.remaining_amt <= 0 %} is-settled{% endif %}">
           <td><a href="{{ detail_url }}" class="pl-who"><span class="avatar">{{ p.name|first }}</span><span class="min-w-0"><b>{% if p.serial %}<span class="pl-no num">{{ p.serial }}</span> {% endif %}{{ p.name }}</b>{% if p.name_bn %}<span class="pl-bn" lang="bn">{{ p.name_bn }}</span>{% endif %}<small>{% with c=p.get_category_display %}{{ c }}{% if p.phone %}{% if c %} · {% endif %}{{ p.phone }}{% endif %}{% endwith %}{% if not p.is_active %} · {% translate "Inactive" %}{% endif %}</small></span></a>
             {% if p.message %}<div class="pl-under">{% include "core/_party_quick.html" with compact=True %}</div>{% endif %}</td>
-          <td>{% if p.said %}<span class="badge" data-tone="{{ p.said.tone }}">{{ p.said.words }}</span>{% elif p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
+          <td>{% if p.said %}<span class="badge" data-tone="{{ p.said.tone }}">{{ p.said.words }}</span>{% elif p.due_status == "overdue" %}<span class="badge" data-tone="critical">{% blocktranslate with date=p.due_date|date:"j M" %}Late since {{ date }}{% endblocktranslate %}</span>{% elif p.due_status == "due_soon" %}<span class="badge" data-tone="warn">{% blocktranslate with date=p.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% elif p.empty %}<span class="badge" data-tone="muted">{% translate "Nothing written yet" %}</span>{% elif p.over %}<span class="badge badge-dot" data-tone="warn">{{ p.over.label }}</span>{% elif p.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% elif p.due_date %}{{ p.due_date|date:"j M Y" }}{% else %}<span class="pl-muted">—</span>{% endif %}</td>
           <td class="num">{{ p.out_amt|money }}</td>
           <td class="num pl-good">{{ p.back_amt|money }}</td>
           <td class="num"><b class="{% if p.remaining_amt > 0 %}{% if side.owe %}pl-bad{% else %}pl-info{% endif %}{% else %}pl-good{% endif %}">{{ p.remaining_amt|money }}</b></td>
@@ -197,7 +198,7 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       </div>
 
       <div class="entity-badges">
-        {% if cr.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% endif %}
+        {% if cr.empty %}<span class="badge" data-tone="muted">{% translate "Nothing written yet" %}</span>{% elif cr.over %}<span class="badge badge-dot" data-tone="warn">{{ cr.over.label }}</span>{% elif cr.remaining_amt <= 0 %}<span class="badge badge-dot" data-tone="good">{{ words.settled }}</span>{% endif %}
         {% if cr.said %}<span class="badge" data-tone="{{ cr.said.tone }}" data-tip="{% if side.owe %}{% translate 'The day you gave them counts, not the due date.' %}{% else %}{% translate 'The day they gave themselves counts, not the due date.' %}{% endif %}">{% include "partials/icon.html" with name="calendar" %}{{ cr.said.words }}</span>
         {% elif cr.due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Overdue since {{ date }}{% endblocktranslate %}</span>
         {% elif cr.due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% blocktranslate with date=cr.due_date|date:"j M" %}Due {{ date }}{% endblocktranslate %}</span>{% endif %}
@@ -207,8 +208,8 @@ cards or a table, and Excel / PDF downloads of everything the filters show, with
       </div>
 
       <div>
-        <p class="entity-figure-label">{{ words.left }}</p>
-        <p class="entity-figure" data-tone="{% if cr.remaining_amt > 0 %}{% if side.owe %}critical{% else %}info{% endif %}{% else %}good{% endif %}">{{ cr.remaining_amt|money }}</p>
+        <p class="entity-figure-label">{% if cr.over %}{{ cr.over.label }}{% else %}{{ words.left }}{% endif %}</p>
+        <p class="entity-figure" data-tone="{% if cr.remaining_amt > 0 %}{% if side.owe %}critical{% else %}info{% endif %}{% elif cr.over %}warn{% else %}good{% endif %}">{% if cr.over %}{{ cr.over.amount|money }}{% else %}{{ cr.remaining_amt|money }}{% endif %}</p>
       </div>
 
       <div class="entity-progress">

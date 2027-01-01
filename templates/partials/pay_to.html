@@ -1,0 +1,11 @@
+{% load i18n ui %}{# Where to send this person money, each number with a button that copies it (core/pay_to.py). Needs: person, edit_url, remaining. #}
+{% if person.pay_to %}<section class="card pto" aria-label="{% translate 'Where to send the money' %}"><p class="pto-head">{% translate "Where to send the money" %}<a href="{{ edit_url }}#id_pay_to" class="link">{% translate "Change" %}</a></p>
+  <ul>{% for x in person.pay_to|pay_to_lines %}<li><span>{{ x.text }}</span><button type="button" class="btn btn-soft btn-sm" data-pto="{{ x.number }}" aria-label="{% blocktranslate with n=x.number %}Copy {{ n }}{% endblocktranslate %}">{% include "partials/icon.html" with name="copy" %}<span>{% translate "Copy" %}</span></button></li>{% endfor %}</ul></section>
+<script>
+document.querySelectorAll("[data-pto]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    navigator.clipboard.writeText(b.dataset.pto).then(function () { FT.toast(b.dataset.pto + ' · {% translate "Copied" as c %}{{ c|escapejs }}', "good"); });
+  });
+});
+</script>
+{% elif remaining > 0 %}<p class="pto-none"><a href="{{ edit_url }}#id_pay_to" class="link">{% include "partials/icon.html" with name="plus" %}{% translate "Add their bKash or bank number, to have it when you pay" %}</a></p>{% endif %}

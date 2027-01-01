@@ -29,6 +29,7 @@ from django.utils.translation import gettext as _, gettext_lazy, pgettext
 from . import nudges, promises, serials
 from . import people_categories as pc
 from .ledger_views import _build_pagination_window, party_search
+from .overpaid import over
 from .status import STATUS_ACTIVE, STATUS_ALL, apply_status_filter
 
 ZERO = Decimal(0)
@@ -126,6 +127,7 @@ class Totals:
     left: Decimal = ZERO
     count: int = 0
     open_count: int = 0
+    over: object = None                                       # what was paid too much, all together (overpaid.py)
     late_count: int = 0
     late_amount: Decimal = ZERO
     soon_count: int = 0
@@ -273,6 +275,8 @@ class PartyList:
                     p.due_status = "overdue"
                 elif p.when <= t + timedelta(days=DUE_SOON):
                     p.due_status = "due_soon"
+            p.over = over(s.kind, p.remaining_amt)
+            p.empty = not p.out_amt and not p.back_amt                           # nobody has written anything with them yet: not "paid completely"
             p.days_quiet = (t - p.last_date).days if p.last_date else None
         if due_in in ("late", "soon"):
             rows = [p for p in rows if p.due_status == ("overdue" if due_in == "late" else "due_soon")]
@@ -307,6 +311,7 @@ class PartyList:
                 t.soon_count += 1
                 t.soon_amount += p.remaining_amt
         t.left = t.out - t.back
+        t.over = over(self.side.kind, sum((p.remaining_amt for p in rows if p.remaining_amt < 0), ZERO))
         return t
 
     # ── for the page ──
@@ -406,6 +411,7 @@ class PartyList:
         people = list(self.rows)
         with_bn = any(getattr(p, "name_bn", "") for p in people)
         with_note = any((p.note or "").strip() for p in people)
+        with_to = any(getattr(p, "pay_to", "") for p in people)
         with_no = any(p.serial for p in people)               # "#" may be a plain count: the sheet keeps the number itself too, so it can be read back in
         cols = [Col("#", "int", 0.45, key="no"), Col(w["one"], "text", 2.4, only="xlsx" if with_bn else "", key="name"),
                 *([Col(w["one"], "text", 2.4, only="pdf", key="name"), Col(_("Name in Bangla"), "text", 2.2, only="xlsx", key="name_bn")] if with_bn else []),
@@ -414,11 +420,16 @@ class PartyList:
                 Col(w["left"], "money", 1.3, key="left"), Col(w["progress_col"], "pct", 0.8, key="pct"),
                 Col(_("Last activity"), "date", 1.3, key="last"), Col(_("Status"), "text", 1.45, tone=True, key="status"),
                 *([Col(_("Note"), "note", 3.2, key="note")] if with_note else []),
+                *([Col(_("Where to send the money"), "text", 2.4, only="xlsx", key="pay_to")] if with_to else []),
                 *([Col(_("Serial number"), "int", 1, only="xlsx", key="serial")] if with_no else [])]
         numbers = serials.numbers(people) if self.sort == "serial" else range(1, len(people) + 1)
         rows, tones = [], []
         for i, p in zip(numbers, people):
-            if p.remaining_amt <= 0:
+            if p.empty:
+                status, tone = _("Nothing written yet"), "muted"
+            elif p.over:
+                status, tone = p.over.label, "warn"
+            elif p.remaining_amt <= 0:
                 status, tone = w["settled"], "good"
             elif p.said:
                 status, tone = p.said.words, p.said.tone if p.said.tone != "info" else None
@@ -433,11 +444,12 @@ class PartyList:
             bn = getattr(p, "name_bn", "")
             names = [p.name, *([f"{p.name}\n{bn}" if bn else p.name, bn] if with_bn else [])]
             rows.append([i, *names, p.get_category_display(), p.phone, p.due_date, p.out_amt, p.back_amt, p.remaining_amt,
-                         p.pct, p.last_date, Said(status), *([(p.note or "").strip()] if with_note else []), *([p.serial] if with_no else [])])
+                         p.pct, p.last_date, Said(status), *([(p.note or "").strip()] if with_note else []),
+                         *([p.pay_to] if with_to else []), *([p.serial] if with_no else [])])
             tones.append(tone)
         blank = [""] * (3 if with_bn else 1)
         totals = [_("Total (%(n)s)") % {"n": t.count}, *blank, "", "", None, t.out, t.back, t.left, t.pct, None, "",
-                  *([""] if with_note else []), *([""] if with_no else [])]
+                  *([""] if with_note else []), *([""] if with_to else []), *([""] if with_no else [])]
         summary = [(w["total_left"], money(t.left), "critical" if self.side.owe and t.left > 0 else None),
                    (w["total_out"], money(t.out), None), (w["total_back"], money(t.back), "good")]
         if t.late_count:

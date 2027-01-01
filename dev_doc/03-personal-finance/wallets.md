@@ -86,3 +86,5 @@
 ## ট্রান্সফারে মোবাইল ব্যাংকিংয়ের চার্জ
 
 মোবাইল ব্যাংকিং → ব্যাংক ট্রান্সফারে, কার্ডের চার্জ পাতায় সেভ করা ব্যাংক/ডেবিট কার্ডের চার্জ fee-র ঘরে বসে (`_transfer_guide`, `wallets/_transfer_fee.html`)। হাতে লেখা fee বদলায় না। দেখুন [টাকা সরানোর চার্জ](../04-cards/moving-money-charges.md)।
+
+ক্যাটাগরি ছাড়া খরচ বা বাজার ওয়ালেটের তালিকা ও খোঁজায় "General" বা "Bazar" নামে আসে ([test_no_category.py](../../apps/wallets/tests/test_no_category.py))।

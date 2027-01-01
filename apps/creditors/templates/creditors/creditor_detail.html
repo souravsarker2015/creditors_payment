@@ -3,7 +3,7 @@
 
 {% block title %}{{ creditor.name }} | FinTrack{% endblock %}
 
-{% block content %}
+{% block content %}{% paid_over "creditor" remaining as over %}
 <div class="page stack">
   <header class="page-header !mb-0">
     <div>
@@ -16,7 +16,7 @@
             {% if said %}<span class="badge" data-tone="{{ said.tone }}">{% include "partials/icon.html" with name="calendar" %}{{ said.words }}</span>
             {% elif due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
-            {% if remaining <= 0 and borrowed > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
+            {% if over %}<span class="badge badge-dot" data-tone="warn">{{ over.label }}</span>{% elif remaining <= 0 and borrowed > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
             {% if not creditor.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
           </div>
         </div>
@@ -47,12 +47,14 @@
   </div>
   {% endif %}
 
+  {% url 'creditor_detail' creditor.pk as own_url %}{% include "partials/paid_over.html" with url=own_url %}
+
   {% if said %}{% include "partials/promise_said.html" with name=creditor.name %}{% endif %}
 
   <dl class="stat-grid">
-    <div class="stat" data-tone="{% if remaining > 0 %}critical{% else %}good{% endif %}">
-      <dt class="stat-label inline-flex items-center">{% translate "You still owe" %}{% translate "Total borrowed minus total repaid. Estimated interest isn't included until you post it." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
-      <dd class="stat-value is-tone">{{ remaining|money }}</dd>
+    <div class="stat" data-tone="{% if remaining > 0 %}critical{% elif over %}warn{% else %}good{% endif %}">
+      <dt class="stat-label inline-flex items-center">{% if over %}{{ over.label }}{% else %}{% translate "You still owe" %}{% endif %}{% translate "Total borrowed minus total repaid. Estimated interest isn't included until you post it." as info_text %}{% include "partials/info.html" with text=info_text %}</dt>
+      <dd class="stat-value is-tone">{% if over %}{{ over.amount|money }}{% else %}{{ remaining|money }}{% endif %}</dd>
     </div>
     <div class="stat">
       <dt class="stat-label">{% translate "Total Borrowed" %}</dt>
@@ -64,6 +66,8 @@
       {% if let_go_sum %}<dd class="stat-hint">{% blocktranslate with a=let_go_sum|money %}{{ a }} of it they let you off{% endblocktranslate %}</dd>{% endif %}
     </div>
   </dl>
+
+  {% url 'creditor_edit' creditor.pk as their_edit %}{% include "partials/pay_to.html" with person=creditor edit_url=their_edit remaining=remaining %}
 
   {% include "plans/_card.html" with party=creditor kind="creditor" remaining=remaining %}
 
@@ -178,9 +182,9 @@
 
       {% if borrowed > 0 %}
       <section class="card card-body">
-        {% widthratio paid borrowed 100 as repaid_pct %}
+        {% paid_pct paid borrowed as repaid_pct %}
         <div class="meter-row"><span class="font-semibold" style="color: var(--text-primary);">{% translate "How much you have paid back" %}</span><span class="num">{{ repaid_pct }}%</span></div>
-        <div class="meter meter-lg" data-tone="good"><span style="width: {% if repaid_pct|add:0 > 100 %}100{% else %}{{ repaid_pct }}{% endif %}%"></span></div>
+        <div class="meter meter-lg" data-tone="good"><span style="width: {{ repaid_pct }}%"></span></div>
         <div class="mt-3 flex justify-between gap-2 text-xs" style="color: var(--text-muted);">
           <span>{% translate "Repaid" %} <strong class="num" style="color: var(--status-good);">{{ paid|money }}</strong></span>
           <span>{% translate "Remaining" %} <strong class="num" style="color: var(--status-critical);">{{ chart_remaining|money }}</strong></span>

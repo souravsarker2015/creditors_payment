@@ -21,7 +21,7 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _, gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from apps.core import mywords, nudges, theirs
+from apps.core import mywords, nudges, pay_to, theirs
 from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.core.templatetags.ui import money
 from apps.creditors.models import Creditor, Transaction as CreditorTx
@@ -301,7 +301,7 @@ def message(person, bill, amount, lang):
     with theirs.on(person, lang):
         values = {"name": nudges.name_for(person), "amount": money(amount), "total": money(bill.total), "title": bill.title, "date": date_format(bill.date, "j F")}
         own = mywords.text_for(person, "split", **values)
-        return nudges.Message(own or _("Hello %(name)s, your part of “%(title)s” (%(date)s) is %(amount)s. The whole bill was %(total)s. Please send it when you can. Thank you!") % values, person.phone)
+        return nudges.Message(pay_to.asked(person, own or _("Hello %(name)s, your part of “%(title)s” (%(date)s) is %(amount)s. The whole bill was %(total)s. Please send it when you can. Thank you!") % values), person.phone)
 
 
 @login_required

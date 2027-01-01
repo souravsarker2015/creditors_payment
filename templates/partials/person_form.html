@@ -19,7 +19,7 @@ Opened by an error or something filled in under it; a creditor's interest fields
         {% else %}{% include "partials/field.html" %}{% endif %}
       {% endfor %}
       <details class="fm-more" id="more"{% if form.rest_open %} open{% endif %}>
-        <summary class="fm-more-head"><span><b>{% translate "More" context "form" %}</b><small>{% if form.interest_type %}{% translate "Interest, name in Bangla, their language, a note, serial number. All optional." %}{% else %}{% translate "Name in Bangla, their language, a note, serial number. All optional." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+        <summary class="fm-more-head"><span><b>{% translate "More" context "form" %}</b><small>{% if form.interest_type %}{% translate "Interest, their bKash or bank number, name in Bangla, their language, a note, serial number. All optional." %}{% elif form.pay_to %}{% translate "Their bKash or bank number, name in Bangla, their language, a note, serial number. All optional." %}{% else %}{% translate "Name in Bangla, their language, a note, serial number. All optional." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         <div class="fm-rest form-stack">
         {% for field in form.rest %}
           {% if field.name == "interest_type" %}
@@ -41,3 +41,11 @@ Opened by an error or something filled in under it; a creditor's interest fields
     </div>
   </form>
 </div>
+<script>
+(function () {                                   // a link to one field (…#id_pay_to) opens "More" when it's in there
+  var f = /^#id_\w+$/.test(location.hash) && document.querySelector(location.hash), d = f && f.closest("details");
+  if (!f) return;
+  if (d) d.open = true;
+  window.addEventListener("load", function () { f.scrollIntoView({ block: "center" }); f.focus({ preventScroll: true }); });
+})();
+</script>

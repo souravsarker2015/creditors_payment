@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Trips and shared costs" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div>
+      <h1 class="page-title">{% translate "Trips and shared costs" %}</h1>
+      <p class="page-subtitle">{% translate "Everyone pays for something. At the end you see who gives whom, in the fewest payments." %}</p>
+    </div>
+    {% if any %}<div class="page-actions"><a href="{% url 'trip_new' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "A new trip" %}</a></div>{% endif %}
+  </header>
+  {% if open %}<ul class="smt-list">{% for b in open %}
+    <li class="card smt-one"><a href="{% url 'trip_detail' b.trip.pk %}" class="smt-top"><span class="avatar">{% include "partials/icon.html" with name="map" %}</span>
+        <span class="smt-name"><b>{{ b.trip.title }}</b><small>{{ b.trip.date|date:"j M Y" }} · {% for p in b.people %}{% if p.me %}{% translate "You" %}{% else %}{{ p.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+      <dl class="smt-facts"><div><dt>{% translate "All of it" %}</dt><dd>{{ b.total|money }}</dd></div>
+        <div><dt>{% if b.me.net < 0 %}{% translate "You still give" %}{% else %}{% translate "You get back" %}{% endif %}</dt><dd{% if b.me.net < 0 %} data-tone="critical"{% endif %}>{{ b.me.off|money }}</dd></div></dl>
+      <a href="{% url 'trip_bill_new' b.trip.pk %}" class="btn btn-soft btn-sm">{% include "partials/icon.html" with name="plus" %}{% translate "Add a bill" %}</a></li>{% endfor %}</ul>
+  {% elif not any %}
+  <div class="card"><div class="empty">
+    <div class="empty-icon">{% include "partials/icon.html" with name="map" %}</div>
+    <h3 class="empty-title">{% translate "Going somewhere together?" %}</h3>
+    <p class="empty-text">{% translate "One pays the hotel, another the bus, a third the food. Write each bill as it comes. At the end three friends don't send each other six payments: two are enough." %}</p>
+    <a href="{% url 'trip_new' %}" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="plus" %}{% translate "A new trip" %}</a>
+    <p class="help">{% translate "Only one bill?" %} <a href="{% url 'split_new' %}" class="link">{% translate "Split a bill" %}</a></p>
+  </div></div>
+  {% endif %}
+  {% if done %}<section class="card"><div class="card-header"><h2 class="card-title">{% translate "Finished" %}</h2></div>
+    <ul class="ledger">{% for b in done %}<li><a href="{% url 'trip_detail' b.trip.pk %}" class="ledger-row"><span class="date-chip"><b>{{ b.trip.date|date:"j" }}</b><small>{{ b.trip.date|date:"M" }}</small></span>
+      <div class="ledger-main"><p class="ledger-title">{{ b.trip.title }}</p><p class="ledger-meta">{% blocktranslate with a=b.me.part|money %}Your part: {{ a }}{% endblocktranslate %}</p></div><span class="ledger-amount">{{ b.total|money }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

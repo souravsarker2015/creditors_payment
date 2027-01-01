@@ -3,7 +3,7 @@
 
 {% block title %}{{ shop.name }} | FinTrack{% endblock %}
 
-{% block content %}
+{% block content %}{% paid_over "shop" remaining as over %}
 <div class="page stack">
   <header class="page-header !mb-0">
     <div>
@@ -16,7 +16,7 @@
             {% if said %}<span class="badge" data-tone="{{ said.tone }}">{% include "partials/icon.html" with name="calendar" %}{{ said.words }}</span>
             {% elif due_status == 'overdue' %}<span class="badge" data-tone="critical" data-tip="{% translate 'The due date has passed and money is still owed.' %}">{% include "partials/icon.html" with name="alert" %}{% translate "Overdue" %}</span>
             {% elif due_status == 'due_soon' %}<span class="badge" data-tone="warn" data-tip="{% translate 'Due within the next 7 days.' %}">{% include "partials/icon.html" with name="clock" %}{% translate "Due Soon" %}</span>{% endif %}
-            {% if remaining <= 0 and due > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
+            {% if over %}<span class="badge badge-dot" data-tone="warn">{{ over.label }}</span>{% elif remaining <= 0 and due > 0 %}<span class="badge badge-dot" data-tone="good" data-tip="{% translate 'Everything has been paid back.' %}">{% translate "Paid Completely" %}</span>{% endif %}
             {% if not shop.is_active %}<span class="badge" data-tone="muted" data-tip="{% translate 'Set aside: hidden from lists and left out of your totals. Its history is kept.' %}">{% translate "Inactive" %}</span>{% endif %}
           </div>
         </div>
@@ -46,6 +46,8 @@
     <p>{% translate "This shop is inactive — hidden from your lists, and its due is left out of your totals. Make it active again to count it." %}</p>
   </div>
   {% endif %}
+
+  {% url 'shop_detail' shop.pk as own_url %}{% include "partials/paid_over.html" with url=own_url %}
 
   {% if said %}{% include "partials/promise_said.html" with name=shop.name %}{% endif %}
 
@@ -96,8 +98,8 @@
       {% endif %}
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div class="min-w-0" style="container-type: inline-size;">
-          <p class="stat-label inline-flex items-center">{% translate "You owe this shop" %}{% translate "What you owe this shop right now: all purchases on credit minus all payments. The period filter doesn't change it." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
-          <p class="hero-value !mt-1" style="color: {% if remaining > 0 %}var(--status-critical){% else %}var(--status-good){% endif %}; font-size: clamp(1.75rem, 9cqi, 2.5rem);">{{ remaining|money }}</p>
+          <p class="stat-label inline-flex items-center">{% if over %}{{ over.label }}{% else %}{% translate "You owe this shop" %}{% endif %}{% translate "What you owe this shop right now: all purchases on credit minus all payments. The period filter doesn't change it." as info_text %}{% include "partials/info.html" with text=info_text %}</p>
+          <p class="hero-value !mt-1" style="color: {% if remaining > 0 %}var(--status-critical){% elif over %}var(--status-warn){% else %}var(--status-good){% endif %}; font-size: clamp(1.75rem, 9cqi, 2.5rem);">{% if over %}{{ over.amount|money }}{% else %}{{ remaining|money }}{% endif %}</p>
           <p class="stat-hint">{% translate "Outstanding balance, as of today" %}</p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm justify-self-start" @click="showBreakdown = !showBreakdown" :aria-expanded="showBreakdown.toString()">
@@ -120,6 +122,8 @@
   </section>
 
 
+
+  {% url 'shop_edit' shop.pk as their_edit %}{% include "partials/pay_to.html" with person=shop edit_url=their_edit remaining=remaining %}
   {% include "plans/_card.html" with party=shop kind="shop" remaining=remaining %}
   <div class="detail-grid">
     <section class="card">
@@ -185,9 +189,9 @@
 
       {% if due > 0 %}
       <section class="card card-body">
-        {% widthratio paid due 100 as paid_pct %}
+        {% paid_pct paid due as paid_pct %}
         <div class="meter-row"><span class="font-semibold" style="color: var(--text-primary);">{% translate "Due Settled Percentage" %}</span><span class="num">{{ paid_pct }}%</span></div>
-        <div class="meter meter-lg" data-tone="good"><span style="width: {% if paid_pct|add:0 > 100 %}100{% else %}{{ paid_pct }}{% endif %}%"></span></div>
+        <div class="meter meter-lg" data-tone="good"><span style="width: {{ paid_pct }}%"></span></div>
         <div class="mt-3 flex justify-between gap-2 text-xs" style="color: var(--text-muted);">
           <span>{% translate "Paid" %} <strong class="num" style="color: var(--status-good);">{{ paid|money }}</strong></span>
           <span>{% translate "Remaining (বাকি)" %} <strong class="num" style="color: var(--status-critical);">{{ chart_remaining|money }}</strong></span>

@@ -48,3 +48,5 @@ Starter ক্যাটাগরি: Family, Friend, Business Partner, Client, E
 ## টেস্ট
 
 [apps/debtors/tests/](../../apps/debtors/tests/)
+
+- আরও: [বিল ভাগ করা](split-a-bill.md), [ট্যুর](trips.md), [ধার দেওয়া জিনিস](things-lent.md)।

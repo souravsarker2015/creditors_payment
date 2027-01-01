@@ -120,7 +120,8 @@ def _money(value):
 def _personal(user, text):
     from apps.contributors.models import Contributor
     from apps.creditors.models import Creditor
-    from apps.debtors.models import Debtor, SplitBill
+    from apps.contributors.models import GiftPerson
+    from apps.debtors.models import Debtor, LentThing, SplitBill, Trip
     from apps.expense.models import Expense, Warranty
     from apps.goals.models import BigCost, Samity, SavingsGoal
     from apps.household.models import HouseholdMember
@@ -159,10 +160,16 @@ def _personal(user, text):
         other.hits.append(Hit(c.name, " · ".join((_("Big cost"), f"{c.date:%d %b %Y}", _money(c.amount))), _url("big_cost_edit", c.pk), "calendar"))
     for b in SplitBill.objects.filter(_q(text, "title", "note", "payer", "shares__name"), user=user).distinct()[:PER_GROUP]:
         other.hits.append(Hit(b.title, " · ".join((_("Shared bill"), f"{b.date:%d %b %Y}", _money(b.total))), _url("split_detail", b.pk), "pie"))
+    for t in Trip.objects.filter(_q(text, "title", "note", "people__name", "bills__title"), user=user).distinct()[:PER_GROUP]:
+        other.hits.append(Hit(t.title, " · ".join((_("Trip"), f"{t.date:%d %b %Y}")), _url("trip_detail", t.pk), "map"))
+    for t in LentThing.objects.filter(_q(text, "thing", "name", "note"), user=user)[:PER_GROUP]:
+        other.hits.append(Hit(t.thing, " · ".join((_("Came back") if t.back_on else t.get_way_display(), t.name)), _url("thing_edit", t.pk), "wrench"))
+    for p in GiftPerson.objects.filter(_q(text, "name", "phone", "note", "gifts__event", "gifts__thing"), user=user).distinct()[:PER_GROUP]:
+        other.hits.append(Hit(p.name, _("Gift book"), _url("gift_person", p.pk), "gift"))
     for w in Warranty.objects.filter(_q(text, "name", "shop_name", "serial_no", "note"), user=user)[:PER_GROUP]:
         other.hits.append(Hit(w.name, " · ".join((_("Warranty"), _("until %(d)s") % {"d": f"{w.until:%d %b %Y}"})), _url("warranty_edit", w.pk), "shield"))
     for e in Expense.objects.filter(_q(text, "note", "category__name"), user=user).select_related("category").order_by("-date")[:PER_GROUP]:
-        other.hits.append(Hit(f"{e.category} · {_money(e.amount)}", " · ".join(x for x in (_("Expense"), f"{e.date:%d %b %Y}", (e.note or "")[:60]) if x),
+        other.hits.append(Hit(f"{e.category.name if e.category_id else _('General')} · {_money(e.amount)}", " · ".join(x for x in (_("Expense"), f"{e.date:%d %b %Y}", (e.note or "")[:60]) if x),
                               _url("expense_edit", e.pk), "arrow-up"))
     return [people, other]
 

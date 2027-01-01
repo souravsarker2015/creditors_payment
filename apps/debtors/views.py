@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from apps.core.csvsafe import safe_writer
-from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_overpaid
+from apps.core.flow import fresh_start, record_initial, record_next, said_saved, warn_if_not_yet, warn_if_overpaid
 from django.db.models import Case, DecimalField, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, TruncMonth
 from django.core.paginator import Paginator
@@ -107,8 +107,10 @@ def dashboard_view(request):
     debtor_remaining = []
     debtor_received = []
     
+    over_sum = 0                                   # paid too much, all together (core/overpaid.py)
     for d in debtors_qs:
         rem = d.d_lent - d.d_received
+        over_sum += min(rem, 0)
         if d.d_lent > 0 or d.d_received > 0:
             debtor_labels.append(d.name)
             debtor_remaining.append(float(rem) if rem > 0 else 0)
@@ -143,6 +145,7 @@ def dashboard_view(request):
         "total_lent": total_lent,
         "total_received": total_received,
         "remaining": remaining,
+        "over_sum": over_sum,
         "debtor_labels": debtor_labels,
         "debtor_remaining": debtor_remaining,
         "debtor_received": debtor_received,
@@ -223,6 +226,7 @@ def debtor_detail_view(request, pk):
             if transaction.transaction_type == Transaction.LEND:
                 fresh_start(request, debtor, transaction.amount, transaction.date)
             warn_if_overpaid(request, debtor.name, debtor.remaining)
+            warn_if_not_yet(request, transaction.date)
             if transaction.transaction_type == Transaction.LEND:
                 warn_if_short(request, transaction.wallet_id)
             return redirect("debtor_detail", pk=pk)
@@ -425,6 +429,7 @@ def transaction_edit_view(request, pk):
             form.save()
             messages.success(request, _("Transaction updated."))
             warn_if_overpaid(request, debtor.name, debtor.remaining)
+            warn_if_not_yet(request, transaction.date)
             if transaction.transaction_type == Transaction.LEND:
                 warn_if_short(request, transaction.wallet_id)
             return redirect("debtor_detail", pk=debtor.pk)

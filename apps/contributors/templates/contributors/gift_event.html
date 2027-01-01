@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ e.name }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack" x-data="{ q: '' }">
+  <header class="page-header !mb-0"><div>
+      <a href="{% url 'gift_book' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Gift book" %}</a>
+      <h1 class="page-title">{{ e.name }}</h1>
+      <div class="meta-list"><span class="meta-item">{% include "partials/icon.html" with name="calendar" %}{{ e.date|date:"j M Y" }}</span><span class="meta-item">{% include "partials/icon.html" with name="users" %}{% blocktranslate count n=e.people_n %}{{ n }} person{% plural %}{{ n }} people{% endblocktranslate %}</span></div>
+    </div>
+    <div class="page-actions">{% url 'gift_event' as file_url %}{% include "partials/download_menu.html" with url=file_url pairs=dl_pairs %}<a href="{% url 'gift_new' %}?{{ more }}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "One more" %}</a></div>
+  </header>
+  <section class="hero"><div class="hero-inner"><div class="min-w-0">
+      <p class="hero-label">{% if e.got or not e.gave %}{% translate "I got" %}{% else %}{% translate "I gave" %}{% endif %}</p>
+      <p class="hero-value">{% if e.got or not e.gave %}{{ e.got|money }}{% else %}{{ e.gave|money }}{% endif %}</p>
+      <p class="hero-sub">{% blocktranslate count n=e.gifts|length %}{{ n }} gift{% plural %}{{ n }} gifts{% endblocktranslate %}{% if e.got_things %} · {% blocktranslate count n=e.got_things|length %}{{ n }} is a thing without a price{% plural %}{{ n }} are things without a price{% endblocktranslate %}{% endif %}{% if e.got and e.gave %} · {% blocktranslate with a=e.gave|money %}and gave {{ a }}{% endblocktranslate %}{% endif %}</p></div></div></section>
+  <section class="card"><div class="card-header"><h2 class="card-title">{% translate "All the gifts" %}</h2></div>
+    {% if many %}<div class="gft-find"><div class="input-icon">{% include "partials/icon.html" with name="search" %}<input type="search" class="form-input" x-model="q" placeholder="{% translate 'Find by name' %}" aria-label="{% translate 'Find by name' %}"></div></div>{% endif %}
+    {% include "contributors/_gift_rows.html" with gifts=e.gifts with_name=True %}</section>
+</div>
+{% endblock %}

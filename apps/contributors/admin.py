@@ -3,7 +3,7 @@ from django.db.models import Sum
 
 from apps.core.templatetags.ui import bd_number
 
-from .models import Contributor, ContributorCategory, Contribution
+from .models import Contribution, Contributor, ContributorCategory, Gift, GiftPerson
 
 
 class ContributionInline(admin.TabularInline):
@@ -41,3 +41,16 @@ class ContributorCategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "user", "code", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name", "user__username")
+
+
+class GiftInline(admin.TabularInline):
+    model = Gift
+    extra = 0
+    raw_id_fields = ("expense", "contribution")
+
+
+@admin.register(GiftPerson)
+class GiftPersonAdmin(admin.ModelAdmin):
+    list_display = ("name", "user", "phone")
+    search_fields = ("name", "user__username")
+    inlines = [GiftInline]

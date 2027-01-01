@@ -398,6 +398,20 @@ def big_costs(user, today, s):
     return bell(user, today, s)
 
 
+def samity_run(user, today, s):
+    """Who hasn't paid into a samity you run (goals/samity_run.py)."""
+    from apps.goals.samity_run import bell
+
+    return bell(user, today, s)
+
+
+def things(user, today, s):
+    """A thing somebody has of yours, or you of theirs, should go back (debtors/things.py)."""
+    from apps.debtors.things import bell
+
+    return bell(user, today, s)
+
+
 def balances(user, today, s):
     """Nobody has matched the wallets and cards to the real thing for a while (wallets/check.py): asked once each time that many days go by."""
     from apps.wallets.check import overdue, sooner

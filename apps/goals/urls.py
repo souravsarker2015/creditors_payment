@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import big_costs, samity, views
+from . import big_costs, samity, samity_run, views
 
 urlpatterns = [
     path("", views.goal_list_view, name="goal_list"),
@@ -19,6 +19,9 @@ urlpatterns = [
     path("samity/new/", samity.create_view, name="samity_create"),
     path("samity/<int:pk>/", samity.detail_view, name="samity_detail"),
     path("samity/<int:pk>/edit/", samity.edit_view, name="samity_edit"),
+    path("samity/<int:pk>/members/", samity_run.members_view, name="samity_members"),
+    path("samity/<int:pk>/members/edit/", samity_run.members_edit_view, name="samity_members_edit"),
+    path("samity/<int:pk>/members/stop/", samity_run.stop_view, name="samity_run_stop"),
     path("samity/<int:pk>/turns/", samity.turns_view, name="samity_turns"),
     path("samity/<int:pk>/toggle-active/", samity.toggle_view, name="samity_toggle"),
     path("samity/<int:pk>/delete/", samity.delete_view, name="samity_delete"),

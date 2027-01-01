@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ title }} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow">
+  <header class="page-header"><div>
+    <a href="{{ back }}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ trip.title }}</a>
+    <h1 class="page-title">{{ title }}</h1>
+  </div></header>
+  <form method="post" class="card" novalidate enctype="multipart/form-data" x-data="tripBill">{% csrf_token %}
+    <div class="card-body form-stack">
+      {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.amount %}
+      {% include "partials/field.html" with field=form.payer %}
+      <div class="field"><span class="label">{% translate "For whom?" %}</span>
+        <div class="seg seg-block spb-how" role="group" aria-label="{% translate 'How to split it' %}"><button type="button" class="seg-item" :class="even &amp;&amp; 'is-active'" :aria-pressed="even" @click="even = true">{% translate "Equally" %}</button><button type="button" class="seg-item" :class="!even &amp;&amp; 'is-active'" :aria-pressed="!even" @click="own()">{% translate "Each their own" %}</button></div>
+        <ul class="spb-people trp-who">
+          <template x-for="p in people" :key="p.id"><li :data-off="!p.on"><label class="trp-tick"><input type="checkbox" name="in" :value="p.id" x-model="p.on"><span><b x-text="p.name"></b><small x-show="p.heads > 1" x-text="'× ' + p.heads"></small></span></label>
+            <b class="spb-sum" x-show="even" x-text="p.on ? taka(share(p)) : '–'"></b>
+            <span class="input-affix has-start spb-in" x-show="!even &amp;&amp; p.on"><span class="affix affix-start" aria-hidden="true">৳</span><input class="form-input" type="number" inputmode="decimal" step="0.01" min="0" :name="'part-' + p.id" x-model="p.part" :aria-label="p.name"></span></li></template>
+        </ul>
+        <input type="hidden" name="how" :value="even ? 'even' : 'own'">
+        <p class="help spb-say" aria-live="polite" x-show="say" :data-tone="'critical'" x-text="say"></p></div>
+      {% include "partials/field.html" with field=form.date %}
+      <details class="more-fold"{% if form.receipt.errors or form.receipt.value %} open{% endif %}><summary>{% include "partials/icon.html" with name="chevron-right" %}{% translate "Photo of the bill" %}</summary><div class="form-stack">{% include "partials/field.html" with field=form.receipt %}</div></details>
+    </div>
+    <div class="card-footer form-actions">{% if bill %}<a href="{{ back }}" class="btn btn-ghost btn-lg">{% translate "Cancel" %}</a>{% else %}<button type="submit" name="again" value="1" class="btn btn-ghost btn-lg">{% translate "Save, and another" %}</button>{% endif %}
+      <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="check" %}{% translate "Save" %}</button></div>
+  </form>
+</div>
+{{ state|json_script:"trip-state" }}
+{% endblock %}
+{% block extra_js %}<script>
+/* Each one's part of a trip's bill, as trips.even_parts works it out (it counts again from what is posted). In paisa. */
+document.addEventListener("alpine:init", function () {
+  var T = { left: "{{ _("{a} isn't anyone's yet.")|escapejs }}", over: "{{ _('The parts are {a} more than the bill.')|escapejs }}", none: "{{ _('Tick at least one who shares it.')|escapejs }}" };
+  Alpine.data("tripBill", function () {
+    var got = JSON.parse(document.getElementById("trip-state").textContent);
+    got.people.forEach(function (p) { p.on = got.in.indexOf(p.id) >= 0; p.part = got.parts[p.id] || ""; });
+    return {
+      total: got.total, payer: got.payer, even: got.even, people: got.people,
+      get paisa() { return Math.max(Math.round((parseFloat(this.total) || 0) * 100), 0); },
+      get parts() {
+        var on = this.people.filter(function (p) { return p.on; }), paisa = this.paisa, heads = on.reduce(function (s, p) { return s + p.heads; }, 0), unit = paisa % 100 ? 1 : 100, out = {}, sum = 0;
+        if (!heads) return out;
+        on.forEach(function (p) { out[p.id] = Math.floor(paisa * p.heads / heads / unit) * unit; sum += out[p.id]; });
+        var payer = this.payer, first = on.filter(function (p) { return String(p.id) === String(payer); })[0] || on[0], order = [first].concat(on.filter(function (p) { return p !== first; }));
+        for (var over = paisa - sum, i = 0; over > 0; over -= unit, i++) out[order[i % order.length].id] += Math.min(unit, over);
+        return out;
+      },
+      share(p) { return (this.parts[p.id] || 0) / 100; },
+      own() { if (!this.even) return; var parts = this.parts; this.people.forEach(function (p) { if (p.on) p.part = ((parts[p.id] || 0) / 100).toFixed(2); }); this.even = false; },
+      taka(v) { return "৳" + v.toLocaleString("en-IN", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); },
+      get say() {
+        var on = this.people.filter(function (p) { return p.on; });
+        if (!on.length) return T.none;
+        if (this.even || !this.paisa) return "";
+        var off = this.paisa - on.reduce(function (s, p) { return s + Math.round((parseFloat(p.part) || 0) * 100); }, 0);
+        return off ? (off > 0 ? T.left : T.over).replace("{a}", this.taka(Math.abs(off) / 100)) : "";
+      }
+    };
+  });
+});
+</script>{% endblock %}

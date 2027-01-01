@@ -64,6 +64,11 @@
     <a href="?record=PAY&amp;amount={{ st.next_amount|floatformat:'2u' }}#record" class="btn btn-primary btn-sm" data-no-prefetch>{% include "partials/icon.html" with name="check" %}{% translate "I paid in" %}</a></div>
   {% endif %}
 
+  {% if run and s.is_active and not st.over %}{% if run.rows %}<a href="{% url 'samity_members' s.pk %}" class="pyb-tip"{% if run.came and run.unpaid %} data-tone="warn"{% endif %}>{% include "partials/icon.html" with name="users" %}
+    <span><b>{% if run.unpaid %}{% blocktranslate count n=run.unpaid|length %}{{ n }} member hasn't paid yet{% plural %}{{ n }} members haven't paid yet{% endblocktranslate %}{% else %}{% translate "All the others have paid" %}{% endif %}</b>
+      <small>{% blocktranslate with d=run.day|date:"j F" a=run.paid_n b=run.people_n %}{{ d }}: {{ a }} of {{ b }}. Tick who pays, remind who hasn't.{% endblocktranslate %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% else %}<a href="{% url 'samity_members_edit' s.pk %}" class="pyb-tip">{% include "partials/icon.html" with name="users" %}<span><b>{% translate "Who is in it with you?" %}</b><small>{% translate "Write the names once. Then you tick who has paid each time." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}{% endif %}
+
   <div class="detail-grid">
     <div class="stack">
     {% if st.by_turns %}
@@ -127,6 +132,7 @@
         </dl>
         <p class="help">{% translate "It isn't counted as spending or income: until your turn it's your money, after it it's what you still owe." %}</p>
       </section>
+      {% if not s.runs and not st.over %}<a href="{% url 'samity_members_edit' s.pk %}" class="pyb-tip">{% include "partials/icon.html" with name="users" %}<span><b>{% translate "Do you run this samity?" %}</b><small>{% translate "Tick who has paid each time, with a reminder ready for those who haven't." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
     </aside>
   </div>
 </div>
