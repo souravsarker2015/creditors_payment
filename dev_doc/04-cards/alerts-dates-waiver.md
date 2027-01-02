@@ -45,6 +45,8 @@
 | কার্ডে বেশি আগাম টাকা | `ahead:…`: নিজের টাকা limit-এর `card_credit_cap`%-এর বেশি | হ্যাঁ |
 | কার্ড অনেক দিন ব্যবহার হয়নি / বন্ধ হওয়ার কথা | `idle:…`, `close:…`: [কার্ড বন্ধ করা](closing-a-card.md) | হ্যাঁ |
 | ব্লক করা কার্ডের নতুনটা এলো? | `Card.lost_on`, সপ্তাহে একবার। key = `lost:<card>:<দিন>:<সপ্তাহ>` | হ্যাঁ (warn)। বোতাম: "The new card came" |
+| বন্ধ কার্ডের চিঠি আসেনি | বন্ধের ১৪ দিন পর থেকে প্রতি `card_dispute_days` দিনে, ৬ মাস। key = `closepaper:<card>:<n>` — [card-papers.md](card-papers.md) | হ্যাঁ (info)। বোতাম: "Ask for it" |
+| নতুন কার্ডে PIN, SMS বা চালু করা বাকি | ৩য়–৩০তম দিন, সপ্তাহে একবার। key = `first:<card>:<সপ্তাহ>` — [first-month.md](first-month.md) | হ্যাঁ (info)। বোতাম: "See the steps" |
 | সাবস্ক্রিপশনে নতুন নম্বর দিন | নতুন কার্ড আসার ১৪ দিনের মধ্যে। key = `newnum:<change>` | হ্যাঁ (info)। বোতাম: "See them" |
 | merchant-এর কাছে টাকা লাগবে / দেরি | `needed_by`; ধাপ `merchant_step()` — ৭ দিন আগে, admin-এর `merchant_mail_days` (২, ১), সেদিন, দেরি। merchant-কেও ইমেইল যায় — [merchants-and-mobile-banking.md](merchants-and-mobile-banking.md) | হ্যাঁ |
 | বছরের হিসাব-নিকাশ তৈরি | ১–১৫ জানুয়ারি, আগের বছরে এন্ট্রি থাকলে। key = `review:<বছর>` | হ্যাঁ (info), লেখার শুরুতে বছরের এক লাইন (`year_line`: "2026 on your cards: ৳2,13,198 paid off, 4 wins.")। বোতাম: "See the review" |

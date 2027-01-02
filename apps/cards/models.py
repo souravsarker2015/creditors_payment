@@ -38,6 +38,7 @@ from django.utils.dates import MONTHS as MONTH_NAMES
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 from apps.core import serials, theirs
+from apps.core.receipts import RECEIPT_VALIDATORS, personal_receipt_path
 from apps.core.contact import Contact
 
 MONTHS = list(MONTH_NAMES.items())
@@ -241,6 +242,7 @@ class Card(models.Model):
     matched = models.JSONField(null=True, blank=True, editable=False)        # what it owed then and its last records (core/matched.py)
     match_log = models.JSONField(default=list, blank=True, editable=False)    # its checks, newest first (core/matched.py): [{"day", "balance", "fixed"}]
     month_file = models.CharField(max_length=4, blank=True, default="", editable=False)     # "pdf" | "xlsx": comes with the monthly email (core/monthly_files.py)
+    start_done = models.JSONField(default=list, blank=True, editable=False)   # its first month (first_month.py): the keys ticked; "x": not shown any more
     serial = serials.field()                     # your own order (core/serials.py)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1168,6 +1170,36 @@ class RefundWait(models.Model):
 
     def __str__(self):
         return f"{self.who} · {self.amount}"
+
+
+class PaperKind(models.TextChoices):
+    AGREE = "agree", _("Agreement or welcome letter")
+    FEES = "fees", _("List of fees")
+    CLOSED = "closed", _("Letter that says it's closed")
+    OTHER = "other", _("Something else")
+
+
+class CardPaper(models.Model):
+    """A paper the bank gave about a card (papers.py): a photo or PDF of it, or only where the paper itself is kept."""
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="papers", verbose_name=_("Card"))
+    kind = models.CharField(_("Which paper?"), max_length=6, choices=PaperKind.choices, default=PaperKind.AGREE)
+    title = models.CharField(_("What is it?"), max_length=80, blank=True, default="")
+    file = models.FileField(_("Photo or PDF"), upload_to=personal_receipt_path, blank=True, validators=RECEIPT_VALIDATORS)
+    place = models.CharField(_("Where the paper is"), max_length=80, blank=True, default="")
+    date = models.DateField(_("Date on it"), null=True, blank=True)
+    note = models.CharField(_("Note"), max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["card", "kind", "-date", "-id"]
+        verbose_name = _("card paper")
+
+    def __str__(self):
+        return f"{self.card} · {self.name}"
+
+    @property
+    def name(self):
+        return self.title or str(self.get_kind_display())
 
 
 class PlanMonthSaid(models.Model):

@@ -54,6 +54,11 @@ URL: `/cards/`
 45. [why-this-bill.md](why-this-bill.md) — বিলটা আগেরটার চেয়ে বেশি বা কম কেন
 46. [before-you-travel.md](before-you-travel.md) — বেড়াতে যাওয়ার আগে: বাইরে থাকতে কোন বিল, কোন কার্ড নেবেন, কী কী করে যাবেন
 47. [new-card-on-offer.md](new-card-on-offer.md) — ব্যাংক নতুন কার্ড নিতে বলছে: আপনার কেনাকাটায় লাভ হবে কি না, কোন দিনে বিল চাইবেন, সই করার আগে কী জানবেন
+48. [move-a-balance.md](move-a-balance.md) — আরেক ব্যাংক দেনা নিতে চায়: ফি ও সুদ merchant, EMI ও রেখে দেওয়ার পাশে, কত ফি পর্যন্ত লাভ, এক চাপে লেখা
+49. [cib-report.md](cib-report.md) — CIB রিপোর্ট কীভাবে দেখবেন, কী থাকার কথা, ভুল হলে চিঠি
+50. [card-papers.md](card-papers.md) — চুক্তি, ফি-র তালিকা, বন্ধের চিঠির ছবি; চিঠি না এলে মনে করানো
+51. [first-month.md](first-month.md) — নতুন কার্ডের প্রথম মাসের ধাপ, প্রতিটির দিনসহ
+52. [tax-year.md](tax-year.md) — ট্যাক্স রিটার্নের জন্য ৩০ জুনের দেনা ও বছরের কেনাকাটা
 
 ## কোড
 
@@ -81,6 +86,7 @@ URL: `/cards/`
 | [care.py](../../apps/cards/care.py) | অভিযোগ, হারানো ও নতুন কার্ড, limit-এর ইতিহাস, অটো-ডেবিট লেখা |
 | [care_views.py](../../apps/cards/care_views.py), [limit_ask.py](../../apps/cards/limit_ask.py), [new_card.py](../../apps/cards/new_card.py) | হারানো কার্ডের ধাপ, লিমিট বাড়াতে বলা, নতুন কার্ডের হিসাব |
 | [without.py](../../apps/cards/without.py) | কার্ডটা বন্ধ করলে কী বদলাবে |
+| [bank_views.py](../../apps/cards/bank_views.py), [balance_move.py](../../apps/cards/balance_move.py), [cib.py](../../apps/cards/cib.py), [papers.py](../../apps/cards/papers.py), [first_month.py](../../apps/cards/first_month.py), [tax_year.py](../../apps/cards/tax_year.py) | দেনা সরানো, CIB, কাগজপত্র, প্রথম মাস, ট্যাক্সের হিসাব |
 | [guard.py](../../apps/cards/guard.py) | কোনো বদলেই (কমানো, মোছা, সরানো, Undo) কার্ড limit পার নয় |
 | [rules.py](../../apps/cards/rules.py) | বাংলাদেশ ব্যাংকের সীমা, কার্ডের শর্ত বদলের ইতিহাস |
 | [bankdays.py](../../apps/cards/bankdays.py) | ব্যাংক বন্ধের দিন, কর্মদিবস গোনা |

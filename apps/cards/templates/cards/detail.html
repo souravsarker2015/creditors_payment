@@ -23,6 +23,7 @@
   </header>
 
   {% include "cards/_lost.html" %}
+  {% include "cards/_first.html" %}
 
   {% if c.is_active %}
   <nav class="cc-actions" aria-label="{% translate 'Record' %}">
@@ -357,6 +358,8 @@
       <a class="card go-row" {% if not c.lost_on %}id="lost" {% endif %}href="{% url 'card_lost' c.pk %}">{% include "partials/icon.html" with name="shield" %}<span><b>{% translate "Card lost or stolen?" %}</b><small>{% translate "What to do, step by step, with the bank's number." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
       {% if c.limit %}<a class="card go-row" href="{% url 'card_limit_nudge' c.pk %}">{% include "partials/icon.html" with name="trend" %}<span><b>{% translate "A higher limit?" %}</b><small>{% if c.limit_asked %}{% blocktranslate with d=c.limit_asked|date:"j M Y" %}You asked on {{ d }}. Has the bank answered?{% endblocktranslate %}{% else %}{% translate "Is it a good time to ask, and the letter." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
       {% endif %}
+      <a class="card go-row" href="{% url 'card_papers' %}#cpp-{{ c.pk }}">{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "Its papers" %}</b><small>{% if papers %}{% blocktranslate count n=papers %}{{ n }} kept: agreement, fees, letters{% plural %}{{ n }} kept: agreement, fees, letters{% endblocktranslate %}{% else %}{% translate "Agreement, list of fees, letters: keep a photo of each." %}{% endif %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+      {% if c.is_active %}<a class="card go-row" href="{% url 'card_first' c.pk %}">{% include "partials/icon.html" with name="sparkles" %}<span><b>{% translate "First month with it" %}</b><small>{% translate "PIN, SMS alerts, the first bill: each with its day." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>{% endif %}
       <details class="card wallet-correct">
         <summary class="card-header"><div><h2 class="card-title">{% translate "Match the bank" %}</h2><p class="card-subtitle">{% translate "The bank app shows a different amount owed? Type it here." %}{% if c.checked_on %} {% blocktranslate with d=c.checked_on|date:"j M Y" %}Last matched to the real thing: {{ d }}{% endblocktranslate %}{% endif %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
         <form method="post" action="{% url 'card_correct' c.pk %}" class="card-body form-stack">

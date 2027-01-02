@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "First month with a new card" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_detail' c.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
+    <h1 class="page-title">{% translate "First month with a new card" %}</h1>
+    <p class="page-subtitle">{% translate "A few small things, once. After that the card looks after itself." %}</p>
+  </div></header>
+
+  {% if not x %}
+  <section class="card lsp" aria-labelledby="fm-when"><h2 class="lsp-title" id="fm-when">{% blocktranslate with c=c.name %}When did you get {{ c }}?{% endblocktranslate %}</h2>
+    <p class="help">{% translate "Then each step gets its day." %}</p>
+    <form method="post" class="lt-right">{% csrf_token %}<input type="date" data-native name="opened" class="form-input" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}" aria-labelledby="fm-when" required><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></form></section>
+  {% else %}
+  <section class="card fst-top" aria-labelledby="fm-h">
+    <div class="fst-ring" style="--n: {% widthratio x.n x.steps|length 100 %}" aria-hidden="true"><b>{{ x.n }}</b><small>/{{ x.steps|length }}</small></div>
+    <div class="min-w-0"><h2 class="lsp-title" id="fm-h">{% if not x.left %}{% translate "All done. Enjoy your card!" %}{% elif x.next.wait %}{% translate "Done for now" %}{% else %}{% blocktranslate with t=x.next.title %}Next: {{ t }}{% endblocktranslate %}{% endif %}</h2>
+      <p class="help">{% if x.left and x.next.wait and x.next.by and not x.old %}{% blocktranslate with t=x.next.title d=x.next.by|date:"j M" %}{{ t }}, by {{ d }}.{% endblocktranslate %} {% endif %}{% if not x.old %}{% blocktranslate with n=x.day %}Day {{ n }} with this card.{% endblocktranslate %}{% else %}{% blocktranslate with d=c.opened_on|date:"j M Y" %}You got it on {{ d }}.{% endblocktranslate %}{% endif %}</p></div>
+  </section>
+
+  <section class="card"><ul class="cx-steps fst-steps">
+    {% for s in x.steps %}<li id="fm-{{ s.key }}" data-tone="{% if s.done %}good{% elif s.wait %}info{% else %}warn{% endif %}">
+      {% if s.tick %}<form method="post" action="{{ here }}#fm-{{ s.key }}">{% csrf_token %}<input type="hidden" name="{% if s.done %}untick{% else %}tick{% endif %}" value="{{ s.key }}"><button type="submit" class="cx-dot fst-tick" aria-pressed="{{ s.done|yesno:'true,false' }}" aria-label="{% if s.done %}{% blocktranslate with t=s.title %}Not done after all: {{ t }}{% endblocktranslate %}{% else %}{% blocktranslate with t=s.title %}Done: {{ t }}{% endblocktranslate %}{% endif %}">{% if s.done %}{% include "partials/icon.html" with name="check" %}{% endif %}</button></form>
+      {% else %}<span class="cx-dot">{% if s.done %}{% include "partials/icon.html" with name="check" %}{% elif s.wait %}{% include "partials/icon.html" with name="clock" %}{% endif %}</span>{% endif %}
+      <div class="min-w-0"><p class="cx-what">{{ s.title }}{% if s.done %}<span class="sr-only"> ({% translate "done" %})</span>{% endif %}</p>{% if s.text and not s.done %}<p class="help">{{ s.text }}</p>{% endif %}
+        {% if s.by and not s.done and not x.old %}<p class="fst-by"{% if s.late %} data-tone="warn"{% endif %}>{% include "partials/icon.html" with name="calendar" %}{% blocktranslate with d=s.by|date:"D, j M Y" %}by {{ d }}{% endblocktranslate %}</p>{% endif %}</div>
+      {% if s.url and not s.done %}<a href="{{ s.url }}" class="btn btn-secondary btn-sm">{{ s.action }}</a>{% endif %}</li>{% endfor %}
+  </ul></section>
+
+  <div class="dsp-actions">{% include "cards/_call_bank.html" %}<form method="post">{% csrf_token %}<button type="submit" name="{% if away %}again{% else %}away{% endif %}" value="1" class="btn btn-ghost btn-sm">{% if away %}{% translate "Show it on the card again" %}{% else %}{% translate "Don't show this on the card" %}{% endif %}</button></form></div>
+  <details class="card wallet-correct"><summary class="card-header"><div><h2 class="card-title">{% translate "Got it on another day?" %}</h2><p class="card-subtitle">{% blocktranslate with d=c.opened_on|date:"j M Y" %}Now: {{ d }}{% endblocktranslate %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <form method="post" class="card-body lt-right">{% csrf_token %}<input type="date" data-native name="opened" class="form-input" max="{{ today|date:'Y-m-d' }}" value="{{ c.opened_on|date:'Y-m-d' }}" aria-label="{% translate 'You got the card on' %}" required><button type="submit" class="btn btn-secondary">{% translate "Save" %}</button></form></details>
+  {% endif %}
+</div>
+{% endblock %}

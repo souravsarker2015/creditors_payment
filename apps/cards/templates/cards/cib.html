@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Your CIB report" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% if wrong %}{% url 'card_cib' %}{% else %}{% url 'card_dashboard' %}{% endif %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% if wrong %}{% translate "Your CIB report" %}{% else %}{% translate "Credit cards" %}{% endif %}</a>
+    <h1 class="page-title">{% if wrong %}{% translate "Something in it is wrong" %}{% else %}{% translate "Your CIB report" %}{% endif %}</h1>
+    <p class="page-subtitle">{% if wrong %}{% translate "Only the bank that reported it can correct it. Pick what's wrong, and the letter to that bank is ready." %}{% else %}{% translate "Every bank looks at it before a loan or a card. See it once a year, so a mistake doesn't surprise you." %}{% endif %}</p>
+  </div></header>
+
+  {% if not wrong %}
+  <section class="card lsp" aria-labelledby="cb-how"><h2 class="lsp-title" id="cb-how">{% translate "How to see it" %}</h2>
+    <ol class="cir-how">
+      <li>{% translate "Bangladesh Bank doesn't give it to people, and you can't download it. A bank has to look it up." %}</li>
+      <li>{% translate "Go to a bank where you have a card or loan, with your NID and the letter below." %}</li>
+      <li>{% translate "It costs the bank ৳100, and it gets the answer at once. Ask if they charge you for it." %}</li>
+      <li>{% translate "They may show it to you and not give a copy. Then write down each line." %}</li>
+    </ol>
+    <p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Someone online offers your CIB report for money? Don't give them your NID." %} <a class="link" href="{{ source }}" target="_blank" rel="noopener">{% translate "What Bangladesh Bank says" %}</a></span></p>
+  </section>
+
+  <section class="card" aria-labelledby="cb-say"><div class="card-header"><div><h2 class="card-title" id="cb-say">{% translate "What it should say" %}</h2><p class="card-subtitle">{% translate "Your cards, by the records here. Hold this beside the report. An owed amount can be a few weeks old there; that's all right." %}</p></div></div>
+    {% if lines %}<ul class="cir-lines">{% for x in lines %}<li data-tone="{{ x.tone }}"><div class="min-w-0"><p class="cir-name">{{ x.card.name }}{% if x.card.last4 %} <small>···{{ x.card.last4 }}</small>{% endif %}{% if x.card.limit and not x.card.closed_on %} <small>{% blocktranslate with a=x.card.limit|money %}limit {{ a }}{% endblocktranslate %}</small>{% endif %}</p>
+      <p class="cir-says">{{ x.says }}</p>{% if x.more %}<p class="help">{{ x.more }}</p>{% endif %}</div>
+      <div class="cir-acts">{% if x.card.closed_on and not x.proof %}<a class="btn btn-ghost btn-sm" href="{% url 'card_close' x.card.pk %}#letter">{% translate "Get the letter" %}</a>{% endif %}<a class="btn btn-secondary btn-sm" href="?card={{ x.card.pk }}">{% translate "It says otherwise" %}</a></div></li>{% endfor %}</ul>
+    {% else %}<p class="help card-body !pt-0">{% translate "No card here yet. Once you add one, this says what the report should show for it." %}</p>{% endif %}
+  </section>
+
+  <section class="card" x-data="tickList('ft-cib-{{ today|date:"Y" }}')" aria-labelledby="cb-look"><div class="card-header"><div><h2 class="card-title" id="cb-look">{% translate "Look for these too" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2></div></div>
+    <ul class="trv-list">
+      <li><label><input type="checkbox" value="name"><span>{% translate "Your name, NID number and date of birth are right" %}</span></label></li>
+      <li><label><input type="checkbox" value="stranger"><span>{% translate "No card or loan you don't know" %}<small>{% translate "It could be someone using your NID." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="loans"><span>{% translate "Loans you've paid off show as closed" %}</span></label></li>
+      <li><label><input type="checkbox" value="guarantee"><span>{% translate "Loans you signed for someone else" %}<small>{% translate "If they don't pay, it can stop you from getting a loan too." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="class"><span>{% translate "Nothing is marked as “classified”" %}<small>{% translate "That means a loan unpaid for months. Ask the bank what it needs to clear it." %}</small></span></label></li>
+    </ul>
+    <div class="dsp-actions cir-more"><a class="btn btn-secondary btn-sm" href="?why=notmine">{% include "partials/icon.html" with name="flag" %}{% translate "Something there isn't mine" %}</a></div></section>
+
+  {% if asks|length > 1 %}<form method="get" class="card card-body form-stack" id="cb-from"><div><label class="label" for="cb-bank">{% translate "Which bank will you ask?" %}</label><select id="cb-bank" name="from" class="form-input" onchange="this.form.submit()">{% for c in asks %}<option value="{{ c.pk }}"{% if c == card %} selected{% endif %}>{% if c.bank %}{{ c.bank.name }} · {% endif %}{{ c.name }}</option>{% endfor %}</select></div><noscript><button type="submit" class="btn btn-secondary">{% translate "Show the letter" %}</button></noscript></form>{% endif %}
+
+  {% else %}
+  <form method="get" class="card card-body form-stack" id="lt-pick">
+    {% if pick %}<input type="hidden" name="card" value="{{ pick.card.pk }}">
+    <p><b>{{ pick.card.name }}</b>{% if pick.card.last4 %} ···{{ pick.card.last4 }}{% endif %}<br><span class="help">{% blocktranslate with s=pick.says %}By your records: {{ s }}.{% endblocktranslate %}</span></p>
+    <fieldset class="lt-set"><legend class="label">{% translate "What does the report say?" %}</legend>
+      <div class="lt-opts">{% for v, label in reasons %}<label class="lt-opt"><input type="radio" name="why" value="{{ v }}"{% if v == why %} checked{% endif %} onchange="this.form.submit()"><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    {% if why == "amount" %}<div class="field"><label class="label" for="cb-right">{% translate "What should it have been?" %}</label>
+      <div class="lt-right"><input id="cb-right" name="right" class="form-input" inputmode="decimal" autocomplete="off" value="{{ right|default_if_none:'' }}" placeholder="{{ pick.owed|floatformat:'-2u' }}"><button type="submit" class="btn btn-secondary">{% translate "Put it in" %}</button></div></div>{% endif %}
+    {% if why == "late" and pick.late_since %}<p class="pl-say" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% translate "By your records here it is late. Pay it first, or write down the payment if you have." %} <a class="link" href="{% url 'card_detail' pick.card.pk %}">{% translate "See the card" %}</a></span></p>{% endif %}
+    {% if why == "open" and not pick.card.closed_on %}<p class="pl-say" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% translate "This card isn't closed here. Close it at the bank first." %} <a class="link" href="{% url 'card_close' pick.card.pk %}">{% translate "Close this card" %}</a></span></p>{% endif %}
+    {% else %}<input type="hidden" name="why" value="notmine">
+    <div><label class="label" for="cb-who">{% translate "Which bank reported it?" %}</label><div class="lt-right"><input id="cb-who" name="bank" class="form-input" autocomplete="off" maxlength="80" value="{{ other }}" placeholder="{% translate 'e.g. Sonali Bank' %}"><button type="submit" class="btn btn-secondary">{% translate "Put it in" %}</button></div></div>{% endif %}
+  </form>
+  {% endif %}
+
+  {% include "cards/_letter_text.html" with central=False switch=True %}
+
+  {% if wrong %}<section class="card lsp" aria-labelledby="cb-next"><h2 class="lsp-title" id="cb-next">{% translate "After you send it" %}</h2>
+    <ul class="la-papers"><li>{% translate "Put in a copy of your NID and the proof: closing letter, payment slips or statements." %}{% if pick %} <a class="link" href="{% url 'card_papers' %}">{% translate "Your card papers" %}</a>{% endif %}</li><li>{% translate "Get a stamp and the date on your own copy." %}</li><li>{% translate "A few weeks later, ask for the report again." %}</li><li>{% translate "Nothing happens? Go to the bank's complaint cell." %} {% blocktranslate with t=tel %}Then call Bangladesh Bank on {{ t }}, or write to{% endblocktranslate %} <a class="link" href="mailto:{{ mail }}">{{ mail }}</a>.</li></ul></section>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}{% include "cards/_ticks_js.html" %}{% endblock %}

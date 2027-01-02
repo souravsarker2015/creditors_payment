@@ -11,9 +11,10 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.core import serials, theirs
+from apps.core.receipts import ReceiptInput, attach_viewer
 from apps.core.templatetags.ui import money
 
-from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind, RefundWait,
+from .models import (AddonCap, AddonCard, AddonSettle, BillCheck, BillCovers, Card, CardCap, CardBank, CardColor, CardEntry, CardNetwork, CardOffer, CardPaper, CardRepeat, CardSplit, ChargeType, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantReturn, MfsFees, MoveFee, OfferKind, PaperKind, RefundWait,
                      PayRoute, PointsMove, TextVia, UsdMove, UsdQuota, WaiveWindow)
 from . import services as sv
 from .services import convert_error, free_limit, q, usd_room
@@ -1932,6 +1933,51 @@ class RefundWaitForm(forms.ModelForm):
         data = super().clean()
         if data.get("by") and data.get("asked_on") and data["by"] < data["asked_on"]:
             self.add_error("by", _("That's before the day they said so."))
+        return data
+
+
+class CardPaperForm(forms.ModelForm):
+    """A paper the bank gave about a card (papers.py): its photo, or where it's kept."""
+
+    class Meta:
+        model = CardPaper
+        fields = ["card", "kind", "title", "file", "place", "date", "note"]
+        widgets = {
+            "card": forms.Select(attrs={"class": "form-input"}),
+            "kind": forms.Select(attrs={"class": "form-input", "x-model": "kind"}),
+            "title": _input(placeholder=_("e.g. the new limit, insurance paper")),
+            "file": ReceiptInput(),
+            "place": _input(placeholder=_("e.g. the blue file in the almirah")),
+            "date": forms.DateInput(attrs=DATE, format="%Y-%m-%d"),
+            "note": _input(),
+        }
+        help_texts = {
+            "file": _("A photo or a PDF. Many pages? Add them one by one, or as one PDF. Never the card itself: its number and CVV don't belong in a photo."),
+            "place": _("No photo? Then only say where the paper is."),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["card"].queryset = Card.objects.filter(user=user).order_by("-is_active", *serials.first("name"))
+        self.fields["card"].empty_label = None
+        self.fields["kind"].choices = PaperKind.choices
+        self.fields["title"].show_when = "kind === 'other'"
+        attach_viewer(self, "card-paper", _("See it"), "file")
+
+    @property
+    def kind_now(self):
+        return self["kind"].value() or PaperKind.AGREE
+
+    def clean(self):
+        data = super().clean()
+        if data.get("kind") != PaperKind.OTHER:
+            data["title"] = ""
+        elif not (data.get("title") or "").strip():
+            self.add_error("title", _("Say what it is."))
+        if not data.get("file") and not (data.get("place") or "").strip() and "file" not in self.errors:
+            self.add_error("file", _("Add a photo, or say where the paper is."))
+        if data.get("date") and data["date"] > timezone.localdate():
+            self.add_error("date", _("This date is in the future."))
         return data
 
 

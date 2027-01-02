@@ -24,6 +24,7 @@ from django.utils.translation import gettext_lazy, ngettext, pgettext
 from django.views.decorators.http import require_POST
 
 from apps.core import mywords, serials, theirs
+from apps.core.dates import parse_date
 from apps.core.ledger_views import _build_pagination_window
 from apps.core.nav import back_to
 from apps.core.templatetags.ui import dollars, money, signed_money
@@ -42,6 +43,8 @@ from . import check as ck
 from . import from_sms as fs
 from . import held as hd
 from . import offers as of
+from . import first_month as fm
+from . import papers as pp
 from . import plan as pl
 from . import ready
 from . import rules
@@ -69,7 +72,7 @@ from .bankdays import Days
 from .money import where as where_now
 from .forms import (ADDS_TO_CARD, AddonCapForm, AddonForm, AddonSettleForm, BillCheckForm, CardCapForm, CardForm, CloseForm, CorrectForm, DisputeForm, EmiForm, EntryForm, LoungeForm, MerchantForm, MerchantReturnForm, MfsFeesForm, NewCardForm, PayOffForm, RepeatForm,
                     PointsMoveForm, UsdMoveForm, UsdQuotaForm)
-from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, OfferKind, PayRoute, PointsMove, RefundWait, UsdMove, UsdQuota
+from .models import AddonCap, AddonCard, AddonSettle, BillCheck, Card, CardCap, CardColor, ChargeType, CardChange, CardEntry, CardRepeat, CardSplit, DisputeResult, EmiPlan, EntryKind, LoungeVisit, Merchant, MerchantClaim, MerchantReturn, MfsFees, MfsLink, MoveFee, OfferKind, PaperKind, PayRoute, PointsMove, RefundWait, UsdMove, UsdQuota
 
 ZERO = Decimal(0)
 
@@ -2165,6 +2168,8 @@ def card_detail_view(request, pk):
         "new_number": care.new_number(c, today) if c.is_active else None,
         "fee_flags": wt.fee_flags(st, today),               # bank charges that look wrong
         "limit_nudge": wt.limit_nudge(st, today),           # 6 bills in a row paid on time: ask for a higher limit
+        "first": fm.look(c, today, st) if fm.is_new(c, today) else None,       # the first month with it: what to do, each with its day
+        "papers": c.papers.count(),
         "addons": (addons := wt.addon_rows(c, today, st)),  # family members' add-on cards
         "addons_on": [r for r in addons if r.addon.is_active],
     })
@@ -3704,9 +3709,15 @@ def letter_view(request, pk):
         found = ("rule" if flag.rule else "twice" if flag.why == "twice" else "fee") if flag else ""
         why = found if found in dict(options) else options[0][0]
     central = ask.get("to") == lt.BB and bool(e.disputed_on)
+    if why == "kind" and central:                    # a favour is the bank's to give
+        why = next(k for k, _label in options if k != "kind")
     right = _dec(ask.get("right"))
     right = right if right and 0 < right < 10 ** 10 else None
-    subject, text = (lt.to_central if central else lt.write)(e, why, lang, _today(), right, flag.rule if flag else "", lost)
+    if why == "kind":
+        c, today = e.card, _today()
+        subject, text = lt.fee_back(e, lang, today, sv.pay_record([sv.card_state(c, today)], today).streak)
+    else:
+        subject, text = (lt.to_central if central else lt.write)(e, why, lang, _today(), right, flag.rule if flag else "", lost)
     return render(request, "cards/letter.html", {
         "e": e, "reasons": options, "why": why, "langs": lt.LANGS, "lang": lang, "right": right, "subject": subject, "text": text,
         "central": central, "tel": rules.CENTRAL_TEL, "answer_by": care.answer_by(e), "today": _today(),
@@ -3739,20 +3750,20 @@ def card_close_view(request, pk):
         elif action == "done" and not c.closed_on:
             cl.done(c, today)
             messages.success(request, _("%(card)s is closed. Its records and totals stay here.") % {"card": c})
-            return redirect("card_list")
+            return redirect(here)                    # the bank's letter about it comes next
         else:
             return redirect(here)
     st = sv.card_state(c, today)
     steps = cl.steps(st, today)
     lang = request.GET.get("lang") if request.GET.get("lang") in dict(lt.LANGS) else (request.LANGUAGE_CODE if request.LANGUAGE_CODE in dict(lt.LANGS) else "en")
-    subject, text = lt.closing(c, lang, today, -st.owed if st.owed < 0 else None)
+    subject, text = lt.closing_proof(c, lang, today) if c.closed_on else lt.closing(c, lang, today, -st.owed if st.owed < 0 else None)
     due = cl.due(c)
     return render(request, "cards/close.html", {
         "c": c, "st": st, "steps": steps, "ready": cl.ready(steps), "form": form, "due": due, "today": today,
         "left": Days().left(today, due) if due else 0, "late": bool(due and today > due), "close_days": rules.CLOSE_DAYS,
         "settled": sum(1 for s in steps if s.ok), "to_settle": sum(1 for s in steps if s.ok is not None),
         "langs": lt.LANGS, "lang": lang, "subject": subject, "text": text, "mail_to": c.bank.email if c.bank_id else "",
-        "w": None if c.close_asked else wo.look(request.user, c, today)})
+        "w": None if c.close_asked or c.closed_on else wo.look(request.user, c, today), "proof": bool(c.closed_on) and pp.has(c, PaperKind.CLOSED)})
 
 
 def _first_error(form):
@@ -4719,8 +4730,7 @@ def records_view(request):
         qs = qs.filter(kind=f["kind"])
     if f["wallet"].isdigit():
         qs = qs.filter(wallet_id=f["wallet"])
-    from django.utils.dateparse import parse_date
-    start, end = parse_date(f["start"]) if f["start"] else None, parse_date(f["end"]) if f["end"] else None
+    start, end = parse_date(f["start"]), parse_date(f["end"])
     if start:
         qs = qs.filter(date__gte=start)
     if end:

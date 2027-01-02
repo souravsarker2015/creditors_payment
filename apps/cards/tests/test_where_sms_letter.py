@@ -171,7 +171,7 @@ class LetterTests(Base):
     def test_in_bangla_whatever_the_apps_language(self):
         UserProfile.objects.update_or_create(user=self.me, defaults={"language": "en"})
         self.assertIn("বিষয়", self.client.get(self.url, {"lang": "bn"}).context["text"])
-        for e, why in ((self.e, r) for r, _l in lt.REASONS):
+        for e, why in ((self.e, r) for r, _l in lt.REASONS if r != "kind"):
             subject, text = lt.write(e, why, "bn", self.today)
             self.assertNotIn("Please", text)
             self.assertNotRegex(subject, "Complaint")
@@ -194,7 +194,7 @@ class LetterTests(Base):
 
     def test_a_fee_has_its_own_reasons_and_a_payment_has_no_letter(self):
         fee = self.entry("charge", "575", 4, charge_type="late")
-        self.assertEqual([v for v, _l in lt.reasons(fee)], ["twice", "amount", "fee", "rule"])
+        self.assertEqual([v for v, _l in lt.reasons(fee)], ["twice", "amount", "fee", "rule", "kind"])
         pay = self.entry("pay", "100", 1, route="direct")
         self.assertEqual(self.client.get(reverse("card_letter", args=[pay.pk])).status_code, 404)
 

@@ -5,7 +5,8 @@ Only the card's last 4 digits are ever written (the app has no more), and a line
 full number, PIN or OTP.
 
 write() is to the bank, or to Bangladesh Bank (to="bb") when the bank hasn't settled it. closing() asks the bank to close a card,
-lost() tells it in writing that a card is gone, higher_limit() asks for a higher limit.
+lost() tells it in writing that a card is gone, higher_limit() asks for a higher limit, closing_proof() asks for the letter that a card is
+closed, cib_ask() and cib_wrong() are about the CIB report (cib.py), fee_back() asks nicely for a fee to be taken back.
 """
 from django.http import HttpResponse
 from django.utils import translation
@@ -28,7 +29,9 @@ REASONS = (
     ("cancelled", gettext_lazy("I'd cancelled it or sent it back")),
     ("fee", gettext_lazy("A fee that shouldn't be there")),
     ("rule", gettext_lazy("It's over Bangladesh Bank's rules")),
+    ("kind", gettext_lazy("It's right, but please take it back this once")),
 )
+KIND = (ChargeType.LATE, ChargeType.ANNUAL)           # fees banks often take back when asked nicely (fee_back)
 RULES = (ChargeType.LATE, ChargeType.INTEREST)        # the charges the rules put a limit on
 
 
@@ -41,6 +44,8 @@ def reasons(e, flag="", lost=None):
     skip = ("missing", "cancelled", "notme") if e.kind == EntryKind.CHARGE else ("fee", "rule")
     if e.charge_type not in RULES and flag != "before_card":
         skip += ("rule",)
+    if e.charge_type not in KIND:
+        skip += ("kind",)
     if not lost:
         skip += ("lost",)
     return [r for r in REASONS if r[0] not in skip]
@@ -197,6 +202,73 @@ def higher_limit(c, lang, today, amount, streak=0):
             _("Its limit is %(a)s now. Please raise it to %(b)s.") % {"a": money(c.limit), "b": money(amount)},
             _("I can give my salary certificate, bank statement or tax papers if you need them. Please let me know your decision, and any fee for it, before you change "
               "anything."))
+
+
+def closing_proof(c, lang, today):
+    """(subject, text): the card was closed, and the bank hasn't sent the letter that says so."""
+    with translation.override(lang):
+        day = lambda d: date_format(d, "j F Y")  # noqa: E731
+        subject = _("Please send the closing letter of my credit card%(ending)s") % {"ending": _ending(c)}
+        return subject, _to_bank(
+            c, subject, day(today),
+            _("My %(card)s credit card%(ending)s was closed on %(d)s.") % {"card": c.name, "ending": _ending(c), "d": day(c.closed_on or today)}
+            + (" " + _("Your number for my request was %(r)s.") % {"r": c.close_ref} if c.close_ref else ""),
+            _("I have not got your letter about it yet. Please send me one that says the card is closed for good and that nothing is owed on it."),
+            _("Please also report it as closed to the Credit Information Bureau (CIB) of Bangladesh Bank, if that isn't done yet."))
+
+
+def cib_ask(c, lang, today):
+    """(subject, text): asking a bank to look up your own CIB report."""
+    with translation.override(lang):
+        subject = _("Please show me my CIB report")
+        return subject, _to_bank(
+            c, subject, date_format(today, "j F Y"),
+            _("I hold your %(card)s credit card%(ending)s.") % {"card": c.name, "ending": _ending(c)},
+            _("Please look up my report at the Credit Information Bureau (CIB) of Bangladesh Bank, and give me a copy or tell me what it says about each "
+              "loan, card and guarantee in my name. I want to check that it is right."),
+            _("I agree to this inquiry. A copy of my NID is attached. If there is a charge for it, please tell me first."))
+
+
+def cib_wrong(c, reason, lang, today, owed=None, right=None, proof=False):
+    """(subject, text): something the bank reported to CIB about this card is wrong. `right`: what it should be (reason "amount").
+    `proof`: the closing letter is there to attach (reason "open")."""
+    with translation.override(lang):
+        day = lambda d: date_format(d, "j F Y")  # noqa: E731
+        mine = reason != "notmine"
+        subject = _("Please correct what you reported about me to CIB")
+        what = {
+            "open": (_("The card was closed on %(d)s, but my CIB report still shows it as open.") % {"d": day(c.closed_on)} if c.closed_on else
+                     _("The card is closed, but my CIB report still shows it as open.")) + (" " + _("Your closing letter is attached.") if proof else ""),
+            "late": _("My CIB report shows a late or unpaid amount on it. I have paid my bills. My payment slips and statements are attached."),
+            "amount": _("My CIB report shows a wrong amount on it.") + (" " + _("By my records %(a)s is owed on %(d)s.") % {"a": money(right if right is not None else owed), "d": day(today)}
+                                                                         if right is not None or owed is not None else ""),
+            "notmine": _("My CIB report shows a card or loan from your bank that isn't mine. I never took it, and I didn't allow anyone to take it in my name. Please tell me "
+                         "what papers it was opened with, and take my name off it."),
+        }[reason]
+        return subject, _to_bank(
+            c, subject, day(today),
+            _("I hold your %(card)s credit card%(ending)s.") % {"card": c.name, "ending": _ending(c)} if mine and not c.closed_on else
+            _("I had your %(card)s credit card%(ending)s.") % {"card": c.name, "ending": _ending(c)} if mine else "",
+            what,
+            _("As the bank that reported it, please send the correction to the Credit Information Bureau (CIB) of Bangladesh Bank, and confirm to me in writing when it is "
+              "done. A wrong entry there can stop me from getting a loan."),
+            _("A copy of my NID is attached. Please tell me if you need anything else."))
+
+
+def fee_back(e, lang, today, streak=0):
+    """(subject, text): a fee that's allowed, asked back as a favour: a good record, or the card about to go. `e`: the charge."""
+    c = e.card
+    with translation.override(lang):
+        day = lambda d: date_format(d, "j F Y")  # noqa: E731
+        what = str(e.title)
+        subject = _("A request about the %(what)s on my credit card%(ending)s") % {"what": what, "ending": _ending(c)}
+        return subject, _to_bank(
+            c, subject, day(today),
+            _("I hold your %(card)s credit card%(ending)s.") % {"card": c.name, "ending": _ending(c)} + (
+                " " + ngettext("I paid my last bill in full and on time.", "I paid my last %(n)s bills in full and on time.", streak) % {"n": streak} if streak else ""),
+            _("On %(d)s, %(a)s was charged as %(what)s.") % {"d": day(e.date), "a": money(e.amount), "what": what},
+            _("I ask you to take it back this once, as a favour to a customer who wants to stay with you. Please also take back the VAT on it."),
+            _("Please let me know your decision."))
 
 
 def write(e, reason, lang, today, right=None, flag="", lost=None):

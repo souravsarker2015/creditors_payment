@@ -32,6 +32,11 @@ Needs: e, c, can_dispute, dispute_form, back_url, dispute_days, dispute_every.
     <p class="callout-text">{% blocktranslate with a=e.disputed_on|date:"j M Y" b=e.dispute_closed|date:"j M Y" %}You told the bank on {{ a }}; it was settled on {{ b }}.{% endblocktranslate %}{% if e.dispute_ref %} {% blocktranslate with r=e.dispute_ref %}Their number: {{ r }}.{% endblocktranslate %}{% endif %}</p></div>
 </div>
 {% elif can_dispute %}
+{% if not fee_flags and e.charge_type == "late" or not fee_flags and e.charge_type == "annual" %}<div class="callout dsp-ask" data-tone="info">{% include "partials/icon.html" with name="mail" %}
+  <div class="min-w-0"><p class="callout-title">{% translate "It may come back if you ask" %}</p>
+    <p class="callout-text">{% if e.charge_type == "late" %}{% translate "Banks often take a late fee back once, for someone who usually pays on time. It costs nothing to ask." %}{% else %}{% translate "Many banks take the yearly fee back for someone who uses the card, if they ask. It costs nothing to ask." %}{% endif %}</p>
+    <p class="dsp-ask-go"><a href="{% url 'card_letter' e.pk %}?why=kind" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="doc-check" %}{% translate "Ask them to take it back" %}</a></p></div>
+</div>{% endif %}
 <details class="card wallet-correct dsp-start" id="dispute" x-data x-init="if (location.hash === '#dispute') { $el.open = true }">
   <summary class="card-header"><div><h2 class="card-title">{% translate "Is this one wrong?" %}</h2><p class="card-subtitle">{% translate "You didn't make it, it came twice, or the amount is off: tell the bank, and the app keeps after it." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
   <form method="post" action="{% url 'card_dispute' e.pk %}" class="card-body form-stack">{% csrf_token %}<input type="hidden" name="action" value="told">

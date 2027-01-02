@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Card papers" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0">
+    <div class="min-w-0">
+      <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+      <h1 class="page-title">{% translate "Card papers" %}</h1>
+      <p class="page-subtitle">{% translate "A photo of what the bank gave you, so it's there the day you need it. Only you can see them." %}</p>
+    </div>
+    {% if folders %}<div class="page-actions"><a href="{% url 'card_paper_add' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Keep a paper" %}</a></div>{% endif %}
+  </header>
+
+  {% if not folders %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="doc-check" %}</div><h2 class="empty-title">{% translate "No card yet" %}</h2><p class="empty-text">{% translate "Add a card, and its agreement, fee list and letters have a place here." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a></div>
+  {% endif %}
+
+  {% for f in folders %}
+  <section class="card cpp" id="cpp-{{ f.card.pk }}" aria-labelledby="cpp-t{{ f.card.pk }}">
+    <div class="card-header"><div class="min-w-0"><h2 class="card-title" id="cpp-t{{ f.card.pk }}"><a href="{% url 'card_detail' f.card.pk %}">{{ f.card.name }}</a></h2><p class="card-subtitle">{% if f.card.closed_on %}{% blocktranslate with d=f.card.closed_on|date:"j M Y" %}Closed on {{ d }}{% endblocktranslate %}{% else %}{{ f.card.bank|default_if_none:"" }}{% if f.card.masked %} {{ f.card.masked }}{% endif %}{% endif %}</p></div></div>
+    <ul class="cpp-list">
+      {% for s in f.slots %}{% for p in s.rows %}{% include "cards/_paper_row.html" %}{% empty %}
+      <li class="cpp-none"><a href="{% url 'card_paper_add' %}?card={{ f.card.pk }}&amp;kind={{ s.kind }}"><span class="cpp-pic">{% include "partials/icon.html" with name="plus" %}</span><span class="min-w-0"><b>{{ s.label }}</b><small>{% if s.kind == "closed" %}{% translate "Keep this one for years: it's your proof that you owe nothing." %}{% elif s.kind == "fees" %}{% translate "On the bank's website too, as “schedule of charges”." %}{% else %}{% translate "It came with the card, or by email." %}{% endif %}</small></span></a>
+        {% if s.kind == "closed" %}<a class="btn btn-secondary btn-sm" href="{% url 'card_close' f.card.pk %}#letter">{% translate "They didn't send it" %}</a>{% endif %}</li>{% endfor %}{% endfor %}
+      {% for p in f.more %}{% include "cards/_paper_row.html" %}{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if folders %}<p class="help lt-safe">{% include "partials/icon.html" with name="shield" %}<span>{% translate "Never keep a photo of the card itself, or of a PIN. If a paper shows the full card number, cover it first." %}</span></p>{% endif %}
+</div>
+{% endblock %}

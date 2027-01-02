@@ -17,6 +17,7 @@
 | `EmiPlan` | কিস্তিতে রূপান্তর (`flat` = ফ্ল্যাট রেট, `new_buy` = গত বিলের পরে কেনা, `close_fee`); ব্যাংকের ইএমআইয়ের শর্ত `CardBank.emi_*`-এ — [emi.md](emi.md) |
 | `CardOffer` | কার্ডের অফার — [best-card-and-offers.md](best-card-and-offers.md) |
 | `RefundWait` | যে রিফান্ড বা ক্যাশব্যাক আসবে — [refunds-to-come.md](refunds-to-come.md) |
+| `CardPaper` | কার্ডের কাগজ: ছবি বা কোথায় আছে — [card-papers.md](card-papers.md) |
 | `PlanMonthSaid` | মাসের শুরুতে pay plan কী বলেছিল — [month-review.md](month-review.md) |
 | `Merchant`, `MerchantReturn` | merchant (`language`: তাঁর [নিজের ভাষা](../03-personal-finance/language-for-each-person.md)) ও তার ফেরত দেওয়া টাকা (`for_bills`, `for_card`: কোন বিলের জন্য রাখা) |
 | `MerchantClaim` | merchant নিজের পেজে যা বলেছেন (চাইলে ছবিসহ), আপনার উত্তরের অপেক্ষায় ([merchant-own-page.md](merchant-own-page.md)) |

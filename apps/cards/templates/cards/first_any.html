@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "First month with a new card" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "First month with a new card" %}</h1>
+    <p class="page-subtitle">{% translate "Activate it, set the PIN, check the first bill, skip the yearly fee: each with its day." %}</p>
+  </div></header>
+  {% if new %}<section class="card"><ul class="lsa">{% for c in new %}<li><div class="min-w-0"><p class="trv-name"><i class="cd-dot" data-color="{{ c.color }}"></i><b>{{ c.name }}</b></p><p class="help">{% blocktranslate with d=c.opened_on|date:"j M Y" %}You got it on {{ d }}.{% endblocktranslate %}</p></div><div class="lsa-acts"><a class="btn btn-primary btn-sm" href="{% url 'card_first' c.pk %}">{% translate "Its steps" %}</a></div></li>{% endfor %}</ul></section>
+  {% else %}<div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="cards" %}</div><h2 class="empty-title">{% translate "No new card right now" %}</h2><p class="empty-text">{% translate "When you get one, add it here, and the app goes through the first month with you." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a></div>{% endif %}
+  {% if cards %}<details class="card wallet-correct"><summary class="card-header"><div><h2 class="card-title">{% translate "One you have already" %}</h2><p class="card-subtitle">{% translate "Most of it is worth doing for an older card too." %}</p></div>{% include "partials/icon.html" with name="chevron-down" %}</summary>
+    <ul class="lsa">{% for c in cards %}<li><div class="min-w-0"><p class="trv-name"><i class="cd-dot" data-color="{{ c.color }}"></i><b>{{ c.name }}</b></p></div><div class="lsa-acts"><a class="btn btn-secondary btn-sm" href="{% url 'card_first' c.pk %}">{% translate "Look" %}</a></div></li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endblock %}

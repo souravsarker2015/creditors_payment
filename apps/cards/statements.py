@@ -235,3 +235,19 @@ def cards_report(user, rows, today):
         prepared_for=_who(user),
         note=_("Pay each bill in full by its pay-by date: then a purchase costs no interest."),
         look="cards", words={"count": n, "left": money(owed), "bill": money(to_pay)})
+
+
+def tax_report(user, x):
+    """The cards for a tax return (tax_year.py): owed on 30 June, bought and taken by the bank in that income year."""
+    day, first = date_format(x.last, "j F Y"), date_format(x.first, "j F Y")
+    cols = [Col("#", "int", 0.4, key="no"), Col(_("Card"), "text", 2.3, key="name"), Col(_("Bank"), "text", 1.6, key="bank"), Col(_("Owed on the last day"), "money", 1.5, key="left"),
+            Col(_("Bought in the year"), "money", 1.5, key="bought"), Col(_("The bank took"), "money", 1.3, key="fee")]
+    rows = [[i, r.card.name + (f" ···{r.card.last4}" if r.card.last4 else ""), str(r.card.bank or ""), r.owed, r.bought, r.bank] for i, r in enumerate(x.rows, 1)]
+    return Report(
+        title=_("Credit cards for the tax return"), filename=f"cards-tax-{x.end}", columns=cols, rows=rows, totals=[_("Total"), "", "", x.owed, x.bought, x.bank],
+        subtitle=_("Income year %(a)s to %(b)s") % {"a": first, "b": day}, filters=None,
+        summary=[(_("Owed on %(d)s") % {"d": day}, money(x.owed), None), (_("Bought in the year"), money(x.bought), None), (_("The bank took"), money(x.bank), None)],
+        prepared_for=_who(user),
+        note=_("From the records kept in the app. Attach each bank's own statement for the last day.")
+        + (" " + _("Not in the app on that day: %(names)s.") % {"names": ", ".join(r.card.name for r in x.unknown)} if x.unknown else ""),
+        typed=[n for r in x.rows for n in _names(r.card)])

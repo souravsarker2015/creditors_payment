@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Move a balance to another bank" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-narrow stack">
+  <header class="page-header !mb-0"><div>
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "Move a balance to another bank" %}</h1>
+    <p class="page-subtitle">{% translate "Another bank offers to take over what you owe? Type its offer, and see it beside the other ways." %}</p>
+  </div></header>
+
+  {% if not cards %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="arrow-right" %}</div><h2 class="empty-title">{% translate "No card yet" %}</h2><p class="empty-text">{% translate "Add the card you owe on first." %}</p>
+    <a href="{% url 'card_create' %}" class="btn btn-primary">{% include "partials/icon.html" with name="plus" %}{% translate "Add a card" %}</a></div>
+  {% else %}
+  {{ js_owing|json_script:"bm-data" }}
+  <form method="get" action="#bm" class="card" x-data="{ owing: JSON.parse(document.getElementById('bm-data').textContent), card: '{{ m.card.pk }}', amount: '{{ m.amount|default_if_none:''|stringformat:'s' }}', mine: false,
+        put() { if (!this.mine) this.amount = +this.owing[this.card] ? this.owing[this.card] : ''; } }"><div class="card-body form-stack">
+    {% if m.wrong %}<p class="form-errors" role="alert">{% translate "One of the numbers can't be right. Check them and try again." %}</p>{% endif %}
+    <div class="trv-dates">
+      <div><label class="label" for="bm-card">{% translate "You owe it on" %}</label><select id="bm-card" name="card" class="form-input" x-model="card" @change="put()">{% for c, owed in cards %}<option value="{{ c.pk }}"{% if c == m.card %} selected{% endif %}>{{ c.name }}{% if owed %} · {{ owed|money }}{% endif %}</option>{% endfor %}</select></div>
+      <div><label class="label" for="bm-amount">{% translate "How much to move" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="bm-amount" name="amount" class="form-input" type="number" inputmode="decimal" min="1" step="any" x-model="amount" @input="mine = true" value="{{ m.amount|default_if_none:''|stringformat:'s' }}" placeholder="50000" required></div></div>
+    </div>
+    <fieldset class="bm-offer"><legend class="label">{% translate "What the new bank asks" %}</legend>
+      <div class="trv-dates">
+        <div><label class="label" for="bm-fee">{% translate "Fee, one time" %}</label><div class="input-affix has-end"><input id="bm-fee" name="fee" class="form-input" type="number" inputmode="decimal" min="0" max="20" step="any" placeholder="2.3" value="{{ m.fee|default_if_none:''|stringformat:'s' }}"><span class="affix affix-end" aria-hidden="true">%</span></div><p class="help">{% translate "With VAT: a 2% fee is really 2.3%." %}</p></div>
+        <div><label class="label" for="bm-rate">{% translate "Interest a year" %}</label><div class="input-affix has-end"><input id="bm-rate" name="rate" class="form-input" type="number" inputmode="decimal" min="0" max="60" step="any" placeholder="9" value="{{ m.rate|default_if_none:''|stringformat:'s' }}"><span class="affix affix-end" aria-hidden="true">%</span></div><p class="help">{% translate "0 if they take only the fee." %}</p></div>
+      </div>
+      <label class="of-use"><input type="checkbox" name="flat" value="1"{% if m.flat %} checked{% endif %}><span>{% translate "It's a flat rate" %}<small>{% translate "Interest on the whole amount till the end. Ask them: 10% flat is about 18% really." %}</small></span></label>
+    </fieldset>
+    <fieldset class="trv-where"><legend class="label">{% translate "Pay it back in" %}</legend><div class="xm-shares bm-months">{% for n in months %}<label class="xm-share"><input type="radio" name="months" value="{{ n }}"{% if n == m.months %} checked{% endif %}><span>{% blocktranslate %}{{ n }} months{% endblocktranslate %}</span></label>{% endfor %}</div></fieldset>
+    <details class="nc-more"{% if m.to or m.least %} open{% endif %}><summary>{% translate "Which card would it go to? Is there a least fee?" %}{% include "partials/icon.html" with name="chevron-down" %}</summary><div class="trv-dates">
+      <div><label class="label" for="bm-to">{% translate "To this card" %}</label><select id="bm-to" name="to" class="form-input"><option value="">{% translate "A bank that isn't here yet" %}</option>{% for c, free in to_cards %}<option value="{{ c.pk }}"{% if c == m.to %} selected{% endif %} :disabled="card === '{{ c.pk }}'">{{ c.name }}{% if free is not None %} · {% blocktranslate with a=free|money %}{{ a }} free{% endblocktranslate %}{% endif %}</option>{% endfor %}</select></div>
+      <div><label class="label" for="bm-least">{% translate "The fee is at least" %}</label><div class="input-affix has-start"><span class="affix affix-start" aria-hidden="true">৳</span><input id="bm-least" name="least" class="form-input" type="number" inputmode="numeric" min="0" step="any" placeholder="175" value="{{ m.least|default_if_none:''|stringformat:'s' }}"></div></div></div></details>
+    <button type="submit" class="btn btn-primary btn-lg">{% include "partials/icon.html" with name="scale" %}{% translate "Is it worth it?" %}</button>
+  </div></form>
+
+  {% if m.ways %}
+  <section class="card wo" id="bm" data-tone="{% if m.verdict == 'yes' %}good{% elif m.verdict == 'no' %}warn{% else %}info{% endif %}" aria-labelledby="bm-v">
+    <div class="la-verdict"><span class="ln-icon">{% if m.verdict == "yes" %}{% include "partials/icon.html" with name="check" %}{% else %}{% include "partials/icon.html" with name="info" %}{% endif %}</span>
+      <div class="min-w-0"><h2 class="lsp-title" id="bm-v">{{ says }}</h2>
+        <p class="help">{% blocktranslate with a=m.amount|money n=m.months %}{{ a }}, paid back in {{ n }} equal parts. What each way takes in all:{% endblocktranslate %}</p>{% if m.verdict != "yes" and m.beats_stay >= 50 %}<p class="help">{% blocktranslate with a=m.beats_stay|money c=m.card.name %}It's still {{ a }} less than leaving it on {{ c }}.{% endblocktranslate %}</p>{% endif %}</div></div>
+    <ul class="pl-ways">{% for w in m.ways %}
+      <li data-tone="{% if w.best %}good{% elif w.key == 'move' %}info{% else %}muted{% endif %}"{% if w.key == "move" %} class="bm-this"{% endif %}><div><b>{% if w.key == "move" %}{% translate "Move it to the other bank" %}{% elif w.key == "emi" %}{% blocktranslate with c=m.card.name %}EMI with {{ c }}'s own bank{% endblocktranslate %}{% elif w.key == "stay" %}{% blocktranslate with c=m.card.name %}Leave it on {{ c }}{% endblocktranslate %}{% else %}{% blocktranslate with m=w.who.name %}Through {{ m }}, every month{% endblocktranslate %}{% endif %}{% if w.best %} <em class="bm-best">{% translate "Cheapest" %}</em>{% endif %}</b>
+        <small>{% if w.key == "merchant" %}{% blocktranslate with e=w.each|money r=w.rate|floatformat:"-2" %}{{ e }} of your own a month, and {{ r }}% on the rest each time. Needs room on another card.{% endblocktranslate %}{% else %}{% blocktranslate with e=w.each|money %}{{ e }} a month.{% endblocktranslate %} {% if w.fee %}{% blocktranslate with f=w.fee|money i=w.interest|money %}Fee {{ f }}, interest {{ i }}.{% endblocktranslate %}{% else %}{% blocktranslate with i=w.interest|money %}Interest {{ i }}, no fee.{% endblocktranslate %}{% endif %}{% if not w.known %} {% if w.key == "emi" %}{% translate "At a usual rate: ask your bank for theirs." %}{% else %}{% blocktranslate with r=w.rate|floatformat:"-2" %}At {{ r }}%, the most a bank may take.{% endblocktranslate %} <a class="link" href="{% url 'card_edit' m.card.pk %}#id_interest_rate">{% translate "Fill in its own" %}</a>{% endif %}{% endif %}{% endif %}</small></div><span>{{ w.cost|money }}</span></li>{% endfor %}</ul>
+    <div class="wo-foot bm-foot">
+      {% if m.most_fee is not None %}<p class="help">{% blocktranslate with p=m.most_fee|floatformat:"-1" %}Moving it is the cheapest as long as the fee is under {{ p }}%, VAT and all.{% endblocktranslate %}{% if m.verdict == "no" %} {% translate "Ask them to bring it down to that." %}{% endif %}</p>{% else %}<p class="help">{% translate "Its interest alone is more than another way costs. A smaller fee wouldn't save it." %}</p>{% endif %}
+      <p class="help">{% translate "These are close estimates, if you buy nothing new with either card and pay every part on time." %}</p>
+    </div>
+  </section>
+
+  {% if m.to %}
+  <section class="card lsp" aria-labelledby="bm-do"><h2 class="lsp-title" id="bm-do">{% blocktranslate with c=m.to.name %}When {{ c }}'s bank has paid it{% endblocktranslate %}</h2>
+    {% if m.too_much %}<p class="pl-say" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with c=m.card.name a=m.owed|money %}By your records {{ a }} can be moved from {{ c }}. Type that or less to write it down.{% endblocktranslate %}</span></p>
+    {% elif m.fits %}<p class="help">{% blocktranslate with a=m.amount|money x=m.card.name y=m.to.name n=m.months %}One tap writes it all down: {{ a }} paid on {{ x }}, and {{ n }} monthly parts on {{ y }}, with the fee.{% endblocktranslate %}</p>
+    <form method="post" data-confirm="{% blocktranslate with a=m.amount|money x=m.card.name y=m.to.name %}Has the bank moved {{ a }} from {{ x }} to {{ y }} today? Only write it down once it's really done.{% endblocktranslate %}" data-confirm-ok="{% translate "Yes, write it down" %}" data-confirm-tone="plain">{% csrf_token %}
+      <input type="hidden" name="card" value="{{ m.card.pk }}"><input type="hidden" name="to" value="{{ m.to.pk }}"><input type="hidden" name="amount" value="{{ m.amount|stringformat:'s' }}"><input type="hidden" name="fee" value="{{ m.fee|default_if_none:''|stringformat:'s' }}"><input type="hidden" name="least" value="{{ m.least|default_if_none:''|stringformat:'s' }}"><input type="hidden" name="rate" value="{{ m.rate|default_if_none:''|stringformat:'s' }}"><input type="hidden" name="flat" value="{% if m.flat %}1{% endif %}"><input type="hidden" name="months" value="{{ m.months }}">
+      <button type="submit" class="btn btn-{% if m.verdict == 'no' %}secondary{% else %}primary{% endif %}">{% include "partials/icon.html" with name="check" %}{% translate "It's moved: write it down" %}</button></form>
+    {% else %}<p class="pl-say" data-tone="critical">{% include "partials/icon.html" with name="alert" %}<span>{% blocktranslate with c=m.to.name f=m.free|money n=m.needs|money %}{{ c }} has {{ f }} free, and this needs {{ n }} with the fee. Move a smaller part.{% endblocktranslate %}</span></p>{% endif %}
+  </section>
+  {% else %}
+  <p class="help lt-safe">{% include "partials/icon.html" with name="info" %}<span>{% translate "Going ahead with a new bank? Add its card here first, pick it above, and the app writes the move down for you." %} <a class="link" href="{% url 'card_create' %}">{% translate "Add a card" %}</a></span></p>
+  {% endif %}
+  {% elif nothing and not asked %}
+  <p class="help lt-safe">{% include "partials/icon.html" with name="check" %}<span>{% translate "You owe nothing on a bill now, so there's nothing to move. You can still try an amount." %}</span></p>
+  {% endif %}
+
+  <section class="card" x-data="tickList('ft-move-balance')" aria-labelledby="bm-ask"><div class="card-header"><div><h2 class="card-title" id="bm-ask">{% translate "Ask them before you say yes" %} <span class="trv-n" x-text="`${n}/${all}`" x-cloak></span></h2><p class="card-subtitle">{% translate "Get the answers by SMS or email." %}</p></div></div>
+    <ul class="trv-list">
+      <li><label><input type="checkbox" value="flat"><span>{% translate "Is the interest flat, or only on what's left?" %}</span></label></li>
+      <li><label><input type="checkbox" value="vat"><span>{% translate "Is VAT on top of the fee?" %}</span></label></li>
+      <li><label><input type="checkbox" value="new"><span>{% translate "Will new shopping on that card still be free of interest?" %}<small>{% translate "At many banks it isn't, until the moved amount is paid off. Then shop with another card." %}</small></span></label></li>
+      <li><label><input type="checkbox" value="late"><span>{% translate "If one part is late, does the low rate end?" %}</span></label></li>
+      <li><label><input type="checkbox" value="early"><span>{% translate "Can you pay it off early, and what does that cost?" %}</span></label></li>
+      <li><label><input type="checkbox" value="days"><span>{% translate "How many days until it's paid to the old bank?" %}<small>{% translate "Keep paying the old bill until you see the money there. A late fee there would be yours." %}</small></span></label></li>
+    </ul></section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}{% include "cards/_ticks_js.html" %}{% endblock %}

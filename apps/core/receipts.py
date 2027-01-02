@@ -26,7 +26,7 @@ def _owner_id(instance):
     owner = getattr(instance, "user_id", None)
     if owner:
         return owner
-    for parent in ("creditor", "debtor", "shop", "line", "samity", "person", "trip"):
+    for parent in ("creditor", "debtor", "shop", "line", "samity", "person", "trip", "card"):
         if getattr(instance, f"{parent}_id", None):
             return getattr(instance, parent).user_id
     return None
@@ -133,6 +133,10 @@ def _record(request, kind, pk):
         from .loan_paper import model_of
 
         return get_object_or_404(model_of(kind.split("-")[0]), pk=pk, person__user=request.user)
+    if kind == "card-paper":
+        from apps.cards.models import CardPaper
+
+        return get_object_or_404(CardPaper, pk=pk, card__user=request.user)
     if kind == "sheet":
         from apps.accounts.models import SheetPhoto
 

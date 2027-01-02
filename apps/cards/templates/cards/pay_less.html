@@ -42,6 +42,7 @@
         <li data-tone="info"><div><b>{% blocktranslate with a=x.emi.each|money %}EMI with the bank, {{ a }} a month{% endblocktranslate %}</b><small>{% blocktranslate with n=x.emi.months %}Over {{ n }} months, with its fee.{% endblocktranslate %} {% if x.emi_known %}{% translate "By your bank's own terms." %}{% else %}{% translate "At a usual rate: ask your bank for theirs." %}{% endif %} <a class="link" href="{% url 'card_emi_compare' %}?bill={{ c.pk }}-{{ b.date|date:'Ymd' }}&amp;amount={{ x.left|stringformat:'s' }}">{% translate "Look closer" %}</a></small></div><span>{{ x.emi.cost|money }}</span></li>
         {% if x.merchant %}<li data-tone="good"><div><b>{% blocktranslate with m=x.merchant.name %}Through {{ m }}, with another card{% endblocktranslate %}</b><small>{% blocktranslate with r=x.cut_rate|floatformat:"-2" %}Their cut of {{ r }}%, each time you move it on.{% endblocktranslate %} <a class="link" href="{% url 'card_plan' %}">{% translate "See your plan" %}</a></small></div><span>{{ x.cut|money }}</span></li>{% endif %}
       </ul>
+      <p class="help card-body !pt-0">{% translate "Does another bank offer to take it over?" %} <a class="link" href="{% url 'card_move_balance' %}?card={{ c.pk }}&amp;amount={{ x.left|stringformat:'s' }}">{% translate "Set its offer beside these" %}</a></p>
       <p class="help card-body !pt-0">{% translate "These are close estimates, without anything new you buy on the card." %}</p>
     </section>
   {% endif %}

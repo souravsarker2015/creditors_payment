@@ -1209,6 +1209,34 @@ def refunds_late(user, today, every):
     return out
 
 
+def letters_missing(user, today, every):
+    """Closed cards whose bank never sent the letter that says so (papers.py): asked for every so often, for half a year."""
+    from . import papers
+
+    out = []
+    for c in papers.letter_missing(user, today) if every else ():
+        here = reverse("card_close", args=[c.pk])
+        out.append(Alert(
+            f"closepaper:{c.pk}:{((today - c.closed_on).days - papers.ASK_AFTER) // every}", "info", _("%(card)s: did the bank send its closing letter?") % {"card": c},
+            _("It was closed on %(d)s. Keep a photo of the letter here. Without it, an old record can say years later that you owe something.") % {"d": _d(c.closed_on)},
+            here, _("Ask for it"), here + "#letter", today))
+    return out
+
+
+def new_cards(user, today):
+    """A new card that still isn't activated, or has no PIN or SMS alerts (first_month.py): once a week in its first month."""
+    from . import first_month as fm
+
+    out = []
+    for c, left in fm.waiting(user, today):
+        here = reverse("card_first", args=[c.pk])
+        out.append(Alert(
+            f"first:{c.pk}:{((today - c.opened_on).days - fm.TELL_FROM) // 7}", "info", _("%(card)s is new: %(n)s small things first") % {"card": c, "n": len(left)} if len(left) > 1
+            else _("%(card)s is new: one small thing first") % {"card": c},
+            _("Still to do: %(what)s. Done already? Tick it, and this goes away.") % {"what": ", ".join(left)}, here, _("See the steps"), here, today))
+    return out
+
+
 def care_steps(user, today):
     """Complaints the bank hasn't settled, a higher limit asked for, blocked cards, and subscriptions that need a new card's number (care.py)."""
     from . import care
@@ -1238,7 +1266,7 @@ def care_steps(user, today):
                 "n": days, "what": e.note or e.title, "d": _d(e.date)} + ref + " "
             + _("Call and ask where it stands. When the money is back, tap “Got it back”."),
             reverse("card_entry_detail", args=[e.pk]) + "#dispute", _("Got it back"), care.back_url(e), today))
-    out += refunds_late(user, today, every)
+    out += refunds_late(user, today, every) + letters_missing(user, today, every) + new_cards(user, today)
     in_use = list(Card.objects.filter(user=user, is_active=True))
     share_out(in_use, "changes", "card", lambda: CardChange.objects.filter(card__in=in_use))
     for c in in_use:

@@ -5,14 +5,21 @@
 <div class="page-narrow stack">
   <header class="page-header !mb-0"><div class="min-w-0">
     <a href="{% url 'card_detail' c.pk %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{{ c.name }}</a>
-    <h1 class="page-title">{% blocktranslate with c=c.name %}Close {{ c }}{% endblocktranslate %}</h1>
-    <p class="page-subtitle">{% blocktranslate count n=close_days %}Settle these first, ask the bank, and it has {{ n }} working day to close it.{% plural %}Settle these first, ask the bank, and it has {{ n }} working days to close it.{% endblocktranslate %}</p>
+    <h1 class="page-title">{% if c.closed_on %}{% blocktranslate with c=c.name %}{{ c }} is closed{% endblocktranslate %}{% else %}{% blocktranslate with c=c.name %}Close {{ c }}{% endblocktranslate %}{% endif %}</h1>
+    {% if not c.closed_on %}<p class="page-subtitle">{% blocktranslate count n=close_days %}Settle these first, ask the bank, and it has {{ n }} working day to close it.{% plural %}Settle these first, ask the bank, and it has {{ n }} working days to close it.{% endblocktranslate %}</p>{% endif %}
   </div></header>
 
   {% if c.closed_on %}
   <div class="callout" data-tone="good" role="status">{% include "partials/icon.html" with name="check" %}<div class="min-w-0"><p class="callout-title">{% blocktranslate with d=c.closed_on|date:"j M Y" %}Closed on {{ d }}{% endblocktranslate %}</p>
-    <p class="callout-text">{% translate "Keep the bank's letter that says so. The card's records and totals stay here." %}</p>
+    <p class="callout-text">{% translate "The card's records and totals stay here." %}</p>
     <form method="post" action="{% url 'card_toggle' c.pk %}" class="cc-alert-acts">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% include "partials/icon.html" with name="undo" %}{% translate "It isn't closed: use it again" %}</button></form></div></div>
+  {% if proof %}<a class="card go-row" href="{% url 'card_papers' %}#cpp-{{ c.pk }}">{% include "partials/icon.html" with name="doc-check" %}<span><b>{% translate "The bank's closing letter is kept" %}</b><small>{% translate "Keep it for years: it's your proof that you owe nothing." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
+  {% else %}
+  <section class="card lsp" aria-labelledby="cl-proof"><h2 class="lsp-title" id="cl-proof">{% translate "Did the bank send its closing letter?" %}</h2>
+    <p class="help">{% translate "Without it, an old record can say years later that the card is open, or that you owe something." %}</p>
+    <div class="dsp-actions"><a class="btn btn-primary btn-sm" href="{% url 'card_paper_add' %}?card={{ c.pk }}&amp;kind=closed&amp;next={% url 'card_close' c.pk %}">{% include "partials/icon.html" with name="upload" %}{% translate "Yes: keep its photo" %}</a><a class="btn btn-secondary btn-sm" href="#letter">{% translate "Not yet: ask for it" %}</a>{% include "cards/_call_bank.html" %}</div></section>
+  <div id="letter">{% include "cards/_letter_text.html" with card=c central=False switch=True %}</div>{% endif %}
+  <a class="card go-row" href="{% url 'card_cib' %}">{% include "partials/icon.html" with name="search" %}<span><b>{% translate "Is it closed in your CIB report too?" %}</b><small>{% translate "How to see it, and the letter if it isn't." %}</small></span>{% include "partials/icon.html" with name="chevron-right" %}</a>
   {% else %}
 
   {% if c.close_asked %}
@@ -55,6 +62,6 @@
 
   {% include "cards/_letter_text.html" with card=c central=False switch=True %}
   {% endif %}
-  <p class="help">{% translate "An old card without a yearly fee can be worth keeping: it makes your record longer." %} <a href="{% url 'card_rights' %}#close" class="link">{% translate "Your rights" %}</a></p>
+  <p class="help">{% if not c.closed_on %}{% translate "An old card without a yearly fee can be worth keeping: it makes your record longer." %} {% endif %}<a href="{% url 'card_rights' %}#close" class="link">{% translate "Your rights" %}</a></p>
 </div>
 {% endblock %}

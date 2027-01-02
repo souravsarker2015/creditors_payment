@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import care_views, charge_views, claim_views, match, plan_views, use_views, views
+from . import bank_views, care_views, charge_views, claim_views, match, plan_views, use_views, views
 
 urlpatterns = [
     path("", views.dashboard_view, name="card_dashboard"),
@@ -122,6 +122,15 @@ urlpatterns = [
     path("add-on/<int:addon>/settle/many/", views.addon_settle_many_view, name="card_addon_settle_many"),
     path("add-on/<int:addon>/settle/", views.addon_settle_view, name="card_addon_settle"),
     path("add-on/paid-back/<int:settle>/delete/", views.addon_settle_delete_view, name="card_addon_settle_delete"),
+    path("move-balance/", bank_views.move_view, name="card_move_balance"),
+    path("cib/", bank_views.cib_view, name="card_cib"),
+    path("papers/", bank_views.papers_view, name="card_papers"),
+    path("papers/add/", bank_views.paper_form_view, name="card_paper_add"),
+    path("papers/<int:pk>/edit/", bank_views.paper_form_view, name="card_paper_edit"),
+    path("papers/<int:pk>/delete/", bank_views.paper_delete_view, name="card_paper_delete"),
+    path("first-month/", bank_views.first_any_view, name="card_first_any"),
+    path("<int:pk>/first-month/", bank_views.first_view, name="card_first"),
+    path("tax-year/", bank_views.tax_view, name="card_tax_year"),
     path("lists/", views.lists_view, name="card_lists"),
     path("merchants/", views.merchants_view, name="card_merchants"),
     path("merchants/add/", views.merchant_form_view, name="card_merchant_add"),

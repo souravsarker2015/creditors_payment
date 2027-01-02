@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "For your tax return" %} | FinTrack{% endblock %}
+{% block content %}
+<div class="page-medium stack">
+  <header class="page-header !mb-0"><div class="min-w-0">
+    <a href="{% url 'card_dashboard' %}" class="back-link">{% include "partials/icon.html" with name="chevron-left" %}{% translate "Credit cards" %}</a>
+    <h1 class="page-title">{% translate "For your tax return" %}</h1>
+    <p class="page-subtitle">{% if x %}{% blocktranslate with a=x.first|date:"j M Y" b=x.last|date:"j M Y" %}Your cards in the income year {{ a }} to {{ b }}.{% endblocktranslate %}{% else %}{% translate "What you owed on your cards on 30 June, and what you bought in that year." %}{% endif %}</p></div>
+    {% if x %}<div class="page-actions">{% url 'card_tax_year' as dl_url %}{% include "partials/download_menu.html" with url=dl_url pairs=pairs label=_("For you or your tax lawyer") sign_name=user.get_full_name id="tx" %}</div>{% endif %}
+  </header>
+
+  {% if not x %}
+  <div class="empty"><div class="empty-icon">{% include "partials/icon.html" with name="calendar" %}</div><h2 class="empty-title">{% translate "No finished income year here yet" %}</h2><p class="empty-text">{% blocktranslate with d=next_day|date:"j F Y" %}An income year ends on 30 June. After {{ d }} the figures are here.{% endblocktranslate %}</p></div>
+  {% else %}
+  {% if years|length > 1 %}<nav class="cx-lang txy-years" aria-label="{% translate 'Income year' %}">{% for y in years %}<a href="?year={{ y }}" class="btn btn-{% if y == x.end %}secondary{% else %}ghost{% endif %} btn-sm"{% if y == x.end %} aria-current="page"{% endif %}>{% blocktranslate with y=y|stringformat:"s" %}June {{ y }}{% endblocktranslate %}</a>{% endfor %}</nav>{% endif %}
+  <section class="card lsp" aria-labelledby="tx-owed"><h2 class="pl-label" id="tx-owed">{% blocktranslate with d=x.last|date:"j F Y" %}You owed on your cards on {{ d }}{% endblocktranslate %}</h2>
+    <p class="pl-big">{{ x.owed|money }}</p><p class="help">{% translate "This goes with your debts in the statement of assets and liabilities." %}</p>
+    <div class="nc-sum txy-sum"><div class="kv"><dt class="kv-label">{% translate "Bought by card in the year" %}<small>{% translate "Part of what your family lived on. Refunds are taken off." %}</small></dt><dd class="kv-value">{{ x.bought|money }}</dd></div>
+      <div class="kv"><dt class="kv-label">{% translate "The banks took" %}<small>{% translate "Interest, fees and VAT." %}</small></dt><dd class="kv-value">{{ x.bank|money }}</dd></div></div></section>
+  <section class="card" aria-labelledby="tx-each"><div class="card-header"><h2 class="card-title" id="tx-each">{% translate "Card by card" %}</h2></div>
+    <ul class="ledger">{% for r in x.rows %}<li class="ledger-row"><div class="ledger-main"><p class="ledger-title">{{ r.card.name }}{% if r.card.last4 %} ···{{ r.card.last4 }}{% endif %}</p><p class="ledger-meta">{% if r.owed is None %}{% blocktranslate with d=r.card.opening_date|date:"j M Y" %}In the app only since {{ d }}. Take the figure from the bank's statement.{% endblocktranslate %}{% else %}{% blocktranslate with a=r.bought|money b=r.bank|money %}bought {{ a }}, bank took {{ b }}{% endblocktranslate %}{% if r.usd %} · {% blocktranslate with u=r.usd|floatformat:2 %}${{ u }} of it in dollars{% endblocktranslate %}{% endif %}{% endif %}</p></div><div class="ledger-end"><p class="ledger-amount">{% if r.owed is None %}?{% elif r.owed < 0 %}{% translate "nothing" %}{% else %}{{ r.owed|money }}{% endif %}</p></div></li>{% endfor %}</ul></section>
+  <p class="help lt-safe">{% include "partials/icon.html" with name="info" %}<span>{% translate "These are the records you kept here. Take the bank's own statement for 30 June, hold it beside this, and attach it to the return. This page doesn't work out any tax." %}</span></p>
+  {% endif %}
+</div>
+{% endblock %}

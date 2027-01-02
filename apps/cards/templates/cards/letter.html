@@ -15,6 +15,7 @@
       {% if central %}<p class="help">{% if answer_by and answer_by >= today %}{% blocktranslate with d=answer_by|date:"j M Y" %}The bank still has until {{ d }} to answer you. Wait until then, unless it has said no.{% endblocktranslate %}{% else %}{% translate "For when the bank hasn't settled it. Send your complaint to the bank, its answer and the bill along with it." %}{% endif %}</p>{% endif %}</fieldset>{% endif %}
     <fieldset class="lt-set"><legend class="label">{% translate "What's wrong?" %}</legend>
       <div class="lt-opts">{% for v, label in reasons %}<label class="lt-opt"><input type="radio" name="why" value="{{ v }}"{% if v == why %} checked{% endif %} onchange="this.form.submit()"><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    {% if why == "kind" %}<p class="help">{% translate "Banks often take a late fee or the yearly fee back once, for someone who pays on time. Ask on the phone first. This is for when they want it in writing." %}</p>{% endif %}
     {% if why == "amount" %}<div class="field"><label class="label" for="lt-right">{% translate "What should it have been?" %}</label>
       <div class="lt-right"><input id="lt-right" name="right" class="form-input" inputmode="decimal" autocomplete="off" value="{{ right|default_if_none:'' }}" placeholder="0.00"><button type="submit" class="btn btn-secondary">{% translate "Put it in" %}</button></div></div>{% endif %}
     <fieldset class="lt-set"><legend class="label">{% translate "Letter in" %}</legend>
